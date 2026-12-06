@@ -1,0 +1,142 @@
+{
+ "ola": "oracle-20261206",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "ola": "PAV1205",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 18:23 · Maggasukha: «ir entregando avances progresivamente en el chat del canal de diseño con descripción de cada parte, contexto y propósito de uso y sus datos técnicos … y sus ubicaciones de almacenamiento con enlaces directos … en grupos de folders … llevando notas de detalles específicos, observaciones, elecciones de variaciones con opciones … comandadas por los desarrolladores desde el canal de diseño en todos sus medios»",
+   "id": "PAV1205A-d1",
+   "titulo": "Partes de avance en todas las entregas del canal de diseño y captura automática de notas y elecciones (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/parte_avance.py",
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "prompt": "Lee scripts/puente/parte_avance.py y metagenesis.md (sección PAV1205). (1) Haz que las entregas del director audiovisual (publicación de etapas) y de taller_produccion (entregar_verificado/avisar) usen parte_avance.publicar con que_es, contexto, proposito, datos_tecnicos y ubicaciones agrupadas por carpeta (Biblioteca y Drive), un solo mensaje por parte. (2) Captura automática: cuando el buzón del director reciba del canal de diseño (MetaGenesis, Telegram o Antigravity) un mensaje de una persona con forma «<proyecto> <paso>: elijo X», «… nota: …» u «… observación: …», anótalo en el libro con parte_avance.anotar (tipo eleccion, detalle u observacion) y responde con una tarjeta breve de confirmación; el resto de mensajes sigue su camino actual. (3) Añade al MCP starseed-director la herramienta notas_produccion (leer por proyecto y paso; añadir una nota) con su esquema y pruebas. (4) Inyecta en el prompt de cada paso del director las últimas 8 notas del proyecto. Pruebas unittest sin red.\n\n## PARTE 1 DE 2 (la dirección dividió PAV1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/parte_avance.py, scripts/puente/director_audiovisual.py, scripts/puente/taller_produccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "PAV1205A",
+   "revisor": {
+    "origen": "PAV1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "direccion-1205a",
+   "prioridad": 95,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "IMG1205A-d3",
+   "titulo": "Análisis libre: las tareas derivadas (IMG-agentes-*-d1c, ENC*) ya no fallan por «ruta de salida no permitida» ni se quedan sin proveedores (parte 3 de 3)",
+   "archivos": [
+    "scripts/enjambre/test_analista_salida_1205.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 05-12 entre las 00:00 y las 04:20 en /tmp/enjambre.log: 80 fallos «análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)» (familias IMG-agentes-critico-direccion-*, IMG-agentes-guionista-*, IMG-agentes-artista-3d-*; casi todas son derivadas -d1, -d1b, -d1c), 17 «análisis libre sin proveedores: todos los modelos gratuitos están muertos, sin clave o sin cuota» y 9 «la salida ya es de otra tarea». Son tareas que se reintentan y vuelven a fallar igual: gastan turnos de los 2 trabajadores de la Mac.\nQUÉ HACER: (1) encuentra dónde se calcula la ruta de salida al PARTIR o reabrir una tarea de análisis libre (está en scripts/enjambre/analista.py; busca «ruta de salida no permitida» y quién fija `salida`/`archivos` en las derivadas): la derivada debe heredar una ruta plana válida y ÚNICA (`starseed_memory_root/imaginacion/agentes/<id-normalizado>.json`), nunca una subcarpeta ni la de la tarea madre (de ahí «la salida ya es de otra tarea»). (2) Un fallo de FORMA de la propia tarea (ruta no permitida) no se reintenta igual: se corrige la tarea o se aparta con motivo claro para el revisor. (3) «Sin proveedores»: el análisis libre usa la misma rotación viva que los escritores (hoy hay cupo en nim, freellmapi, opencode zen, explabs, agy) en vez de su lista propia; si de verdad no hay ninguno, espera con enfriamiento en vez de fallar. (4) Repara las tareas ya atascadas de hoy con una orden `--reparar` y dime cuántas.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa.\n\n## PARTE 3 DE 3 (la dirección dividió IMG1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/enjambre/test_analista_salida_1205.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "IMG1205A-d2"
+   ]
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: Astraura usa el arsenal en todos sus medios · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Astraura: habilidad «estudio audiovisual» que elige la herramienta del arsenal por intención (parte 1 de 3)",
+   "archivos": [
+    "src/ai/astraura/habilidades/estudio-audiovisual.ts"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205C2",
+   "segundos": 15,
+   "t": "2026-12-06 03:07:18",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 6,
+   "id": "ARS1205C2-d1b",
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y src/ai/astraura/habilidades/diseno-web.ts como modelo. Crea la habilidad pura estudio-audiovisual.ts: dada una intención en español (diagrama o dato animado, montaje al ritmo, efecto pixel, película con estilo de cine, promo de producto, escena 3D, físicas en la web, demo de pantalla, recortar a una persona del fondo, música de fondo, efectos de sonido, desglosar un vídeo de referencia, storyboard, primer corte de A-roll, b-roll libre) devuelve la herramienta del arsenal, el nodo donde corre, cómo se invoca (texto de arsenal_audiovisual.py) y su restricción de licencia o créditos (reverse-any-video y Higgsfield solo con aprobación; MMAudio solo previz no comercial). Regístrala en elegir-habilidad.ts. Pruebas vitest con 14 intenciones.\n\n## PARTE 1 DE 3 (la dirección dividió ARS1205C2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/ai/astraura/habilidades/estudio-audiovisual.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/ai/astraura/habilidades/estudio-audiovisual.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "MAL1201A-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "MAL1201A-d1-d3",
+   "titulo": "Autoenrutamiento directo primero: el control remoto usa a la vez todas las antenas directas entre neuronas cercanas y el router solo como un (parte 3 de 3)",
+   "archivos": [
+    "src/lib/malla/canal-multitrayecto.ts"
+   ],
+   "depende": [],
+   "prompt": "MAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió MAL1201A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/malla/eleccion-enlace.ts, src/lib/malla/matriz-enlaces.ts, src/lib/malla/canal-multitrayecto.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 3 DE 3 (la dirección dividió MAL1201A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/malla/canal-multitrayecto.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "dependencias_ya_en_main": [
+    "MAL1201A-d1-d2"
+   ]
+  },
+  {
+   "ola": "direccion-1130",
+   "prioridad": 87,
+   "capacidad": "alta",
+   "titulo": "Entre computadoras el control va a 1 cuadro por segundo: usa el modo de pedir cuadro a cuadro aunque el vídeo fluido está disponible (parte 2 de 3)",
+   "archivos": [
+    "src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts"
+   ],
+   "depende": [],
+   "quitar_dependencias": [
+    "VID1130F-d1c"
+   ],
+   "segundos": 7,
+   "t": "2026-12-06 03:08:51",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 4,
+   "id": "VID1130F-d2b",
+   "prompt": "VID1130F · EVIDENCIA REAL con la versión de prueba .73 (30-11, 05:03–05:10 UTC), MaggaBook (macOS, 62d50afc) ↔ Maggabox (Linux X11, 9a543488), misma wifi. Cuatro controles Mac → Maggabox y dos Maggabox → Mac. En la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «control-pantalla · marca paso=sonda-gstreamer ms=1610 gstreamer=si vp8_webrtc=si» (la sonda dice que el vídeo fluido SÍ se puede) y, acto seguido, «banco control-pantalla modo=malla so=linux webrtc=no gracia-ms=30000 vigencia-ms=8000». Resultado de cada sesión: «control-pantalla · fin fuente=linux-pantalla ancho=1280 alto=720 fps=1.4 capturas_fps=6.4 cuadros=25 via=xshm» (y 1.1, 1.2 y 1.1 en las otras tres): captura a 6 por segundo y entrega a 1. Entre medias, por cada «banco orden pantalla-cuadro … resultado=ok» hay casi otra «resultado=rechazo:cuadro-cambiado» (42 ok y 27 rechazos en esos minutos): el que controla pide un cuadro, el cuadro ya cambió, se rechaza y hay que volver a pedir. En el otro sentido igual: la Mac controlada anota «pantalla-parada fin fuente=mac-pantalla ancho=1280 alto=800 fps=0.9 capturas_fps=5.8 cuadros=24 via=xcap». En cambio Mac → teléfono Android llegó a 15,6 cuadros por segundo el 29-11. El primer cuadro tarda entre 621 ms y 12.511 ms según la sesión. Meta del contrato (architecture/automejora-pruebas-malla.md, sección D): 5 cuadros por segundo en el anillo de pruebas y 15 para versión pública. TAREA: 1) encuentra dónde se decide `webrtc=no` para so=linux y para macOS como aparato controlado y por qué no se usa el resultado de la sonda (gstreamer=si vp8_webrtc=si); si la sonda dice que se puede, el modo por defecto debe ser el fluido, con el de pedir cuadros solo como respaldo cuando el fluido falla, y dejando escrito el motivo exacto cuando se cae al respaldo. 2) En el modo de respaldo, un «cuadro-cambiado» no debe costar una vuelta entera: que la respuesta traiga ya el cuadro nuevo (o que la petición no ate el cuadro a una versión que caduca), de modo que la entrega se acerque a la captura (≥5 por segundo en red local). 3) El primer cuadro no debe tardar más de 2 s en red local: mira qué espera cuando tarda 5–12 s. 4) Pruebas automáticas de la decisión de modo (sonda sí → fluido; sonda no → respaldo con motivo) y del respaldo sin la vuelta perdida. Los nombres de archivo de arriba son orientativos: usa los módulos reales de src/lib/control-remoto y de native/src-tauri/src que deciden el modo; no toques ejecutores.ts (PRU1129A) y coordina con LNX1129A si sigue abierta (su evidencia era «GStreamer element appsink not found», que con la .73 ya no aparece en la sonda). No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 2 DE 3 (la dirección dividió VID1130F: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 72,
+   "id": "ALC1125Fc",
+   "titulo": "Almacenes: la capacidad de almacenamiento como señal de capa (privada, grupo, comunidad, pública) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/almacenes/oferta.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Sección 5 (última parte): la oferta de almacenamiento se anuncia como las demás capacidades de la neurona (reutiliza capacidades-nodo.ts y el patrón de internet compartido y capacidad por malla): cuánto, a quién (privada, grupo, comunidad, pública), cuándo y con qué tope; apagada por defecto. Pruebas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46189142275`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 46123533769) falla «pruebas TS»: 235:60\n ❯ mountStateImpl node_modules/react-dom/cjs/react-dom-client.development.js:6355:24\n ❯ mountState node_modules/react-dom/cjs/react-dom-client.development.js:6376:22\n ❯ Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:22784:18\n ❯ Proxy.process.env.NODE_ENV.exports.useState node_modules/react/cjs/react.development.js:1500:34\n ❯ AjustesNeurona src/components/mesh/mapa-senales/ajustes-centro.tsx:235:45\n ❯ Object.react-stack-bottom-frame node_modules/react-dom/cjs/react-dom-client.development.js:22428:20\n ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:5757:22\n\n\n2026-11-28T08:06:01.9855454Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46189142275:refs/remotes/origin/nube/46189142275\"` y `git cherry-pick --no-commit 10c34d118485`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/almacenes/__tests__/oferta.test.ts, src/lib/almacenes/oferta.ts, src/lib/network/capacidades-nodo.ts, src/lib/network/ficha-propia.ts, src/lib/recursos/adaptadores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "ALC1125Fb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46189142275",
+   "dependencias_ya_en_main": [
+    "ALC1125A",
+    "ALC1125E-d2"
+   ]
+  }
+ ]
+}
