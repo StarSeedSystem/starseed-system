@@ -9129,17 +9129,22 @@ _CAUSAS_ATASCO = ("ruta de salida no permitida", "ya es de otra tarea",
 
 def corregir_salida_analisis(t, raiz, otras=()):
     """La tarea con una `salida` plana, permitida y que nadie más usa (solo lee disco).
-    Se respeta la declarada salvo que sea inválida, de otra familia, o que una derivada la
-    comparta (aún sin escribir) con otra tarea de la cola."""
+    Se corrige siempre a ruta plana única: starseed_memory_root/imaginacion/agentes/<id-normalizado>.json.
+    Nunca se respeta la salida de la tarea madre para derivadas (evita «la salida ya es de otra tarea»)."""
     if _analista is None or not _analista.es_analisis_libre(t):
         return t
     tid = str(t.get("id") or "")
     destino = _analista.ruta_salida_segura(raiz, t.get("salida"))
     if destino is not None:
         previa = _analista._salida_previa(destino[0], t)[0]
-        compartida = _analista._familia_de_tarea(tid) != tid and any(
+        es_derivada = _analista._familia_de_tarea(tid) != tid
+        compartida = es_derivada and any(
             o.get("id") != tid and o.get("salida") == t.get("salida") for o in otras)
-        if previa == "propia" or (previa == "nada" and not compartida):
+        # Si es derivada, nunca permitimos que se quede con la salida de la madre:
+        # cada tarea debe tener su propia ruta plana única.
+        if es_derivada and previa == "propia":
+            destino = None
+        elif previa == "propia" or (previa == "nada" and not compartida):
             return t
     nombre = _analista._nombre_seguro(tid)
     if len(nombre) > 150:
