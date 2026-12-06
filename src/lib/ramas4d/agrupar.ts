@@ -55,7 +55,7 @@ export function agruparPorFaceta(
   const grupos = new Map<string, string[]>();
 
   if (faceta === 'carpeta') {
-    for (const [padreId, hijos] of grafo.ramas.entries()) {
+    for (const [padreId, hijos] of Array.from(grafo.ramas.entries())) {
       if (grafo.nodos.get(padreId)?.tipo === 'carpeta') {
         grupos.set(padreId, hijos.filter((hijoId) => grafo.nodos.has(hijoId)));
       }
@@ -63,7 +63,7 @@ export function agruparPorFaceta(
     return grupos;
   }
 
-  for (const [id, nodo] of grafo.nodos.entries()) {
+  for (const [id, nodo] of Array.from(grafo.nodos.entries())) {
     const clave = claveDe(nodo, faceta);
     if (clave === undefined) {
       continue;
@@ -144,7 +144,7 @@ export function colapsarGruposLejanos(
   const abiertos = new Map<string, string[]>();
   const colapsados = new Map<string, GrupoColapsado>();
 
-  for (const [clave, miembros] of grupos.entries()) {
+  for (const [clave, miembros] of Array.from(grupos.entries())) {
     const pesoTotal = miembros.reduce((acc, id) => acc + pesoDe(id, pesosNodos), 0);
     if ((distancias.get(clave) ?? 0) > umbral) {
       colapsados.set(clave, { miembros, tamano: pesoTotal });
