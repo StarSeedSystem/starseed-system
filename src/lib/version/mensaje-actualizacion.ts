@@ -9,6 +9,7 @@
  */
 
 import { describirError, formatearErrorActualizacion, type ErrorActualizacion } from "@/lib/actualizaciones/errores";
+import { analizarVersion } from "@/lib/capas/comparar-versiones";
 
 /** Nivel de detalle del mensaje para la UI. */
 export type NivelDetalle = "llano" | "técnico";
@@ -88,13 +89,13 @@ export function mensajePublicacionParcial(version: string, plataformasFaltantes:
  * La base de la prueba es la versión oficial + 1 parche (igual que baseDePrueba en canal-pruebas.mjs).
  */
 export function notaVersionPrueba(versionOficial: string, ultimaPublicada: string | null, numeroEjecucion: number): string {
-  // Calcular base: oficial + 1 parche (sin prerelease)
-  const partes = versionOficial.replace(/^v/i, "").split(".").map((p) => Number(p));
-  const base = `${partes[0]}.${partes[1]}.${(partes[2] ?? 0) + 1}`;
+  const vOficial = analizarVersion(versionOficial);
+  const base = vOficial ? `${vOficial.mayor}.${vOficial.menor}.${vOficial.parche + 1}` : versionOficial.replace(/^v/i, "");
 
   if (ultimaPublicada) {
-    const num = Number(ultimaPublicada.split("-prueba.")[1]) + 1;
-    return `Versión de prueba ${base}-prueba.${num}: basada en la última publicada (${ultimaPublicada}) + 1.`;
+    const vPublicada = analizarVersion(ultimaPublicada);
+    const siguiente = vPublicada && vPublicada.numeroEtiqueta !== null ? vPublicada.numeroEtiqueta + 1 : numeroEjecucion;
+    return `Versión de prueba ${base}-prueba.${siguiente}: basada en la última publicada (${ultimaPublicada}) + 1.`;
   }
   return `Versión de prueba ${base}-prueba.${numeroEjecucion}: no hay última publicada, se usa el n.º de ejecución de GitHub (${numeroEjecucion}).`;
 }
