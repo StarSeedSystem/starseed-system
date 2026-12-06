@@ -1,0 +1,105 @@
+{
+ "ola": "oracle-20261206",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "ola": "direccion-1129",
+   "prioridad": 58,
+   "capacidad": "alta",
+   "id": "TRM1129Wd",
+   "titulo": "Ayudante privilegiado · Windows: el servicio de verdad (binario propio, tubería con permisos, sin PowerShell desde la app) (parte 2 de 3)",
+   "archivos": [
+    "native/src-tauri/src/ayudante_windows.rs"
+   ],
+   "depende": [],
+   "prompt": "TRM1129W · PEDIDO DE MAGGASUKHA (29-11): «los instaladores deben funcionar completos en todos los sistemas». La revisión de la dirección (claude/direccion-1128-retoma.md, sección del 29-11; architecture/ayudante-privilegiado-estado.md §5.5 y §6 «Windows») dice qué falta. Hazlo SIN conectar el instalador (no toques tauri.conf.json, build.rs, lib.rs ni capabilities: eso lo hace la dirección tras revisar).\n\n(1) Crate propio native/src-tauri/ayudante-windows (Cargo.toml aparte, `[[bin]] name = \"ayudante\"`, dependencias windows-service, windows, serde, serde_json; `#![cfg(windows)]` y un `main` vacío en otros sistemas para que `cargo check` del espacio de trabajo no se rompa). (2) src/main.rs: service_dispatcher con el nombre que ya usa hooks.nsh; tubería con nombre `\\\\.\\pipe\\starseed-ayudante` con ACL SOLO para SYSTEM y el SID del usuario que instaló (guardado en el registro por el instalador), PIPE_REJECT_REMOTE_CLIENTS, y comprobación del proceso cliente (GetNamedPipeClientProcessId → ruta del ejecutable = la de StarSeed OS instalada). (3) Protocolo: una línea JSON por orden con el mismo `enum OrdenAyudante` y validación de ayudante_windows_logica (`decidir_orden`, `identificador_seguro`); lista CERRADA, sin shell: cada orden llama a la API de Windows o a un ejecutable del sistema con argumentos separados (nunca `cmd /c` ni `powershell -Command` con texto del cliente). (4) Registro de cada orden (hora, orden, resultado, SID del cliente) en %ProgramData%\\StarSeed OS\\ayudante.log con rotación. (5) ayudante_windows.rs deja de lanzar PowerShell: habla con la tubería (con tiempo límite) y exige `acceso_equipo::exigir` con nivel administrador ANTES de enviar nada. (6) hooks.nsh: `IfFileExists \"$INSTDIR\\ayudante.exe\"` → si falta, OMITE el servicio sin cuadro de mensaje; al desinstalar para y borra el servicio y el .exe. (7) Pruebas: las de lógica en ayudante_windows_logica y, en el crate nuevo, pruebas del analizador de órdenes que corran en cualquier sistema. El CI ya compila Windows (trabajo «Tauri · cargo check (windows-latest)»): añade el crate nuevo a ese trabajo. (8) Actualiza architecture/ayudante-privilegiado-estado.md con evidencia por punto. La firma del binario queda como pendiente documentado (sin certificado funciona, con aviso de SmartScreen).\n\n## PARTE 2 DE 3 (la dirección dividió TRM1129W: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: native/src-tauri/src/ayudante_windows.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46349446315`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/TRM1129Wb` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46349446315:refs/remotes/origin/nube/46349446315\"` y `git cherry-pick --no-commit 19d8091b97ab`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/src/ayudante_windows.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "TRM1129W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46349446315",
+   "dependencias_ya_en_main": [
+    "TRM1129W-d1"
+   ]
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill coop-qa en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/coop-qa/README.md"
+   ],
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1795469895.804461,
+   "t": "2026-11-24 16:29:19",
+   "segundos": 41,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "rama": "ola/CAP-skill-coop-qa-uso",
+   "sha": null,
+   "intentos_auto": 3,
+   "por": "supervision-1107",
+   "antes": {
+    "estado": "pendiente",
+    "t": "2026-11-23 16:21:16"
+   },
+   "id": "CAP-skill-coop-qa-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill coop-qa para que el enjambre la use.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-23 16:21:16\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-coop-qa-uso\", \"texto\": \"reabierta por el director: devuelta de la nube: su run terminó · la nube dijo «rechazada»\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-24 23:21:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-coop-qa-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación."
+  },
+  {
+   "id": "CX1002",
+   "ola": "capacidad-1002",
+   "titulo": "Monitoreo de salud de neuronas",
+   "archivos": [
+    "src/lib/capacidad/salud-neuronas.ts",
+    "src/lib/capacidad/__tests__/salud-neuronas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro para monitorear la salud del enjambre de neuronas. El módulo debe: 1) Recibir un array de objetos estado-neurona (cada uno con id, salud_global, cpu_pct, memoria_pct, tareas_en_cola, latencia_ms); 2) Clasificar cada neurona en categorías: óptima (salud > 80), saludable (60 < salud <= 80), advertencia (40 < salud <= 60), crítica (salud <= 40); 3) Exportar tres funciones: obtenerEstadisticasGenerales, obtenerNeuronasPorCategoria, obtenerNeuronasCriticas; 4) Calcular el porcentaje de neuronas críticas y sanas del total; 5) Sin red, sin credenciales, sin git. Pruebas puras con vitest: testear clasificación por categoría, cálculo de porcentajes y exportación de funciones. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DET1002",
+   "ola": "capacidad-1002",
+   "titulo": "Tests unitarios detector de capas automático Bonsai",
+   "archivos": [
+    "src/modules/bonsai/detector-capas.test.ts",
+    "src/modules/bonsai/detector-capas.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro de detector de capas para Bonsai. El detector debe recibir RAM disponible y devolver modelo óptimo (27B si >=10GB libres, 9B si 6-10GB, 4B si 4-6GB, 2B si <4GB). Incluye 15 tests con vitest cubriendo: umbrales exactos, valores límite, tipos de entrada inválidos, fallback correcto. Usa describe/it/expect con globals=false. Archivos NUEVOS en el worktree. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "GMB1002",
+   "ola": "capacidad-1002",
+   "titulo": "Guardia de memoria para elegir Bonsai por neurona",
+   "archivos": [
+    "src/lib/astraura/guardia-memoria-bonsai.ts",
+    "src/lib/astraura/guardia-memoria-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro NUEVO `src/lib/astraura/guardia-memoria-bonsai.ts` (máximo 120 líneas, TypeScript estricto, sin `any`, comentarios en español con acentos). No uses red, credenciales, git, `fs` ni `process`, y no importes nada de otros módulos del repo. Debe exportar: (1) el tipo `TipoAparato = \"servidor\" | \"computadora\" | \"telefono\" | \"tableta\" | \"web\"`; (2) el tipo `ModeloBonsai = { id: string; nombre: string; tamanoGb: number; ramMinimaLibreGb: number }`; (3) la constante `CATALOGO_BONSAI: readonly ModeloBonsai[]` con estos modelos, ordenados de mayor a menor: Ternary Bonsai 2.5 27B Q2_0 (7,67 GB, pide 10 GB libres), Ternary Bonsai 2 9B Q2_0 (2,56 GB, pide 4 GB), Ternary Bonsai 2 4B Q2_0 (1,21 GB, pide 2 GB), Ternary Bonsai 2 2B Q2_0 (0,55 GB, pide 1 GB) y Ternary Bonsai 1.7B ONNX (0,5 GB, solo para `web`); (4) la función pura `elegirBonsai(entrada: { aparato: TipoAparato; ramLibreGb: number; margenGb?: number }): { local: ModeloBonsai | null; remoto: ModeloBonsai | null; motivo: string }`. Reglas: el margen por defecto es 1 GB y se resta de la RAM libre antes de comparar. `web` devuelve siempre el 1.7B ONNX como `local`. `telefono` y `tableta` nunca pasan de 2B en `local`. `computadora` nunca pasa de 9B. Solo `servidor` puede llevar el 27B en `local`. Si la RAM libre es negativa, NaN o infinita, se trata como 0. Si no cabe ningún modelo, `local` es null. `remoto` es el 27B siempre que el elegido en `local` no sea el 27B; si lo es, `remoto` es null. `motivo` es una frase corta en español que explica la elección, con la cifra de RAM usable formateada con coma decimal y un decimal. Crea también `src/lib/astraura/guardia-memoria-bonsai.test.ts` con `import { describe, it, expect } from \"vitest\"` (aquí `globals` está en false; sin `vi.mock`) y al menos 10 pruebas puras: A1 con 5,8 GB libres → 9B local y 27B remoto; servidor con 18 GB → 27B local y remoto null; Mac con 2,5 GB → 2B (2,5 − 1 = 1,5 < 2); computadora con 20 GB → 9B como máximo; teléfono con 8 GB → 2B; web con 0 GB → 1.7B ONNX; RAM negativa o NaN → local null; margen personalizado de 0; el catálogo va ordenado de mayor a menor; y el motivo lleva coma decimal. No modifiques ningún otro archivo, no añadas dependencias y no ejecutes npm install.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "GME1202",
+   "ola": "capacidad-1002",
+   "titulo": "Guardia de memoria para modelos locales",
+   "archivos": [
+    "src/lib/astraura/guardia-memoria.ts",
+    "src/lib/astraura/guardia-memoria.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro src/lib/astraura/guardia-memoria.ts, de 120 líneas como máximo, con TypeScript estricto, sin any, sin red y sin leer procesos ni el sistema: todo llega por parámetros. Exporta la interfaz EstadoMemoria { ramTotalGB: number; ramLibreGB: number; intercambioUsadoGB: number; intercambioTotalGB: number }, la interfaz PeticionCarga { modeloGB: number; margenGB?: number }, donde margenGB vale 1 por defecto, y el tipo Veredicto = { accion: 'cargar' | 'rechazar' | 'descargar-otro'; motivo: string; sobranteGB: number }. Exporta la función decidirCarga(estado: EstadoMemoria, peticion: PeticionCarga, cargadosGB?: number[]): Veredicto con estas reglas. Si el intercambio está ocupado por encima del 80 %, se rechaza siempre. Si ramLibreGB - margen >= modeloGB, se carga. Si no cabe pero, al descargar el modelo cargado más grande de cargadosGB, cabría, la acción es descargar-otro. En cualquier otro caso, se rechaza. sobranteGB es la RAM libre que quedaría tras la acción, redondeada a 2 decimales (negativa si se rechaza). El motivo va en español sencillo y con acentos. Valida que ningún número sea negativo ni NaN y, si alguno lo es, lanza un Error en español. Escribe las pruebas en src/lib/astraura/guardia-memoria.test.ts con import { describe, it, expect } from 'vitest' (globals false); cubre el caso de la Mac (8 GB, casi nada libre e intercambio lleno → rechazar), el de la A1 (12 GB, 5.8 libres, modelo 2.56 → cargar), el de descargar-otro, el margen por defecto y la entrada inválida. Sin vi.mock y sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ]
+}
