@@ -56,7 +56,7 @@ export interface CapacidadesNodo {
   discoLibreGb?: number | null;
   /** Rutas de carpetas de almacenamiento en el nodo; vacío/ausente = sin medir. */
   almacen?: string[];
-  /** (ALC1125Fb) Oferta de capacidad de almacenamiento activa; ausente = apagada. */
+  /** (ALC1125F) Oferta de capacidad de almacenamiento activa; ausente = apagada. */
   ofertaAlmacen?: OfertaCapacidadAlmacen;
   /** Build de la capa que sirve el servidor local (web_corre). */
   capaBuild?: string;
@@ -189,7 +189,7 @@ export interface ResumenRed {
   conNeedle: number;
   conBitnet: number;
   conJev: number;
-  /** (ALC1125Fb) Nodos con una oferta de almacenamiento vigente y disponible. */
+  /** (ALC1125F) Nodos con una oferta de almacenamiento vigente y disponible. */
   conAlmacen: number;
   adaptadorMasNuevo: string | null;
 }
@@ -215,7 +215,7 @@ export interface DatosFichaNodo {
   discoLibreGb?: number | null;
   /** Rutas de carpetas de almacenamiento en el nodo; vacío/ausente = sin medir. */
   almacen?: string[];
-  /** (ALC1125Fb) Oferta de capacidad de almacenamiento activa; ausente = apagada. */
+  /** (ALC1125F) Oferta de capacidad de almacenamiento activa; ausente = apagada. */
   ofertaAlmacen?: OfertaCapacidadAlmacen;
   /** Build de la capa que sirve el servidor local (web_corre). */
   capaBuild?: string;
@@ -286,12 +286,12 @@ function codigoAmbitoOferta(ambito: string): string {
  * La oferta de almacén añade `o<ambito><GB disponibles>` solo si sigue vigente.
  * Si no cabe, recorta la lista de capas por la cola (la base siempre cabe).
  */
-export function fichaCompacta(f: CapacidadesNodo): string {
+export function fichaCompacta(f: CapacidadesNodo, ahoraMs?: number): string {
   const ambitos = (f.ambitos ?? [])
     .map((a) => (a === "propio" ? "p" : a === "cuenta" ? "c" : "u"))
     .join("");
   const oferta = f.ofertaAlmacen;
-  const ofertaBytes = oferta && ofertaVigente(oferta, Date.now()) ? disponibleBytes(oferta) : 0;
+  const ofertaBytes = oferta && ofertaVigente(oferta, ahoraMs ?? Date.now()) ? disponibleBytes(oferta) : 0;
   const base = [
     "v1",
     f.nodoId.slice(0, 8),
