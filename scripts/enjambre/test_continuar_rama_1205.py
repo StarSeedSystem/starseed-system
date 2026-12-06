@@ -3,6 +3,7 @@
 
 Repositorios Git temporales y dobles de los escritores: sin red, sin credenciales y sin
 tocar el progreso real."""
+import contextlib
 import json
 import os
 import subprocess
@@ -10,7 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 from test_progreso_irreversible import enjambre
 
@@ -39,6 +40,13 @@ class Base(unittest.TestCase):
             parche = patch.object(enjambre, nombre, valor)
             parche.start()
             self.addCleanup(parche.stop)
+        # Mockear cerrojo y LOCK_ESTADO para reponer_modelos
+        parche_cerrojo = patch.object(enjambre, "cerrojo", return_value=contextlib.nullcontext())
+        parche_cerrojo.start()
+        self.addCleanup(parche_cerrojo.stop)
+        parche_lock = patch.object(enjambre, "LOCK_ESTADO", MagicMock())
+        parche_lock.start()
+        self.addCleanup(parche_lock.stop)
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.name", "Prueba local")
         self.git("config", "user.email", "prueba@example.invalid")
