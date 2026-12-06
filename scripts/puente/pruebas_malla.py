@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import catalogo_malla as CM  # noqa: E402
 import registro_pruebas_logica as RPL  # noqa: E402
 
 
@@ -46,6 +47,10 @@ BATERIA_JSON = BATERIA_DEFECTO
 APARATOS_JSON = PRUEBAS_DIR / "aparatos-1128.json"
 REGISTRO_JSONL = PRUEBAS_DIR / "registro.jsonl"
 EVIDENCIAS_DIR = PRUEBAS_DIR / "evidencias"
+CATALOGO_JSON = CM.CATALOGO_JSON  # CAT1205A: el catálogo completo (la batería de arriba sigue igual)
+VIVA_MIN = 15  # minutos: una neurona cuyo espejo llegó hace menos se considera viva
+PRIMER_CUADRO_S = 30.0  # el control puede tardar esto en dar el primer cuadro (ejecutores.ts)
+PASO_LINEA_S = 3.0
 
 APARATOS = ("mac", "maggabox", "tableta", "telefono")
 ANTenas = ("ble", "wifi", "malla")
@@ -1283,16 +1288,20 @@ def _escribir_orden(
     caduca_ms: int | None = None,
 ) -> Path:
     """Deja la orden `prueba-control` en el buzón del banco (atómico). Devuelve la ruta del .resultado.json."""
-    BANCO_DIR.mkdir(parents=True, exist_ok=True)
     if anotar_inicio:
         _anotar_inicio_si_falta(prueba_id)  # PRU1128A: así `recoger` y `evaluar` encuentran la ventana
-    resultado = BANCO_DIR / f"{prueba_id}.resultado.json"
-    resultado.unlink(missing_ok=True)
-    orden = {
+    return _dejar_en_buzon({
         "v": 1, "tipo": ORDEN_PRUEBA_CONTROL, "id": prueba_id, "origen": origen, "destino": destino,
         "duracion_ms": duracion, "fuente": fuente,
         "caduca_ms": int(time.time() * 1000) + (CADUCA_ORDEN_MS if caduca_ms is None else int(caduca_ms)),
-    }
+    })
+
+
+def _dejar_en_buzon(orden: dict[str, Any]) -> Path:
+    """Escribe `orden.json` de forma atómica y borra un resultado viejo con el mismo id."""
+    BANCO_DIR.mkdir(parents=True, exist_ok=True)
+    resultado = BANCO_DIR / f"{orden['id']}.resultado.json"
+    resultado.unlink(missing_ok=True)
     tmp = BANCO_DIR / f"orden.json.tmp-{os.getpid()}"
     tmp.write_text(json.dumps(orden), encoding="utf-8")
     os.replace(tmp, BANCO_DIR / "orden.json")
@@ -1491,12 +1500,175 @@ def cmd_informe(args: argparse.Namespace) -> int:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# CAT1205A · Catálogo completo de la malla (la lógica pura vive en catalogo_malla.py)
+# ──────────────────────────────────────────────────────────────────────────────
+
+def _vivas() -> set[str]:
+    """La Mac, y las neuronas cuyo espejo llegó a su registro hace poco."""
+    cfg = cargar_aparatos()
+    desde = _ahora_utc() - timedelta(minutes=VIVA_MIN)
+    lineas = recortar_ventana(_leer_archivo_log(MAC_LOGS / "enlaces.log"), desde, None)
+    por = separar_espejo(lineas, {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS})
+    return {"mac"} | {a for a, v in por.items() if v}
+
+
+def _version_app(aparato: str) -> str | None:
+    """Versión de la app según el último censo del aparato; None si no consta."""
+    censo = RPL.ultimo_censo("\n".join(_leer_archivo_log(MAC_LOGS / "enlaces.log")))
+    nombre = str(cargar_aparatos().get(aparato, {}).get("nombre") or aparato)
+    return (censo.get(nombre) or censo.get(aparato) or {}).get("app")
+
+
+def _esperar_linea_fin(
+    inicio: datetime, origen: str, tipo: str, orden_id: str, destino: str, limite_s: float
+) -> tuple[str | None, dict[str, dict[str, list[str]]]]:
+    """Relee los registros del aparato que origina hasta ver su `prueba-fin` o agotar el límite."""
+    fin = time.monotonic() + max(0.0, limite_s)
+    while True:
+        logs = _recoger_aparatos(inicio, _ahora_utc() + timedelta(seconds=5), [origen])[0]
+        lineas = [ln for v in logs.get(origen, {}).values() for ln in v]
+        linea = CM.linea_fin(lineas, tipo, orden_id, destino)
+        resto = fin - time.monotonic()
+        if linea or resto <= 0:
+            return linea, logs
+        time.sleep(min(PASO_LINEA_S, max(0.05, resto)))
+
+
+def cmd_catalogo_resumen(args: argparse.Namespace) -> int:
+    cat = CM.cargar(CATALOGO_JSON)
+    r = CM.resumen(cat)
+    for fam, por in r["por_familia"].items():
+        detalle = " · ".join(f"{k} {v}" for k, v in por.items())
+        print(f"{fam:4} {cat.get('familias', {}).get(fam, ''):36} {sum(por.values()):4}  {detalle}")
+    print(f"Total: {r['total']}")
+    print("Por quién: " + " · ".join(f"{k} {v}" for k, v in r["por_quien"].items()))
+    print("Por estado: " + " · ".join(f"{k} {v}" for k, v in r["por_estado"].items()))
+    print(f"Fallos (sin contar lo que no tiene aparato): {r['fallos']}")
+    return 0
+
+
+def cmd_catalogo_siguiente(args: argparse.Namespace) -> int:
+    cat = CM.cargar(CATALOGO_JSON)
+    vivas = set(args.vivas.split(",")) if args.vivas else _vivas()
+    aceptadas = CM.parejas_aceptadas(cat)
+    for par in (args.aceptadas or "").split(","):
+        origen, _, destino = par.partition(":")
+        if origen and destino:
+            aceptadas.add((origen, destino))
+    prueba = CM.siguiente(cat, vivas, aceptadas)
+    print(f"Neuronas vivas: {', '.join(sorted(vivas))}")
+    if not prueba:
+        print("No hay ninguna prueba que se pueda correr ahora sin manos.")
+        return 1
+    print(f"{prueba['id']}  ·  {prueba['titulo']}")
+    return 0
+
+
+def cmd_catalogo_correr(args: argparse.Namespace) -> int:
+    """Traduce la prueba a su orden del banco, espera la línea del aparato y anota lo que diga."""
+    t0 = time.monotonic()
+    cat = CM.cargar(CATALOGO_JSON)
+    prueba = CM.buscar(cat, args.id)
+    if not prueba:
+        print(f"La prueba {args.id} no está en el catálogo.")
+        return 1
+    if prueba["quien"] == "falta-aparato":
+        print(f"No es un fallo: falta el aparato. {prueba.get('hace_falta', '')}")
+        return 0
+    if prueba["quien"] == "persona":
+        frase = CM.frase_persona(cat, prueba)
+        CM.anotar(CATALOGO_JSON, args.id, "pendiente-persona", frase)
+        print(f"Te toca a ti. {frase}")
+        return 2
+    motivo_no = CM.impedimento(prueba)
+    if motivo_no:
+        print(f"No se puede lanzar: {motivo_no}.")
+        return 1
+    cfg = cargar_aparatos()
+    origen, destino = prueba["origen"], prueba["destino"]
+    if ids_faltantes([origen, destino], cfg):
+        print(aviso_ids_faltantes([origen, destino]))
+        return 1
+    orden = CM.orden_de(prueba)
+    assert orden is not None
+    es_control = orden["tipo"] == ORDEN_PRUEBA_CONTROL
+    dur_s = orden.get("duracion_ms", 0) / 1000.0
+    # El control contesta al aceptar; las otras tres contestan al terminar.
+    espera = args.espera if es_control else args.espera + dur_s
+    id_destino = str(cfg[destino]["neurona"]).lower()
+    orden.update({
+        "v": 1, "id": _id_orden(args.id), "origen": str(cfg[origen]["neurona"]).lower(), "destino": id_destino,
+        "caduca_ms": int((time.time() + espera + MARGEN_CADUCIDAD_S) * 1000),
+    })
+    inicio = _ahora_utc() - timedelta(seconds=1)
+    datos = _esperar_resultado(_dejar_en_buzon(orden), espera)
+    if datos is None:
+        _retirar_orden(orden["id"])
+        print("Sin respuesta de la app de la Mac: no se probó nada y el catálogo no cambia.")
+        return 2
+    aceptada, motivo = bool(datos.get("ok")), str(datos.get("motivo") or "")
+    limite = (dur_s + PRIMER_CUADRO_S if es_control else 0.0) + args.margen
+    if es_control and not aceptada:
+        limite = min(5.0, args.margen)
+    limite = min(limite, max(0.0, args.presupuesto - (time.monotonic() - t0)))
+    linea, logs = _esperar_linea_fin(inicio, origen, orden["tipo"], orden["id"], id_destino, limite)
+    evidencia = _guardar_evidencias(args.id, inicio, logs)
+    if linea:
+        evidencia = evidencia / "prueba-fin.log"
+        evidencia.write_text(linea + "\n", encoding="utf-8")
+    estado, nota = CM.veredicto(prueba, linea, aceptada, "" if aceptada else motivo)
+    if estado == "pendiente-persona":
+        nota = CM.frase_persona(cat, prueba, nota)
+    CM.anotar(CATALOGO_JSON, args.id, estado, nota, version=_version_app(origen), evidencia=evidencia)
+    print(f"{args.id}: {estado} · {nota}")
+    print(f"Evidencia: {evidencia}")
+    return {"ok": 0, "fallo": 1}.get(estado, 2)
+
+
+def cmd_catalogo_anotar(args: argparse.Namespace) -> int:
+    try:
+        p = CM.anotar(CATALOGO_JSON, args.id, args.estado, args.nota, version=args.version, evidencia=args.evidencia)
+    except KeyError:
+        print(f"La prueba {args.id} no está en el catálogo.")
+        return 1
+    except ValueError as e:
+        print(str(e))
+        return 1
+    print(f"{p['id']}: {p['estado']} · {p['ultimo']}")
+    return 0
+
+
+def _parser_catalogo(sub: Any) -> None:
+    p_cat = sub.add_parser("catalogo", help="Catálogo completo de pruebas de la malla")
+    acc = p_cat.add_subparsers(dest="accion", required=True)
+    acc.add_parser("resumen", help="Cuántas hay por familia, quién y estado").set_defaults(func=cmd_catalogo_resumen)
+    p = acc.add_parser("siguiente", help="La siguiente que se puede correr ahora sin manos")
+    p.add_argument("--vivas", help="Neuronas vivas, p. ej. mac,tableta (por defecto, según el registro)")
+    p.add_argument("--aceptadas", help="Parejas aceptadas además de las ya probadas, p. ej. mac:tableta")
+    p.set_defaults(func=cmd_catalogo_siguiente)
+    p = acc.add_parser("correr", help="Lanza la prueba y anota lo que diga el aparato")
+    p.add_argument("id")
+    p.add_argument("--espera", type=float, default=30.0, help="Segundos esperando a la app")
+    p.add_argument("--margen", type=float, default=ESPERA_ESPEJO_S, help="Segundos extra para la línea final")
+    p.add_argument("--presupuesto", type=float, default=PRESUPUESTO_CORRER_S, help="Segundos totales de espera")
+    p.set_defaults(func=cmd_catalogo_correr)
+    p = acc.add_parser("anotar", help="Anota un resultado a mano")
+    p.add_argument("id")
+    p.add_argument("--estado", required=True, choices=list(CM.ESTADOS))
+    p.add_argument("--nota", default="")
+    p.add_argument("--evidencia", help="Archivo con la prueba; obligatorio para «ok»")
+    p.add_argument("--version", help="Versión de la app con la que se probó")
+    p.set_defaults(func=cmd_catalogo_anotar)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # CLI
 # ──────────────────────────────────────────────────────────────────────────────
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pruebas_malla", description="Conductor de pruebas de la malla")
     sub = parser.add_subparsers(dest="cmd", required=True)
+    _parser_catalogo(sub)
 
     p_listar = sub.add_parser("listar", help="Lista pruebas de la batería")
     p_listar.add_argument("--bloque", help="Filtrar por bloque (ej. B4)")

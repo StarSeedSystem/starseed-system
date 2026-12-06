@@ -20,6 +20,7 @@ import collections
 import itertools
 import json
 import pathlib
+import sys
 
 AQUI = pathlib.Path(__file__).resolve().parent
 APARATOS = {  # clave: (nombre, sistema, tipo, código corto)
@@ -234,7 +235,14 @@ resumen = {f: dict(collections.Counter(p["quien"] for p in PRUEBAS if p["familia
 salida = {"catalogo": "malla-1130", "version_app": "0.5.1-prueba.73", "aparatos": {k: dict(zip(("nombre", "sistema", "tipo", "codigo"), v)) for k, v in APARATOS.items()},
           "carriles": {k: {"en_llano": v[0], "quien_minimo": v[1], "hace_falta": v[2]} for k, v in CARRILES.items()}, "familias": FAMILIAS,
           "total": len(PRUEBAS), "resumen_por_familia": resumen, "pruebas": PRUEBAS}
-(AQUI / "catalogo-malla-1130.json").write_text(json.dumps(salida, ensure_ascii=False, indent=1) + "\n")
+sys.path.insert(0, str(AQUI.parents[1] / "scripts" / "puente"))
+import catalogo_malla  # noqa: E402  (CAT1205A: lo ya anotado se conserva por id)
+
+destino = AQUI / "catalogo-malla-1130.json"
+if destino.exists():
+    salida = catalogo_malla.conservar_resultados(salida, catalogo_malla.cargar(destino))
+    PRUEBAS = salida["pruebas"]
+catalogo_malla.guardar(destino, salida)
 print(f"{len(PRUEBAS)} pruebas")
 for f, n in FAMILIAS.items():
     r = resumen[f]

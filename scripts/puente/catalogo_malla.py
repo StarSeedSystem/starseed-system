@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CAT1130 · Módulo para leer y gestionar el catálogo de pruebas de la malla.
+"""CAT1205A · Catálogo completo de pruebas de la malla: resumen, siguiente, veredicto y anotación.
 
-Provee funciones puras para:
-- resumen(): resumen por familia y por quién
-- siguiente(): la siguiente prueba que se puede correr ahora mismo sin manos
-- anotar(id, estado, nota): anotar un resultado en el JSON de forma atómica
+Lógica pura (solo stdlib). La única E/S es leer y escribir el JSON del catálogo.
 """
 from __future__ import annotations
 
+import collections
+import fcntl
 import json
 import os
 import re
@@ -16,145 +15,225 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-RAIZ_REPO = Path(__file__).resolve().parents[2]
-MEMORIA_ROOT = RAIZ_REPO / "starseed_memory_root"
-PRUEBAS_DIR = MEMORIA_ROOT / "pruebas"
-CATALO_PATH = PRUEBAS_DIR / "catalogo-malla-1130.json"
-APARATOS_JSON = PRUEBAS_DIR / "aparatos-1128.json"
-EVIDENCIAS_DIR = PRUEBAS_DIR / "evidencias"
-
-GRAVEDAD = ["orden", "direccion", "persona", "falta-aparato"]
-
-
-def cargar() -> dict[str, Any]:
-    """Carga el catálogo desde el archivo JSON."""
-    with CATALO_PATH.open("r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def resumen() -> dict[str, Any]:
-    """Devuelve resumen por familia y por quién."""
-    cat = cargar()
-    pruebas = cat.get("pruebas", [])
-    
-    from collections import Counter
-    
-    por_familia: dict[str, dict[str, int]] = {}
-    por_quien: dict[str, int] = Counter(p.get("quien") for p in pruebas)
-    
-    for fam in set(p.get("familia") for p in pruebas if p.get("familia")):
-        por_familia[fam] = dict(Counter(p.get("quien") for p in pruebas if p.get("familia") == fam))
-    
-    return {
-        "por_familia": por_familia,
-        "por_quien": dict(por_quien),
-    }
+CATALOGO_JSON = Path(__file__).resolve().parents[2] / "starseed_memory_root" / "pruebas" / "catalogo-malla-1130.json"
+ESTADOS = ("pendiente", "pendiente-persona", "aceptada", "ok", "parcial", "fallo", "sin-dato")
+# Carriles que la orden del banco acepta en `via` (src/lib/banco-llamadas/ordenes-malla.ts, VIAS).
+VIAS = ("auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware", "cuenta", "rele")
+ORDEN_POR_FAMILIA = {"F2": "prueba-mensaje", "F3": "prueba-archivo", "F4": "prueba-control", "F5": "prueba-llamada"}
+# La app de la Mac ejecuta ella misma estas tres órdenes (app.ts no mira `origen`): solo valen desde la Mac.
+ORDENES_SOLO_MAC = ("prueba-mensaje", "prueba-archivo", "prueba-llamada")
+# La app solo confirma estos dos carriles en las órdenes de la malla; el resto contesta «carril-no-disponible».
+VIAS_CONFIRMADAS = ("auto", "cuenta")
+BYTES_PRUEBA = 1_048_576
+DURACION_MS = 15_000
+FPS_MINIMO = 5.0
+MOTIVOS_PERSONA = ("espera-permiso", "sin-permiso", "no-aceptado", "apagado")
+MOTIVOS_SIN_MEDIR = ("carril-no-disponible", "ocupado", "duracion", "argumentos")
+_RE_FIN = re.compile(r"prueba-fin id=(\S+) resultado=(\S+) motivo=(\S+)")
 
 
-def cargar_aparatos() -> dict[str, dict[str, Any]]:
-    """Carga aparatos desde aparatos-1128.json o valores por defecto."""
-    defecto = {
-        "mac": {"nombre": "MaggaBook", "so": "macos", "neurona": "62d50afc-6354-414c-9835-028f525b9d4a", "acceso": "local"},
-        "maggabox": {"nombre": "Maggabox", "so": "linux", "neurona": "9a543488-7ba5-4a78-aba4-932b0c2aab5f", "acceso": "ssh"},
-        "tableta": {"nombre": "Maggaboard", "so": "android", "neurona": "e0b9faf2-b6d8-44c2-9d6c-a99f000178f7", "acceso": "espejo"},
-        "telefono": {"nombre": "Maggaphone", "so": "android", "neurona": None, "acceso": "espejo"},
-    }
-    try:
-        with APARATOS_JSON.open("r", encoding="utf-8") as f:
-            datos = json.load(f)
-            for k, v in datos.get("aparatos", {}).items():
-                if k in defecto and isinstance(v, dict):
-                    defecto[k].update({k2: v2 for k2, v2 in v.items() if k2 in ("nombre", "so", "neurona", "acceso")})
-    except (OSError, ValueError):
-        pass
-    return defecto
+def cargar(ruta: Path | str = CATALOGO_JSON) -> dict[str, Any]:
+    return json.loads(Path(ruta).read_text(encoding="utf-8"))
 
 
-def neuronas_vivas() -> set[str]:
-    """Conjunto de IDs de neuronas que están vivas (tienen UUID no None)."""
-    aparatos = cargar_aparatos()
-    return {v["neurona"] for v in aparatos.values() if v.get("neurona")}
+def buscar(catalogo: dict[str, Any], ident: str) -> dict[str, Any] | None:
+    return next((p for p in catalogo.get("pruebas", []) if p.get("id") == ident), None)
 
 
-def pares_aceptados() -> set[frozenset[str]]:
-    """Pares de neuronas que ya han colaborado (de resultados anteriores)."""
-    resultados = set()
-    for ev_dir in [EVIDENCIAS_DIR] + list(EVIDENCIAS_DIR.glob("..")):
-        if not ev_dir.exists():
-            continue
-        for ev_subdir in ev_dir.glob("*"):
-            if ev_subdir.is_dir():
-                try:
-                    with (ev_subdir / "evaluacion.json").open("r", encoding="utf-8") as f:
-                        ev = json.load(f)
-                        for a, info in ev.get("aparatos", {}).items():
-                            if isinstance(info, dict) and info.get("estado") == "ok":
-                                resultados.add(frozenset([a]))
-                except (OSError, ValueError):
-                    pass
-    return resultados
+def nombre(catalogo: dict[str, Any], aparato: str | None) -> str:
+    return str((catalogo.get("aparatos", {}).get(aparato or "") or {}).get("nombre") or aparato or "?")
 
 
-def siguiente() -> dict[str, Any] | None:
-    """Devuelve la siguiente prueba que se puede correr sin manos.
-    
-    Condiciones: quien=orden, o quien=direccion cuando exista su orden del banco.
-    """
-    cat = cargar()
-    vivas = neuronas_vivas()
-    
-    for p in cat.get("pruebas", []):
-        if p.get("quien") != "orden":
-            continue
-        origen = p.get("origen")
-        destino = p.get("destino")
-        
-        if not origen or not destino:
-            continue
-            
-        aparatos = cargar_aparatos()
-        origen_neurona = aparatos.get(origen, {}).get("neurona")
-        destino_neurona = aparatos.get(destino, {}).get("neurona")
-        
-        if origen_neurona and destino_neurona:
-            return p
-    
+def resumen(catalogo: dict[str, Any]) -> dict[str, Any]:
+    """Recuento por familia, por quién y por estado. Lo de «falta-aparato» nunca cuenta como fallo."""
+    por_familia: dict[str, collections.Counter] = {}
+    por_quien: collections.Counter = collections.Counter()
+    por_estado: collections.Counter = collections.Counter()
+    fallos = 0
+    for p in catalogo.get("pruebas", []):
+        por_familia.setdefault(p["familia"], collections.Counter())[p["quien"]] += 1
+        por_quien[p["quien"]] += 1
+        por_estado[p["estado"]] += 1
+        fallos += p["estado"] == "fallo" and p["quien"] != "falta-aparato"
+    return {"total": sum(por_quien.values()), "por_familia": {f: dict(c) for f, c in por_familia.items()},
+            "por_quien": dict(por_quien), "por_estado": dict(por_estado), "fallos": fallos}
+
+
+def orden_de(prueba: dict[str, Any]) -> dict[str, Any] | None:
+    """La orden del banco que prueba esto, o None si hoy no hay ninguna que lo demuestre."""
+    tipo = ORDEN_POR_FAMILIA.get(prueba.get("familia", ""))
+    carril = prueba.get("carril")
+    if not tipo or carril not in VIAS or not prueba.get("origen") or not prueba.get("destino"):
+        return None
+    orden: dict[str, Any] = {"tipo": tipo}
+    if tipo == "prueba-archivo":
+        orden["bytes"] = BYTES_PRUEBA
+    if tipo in ("prueba-llamada", "prueba-control"):
+        orden["duracion_ms"] = DURACION_MS
+    if tipo == "prueba-control":
+        orden["fuente"] = "auto"
+    if carril != "auto":
+        orden["via"] = carril
+    return orden
+
+
+def impedimento(prueba: dict[str, Any]) -> str | None:
+    """Por qué la dirección no puede lanzar esta prueba desde la Mac (None: sí puede)."""
+    orden = orden_de(prueba)
+    if orden is None:
+        return "no hay orden del banco que demuestre esta prueba"
+    if orden["tipo"] in ORDENES_SOLO_MAC and prueba["origen"] != "mac":
+        return "esta orden la ejecuta la app de la Mac: solo mide pruebas que salen de la Mac"
     return None
 
 
-def filtrar_por_quien(quien: str) -> list[dict[str, Any]]:
-    """Filtra pruebas por quién puede ejecutarlas."""
-    cat = cargar()
-    return [p for p in cat.get("pruebas", []) if p.get("quien") == quien]
+def siguiente(catalogo: dict[str, Any], vivas: set[str], aceptadas: set[tuple[str, str]]) -> dict[str, Any] | None:
+    """La siguiente prueba que se puede correr ahora mismo sin manos, o None.
+
+    Primero las de quien=orden; después las de dirección con orden de mensaje, archivo o llamada.
+    Dentro de cada grupo, antes los carriles que la app confirma.
+    """
+    candidatas: list[tuple[bool, bool, int, dict[str, Any]]] = []
+    for i, p in enumerate(catalogo.get("pruebas", [])):
+        if p.get("estado") != "pendiente" or impedimento(p):
+            continue
+        tipo = ORDEN_POR_FAMILIA[p["familia"]]
+        if not (p["quien"] == "orden" or (p["quien"] == "direccion" and tipo in ORDENES_SOLO_MAC)):
+            continue
+        a, b = p["origen"], p["destino"]
+        if not {"mac", a, b} <= vivas or (a, b) not in aceptadas:
+            continue
+        candidatas.append((p["quien"] != "orden", p["carril"] not in VIAS_CONFIRMADAS, i, p))
+    return min(candidatas, key=lambda c: c[:3])[3] if candidatas else None
 
 
-def filtrar_por_familia(familia: str) -> list[dict[str, Any]]:
-    """Filtra pruebas por familia."""
-    cat = cargar()
-    return [p for p in cat.get("pruebas", []) if p.get("familia") == familia]
+def parejas_aceptadas(catalogo: dict[str, Any]) -> set[tuple[str, str]]:
+    """Parejas con prueba de que ya se aceptaron: un control o una llamada que abrió (ok o parcial)."""
+    return {(p["origen"], p["destino"]) for p in catalogo.get("pruebas", [])
+            if p.get("familia") in ("F4", "F5") and p.get("estado") in ("ok", "parcial") and p.get("destino")}
 
 
-def anotar(prueba_id: str, estado: str, nota: str = "") -> dict[str, Any]:
-    """Anota un resultado para una prueba. Devuelve info con ruta de evidencia."""
-    ahora = datetime.now(timezone.utc)
-    timestamp = ahora.strftime("%Y%m%d-%H%M%S")
-    micro = ahora.strftime("%f")[:3]
-    
-    evidencia_dir = EVIDENCIAS_DIR / f"{prueba_id}-{timestamp}-{micro}"
-    evidencia_dir.mkdir(parents=True, exist_ok=True)
-    
-    resultado = {
-        "id": prueba_id,
-        "estado": estado,
-        "ultimo": ahora.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",
-        "version_app": "0.5.1-prueba.73",
-    }
-    
-    with (evidencia_dir / "resultado.json").open("w", encoding="utf-8") as f:
-        json.dump(resultado, f, ensure_ascii=False, indent=2)
-    
-    if nota:
-        with (evidencia_dir / "nota.txt").open("w", encoding="utf-8") as f:
-            f.write(nota)
-    
-    return {"estado": estado, "ruta": str(evidencia_dir)}
+def linea_fin(lineas: list[str], tipo: str, orden_id: str, destino: str) -> str | None:
+    """La línea `prueba-fin` de ESTA orden entre las líneas del aparato que la origina.
+
+    Mensaje, archivo y llamada llevan el id de la orden. El control inventa otro id en el aparato:
+    se casa por los 8 primeros caracteres del destino (las líneas ya vienen recortadas a la ventana).
+    """
+    for ln in reversed(lineas):
+        m = _RE_FIN.search(ln)
+        if not m:
+            continue
+        if tipo == "prueba-control":
+            if f" destino={destino[:8]}" in ln:
+                return ln
+        elif m.group(1) == orden_id:
+            return ln
+    return None
+
+
+def _campo(linea: str, clave: str) -> str | None:
+    m = re.search(rf"(?:^|\s){re.escape(clave)}=(\S+)", linea)
+    return m.group(1) if m else None
+
+
+def veredicto(prueba: dict[str, Any], linea: str | None, aceptada: bool, motivo: str = "") -> tuple[str, str]:
+    """(estado, nota). Solo la línea del aparato puede dar `ok`; «aceptada» no es `ok`."""
+    m = _RE_FIN.search(linea or "")
+    if not linea or not m:
+        if motivo in MOTIVOS_PERSONA:
+            return "pendiente-persona", motivo
+        if aceptada:
+            return "aceptada", "la app aceptó la orden; no llegó la línea final del aparato"
+        return "sin-dato", f"no se pudo medir: {motivo or 'sin línea final del aparato'}"
+    resultado, causa = m.group(2), m.group(3).removeprefix("fallo:")
+    if causa in MOTIVOS_PERSONA:
+        return "pendiente-persona", causa
+    if causa in MOTIVOS_SIN_MEDIR or resultado not in ("ok", "fallo"):
+        return "sin-dato", f"no se pudo medir: {causa}"
+    if resultado == "fallo":
+        return "fallo", causa
+    familia, carril = prueba.get("familia"), prueba.get("carril")
+    if familia == "F2":
+        via = _campo(linea, "via")
+        if carril != "auto" and via != carril:
+            return "parcial", f"llegó, pero por {via or 'un camino sin anotar'} y no por {carril}"
+        return "ok", f"llegó con acuse por {via or 'camino sin anotar'}"
+    if familia == "F3":
+        return "parcial", "se envió; la app todavía no lee la huella en el aparato que recibe"
+    if familia == "F5":
+        return "parcial", "la llamada abrió; la app todavía no mide el audio ni el vídeo de cada lado"
+    if familia == "F4":
+        try:
+            fps = float(_campo(linea, "fps") or "")
+        except ValueError:
+            return "parcial", "abrió, sin medida de fluidez"
+        return ("ok" if fps >= FPS_MINIMO else "parcial"), f"{fps:g} cuadros por segundo"
+    return "sin-dato", "no hay regla para dar por buena esta familia"
+
+
+def frase_persona(catalogo: dict[str, Any], prueba: dict[str, Any], motivo: str = "") -> str:
+    """Qué hacer y en qué aparato, en una frase."""
+    a, b = nombre(catalogo, prueba.get("origen")), nombre(catalogo, prueba.get("destino"))
+    if motivo == "no-aceptado":
+        return f"En {b}: acepta a {a} como controlador (compara el código de los dos)."
+    if motivo in ("espera-permiso", "sin-permiso", "apagado"):
+        return f"En {a} y {b}: enciende el permiso de control."
+    donde = " y ".join(nombre(catalogo, x) for x in (prueba.get("origen"), prueba.get("destino")) if x) or "los aparatos"
+    que = prueba.get("hace_falta") or f"sigue la prueba «{prueba.get('titulo')}» y mira la pantalla"
+    return f"En {donde}: {que}."
+
+
+def guardar(ruta: Path | str, catalogo: dict[str, Any]) -> None:
+    """Escritura atómica (temporal + reemplazo), con el mismo formato que el generador."""
+    ruta = Path(ruta)
+    tmp = ruta.with_name(f"{ruta.name}.tmp-{os.getpid()}")
+    tmp.write_text(json.dumps(catalogo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, ruta)
+
+
+def anotar(ruta: Path | str, ident: str, estado: str, nota: str, *, version: str | None = None,
+           evidencia: Path | str | None = None, fecha: str | None = None) -> dict[str, Any]:
+    """Anota el resultado de una prueba sin tocar nada más. `ok` exige la línea del aparato en la evidencia."""
+    if estado not in ESTADOS:
+        raise ValueError(f"estado desconocido: {estado} (valen: {', '.join(ESTADOS)})")
+    if estado == "ok":
+        try:
+            texto = Path(evidencia).read_text(encoding="utf-8", errors="replace") if evidencia else ""
+        except OSError:
+            texto = ""
+        if not any(m.group(2) == "ok" for m in _RE_FIN.finditer(texto)):
+            raise ValueError("«ok» exige --evidencia con la línea «prueba-fin … resultado=ok» del aparato")
+    fecha = fecha or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ruta = Path(ruta)
+    # Cerrojo en la carpeta (el archivo se reemplaza): leer, cambiar y escribir es un solo paso.
+    cerrojo = os.open(ruta.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(cerrojo, fcntl.LOCK_EX)
+        catalogo = cargar(ruta)
+        prueba = buscar(catalogo, ident)
+        if prueba is None:
+            raise KeyError(ident)
+        cuando = f"{fecha[:10]} con la {version}" if version else f"{fecha[:10]}, versión de la app sin dato"
+        prueba.update({"estado": estado, "ultimo": f"{nota} · {cuando}" if nota else cuando, "anotado": fecha})
+        if evidencia:
+            # Relativa a la carpeta del catálogo cuando está dentro: así vale en cualquier copia del repo.
+            ev, base = Path(evidencia).resolve(), ruta.parent.resolve()
+            prueba["evidencia"] = str(ev.relative_to(base) if ev.is_relative_to(base) else ev)
+        else:
+            prueba.pop("evidencia", None)
+        guardar(ruta, catalogo)
+    finally:
+        os.close(cerrojo)
+    return prueba
+
+
+def conservar_resultados(nuevo: dict[str, Any], viejo: dict[str, Any]) -> dict[str, Any]:
+    """Al regenerar, lo anotado se conserva por id; lo anotado de ids que ya no existen va a `retirados`."""
+    anotadas = {p["id"]: p for p in [*viejo.get("retirados", []), *viejo.get("pruebas", [])] if "anotado" in p}
+    for p in nuevo.get("pruebas", []):
+        antes = anotadas.pop(p["id"], None)
+        if antes:
+            p.update({k: antes[k] for k in ("estado", "ultimo", "anotado", "evidencia") if k in antes})
+    if anotadas:
+        nuevo["retirados"] = list(anotadas.values())
+    return nuevo

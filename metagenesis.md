@@ -1031,6 +1031,22 @@ Peticiones pendiente), la Maggabox (nodo Linux) y las neuronas MaggaBook, Maggab
 MetaGenesis y de Astraura debe mostrar qué medios, neuronas y nodos sostienen su canal, sus capacidades y por qué
 antena, capa o medio viaja cada sincronización (encargo CAN1201M). Un medio nuevo se registra aquí y en el registro.
 
+## 🧪 Catálogo de pruebas de la malla (CAT1205A · 05-12)
+
+Todas las pruebas de la malla (767, 16 familias) están en `starseed_memory_root/pruebas/catalogo-malla-1130.json`.
+El Director presidente y sus tareas programadas piden desde ahí la siguiente prueba, y el bucle de automejora
+(`architecture/automejora-pruebas-malla.md`) se alimenta de sus resultados. La batería vieja sigue igual.
+
+- `python3 scripts/puente/pruebas_malla.py catalogo resumen` · cuántas hay y cómo van.
+- `… catalogo siguiente` · la próxima que se puede correr sin manos (`--vivas`, `--aceptadas` para decir más).
+- `… catalogo correr <id>` · la lanza y anota lo que diga el aparato.
+- `… catalogo anotar <id> --estado … --nota …` · anota a mano; `ok` exige `--evidencia` con la línea del aparato.
+
+**Honestidad:** sin la línea `prueba-fin` del aparato no hay `ok`; `aceptada` no es `ok`; lo que pide a la persona
+queda en `pendiente-persona` con qué hacer y dónde; lo que no tiene aparato no es un fallo. Hoy archivo y llamada
+llegan como mucho a `parcial`, porque la app no mide la huella en destino ni el audio y vídeo de cada lado.
+Mensaje, archivo y llamada solo se miden saliendo de la Mac. Al regenerar el catálogo, lo anotado se conserva por id.
+
 ## 🧭 MetaGenesis lo sabe todo, siempre, desde cualquier medio (Maggasukha, 30-11)
 
 MetaGenesis guarda y sirve en tiempo real el historial y el estado de todo el workflow: servidores, nodos y neuronas
