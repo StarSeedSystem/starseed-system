@@ -1,0 +1,84 @@
+{
+ "ola": "oracle-20261206",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "BON2002",
+   "ola": "capacidad-1002",
+   "titulo": "Autoverificación de modelos Bonsai locales",
+   "archivos": [
+    "scripts/verificar-modelo.ts",
+    "scripts/modelo-catálogo.json"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para la ola capacidad-1002 que detecte automáticamente la versión y tamaño de los modelos Ternary Bonsai instalados localmente en StarSeed OS. El script debe leer el directorio de modelos, extraer información de versión y tamaño, y generar un reporte JSON sin requerir red, credenciales ni compilaciones. Solo módulo puro, pruebas incluidas. Cada archivo debe ser nuevo, distinto y autónomo (ninguno depende del otro para funcionar). Pruebas puras con Vitest, sin mocks de Node, sin importar route.ts.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BRP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Reparto de Bonsai por aparato",
+   "archivos": [
+    "src/lib/astraura/reparto-bonsai.ts",
+    "src/lib/astraura/reparto-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo puro y NUEVO en src/lib/astraura/reparto-bonsai.ts. No toques ningún otro archivo, no uses red, credenciales ni git, y no añadas dependencias. Exporta el tipo `TipoAparato = \"servidor\" | \"computadora\" | \"telefono\" | \"tableta\" | \"web\"`, la interfaz `ModeloBonsai { id: string; nombre: string; tamanoGb: number; formato: string }` y la función `elegirBonsai(tipo: TipoAparato, ramLibreGb: number): { local: ModeloBonsai; sugerido: ModeloBonsai | null; motivo: string }`. Reglas según el plan del 01-12: con ≥10 GB libres, el local es Ternary Bonsai 2.5 27B Q2_0 (7,67 GB) y no hay sugerido. Un servidor con menos de 10 GB usa Bonsai 2 9B Q2_0 (2,56 GB). Una computadora usa Bonsai 2 4B Q2_0 (1,21 GB). Teléfono y tableta usan Bonsai 2 2B Q2_0 (0,55 GB). La web usa Bonsai 1.7B ONNX (0,5 GB). Si un modelo no cabe en la RAM libre, baja al siguiente más pequeño. Cuando el local no es el 27B, `sugerido` es el 27B «a distancia». Si un valor de RAM es negativo o no es finito, lanza un `Error` con un mensaje en español. Sin `any`, comentarios en español con acentos, ≤120 líneas. Escribe src/lib/astraura/reparto-bonsai.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false) y prueba cada tipo de aparato, los bordes de 10 GB, la bajada cuando no cabe y la entrada inválida. Prohibido `vi.mock`.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BRP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Reparto puro de modelo Bonsai por aparato",
+   "archivos": [
+    "src/lib/astraura/reparto-bonsai.ts",
+    "src/lib/astraura/reparto-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en src/lib/astraura/reparto-bonsai.ts, de 120 líneas como máximo. No uses red, credenciales, git, fs ni dependencias nuevas. Debe decidir qué modelo Bonsai usa cada neurona según la decisión del 01-12 recogida en architecture/plan-bonsai-astraura-1201.md. Exporta: (1) el tipo `TipoAparato` = 'servidor' | 'computadora' | 'telefono' | 'tableta' | 'web'; (2) la interfaz `PerfilAparato` { tipo: TipoAparato; ramLibreGb: number }; (3) la interfaz `EleccionBonsai` { modelo: string; cuantizacion: string; tamanoGb: number; ejecucion: 'local' | 'remota'; sugerir27B: boolean; motivo: string }; (4) la constante `TABLA_BONSAI` (readonly) con estas filas: 'Ternary Bonsai 2.5 27B' Q2_0 7,67 GB; 'Ternary Bonsai 2 9B' Q2_0 2,56 GB; 'Ternary Bonsai 2 4B' Q2_0 1,21 GB; 'Ternary Bonsai 2 2B' Q2_0 0,55 GB; 'Ternary Bonsai 1.7B' ONNX 0,5 GB; (5) la función `elegirBonsai(perfil: PerfilAparato): EleccionBonsai`. Reglas: con ramLibreGb >= 10 y tipo distinto de 'web', usa el 27B en local y sugerir27B=true. 'servidor' con menos de 10 GB usa el 9B. 'computadora' usa el 9B si ramLibreGb >= 4 y el 4B si queda por debajo. 'telefono' y 'tableta' usan el 2B. 'web' usa siempre el 1.7B ONNX. En todos los casos sin 27B local, sugerir27B=false y ejecucion='local'. Si el modelo elegido no cabe (tamanoGb > ramLibreGb * 0,8), baja al siguiente modelo más pequeño de la tabla que sí quepa. Si no cabe ninguno, devuelve el más pequeño con ejecucion='remota' y un motivo que lo explique. Un ramLibreGb negativo, NaN o infinito se trata como 0. El `motivo` es una frase corta en español con acentos. Sin `any`. Comentarios en español. Escribe también src/lib/astraura/reparto-bonsai.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false y vi.mock está prohibido), con al menos 8 casos: cada tipo de aparato, el umbral exacto de 10 GB, el umbral de 4 GB en computadora, la bajada por falta de memoria, el caso remoto sin memoria y las entradas no válidas (NaN y negativas). Comprueba con npx tsc --noEmit y npx vitest run src/lib/astraura/reparto-bonsai.test.ts.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1201",
+   "ola": "capacidad-1002",
+   "titulo": "Detectar modelo Bonsai disponible",
+   "archivos": [
+    "./cap-detector-1201.ts",
+    "./cap-detector-1201.__tests__/cap-detector-1201.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro que detecta y reporta el modelo Ternary Bonsai compatible con el espacio de almacenamiento disponible en el dispositivo actual. Sin importaciones externas, sin side effects, lógica determinista por rangos de GB. Incluye función detectar_capacidad_actual y tests unitarios puros para verificación de umbrales y rangos de modelos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Calculadora de reparto de Bonsai por aparato",
+   "archivos": [
+    "src/lib/capacidad/reparto-bonsai.ts",
+    "src/lib/capacidad/reparto-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro en TypeScript (sin red, sin credenciales, sin git) que, dado un aparato con su RAM total y RAM libre, devuelva el modelo Bonsai que le corresponde según la tabla de reparto de capacidad-1002: servidor (≥10 GB libres) sugiere Ternary Bonsai 2.5 27B; computadora (4–10 GB) Ternary Bonsai 2 9B/4B; teléfono/tableta Bonsai 2 2B/1.7B; web/PWA Bonsai 1.7B ONNX. La función exportada debe ser pura: entrada {ramTotalGb, ramLibreGb, tipoAparato}, salida {modeloPredeterminado, tamanoGb, sugiereBonsai27B}. Si la RAM libre es negativa o el tipo es desconocido, devolver un error tipado (no lanzar). Incluye una tabla de tamaños en GB como constante exportada. Escribe pruebas puras con vitest (describe/it/expect, sin vi.mock, sin importar routes) cubriendo cada rango de la tabla, fronteras exactas (10, 4 GB) y casos de error. Máximo 120 líneas por archivo, textos y comentarios en español con acentos, sin any.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CID1202",
+   "ola": "capacidad-1002",
+   "titulo": "Consentimiento y huella de descarga de modelo",
+   "archivos": [
+    "src/lib/astraura/consentimiento-descarga.ts",
+    "src/lib/astraura/consentimiento-descarga.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro y estricto (sin any, sin red, sin fs, sin crypto) en src/lib/astraura/consentimiento-descarga.ts para las instalaciones de modelos locales: se instalan con consentimiento, tamaño visible y huella verificada. Exporta: formatearTamano(bytes: number): string, en español con coma decimal (por ejemplo «5,99 GB» o «550 MB»); textoConsentimiento(modelo: { nombre: string; bytes: number; licencia: string }): string, una frase clara y sin jerga que diga el tamaño; y estadoHuella(esperada: string, calculada: string | null): 'verificada' | 'distinta' | 'pendiente', que compara hexadecimales SHA-256 sin distinguir mayúsculas y rechaza longitudes distintas de 64. La función no calcula hashes: solo los compara. Pruebas en src/lib/astraura/consentimiento-descarga.test.ts con `import { describe, it, expect } from \"vitest\"`: los bytes de los archivos Bonsai del plan (5,99 GB, 7,67 GB, 0,63 GB), 0 bytes, huella en mayúsculas, huella corta, calculada null. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ]
+}
