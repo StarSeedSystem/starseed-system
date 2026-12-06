@@ -232,8 +232,6 @@ describe('crearSalas', () => {
     expect(salas.presencia(tema)).toBe(1);
   });
 
-
-
   it('debería devolver el tema de una conexión', () => {
     const salas = crearSalas();
     const tema = 'estacion-p:TemaX12345678';
