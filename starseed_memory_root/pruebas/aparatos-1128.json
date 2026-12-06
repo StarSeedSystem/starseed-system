@@ -22,7 +22,7 @@
     "telefono": {
       "nombre": "Maggaphone",
       "so": "Android",
-      "neurona": "2f497ab2-7abc-4e2e-9b94-ff3337e6984b",
+      "neurona": None,
       "acceso": "espejo"
     }
   }
