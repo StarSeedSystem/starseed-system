@@ -34,7 +34,7 @@ describe("CapasDeMiCuentaPanel - Estado visual", () => {
   });
 
   it("muestra mensaje de error cuando error está definido", () => {
-    renderWithAppearance(<CapasDeMiCuentaPanel error="Error de conexión" />);
+    renderWithAppearance(<CapasDeMiCuentaPanel error="Error de conexión" loading={false} proyectos={[]} />);
     expect(screen.getByText("Error de conexión")).toBeInTheDocument();
   });
 
@@ -46,8 +46,8 @@ describe("CapasDeMiCuentaPanel - Estado visual", () => {
 
   it("muestra mensaje cuando no hay capas en drive (modo drive)", () => {
     renderWithAppearance(<CapasDeMiCuentaPanel proyectos={[]} loading={false} error={null} />);
-    // Check that component renders without crashing
-    expect(screen.getByText("Capas de mi cuenta")).toBeInTheDocument();
+    expect(screen.getByText(/no hay capas registradas en la neurona/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /reintentar/i })).toBeInTheDocument();
   });
 });
 
