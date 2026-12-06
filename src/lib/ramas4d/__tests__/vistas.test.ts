@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { SYNCED_KEYS } from '@/lib/settings-sync';
 import { validarVariacionPublica } from '../../variaciones/fuentes';
 import {
   CLAVE_VISTAS,
@@ -171,5 +172,12 @@ describe('vistas de Ramas 4D · compartir con permiso', () => {
     expect(variacion.familia).toBe('ramas4d');
     expect(variacion.payload).toEqual(VISTA_DEFECTO);
     expect(JSON.stringify(variacion)).not.toContain('/privado');
+  });
+});
+
+describe('vistas de Ramas 4D · clave sincronizada', () => {
+  it('usa la clave sincronizada del OS', () => {
+    expect(CLAVE_VISTAS).toBe('starseed.ramas4d.vistas.v1');
+    expect(SYNCED_KEYS).toContain(CLAVE_VISTAS);
   });
 });

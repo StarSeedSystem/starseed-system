@@ -50,6 +50,10 @@ export const VISTA_DEFECTO: VistaConfig = {
   etiquetas: { visibles: true, tamano: 1, estilo: 'natural' },
 };
 
+/** Un color personalizado compartido solo puede ser #rgb o #rrggbb: nada de CSS arbitrario. */
+const soloHex = (m: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(m).filter(([, v]) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)));
+
 const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
 const txt = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d);
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
@@ -57,10 +61,6 @@ const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 const mapa = (v: unknown): Record<string, string> => {
   const salida: Record<string, string> = {}; for (const [k, val] of Object.entries(obj(v))) if (typeof val === 'string') salida[k] = val; return salida;
 };
-
-/** Un color personalizado compartido solo puede ser #rgb o #rrggbb: nada de CSS arbitrario. */
-const soloHex = (m: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(m).filter(([, v]) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)));
 
 export function normalizarConfig(crudo: unknown): VistaConfig {
   const c = obj(crudo);
