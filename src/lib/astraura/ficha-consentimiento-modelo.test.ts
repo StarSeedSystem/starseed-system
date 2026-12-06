@@ -9,7 +9,7 @@ import {
   huellaValida,
   type AparatoLocal,
   type ModeloOfrecido,
-} from "../ficha-consentimiento-modelo";
+} from "./ficha-consentimiento-modelo";
 
 const GIB = 1_073_741_824;
 
