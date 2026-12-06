@@ -29,12 +29,10 @@ export function decidirCompilacion(
     }
   }
 
-  const conNativo = relevantCommits.filter(c => c.tocaNativo);
-  if (conNativo.length === 0) {
+  const ultimo = relevantCommits[relevantCommits.length - 1];
+  if (!ultimo.tocaNativo) {
     return { compilar: false, sha: null, motivo: 'sin arreglos nativos nuevos' };
   }
-
-  const ultimo = relevantCommits[relevantCommits.length - 1];
   if (ultimo.ci !== 'verde') {
     const motivo = ultimo.ci === 'pendiente' ? 'la última versión no tiene CI verde' : 'la última versión no tiene CI verde';
     return { compilar: false, sha: null, motivo };
