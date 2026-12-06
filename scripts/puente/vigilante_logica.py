@@ -432,12 +432,14 @@ def _t_epoch(t):
 
 def clave_reapertura(correccion):
     """El PELDAÑO de la escalera que pide una corrección: (intentos, reintentos del medio, modelo).
-    El director reescribe la misma corrección en cada pasada con otra hora; el peldaño no cambia."""
+    El director reescribe la misma corrección en cada pasada con otra hora; el peldaño no cambia.
+    (SUP1206F) Tras un apagón de cupos no sube ningún contador: ahí el peldaño lo da la hora de la caída."""
     c = correccion if isinstance(correccion, dict) else {}
-    return "%s|%s|%s" % (
+    return "%s|%s|%s%s" % (
         int(c.get("intentos_auto") or 0),
         int(c.get("reintentos_medio") or 0),
         str(c.get("modelo_siguiente") or ""),
+        "|%s" % c["caida"] if c.get("caida") else "",
     )
 
 

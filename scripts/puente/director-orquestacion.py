@@ -407,7 +407,7 @@ def correccion_de(entrada):
     """PURA. Los campos que la escalera cambió, con la forma de `progreso-correcciones.json`.
     `modelo_siguiente` va siempre (None = sin modelo clavado: lo elige el orquestador) y
     `intentos_auto` también, para que la escalera suba de escalón y no repita «libre» siempre."""
-    return {
+    correccion = {
         "estado": entrada.get("estado"),
         "nota": entrada.get("nota"),
         "modelo_siguiente": entrada.get("modelo_siguiente"),
@@ -415,6 +415,9 @@ def correccion_de(entrada):
         "reintentos_medio": entrada.get("reintentos_medio", 0),
         "t": entrada.get("t"),
     }
+    if entrada.get("caida"):
+        correccion["caida"] = entrada["caida"]
+    return correccion
 
 
 def anotar_correcciones(nuevas, ruta=None):

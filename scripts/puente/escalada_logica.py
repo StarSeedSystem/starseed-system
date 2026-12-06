@@ -333,8 +333,11 @@ def aplicar(progreso, tid, paso, ahora):
     entrada = p[tid]
 
     entrada["estado"] = paso["estado"]
+    # (SUP1206D) Un apagón de cupos no es de la tarea: ni intento ni reintento del medio. Pero el vigilante reabre
+    # una vez por peldaño y aquí no sube ninguno: el peldaño es la hora de ESTA caída (`clave_reapertura`).
+    caida = entrada.pop("caida", None)
     if paso.get("sin_proveedor"):
-        pass  # (SUP1206D) un apagón de cupos no es de la tarea: ni intento ni reintento del medio
+        entrada["caida"] = entrada.get("t") or caida
     elif paso.get("no_cuenta"):
         entrada["reintentos_medio"] = int(entrada.get("reintentos_medio") or 0) + 1
     else:

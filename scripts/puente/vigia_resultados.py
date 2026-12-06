@@ -34,6 +34,9 @@ DEL_MEDIO = SIN_ESCRITOR + ("poco disco", "disco casi lleno")
 EN_MANOS = ("en_curso", "reasignada", "pendiente_aprobacion", "esperando_aprobacion")
 REPETIR_AVISO_S = 6 * 3600
 REAPARTAR_S = 6 * 3600
+#: Un «sin cambios» en menos de esto no lo intentó nadie: el 06-12, sin cupo, quince tareas de la dirección acabaron
+#: así seis veces cada una en 40 segundos y se apartaban por «mal planteadas».
+INTENTO_MINIMO_S = 90
 SIN_INTEGRAR_S = 3 * 3600
 
 
@@ -86,10 +89,15 @@ def medir(eventos, commits, runs, ahora) -> dict:
     evs = sorted((dict(e, _t=_epoch(e.get("t"))) for e in eventos if isinstance(e, dict)), key=lambda e: e["_t"])
     dia = [e for e in evs if e["_t"] >= ahora - 86400]
     por_tarea: dict = {}
+    empezo: dict = {}
     for e in dia:
         tid = str(e.get("tarea") or "")
         if tid and e.get("tipo") in ("inicio", "sin_cambios", "commit"):
             c = por_tarea.setdefault(tid, {"inicio": 0, "sin_cambios": 0, "commit": 0})
+            if e["tipo"] == "inicio":
+                empezo[tid] = e["_t"]
+            elif e["tipo"] == "sin_cambios" and e["_t"] - empezo.get(tid, 0) < INTENTO_MINIMO_S:
+                continue
             c[e["tipo"]] += 1
     # Parado: huecos de más de 10 min sin actividad en las últimas 6 h.
     desde = ahora - 6 * 3600

@@ -134,6 +134,18 @@ class SinEscritor(unittest.TestCase):
         self.assertEqual(set(d["apartar"]), {"R0", "R1"})
         self.assertIn("ruta de salida no permitida", d["tarea_arreglo"]["prompt"])
 
+    def test_un_sin_cambios_en_segundos_no_es_un_intento(self):
+        eventos = []
+        for i in range(8):
+            t = time.localtime(AHORA - (600 - i * 60) * 60)
+            eventos.append(dict(ev(600 - i * 60, "inicio", "PUE1205B"), t=time.strftime("%Y-%m-%d %H:%M:%S", t)))
+            t2 = time.localtime(AHORA - (600 - i * 60) * 60 + 40)
+            eventos.append({"t": time.strftime("%Y-%m-%d %H:%M:%S", t2), "tipo": "sin_cambios", "tarea": "PUE1205B",
+                            "texto": "ningún modelo tocó archivos"})
+        _, causas, d = pasar(eventos)
+        self.assertNotIn("tarea_sin_cambios", tipos(causas))
+        self.assertEqual(d["apartar"], {})
+
     def test_nunca_corta_a_quien_esta_escribiendo(self):
         eventos = [ev(30 + i, "fallo", t, "vitest TIMEOUT 600s") for i, t in enumerate("ABCD")]
         manos = {"A": {"estado": "en_curso"}, "B": {"estado": "reasignada"}, "C": {"estado": "pendiente_aprobacion"}}

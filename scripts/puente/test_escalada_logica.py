@@ -42,6 +42,21 @@ class SinNingunProveedor(unittest.TestCase):
         self.assertEqual(nuevo["T1"]["estado"], "pendiente")
         self.assertEqual((nuevo["T1"]["intentos_auto"], nuevo["T1"]["reintentos_medio"]), (7, 6))
 
+    def test_cada_caida_es_un_peldano_nuevo_para_el_vigilante(self):
+        """(SUP1206F) Sin contador que suba, la misma clave dejaba la tarea caída sin reabrir hasta la otra tanda."""
+        import vigilante_logica as VL
+        claves = []
+        for cayo, ahora in (("12:00:00", "13:30:00"), ("13:31:00", "14:40:00")):
+            e = {"estado": "fallo", "nota": "ningún proveedor respondió (todos caídos)", "t": "2026-12-06 " + cayo,
+                 "intentos_auto": 7, "reintentos_medio": 6}
+            ahora = "2026-12-06 " + ahora
+            claves.append(VL.clave_reapertura(aplicar({"T1": e}, "T1", self.paso(ahora, **e), ahora)["T1"]))
+        self.assertNotEqual(*claves)
+        # Un fallo de verdad vuelve a la clave de siempre, aunque antes hubiera una caída.
+        e = {"estado": "fallo_tsc", "nota": "3 errores tsc", "t": "2026-12-06 15:00:00", "caida": "2026-12-06 13:31:00"}
+        real = aplicar({"T1": e}, "T1", self.paso("2026-12-06 15:05:00", **e), "2026-12-06 15:05:00")["T1"]
+        self.assertEqual(VL.clave_reapertura(real).count("|"), 2)
+
     def test_un_fallo_de_la_tarea_sigue_subiendo_la_escalera(self):
         p = self.paso("2026-12-06 12:00:10", estado="fallo_tsc", nota="3 errores tsc", intentos_auto=8)
         self.assertEqual(p["estado"], "bloqueante")
