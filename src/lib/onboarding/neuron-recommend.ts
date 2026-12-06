@@ -1,5 +1,7 @@
 "use client";
 
+import { calcularRepartoBonsai, TAMANOS_BONSAI, TipoAparato, ÉxitoReparto, ErrorReparto } from "@/lib/capacidad/reparto-bonsai";
+
 /**
  * Recomendador de neurona — detección REAL de hardware + mejores opciones.
  * ============================================================================
@@ -72,23 +74,65 @@ export function recomendar(hw: HW): { modelo: string; conciencia: string; motor:
   let modelo = "bitnet-2b";
   let conciencia = "semilla";
   const ram = hw.ramGB;
+
+  if (ram === null) {
+    modelo = hw.movil ? "needle2" : "bitnet-2b";
+    razones.push("Tu navegador no expone la RAM, así que elijo una opción conservadora que corre bien en casi cualquier equipo. Puedes subir de modelo cuando quieras en Ajustes → Neurona.");
+    const motor: "auto" | "bitnet-158" = "auto";
+    razones.push("Motor en modo auto: usa tu BitNet 1.58 local cuando está disponible y releva a la red cuando conviene.");
+    const elegido = MODELOS.find((m) => m.id === modelo);
+    if (elegido && !elegido.url) {
+      const descargable = [...MODELOS].filter((m) => m.url).sort((a, b) => a.ramMin - b.ramMin)[0];
+      if (descargable) {
+        razones.push(`El modelo ${elegido.nombre} está «por publicar»: aún no tiene descarga. De momento recomiendo ${descargable.nombre}, el único que puedes instalar hoy.`);
+        modelo = descargable.id;
+      }
+    }
+    if (hw.movil) razones.push("Dispositivo móvil: mientras las apps nativas móviles están en diseño, la web instalable (PWA) es la vía recomendada.");
+    if (hw.nucleos) razones.push(`${hw.nucleos} núcleos de CPU disponibles para la inferencia ternaria local.`);
+    if (hw.gpu) razones.push(`GPU detectada: ${hw.gpu}.`);
+    return { modelo, conciencia, motor, razones };
+  }
+
+  const tipoAparato: "servidor" | "computadora" | "telefono" | "tableta" | "web" | "pwa" = ram >= 10
+    ? "servidor"
+    : ram >= 4
+      ? "computadora"
+      : ram >= 1
+        ? "tableta"
+        : "web";
+
+  const ramLibre = ram;
+
+  const reparto = calcularRepartoBonsai(ram, ramLibre, tipoAparato);
+
+  if (reparto.éxito) {
+    const éxito = reparto as ÉxitoReparto;
+    modelo = éxito.modeloPredeterminado;
+    razones.push(`Modelo sugerido para ${tipoAparato}: ${éxito.modeloPredeterminado} (${éxito.tamanoGb} GB)`);
+    if (éxito.sugiereBonsai27B) {
+      razones.push("Sugiere Bonsai 27B por alta capacidad de RAM libre.");
+    }
+    conciencia = "brote";
+  } else {
+    const error = reparto as ErrorReparto;
+    razones.push(`No se pudo determinar modelo: ${error.mensaje}`);
+  }
+
   if (ram === null) {
     modelo = hw.movil ? "needle2" : "bitnet-2b";
     razones.push("Tu navegador no expone la RAM, así que elijo una opción conservadora que corre bien en casi cualquier equipo. Puedes subir de modelo cuando quieras en Ajustes → Neurona.");
   } else if (ram >= 8) {
-    modelo = "bonsai-8b";
     conciencia = "brote";
     razones.push(`Detecté ${ram} GB de RAM (o más): tu equipo puede con el modelo estándar de 8B ternario, el más capaz de la familia 1.58-bit, y con una caché local de conciencia colectiva (Brote).`);
   } else if (ram >= 6) {
-    modelo = "bonsai-8b-1bit";
     razones.push(`Con ${ram} GB de RAM cabe el Bonsai 8B en 1-bit puro (~1.15 GB): máxima capacidad sin arriesgar la fluidez.`);
   } else if (ram >= 4) {
-    modelo = "bonsai-1.7b";
     razones.push(`Con ${ram} GB de RAM, el Ternary Bonsai mini (1.7B, ~462 MB) da el mejor equilibrio entre inteligencia local y memoria libre.`);
   } else {
-    modelo = hw.movil ? "needle2" : "bitnet-2b";
     razones.push(`Con ${ram} GB de RAM conviene la opción más ligera; el razonamiento pesado puede apoyarse en la conciencia colectiva remota.`);
   }
+
   const motor: "auto" | "bitnet-158" = "auto";
   razones.push("Motor en modo auto: usa tu BitNet 1.58 local cuando está disponible y releva a la red cuando conviene.");
   // (Ola 226) Nunca recomendar un modelo sin url publicada: cae al primer descargable.
