@@ -1,0 +1,31 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "PAV1205Bb",
+   "ola": "PAV1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "titulo": "Canal de diseño en MetaGenesis: tarjeta de parte de avance con opciones elegibles y panel de notas por proyecto",
+   "archivos": [
+    "src/components/metagenesis/parte-avance-card.tsx",
+    "src/components/metagenesis/notas-proyecto-panel.tsx",
+    "src/lib/metagenesis/partes-avance.ts",
+    "src/lib/metagenesis/__tests__/partes-avance.test.ts"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-05 18:23 · Maggasukha: elecciones de variaciones con opciones comandadas desde el canal de diseño en todos sus medios",
+   "prompt": "Lee metagenesis.md (PAV1205) y el formato de scripts/puente/parte_avance.py (contexto.proyecto, paso, parte, estado; opciones [{id,nombre,que}]). En el chat del canal de diseño de /metagenesis, los mensajes con ese contexto se pintan como tarjeta de parte: estado, qué es, para qué se usa, datos técnicos plegables, enlaces a carpetas (Biblioteca y Drive) y, si hay opciones, botones para elegir una y un campo de nota; al elegir se envía al canal el mensaje «<proyecto> <paso>: elijo X · <nota>». Panel lateral «Notas del proyecto» que lee el libro de notas por la API existente del director. Módulo puro con pruebas vitest; sin next build en la Mac.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47656454384`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47664107920) falla «pruebas TS»: reground hover:border-ring/40 rounded-full h-7 cursor-pointer gap-1 px-2 text-xs relative overflow-hidden transition-all duration-300 text-foreground bg-foreground/5 hover:bg-foreground/15 border border-foreground/20 shadow-lg backdrop-blur-md group/glassbtn\"\n              data-component=\"button\"\n            >\n              <div\n                class=\"absolute inset-0 z-0 bg-gradient-to-tr from-foreground/5 via-transparent to-foreground/10 opacity-0 group-hover/glassbtn:opacity-100 transition-opacity duration-500 pointer-events-none\"\n              />\n              <span\n                class=\"relative z-10 drop-shadow-\n2026-12-06T15:04:35.2181574Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47656454384:refs/remotes/origin/nube/47656454384\"` y `git cherry-pick --no-commit ddf84a860c69 fd60ccc5755f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/notas-proyecto-panel.tsx, src/components/metagenesis/parte-avance-card.tsx, src/lib/metagenesis/__tests__/partes-avance.test.ts, src/lib/metagenesis/conexion.ts, src/lib/metagenesis/partes-avance.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47656454384",
+   "dependencias_ya_en_main": [
+    "PAV1205A-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "PAV1205Bb"
+  ]
+ }
+}
