@@ -1,0 +1,158 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "prioridad": 99,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "titulo": "El chat de los canales en MetaGenesis se ve y se escribe sin la Mac (por el espejo del A1) (parte 1 de 2)",
+   "archivos": [
+    "src/components/mando/chat-director.tsx",
+    "src/components/mando/panel-chat-especializado.tsx",
+    "src/lib/mando/chat-director-feed.ts"
+   ],
+   "depende": [],
+   "segundos": 28,
+   "t": "2026-12-06 09:10:28",
+   "rama": "ola/CHT1205A-d1",
+   "sha": null,
+   "intentos_auto": 10,
+   "modelo_siguiente": null,
+   "reintentos_medio": 2,
+   "corregido": "2026-12-05 22:15:25",
+   "trabajo_en_rama": true,
+   "fallo_lineas": [
+    "en GitHub (run 47654981520) falla «tsc»: 13:29:48.3396657Z ##[error]src/components/mando/panel-chat-especializado.tsx(189,52): error TS2322: Type 'FuenteEspejo' is not assignable to type 'FuenteEntrada'.",
+    "2026-12-06T13:29:48.3399381Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'."
+   ],
+   "apartada_por": "vigia-resultados",
+   "arreglo": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "CHT1205A-d1b",
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12, palabras suyas): «por momentos no funciona abrir MetaGenesis desde algún otro medio porque dice que la Mac está apagada o sin túnel, pero la Mac debe ser un medio aparte: debería de funcionar con los demás contenedores que usa MetaGenesis en todos sus medios de capacidades para todos los canales activos; todo debe ser autoenrutable. Y no aparecen los mensajes del chat del canal dentro de la app de StarSeed OS en MetaGenesis desde los demás medios aparte de esta Mac, y da error al intentar entrar al canal».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): en la página de MetaGenesis los canales leen SOLO de la Mac: `chat-director.tsx` pide `/api/mando/director-chat` y `panel-chat-especializado.tsx` pide `/api/mando/canales-direccion?canal=…`; en otro aparato esas llamadas van al túnel de la Mac. Si la Mac está apagada, ahogada o relanzando el túnel, `chat-director` hace `if (!res.ok) return;` (lista vacía, sin decir nada) y `panel-chat-especializado` lanza `HTTP <estado>` (el error al entrar al canal). PERO los mismos mensajes ya están fuera de la Mac: el servicio `genesis_chats_puerta.py` sube el espejo de los canales a la puerta de datos del A1 (131 671 registros subidos, último envío hace segundos) y el cliente web ya existe: `src/lib/chats-genesis/puerta-chats.ts` (`crearClienteChatsGenesis().feed({fuente, desde, esperar, limite})` y `enviar(…)` firmado por el aparato emparejado). La pestaña Genesis de Astraura ya lo usa (`src/components/chats-genesis/hilo-direccion.tsx`): mira cómo traduce los registros del espejo a mensajes.\n\nQUÉ HACER:\n1) Módulo PURO `src/lib/mando/canal-por-espejo.ts`: dado el canal de MetaGenesis (principal, general, audiovisual) devuelve la fuente del espejo que le toca (mira `FUENTES_ESPEJO`, `FUENTES_ESPEJO_ESPECIALIZADAS` y cómo marca la Mac `canalEspecializado`) y convierte `RegistroEspejo[]` al formato de mensaje que ya pintan `chat-director` y `panel-chat-especializado`, sin duplicar los que ya llegaron por la Mac (misma id o mismo t+de+texto).\n2) En los dos componentes: si la petición a la Mac falla (sin respuesta, 5xx, o el estado remoto es «mac-apagada»), se leen los mensajes del espejo del A1 y se enseñan, con una línea a la vista: «Mensajes por el A1 (espejo). La Mac no responde; último latido hace X». Cuando la Mac vuelve, se funde sin saltos. Nunca una lista vacía con un error si el espejo tiene mensajes; si tampoco responde el A1 se dice qué dos medios se probaron.\n3) Escribir sin la Mac: si el aparato está emparejado se envía con `enviar` del cliente del espejo (queda en «entradas» y la Mac o el nodo líder la recogen); si no lo está, se muestra el texto que ya existe en `TEXTOS_SIN_RED` y se conserva el borrador. Nunca se pierde lo escrito.\n4) Pruebas: el módulo puro (mapa canal→fuente, conversión, sin duplicados, orden por tiempo) y los dos componentes con `fetch` y el cliente del espejo inyectados (Mac caída → se ven los mensajes del espejo y el aviso; Mac viva → no se llama al espejo; los dos caídos → mensaje que nombra los dos medios). No debilites las pruebas que ya hay en `src/components/mando/__tests__/chat-director.test.tsx` y `panel-chat-especializado-rico.test.tsx`.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, el A1, la red, credenciales reales ni carpetas reales del usuario (todo con dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 1 DE 2 (la dirección dividió CHT1205A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/mando/chat-director.tsx, src/components/mando/panel-chat-especializado.tsx, src/lib/mando/chat-director-feed.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-12-05 22:12:15\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 06:05:45\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-06 07:01:48\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-06 07:14:46\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-06 07:30:35\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 07:35:21\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 07:40:05\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 07:43:21\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 08:22:13\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 08:28:21\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 09:03:37\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 09:05:13\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n{\"t\": \"2026-12-06 09:10:28\", \"tarea\": \"CHT1205A-d1\", \"paso\": \"tsc\", \"errores_antes\": 2, \"errores_despues\": 2, \"reparado\": false}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "fondos-1126",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "revisor": {
+    "origen": "FON1126A-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "FON1126A-d1-d1",
+   "titulo": "«Elige tu fondo»: vista previa de cada fondo, se elige uno solo, todo el catálogo modificable y «añadir más» desde la Librería o archivos pr (parte 1 de 3)",
+   "archivos": [
+    "src/components/onboarding/elegir-fondo-inicial.tsx"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (26-11) sobre la ventana «Elige tu fondo» de la guía, la que sale al configurar la neurona (`elegir-fondo-inicial.tsx`, usada en `onboarding-wizard.tsx`). Contrato de fondos: architecture/fondos-shaders.md. Hoy: cada opción muestra el mismo icono genérico de imagen y se pueden marcar varias a la vez (`alternar` hace una lista; en su captura salían tres marcadas). Pide: (1) **vista previa real de cada fondo** en su tarjeta: miniatura del efecto o set (con el componente de `shaders` ya instalado en pequeño, quieto o a pocos cuadros, respetando el modo de rendimiento y «movimiento reducido»; si no hay WebGPU, una imagen fija generada del mismo efecto), y al pasar el cursor o enfocar, la animación; (2) **se elige uno solo** (como radio): al tocar otro se desmarca el anterior; el elegido se ve grande arriba como vista previa antes de «Guardar y seguir»; (3) **todo el catálogo predeterminado disponible** (Fondo actual, los sets oficiales y todos los efectos de `CATALOGO_FONDOS`), y en cada uno un botón «Personalizar» que abre su edición (colores, velocidad, capas) en el editor de fondos/Protomolécula y vuelve con el resultado; (4) siempre al final, dos tarjetas: «Añadir desde la Librería» (fondos y sets publicados) y «Desde mis archivos» (imagen, vídeo o set de la Biblioteca local o del aparato), que entran al catálogo del perfil y se pueden elegir y modificar igual; (5) se mantienen «Se aplica a» (Perfil / Apps), «Ahora no · 7 días» y guardar el set en la carpeta «Fondos» de la Biblioteca. Rejilla que no se sale en pantallas chicas (2 columnas en escritorio, 1 en móvil) y accesible (teclado, etiquetas, contraste). Pruebas: una sola selección, vista previa del elegido, tarjetas de añadir, personalizar.\n\n## PARTE 1 DE 2 (la dirección dividió FON1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx, src/components/onboarding/onboarding-wizard.tsx, src/components/onboarding/miniatura-fondo.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió FON1126A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "FON1126A-d1"
+  },
+  {
+   "ola": "fondos-1126",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "revisor": {
+    "origen": "FON1126A-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "FON1126A-d1-d2",
+   "titulo": "«Elige tu fondo»: vista previa de cada fondo, se elige uno solo, todo el catálogo modificable y «añadir más» desde la Librería o archivos pr (parte 2 de 3)",
+   "archivos": [
+    "src/components/onboarding/onboarding-wizard.tsx"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (26-11) sobre la ventana «Elige tu fondo» de la guía, la que sale al configurar la neurona (`elegir-fondo-inicial.tsx`, usada en `onboarding-wizard.tsx`). Contrato de fondos: architecture/fondos-shaders.md. Hoy: cada opción muestra el mismo icono genérico de imagen y se pueden marcar varias a la vez (`alternar` hace una lista; en su captura salían tres marcadas). Pide: (1) **vista previa real de cada fondo** en su tarjeta: miniatura del efecto o set (con el componente de `shaders` ya instalado en pequeño, quieto o a pocos cuadros, respetando el modo de rendimiento y «movimiento reducido»; si no hay WebGPU, una imagen fija generada del mismo efecto), y al pasar el cursor o enfocar, la animación; (2) **se elige uno solo** (como radio): al tocar otro se desmarca el anterior; el elegido se ve grande arriba como vista previa antes de «Guardar y seguir»; (3) **todo el catálogo predeterminado disponible** (Fondo actual, los sets oficiales y todos los efectos de `CATALOGO_FONDOS`), y en cada uno un botón «Personalizar» que abre su edición (colores, velocidad, capas) en el editor de fondos/Protomolécula y vuelve con el resultado; (4) siempre al final, dos tarjetas: «Añadir desde la Librería» (fondos y sets publicados) y «Desde mis archivos» (imagen, vídeo o set de la Biblioteca local o del aparato), que entran al catálogo del perfil y se pueden elegir y modificar igual; (5) se mantienen «Se aplica a» (Perfil / Apps), «Ahora no · 7 días» y guardar el set en la carpeta «Fondos» de la Biblioteca. Rejilla que no se sale en pantallas chicas (2 columnas en escritorio, 1 en móvil) y accesible (teclado, etiquetas, contraste). Pruebas: una sola selección, vista previa del elegido, tarjetas de añadir, personalizar.\n\n## PARTE 1 DE 2 (la dirección dividió FON1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx, src/components/onboarding/onboarding-wizard.tsx, src/components/onboarding/miniatura-fondo.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió FON1126A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/onboarding-wizard.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor_quitadas": [
+    "FON1126A-d1-d1"
+   ]
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "PRU1129B-d3"
+   ],
+   "segundos": 19,
+   "t": "2026-12-01 15:04:16",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796173171.061895,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:57:40",
+   "id": "BAT1129S-d1c",
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 1 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/pruebas_malla.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "ALC1125B-d2s",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial",
+   "id": "ALC1125B-d2s-d1",
+   "titulo": "Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3) · lo que faltó: native/sr (parte 1 de 2)",
+   "archivos": [
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de ALC1125B-d2, que ya está integrada (sha 12c2d612dbda). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3)\n\n--- encargo original, como contexto ---\nContrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Comando Tauri almacenes_listar: volúmenes con etiqueta, UUID, serie, sistema de archivos, extraíble, total, libre, punto de montaje y si es el disco del sistema (Linux: /proc/mounts + /sys/block + lsblk -J si está; macOS: diskutil info -plist; Windows: Get-Volume/Get-Disk; Android: StorageManager por el puente que ya exista o lista vacía con motivo). La lógica de interpretación va en almacenes_logica.rs como funciones puras con pruebas. Regístralo en COMANDOS_APP (build.rs), en la capability y en el inventario de permisos. Cliente TS con prueba.\n\n## PARTE 2 DE 3 (la dirección dividió ALC1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json, architecture/permisos-y-control-del-dispositivo.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 2 (la dirección dividió ALC1125B-d2s: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "dependencias_ya_en_main": [
+    "ALC1125B-d1"
+   ]
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 72,
+   "revisor_quitadas": [
+    "MV1125H"
+   ],
+   "id": "MV1125Jd",
+   "titulo": "Ramas 4D: personalización ilimitada de vistas (guardar, variaciones públicas y compartir con permiso) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/ramas4d/vistas.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Según «Personalización ilimitada» del contrato: una Vista guarda plantilla, capas, perspectiva, formas e iconos por tipo, colores (tokens o personalizados), física, fondo, sonido espacial y etiquetas; por persona y por grupo; exportable como variación pública con src/lib/variaciones; compartir guarda solo la configuración. Persistencia con el mismo almacenamiento sincronizado que usan los ajustes del OS (busca el patrón en src/lib/settings-sync.ts). personalizar-vista.tsx: panel completo, ordenado, sin textos cortados. Pruebas de guardado, migración de versiones de la vista y compartir.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46189142275`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 46138027536) falla «pruebas TS»: 235:60\n ❯ mountStateImpl node_modules/react-dom/cjs/react-dom-client.development.js:6355:24\n ❯ mountState node_modules/react-dom/cjs/react-dom-client.development.js:6376:22\n ❯ Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:22784:18\n ❯ Proxy.process.env.NODE_ENV.exports.useState node_modules/react/cjs/react.development.js:1500:34\n ❯ AjustesNeurona src/components/mesh/mapa-senales/ajustes-centro.tsx:235:45\n ❯ Object.react-stack-bottom-frame node_modules/react-dom/cjs/react-dom-client.development.js:22428:20\n ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:5757:22\n\n\n2026-11-28T11:14:28.3175142Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46189142275:refs/remotes/origin/nube/46189142275\"` y `git cherry-pick --no-commit d360e8744b16`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/ramas4d/personalizar-vista.tsx, src/lib/ramas4d/__tests__/vistas.test.ts, src/lib/ramas4d/vistas.ts, src/lib/settings-sync.ts, src/lib/variaciones/__tests__/validar.test.ts, src/lib/variaciones/adaptadores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "MV1125Jc",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46189142275"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "CHT1205A-d1b",
+   "BAT1129S-d1c",
+   "MV1125Jd",
+   "FON1126A-d1-d2",
+   "FON1126A-d1-d1",
+   "ALC1125B-d2s-d1"
+  ]
+ }
+}
