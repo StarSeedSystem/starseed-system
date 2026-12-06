@@ -92,3 +92,93 @@ export function calcularSalud(neurona: EstadoNeurona, opciones: OpcionesBalanceo
     acotar(carga) * 0.2;
   return redondear(acotar(100 - penalizacion));
 }
+
+/**
+ * Reparte nuevas tareas entre las neuronas sanas y descarga a las enfermas.
+ * - Solo reciben tareas las neuronas con salud_global > umbralAsignacion y carga < cargaMaxima.
+ * - Las neuronas con salud_global < umbralRecuperacion devuelven su cola al pool de recuperación.
+ * - Se listan las neuronas cuya carga alcanza el umbral de sobrecarga.
+ */
+export function asignarTareas(
+  neuronas: EstadoNeurona[],
+  tareasNuevas: number,
+  opciones: OpcionesBalanceo = {},
+): ResultadoBalanceo {
+  const umbralAsignacion = opciones.umbralAsignacion ?? UMBRAL_SALUD_ASIGNACION;
+  const umbralRecuperacion = opciones.umbralRecuperacion ?? UMBRAL_SALUD_RECUPERACION;
+  const cargaMaxima = opciones.cargaMaximaAsignacion ?? CARGA_MAXIMA_ASIGNACION;
+  const umbralSobrecarga = opciones.umbralSobrecarga ?? UMBRAL_SOBRECARGA;
+
+  const salud = new Map<string, number>();
+  const carga = new Map<string, number>();
+  const cola = new Map<string, number>();
+  const capacidad = new Map<string, number>();
+  const sobrecargadas: NeuronaSobrecargada[] = [];
+  const reasignadas: TareasReasignadas[] = [];
+
+  for (const neurona of neuronas) {
+    const s = calcularSalud(neurona, opciones);
+    const c = calcularCargaTareas(neurona, opciones);
+    salud.set(neurona.id, s);
+    carga.set(neurona.id, c);
+    cola.set(neurona.id, neurona.tareas_en_cola);
+    capacidad.set(neurona.id, capacidadDe(neurona, opciones));
+
+    if (s < umbralRecuperacion) {
+      reasignadas.push({
+        neurona_id: neurona.id,
+        tareas: neurona.tareas_en_cola,
+        motivo: `salud_global ${s} por debajo del umbral de recuperación ${umbralRecuperacion}`,
+      });
+      cola.set(neurona.id, 0);
+    }
+
+    if (c >= umbralSobrecarga) {
+      sobrecargadas.push({
+        id: neurona.id,
+        carga_tareas_pct: c,
+        salud_global: s,
+        motivo: `carga de tareas ${c}% supera el umbral de sobrecarga ${umbralSobrecarga}%`,
+      });
+    }
+  }
+
+  const asignadas: TareaAsignada[] = [];
+  const pendientes = Math.max(0, Math.floor(tareasNuevas));
+  for (let i = 0; i < pendientes; i++) {
+    let elegida: EstadoNeurona | null = null;
+    let menorCarga = Number.POSITIVE_INFINITY;
+    for (const neurona of neuronas) {
+      if ((salud.get(neurona.id) ?? 0) <= umbralAsignacion) continue;
+      const cargaActual = carga.get(neurona.id) ?? 0;
+      if (cargaActual >= cargaMaxima) continue;
+      if (cargaActual < menorCarga) {
+        menorCarga = cargaActual;
+        elegida = neurona;
+      }
+    }
+    if (!elegida) break;
+
+    const id = elegida.id;
+    const nuevaCola = (cola.get(id) ?? 0) + 1;
+    cola.set(id, nuevaCola);
+    const nuevaCarga = redondear((nuevaCola / (capacidad.get(id) ?? CAPACIDAD_TAREAS_DEFECTO)) * 100);
+    carga.set(id, nuevaCarga);
+    asignadas.push({ tarea_id: `tarea-${i + 1}`, neurona_id: id });
+
+    if (nuevaCarga >= umbralSobrecarga && !sobrecargadas.some((sobre) => sobre.id === id)) {
+      sobrecargadas.push({
+        id,
+        carga_tareas_pct: nuevaCarga,
+        salud_global: salud.get(id) ?? 0,
+        motivo: `carga de tareas ${nuevaCarga}% supera el umbral de sobrecarga ${umbralSobrecarga}%`,
+      });
+    }
+  }
+
+  return {
+    tareas_asignadas: asignadas,
+    tareas_reasignadas: reasignadas,
+    neuronas_sobrecargadas: sobrecargadas,
+  };
+}
