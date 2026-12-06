@@ -82,6 +82,10 @@ import {
 } from "@/lib/neurons/neurons";
 import { getPerfMode, setPerfMode, type PerfMode } from "@/lib/perf/device-tier";
 import { botonesNeurona, estimarDesdeNavegador, comandoInstalar, SenalesNavegador, soDesdeAgente, type NeuronaColmena, type Boton, type SO, type ContenedorNodo } from "@/lib/metagenesis/colmena";
+import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
+import { leerEstadoAutonomo } from "@/lib/metagenesis/remoto-nodos-cliente";
+import { neuronaDeNodo } from "@/lib/metagenesis/colmena-tarjeta";
+import type { EstadoAutonomo, NodoVista } from "@/lib/metagenesis/remoto-nodos";
 import { useHermioneStatus } from "@/lib/aurora/hermione-autosync";
 import { sendAccountBroadcast } from "@/lib/sync/realtime-sync";
 import { deviceId as syncDeviceId } from "@/lib/sync/entity-state";
@@ -310,6 +314,39 @@ export default function NeuronasPanel({
     return () => clearInterval(t);
   }, [refresh]);
 
+  // COL1012J · MetaGenesis: ¿es miembro? ¿qué nodos laten?
+  const [esMiembroMG, setEsMiembroMG] = useState<"comprobando" | "si" | "no">("comprobando");
+  const [estadoMG, setEstadoMG] = useState<EstadoAutonomo | null>(null);
+  const [leyendoMG, setLeyendoMG] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    void miAccesoMetaGenesis().then((a) => {
+      if (vivo) setEsMiembroMG(a?.miembro ? "si" : "no");
+    });
+    return () => { vivo = false; };
+  }, []);
+
+  const leerMG = useCallback(async () => {
+    if (esMiembroMG !== "si" || leyendoMG) return;
+    setLeyendoMG(true);
+    try {
+      const r = await leerEstadoAutonomo(Date.now());
+      if (r.ok) setEstadoMG(r.estado);
+    } finally {
+      setLeyendoMG(false);
+    }
+  }, [esMiembroMG, leyendoMG]);
+
+  useEffect(() => {
+    if (esMiembroMG !== "si") return;
+    void leerMG();
+    const t = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "hidden") void leerMG();
+    }, 90_000);
+    return () => clearInterval(t);
+  }, [esMiembroMG, leerMG]);
+
   // CER1128-DISEÑO · elementos ordenables de «Ajustes de cada neurona» (nombre, estado, última vez, sistema).
   const elementosNeuronas = neurons.map((n) => {
     const vivo = n.online || liveIds.has(n.id);
@@ -408,6 +445,8 @@ export default function NeuronasPanel({
                 brainName={brainName}
                 onChanged={refresh}
                 enfoque={fichaElegidaId === e.id ? enfoqueFicha : 0}
+                esMiembroMG={esMiembroMG}
+                estadoMG={estadoMG}
               />
             )}
           />
@@ -604,6 +643,8 @@ function NeuronCard({
   brainName,
   onChanged,
   enfoque = 0,
+  esMiembroMG = "no" as "comprobando" | "si" | "no",
+  estadoMG = null as EstadoAutonomo | null,
 }: {
   neuron: Neuron;
   live: boolean;
@@ -612,6 +653,8 @@ function NeuronCard({
   onChanged: () => void;
   /** Cambia (sube) cuando alguien pide abrir los ajustes de ESTA neurona desde fuera. */
   enfoque?: number;
+  esMiembroMG?: "comprobando" | "si" | "no";
+  estadoMG?: EstadoAutonomo | null;
 }) {
   const Icon = KIND_ICONS[n.kind] ?? Cpu;
   const confirm = useConfirm();
@@ -679,57 +722,79 @@ function NeuronCard({
   };
 
    const sendFileRequest = async () => {
-     setRequesting(true);
-     try {
-       await sendAccountBroadcast("file-request", {
-         // Destino: deviceId de sync publicado en capacidades; si la neurona es
-         // antigua y no lo publica aún, su id de neurona (el receptor acepta ambos).
-         toDevice: n.capabilities?.syncDeviceId || n.id,
-         fromDevice: syncDeviceId(),
-         note: requestNote.trim() || undefined,
-         at: Date.now(),
-       });
-       toast.success(`Solicitud enviada a «${n.name}». El archivo aparecerá en tus archivos al subirlo.`);
-       setRequestOpen(false);
-       setRequestNote("");
-     } finally {
-       setRequesting(false);
-     }
-   };
+      setRequesting(true);
+      try {
+        await sendAccountBroadcast("file-request", {
+          // Destino: deviceId de sync publicado en capacidades; si la neurona es
+          // antigua y no lo publica aún, su id de neurona (el receptor acepta ambos).
+          toDevice: n.capabilities?.syncDeviceId || n.id,
+          fromDevice: syncDeviceId(),
+          note: requestNote.trim() || undefined,
+          at: Date.now(),
+        });
+        toast.success(`Solicitud enviada a «${n.name}». El archivo aparecerá en tus archivos al subirlo.`);
+        setRequestOpen(false);
+        setRequestNote("");
+      } finally {
+        setRequesting(false);
+      }
+    };
 
    // Para la neurona actual, calcular los datos para la sección de contenedor de agentes
    let colmenaData: NeuronaColmena | null = null;
    let botones: { desconectar: Boton; contenedor: Boton; instalar: Boton } | null = null;
-   if (n.isThisDevice) {
-     // We don't have the node id, so we set it to null for now.
-     const nodo: string | null = null;
+   if (n.isThisDevice && esMiembroMG === "si") {
+      // Cruzar con los nodos de MetaGenesis para ver si esta neurona tiene un nodo
+      let nodoMG: NodoVista | null = null;
+      if (estadoMG) {
+         // Buscar el nodo que corresponde a este dispositivo
+         // El nodo se identifica por su id (nodo) y medio
+         const esteDispositivoId = neuronDeviceSyncId();
+         nodoMG = estadoMG.nodos.find((nodo) => {
+            // El latido del nodo incluye el id del dispositivo en sus datos
+            // Por ahora, intentamos hacer match por el medio y la plataforma
+            const medioEspera = n.kind === "server" ? "neurona" : 
+               n.kind === "desktop" ? "mac" : 
+               n.kind === "laptop" ? "mac" : "neurona";
+            return nodo.medio === medioEspera && nodo.vivo;
+         }) ?? null;
+      }
 
-     // We approximate vivo as whether the neuron is online.
-     const vivo: boolean = n.online ?? false;
+      if (nodoMG) {
+         // La neurona tiene un nodo de MetaGenesis: usar los datos del nodo
+         const colmena = neuronaDeNodo(nodoMG, estadoMG.ordenes, Date.now());
+         colmenaData = colmena;
+         botones = botonesNeurona(colmena);
+      } else {
+         // No tiene nodo de MetaGenesis: estimar desde el navegador
+         const ua = `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim();
+         const so: SO = soDesdeAgente(ua, "", !!n.capabilities.touch);
+         
+         // Obtener señales del navegador para la estimación
+         const senales: SenalesNavegador = {
+            userAgent: ua,
+            plataforma: n.capabilities.platform,
+            memoriaGB: n.capabilities.memoryGb ?? null,
+            nucleos: n.capabilities.cores ?? null,
+            bateria: n.capabilities.battery
+               ? { nivel: n.capabilities.battery.level ?? 0, cargando: n.capabilities.battery.charging ?? false }
+               : null,
+            redMedida: false, // No tenemos esta información en las capacidades
+         };
 
-     // Determine SO from the capabilities.
-     const ua = `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim();
-     const so: SO = soDesdeAgente(ua, "", !!n.capabilities.touch);
-
-     // We don't have enCurso, so we set it to 0.
-     const enCurso: number = 0;
-
-     // We don't have contenedor info, so we set it to null.
-     const contenedor: ContenedorNodo | null = null;
-
-     // We don't have desconectando info, so we set it to false.
-     const desconectando: boolean = false;
-
-     colmenaData = {
-       nodo,
-       vivo,
-       so,
-       enCurso,
-       contenedor,
-       desconectando,
-     };
-     botones = botonesNeurona(colmenaData);
-   }
+         const estimacion = estimarDesdeNavegador(senales, !!n.capabilities.touch);
+         
+         colmenaData = {
+            nodo: null,
+            vivo: n.online ?? false,
+            so: estimacion.so,
+            enCurso: 0,
+            contenedor: null,
+            desconectando: false,
+         };
+         botones = botonesNeurona(colmenaData);
+      }
+    }
 
   // CER1128-DISEÑO · la tarjeta se ve compacta (nombre, sistema, estado con texto, última vez y acciones) y sus ajustes
   // se despliegan debajo. Abierta de inicio solo en ESTE aparato; «Ajustes» desde otra tarjeta la abre y la trae a la vista.
@@ -1096,51 +1161,97 @@ function NeuronCard({
           brainName={brainName}
         />
 
-        {/* Contenedor de agentes (solo este aparato) */}
-        {n.isThisDevice && colmenaData && (
+        {/* Contenedor de agentes (solo este aparato y solo miembros de MetaGenesis) */}
+        {n.isThisDevice && esMiembroMG === "si" && colmenaData && botones && (
           <Plegable
-            titulo="Trabajar para el enjambre"
-            descripcion="Si este aparato puede procesar tareas de los agentes como la Mac."
+            titulo="Contenedor de agentes"
+            descripcion={colmenaData.nodo ? "Botones para gestionar este aparato como contenedor del enjambre." : "Si este aparato puede procesar tareas de los agentes como la Mac."}
             icono={<Server className="h-4 w-4" />}
             discreto
           >
             <div className="space-y-3">
-              {/* Panel de instalación si no hay nodo */}
-              {colmenaData.nodo === null && (
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                  <h3 className="mb-2 text-xs font-semibold text-white/80">Contenedor de agentes</h3>
-                  <dl className="space-y-2">
-                    <div className="space-y-1">
-                      <dt className="text-[11px] font-semibold text-white/50">QUÉ</dt>
-                      <dd className="text-[11px] text-white/45">
-                        El trabajador permite que esta neurona procese tareas del enjambre como lo hace la Mac.
-                      </dd>
-                    </div>
-                    <div className="space-y-1">
-                      <dt className="text-[11px] font-semibold text-white/50">POR QUÉ</dt>
-                      <dd className="text-[11px] text-white/45">
-                        {(() => {
-                          const senales: SenalesNavegador = {
-                            userAgent: `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim(),
-                            plataforma: n.capabilities.platform,
-                            memoriaGB: n.capabilities.memoryGb,
-                            nucleos: n.capabilities.cores,
-                            bateria: n.capabilities.battery
-                              ? { nivel: n.capabilities.battery.level ?? 0, cargando: n.capabilities.battery.charging ?? false }
-                              : null,
-                            redMedida: false, // No tenemos esta información en las capacidades
-                          };
-                          return estimarDesdeNavegador(senales, !!n.capabilities.touch).explica;
-                        })()}
-                      </dd>
-                    </div>
-                    <div className="space-y-1">
-                      <dt className="text-[11px] font-semibold text-white/50">CÓMO</dt>
-                      <dd className="text-[11px] text-white/45">
-                        El comando de instalación se proporcionará cuando el emisor de códigos esté disponible (después de la migración de nodos).
-                      </dd>
-                    </div>
-                  </dl>
+              {colmenaData.nodo ? (
+                // La neurona tiene un nodo de MetaGenesis: mostrar los botones como en /metagenesis
+                <div className="space-y-2">
+                  <p className="text-xs text-white/50">Este aparato tiene un nodo de MetaGenesis latiendo.</p>
+                  <div className="flex flex-wrap gap-2">
+                    {botones.desconectar.visible && (
+                      <Button
+                        variant={botones.desconectar.habilitado ? "outline" : "ghost"}
+                        size="sm"
+                        className="h-9 cursor-pointer gap-1.5 text-xs"
+                        disabled={!botones.desconectar.habilitado}
+                        title={botones.desconectar.explica}
+                        aria-describedby={botones.desconectar.explica ? "mg-desconectar-explica" : undefined}
+                      >
+                        {botones.desconectar.etiqueta}
+                      </Button>
+                    )}
+                    {botones.contenedor.visible && (
+                      <Button
+                        variant={botones.contenedor.habilitado ? "outline" : "ghost"}
+                        size="sm"
+                        className="h-9 cursor-pointer gap-1.5 text-xs"
+                        disabled={!botones.contenedor.habilitado}
+                        title={botones.contenedor.explica}
+                        aria-describedby={botones.contenedor.explica ? "mg-contenedor-explica" : undefined}
+                      >
+                        {botones.contenedor.etiqueta}
+                      </Button>
+                    )}
+                  </div>
+                  {botones.desconectar.visible && botones.desconectar.explica && (
+                    <p id="mg-desconectar-explica" className="text-[11px] text-white/55">{botones.desconectar.explica}</p>
+                  )}
+                  {botones.contenedor.visible && botones.contenedor.explica && (
+                    <p id="mg-contenedor-explica" className="text-[11px] text-white/55">{botones.contenedor.explica}</p>
+                  )}
+                </div>
+              ) : (
+                // No tiene nodo de MetaGenesis: panel de instalación con QUÉ, POR QUÉ, CÓMO
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-4">
+                  <div className="space-y-2">
+                    <dt className="text-[11px] font-semibold text-white/50">QUÉ</dt>
+                    <dd className="text-[11px] text-white/45">
+                      El trabajador permite que esta neurona procese tareas del enjambre como lo hace la Mac.
+                    </dd>
+                  </div>
+                  <div className="space-y-2">
+                    <dt className="text-[11px] font-semibold text-white/50">POR QUÉ</dt>
+                    <dd className="text-[11px] text-white/45">
+                      {(() => {
+                        const senales: SenalesNavegador = {
+                          userAgent: `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim(),
+                          plataforma: n.capabilities.platform,
+                          memoriaGB: n.capabilities.memoryGb,
+                          nucleos: n.capabilities.cores,
+                          bateria: n.capabilities.battery
+                            ? { nivel: n.capabilities.battery.level ?? 0, cargando: n.capabilities.battery.charging ?? false }
+                            : null,
+                          redMedida: false,
+                        };
+                        return estimarDesdeNavegador(senales, !!n.capabilities.touch).explica;
+                      })()}
+                    </dd>
+                  </div>
+                  <div className="space-y-2">
+                    <dt className="text-[11px] font-semibold text-white/50">CÓMO</dt>
+                    <dd className="text-[11px] text-white/45 space-y-2">
+                      <p>
+                        El comando de instalación se proporcionará cuando el emisor de códigos esté disponible
+                        (después de la migración de nodos, §8 del contrato).
+                      </p>
+                      <p className="text-amber-300/90">
+                        Mientras tanto, el comando tiene esta forma:
+                        <code className="bg-black/30 px-1.5 py-0.5 rounded text-[10px] font-mono block mt-1 break-all">
+                          {comandoInstalar("https://tu-a1.ejemplo.org", "CODIGO-EJEMPLO") || "curl -fsSL https://tu-a1.ejemplo.org/trabajador.sh | bash -s -- --emparejar CODIGO-EJEMPLO"}
+                        </code>
+                      </p>
+                      <p className="text-white/45">
+                        El código caduca a los 15 minutos y lo emite el servidor para tu cuenta.
+                      </p>
+                    </dd>
+                  </div>
                 </div>
               )}
             </div>

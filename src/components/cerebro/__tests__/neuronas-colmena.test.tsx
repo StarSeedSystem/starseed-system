@@ -6,8 +6,16 @@ import { listNeurons, type Neuron } from "@/lib/neurons/neurons";
 import * as matchers from "@testing-library/jest-dom/matchers";
 expect.extend(matchers);
 
-   // Mock the necessary hooks and functions
-   vi.mock("@/lib/neurons/neurons", async (importOriginal) => {
+vi.mock("@/lib/metagenesis/accesos", () => ({
+  miAccesoMetaGenesis: vi.fn().mockResolvedValue({ miembro: true, dueno: false }),
+}));
+
+vi.mock("@/lib/metagenesis/remoto-nodos-cliente", () => ({
+  leerEstadoAutonomo: vi.fn().mockResolvedValue({ ok: true, estado: { nodos: [], ordenes: [], modo: "bus", lider: null, termino: 0, autonomia: null, medidores: {}, decisiones: [], fotoHaceMs: null, liderSeco: false } }),
+}));
+
+  // Mock the necessary hooks and functions
+  vi.mock("@/lib/neurons/neurons", async (importOriginal) => {
      const actual = await importOriginal();
      return {
        ...(actual ?? {}),
