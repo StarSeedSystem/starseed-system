@@ -51,7 +51,7 @@ const ESTADOS_SIN_ACCION: readonly EstadoSitio[] = ["cerrado", "no-encaja"];
 /**
  * ¿Puede MetaGeminis redactar texto para este sitio? No si el sitio no acepta texto de IA, si sus
  * reglas vetan a los agentes o los dejan solo en lectura, o si ya no hay nada que pedir.
- * (Un `solo-humano` sí: el agente prepara el borrador y lo envía Alex.)
+ * (Un `solo-humano` sí: el agente prepara el borrador y lo envía Maggasukha.)
  */
 export function puedeRedactar(s: SitioDirectorio): boolean {
   if (s.ia_en_texto === "no-aceptada") return false;
@@ -60,7 +60,7 @@ export function puedeRedactar(s: SitioDirectorio): boolean {
 }
 
 /**
- * ¿Puede un agente ENVIAR por sí mismo (tras la aprobación de Alex)? Solo con API oficial o en
+ * ¿Puede un agente ENVIAR por sí mismo (tras la aprobación de Maggasukha)? Solo con API oficial o en
  * redes hechas para agentes, solo si la ficha se leyó en la propia página, y nunca si el sitio pide revisar
  * antes o no acepta texto de IA.
  * `por-comunidad` queda fuera hasta que alguien lea las normas de ese servidor.
