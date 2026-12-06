@@ -64,14 +64,29 @@ function tokensDeTexto(texto: string): string[] {
     return (texto.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(normalizarPalabra).filter(Boolean);
 }
 
+/** Minúsculas y sin acentos, conservando los espacios: «Beto vela» sigue sin ser «Betovela». */
+function textoNormalizado(texto: string): string {
+    return texto
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ");
+}
+
 /**
  * ¿La palabra aparece en el texto como palabra propia (sin acentos y sin importar mayúsculas)?
  * A diferencia de `\b` de JS, que se basa en [A-Za-z0-9_], no se queda ciega ante los acentos
  * («árbol», donde la á no es límite de palabra) ni se fía de límites que textContent no da.
  * Palabras de varias partes («globo aerostático») se casan aunque el texto las parta.
+ * Con `limites = false` no exige límites y detecta la cadena concatenada («Beto»+palabra).
  */
-function textoContienePalabra(texto: string | null, palabra: string): boolean {
+function textoContienePalabra(texto: string | null, palabra: string, limites = true): boolean {
     if (!texto || !palabra) return false;
+    if (!limites) {
+        // Sin límites de palabra: detecta la cadena concatenada «Beto»+palabra que `\b` dejaba pasar.
+        const buscado = textoNormalizado(palabra).trim();
+        return buscado.length > 0 && textoNormalizado(texto).includes(buscado);
+    }
     const partes = palabra.trim().split(/\s+/).map(normalizarPalabra);
     if (partes.some((p) => p.length === 0)) return false;
     const tokens = tokensDeTexto(texto);
@@ -79,11 +94,6 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
         if (partes.every((p, j) => tokens[i + j] === p)) return true;
     }
     return false;
-}
-
-/** ¿El texto contiene el trozo tal cual, pegado a lo que sea? Para fugas sin separador («Beto»+palabra). */
-function textoContienePegado(texto: string | null, trozo: string): boolean {
-    return !!texto && trozo.length > 0 && texto.includes(trozo);
 }
 
 describe("ayudantes de fuga de palabra", () => {
@@ -106,27 +116,28 @@ describe("ayudantes de fuga de palabra", () => {
         expect(textoContienePalabra("hola mundo", "  mundo  ")).toBe(true);
     });
 
-    test("el texto pegado sí se ve, aunque esté encajado entre otras letras", () => {
-        const palabraVela = "vela";
-        expect(textoContienePegado("zzzzBeto", `Beto${palabraVela}`)).toBe(false);
-        expect(textoContienePegado("zzzzBetovela salir", `Beto${palabraVela}`)).toBe(true);
-        expect(textoContienePegado("Beto vela", `Beto${palabraVela}`)).toBe(false);
-        expect(textoContienePegado(null, `Beto${palabraVela}`)).toBe(false);
-        expect(textoContienePegado("Beto ", "Beto")).toBe(true);
-        expect(textoContienePegado("Beto hay", "Beto")).toBe(true);
-    });
-
-    test("la fuga pegada a un nombre («Beto»+palabra) la ve el pegado, no el de palabra propia", () => {
+    test("sin límites de palabra, la cadena pegada «Beto»+palabra sí se detecta", () => {
         const palabraVela = "vela";
         const intentoBeto = `Beto${palabraVela}`;
-        // El detector de palabra propia NO la cuenta: pegada al nombre no es una palabra separada
-        // (el `\b` antiguo tampoco la veía, y por eso daba una falsa tranquilidad).
+        expect(textoContienePalabra("zzzzBeto", intentoBeto, false)).toBe(false);
+        expect(textoContienePalabra("zzzzBetovela salir", intentoBeto, false)).toBe(true);
+        expect(textoContienePalabra("Beto vela", intentoBeto, false)).toBe(false);
+        expect(textoContienePalabra(null, intentoBeto, false)).toBe(false);
+        expect(textoContienePalabra("Beto ", "Beto", false)).toBe(true);
+        expect(textoContienePalabra("Beto hay", "Beto", false)).toBe(true);
+    });
+
+    test("la fuga pegada a un nombre («Beto»+palabra) la ve el modo sin límites", () => {
+        const palabraVela = "vela";
+        const intentoBeto = `Beto${palabraVela}`;
+        // Con límites, «Betovela» no es la palabra «vela»: no es una palabra separada.
         expect(textoContienePalabra(intentoBeto, palabraVela)).toBe(false);
-        // El detector pegado sí la ve, tal cual se forma en el componente: `Beto`+palabra.
-        expect(textoContienePegado(`${intentoBeto} salir`, intentoBeto)).toBe(true);
-        // Y lo mismo con acentos: la «á» tampoco es límite de palabra para el `\b` de JS.
+        // Sin límites SÍ se ve la cadena concatenada, tal cual se forma en el componente:
+        // el `\b` del ayudante antiguo la dejaba pasar (falsa tranquilidad).
+        expect(textoContienePalabra(`${intentoBeto} salir`, intentoBeto, false)).toBe(true);
+        // Y con acentos: la «á» tampoco estorba cuando no se exigen límites de palabra.
         expect(textoContienePalabra("Anaárbol", "árbol")).toBe(false);
-        expect(textoContienePegado("Anaárbol y más", `Ana${"árbol"}`)).toBe(true);
+        expect(textoContienePalabra("Anaárbol y más", `Ana${"árbol"}`, false)).toBe(true);
     });
 });
 
@@ -299,9 +310,10 @@ describe("Dibujo-adivina", () => {
         await entregar();
         await waitFor(() => expect(carla.q.getByText(/Beto ha acertado/)).toBeInTheDocument());
         // la palabra acertada NUNCA se enseña en los mensajes visibles de las demás personas,
-        // ni pegada a un nombre («Beto»+palabra) que el `\b` del antiguo ayudante dejaba pasar
+        // ni pegada a un nombre («Beto»+palabra): se comprueba sin límites de palabra, que es
+        // justo lo que el `\b` del ayudante antiguo dejaba pasar.
         const mensajesCarla = carla.q.getByRole("list", { name: "Intentos" })?.textContent ?? "";
-        expect(textoContienePegado(mensajesCarla, `Beto${palabra}`)).toBe(false);
+        expect(textoContienePalabra(mensajesCarla, `Beto${palabra}`, false)).toBe(false);
         expect(mesa(ana.c).tablero).toMatchObject({ aciertos: [expect.objectContaining({ seat: 1 })] });
         expect(beto.q.getByLabelText("Escribe tu intento")).toBeDisabled(); // ya acertó
 
