@@ -11,7 +11,9 @@ import {
   decidirPareja,
   esLanaDirecta,
   esLanaRouter,
+  lanasParaPesado,
   lanasPlenas,
+  ordenarDirectoPrimero,
   type Lana,
   type NeuronaLanas,
   type PlataformaMatriz,
@@ -71,5 +73,28 @@ describe("el orden directo se conserva en la decisión de la pareja", () => {
     const ultimoDirecto = Math.max(...lanas.map((l) => (esLanaDirecta(l) ? lanas.indexOf(l) : -1)));
     const router = lanas.indexOf("lan-tcp");
     expect(router).toBeGreaterThan(ultimoDirecto);
+  });
+
+  it("ordenarDirectoPrimero pone el router al final sin perder ningún carril", () => {
+    const desordenados = [
+      { lana: "lan-tcp" as Lana },
+      { lana: "ble-gatt" as Lana },
+      { lana: "wifi-direct" as Lana },
+      { lana: "awdl" as Lana },
+    ];
+    const ordenados = ordenarDirectoPrimero(desordenados);
+    expect(ordenados.map((x) => x.lana)).toEqual(["ble-gatt", "wifi-direct", "awdl", "lan-tcp"]);
+    expect(ordenados).toHaveLength(desordenados.length);
+    expect(ordenados[ordenados.length - 1].lana).toBe("lan-tcp");
+  });
+
+  it("lanasParaPesado usa los directos de la pareja y deja el router al final", () => {
+    const d = decidirPareja(n("and-a", "android"), n("and-b", "android"), { mismaRed: true });
+    const pesado = lanasParaPesado(d);
+    expect(pesado).toEqual(["wifi-aware", "ble-l2cap", "lan-tcp"]);
+    const directos = carrilesDirectos(d);
+    expect(pesado.filter(esLanaDirecta).every((l) => directos.includes(l))).toBe(true);
+    expect(pesado[pesado.length - 1]).toBe("lan-tcp");
+    expect(esLanaRouter(pesado[pesado.length - 1])).toBe(true);
   });
 });
