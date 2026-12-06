@@ -39,6 +39,7 @@ sys.path.insert(0, DIRECTORIO)
 import produccion_puertas as PP  # noqa: E402
 import raiz_pruebas as RAIZ_PRUEBAS  # noqa: E402  # TMP1113B
 import oracle_nodo as ON  # noqa: E402
+import puertas_publicacion as PUERTAS  # noqa: E402
 
 # DIR1121C: cuarentena de main sucio para no bloquear la publicación
 try:
