@@ -40,6 +40,8 @@ import sys
 import time
 import urllib.parse
 
+import parte_avance as PA
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
 sys.path.insert(0, AQUI)
@@ -927,6 +929,23 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     k = lista.index(etapa)
     previa = texto_de(resultado(pid, n, lista[k - 1], pasos(lista[k - 1])[-1])) if k > 0 else ""
     contexto = ficha(n, 3800) if n else ("Pedido literal de Maggasukha:\n" + plan.get("texto", "")[:3800])
+
+    # Últimas 8 notas del proyecto para inyectar en el prompt
+    try:
+        todas_las_notas = PA.notas(proyecto=nombre if isinstance(nombre, str) and not str(nombre).startswith("#") else None)
+        ultimas_notas = todas_las_notas[-8:] if todas_las_notas else []
+        if ultimas_notas:
+            notas_contexto = "\n## Últimas notas de dirección del proyecto\n"
+            for nota in ultimas_notas:
+                t = nota.get("t", "")
+                p = nota.get("proyecto", "")
+                pas = nota.get("paso", "")
+                tip = nota.get("tipo", "")
+                tx = nota.get("texto", "")
+                notas_contexto += f"\n### {t} · {p} · {pas} · {tip}\n{tx[:500]}"
+            contexto += notas_contexto
+    except Exception as e:  # noqa: BLE001 — si falla la lectura no corta el prompt
+        log("notas prompt:", str(e)[:120])
     marca = bloque_contexto(ctx, etapa, paso)
     heredado = piezas_de_base(plan, n, etapa, paso)
 
@@ -1687,6 +1706,14 @@ def pasada():
                 log("plan nuevo", plan["id"], "casos", plan["casos"], "etapas", plan["etapas"], "← buzón", reg.get("id"))
             else:
                 log("pedido ya cubierto por un plan activo", reg.get("id"))
+            # Captura automática: detectar patrones de elección/observación en mensajes del buzón
+            reg_texto = reg.get("texto") or reg.get("contenido") or ""
+            if reg_texto:
+                pa_tipo, pa_texto, pa_eleccion = PA.anotar_desde_mensaje(reg_texto, reg.get("proyecto") or "desconocido")
+                if pa_tipo:
+                    PA.anotar(reg.get("proyecto") or "desconocido", "", pa_tipo, pa_texto, autor="direccion",
+                              libro=st.get("libro"))
+                    log("buzon_anotado", reg.get("id"), "tipo", pa_tipo, "texto", str(pa_texto)[:80])
     except Exception as e:  # noqa: BLE001 — sin A1, se sigue con lo que hay
         log("buzón no disponible:", str(e)[:160])
     # 2. Pasos listos → enjambre

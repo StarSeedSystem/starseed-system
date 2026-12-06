@@ -125,6 +125,7 @@ class PruebasAtender(unittest.TestCase):
                 "brave_estado",
                 "brave_probar",
                 "brave_buscar",
+                "notas_produccion",
             ],
         )
 

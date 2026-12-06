@@ -227,6 +227,15 @@ ESQUEMAS = {
     "brave_buscar": _esquema(
         {"q": _P_BRAVE_Q, "limite": _P_BRAVE_LIMITE, "pais": _P_BRAVE_PAIS}, ["q"]
     ),
+    "notas_produccion": _esquema(
+        {"proyecto": _s("string", "Nombre o ID del proyecto (opcional, filtra por proyecto)."),
+         "paso": _s("string", "Paso a notar (opcional)."),
+         "tipo": _s("string", "Tipo de nota: eleccion, detalle, observacion, decision, opciones, pendiente.", enum=["decision", "eleccion", "opciones", "observacion", "detalle", "pendiente", "parte"]),
+         "accion": _s("string", "Acción a realizar: leer, agregar.", enum=["leer", "agregar"]),
+         "texto": _s("string", "Texto de la nota (requerido para acción agregar)."),
+         "autor": _s("string", "Autor de la nota (opcional, por defecto 'direccion').")},
+        ["accion"]
+    ),
 }
 
 _HERR = [
@@ -261,6 +270,7 @@ _HERR = [
     ("brave_estado", "Informa si hay clave de brave-search configurada, sin revelar su valor."),
     ("brave_probar", "Comprueba la conexión con brave-search con una búsqueda mínima."),
     ("brave_buscar", "Busca en la web con brave-search y devuelve título, url y descripción."),
+    ("notas_produccion", "Lee o agrega notas del libro de notas del canal de diseño (tipo: eleccion, detalle, observacion, etc.)."),
 ]
 HERRAMIENTAS = [
     {"name": n, "description": d, "inputSchema": ESQUEMAS[n]} for n, d in _HERR
@@ -908,6 +918,22 @@ def _llamar(nombre, args):
             args.get("orden"), args.get("argumentos"), args.get("quien"), args.get("motivo"),
             canal=args.get("canal") or "mando", medio=args.get("medio") or "mcp",
         )
+    if nombre == "notas_produccion":
+        import parte_avance as PA
+        accion = args.get("accion")
+        proyecto = args.get("proyecto")
+        paso = args.get("paso")
+        tipo = args.get("tipo")
+        texto = args.get("texto")
+        autor = args.get("autor") or "direccion"
+        if accion == "leer":
+            notas = PA.notas(proyecto=proyecto, paso=paso)
+            return "\n".join(["%s · %s %s · %s · %s (%s)" % (d["t"], d["proyecto"], d["paso"], d["tipo"], d["texto"], d["autor"]) for d in notas])
+        elif accion == "agregar":
+            if not tipo or not texto:
+                raise ValueError("tipo y texto son obligatorios para agregar nota")
+            PA.anotar(proyecto or "desconocido", paso or "", tipo, texto, autor=autor)
+            return "Nota agregada correctamente"
     if nombre == "espacio_dedicado":
         import json
         _aqui = str(Path(__file__).resolve().parent)

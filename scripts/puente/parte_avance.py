@@ -18,6 +18,7 @@ import json
 import os
 import sys
 import time
+import re
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
@@ -59,9 +60,23 @@ def notas(proyecto=None, paso=None, n=40, libro=None):
     return out[-n:]
 
 
+def _agrupar_ubicaciones(ubicaciones):
+    """Agrupar ubicaciones por medio (Biblioteca o Drive)."""
+    bibliotecas = []
+    drives = []
+    for u in ubicaciones or []:
+        medio = u.get("medio", "")
+        enlace = u.get("enlace", "")
+        if medio.startswith("biblioteca") or enlace.startswith("/library?"):
+            bibliotecas.append(u)
+        else:
+            drives.append(u)
+    return bibliotecas, drives
+
+
 def texto_parte(p):
     """El mensaje del parte. PURA. Campos: proyecto, paso, parte, estado, que_es, contexto, proposito, datos_tecnicos[],
-    ubicaciones[{medio, enlace, que}], notas[], opciones[{id, nombre, que}], como_responder."""
+    ubicaciones[{medio, enlace, que}], opciones[{id, nombre, que}], como_responder."""
     lineas = ["📦 %s · %s%s" % (p["proyecto"], p.get("paso") or "", (" · " + p["parte"]) if p.get("parte") else ""),
               ESTADOS.get(p.get("estado") or "proceso", p.get("estado") or "")]
     for etiqueta, clave in (("Qué es", "que_es"), ("Contexto", "contexto"), ("Para qué se usa", "proposito")):
@@ -71,8 +86,12 @@ def texto_parte(p):
         lineas.append("Datos técnicos:")
         lineas += ["• " + d for d in p["datos_tecnicos"]]
     if p.get("ubicaciones"):
+        bibliotecas, drives = _agrupar_ubicaciones(p["ubicaciones"])
         lineas.append("Dónde está:")
-        lineas += ["• %s%s: %s" % (u["medio"], (" (%s)" % u["que"]) if u.get("que") else "", u["enlace"]) for u in p["ubicaciones"]]
+        if bibliotecas:
+            lineas += ["• Biblioteca: %s" % ", ".join(u.get("enlace", "") for u in bibliotecas)]
+        if drives:
+            lineas += ["• Drive: %s" % ", ".join(u.get("enlace", "") for u in drives)]
     if p.get("opciones"):
         lineas.append("Opciones:")
         lineas += ["• %s) %s — %s" % (o["id"], o["nombre"], o["que"]) for o in p["opciones"]]
@@ -85,11 +104,27 @@ def texto_parte(p):
 
 
 def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal"):
-    """Publica el parte en el canal de diseño (audiovisual) y lo deja en el libro de notas."""
+    """Publica el parte en el canal de diseño (audiovisual) y lo deja en el libro de notas.
+
+    Campos del parte:
+      - proyecto: nombre del proyecto
+      - paso: paso del proyecto
+      - parte: parte opcional
+      - estado: estado actual
+      - que_es: descripción de qué es
+      - contexto: contexto del proyecto
+      - proposito: propósito de uso
+      - datos_tecnicos: lista de datos técnicos
+      - ubicaciones: lista agrupada por carpeta (Biblioteca y Drive)
+      - opciones: opciones para elegir
+      - notas: notas de dirección
+    """
     texto = texto_parte(p)
     adjuntos = [{"nombre": (u.get("que") or u["medio"]), "url": u["enlace"], "tipo": u.get("tipo") or "carpeta"}
                 for u in p.get("ubicaciones") or [] if str(u.get("enlace", "")).startswith(("/", "http"))]
-    contexto = {"proyecto": p["proyecto"], "paso": p.get("paso"), "parte": p.get("parte"), "estado": p.get("estado")}
+    contexto = {"proyecto": p["proyecto"], "paso": p.get("paso"), "parte": p.get("parte"), "estado": p.get("estado"),
+                "que_es": p.get("que_es"), "contexto": p.get("contexto"), "proposito": p.get("proposito"),
+                "datos_tecnicos": p.get("datos_tecnicos", [])}
     if publicar_fn is None:
         sys.path.insert(0, AQUI)
         import director_audiovisual as D
@@ -103,6 +138,64 @@ def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal"):
     return {"ok": bool((r or {}).get("ok", True)), "id": (r or {}).get("id"), "texto": texto}
 
 
+def detectar_tipo_mensaje(texto):
+    """Detectar el tipo de mensaje del buzón: eleccion, detalle u observacion.
+    
+    Patrones:
+    - "<proyecto> <paso>: elijo X" -> tipo "eleccion"
+    - "... nota: ..." -> tipo "detalle"  
+    - "... observación: ..." -> tipo "observacion"
+    """
+    texto_limpio = str(texto or "").strip()
+    
+    # Patrón: "<proyecto> <paso>: elijo X"
+    # Ajuste: permite el signo '#' antes del número de paso y mejora la coincidencia del proyecto
+    patron_eleccion = re.match(r'^<[^>]+>\s+#?\d+:\s*elijo\s+(.+)$', texto_limpio, re.IGNORECASE)
+    if patron_eleccion:
+        return "eleccion", patron_eleccion.group(1).strip()
+    
+    # Patrón: "... nota: ..."
+    patron_nota = re.search(r'nota:\s*(.+)$', texto_limpio, re.IGNORECASE)
+    if patron_nota:
+        return "detalle", patron_nota.group(1).strip()
+    
+    # Patrón: "... observación: ..."
+    patron_obs = re.search(r'observación:\s*(.+)$', texto_limpio, re.IGNORECASE)
+    if patron_obs:
+        return "observacion", patron_obs.group(1).strip()
+    
+    return None, None
+
+
+def anotar_desde_mensaje(texto, proyecto_base=None, autor="direccion", libro=None):
+    """Detectar y anotar un mensaje del buzón con tipo eleccion, detalle u observacion.
+    
+    Returns: (tipo, texto_limpio, eleccion_texto) o (None, None, None)
+    """
+    tipo, detalle = detectar_tipo_mensaje(texto)
+    if tipo is None:
+        return None, None, None
+    
+    proyecto = proyecto_base or "desconocido"
+    paso = ""
+    
+    reg = {"t": time.strftime("%Y-%m-%d %H:%M", time.localtime(time.time())),
+           "proyecto": str(proyecto), "paso": str(paso), "tipo": tipo,
+           "texto": str(detalle).strip(), "autor": autor}
+    
+    if tipo == "eleccion":
+        reg["eleccion"] = str(detalle).strip()
+    elif tipo in ("detalle", "observacion"):
+        reg["texto"] = str(detalle).strip()
+    
+    ruta = libro or LIBRO
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, "a", encoding="utf-8") as f:
+        f.write(json.dumps(reg, ensure_ascii=False) + "\n")
+    
+    return tipo, reg.get("texto", ""), reg.get("eleccion", None)
+
+
 def main(argv):
     if "--publicar" in argv:
         r = publicar(json.load(open(argv[argv.index("--publicar") + 1], encoding="utf-8")))
@@ -113,7 +206,7 @@ def main(argv):
     else:
         i = argv.index("--notas") if "--notas" in argv else -1
         for d in notas(argv[i + 1] if i >= 0 and len(argv) > i + 1 else None):
-            print("%s · %s %s · %s · %s (%s)" % (d["t"], d["proyecto"], d["paso"], d["tipo"], d["texto"], d["autor"]))
+            print("%s · %s %s %s · %s (%s)" % (d["t"], d["proyecto"], d["paso"], d["tipo"], d["texto"], d["autor"]))
     return 0
 
 
