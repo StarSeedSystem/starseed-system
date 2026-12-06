@@ -1,0 +1,109 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "ENC1205REF",
+   "ola": "ENC1205",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "Referencia de estilo: análisis del vídeo youtu.be/MLj9Rna0Wuc para la producción de StarSeed (pedido del 02-12, relanzado)",
+   "archivos": [
+    "starseed_memory_root/produccion/referencias/MLj9Rna0Wuc-analisis.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-02 21:10 y 21:29 · Maggasukha (ENC12022107 y ENC12022129, quedaron huérfanos): analizar el vídeo como referencia de estilo profesional; el mensaje al creador queda en la lista de pendientes para revisarlo juntos, sin enviarlo",
+   "prompt": "SOLO DOCUMENTO. Con yt-dlp en la Mac baja SOLO metadatos y subtítulos (--skip-download --write-auto-subs --write-info-json) de https://youtu.be/MLj9Rna0Wuc y analízalo como referencia de estilo para los vídeos de StarSeed: estructura y ritmo, tipos de plano, uso de B-roll, grafismo, color, sonido y música, ganchos, cómo plantea problemas y soluciones, y qué herramientas del arsenal 1205 reproducirían cada recurso (architecture/arsenal-audiovisual-1205.md). Cita literal con marca de tiempo de los subtítulos; nada inventado. Al final, sección «Pendiente con Maggasukha»: borrador de mensaje empático al creador ofreciendo participar en StarSeed OS, basado en las propuestas de síntesis anteriores (busca en starseed_memory_root/sintesis y en la red de resonancia), marcado BORRADOR · NO ENVIAR."
+  },
+  {
+   "id": "IMG-agentes-critico-direccion-agentes-critic",
+   "ola": "Imaginación · ENTREGABLE 2026-12-05",
+   "titulo": "Crítica · Versión expresiva «Sinfonía de motores»",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Crítica · Versión expresiva «Sinfonía de motores». ### 1. Coherencia con la idea fuerza y el objetivo — 8/10\nLa propuesta convierte la instalación de repos en «vascularizar» un organismo común y recorre el ciclo completo: catálogo, integración, verificación y memoria. Es la lectura más fiel al encargo. Pierde puntos porque el objetivo literal —instalar y verificar en todos los medios, agentes y contenedores— queda absorbido por la metáfora: no hay inventario de dónde se instala ni evidencia de que exista.\n\n### 2. Impacto emocional y gancho — 9/10\n«Sinfonía de motores», «corpus callosum», «semillas al viento» y la tabla de movimientos por color Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-3-fase-mente-di",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Fase Mente Digital, Acto V «El Concilio del Exocórtex» y Cierre (Planos 07–10)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Fase Mente Digital, Acto V «El Concilio del Exocórtex» y Cierre (Planos 07–10). # 04 Bocetos Blender v2 · Versión recomendada (Parte 3 de 4)\n\n## Acto IV · Fase Mente Digital (Bioluminiscencia, cristal líquido, cian y violeta)\n\n### Plano 07 · Interfaz Trinidad y Paradigma Perimetral (5:30–5:48 en 8:51 · Gancho 0:00–0:01 en Cápsula 3)\n- **(1) Intención:** Hacer comprensible en un vistazo la arquitectura viva de StarSeed OS: un centro sereno para pensar sin ruido y tres ejes funcionales de color.\n- **(2) Composición:** Geometría sagrada (Flor de la Vida sutil al 8 % de opacidad como retícula de fondo) y paradigma perimetral estricto. Primer plano (0,90 m, marco exterior): tr Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-4-mapa-de-corte",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · Mapa de cortes (8:51, 5:00, 9:16), assets Poly Haven, propuestas Higgsfield y QA",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Mapa de cortes (8:51, 5:00, 9:16), assets Poly Haven, propuestas Higgsfield y QA. # 04 Bocetos Blender v2 · Versión recomendada (Parte 4 de 4)\n\n## Mapa de formatos y ensamblaje de cortes\n\n| Pieza | Duración | Relación y fps | Apertura | Planos clave y gancho (*hook*) | Cierre |\n|---|---|---|---|---|---|\n| **Máster final** | 8:51 | 16:9 · 24 fps | Intro canónica «Génesis del símbolo» (29,6 s) | Arco completo Planos 01–10 (incluye Acto V con voz de Aurora pronunciando «Maggasukha») | Plano 10 + sello Trinity |\n| **Corte medio** | 5:00 | 16:9 · 24 fps | Intro canónica «Génesis del símbolo» (29,6 s) | Planos 01, 02, 03, 04, 05, 07, 09 (síntesis Acto V) y 10 condensados | Plano  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-expresiva-pue",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Puesta en escena cinematográfica y narrativa táctil (Blender 4.x + HyperFrames)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Puesta en escena cinematográfica y narrativa táctil (Blender 4.x + HyperFrames). # 04 Bocetos Blender v2 · Versión expresiva (Cinematografía táctil)\n\n**Proyecto:** #03 «Una solución para la paz :)» · **Etapa:** 04 Bocetos Blender (v2 profesional) · **Entregables:** Máster final 8:51, versión 5:00 (16:9, 24 fps), tres cápsulas 9:16 (45 s, 60 s, 90 s, 30 fps) y cortes 4:5.\n**Enfoque de dirección:** Previsualización con pulso cinematográfico y dramaturgia de luz. La cámara respira con el arco emocional —del cansancio íntimo a la agencia comunitaria y la lucidez colectiva— usando ópticas luminosas (T2.0–T2.8), proporciones áureas vivas, contraluces cálidos y gestualidad escult Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-critico-direccion-critica-de-dir",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Crítica de dirección · Versión expresiva (insumo ausente por truncamiento)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Crítica de dirección · Versión expresiva (insumo ausente por truncamiento). ### Veredicto de dirección\n**No evaluable sobre texto real:** el expediente recibido en esta etapa se corta abruptamente en `[…]` dentro de la Cápsula C (`0:35–0:50`) de la versión sobria y **no incluye el borrador de la versión expresiva**. Conforme a la regla editorial de no inventar datos ni simular lecturas inexistentes, se registra el bloqueo de auditoría y se asigna la calificación mínima formal (`1/10`) únicamente para cumplir la rúbrica numérica hasta recibir el documento íntegro.\n\n### Rúbrica de evaluación\n- **Coherencia con la idea fuerza y el objetivo:** 1/10 *(no evaluable: texto a Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "CF1002",
+   "ola": "capacidad-1002",
+   "titulo": "Conmutación por fallos basada en capacidad disponible",
+   "archivos": [
+    "starseed_memory_root/pruebas/conmutacion-capacidad-CF1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que pruebe la conmutación por fallos basada en capacidad disponible del sistema. El módulo debe: 1) Simular un nodo que alcanza el 95% de su capacidad (RAM/CPU), 2) Verificar que el sistema enruta automáticamente las solicitudes a nodos alternativos con capacidad disponible >20%, 3) Medir el tiempo de conmutación y verificar que no hay pérdida de mensajes ni duplicados, 4) Exportar resultados en JSON con campos: nodos_saturados, nodos_alternativos, tiempo_conmutacion_ms, mensajes_perdidos, mensajes_duplicados, capacidad_utilizada_final. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función pruebaConmutacionCapacidad devuelve objetos con los campos esperados y que mensajes_perdidos = 0. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CHK1002",
+   "ola": "capacidad-1002",
+   "titulo": "Verificación de checksums criptográficos en mensajes",
+   "archivos": [
+    "starseed_memory_root/pruebas/verificacion-checksums-CHK1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que verifique la integridad de mensajes usando checksums criptográficos SHA-256. El módulo debe: 1) Generar checksums para mensajes en formato JSON antes del envío, 2) Adjuntar el checksum como campo 'integridad_checksums' en el mensaje, 3) Verificar el checksum al recibir y detectar cualquier alteración, 4) Exportar resultados en JSON con campos: mensaje_id, checksum_generado, checksum_verificado, alterado, diferencia_bytes, tiempo_verificacion_ms. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función verificaChecksum devuelve objetos con los campos esperados y que alterado es booleano cuando el mensaje no cambia. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "ENC1205REF",
+   "IMG-agentes-artista-3d-parte-3-fase-mente-di",
+   "IMG-agentes-artista-3d-parte-4-mapa-de-corte",
+   "IMG-agentes-artista-3d-version-expresiva-pue",
+   "IMG-agentes-critico-direccion-agentes-critic",
+   "IMG-agentes-critico-direccion-critica-de-dir",
+   "CF1002",
+   "CHK1002"
+  ]
+ }
+}
