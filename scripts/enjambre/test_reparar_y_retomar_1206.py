@@ -60,6 +60,21 @@ class TscTrasRepararLasPruebas(unittest.TestCase):
         d["limpiar_worktree"].assert_called_once_with("T1", borrar_rama=False)
         self.assertEqual(d["escribir"].call_count, 1)
 
+    def test_si_sigue_en_rojo_anota_modelo_como_fallido(self):
+        """Cuando la reparación tsc falla, el modelo se anota en modelos_fallidos para no reintentarlo."""
+        with mock.patch.multiple(
+            enjambre,
+            tsc=mock.DEFAULT, vitest=mock.DEFAULT, escribir=mock.DEFAULT, latir=mock.DEFAULT, paso=mock.DEFAULT,
+            set_estado=mock.DEFAULT, evento=mock.DEFAULT, limpiar_worktree=mock.DEFAULT,
+            _anotar_fallido=mock.DEFAULT,
+        ) as dobles:
+            dobles["tsc"].side_effect = [ROJO, ROJO]
+            dobles["vitest"].side_effect = [(0, "ok")]
+            dobles["escribir"].return_value = (0, "")
+            parada = enjambre._parar_si_tsc_tras_reparar("T1", "/wt/T1", "/logs/T1.log", "nvidia/modelo-test", 0)
+        self.assertTrue(parada)
+        dobles["_anotar_fallido"].assert_called_once_with("T1", "nvidia/modelo-test")
+
     def test_si_el_arreglo_de_tipos_rompe_las_pruebas_tampoco(self):
         parada, d = self.correr([ROJO, VERDE], vitest=[(1, "FAIL src/a.test.ts")])
         self.assertTrue(parada)

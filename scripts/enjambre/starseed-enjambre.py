@@ -5752,6 +5752,8 @@ def _parar_si_tsc_tras_reparar(tid, wt, log, modelo, t0):
     paso(tid, "tsc", errores_antes=antes, errores_despues=len(errs), reparado=bool(antes and not errs), tras="pruebas")
     if not errs:
         return False
+    if not roto:
+        _anotar_fallido(tid, modelo)
     nota = errs[0][:150] if roto else "%d errores tsc tras reparar las pruebas" % len(errs)
     set_estado(tid, estado="fallo_tsc", modelo=modelo, segundos=int(time.time() - t0),
                nota="%s (rama ola/%s conservada)" % (nota, tid), fallo_lineas=[str(x)[:300] for x in errs[:20]])
@@ -10262,6 +10264,8 @@ def ejecutar(t, intento=1):
         reparado=bool(errores_antes and not errs),
     )
     if errs:
+        if not tsc_roto:
+            _anotar_fallido(tid, modelo_ok)
         set_estado(
             tid,
             estado="fallo_tsc",
