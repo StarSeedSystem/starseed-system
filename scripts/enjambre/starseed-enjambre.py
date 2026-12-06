@@ -5089,6 +5089,57 @@ def _comprobar_en_github():
     return lambda base, cambiados, cwd: G.esperar_tsc(base, cambiados, cwd, TSC_GITHUB_ESPERA_S)
 
 
+def _entrada_github(base_sha, cwd):
+    """Lee la entrada del estado de GitHub para esta base y árbol."""
+    try:
+        ruta = os.path.join(ROOT, "scripts", "puente")
+        if ruta not in sys.path:
+            sys.path.insert(0, ruta)
+        import comprobar_en_github as G
+        rc, arbol = G._git(cwd, ["rev-parse", "HEAD^{tree}"], timeout=30)
+        if rc != 0:
+            return None
+        estado = G._leer()
+        return estado.get(G.clave_de(str(base_sha).strip(), arbol.strip()))
+    except Exception:
+        return None
+
+
+def _esperar_pruebas_github(cwd, tid, log, esperar_s=1800):
+    """(DIR1205B) Si hay un run de GitHub para ESTE mismo árbol (de la puerta tsc),
+    espera a que terminen los pasos de pruebas y devuelve el veredicto por paso.
+    Devuelve: {"tsc": ..., "pruebas TS": ..., "pruebas del puente": ...} o None si no hay run.
+    """
+    if not _en_la_mac() or os.environ.get("STARSEED_COMPROBAR_GITHUB", "1") == "0":
+        return None
+    verde = _VERDE_GITHUB.get(os.path.realpath(cwd))
+    if not verde or not isinstance(verde, dict):
+        return None
+    base_gh = verde.get("base_gh")
+    arbol = verde.get("arbol")
+    if not base_gh or not arbol:
+        return None
+    # Verificar que el árbol actual coincide
+    arbol_actual, fallo = _foto_del_arbol(cwd, tid)
+    if fallo or arbol_actual != arbol:
+        return None
+    try:
+        ruta = os.path.join(ROOT, "scripts", "puente")
+        if ruta not in sys.path:
+            sys.path.insert(0, ruta)
+        import comprobar_en_github as G
+        # Obtener los archivos cambiados
+        rc, base = sh(["git", "rev-parse", "main"], cwd=cwd, timeout=30)
+        base = base.strip() if rc == 0 else ""
+        _, nombres = sh(["git", "diff", "--name-only", base_gh, "HEAD"], cwd=cwd, timeout=60)
+        cambiados = [l.strip() for l in nombres.splitlines() if l.strip()]
+        veredictos = G.esperar_pruebas(base_gh, cambiados, cwd, esperar_s)
+        return veredictos
+    except Exception as e:
+        evento("aviso", tid, "puerta pruebas: GitHub no disponible (%s)" % str(e)[:120])
+        return None
+
+
 def errores_de_a1(detalle):
     """PURA: el detalle del A1 en líneas «error TS», el formato que la reparación automática espera."""
     lineas = [l.strip() for l in str(detalle or "").splitlines() if "error TS" in l]
@@ -5120,9 +5171,11 @@ def _sin_foto(tid, paso, rc):
     return None
 
 
-#: (SUP0411C) {worktree: (árbol, detalle)} del último verde de GitHub en la puerta tsc. GitHub pasa tsc Y
-#: `vitest related` de los .ts/.tsx cambiados sobre ESE árbol (comprobar-nube.yml): si después vitest no
-#: termina en la Mac, ese verde vale para el mismo árbol (`_vitest_con_github`). Cualquier puerta tsc nueva
+#: (SUP0411C) {worktree: {arbol, base_gh, detalle, run_id}} del último verde de GitHub en la puerta tsc.
+#: GitHub pasa tsc Y `vitest related` de los .ts/.tsx cambiados sobre ESE árbol (comprobar-nube.yml):
+#: si después vitest no termina en la Mac, ese verde vale para el mismo árbol (`_vitest_con_github`).
+#: DIR1205B: también guardamos base_gh y run_id para que las puertas de pruebas (vitest, python) puedan
+#: esperar el veredicto de LOS MISMOS pasos en el MISMO run de GitHub. Cualquier puerta tsc nueva
 #: del worktree lo borra antes de empezar.
 _VERDE_GITHUB = {}
 
@@ -5219,7 +5272,15 @@ def tsc_en_a1(cwd, log=None, comprobar=None, en_github=None):
                     evento("aviso", tid, "puerta tsc: GitHub (%.0f s) %s · %s" % (
                         time.time() - inicio_gh, "en verde" if ok_gh else "en rojo", str(detalle_gh)[:160]))
                     if ok_gh:
-                        _VERDE_GITHUB[os.path.realpath(cwd)] = (arbol, str(detalle_gh)[:160])
+                        # Obtener el run_id del estado guardado en comprobar_en_github
+                        e = _entrada_github(base_gh, tmp)
+                        run_id = e.get("run") if e else None
+                        _VERDE_GITHUB[os.path.realpath(cwd)] = {
+                            "arbol": arbol,
+                            "base_gh": base_gh,
+                            "detalle": str(detalle_gh)[:160],
+                            "run_id": run_id,
+                        }
                     return (0, []) if ok_gh else (1, errores_de_a1(detalle_gh))
                 evento("aviso", tid, "puerta tsc: GitHub sin veredicto en %.0f s → A1 o Mac" % (time.time() - inicio_gh))
             if comprobar is None:
@@ -5642,15 +5703,48 @@ def cubre_github(tocados):
 
 
 def _vitest_con_github(cwd, tocados, log):
-    """(SUP0411C) Tras un vitest que no terminó: si GitHub dio verde (tsc + vitest related) a ESTE mismo árbol en
-    la puerta tsc y todo lo tocado lo cubre (`cubre_github`), aquí solo corren las pruebas que GitHub no ve: las
-    guardas del paquete del navegador y las que la tarea toca fuera de src/lib/__tests__ (`alcance_pruebas`).
-    (rc, salida), o None si el verde de GitHub no vale para este árbol."""
+    """(SUP0411C + DIR1205B) Tras un vitest que no terminó: si hay un run de GitHub para ESTE mismo árbol
+    (de la puerta tsc), espera su veredicto en el paso «pruebas TS». Verde → solo guardas locales.
+    Rojo → rojo con detalle. Sin veredicto → None (cae a la lógica antigua de `_VERDE_GITHUB`).
+    """
     tid = os.path.basename(cwd.rstrip("/"))
+    # Primero intentar con la nueva función que espera el veredicto de GitHub
+    veredictos = _esperar_pruebas_github(cwd, tid, log)
+    if veredictos is not None:
+        estado_ts = veredictos.get("pruebas TS", "no_verdict")
+        if estado_ts == "success":
+            extras = []
+            try:
+                ruta_puente = os.path.join(ROOT, "scripts", "puente")
+                if ruta_puente not in sys.path:
+                    sys.path.insert(0, ruta_puente)
+                import alcance_pruebas
+                extras = _pruebas_a_sumar(alcance_pruebas, cwd, tocados)
+            except Exception:
+                extras = [g for g in ("src/lib/genesis/__tests__/sin-node-en-cliente.test.ts",
+                                      "src/lib/mando/__tests__/sin-node-en-cliente.test.ts")
+                          if os.path.isfile(os.path.join(cwd, g))]
+            if extras:
+                rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=600, env=env_tsc(), log=log)
+                if rc != 0:
+                    return rc, out
+            evento("aviso", tid, "puerta vitest: GitHub en verde (pruebas TS) → solo guardas locales (%d)" % len(extras))
+            return 0, "vitest: GitHub en verde para este árbol (pruebas TS); aquí %d guardas en verde" % len(extras)
+        elif isinstance(estado_ts, dict) and estado_ts.get("estado") == "failure":
+            detalle = estado_ts.get("detalle", "")
+            evento("aviso", tid, "puerta vitest: GitHub en rojo (pruebas TS) · %s" % str(detalle)[:160])
+            return 1, "vitest: GitHub en rojo (pruebas TS): %s" % detalle
+        elif estado_ts == "failure":
+            evento("aviso", tid, "puerta vitest: GitHub en rojo (pruebas TS)")
+            return 1, "vitest: GitHub en rojo (pruebas TS)"
+        # Si es "skipped", "no_verdict" u otro → caemos a la lógica antigua
+
+    # Fallback: lógica antigua con _VERDE_GITHUB (solo tsc + vitest related del tsc gate)
     verde = _VERDE_GITHUB.get(os.path.realpath(cwd))
-    if not verde or not cubre_github([t for t in (tocados or []) if not es_archivo_basura(t)]):
+    if not verde or not isinstance(verde, dict) or not cubre_github([t for t in (tocados or []) if not es_archivo_basura(t)]):
         return None
-    arbol_gh, detalle = verde
+    arbol_gh = verde.get("arbol")
+    detalle = verde.get("detalle", "")
     arbol, fallo = _foto_del_arbol(cwd, tid)
     if fallo or arbol != arbol_gh:
         return None
@@ -5660,12 +5754,11 @@ def _vitest_con_github(cwd, tocados, log):
         if ruta_puente not in sys.path:
             sys.path.insert(0, ruta_puente)
         import alcance_pruebas
-
         extras = _pruebas_a_sumar(alcance_pruebas, cwd, tocados)
-    except Exception:  # noqa: BLE001 — sin el módulo, las guardas de siempre
+    except Exception:
         extras = [g for g in ("src/lib/genesis/__tests__/sin-node-en-cliente.test.ts",
                               "src/lib/mando/__tests__/sin-node-en-cliente.test.ts")
-              if os.path.isfile(os.path.join(cwd, g))]
+                  if os.path.isfile(os.path.join(cwd, g))]
     if extras:
         rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=600, env=env_tsc(), log=log)
         if rc != 0:
@@ -5693,6 +5786,43 @@ def vitest(cwd, log):
                 log=log,
             )
         return rc, out
+    # (DIR1205B) Primero: si hay un run de GitHub para ESTE mismo árbol (de la puerta tsc),
+    # espera su veredicto en el paso «pruebas TS». Verde → no corremos nada pesado aquí
+    # (salvo las guardas que GitHub no ve, ya calculadas por `_pruebas_a_sumar`).
+    # Rojo → es rojo con el detalle de GitHub. Sin veredicto → caemos a la Mac como hoy.
+    tid = os.path.basename(cwd.rstrip("/"))
+    veredictos = _esperar_pruebas_github(cwd, tid, log)
+    if veredictos is not None:
+        estado_ts = veredictos.get("pruebas TS", "no_verdict")
+        if estado_ts == "success":
+            # Verde en GitHub: solo corremos las guardas que GitHub no ve
+            tocados = _tocados_por_la_tarea(cwd, log)
+            extras = []
+            try:
+                ruta_puente = os.path.join(ROOT, "scripts", "puente")
+                if ruta_puente not in sys.path:
+                    sys.path.insert(0, ruta_puente)
+                import alcance_pruebas
+                extras = _pruebas_a_sumar(alcance_pruebas, cwd, tocados)
+            except Exception:
+                extras = [g for g in ("src/lib/genesis/__tests__/sin-node-en-cliente.test.ts",
+                                      "src/lib/mando/__tests__/sin-node-en-cliente.test.ts")
+                          if os.path.isfile(os.path.join(cwd, g))]
+            if extras:
+                rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=600, env=env_tsc(), log=log)
+                if rc != 0:
+                    return rc, out
+            evento("aviso", tid, "puerta vitest: GitHub (%.0f s) en verde → solo guardas locales (%d)" % (0, len(extras)))
+            return 0, "vitest: GitHub en verde para este árbol; aquí %d guardas en verde" % len(extras)
+        elif isinstance(estado_ts, dict) and estado_ts.get("estado") == "failure":
+            detalle = estado_ts.get("detalle", "")
+            evento("aviso", tid, "puerta vitest: GitHub en rojo · %s" % str(detalle)[:160])
+            return 1, "vitest: GitHub en rojo (pruebas TS): %s" % detalle
+        elif estado_ts == "failure":
+            # Fallo sin detalle estructurado
+            evento("aviso", tid, "puerta vitest: GitHub en rojo (pruebas TS)")
+            return 1, "vitest: GitHub en rojo (pruebas TS)"
+        # Si es "skipped", "no_verdict" u otro → caemos a la Mac
     # (2026-09-16) La puerta corría SOLO `src/lib/__tests__`: 87 archivos de 164.
     # PS8 integró `src/lib/network/culture-discovery.test.ts` en rojo y esa prueba
     # bloqueó quince horas de publicaciones sin que ninguna puerta lo dijera. Ahora
@@ -6057,6 +6187,9 @@ def _puerta_python(wt, tid=None, log=None):
       se corre ni se da por buena: la salida dice «sin pytest instalado: no se pudieron correr N
       pruebas» y la puerta queda en rojo, pero como fallo del MEDIO (no gasta intento de la tarea).
       Antes la nota era «No module named pytest», que se leía como fallo de la tarea.
+    - (DIR1205B) Primero: si hay un run de GitHub para ESTE mismo árbol (de la puerta tsc),
+      espera su veredicto en el paso «pruebas del puente». Verde → no corremos nada pesado aquí.
+      Rojo → es rojo con el detalle de GitHub. Sin veredicto → caemos a la Mac como hoy.
     - Se ejecuta sobre el worktree de la tarea (wt).
     - Si python3 no existe o la suite no se puede lanzar, avisa en el canal y no bloquea.
     """
@@ -6065,6 +6198,23 @@ def _puerta_python(wt, tid=None, log=None):
     py_tocados = [f for f in py_tocados if os.path.isfile(os.path.join(wt, f))]
     if not py_tocados:
         return 0, ""
+
+    # (DIR1205B) Verificar si hay veredicto de GitHub para este árbol
+    tid_str = tid or os.path.basename(wt.rstrip("/"))
+    veredictos = _esperar_pruebas_github(wt, tid_str, log)
+    if veredictos is not None:
+        estado_py = veredictos.get("pruebas del puente", "no_verdict")
+        if estado_py == "success":
+            evento("aviso", tid_str, "puerta python: GitHub en verde → no se corren pruebas locales")
+            return 0, "python: GitHub en verde para este árbol (pruebas del puente)"
+        elif isinstance(estado_py, dict) and estado_py.get("estado") == "failure":
+            detalle = estado_py.get("detalle", "")
+            evento("aviso", tid_str, "puerta python: GitHub en rojo · %s" % str(detalle)[:160])
+            return 1, "python: GitHub en rojo (pruebas del puente): %s" % detalle
+        elif estado_py == "failure":
+            evento("aviso", tid_str, "puerta python: GitHub en rojo (pruebas del puente)")
+            return 1, "python: GitHub en rojo (pruebas del puente)"
+        # Si es "skipped", "no_verdict" u otro → caemos a la Mac
 
     resultados = []
     python_bin = shutil.which("python3") or "python3"

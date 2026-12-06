@@ -237,6 +237,74 @@ def esperar_tsc(base_sha, cambiados, cwd, esperar_s, dormir=time.sleep, reloj=ti
         dormir(SONDEO_S)
 
 
+def _paso_estado(jobs, nombre):
+    """PURA. Cómo acabó un paso del job: "success" | "failure" | "skipped" | "" (aún no)."""
+    for j in jobs or []:
+        for st in j.get("steps") or []:
+            if st.get("name") == nombre and st.get("conclusion") in ("success", "failure", "skipped"):
+                return st["conclusion"]
+    return ""
+
+
+def esperar_pruebas(base_sha, cambiados, cwd, esperar_s, dormir=time.sleep, reloj=time.time):
+    """(DIR1205B) Espera a que terminen TODOS los pasos de la tarea en el run de GitHub
+    (tsc, «pruebas TS», «pruebas del puente») y devuelve un dict con el veredicto por paso:
+    {"tsc": "success"|"failure"|"skipped"|"no_verdict", "pruebas TS": ..., "pruebas del puente": ...}
+    o None si no aplica, no se pudo lanzar, el runner falló o pasó `esperar_s`.
+
+    Reutiliza `_run_de_rama`, `_jobs`, `_detalle_fallo`. Solo en la Mac y con STARSEED_COMPROBAR_GITHUB ≠ 0.
+    """
+    if os.environ.get("STARSEED_COMPROBAR_GITHUB", "1") == "0" or not cwd or not os.path.isdir(cwd):
+        return None
+    inicio = reloj()
+    fin = inicio + max(0, esperar_s)
+    subida = None
+    run_id = None
+    while True:
+        r = comprobar(base_sha, [], cambiados, cwd=cwd, rapido=True)
+        if r is None:
+            return None
+        if subida is None:
+            subida = reloj()
+        ok, detalle, del_medio = r
+        if not del_medio:
+            e = _entrada(base_sha, cwd) or {}
+            run_id = e.get("run")
+            if not run_id:
+                return {"tsc": "no_verdict", "pruebas TS": "no_verdict", "pruebas del puente": "no_verdict"}
+            # Poll jobs directly until all task steps are done
+            while reloj() < fin:
+                jobs = _jobs(run_id)
+                todos_hechos = True
+                veredictos = {}
+                for paso in PASOS_DE_LA_TAREA:
+                    estado = _paso_estado(jobs, paso)
+                    if estado:
+                        veredictos[paso] = estado
+                    else:
+                        veredictos[paso] = "no_verdict"
+                        todos_hechos = False
+                if todos_hechos:
+                    if ok:
+                        return veredictos
+                    # Si falló, incluir el detalle del fallo en el paso que falló
+                    paso_fallo = e.get("paso")
+                    if paso_fallo and paso_fallo in veredictos:
+                        veredictos[paso_fallo] = {"estado": "failure", "detalle": e.get("detalle", "")}
+                    return veredictos
+                dormir(SONDEO_S)
+            # Timeout esperando a que terminen los pasos
+            return None
+        if ESPERANDO not in str(detalle) or "ya hay" in str(detalle) or "del medio" in str(detalle):
+            return None
+        e = _entrada(base_sha, cwd) or {}
+        if not e.get("run") and reloj() - subida > SIN_RUN_S:
+            return None
+        if reloj() >= fin:
+            return None
+        dormir(SONDEO_S)
+
+
 #: (CAP1026R) Un cambio de main en estos archivos invalida cualquier veredicto anterior, toque lo que toque la tarea.
 MUEVEN_TODO = ("package.json", "package-lock.json", "tsconfig.json")
 #: (CAP1026R) Cada cuánto se pregunta a GitHub por una comprobación en curso (de esta base o de otra).
