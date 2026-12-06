@@ -200,6 +200,31 @@
       }
     },
     {
+      "id": "B4-MT-A1",
+      "bloque": "B4",
+      "ronda": 1,
+      "titulo": "Control remoto MaggaBook→Maggaphone (fallback)",
+      "aparatos": ["mac"],
+      "antena": "malla",
+      "par": "mac→telefono",
+      "pasos": [
+        "En Maggaphone, enciende Control entre mis neuronas.",
+        "En Maggaphone, acepta sesión de control remoto.",
+        "En MaggaBook, inicia prueba de control.",
+        "Verifica sesión activa con nivel controlar."
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        }
+      }
+    },
+    {
       "id": "B5-MB-MX",
       "bloque": "B5",
       "ronda": 5,
