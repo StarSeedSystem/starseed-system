@@ -12,7 +12,8 @@ FALSOS = {
     "uname": 'echo "${FALSO_UNAME:-Linux}"', "node": 'echo "${FALSO_NODE:-v22.11.0}"',
     "id": 'case "$1" in -u) echo "${FALSO_UID:-1000}" ;; *) echo persona ;; esac',
     "git": '[ "$1" = --version ] && { echo "git version 2.39.0"; exit "${FALSO_GIT_RC:-0}"; }\necho "git $* sin-preguntar='
-           '${GIT_TERMINAL_PROMPT:-}" >> "$FALSO_LOG"; [ "$1" = clone ] && %s -p "$3"; exit 0' % (shutil.which("mkdir") or "/bin/mkdir"),
+           '${GIT_TERMINAL_PROMPT:-}" >> "$FALSO_LOG"; [ "$1" = clone ] && %s -p "$3"; exit 0\n'
+           '[ "$1" = pull ] && { echo "git pull --ff-only"; exit 0; }' % (shutil.which("mkdir") or "/bin/mkdir"),
     "npm": '[ "$1" = prefix ] && { echo "${FALSO_NPM_PREFIX:-/no-existe}"; exit 0; }; echo "npm $*" >> "$FALSO_LOG"',
     "opencode": "exit 0", "apt-get": "exit 0", "systemctl": 'exit "${FALSO_SYSTEMD:-0}"',
     "curl": 'echo "curl $*" >> "$FALSO_LOG"; read -r d; echo "cuerpo $d" >> "$FALSO_LOG"; printf "%s" "${FALSO_HTTP:-503}"',
@@ -108,6 +109,23 @@ class TestInstalarTrabajador(unittest.TestCase):
         self.assertEqual((rc, "ya es un nodo de MetaGenesis" in out, self.llamadas()), (1, True, ""), out)
         unidad.write_text("ExecStart=/usr/bin/python3 -u %s/scripts/puente/nodo_metagenesis.py servir\n" % self.destino)
         self.assertEqual(self.correr("--seco")[0], 0)  # el nodo de ESTA copia: repetir es seguro
+    def test_si_usa_copia_existente_sin_preguntar(self):
+        """--si acepta usar y actualizar la copia existente sin interacción (modo normal, no seco)."""
+        os.mkdir(self.destino)
+        # Crear un repo git válido en el destino para que git pull funcione
+        subprocess.run(["git", "init"], cwd=self.destino, capture_output=True)
+        subprocess.run(["git", "config", "user.email", "test@test"], cwd=self.destino, capture_output=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=self.destino, capture_output=True)
+        pathlib.Path(self.destino, "README.md").write_text("test")
+        subprocess.run(["git", "add", "."], cwd=self.destino, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "init"], cwd=self.destino, capture_output=True)
+        # Sin --si: sin terminal, la pregunta es «no» → «No toco nada»
+        rc, out = self.correr()
+        self.assertEqual((rc, "No toco nada" in out), (0, True), out)
+        # Con --si: debe hacer pull --ff-only sin preguntar (continúa aunque falten herramientas)
+        rc, out = self.correr("--si")
+        self.assertNotIn("No toco nada", out)
+        self.assertIn("pull --ff-only", self.llamadas())
     def test_por_tuberia_como_curl_bash(self):
         texto = pathlib.Path(SCRIPT).read_text(encoding="utf-8")
         rc, out = self.correr("--emparejar", "ABCD-1234", entrada=texto[: len(texto) // 2], **URL)  # descarga cortada

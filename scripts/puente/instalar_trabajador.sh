@@ -10,12 +10,13 @@ DESTINO="$HOME/starseed-trabajador"
 REPO="${STARSEED_REPO_URL:-https://github.com/StarSeedSystem/starseed-system.git}"
 unset STARSEED_NODO_DIR STARSEED_NODO_LLAVE; NODO_DIR="$HOME/.starseed/nodo-metagenesis"  # las del servicio, que no las hereda
 OPENCODE_VERSION="1.18.33"  # la misma que el A1 (deploy/oracle/nodo/preparar-a1.sh): los mismos agentes en todos
-SECO=0; CODIGO=""; FALTA=0; export GIT_TERMINAL_PROMPT=0  # git tampoco puede pedir una contraseña
-ayuda() { printf '%s\n' "Uso: instalar_trabajador.sh [--seco] [--emparejar <código>] [--ayuda]" "  --seco       dice lo que haría y cuántos agentes aportaría este aparato, sin tocar nada" \
+SECO=0; SI=0; CODIGO=""; FALTA=0; export GIT_TERMINAL_PROMPT=0  # git tampoco puede pedir una contraseña
+ayuda() { printf '%s\n' "Uso: instalar_trabajador.sh [--seco] [--si] [--emparejar <código>] [--ayuda]" "  --seco       dice lo que haría y cuántos agentes aportaría este aparato, sin tocar nada" \
+  "  --si         no interactivo: usa y pone al día la copia existente si ya está (sin preguntar)" \
   "  --emparejar  código del botón «Usar como contenedor» (caduca a los 15 min; servidor: STARSEED_EMPAREJAR_URL)" \
   "Comprueba git, Node ≥ 20.19, npm, python3 ≥ 3.9 y opencode, clona el repo en ~/starseed-trabajador, instala sus dependencias, crea la llave del nodo e instala el nodo de MetaGenesis en modo contenedor."; }
 while [ $# -gt 0 ]; do case "$1" in
-  --seco) SECO=1 ;; --ayuda|-h|--help) ayuda; exit 0 ;;
+  --seco) SECO=1 ;; --si) SI=1 ;; --ayuda|-h|--help) ayuda; exit 0 ;;
   --emparejar) [ $# -ge 2 ] || { echo "Falta el código tras --emparejar." >&2; exit 2; }; CODIGO="$2"; shift ;;
   *) echo "Opción desconocida: $1 (usa --ayuda)." >&2; exit 2 ;; esac; shift; done
 # El código viaja dentro de un JSON: solo letras, números y guiones, para que no pueda inyectar nada.
@@ -66,6 +67,8 @@ for u in "$HOME/Library/LaunchAgents/com.starseed.nodo-metagenesis.plist" "$HOME
 if [ ! -e "$DESTINO" ]; then hacer "git clone $REPO $DESTINO" git clone "$REPO" "$DESTINO" || { echo "No pude clonar el repositorio." >&2; exit 1; }
 elif [ "$SECO" = 1 ]; then
   git -C "$DESTINO" pull --ff-only || { echo "No pude ponerla al día: revísala a mano." >&2; exit 1; }
+elif [ "$SI" = 1 ]; then
+  hacer "git pull --ff-only en $DESTINO" git -C "$DESTINO" pull --ff-only || { echo "No pude ponerla al día: revísala a mano." >&2; exit 1; }
 else  # con `curl | bash` la entrada es el propio guion: se pregunta a la terminal y, sin terminal, es «no»
   printf "Ya hay una copia en %s. ¿La uso y la pongo al día con git pull --ff-only? [s/N] " "$DESTINO"; r=""; read -r r 2>/dev/null </dev/tty || r=""
   case "$r" in s|S|si|sí|SI|Sí) git -C "$DESTINO" pull --ff-only || { echo "No pude ponerla al día: revísala a mano." >&2; exit 1; } ;;
