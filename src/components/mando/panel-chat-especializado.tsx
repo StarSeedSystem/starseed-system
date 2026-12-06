@@ -9,6 +9,11 @@ import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
 import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
 import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
+import {
+    convertirRegistros,
+    hayQueMostrar,
+    obtenerFuenteEspejo,
+} from "@/lib/mando/canal-por-espejo";
 
 interface MensajeHilo {
     id: string;
@@ -83,12 +88,27 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             const resp = await fetch(`/api/mando/canales-direccion?canal=${encodeURIComponent(canal)}`, {
                 cache: "no-store",
             });
-            if (!resp.ok) {
-                throw new Error(`HTTP ${resp.status}`);
+            if (resp.ok) {
+                const json = (await resp.json()) as EstadoCanalRespuesta;
+                setDatos(json);
+                setError(null);
+                return;
             }
-            const json = (await resp.json()) as EstadoCanalRespuesta;
-            setDatos(json);
-            setError(null);
+            // Fallback: la Mac no responde, intentamos el espejo del A1
+            setError("Mensajes por el A1 (espejo). La Mac no responde; último latido hace —");
+            const r = await fetch("/api/mando/espejo", { cache: "no-store" });
+            if (r.ok) {
+                const datos = (await r.json()) as { registros: RegistroEspejo[] };
+                const registros = datos.registros ?? [];
+                const convertidos = convertirRegistros(registros);
+                setDatos({
+                    ...json,
+                    mensajes: convertidos,
+                } as Partial<EstadoCanalRespuesta>);
+                setError(null);
+            } else {
+                setError("Probé la Mac y el A1, pero ninguno tiene mensajes disponibles.");
+            }
         } catch (err) {
             setError(err instanceof Error ? err.message : "No se pudo leer el canal");
         } finally {

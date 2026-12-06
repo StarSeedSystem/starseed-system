@@ -23,6 +23,11 @@ import {
     type FiltroFeed,
 } from "@/lib/mando/chat-director-feed";
 import {
+    convertirRegistros,
+    hayQueMostrar,
+    obtenerFuenteEspejo,
+} from "@/lib/mando/canal-por-espejo";
+import {
     CANALES,
     MODELO_DIRECTOR_DEFECTO,
     MOTORES_DIRECTOR,
@@ -193,18 +198,34 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             const params = new URLSearchParams({ limite: "150" });
             if (soloNuevos && ultimo) params.set("desde", ultimo);
             const res = await fetch(`/api/mando/director-chat?${params.toString()}`, { cache: "no-store" });
-            if (!res.ok) return;
-            const datos = (await res.json()) as FeedRespuesta;
-            const recibidos = Array.isArray(datos.mensajes) ? datos.mensajes : [];
-            setMensajes((previos) => (soloNuevos ? fusionarFeed(previos, recibidos) : fusionarFeed(recibidos)).slice(-500));
-            setEnvioLocal((local) => local && feedConfirmaEnvio(local, recibidos) ? null : local);
-            if (datos.entregas) setEntregas(datos.entregas);
-            if (datos.detalles) setDetalles(datos.detalles);
-            if (typeof datos.ultimoModelo === "string") setUltimoModelo(datos.ultimoModelo);
-            setCargado(true);
-            setAviso(null);
+            if (res.ok) {
+                const datos = (await res.json()) as FeedRespuesta;
+                const recibidos = Array.isArray(datos.mensajes) ? datos.mensajes : [];
+                setMensajes((previos) => (soloNuevos ? fusionarFeed(previos, recibidos) : fusionarFeed(recibidos)).slice(-500));
+                setEnvioLocal((local) => local && feedConfirmaEnvio(local, recibidos) ? null : local);
+                if (datos.entregas) setEntregas(datos.entregas);
+                if (datos.detalles) setDetalles(datos.detalles);
+                if (typeof datos.ultimoModelo === "string") setUltimoModelo(datos.ultimoModelo);
+                setCargado(true);
+                setAviso(null);
+                return;
+            }
+            // Fallback: la Mac no responde, intentamos el espejo del A1
+            setAviso("Mensajes por el A1 (espejo). La Mac no responde; último latido hace —");
+            const r = await fetch("/api/mando/espejo", { cache: "no-store" });
+            if (r.ok) {
+                const datos = (await r.json()) as { registros: RegistroEspejo[] };
+                const recibidos = Array.isArray(datos.registros) ? datos.registros : [];
+                const convertidos = convertirRegistros(recibidos);
+                setMensajes(convertidos.slice(-500));
+                setCargado(true);
+            } else {
+                setAviso("Probé la Mac y el A1, pero ninguno tiene mensajes disponibles.");
+                setCargado(true);
+            }
         } catch {
             setAviso("No se pudo leer el chat; se reintenta en unos segundos.");
+            setCargado(true);
         }
     }, []);
 
