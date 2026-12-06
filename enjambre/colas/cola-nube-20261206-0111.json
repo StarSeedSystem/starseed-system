@@ -1,0 +1,124 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "RTRTCOL1012Bdsbbb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que fa",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+    "src/lib/metagenesis/__tests__/remoto-nodos.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea RTCOL1012Bds («Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx») se hizo en main por otro camino; su rama nube/a1-20261013-095951-RTCOL1012Bds queda archivada en `refs/archivo/nube/a1-20261013-095951-RTCOL1012Bds` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.95)\n\nTU TAREA (RTRTCOL1012Bdsb · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"sin trabajo en curso, el botón de desconectar está deshabilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toBe(\"No tiene trabajo en curso: puedes apagarlo sin más.\");\n        expect(b.desconectar.confirmar).toBe(false);\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: \"\" } });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Dejar de usar como contenedor\" });\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"mostrar botón de desconectar cuando hay trabajo en curso con 1 agente\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 1 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toContain(\"1 agente\");\n        expect(b.desconectar.confirmar).toBe(true);\n    });\n\n# src/lib/metagenesis/__tests__/remoto-nodos.test.ts\n    it(\"cada estado mapea al texto correcto\", () => {\n        Object.entries(estados).forEach(([estado, esperado]) => {\n            expect(textoEstadoOrden(estado)).toBe(esperado);\n        });\n    });\n\n# src/lib/metagenesis/__tests__/remoto-nodos.test.ts\n    it(\"estado desconocido se devuelve tal cual\", () => {\n        expect(textoEstadoOrden(\"estado-unknown\")).toBe(\"estado-unknown\");\n    });\n```\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261013-175403-RTRTCOL1012Bdsbb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261013-175403-RTRTCOL1012Bdsbb:refs/remotes/origin/nube/a1-20261013-175403-RTRTCOL1012Bdsbb\"` y `git cherry-pick --no-commit 13315b01ad0f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261013-175403-RTRTCOL1012Bdsbb"
+  },
+  {
+   "id": "S1010-EV-ORACLE-1ac",
+   "ola": "Ola 1010S · Estaciones en vivo: Omnifrecuencias, Audiomorphic y relé en Oracle",
+   "titulo": "Relé de estaciones (lógica pura de salas) con pruebas",
+   "archivos": [
+    "servicios/estaciones-rele/salas.mjs",
+    "src/lib/estaciones/__tests__/rele-salas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "NOTA DEL DIRECTOR (2026-10-10): esta tarea se escribió durante la ola 1010, que ya está integrada en main. ANTES de escribir, busca con grep/ls si lo que pide ya existe con otro nombre o en otro archivo; si ya está hecho, no lo dupliques: termina sin cambios y dilo. No toques src/lib/metageminis/**, src/lib/protomolecula/**, src/lib/xr/**, scripts/sociales/** ni scripts/protomolecula/** (otros agentes). En textos visibles el producto se llama «Genesis», nunca «Mando».\n\nRepo StarSeed OS. NO git. Objetivo: un relé propio (a desplegar en el Oracle gratuito) que reparta los mensajes de las estaciones en vivo sin gastar el cupo de Supabase Realtime. Crea `servicios/estaciones-rele/salas.mjs` (JavaScript ESM puro, sin dependencias, ≤ 120 líneas) que exporte `crearSalas({ maxSalas = 200, maxPorSala = 500, maxBytes = 40000 } = {})` con estos métodos: `entrar(tema, conexion)` → `{ ok, motivo? }` (rechaza un tema que no cumpla /^estacion-(vivo|p):[A-Za-z0-9_:-]{8,80}$/, y salas o conexiones de más); `salir(conexion)`; `difundir(conexion, texto)` → lista de conexiones destino (las demás de su sala; descarta textos que no sean string, que pasen de maxBytes o que no empiecen por '{\"t\":\"est\"'); `presencia(tema)` → número de conexiones; `temaDe(conexion)`. Una conexión es cualquier objeto (se usa como clave de un Map). Prueba `src/lib/estaciones/__tests__/rele-salas.test.ts` (vitest, entorno node; importa con `../../../../servicios/estaciones-rele/salas.mjs`): entrar, salir, que no se reenvía al emisor, tema inválido, límites, texto ajeno descartado, presencia. Ejecuta `npx vitest run src/lib/estaciones/__tests__/rele-salas.test.ts`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261012-224204`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261012-224204:refs/remotes/origin/nube/a1-20261012-224204\"` y `git cherry-pick --no-commit e698bffcb990 e8eee08e280b e61d6002651c`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, servicios/estaciones-rele/salas.mjs, src/lib/estaciones/__tests__/rele-salas.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261012-224204"
+  },
+  {
+   "id": "COL1012Jb",
+   "titulo": "Neuronas: «esta neurona» como contenedor (o cómo instalar el trabajador)",
+   "archivos": [
+    "src/components/cerebro/neuronas-panel.tsx",
+    "src/components/cerebro/__tests__/neuronas-colmena.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "En src/components/cerebro/neuronas-panel.tsx, en la tarjeta de la neurona ACTUAL, añade la sección «Contenedor de agentes»: si esta neurona tiene nodo de MetaGenesis (cruza por el id de nodo que publique el latido; si no hay forma de cruzarlo, trata la neurona como sin trabajador), los mismos botones que /metagenesis (`botonesNeurona`); si no, `estimarDesdeNavegador` con las señales del navegador (navigator.userAgent, navigator.platform, navigator.deviceMemory, navigator.hardwareConcurrency, navigator.getBattery() si existe, navigator.connection?.saveData o type==='cellular' como red medida, y `maxTouchPoints > 1` para el iPad) y el botón «Instalar el trabajador», que abre un panel con QUÉ es, POR QUÉ y CÓMO: el comando de `comandoInstalar(origen, codigo)` con botón Copiar. Mientras no exista el emisor de códigos (necesita la migración de nodos, §8 del contrato) el panel lo dice con esas palabras y no inventa un código. Solo para miembros de MetaGenesis. Prueba con Testing Library y señales falsas (Mac 8 GB, iPhone, Android).\n\nContrato: architecture/colmena-relevo-contenedores.md (léelo entero antes de escribir). Núcleo PURO ya hecho y probado por Claude: scripts/puente/colmena_logica.py (Python, 30 pruebas) y src/lib/metagenesis/colmena.ts (11 pruebas): ÚSALOS, no copies su lógica. Reglas: comentarios en español con el porqué; nada de claves, IPs, nombres de máquina ni URLs de túnel en código, registros o pruebas; no toques autopublicar.py; cada función nueva con su prueba; si una prueba existente se rompe por tu cambio, arregla el código, no la prueba. Para tipos usa `bash scripts/enjambre/tsc-turno.sh` (nunca `npx tsc`).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261012-173134-COL1012J`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261012-173134-COL1012J:refs/remotes/origin/nube/a1-20261012-173134-COL1012J\"` y `git cherry-pick --no-commit 4fe83d36e389`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/cerebro/__tests__/neuronas-colmena.test.tsx, src/components/cerebro/neuronas-panel.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "Ola 1012C · Colmena: Genesis siempre en línea, relevo sin pérdidas y cualquier neurona como contenedor",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261012-173134-COL1012J",
+   "dependencias_ya_en_main": [
+    "COL1012B"
+   ]
+  },
+  {
+   "id": "BNS0001",
+   "ola": "capacidad-1002",
+   "titulo": "Diagnóstico de disponibilidad de modelos Bonsai",
+   "archivos": [
+    "scripts/diag-bonsai-verificar.py",
+    "scripts/diag-bonsai-checksum.py"
+   ],
+   "depende": [],
+   "prompt": "Crear dos scripts puros y pequeños en Python para diagnóstico de modelos Ternary Bonsai: 1) script que verifica tamaños y rutas de los modelos GGUF disponibles en ~/StarSeed-almacen/modelos/bonsai y ~/Users/alex/.local/share/bonsai, y 2) script que compara checksums de los archivos .Q2_0 contra una lista SHA256 esperada. Ambos scripts deben: no requerir red, no usar credenciales, no tocar git, y escribir sus resultados a stdout en formato JSON legible. Documentar en los scripts los tamaños reales observados vs los esperados. Máximo 60 líneas cada uno.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BON1205",
+   "ola": "capacidad-1002",
+   "titulo": "Selector de modelo Bonsai por capacidad de memoria del aparato",
+   "archivos": [
+    "src/lib/capacidad/selector-bonsai.ts",
+    "src/lib/capacidad/__tests__/selector-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño en src/lib/capacidad/selector-bonsai.ts (sin 'use client', sin red, sin fs, sin process.env, sin credenciales, ≤120 líneas) que decida qué variante de Ternary Bonsai corresponde a cada aparato según su memoria libre real, siguiendo el reparto decidido por Maggasukha el 01-12.\n\nAPI exportada:\n  export type TipoNeurona = 'servidor' | 'computadora' | 'movil' | 'web';\n  export interface Aparato { id: string; tipo: TipoNeurona; ramLibreGb: number; }\n  export interface Variante { nombre: string; parametros: string; cuantizacion: string; tamanoGb: number; local: boolean; }\n  export const VARIANTES: readonly Variante[]  — al menos: Bonsai 2.5 27B Q2_0 (7.67 GB, requiere ≥10 GB libres), Bonsai 2.5 27B PTQ1_0 (5.99 GB, requiere ≥10 GB), Bonsai 2 9B Q2_0 (2.56 GB), Bonsai 2 4B Q2_0 (1.21 GB), Bonsai 2 4B mlx-2bit (1.95 GB), Bonsai 2 2B Q2_0 (0.55 GB), Bonsai 1.7B ONNX (0.5 GB).\n  export function elegirVariante(aparato: Aparato): { variante: Variante; local: boolean; motivo: string }\n  export function esServidorApto(ramLibreGb: number): boolean  — true solo si ramLibreGb >= 10.\n  export function repartirMalla(aparatos: readonly Aparato[]): ReadonlyArray<{ id: string; variante: Variante; local: boolean; motivo: string }>\n\nReglas de reparto (deterministas, sin azar):\n  - servidor con ≥10 GB libres → 27B PTQ1_0 local si su sistema lo soporta; si no cabe, Q2_0 (CPU) local. servidor con <10 GB → 9B Q2_0 local.\n  - computadora → 4B local (mlx-2bit si ramLibreGb >= 4, si no Q2_0); si ramLibreGb < 2 → 2B local.\n  - movil → 2B Q2_0 local siempre.\n  - web → 1.7B ONNX local siempre.\n  - Ningún caso devuelve variante local=false salvo que el aparato declare tipo 'servidor' y <10 GB: ahí el 27B se ofrece a distancia (local=false, motivo explicando que la malla lo sirve) y se usa 9B local como respaldo. Documenta esta decisión en un comentario breve.\n  - El campo motivo es texto en español con acentos, corto y legible para la UI (ej.: «27B no cabe en 5,8 GB libres; la malla lo sirve desde la A1»).\n  - repartirMalla respeta el orden de entrada y no muta el array recibido.\n\nEscribe también src/lib/capacidad/__tests__/selector-bonsai.test.ts con pruebas puras con import { describe, it, expect } from \"vitest\" (globals está en false). Cubre al menos: servidor con 18 GB → 27B local; servidor con 5,8 GB → 9B local y aviso de 27B a distancia; computadora con 4 GB → 4B mlx-2bit; computadora con 2,4 GB → 4B Q2_0; computadora con 1,5 GB → 2B; movil → 2B; web → 1.7B; esServidorApto en el límite exacto 10 y en 9,9; repartirMalla con 4 aparatos devuelve 4 entradas en el mismo orden y no muta la entrada.\n\nSin dependencias nuevas, sin 'any', textos y comentarios en español con acentos. No toques ningún archivo existente ni el cableado a la UI.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1201",
+   "ola": "capacidad-1002",
+   "titulo": "Detectar modelo Bonsai disponible",
+   "archivos": [
+    "./cap-detector-1201.ts",
+    "./cap-detector-1201.__tests__/cap-detector-1201.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro que detecta y reporta el modelo Ternary Bonsai compatible con el espacio de almacenamiento disponible en el dispositivo actual. Sin importaciones externas, sin side effects, lógica determinista por rangos de GB. Incluye función detectar_capacidad_actual y tests unitarios puros para verificación de umbrales y rangos de modelos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CTP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Resumen del catálogo de pruebas de la malla",
+   "archivos": [
+    "src/lib/pruebas/resumen-catalogo.ts",
+    "src/lib/pruebas/resumen-catalogo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro src/lib/pruebas/resumen-catalogo.ts, de 120 líneas como máximo, con TypeScript estricto, sin any, sin red y sin leer archivos: el catálogo llega ya cargado como parámetro. Exporta la interfaz PruebaCatalogo { id: string; familia: string; quienPuede: string[]; requiereManos?: boolean }. Exporta también: 1) agruparPorFamilia(pruebas: PruebaCatalogo[]): Record<string, number>; 2) pruebasDeNeurona(pruebas: PruebaCatalogo[], neurona: string): PruebaCatalogo[], que devuelve las que esa neurona puede hacer; 3) pruebasSinManos(pruebas: PruebaCatalogo[]): PruebaCatalogo[], las que tienen requiereManos distinto de true; 4) resumirCatalogo(pruebas: PruebaCatalogo[]): { total: number; familias: number; sinManos: number; huerfanas: string[]; duplicadas: string[] }, donde huerfanas son los ids de las pruebas con quienPuede vacío y duplicadas los ids repetidos, sin repetir y ordenados. Todas las funciones deben ser deterministas y no mutar la entrada. Escribe las pruebas en src/lib/pruebas/resumen-catalogo.test.ts con import { describe, it, expect } from 'vitest' (globals false), con un catálogo inventado de 6 a 8 pruebas en 3 familias; cubre los duplicados, las huérfanas, el filtro por neurona, que la entrada no se muta y el catálogo vacío. Sin vi.mock y sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CVF1202",
+   "ola": "capacidad-1002",
+   "titulo": "Veredicto desde la línea prueba-fin",
+   "archivos": [
+    "src/lib/malla/veredicto-prueba-fin.ts",
+    "src/lib/malla/veredicto-prueba-fin.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro y estricto (sin any, sin red, sin fs) en src/lib/malla/veredicto-prueba-fin.ts. Regla: el veredicto de una prueba de control sale de la línea `prueba-fin` del aparato CONTROLADO, nunca del conductor. Exporta el tipo LineaRegistro = { aparato: string; texto: string } y una función veredictoPruebaFin(lineas: LineaRegistro[], aparatoControlado: string, idPrueba: string): { estado: 'bien' | 'mal' | 'sin-veredicto'; motivo: string }. Busca la última línea de ese aparato con el formato `prueba-fin <idPrueba> ok|fallo [detalle]` y no hace caso a las líneas `prueba-fin` de otros aparatos. Los textos de motivo van en español con acentos. Pruebas en src/lib/malla/veredicto-prueba-fin.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false, y vi.mock está prohibido): la línea del conductor se ignora, gana la última línea, una línea mal formada da sin-veredicto, el id de otra prueba no cuenta y una lista vacía da sin-veredicto. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "CTP1202",
+   "CVF1202",
+   "CAP1201",
+   "BNS0001",
+   "BON1205",
+   "RTRTCOL1012Bdsbbb",
+   "S1010-EV-ORACLE-1ac",
+   "COL1012Jb"
+  ]
+ }
+}
