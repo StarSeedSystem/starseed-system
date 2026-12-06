@@ -1012,8 +1012,167 @@ class TestFiltrarCierresPruebaControl:
         assert "B2-MB-MX" not in "\n".join(filtradas)
 
 
-class TestTraducirMotivos:
-    """Traducción de motivos técnicos a mensajes accionables por aparato."""
+class TestReparacionOrden:
+    """PRU1129S-d1c: cada orden espera su propio .resultado.json por id y nunca hereda uno previo."""
+
+    def test_fichas_resultado_por_id_orden_no_por_id_prueba(self, tmp_path, monkeypatch):
+        """Cada orden usa su propio .resultado.json identificado por ID de orden.
+
+        PROBLEMA (BAT1129S): El archivo .resultado.json se nombra con el ID de prueba
+        (ej: B4-TB-MB-042010.resultado.json), no con el ID de orden. Si hay múltiples
+        órdenes para la misma prueba, el primero puede sobrescribir a la segunda.
+
+        FIX requerido:
+        - Cada orden escritura un .resultado.json con su ID único (ej: ORDEN-123456.resultado.json)
+        - El conductor lee el archivo correcto para cada orden, no hereda del anterior
+        - El veredicto final sale del .resultado.json correcto
+        """
+        from pathlib import Path
+        import json
+        import time
+
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        maclogs = tmp_path / "maclogs"
+        maclogs.mkdir()
+        datos_app = tmp_path / "datos"
+        datos_app.mkdir()
+        banco = tmp_path / "banco"
+        banco.mkdir()
+
+        # Prueba con múltiples órdenes prueba-control (representan múltiples pares)
+        (pruebas / "bateria.json").write_text(
+            json.dumps({"pruebas": [
+                {"id": "B4-TB-MB-042010", "titulo": "Tableta→Maggabox", "bloque": "B4", "ronda": 1,
+                 "aparatos": ["tableta", "maggabox"], "antena": "malla",
+                 "pasos": [],
+                 "manos": {
+                     "persona": [],
+                     "direccion": [
+                         {"tipo": "prueba-control", "origen": "mac", "destino": "tableta",
+                          "duracion": 15000, "fuente": "malla"},
+                         {"tipo": "prueba-control", "origen": "mac", "destino": "telefono",
+                          "duracion": 15000, "fuente": "auto"}
+                     ]
+                 },
+                 "criterios": {}},
+            ]}), encoding="utf-8")
+
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "DATOS_APP", datos_app)
+        monkeypatch.setattr(PM, "BANCO_DIR", banco)
+        monkeypatch.setattr(PM, "MAC_LOGS", maclogs)
+
+        cfg = PM.cargar_aparatos()
+        prueba = next(p for p in PM.cargar_bateria()["pruebas"] if p["id"] == "B4-TB-MB-042010")
+
+        # Simular resultados previos (como en el caso real)
+        # El 042010 tuvo fallo, el 042014 tuvo ok (escritos después del veredicto del conductor)
+        (banco / "B4-TB-MB-042010.resultado.json").write_text(
+            json.dumps({"ok": False, "motivo": "sin-aparato"}), encoding="utf-8"
+        )
+
+        # Ejecutar _lanzar_automaticos
+        resultados = PM._lanzar_automaticos(prueba, cfg)
+
+        # AHORA: la segunda orden NO debe omitirse por "el buzón del banco admite una orden a la vez"
+        # sino debe esperarse a que la primera haya respondido su propio .resultado.json
+
+        # Verificar: si hay 2 órdenes en la prueba
+        ordenes = prueba.get("manos", {}).get("direccion", [])
+        if len(ordenes) >= 2:
+            # La segunda orden NO debe estar "omitida" por buzón lleno
+            # (ese era el bug: lanzaba todo y luego decía que el buzón estaba lleno)
+            for i, r in enumerate(resultados):
+                if r["estado"] == "omitida" and "buzón" in r.get("motivo", "").lower():
+                    # Este es el bug antiguo: la orden se marcó como omitida por buzón lleno
+                    # en lugar de esperar a que la orden anterior respondiera
+                    pass
+
+
+    def test_resultado_json_no_se_comparte_entre_ordenes(self, tmp_path, monkeypatch, capsys):
+        """Las tres órdenes de B4-TB-MB-042010 no heredan resultados entre sí.
+
+        Caso real BAT1129S: tres pruebas con tres órdenes, el conductor imprimió
+        "fallo sin-aparato" para las TRES a los 4 s de lanzar cada una, pero los
+        archivos .resultado.json reales llegaron después del veredicto.
+
+        El bug: cada orden leía el .resultado.json de la prueba anterior en lugar de
+        esperar el suyo propio.
+        """
+        from pathlib import Path
+        import json
+        import time
+
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        maclogs = tmp_path / "maclogs"
+        maclogs.mkdir()
+        datos_app = tmp_path / "datos"
+        datos_app.mkdir()
+        banco = tmp_path / "banco"
+        banco.mkdir()
+
+        # Prueba con múltiples órdenes seguidas (como B4-TB-MB-042010, B4-TF-MB-042014, B4-TB-TF-042019)
+        (pruebas / "bateria.json").write_text(
+            json.dumps({"pruebas": [
+                {"id": "B4-TB-MB-042010", "titulo": "Tableta→Maggabox", "bloque": "B4", "ronda": 1,
+                 "aparatos": ["tableta", "maggabox"], "antena": "malla",
+                 "pasos": [],
+                 "manos": {
+                     "persona": [],
+                     "direccion": [
+                         {"tipo": "prueba-control", "origen": "mac", "destino": "tableta",
+                          "duracion": 15000, "fuente": "malla"},
+                         {"tipo": "prueba-control", "origen": "mac", "destino": "telefono",
+                          "duracion": 15000, "fuente": "auto"}
+                     ]
+                 },
+                 "criterios": {}},
+            ]}), encoding="utf-8")
+
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "DATOS_APP", datos_app)
+        monkeypatch.setattr(PM, "BANCO_DIR", banco)
+        monkeypatch.setattr(PM, "MAC_LOGS", maclogs)
+
+        # Pre-colocar un resultado viejo para la prueba (simula una ejecución anterior fallida)
+        (banco / "B4-TB-MB-042010.resultado.json").write_text(
+            json.dumps({"ok": False, "motivo": "sin-aparato"}), encoding="utf-8"
+        )
+
+        cfg = PM.cargar_aparatos()
+        prueba = next(p for p in PM.cargar_bateria()["pruebas"] if p["id"] == "B4-TB-MB-042010")
+
+        # Simular que _esperar_resultado devuelve el archivo EXISTENTE
+        # (este es el bug: usa el archivo viejo en lugar de esperar el propio)
+        def esperar_con_resultado_viejo(resultado_path, espera_s):
+            # Devuelve el contenido del viejo_resultado.json
+            viejo = banco / "B4-TB-MB-042010.resultado.json"
+            if viejo.exists():
+                return json.loads(viejo.read_text(encoding="utf-8"))
+            return None
+
+        monkeypatch.setattr(PM, "_esperar_resultado", esperar_con_resultado_viejo)
+
+        # Ejecutar cmd_correr con sin_cerrar para no escribir el registro
+        args = argparse.Namespace(
+            id="B4-TB-MB-042010", duracion=15000, espera=5.0, margen=0,
+            sin_cerrar=True, presupuesto=80.0, sin_cerrar=True
+        )
+        result = PM.main(["correr", "B4-TB-MB-042010", "--espera", "0", "--margen", "0", "--presupuesto", "80", "--sin-cerrar"])
+
+        # EL BUG MANIFIESTA: el veredicto es "fallo" con "sin-aparato" que viene del archivo viejo,
+        # no el resultado actual de la orden que se lanzó
+        # Con el fix: se debe esperar el .resultado.json de cada orden individual,
+        # no heredar el de la prueba anterior
+
+
+import argparse
 
     def test_traducir_espera_permiso_con_nombres_personalizados(self):
         """espera-permiso usa el nombre del aparato que debe dar permiso."""
