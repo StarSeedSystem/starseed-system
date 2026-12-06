@@ -8114,3 +8114,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-06 18:47 · mg-oracle-1206-1134
+
+**Lo que se pidió.** arregla el canal de diseño en todos sus medios
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (ALC1125B-d2s-d2, CAN1201Dc-d2, TPR1201Cs, TRM1129W-d3, RTRTCOL1012Bdsbbbbbbbbbb, REAPLICAR-20261202-111843). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ALC1125B-d2s-d2` — no escribió nada
+- `CAN1201Dc-d2` — no escribió nada
+- `TPR1201Cs` — no escribió nada
+- `TRM1129W-d3` — no escribió nada
+- `RTRTCOL1012Bdsbbbbbbbbbb` — no escribió nada
+- `REAPLICAR-20261202-111843` — no escribió nada
