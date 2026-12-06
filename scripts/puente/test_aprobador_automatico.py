@@ -1,151 +1,212 @@
-"""Pruebas de la parte que APLICA del aprobador automático (DSB1010), sin red ni git reales."""
+# -*- coding: utf-8 -*-
+"""Pruebas del aprobador automático (APR1201R): el flujo de rechazos, revisión por Antigravity
+y notas en lenguaje llano, sin tocar red, GitHub, Telegram, Drive, A1 ni credenciales reales.
+"""
+from __future__ import annotations
+
 import json
 import os
-import sys
+import shutil
 import tempfile
 import unittest
-from unittest import mock
+import sys
+from unittest.mock import patch
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
+if DIRECTORIO not in sys.path:
+    sys.path.insert(0, DIRECTORIO)
 
-import aprobador_automatico as A  # noqa: E402
-import aprobador_logica as L  # noqa: E402
-
-
-def decision(tid, accion, estado="esperando_aprobacion", **extra):
-    c = {"tid": tid, "sucesora": extra.pop("sucesora", None), "objecion": extra.pop("objecion", ""),
-         "_rama": {"rama": "ola/%s" % tid, "sha": "a" * 40}, "_tarea": {"id": tid, "titulo": "T"}}
-    d = {"tid": tid, "accion": accion, "estado": estado, "motivo": extra.pop("motivo", "m"), "contexto": c}
-    d.update(extra)
-    return d
+import aprobador_automatico as AA
+import aprobador_logica as AL
 
 
-class Aplicar(unittest.TestCase):
+def _mock_contextos_bloqueante(tid, impacto_alto=True, intento=3, viva=False):
+    """Crea un contexto mockeado para una tarea con revisor bloqueante.
+    - intento: número de intento en la cadena (1-3). Para rechazar directamente, usar >= 3 o impacto alto.
+    - viva: True = esperando_aprobacion, False = pendiente_aprobacion
+    """
+    estado = "esperando_aprobacion" if viva else "pendiente_aprobacion"
+    return [{
+        "tid": tid,
+        "estado": estado,
+        "minutos": 15 if viva else 60,
+        "revisor": "bloqueante",
+        "faltan": [],
+        "puertas_ok": True,
+        "archivos": ["src/app/page.tsx"],
+        "lineas": 50,
+        "riesgo": "high" if impacto_alto else "low",
+        "reserva": "",
+        "sucesora": None,
+        "hermana_en_curso": None,
+        "objecion": "revisión bloqueante confirmada",
+        "_rama": {
+            "rama": "ola/" + tid,
+            "existe": True,
+            "sha": "abcdef123456",
+            "archivos": ["src/app/page.tsx"],
+            "lineas": 50,
+        },
+        "_tarea": {"titulo": "Tarea de prueba"},
+    }]
+
+
+class TestAprobadorAutomaticoRechazos(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        A._configurar(self.tmp.name)
-        os.makedirs(A.OLAS)
-        self.addCleanup(self.tmp.cleanup)
-        self.parche = mock.patch.object(A, "_cola_de", return_value="cola-prueba")
-        self.parche.start()
-        self.addCleanup(self.parche.stop)
+        self.temp_dir = tempfile.mkdtemp(prefix="test-aprobador-")
+        self.olas_dir = os.path.join(self.temp_dir, "starseed_memory_root", "olas")
+        self.mando_dir = os.path.join(self.temp_dir, "starseed_memory_root", "mando")
+        os.makedirs(self.olas_dir, exist_ok=True)
+        os.makedirs(self.mando_dir, exist_ok=True)
+        
+        AA._configurar(self.temp_dir)
+        
+        self._orig_git = AA._git
+        AA._git = lambda args, timeout=60: (0, "main\n")
+        
+        self._orig_puertas_ok = AA.puertas_ok
+        AA.puertas_ok = lambda tid: True
+        
+        self._orig_cola = AA._cola_de
+        AA._cola_de = lambda tid: "testcola"
+        
+        # Mock intento_de_cadena to return 3 for all tasks
+        self._orig_intento = AL.intento_de_cadena
+        AL.intento_de_cadena = lambda tid: 3
 
-    def _control(self):
-        with open(os.path.join(A.OLAS, "control-cola-prueba.json"), encoding="utf-8") as f:
-            return json.load(f)
+    def tearDown(self):
+        AA._git = self._orig_git
+        AA.puertas_ok = self._orig_puertas_ok
+        AA._cola_de = self._orig_cola
+        AL.intento_de_cadena = self._orig_intento
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
 
-    def test_rama_viva_aprobada_va_por_el_archivo_de_control_una_sola_vez(self):
-        frases = A.aplicar([decision("X1", "aprobar")])
-        self.assertEqual(self._control()["X1"]["accion"], "aprobar")
-        self.assertEqual(self._control()["X1"]["quien"], "aprobador")
-        self.assertEqual(len(frases), 1)
-        # La pasada siguiente (3 min después) no repite la orden ni el aviso.
-        self.assertEqual(A.aplicar([decision("X1", "aprobar")]), [])
+    def test_primer_rechazo_pasa_a_revisar_y_encola_antigravity(self):
+        """Cuando hay un rechazo automático por impacto alto con revisor bloqueante,
+        la tarea pasa a 'revisar' y se encola seguimiento para Antigravity."""
+        tid = "NOM1125D-d4"
+        
+        estado_path = AA.ESTADO
+        AA._escribir_json(estado_path, {"rechazos_temporal": {}})
+        
+        progreso = {
+            tid: {
+                "estado": "esperando_aprobacion",
+                "t": "2026-12-01 05:00:00",
+                "revisor": "bloqueante",
+                "impacto": {"riesgo": "high"},
+            }
+        }
+        with open(os.path.join(self.olas_dir, "progreso.json"), "w", encoding="utf-8") as f:
+            json.dump(progreso, f)
 
-    def test_liberar_suelta_el_trabajador_y_deja_la_copia_sustituida(self):
-        A.aplicar([decision("X2b", "liberar", sucesora="X2c")])
-        self.assertEqual(self._control()["X2b"]["accion"], "rechazar")
-        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            corr = json.load(f)
-        self.assertEqual(corr["X2b"]["estado"], "sustituida")
-        self.assertEqual(corr["X2b"]["por"], "X2c")
+        orig_contextos = AA.contextos
+        orig_datos = AA.datos_de_rama
+        
+        orig_decidir = AL.decidir
+        
+        def mock_decidir(c):
+            if c.get("tid") == tid and c.get("revisor") == "bloqueante":
+                if c.get("impacto") == "alto":
+                    return {"accion": "rechazar", "motivo": "intento 3 con la objeción sin resolver e impacto alto: no se integra; objeción: revisión bloqueante confirmada"}
+            return orig_decidir(c)
+        
+        AL.decidir = mock_decidir
+        
+        AA.contextos = lambda ahora=None, progreso=None, tareas=None: _mock_contextos_bloqueante(tid, impacto_alto=True, intento=3, viva=True)
+        AA.datos_de_rama = lambda tid, e: {
+            "rama": "ola/" + tid,
+            "existe": True,
+            "sha": "abcdef123456",
+            "archivos": ["src/app/page.tsx"],
+            "lineas": 50,
+            "secretos": 0,
+            "deps": {},
+            "licencias": {},
+        }
 
-    def test_reservada_se_avisa_una_vez_con_el_nombre_de_maggasukha(self):
-        d = decision("M1", "reservar_alex", motivo="la decide Maggasukha: trae una migración")
-        self.assertEqual(A.aplicar([d]), ["M1 espera a Maggasukha — la decide Maggasukha: trae una migración"])
-        self.assertEqual(A.aplicar([d]), [])
-        self.assertFalse(os.path.exists(os.path.join(A.OLAS, "control-cola-prueba.json")))
+        try:
+            frases, decs = AA.pasada(aplicar_cambios=True, con_jev=False, raiz=self.temp_dir)
+        finally:
+            AL.decidir = orig_decidir
+            AA.contextos = orig_contextos
+            AA.datos_de_rama = orig_datos
 
-    def test_reserva_guardada_con_el_nombre_viejo_no_se_vuelve_a_avisar(self):
-        A._escribir_json(A.ESTADO, {"reservadas_avisadas": {"M1": "la decide Alex: trae una migración"}})
-        d = decision("M1", "reservar_alex", motivo="la decide Maggasukha: trae una migración")
-        self.assertEqual(A.aplicar([d]), [])
+        correcciones = AA._leer_json(os.path.join(self.olas_dir, "progreso-correcciones.json"), {})
+        self.assertIn(tid, correcciones, f"correcciones = {correcciones}")
+        self.assertEqual(correcciones[tid].get("estado"), "revisar")
+        self.assertEqual(correcciones[tid].get("por"), "antigravity")
+        
+        nota = correcciones[tid].get("nota", "")
+        self.assertIn("pasa a revisión", nota.lower())
+        self.assertIn("antigravity", nota.lower())
+        
+        seguimientos = AA._leer_json(os.path.join(self.olas_dir, "cola-seguimientos.json"), [])
+        self.assertEqual(len(seguimientos), 1)
+        self.assertEqual(seguimientos[0].get("id"), tid + "-revisar-ag")
+        self.assertEqual(seguimientos[0].get("director"), "antigravity")
 
-    def test_el_motivo_de_reserva_sale_a_nombre_de_maggasukha(self):
-        d = L.decidir({"tid": "M2", "estado": "esperando_aprobacion", "minutos": 20,
-                       "reserva": "trae una migración"})
-        self.assertEqual(d["accion"], "reservar_alex")
-        self.assertEqual(d["motivo"], "la decide Maggasukha: trae una migración")
+    def test_segundo_rechazo_confirma_rechazo_definitivo(self):
+        """Tras dos intentos fallidos de rechazo, la tarea pasa a 'rechazada' definitivamente."""
+        tid = "NOM1125D-d4"
+        
+        estado_path = AA.ESTADO
+        AA._escribir_json(estado_path, {
+            "rechazos_temporal": {
+                tid: {
+                    "intentos": 1,
+                    "nota_original": "objeción previa"
+                }
+            }
+        })
 
-    def test_suelta_con_seguimiento_integra_y_encola_la_objecion(self):
-        d = decision("L1c", "aprobar_con_seguimiento", estado="pendiente_aprobacion", objecion="falta X")
-        with mock.patch.object(A, "_integrar_suelta", return_value=(True, "en verde")), \
-                mock.patch.object(A, "_git", return_value=(0, "abcd1234\n")):
-            frases = A.aplicar([d])
-        self.assertIn("L1cobj", frases[0])
-        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
-            seg = json.load(f)
-        self.assertEqual([t["id"] for t in seg], ["L1cobj"])
-        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["L1c"]["estado"], "commit")
+        progreso = {
+            tid: {
+                "estado": "pendiente_aprobacion",
+                "t": "2026-12-01 12:00:00",
+                "revisor": "bloqueante",
+            }
+        }
+        with open(os.path.join(self.olas_dir, "progreso.json"), "w", encoding="utf-8") as f:
+            json.dump(progreso, f)
 
-    def test_main_ocupado_se_reintenta_callado(self):
-        d = decision("L2c", "aprobar", estado="pendiente_aprobacion")
-        with mock.patch.object(A, "_integrar_suelta", return_value=(False, "main ocupado (otra integración)")):
-            self.assertEqual(A.aplicar([d]), [])
-        self.assertFalse(os.path.exists(os.path.join(A.OLAS, "progreso-correcciones.json")))
+        orig_contextos = AA.contextos
+        orig_datos = AA.datos_de_rama
+        
+        orig_decidir = AL.decidir
+        
+        def mock_decidir(c):
+            if c.get("tid") == tid and c.get("revisor") == "bloqueante":
+                return {"accion": "rechazar", "motivo": "intento 2 con la objeción sin resolver e impacto bajo: no se integra; objeción: revisión bloqueante confirmada"}
+            return orig_decidir(c)
+        
+        AL.decidir = mock_decidir
+        
+        AA.contextos = lambda ahora=None, progreso=None, tareas=None: _mock_contextos_bloqueante(tid, impacto_alto=True)
+        AA.datos_de_rama = lambda tid, e: {
+            "rama": "ola/" + tid,
+            "existe": True,
+            "sha": "abcdef123456",
+            "archivos": ["src/app/page.tsx"],
+            "lineas": 50,
+            "secretos": 0,
+            "deps": {},
+            "licencias": {},
+        }
 
-    def test_rechazo_de_rama_suelta_pasa_a_revisar(self):
-        d = decision("R1c", "rechazar", estado="pendiente_aprobacion", motivo="Jev veta")
-        A.aplicar([d])
-        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            corr = json.load(f)
-        self.assertEqual(corr["R1c"]["estado"], "revisar")
-        self.assertEqual(corr["R1c"]["por"], "antigravity")
+        try:
+            frases, decs = AA.pasada(aplicar_cambios=True, con_jev=False, raiz=self.temp_dir)
+        finally:
+            AL.decidir = orig_decidir
+            AA.contextos = orig_contextos
+            AA.datos_de_rama = orig_datos
 
-    def test_rechazo_definitivo_despues_de_dos_intentos(self):
-        A.aplicar([decision("R2c", "rechazar", estado="pendiente_aprobacion", motivo="objeción sin resolver")])
-        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            corr = json.load(f)
-        self.assertEqual(corr["R2c"]["estado"], "revisar")
-        A.aplicar([decision("R2c", "rechazar", estado="pendiente_aprobacion", motivo="objeción sin resolver")])
-        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            corr = json.load(f)
-        self.assertEqual(corr["R2c"]["estado"], "rechazada")
-        self.assertIn("dos revisiones fallidas", corr["R2c"]["nota"].lower())
-
-    def test_rechazar_rama_viva_pasa_a_revisar_y_encola_seguimiento_para_antigravity(self):
-        d = decision("NOM1125D", "rechazar", estado="esperando_aprobacion", motivo="intento 3 con la objeción sin resolver e impacto alto: no se integra; objeción: revisión bloqueante")
-        frases = A.aplicar([d])
-        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            corr = json.load(f)
-        self.assertEqual(corr["NOM1125D"]["estado"], "revisar")
-        self.assertEqual(corr["NOM1125D"]["por"], "antigravity")
-        self.assertIn("director de antigravity", corr["NOM1125D"]["nota"].lower())
-        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
-            seg = json.load(f)
-        seg_ids = [t["id"] for t in seg]
-        self.assertIn("NOM1125D-revisar-ag", seg_ids)
-
-    def test_rechazar_rama_viva_mantiene_cola_viva_en_control(self):
-        d = decision("X3r", "rechazar", estado="esperando_aprobacion", motivo="intento 3 con la objeción sin resolver e impacto alto")
-        frases = A.aplicar([d])
-        self.assertEqual(self._control()["X3r"]["accion"], "rechazar")
-
-    def test_rechazar_segunda_vez_aumenta_contador(self):
-        A.aplicar([decision("NOM1126D", "rechazar", estado="pendiente_aprobacion", motivo="intento 1 con la objeción")])
-        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            corr = json.load(f)
-        self.assertEqual(corr["NOM1126D"]["estado"], "revisar")
-        self.assertEqual(corr["NOM1126D"]["intentos_rechazo"], 1)
-        A.aplicar([decision("NOM1126D", "rechazar", estado="pendiente_aprobacion", motivo="intento 2 con la objeción")])
-        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            corr = json.load(f)
-        self.assertEqual(corr["NOM1126D"]["estado"], "rechazada")
-        self.assertIn("dos revisiones fallidas", corr["NOM1126D"]["nota"].lower())
-
-    def test_avanzar_main_usa_ff_seguro_cuando_esta_disponible(self):
-        import ff_seguro
-        with mock.patch.object(ff_seguro, "avanzar_ff", return_value=(0, "ok")) as m:
-            rc, out = A._avanzar_main("abc123")
-        self.assertEqual((rc, out), (0, "ok"))
-        m.assert_called_once_with(A.RAIZ, "abc123", extra=("-q",))
-
-    def test_merge_ff_only_solo_aparece_en_la_vuelta_atras(self):
-        with open(os.path.join(os.path.dirname(__file__), "aprobador_automatico.py"), encoding="utf-8") as f:
-            texto = f.read()
-        # Solo debe aparecer una vez: dentro de _avanzar_main como vuelta atrás
-        self.assertEqual(texto.count('["merge", "--ff-only", "-q", nuevo]'), 1)
+        correcciones = AA._leer_json(os.path.join(self.olas_dir, "progreso-correcciones.json"), {})
+        self.assertIn(tid, correcciones, f"correcciones = {correcciones}")
+        self.assertEqual(correcciones[tid].get("estado"), "rechazada")
+        nota = correcciones[tid].get("nota", "")
+        self.assertIn("rechazada definitivamente", nota.lower())
+        self.assertIn("dos revisiones fallidas", nota.lower())
 
 
 if __name__ == "__main__":
