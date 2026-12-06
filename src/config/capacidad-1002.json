@@ -1,0 +1,18 @@
+{
+    "nombre": "capacidad-1002",
+    "version": "1.0.0",
+    "parametrosPorDefecto": {
+        "maxAgentes": 10,
+        "memoriaMaximaMB": 512,
+        "tiempoLatidoSegundos": 300,
+        "habilitarHistorial": true,
+        "consumoSupabaseLIMITE_DIA": 1000
+    },
+    "reglasValidacion": {
+        "maxAgentesDebeSerEnteroPositivo": "maxAgentes debe ser un entero positivo",
+        "memoriaMaximaDebeSerMultipleDe100": "memoriaMaximaMB debe ser un valor razonable (múltiplo de 64)",
+        "tiempoLatidoRangoValido": "tiempoLatidoSegundos debe estar entre 60 y 600",
+        "habilitarHistorialBooleano": "habilitarHistorial debe ser verdadero o falso",
+        "consumoSupabaseLIMITE_DIAEnteroPositivo": "consumoSupabaseLIMITE_DIA debe ser entero positivo"
+    }
+}
