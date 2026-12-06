@@ -1,0 +1,74 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "ARS1205",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: Astraura usa el arsenal en todos sus medios · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Astraura: habilidad «estudio audiovisual» que elige la herramienta del arsenal por intención (parte 1 de 3)",
+   "archivos": [
+    "src/ai/astraura/habilidades/estudio-audiovisual.ts"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205C2",
+   "segundos": 15,
+   "t": "2026-12-06 03:07:18",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 6,
+   "id": "ARS1205C2-d1b",
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y src/ai/astraura/habilidades/diseno-web.ts como modelo. Crea la habilidad pura estudio-audiovisual.ts: dada una intención en español (diagrama o dato animado, montaje al ritmo, efecto pixel, película con estilo de cine, promo de producto, escena 3D, físicas en la web, demo de pantalla, recortar a una persona del fondo, música de fondo, efectos de sonido, desglosar un vídeo de referencia, storyboard, primer corte de A-roll, b-roll libre) devuelve la herramienta del arsenal, el nodo donde corre, cómo se invoca (texto de arsenal_audiovisual.py) y su restricción de licencia o créditos (reverse-any-video y Higgsfield solo con aprobación; MMAudio solo previz no comercial). Regístrala en elegir-habilidad.ts. Pruebas vitest con 14 intenciones.\n\n## PARTE 1 DE 3 (la dirección dividió ARS1205C2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/ai/astraura/habilidades/estudio-audiovisual.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/ai/astraura/habilidades/estudio-audiovisual.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "id": "BON1201B-d2",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 2 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 2 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BON1201B-d1"
+   ]
+  },
+  {
+   "id": "ARS1205E2",
+   "ola": "ARS1205",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Revisión (sin rediseño): auditoría de los lienzos de creación y el lienzo que no se usa",
+   "archivos": [
+    "architecture/lienzos-auditoria-1205.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-05 04:32 · Maggasukha: «hay un lienzo que no se usa y aún falta rediseñarlo; lo haremos después pero para que se considere revisarlo» · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "prompt": "SOLO DOCUMENTO, ningún cambio de código. Inventaría los lienzos de creación del OS y su uso real (importadores, rutas, enlaces de navegación): /pizarra (canvas-board + tldraw-board + xr-view), /pizarras (work-centers), /design-canvas (DesignIntegrationCanvas), creation/lienzo-composer (creation-center), publish/canvas-editor, el widget gen5/_catalogo/lienzo.tsx (sin importadores directos: comprueba si lo registra un catálogo dinámico) y audiomorphic-canvas. Identifica el lienzo que no se usa o queda huérfano, con pruebas (grep, rutas, telemetría local si existe). Escribe architecture/lienzos-auditoria-1205.md: tabla de lienzos, cuál no se usa y por qué, qué herramientas del arsenal 1205 le darían sentido (Blender MCP, Rapier, manim, pixelfx, librosa) y un brief de rediseño para cuando Maggasukha lo pida. No borres ni rediseñes nada."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "ARS1205C2-d1b",
+   "ARS1205E2",
+   "BON1201B-d2"
+  ]
+ }
+}
