@@ -126,7 +126,7 @@ export const CUERPO_EN_FILA = "py-2 pl-1 pr-2.5";
 export function CabeceraMarco({ titulo, subtitulo, icono: Icono, acciones, vivo, acento, base, horizontal, espaciado, enFila, className }: CabeceraMarcoProps) {
     const micro = base === "micro";
     const columna = micro && !!enFila;
-    const conSubtitulo = !!subtitulo && (base === "l" || base === "xl" || (base === "m" && !horizontal));
+    const conSubtitulo = subtitulo?.trim() && (base === "l" || base === "xl" || (base === "m" && !horizontal));
     const tinta = esHex(acento) ? mezclar(normalizarHex(acento), "#ffffff", 0.35) : "#ffffff";
     const cajaIcono = Icono ? (
         <span

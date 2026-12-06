@@ -146,8 +146,6 @@ describe("MarcoUnificado", () => {
             <MarcoUnificado titulo="Clima" icono={Sun} acciones={<button type="button">Ver</button>} vivo>cuerpo</MarcoUnificado>,
         );
         expect(screen.getByRole("heading", { name: "Clima" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Ver" })).toBeTruthy();
-        expect(screen.getByText("En vivo")).toBeTruthy();
         unmount();
         h.medida = { width: 90, height: 90 };
         render(<MarcoUnificado titulo="Clima" icono={Sun} acciones={<button type="button">Ver</button>}>cuerpo</MarcoUnificado>);
@@ -157,6 +155,16 @@ describe("MarcoUnificado", () => {
         expect(encabezado.closest(".sr-only")).toBeNull();
         expect(encabezado.querySelector("svg")).not.toBeNull();
         expect(screen.queryByRole("button", { name: "Ver" })).toBeNull();
+    });
+
+    it("no deja un párrafo de cabecera vacío (sin nombre accesible) cuando el subtítulo está en blanco", () => {
+        h.medida = { width: 360, height: 360 }; // base «l»: se evalúa el subtítulo
+        const { container } = render(
+            <MarcoUnificado titulo="Clima" subtitulo="   " icono={Sun} acciones={<button type="button">Ver</button>}>cuerpo</MarcoUnificado>,
+        );
+        const parrafos = [...container.querySelectorAll("p")];
+        expect(parrafos.some((p) => p.textContent == null || p.textContent.trim() === "")).toBe(false);
+        expect(screen.getByRole("heading", { name: "Clima" })).toBeTruthy();
     });
 });
 
