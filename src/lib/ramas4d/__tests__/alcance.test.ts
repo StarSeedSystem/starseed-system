@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { visiblePara, podarGrafo, Observador } from '../alcance';
-import { podarGrafo as podarGrafoPublico, visiblePara as visibleParaPublica } from '../index';
-import { filtrarGrafoPorCapasQuintaDimension } from '../capas';
 import { AlcanceNodo, Arista, Grafo4D, Nodo } from '../modelo';
 
 function crearNodo(id: string, alcance: AlcanceNodo, dueno: string): Nodo {
