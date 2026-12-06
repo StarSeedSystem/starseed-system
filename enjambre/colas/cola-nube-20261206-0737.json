@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "CLR1201Nd",
+   "ola": "direccion-1201u",
+   "prioridad": 93,
+   "capacidad": "media",
+   "titulo": "Cloudroom: lanzar los hilos en un proyecto de NUBE (carpeta en la nube), no en el proyecto local de la Mac",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_proyecto_nube_1201.py"
+   ],
+   "depende": [],
+   "prompt": "CLR1201H se cerró sin cambios (commit vacío). Causa real medida el 01-12 con room-cli v180: «HTTP 400: Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin, Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a cloud folder. Forks, scheduling and native machine targets are not supported.» proyecto_del_repo() elige el proyecto LOCAL starseed-os-main (fuente en la Mac). Los hilos de nube necesitan un proyecto cuya fuente sea una carpeta en la nube (GitHub ya está conectado: `room-cli cloud github status` = connected). En cloudroom_lanzar.py: elige SOLO un proyecto de nube para --machine cloud (lee `room-cli project list --json` y los campos que indiquen nube; si no hay ninguno, no lances y di en la línea del medio «falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system»); respeta STARSEED_CLOUDROOM_PROYECTO. Guarda el mensaje de error completo. Pruebas con el CLI simulado. REGLAS: las pruebas NUNCA llaman a room-cli real ni abren hilos; commit solo con commit-seguro; cambia solo los archivos declarados.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47646801795`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ([66 chars]ac))' != 'falta un proyecto de nube: créalo en Clou[46 chars]stem'\nE       - sin modelos en la nube que quepan ahora (codex: Codex al 100 % (tope 80 %; es la cuota del enjambre de la Mac))\nE       + falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system\n\nscripts/puente/test_cloudroom_proyecto_nube_1201.py:113: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_cloudroom_proyecto_nube_1201.py::FaltaProyecto::test_falta_proyecto_nube_mensaje_claros\n1 failed, 71 passed in 1.57s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47646801795:refs/remotes/origin/nube/47646801795\"` y `git cherry-pick --no-commit 49f453dfb51f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/cloudroom_lanzar.py, scripts/puente/test_cloudroom_lanzar.py, scripts/puente/test_cloudroom_proyecto_nube_1201.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47646801795"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-051459.json": [
+   "CLR1201Nd"
+  ]
+ }
+}
