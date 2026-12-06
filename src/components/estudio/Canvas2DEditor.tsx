@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { uploadFile } from "@/lib/files/os-files";
 import { makeId } from "./types";
+import { AccionesHerramientasAbiertas } from "@/components/publish/acciones-herramientas-abiertas";
 
 const ImageEditorDialog = React.lazy(() => import("@/components/publish/image-editor-dialog"));
 
@@ -300,6 +301,8 @@ export function Canvas2DEditor({ onUse }: Canvas2DEditorProps) {
                     </div>
                 </div>
             </div>
+
+            <AccionesHerramientasAbiertas />
 
             <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={handleExportSvg}>
