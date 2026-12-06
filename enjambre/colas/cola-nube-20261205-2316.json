@@ -1,0 +1,124 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "ORG1002",
+   "ola": "capacidad-1002",
+   "titulo": "Organización y validación de estados de neuronas",
+   "archivos": [
+    "starseed_memory_root/pruebas/organizacion-estados-ORG1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que organice y valide estados de neuronas en el enjambre. El módulo debe: 1) Definir una interfaz Neurona con campos: id, estado, tokensProcesados, colaMensajes, ultimoHeartbeat, 2) Implementar una función organizarEstados que reciba un array de objetos Neurona y los ordene por último heartbeat descendente, 3) Implementar una función detectarFallos que identifique neuronas con heartbeat antiguo (mayor a 30 segundos sin latido) y estado detenido, 4) Exportar resultados en JSON con campos: neuronas_ordenadas, neuronas_con_fallos, tiempo_organizacion_ms, salud_general. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que organizarEstados devuelve el array ordenado correctamente y que detectarFallos identifica neuronas fallidas. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Versión sobria · Archivo canónico en espejo Drive–Maggabox basado en estándares broadcast y procomún documental (parte 1 de 3)",
+   "archivos": [
+    "LICENCIAS_SPDX.md"
+   ],
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1796317496.398546,
+   "t": "2026-12-03 15:40:47",
+   "intentos_auto": 10,
+   "id": "IMG-agentes-documentalista-version-sobria-ar-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Archivo canónico en espejo Drive–Maggabox basado en estándares broadcast y procomún documental. # Paquete de producción por área · Versión sobria\n**Proyecto #14 · Identidad gráfica audiovisual · Etapa 05** | **Rol:** Documentalista de referencias | **Estado:** *en desarrollo* (único activo cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10; el máster no se toca) | **Piloto:** #3 «Una solución para la paz :)»\n\n## 1. Marco documental y referencias verificadas\nEsta arquitectura traduce la revolución de diseño sin conflicto ([Buckminster Fuller Institute](https://www.bfi.org)) y el periodismo de soluciones ([Solutions Journalism Network](https://www.solutionsjournalism. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-documentalista-version-sobria-ar: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: LICENCIAS_SPDX.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CNS1202",
+   "ola": "capacidad-1002",
+   "titulo": "Ficha de consentimiento para instalar un modelo local",
+   "archivos": [
+    "src/lib/astraura/ficha-consentimiento-modelo.ts",
+    "src/lib/astraura/ficha-consentimiento-modelo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en src/lib/astraura/ficha-consentimiento-modelo.ts (≤120 líneas, TypeScript estricto, sin any, sin red, sin fs, sin credenciales, sin git). Contexto: según el plan Bonsai 01-12, Astraura solo instala un modelo local con el consentimiento de la persona. Antes de pedirlo tiene que enseñar el tamaño y la huella, y comprobar que el modelo cabe. Exporta: (1) el tipo `ModeloOfrecido` { id: string; nombre: string; bytes: number; huellaSha256: string; ramMinimaBytes: number; licencia: string }; (2) el tipo `AparatoLocal` { discoLibreBytes: number; ramLibreBytes: number }; (3) `formatearTamano(bytes: number): string`, en español con coma decimal y unidades de base 1024 (B, KB, MB, GB), con dos decimales para GB. Ejemplos: 5_990_000_000 → «5,58 GB», 0 → «0 B»; si el valor es negativo o no es finito, lanza un Error; (4) `huellaValida(h: string): boolean`, que devuelve true solo con 64 caracteres hexadecimales en minúscula; (5) `fichaConsentimiento(m: ModeloOfrecido, a: AparatoLocal, margenDiscoBytes = 1_073_741_824)`. Esta última devuelve { puedeInstalar: boolean; motivos: string[]; tamanoVisible: string; huellaCorta: string; texto: string }. Los motivos van en español y en este orden: «huella no válida», «no cabe en el disco» (si bytes + margen > discoLibreBytes) y «memoria insuficiente para ejecutarlo» (si ramMinimaBytes > ramLibreBytes). puedeInstalar es true solo si no hay motivos. huellaCorta son los 12 primeros caracteres de la huella seguidos de «…». texto es una frase clara para la persona, sin jerga, que dice el nombre, el tamaño visible, la licencia y si cabe o por qué no. Ninguna función tiene efectos secundarios. Pruebas en src/lib/astraura/ficha-consentimiento-modelo.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false), sin vi.mock: formateo de B, MB y GB con coma decimal, error con negativos o NaN, huellas válidas e inválidas (mayúsculas, 63 caracteres, caracteres que no son hexadecimales), caso que cabe, caso sin disco que respeta el margen, caso sin RAM, varios motivos a la vez en el orden fijado, y una prueba de que el texto contiene el tamaño visible. Comentarios en español con acentos. No añadas dependencias ni toques otros archivos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CPD1202",
+   "ola": "capacidad-1002",
+   "titulo": "Monitor de memoria disponible para selección de modelo Bonsai",
+   "archivos": [
+    "src/ai/bonsai-memory-guard.ts",
+    "src/lib/memory-utils.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo en `src/ai/bonsai-memory-guard.ts` que exporte una función `getRecommendedBonsaiModel(freeMemoryMB: number)` para sugerir la versión de Bonsai adecuada según la RAM disponible: <500MB (1.7B ONNX), 500-1500MB (2B), 1500-4000MB (4B), 4000-10000MB (9B), >10000MB (27B). Implementa las funciones de utilidad de memoria en `src/lib/memory-utils.ts`. Asegura pruebas puras para cada rango en un test dedicado.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CRC1202",
+   "ola": "capacidad-1002",
+   "titulo": "Calculadora de reserva de cuota",
+   "archivos": [
+    "scripts/puente/reserva_cuota.py",
+    "tests/puente/test_reserva_cuota.py"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo Python puro (solo biblioteca estándar, sin red, sin credenciales, sin archivos) en scripts/puente/reserva_cuota.py que aplique la regla de la flota: el 20 % de cada cuota es reserva y nunca se gasta. Funciones: disponible(limite: float, usado: float, reserva: float = 0.20) -> float, que nunca baja de 0; puede_lanzar(limite, usado, coste_estimado, reserva=0.20) -> tuple[bool, str], con el motivo en español; y resumen(papeles: dict[str, tuple[float, float]]) -> list[dict], que para cada papel devuelve limite, usado, disponible, porcentaje_usado y un aviso 'bajo' cuando lo disponible es menos del 10 % del límite. Valida las entradas negativas con ValueError. Tipado y docstrings en español con acentos. Pruebas con unittest en tests/puente/test_reserva_cuota.py: justo en el borde de la reserva, coste mayor que lo disponible, límite 0, valores negativos y resumen de varios papeles. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CTP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Resumen del catálogo de pruebas de la malla",
+   "archivos": [
+    "src/lib/pruebas/resumen-catalogo.ts",
+    "src/lib/pruebas/resumen-catalogo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro src/lib/pruebas/resumen-catalogo.ts, de 120 líneas como máximo, con TypeScript estricto, sin any, sin red y sin leer archivos: el catálogo llega ya cargado como parámetro. Exporta la interfaz PruebaCatalogo { id: string; familia: string; quienPuede: string[]; requiereManos?: boolean }. Exporta también: 1) agruparPorFamilia(pruebas: PruebaCatalogo[]): Record<string, number>; 2) pruebasDeNeurona(pruebas: PruebaCatalogo[], neurona: string): PruebaCatalogo[], que devuelve las que esa neurona puede hacer; 3) pruebasSinManos(pruebas: PruebaCatalogo[]): PruebaCatalogo[], las que tienen requiereManos distinto de true; 4) resumirCatalogo(pruebas: PruebaCatalogo[]): { total: number; familias: number; sinManos: number; huerfanas: string[]; duplicadas: string[] }, donde huerfanas son los ids de las pruebas con quienPuede vacío y duplicadas los ids repetidos, sin repetir y ordenados. Todas las funciones deben ser deterministas y no mutar la entrada. Escribe las pruebas en src/lib/pruebas/resumen-catalogo.test.ts con import { describe, it, expect } from 'vitest' (globals false), con un catálogo inventado de 6 a 8 pruebas en 3 familias; cubre los duplicados, las huérfanas, el filtro por neurona, que la entrada no se muta y el catálogo vacío. Sin vi.mock y sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CVF1202",
+   "ola": "capacidad-1002",
+   "titulo": "Veredicto desde la línea prueba-fin",
+   "archivos": [
+    "src/lib/malla/veredicto-prueba-fin.ts",
+    "src/lib/malla/veredicto-prueba-fin.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro y estricto (sin any, sin red, sin fs) en src/lib/malla/veredicto-prueba-fin.ts. Regla: el veredicto de una prueba de control sale de la línea `prueba-fin` del aparato CONTROLADO, nunca del conductor. Exporta el tipo LineaRegistro = { aparato: string; texto: string } y una función veredictoPruebaFin(lineas: LineaRegistro[], aparatoControlado: string, idPrueba: string): { estado: 'bien' | 'mal' | 'sin-veredicto'; motivo: string }. Busca la última línea de ese aparato con el formato `prueba-fin <idPrueba> ok|fallo [detalle]` y no hace caso a las líneas `prueba-fin` de otros aparatos. Los textos de motivo van en español con acentos. Pruebas en src/lib/malla/veredicto-prueba-fin.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false, y vi.mock está prohibido): la línea del conductor se ignora, gana la última línea, una línea mal formada da sin-veredicto, el id de otra prueba no cuenta y una lista vacía da sin-veredicto. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CVP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Comparador de versiones de prueba",
+   "archivos": [
+    "scripts/puente/versiones_prueba.py",
+    "tests/puente/test_versiones_prueba.py"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo Python puro (solo biblioteca estándar, sin red, sin git, sin leer ni escribir archivos) en scripts/puente/versiones_prueba.py para manejar las versiones con la forma «0.5.1-prueba.86». Funciones: parsear(texto) -> tupla (mayor, menor, parche, numero_prueba), que lanza ValueError con un mensaje en español si el formato no es válido; comparar(a, b) -> -1, 0 o 1; y elegir_ultima_compilable(candidatas), que recibe una lista de dicts {\"version\": str, \"ci_verde\": bool, \"arreglos_nativos\": bool} y devuelve la versión más alta que tenga ci_verde y arreglos_nativos en True, o None si no hay ninguna. Nunca devuelve versiones intermedias: la regla es compilar solo la última. Añade tipado completo y docstrings en español con acentos. Pruebas en tests/puente/test_versiones_prueba.py con unittest: orden numérico y no alfabético (.86 > .9), formato inválido, lista vacía, una candidata sin CI verde que se descarta y empate. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "CNS1202",
+   "CPD1202",
+   "CTP1202",
+   "CVF1202",
+   "CRC1202",
+   "CVP1202",
+   "ORG1002"
+  ]
+ }
+}
