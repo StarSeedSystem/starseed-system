@@ -41,7 +41,7 @@ Fuentes, todas opcionales (si una falta, su métrica sale `null` con el motivo):
 `~/.starseed/gobernador.json`, `~/.starseed/salud-proveedores.json`,
 `~/.starseed/pasarelas-informe.json`, `mando/tokens-por-segundo.json`, `~/.starseed/consumo.json`,
 `~/.starseed/jev-uso.json`, `mando/contenedores.json`, `~/.starseed/limites-claude.json`,
-`~/.starseed/nube-pausada.json`.
+`~/.starseed/nube-pausada.json`, `starseed_memory_root/olas/cola-*.json` (tareas vivas).
 
 `medir(fuentes, ahora, ventana_h=6) -> dict` devuelve:
 
@@ -53,11 +53,16 @@ Fuentes, todas opcionales (si una falta, su métrica sale `null` con el motivo):
 | `fracción_escribiendo` | tiempo escribiendo / tiempo total de las tareas de la ventana |
 | `fases` | `{fase: {n, segundos_mediana, segundos_p90, fallos}}` (escritura, tsc, tests, revisión, integración…) |
 | `modelos` | `{modelo: {intentos, con_cambios, integradas, sin_cambios, colgados, segundos_mediana, tasa}}` (`tasa` = integradas/intentos) |
-| `proveedores` | `{proveedor: {estado, sin_cupo_hasta, modelos_utiles, en_rotacion}}` |
+| `proveedores` | `{proveedor: {estado, sin_cupo_hasta, modelos_utiles, en_rotación}}` |
 | `sin_usar` | modelos útiles según `pasarelas-informe` que NO están en la rotación |
 | `memoria` | `{swap_usado_mb, swap_total_mb, ram_libre_mb}` (del gobernador) |
 | `coste` | `{jev_dia_usd, opus_semana_pct, supabase_pct_dia}` |
 | `nube` | `{pausada, motivo, contenedores_libres}` |
+| `consumo_por_tarea` | `{modelo/tipo_tarea: {intentos, minutos, tokens_input, tokens_output}}` (medido por pasos de escritura) |
+| `intentos_tirados` | `{causa: {modelos: […], total: N}}` (medio caído, puerta sin terminar, sin cambios) |
+| `capacidad_ociosa` | `{medio: {agentes_libres, creditos_sin_usar, tareas_pendientes}}` (Cloudroom, nube, A1, Mac, Maggabox) |
+| `precision_modelo` | `{modelo: {tipo_tarea: {acierto: %, fallos: N, sin_cambios: N}}}` (precisión por contexto/tipo de tarea) |
+| `tamano_encargo` | `{archivos_objetivo: {encargo: N, acierto: %}}` (tamaño del encargo frente a acierto, para recortar contexto) |
 
 ## 3. Reglas (`scripts/puente/optimizador_reglas.py`, puro)
 

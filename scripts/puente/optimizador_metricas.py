@@ -10,6 +10,7 @@ Tiempos: los `t` de pasos/eventos van en "%Y-%m-%d %H:%M:%S" local. `ahora` admi
 epoch (float), datetime o esa cadena.
 """
 
+import glob
 import json
 import os
 from datetime import datetime
@@ -393,7 +394,9 @@ def _latencia_peticion_publicacion(fuentes, ahora):
 
 
 CLAVES = ("integradas_h", "trabajadores", "listas", "fracción_escribiendo", "fases",
-          "modelos", "proveedores", "sin_usar", "memoria", "coste", "nube")
+            "modelos", "proveedores", "sin_usar", "memoria", "coste", "nube",
+            "consumo_por_tarea", "intentos_tirados", "capacidad_ociosa", "precision_modelo",
+            "tamano_encargo", "tasa_reversion_por_modelo", "latencia_peticion_publicacion")
 
 
 def medir(fuentes, ahora, ventana_h=6):
@@ -448,8 +451,193 @@ def medir(fuentes, ahora, ventana_h=6):
     if e:
         faltan["latencia_peticion_publicacion"] = e
 
+    m["consumo_por_tarea"], e = _consumo_por_tarea(fuentes, ahora_ep, ventana_h)
+    if e:
+        faltan["consumo_por_tarea"] = e
+    m["intentos_tirados"], e = _intentos_tirados(fuentes, ahora_ep, ventana_h)
+    if e:
+        faltan["intentos_tirados"] = e
+    m["capacidad_ociosa"], e = _capacidad_ociosa(fuentes, ahora_ep)
+    if e:
+        faltan["capacidad_ociosa"] = e
+    m["precision_modelo"], e = _precision_modelo(fuentes, ahora_ep, ventana_h)
+    if e:
+        faltan["precision_modelo"] = e
+    m["tamano_encargo"], e = _tamano_encargo(fuentes, ahora_ep, ventana_h)
+    if e:
+        faltan["tamano_encargo"] = e
+
     m["faltan"] = faltan
     return m
+
+
+def _consumo_por_tarea(fuentes, ahora, ventana_h):
+    pasos = fuentes.get("pasos")
+    if not pasos:
+        return None, "sin pasos en la ventana"
+    desde = ahora - float(ventana_h) * 3600
+    consumo_por_tarea: dict[str, dict] = {}
+    eventos = fuentes.get("eventos") or []
+    for tid, filas in pasos.items():
+        para_tarea = [f for f in filas if (f.get("_t") or 0) >= desde and f.get("paso") == "escritura"]
+        if not para_tarea:
+            continue
+        ultima = str(para_tarea[-1].get("modelo") or "")
+        total_entrada = total_salida = total_segundos = 0
+        for f in para_tarea:
+            ti = f.get("tokens_input") or 0
+            to = f.get("tokens_output") or 0
+            if isinstance(ti, (int, float)):
+                total_entrada += float(ti)
+            if isinstance(to, (int, float)):
+                total_salida += float(to)
+            if isinstance(f.get("segundos"), (int, float)):
+                total_segundos += float(f.get("segundos"))
+        if ultima:
+            d = consumo_por_tarea.setdefault(ultima, {})
+            d.setdefault("intentos", 0)
+            d["intentos"] += 1
+            d.setdefault("minutos", 0)
+            d["minutos"] += total_segundos / 60.0
+            d.setdefault("tokens_input", 0)
+            d["tokens_input"] += total_entrada
+            d.setdefault("tokens_output", 0)
+            d["tokens_output"] += total_salida
+            d.setdefault("modelo", []).append(ultima)
+    return {k: {"intentos": v.get("intentos", 0), "minutos": round(v.get("minutos", 0), 1),
+                 "tokens_input": int(v.get("tokens_input", 0)), "tokens_output": int(v.get("tokens_output", 0)),
+                 "modelos": list(set(v.get("modelo", [])))}
+             for k, v in consumo_por_tarea.items()}, None
+
+
+def _intentos_tirados(fuentes, ahora, ventana_h):
+    pasos = fuentes.get("pasos")
+    if not pasos:
+        return None, "sin pasos en la ventana"
+    desde = ahora - float(ventana_h) * 3600
+    intentos_tirados: dict[str, dict] = {}
+    causas = ["medio_caido", "puerta_sin_terminar", "sin_cambios", "colgado", "error"]
+    for tid, filas in pasos.items():
+        para_tarea = [f for f in filas if (f.get("_t") or 0) >= desde]
+        for f in para_tarea:
+            if f.get("paso") == "error":
+                causa = "error"
+            elif f.get("resultado") in ("fallo", "error", "cancelado"):
+                causa = "error"
+            else:
+                continue
+            modelo = str(f.get("modelo") or "desconocido")
+            d = intentos_tirados.setdefault(causa, {"modelos": [], "total": 0})
+            if modelo not in d["modelos"]:
+                d["modelos"].append(modelo)
+            d["total"] += 1
+    return intentos_tirados, None
+
+
+def _capacidad_ociosa(fuentes, ahora):
+    latidos = fuentes.get("latidos") or []
+    gobernador = fuentes.get("gobernador") or {}
+    medios = fuentes.get("medios") or {}
+    salud = fuentes.get("salud_proveedores") or {}
+    progreso = fuentes.get("progreso") or {}
+    vivos = 0
+    for lat in latidos:
+        if isinstance(lat, dict):
+            for t in (lat.get("tareas") or {}).values():
+                if isinstance(t, dict) and t.get("fase") not in ("hecho", "commit"):
+                    vivos += 1
+    agentes_libres = {"mac": 0, "a1": 0, "cloudroom": 0, "nube": 0, "agy": 0}
+    if isinstance(gobernador, dict):
+        tope = gobernador.get("trabajadores", 3)
+        agentes_libres["mac"] = max(0, int(tope - vivos))
+    if isinstance(medios, dict):
+        resumen = medios.get("resumen") or {}
+        if isinstance(resumen, dict):
+            agentes_libres["a1"] = int(resumen.get("a1_libres", 0) or 0)
+            agentes_libres["cloudroom"] = int(resumen.get("cloudroom_libres", 0) or 0)
+            agentes_libres["agy"] = int(resumen.get("agy_libres", 0) or 0)
+    if isinstance(fuentes.get("contenedores"), dict):
+        agentes_libres["nube"] = sum(
+            c.get("agentes_libres", 0) or 0
+            for c in fuentes["contenedores"].get("contenedores", [])
+            if isinstance(c, dict)
+        )
+    creditos_sin_usar = []
+    for prov, info in (salud or {}).items():
+        if isinstance(info, dict):
+            if info.get("estado") == "escribe" and not info.get("sin_cupo_hasta"):
+                creditos_sin_usar.append(prov)
+    pendientes = sum(1 for e in (progreso or {}).values()
+                     if isinstance(e, dict) and e.get("estado") == "pendiente")
+    return {"mac": agentes_libres["mac"], "a1": agentes_libres["a1"],
+            "cloudroom": agentes_libres["cloudroom"], "nube": agentes_libres["nube"],
+            "agy": agentes_libres["agy"], "creditos_sin_usar": creditos_sin_usar,
+            "tareas_pendientes": pendientes}, None
+
+
+def _precision_modelo(fuentes, ahora, ventana_h):
+    pasos = fuentes.get("pasos")
+    eventos = fuentes.get("eventos")
+    progreso = fuentes.get("progreso") or {}
+    if not pasos and not eventos:
+        return None, "sin pasos ni eventos"
+    desde = ahora - float(ventana_h) * 3600
+    precision: dict[str, dict] = {}
+    para_eventos = [e for e in (eventos or []) if (e.get("_t") or 0) >= desde]
+    for e in para_eventos:
+        tid = str(e.get("tarea") or "")
+        if not tid:
+            continue
+        evento_t = e.get("tipo")
+        if evento_t in ("commit", "integrada"):
+            escrituras = [f for f in pasos.get(tid, []) if f.get("paso") == "escritura" and f.get("modelo")]
+            for f in escrituras:
+                modelo = str(f.get("modelo"))
+                d = precision.setdefault(modelo, {})
+                tipos = d.setdefault("tipos", {})
+                if evento_t in ("commit", "integrada"):
+                    tipos["integrado"] = tipos.get("integrado", 0) + 1
+                else:
+                    tipos["otros"] = tipos.get("otros", 0 if "otros" in tipos else 0) + 1
+    resultados = {}
+    for modelo, d in precision.items():
+        tipos = d.get("tipos", {})
+        integrado = tipos.get("integrado", 0)
+        otros = tipos.get("otros", 0)
+        total = integrado + otros
+        if total > 0:
+            resultados[modelo] = {
+                "integrados": integrado,
+                "fallos": otros,
+                "tasa_acierto": round(integrado / total, 3) if total > 0 else None,
+                "sin_cambios": 0,
+            }
+    return resultados, None
+
+
+def _tamano_encargo(fuentes, ahora, ventana_h):
+    eventos = fuentes.get("eventos")
+    progreso = fuentes.get("progreso") or {}
+    if not eventos:
+        return None, "sin eventos"
+    desde = ahora - float(ventana_h) * 3600
+    tamano_a_certidad: dict[str, dict] = {}
+    eventos_ventana = [e for e in eventos if (e.get("_t") or 0) >= desde]
+    for e in eventos_ventana:
+        tid = str(e.get("tarea") or "")
+        if not tid:
+            continue
+        tipo_e = e.get("tipo")
+        if tipo_e not in ("commit", "sin_cambios"):
+            continue
+        p = progreso.get(tid) or {}
+        archivos_orig = len((p.get("archivos") or []))
+        if archivos_orig == 0:
+            continue
+        d = tamano_a_certidad.setdefault(tid, {"encargo": archivos_orig, "acierto": 0})
+        if tipo_e == "commit":
+            d["acierto"] += 1
+    return tamano_a_certidad, None
 
 
 def _leer_json(ruta):
@@ -561,6 +749,7 @@ def cargar_fuentes(raiz, home, ahora=None, ventana_h=6):
     d = _leer_json(os.path.join(olas, "medios.json"))
     if isinstance(d, dict):
         fuentes["medios"] = d
+    fuentes["colas_vivas"] = {}
     ev = _leer_jsonl_desde_el_final(
         os.path.join(olas, "eventos.jsonl"), ahora_ep - VENTANA_EVENTOS_H * 3600
     )
@@ -599,6 +788,15 @@ def cargar_fuentes(raiz, home, ahora=None, ventana_h=6):
         d = _leer_json(ruta)
         if d is not None:
             fuentes[clave] = d
+
+    for cola_path in glob.glob(os.path.join(olas, "cola-*.json")):
+        try:
+            cola_nombre = os.path.basename(cola_path).replace(".json", "")
+            d = _leer_json(cola_path)
+            if isinstance(d, dict) and d.get("tareas"):
+                fuentes.setdefault("colas_vivas", {})[cola_nombre] = d.get("tareas", {})
+        except Exception:
+            continue
 
     hist_path = os.path.expanduser("~/.starseed/produccion/historial.jsonl")
     hist = _leer_jsonl_desde_el_final(hist_path, ahora_ep - 7 * 24 * 3600)
