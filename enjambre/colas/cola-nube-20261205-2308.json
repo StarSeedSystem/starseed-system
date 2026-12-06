@@ -1,0 +1,114 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "BM1201",
+   "ola": "capacidad-1002",
+   "titulo": "Validador de configuraciones de modelo",
+   "archivos": [
+    "scripts/validar_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un script en Python scripts/validar_modelos.py que lea un directorio de configuraciones de modelo (archivos .json con nombre modelo, tamaño, tipo) y reporte cualquier inconsistencia: tamaño que excede el límite del dispositivo, tipo de modelo incompatible con el hardware, o campos faltantes. El script debe ser puro: solo lectura de archivos, sin red, sin credenciales, sin operaciones git. Debe salir con código 0 cuando todo sea válido y código 1 con mensaje de error cuando encuentre algún problema. Probar con tres archivos de configuración de muestra en la misma tarea.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1002A",
+   "ola": "capacidad-1002",
+   "titulo": "Test de disponibilidad de modelos Bonsai",
+   "archivos": [
+    "scripts/test_bonsai_disponibilidad.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro en Python (≤3 archivos, ≤120 líneas) que inspeccione modelos Ternary Bonsai instalados localmente sin acceso a red ni credenciales. El script debe: listar modelos GGUF disponibles en rutas estándar, reportar su tamaño en GB, verificar requisitos de memoria contra RAM disponible del dispositivo, y clasificar cada modelo como 'ejecutable_local' o 'distancia_necesaria'. Incluir tests vitest simples que validen: 1) script ejecuta sin errores, 2) output contiene nombres de modelo, 3) tamaños reportados son números positivos. Usar solo librerías stdlib o las ya presentes en el entorno. No hacer peticiones de red ni importar módulos de credenciales.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "QS1002",
+   "ola": "capacidad-1002",
+   "titulo": "Calidad de servicio adaptativa por prioridad",
+   "archivos": [
+    "starseed_memory_root/pruebas/calidad-servicio-QS1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que implemente calidad de servicio adaptativa por prioridad de mensajes. El módulo debe: 1) Definir 4 niveles de prioridad (crítica, alta, normal, baja) con presupuesto de CPU distinto por nivel, 2) Simular 500 mensajes mezclados bajo carga del 90% CPU, 3) Verificar que los mensajes críticos siempre se procesan primero (latencia <50ms), 4) Exportar resultados en JSON con campos: por_prioridad {latencia_p50, latencia_p99, procesados, descartados}, presupuesto_cpu_cumplido. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función calidadServicioAdaptativa devuelve objetos con los campos esperados y que mensajes_criticos_procesados = total_criticos_enviados. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RL1002",
+   "ola": "capacidad-1002",
+   "titulo": "Recuperación de líder tras partición de red",
+   "archivos": [
+    "starseed_memory_root/pruebas/recuperacion-lider-RL1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que simule la recuperación de líder tras una partición de red. El módulo debe: 1) Simular un clúster de 5 neuronas con elección de líder (Raft simplificado), 2) Provocar partición que aísla al líder durante 3 ciclos, 3) Verificar que se elige nuevo líder, partición se cura y no hay split-brain (dos líderes activos), 4) Exportar resultados en JSON con campos: ciclos_particion, nuevo_lider_id, split_brain_detectado, mensajes_perdidos, tiempo_recuperacion_ms, estado_final_coherente. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la funcion pruebaRecuperacionLider devuelve objetos con los campos esperados y que split_brain_detectado = false. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RS1202",
+   "ola": "capacidad-1002",
+   "titulo": "Reporte de recursos del sistema",
+   "archivos": [
+    "scripts/chequeo-recursos.ts"
+   ],
+   "depende": [],
+   "prompt": "Desarrollar un script TypeScript puro que recolecte y muestre métricas de recursos del sistema disponibles para ejecución de modelos de IA. Debe verificar memoria disponible, espacio en disco, procesos en ejecución y capacidades de hardware, produciendo un reporte estructurado. Sin acceso a red, sin variables de entorno con credenciales, y sin operaciones de git. El script debe ser auto-contenido y no depender de ninguna herramienta externa con acceso a red.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "TB1202",
+   "ola": "capacidad-1002",
+   "titulo": "Verificar capacidades de modelo por neurona",
+   "archivos": [
+    "scripts/puente/verificar_capacidades.py"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro que verifica y reporta las capacidades disponibles en cada neurona del sistema. Recorre las definiciones de neurona en architecture/capacidades.json y usa herramientas del sistema (df, free, ls de directorios de modelos) para reportar: nombre neurona, RAM libre total, modelos locales instalados con sus tamaños, y si Bonsai 2.5 27B cabe o no. No requiere red, no usa credenciales, no git. Escribe un JSON con los resultados a stdout. Máximo 80 líneas. Incluye pruebas unitarias que assert sobre la estructura del JSON de salida, sin import node:, sin tsc ni build.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "TC1002",
+   "ola": "capacidad-1002",
+   "titulo": "Gestión de tareas secundarias y elipsis en el enjambre",
+   "archivos": [
+    "starseed_memory_root/pruebas/gestion-tareas-secundarias-TC1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que gestione tareas secundarias y detecte elipsis (tareas huérfanas) en el enjambre. El módulo debe: 1) Recibir un array de tareas con campos: id, titulo, archivos, depende, estado; 2) Detectar elipsis: tareas en estado 'pendiente' que no están en ninguna cola activa por más de 2 horas simuladas; 3) Identificar tareas secundarias: tareas sin dependencias pero con archivos no críticos (menos de 5KB de estimación); 4) Exportar resultados en JSON con campos: tareas_elipsis, tareas_secundarias, elipsis_totales, secundarias_totales, tiempo_elipsis_ms, tareas_agrupables_por_archivo. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función gestionaTareasSecundarias devuelve objetos con los campos esperados y que los contadores son números no negativos. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-parte-1-visi",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Visión, filosofía audiovisual y matriz visual (#14)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Visión, filosofía audiovisual y matriz visual (#14). # Del punto nace la red\n### Ficha y plan del kit de identidad gráfica audiovisual · Proyecto #14 · Etapa «00 Ficha y plan»\n\n> **Estado del proyecto:** El único activo cerrado y aprobado hoy es el máster de la intro canónica **«Génesis del símbolo» (29,6 s, aprobado el 25-10; el máster no se toca)**. Todas las piezas derivadas, plantillas, style frames y especificaciones operativas descritas en esta ficha se encuentran **en desarrollo**.\n\n---\n\n## 1. La promesa y el objetivo\nHay un instante en «Génesis del símbolo» en el que un punto de luz se abre y se vuelve red. Ese pulso de 29,6 segundos con Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "QS1002",
+   "RL1002",
+   "RS1202",
+   "TC1002",
+   "TB1202",
+   "BM1201",
+   "IMG-agentes-productor-ejecutivo-parte-1-visi",
+   "CAP1002A"
+  ]
+ }
+}
