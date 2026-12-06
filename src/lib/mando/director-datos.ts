@@ -8,7 +8,7 @@ export const PISTAS_RECARGA = [
   "pre-paid credits", "purchase credits", "buy credits", "add credits", "used all available credits",
 ] as const;
 
-export const ACCION_RECARGA = "Sin saldo: pide una recarga de pago; no se repone sola (decide Alex)";
+export const ACCION_RECARGA = "Sin saldo: pide una recarga de pago; no se repone sola (decide Maggasukha)";
 
 export function pideRecarga(mensaje: string | null | undefined): boolean {
   const limpio = (mensaje ?? "").toLowerCase();
