@@ -192,11 +192,11 @@ export function ElegirFondoInicial({
         </div>
       )}
 
-      <div className="space-y-5" role="group" aria-label="Fondos disponibles">
+      <div className="space-y-5" role="radiogroup" aria-label="Fondos disponibles">
         {tarjetasGrupo.map((grupo) => (
           <div key={grupo.titulo} className="space-y-2">
             <h3 className="px-0.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/65">{grupo.titulo}</h3>
-            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" aria-label={grupo.titulo}>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" aria-label={grupo.titulo} role="list">
               {grupo.opciones.map((o) => {
                 const activo = actual?.id === o.id;
                 return (
@@ -207,17 +207,20 @@ export function ElegirFondoInicial({
                     onPointerLeave={() => setViva((v) => (v === o.id ? null : v))}
                     onFocus={() => setViva(o.id)}
                     onBlur={() => setViva((v) => (v === o.id ? null : v))}
+                    role="radio"
+                    aria-checked={activo}
+                    aria-label={o.nombre}
                   >
                     <button
                       type="button"
                       onClick={() => elegir(o.id)}
-                      aria-pressed={activo}
-                      aria-label={activo ? `${o.nombre}, elegido` : `Elegir ${o.nombre}`}
                       className={cn("group flex min-h-11 w-full flex-col overflow-hidden rounded-xl border-2 text-left transition-all duration-200", foco,
                         activo ? "border-fuchsia-400 bg-fuchsia-500/[0.14] shadow-[0_0_22px_-6px_rgba(217,70,239,0.55)]" : "border-white/10 bg-white/[0.04] hover:border-fuchsia-300/50 hover:bg-white/[0.07]")}
+                      aria-pressed={activo}
+                      aria-label={activo ? `${o.nombre}, elegido` : `Elegir ${o.nombre}`}
                     >
                       <span className="relative block aspect-[16/10] w-full overflow-hidden">
-                        <MiniaturaFondo set={o.set} className="absolute inset-0" modo={modo} animar={viva === o.id} ariaLabel={`Vista previa de ${o.nombre}`} />
+                        <MiniaturaFondo set={o.set} className="absolute inset-0" modo={modo} animar={viva === o.id || activo} ariaLabel={`Vista previa de ${o.nombre}`} />
                         {activo && (
                           <span className="absolute left-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-fuchsia-500 text-white shadow-md" aria-hidden>
                             <Check className="h-3.5 w-3.5" strokeWidth={3} />

@@ -43,7 +43,7 @@ interface MiniaturaFondoProps {
   ariaLabel?: string;
 }
 
-function MotorShader({ capa, modo }: { capa: BackgroundLayer; modo: ModoVistaPrevia }) {
+function MotorShader({ capa, modo, animar }: { capa: BackgroundLayer; modo: ModoVistaPrevia; animar: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const instRef = useRef<ShaderInstance | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -75,15 +75,16 @@ function MotorShader({ capa, modo }: { capa: BackgroundLayer; modo: ModoVistaPre
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estructura]);
 
+  const modoEfectivo = animar ? "animada" : modo;
   useEffect(() => {
     const s = instRef.current;
     if (!s) return;
-    if (modo === "animada") s.resume(); else s.pause();
-  }, [modo, listo]);
+    if (modoEfectivo === "animada") s.resume(); else s.pause();
+  }, [modoEfectivo, listo]);
 
   if (fallo) return null;
   const estilo: CSSProperties = { opacity: listo ? 1 : 0, transition: "opacity 400ms ease-out" };
-  return <canvas ref={canvasRef} aria-hidden data-modo={modo} data-listo={listo ? "si" : "no"} className="pointer-events-none absolute inset-0 block h-full w-full" style={estilo} />;
+  return <canvas ref={canvasRef} aria-hidden data-modo={modoEfectivo} data-listo={listo ? "si" : "no"} className="pointer-events-none absolute inset-0 block h-full w-full" style={estilo} />;
 }
 
 export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, className, ariaLabel }: MiniaturaFondoProps) {
@@ -114,7 +115,7 @@ export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, clas
       onFocus={() => setEnfocado(true)}
       onBlur={() => setEnfocado(false)}
     >
-      {conMotor && capa && <MotorShader capa={capa} modo={modo} />}
+      {conMotor && capa && <MotorShader capa={capa} modo={modo} animar={animar || enfocado} />}
     </div>
   );
 }
