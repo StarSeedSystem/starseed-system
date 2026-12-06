@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "REAPLICAR-20261205-184822",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "scripts/puente/parte_avance.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-184812. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/parte_avance.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-184812. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "adelantar": "2026-11-21 06:36:55",
+   "segundos": 1343,
+   "t": "2026-11-21 08:04:25",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "llm7/minimax-m2.7",
+    "freellmapi/auto",
+    "opencode/deepseek-v4.1-flash-free"
+   ],
+   "rama": "ola/RST06-d2b",
+   "sha": "c848e26afb4d37cfdacd9ca0ff7c5358efd189bb",
+   "id": "RST06c",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 08:10:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:10:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:00\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45744667050`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ST06-d2b\": {\"estado\": \"rechazada\", \"nota\": NOTA, \"t\": _t(5)}}\n        fundido = enjambre.fusionar_progreso(memoria, disco, set())\n>       self.assertEqual(fundido[\"RST06-d2b\"][\"estado\"], \"rechazada\")\nE       AssertionError: 'pendiente' != 'rechazada'\nE       - pendiente\nE       + rechazada\n\nscripts/enjambre/test_rst06_rechazo_mecanico.py:50: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/enjambre/test_rst06_rechazo_mecanico.py::ReaperturaMecanicaNoSePisa::test_rechazada_en_disco_si_gana_si_no_es_propia\n1 failed, 4 passed in 0.95s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45744667050:refs/remotes/origin/nube/45744667050\"` y `git cherry-pick --no-commit 5fe6d1240862`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/test_rst06_rechazo_mecanico.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45744667050"
+  },
+  {
+   "adelantar": "2026-11-21 06:36:55",
+   "segundos": 1343,
+   "t": "2026-11-21 08:04:25",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "llm7/minimax-m2.7",
+    "freellmapi/auto",
+    "opencode/deepseek-v4.1-flash-free"
+   ],
+   "rama": "ola/RST06-d2b",
+   "sha": "c848e26afb4d37cfdacd9ca0ff7c5358efd189bb",
+   "id": "RST06-d2c",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 08:10:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:10:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:00\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CIC1002",
+   "ola": "capacidad-1002",
+   "titulo": "Validación del ciclo de vida de tareas",
+   "archivos": [
+    "starseed_memory_root/pruebas/ciclo-vida-tareas-CIC1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para validación del ciclo de vida de tareas. El módulo debe exportar una función que reciba un array de tareas con id, estado (creada, en_progreso, completada, fallida, cancelada), cola_id, creado_en, actualizado_en y duracion_ms, y retorne un objeto con: tareas_totales, tareas_por_estado, tareas_activas, tareas_completadas, tareas_fallidas, tareas_canceladas, duracion_promedio_ms, salud_ciclo_vida. Incluye tests que verifiquen detección de tareas completas, tareas fallidas, manejo de lista vacía y cálculo correcto de duración promedio. Sin red, sin credenciales, sin git. Código en español con acentos."
+  },
+  {
+   "id": "OC1010Ab",
+   "ola": "Ola 1010S · Medidor de Oracle",
+   "titulo": "Gasto diario de Oracle en la tarjeta de «Consumo y créditos»",
+   "archivos": [
+    "src/components/mando/oracle-gasto-dias.tsx",
+    "src/components/mando/__tests__/oracle-gasto-dias.test.tsx",
+    "src/components/mando/medidor-consumo.tsx"
+   ],
+   "depende": [],
+   "prompt": "NOTA DEL DIRECTOR (2026-10-10): esta tarea se escribió durante la ola 1010, que ya está integrada en main. ANTES de escribir, busca con grep/ls si lo que pide ya existe con otro nombre o en otro archivo; si ya está hecho, no lo dupliques: termina sin cambios y dilo. No toques src/lib/metageminis/**, src/lib/protomolecula/**, src/lib/xr/**, scripts/sociales/** ni scripts/protomolecula/** (otros agentes). En textos visibles el producto se llama «Genesis», nunca «Mando».\n\nRepo StarSeed OS (Next.js 15 + TypeScript). Contrato: architecture/oracle-consumo.md. Crea src/components/mando/oracle-gasto-dias.tsx (\"use client\", ≤ 90 líneas): `export function OracleGastoDias({ dias, moneda }: { dias: { dia: string; coste: number }[]; moneda: string })`. Pinta un SVG de barras como `Sparkline` de src/components/mando/medidor-consumo.tsx (viewBox, preserveAspectRatio=\"none\", className=\"block h-9 w-full\"), una barra por día. El coste 0 es un CERO MEDIDO: dibújalo como una línea fina en la base (no como hueco ni como barra inventada). Si `dias` está vacío, devuelve null. Lleva role=\"img\" y un aria-label en español, por ejemplo «Gasto de Oracle por día: máximo 0,00 MXN; hoy 0,00 MXN», con importes formateados con toLocaleString(\"es-ES\", {minimumFractionDigits: 2, maximumFractionDigits: 2}), y un figcaption de texto 10px text-white/40 con «gasto por día (MXN)». Sin emojis. En medidor-consumo.tsx, dentro de la función FilaOracle, justo después del bloque `{v ? (<div className=\"grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4\">…</div>) : null}`, añade `{datos?.gasto?.porDia.length ? <OracleGastoDias dias={datos.gasto.porDia} moneda={datos.gasto.moneda} /> : null}` y su import, sin cambiar nada más. Test con vitest + @testing-library/react (importa describe/it/expect de vitest y \"@testing-library/jest-dom/vitest\"; nada de vi.mock de módulos de Node): renderiza con 3 días (0, 0,5 y 0) y comprueba el aria-label y que hay 3 elementos (rect o line); con [] no renderiza nada. Comprobación: npx vitest run src/components/mando/__tests__/oracle-gasto-dias.test.tsx src/components/mando/__tests__/medidor-oracle.test.tsx.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38197477729`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: tsc: ecutionCallbackInfo const&)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n99: 0x102866efc node::LoadEnvironment(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfo const&)>, std::__1::function<void (node::Environment*, v8::Local<v8::Value>, v8::Local<v8::Value>)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n100: 0x1029ae6c8 node::NodeMainInstance::Run() [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n101: 0x10291f07c node::Start(int, char**) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n102: 0x184d29d54 start [/usr/lib/dyld]\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38197477729:refs/remotes/origin/nube/38197477729\"` y `git cherry-pick --no-commit 8b5d41570fc7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mando/__tests__/oracle-gasto-dias.test.tsx, src/components/mando/medidor-consumo.tsx, src/components/mando/oracle-gasto-dias.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38197477729"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "RST06-d2c",
+   "RST06c",
+   "OC1010Ab",
+   "REAPLICAR-20261205-184822",
+   "CIC1002"
+  ]
+ }
+}
