@@ -1,0 +1,123 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "adelantar": "2026-11-21 06:36:55",
+   "segundos": 1343,
+   "t": "2026-11-21 08:04:25",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "llm7/minimax-m2.7",
+    "freellmapi/auto",
+    "opencode/deepseek-v4.1-flash-free"
+   ],
+   "rama": "ola/RST06-d2b",
+   "sha": "c848e26afb4d37cfdacd9ca0ff7c5358efd189bb",
+   "id": "RST06-d2c",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 08:10:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:10:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:00\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "segundos": 851,
+   "t": "2026-11-22 00:36:40",
+   "rama": "ola/A018C6A91",
+   "sha": "94af7a42248c5acc4dd07596b5f49628198d945a",
+   "id": "A018C6A91b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 00:22:29\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"A018C6A91\", \"texto\": \"URGENTE · Desbloquear la publicación (70f48b3c2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 00:39:31\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 00:45:14\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 13:18:46\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "revisor_quitadas": [
+    "MTN1027L2"
+   ],
+   "id": "LNN1028I2b",
+   "titulo": "Biblioteca · registrar la tanda 1028 (parte 2 de 3)",
+   "archivos": [
+    "src/lib/library/defaults-seed.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nComo MTN1027L2 con la 1027b: `FICHAS_REPOS_1028` en el catálogo, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])`.\n\n## PARTE 2 DE 3 (la dirección dividió LNN1028I2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/defaults-seed.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261107-012327-LNN1028I2-d2`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261107-012327-LNN1028I2-d2:refs/remotes/origin/nube/a1-20261107-012327-LNN1028I2-d2\"` y `git cherry-pick --no-commit f5a19dce73f1`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/library/__tests__/defaults-seed.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "LNN1028I2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261107-012327-LNN1028I2-d2",
+   "dependencias_ya_en_main": [
+    "LNN1028I2-d1b"
+   ]
+  },
+  {
+   "importancia": "capacidad",
+   "ola": "0511 · Seguimiento de la supervisión",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/42080536103",
+   "id": "SUP0511Cb-d1",
+   "titulo": "Genesis · leerColasCompletas no vuelve a leer ni parsear las colas que no cambiaron (23 MB por llamada) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/mando/colas.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave; nunca rutas de un worktree; nunca la IP del A1; nunca pkill, kill -9 ni systemctl; nunca `next build` en la Mac; nunca borrar: lo que sobre se MUEVE a ~/.starseed/cuarentena/ (las pruebas sí quitan lo que ellas mismas crean en su temporal). Nunca subas JS compilado bajo src/ (ni `npx tsc` a pelo, que lo genera). Funciones de decisión PURAS con pruebas; solo vitest de lo tocado; tipos con `bash scripts/enjambre/tsc-turno.sh`.\n\nMedido el 05-11 con `GET /api/mando/memoria-servidor`: el servidor de Genesis llega a 1135 MB de montón vivo (techo 2096 MB) y 731 MB son `large_object_space` (cadenas y arrays grandes); murió seis veces entre el 04-11 y el 05-11 por «JavaScript heap out of memory». Ya no se leen enteros `canal.jsonl` (SUP0411K) ni `eventos.jsonl` (SUP0511A, el lector incremental de src/lib/mando/publicacion.ts). Queda esto: `leerColasCompletas()` (src/lib/mando/colas.ts; la usan `GET /api/mando/colas` y varias acciones del mando) hace `readFile` + `JSON.parse` de TODAS las `cola-*.json` de `starseed_memory_root/olas/` en cada llamada: 30 archivos y 23 MB el 05-11 (cola-suenos-2026-10-31.json 6,8 MB, cola-reparar-nube.json 5,5 MB, cola-suenos-2026-10-24.json 5,4 MB). Cambio: una caché en el módulo por archivo, `Map<string, { mtimeMs: number; size: number; cola: ColaCompleta }>`, como `CACHE_COLAS` de src/lib/mando/lector-local.ts (`leerColas`): para cada nombre, `stat` primero; si `mtimeMs` y `size` coinciden con la caché se reutiliza la cola ya interpretada; si no, se lee e interpreta como ahora y se guarda. Las entradas de archivos que ya no están en el directorio salen de la caché. Lo que se DEVUELVE son copias (`{ ...cola, tareas: cola.tareas.map((t) => ({ ...t, archivos: [...t.archivos], depende: [...t.depende] })) }`): quien llama puede mutar lo que recibe sin tocar la caché. El orden, los campos, `modificada` y `colasDelBus()` no cambian; una cola ilegible se salta como ahora y no se guarda. Pruebas vitest en el archivo nuevo listado (`// @vitest-environment node`): `OLAS` sale de `raizDelProyecto()` al cargar el módulo y vitest.config.ts pone STARSEED_ROOT en un temporal, así que la prueba escribe sus colas en `path.join(raizDelProyecto(), \"starseed_memory_root\", \"olas\", \"cola-prueba-1105-<n>.json\")` y las quita en afterEach. Espía `readFile` con `vi.mock(\"node:fs/promises\", async (orig) => ({ ...(await orig()), readFile: vi.fn((await orig()).readFile) }))`. Casos: (a) dos llamadas seguidas sin cambios: en la segunda `readFile` no se llama para esas colas; (b) tras reescribir una cola con otro contenido (y `utimes` a otra hora), la siguiente llamada la relee y devuelve lo nuevo; (c) mutar lo devuelto (`colas[i].tareas.push(...)`, `tareas[0].archivos.push(...)`) no cambia lo que devuelve la siguiente llamada; (d) una cola quitada del directorio desaparece del resultado. Corre también las de `src/lib/mando/__tests__/colas-*.test.ts`: siguen en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/42080536103`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 42093334624) falla «tsc»: 19:23:47.4112725Z env:\n2026-11-05T19:23:47.4112851Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-11-05T19:23:47.4112998Z   DO_NOT_TRACK: 1\n2026-11-05T19:23:47.4113212Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-11-05T19:23:47.4113446Z ##[endgroup]\n2026-11-05T19:25:24.8370892Z ##[error]vitest.setup-dom.ts(16,14): error TS7017: Element implicitly has an 'any' type because type 'typeof globalThis' has no index signature.\n2026-11-05T19:25:24.8377397Z ##[error]vitest.setup-dom.ts(17,16): error TS2306: File '/home/runner/work/starseed-system/starseed-system/node_modules/@testing-library/jest-dom/types/index.d.ts' is not a module.\n2026-11-05T19:25:25.2599991Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/42080536103:refs/remotes/origin/nube/42080536103\"` y `git cherry-pick --no-commit 86a8f5c71379`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/__tests__/colas-cache-1105.test.ts, src/lib/mando/colas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 1 DE 2 (la dirección dividió SUP0511Cb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/mando/colas.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "SUP0511Cb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   }
+  },
+  {
+   "ola": "1105V · Centro de Versiones",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261105-053158-VER1105F",
+   "id": "VER1105Fb-d2",
+   "titulo": "Versiones publicadas · /api/os/versiones (pública) para la Librería y los avisos (parte 2 de 3)",
+   "archivos": [
+    "src/app/api/os/versiones/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (metagenesis.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest) de lo que tocas. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo. Estilo Trinity (clases `mc-*` y componentes de `src/components/ui/`), textos de la interfaz en español, accesible (roles, aria-label, foco).\n\nContrato: `architecture/centro-versiones-1105.md` (léelo entero antes de escribir: es la fuente de verdad). El director que lanza las versiones ya existe: `scripts/puente/director_lanzamientos.py` y su lógica pura `scripts/puente/lanzamientos_logica.py` (MEDIOS, archivos_esperados, FASES). Su estado está en `~/.starseed/produccion/lanzamientos-estado.json`: {fase, detalle, version, pasos[{fase,t,detalle}], jobs[{medio,job,estado,url,inicio,fin}], medios{<medio>:{estado,faltan,pequenos}}, run_url, release_url, historial[], pausado, tono}.\n\n§5. `versiones-publicadas.ts` PURO: `desdeReleases(json)` → versiones {version, fecha, notas, url, archivos por sistema (os/nexus/cafe) y por SO (macos/windows/linux/android/ios) con nombre, tamaño y URL}, sin borradores ni prereleases, la más nueva primero; reutiliza `PREFIJOS_SISTEMA` y la forma de `nativeInstallerAssets` de `src/lib/version/os-release.ts`. La ruta (pública, `runtime nodejs`, sin guardián) hace UNA consulta a `https://api.github.com/repos/StarSeedSystem/starseed-system/releases?per_page=20` con `Authorization` solo si existe `process.env.GITHUB_TOKEN` (nunca se escribe en respuestas ni logs), caché en memoria 10 min (1 min si falla) y, si GitHub falla, devuelve la última buena o la versión de `os-release.ts` con `aviso`. Pruebas de `desdeReleases` con un JSON de ejemplo (borrador fuera, tamaños, orden).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261105-053158-VER1105F`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261105-053158-VER1105F:refs/remotes/origin/nube/a1-20261105-053158-VER1105F\"` y `git cherry-pick --no-commit 09e3c3c0d18c 6898f829477e 9b739c8a0568`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/os/versiones/__tests__/route.test.ts, src/app/api/os/versiones/route.ts, src/lib/version/__tests__/versiones-publicadas.test.ts, src/lib/version/versiones-publicadas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 2 DE 3 (la dirección dividió VER1105Fb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/app/api/os/versiones/route.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "VER1105Fb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "VER1105Fb-d1"
+   ]
+  },
+  {
+   "id": "UT8902",
+   "ola": "capacidad-1002",
+   "titulo": "Utilidad de logging minimalista",
+   "archivos": [
+    "scripts/utilidades/logger_min.py",
+    "scripts/utilidades/tests/test_logger_min.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro de logging minimalista en Python que proporcione una función `log(mensaje: str, nivel: str = 'INFO') -> None` que imprima mensajes con formato '[NIVEL] mensaje'. El módulo no debe configurar handlers ni dependencias externas. Incluir 3 pruebas unitarias que verifiquen que la función registra mensajes con el nivel correcto y que el formato es el esperado. Solo usar módulos de stdlib.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "RST06-d2c",
+   "A018C6A91b",
+   "SUP0511Cb-d1",
+   "UT8902",
+   "LNN1028I2b",
+   "VER1105Fb-d2"
+  ]
+ }
+}
