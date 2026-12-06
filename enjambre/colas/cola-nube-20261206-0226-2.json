@@ -1,0 +1,99 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "VAL1002",
+   "ola": "capacidad-1002",
+   "titulo": "Validación pura módulo capacidad-1002",
+   "archivos": [
+    "src/lib/validacion-capacidad.ts",
+    "src/tests/validacion-capacidad.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro en TypeScript para validar el sistema capacidad-1002. Exportar función validar(datos: any): {válido: boolean, errores: string[]} que verifique tipos y rangos esperados. Incluir suite de pruebas vitest con mínimo 5 casos de prueba que cubran datos válidos, datos nulos, tipos incorrectos y límites. No usar importaciones externas, solo TypeScript nativo y vitest. Todas las mensajerías en español.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "VCAP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Comparador de versiones para el detector de capas",
+   "archivos": [
+    "src/lib/capas/comparar-versiones.ts",
+    "src/lib/capas/comparar-versiones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo puro y NUEVO en src/lib/capas/comparar-versiones.ts. No toques otros archivos, no uses red, credenciales ni git, y no añadas dependencias (nada de paquetes semver). Exporta `analizarVersion(texto: string): { mayor: number; menor: number; parche: number; etiqueta: string | null; numeroEtiqueta: number | null } | null`, que devuelve null si el formato no es válido. Debe aceptar «0.5.1», «0.5.1-prueba.86» y «v2.5.0». Exporta también `compararVersiones(a: string, b: string): -1 | 0 | 1`: una versión con etiqueta va antes que la misma sin etiqueta, y las etiquetas se comparan por número, de modo que .86 va después de .9. Si alguna de las dos no es válida, lanza un `Error` en español. Exporta además `hayNueva(instalada: string, disponibles: string[]): string | null`, que devuelve la mayor de las disponibles si es posterior a la instalada e ignora las inválidas. Sin `any`, comentarios en español con acentos, ≤120 líneas. Escribe las pruebas en src/lib/capas/comparar-versiones.test.ts con `import { describe, it, expect } from \"vitest\"`. Cubre la comparación de prueba.83 con prueba.86, de prueba.9 con prueba.86, de una versión con etiqueta con la misma sin etiqueta, el prefijo v, las listas vacías y las inválidas. Prohibido `vi.mock`.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "VL1002",
+   "ola": "capacidad-1002",
+   "titulo": "Validación de esquemas de tarea",
+   "archivos": [
+    "src/lib/validacion/schema-validator.ts",
+    "src/lib/validacion/__tests__/schema-validator.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para validación de esquemas JSON. El módulo debe: 1) Exportar una función que reciba un objeto y un esquema definido con tipos (string, number, boolean, array, object) y campos obligatorios; 2) Validar que los tipos de datos coinciden con el esquema y reportar errores con la ruta del campo inválido; 3) Verificar que los campos obligatorios están presentes; 4) Retornar un objeto con los datos validados y un array de errores vacíos si la validación pasa. Sin red, sin credenciales, sin git. Pruebas puras con vitest: testear que la función validarSchema valida objetos correctos, rechaza tipos incorrectos y lista campos faltantes. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "VPR1202",
+   "ola": "capacidad-1002",
+   "titulo": "Comparar versiones de prueba de las neuronas",
+   "archivos": [
+    "src/lib/versiones/comparar-version-prueba.ts",
+    "src/lib/versiones/comparar-version-prueba.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en TypeScript estricto, sin `any`, sin red, sin credenciales y sin git, en `src/lib/versiones/comparar-version-prueba.ts`. Las neuronas publican versiones con el formato `X.Y.Z-prueba.N` (por ejemplo `0.5.1-prueba.86`) o `X.Y.Z` sin sufijo. Exporta `interface VersionPrueba { mayor: number; menor: number; parche: number; prueba: number | null }`, `analizarVersion(texto: string): VersionPrueba | null` (acepta una `v` inicial opcional y espacios alrededor; devuelve null si el formato no es válido), `compararVersiones(a: string, b: string): -1 | 0 | 1` (una versión sin sufijo va por delante de cualquier `-prueba.N` con el mismo X.Y.Z, y N se compara como número, de modo que la .86 va por delante de la .9; lanza `TypeError` si alguna de las dos no es válida) y `resumirMalla(versiones: Record<string, string>): { ultima: string; atrasadas: string[]; invalidas: string[] }`, que dice cuál es la versión más alta, qué neuronas van por detrás (ordenadas por nombre) y cuáles traen una versión ilegible. Comentarios en español con acentos. Escribe las pruebas en `src/lib/versiones/comparar-version-prueba.test.ts` con `import { describe, it, expect } from \"vitest\"` (globals está en false y no se usa `vi.mock`). Cubre: análisis válido e inválido, `.86` frente a `.9`, versión estable frente a versión de prueba, igualdad, el TypeError y una malla de ejemplo con la .83, la .86 y una cadena rota. Cada archivo debe tener 120 líneas o menos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "ZS1002",
+   "ola": "capacidad-1002",
+   "titulo": "Sincronización de relojes de neuronas",
+   "archivos": [
+    "src/lib/capacidad/sincronizacion-relojes-ZS1002.ts",
+    "src/lib/capacidad/__tests__/sincronizacion-relojes-ZS1002.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño para sincronización de relojes en el enjambre de neuronas. El módulo debe: 1) Recibir timestamps de última actividad de cada neurona con campos: neurona_id, timestamp_ultima_actividad; 2) Detectar neuronas con reloj desincronizado: diferencia mayor a 500ms entre pares consecutivos cuando ordenan por timestamp; 3) Calcular el offset de tiempo promedio para reajustar relojes lentos; 4) Exportar resultados en JSON con campos: neuronas_desincronizadas, offset_promedio_ms, timestamp_servidor, marcas_de_tiempo_validas. Sin red, sin credenciales, sin git. Pruebas puras con vitest: testear que la función detectaDesincronizacion identifica neuronas con diferencia > 500ms y que el offset_promedio_ms se calcula correctamente. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "MC1012Zb",
+   "titulo": "Montar Recibos y Permisos de antenas en sus pantallas",
+   "archivos": [
+    "src/components/mesh/signals-center.tsx",
+    "src/components/mesh/delivery-receipts-panel.tsx",
+    "src/components/malla/__tests__/montajes-malla.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato que manda: architecture/malla-cristalina-sio2.md (léelo entero antes de escribir). Reglas: como mucho 120 líneas por archivo; módulos puros SIN `node:*` ni Supabase ni `window` (se importan desde el navegador); comentarios en español; nada de `any`; exporta solo lo que se pide más los tipos que necesites; pruebas con vitest en la carpeta `__tests__` indicada (NODE_ENV=test). No toques archivos fuera de la lista. En signals-center.tsx añade la sección «Permisos de antenas» con `<PermisosAntenas/>` junto al panel de la retícula. Crea delivery-receipts-panel.tsx ('use client'): usa `useDeliveryReceipts` (src/ai/astraura/mesh/) y `desdeEntregaMesh` para pintar los últimos recibos con `<RecibosChips/>` (dato, hora, estado, medio, ruta) y móntalo también en Señales. Cambios mínimos en signals-center.tsx. Prueba jsdom: con dos recibos falsos se pintan dos filas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/41083762052`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/41083762052:refs/remotes/origin/nube/41083762052\"` y `git cherry-pick --no-commit d7d38a6538a4 0a7ece17b319 6be7736eda19`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/education/topic-graph.tsx, src/components/malla/__tests__/montajes-malla.test.tsx, src/components/mesh/delivery-receipts-panel.tsx, src/components/mesh/signals-center.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "Ola 1012Q · Malla de sílice amorfa (SiO₂): retícula P2P común en tiempo real, vía por dato, cifrado y antivirus propios, recibos y routers como nodos",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/41083762052",
+   "dependencias_ya_en_main": [
+    "MC1012V",
+    "MC1012Y",
+    "MC1012W2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "VAL1002",
+   "VCAP1002",
+   "VL1002",
+   "VPR1202",
+   "ZS1002",
+   "MC1012Zb"
+  ]
+ }
+}
