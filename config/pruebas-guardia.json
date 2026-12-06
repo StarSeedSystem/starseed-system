@@ -1,0 +1,49 @@
+{
+  "guardia_pruebas": [
+    {
+      "nombre": "una-sola-voz",
+      "archivo": "src/lib/aurora/__tests__/una-sola-voz.test.ts",
+      "tipo": "test-file",
+      "descripcion": "Ningún archivo src/ usa speechSynthesis directo fuera de los suelos de capa",
+      "comando": "vitest run src/lib/aurora/__tests__/una-sola-voz.test.ts",
+      "ruta": "src/lib/aurora/",
+      "duracion_estimada": 8
+    },
+    {
+      "nombre": "ci-cargo-check-por-sistema",
+      "archivo": "src/lib/nativa/__tests__/ci-cargo-check-por-sistema.test.ts",
+      "tipo": "test-file",
+      "descripcion": "CI debe compilar native/ también en macOS y Windows",
+      "comando": "vitest run src/lib/nativa/__tests__/ci-cargo-check-por-sistema.test.ts",
+      "ruta": "src/lib/nativa/",
+      "duracion_estimada": 10
+    },
+    {
+      "nombre": "firma-macos",
+      "archivo": "src/lib/__tests__/firma-macos.test.ts",
+      "tipo": "test-file",
+      "descripcion": "CI firma el bundle en los dos canales (native-build.yml y tauri.conf.json)",
+      "comando": "vitest run src/lib/__tests__/firma-macos.test.ts",
+      "ruta": "src/lib/",
+      "duracion_estimada": 10
+    },
+    {
+      "nombre": "iconos-app",
+      "archivo": "src/lib/__tests__/iconos-app.test.ts",
+      "tipo": "test-file",
+      "descripcion": "Validación de native-build.yml y configuración de firma",
+      "comando": "vitest run src/lib/__tests__/iconos-app.test.ts",
+      "ruta": "src/lib/",
+      "duracion_estimada": 8
+    },
+    {
+      "nombre": "canal-pruebas-flujo",
+      "archivo": "src/lib/__tests__/canal-pruebas-flujo.test.ts",
+      "tipo": "test-file",
+      "descripcion": "Revisa native-build.yml y workflows de CI",
+      "comando": "vitest run src/lib/__tests__/canal-pruebas-flujo.test.ts",
+      "ruta": "src/lib/",
+      "duracion_estimada": 10
+    }
+  ]
+}
