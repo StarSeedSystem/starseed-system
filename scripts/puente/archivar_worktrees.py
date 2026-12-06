@@ -131,13 +131,21 @@ def tamano_mb(ruta):
         return 0
 
 
-def solo_mensajes(entradas, tiene_git):
+#: (SUP1206B) Enlaces que el orquestador pone al crear cada worktree: apuntan a main, no son trabajo de nadie.
+ENLACES_DE_WORKTREE = frozenset({"node_modules", ".env.local"})
+
+
+def solo_mensajes(entradas, tiene_git, enlaces=()):
     """PURA (SUP1130B): carpeta sin .git cuyo único contenido es el mensaje del director.
 
-    `.DS_Store` no cuenta. Una carpeta vacía, con `.git` o con cualquier otro archivo da False."""
+    `.DS_Store` no cuenta. Una carpeta vacía, con `.git` o con cualquier otro archivo da False.
+    (SUP1206B) Tampoco cuentan los ENLACES simbólicos `node_modules` y `.env.local` (`enlaces`: los nombres que
+    lo son): VID1205B-d2-d1b se quedó con los dos y el mensaje, nadie la apartaba y el orquestador lo decía
+    cada 3 s (igual que GEN1201W-d1b el 05-12: 10 398 líneas en 4 h). Un `node_modules` de verdad sí cuenta."""
     if tiene_git:
         return False
-    limpias = sorted(e for e in entradas if e != ".DS_Store")
+    sobran = {".DS_Store"} | (set(enlaces) & ENLACES_DE_WORKTREE)
+    limpias = sorted(e for e in entradas if e not in sobran)
     return limpias == ["MENSAJES-DEL-DIRECTOR.md"]
 
 
@@ -277,7 +285,9 @@ def liberar_no_vivas(min_edad_s=600, decir=print, solo=None, trabajadores=None, 
         for n in elegidos:
             ruta = os.path.join(WT, n)
             if not os.path.exists(os.path.join(ruta, ".git")):
-                if solo_mensajes(os.listdir(ruta), False):
+                entradas = os.listdir(ruta)
+                enlaces = [e for e in entradas if os.path.islink(os.path.join(ruta, e))]
+                if solo_mensajes(entradas, False, enlaces):
                     destino = apartar_solo_mensajes(ruta, n, hoy)
                     if destino:
                         podados.append(n)

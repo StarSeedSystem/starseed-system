@@ -28,7 +28,13 @@ TIEMPO_S = 25
 #: Proveedores que no se sondean así: codex va por su sesión y avisa él mismo de su límite.
 SIN_SONDA = ("codex",)
 
-_DIARIO = re.compile(r"per[- ]day|today|daily|del d[ií]a|free-models-per-day")
+#: (SUP1206B) La API de OpenCode Zen y dónde guarda opencode su clave (`opencode auth login`).
+URL_ZEN = "https://opencode.ai/zen/v1"
+RUTA_AUTH_OPENCODE = "~/.local/share/opencode/auth.json"
+#: Un «vuelve en…» del proveedor (Retry-After) más corto que esto es ritmo, no cupo.
+REINTENTO_LARGO_S = 1800
+
+_DIARIO = re.compile(r"per[- ]day|today|daily|del d[ií]a|free-models-per-day|freeusagelimit")
 _PAGO = re.compile(r"paid|premium|subscri|top up|wallet|deposit")
 _CREDITO = re.compile(r"payment required|credits|recharge|insufficient|balance")
 #: Sin saldo de la CUENTA (no del modelo): «depleted your monthly included credits».
@@ -76,7 +82,17 @@ def es_respuesta_de_chat(cuerpo):
     return isinstance(d, dict) and isinstance(d.get("choices"), list)
 
 
-def clasificar(codigo, cuerpo, ahora=None, proveedor=None):
+def segundos_de_reintento(cabeceras):
+    """PURA: los segundos del «Retry-After» de una respuesta, o None (sin cabecera o con una fecha)."""
+    try:
+        valor = cabeceras.get("Retry-After") if cabeceras is not None else None
+        s = int(str(valor).strip())
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return s if s > 0 else None
+
+
+def clasificar(codigo, cuerpo, ahora=None, proveedor=None, reintento_s=None):
     """PURA. (apto, motivo, horas_sin_cupo, modelo_muerto).
 
     - 200 → apto. Con cuerpo, solo si es una respuesta de chat: un 200 que no lo es (el
@@ -84,7 +100,8 @@ def clasificar(codigo, cuerpo, ahora=None, proveedor=None):
       (24 h, como un sin crédito). Sin cuerpo leído se da por bueno, como siempre.
     - 404/410 o «does not exist» → el MODELO ya no existe: fuera de la rotación (no el proveedor).
     - 403 de «solo de pago/premium» → ese modelo no es gratis: fuera de la rotación.
-    - 429 con tope diario → proveedor sin cupo hasta las 00:00 UTC; 429 suelto → 15 min.
+    - 429 con tope diario → proveedor sin cupo hasta las 00:00 UTC; 429 suelto → 15 min. Si el proveedor
+      dice cuándo vuelve (`reintento_s`, su «Retry-After») y es más de media hora, manda él (tope 24 h).
     - 402 o «sin crédito» → proveedor sin cupo 24 h.
     - 5xx o sin respuesta (codigo None) → 15 min.
     - Cualquier otro código → apto (que lo diga opencode: la sonda no debe frenar de más)."""
@@ -103,6 +120,8 @@ def clasificar(codigo, cuerpo, ahora=None, proveedor=None):
         # «this model is only available with a subscription», «premium model»: es del MODELO.
         return False, "modelo solo de pago (%s)" % codigo, 0, True
     if codigo == 429:
+        if reintento_s and reintento_s >= REINTENTO_LARGO_S:
+            return False, "cupo del día agotado (429)", min(24.0, round(reintento_s / 3600.0, 2)), False
         if _DIARIO.search(c) or "quota" in c:
             zona = ZONA_CUPO_DIARIO.get(proveedor or "", "UTC")
             return False, "cupo del día agotado (429)", horas_hasta_medianoche(ahora, zona), False
@@ -116,16 +135,33 @@ def clasificar(codigo, cuerpo, ahora=None, proveedor=None):
     return True, "código %s: lo intento igual" % codigo, 0, False
 
 
-def destino(modelo, cfg_opencode, entorno):
-    """PURA: (url, clave, id_del_modelo) para sondear un escritor de opencode, o None si no se
+def clave_zen(entorno, ruta_auth=None):
+    """La clave de OpenCode Zen: la del entorno o la que guardó `opencode auth login`. "" si no hay."""
+    clave = str((entorno or {}).get("OPENCODE_API_KEY") or "").strip()
+    if clave:
+        return clave
+    try:
+        with open(os.path.expanduser(ruta_auth or RUTA_AUTH_OPENCODE), encoding="utf-8") as f:
+            return str(((json.load(f) or {}).get("opencode") or {}).get("key") or "").strip()
+    except (OSError, ValueError, AttributeError, TypeError):
+        return ""
+
+
+def destino(modelo, cfg_opencode, entorno, ruta_auth=None):
+    """(url, clave, id_del_modelo) para sondear un escritor de opencode, o None si no se
     puede (sin bloque de proveedor, sin clave o proveedor sin sonda). La clave sale del
-    `{env:VAR}` del bloque, como hace opencode; nunca se escribe en ningún sitio."""
+    `{env:VAR}` del bloque, como hace opencode; nunca se escribe en ningún sitio.
+
+    (SUP1206B) OpenCode Zen viene de fábrica en opencode y no tiene bloque: el 06-12 su cupo gratis estaba
+    agotado (429 FreeUsageLimitError, «vuelve en 6 h») y, sin sonda, cada modelo se colgaba 5 min por tarea."""
     prov, _, nombre = str(modelo or "").partition("/")
     if not prov or not nombre or prov in SIN_SONDA:
         return None
     if prov == "google":
         clave = entorno.get("GEMINI_API_KEY") or entorno.get("GOOGLE_API_KEY") or ""
         url = "https://generativelanguage.googleapis.com/v1beta/openai"
+    elif prov == "opencode":
+        clave, url = clave_zen(entorno, ruta_auth), URL_ZEN
     else:
         bloque = ((cfg_opencode or {}).get("provider") or {}).get(prov) or {}
         opciones = bloque.get("options") or {}
@@ -166,7 +202,8 @@ def sondear(modelo, cfg_opencode, entorno, abrir=_abrir, ahora=None):
             texto = e.read().decode("utf-8", "replace")[:400]
         except Exception:
             texto = str(e)
-        return clasificar(e.code, texto, ahora, str(modelo or "").partition("/")[0])
+        return clasificar(e.code, texto, ahora, str(modelo or "").partition("/")[0],
+                          segundos_de_reintento(e.headers))
     except Exception:
         return clasificar(None, "", ahora, str(modelo or "").partition("/")[0])
 

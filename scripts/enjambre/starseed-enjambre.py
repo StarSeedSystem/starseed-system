@@ -920,7 +920,10 @@ def debe_retirar(modelo, salida, catalogo=None):
         )
     # Sin catálogo de referencia: solo valen las líneas de error reales de la API.
     for linea in (salida or "").splitlines():
-        l = linea.strip()
+        # (SUP1206B) opencode pinta «Error:» en rojo: con los códigos de color delante no empezaba por
+        # «Error» y dos modelos retirados de Zen (glm-5.3-flash-free, minimax-m3.1-flash-free) se
+        # intentaban en cada tarea.
+        l = re.sub(r"\x1b\[[0-9;]*m", "", linea).strip()
         if pista in l.lower() and (
             l.startswith(("Error", "AI_APICallError", '{"error"')) or "HTTP Error" in l
         ):
@@ -2876,6 +2879,30 @@ def disco_retiene_arranques():
 
 _ULTIMO_AVISO_DISCO = {"t": 0.0}
 _WORKERS_TANDA = {"n": 0}
+#: (SUP1206B) Con el disco justo, la vuelta de 3 s del orquestador liberaba worktrees en CADA vuelta (progreso.json
+#: de 3 MB y la lista de procesos) y repetía el mismo aviso: 329 líneas en 20 min el 06-12.
+LIBERAR_POR_DISCO_CADA_S = 60
+AVISO_WORKTREE_CADA_S = 3600
+_ULTIMA_LIBERACION = {"t": 0.0}
+_AVISOS_WORKTREE = {}
+
+
+def _decir_worktree(mensaje, ahora_s=None):
+    """El aviso de una carpeta que no se puede podar, una vez por hora (no en cada vuelta)."""
+    ahora_s = time.time() if ahora_s is None else ahora_s
+    if ahora_s - _AVISOS_WORKTREE.get(mensaje, float("-inf")) < AVISO_WORKTREE_CADA_S:
+        return
+    _AVISOS_WORKTREE[mensaje] = ahora_s
+    evento("aviso", "", "worktrees: " + mensaje)
+
+
+def liberar_por_disco(ahora_s=None):
+    """Libera worktrees en espera porque el disco retiene los arranques: como mucho una vez por minuto."""
+    ahora_s = time.time() if ahora_s is None else ahora_s
+    if ahora_s - _ULTIMA_LIBERACION["t"] < LIBERAR_POR_DISCO_CADA_S:
+        return []
+    _ULTIMA_LIBERACION["t"] = ahora_s
+    return liberar_worktrees(min_edad_s=60)
 
 
 def liberar_worktrees(solo=None, min_edad_s=60, con_tope=False):
@@ -2890,7 +2917,7 @@ def liberar_worktrees(solo=None, min_edad_s=60, con_tope=False):
         _aw.RAIZ, _aw.WT = ROOT, WT_BASE
         podados = _aw.liberar_no_vivas(
             min_edad_s=min_edad_s,
-            decir=lambda m: evento("aviso", "", "worktrees: " + m),
+            decir=_decir_worktree,
             solo=solo,
             trabajadores=tope_trabajadores_wt() if con_tope else None,
             espera_s=30,
@@ -5685,6 +5712,50 @@ def _parar_si_vitest_sin_terminar(tid, rc, salida, modelo, t0, tras_reparacion=F
     set_estado(tid, estado="fallo_tests", modelo=modelo, segundos=int(time.time() - t0),
                nota=nota + " (rama conservada)")
     evento("fallo", tid, nota + "; rama ola/%s conservada" % tid)
+    limpiar_worktree(tid, borrar_rama=False)
+    return True
+
+
+def _parar_si_tsc_tras_reparar(tid, wt, log, modelo, t0):
+    """(SUP1206B) Las pruebas se repararon escribiendo código DESPUÉS de la puerta tsc: se vuelve a pasar.
+
+    El 06-12 MOT1205A tenía tsc en verde (07:04), vitest falló, la reparación metió un TS2322 en
+    `conexion.ts` y se integró así (07:08): la CI y la puerta tsc de todas las tareas, en rojo 4 h y media.
+    Con errores, una sola reparación (y vitest otra vez, que no la rompa). Si la reparación no tocó nada que
+    compile, cuesta un segundo: el diff sin TypeScript no pasa por tsc y GitHub reutiliza el run del mismo árbol.
+    Devuelve True si la tarea se para aquí (estado y evento ya puestos; rama conservada)."""
+    rc, errs = tsc(wt, log)
+    antes = len(errs)
+    roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
+    if errs and not roto:
+        evento("aviso", tid, "la reparación de las pruebas dejó %d errores tsc → reparación" % antes)
+        latir(tid, "escribiendo", modelo=modelo)
+        escribir(
+            "Al arreglar las pruebas han quedado estos errores de TypeScript. Corrígelos sin cambiar lo que "
+            "comprueban las pruebas ni tocar otros archivos:\n" + "\n".join(errs[:40]),
+            modelo, wt, log, timeout=900, tid=tid,
+        )
+        rc, errs = tsc(wt, log)
+        roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
+        if not errs:
+            latir(tid, "tests", modelo=modelo)
+            rc, vout = vitest(wt, log)
+            if _parar_si_vitest_sin_terminar(tid, rc, vout, modelo, t0, tras_reparacion=True):
+                return True
+            if rc != 0:
+                paso(tid, "tests", resultado="falla", reparacion=True)
+                set_estado(tid, estado="fallo_tests", modelo=modelo, segundos=int(time.time() - t0),
+                           nota="vitest falla (rama conservada)", fallo_lineas=lineas_de_fallo(vout))
+                evento("fallo", tid, "vitest sigue fallando; rama ola/%s conservada" % tid)
+                limpiar_worktree(tid, borrar_rama=False)
+                return True
+    paso(tid, "tsc", errores_antes=antes, errores_despues=len(errs), reparado=bool(antes and not errs), tras="pruebas")
+    if not errs:
+        return False
+    nota = errs[0][:150] if roto else "%d errores tsc tras reparar las pruebas" % len(errs)
+    set_estado(tid, estado="fallo_tsc", modelo=modelo, segundos=int(time.time() - t0),
+               nota="%s (rama ola/%s conservada)" % (nota, tid), fallo_lineas=[str(x)[:300] for x in errs[:20]])
+    evento("fallo", tid, "%s; rama ola/%s conservada" % (nota, tid))
     limpiar_worktree(tid, borrar_rama=False)
     return True
 
@@ -8830,6 +8901,20 @@ def proveedor_disponible_para_escribir(prov):
     return proveedor_vivo(prov) and not sin_cupo(prov)
 
 
+#: Escritores de cuenta: no tienen sonda HTTP, así que para el resto del código siempre «responden».
+_ESCRITORES_DE_CUENTA = ("claude", "codex")
+
+
+def puede_retomar(modelo):
+    """(SUP1206B) ¿Ha vuelto de verdad este escritor? A Claude y a Codex se les pregunta si pueden escribir.
+
+    El 06-12, con Claude frenado por el ritmo de la semana, «claude ha vuelto → retomo la tarea» salió 590
+    veces en 11 h: la espera de 45 min duraba 0 s, las tres rondas se gastaban en diez segundos y 85 intentos
+    acabaron en «ningún proveedor llegó a intentarlo»."""
+    prov = proveedor_de(modelo)
+    return prov not in _ESCRITORES_DE_CUENTA or bool(proveedor_disponible_para_escribir(prov))
+
+
 def orden_si_fijado_no_disponible(base, pedido, disponible):
     """PURA: (orden, modelo fijado). Si el fijado no está, manda el siguiente escritor capaz."""
     if not pedido or disponible(pedido):
@@ -9852,6 +9937,7 @@ def ejecutar(t, intento=1):
                     m not in MUERTOS
                     and proveedor_vivo(proveedor_de(m))
                     and apto_para_tarea(m, t)
+                    and puede_retomar(m)
                     and escritor_listo(m)[0]
                 ):
                     vueltos.append(m)
@@ -10227,6 +10313,9 @@ def ejecutar(t, intento=1):
             )
             evento("fallo", tid, "vitest sigue fallando; rama ola/%s conservada" % tid)
             limpiar_worktree(tid, borrar_rama=False)
+            return
+        # (SUP1206B) La reparación cambió código que tsc ya había dado por bueno: otra vez.
+        if _parar_si_tsc_tras_reparar(tid, wt, log, modelo_ok, t0):
             return
 
     # Puerta condicional Python (p321Jc)
@@ -11523,7 +11612,7 @@ def main():
         if _disco_retiene:
             # ENJ1126B: antes de quedarse esperando, se liberan los worktrees de tareas en
             # espera (sin proceso ni latido): su espacio era justo lo que frenaba a esas tareas.
-            liberar_worktrees(min_edad_s=60)
+            liberar_por_disco()
             _disco_retiene = disco_retiene_arranques()
             if _disco_retiene:
                 aviso_disco_sin_espacio()

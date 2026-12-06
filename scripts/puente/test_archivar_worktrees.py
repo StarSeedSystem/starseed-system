@@ -213,6 +213,42 @@ def test_solo_mensajes():
     assert A.solo_mensajes(["MENSAJES-DEL-DIRECTOR.md", "otro.txt"], False) is False
 
 
+def test_solo_mensajes_con_los_enlaces_del_worktree():
+    """(SUP1206B) Los enlaces que pone el orquestador no son trabajo; una carpeta de verdad, sí."""
+    resto = ["MENSAJES-DEL-DIRECTOR.md", "node_modules", ".env.local"]
+    assert A.solo_mensajes(resto, False, ["node_modules", ".env.local"]) is True
+    assert A.solo_mensajes(resto, False, ["node_modules"]) is False  # un .env.local de verdad se queda
+    assert A.solo_mensajes(resto, False) is False
+    assert A.solo_mensajes(resto + ["src"], False, ["node_modules", ".env.local", "src"]) is False
+    assert A.solo_mensajes(resto, True, ["node_modules", ".env.local"]) is False
+
+
+def test_liberar_no_vivas_aparta_el_resto_con_enlaces(tmp_path, monkeypatch):
+    """(SUP1206B) VID1205B-d2-d1b: mensaje y dos enlaces, sin .git → a cuarentena; lo enlazado ni se toca."""
+    main = tmp_path / "main"
+    (main / "node_modules").mkdir(parents=True)
+    (main / ".env.local").write_text("X=1\n", encoding="utf-8")
+    wt = tmp_path / "wt"
+    (wt / "T9").mkdir(parents=True)
+    (wt / "T9" / "MENSAJES-DEL-DIRECTOR.md").write_text("hola\n", encoding="utf-8")
+    (wt / "T9" / "node_modules").symlink_to(main / "node_modules")
+    (wt / "T9" / ".env.local").symlink_to(main / ".env.local")
+    olas = main / "starseed_memory_root" / "olas"
+    olas.mkdir(parents=True)
+    (olas / "progreso.json").write_text('{"T9": {"estado": "sustituida"}}', encoding="utf-8")
+    monkeypatch.setattr(A, "RAIZ", str(main))
+    monkeypatch.setattr(A, "WT", str(wt))
+    monkeypatch.setattr(A, "CUARENTENA", str(tmp_path / "cuarentena"))
+    monkeypatch.setattr(A.H, "CERROJO", str(tmp_path / "cerrojos" / "integrar"))
+    monkeypatch.setattr(A.H, "_procesos", lambda: [])
+    monkeypatch.setattr(A.H, "tareas_que_laten", lambda olas: set())
+    dichos = []
+    assert A.liberar_no_vivas(min_edad_s=0, decir=dichos.append, espera_s=2) == ["T9"]
+    assert not (wt / "T9").exists()
+    assert (main / "node_modules").is_dir() and (main / ".env.local").read_text(encoding="utf-8") == "X=1\n"
+    assert not any("SE QUEDA" in d for d in dichos)
+
+
 def test_apartar_solo_mensajes_copia_verifica_y_mueve(tmp_path):
     """(SUP1130B) Copia con sha256 igual, mueve entera, manifiesto y sufijo si ya existe."""
     from pathlib import Path
