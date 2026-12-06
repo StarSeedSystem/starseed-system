@@ -240,15 +240,17 @@ def diagnosticar(m, config, historial_cambios, ahora):
     fases = m.get("fases", {}) or {}
     total_segundos = 0
     for fase, datos in fases.items():
-        if isinstance(datos, dict) and datos.get("n", 0) > 0:
-            total_segundos += datos.get("segundos_mediana", 0) * datos.get("n", 1)
+        if isinstance(datos, dict) and (datos.get("n") or 0) > 0:
+            mediana = datos.get("segundos_mediana") or 0
+            n = datos.get("n") or 1
+            total_segundos += mediana * n
     # Si total_segundos es 0, no hay datos significativos
     if total_segundos > 0:
         for fase, datos in fases.items():
             if isinstance(datos, dict):
-                mediana = datos.get("segundos_mediana", 0)
-                p90 = datos.get("segundos_p90", 0)
-                n = datos.get("n", 0)
+                mediana = datos.get("segundos_mediana") or 0
+                p90 = datos.get("segundos_p90") or 0
+                n = datos.get("n") or 0
                 if n > 0 and mediana > 0 and (mediana / total_segundos > 0.5 or p90 > 15 * 60):
                     # La fase ocupa > 50% del tiempo total de puertas y p90 > 15 min (900 s)
                     # El contrato dice: "Si una fase de puerta ocupa más del 50% del tiempo y su p90 pasa de 15 min"
@@ -257,11 +259,11 @@ def diagnosticar(m, config, historial_cambios, ahora):
                     # `escritura` es escritura, no puerta; `tsc`, `tests`, `rev`, `int` sí.
                     if fase in ("tsc", "tests", "rev", "int"):
                         # Comprobamos > 50% del tiempo total de puertas
-                        tiempo_fase_aprox = datos.get("segundos_mediana", 0) * datos.get("n", 1)
-                        if tiempo_fase_aprox > 0.5 * total_segundos and datos.get("segundos_p90", 0) > 15 * 60:
+                        tiempo_fase_aprox = (datos.get("segundos_mediana") or 0) * (datos.get("n") or 1)
+                        if tiempo_fase_aprox > 0.5 * total_segundos and (datos.get("segundos_p90") or 0) > 15 * 60:
                             hallazgos.append(_hallazgo(
                                 "R6", "aviso",
-                                "Puerta cuello de botella: fase '%s' ocupa >50%% del tiempo (p90=%.0f s > 15 min)." % (fase, datos.get("segundos_p90", 0)),
+                                "Puerta cuello de botella: fase '%s' ocupa >50%% del tiempo (p90=%.0f s > 15 min)." % (fase, datos.get("segundos_p90") or 0),
                                 "fases[%s] = %s" % (fase, str(datos)),
                                 "proponer_tarea",
                             ))

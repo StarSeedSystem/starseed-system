@@ -82,7 +82,9 @@ def evaluar(exp, m_actual, ahora):
     ventana_s = int(exp.get("ventana_min", VENTANA_MIN)) * 60
     if int(ahora) - int(exp["t"]) < ventana_s:
         return "esperar"
-    mejora = _mejora_relativa(exp.get("metrica_objetivo"), exp.get("base"), m_actual)
+    metrica_obj = exp.get("metrica_objetivo")
+    actual_val = m_actual.get(metrica_obj) if isinstance(m_actual, dict) else None
+    mejora = _mejora_relativa(metrica_obj, exp.get("base"), actual_val)
     if mejora is None:
         return "esperar"
     if mejora >= UMBRAL_MEJORA:

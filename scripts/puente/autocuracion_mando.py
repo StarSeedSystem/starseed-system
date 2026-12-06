@@ -891,6 +891,31 @@ def _vigia_resultados_en_fondo() -> bool:
         return False
 
 
+def _optimizador_en_fondo() -> bool:
+    """Director optimizador: una pasada en segundo plano con cerrojo propio.
+    El pulso que se enseña en Genesis es el de la pasada anterior."""
+    try:
+        import director_chat
+        if director_chat.en_pruebas():
+            return False
+        with open("/tmp/starseed-optimizador.log", "a", encoding="utf-8") as log:
+            subprocess.Popen([sys.executable, os.path.join(DIRECTORIO, "director_optimizador.py"), "--una-vez"],
+                             cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                             start_new_session=True)
+        return True
+    except (OSError, ImportError):
+        return False
+
+
+def _ultimo_pulso_optimizador() -> str:
+    """Lee el último pulso del optimizador desde su estado."""
+    try:
+        import director_optimizador as DO
+        return DO._ultimo_pulso()
+    except Exception:
+        return ""
+
+
 def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: bool, avisar_fn,
                                  real: bool = True) -> list[str]:
     """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores.
@@ -1012,7 +1037,15 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
         elif tipo == "pruebas":
             return {"ok": True, "hecho": "pruebas: vitest/tsc revisados"}
         elif tipo == "optimizador":
-            return {"ok": True, "hecho": "optimizador: build/rendimiento revisado"}
+            # (EFI1205A) En segundo plano como el vigía de resultados.
+            # El pulso que se enseña en Genesis es el de la pasada anterior.
+            lanzado = False
+            if real:
+                lanzado = _optimizador_en_fondo()
+                linea = _ultimo_pulso_optimizador()
+                if linea:
+                    hechos_agenda.append(linea)
+            return {"ok": True, "hecho": "optimizador: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
         elif tipo == "presidente":
             return {"ok": True, "hecho": "presidente: coordinación revisada"}
         elif tipo == "diseno":
