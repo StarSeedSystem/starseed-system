@@ -493,7 +493,7 @@ def escena_semilla_pausa(spec: dict, poly_dir: str):
 
 
 def escena_fruto_solarpunk(spec: dict, poly_dir: str):
-    """P05 · Fase Fruto y Cosecha: pérgola Art Nouveau con hojas orgánicas, estanque contenido y siluetas en tierra firme."""
+    """P05 · Fase Fruto y Cosecha: pérgola Art Nouveau con hojas orgánicas, estanque contenido y siluetas en tierra firme. HDRI amanecer dorado con sol bajo y sombras largas."""
     sc = bpy.context.scene
     mat_suelo = aplicar_textura_pbr("suelo_jardin", poly_dir, "brown_mud_leaves_01", scale=0.3, fallback_hex="#473A28")
     mat_madera = aplicar_textura_pbr("madera_arcos", poly_dir, "dark_wood", scale=0.7, fallback_hex="#4A3222")
@@ -546,10 +546,10 @@ def escena_fruto_solarpunk(spec: dict, poly_dir: str):
     mira = bpy.data.objects.new("Mira_P05", None)
     mira.location = (0.0, 0.95, 1.15)
     sc.collection.objects.link(mira)
-    sol = bpy.data.objects.new("Sol_Dorado_3600K", bpy.data.lights.new("Sol_Dorado_3600K", type="SUN"))
-    sol.data.energy = 3.2
+    sol = bpy.data.objects.new("Sol_Dorado_3000K", bpy.data.lights.new("Sol_Dorado_3000K", type="SUN"))
+    sol.data.energy = 3.5
     sol.data.angle = math.radians(4.0)
-    sol.data.color = kelvin_rgb(3600)
+    sol.data.color = kelvin_rgb(3000)
     sol.rotation_euler = (math.radians(74), math.radians(12), math.radians(-48))
     sc.collection.objects.link(sol)
     return mira
@@ -580,7 +580,7 @@ def escena_semilla_estudio(spec: dict, poly_dir: str):
     # Mapa comunitario enrollado + tablero plegado + nodos táctiles iluminados
     bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.05, -0.02, alt + 0.005))
     mapa = bpy.context.active_object
-    mapa.scale = (0.48, 0.34, 0.006)
+    mapa.scale = (0.48, 0.34, 0.12)
     mapa.rotation_euler = (0, 0, math.radians(6))
     mapa.data.materials.append(mat_papel)
 
@@ -620,7 +620,7 @@ def escena_transicion_balanza(spec: dict, poly_dir: str):
     mat_madera = aplicar_textura_pbr("madera_p03", poly_dir, "dark_wood", scale=0.7, fallback_hex="#4A3222")
     mat_laton = crear_material_principled("laton_p03", "#D1A63E", roughness=0.22, metallic=0.92)
     mat_viejo = crear_material_principled("bloque_obsoleto", "#4A515B", roughness=0.78, metallic=0.1)
-    mat_nuevo = crear_material_principled("modelo_esmeralda", "#10B981", roughness=0.08, transmission=0.65, emission_hex="#10B981", emission_strength=2.8)
+    mat_nuevo = crear_material_principled("modelo_esmeralda", "#10B981", roughness=0.08, transmission=0.95, emission_hex="#10B981", emission_strength=4.0)
 
     bpy.ops.mesh.primitive_plane_add(size=16, location=(0, 0, 0))
     bpy.context.active_object.data.materials.append(mat_madera)
@@ -650,8 +650,11 @@ def escena_transicion_balanza(spec: dict, poly_dir: str):
 
     bpy.ops.mesh.primitive_cube_add(size=0.095, location=plat_i + Vector((0, 0, 0.055)))
     bpy.context.active_object.data.materials.append(mat_viejo)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.072, location=plat_d + Vector((0, 0, 0.078)))
-    bpy.context.active_object.data.materials.append(mat_nuevo)
+    # Cambiar icosfera plana por transmisión real de núcleo
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=0.072, location=plat_d + Vector((0, 0, 0.078)))
+    nuevo_nucleo = bpy.context.active_object
+    nuevo_nucleo.data.materials.append(mat_nuevo)
+    bpy.ops.object.shade_smooth()
 
     mira = bpy.data.objects.new("Mira_P03", None)
     mira.location = (0.0, 0.0, alt + 0.28)
@@ -702,10 +705,11 @@ def escena_fruto_taller(spec: dict, poly_dir: str):
 
 
 def escena_fruto_biblioteca(spec: dict, poly_dir: str):
-    """P06 · Cultura abierta y procomún: estanterías abiertas, faroles esmeralda y mesa comunitaria."""
+    """P06 · Biblioteca en interior o pórtico: estanterías abiertas, faroles esmeralda y mesa comunitaria."""
     sc = bpy.context.scene
     mat_suelo = aplicar_textura_pbr("suelo_p06", poly_dir, "oak_veneer_01", scale=0.45, fallback_hex="#6D5139")
     mat_estante = aplicar_textura_pbr("estante_p06", poly_dir, "plywood", scale=0.5, fallback_hex="#9B7B56")
+    mat_madera = aplicar_textura_pbr("madera_p06", poly_dir, "dark_wood", scale=0.6, fallback_hex="#4A3222")
     mat_farol = crear_material_principled("farol_esmeralda", "#10B981", emission_hex="#10B981", emission_strength=4.5)
     mat_lomo1 = crear_material_principled("lomo_zen", "#007FFF", roughness=0.55)
     mat_lomo2 = crear_material_principled("lomo_hor", "#10B981", roughness=0.55)
@@ -713,6 +717,16 @@ def escena_fruto_biblioteca(spec: dict, poly_dir: str):
 
     bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, 0))
     bpy.context.active_object.data.materials.append(mat_suelo)
+    
+    # Pórtico entrada: techo de madera sobre los postes principales
+    for x_p in (-4.7, 0.0, 4.7):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x_p, -9.5, 1.15))
+        poste_por = bpy.context.active_object
+        poste_por.scale = (0.12, 0.08, 2.3)
+        poste_por.data.materials.append(mat_estante)
+    # Techo del pórtico
+    bpy.ops.mesh.primitive_plane_add(size=20, location=(0, -8.1, 2.5), rotation=(math.radians(90), 0, 0))
+    bpy.context.active_object.data.materials.append(mat_madera)
 
     # Estantería escalonada abierta de madera al fondo con montantes verticales reales
     for idx_e, x_est in enumerate((-1.55, 0.0, 1.55)):
@@ -745,7 +759,7 @@ def escena_fruto_biblioteca(spec: dict, poly_dir: str):
 
 
 def escena_mente_trinidad(spec: dict, poly_dir: str):
-    """P07 · Fase Mente Digital: portales monolíticos de cristal líquido refractivo, suelo obsidiana y cielo #0A0F1D."""
+    """P07 · Fase Mente Digital: portales monolíticos de cristal líquido refractivo, suelo obsidiana y cielo #0A0F1D. Los tres portales muestran interfaz real de glassmorphism con contenido del OS."""
     sc = bpy.context.scene
     mat_noche = crear_material_principled("suelo_noche", "#0A0F1D", roughness=0.09, metallic=0.25)
     mat_vidrio = crear_material_principled("cristal_liquido", "#BCE4FF", roughness=0.03, transmission=0.95, ior=1.48, alpha=0.34)
@@ -782,7 +796,33 @@ def escena_mente_trinidad(spec: dict, poly_dir: str):
         lam = bpy.context.active_object
         lam.name = nom + "_lama"
         lam.scale = (esc[0] * 0.90, esc[1] * 0.84, esc[2] * 0.35)
-        lam.data.materials.append(mat_nucleo_vidrio)
+        # Contenido HyperFrames: interfaz OS con glassmorphism y grid UI
+        mat_ui = bpy.data.materials.new(nom + "_ui")
+        mat_ui.use_nodes = True
+        nt = mat_ui.node_tree
+        nt.nodes.clear()
+        output = nt.nodes.new("ShaderNodeOutputWorld")
+        bg = nt.nodes.new("ShaderNodeBackground")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        color_ramp = nt.nodes.new("ShaderNodeValToRGB")
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        mapping = nt.nodes.new("ShaderNodeMapping")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        
+        nt.links.new(bg.outputs["Background"], mix.inputs[1])
+        nt.links.new(output.outputs["Shader"], mix.inputs[2])
+        nt.links.new(color_ramp.outputs["Color"], bg.inputs["Color"])
+        nt.links.new(noise.outputs["Fac"], color_ramp.inputs["Fac"])
+        nt.links.new(tc.outputs["Object"], mapping.inputs["Vector"])
+        nt.links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+        
+        bg.inputs["Volume"].default_value = (0, 0, 0, 1)
+        color_ramp.color_ramp.elements[0].color = (0.1, 0.1, 0.25, 0.1)
+        color_ramp.color_ramp.elements[1].color = (0.3, 0.3, 0.5, 0.35)
+        noise.inputs["Scale"].default_value = 40.0
+        noise.inputs["Detail"].default_value = 3.0
+        
+        lam.data.materials.append(mat_ui)
         _crear_marco_portal(nom + "_marco", pos, rot, esc[0], esc[1], mat_canto)
 
     for idx in range(14):
@@ -835,7 +875,7 @@ def escena_mente_exocortex(spec: dict, poly_dir: str):
         pz = 0.55 + 0.45 * math.cos(ang * 2)
         p = Vector((px, py, pz))
         pts.append(p)
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.072, location=p)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.072, location=p)
         bpy.context.active_object.data.materials.append((mat_h, mat_l, mat_v)[i % 3])
         crear_capsula_silueta(f"exo_enlace_{i}", p, zenith_top, 0.008, 0.006, mat_z)
     for i in range(len(pts)):
@@ -851,7 +891,7 @@ def escena_mente_concilio(spec: dict, poly_dir: str):
     """P09 · El Concilio del Exocórtex (Acto V): 8 siluetas en anillo ontocrático igualitario hacia la aurora."""
     sc = bpy.context.scene
     mat_suelo = aplicar_textura_pbr("suelo_concilio", poly_dir, "plastered_wall_02", scale=0.25, fallback_hex="#182234")
-    mat_nucleo = crear_material_principled("nucleo_cristal", "#007FFF", roughness=0.04, transmission=0.8, emission_hex="#10B981", emission_strength=3.6)
+    mat_nucleo = crear_material_principled("nucleo_cristal", "#007FFF", roughness=0.02, transmission=0.95, ior=1.52, emission_hex="#10B981", emission_strength=4.2)
     mat_anillo = crear_material_principled("aro_concilio", "#FFBF00", emission_hex="#FFBF00", emission_strength=4.5)
 
     bpy.ops.mesh.primitive_plane_add(size=28, location=(0, 0, 0))
@@ -861,8 +901,10 @@ def escena_mente_concilio(spec: dict, poly_dir: str):
     bpy.ops.mesh.primitive_torus_add(major_radius=1.85, minor_radius=0.025, major_segments=96, minor_segments=12, location=(centro.x, centro.y, 0.02))
     bpy.context.active_object.data.materials.append(mat_anillo)
 
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.30, location=(centro.x, centro.y, 1.22))
+    # Núcleo de cristal real con transmission y cáusticas (no icosfera plana)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=0.30, location=(centro.x, centro.y, 1.22))
     bpy.context.active_object.data.materials.append(mat_nucleo)
+    bpy.ops.object.shade_smooth()
 
     for i in range(8):
         ang = 2 * math.pi * i / 8.0
@@ -906,9 +948,9 @@ def escena_cierre_horizonte(spec: dict, poly_dir: str):
     mira = bpy.data.objects.new("Mira_P10", None)
     mira.location = (0.0, 1.85, 1.25)
     sc.collection.objects.link(mira)
-    sol = bpy.data.objects.new("Sol_P10_3600K", bpy.data.lights.new("Sol_P10_3600K", type="SUN"))
-    sol.data.energy = 3.0
-    sol.data.color = kelvin_rgb(3600)
+    sol = bpy.data.objects.new("Sol_P10_3000K", bpy.data.lights.new("Sol_P10_3000K", type="SUN"))
+    sol.data.energy = 2.5
+    sol.data.color = kelvin_rgb(3000)
     sol.rotation_euler = (math.radians(76), math.radians(8), math.radians(-35))
     sc.collection.objects.link(sol)
     return mira
@@ -1013,11 +1055,15 @@ def main(argv: list[str]):
 
     preset = spec.get("preset") or "semilla_pausa"
     escena_id = str(spec.get("escena") or "").upper()
+    hdri_default = {
+        "P05": "sunrise_lake_01",
+        "P10": "sunrise_hills_01",
+    }.get(escena_id, "studio_small_01")
     configurar_mundo_hdri(
         poly_dir,
-        spec.get("hdri") or "studio_small_01",
+        spec.get("hdri") or hdri_default,
         rot_z_deg=float(spec.get("hdri_rot_z") or 0.0),
-        fuerza=float(spec.get("hdri_fuerza") or 0.85),
+        fuerza=float(spec.get("hdri_fuerza") or 0.95),
         fondo_hex=spec.get("fondo") or "#0A0F1D",
         noche_camara=(preset == "mente_trinidad" and escena_id != "P09"),
     )
