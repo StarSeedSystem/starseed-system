@@ -1,4 +1,5 @@
 /**
+<<<<<<< HEAD
  * CTL1124D · la pantalla por la malla no se queda negra: los cuadros que llegan
  * por la malla cuentan en cuadros/s y resolución, y una fuente «proyeccion»
  * no devuelve respuesta vacía. Solo funciones puras (sin red, sin disco).
@@ -122,6 +123,8 @@ describe("CTL1124D · salud de los cuadros con fuente proyeccion", () => {
 });
 
 /**
+=======
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
  * CTL1124D · Mac controla Linux: los cuadros llegan «ok» y la ventana queda negra.
  *
  * Medido con la .63: muchas órdenes `pantalla-cuadro` con resultado ok, pero ninguna imagen pintada
@@ -131,7 +134,11 @@ describe("CTL1124D · salud de los cuadros con fuente proyeccion", () => {
  *  2. si el cuadro no cabía (`motivo: "grande"`), quien manda lo trataba como «sin cuadro» y no pedía
  *     un nivel más pequeño, de modo que nunca llegaba nada que pintar.
  */
+<<<<<<< HEAD
 import { afterEach, beforeEach, vi } from "vitest";
+=======
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
 import { nivelParaCuadroGrande, partirCuadro } from "../cuadro-malla";
 import { OrigenPantalla, type DepsOrigen, type Pintor, type SesionViva } from "../pantalla-origen";
 import { PantallaDestino, type DepsDestino, type PeerDestinoLike } from "../pantalla-destino";
@@ -175,7 +182,10 @@ describe("CTL1124D · la captura compartida vuelve tras cerrar y abrir el contro
             esperar: () => pausa(1),
             ahora: () => Date.now(),
             anotar: () => undefined,
+<<<<<<< HEAD
             sistemaOperativo: () => "Linux",
+=======
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
         } as DepsOrigen);
     });
 
