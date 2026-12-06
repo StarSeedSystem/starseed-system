@@ -6,8 +6,9 @@
 necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento
 debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir
 y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en
-servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible […] multiseñal, simultánea y
-fraccionada, con el mejor cifrado, como una malla viva».
+servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control
+remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed;
+multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva».
 
 **Directo = sin router.** Son directos `awdl`, `wifi-aware`, `wifi-direct`, `ble-l2cap` y `ble-gatt`. No lo son
 `lan-tcp`, los canales de cuenta o vínculo, el TURN, el relé ni el relevo.
@@ -70,12 +71,53 @@ contenido: solo elige carriles. El reensamblado es de `canal-multitrayecto.ts`.
 El elector no enciende antenas ni puntos de acceso y no acepta permisos. Si el sistema pide permiso para Wi‑Fi directo,
 la app se lo pide a la persona con una frase llana.
 
-## Siguientes tareas: cómo se extiende
+## Extensión a archivos, llamadas, internet compartido y apps en nodos
 
-**Nada de esta lista está cableado.** Hoy, fuera de las pruebas, solo `control-remoto/medio-estado.ts` importa el
-elector. `crearSelectorFragmentacionVideo` aún no lo usa nadie.
+### Archivos (reparto por caudal)
 
-- **Archivos:** el reparto del transporte universal debe usar `crearSelectorFragmentacionVideo` (pesos por caudal).
-- **Llamadas:** voz al carril de menor latencia; vídeo al de más caudal.
-- **Internet compartido:** cada flujo pide su función al elector; el router entra como un carril más.
-- **Apps en nodos:** órdenes por latencia, datos por caudal, con el mismo registro.
+- Usa `crearSelectorFragmentacionVideo` (ya existe en `canal-multitrayecto.ts`) con pesos por caudal medido.
+- Cada fragmento de archivo viaja por el carril con más caudal disponible en ese instante.
+- El elector devuelve un plan de fragmentación: `{ carrilId, bytesInicio, bytesFin }[]`.
+- Reensamblado en destino por `canal-multitrayecto.ts` (idempotente, tolera fuera de orden).
+- Registro: qué carriles se midieron, qué plan se generó, por dónde viajó cada fragmento.
+
+### Llamadas (voz + vídeo)
+
+- **Voz (órdenes de llamada):** carril de menor latencia (igual que entrada/órdenes de control).
+- **Vídeo de llamada:** carril de más caudal (igual que vídeo de control).
+- Si hay varios carriles, fragmenta el vídeo como en archivos; la voz va por uno solo (el de menor latencia).
+- Cambio de carril en medio de llamada sin cortar: histéresis de 5 s, mejora ≥ 30 % y ≥ 15 ms.
+- Registro: carril de voz, carril(es) de vídeo, cambios y motivo.
+
+### Internet compartido (cada flujo pide su función)
+
+- Cada flujo (navegación, descarga, streaming, gaming, etc.) declara su **función** al elector:
+  - `latencia` → menor latencia (DNS, gaming, SSH, videollamada interactiva)
+  - `caudal` → más caudal (descargas grandes, streaming 4K, actualizaciones)
+  - `equilibrado` → mejor ratio latencia/caudal (navegación general)
+- El router entra como un carril más en la comparativa; no tiene preferencia automática.
+- El elector puede repartir un mismo flujo por varios carriles si la función es `caudal` y uno no basta.
+- Registro por flujo: función declarada, carriles medidos, elegido(s), motivo.
+
+### Apps en nodos (órdenes por latencia, datos por caudal)
+
+- La app declara dos canales lógicos: `control` (órdenes, RPC, señales) y `datos` (payloads, blobs, streams).
+- `control` → carril de menor latencia (preferencia directa ×1,5).
+- `datos` → carril(es) de más caudal, fragmentado si hace falta.
+- El elector devuelve dos planes independientes (uno por canal) que pueden usar carriles distintos.
+- Reevalúa cada 5 s por canal; cambios independientes sin afectar al otro canal.
+- Registro: plan de control, plan de datos, carriles usados, cambios y motivos.
+
+## Registro honesto por sesión
+
+Cada sesión deja un registro `control-elector` (o `elector-<tipo>` para extensiones) con:
+
+1. **Carriles disponibles** al inicio (id, tipo, directo/no-directo, peer).
+2. **Medidas** de cada carril (latencia ms, caudal kbps, pérdidas %) con timestamp.
+3. **Decisiones** por función: qué carril ganó, por qué (métrica + factor directo), plan de fragmentación si aplica.
+4. **Cambios** en marcha: timestamp, carril anterior → nuevo, métrica que disparó el cambio, histéresis aplicada.
+5. **Caídas**: carril caído, función afectada, carril de respaldo elegido, tiempo de conmutación.
+6. **Resumen final**: % de tiempo en cada carril por función, bytes totales por carril, incidencias.
+
+El registro se escribe en `starseed_memory_root/registros/elector/<sesionId>.jsonl` (una línea por evento)
+y se sincroniza con la cuenta vía `user_settings.prefs.electorLogs` (últimas 50 sesiones).
