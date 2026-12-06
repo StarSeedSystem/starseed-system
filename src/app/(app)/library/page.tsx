@@ -108,6 +108,7 @@ import { LibrarySourcesPanel } from "@/components/library/library-sources-panel"
 import { LibraryStorageSelector } from "@/components/library/library-storage-selector";
 import { LibraryStorePanel } from "@/components/library/library-store-panel";
 import { LibraryUpdatesPanel } from "@/components/library/library-updates-panel";
+import { CapasDeMiCuentaPanel } from "@/components/library/capas-cuenta-panel";
 import { AppFilePage, type LibraryDetailItem } from "@/components/library/app-file-page";
 import { LibraryCatalog, starseedAppToDetail } from "@/components/library/library-catalog";
 import { FranjaDescargaOs } from "@/components/library/franja-descarga-os";
@@ -175,7 +176,7 @@ type SortMode = "recientes" | "valorados" | "populares";
 /** Pestañas de nivel superior (la tienda viva + la colección de siempre). */
 type LibraryTab = "instalar-starseed" | "destacado" | "categorias" | "repos" | "comunidad" | "coleccion" | "disenos" | "referencias" | "instalado" | "modelos-ia"; // MOD1110A: «modelos-ia»
 /** Pestañas internas de «Mi colección» (la Biblioteca anterior, intacta). */
-type CollectionTab = "explorar" | "personal" | "fuentes" | "updates";
+type CollectionTab = "explorar" | "personal" | "capas" | "fuentes" | "updates";
 
 interface AssetItem {
   id: string;
@@ -1595,11 +1596,12 @@ function resolveInitialTab(
   if (t === "diseños" || t === "designs" || t === "design") return { top: "disenos", inner: "explorar" };
   if (t === "store" || t === "tienda") return { top: "destacado", inner: "explorar" };
   if (t === "coleccion" || t === "colección") return { top: "coleccion", inner: "explorar" };
-  if (t === "explorar" || t === "personal" || t === "fuentes" || t === "updates") {
+  if (t === "explorar" || t === "personal" || t === "capas" || t === "fuentes" || t === "updates") {
     return { top: "coleccion", inner: t as CollectionTab };
   }
   const v = (view ?? "").toLowerCase();
   if (v === "personal") return { top: "coleccion", inner: "personal" };
+  if (v === "capas") return { top: "coleccion", inner: "capas" };
   if (v === "fuentes" || v === "sources") return { top: "coleccion", inner: "fuentes" };
   if (v === "updates" || v === "actualizaciones") return { top: "coleccion", inner: "updates" };
   return { top: "destacado", inner: "explorar" };
@@ -1818,6 +1820,9 @@ function LibraryContent() {
               <TabsTrigger value="personal" className={PESTANA}>
                 <Lock className="w-4 h-4" /> Mi Biblioteca
               </TabsTrigger>
+              <TabsTrigger value="capas" className={PESTANA}>
+                <HardDrive className="w-4 h-4" /> Capas de mi cuenta
+              </TabsTrigger>
               <TabsTrigger value="fuentes" className={PESTANA}>
                 <BookMarked className="w-4 h-4" /> Fuentes
               </TabsTrigger>
@@ -1858,6 +1863,11 @@ function LibraryContent() {
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
+        </TabsContent>
+
+        {/* MI BIBLIOTECA — capas de mi cuenta */}
+        <TabsContent value="capas" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
+          <CapasDeMiCuentaPanel />
         </TabsContent>
 
         {/* FUENTES + servidor/almacenamiento/cerebros */}
