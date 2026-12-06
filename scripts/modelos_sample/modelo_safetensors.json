@@ -1,0 +1,5 @@
+{
+  "modelo": "BitNet-b1.58-2B",
+  "tamanio": 15.0,
+  "tipo": "safetensors"
+}
