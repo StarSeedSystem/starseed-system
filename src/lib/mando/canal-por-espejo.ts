@@ -1,8 +1,17 @@
 import type { RegistroEspejo } from "@/lib/chats-genesis/tipos";
 import type { MensajeDirector } from "@/lib/mando/chat-director-tipos";
-import type { MensajeHilo } from "@/components/mando/panel-chat-especializado";
 
 export type IdCanalEspecializado = "principal" | "general" | "audiovisual";
+
+export interface MensajeHilo {
+    id: string;
+    t?: number;
+    de: string;
+    rol: string;
+    tipo?: string;
+    canal?: string;
+    texto: string;
+}
 
 export const FUENTES_ESPEJO_POR_CANAL: Record<IdCanalEspecializado, string> = {
     principal: "direccion",
