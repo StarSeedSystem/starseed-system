@@ -9,6 +9,7 @@ import { CentroMando } from "@/components/mando/centro-mando";
 import { CrearEnjambre } from "@/components/mando/crear-enjambre";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
+import { BarraHerramientasDisenoAbierto } from "@/components/metagenesis/barra-herramientas-diseno-abierto";
 
 export default function MetaGenesisPage() {
     return (
@@ -38,6 +39,7 @@ export default function MetaGenesisPage() {
                     </a>
                 </div>
             </header>
+            <BarraHerramientasDisenoAbierto />
             <MetaGenesisAutonoma />
             <MetaGenesisRemoto>
                 <CentroMando />
