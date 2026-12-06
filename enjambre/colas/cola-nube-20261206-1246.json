@@ -1,0 +1,151 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "PUB1205A-d2",
+   "titulo": "Publicación: varias puertas de pruebas sincronizadas y autoenrutables (GitHub, A1, Mac por alcance) (parte 2 de 2)",
+   "archivos": [
+    "metagenesis.md"
+   ],
+   "depende": [],
+   "prompt": "DECISIÓN DE MAGGASUKHA (05-12): «quizá sea mejor usar múltiples puertas sincronizadas y autoenrutables para cada caso».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): la autopublicación llevaba desde las 16:00 sin publicar (23 commits). Antes de cada push, `scripts/puente/autopublicar.py` (método que llama a `correr_pruebas`, ~línea 650) corre EN LA MAC todo `python -m unittest discover -s scripts/puente` y todo `pytest scripts/enjambre` con un tope de 45 min; con la Mac de 8 GB cargada no terminaban («el unittest de scripts/puente seguía a los 45 min») y reintentaba cada 30 min, igual. Esas mismas pruebas ya corren fuera de la Mac: en la CI de GitHub (job «Typecheck · Unit · Mesh · Build», ~31 min) y se pueden pedir al A1 (`scripts/puente/comprobar_en_a1.py`) o a GitHub sobre una rama de puerta (`scripts/puente/comprobar_en_github.py`, que el orquestador ya usa para tsc). Y el orquestador ya sabe correr solo las pruebas del alcance de lo que cambió (`scripts/puente/alcance_pruebas.py`: hermanas, importadoras y lectoras de texto).\n\nQUÉ HACER:\n1) Módulo PURO `scripts/puente/puertas_publicacion.py`: dado lo que cambió entre `origin/main` y el commit a publicar y el estado de cada medio (GitHub: ¿hay cupo y contesta?; A1: ¿responde y tiene memoria?; Mac: ¿carga y memoria?), devuelve el ORDEN de puertas a intentar y, para la Mac, la lista de pruebas por alcance (nunca la carpeta entera si la Mac está cargada). Reglas: (a) vale el primer veredicto claro (verde o rojo) de cualquier puerta; (b) un medio que no contesta o se pasa de tiempo NO es rojo: se pasa al siguiente; (c) sin ningún veredicto no se publica y se dice qué puertas se probaron y por qué no dieron; (d) un rojo siempre frena, venga de donde venga; (e) si el commit ya tiene un verde anterior de esas pruebas para ese mismo sha, se reutiliza.\n2) `autopublicar.py`: el paso de pruebas del puente usa ese orden en vez de correr siempre todo en la Mac; el estado (`autopublicar-estado.json`) guarda qué puerta dio el veredicto y cuánto tardó, y el aviso lo dice. No toques el resto de la autopublicación (vetos, Jev, humo, lo de SUP1205E sobre los jobs de la CI).\n3) Pruebas: el orden según el estado de los medios, que un medio caído no cuenta como rojo, que sin veredicto no se publica, que un rojo frena, que la Mac cargada solo recibe pruebas por alcance, y la integración en `autopublicar` con las puertas inyectadas. Documenta en `metagenesis.md` (sección de publicación) cómo se elige la puerta.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, el A1, la red, credenciales reales ni carpetas reales del usuario (todo con dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 2 DE 2 (la dirección dividió PUB1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: metagenesis.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PUB1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "PUB1205A-d1"
+   ]
+  },
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "revisor": {
+    "origen": "EFI1205A-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "EFI1205A-d1-d1",
+   "titulo": "El director optimizador corre de verdad y mejora los flujos de trabajo de toda MetaGenesis (parte 1 de 2) (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/director_optimizador.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «agrega o mejora los directores que mejoren progresivamente la eficiencia, capacidades y contextos de los flujos de trabajo de toda MetaGenesis… para mejorar la calidad profesional y reducir el consumo innecesario, perfeccionando y especializando cada proceso, agente, bot, reglas, conexiones, uso de capacidades y funciones de autoenrutamiento inteligente relativo al contexto y caso, abriendo y sincronizando canales y medios, analizando cada funcionamiento para buscar mejoras… y que se supervise y verifique que los resultados sean los mejores posibles… autoprogramados inteligentemente como directores».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): el director optimizador YA ESTÁ ESCRITO y nadie lo llama. Existen `optimizador_metricas.py` (métricas puras, §2 del contrato `architecture/director-optimizador.md`), `optimizador_reglas.py` (reglas R1–R8 → hallazgos), `optimizador_experimentos.py` (cada cambio se abre con métricas base y se confirma o se deshace solo) y `optimizador_panel.py` (panel de modelos gratuitos que propone mejoras y las convierte en tareas `OPZ…`). Ningún archivo los importa, no hay estado en `~/.starseed`, y en la agenda de directores (`autocuracion_mando.py`, `_accion_director`) el tipo «optimizador» solo devuelve el texto «optimizador: build/rendimiento revisado». El modelo a seguir es el vigía de resultados (`vigia_resultados.py`, SIS1205A): pasada con cerrojo, lanzada en segundo plano desde la agenda, con pulso de una línea.\n\nQUÉ HACER:\n1) `scripts/puente/director_optimizador.py`: una pasada = cargar fuentes → `medir` → `diagnosticar` → cerrar los experimentos vencidos (confirmar o deshacer) → pedir propuestas al panel → encolar como mucho las tareas del día en su cola propia → guardar estado (`~/.starseed/optimizador-estado.json`) y un pulso de una línea. Con cerrojo, modo `--seco` y sin lanzar nunca una excepción hacia la agenda.\n2) La agenda: el tipo «optimizador» lanza esa pasada en segundo plano (como `_vigia_resultados_en_fondo`) y enseña el pulso anterior. Ritmo y enfriamiento los que ya trae `agenda_directores.py`.\n3) Amplía métricas y reglas a lo que pide (cada regla nueva con su prueba y su evidencia, sin romper R1–R8): (a) consumo por tarea integrada (intentos, minutos, y tokens donde se sepan) por modelo y por tipo de tarea; (b) intentos tirados por causa (medio caído, puerta sin terminar, sin cambios); (c) capacidad ociosa por medio (Cloudroom con créditos sin usar, nube, A1, Maggabox) frente a la Mac saturada; (d) qué modelo acierta en qué tipo de tarea, para proponer cambios de enrutado POR CONTEXTO; (e) tamaño del encargo frente al acierto, para recortar contexto que no ayuda.\n4) Toda mejora que cambie una perilla va como experimento con su métrica objetivo: si no mejora, se deshace sola. Lo que no sea una perilla (reglas nuevas, especializar un agente, abrir un canal) va como tarea con la evidencia.\n5) Pruebas con fuentes y panel inyectados: pasada completa, tope diario, experimento que se confirma y uno que se deshace, agenda que lanza la pasada, y que un fallo del panel no tumba la pasada. Actualiza el contrato.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 1 DE 2 (la dirección dividió EFI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/director_optimizador.py, scripts/puente/autocuracion_mando.py, scripts/puente/optimizador_metricas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió EFI1205A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/director_optimizador.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "EFI1205A-d1"
+  },
+  {
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ],
+   "id": "DSP1202Bb",
+   "titulo": "Barra de herramientas abiertas de diseño y edición para MetaGenesis y Genesis (parte 1 de 2)",
+   "archivos": [
+    "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/metagenesis/barra-herramientas-diseno-abierto.tsx` (≤110 líneas, sin `any`, `cursor-pointer` en botones/enlaces) que consume `herramientasParaSuperficie('metagenesis')` de `@/lib/library/puente-herramientas-creativas`. Permite seleccionar una etapa (`04 Bocetos`, `05 Referencias`, `06 Assets`, `07 Higgsfield`, `08 Montaje`, `09 Difusión`) y muestra las herramientas open source correspondientes con enlace a la Biblioteca (`/library?q=...`) y a la carpeta de producción. Incluye pruebas en `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx` con `import { describe, it, expect } from 'vitest'`.\n\n## PARTE 1 DE 2 (la dirección dividió DSP1202B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/metagenesis/barra-herramientas-diseno-abierto.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47646801795`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47656021453) falla «tsc»: /bin/bash -e {0}\n2026-12-06T13:38:35.0354270Z env:\n2026-12-06T13:38:35.0354525Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-12-06T13:38:35.0354790Z   DO_NOT_TRACK: 1\n2026-12-06T13:38:35.0355084Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-12-06T13:38:35.0355394Z ##[endgroup]\n2026-12-06T13:42:05.1570519Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:42:05.1578253Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:42:05.4926565Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47646801795:refs/remotes/origin/nube/47646801795\"` y `git cherry-pick --no-commit f98ecb448e9b ee1908821cb9`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/metagenesis/page.tsx, src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx, src/components/metagenesis/barra-herramientas-diseno-abierto.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "DSP1202B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47646801795"
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "id": "MAL1201A-d2",
+   "titulo": "Autoenrutamiento directo primero: el control remoto usa a la vez todas las antenas directas entre neuronas cercanas y el router solo como un (parte 2 de 2)",
+   "archivos": [
+    "architecture/autoenrutamiento-directo-primero.md"
+   ],
+   "depende": [],
+   "prompt": "MAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 2 DE 2 (la dirección dividió MAL1201A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: architecture/autoenrutamiento-directo-primero.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MAL1201A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "MAL1201A-d1-d3"
+   ]
+  },
+  {
+   "ola": "TPR1201",
+   "prioridad": 93,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…con los folders de la biblioteca del proyecto…»",
+   "revisor_quitadas": [
+    "BIB1201B"
+   ],
+   "titulo": "Taller de producción: cada entrega como objeto de la Biblioteca de la cuenta, editable con la Protomolécula (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts"
+   ],
+   "depende": [],
+   "continua_de": "TPR1201E",
+   "segundos": 12,
+   "t": "2026-12-06 02:54:52",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "TPR1201E-d1b",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201E y architecture/biblioteca-capas-cuenta-1201.md. Registra cada entrega del taller (índice, archivos, carpeta) en la capa Producción StarSeed de la Biblioteca de la cuenta, editable con la Protomolécula (propone, una persona acepta). Sin datos privados en Supabase. Pruebas.\n\n## PARTE 1 DE 2 (la dirección dividió TPR1201E: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida) (parte 1 de 2)",
+   "archivos": [
+    "package.json",
+    "src/components/canvas/xr-view.tsx",
+    "src/components/protomolecula/atomo-escena3d.tsx"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205D2",
+   "segundos": 7,
+   "t": "2026-12-06 02:49:45",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "ARS1205D2-d1b",
+   "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió ARS1205D2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "DSP1202Bb",
+   "MAL1201A-d2",
+   "PUB1205A-d2",
+   "ARS1205D2-d1b",
+   "TPR1201E-d1b",
+   "EFI1205A-d1-d1"
+  ]
+ }
+}
