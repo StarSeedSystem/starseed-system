@@ -1,0 +1,86 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "MOT1205B",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "depende": [],
+   "titulo": "El A1 como segundo motor de MetaGenesis: sirve el mando con sus datos y se publica solo",
+   "archivos": [
+    "scripts/puente/motor_a1.py",
+    "scripts/puente/instalar_motor_a1.sh",
+    "scripts/puente/a1_autocuracion.py",
+    "scripts/puente/test_motor_a1_1205.py",
+    "architecture/metagenesis-remoto-tunel.md"
+   ],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12, palabras suyas): «por momentos no funciona abrir MetaGenesis desde algún otro medio porque dice que la Mac está apagada o sin túnel, pero la Mac debe ser un medio aparte: debería de funcionar con los demás contenedores que usa MetaGenesis en todos sus medios de capacidades para todos los canales activos; todo debe ser autoenrutable. Y no aparecen los mensajes del chat del canal dentro de la app de StarSeed OS en MetaGenesis desde los demás medios aparte de esta Mac, y da error al intentar entrar al canal».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): hoy el único que contesta `/api/mando/*` es el Genesis de la Mac (:9002). En el A1 (12 GB, 2 núcleos) corren `starseed-metagenesis` (nodo, elige líder), `starseed-medio`, `starseed-puerta-datos` y Caddy, que YA tiene la ruta pública `genesis.<host del A1>` → `127.0.0.1:9002`… pero en el A1 nadie escucha en el 9002: esa puerta lleva a ninguna parte. El A1 tiene el repositorio en `/home/starseed/starseed-system` y allí se compila Genesis (`next build`). Memoria del A1 justa: ~0,9 GB libres mientras compila, ~4 GB cuando no.\n\nQUÉ HACER (depende de MOT1205A, que crea la tabla `metagenesis_motores` y el cliente de varios motores):\n1) `scripts/puente/instalar_motor_a1.sh` (idempotente, con `--seco` que solo dice qué haría): unidad systemd `starseed-genesis.service` en el A1 que sirve la compilación que ya existe con `next start` en `127.0.0.1:9002`, con tope de memoria (MemoryMax) y `STARSEED_MEDIO=oracle STARSEED_DONDE=oracle`; no arranca si no hay compilación o si la memoria libre no llega al mínimo, y lo dice. Nunca compila él: usa lo que dejó la reconstrucción.\n2) `scripts/puente/motor_a1.py` (corre en el A1, mismo estilo y mismas funciones de publicar/latir que `tunel_metagenesis.py`, reutilízalas): publica la fila del A1 en `metagenesis_motores` con su URL pública (la lee de la configuración de la máquina en tiempo de ejecución; nunca escrita en el código ni en registros), late cada 60 s comprobando POR LA URL PÚBLICA que `/api/mando/latido` contesta, y marca la fila apagada al parar o si deja de contestar.\n3) El guardián de `/api/mando/*` ya exige sesión y membresía a quien no es la propia máquina: comprueba con una prueba que una petición que llega por Caddy al A1 NUNCA pasa como «de esta máquina».\n4) `a1_autocuracion.py`: `starseed-genesis` entra en la lista de servicios que se vigilan y relanzan.\n5) Pruebas de Python con dobles (sin SSH, sin systemd, sin red): la unidad generada, el modo `--seco`, la decisión de no arrancar sin memoria o sin compilación, y el publicador. Documenta en `architecture/metagenesis-remoto-tunel.md` qué datos enseña el motor del A1 (los suyos y los de la puerta de datos) y cómo se instala. NO lo instales en el A1: eso lo hace la dirección con el instalador cuando esté en main.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, el A1, la red, credenciales reales ni carpetas reales del usuario (todo con dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.",
+   "ola": "direccion-1205b",
+   "dependencias_ya_en_main": [
+    "MOT1205A"
+   ]
+  },
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 95,
+   "capacidad": "media",
+   "revisor": {
+    "origen": "COL1205B-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "COL1205B-d1-d2",
+   "titulo": "Maggabox: 2 agentes ligeros trabajando de verdad, emparejada por SSH (continúa COL1205A) (parte 1 de 2) (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/instalar_trabajador.sh"
+   ],
+   "depende": [],
+   "prompt": "ANTES DE NADA mira lo ya hecho en la rama conservada `ola/COL1205A` (commit f0d1af64c0: 6 archivos, +656): `git diff main...f0d1af64c0 --stat` y trae lo que sirva con `git checkout f0d1af64c0 -- <archivo>`. Murió en la puerta por el TIMEOUT de la carpeta entera (ya arreglado), no por su código.\n\n— ENCARGO ORIGINAL (COL1205A) —\nMedido el 05-12: en la Maggabox (Debian 13, 4 núcleos, 3,9 GB, Podman 5.4.2 rootless, Node 20.19.2, opencode 1.18.33, copia del repo en ~/starseed-trabajador ya al día con origin/main) `bash scripts/puente/instalar_trabajador.sh --seco` dice AHORA: «Capacidad (gobernador_generico): 2 agente(s) ligeros: 1 por 1,2 GB RAM, máx 2; tareas sin tsc o delegan a GitHub Actions». Pero no trabaja ninguno: (1) el instalador, sin terminal, responde «no» a usar la copia existente y no sigue; (2) el emparejado exige `--emparejar <código>` + `STARSEED_EMPAREJAR_URL` https, que no existe para un nodo de la LAN; (3) `buscar_capacidad` sigue diciendo «Maggabox: instalar Podman rootless / habilitar contenedores» aunque Podman ya está.\nQUÉ HACER:\n(a) `instalar_trabajador.sh --si` (no interactivo: acepta usar y poner al día la copia existente).\n(b) `colmena_emparejar.py emparejar-ssh --nodo maggabox`: para nodos a los que la Mac YA llega por SSH con su llave (los de `maggabox_medio.py` / `oracle_nodo.py`), la Mac ejecuta por SSH el instalador con `--si`, lee de vuelta el id del nodo y la HUELLA de su llave (nunca la llave) y los registra como contenedor autorizado igual que haría `servir` con un código válido. Sin código ni https: la confianza es la del SSH ya establecido.\n(c) Que `director-capacidad`/`buscar_capacidad` lo haga solo cuando vea un nodo SSH apto sin emparejar, y que la línea de la Maggabox diga la verdad (Podman ya instalado; N agentes ligeros trabajando).\n(d) Lo mismo para el A1 si aplica (hoy recibe tareas por colas/oracle-*; no romper eso).\n(e) Verifica de verdad al final: una tarea ligera (.py o .md) escrita por un agente de la Maggabox e integrada; pega el id en el informe.\nComando SSH de la Maggabox (no imprimas IP): `ssh -T -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=12 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`. Nunca sudo ni contraseñas: si algo las pide, déjalo dicho en el canal para Maggasukha.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile).\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\n## PARTE 1 DE 2 (la dirección dividió COL1205B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/colmena_emparejar.py, scripts/puente/instalar_trabajador.sh, scripts/puente/maggabox_medio.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió COL1205B-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/instalar_trabajador.sh. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "dependencias_ya_en_main": [
+    "COL1205B-d1-d1"
+   ]
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "id": "BAT1129Sb",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_pruebas_malla_ordenes_1129.py"
+   ],
+   "depende": [],
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 2 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_pruebas_malla_ordenes_1129.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47320816257`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ts/puente/taller_produccion.py\nAuto-merging scripts/puente/test_taller_produccion.py\nerror: could not apply 9515c3823e... direccion-1129 · BAT1129S-d2: La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47320816257:refs/remotes/origin/nube/47320816257\"` y `git cherry-pick --no-commit fde886a522d5 9515c3823e0b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/taller_produccion.py, scripts/puente/test_pruebas_malla_ordenes_1129.py, scripts/puente/test_style_frames.py, scripts/puente/test_taller_produccion.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BAT1129S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BAT1129S-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47320816257"
+  },
+  {
+   "id": "REAPLICAR-20261205-184822",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "scripts/puente/parte_avance.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-184812. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/parte_avance.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-184812. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "BAT1129Sb",
+   "COL1205B-d1-d2",
+   "MOT1205B",
+   "REAPLICAR-20261205-184822"
+  ]
+ }
+}
