@@ -700,13 +700,31 @@ if __name__ == "__main__":
 
 
 class ProyectoDelRepo(unittest.TestCase):
-    def test_elige_el_proyecto_cuya_fuente_es_el_repo(self):
+    def test_elige_el_proyecto_cuya_fuente_es_un_folder_en_la_nube(self):
+        """(CLR1201H) HTTP 400: "Cloud supports ... threads in a cloud folder. Forks, scheduling
+        and native machine targets are not supported." --project debe apuntar a un folder en la nube,
+        no a la carpeta local del repo. Un proyecto con path local NO sirve para --machine cloud."""
         lista = [{"id": "proj_a", "sources": [{"path": "/x/otro"}]},
                  {"id": "proj_b", "sources": [{"path": "/x/starseed-os-main"}]}]
-        self.assertEqual(C.proyecto_del_repo(lista, "/x/starseed-os-main"), "proj_b")
-        self.assertEqual(C.proyecto_del_repo({"projects": lista}, "/x/starseed-os-main"), "proj_b")
+        # Los paths locales no sirven para --machine cloud
+        self.assertEqual(C.proyecto_del_repo(lista, "/x/starseed-os-main"), "")
+        self.assertEqual(C.proyecto_del_repo({"projects": lista}, "/x/starseed-os-main"), "")
         self.assertEqual(C.proyecto_del_repo(lista, "/y"), "")
         self.assertEqual(C.proyecto_del_repo(None, "/y"), "")
+
+    def test_elige_proyecto_nube_siu_s3_o_gs(self):
+        """Un proyecto con source S3, GCS, o Azure es válido para --machine cloud."""
+        lista_cloud = [
+            {"id": "nube_s3", "sources": [{"path": "s3://bucket/starseed-cloud"}]},
+            {"id": "local", "sources": [{"path": "/x/starseed-os-main"}]}
+        ]
+        self.assertEqual(C.proyecto_del_repo(lista_cloud, "/x/starseed-os-main"), "nube_s3")
+
+        lista_gcs = [
+            {"id": "gcs_proj", "sources": [{"path": "gs://my-bucket/projects/starseed"}]},
+            {"id": "otro", "sources": [{"path": "/any/local/path"}]}
+        ]
+        self.assertEqual(C.proyecto_del_repo(lista_gcs, "/any"), "gcs_proj")
 
 
 
