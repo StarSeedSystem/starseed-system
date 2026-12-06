@@ -478,7 +478,6 @@ def aplicar(decs):
                 frases.append("suelto el trabajador de %s: %s" % (tid, d["motivo"]))
             continue
         if accion == "rechazar":
-            ok = _orden(tid, "rechazar") if viva else True
             rechazos_t = rechazos_temporal.setdefault(tid, {"intentos": 0, "nota_original": ""})
             rechazos_t["intentos"] += 1
             rechazos_t["nota_original"] = d["motivo"][:300]
