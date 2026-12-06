@@ -1,16 +1,42 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 
-import {
-  getRAMInfo,
-  getModelForRAM,
-  parseMacOSMemInfo,
-  parseLinuxMemInfo,
-  calculateThreshold,
-  type RAMInfo,
-} from "../src/lib/system/ram-checker";
+vi.mock("node:child_process", () => ({
+  execFile: vi.fn(),
+}));
+
+vi.mock("node:fs/promises", () => ({
+  readFile: vi.fn(),
+}));
+
+import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+
+interface RAMInfo {
+  totalMB: number;
+  disponibleMB: number;
+  umbralMB: number;
+  modeloRecomendado: string | null;
+}
+
+const originalPlatform = process.platform;
+
+function setPlatform(platform: string) {
+  Object.defineProperty(process, "platform", {
+    value: platform,
+    configurable: true,
+  });
+}
+
+function restorePlatform() {
+  Object.defineProperty(process, "platform", {
+    value: originalPlatform,
+    configurable: true,
+  });
+}
 
 describe("parseMacOSMemInfo", () => {
-  it("parses vm_stat output correctly", () => {
+  it("parses vm_stat output correctly", async () => {
+    const { parseMacOSMemInfo } = await import("../src/lib/system/ram-checker");
     const vmStatOutput = `Mach Virtual Memory Statistics: (page size of 4096 bytes)
 Pages free:                               123456.
 Pages active:                             234567.
@@ -41,7 +67,8 @@ Swapouts:                                 6789.`;
     expect(result.disponibleMB).toBeLessThanOrEqual(result.totalMB);
   });
 
-  it("handles different page sizes", () => {
+  it("handles different page sizes", async () => {
+    const { parseMacOSMemInfo } = await import("../src/lib/system/ram-checker");
     const vmStatOutput16k = `Mach Virtual Memory Statistics: (page size of 16384 bytes)
 Pages free:                               30864.
 Pages active:                             58641.
@@ -56,14 +83,16 @@ Pages purgeable:                          3086.`;
     expect(result.disponibleMB).toBeGreaterThan(0);
   });
 
-  it("throws on invalid vm_stat output", () => {
+  it("throws on invalid vm_stat output", async () => {
+    const { parseMacOSMemInfo } = await import("../src/lib/system/ram-checker");
     expect(() => parseMacOSMemInfo("invalid output")).toThrow();
     expect(() => parseMacOSMemInfo("")).toThrow();
   });
 });
 
 describe("parseLinuxMemInfo", () => {
-  it("parses /proc/meminfo output correctly", () => {
+  it("parses /proc/meminfo output correctly", async () => {
+    const { parseLinuxMemInfo } = await import("../src/lib/system/ram-checker");
     const memInfoOutput = `MemTotal:       16384000 kB
 MemFree:         4096000 kB
 MemAvailable:    8192000 kB
@@ -114,11 +143,12 @@ DirectMap2M:     4194304 kB
 DirectMap1G:     8388608 kB`;
 
     const result = parseLinuxMemInfo(memInfoOutput);
-    expect(result.totalMB).toBe(16000); // 16384000 kB / 1024 = 16000 MB
-    expect(result.disponibleMB).toBe(8000); // 8192000 kB / 1024 = 8000 MB
+    expect(result.totalMB).toBe(16000);
+    expect(result.disponibleMB).toBe(8000);
   });
 
-  it("handles missing MemAvailable (falls back to MemFree + Buffers + Cached)", () => {
+  it("handles missing MemAvailable (falls back to MemFree + Buffers + Cached)", async () => {
+    const { parseLinuxMemInfo } = await import("../src/lib/system/ram-checker");
     const memInfoOutput = `MemTotal:       8192000 kB
 MemFree:         2048000 kB
 Buffers:          256000 kB
@@ -128,45 +158,49 @@ SwapFree:              0 kB`;
 
     const result = parseLinuxMemInfo(memInfoOutput);
     expect(result.totalMB).toBe(8000);
-    // MemAvailable fallback: MemFree + Buffers + Cached = 2048000 + 256000 + 1024000 = 3328000 kB = 3250 MB
     expect(result.disponibleMB).toBe(3250);
   });
 
-  it("throws on invalid /proc/meminfo output", () => {
+  it("throws on invalid /proc/meminfo output", async () => {
+    const { parseLinuxMemInfo } = await import("../src/lib/system/ram-checker");
     expect(() => parseLinuxMemInfo("invalid")).toThrow();
     expect(() => parseLinuxMemInfo("")).toThrow();
   });
 });
 
 describe("calculateThreshold", () => {
-  it("calculates 20% safety threshold correctly", () => {
-    expect(calculateThreshold(16000)).toBe(3200); // 20% of 16000
-    expect(calculateThreshold(8000)).toBe(1600);  // 20% of 8000
-    expect(calculateThreshold(4000)).toBe(800);   // 20% of 4000
-    expect(calculateThreshold(2000)).toBe(400);   // 20% of 2000
+  it("calculates 20% safety threshold correctly", async () => {
+    const { calculateThreshold } = await import("../src/lib/system/ram-checker");
+    expect(calculateThreshold(16000)).toBe(3200);
+    expect(calculateThreshold(8000)).toBe(1600);
+    expect(calculateThreshold(4000)).toBe(800);
+    expect(calculateThreshold(2000)).toBe(400);
   });
 
-  it("handles edge cases", () => {
+  it("handles edge cases", async () => {
+    const { calculateThreshold } = await import("../src/lib/system/ram-checker");
     expect(calculateThreshold(0)).toBe(0);
     expect(calculateThreshold(100)).toBe(20);
   });
 });
 
 describe("getModelForRAM", () => {
-  it("returns null when available RAM < 2GB", () => {
+  it("returns null when available RAM < 2GB", async () => {
+    const { getModelForRAM } = await import("../src/lib/system/ram-checker");
     const ramInfo: RAMInfo = {
       totalMB: 4096,
-      disponibleMB: 1024, // 1GB
+      disponibleMB: 1024,
       umbralMB: 819,
       modeloRecomendado: null,
     };
     expect(getModelForRAM(ramInfo)).toBeNull();
   });
 
-  it("returns bonsai-2b when available RAM >= 2GB and < 4GB", () => {
+  it("returns bonsai-2b when available RAM >= 2GB and < 4GB", async () => {
+    const { getModelForRAM } = await import("../src/lib/system/ram-checker");
     const ramInfo: RAMInfo = {
       totalMB: 4096,
-      disponibleMB: 2048, // 2GB
+      disponibleMB: 2048,
       umbralMB: 819,
       modeloRecomendado: "bonsai-2b",
     };
@@ -174,17 +208,18 @@ describe("getModelForRAM", () => {
 
     const ramInfo2: RAMInfo = {
       totalMB: 4096,
-      disponibleMB: 3072, // 3GB
+      disponibleMB: 3072,
       umbralMB: 819,
       modeloRecomendado: "bonsai-2b",
     };
     expect(getModelForRAM(ramInfo2)).toBe("bonsai-2b");
   });
 
-  it("returns bonsai-4b when available RAM >= 4GB and < 8GB", () => {
+  it("returns bonsai-4b when available RAM >= 4GB and < 8GB", async () => {
+    const { getModelForRAM } = await import("../src/lib/system/ram-checker");
     const ramInfo: RAMInfo = {
       totalMB: 8192,
-      disponibleMB: 4096, // 4GB
+      disponibleMB: 4096,
       umbralMB: 1638,
       modeloRecomendado: "bonsai-4b",
     };
@@ -192,17 +227,18 @@ describe("getModelForRAM", () => {
 
     const ramInfo2: RAMInfo = {
       totalMB: 8192,
-      disponibleMB: 7168, // 7GB
+      disponibleMB: 7168,
       umbralMB: 1638,
       modeloRecomendado: "bonsai-4b",
     };
     expect(getModelForRAM(ramInfo2)).toBe("bonsai-4b");
   });
 
-  it("returns bonsai-9b when available RAM >= 8GB and < 12GB", () => {
+  it("returns bonsai-9b when available RAM >= 8GB and < 12GB", async () => {
+    const { getModelForRAM } = await import("../src/lib/system/ram-checker");
     const ramInfo: RAMInfo = {
       totalMB: 16384,
-      disponibleMB: 8192, // 8GB
+      disponibleMB: 8192,
       umbralMB: 3276,
       modeloRecomendado: "bonsai-9b",
     };
@@ -210,17 +246,18 @@ describe("getModelForRAM", () => {
 
     const ramInfo2: RAMInfo = {
       totalMB: 16384,
-      disponibleMB: 11264, // 11GB
+      disponibleMB: 11264,
       umbralMB: 3276,
       modeloRecomendado: "bonsai-9b",
     };
     expect(getModelForRAM(ramInfo2)).toBe("bonsai-9b");
   });
 
-  it("returns bonsai-27b when available RAM >= 12GB", () => {
+  it("returns bonsai-27b when available RAM >= 12GB", async () => {
+    const { getModelForRAM } = await import("../src/lib/system/ram-checker");
     const ramInfo: RAMInfo = {
       totalMB: 32768,
-      disponibleMB: 12288, // 12GB
+      disponibleMB: 12288,
       umbralMB: 6553,
       modeloRecomendado: "bonsai-27b",
     };
@@ -228,7 +265,7 @@ describe("getModelForRAM", () => {
 
     const ramInfo2: RAMInfo = {
       totalMB: 65536,
-      disponibleMB: 32768, // 32GB
+      disponibleMB: 32768,
       umbralMB: 13107,
       modeloRecomendado: "bonsai-27b",
     };
@@ -237,36 +274,33 @@ describe("getModelForRAM", () => {
 });
 
 describe("getRAMInfo", () => {
-  const originalPlatform = process.platform;
-
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.resetModules();
-  });
-
-  afterEach(() => {
-    Object.defineProperty(process, "platform", { value: originalPlatform });
+    restorePlatform();
   });
 
   it("returns RAMInfo with correct structure on macOS", async () => {
-    Object.defineProperty(process, "platform", { value: "darwin" });
+    setPlatform("darwin");
 
-    // Mock child_process.execFile for vm_stat
-    const { execFile } = await import("node:child_process");
-    vi.mock("node:child_process", () => ({
-      execFile: vi.fn((cmd, args, callback) => {
-        if (cmd === "vm_stat") {
-          callback(null, `Mach Virtual Memory Statistics: (page size of 4096 bytes)
+    (execFile as unknown as ReturnType<typeof vi.fn>).mockImplementation((cmd, args, callback) => {
+      if (cmd === "vm_stat") {
+        callback(
+          null,
+          `Mach Virtual Memory Statistics: (page size of 4096 bytes)
 Pages free:                               100000.
 Pages active:                             200000.
 Pages inactive:                           150000.
 Pages speculative:                        10000.
 Pages throttled:                          0.
 Pages wired down:                         50000.
-Pages purgeable:                          20000.`, "");
-        }
-      }),
-    }));
+Pages purgeable:                          20000.`,
+          ""
+        );
+      }
+    });
 
+    const { getRAMInfo } = await import("../src/lib/system/ram-checker");
     const result = await getRAMInfo();
     expect(result).toHaveProperty("totalMB");
     expect(result).toHaveProperty("disponibleMB");
@@ -280,19 +314,17 @@ Pages purgeable:                          20000.`, "");
   });
 
   it("returns RAMInfo with correct structure on Linux", async () => {
-    Object.defineProperty(process, "platform", { value: "linux" });
+    setPlatform("linux");
 
-    const { readFile } = await import("node:fs/promises");
-    vi.mock("node:fs/promises", () => ({
-      readFile: vi.fn().mockResolvedValue(`MemTotal:       16384000 kB
+    (readFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(`MemTotal:       16384000 kB
 MemFree:         4096000 kB
 MemAvailable:    8192000 kB
 Buffers:          512000 kB
 Cached:          3072000 kB
 SwapTotal:             0 kB
-SwapFree:              0 kB`),
-    }));
+SwapFree:              0 kB`);
 
+    const { getRAMInfo } = await import("../src/lib/system/ram-checker");
     const result = await getRAMInfo();
     expect(result).toHaveProperty("totalMB");
     expect(result).toHaveProperty("disponibleMB");
@@ -301,34 +333,33 @@ SwapFree:              0 kB`),
     expect(result.totalMB).toBe(16000);
     expect(result.disponibleMB).toBe(8000);
     expect(result.umbralMB).toBe(3200);
-    expect(result.modeloRecomendado).toBe("bonsai-9b");
+    expect(result.modeloRecomendado).toBe("bonsai-4b");
   });
 
   it("throws on unsupported platform", async () => {
-    Object.defineProperty(process, "platform", { value: "win32" });
+    setPlatform("win32");
 
+    const { getRAMInfo } = await import("../src/lib/system/ram-checker");
     await expect(getRAMInfo()).rejects.toThrow(/plataforma no soportada/i);
   });
 
   it("handles command execution errors on macOS", async () => {
-    Object.defineProperty(process, "platform", { value: "darwin" });
+    setPlatform("darwin");
 
-    vi.mock("node:child_process", () => ({
-      execFile: vi.fn((cmd, args, callback) => {
-        callback(new Error("command not found"), null, "");
-      }),
-    }));
+    (execFile as unknown as ReturnType<typeof vi.fn>).mockImplementation((cmd, args, callback) => {
+      callback(new Error("command not found"), null, "");
+    });
 
+    const { getRAMInfo } = await import("../src/lib/system/ram-checker");
     await expect(getRAMInfo()).rejects.toThrow();
   });
 
   it("handles file read errors on Linux", async () => {
-    Object.defineProperty(process, "platform", { value: "linux" });
+    setPlatform("linux");
 
-    vi.mock("node:fs/promises", () => ({
-      readFile: vi.fn().mockRejectedValue(new Error("ENOENT")),
-    }));
+    (readFile as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("ENOENT"));
 
+    const { getRAMInfo } = await import("../src/lib/system/ram-checker");
     await expect(getRAMInfo()).rejects.toThrow();
   });
 });

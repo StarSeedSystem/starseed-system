@@ -5,7 +5,6 @@
 
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { platform } from "node:process";
 
 /** Información de memoria RAM del sistema. */
 export interface RAMInfo {
@@ -110,7 +109,7 @@ export function getModelForRAM(ramInfo: RAMInfo): string | null {
 
 /** Obtiene la información de RAM del sistema actual. */
 export async function getRAMInfo(): Promise<RAMInfo> {
-  const sistema = platform();
+  const sistema = process.platform;
 
   let totalMB: number;
   let disponibleMB: number;
