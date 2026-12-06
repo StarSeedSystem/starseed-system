@@ -13,6 +13,7 @@ import json
 import os
 import re
 import time
+import subprocess
 from typing import Any, Dict, List, Optional
 
 # Constantes de ruta
@@ -29,6 +30,40 @@ RE_ID_TAREA = re.compile(r"^[A-Za-z0-9._-]{1,60}$")
 def rama_de_cola(ts: float) -> str:
     """Nombre de la rama de cola de Maggabox para la hora ts (AAAAMMDD-HHMMSS)."""
     return time.strftime("colas/maggabox-%Y%m%d-%H%M%S", time.gmtime(ts))
+
+
+def verificar_podman() -> Dict[str, Any]:
+    """PURA. Verifica si Podman está disponible y devuelve estado."""
+    try:
+        proc = subprocess.run(
+            ["podman", "--version"], capture_output=True, text=True, timeout=5
+        )
+        if proc.returncode != 0:
+            return {"disponible": False, "razon": "podman no instalado"}
+        version = proc.stdout.strip().split()[2] if len(proc.stdout.strip().split()) > 2 else proc.stdout.strip()
+        return {"disponible": True, "version": version}
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return {"disponible": False, "razon": "podman no encontrado"}
+
+
+def agentes_disponibles() -> Dict[str, Any]:
+    """PURA. Cuenta agentes ligeros disponibles en la Maggabox via SSH."""
+    try:
+        proc = subprocess.run(
+            ["ssh", "-T", "-i", os.environ.get("STARSEED_SSH_KEY", "~/.ssh/id_rsa"),
+             "-o", "BatchMode=yes", "-o", "ConnectTimeout=12",
+             "maggasukha@starseed-nodo-1.local", "cat", "/tmp/agentes_disponibles.txt"],
+            capture_output=True, text=True, timeout=15
+        )
+        if proc.returncode != 0:
+            return {"disponibles": 0, "error": proc.stdout.strip() or "sin respuesta"}
+        try:
+            n = int(proc.stdout.strip())
+            return {"disponibles": n, "error": None}
+        except ValueError:
+            return {"disponibles": 0, "error": f"salida no numérica: {proc.stdout.strip()}"}
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        return {"disponibles": 0, "error": str(e)}
 
 
 def decidir_lanzar_maggabox(
@@ -62,7 +97,7 @@ def colas_pendientes(refs, procesadas, reintentos=None, ahora=None):
     `refs`: {rama: (sha, fecha_ts)}; `procesadas`: {rama: sha}.
     Una rama que se reescribe (otro sha con el mismo nombre) cuenta como otra cola.
     """
-    ahora = time.time() if ahora is None else agora
+    ahora = time.time() if ahora is None else ahora
     salida = []
     for rama, (sha, fecha) in (refs or {}).items():
         if not str(rama).startswith(PREFIJO_COLA):

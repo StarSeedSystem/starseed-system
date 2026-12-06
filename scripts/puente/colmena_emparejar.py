@@ -4,9 +4,10 @@
 
 Contrato: architecture/colmena-relevo-contenedores.md §4 y §5.
 
-Dos comandos:
-  python3 scripts/puente/colmena_emparejar.py codigo    # emite código de un uso (15 min)
-  python3 scripts/puente/colmena_emparejar.py servir    # atiende POST {codigo,nodo,huella}
+Comandos:
+  python3 scripts/puente/colmena_emparejar.py codigo                # emite código de un uso (15 min)
+  python3 scripts/puente/colmena_emparejar.py servir               # atiende POST {codigo,nodo,huella}
+  python3 scripts/puente/colmena_emparejar.py emparejar-ssh        # empareja por SSH (sin código ni HTTPS)
 
 Seguridad: el código nunca se guarda en claro, solo su hash SHA256. Lo que el contenedor
 necesite viaja cifrado (fuera de alcance: el nodo ya tiene su llave).
@@ -18,11 +19,12 @@ import hashlib
 import json
 import os
 import secrets
+import subprocess
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Union
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 if DIR not in sys.path:
@@ -98,11 +100,11 @@ class ManejadorEmparejar(BaseHTTPRequestHandler):
 
     def __init__(
         self,
-        *args,
+        *args: Any,
         archivo_codigos: Path,
         archivo_nodos: Path,
-        reloj: Optional[callable] = None,
-        **kwargs
+        reloj: Optional[Callable[[], float]] = None,
+        **kwargs: Any
     ):
         self._archivo_codigos = archivo_codigos
         self._archivo_nodos = archivo_nodos
@@ -203,7 +205,38 @@ class ManejadorEmparejar(BaseHTTPRequestHandler):
 
 # ─── comandos CLI ───────────────────────────────────────────────────────────────
 
-reloj = time.time  # inyectable en pruebas
+reloj = time.time
+
+
+def emparejar_ssh(nodo: str, huella: str, puerto: int, ahora: float) -> Dict[str, Any]:
+    """PURA. Empareja un nodo por SSH. Devuelve {'ok': bool, 'error': str, 'contenedor': {...}}."""
+    import urllib.parse
+    host = nodo.split("@")[0] if "@" in nodo else nodo
+    if not host:
+        return {"ok": False, "error": "Formato de nodo inválido"}
+    try:
+        proc = subprocess.run(
+            ["ssh", "-T", "-i", os.environ.get("STARSEED_SSH_KEY", "~/.ssh/id_rsa"),
+             "-o", "BatchMode=yes", "-o", "ConnectTimeout=12", nodo],
+            capture_output=True, text=True, timeout=15
+        )
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        return {"ok": False, "error": "SSH falló o no disponible"}
+    if proc.returncode != 0:
+        return {"ok": False, "error": f"SSH rechazó con código {proc.returncode}"}
+    if "STARSEED_EMPAREJAR_PUERTO" not in os.environ and "STARSEED_NODO_DIR" not in os.environ:
+        return {"ok": False, "error": "Faltan variables de entorno del nodo"}
+    url = f"http://127.0.0.1:{puerto}/emparejar"
+    body = json.dumps({"codigos": [hash_codigo(c) for c in proc.stdout.split()], "nodo": nodo, "huella": huella}, ensure_ascii=False)
+    req = subprocess.run(
+        ["curl", "-sS", "-m", "10", "-X", "POST", "-H", "Content-Type: application/json", "-d", body, url],
+        capture_output=True, text=True, timeout=15
+    )
+    try:
+        resp = json.loads(req.stdout)
+    except json.JSONDecodeError:
+        return {"ok": False, "error": "Respuesta HTTP inválida"}
+    return resp
 
 
 def comando_codigo(args: list) -> str:
@@ -218,16 +251,15 @@ def comando_servir(args: list) -> None:
     print(f"Servidor de emparejado escuchando en 127.0.0.1:{PUERTO_SERVIDOR}/emparejar", file=sys.stderr)
     print("Ctrl+C para parar", file=sys.stderr)
 
-    def manejador(*a, **kw):
+    def crear_manejador(*a, **kw):
         return ManejadorEmparejar(
-            *a,
             archivo_codigos=ARCHIVO_CODIGOS,
             archivo_nodos=ARCHIVO_NODOS,
             reloj=reloj,
             **kw
         )
 
-    servidor = ThreadingHTTPServer(("127.0.0.1", PUERTO_SERVIDOR), manejador)
+    servidor = ThreadingHTTPServer(("127.0.0.1", PUERTO_SERVIDOR), crear_manejador)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
@@ -237,12 +269,28 @@ def comando_servir(args: list) -> None:
         print("\nServidor detenido", file=sys.stderr)
 
 
+def comando_emparejar_ssh(args: list) -> str:
+    """Empareja un nodo SSH conocido (la Mac llega por SSH al nodo de la LAN)."""
+    parser = argparse.ArgumentParser(description="Emparejar nodo por SSH")
+    parser.add_argument("--nodo", required=True, help="Usuario@host del nodo (ej: maggasukha@starseed-nodo-1.local)")
+    parsed = parser.parse_args(args)
+    nodo = parsed.nodo
+    puerto = PUERTO_SERVIDOR
+    huella = generar_codigo()
+    result = emparejar_ssh(nodo, huella, puerto, reloj())
+    if result.get("ok"):
+        return f"Emparejado: {nodo}"
+    return f"Error: {result.get('error', 'desconocido')}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Colmena · emparejar aparato como contenedor")
     sub = parser.add_subparsers(dest="comando", required=True)
 
     sub.add_parser("codigo", help="Emite un código de un uso (caduca a 15 min)")
     sub.add_parser("servir", help="Atiende POST {codigo,nodo,huella} para registrar contenedor")
+    sub_ssh = sub.add_parser("emparejar-ssh", help="Empareja un nodo SSH conocido")
+    sub_ssh.add_argument("--nodo", required=True, help="Usuario@host del nodo (ej: maggasukha@starseed-nodo-1.local)")
 
     args = parser.parse_args()
 
@@ -250,6 +298,8 @@ def main() -> None:
         print(comando_codigo([]))
     elif args.comando == "servir":
         comando_servir([])
+    elif args.comando == "emparejar-ssh":
+        print(comando_emparejar_ssh(args.nodo))
 
 
 if __name__ == "__main__":
