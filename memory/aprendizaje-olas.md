@@ -8114,3 +8114,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-06 14:11 · mg-oracle-1206-0612
+
+**Lo que se pidió.** Conoce StarSeed
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (GUI1021K2-d3b, RTRTCOL1012Bdsb, RTRTCOL1012Bds, RTMGP1011-1ECCC4dobjbbbbbbb, RTART1025M, RTAGT1025Bb). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `GUI1021K2-d3b` — no escribió nada
+- `RTRTCOL1012Bdsb` — no escribió nada
+- `RTRTCOL1012Bds` — no escribió nada
+- `RTMGP1011-1ECCC4dobjbbbbbbb` — no escribió nada
+- `RTART1025M` — no escribió nada
+- `RTAGT1025Bb` — no escribió nada
