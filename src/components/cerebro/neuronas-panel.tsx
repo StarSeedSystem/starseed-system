@@ -743,29 +743,27 @@ function NeuronCard({
    // Para la neurona actual, calcular los datos para la sección de contenedor de agentes
    let colmenaData: NeuronaColmena | null = null;
    let botones: { desconectar: Boton; contenedor: Boton; instalar: Boton } | null = null;
-   if (n.isThisDevice && esMiembroMG === "si") {
-      // Cruzar con los nodos de MetaGenesis para ver si esta neurona tiene un nodo
-      let nodoMG: NodoVista | null = null;
-      if (estadoMG) {
-         // Buscar el nodo que corresponde a este dispositivo
-         // El nodo se identifica por su id (nodo) y medio
-         const esteDispositivoId = neuronDeviceSyncId();
-         nodoMG = estadoMG.nodos.find((nodo) => {
-            // El latido del nodo incluye el id del dispositivo en sus datos
-            // Por ahora, intentamos hacer match por el medio y la plataforma
-            const medioEspera = n.kind === "server" ? "neurona" : 
-               n.kind === "desktop" ? "mac" : 
-               n.kind === "laptop" ? "mac" : "neurona";
-            return nodo.medio === medioEspera && nodo.vivo;
-         }) ?? null;
-      }
+    if (n.isThisDevice && esMiembroMG === "si" && estadoMG) {
+       // Cruzar con los nodos de MetaGenesis para ver si esta neurona tiene un nodo
+       let nodoMG: NodoVista | null = null;
+       // Buscar el nodo que corresponde a este dispositivo
+       // El nodo se identifica por su id (nodo) y medio
+       const esteDispositivoId = neuronDeviceSyncId();
+       nodoMG = estadoMG.nodos.find((nodo) => {
+          // El latido del nodo incluye el id del dispositivo en sus datos
+          // Por ahora, intentamos hacer match por el medio y la plataforma
+          const medioEspera = n.kind === "server" ? "neurona" : 
+             n.kind === "desktop" ? "mac" : 
+             n.kind === "laptop" ? "mac" : "neurona";
+          return nodo.medio === medioEspera && nodo.vivo;
+       }) ?? null;
 
-      if (nodoMG) {
-         // La neurona tiene un nodo de MetaGenesis: usar los datos del nodo
-         const colmena = neuronaDeNodo(nodoMG, estadoMG.ordenes, Date.now());
-         colmenaData = colmena;
-         botones = botonesNeurona(colmena);
-      } else {
+       if (nodoMG) {
+          // La neurona tiene un nodo de MetaGenesis: usar los datos del nodo
+          const colmena = neuronaDeNodo(nodoMG, estadoMG.ordenes, Date.now());
+          colmenaData = colmena;
+          botones = botonesNeurona(colmena);
+       } else {
          // No tiene nodo de MetaGenesis: estimar desde el navegador
          const ua = `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim();
          const so: SO = soDesdeAgente(ua, "", !!n.capabilities.touch);
