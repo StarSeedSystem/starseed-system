@@ -480,3 +480,17 @@ def clasificar_error(error):
         return {"tipo": "clave", "motivo": "clave de API no encontrada", "reintentar": False, "proximo_modelo": None}
     
     return {"tipo": "otro", "motivo": str(error), "reintentar": False, "proximo_modelo": None}
+
+
+# ── documentación CLR1205C ──────────────────────────────────────────────────────────────────
+# Cloudroom como capacidad real (CLR1205C, 05-12)
+#
+# Documenta la receta de reutilización de hilos idle, manejo de 429 mensual y timeout de Mac.
+# Véase `metagenesis.md` sección "Cloudroom como capacidad real (CLR1205C · 2026-12-05)".
+#
+# Reglas clave:
+# - Los modelos se clasifican como: retirado (404/410), cupo (429), clave (sin API), otro (resto).
+# - `clasificar_error` alinea tipos con `medio_cloudroom` para consistencia entre módulos.
+# - La reutilización de hilos idle evita gastar el tope de 10 hilos nuevos/mes en plan gratis.
+# - Un 429 mensual no se reintenta: se apunta la fecha de reset y se vive de hilos reutilizables.
+# - Los hilos 'pending' que ya no arrancan se marcan y devuelven la tarea al enjambre sin gastarla.

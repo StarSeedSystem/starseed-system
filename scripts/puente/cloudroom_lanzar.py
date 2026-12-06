@@ -655,21 +655,19 @@ def _devolver(cambios):
 def _reutilizar_hilos_existentes(cli, registro, ahora, res):
     """PURA: busca hilos de nube terminados o en error y los prepara para reutilización.
     Devuelve True si hay hilos reutilizables, False si no.
-    Actualiza `res` con los hilos disponibles y sus modelos."""
+    Actualiza `res` con los hilos disponibles y sus modelos.
+    Usa el `cli` que ya viene dado (no llama a subprocess.run directamente)."""
     if not cli:
         return False
     try:
-        import subprocess
-        p = subprocess.run([cli, "thread", "list", "--json", "--include-archived"],
-                           capture_output=True, text=True, timeout=30)
-        if p.returncode != 0:
+        datos, err = _json_cli(run=subprocess.run, orden=[cli, "thread", "list", "--json", "--include-archived"],
+                               timeout=30)
+        if datos is None:
             return False
-        import json
-        datos = json.loads(p.stdout or "null")
         hilos = hilos_por_id(datos)
         reutilizables = []
         for hilo_id, hilo in hilos.items():
-            if estado_hilo(hilo) == "terminado":
+            if estado_hilo(hilo) in ("terminado", "completed", "idle", "success", "succeeded"):
                 reutilizables.append({"hilo": hilo_id, "modelo": hilo.get("model"), "harness": hilo.get("provider")})
         if reutilizables:
             res["hilos_reutilizables"] = reutilizables

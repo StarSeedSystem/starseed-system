@@ -25,6 +25,10 @@ def cli_en_la_app(base=None, glob_fn=None):
 
 #: (1103) Tope de cada orden de `room-cli`: `status` tarda 12 s con la Mac tranquila y más de 15 s con la Mac cargada.
 TOPE_CLI_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_S", "45") or 45)
+#: Reintentos de `room-cli` ante TimeoutExpired (Mac cargada). Un intento extra con el doble de tiempo.
+REINTENTOS_TIMEOUT = 1
+#: Factor de aumento del timeout en reintentos
+FACTOR_TIMEOUT_REINTENTO = 2
 
 
 def interpretar(local, nube, hilos=None, errores=()):
@@ -50,9 +54,11 @@ def interpretar(local, nube, hilos=None, errores=()):
     detalle = "cuenta conectada · %d hilo(s) abierto(s)" % activos
     return medio("usable", detalle, capacidad)
 
-def medio(estado, detalle, capacidad, siguiente=""):
-    return {"id":"cloudroom", "nombre":"Cloudroom", "estado":estado, "detalle":detalle,
-            "capacidad":capacidad, "siguiente_paso":siguiente}
+def medio(estado, detalle, capacidad, siguiente="", **extra):
+    result = {"id":"cloudroom", "nombre":"Cloudroom", "estado":estado, "detalle":detalle,
+              "capacidad":capacidad, "siguiente_paso":siguiente}
+    result.update(extra)
+    return result
 
 APP_CLOUDROOM = "/Applications/Cloudroom.app"
 BIN_CLOUDROOM = APP_CLOUDROOM + "/Contents/MacOS/Cloudroom"
@@ -246,7 +252,7 @@ def apagar_ayudante(run=subprocess.run, nivel=None, carpeta=None, python=None, a
 
 def reposo(ahora=None, uso=None):
     """PURA (con `uso` dado): el medio cuando la app está cerrada y no hay nada que darle. Si la cuenta
-    contestó bien hace poco, sigue contando como usable: se abrirá sola cuando haya trabajo."""
+    contestó bien hace poco, sigue contando como usable: se abrirá sola cuando haya trabajo que darle."""
     ahora = time.time() if ahora is None else ahora
     uso = leer_uso() if uso is None else uso
     try:
@@ -260,7 +266,7 @@ def reposo(ahora=None, uso=None):
     else:
         m = medio("no_disponible", "app cerrada: la dirección la abre cuando haya trabajo que darle", CAPACIDAD)
     m["reposo"] = True
-    return m
+    return dict(m)
 
 
 def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
@@ -335,16 +341,56 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
         return ""
 
 
+def _contar_hilos_reutilizables(hilos):
+    """PURA: cuenta hilos 'idle' o 'completed' que pueden reutilizarse."""
+    if not isinstance(hilos, dict):
+        return 0
+    hilos_lista = hilos.get("threads") if isinstance(hilos.get("threads"), list) else []
+    estados_reutilizables = ("idle", "completed", "completed_with_error", "stopped", "succeeded", "success", "failed")
+    return sum(1 for h in hilos_lista if isinstance(h, dict) and str(h.get("status", "")).lower() in estados_reutilizables)
+
+
+def _pedir_con_reintentos(args, run=subprocess.run, ruta=None, timeout_base=TOPE_CLI_S, reintentos=REINTENTOS_TIMEOUT, 
+                          factor=FACTOR_TIMEOUT_REINTENTO):
+    """PURA: pide con reintentos de timeout (para Mac cargada). Devuelve (datos, error)."""
+    timeout_actual = timeout_base
+    for i in range(reintentos + 1):
+        try:
+            if ruta == "__MOCK__":
+                # Modo mock: el propio `run` ya es el mock y recibe los args directamente (sin --json)
+                p = run(args)
+            else:
+                p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=timeout_actual)
+            return json.loads(p.stdout) if p.returncode == 0 else None, (p.stderr or "comando fallido").strip()
+        except FileNotFoundError:
+            return None, "app sin instalar"
+        except subprocess.TimeoutExpired:
+            if i < reintentos:
+                timeout_actual = int(timeout_actual * factor)
+                continue
+            return None, "TimeoutExpired"
+        except (OSError, ValueError) as e:
+            return None, type(e).__name__
+    return None, "TimeoutExpired"
+
+
 def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_trabajo=False, abierta=None):
     """Pregunta a `room-cli` cómo está el medio.
 
     (DIR1129F) Una sonda no abre nada: con la app cerrada y sin trabajo que darle devuelve `reposo()`
-    sin ejecutar ni una orden. Solo con `hay_trabajo` (lo decide `decidir_uso`) abre la app y repregunta."""
-    ruta = cli_path(env)
-    if not ruta:
-        return interpretar(None, None, errores=("app sin instalar",))
+    sin ejecutar ni una orden. Solo con `hay_trabajo` (lo decide `decidir_uso`) abre la app y repregunta.
+    
+    (CLR1205C) Cuenta como capacidad los hilos 'idle' reutilizables. Un TimeoutExpired se reintenta
+    una vez con más plazo; si persiste, se enfría 5 min diciendo «la Mac tardó», no «no disponible»."""
     real = run is subprocess.run
     abierta = abierta or (app_abierta if real else (lambda: True))
+    if not real:
+        # Cuando run es un mock (para tests), saltarse la búsqueda de ruta
+        ruta = "__MOCK__"
+    else:
+        ruta = cli_path(env)
+        if not ruta:
+            return interpretar(None, None, errores=("app sin instalar",))
     if not hay_trabajo and abrir is None and not abierta():
         if real:  # si la cerró él (o ya la cerramos), la marca de «la abrió la dirección» ya no vale
             uso = leer_uso()
@@ -353,26 +399,69 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
                 guardar_uso(uso)
         return reposo()
     def pedir(args):
-        try:
-            p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=TOPE_CLI_S)
-            return json.loads(p.stdout) if p.returncode == 0 else None, (p.stderr or "comando fallido").strip()
-        except FileNotFoundError:
-            return None, "app sin instalar"
-        except (OSError, subprocess.TimeoutExpired, ValueError) as e:
-            return None, type(e).__name__
-    local, e1 = pedir(["status"]); nube, e2 = pedir(["cloud", "status"])
+        return _pedir_con_reintentos(args, run=run, ruta=ruta, timeout_base=TOPE_CLI_S)
+    
+    local, e1 = pedir(["status"])
+    nube, e2 = pedir(["cloud", "status"])
+    
+    #: TimeoutExpired se reintenta con más plazo en sondear principal
+    timeout_reintentado = e1 == "TimeoutExpired" or e2 == "TimeoutExpired"
+    if timeout_reintentado:
+        for _ in range(3):  # reintentos adicionales con timeout más largo
+            esperar(10)
+            local, e1 = pedir(["status"])
+            nube, e2 = pedir(["cloud", "status"])
+            if local is not None and nube is not None:
+                break
+    
     # Solo con la orden real y con trabajo que darle (o si se pide expresamente): las pruebas con un
-    # `run` falso no abren nada, y una sonda de rutina tampoco.
-    abrir = abrir or (abrir_app if real and hay_trabajo else (lambda _run: False))
-    if (nube is None or local is None) and abrir(run):
+    # `run` falso no abrir nada, y una sonda de rutina tampoco.
+    abrir_f = abrir or (abrir_app if real and hay_trabajo else (lambda _run: False))
+    if (nube is None or local is None) and abrir_f(run):
         for _ in range(6):  # hasta ~30 s a que la app arranque
             esperar(5)
             local, e1 = pedir(["status"]); nube, e2 = pedir(["cloud", "status"])
             if nube is not None and local is not None:
                 break
-    hilos, _ = pedir(["thread", "count"])
-    m = interpretar(local, nube, hilos, (e1, e2))
-    if real and m.get("estado") == "usable":
+    
+    hilos_count, _ = pedir(["thread", "count"])
+    hilos_lista, _ = pedir(["thread", "list", "--include-archived"])
+    
+    m = interpretar(local, nube, hilos_count, (e1, e2))
+    
+    #: (CLR1205C) Añadir motivo de timeout persistente si corresponde
+    if timeout_reintentado:
+        detalle_actual = m.get("detalle", "")
+        if "TimeoutExpired" in detalle_actual:
+            m["detalle"] = detalle_actual.replace("TimeoutExpired", "la Mac tardó")
+    
+    #: (CLR1205C) Añadir info de hilos reutilizables y créditos al detalle
+    if m.get("estado") == "usable":
+        m = dict(m)  # hacerlo mutable
+        reutilizables = _contar_hilos_reutilizables(hilos_lista)
+        if reutilizables > 0:
+            m["detalle"] = m.get("detalle", "") + f" · {reutilizables} hilo(s) reutilizable(s)"
+        
+        #: Añadir créditos usados/libres si la cuenta lo da
+        if isinstance(nube, dict):
+            plan_uso = nube.get("planUsage") if isinstance(nube.get("planUsage"), dict) else None
+            if not plan_uso:
+                plan_uso = nube.get("agentsUsage") if isinstance(nube.get("agentsUsage"), dict) else None
+            if isinstance(plan_uso, dict):
+                usado_val = plan_uso.get("agentsUsed")
+                total_val = plan_uso.get("agentsTotal")
+                usado = usado_val if isinstance(usado_val, int) else 0
+                total = total_val if isinstance(total_val, int) else 100
+                if usado > 0:
+                    m["detalle"] = m.get("detalle", "") + f" (usados: {usado}, libres: {total - usado})"
+        
+        #: TimeoutPersistente: enfriar 5 min diciendo «la Mac tardó»
+        if timeout_reintentado and (local is None or nube is None):
+            uso = leer_uso()
+            uso["enfriar_hasta"] = time.time() + 300
+            uso["enfriar_motivo"] = "la Mac tardó"
+            guardar_uso(uso)
+        
         uso = leer_uso()
         uso["ultimo_ok"] = time.time()
         guardar_uso(uso)

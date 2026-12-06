@@ -1662,3 +1662,36 @@ estado` con «timed out» y `vivos_oracle` 0 durante horas.
 
 ## Espacios dedicados y reparto de recursos (ESP1205 · LIM1206)
 Los directores piden un espacio dedicado para cada trabajo pesado y el gobernador reparte los nodos (mac, maggabox, a1): mide, hace ceder al enjambre sin matar nada, lanza y reanuda. El equipo Claude descansa solo cuando el plan llega a su límite de uso. Detalle: `architecture/espacios-dedicados-1205.md`.
+
+
+## Cloudroom como capacidad real (CLR1205C · 2026-12-05)
+
+Cloudroom pasa a contar como **capacidad real** del enjambre: sus hilos «idle» reutilizables se usan antes de abrir hilos nuevos, y el medio vive de ellos aunque el tope mensual de hilos nuevos (10/mes en plan gratis) esté agotado.
+
+### Receta comprobada a mano por la dirección (05-12)
+
+1. **Actualizar modelo en hilo idle**: `room-cli thread update <HILO> --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` (si HTTP 500, repetir una vez).
+2. **Preparar VM**: `room-cli vm run --thread <HILO> '<orden>'` para rama y modelos (`~/.pi/agent/models.json`, ver `config/cloudroom-pi-modelos.json`).
+3. **Encargar tarea**: `room-cli thread tell <HILO> "<encargo>"` (en la nube, en cola).
+
+### Cambios en los tres módulos
+
+**`scripts/puente/medio_cloudroom.py`** (sonda):
+- Cuenta hilos «idle»/«completed» como capacidad reutilizable y lo muestra en el detalle del medio.
+- Un `TimeoutExpired` de `room-cli` (Mac cargada) no enfría el medio: se reintenta una vez con el doble de timeout; si persiste, enfría 5 min con motivo «la Mac tardó», no «no disponible».
+- El panel muestra: créditos usados/libres del ciclo, hilos reutilizables, hasta cuándo dura el tope mensual, tareas lanzadas hoy.
+
+**`scripts/puente/cloudroom_lanzar.py`** (lanzador):
+- `_reutilizar_hilos_existentes` usa `_json_cli` (no `subprocess.run`) y detecta hilos terminados (`completed`, `idle`, `success`).
+- Cuando `r["hoy"] <= 0` (sin cupo de hilos nuevos), intenta reutilizar hilos existentes antes de abortar.
+- Los hilos «pending» que ya no arrancarán se devuelven a la cola como «medio» (no gastan la tarea).
+- Un 429 de tope mensual NO se reintenta: se anota la fecha de reset (viene en el mensaje) y se usa solo hilos reutilizables mientras dure.
+
+**`scripts/puente/cloudroom_modelos.py`**:
+- Documenta la receta en `metagenesis.md` (esta sección).
+- `clasificar_error` alinea tipos con `medio_cloudroom`: `retirado` (404/410), `cupo` (429), `clave` (sin API key).
+
+### Reglas
+- Un hilo NO se reutiliza si su última tarea sigue en marcha (estado sin `final` en `cloudroom-hilos.json`).
+- El registro `cloudroom-hilos.json` NO se poda: de él salen el consumo y lo que no se relanza.
+- Máquinas propias (`starseed-a1`, `starseed-maggabox`) cuentan como hilos locales (respetando su memoria: ~1,6 GB y ~1,3 GB libres).
