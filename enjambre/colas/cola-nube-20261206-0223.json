@@ -1,0 +1,140 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py"
+   ],
+   "depende": [],
+   "segundos": 14,
+   "t": "2026-12-01 14:53:52",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796173171.061895,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:57:40",
+   "id": "APR1201R-d1c",
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió APR1201R: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/aprobador_automatico.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-12-01 14:13:16\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:16:22\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:19:31\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:22:36\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:25:44\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:27:47\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:30:12\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:53:37\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 82,
+   "id": "MV1125F-d3",
+   "titulo": "Ramas 4D: capas, perspectiva relativa y alcance (privacidad) del Multiverso (parte 3 de 3)",
+   "archivos": [
+    "src/lib/ramas4d/__tests__/alcance.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). capas.ts: catálogo de capas de la quinta dimensión (conciencia, capacidades, señales, alcance, sistema: político, educativo, cultural, social, IA, creación, MetaGenesis; universos paralelos = variaciones y versiones) y filtrarPorCapas. perspectiva(grafo, centro) recentra en una persona, grupo, comunidad o neurona. alcance.ts: visiblePara(nodo, observador) con la regla del contrato: lo privado ajeno NO aparece ni cuenta; podarGrafo(grafo, observador) quita nodos y aristas que el observador no puede ver (una arista visible nunca revela un nodo invisible). Pruebas de privacidad exhaustivas: dueño, contacto, miembro de grupo, extraño, público.\n\n## PARTE 3 DE 3 (la dirección dividió MV1125F: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/__tests__/alcance.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "MV1125F-d2"
+   ]
+  },
+  {
+   "id": "RUT1002",
+   "ola": "capacidad-1002",
+   "titulo": "Configuración reglas de enrutamiento Astraura IA",
+   "archivos": [
+    "src/modules/astraura/reglas-enrutamiento.ts",
+    "src/modules/astraura/reglas-enrutamiento.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea módulo de enrutamiento para Astraura IA. Define reglas por tipo de tarea: chat vivo → modelo mencionado en metagenesis.md; escritura → gemini-flash-lite → NIM minimax-m3.1; producción → gemini-4-neo; pruebas → gemini-3.8-flash-bajo. Función principal: elegirModelo(tarea: 'chat'|'escritura'|'produccion'|'prueba', ramDisponible: number). 12 tests con vitest verificando asignaciones correctas y fallback por memoria. Archivos NUEVOS en el worktree. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "UT8902",
+   "ola": "capacidad-1002",
+   "titulo": "Utilidad de logging minimalista",
+   "archivos": [
+    "scripts/utilidades/logger_min.py",
+    "scripts/utilidades/tests/test_logger_min.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro de logging minimalista en Python que proporcione una función `log(mensaje: str, nivel: str = 'INFO') -> None` que imprima mensajes con formato '[NIVEL] mensaje'. El módulo no debe configurar handlers ni dependencias externas. Incluir 3 pruebas unitarias que verifiquen que la función registra mensajes con el nivel correcto y que el formato es el esperado. Solo usar módulos de stdlib.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "VA1201",
+   "ola": "capacidad-1002",
+   "titulo": "Validador de compatibilidad de modelos IA",
+   "archivos": [
+    "src/lib/model-compat.ts",
+    "src/lib/__tests__/model-compat.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro para validación de compatibilidad de modelos de IA. El script debe recibir un catálogo de modelos con sus requerimientos de RAM y un modelo objetivo, y devolver si el modelo cabe en la capacidad disponible. Reglas: (1) función principal `validarCompatibilidad(catalogo, modeloId, ramDisponibleGB)` 100% pura (sin acceso a red, sin efectos laterales); (2) tipo `ModeloMetadato` con `id`, `nombre`, `ramMinGB`, `ramMaxGB`; (3) devuelve `{cabe: boolean, mensaje: string, ramNecesaria: number}`; (4) manejo de modelos inexistentes, valores nulos, ramDisponible negativa; (5) sin acceso a filesystem, sin imports de node; (6) escrito en TypeScript estricto con pruebas unitarias vitest. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "VAL1002",
+   "ola": "capacidad-1002",
+   "titulo": "Validación pura módulo capacidad-1002",
+   "archivos": [
+    "src/lib/validacion-capacidad.ts",
+    "src/tests/validacion-capacidad.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro en TypeScript para validar el sistema capacidad-1002. Exportar función validar(datos: any): {válido: boolean, errores: string[]} que verifique tipos y rangos esperados. Incluir suite de pruebas vitest con mínimo 5 casos de prueba que cubran datos válidos, datos nulos, tipos incorrectos y límites. No usar importaciones externas, solo TypeScript nativo y vitest. Todas las mensajerías en español.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "VCAP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Comparador de versiones para el detector de capas",
+   "archivos": [
+    "src/lib/capas/comparar-versiones.ts",
+    "src/lib/capas/comparar-versiones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo puro y NUEVO en src/lib/capas/comparar-versiones.ts. No toques otros archivos, no uses red, credenciales ni git, y no añadas dependencias (nada de paquetes semver). Exporta `analizarVersion(texto: string): { mayor: number; menor: number; parche: number; etiqueta: string | null; numeroEtiqueta: number | null } | null`, que devuelve null si el formato no es válido. Debe aceptar «0.5.1», «0.5.1-prueba.86» y «v2.5.0». Exporta también `compararVersiones(a: string, b: string): -1 | 0 | 1`: una versión con etiqueta va antes que la misma sin etiqueta, y las etiquetas se comparan por número, de modo que .86 va después de .9. Si alguna de las dos no es válida, lanza un `Error` en español. Exporta además `hayNueva(instalada: string, disponibles: string[]): string | null`, que devuelve la mayor de las disponibles si es posterior a la instalada e ignora las inválidas. Sin `any`, comentarios en español con acentos, ≤120 líneas. Escribe las pruebas en src/lib/capas/comparar-versiones.test.ts con `import { describe, it, expect } from \"vitest\"`. Cubre la comparación de prueba.83 con prueba.86, de prueba.9 con prueba.86, de una versión con etiqueta con la misma sin etiqueta, el prefijo v, las listas vacías y las inválidas. Prohibido `vi.mock`.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "VL1002",
+   "ola": "capacidad-1002",
+   "titulo": "Validación de esquemas de tarea",
+   "archivos": [
+    "src/lib/validacion/schema-validator.ts",
+    "src/lib/validacion/__tests__/schema-validator.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para validación de esquemas JSON. El módulo debe: 1) Exportar una función que reciba un objeto y un esquema definido con tipos (string, number, boolean, array, object) y campos obligatorios; 2) Validar que los tipos de datos coinciden con el esquema y reportar errores con la ruta del campo inválido; 3) Verificar que los campos obligatorios están presentes; 4) Retornar un objeto con los datos validados y un array de errores vacíos si la validación pasa. Sin red, sin credenciales, sin git. Pruebas puras con vitest: testear que la función validarSchema valida objetos correctos, rechaza tipos incorrectos y lista campos faltantes. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "APR1201R-d1c",
+   "UT8902",
+   "VA1201",
+   "VAL1002",
+   "VCAP1002",
+   "VL1002",
+   "RUT1002",
+   "MV1125F-d3"
+  ]
+ }
+}
