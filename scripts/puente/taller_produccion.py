@@ -718,6 +718,7 @@ def producir_bocetos(man, out, medio="mac"):
             except Exception:
                 pass
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
+<<<<<<< HEAD
     os.makedirs(out, exist_ok=True)
     os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
     lista = os.path.join(out, "animaticas", "lista.txt")
@@ -729,6 +730,19 @@ def producir_bocetos(man, out, medio="mac"):
                         os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
                        check=False, timeout=600)
     os.remove(lista)
+=======
+        os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
+        lista = os.path.join(out, "animaticas", "lista.txt")
+        horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
+        os.makedirs(os.path.dirname(lista), exist_ok=True)
+        with open(lista, "w") as f:
+            f.write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
+        if horizontales:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
+                            os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
+                           check=False, timeout=600)
+        os.remove(lista)
+>>>>>>> 9515c3823 (direccion-1129 · BAT1129S-d2: La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2))
     D.escribir(os.path.join(out, "bocetos.json"), hechos)
     ok = [h for h in hechos if h.get("mp4")]
     resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "

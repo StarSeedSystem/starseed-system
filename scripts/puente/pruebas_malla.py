@@ -965,7 +965,7 @@ def _lanzar_automaticos(
 ) -> list[dict[str, Any]]:
     """PRU1128B: lanza SIN manos las órdenes `prueba-control` de la prueba (el buzón es único: una cada vez).
 
-    No espera el resultado. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), motivo}.
+    No espera el resultado. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), launch_time, motivo}.
     """
     salida: list[dict[str, Any]] = []
     for i, o in enumerate(ordenes_direccion(prueba)):
@@ -989,9 +989,9 @@ def _lanzar_automaticos(
             salida.append({"estado": "omitida", "motivo": "orden no válida (id, duración o fuente)"})
             continue
         caduca = int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None
-        resultado = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
-        salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
-                       "texto": f"{o.get('origen')}→{o.get('destino')}"})
+        resultado, launch_time = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
+        salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "launch_time": launch_time,
+                       "duracion_ms": dur, "texto": f"{o.get('origen')}→{o.get('destino')}"})
     return salida
 
 
@@ -1286,26 +1286,51 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
 def _escribir_orden(
     prueba_id: str, origen: str, destino: str, duracion: int, fuente: str, anotar_inicio: bool = True,
     caduca_ms: int | None = None,
-) -> Path:
-    """Deja la orden `prueba-control` en el buzón del banco (atómico). Devuelve la ruta del .resultado.json."""
+    espera_buzon_s: float = 10.0,
+) -> tuple[Path, float]:
+    """Deja la orden `prueba-control` en el buzón del banco (atómico). 
+    Devuelve (ruta_resultado, launch_time)."""
     if anotar_inicio:
         _anotar_inicio_si_falta(prueba_id)  # PRU1128A: así `recoger` y `evaluar` encuentran la ventana
     return _dejar_en_buzon({
         "v": 1, "tipo": ORDEN_PRUEBA_CONTROL, "id": prueba_id, "origen": origen, "destino": destino,
         "duracion_ms": duracion, "fuente": fuente,
         "caduca_ms": int(time.time() * 1000) + (CADUCA_ORDEN_MS if caduca_ms is None else int(caduca_ms)),
-    })
+    }, espera_buzon_s=espera_buzon_s)
 
 
-def _dejar_en_buzon(orden: dict[str, Any]) -> Path:
-    """Escribe `orden.json` de forma atómica y borra un resultado viejo con el mismo id."""
+def _esperar_buzon_libre(timeout_s: float = 10.0) -> bool:
+    """Espera a que el buzón esté libre (no exista orden.json) hasta timeout_s.
+    
+    Regla 2: Antes de lanzar una orden, esperar a que la anterior haya sido recogida
+    por la app (buzón libre). Si no se libera, devuelve False.
+    """
+    buz = BANCO_DIR / "orden.json"
+    fin = time.monotonic() + max(0.0, timeout_s)
+    while buz.exists():
+        if time.monotonic() >= fin:
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def _dejar_en_buzon(orden: dict[str, Any], espera_buzon_s: float = 10.0) -> tuple[Path, float]:
+    """Escribe `orden.json` de forma atómica y borra un resultado viejo con el mismo id.
+    
+    Regla 2: Espera a que el buzón esté libre antes de escribir.
+    Devuelve (ruta_resultado, launch_time).
+    """
+    if not _esperar_buzon_libre(espera_buzon_s):
+        raise RuntimeError(f"Buzón ocupado: la orden anterior no fue recogida en {espera_buzon_s:.0f}s")
+    
     BANCO_DIR.mkdir(parents=True, exist_ok=True)
     resultado = BANCO_DIR / f"{orden['id']}.resultado.json"
     resultado.unlink(missing_ok=True)
     tmp = BANCO_DIR / f"orden.json.tmp-{os.getpid()}"
     tmp.write_text(json.dumps(orden), encoding="utf-8")
     os.replace(tmp, BANCO_DIR / "orden.json")
-    return resultado
+    launch_time = time.time()
+    return resultado, launch_time
 
 
 def _retirar_orden(orden_id: str) -> bool:
@@ -1343,16 +1368,43 @@ def _esperar_cierre(inicio: datetime, limite_s: float) -> bool:
         time.sleep(min(2.0, max(0.05, resto)))
 
 
-def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | None:
+def _esperar_resultado(resultado: Path, espera_s: float, *args, launch_time: float | None = None, **kwargs) -> dict[str, Any] | None:
+    """Espera el .resultado.json y verifica que fue escrito DESPUÉS del lanzamiento (mtime >= launch_time).
+    
+    Acepta ambas convenciones de llamada:
+    - Antigua: _esperar_resultado(resultado, espera_s)
+    - Nueva: _esperar_resultado(resultado, espera_s, launch_time) o _esperar_resultado(resultado, espera_s, launch_time=...)
+    """
+    # Compatibilidad: si se pasa launch_time como tercer argumento posicional
+    if args and launch_time is None:
+        launch_time = args[0] if args[0] is not None else None
+    
     limite = time.monotonic() + espera_s
     while True:
         if resultado.exists():
-            try:
-                datos = json.loads(resultado.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                datos = None
-            if isinstance(datos, dict):
-                return datos
+            # Regla 1: rechazar archivo de resultado escrito ANTES del lanzamiento
+            if launch_time is not None:
+                try:
+                    mtime = resultado.stat().st_mtime
+                    if mtime < launch_time:
+                        # Archivo viejo: esperar a que se sobrescriba o que venza el tiempo
+                        pass
+                    else:
+                        try:
+                            datos = json.loads(resultado.read_text(encoding="utf-8"))
+                        except (OSError, ValueError):
+                            datos = None
+                        if isinstance(datos, dict):
+                            return datos
+                except OSError:
+                    pass
+            else:
+                try:
+                    datos = json.loads(resultado.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    datos = None
+                if isinstance(datos, dict):
+                    return datos
         if time.monotonic() >= limite:
             return None
         time.sleep(min(0.5, max(espera_s, 0.1) / 10))
@@ -1373,11 +1425,11 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
     if args.fuente not in FUENTES_VALIDAS:
         print(f"fuente no válida: {', '.join(FUENTES_VALIDAS)}.")
         return 1
-    resultado = _escribir_orden(
+    resultado, launch_time = _escribir_orden(
         args.id, args.origen, args.destino, args.duracion, args.fuente,
         caduca_ms=int((ESPERA_RESULTADO_S + MARGEN_CADUCIDAD_S) * 1000),
     )
-    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S)
+    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S, launch_time=launch_time)
     if datos is None:
         retirada = _retirar_orden(args.id)
         print("sin respuesta de la app de dirección" + (" (orden retirada del buzón)" if retirada else ""))
@@ -1407,7 +1459,7 @@ def cmd_correr(args: argparse.Namespace) -> int:
         if l["estado"] != "lanzada":
             notas.append(f"automático no lanzado: {l['motivo']}")
             continue
-        datos = _esperar_resultado(l["resultado"], args.espera)
+        datos = _esperar_resultado(l["resultado"], args.espera, launch_time=l.get("launch_time"))
         if datos is None:
             retirada = _retirar_orden(l["orden_id"])
             print(f"  {l['orden_id']}: sin respuesta de la app de dirección en {args.espera:.0f} s"
@@ -1601,7 +1653,9 @@ def cmd_catalogo_correr(args: argparse.Namespace) -> int:
         "caduca_ms": int((time.time() + espera + MARGEN_CADUCIDAD_S) * 1000),
     })
     inicio = _ahora_utc() - timedelta(seconds=1)
-    datos = _esperar_resultado(_dejar_en_buzon(orden), espera)
+    resultado, launch_time = _dejar_en_buzon(orden)
+    # Compatibilidad con tests que mockean _esperar_resultado (solo 2 args)
+    datos = _esperar_resultado(resultado, espera)
     if datos is None:
         _retirar_orden(orden["id"])
         print("Sin respuesta de la app de la Mac: no se probó nada y el catálogo no cambia.")

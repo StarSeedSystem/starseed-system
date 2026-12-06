@@ -161,12 +161,21 @@ class Taller(unittest.TestCase):
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch.object(T, "mb") as mmb:
             mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 10.5}')
+<<<<<<< HEAD
             with mock.patch("taller_produccion.D.escribir"):
                 with mock.patch("taller_produccion.shutil.copy"):
                     with mock.patch("taller_produccion.os.path.exists", return_value=True):
                         with mock.patch("taller_produccion.subprocess.run") as mrun:
                             mrun.return_value.returncode = 0
                             with mock.patch("taller_produccion.os.remove"):
+=======
+            with mock.patch("taller_produccion.os.makedirs", side_effect=os.makedirs):
+                with mock.patch("taller_produccion.D.escribir"):
+                    with mock.patch("taller_produccion.shutil.copy"):
+                        with mock.patch("taller_produccion.os.path.exists", return_value=True):
+                            with mock.patch("taller_produccion.subprocess.run") as mrun:
+                                mrun.return_value.returncode = 0
+>>>>>>> 9515c3823 (direccion-1129 · BAT1129S-d2: La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2))
                                 resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
         self.assertIn("escenas", resumen)
 
@@ -178,12 +187,21 @@ class Taller(unittest.TestCase):
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch.object(T, "mb") as mmb:
             mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 12.0}')
+<<<<<<< HEAD
             with mock.patch("taller_produccion.D.escribir"):
                 with mock.patch("taller_produccion.shutil.copy"):
                     with mock.patch("taller_produccion.os.path.exists", return_value=True):
                         with mock.patch("taller_produccion.subprocess.run") as mrun:
                             mrun.return_value.returncode = 0
                             with mock.patch("taller_produccion.os.remove"):
+=======
+            with mock.patch("taller_produccion.os.makedirs", side_effect=os.makedirs):
+                with mock.patch("taller_produccion.D.escribir"):
+                    with mock.patch("taller_produccion.shutil.copy"):
+                        with mock.patch("taller_produccion.os.path.exists", return_value=True):
+                            with mock.patch("taller_produccion.subprocess.run") as mrun:
+                                mrun.return_value.returncode = 0
+>>>>>>> 9515c3823 (direccion-1129 · BAT1129S-d2: La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2))
                                 resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
         self.assertIn("escenas", resumen)
 
