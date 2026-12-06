@@ -45,9 +45,11 @@ REGLAS = (
 )
 
 L = ["Read", "Glob", "Grep"]                                   # solo mirar
-TALLER = L + ["Edit", "Write", "Bash(%s:*)" % BLENDER, "Bash(ffmpeg:*)", "Bash(ffprobe:*)", "Bash(ls:*)",
+# EQC1205b: Blender solo a través del guardián (un render a la vez, memoria mínima, tope de tiempo, sin huérfanos).
+RENDER = "/opt/homebrew/bin/python3 %s" % os.path.join(REPO, "scripts", "arsenal", "render_previz.py")
+TALLER = L + ["Edit", "Write", "Bash(%s:*)" % RENDER, "Bash(ffmpeg:*)", "Bash(ffprobe:*)", "Bash(ls:*)",
               "Bash(%s:*)" % os.path.expanduser("~/.starseed/venvs/estudio/bin/python")]  # mirar, escribir y renderizar en su carpeta de trabajo
-VETADAS = ["WebFetch", "WebSearch", "Bash(curl:*)", "Bash(git:*)", "Bash(rm:*)", "Bash(ssh:*)", "Bash(open:*)",
+VETADAS = ["Bash(%s:*)" % BLENDER, "Bash(blender:*)", "WebFetch", "WebSearch", "Bash(curl:*)", "Bash(git:*)", "Bash(rm:*)", "Bash(ssh:*)", "Bash(open:*)",
            "Bash(higgsfield:*)", "NotebookEdit"]
 
 
@@ -220,7 +222,27 @@ def _token():
         return None
 
 
-def llamar(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=None, mcp=None, run=subprocess.run,
+def correr_en_grupo(cmd, cwd=None, timeout=None, env=None, **_):
+    """Como subprocess.run(capture_output, text), pero en su propio grupo de procesos: si se agota el tiempo se cierra
+    el grupo entero (el agente y todo lo que lanzó), para que nunca quede un render huérfano (EQC1205b)."""
+    import signal
+    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                         text=True, start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(p.pid, sig)
+                p.wait(timeout=10)
+                break
+            except Exception:
+                continue
+        raise
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
+def llamar(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=None, mcp=None, run=correr_en_grupo,
            casa=None, cerrojo=None):
     """Llama a un agente del equipo. Devuelve {ok, texto, json, error, modelo, segundos, tokens, coste}."""
     a = POR_ID[agente]

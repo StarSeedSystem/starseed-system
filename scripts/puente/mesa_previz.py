@@ -50,20 +50,20 @@ def pedido_direccion(spec, veredicto, nota_direccion):
 
 
 def pedido_td(panel, trabajo, brief, correcciones):
-    orden = "%s -b --factory-startup -P %s/motor.py -- %s/specs/%s.json %s/salida/%s %s" % (
-        Q.BLENDER, trabajo, trabajo, panel, trabajo, panel, CACHE)
+    # EQC1205b: siempre por el guardián (borrador: solo el fotograma clave 16:9; un Blender a la vez en la máquina)
+    orden = "%s %s/motor.py %s/specs/%s.json %s/salida/%s" % (Q.RENDER, trabajo, trabajo, panel, trabajo, panel)
     return ("Eres el TD de previz. Rehaz el panel %s en Blender 5.2 según este BRIEF de la dirección de fotografía:\n%s\n\n%s"
             "CÓMO TRABAJAS (carpeta actual = tu copia de trabajo, solo puedes escribir aquí):\n"
             "1. Lee specs/%s.json y, en motor.py, la función que construye esta escena (busca DISPATCH_ESCENAS) y las ayudas que usa "
             "(configurar_mundo_hdri, importar_modelo_polyhaven, aplicar_textura_pbr, construir_maniqui, crear_material_principled).\n"
-            "2. Para iterar rápido añade a motor.py, si no existe, la opción spec[\"solo_still\"]=true que renderiza SOLO el fotograma "
-            "clave 16:9 (sin animática ni 9:16), y úsala en specs/%s.json mientras iteras.\n"
+            "2. El render es SIEMPRE en borrador y por el guardián: solo el fotograma clave 16:9 de specs/%s.json. Nunca llames a "
+            "Blender directamente ni lances dos renders a la vez; si el guardián responde «ocupado» o «memoria», espera y reintenta.\n"
             "3. Edita SOLO la función de esta escena y su spec (no rompas las demás escenas). Usa objetos, HDRI y texturas reales de la "
             "caché; materiales con Transmission para cristal; siluetas sin rostro; NINGÚN texto ni nombre en la geometría.\n"
             "4. Renderiza con ESTA orden exacta, sin cd, tuberías ni redirecciones:\n   %s\n"
             "5. Abre con Read el PNG generado en salida/%s/ y míralo: compáralo con cada criterio de aceptación del brief. Si no cumple, "
-            "corrige y vuelve a renderizar (máximo 5 renders).\n"
-            "6. Al terminar quita solo_still, renderiza la versión completa una vez y responde SOLO con JSON: {\"panel\": \"%s\", "
+            "corrige y vuelve a renderizar (máximo 4 renders en total; escena ligera: sin volumetría densa).\n"
+            "6. Al terminar NO hagas render completo (lo hará la dirección cuando el panel esté aprobado). Responde SOLO con JSON: {\"panel\": \"%s\", "
             "\"fotograma\": \"ruta relativa del PNG clave 16:9\", \"cambios\": [..], \"cumple\": [..], \"dudas\": [..]}."
             % (panel, json.dumps(brief, ensure_ascii=False),
                ("LA VERIFICACIÓN RECHAZÓ TU VERSIÓN ANTERIOR. Corrige exactamente esto:\n- " + "\n- ".join(correcciones) + "\n\n")
@@ -116,7 +116,7 @@ def mesa(etapa_dir, paneles, iteraciones=2, notas=None, llamar=Q.llamar, verific
         correcciones, ficha = [], {"aprobado": False, "iteraciones": 0}
         for i in range(1, iteraciones + 1):
             log(trabajo, "%s · TD de Blender (vuelta %d)" % (panel, i))
-            td = llamar("previz-blender", pedido_td(panel, trabajo, brief, correcciones), cwd=trabajo, timeout=2400)
+            td = llamar("previz-blender", pedido_td(panel, trabajo, brief, correcciones), cwd=trabajo, timeout=1500)
             ficha.update(iteraciones=i, td_segundos=td.get("segundos"), td_error=td.get("error"))
             png = fotograma(trabajo, panel, (td.get("json") or {}).get("fotograma") if isinstance(td.get("json"), dict) else None)
             if not png:

@@ -45,8 +45,11 @@ class Equipo1205(unittest.TestCase):
         c = Q.orden("previz-blender", "hola")
         self.assertIn("--allowedTools", c)
         vetadas = c[c.index("--disallowedTools") + 1:]
-        for v in ("WebFetch", "Bash(git:*)", "Bash(rm:*)", "Bash(higgsfield:*)", "Bash(curl:*)"):
+        for v in ("WebFetch", "Bash(git:*)", "Bash(rm:*)", "Bash(higgsfield:*)", "Bash(curl:*)", "Bash(%s:*)" % Q.BLENDER):
             self.assertIn(v, vetadas)
+        permitidas = c[c.index("--allowedTools") + 1:c.index("--disallowedTools")]
+        self.assertFalse([h for h in permitidas if "Blender.app" in h])  # EQC1205b: Blender solo por el guardián
+        self.assertTrue([h for h in permitidas if "render_previz.py" in h])
         self.assertNotIn("--allowedTools", Q.orden("direccion-guion", "hola"))  # dirección: solo texto
 
     def test_presupuesto_diario_corta_y_no_llama(self):
@@ -99,6 +102,33 @@ class Equipo1205(unittest.TestCase):
             doc = json.load(open(salida)); fin = json.load(open(ruta))
         self.assertEqual(doc["motor"], "claude"); self.assertEqual(doc["modelo"], "claude/claude-sonnet-5-5")
         self.assertEqual(fin["estado"], "informe"); self.assertNotIn("prompt", fin)
+
+    def test_guardian_de_render_no_lanza_con_otro_blender_ni_sin_memoria(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "arsenal"))
+        import render_previz as RP
+
+        class _P:
+            def __init__(self, rc=0, out=""):
+                self.returncode, self.stdout = rc, out
+
+        def con_blender(cmd, **k):
+            return _P(0) if cmd[0] == "pgrep" else _P(0, "System-wide memory free percentage: 60%")
+
+        def sin_memoria(cmd, **k):
+            return _P(1) if cmd[0] == "pgrep" else _P(0, "System-wide memory free percentage: 9%")
+
+        def libre(cmd, **k):
+            return _P(1) if cmd[0] == "pgrep" else _P(0, "System-wide memory free percentage: 41%")
+        self.assertIn("ocupado", RP.puede(con_blender, lambda: 1.0)[1])
+        self.assertIn("memoria", RP.puede(sin_memoria, lambda: 1.0)[1])
+        self.assertIn("cargada", RP.puede(libre, lambda: 40.0)[1])
+        self.assertEqual(RP.puede(libre, lambda: 2.0), (True, None))
+
+    def test_pedido_del_td_va_por_el_guardian(self):
+        t = M.pedido_td("P07", "/tmp/v23", {"intencion": "i"}, [])
+        self.assertIn("render_previz.py", t)
+        self.assertNotIn("Blender.app", t)
+        self.assertIn("NO hagas render completo", t)
 
     def test_mesa_previz_aprueba_solo_con_veredicto(self):
         with tempfile.TemporaryDirectory() as d:
