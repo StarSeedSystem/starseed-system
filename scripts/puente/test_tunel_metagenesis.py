@@ -141,6 +141,37 @@ class Entorno(unittest.TestCase):
         self.assertEqual(cuerpo["id"], 1)
         self.assertNotIn("clave", json.dumps(cuerpo))
 
+    def test_escribir_fila_motores_upsert_por_maquina(self):
+        vistas = []
+
+        class R:
+            status = 204
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def abrir(req, timeout=0):
+            vistas.append(req)
+            return R()
+
+        ok = T.escribir_fila_motores(("https://proyecto.supabase.co", "clave"), T.fila_motores_encendida(URL, "2026-10-10T10:00:00+00:00", "Mac", "mac"), abrir=abrir)
+        self.assertTrue(ok)
+        req = vistas[0]
+        self.assertIn("/rest/v1/metagenesis_motores?on_conflict=maquina", req.full_url)
+        self.assertIn("return=minimal", req.get_header("Prefer"))
+        cuerpo = json.loads(req.data)
+        self.assertEqual(cuerpo["maquina"], "Mac")
+        self.assertEqual(cuerpo["url"], URL)
+        self.assertEqual(cuerpo["tipo"], "mac")
+        self.assertNotIn("clave", json.dumps(cuerpo))
+
+    def test_escribir_fila_motores_sin_maquina_no_falla(self):
+        ok = T.escribir_fila_motores(("https://proyecto.supabase.co", "clave"), {"url": URL, "encendido": True})
+        self.assertTrue(ok)  # Si no hay maquina, no intenta escribir y devuelve True
+
 
 class Eco(http.server.BaseHTTPRequestHandler):
     """Genesis de mentira: devuelve lo que recibió. `/api/mando/troceado` responde sin largo."""
@@ -290,9 +321,10 @@ class TunelFalso:
 
 
 class Bucle(unittest.TestCase):
-    def _correr(self, tuneles, contesta, vueltas):
+    def _correr(self, tuneles, contesta, vueltas, escrito_motores=None):
         """Corre `ejecutar` con relojes falsos: cada espera cuenta una vuelta; tras `vueltas`, se para."""
         escrito, registro = [], []
+        escrito_motores_local = escrito_motores if escrito_motores is not None else []
         parar = threading.Event()
         cuenta = {"n": 0}
         real_wait = parar.wait
@@ -312,15 +344,17 @@ class Bucle(unittest.TestCase):
                 "contesta": contesta,
                 "contesta_local": lambda: True,
                 "escribir": lambda d: escrito.append(d) or True,
+                "escribir_motores": lambda d: escrito_motores_local.append(d) or True,
                 "parar": parar,
                 "log": lambda t: registro.append(T.tachar(t)) or T._log(t),
                 "ahora": lambda: "2026-10-10T10:00:00+00:00",
                 "maquina": "Mac",
+                "tipo": "mac",
             })
-        return escrito, registro, salida.getvalue()
+        return escrito, escrito_motores_local, registro, salida.getvalue()
 
     def test_publica_late_y_al_parar_apaga_sin_imprimir_la_url(self):
-        escrito, registro, salida = self._correr([TunelFalso(URL)], lambda u: True, vueltas=3)
+        escrito, escrito_motores, registro, salida = self._correr([TunelFalso(URL)], lambda u: True, vueltas=3)
         self.assertEqual(escrito[0]["url"], URL)
         self.assertTrue(escrito[0]["encendido"])
         self.assertIn({"encendido": True, "ultimo_latido": "2026-10-10T10:00:00+00:00", "motivo": None}, escrito)
@@ -328,19 +362,31 @@ class Bucle(unittest.TestCase):
         self.assertIsNone(escrito[-1]["url"])
         self.assertNotIn("trycloudflare", salida)
         self.assertNotIn("trycloudflare", " ".join(registro))
+        # Nueva tabla: también publica allí
+        self.assertEqual(escrito_motores[0]["maquina"], "Mac")
+        self.assertEqual(escrito_motores[0]["url"], URL)
+        self.assertEqual(escrito_motores[0]["tipo"], "mac")
+        self.assertTrue(escrito_motores[0]["encendido"])
+        self.assertEqual(escrito_motores[-1]["encendido"], False)
+        self.assertIsNone(escrito_motores[-1]["url"])
 
     def test_cloudflared_muerto_relanza_y_marca_apagada_entre_medias(self):
         muerto = TunelFalso(URL)
         estados = iter([True, False])  # contesta al publicar; luego cloudflared muere
         muerto.vivo = lambda: next(estados, False)
-        escrito, _r, _s = self._correr([muerto, TunelFalso(URL)], lambda u: True, vueltas=4)
+        escrito, escrito_motores, _r, _s = self._correr([muerto, TunelFalso(URL)], lambda u: True, vueltas=4)
         motivos = [d.get("motivo") for d in escrito if d.get("encendido") is False]
         self.assertIn("el túnel se cayó; relanzando", motivos)
+        # Nueva tabla también marca apagada entre medias
+        motivos_m = [d.get("motivo") for d in escrito_motores if d.get("encendido") is False]
+        self.assertIn("el túnel se cayó; relanzando", motivos_m)
 
     def test_sin_url_no_publica_nada_encendido(self):
-        escrito, _r, salida = self._correr([TunelFalso(None)], lambda u: True, vueltas=1)
+        escrito, escrito_motores, _r, salida = self._correr([TunelFalso(None)], lambda u: True, vueltas=1)
         self.assertTrue(all(d.get("encendido") is not True for d in escrito))
         self.assertIn("cloudflared no dio túnel", salida)
+        # Nueva tabla tampoco publica encendido
+        self.assertTrue(all(d.get("encendido") is not True for d in escrito_motores))
 
 
 class Plist(unittest.TestCase):

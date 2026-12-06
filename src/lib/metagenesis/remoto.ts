@@ -198,7 +198,7 @@ export function crearFetchRemoto(
     }) as typeof fetch;
 }
 
-/** La fila de `metagenesis_motor` tal como la lee un miembro. */
+/** La fila de `metagenesis_motor` tal como la lee un miembro (tabla vieja, compatibilidad). */
 export interface FilaMotor {
     url: string | null;
     encendido: boolean;
@@ -208,10 +208,88 @@ export interface FilaMotor {
     motivo: string | null;
 }
 
+/** La fila de `metagenesis_motores` (tabla nueva, múltiples motores). */
+export interface FilaMotorNueva {
+    maquina: string;
+    url: string | null;
+    encendido: boolean;
+    ultimo_latido: string | null;
+    arrancado_en: string | null;
+    tipo: "mac" | "a1" | "oracle" | "contenedor" | "otro" | null;
+    motivo: string | null;
+}
+
 /** Lo que devuelve la lectura de la fila (`motor.ts`). */
 export type LecturaMotor =
     | { ok: true; fila: FilaMotor | null }
     | { ok: false; motivo: string; sinTabla?: boolean };
+
+/** Lo que devuelve la lectura de la tabla nueva de motores. */
+export type LecturaMotores =
+    | { ok: true; filas: FilaMotorNueva[] }
+    | { ok: false; motivo: string; sinTabla?: boolean };
+
+/** Un motor candidato para sondear (viene de la tabla nueva o de la vieja). */
+export interface MotorCandidato {
+    maquina: string;
+    url: string;
+    tipo: "mac" | "a1" | "oracle" | "contenedor" | "otro" | null;
+    ultimo_latido: string | null;
+}
+
+/** Convierte filas de la tabla nueva a candidatos válidos (encendidos, con URL válida). */
+export function filasAMotoresCandidatos(filas: FilaMotorNueva[], hostsExtra: string[] = []): MotorCandidato[] {
+    return filas
+        .filter((f) => f.encendido && f.url && motorUrlValida(f.url, { hostsExtra }))
+        .map((f) => ({
+            maquina: f.maquina,
+            url: f.url!,
+            tipo: f.tipo,
+            ultimo_latido: f.ultimo_latido,
+        }));
+}
+
+/** Resultado de sondear múltiples motores a la vez. */
+export interface SondaMultiple {
+    /** El motor que contestó OK (el elegido). */
+    elegido: MotorCandidato | null;
+    /** Lista de lo probado: cada motor con su resultado de sonda. */
+    probados: Array<{ motor: MotorCandidato; sonda: SondaMotor }>;
+}
+
+/** PURA. Sonda TODOS los candidatos a la vez (con tope por motor) y elige el mejor.
+ *  Empate → el de latido más reciente. Si ninguno contesta, `elegido` es null. */
+export async function sondearMultiples(
+    candidatos: MotorCandidato[],
+    token: string | null,
+    sondearUno: (base: string, token: string | null) => Promise<SondaMotor>,
+    topeMs = 8000,
+): Promise<SondaMultiple> {
+    const probados: SondaMultiple["probados"] = [];
+    await Promise.all(
+        candidatos.map(async (m) => {
+            const control = new AbortController();
+            const reloj = setTimeout(() => control.abort(), topeMs);
+            try {
+                const sonda = await sondearUno(m.url, token);
+                probados.push({ motor: m, sonda });
+            } finally {
+                clearTimeout(reloj);
+            }
+        }),
+    );
+    const ok = probados.filter((p) => p.sonda.ok);
+    let elegido: MotorCandidato | null = null;
+    if (ok.length > 0) {
+        // Empate → latido más reciente
+        elegido = ok.reduce((mejor, actual) => {
+            const tMejor = mejor.motor.ultimo_latido ? Date.parse(mejor.motor.ultimo_latido) : -Infinity;
+            const tActual = actual.motor.ultimo_latido ? Date.parse(actual.motor.ultimo_latido) : -Infinity;
+            return tActual > tMejor ? actual : mejor;
+        }).motor;
+    }
+    return { elegido, probados };
+}
 
 export interface LecturaFila {
     /** Hay URL, la Mac dice «encendido» y el latido es reciente: merece la pena sondear. */

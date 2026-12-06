@@ -9,7 +9,17 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
-import { veredictoSonda, type FilaMotor, type LecturaMotor, type SondaMotor } from "@/lib/metagenesis/remoto";
+import {
+    veredictoSonda,
+    type FilaMotor,
+    type FilaMotorNueva,
+    type LecturaMotor,
+    type LecturaMotores,
+    type MotorCandidato,
+    type SondaMotor,
+    filasAMotoresCandidatos,
+    sondearMultiples,
+} from "@/lib/metagenesis/remoto";
 
 /** La fila del motor tal como la ve esta cuenta (null si no hay fila o no es miembro). */
 export async function leerMotor(): Promise<LecturaMotor> {
@@ -27,6 +37,28 @@ export async function leerMotor(): Promise<LecturaMotor> {
             return { ok: false, motivo: error.message || "No se pudo leer dónde está el motor." };
         }
         return { ok: true, fila: (data as FilaMotor | null) ?? null };
+    } catch (e) {
+        return { ok: false, motivo: e instanceof Error ? e.message : "sin red" };
+    }
+}
+
+/** Lee TODOS los motores encendidos de la tabla nueva. Si no existe o viene vacía, devuelve ok=false sinTabla. */
+export async function leerMotores(hostsExtra: string[] = []): Promise<{ ok: true; candidatos: MotorCandidato[] } | { ok: false; motivo: string; sinTabla?: boolean }> {
+    try {
+        const { data, error } = await createClient()
+            .from("metagenesis_motores")
+            .select("maquina,url,encendido,ultimo_latido,arrancado_en,tipo,motivo")
+            .eq("encendido", true);
+        if (error) {
+            const code = (error as { code?: string }).code ?? "";
+            if (code === "42P01" || code === "PGRST205") {
+                return { ok: false, sinTabla: true, motivo: "La base de datos aún no tiene la tabla de motores de MetaGenesis." };
+            }
+            return { ok: false, motivo: error.message || "No se pudo leer los motores." };
+        }
+        const filas = (data as FilaMotorNueva[] | null) ?? [];
+        const candidatos = filasAMotoresCandidatos(filas, hostsExtra);
+        return { ok: true, candidatos };
     } catch (e) {
         return { ok: false, motivo: e instanceof Error ? e.message : "sin red" };
     }

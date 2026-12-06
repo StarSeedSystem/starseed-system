@@ -4,11 +4,12 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { comprobarConexion, type DepsConexion } from "../conexion";
-import type { FilaMotor, SondaMotor } from "../remoto";
+import type { FilaMotor, SondaMotor, MotorCandidato } from "../remoto";
 
 const AHORA = Date.parse("2026-10-10T12:00:00Z");
 const MOTOR = "https://ala-bosque-rio.trycloudflare.com";
 const PAGINA = "https://starseed-os.vercel.app";
+const A1 = "https://a1-estrella.trycloudflare.com";
 
 function fila(c: Partial<FilaMotor> = {}): FilaMotor {
     return {
@@ -31,6 +32,7 @@ function deps(c: Partial<DepsConexion> & { sondas?: Record<string, SondaMotor> }
         token: async () => "token",
         acceso: async () => ({ miembro: true }),
         leerMotor: async () => ({ ok: true, fila: fila() }),
+        leerMotores: async () => ({ ok: false, sinTabla: true, motivo: "tabla nueva no existe" }),
         sondear: async (base) => sondas[base] ?? { ok: false, tipo: "sin-respuesta" },
         ahora: () => AHORA,
         ...c,
@@ -57,7 +59,7 @@ describe("comprobarConexion", () => {
         expect(leerMotor).not.toHaveBeenCalled();
     });
 
-    it("miembro con la Mac encendida → conectado por el túnel", async () => {
+    it("miembro con la Mac encendida → conectado por el túnel (tabla vieja, compatibilidad)", async () => {
         const r = await comprobarConexion(deps());
         expect(r).toMatchObject({ fase: "conectado", base: MOTOR, desde: "tunel", maquina: "Mac-de-Alex" });
     });
@@ -69,7 +71,7 @@ describe("comprobarConexion", () => {
         expect(leerMotor).not.toHaveBeenCalled();
     });
 
-    it("túnel publicado que no contesta → mac-apagada con el último latido", async () => {
+    it("túnel publicado que no contesta → mac-apagada con el último latido (tabla vieja)", async () => {
         const r = await comprobarConexion(deps({ sondas: { [MOTOR]: { ok: false, tipo: "sin-respuesta", estado: 530 } } }));
         expect(r).toMatchObject({ fase: "mac-apagada", latidoHaceMs: 20_000 });
     });
@@ -135,5 +137,100 @@ describe("comprobarConexion", () => {
             }),
         );
         expect(r).toMatchObject({ fase: "conectado", base: ALT, desde: "entorno-alterno", maquina: "Oracle A1" });
+    });
+
+    // --- Nuevas pruebas para la tabla de motores múltiples ---
+
+    it("dos motores en la tabla nueva, uno caído → conecta por el que contesta", async () => {
+        const leerMotores = vi.fn(async () => ({
+            ok: true as const,
+            candidatos: [
+                { maquina: "Mac-de-Alex", url: MOTOR, tipo: "mac" as const, ultimo_latido: new Date(AHORA - 20_000).toISOString() },
+                { maquina: "A1", url: A1, tipo: "a1" as const, ultimo_latido: new Date(AHORA - 60_000).toISOString() },
+            ] as MotorCandidato[],
+        }));
+        const r = await comprobarConexion(
+            deps({
+                leerMotor: async () => ({ ok: true, fila: fila({ encendido: false, url: null }) }),
+                leerMotores,
+                sondas: { [PAGINA]: { ok: false, tipo: "no-es-motor", estado: 404 }, [MOTOR]: { ok: false, tipo: "sin-respuesta" }, [A1]: { ok: true } },
+            }),
+        );
+        expect(r).toMatchObject({ fase: "conectado", base: A1, desde: "a1", maquina: "A1" });
+    });
+
+    it("dos motores en la tabla nueva, los dos caídos → sin-motor con los dos", async () => {
+        const leerMotores = vi.fn(async () => ({
+            ok: true as const,
+            candidatos: [
+                { maquina: "Mac-de-Alex", url: MOTOR, tipo: "mac" as const, ultimo_latido: new Date(AHORA - 20_000).toISOString() },
+                { maquina: "A1", url: A1, tipo: "a1" as const, ultimo_latido: new Date(AHORA - 60_000).toISOString() },
+            ] as MotorCandidato[],
+        }));
+        const r = await comprobarConexion(
+            deps({
+                leerMotor: async () => ({ ok: true, fila: fila({ encendido: false, url: null }) }),
+                leerMotores,
+                sondas: { [PAGINA]: { ok: false, tipo: "no-es-motor", estado: 404 }, [MOTOR]: { ok: false, tipo: "sin-respuesta" }, [A1]: { ok: false, tipo: "sin-respuesta" } },
+            }),
+        );
+        expect(r.fase).toBe("sin-motor");
+        if (r.fase === "sin-motor") {
+            expect(r.probados).toHaveLength(2);
+            expect(r.probados.map((p) => p.maquina).sort()).toEqual(["A1", "Mac-de-Alex"]);
+        }
+    });
+
+    it("el que estaba en uso cae → pasa al otro (empate de latido: el más reciente gana)", async () => {
+        // Mac latió hace 10s, A1 latió hace 5s → A1 debería ganar si ambos contestan
+        // Pero Mac no contesta, A1 sí → conecta por A1
+        const leerMotores = vi.fn(async () => ({
+            ok: true as const,
+            candidatos: [
+                { maquina: "Mac-de-Alex", url: MOTOR, tipo: "mac" as const, ultimo_latido: new Date(AHORA - 10_000).toISOString() },
+                { maquina: "A1", url: A1, tipo: "a1" as const, ultimo_latido: new Date(AHORA - 5_000).toISOString() },
+            ] as MotorCandidato[],
+        }));
+        const r = await comprobarConexion(
+            deps({
+                leerMotor: async () => ({ ok: true, fila: fila({ encendido: false, url: null }) }),
+                leerMotores,
+                sondas: { [PAGINA]: { ok: false, tipo: "no-es-motor", estado: 404 }, [MOTOR]: { ok: false, tipo: "sin-respuesta" }, [A1]: { ok: true } },
+            }),
+        );
+        expect(r).toMatchObject({ fase: "conectado", base: A1, desde: "a1", maquina: "A1" });
+    });
+
+    it("tabla nueva ausente → comportamiento como hoy (tabla vieja)", async () => {
+        const r = await comprobarConexion(
+            deps({
+                leerMotor: async () => ({ ok: true, fila: fila() }),
+                leerMotores: async () => ({ ok: false, sinTabla: true, motivo: "no existe" }),
+                sondas: { [PAGINA]: { ok: false, tipo: "no-es-motor", estado: 404 }, [MOTOR]: { ok: true } },
+            }),
+        );
+        expect(r).toMatchObject({ fase: "conectado", base: MOTOR, desde: "tunel", maquina: "Mac-de-Alex" });
+    });
+
+    it("tabla nueva vacía → cae a tabla vieja", async () => {
+        const r = await comprobarConexion(
+            deps({
+                leerMotor: async () => ({ ok: true, fila: fila() }),
+                leerMotores: async () => ({ ok: true, candidatos: [] }),
+                sondas: { [PAGINA]: { ok: false, tipo: "no-es-motor", estado: 404 }, [MOTOR]: { ok: true } },
+            }),
+        );
+        expect(r).toMatchObject({ fase: "conectado", base: MOTOR, desde: "tunel", maquina: "Mac-de-Alex" });
+    });
+
+    it("solo existe la Mac (tabla vieja) y no contesta → mac-apagada (compatibilidad)", async () => {
+        const r = await comprobarConexion(
+            deps({
+                leerMotor: async () => ({ ok: true, fila: fila() }),
+                leerMotores: async () => ({ ok: false, sinTabla: true, motivo: "no existe" }),
+                sondas: { [PAGINA]: { ok: false, tipo: "no-es-motor", estado: 404 }, [MOTOR]: { ok: false, tipo: "sin-respuesta" } },
+            }),
+        );
+        expect(r).toMatchObject({ fase: "mac-apagada", latidoHaceMs: 20_000 });
     });
 });

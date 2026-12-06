@@ -19,7 +19,7 @@ import Link from "next/link";
 import { ArrowRight, DatabaseZap, Loader2, LogIn, PlugZap, RefreshCw, ServerOff, ShieldAlert, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
-import { leerMotor, proveedorTokenDeLaSesion, sondearMotor } from "@/lib/metagenesis/motor";
+import { leerMotor, leerMotores, proveedorTokenDeLaSesion, sondearMotor } from "@/lib/metagenesis/motor";
 import { hostsExtraDeEntorno, textoHace } from "@/lib/metagenesis/remoto";
 import { comprobarConexion, type FaseConexion } from "@/lib/metagenesis/conexion";
 import { fetchSinGuardia, ponerModoRemoto } from "@/lib/mando/guardia-fetch";
@@ -90,6 +90,7 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                     return v;
                 },
                 leerMotor,
+                leerMotores,
                 sondear: (base, t) => sondearMotor(base, t, fetchSinGuardia()),
                 ahora: () => Date.now(),
             });
@@ -232,6 +233,21 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                     <p className="text-xs leading-relaxed text-amber-100/80">
                         {estado.motivo}
                         {estado.maquina ? ` Máquina: ${estado.maquina}.` : ""} {textoReintento(fallosRef.current)}
+                    </p>
+                    <p className="text-xs leading-relaxed text-emerald-100/85">
+                        MetaGenesis sigue operando arriba desde esta neurona, las neuronas activas de la malla, Oracle A1 y los entornos
+                        autónomos (con o sin la Mac encendida). Esta tarjeta solo aplica a la consola directa de la Mac.
+                    </p>
+                    {botonComprobar}
+                </Tarjeta>
+            );
+        case "sin-motor":
+            return (
+                <Tarjeta tono="ambar" icono={<ServerOff className="h-5 w-5" />} titulo="Ningún motor de MetaGenesis responde.">
+                    <p className="text-xs leading-relaxed text-amber-100/80">
+                        {estado.probados
+                            .map((p) => `${p.maquina} (${p.motivo}${p.latidoHaceMs !== null ? `, último latido ${textoHace(p.latidoHaceMs)}` : ""})`)
+                            .join("; ")}
                     </p>
                     <p className="text-xs leading-relaxed text-emerald-100/85">
                         MetaGenesis sigue operando arriba desde esta neurona, las neuronas activas de la malla, Oracle A1 y los entornos

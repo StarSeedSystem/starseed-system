@@ -64,6 +64,7 @@ ESPERA_URL_S = 60
 ESPERA_LIMITE_S = 20 * 60
 ESPERA_MAX_S = 10 * 60
 TABLA = "metagenesis_motor"
+TABLA_MOTORES = "metagenesis_motores"
 PID = os.path.expanduser("~/.starseed/tunel-metagenesis.pid")
 #: Cabecera que la puerta añade SIEMPRE: con ella `esPeticionDeEstaMaquina` dice que no.
 FORWARDED = 'for="_metagenesis-tunel"'
@@ -243,6 +244,23 @@ def fila_apagada(motivo):
     return {"url": None, "encendido": False, "motivo": motivo[:200]}
 
 
+def fila_motores_encendida(url, cuando, nombre, tipo="mac"):
+    return {"maquina": nombre, "url": url, "encendido": True, "ultimo_latido": cuando,
+            "arrancado_en": cuando, "tipo": tipo, "motivo": None}
+
+
+def fila_motores_latido(cuando, nombre):
+    return {"maquina": nombre, "encendido": True, "ultimo_latido": cuando, "motivo": None}
+
+
+def fila_motores_motivo(nombre, motivo):
+    return {"maquina": nombre, "motivo": motivo[:200]}
+
+
+def fila_motores_apagada(nombre, motivo):
+    return {"maquina": nombre, "url": None, "encendido": False, "motivo": motivo[:200]}
+
+
 # ─── entorno y Supabase ─────────────────────────────────────────────────────────────────
 
 
@@ -293,6 +311,24 @@ def escribir_fila(cred, datos, abrir=None):
             return 200 <= r.status < 300
     except (urllib.error.URLError, OSError, ValueError):
         return False
+
+
+def escribir_fila_motores(cred, datos, abrir=None):
+    """Upsert en `metagenesis_motores` por `maquina` (PK). Si la tabla no existe, no falla: True."""
+    base, clave = cred
+    if "maquina" not in datos:
+        return True
+    cuerpo = dict(datos, actualizado_en=ahora_iso())
+    req = urllib.request.Request(
+        "%s/rest/v1/%s?on_conflict=maquina" % (base, TABLA_MOTORES), json.dumps(cuerpo).encode("utf-8"),
+        {"apikey": clave, "Authorization": "Bearer " + clave, "Content-Type": "application/json",
+         "Prefer": "resolution=merge-duplicates,return=minimal", "User-Agent": AGENTE},
+        method="POST")
+    try:
+        with (abrir or urllib.request.urlopen)(req, timeout=15) as r:
+            return 200 <= r.status < 300
+    except (urllib.error.URLError, OSError, ValueError):
+        return True
 
 
 def estado_http(url, timeout=15.0):
@@ -369,6 +405,7 @@ class Puerta(http.server.BaseHTTPRequestHandler):
             return
         cors = cabeceras_cors(origen)
         cuerpo = self._cuerpo()
+        inicio = time.monotonic()
         try:
             conn = http.client.HTTPConnection(*self.destino, timeout=self.tope_s)
             conn.putrequest(self.command, self.path, skip_host=True, skip_accept_encoding=True)
@@ -391,6 +428,11 @@ class Puerta(http.server.BaseHTTPRequestHandler):
             r = conn.getresponse()
         except (OSError, http.client.HTTPException):
             return self._responder(502, "Genesis local no responde en la Mac.")
+        except BrokenPipeError:
+            ms = int((time.monotonic() - inicio) * 1000)
+            ruta_sin_params = self.path.split("?", 1)[0].split("#", 1)[0]
+            print("[%s] aviso: BrokenPipeError %s %s %dms" % (time.strftime("%Y-%m-%d %H:%M:%S"), self.command, ruta_sin_params, ms), flush=True)
+            return
         try:
             self.send_response_only(r.status, r.reason)
             for k, v in r.getheaders():
@@ -424,6 +466,11 @@ class Puerta(http.server.BaseHTTPRequestHandler):
                 self.wfile.write(b"0\r\n\r\n")
         finally:
             conn.close()
+        # Registro de respuestas no 2xx/304: método, ruta sin parámetros, estado, ms.
+        if not (200 <= r.status < 300 or r.status == 304):
+            ms = int((time.monotonic() - inicio) * 1000)
+            ruta_sin_params = self.path.split("?", 1)[0].split("#", 1)[0]
+            print("[%s] %s %s %d %dms" % (time.strftime("%Y-%m-%d %H:%M:%S"), self.command, ruta_sin_params, r.status, ms), flush=True)
 
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_HEAD = _reenviar
 
@@ -569,11 +616,14 @@ def matar_huerfano(ruta=PID):
 
 def ejecutar(d):
     """Bucle del servicio. `d` trae: crear_tunel(), contesta(url), contesta_local(), escribir(datos),
-    parar (threading.Event), log(texto), ahora(), maquina — y, si hay A1, crear_reenvio().
+    escribir_motores(datos), parar (threading.Event), log(texto), ahora(), maquina, tipo —
+    y, si hay A1, crear_reenvio().
     Nunca pasa la URL ni la IP del A1 a `log`."""
     intentos = 0
     tunel = None
     reenvio, avisado_sin_a1 = None, False
+    tipo_motor = d.get("tipo", "mac")
+    escribir_motores = d.get("escribir_motores", lambda _: True)
     try:
         # (LNN1028E) El SSH del A1 se abre aparte: su caída NO tumba el túnel de Genesis, y sin
         # A1 no se abre (el recuerdo sigue con Memvid y nada falla). Si muere, se relanza.
@@ -594,6 +644,7 @@ def ejecutar(d):
                 motivo = ("Cloudflare limitó los túneles rápidos; reintento en 20 min" if limite
                           else "cloudflared no dio túnel; reintento")
                 d["escribir"](fila_apagada(motivo))
+                escribir_motores(fila_motores_apagada(d["maquina"], motivo))
                 d["log"](motivo + (": " + tunel.ultimas[-1] if tunel.ultimas else ""))
                 d["parar"].wait(ESPERA_LIMITE_S if limite else espera_relanzar(intentos))
                 intentos += 1
@@ -606,6 +657,7 @@ def ejecutar(d):
                     break
                 if d["contesta"](url):
                     publicado = d["escribir"](fila_encendida(url, d["ahora"](), d["maquina"]))
+                    escribir_motores(fila_motores_encendida(url, d["ahora"](), d["maquina"], tipo_motor))
                     d["log"]("túnel publicado en la tabla (la URL no se muestra)" if publicado
                              else "el túnel contesta pero no pude escribir en la tabla")
                     break
@@ -640,16 +692,19 @@ def ejecutar(d):
                     datos = fila_latido(d["ahora"]()) if publicado else fila_encendida(url, d["ahora"](), d["maquina"])
                     if d["escribir"](datos):
                         publicado, motivo_puesto = True, None
+                    escribir_motores(fila_motores_latido(d["ahora"](), d["maquina"]))
                 elif accion == "relanzar":
                     d["log"]("cloudflared terminó o el túnel dejó de contestar: lo relanzo")
                     break
                 elif not local_ok and motivo_puesto != "local":
                     d["escribir"](fila_motivo("Genesis no responde en la Mac (el túnel sigue levantado)"))
+                    escribir_motores(fila_motores_motivo(d["maquina"], "Genesis no responde en la Mac (el túnel sigue levantado)"))
                     d["log"]("Genesis local no responde; el túnel sigue")
                     motivo_puesto = "local"
             tunel.parar()
             if not d["parar"].is_set():
                 d["escribir"](fila_apagada("el túnel se cayó; relanzando"))
+                escribir_motores(fila_motores_apagada(d["maquina"], "el túnel se cayó; relanzando"))
                 d["parar"].wait(espera_relanzar(intentos))
                 intentos += 1
     finally:
@@ -658,6 +713,7 @@ def ejecutar(d):
         if reenvio is not None:
             reenvio.parar()
         d["escribir"](fila_apagada("la Mac paró el túnel de MetaGenesis"))
+        escribir_motores(fila_motores_apagada(d["maquina"], "la Mac paró el túnel de MetaGenesis"))
         d["log"]("túnel parado y fila marcada como apagada")
 
 
@@ -705,10 +761,12 @@ def main(argv=None):
             "contesta": contesta_motor,
             "contesta_local": lambda: contesta_motor("http://127.0.0.1:%d" % PUERTO_MOTOR),
             "escribir": lambda datos: escribir_fila(cred, datos),
+            "escribir_motores": lambda datos: escribir_fila_motores(cred, datos),
             "parar": parar,
             "log": _log,
             "ahora": ahora_iso,
             "maquina": maquina(),
+            "tipo": "mac",
         })
     finally:
         puerta.shutdown()

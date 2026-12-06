@@ -19,7 +19,9 @@ import {
     leerFilaMotor,
     motorUrlValida,
     type LecturaMotor,
+    type MotorCandidato,
     type SondaMotor,
+    sondearMultiples,
 } from "@/lib/metagenesis/remoto";
 
 export type FaseConexion =
@@ -37,7 +39,12 @@ export type FaseConexion =
     | { fase: "mac-apagada"; latidoHaceMs: number | null; motivo: string; maquina: string | null }
     | { fase: "rechazado"; estado?: number }
     | { fase: "sin-tabla"; motivo: string }
-    | { fase: "error"; motivo: string };
+    | { fase: "error"; motivo: string }
+    | {
+          fase: "sin-motor";
+          /** Lista de motores probados con su último latido y motivo de fallo. */
+          probados: Array<{ maquina: string; latidoHaceMs: number | null; motivo: string }>;
+      };
 
 export interface DepsConexion {
     hostname: string;
@@ -50,6 +57,7 @@ export interface DepsConexion {
     token: (forzar?: boolean) => Promise<string | null>;
     acceso: () => Promise<{ miembro: boolean } | null>;
     leerMotor: () => Promise<LecturaMotor>;
+    leerMotores: (hostsExtra: string[]) => Promise<{ ok: true; candidatos: MotorCandidato[] } | { ok: false; motivo: string; sinTabla?: boolean }>;
     sondear: (base: string, token: string | null) => Promise<SondaMotor>;
     ahora: () => number;
 }
@@ -89,53 +97,98 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
         }
     }
 
-    const lectura = await d.leerMotor();
-    if (!lectura.ok && !d.motoresAlternativos?.length) {
-        if (rechazoLocal !== undefined) return { fase: "rechazado", estado: rechazoLocal };
-        return lectura.sinTabla ? { fase: "sin-tabla", motivo: lectura.motivo } : { fase: "error", motivo: lectura.motivo };
-    }
+    // 1) Leer la tabla NUEVA de motores múltiples
+    const lecturaNueva = await d.leerMotores(d.hostsExtra);
+    const candidatosNuevos = lecturaNueva.ok ? lecturaNueva.candidatos : [];
 
-    const fila = lectura.ok ? lectura.fila : null;
-    const resumen = leerFilaMotor(fila, d.ahora(), d.hostsExtra);
-    const base = fila?.encendido ? motorUrlValida(fila.url, { hostsExtra: d.hostsExtra }) : null;
-    const maquina = fila?.maquina?.trim() || null;
-
-    if (base) {
-        const sonda = await d.sondear(base, token);
-        if (sonda.ok) {
-            return { fase: "conectado", base, desde: "tunel", maquina, comprobadoEn: d.ahora() };
+    // 2) Leer la tabla VIEJA (compatibilidad) si no hay candidatos nuevos
+    let filaVieja: MotorCandidato | null = null;
+    let lecturaViejaOk = false;
+    if (candidatosNuevos.length === 0) {
+        const lectura = await d.leerMotor();
+        lecturaViejaOk = lectura.ok;
+        if (lectura.ok && lectura.fila?.encendido) {
+            const baseVieja = motorUrlValida(lectura.fila.url, { hostsExtra: d.hostsExtra });
+            if (baseVieja) {
+                filaVieja = {
+                    maquina: lectura.fila.maquina?.trim() || "Mac",
+                    url: baseVieja,
+                    tipo: "mac",
+                    ultimo_latido: lectura.fila.ultimo_latido,
+                };
+            }
         }
-        if (sonda.tipo === "rechazado") return { fase: "rechazado", estado: sonda.estado };
     }
 
+    // 3) Construir lista completa de candidatos a sondear (nuevos + vieja + alternativos)
+    const todosCandidatos: MotorCandidato[] = [...candidatosNuevos];
+    if (filaVieja) todosCandidatos.push(filaVieja);
     if (d.motoresAlternativos?.length) {
         for (const m of d.motoresAlternativos) {
             const valida = motorUrlValida(m.base, { hostsExtra: d.hostsExtra, origenPagina: d.origenPagina, permitirLocal: true });
-            if (!valida || valida === base || valida === d.origenPagina) continue;
-            const sAlt = await d.sondear(valida, token);
-            if (sAlt.ok) {
-                return {
-                    fase: "conectado",
-                    base: valida,
-                    desde: "entorno-alterno",
-                    maquina: m.maquina ?? null,
-                    comprobadoEn: d.ahora(),
-                };
-            }
-            if (sAlt.tipo === "rechazado") return { fase: "rechazado", estado: sAlt.estado };
+            if (!valida) continue;
+            if (todosCandidatos.some((c) => c.url === valida)) continue;
+            todosCandidatos.push({
+                maquina: m.maquina ?? "entorno-alterno",
+                url: valida,
+                tipo: "otro",
+                ultimo_latido: null,
+            });
         }
     }
 
-    if (rechazoLocal !== undefined) return { fase: "rechazado", estado: rechazoLocal };
-    if (!lectura.ok) {
-        return lectura.sinTabla ? { fase: "sin-tabla", motivo: lectura.motivo } : { fase: "error", motivo: lectura.motivo };
+    // 4) Si no hay ningún candidato, devolver error según corresponda
+    if (todosCandidatos.length === 0) {
+        if (rechazoLocal !== undefined) return { fase: "rechazado", estado: rechazoLocal };
+        if (!lecturaNueva.ok && lecturaNueva.sinTabla && !lecturaViejaOk) {
+            return { fase: "sin-tabla", motivo: lecturaNueva.motivo };
+        }
+        if (!lecturaViejaOk) {
+            // La tabla vieja tampoco existe o falló
+            const lectura = await d.leerMotor();
+            if (!lectura.ok) return lectura.sinTabla ? { fase: "sin-tabla", motivo: lectura.motivo } : { fase: "error", motivo: lectura.motivo };
+        }
+        return { fase: "mac-apagada", latidoHaceMs: null, motivo: "No hay motores de MetaGenesis publicados.", maquina: null };
     }
-    if (!base) return { fase: "mac-apagada", latidoHaceMs: resumen.latidoHaceMs, motivo: resumen.motivo, maquina };
 
-    return {
-        fase: "mac-apagada",
-        latidoHaceMs: resumen.latidoHaceMs,
-        motivo: resumen.motivo || "El túnel de la Mac no contesta.",
-        maquina,
-    };
+    // 5) Sondear TODOS a la vez con tope por motor
+    const resultado = await sondearMultiples(todosCandidatos, token, d.sondear, 8000);
+
+    // 6) Si alguno contestó OK → conectado
+    if (resultado.elegido) {
+        const desde = resultado.elegido.tipo === "mac" ? "tunel" : resultado.elegido.tipo === "otro" ? "entorno-alterno" : resultado.elegido.tipo;
+        return {
+            fase: "conectado",
+            base: resultado.elegido.url,
+            desde,
+            maquina: resultado.elegido.maquina,
+            comprobadoEn: d.ahora(),
+        };
+    }
+
+    // 7) Si hubo rechazo en la app nativa local, priorizar ese rechazo
+    if (rechazoLocal !== undefined) return { fase: "rechazado", estado: rechazoLocal };
+
+    // 8) Ninguno contestó → fase "sin-motor" con la lista de lo probado
+    const probados = resultado.probados.map((p) => {
+        const latidoHaceMs = p.motor.ultimo_latido ? Math.max(0, d.ahora() - Date.parse(p.motor.ultimo_latido)) : null;
+        let motivo = "Sin respuesta";
+        if (p.sonda.tipo === "rechazado") motivo = `Rechazado (${p.sonda.estado})`;
+        else if (p.sonda.tipo === "no-es-motor") motivo = `No es motor (${p.sonda.estado})`;
+        return { maquina: p.motor.maquina, latidoHaceMs, motivo };
+    });
+
+    // Si solo existe la Mac (tabla vieja) y no hay tabla nueva, mantener "mac-apagada" para compatibilidad
+    const soloMacVieja = !lecturaNueva.ok && lecturaNueva.sinTabla && filaVieja && candidatosNuevos.length === 0 && !d.motoresAlternativos?.length;
+    if (soloMacVieja) {
+        const resumen = leerFilaMotor(lecturaViejaOk ? { ...filaVieja, motivo: null } as any : null, d.ahora(), d.hostsExtra);
+        return {
+            fase: "mac-apagada",
+            latidoHaceMs: resumen.latidoHaceMs,
+            motivo: resumen.motivo || "El túnel de la Mac no contesta.",
+            maquina: filaVieja.maquina,
+        };
+    }
+
+    return { fase: "sin-motor", probados };
 }
