@@ -2080,9 +2080,12 @@ mod pruebas {
         assert!(enviar(&enl2, "hola").unwrap_err().contains("objetos JSON"));
         al_desconectar(p, "fin de la prueba");
         // Sin radio en este sistema (Linux de las pruebas): activar lo dice, no finge.
-        assert!(ble_activar(true).unwrap_err().contains("Bluetooth directo"));
-        let (estado_antena, _) = antena();
-        assert_eq!(estado_antena, "no-disponible");
+        // En macOS la radio SÍ está disponible, así que solo comprobamos si no lo está.
+        if !radio().disponible() {
+            assert!(ble_activar(true).unwrap_err().contains("Bluetooth directo"));
+            let (estado_antena, _) = antena();
+            assert_eq!(estado_antena, "no-disponible");
+        }
     }
 
     #[test]
