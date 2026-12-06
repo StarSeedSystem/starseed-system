@@ -233,7 +233,8 @@ ESQUEMAS = {
          "tipo": _s("string", "Tipo de nota: eleccion, detalle, observacion, decision, opciones, pendiente.", enum=["decision", "eleccion", "opciones", "observacion", "detalle", "pendiente", "parte"]),
          "accion": _s("string", "Acción a realizar: leer, agregar.", enum=["leer", "agregar"]),
          "texto": _s("string", "Texto de la nota (requerido para acción agregar)."),
-         "autor": _s("string", "Autor de la nota (opcional, por defecto 'direccion').")},
+         "autor": _s("string", "Autor de la nota (opcional, por defecto 'direccion')."),
+         "limite": _s("integer", "Máximo de notas a devolver al leer (por defecto 8, últimas).", minimum=1, maximum=100)},
         ["accion"]
     ),
 }
@@ -926,8 +927,9 @@ def _llamar(nombre, args):
         tipo = args.get("tipo")
         texto = args.get("texto")
         autor = args.get("autor") or "direccion"
+        limite = args.get("limite") or 8
         if accion == "leer":
-            notas = PA.notas(proyecto=proyecto, paso=paso)
+            notas = PA.notas(proyecto=proyecto, paso=paso, n=limite)
             return "\n".join(["%s · %s %s · %s · %s (%s)" % (d["t"], d["proyecto"], d["paso"], d["tipo"], d["texto"], d["autor"]) for d in notas])
         elif accion == "agregar":
             if not tipo or not texto:

@@ -148,9 +148,9 @@ def detectar_tipo_mensaje(texto):
     """
     texto_limpio = str(texto or "").strip()
     
-    # Patrón: "<proyecto> <paso>: elijo X"
-    # Ajuste: permite el signo '#' antes del número de paso y mejora la coincidencia del proyecto
-    patron_eleccion = re.match(r'^<[^>]+>\s+#?\d+:\s*elijo\s+(.+)$', texto_limpio, re.IGNORECASE)
+    # Patrón: "#proyecto #paso: elijo X" o "#proyecto paso: elijo X"
+    # Permite proyecto con #, paso con o sin #, y espacios flexibles
+    patron_eleccion = re.match(r'^#?\w+(?:\s+\w+)*\s+#?\d+:\s*elijo\s+(.+)$', texto_limpio, re.IGNORECASE)
     if patron_eleccion:
         return "eleccion", patron_eleccion.group(1).strip()
     
@@ -159,8 +159,8 @@ def detectar_tipo_mensaje(texto):
     if patron_nota:
         return "detalle", patron_nota.group(1).strip()
     
-    # Patrón: "... observación: ..."
-    patron_obs = re.search(r'observación:\s*(.+)$', texto_limpio, re.IGNORECASE)
+    # Patrón: "... observación: ..." o "... observacion: ..."
+    patron_obs = re.search(r'observaci[oó]n:\s*(.+)$', texto_limpio, re.IGNORECASE)
     if patron_obs:
         return "observacion", patron_obs.group(1).strip()
     
