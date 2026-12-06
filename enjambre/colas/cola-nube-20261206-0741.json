@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "PAV1205B",
+   "ola": "PAV1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "titulo": "Canal de diseño en MetaGenesis: tarjeta de parte de avance con opciones elegibles y panel de notas por proyecto",
+   "archivos": [
+    "src/components/metagenesis/parte-avance-card.tsx",
+    "src/components/metagenesis/notas-proyecto-panel.tsx",
+    "src/lib/metagenesis/partes-avance.ts",
+    "src/lib/metagenesis/__tests__/partes-avance.test.ts"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-05 18:23 · Maggasukha: elecciones de variaciones con opciones comandadas desde el canal de diseño en todos sus medios",
+   "prompt": "Lee metagenesis.md (PAV1205) y el formato de scripts/puente/parte_avance.py (contexto.proyecto, paso, parte, estado; opciones [{id,nombre,que}]). En el chat del canal de diseño de /metagenesis, los mensajes con ese contexto se pintan como tarjeta de parte: estado, qué es, para qué se usa, datos técnicos plegables, enlaces a carpetas (Biblioteca y Drive) y, si hay opciones, botones para elegir una y un campo de nota; al elegir se envía al canal el mensaje «<proyecto> <paso>: elijo X · <nota>». Panel lateral «Notas del proyecto» que lee el libro de notas por la API existente del director. Módulo puro con pruebas vitest; sin next build en la Mac.",
+   "dependencias_ya_en_main": [
+    "PAV1205A-d2"
+   ]
+  }
+ ]
+}
