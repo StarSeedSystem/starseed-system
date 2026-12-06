@@ -1,0 +1,144 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "ARS1205",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 04:32 · Maggasukha: «que se instalen en StarSeed OS para todos los medios de producción como la Protomolécula, los lienzos de creación, Astraura y la Librería autoactualizable» · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "segundos": 11,
+   "t": "2026-12-06 03:07:01",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "titulo": "Protomolécula y lienzos de creación: herramientas del arsenal 1205 en el puente creativo y el catálogo de la Protomolécula (parte 1 de 3)",
+   "archivos": [
+    "src/lib/library/puente-herramientas-creativas.ts"
+   ],
+   "depende": [],
+   "intentos_auto": 8,
+   "apartada_por": "vigia-resultados",
+   "arreglo": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "ARS1205B2b-d1b",
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §3. Añade a HERRAMIENTAS_DISENO_ABIERTO (puente-herramientas-creativas.ts, ≤115 líneas: si no cabe, mueve el arsenal a un módulo hermano puro y re-expórtalo) las herramientas activables del arsenal con formatos y superficies: manim (video; metagenesis, protomolecula, lienzo-universal), librosa (audio, timeline), pixelfx (raster, video), lemo-opuscar (video), video-shotcraft (video, timeline), blender-mcp (3d), react-three-rapier (3d; lienzo-universal, protomolecula), openscreen (video), rvm (video), ace-step (audio). IDs alineados con las fichas lib-* de repos-1205.ts y con src/lib/protomolecula/catalogo-herramientas.ts (añade allí las mismas con aviso de licencia; MMAudio marcada «solo previz no comercial»). Pruebas vitest: cada herramienta aparece en herramientasParaSuperficie('protomolecula') o 'lienzo-universal' según corresponda; sin duplicados. Si el puente pasa de 115 líneas, crea src/lib/library/arsenal-1205-herramientas.ts (puro) y re-expórtalo desde puente-herramientas-creativas.ts: la tarea anterior se cerró sin cambios por ese límite.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/puente-herramientas-creativas.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: Astraura usa el arsenal en todos sus medios · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Astraura: habilidad «estudio audiovisual» que elige la herramienta del arsenal por intención (parte 1 de 3)",
+   "archivos": [
+    "src/ai/astraura/habilidades/estudio-audiovisual.ts"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205C2",
+   "segundos": 15,
+   "t": "2026-12-06 03:07:18",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 6,
+   "id": "ARS1205C2-d1b",
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y src/ai/astraura/habilidades/diseno-web.ts como modelo. Crea la habilidad pura estudio-audiovisual.ts: dada una intención en español (diagrama o dato animado, montaje al ritmo, efecto pixel, película con estilo de cine, promo de producto, escena 3D, físicas en la web, demo de pantalla, recortar a una persona del fondo, música de fondo, efectos de sonido, desglosar un vídeo de referencia, storyboard, primer corte de A-roll, b-roll libre) devuelve la herramienta del arsenal, el nodo donde corre, cómo se invoca (texto de arsenal_audiovisual.py) y su restricción de licencia o créditos (reverse-any-video y Higgsfield solo con aprobación; MMAudio solo previz no comercial). Regístrala en elegir-habilidad.ts. Pruebas vitest con 14 intenciones.\n\n## PARTE 1 DE 3 (la dirección dividió ARS1205C2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/ai/astraura/habilidades/estudio-audiovisual.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/ai/astraura/habilidades/estudio-audiovisual.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "ARS1205E2",
+   "ola": "ARS1205",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Revisión (sin rediseño): auditoría de los lienzos de creación y el lienzo que no se usa",
+   "archivos": [
+    "architecture/lienzos-auditoria-1205.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-05 04:32 · Maggasukha: «hay un lienzo que no se usa y aún falta rediseñarlo; lo haremos después pero para que se considere revisarlo» · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "prompt": "SOLO DOCUMENTO, ningún cambio de código. Inventaría los lienzos de creación del OS y su uso real (importadores, rutas, enlaces de navegación): /pizarra (canvas-board + tldraw-board + xr-view), /pizarras (work-centers), /design-canvas (DesignIntegrationCanvas), creation/lienzo-composer (creation-center), publish/canvas-editor, el widget gen5/_catalogo/lienzo.tsx (sin importadores directos: comprueba si lo registra un catálogo dinámico) y audiomorphic-canvas. Identifica el lienzo que no se usa o queda huérfano, con pruebas (grep, rutas, telemetría local si existe). Escribe architecture/lienzos-auditoria-1205.md: tabla de lienzos, cuál no se usa y por qué, qué herramientas del arsenal 1205 le darían sentido (Blender MCP, Rapier, manim, pixelfx, librosa) y un brief de rediseño para cuando Maggasukha lo pida. No borres ni rediseñes nada."
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "PRU1129B-d3"
+   ],
+   "segundos": 19,
+   "t": "2026-12-01 15:04:16",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796173171.061895,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:57:40",
+   "id": "BAT1129S-d1c",
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 1 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/pruebas_malla.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 72,
+   "id": "ALC1125Fc",
+   "titulo": "Almacenes: la capacidad de almacenamiento como señal de capa (privada, grupo, comunidad, pública) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/almacenes/oferta.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Sección 5 (última parte): la oferta de almacenamiento se anuncia como las demás capacidades de la neurona (reutiliza capacidades-nodo.ts y el patrón de internet compartido y capacidad por malla): cuánto, a quién (privada, grupo, comunidad, pública), cuándo y con qué tope; apagada por defecto. Pruebas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46189142275`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 46123533769) falla «pruebas TS»: 235:60\n ❯ mountStateImpl node_modules/react-dom/cjs/react-dom-client.development.js:6355:24\n ❯ mountState node_modules/react-dom/cjs/react-dom-client.development.js:6376:22\n ❯ Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:22784:18\n ❯ Proxy.process.env.NODE_ENV.exports.useState node_modules/react/cjs/react.development.js:1500:34\n ❯ AjustesNeurona src/components/mesh/mapa-senales/ajustes-centro.tsx:235:45\n ❯ Object.react-stack-bottom-frame node_modules/react-dom/cjs/react-dom-client.development.js:22428:20\n ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:5757:22\n\n\n2026-11-28T08:06:01.9855454Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46189142275:refs/remotes/origin/nube/46189142275\"` y `git cherry-pick --no-commit 10c34d118485`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/almacenes/__tests__/oferta.test.ts, src/lib/almacenes/oferta.ts, src/lib/network/capacidades-nodo.ts, src/lib/network/ficha-propia.ts, src/lib/recursos/adaptadores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "ALC1125Fb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46189142275",
+   "dependencias_ya_en_main": [
+    "ALC1125A",
+    "ALC1125E-d2"
+   ]
+  },
+  {
+   "id": "RTRTCOL1012Bdsbbbbbbbcbbbbbbbbbbbbb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que fa",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea RTCOL1012Bdsbbbbbbb («Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx») se hizo en main por otro camino; su rama nube/38622533724 queda archivada en `refs/archivo/nube/38622533724` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.95)\n\nTU TAREA (RTRTCOL1012Bdsbbbbbbb · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"sin trabajo en curso, el botón de desconectar está deshabilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toBe(\"No tiene trabajo en curso: puedes apagarlo sin más.\");\n        expect(b.desconectar.confirmar).toBe(false);\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: \"\" } });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Dejar de usar como contenedor\" });\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"mostrar botón de desconectar cuando hay trabajo en curso con 1 agente\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 1 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toContain(\"1 agente\");\n        expect(b.desconectar.confirmar).toBe(true);\n    });\n```\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40058372970`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40058372970:refs/remotes/origin/nube/40058372970\"` y `git cherry-pick --no-commit af65853ce1d7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\nSi la rama no aporta nada que main no tenga ya (con ese nombre o con otro), responde `NO APLICA: <motivo>` y para: no inventes trabajo. ANTES de responderlo, deshaz todo lo que trajo el paso 1 con `git reset -q --hard main` (vuelve a main: borra los archivos preparados y también los commits de punto de control que el vigilante ya haya hecho con ese trabajo; `reset --hard HEAD` no basta) y comprueba DOS cosas: que `git status --porcelain` no imprime nada y que `git rev-list --count main..HEAD` da 0. El orquestador solo da la tarea por «sin cambios» con las dos; si queda algo preparado o la rama lleva commits por delante de main, la trata como una escritura, la pasa por las puertas y vuelve a pedir reparación.\nSi aporta algo, déjalo con tsc y las pruebas en verde y quédate solo con los archivos de esta tarea (src/components/metagenesis/__tests__/colmena-botones.test.tsx): el paso 1 puede traer los de otra tarea (el «Archivos que tocó» de arriba es de la rama, no de la tarea); devuélvelos a como estaban en main (`git rm -rqf --ignore-unmatch -- <ruta>` si eran nuevos, `git checkout main -- <ruta>` si ya existían; no `git checkout HEAD`: el punto de control ya puede llevar la versión de la nube).",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40058372970"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-051459.json": [
+   "ARS1205C2-d1b",
+   "ARS1205B2b-d1b",
+   "BAT1129S-d1c",
+   "ALC1125Fc",
+   "ARS1205E2",
+   "RTRTCOL1012Bdsbbbbbbbcbbbbbbbbbbbbb"
+  ]
+ }
+}
