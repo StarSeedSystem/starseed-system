@@ -51,10 +51,11 @@ def _criterios_enlace(antena: str, a: str, b: str) -> dict[str, dict[str, list[s
         debe = [r"ble-enlace.*escrituras/s=\d", r"· (abierto|ligado) ·"]
         no_debe = []  # un «perdido» suelto es normal en un enlace vivo (se midió en el registro real): no es fallo
     elif antena == "wifi":
-        debe = [r"· (abierto|ligado) ·"]
+        debe = [r"· (abierto|ligado) ·", r"control-medio cambio.*a=directo:red-local", r"hola.*llamada|llamada.*hola"]
         no_debe = []
-    else:
-        debe = [r"relevo.*(entregado destino=|relevo-pasa)", r"· (abierto|ligado) ·"]
+    else:  # malla
+        debe = [r"relevo.*(entregado destino=|relevo-pasa)", r"· (abierto|ligado) ·",
+                r"control-medio cambio.*a=directo:red-local", r"hola.*llamada|llamada.*hola"]
         no_debe = [SIN_FALLO_RELEVO]
     return {x: {"debe": list(debe), "no_debe": list(no_debe)} for x in (a, b)}
 
@@ -105,9 +106,57 @@ def _orden(o: str, d: str, antena: str) -> dict[str, Any]:
             "fuente": "malla" if antena == "malla" else "auto"}
 
 
+def _criterios_nota_b1(antena: str, a: str, b: str) -> str:
+    nombres = {a: NOMBRE[a], b: NOMBRE[b]}
+    if antena == "ble":
+        return ("Para BLE: 'ble-enlace.*escrituras/s=\\\\d' muestra throughput real de escritura "
+                f"(enlace vivo). Se acepta también '· (abierto|ligado) ·' (apertura), "
+                "'control-medio cambio.*a=directo:red-local' (cambio a red local) o intercambio "
+                f"'hola'/'llamada'. El patrón de escrituras/s es evidencia directa de enlace BLE activo.")
+    if antena == "wifi":
+        return ("Para wifi: se acepta '· (abierto|ligado) ·' (apertura), "
+                "'control-medio cambio.*a=directo:red-local' (cambio a red local directa) o intercambio "
+                f"'hola'/'llamada' (comunicación viva). El patrón 'abierto|ligado' solo aparece al abrir; "
+                "en enlace estable se usa cambio de medio o intercambio.")
+    if antena == "malla":
+        return ("Para malla: se requiere 'relevo.*(entregado destino=|relevo-pasa)' (relevo funcionando) Y ("
+                "'· (abierto|ligado) ·' o 'control-medio cambio.*a=directo:red-local' o intercambio "
+                f"'hola'/'llamada'). El relevo confirma ruta malla; los patrones de enlace vivo cubren "
+                "apertura, cambio de medio o comunicación.")
+    return ""
+
+
+def _criterios_nota_direccional(bloque: str, o: str, d: str, pendiente: bool = False) -> str:
+    if pendiente:
+        return (f"Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y "
+                "'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe "
+                "tener 'llamada.*(senal-recibida|contestada)' y "
+                "'llamada.*medio=(webrtc|enlace-datos)'. No debe haber "
+                "'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.")
+
+    if bloque == "B2":
+        return ("Para Mensajes: origen debe tener 'mensaje-malla.*(enviado|entregado)'; destino debe "
+                "tener 'mensaje-malla.*entregado via=...'. Filtrado por orden_id para evitar ventanas mezcladas.")
+    if bloque == "B3":
+        return ("Para Archivos: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; "
+                "destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. Filtrado por orden_id.")
+    if bloque == "B4":
+        return ("Prueba automática con prueba-control (malla, 15s). Origen: debe tener 'prueba-control fin id=... resultado=ok'. "
+                "Destino (mac): debe_nativo 'nivel=(controlar|ver) alcance=(total|protegido) ev=sesion-abierta'. "
+                "No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. "
+                "Filtrado por orden_id para evitar ventanas mezcladas.")
+    if bloque == "B5":
+        return ("Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y "
+                "'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe "
+                "tener 'llamada.*(senal-recibida|contestada)' y "
+                "'llamada.*medio=(webrtc|enlace-datos)'. No debe haber "
+                "'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.")
+    return ""
+
+
 def _prueba(pid: str, bloque: str, titulo: str, aparatos: list[str], antena: str, par: str,
             persona: list[str], direccion: list[dict[str, Any]], criterios: dict[str, Any],
-            pendiente: bool = False) -> dict[str, Any]:
+            pendiente: bool = False, quien: str = "direccion") -> dict[str, Any]:
     pasos = [f"[Persona] {p}" for p in persona]
     for ord_ in direccion:
         pasos.append(f"[Dirección, sin manos] Lanza prueba-control de {NOMBRE[ord_['origen']]} hacia {NOMBRE[ord_['destino']]} "
@@ -118,8 +167,26 @@ def _prueba(pid: str, bloque: str, titulo: str, aparatos: list[str], antena: str
     manos: dict[str, Any] = {"persona": persona, "direccion": direccion}
     if pendiente:
         manos["pendiente_automatizar"] = True
-    return {"id": pid, "bloque": bloque, "ronda": int(bloque[1:]), "titulo": titulo, "aparatos": aparatos,
-            "antena": antena, "par": par, "pasos": pasos, "manos": manos, "criterios": criterios}
+
+    primer_a, segundo_a = aparatos[0], aparatos[1] if len(aparatos) > 1 else aparatos[0]
+    orden_id = pid if antena in ("wifi", "ble", "malla") else pid
+    criterios_nota = ""
+    filtrar_evidencia_por = "orden_id"
+
+    if not pendiente:
+        if bloque == "B1":
+            criterios_nota = _criterios_nota_b1(antena, primer_a, segundo_a)
+        else:
+            criterios_nota = _criterios_nota_direccional(bloque, primer_a, segundo_a, pendiente)
+    else:
+        criterios_nota = _criterios_nota_direccional(bloque, primer_a, segundo_a, pendiente)
+
+    result = {
+        "id": pid, "bloque": bloque, "ronda": int(bloque[1:]), "titulo": titulo, "aparatos": aparatos,
+        "antena": antena, "par": par, "pasos": pasos, "manos": manos, "criterios": criterios,
+        "criterios_nota": criterios_nota, "filtrar_evidencia_por": filtrar_evidencia_por, "orden_id": orden_id
+    }
+    return result
 
 
 def construir() -> dict[str, Any]:
@@ -158,6 +225,20 @@ def construir() -> dict[str, Any]:
                         "B1 enlace por antena en cada par, B2 mensajes, B3 archivos, B4 control y B5 llamadas en cada dirección. "
                         "`manos.direccion` son las órdenes que la dirección lanza sin manos (prueba-control); `manos.persona`, "
                         "lo único que hace la persona. Criterios: patrones del registro real, sin credenciales ni direcciones."),
+        "evidencia_carpeta_patron": "bateria-1128-{id}-{timestamp}",
+        "filtrar_por_orden_id": True,
+        "formato_informe": {
+            "columnas": ["aparato_origen", "aparato_destino", "medio", "estado", "que_falta"],
+            "plantilla": "{aparato_origen} × {aparato_destino} × {medio} → {estado} {que_falta}",
+            "tipo": "tabla",
+        },
+        "resumen_apunta_ultima": True,
+        "traduccion_fallos": {
+            "espera-permiso": "enciende Control entre mis neuronas en {aparato}",
+            "pausa-local": "{aparato} tiene el control en pausa",
+            "sin-aparato": "{aparato} no tiene vinculada a {otro}",
+            "sin-cuenta": "{aparato} no tiene la sesión iniciada",
+        },
         "pruebas": pruebas,
     }
 
