@@ -578,18 +578,18 @@ def escena_semilla_estudio(spec: dict, poly_dir: str):
     importar_modelo_polyhaven(poly_dir, "potted_plant_01", (1.15, 1.05, 0.0), altura_objetivo=0.82, etiqueta="Planta_P02")
 
     # Mapa comunitario enrollado + tablero plegado + nodos táctiles iluminados
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.05, -0.02, alt + 0.005))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.05, -0.02, alt + 0.01))
     mapa = bpy.context.active_object
-    mapa.scale = (0.48, 0.34, 0.006)
+    mapa.scale = (0.48, 0.34, 0.02)
     mapa.rotation_euler = (0, 0, math.radians(6))
     mapa.data.materials.append(mat_papel)
 
-    nodos = [Vector((-0.18, 0.06, alt + 0.02)), Vector((0.02, -0.09, alt + 0.02)), Vector((0.14, 0.05, alt + 0.02))]
+    nodos = [Vector((-0.18, 0.06, alt + 0.03)), Vector((0.02, -0.09, alt + 0.03)), Vector((0.14, 0.05, alt + 0.03))]
     for idx_n, np in enumerate(nodos):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.018, location=np)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.025, location=np)
         bpy.context.active_object.data.materials.append(mat_fil_v if idx_n % 2 == 0 else mat_fil_a)
-    crear_capsula_silueta("filamento_1", nodos[0], nodos[1], 0.005, 0.005, mat_fil_v)
-    crear_capsula_silueta("filamento_2", nodos[1], nodos[2], 0.005, 0.005, mat_fil_a)
+    crear_capsula_silueta("filamento_1", nodos[0], nodos[1], 0.008, 0.008, mat_fil_v)
+    crear_capsula_silueta("filamento_2", nodos[1], nodos[2], 0.008, 0.008, mat_fil_a)
 
     # Pila de libros artesanales
     for idx_b, (dz, rot_b, mat_b) in enumerate(((0.018, -8, mat_tapa1), (0.052, 5, mat_tapa2), (0.086, -4, mat_tapa3))):
