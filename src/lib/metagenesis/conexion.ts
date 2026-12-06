@@ -18,6 +18,7 @@ import {
     esAppNativaLocal,
     leerFilaMotor,
     motorUrlValida,
+    type FilaMotor,
     type LecturaMotor,
     type MotorCandidato,
     type SondaMotor,
@@ -170,7 +171,12 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
 
     // 6) Si alguno contestó OK → conectado
     if (resultado.elegido) {
-        const desde = resultado.elegido.tipo === "mac" ? "tunel" : resultado.elegido.tipo === "otro" ? "entorno-alterno" : resultado.elegido.tipo;
+        const tipo = resultado.elegido.tipo;
+        const desde = tipo === "mac"
+            ? "tunel"
+            : tipo === "a1"
+                ? "a1"
+                : "entorno-alterno";
         return {
             fase: "conectado",
             base: resultado.elegido.url,
