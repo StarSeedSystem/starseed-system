@@ -30,6 +30,13 @@ import {
     type EstadoEntrega,
     type MensajeDirector,
 } from "@/lib/mando/chat-director-tipos";
+import {
+    avisoAmbosCaidos,
+    avisoEspejo,
+    fusionarConEspejo,
+    macNoResponde,
+    type IdCanalMetaGenesis,
+} from "@/lib/mando/canal-por-espejo";
 import { MensajeDelDirector } from "@/components/mando/chat-director-mensaje";
 import { CompositorDirector, migrarAPresidente, type ModeloOpcion } from "@/components/mando/chat-director-compositor";
 import { BarraEstadoPresidente } from "@/components/mando/barra-estado-presidente";
@@ -39,6 +46,7 @@ import {
     perfilDePestana,
     type IdCanalEspecializado,
 } from "@/lib/mando/canales-especializados";
+import { crearClienteChatsGenesis, type ClienteChatsGenesis, type RespuestaFeed as RespuestaFeedEspejo } from "@/lib/chats-genesis/puerta-chats";
 
 const CLAVE_PLEGADO = "starseed.mando.director.plegado";
 const CLAVE_MODELO = "starseed.mando.director.modelo";
@@ -163,6 +171,10 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
     const [ultimoModelo, setUltimoModelo] = useState("");
     const [modelos, setModelos] = useState<ModeloOpcion[]>([]);
     const [aviso, setAviso] = useState<string | null>(null);
+    // Espejo del A1: cliente, si se está usando y último latido.
+    const [clienteEspejo] = useState<ClienteChatsGenesis>(() => crearClienteChatsGenesis());
+    const [usandoEspejo, setUsandoEspejo] = useState(false);
+    const [latidoEspejo, setLatidoEspejo] = useState<RespuestaFeedEspejo["latido"]>(null);
     // El compositor no se monta hasta la primera lectura: su modelo inicial es el
     // último usado, y ese dato llega con el feed (montarlo antes fijaría el de defecto).
     const [cargado, setCargado] = useState(false);
@@ -188,25 +200,89 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
     }, []);
 
     const cargar = useCallback(async (soloNuevos: boolean) => {
+        // 1) Intentar leer de la Mac
+        let datosMac: FeedRespuesta | null = null;
+        let errorMac: string | null = null;
+        let estadoMac: number | null = null;
         try {
             const ultimo = ultimoTRef.current;
             const params = new URLSearchParams({ limite: "150" });
             if (soloNuevos && ultimo) params.set("desde", ultimo);
             const res = await fetch(`/api/mando/director-chat?${params.toString()}`, { cache: "no-store" });
-            if (!res.ok) return;
-            const datos = (await res.json()) as FeedRespuesta;
-            const recibidos = Array.isArray(datos.mensajes) ? datos.mensajes : [];
+            estadoMac = res.status;
+            if (!res.ok) {
+                errorMac = `HTTP ${res.status}`;
+            } else {
+                datosMac = (await res.json()) as FeedRespuesta;
+            }
+        } catch (e) {
+            errorMac = e instanceof Error ? e.message : "sin respuesta";
+            estadoMac = 0;
+        }
+
+        // 2) Si la Mac respondió bien, usamos sus datos y limpiamos estado de espejo
+        if (datosMac) {
+            const recibidos = Array.isArray(datosMac.mensajes) ? datosMac.mensajes : [];
             setMensajes((previos) => (soloNuevos ? fusionarFeed(previos, recibidos) : fusionarFeed(recibidos)).slice(-500));
             setEnvioLocal((local) => local && feedConfirmaEnvio(local, recibidos) ? null : local);
-            if (datos.entregas) setEntregas(datos.entregas);
-            if (datos.detalles) setDetalles(datos.detalles);
-            if (typeof datos.ultimoModelo === "string") setUltimoModelo(datos.ultimoModelo);
+            if (datosMac.entregas) setEntregas(datosMac.entregas);
+            if (datosMac.detalles) setDetalles(datosMac.detalles);
+            if (typeof datosMac.ultimoModelo === "string") setUltimoModelo(datosMac.ultimoModelo);
             setCargado(true);
+            if (usandoEspejo) setUsandoEspejo(false);
+            setLatidoEspejo(null);
             setAviso(null);
-        } catch {
-            setAviso("No se pudo leer el chat; se reintenta en unos segundos.");
+            return;
         }
-    }, []);
+
+        // 3) La Mac no respondió: intentar el espejo del A1 (canal "principal" → fuente "direccion")
+        const fuente = "direccion" as const;
+        let datosEspejo: RespuestaFeedEspejo | null = null;
+        let errorA1: string | null = null;
+        try {
+            const ultimo = ultimoTRef.current;
+            const r = await clienteEspejo.feed({ fuente, desde: soloNuevos && ultimo ? Date.parse(ultimo) / 1000 : undefined, limite: 150 });
+            if (r.ok) {
+                datosEspejo = r;
+            } else {
+                errorA1 = r.error;
+            }
+        } catch (e) {
+            errorA1 = e instanceof Error ? e.message : "sin respuesta";
+        }
+
+        // 4) Si el espejo respondió, fusionar y mostrar aviso
+        if (datosEspejo) {
+            const registros = datosEspejo.registros;
+            const mensajesEspejo = registros.map((reg) => ({
+                ...reg,
+                canales: reg.canales ?? [],
+                uso: reg.uso,
+                sintesis: reg.sintesis,
+                eleccion: reg.eleccion,
+                evento: reg.evento,
+                tarea: reg.tarea,
+                modelo: reg.modelo,
+                respondeA: reg.respondeA,
+            })) as MensajeDirector[];
+            setMensajes((previos) => (soloNuevos ? fusionarConEspejo(previos, registros) : fusionarConEspejo([], registros)).slice(-500));
+            if (datosEspejo.entregas) {
+                // El espejo trae entregas en formato diferente; las convertimos si hace falta
+                // Por ahora no las usamos para el chat principal
+            }
+            setLatidoEspejo(datosEspejo.latido);
+            setUsandoEspejo(true);
+            setCargado(true);
+            setAviso(avisoEspejo(datosEspejo.latido));
+            return;
+        }
+
+        // 5) Ambos fallaron: mostrar aviso con los dos errores
+        const msgMac = errorMac ?? (estadoMac !== null ? `HTTP ${estadoMac}` : "sin respuesta");
+        const msgA1 = errorA1 ?? "sin respuesta";
+        setAviso(avisoAmbosCaidos(msgMac, msgA1));
+        setCargado(true);
+    }, [clienteEspejo, usandoEspejo]);
 
     useEffect(() => {
         ultimoTRef.current = mensajes[mensajes.length - 1]?.t;

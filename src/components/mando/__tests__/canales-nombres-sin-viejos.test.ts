@@ -18,6 +18,8 @@ const ARCHIVOS = [
     "src/components/mando/centro-mando.tsx",
 ];
 
+const IMPORT_CANALES_NOMBRES = "@/lib/mando/canales-especializados";
+
 const NOMBRES_VIEJOS = [
     ["Dirección", "principal"],
     ["Dirección", "general"],
@@ -40,6 +42,6 @@ describe("los canales de dirección no escriben su nombre a mano", () => {
         const texto = plegar(codigo);
         const encontrados = NOMBRES_VIEJOS.filter((viejo) => texto.includes(plegar(viejo)));
         expect(encontrados, `${relativo} todavía escribe: ${encontrados.join(", ")}`).toEqual([]);
-        expect(codigo).toContain("@/lib/mando/canales-nombres");
+        expect(codigo).toContain(IMPORT_CANALES_NOMBRES);
     });
 });

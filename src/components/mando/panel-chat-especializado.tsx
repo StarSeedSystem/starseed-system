@@ -3,12 +3,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Send, ShieldAlert, Sparkles, Reply } from "lucide-react";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
-import { nombreDeCanal } from "@/lib/mando/canales-nombres";
+import { nombreDeCanal, PERFILES_CANALES } from "@/lib/mando/canales-especializados";
 import type { AdjuntoRicoCanal, ContextoEntregaCanal, EstadoNodoSincronia, PermisosCapaCanal } from "@/lib/mando/mensajes-ricos-canal";
 import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
 import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
 import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
+import {
+    avisoAmbosCaidos,
+    avisoEspejo,
+    fusionarConEspejo,
+    macNoResponde,
+    fuenteEspejoDeCanal,
+    registroEspejoAMensajeDirector,
+    type IdCanalMetaGenesis,
+} from "@/lib/mando/canal-por-espejo";
+import { crearClienteChatsGenesis, type ClienteChatsGenesis, type RespuestaFeed as RespuestaFeedEspejo } from "@/lib/chats-genesis/puerta-chats";
+import type { MensajeDirector } from "@/lib/mando/chat-director-tipos";
 
 interface MensajeHilo {
     id: string;
@@ -77,24 +88,116 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
     const [enviando, setEnviando] = useState(false);
     const [aviso, setAviso] = useState<string | null>(null);
     const [respuestaA, setRespuestaA] = useState<{ mensaje_id: string; archivo: string; version: string } | null>(null);
+    // Espejo del A1
+    const [clienteEspejo] = useState<ClienteChatsGenesis>(() => crearClienteChatsGenesis());
+    const [usandoEspejo, setUsandoEspejo] = useState(false);
+    const [latidoEspejo, setLatidoEspejo] = useState<RespuestaFeedEspejo["latido"]>(null);
+
+    // Mapear canal especializado a canal de MetaGenesis para el espejo
+    const canalMetaGenesis = (canal === "general" ? "general" : "audiovisual") as IdCanalMetaGenesis;
 
     const cargar = useCallback(async () => {
+        // 1) Intentar leer de la Mac
+        let datosMac: EstadoCanalRespuesta | null = null;
+        let errorMac: string | null = null;
+        let estadoMac: number | null = null;
         try {
             const resp = await fetch(`/api/mando/canales-direccion?canal=${encodeURIComponent(canal)}`, {
                 cache: "no-store",
             });
+            estadoMac = resp.status;
             if (!resp.ok) {
-                throw new Error(`HTTP ${resp.status}`);
+                errorMac = `HTTP ${resp.status}`;
+            } else {
+                datosMac = (await resp.json()) as EstadoCanalRespuesta;
             }
-            const json = (await resp.json()) as EstadoCanalRespuesta;
-            setDatos(json);
-            setError(null);
         } catch (err) {
-            setError(err instanceof Error ? err.message : "No se pudo leer el canal");
-        } finally {
-            setCargando(false);
+            errorMac = err instanceof Error ? err.message : "sin respuesta";
+            estadoMac = 0;
         }
-    }, [canal]);
+
+        // 2) Si la Mac respondió bien, usamos sus datos y limpiamos estado de espejo
+        if (datosMac) {
+            setDatos(datosMac);
+            setError(null);
+            if (usandoEspejo) setUsandoEspejo(false);
+            setLatidoEspejo(null);
+            setAviso(null);
+            setCargando(false);
+            return;
+        }
+
+        // 3) La Mac no respondió: intentar el espejo del A1
+        const fuente = fuenteEspejoDeCanal(canalMetaGenesis);
+        let datosEspejo: RespuestaFeedEspejo | null = null;
+        let errorA1: string | null = null;
+        try {
+            const r = await clienteEspejo.feed({ fuente, limite: 150 });
+            if (r.ok) {
+                datosEspejo = r;
+            } else {
+                errorA1 = r.error;
+            }
+        } catch (err) {
+            errorA1 = err instanceof Error ? err.message : "sin respuesta";
+        }
+
+        // 4) Si el espejo respondió, convertir mensajes y mostrar aviso
+        if (datosEspejo) {
+            const mensajesEspejo = datosEspejo.registros.map(registroEspejoAMensajeDirector);
+            // Convertir MensajeDirector[] a MensajeHilo[] (formato que espera el panel)
+            const mensajesHilo: MensajeHilo[] = mensajesEspejo.map((m) => ({
+                id: m.id,
+                t: Math.floor(Date.parse(m.t) / 1000),
+                de: m.de,
+                rol: m.rol,
+                tipo: m.tipo,
+                canal: m.canal,
+                texto: m.texto,
+                archivos: undefined,
+                contexto: undefined,
+                nodos_sync: undefined,
+                capa_permisos: undefined,
+            }));
+            // Fusionar con cualquier mensaje previo (aunque en este panel no hay carga incremental)
+            const fusionados = fusionarConEspejo([], datosEspejo.registros);
+            const fusionadosHilo: MensajeHilo[] = fusionados.map((m) => ({
+                id: m.id,
+                t: Math.floor(Date.parse(m.t) / 1000),
+                de: m.de,
+                rol: m.rol,
+                tipo: m.tipo,
+                canal: m.canal,
+                texto: m.texto,
+                archivos: undefined,
+                contexto: undefined,
+                nodos_sync: undefined,
+                capa_permisos: undefined,
+            }));
+            setDatos((prev) => ({
+                ...(prev ?? {
+                    generadoEn: new Date().toISOString(),
+                    canal: canalMetaGenesis,
+                    perfil: PERFILES_CANALES[canalMetaGenesis],
+                    vinculo: { hermesSesion: null, hermesTitulo: "", telegramBot: "", astrauraPuente: "", gatewayEstado: "", telegramGateway: "", sincronizado: false },
+                    mensajes: [],
+                }),
+                mensajes: fusionadosHilo,
+            }));
+            setLatidoEspejo(datosEspejo.latido);
+            setUsandoEspejo(true);
+            setAviso(avisoEspejo(datosEspejo.latido));
+            setError(null);
+            setCargando(false);
+            return;
+        }
+
+        // 5) Ambos fallaron: mostrar aviso con los dos errores
+        const msgMac = errorMac ?? (estadoMac !== null ? `HTTP ${estadoMac}` : "sin respuesta");
+        const msgA1 = errorA1 ?? "sin respuesta";
+        setError(avisoAmbosCaidos(msgMac, msgA1));
+        setCargando(false);
+    }, [canal, canalMetaGenesis, clienteEspejo, usandoEspejo]);
 
     useEffect(() => {
         setCargando(true);
@@ -259,6 +362,11 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     {error}
                 </p>
             ) : null}
+            {aviso ? (
+                <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                    {aviso}
+                </p>
+            ) : null}
 
             <div className="max-h-72 overflow-y-auto rounded-lg border border-white/10 bg-black/40 p-2.5 space-y-2">
                 {cargando && !datos ? (
@@ -354,7 +462,9 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     ))
                 ) : (
                     <p className="text-[11px] text-white/55">
-                        Canal listo y enlazado. Escribe aquí o usa un atajo para iniciar una orden en este hilo sincronizado.
+                        {usandoEspejo && latidoEspejo
+                            ? `${avisoEspejo(latidoEspejo)} No hay mensajes en la copia.`
+                            : "Canal listo y enlazado. Escribe aquí o usa un atajo para iniciar una orden en este hilo sincronizado."}
                     </p>
                 )}
 
