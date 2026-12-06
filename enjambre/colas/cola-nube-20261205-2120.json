@@ -1,0 +1,118 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "BP1002A",
+   "ola": "capacidad-1002",
+   "titulo": "Implementar funciones de backpressure en colas",
+   "archivos": [
+    "starseed_memory_root/pruebas/backpressure-BP1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Implementar las funciones faltantes en backpressure-BP1002.ts: calcularBackpressure(colas), detectarColasCriticas(colas), calcularEquidadColas(colas). Cada función debe ser módulo puro, tipado estrictamente, sin dependencias externas. Usar tipos definidos en el archivo. Retornar valores con las propiedades esperadas por los tests. No tocar archivos de test."
+  },
+  {
+   "id": "BSR1202",
+   "ola": "capacidad-1002",
+   "titulo": "Elegir la Bonsai que cabe en cada aparato",
+   "archivos": [
+    "src/lib/astraura/reparto-bonsai.ts",
+    "src/lib/astraura/reparto-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo puro NUEVO en `src/lib/astraura/reparto-bonsai.ts`, en TypeScript estricto, sin `any` y sin red, disco, credenciales ni git. Exporta `type TipoNeurona = \"servidor\" | \"computadora\" | \"telefono\" | \"tableta\" | \"web\"` y una interfaz `ModeloBonsai { id: string; nombre: string; tamanoGB: number; formato: \"Q2_0\" | \"PTQ1_0\" | \"mlx-2bit\" | \"ONNX\"; local: boolean }`. Exporta también `elegirBonsai(entrada: { tipo: TipoNeurona; ramLibreGB: number }): { predeterminado: ModeloBonsai; sugerencia: ModeloBonsai | null; motivo: string }`, que sigue esta tabla de la decisión del 01-12. Si hay 10 GB libres o más, el predeterminado es la Bonsai 2 9B Q2_0 (2,56 GB) y la sugerencia es la Ternary Bonsai 2.5 27B Q2_0 (7,67 GB). Un servidor con menos de 10 GB usa la Bonsai 2 9B Q2_0 y no recibe sugerencia. Una computadora con entre 4 y 10 GB usa la Bonsai 2 4B Q2_0 (1,21 GB). Una computadora con menos de 4 GB, un teléfono o una tableta usan la Bonsai 2 2B Q2_0 (0,55 GB). La web usa la Bonsai 1.7B ONNX (~0,5 GB). Si `ramLibreGB` es negativa o no es un número finito, lanza un `Error` con un mensaje en español. El `motivo` es una frase corta en español con acentos. Pon la tabla de modelos en una constante exportada `MODELOS_BONSAI`, de solo lectura. Escribe las pruebas en `src/lib/astraura/reparto-bonsai.test.ts` con `import { describe, it, expect } from \"vitest\"`, sin `vi.mock`. Cubre cada tipo, los límites exactos de 4 y 10 GB y la entrada inválida. Máximo 120 líneas por archivo. Los comentarios van en español.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BT1234",
+   "ola": "capacidad-1002",
+   "titulo": "Probar carga Bonsai Q2_0 en neuronas 4-8GB",
+   "archivos": [
+    "tests/bonsai-q2-load-test.py",
+    "scripts/puente/validar-bonsai-q2.sh"
+   ],
+   "depende": [],
+   "prompt": "Desarrollar un módulo de prueba pura que verifique la carga correcta del modelo Ternary Bonsai 2 Q2_0 en neuronas con 4-8GB de RAM. El test debe medir tiempo de carga, consumo de memoria y primer token time. Sin conexión a red, sin credenciales API, ejecutándose solo en hardware local. Generar reporte JSON con resultados de compatibilidad y rendimiento.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CA1201",
+   "ola": "capacidad-1002",
+   "titulo": "Calculadora de asignación de capacidad del sistema",
+   "archivos": [
+    "src/lib/capacity-allocator.ts",
+    "src/lib/__tests__/capacity-allocator.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro para cálculo de asignación de capacidad del sistema. El script debe gestionar la distribución de recursos de IA entre neuronas con diferentes limitaciones de RAM. Reglas: (1) función principal `calcularAsignacion(solicitudes, limiteTotalGB)` 100% pura; (2) tipo `Solicitud` con `modeloId`, `ramSolicitadaGB`; (3) devuelve `ResultadoAsignacion` con `asignadas: number`, `rechazadas: number`, `sobranteGB: number`, `detalle: {modeloId: string, cantidad: number}[]`; (4) algoritmo greedy que maximiza número de modelos servidos sin exceder el límite total; (5) manejo de solicitudes con ramSolicitadaGB negativa o cero, solicitudes que superan el límite individual; (6) sin acceso a filesystem, sin imports de node; (7) escrito en TypeScript estricto con pruebas unitarias vitest. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1001",
+   "ola": "capacidad-1002",
+   "titulo": "Detector puro de versiones Bonsai disponibles",
+   "archivos": [
+    "src/lib/capacidad/layer-detector.ts",
+    "pruebas/layer-detector.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro de TypeScript que determine qué versión de Bonsai está instalada y actualizada en una neurona, a partir de datos que se le pasan (sin leer disco ni red). Firma: compararVersiones(instalada: string, disponible: string): -1 | 0 | 1 siguiendo orden semver (2.5.27 > 2.1.9 > 1.7.0), y detectarNuevaCapa({instalada, disponible, quantizacion}: EstadoBonsai): DeteccionCapa que devuelve { hayNueva: boolean, quantizacionCoincide: boolean, accion: 'nada' | 'sugerir-actualizacion' }. Reglas del plan 01-12: si hay una versión nueva del modelo en el mismo formato de quantización (PTQ1_0, Q2_0, ONNX), la acción es 'sugerir-actualizacion'; si cambia también la quantización, hayNueva es true pero quantizacionCoincide false y la sugerencia exige consentimiento. Exporta el tipo EstadoBonsai con campos instalada, disponible y quantizacion (union de literales). Escribe pruebas puras con vitest (import de vitest directo, sin vi.mock, sin importar route.ts): comparación de versiones de igual/ mayor/ menor longitud, comparación con partes no numéricas rechazadas, y cada rama de detectarNuevaCapa. Sin any, textos de comentarios en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1002B",
+   "ola": "capacidad-1002",
+   "titulo": "Configuración de enrutamiento de modelos por capacidad",
+   "archivos": [
+    "src/lib/capacidad/enrutador-modelos.ts",
+    "src/lib/capacidad/enrutador-modelos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro `enrutador-modelos.ts` que exponga `construirEnrutador(capacidad: CapacidadDispositivo): EnrutadorModelos` donde `EnrutadorModelos` tiene `principal: ModeloConfig`, `opciones: ModeloConfig[]` (Laya, BitNet, Needle) y `actualizarAutomatico(): Promise<void>` que simula la comprobación de nuevas versiones (stub sin red). Usa la tabla de reparto del plan-bonsai-astraura-1201.md. Tests en `enrutador-modelos.test.ts` verificando que cada capacidad devuelve el modelo principal correcto y que las opciones incluyen Laya/BitNet/Needle. Sin red, sin credenciales, sin efectos colaterales.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1201",
+   "ola": "capacidad-1002",
+   "titulo": "Detectar modelo Bonsai disponible",
+   "archivos": [
+    "./cap-detector-1201.ts",
+    "./cap-detector-1201.__tests__/cap-detector-1201.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro que detecta y reporta el modelo Ternary Bonsai compatible con el espacio de almacenamiento disponible en el dispositivo actual. Sin importaciones externas, sin side effects, lógica determinista por rangos de GB. Incluye función detectar_capacidad_actual y tests unitarios puros para verificación de umbrales y rangos de modelos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Calculadora de reparto de Bonsai por aparato",
+   "archivos": [
+    "src/lib/capacidad/reparto-bonsai.ts",
+    "src/lib/capacidad/reparto-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro en TypeScript (sin red, sin credenciales, sin git) que, dado un aparato con su RAM total y RAM libre, devuelva el modelo Bonsai que le corresponde según la tabla de reparto de capacidad-1002: servidor (≥10 GB libres) sugiere Ternary Bonsai 2.5 27B; computadora (4–10 GB) Ternary Bonsai 2 9B/4B; teléfono/tableta Bonsai 2 2B/1.7B; web/PWA Bonsai 1.7B ONNX. La función exportada debe ser pura: entrada {ramTotalGb, ramLibreGb, tipoAparato}, salida {modeloPredeterminado, tamanoGb, sugiereBonsai27B}. Si la RAM libre es negativa o el tipo es desconocido, devolver un error tipado (no lanzar). Incluye una tabla de tamaños en GB como constante exportada. Escribe pruebas puras con vitest (describe/it/expect, sin vi.mock, sin importar routes) cubriendo cada rango de la tabla, fronteras exactas (10, 4 GB) y casos de error. Máximo 120 líneas por archivo, textos y comentarios en español con acentos, sin any.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "BSR1202",
+   "CA1201",
+   "CAP1001",
+   "CAP1002B",
+   "CAP1201",
+   "CAP1202",
+   "BT1234",
+   "BP1002A"
+  ]
+ }
+}
