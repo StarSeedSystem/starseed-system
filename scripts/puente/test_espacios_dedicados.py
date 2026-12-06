@@ -58,16 +58,20 @@ class Decidir(unittest.TestCase):
         self.s = E.nueva("Mesa de bocetos", "true", t=self.t, id="ESP-A")
 
     def test_con_hueco_arranca_y_retiene(self):
-        sol, acc, ret = E.decidir(self.t + 60, [self.s], {"mac": BIEN})
+        # Usa nodos=["mac"] para mantener compatibilidad con test original
+        s = E.nueva("Mesa de bocetos", "true", t=self.t, id="ESP-A", nodos=["mac"])
+        sol, acc, ret = E.decidir(self.t + 60, [s], {"mac": BIEN})
         self.assertEqual((sol[0]["estado"], sol[0]["nodo"], acc[0]["que"], ret), ("en_curso", "mac", "lanzar", {"mac": "ESP-A"}))
 
     def test_sin_hueco_espera_sin_tocar_el_enjambre(self):
-        sol, acc, ret = E.decidir(self.t + 5 * 60, [self.s], {"mac": LLENA})
+        s = E.nueva("Mesa de bocetos", "true", t=self.t, id="ESP-A", nodos=["mac"])
+        sol, acc, ret = E.decidir(self.t + 5 * 60, [s], {"mac": LLENA})
         self.assertEqual((sol[0]["estado"], acc, ret), ("pendiente", [], {}))
         self.assertIn("esperando hueco", sol[0]["motivo"])
 
     def test_pasada_la_espera_la_mac_cede(self):
-        sol, acc, ret = E.decidir(self.t + 16 * 60, [self.s], {"mac": LLENA})
+        s = E.nueva("Mesa de bocetos", "true", t=self.t, id="ESP-A", nodos=["mac"])
+        sol, acc, ret = E.decidir(self.t + 16 * 60, [s], {"mac": LLENA})
         self.assertEqual((sol[0]["estado"], sol[0]["nodo"], ret), ("cediendo", "mac", {"mac": "ESP-A"}))
         self.assertIn("no se lanzan agentes nuevos", acc[0]["texto"])
 
@@ -101,8 +105,8 @@ class Decidir(unittest.TestCase):
         self.assertEqual((sol[0]["estado"], acc[0]["que"], ret), ("fallido", "cortar", {}))
 
     def test_un_espacio_a_la_vez_por_nodo_y_primero_el_urgente(self):
-        normal = E.nueva("Normal", "true", t=self.t, id="ESP-N", prioridad=2)
-        urgente = E.nueva("Urgente", "true", t=self.t + 30, id="ESP-U", prioridad=1)
+        normal = E.nueva("Normal", "true", t=self.t, id="ESP-N", prioridad=2, nodos=["mac"])
+        urgente = E.nueva("Urgente", "true", t=self.t + 30, id="ESP-U", prioridad=1, nodos=["mac"])
         sol, acc, ret = E.decidir(self.t + 60, [normal, urgente], {"mac": BIEN})
         estados = {s["id"]: s["estado"] for s in sol}
         self.assertEqual((estados, ret), ({"ESP-N": "pendiente", "ESP-U": "en_curso"}, {"mac": "ESP-U"}))
@@ -117,7 +121,7 @@ class Vuelta(unittest.TestCase):
     def test_vuelta_arranca_guarda_y_el_gobernador_retiene_y_suelta(self):
         with tempfile.TemporaryDirectory() as d:
             t = time.time()
-            E.guardar([E.nueva("Mesa", "true", t=t - 3600, id="ESP-V")], d)
+            E.guardar([E.nueva("Mesa", "true", t=t - 3600, id="ESP-V", nodos=["mac"])], d)
             avisos = []
             r = E.vuelta(d=d, t=t, medir_fn=lambda nodos, mem: {"mac": LLENA}, avisar=avisos.append)
             self.assertEqual(r["retener"], {"mac": "ESP-V"})

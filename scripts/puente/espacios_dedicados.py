@@ -43,8 +43,9 @@ VIVOS = ("pendiente", "cediendo", "en_curso")
 #: La retención caduca sola: el gobernador la renueva en cada pasada (60 s). Si el reparto desaparece (la cuarentena
 #: del árbol apartó este archivo el 06-12 a las 00:11 y la marca se quedó puesta), el orquestador la ignora a los 4 min.
 RETENCION_S = 240
-NODOS = ("mac", "maggabox", "a1")
+NODOS = ("maggabox", "a1", "mac")
 REQUISITOS = {"carga_max": 8.0, "presion_max": 2, "swap_max_pct": 90, "ram_libre_min_mb": 1500, "sin_procesos": ["Blender"]}
+ORDEN_NODOS = ["maggabox", "a1", "mac"]
 PATH_TRABAJO = ":".join(os.path.expanduser(p) for p in (
     "~/.local/bin", "~/bin", "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"))
 
@@ -72,11 +73,18 @@ def guardar(lista, d=None):
 
 def nueva(titulo, orden, pide="direccion", t=None, **kw):
     """PURA. Una petición de espacio con sus valores por defecto. `orden` es la línea de órdenes del trabajo; con
-    `ordenes` ({nodo: orden}) cada nodo puede llevar la suya. `prioridad`: 1 urgente, 2 normal, 3 cuando se pueda."""
+    `ordenes` ({nodo: orden}) cada nodo puede llevar la suya. `prioridad`: 1 urgente, 2 normal, 3 cuando se pueda.
+    `nodos`: lista ordenada de nodos candidatos por preferencia (por defecto: maggabox, a1, mac)."""
     t = time.time() if t is None else t
-    nodos = [n for n in (kw.get("nodos") or ["mac"]) if n in NODOS] or ["mac"]
+    nodos_input = kw.get("nodos") or ORDEN_NODOS
+    nodos = [n for n in (nodos_input if isinstance(nodos_input, list) else [nodos_input]) if n in ("maggabox", "a1", "mac")]
+    if not nodos:
+        nodos = ORDEN_NODOS
+    ordenes = kw.get("ordenes") or {}
+    if not ordenes:
+        ordenes = {n: orden for n in nodos}
     return {"id": kw.get("id") or "ESP-%s" % time.strftime("%m%d-%H%M%S", time.localtime(t)), "titulo": str(titulo).strip(),
-            "orden": orden, "ordenes": kw.get("ordenes") or {}, "cwd": kw.get("cwd") or REPO, "pide": pide,
+            "orden": orden, "ordenes": ordenes, "cwd": kw.get("cwd") or REPO, "pide": pide,
             "prioridad": int(kw.get("prioridad") or 2), "nodos": nodos,
             "requisitos": dict(REQUISITOS, **(kw.get("requisitos") or {})),
             "espera_min": float(kw.get("espera_min", 15)), "ceder_max_min": float(kw.get("ceder_max_min", 90)),
@@ -183,13 +191,19 @@ def decidir(t, solicitudes, medidas, vida=None):
             continue
         libres = [n for n in s["nodos"] if n not in ocupados]
         elegido, motivo, espera_claude = None, "sin nodo libre", False
-        for n in libres:
+        # Intenta nodos en orden de preferencia: primero los que vienen en s["nodos"], luego ORDEN_NODOS
+        nodos_a_probar = list(s.get("nodos", [])) + [n for n in ORDEN_NODOS if n not in libres]
+        for n in nodos_a_probar:
+            if n not in libres:
+                continue
             ok, motivo_n = cumple(s["requisitos"], medidas.get(n))
             if ok:
                 elegido = n
                 break
             motivo = "%s: %s" % (n, motivo_n)
             espera_claude = espera_claude or "Claude descansa" in motivo_n
+            if n == nodos_a_probar[-1]:  # último nodo probado
+                break  # salir del bucle para permitir ceder
         if elegido:
             s["estado"], s["nodo"], s["inicio"] = "en_curso", elegido, t
             ocupados.add(elegido)

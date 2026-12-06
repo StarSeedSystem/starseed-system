@@ -30,3 +30,45 @@ El gobernador de recursos (launchd, cada 60 s) da una vuelta:
 - Panel en el Mando.
 
 Código: `scripts/puente/espacios_dedicados.py`, `gobernador-recursos.py`, `equipo_claude.py`, `mesa_previz.py`. Pruebas: `test_espacios_dedicados.py`, `test_equipo_claude.py`.
+
+---
+
+## Render remoto de Blender (SOL1206A · NOD1206)
+
+### Problema
+Hoy los bocetos solo se renderizan en la Mac (8 GB, siempre cargada) y la Maggabox (4 núcleos, 3 GB libres, carga 0,2) no hace nada.
+
+### Solución
+`scripts/arsenal/render_remoto.py` ejecuta renders de Blender sin interfaz en nodos remotos (Maggabox, A1), dejando libre la Mac para el enjambre.
+
+#### Flujo
+1. **Entrada**: `<nodo> <carpeta_taller> <spec.json> [--formato 16x9]`
+2. **spec.json** define: escena, frames, motor (CYCLES/EEVEE), salida, formato
+3. **Preparación**: copia al nodo SOLO lo necesario (motor.py, spec, recursos Poly Haven de la caché)
+4. **Ejecución**: `blender -b -P motor.py -- <spec>` con CYCLES en CPU, hilos = núcleos-1, tope de tiempo/memoria
+5. **Recuperación**: trae fotogramas y registro a la misma ruta `salida/` que usa la Mac
+
+#### Nodos y preferencia
+Orden de preferencia: **maggabox** → **a1** → **mac** (solo si los otros no cumplen o no contestan).
+
+- **Maggabox**: Blender 5.2.3 oficial en `~/StarSeed-almacen/arsenal/blender/blender`, 4 núcleos, 3 GB RAM libre, tope 3600s
+- **A1**: 8 núcleos, 6 GB RAM libre, tope 7200s
+- **Mac**: último recurso, 8 GB, tope 3600s
+
+#### Integración con espacios dedicados
+- Un espacio de tipo `render` lleva `ordenes` por nodo y `nodos` ordenados por preferencia
+- El gobernador mide cada nodo y lanza donde haya hueco
+- Nunca dos Blender a la vez en un nodo (cerrojo por proceso)
+- Cierra el grupo de procesos si se pasa de tiempo
+
+#### Integración con render_previz
+`scripts/arsenal/render_previz.py` acepta `--nodo auto` y delega en `render_remoto`:
+- `--nodo auto`: elige maggabox, a1 o mac según disponibilidad
+- `--nodo maggabox|a1|mac`: usa el nodo especificado
+
+#### Pruebas
+- `scripts/arsenal/test_render_remoto.py`: 18 pruebas con dobles (sin red ni Blender real)
+- `scripts/puente/test_espacios_dedicados.py`: 27 pruebas (no rotas)
+
+Código: `scripts/arsenal/render_remoto.py`, `scripts/arsenal/render_previz.py`, `scripts/puente/espacios_dedicados.py`.
+Pruebas: `scripts/arsenal/test_render_remoto.py`, `scripts/puente/test_espacios_dedicados.py`.
