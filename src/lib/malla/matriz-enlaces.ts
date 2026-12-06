@@ -24,15 +24,15 @@ import type { CapacidadesWifi } from "./enlace-wifi-directo";
 /** Los seis carriles, con estos nombres exactos en todo el código. */
 export type Lana = "awdl" | "wifi-aware" | "wifi-direct" | "ble-l2cap" | "ble-gatt" | "lan-tcp";
 
-/** Orden de preferencia (de más a menos directo y rápido). */
-export const ORDEN_LANAS: readonly Lana[] = ["awdl", "wifi-aware", "wifi-direct", "ble-l2cap", "ble-gatt", "lan-tcp"];
-
 /**
  * (MAL1201A) Carriles DIRECTOS: P2P sin router ni hotspot. Todos menos `lan-tcp`, que es el router
  * (un nodo más de la malla, no un carril directo). El autoenrutamiento «directo primero» prefiere
  * estos; al router solo se va cuando gana claramente o no queda otro. Puro.
  */
 export const LANAS_DIRECTAS: readonly Lana[] = ["awdl", "wifi-aware", "wifi-direct", "ble-l2cap", "ble-gatt"];
+
+/** Orden de preferencia (de más a menos directo y rápido): la taxonomía directa y el router al final. */
+export const ORDEN_LANAS: readonly Lana[] = [...LANAS_DIRECTAS, "lan-tcp"];
 
 /** ¿Este carril es directo (sin router)? `lan-tcp` es el router; el resto son P2P. Puro. */
 export function esLanaDirecta(l: Lana): boolean {
@@ -42,6 +42,15 @@ export function esLanaDirecta(l: Lana): boolean {
 /** ¿Este carril pasa por el router? Solo `lan-tcp`; el router es un nodo más, nunca el primero. Puro. */
 export function esLanaRouter(l: Lana): boolean {
   return l === "lan-tcp";
+}
+
+/**
+ * ordenarDirectoPrimero — deja todos los carriles directos primero, en el orden en que vengan, y el
+ * router (`lan-tcp`) al final. Es la aplicación del principio a cualquier lista de carriles ya
+ * decidida (la pareja, el reparto de archivos o el elector), sin perder ninguno. Puro.
+ */
+export function ordenarDirectoPrimero<T extends { lana: Lana }>(carriles: readonly T[]): T[] {
+  return [...carriles].sort((x, y) => Number(esLanaRouter(x.lana)) - Number(esLanaRouter(y.lana)));
 }
 
 export type PlataformaMatriz = "macos" | "windows" | "linux" | "android" | "ios" | "web";
@@ -397,7 +406,7 @@ export function decidirPareja(a: NeuronaLanas, b: NeuronaLanas, o: OpcionesParej
   return {
     a: a.id,
     b: b.id,
-    lanas,
+    lanas: ordenarDirectoPrimero(lanas),
     descartadas,
     puntoAcceso: a.lanas["punto-acceso-optin"] && b.lanas["punto-acceso-optin"] && a.plataforma !== "web" && b.plataforma !== "web",
     limite: limiteDePareja(a.plataforma, b.plataforma, todas),
@@ -409,10 +418,13 @@ export function decidirPareja(a: NeuronaLanas, b: NeuronaLanas, o: OpcionesParej
  * (L2CAP o GATT: es un solo enlace de radio) y la red local. El resto de carriles no suma. Puro.
  */
 export function lanasParaPesado(d: DecisionPareja): Lana[] {
-  const wifi = d.lanas.find((x) => x.lana === "awdl" || x.lana === "wifi-aware" || x.lana === "wifi-direct");
-  const ble = d.lanas.find((x) => x.lana === "ble-l2cap" || x.lana === "ble-gatt");
-  const lan = d.lanas.find((x) => x.lana === "lan-tcp");
-  return [wifi?.lana, ble?.lana, lan?.lana].filter((x): x is Lana => !!x);
+  // Los dos directos salen de `carrilesDirectos` (todas las posibilidades P2P de la pareja, ya
+  // ordenadas); el router solo se añade como carril extra, nunca se cuela en el lugar de un directo.
+  const directos = carrilesDirectos(d);
+  const wifi = directos.find((l) => l === "awdl" || l === "wifi-aware" || l === "wifi-direct");
+  const ble = directos.find((l) => l === "ble-l2cap" || l === "ble-gatt");
+  const lan = d.lanas.find((x) => esLanaRouter(x.lana))?.lana;
+  return [wifi, ble, lan].filter((x): x is Lana => !!x);
 }
 
 /**
