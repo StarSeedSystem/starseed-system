@@ -1,0 +1,143 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "Ola 1011K · Capacidad: ceder CADENAS enteras a la nube y al A1",
+   "importancia": "capacidad",
+   "depende": [],
+   "titulo": "Las mismas cadenas en el botón «Buscar más capacidad» y en el préstamo al A1",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/test_cadenas_en_medios.py"
+   ],
+   "dependencias_ya_en_main": [
+    "CAPC1011Bc"
+   ],
+   "segundos": 4120,
+   "t": "2026-10-12 20:07:27",
+   "rama": "ola/CAPC1011C",
+   "sha": "2ecf8619958a14c7c8e32b75126ef5b07dc9de53",
+   "revisor": "bloqueante",
+   "motivo_vb": "revisión bloqueante confirmada",
+   "faltan": [],
+   "id": "CAPC1011Cd",
+   "prompt": "Usa `repartir_nube.cedibles_y_lote` (CAPC1011B) en los otros dos sitios que hoy calculan `cedibles` a mano: `_reparto_nube` de scripts/puente/buscar_capacidad.py (lo que enseña el botón, para que diga lo mismo que el reparto real: «cede N sueltas y M cadenas (K tareas)») y el préstamo al A1 en scripts/puente/oracle_nodo.py (donde está `RN.cedibles_de_la_tanda`), pasando `mismo_lote` a `elegir`/`clasificar` si lo admiten. Prueba en scripts/puente/test_cadenas_en_medios.py con funciones y disco falsos de que los dos usan la función común y de que el resumen del botón cuenta las cadenas. Las pruebas existentes de esos dos módulos siguen en verde.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Bloqueante — `lote` puede no existir en `oracle_nodo.py`.** En el `except Exception` solo se asigna `cedibles = []`, pero unas líneas después se llama `RN.elegir(..., mismo_lote=lote)`. Si `asignar_huecos.reunir()` o `cedibles_y_lote` lanzan (caso previsto por el propio comentario «sin la foto de la Mac no se cede nada»), `lote` queda sin definir y `lanzar()` revienta con `NameError` justo en el camino degradado que el try/except pretendía proteger. Falta `lote = set()` en el `except` (o inicializarlo antes del try).\n2. En `buscar_capacidad.py` se calcula `lote_set` y queda un comentario «Pasar mismo_lote a elegir si admite», pero `lote_set` no se usa en lo mostrado: código muerto y posible intención incompleta (no rompe nada, pero sugiere que el cableado de `mismo_lote` en este módulo quedó a medias).\n3. `cadenas_m = cadenas_k` con el comentario «aproximación» hace que el texto del botón pueda afirmar «N cadena(s) (N tarea(s) en cadenas)» con números iguales aunque una cadena tenga varias tareas: mensaje potencialmente engañoso, no incorrecto en datos.\n\nSeguimiento: sí, bloqueante — `lote` sin inicializar en el `except` de `oracle_nodo.lanzar` provoca `NameError` en el camino de degradación.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261013-030024-CAPC1011Cb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261013-030024-CAPC1011Cb:refs/remotes/origin/nube/a1-20261013-030024-CAPC1011Cb\"` y `git cherry-pick --no-commit b994ac526bfb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/buscar_capacidad.py, scripts/puente/oracle_nodo.py, scripts/puente/test_cadenas_en_medios.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261013-030024-CAPC1011Cb"
+  },
+  {
+   "id": "CNS1010Mb",
+   "ola": "Ola 1010C · Conserje: que el disco y la memoria de la Mac no vuelvan a colapsar",
+   "titulo": "Matar de verdad los motores congelados (SIGSTOP no libera ni atiende SIGTERM)",
+   "archivos": [
+    "native/astraura-voice/daemon.mjs",
+    "scripts/puente/guardia-memoria.py",
+    "scripts/puente/test_guardia_memoria.py"
+   ],
+   "depende": [],
+   "prompt": "NOTA DEL DIRECTOR (2026-10-10, conserje CNS1010): tarea nacida de un incidente real en la Mac de 8 GB (disco al 100 %, swap 9,3 de 9,7 GB, dos tsc de 40+ min). ANTES de escribir, busca con grep/ls si lo que pide ya existe con otro nombre; si ya está hecho, no lo dupliques: termina sin cambios y dilo. En textos visibles el producto se llama «Genesis», nunca «Mando». REGLAS: español; máx. 3 archivos y ≤120 líneas añadidas por archivo; sin git, sin next build, sin tocar src/lib/metageminis/**, src/lib/protomolecula/**, src/lib/xr/**; las pruebas no tocan el disco ni los procesos reales (todo inyectable); nunca claves ni .env*. CAUSA RAÍZ MEDIDA (05:33-05:35): `POST /api/mando/almacenamiento {accion:\"aliviar\"}` no hacía nada porque guardia-memoria.py había parado con SIGSTOP (estado T en ps) el tts-server (922 MB, Metal) y el llama-server (1,15 GB). Un proceso parado NO atiende SIGTERM (queda pendiente) — solo SIGKILL o SIGCONT actúan. `killServerEntry` del daemon (native/astraura-voice/daemon.mjs, ~línea 1076) manda SIGTERM sin SIGKILL de respaldo y SACA la entrada del pool, dejando al tts-server huérfano y parado (pool {active:[],size:0} con el proceso vivo, 922 MB). Además la memoria que Metal fija (wired) NO se pagina aunque el proceso esté parado: al matar los dos procesos manualmente, wired bajó de 3,9 a 1,9 GB, la swap de 9,5 a 6,4 GB y la carga de 6,4 a 4,4. El docstring del guardia («el sistema puede llevarse sus páginas a disco») es falso para Metal. CAMBIO 1 (daemon.mjs, `killServerEntry`, ≤12 líneas): sustituye el `if (entry.proc && !entry.proc.killed) entry.proc.kill(\"SIGTERM\")` por: si `p = entry.proc` y `p.exitCode === null`: `p.kill(\"SIGCONT\"); p.kill(\"SIGTERM\");` y un `setTimeout(3000)` con `unref()` que haga `p.kill(\"SIGKILL\")` si sigue `exitCode === null`. Haz lo mismo (SIGCONT antes de SIGTERM + SIGKILL de respaldo) donde `matarOidoResidente` manda `proc.kill(\"SIGTERM\")`. CAMBIO 2 (guardia-memoria.py, rama `accion == \"congelar\"`, ≤25 líneas): para el motor `tts-server` NO usar SIGSTOP sino SIGKILL (el daemon lo relanza bajo demanda y Metal libera la memoria); `llama-server` sigue con SIGSTOP; y si un motor lleva congelado > 20 min (usa la marca de tiempo del archivo MARCA o su mtime) y la swap usada ≥ 80 % del total, también SIGKILL y se borra su pid de la marca. Extrae la decisión a una función pura `accion_para(motor, congelado_min, swap_pct)` → \"congelar\"|\"matar\"|\"nada\". Corrige el docstring. PRUEBAS (test_guardia_memoria.py, ≥8 casos nuevos sobre `accion_para`: tts-server siempre matar; llama-server congelar; llama-server congelado 25 min con swap 85 % → matar; con swap 40 % → seguir; sin orquestador → nada). Ejecuta `python3 -m unittest scripts/puente/test_guardia_memoria.py` y `node --check native/astraura-voice/daemon.mjs`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38052888144`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: tsc: tExecutionCallbackInfo const&)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n85: 0x1028deefc node::LoadEnvironment(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfo const&)>, std::__1::function<void (node::Environment*, v8::Local<v8::Value>, v8::Local<v8::Value>)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n86: 0x102a266c8 node::NodeMainInstance::Run() [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n87: 0x10299707c node::Start(int, char**) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n88: 0x184d29d54 start [/usr/lib/dyld]\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38052888144:refs/remotes/origin/nube/38052888144\"` y `git cherry-pick --no-commit 45749f06d1ab`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/astraura-voice/daemon.mjs, scripts/puente/guardia-memoria.py, scripts/puente/test_guardia_memoria.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38052888144"
+  },
+  {
+   "ola": "CAP1119",
+   "id": "CAP1119B-d1",
+   "titulo": "Usar todos los contenedores en la nube que ya están disponibles: Cloudroom, el A1 al completo y la nube de GitHub sin atascos (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/repartir_nube.py",
+    "scripts/puente/medios_disponibles.py"
+   ],
+   "depende": [],
+   "prompt": "Auditoría de la dirección (19-11, 21:00 local) con medios_disponibles.py y ~/.starseed/salud-proveedores.json: mac listo (2 agentes, recursos al límite, disco 7,5 GB → la guardia de 10 GB frena la tanda); claude usable (sin usar hace 12 días); cloudroom usable con 100 agentes/30 días gratis y 0 hilos abiertos (SIN USAR); nube-gh listo (2 ejecuciones; el último empuje de la cola falló por tiempo agotado de git push a los 120 s); hf requiere PRO; gcloud marcado «usable» pero la facturación está desactivada desde el 25-09 (Cloud Run no arranca sin cuenta de facturación: revisar la clasificación); colab/kaggle requieren un cuaderno lanzador; oracle A1 listo con solo 15 % de CPU usada y 5,6 GB libres (INFRAUTILIZADO). Proveedores: groq, tokenrouter y explabs vivos; xkiro, openrouter y freellmapi con el cupo del día agotado (429); nim con un modelo colgado; aihubmix bloqueado por abuso; llm7 caído; apinex «sin crédito (402)» y aun así acciones-de-alex.json NO pide el check-in diario (solo tiene 2 aprobaciones de Higgsfield). Faltan en la salud de proveedores: abliteration, Antigravity (agy), Ollama del A1 (qwen 4B), Codex y OpenCode Zen. Además starseed_memory_root/olas/medios.json tiene 2336 medios acumulados (codex:mac:mac:<puerto> y opencode:mac:mac:<puerto>, casi todos inactivos). Alex (19-11): «verifica que se estén usando todos los contenedores en nube disponibles de MetaGenesis… creo que faltan activar contenedores que se pueden usar». Tarea: (1) «Buscar más capacidad» y el reparto envían tareas a Cloudroom (100 agentes/30 días, cuenta conectada, cloudroom_modelos.py) respetando su cupo mensual; (2) el A1 sube de agentes mientras tenga CPU y memoria libres (hoy 15 % de CPU), con su propio tope; (3) cuando la Mac está frenada por la guardia de disco o de memoria, las tareas listas van a la nube en vez de esperar; (4) el empuje de la rama de la cola a GitHub reintenta con espera y no deja el job sin salir; (5) medios_disponibles.py clasifica bien gcloud con la facturación desactivada (no «usable» si Cloud Run exige facturación) y explica qué haría falta. Pruebas de las decisiones de reparto. Reglas: nunca imprimir ni guardar claves fuera de variables de entorno; no bajar ningún freno de publicación ni la guardia de disco; lógica pura con pruebas. Español neutro.\n\n## PARTE 1 DE 2 (la dirección dividió CAP1119B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/buscar_capacidad.py, scripts/puente/repartir_nube.py, scripts/puente/medios_disponibles.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAP1119B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "id": "BLR1202",
+   "ola": "capacidad-1002",
+   "titulo": "Detector de capas automático para modelos locales",
+   "archivos": [
+    "src/services/model-layer-detector.ts",
+    "src/config/model-capacity-matrix.json",
+    "tests/model-layer-detector.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro que detecte automáticamente qué modelos locales caben en cada dispositivo del enjambre. El detector debe: 1) Medir memoria RAM disponible usando os.totalmem() y os.freemem(); 2) Identificar el tipo de dispositivo (Mac, servidor A1, Maggabox, teléfono) basándose en os.hostname() y process.versions; 3) Consultar un matriz JSON de capacidades por modelo (Bonsai 27B, Bonsai 9B, Laya, BitNet, etc.) con sus requerimientos de RAM; 4) Devolver la lista de modelos aptos ordenados por prioridad; 5) Exportar funciones:detectAvailableModels(deviceInfo), getModelRequirements(modelName), updateCapacityMatrix(newMatrix). Usa solo APIs de Node.js, sin red ni credenciales. Crea también pruebas unitarias que verifiquen: detección correcta de dispositivos, filtrado por memoria, manejo de matriz vacía, actualización de capacidades.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BON1202B",
+   "ola": "capacidad-1002",
+   "titulo": "Bonsai principal en Astraura",
+   "archivos": [
+    "src/lib/bonsai/bonsai-principal.ts",
+    "src/lib/bonsai/bonsai-principal.test.ts",
+    "src/lib/bonsai/bonsai-principal.md"
+   ],
+   "depende": [],
+   "prompt": "Implementa Bonsai 2.5 27B como el modelo principal en Astraura. Debe ser capaz de manejar múltiples tareas simultáneamente y debe ser eficiente en el uso de recursos. Implementa el reparto de modelos por aparato según las especificaciones en el plan. Asegúrate de que la implementación sea robusta y pueda manejar errores y excepciones adecuadamente.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BON1205A",
+   "ola": "capacidad-1002",
+   "titulo": "Validar capacidad de Bonsai 2.5 27B en Astraura",
+   "archivos": [
+    "src/tests/bonsai-capacity-validator.js",
+    "src/models/bonsai-capacidad-schema.json",
+    "src/utils/bonsai-memory-analyzer.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo de prueba puro para validar la capacidad de inferencia del modelo Ternary Bonsai 2.5 27B en Astraura. El módulo debe: 1) Medir tiempo de respuesta y uso de memoria al procesar prompts de Metagenesis, 2) Validar que el routing automático por aparato funciona (A1, Mac, Maggabox, web), 3) Verificar que la versión Q2_0 27B carga correctamente con mmproj, 4) Generar reportes de capacidad por neurona sin usar credenciales ni red. Incluye tests de carga ligera (1-10 prompts) y métricas de autoajuste. Archivo principal: bonsai-capacity-validator.js",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BONS1201",
+   "ola": "capacidad-1002",
+   "titulo": "Pruebas funcionamiento Bonsai 2.5 27B local",
+   "archivos": [
+    "pruebas/test-bonsai-loading.ts",
+    "pruebas/test-bonsai-inference.ts",
+    "pruebas/test-bonsai-memory.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear pruebas puras para verificar el funcionamiento de Ternary Bonsai 2.5 27B instalado localmente. Las pruebas deben validar: 1) que el modelo se carga correctamente desde el archivo GGML, 2) que la inferencia funciona con prompts de texto simple y devuelve respuestas coherentes, 3) que el manejo de memoria es sostenible sin fugas. Usar vitest con globals: false, sin mocking de módulos de Node ni importación de route.ts. Cada prueba debe ser independiente y ejecutar en <30s. Incluir métricas de tiempo y consumo de RAM. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DET1202",
+   "ola": "capacidad-1002",
+   "titulo": "Detector automático de capas para Bonsai en Astraura",
+   "archivos": [
+    "src/components/bonsai/detector-capas.tsx",
+    "src/lib/bonsai/config-equipo.ts",
+    "scripts/astraura/reparto-bonsai.py"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro para Astraura que detecte automáticamente las capacidades de hardware disponibles (RAM libre, GPU VRAM) y recomiende la versión óptima de Ternary Bonsai 2.5 27B que cabe en cada dispositivo. El detector debe: 1) leer memoria disponible usando sysstat/os-utils, 2) identificar GPU con nvidia-smi o rocm-smi, 3) devolver configuración por tipo de dispositivo (servidor, computadora, móvil, web), 4) incluir umbrales de seguridad (10% margen), 5) generar JSON con modelo recomendado, peso y path de carga. Pruebas unitarias con vitest que simulen diferentes escenarios (8GB RAM, 24GB RAM, sin GPU, GPU 8GB). Sin red, sin credenciales, sin git. Estilo: funciones puras, tipos TypeScript explícitos, documentación en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "CAPC1011Cd",
+   "CNS1010Mb",
+   "BLR1202",
+   "BON1202B",
+   "BON1205A",
+   "BONS1201",
+   "DET1202",
+   "CAP1119B-d1"
+  ]
+ }
+}
