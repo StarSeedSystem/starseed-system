@@ -3900,5 +3900,21 @@
    "scripts/puente/espacios_dedicados.py"
   ],
   "prompt": "Lee primero architecture/espacios-dedicados-1205.md y scripts/puente/espacios_dedicados.py (ESP1205 · LIM1206). No rompas sus 40 pruebas. Añade al Puente de Mando un panel «Espacios y nodos», con la estética del Mando (cristal líquido, sin tablas crudas): (1) una tarjeta por nodo (Mac, Maggabox, A1, Cloudroom) con carga, RAM libre, swap, si contesta y si está cediendo; (2) la lista de espacios dedicados con estado (pendiente, cediendo, en curso, hecho, fallido, caducado), quién lo pidió, nodo, motivo y tiempo; (3) el descanso de Claude (~/.starseed/produccion/equipo-claude/limite.json) y la última lectura de ~/.starseed/limites-claude.json (sesión, semana y Fable); (4) acciones: cancelar un espacio y cambiar su prioridad, con confirmación. Ruta de API de solo lectura sobre ~/.starseed/espacios/solicitudes.json, sucesos.jsonl y gobernador.json (`espacios_dedicados.py estado --json`, añádelo). Busca dónde viven los paneles del Mando y sigue su patrón; pruebas de vitest y tsc en verde."
+ },
+ {
+  "id": "BIB1206A",
+  "ola": "BIB1206",
+  "prioridad": 99,
+  "capacidad": "media",
+  "depende": [],
+  "adelantar": "2026-12-06 16:52 · Maggasukha: «guardar lo que ya ha sido aprobado en todos los medios … y enviarlo a través del canal por chats de los enlaces o archivos directos de los folders donde estén almacenados en sus folders de la biblioteca de mi cuenta de StarSeed OS … y de Google Drive con sus enlaces; deben ser los mismos folders con los mismos archivos, autosincronizables inteligentemente por MetaGenesis a través del nodo de Maggabox …»",
+  "titulo": "La Biblioteca abre directo las carpetas y archivos que manda el canal (capa, ruta y archivo)",
+  "archivos": [
+   "src/app/(app)/library/page.tsx",
+   "src/components/library/library-projects.tsx",
+   "src/app/api/library/produccion/route.ts",
+   "src/lib/library/capas-personales.ts"
+  ],
+  "prompt": "Los partes del canal de diseño enlazan a `/library?tab=personal&capa=produccion-starseed&ruta=<ruta>&archivo=<ruta/archivo>` (ver scripts/puente/director_audiovisual.py, enlace_biblioteca_capa). Hoy page.tsx ignora capa, ruta y archivo: el enlace solo abre la pestaña personal. (1) Lee esos parámetros, abre la capa «Producción StarSeed» (library-projects.tsx y api/library/produccion, servida por la neurona desde la Maggabox, local-first) y navega a la ruta; con archivo, abre su vista previa (imagen, vídeo, markdown). (2) Añade a la API el listado de una carpeta de la capa y la lectura de un archivo por ruta, sin salir de la capa (rechaza '..' y rutas absolutas). (3) Botón «Abrir en Google Drive» cuando la carpeta tenga su gemela: el mismo árbol vive en Drive › Pláticas y videos › Producción StarSeed (scripts/puente/espejo_capa.py). (4) Pruebas de vitest y tsc en verde; verifica en localhost con la carpeta «4 · Identidad y personajes/Avatares de Astraura/Aurora»."
  }
 ]

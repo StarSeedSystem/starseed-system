@@ -103,7 +103,7 @@ def texto_parte(p):
     return "\n".join(lineas)
 
 
-def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal"):
+def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal", espejar_fn=None):
     """Publica el parte en el canal de diseño (audiovisual) y lo deja en el libro de notas.
 
     Campos del parte:
@@ -119,6 +119,17 @@ def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal"):
       - opciones: opciones para elegir
       - notas: notas de dirección
     """
+    # ESP-DRV1206: lo que se entrega vive en los mismos folders de la Biblioteca y de Google Drive; cada ubicación de
+    # la capa recibe su gemela en Drive. Solo al publicar de verdad (las pruebas inyectan publicar_fn y no copian nada).
+    if espejar_fn is None and publicar_fn is None and not os.environ.get("STARSEED_SIN_DRIVE"):
+        try:
+            sys.path.insert(0, AQUI)
+            import espejo_capa as _EC
+            espejar_fn = _EC.espejar_ubicaciones
+        except Exception:  # noqa: BLE001
+            espejar_fn = None
+    if espejar_fn:
+        p = espejar_fn(p)
     texto = texto_parte(p)
     adjuntos = [{"nombre": (u.get("que") or u["medio"]), "url": u["enlace"], "tipo": u.get("tipo") or "carpeta"}
                 for u in p.get("ubicaciones") or [] if str(u.get("enlace", "")).startswith(("/", "http"))]
