@@ -137,6 +137,12 @@ def _es_cola_de_codigo(nombre):
         return not nombre.startswith("cola-suenos")
 
 
+def _publicados(tareas):
+    """(SUP1206I) Los sha de las «Desbloquear la publicación (sha)» que origin/main ya lleva dentro."""
+    shas = {logica._sha_publicacion((t or {}).get("titulo", "")) for t in tareas} - {""}
+    return sorted(s for s in shas if _sh(["git", "merge-base", "--is-ancestor", s, "origin/main"])[0] == 0)
+
+
 def _cola_viva():
     """La cola que corre AHORA el orquestador de esta máquina (argumentos del proceso)."""
     rc, salida = _sh(["ps", "-axo", "args="], timeout=20)
@@ -449,6 +455,7 @@ def reunir(ahora=None):
         "diagnosticos": _diagnosticos(progreso_disco, declarados, faltan, ahora),
         "deps_faltan": faltan,
         "asuntos": (asuntos or "").splitlines(),
+        "publicados": _publicados(list(tareas.values()) + list(definiciones.values())),
         "head": (head or "").strip(),
         "fallos": fallos,
         "reabiertas_tras_cola": any(t > mtime_viva for tid, t in reabiertas.items() if tid in ids_viva),

@@ -149,6 +149,38 @@ class PublicacionSuperadaAlPrimerRechazo(unittest.TestCase):
         self.assertNotEqual(a["accion"], "ya_hecha")
 
 
+class PublicacionYaPublicada(unittest.TestCase):
+    """(SUP1206I) Si ese commit ya salió (lo dice git), la tarea urgente se cierra; el asunto nunca lleva su propio sha."""
+
+    SHA = "5269ec645"
+
+    def _acciones(self, estado, publicados):
+        tid = "A200F0A74"
+        tarea = {"id": tid, "titulo": "URGENTE · Desbloquear la publicación (%s)" % self.SHA, "archivos": ["a.py"],
+                 "depende": [], "prompt": "x", "urgente": True}
+        return accion_de(L.decidir({"tareas": {tid: tarea}, "colas": {"cola-x.json": [tid]}, "cola_viva": None,
+                                    "progreso": {tid: {"estado": estado, "nota": "", "t": _t(10)}},
+                                    "asuntos": ["Ola 1205 · otro asunto"], "fallos": {}, "memoria": {}, "ahora": AHORA,
+                                    "head": "abc1234", "publicados": publicados}), tid)
+
+    def test_se_cierra_sin_que_jev_lo_vete(self):
+        for estado in ("pendiente", "fallo", "fallo_tsc", "sin_cambios"):
+            a = self._acciones(estado, [self.SHA])[0]
+            self.assertEqual((a["accion"], a["datos"]["estado"], a["veto_jev"]), ("ya_hecha", "sustituida", False), estado)
+
+    def test_sin_publicar_o_en_marcha_no_se_toca(self):
+        self.assertFalse([a for a in self._acciones("pendiente", []) if a["accion"] == "ya_hecha"])
+        self.assertEqual(self._acciones("en_curso", [self.SHA]), [])
+
+    def test_publicados_pregunta_a_git_por_cada_sha(self):
+        import revisor_bloqueadas as RB
+        from unittest import mock
+        tareas = [{"titulo": "URGENTE · Desbloquear la publicación (5269ec645)"}, {"titulo": "Otra cosa"},
+                  {"titulo": "URGENTE · Desbloquear la publicación (af4db6819)"}, None]
+        with mock.patch.object(RB, "_sh", side_effect=lambda o, **k: (0 if "5269ec645" in o else 1, "")):
+            self.assertEqual(RB._publicados(tareas), ["5269ec645"])
+
+
 class PublicacionRechazadaMecanicamente(unittest.TestCase):
     """A018C6A91: una «Desbloquear la publicación <sha>» rechazada mecánicamente (no tocó
     archivos) se cierra en el PRIMER rechazo si el sha ya está en main, sin reescribirla."""

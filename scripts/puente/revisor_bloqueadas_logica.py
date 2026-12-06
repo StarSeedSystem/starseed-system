@@ -768,6 +768,7 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
     corregidas: Set[str] = set(foto.get("corregidas") or ())
     deps_faltan: List[str] = list(foto.get("deps_faltan") or [])
     asuntos: List[str] = list(foto.get("asuntos") or [])
+    publicados: Set[str] = set(foto.get("publicados") or ())
     fallos: Dict[str, List[Dict[str, Any]]] = dict(foto.get("fallos") or {})
     memoria: Dict[str, Any] = dict(foto.get("memoria") or {})
     ahora: float = float(foto.get("ahora") or time.time())
@@ -822,6 +823,18 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
         entrada = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
         nota = str(entrada.get("nota") or "")
         if est in CERRADOS or est in DECIDIDOS or est in TRABAJANDO or est in EN_APROBACION:
+            continue
+
+        # 0-publicada) (SUP1206I) «Desbloquear la publicación (sha)» con ese commit YA publicado: no queda nada que
+        # desbloquear. Lo dice git (antecesor de origin/main): el asunto de un commit nunca lleva su propio sha, y por
+        # eso tres de estas, URGENTES, llevaban 43 intentos por delante de todo lo demás. Es un hecho: Jev no opina.
+        sha_pub = _sha_publicacion(t.get("titulo", ""))
+        if sha_pub and sha_pub in publicados:
+            a = _accion(tid, "ya_hecha", "la publicación %s ya salió: no queda nada que desbloquear" % sha_pub,
+                        "hecha", estado="sustituida")
+            a["veto_jev"] = False
+            acciones.append(a)
+            tocadas.add(tid)
             continue
 
         # 0-rechazo-mecanico) Tarea "rechazada" por las puertas (nota empieza por "no toco NINGUNO de los"):

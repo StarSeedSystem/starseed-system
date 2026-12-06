@@ -144,6 +144,31 @@ def _ruta_limpia(ruta):
     return r.lstrip("./") if r.startswith("./") else r.lstrip("/") if r.startswith("/") else r
 
 
+_RE_NOMBRADO = re.compile(r"(?P<ruta>[\w@.+/-]+\.(?:py|tsx?|jsx?|mjs|cjs|rs|kt|java|swift|sql|ya?ml|toml|sh))"
+                          r"(?:(?:\"?, line |:|\()(?P<linea>\d+))?")
+
+
+def archivo_del_repo(texto, rutas_repo):
+    """PURA. (SUP1206I) (ruta, línea) del primer archivo DEL REPO que nombra la evidencia; un nombre suelto vale si es
+    único. La traza de Python empieza por la biblioteca de Homebrew: dos tareas urgentes tenían declarado su `socket.py`
+    y la puerta las rechazaba siempre (27 intentos)."""
+    conjunto = {r for r in rutas_repo or () if isinstance(r, str)}
+    nombres: dict = {}
+    for r in conjunto:
+        nombres.setdefault(r.rsplit("/", 1)[-1], []).append(r)
+    for m in _RE_NOMBRADO.finditer(_ANSI.sub("", str(texto or ""))):
+        partes = m.group("ruta").split("/")
+        if len(partes) == 1:
+            unicos = nombres.get(partes[0]) or []
+            hallada = unicos[0] if len(unicos) == 1 else None
+        else:
+            finales = ("/".join(partes[i:]) for i in range(len(partes) - 1))
+            hallada = next((f for f in finales if f in conjunto), None)
+        if hallada:
+            return hallada, int(m.group("linea")) if m.group("linea") else None
+    return None, None
+
+
 def resolver_en_repo(ruta, rutas_repo):
     """PURA. La ruta del repo (git ls-files) a la que corresponde la que dice el log: igual, o terminada igual, o, si es
     única, la de mismo nombre (el log de Android trae la copia generada `gen/android/…` de un `.kt` fuente). Si no hay
@@ -246,8 +271,10 @@ def tarea_de_arreglo(motivo, rutas_repo=None, ahora=None):
         return None
     clave = str(motivo["clave"])
     tid = "A" + hashlib.sha1(clave.encode("utf-8")).hexdigest()[:8].upper()
-    ruta, linea = archivo_de_evidencia(motivo.get("evidencia"))
-    ruta = resolver_en_repo(ruta, rutas_repo)
+    primera, linea = archivo_de_evidencia(motivo.get("evidencia"))
+    ruta = resolver_en_repo(primera, rutas_repo)
+    if rutas_repo and ruta not in rutas_repo:
+        ruta, linea = archivo_del_repo(motivo.get("evidencia"), rutas_repo)
     valida = bool(ruta) and ".." not in ruta and not ruta.startswith("/") and not re.search(r"\s", ruta)
     archivos = [ruta] if valida else []
     if motivo["clase"] == "compilacion":
@@ -262,7 +289,7 @@ def tarea_de_arreglo(motivo, rutas_repo=None, ahora=None):
              if archivos else
              "La evidencia no señala un archivo del repo: búscalo por el nombre de la prueba o del símbolo que cita y "
              "dilo en tu respuesta.")
-    if archivos and ruta != (archivo_de_evidencia(motivo.get("evidencia"))[0] or ruta):
+    if archivos and primera and ruta != primera and ruta.rsplit("/", 1)[-1] == primera.rsplit("/", 1)[-1]:
         donde += " (El log nombra una copia generada; el archivo fuente del repo es ese.)"
     prompt = "\n\n".join([
         intro, motivo.get("resumen") or "", donde,

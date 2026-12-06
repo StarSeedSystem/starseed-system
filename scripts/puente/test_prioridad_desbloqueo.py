@@ -208,6 +208,23 @@ class Tarea(unittest.TestCase):
         self.assertNotIn("prioridad", t)
         self.assertIn("no señala un archivo", t["prompt"])
 
+    def test_senala_un_archivo_del_repo_y_no_la_biblioteca_de_python(self):
+        """(SUP1206I) A42B02808 y AFD5280BE: la traza empezaba por Homebrew y la tarea se rechazaba siempre."""
+        repo = ["scripts/puente/test_director_audiovisual.py", "scripts/puente/reporte-enjambre.py", "src/lib/socket.ts"]
+        casa = "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/"
+        for evidencia, archivos in (
+                ('pt' + casa[2:] + 'http/server.py", line 502, in handle\n    self.handle_one_request()\n'
+                 '  File "/Users/x/arbol-pruebas/scripts/puente/test_director_audiovisual.py", line 154, in test_x\n', repo[:1]),
+                ('File "' + casa + 'socket.py", line 729, in readinto\nConnectionResetError: x\n'
+                 "AssertionError: Lists differ: ['reporte-enjambre.py: Puente de Mando'] != []", repo[1:2]),
+                ('File "' + casa + 'socket.py", line 729, in readinto\nConnectionResetError: x', [])):
+            m = {"clase": "publicacion", "clave": "publicacion-27b0143e5", "resumen": "r", "evidencia": evidencia}
+            t = valida(PD.tarea_de_arreglo(m, rutas_repo=repo))
+            self.assertEqual(t["archivos"], archivos, evidencia)
+            self.assertNotIn("copia generada", t["prompt"])
+            self.assertEqual("no señala un archivo" in t["prompt"], not archivos)
+        self.assertEqual(PD.archivo_del_repo('File "/x/scripts/puente/test_director_audiovisual.py", line 154', repo), (repo[0], 154))
+
     def test_ruta_peligrosa_no_entra(self):
         m = {"clase": "publicacion", "clave": "publicacion-abc", "resumen": "r", "evidencia": "e: /etc/../x.kt:1:1 mal"}
         self.assertEqual(PD.tarea_de_arreglo(m)["tareas"][0]["archivos"], [])
