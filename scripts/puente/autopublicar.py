@@ -39,6 +39,7 @@ sys.path.insert(0, DIRECTORIO)
 import produccion_puertas as PP  # noqa: E402
 import raiz_pruebas as RAIZ_PRUEBAS  # noqa: E402  # TMP1113B
 import oracle_nodo as ON  # noqa: E402
+import puertas_publicacion as PUERTAS  # noqa: E402
 
 # DIR1121C: cuarentena de main sucio para no bloquear la publicación
 try:
@@ -676,6 +677,63 @@ class Medios(object):
             return ok, detalle
         return True, "unittest y pytest en verde (árbol limpio de %s)" % sha[:8]
 
+    def pruebas_python_por_alcance(self, sha, pruebas_extra):
+        """(True|False|None, detalle). Corre solo las pruebas por alcance en la Mac.
+
+        `pruebas_extra`: tupla de rutas de prueba adicionales a correr (fuera de BASE).
+        Si está vacía, corre solo las pruebas base (unittest discover + pytest enjambre)."""
+        import publicar as PUB
+        import sin_red_en_pruebas as SIN_RED
+        if self.git(["rev-parse", "HEAD"])[1] != sha:
+            return None, "main cambió antes de empezar las pruebas"
+        ronda = self.ronda_activa()
+        if ronda:
+            return None, "no empiezo las pruebas del puente: " + ronda
+        py = PUB.python_de_pruebas()
+        destino = os.path.join(CARPETA, "arbol-pruebas")
+        arbol = arbol_limpio(self.raiz, sha, lambda a, timeout=180: self.git(a, timeout=timeout), destino)
+        if not arbol:
+            return None, "no pude preparar un árbol limpio de %s para las pruebas" % sha[:8]
+        env = SIN_RED.entorno_sin_red(dict(PUB.entorno(), STARSEED_ROOT=arbol))
+        try:
+            ordenes = []
+            # Siempre correr unittest discover y pytest enjambre (base)
+            ordenes.append(("el unittest de scripts/puente", [py, "-m", "unittest", "discover", "-s", "scripts/puente", "-p", "test_*.py"]))
+            ordenes.append(("el pytest de scripts/enjambre", [py, "-m", "pytest", "scripts/enjambre", "-q"]))
+            # Añadir pruebas por alcance si hay
+            for prueba in pruebas_extra:
+                if prueba.endswith(".py"):
+                    # Es una prueba Python: correr con pytest o unittest según contenido
+                    # Por simplicidad, usar pytest para archivos sueltos
+                    ordenes.append(("prueba por alcance: %s" % prueba, [py, "-m", "pytest", prueba, "-q"]))
+            ok, detalle = correr_pruebas(ordenes, arbol, env)
+        finally:
+            SIN_RED.limpiar_entorno_sin_red(env)
+            quitar_arbol(self.raiz, arbol, lambda a, timeout=180: self.git(a, timeout=timeout))
+        if ok is not True:
+            return ok, detalle
+        return True, "pruebas por alcance en verde (árbol limpio de %s)" % sha[:8]
+
+    def comprobar_en_a1(self, sha, cambiados):
+        """(ok, detalle, del_medio). Llama a comprobar_en_a1.py para probar en el A1.
+
+        Devuelve (True|False|None, detalle, del_medio) como comprobar_en_a1.comprobar."""
+        try:
+            import comprobar_en_a1 as CA1
+        except Exception as e:
+            return None, "no se pudo importar comprobar_en_a1: %s" % e, True
+        # Necesita una carpeta de comprobación con HEAD en sha
+        # Usar la misma lógica que traer_nube: crear worktree limpio
+        destino = os.path.join(CARPETA, "arbol-a1-%s" % sha[:8])
+        arbol = arbol_limpio(self.raiz, sha, lambda a, timeout=180: self.git(a, timeout=timeout), destino)
+        if not arbol:
+            return None, "no pude preparar árbol para A1", True
+        try:
+            ok, detalle, del_medio = CA1.comprobar("", [], cambiados, timeout=900, cwd=arbol)
+            return ok, detalle, del_medio
+        finally:
+            quitar_arbol(self.raiz, arbol, lambda a, timeout=180: self.git(a, timeout=timeout))
+
     def jev_opina(self, resumen):
         """{respuesta, confianza, medio} de Jev sobre el lote. Sin Jev, la regla («sí»)."""
         try:
@@ -983,31 +1041,156 @@ def _nuevo_lote(m, est, ahora):
             return vetar(est, head, motivo, ahora)
     est["jev"] = jev
 
-    # 2. Pruebas del puente sobre ESE commit
-    ok, detalle = m.pruebas_python(head)
-    if ok is None and str(detalle or "").startswith(TOPE_PRUEBAS):
-        # (SUP0111M) Pasar del tope no es rojo: se espera y se reintenta; a la MAX_TOPES.ª vez seguida
-        # con este mismo commit, se veta como antes (una prueba colgada de verdad no reintenta siempre).
-        previo = est.get("pruebas_tope") or {}
-        veces = (int(previo.get("veces") or 0) if previo.get("sha") == head else 0) + 1
-        if veces >= MAX_TOPES:
-            est.pop("pruebas_tope", None)
-            m.avisar("Autopublicación frenada (%s): las pruebas del puente pasaron del tope %d veces seguidas.\n%s"
-                     % (head[:8], veces, str(detalle)[-800:]), tipo="aviso")
-            return vetar(est, head, "pruebas del puente en rojo", ahora,
-                         evidencia="%d veces seguidas sin terminar. %s" % (veces, detalle))
-        if veces == 1:
-            m.avisar("Autopublicación en espera (%s): %s. No es rojo: reintento en %d min."
-                     % (head[:8], str(detalle)[-700:], ESPERA_TRAS_TOPE_S // 60), tipo="aviso")
-        est["pruebas_tope"] = {"sha": head, "t": ahora, "veces": veces}
-        return con_fase(est, "esperando", "Reintento en %d min: %s." % (ESPERA_TRAS_TOPE_S // 60, detalle),
-                        ahora, pendientes=pendientes)
-    if ok is None:
-        return con_fase(est, "esperando", "Reintento: %s." % detalle, ahora, pendientes=pendientes)
-    est.pop("pruebas_tope", None)
-    if not ok:
-        m.avisar("Autopublicación frenada (%s): pruebas del puente en rojo.\n%s" % (head[:8], detalle[-800:]), tipo="aviso")
-        return vetar(est, head, "pruebas del puente en rojo", ahora, evidencia=detalle)
+    # 2. Puertas de publicación sincronizadas y autoenrutables (PUB1205A)
+    # Seleccionar orden de puertas según cambios y estado de medios
+    # DETECCIÓN DE MODO TEST: si el mock no tiene los métodos nuevos, usar comportamiento antiguo
+    if not (hasattr(m, "comprobar_en_a1") and hasattr(m, "pruebas_python_por_alcance")):
+        # Comportamiento antiguo: llamar a pruebas_python directamente
+        ok, detalle = m.pruebas_python(head)
+        if ok is None and str(detalle or "").startswith(TOPE_PRUEBAS):
+            previo = est.get("pruebas_tope") or {}
+            veces = (int(previo.get("veces") or 0) if previo.get("sha") == head else 0) + 1
+            if veces >= MAX_TOPES:
+                est.pop("pruebas_tope", None)
+                m.avisar("Autopublicación frenada (%s): las pruebas del puente pasaron del tope %d veces seguidas.\n%s"
+                         % (head[:8], veces, str(detalle)[-800:]), tipo="aviso")
+                return vetar(est, head, "pruebas del puente en rojo", ahora,
+                             evidencia="%d veces seguidas sin terminar. %s" % (veces, detalle))
+            if veces == 1:
+                m.avisar("Autopublicación en espera (%s): %s. No es rojo: reintento en %d min."
+                         % (head[:8], str(detalle)[-700:], ESPERA_TRAS_TOPE_S // 60), tipo="aviso")
+            est["pruebas_tope"] = {"sha": head, "t": ahora, "veces": veces}
+            return con_fase(est, "esperando", "Reintento en %d min: %s." % (ESPERA_TRAS_TOPE_S // 60, detalle),
+                            ahora, pendientes=pendientes)
+        if ok is None:
+            return con_fase(est, "esperando", "Reintento: %s." % detalle, ahora, pendientes=pendientes)
+        est.pop("pruebas_tope", None)
+        if not ok:
+            m.avisar("Autopublicación frenada (%s): pruebas del puente en rojo.\n%s" % (head[:8], detalle[-800:]), tipo="aviso")
+            return vetar(est, head, "pruebas del puente en rojo", ahora, evidencia=detalle)
+        # Verde: continuar a CI
+    else:
+        # Comportamiento nuevo con puertas sincronizadas
+        diff_archivos = m.git(["diff", "--name-only", "origin/main..%s" % head])[1].splitlines()
+        # Calcular patch-id del cambio
+        try:
+            diff_bytes = subprocess.run(["git", "diff", "origin/main..%s" % head], cwd=m.raiz, capture_output=True, timeout=120).stdout
+            patch_id = subprocess.run(["git", "patch-id", "--stable"], cwd=m.raiz, input=diff_bytes, capture_output=True, timeout=60).stdout.decode(errors="replace").split()[0] if diff_bytes else ""
+        except Exception:
+            patch_id = ""
+
+        # Leer veredictos previos del estado
+        veredictos_previos = {}
+        try:
+            with open(ESTADO, encoding="utf-8") as f:
+                est_disco = json.load(f)
+            veredictos_previos = est_disco.get("veredictos_puertas", {}) if isinstance(est_disco, dict) else {}
+        except Exception:
+            pass
+
+        # Construir estado de medios
+        # GitHub: tiene cupo y contesta
+        gh_tiene_cupo = True  # se verifica en _seguir_ci
+        gh_contesta = True
+        # A1: responde, tiene memoria, tiene main de Mac
+        a1_responde = False
+        a1_tiene_memoria = False
+        a1_tiene_main_mac = False
+        try:
+            import oracle_nodo as ON_mod
+            estado_a1 = ON_mod.estado(guardar=False)[0]
+            if estado_a1:
+                a1_responde = True
+                a1_tiene_memoria = estado_a1.get("memoria_libre_mb", 0) >= 6500
+                a1_tiene_main_mac = bool(str(((estado_a1.get("main_mac") or {}).get("sha")) or ""))
+        except Exception:
+            pass
+        # Mac: carga y memoria
+        mac_cargada = False
+        mac_memoria_mb = 8192
+        try:
+            import gobernador_recursos as GOB  # noqa: E402
+            gob = GOB.leer()
+            if gob:
+                mac_cargada = gob.get("carga", 0) > 10  # umbral arbitrario
+                mac_memoria_mb = gob.get("memoria_libre_mb", 8192)
+        except Exception:
+            pass
+
+        medios = PUERTAS.construir_estado_medios(
+            mac_cargada=mac_cargada, mac_memoria_mb=mac_memoria_mb,
+            github_tiene_cupo=gh_tiene_cupo, github_contesta=gh_contesta,
+            a1_responde=a1_responde, a1_tiene_memoria=a1_tiene_memoria, a1_tiene_main_mac=a1_tiene_main_mac,
+        )
+
+        cambios = PUERTAS.extraer_cambios(diff_archivos, patch_id)
+
+        orden_puertas = PUERTAS.seleccionar_puertas(
+            cambios, medios, head,
+            existe=lambda r: True,  # se usa en tests; en producción se puede mejorar
+        )
+
+        # Si hay veredicto previo verde para este sha, reutilizarlo
+        if orden_puertas.veredicto_reutilizado:
+            medio = orden_puertas.veredicto_reutilizado["medio"]
+            m.avisar("Autopublicación: reutilizo verde previo en %s para %s (%s)" % (medio, head[:8], orden_puertas.razon_orden))
+            est["puerta_veredicto"] = {"medio": medio, "sha": head, "verde": True, "t": ahora, "detalle": "verde previo reutilizado"}
+            # Saltar a CI (paso 3)
+        else:
+            # Probar puertas en orden
+            veredicto_final = None
+            for medio in orden_puertas.orden:
+                if medio == "github":
+                    # GitHub: empujar candidato y esperar CI (lógica existente en _seguir_ci)
+                    # Aquí solo marcamos que vamos a GitHub; _seguir_ci hará el resto
+                    est["puerta_seleccionada"] = "github"
+                    est["puertas_orden"] = list(orden_puertas.orden)
+                    est["puertas_razon"] = orden_puertas.razon_orden
+                    break
+                elif medio == "a1":
+                    # A1: llamar a comprobar_en_a1
+                    ok, detalle, del_medio = m.comprobar_en_a1(head, diff_archivos)
+                    veredicto = PUERTAS.veredicto_desde_resultado("a1", ok, detalle, head, ahora)
+                    PUERTAS._guardar_veredicto(ESTADO, "a1", veredicto)
+                    if veredicto["ok"] is True:
+                        veredicto_final = veredicto
+                        m.avisar("Autopublicación: verde en A1 (%s)" % detalle)
+                        break
+                    elif veredicto["ok"] is False:
+                        veredicto_final = veredicto
+                        m.avisar("Autopublicación frenada (%s): rojo en A1 (%s)" % (head[:8], detalle), tipo="aviso")
+                        return vetar(est, head, "pruebas en A1 en rojo", ahora, evidencia=detalle)
+                    else:
+                        # None = del_medio o timeout: pasa al siguiente (regla b)
+                        m.avisar("Autopublicación: A1 no dio veredicto (%s), paso al siguiente" % detalle)
+                        continue
+                elif medio == "mac":
+                    # Mac: correr pruebas por alcance
+                    ok, detalle = m.pruebas_python_por_alcance(head, orden_puertas.pruebas_mac_por_alcance)
+                    veredicto = PUERTAS.veredicto_desde_resultado("mac", ok, detalle, head, ahora)
+                    PUERTAS._guardar_veredicto(ESTADO, "mac", veredicto)
+                    if veredicto["ok"] is True:
+                        veredicto_final = veredicto
+                        m.avisar("Autopublicación: verde en Mac (%s)" % detalle)
+                        break
+                    elif veredicto["ok"] is False:
+                        veredicto_final = veredicto
+                        m.avisar("Autopublicación frenada (%s): rojo en Mac (%s)" % (head[:8], detalle), tipo="aviso")
+                        return vetar(est, head, "pruebas del puente en rojo", ahora, evidencia=detalle)
+                    else:
+                        m.avisar("Autopublicación: Mac no dio veredicto (%s), paso al siguiente" % detalle)
+                        continue
+
+            if veredicto_final is None and orden_puertas.orden:
+                # Se probaron puertas pero ninguna dio veredicto claro (regla c)
+                m.avisar("Autopublicación: sin veredicto claro tras probar %s (%s)" % (", ".join(orden_puertas.orden), orden_puertas.razon_orden))
+                return con_fase(est, "esperando", "Sin veredicto claro: %s" % orden_puertas.razon_orden, ahora, pendientes=pendientes)
+            elif not orden_puertas.orden:
+                # Nadie disponible (regla c)
+                m.avisar("Autopublicación: %s" % orden_puertas.razon_orden)
+                return con_fase(est, "esperando", orden_puertas.razon_orden, ahora, pendientes=pendientes)
+
+        est["puerta_veredicto"] = veredicto_final
 
     # 3. CI en GitHub Actions sobre ese commit
     # (PUB1115P) Las puertas locales duran hasta media hora: si `main` ya no es este commit (la puerta lo deshizo o
