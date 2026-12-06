@@ -1,0 +1,109 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "CAP1201",
+   "ola": "capacidad-1002",
+   "titulo": "Detectar modelo Bonsai disponible",
+   "archivos": [
+    "./cap-detector-1201.ts",
+    "./cap-detector-1201.__tests__/cap-detector-1201.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro que detecta y reporta el modelo Ternary Bonsai compatible con el espacio de almacenamiento disponible en el dispositivo actual. Sin importaciones externas, sin side effects, lógica determinista por rangos de GB. Incluye función detectar_capacidad_actual y tests unitarios puros para verificación de umbrales y rangos de modelos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Calculadora de reparto de Bonsai por aparato",
+   "archivos": [
+    "src/lib/capacidad/reparto-bonsai.ts",
+    "src/lib/capacidad/reparto-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro en TypeScript (sin red, sin credenciales, sin git) que, dado un aparato con su RAM total y RAM libre, devuelva el modelo Bonsai que le corresponde según la tabla de reparto de capacidad-1002: servidor (≥10 GB libres) sugiere Ternary Bonsai 2.5 27B; computadora (4–10 GB) Ternary Bonsai 2 9B/4B; teléfono/tableta Bonsai 2 2B/1.7B; web/PWA Bonsai 1.7B ONNX. La función exportada debe ser pura: entrada {ramTotalGb, ramLibreGb, tipoAparato}, salida {modeloPredeterminado, tamanoGb, sugiereBonsai27B}. Si la RAM libre es negativa o el tipo es desconocido, devolver un error tipado (no lanzar). Incluye una tabla de tamaños en GB como constante exportada. Escribe pruebas puras con vitest (describe/it/expect, sin vi.mock, sin importar routes) cubriendo cada rango de la tabla, fronteras exactas (10, 4 GB) y casos de error. Máximo 120 líneas por archivo, textos y comentarios en español con acentos, sin any.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAPA1202",
+   "ola": "capacidad-1002",
+   "titulo": "Reparto de modelos Bonsai por memoria",
+   "archivos": [
+    "src/lib/capacidad/reparto-bonsai.ts",
+    "src/lib/__tests__/reparto-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro TypeScript en src/lib/capacidad/reparto-bonsai.ts, sin imports externos ni acceso a red, disco o credenciales. Debe exportar la tabla REPARTO_BONSAI con las filas del reparto por aparato (servidor ≥10 GB libres → Ternary Bonsai 2.5 27B Q2_0 7,67 GB; A1 → Bonsai 2 9B Q2_0 2,56 GB; Mac → Bonsai 2 4B 1,95 GB; Maggabox/teléfono/tableta → Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Bonsai 1.7B ONNX ~0,5 GB), cada fila con ramMinimaGb, ramMaximaGb (null = sin tope), modelo y tamanoGb, ordenadas de mayor a menor. Exporta modeloParaMemoria(ramLibreGb: number) que devuelve la fila cuyo rango contiene la memoria libre y null si no encaja ninguna, y validarReparto() que devuelve string[] de problemas (rangos solapados, huecos, ramMinimaGb negativa, tamanoGb mayor que ramMinimaGb, filas desordenadas); sin problemas devuelve []. Añade src/lib/__tests__/reparto-bonsai.test.ts con vitest importando { describe, it, expect } de \"vitest\": cubre que validarReparto() es [], que 18 GB da el 27B, que 5,8 GB da el 9B, que 3 GB da el 4B o el 2B según el umbral declarado, que 0,8 GB da la fila web y que modeloParaMemoria(-1) devuelve null. Comentarios y textos en español con acentos, sin any, sin vi.mock. No toques git ni ningún archivo fuera de esas dos rutas.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAPB1002",
+   "ola": "capacidad-1002",
+   "titulo": "Calendario puro de órdenes de control en la malla",
+   "archivos": [
+    "src/lib/malla/calendario-ordenes-control.ts",
+    "src/lib/malla/__tests__/calendario-ordenes-control.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo puro NUEVO en src/lib/malla/calendario-ordenes-control.ts (máximo 120 líneas, TypeScript estricto, sin any, comentarios en español con acentos). Sirve para planificar las pruebas de control entre neuronas, como la ronda B4 de 12 direcciones: se lanza una sola orden cada vez y entre dos órdenes deben pasar al menos 65 segundos. Exporta: (1) el tipo `DireccionControl` = { origen: string; destino: string }; (2) el tipo `OrdenProgramada` = { indice: number; origen: string; destino: string; inicioSeg: number }; (3) `generarDirecciones(neuronas: readonly string[]): DireccionControl[]`, que devuelve todos los pares ordenados origen≠destino con un orden fijo (primero por origen y luego por destino, según su posición en la entrada) y quita los nombres repetidos y los vacíos (después de trim); (4) `programarOrdenes(direcciones: readonly DireccionControl[], opciones?: { separacionSeg?: number; inicioSeg?: number }): OrdenProgramada[]`, con separación de 65 por defecto e inicio 0 por defecto; lanza Error con mensaje en español si la separación es menor que 65 o no es un número finito, o si el inicio es negativo; (5) `duracionTotalSeg(ordenes: readonly OrdenProgramada[]): number`, que devuelve el inicioSeg de la última orden menos el de la primera (0 si hay 0 o 1 órdenes); (6) `validarCalendario(ordenes: readonly OrdenProgramada[], separacionMinSeg = 65): { valido: boolean; problemas: string[] }`, que detecta separaciones menores que el mínimo, índices que no van seguidos desde 0 y direcciones repetidas (mismo origen y destino), con un texto en español por cada problema. No uses red, reloj real, credenciales, git ni el sistema de archivos: todo son datos que entran y salen. Escribe las pruebas en src/lib/malla/__tests__/calendario-ordenes-control.test.ts con `import { describe, it, expect } from \"vitest\"` (en este repo globals está en false, y no se permite vi.mock). Casos que deben estar: 4 neuronas dan 12 direcciones, ninguna con origen igual a destino; los nombres repetidos y vacíos se ignoran; con 12 órdenes y la separación por defecto la duración total es 715 s; una separación de 30 lanza error; un calendario manipulado (separación de 10 s, índice que salta o dirección repetida) da valido=false y su problema concreto; con una lista vacía salen [] y duración 0. No añadas dependencias ni toques otros archivos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CID1202",
+   "ola": "capacidad-1002",
+   "titulo": "Consentimiento y huella de descarga de modelo",
+   "archivos": [
+    "src/lib/astraura/consentimiento-descarga.ts",
+    "src/lib/astraura/consentimiento-descarga.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro y estricto (sin any, sin red, sin fs, sin crypto) en src/lib/astraura/consentimiento-descarga.ts para las instalaciones de modelos locales: se instalan con consentimiento, tamaño visible y huella verificada. Exporta: formatearTamano(bytes: number): string, en español con coma decimal (por ejemplo «5,99 GB» o «550 MB»); textoConsentimiento(modelo: { nombre: string; bytes: number; licencia: string }): string, una frase clara y sin jerga que diga el tamaño; y estadoHuella(esperada: string, calculada: string | null): 'verificada' | 'distinta' | 'pendiente', que compara hexadecimales SHA-256 sin distinguir mayúsculas y rechaza longitudes distintas de 64. La función no calcula hashes: solo los compara. Pruebas en src/lib/astraura/consentimiento-descarga.test.ts con `import { describe, it, expect } from \"vitest\"`: los bytes de los archivos Bonsai del plan (5,99 GB, 7,67 GB, 0,63 GB), 0 bytes, huella en mayúsculas, huella corta, calculada null. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CIR1202",
+   "ola": "capacidad-1002",
+   "titulo": "Informe de ronda de pruebas sin jerga",
+   "archivos": [
+    "src/lib/malla/informe-ronda.ts",
+    "src/lib/malla/informe-ronda.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro y estricto (sin any, sin red, sin fs) en src/lib/malla/informe-ronda.ts que prepare el informe de cada ronda de pruebas para el canal principal: una tabla y una frase, sin jerga. Exporta el tipo ResultadoPrueba = { origen: string; destino: string; estado: 'bien' | 'mal' | 'sin-veredicto'; via?: string } y la función informeRonda(version: string, resultados: ResultadoPrueba[]): string, que devuelve una tabla Markdown (Desde | Hacia | Resultado | Por dónde) seguida de una frase final en español con acentos, por ejemplo «12 de 12 bien con la 0.5.1-prueba.86.» o «10 de 12 bien; fallan Mac → teléfono y A1 → tableta.». Escapa el carácter | en los nombres. Una lista vacía devuelve una frase que dice que no hubo pruebas. Pruebas en src/lib/malla/informe-ronda.test.ts con `import { describe, it, expect } from \"vitest\"`: todo bien, fallos mezclados, sin-veredicto, lista vacía y escape de |. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CMP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Decidir si se compila la última versión",
+   "archivos": [
+    "src/lib/pruebas/decidir-compilacion.ts",
+    "src/lib/pruebas/__tests__/decidir-compilacion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en src/lib/pruebas/decidir-compilacion.ts (TypeScript estricto, sin any, comentarios en español con acentos, sin red, sin credenciales, sin git, sin leer archivos) que aplique la regla del plan de pruebas 01-12: «solo se compila la ÚLTIMA versión cuando hay arreglos nativos nuevos en main con CI verde; nunca intermedias». Exporta los tipos `CommitMain = { sha: string; fecha: string /* ISO */; tocaNativo: boolean; ci: 'verde' | 'rojo' | 'pendiente' }` y `Decision = { compilar: boolean; sha: string | null; motivo: string }`, y la función `decidirCompilacion(commits: readonly CommitMain[], ultimoShaCompilado: string | null): Decision`. Reglas: (1) ordena por fecha sin mutar la entrada; (2) solo cuentan los commits posteriores a `ultimoShaCompilado` (si es null, todos; si no aparece en la lista, trátalo como null); (3) si ninguno de esos commits toca código nativo → no compilar, motivo «sin arreglos nativos nuevos»; (4) el candidato es SIEMPRE el commit más reciente de la lista, nunca uno intermedio; si su CI no es 'verde' → no compilar, motivo «la última versión no tiene CI verde» (pendiente y rojo con motivos distintos); (5) si hay arreglos nativos nuevos y el último commit está en verde → compilar ese sha, motivo en español corto y sin jerga; (6) lista vacía → no compilar, «sin commits». Máximo 120 líneas. Escribe las pruebas en src/lib/pruebas/__tests__/decidir-compilacion.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false, nada de vi.mock): cubre lista vacía, sin cambios nativos, nativo con último commit en rojo, en pendiente, nativo intermedio con último commit en verde (debe compilar el ÚLTIMO, no el intermedio), ultimoShaCompilado desconocido, entrada desordenada y que la entrada no se muta. Cierra con npx tsc --noEmit y npx vitest run de ese archivo en verde. No instales dependencias.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CNF1002",
+   "ola": "capacidad-1002",
+   "titulo": "Configuración pura módulo capacidad-1002",
+   "archivos": [
+    "src/config/capacidad-1002.json",
+    "src/tests/capacidad-1002.esquema.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear configuración pura en JSON para el módulo capacidad-1002. Definir estructura con campos: nombre, versión, parámetros por defecto y reglas de validación. Crear script de setup TypeScript que lea la configuración y la aplique al entorno local sin efectos secundarios. Ninguna dependencia de red, sin credenciales, sin git. Todos los textos en español. Las pruebas deben verificar que la configuración se lee e inspecciona correctamente.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ]
+}
