@@ -1,0 +1,63 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "A200F0A74",
+   "ola": "Ola A-desbloqueo · publicacion-5269ec645",
+   "titulo": "URGENTE · Desbloquear la publicación (5269ec645)",
+   "archivos": [
+    "scripts/enjambre/test_agente_sin_push_0711.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-5269ec645",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `scripts/enjambre/test_agente_sin_push_0711.py`, línea 90.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> ........................ [ 47%]\n> ............................................................ [ 54%]\n> ........................................................................ [ 62%]\n> ........................................................................ [ 71%]\n> ........................................................................ [ 80%]\n> ............................................................\n> […]\n> \"commit\", \"--allow-empty\", \"-m\", \"vacio\")\n>             git(\"remote\", \"add\", \"origin\", \"https://github.com/ejemplo/repo.git\")\n>             empuje = git(\"push\", \"origin\", \"HEAD:main\", extra_env=enjambre.entorno_sin_push(dict(os.environ)))\n>             self.assertNotEqual(empuje.returncode, 0)\n> >           self.assertIn(\"nopush\", empuje.stdout.decode(\"utf-8\", \"replace\"))\n> E           AssertionError: 'nopush' not found in 'git push bloqueado: las pruebas no tocan remotos\\n'\n> \n> scripts/enjambre/test_agente_sin_push_0711.py:90: AssertionError\n> =========================== short test summary info ============================\n> FAILED scripts/enjambre/test_agente_sin_push_0711.py::EntornoSinPushTest::test_push_de_verdad_a_github_falla_sin_red\n> 1 failed, 839 passed, 69 subtests passed in 213.33s (0:03:33)\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "id": "AYU1130Vd",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "El ayudante de macOS sigue sin compilar: tipos equivocados al leer quién se conecta (validacion.rs, líneas 21 y 22)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "prompt": "AYU1130V · NO ES TRM1129M NI TRM1129M2 (se dieron por hechas y el fallo sigue). EVIDENCIA: CI 46360504997 sobre cef0b4086, job «Tauri · cargo check (macos-latest)», paso «Cargo check (ayudante-macos)»: `error[E0308]: ? operator has incompatible types` en native/src-tauri/ayudante-macos/src/validacion.rs:21:58 y :22:20, «could not compile starseed-ayudante-macos (lib) due to 2 previous errors». El mismo paso falló en d4d2fe21f; en fc588ba47 y 15bd5e4cc salió verde solo porque el job se salta cuando el empuje no toca native/**. Código actual: línea 21 `let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;` (declara como tipo la OPCIÓN, no el valor que devuelve: getsockopt devuelve el valor asociado a la opción, unas credenciales con uid y gid) y línea 22 `let pid: u32 = getsockopt(stream, LocalPeerPid)?;` (el valor no es u32). La función devuelve Result<CredencialesCliente, Box<dyn std::error::Error>> con uid, gid y pid en u32. TAREA: mira en la versión de `nix` fijada en ese Cargo.toml (y su Cargo.lock) qué tipo devuelve exactamente cada opción, corrige las dos líneas sin cambiar el contrato de la función (convierte con comprobación, sin `as` que trunque en silencio un pid negativo: si no cabe, error) y revisa que las líneas siguientes (cred.cr_uid, cred.cr_gid) usen los métodos o campos reales de ese tipo. No puedes compilar para macOS en la Mac de Maggasukha (prohibido cargo ahí): razónalo contra el código fuente de nix de esa versión y deja que lo confirme el job de CI, que SÍ correrá porque tocas native/**. No des la tarea por hecha hasta ver verde ese paso concreto en el CI de tu commit; si no puedes verlo, dilo. El ayudante sigue fuera del instalador: no lo metas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46403444654`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/AYU1130Vc` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46403444654:refs/remotes/origin/nube/46403444654\"` y `git cherry-pick --no-commit 5915d1eeeace`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/ayudante-macos/Cargo.toml, native/src-tauri/ayudante-macos/src/main.rs, native/src-tauri/ayudante-macos/src/validacion.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46403444654"
+  },
+  {
+   "id": "REAPLICAR-20261205-043313",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "starseed_memory_root/produccion/relevo-antigravity.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-043303. MANIFIESTO.json tiene los detalles.\n\nArchivos: starseed_memory_root/produccion/relevo-antigravity.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-043303. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261205-184822",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "scripts/puente/parte_avance.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-184812. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/parte_avance.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-184812. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "AYU1130Vd",
+   "A200F0A74",
+   "REAPLICAR-20261205-043313",
+   "REAPLICAR-20261205-184822"
+  ]
+ }
+}
