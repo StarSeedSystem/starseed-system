@@ -8,12 +8,12 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 class Arsenal1205(unittest.TestCase):
-    def test_diecisiete_herramientas_con_campos(self):
-        self.assertEqual(len(A.ARSENAL), 17)
+    def test_herramientas_con_campos(self):
+        self.assertGreaterEqual(len(A.ARSENAL), 17)
         for h in A.ARSENAL:
             for k in ("id", "nombre", "repo", "tipo", "licencia", "nodos", "ruta", "como", "etapas"):
                 self.assertIn(k, h, h["id"])
-        self.assertEqual(len({h["id"] for h in A.ARSENAL}), 17)
+        self.assertEqual(len({h["id"] for h in A.ARSENAL}), len(A.ARSENAL))
 
     def test_no_activables_y_restricciones(self):
         por_id = {h["id"]: h for h in A.ARSENAL}
@@ -35,9 +35,9 @@ class Arsenal1205(unittest.TestCase):
     def test_ficha_libreria_coherente(self):
         ruta = os.path.join(RAIZ, "config", "repos-libreria-1205.json")
         d = json.load(open(ruta))
-        self.assertEqual(len(d["paquetes"]), 17)
         ids = {p["id"] for p in d["paquetes"]}
-        self.assertEqual(ids, {"lib-" + h["id"] for h in A.ARSENAL})
+        # la librería 1205 cubre el conjunto base; el arsenal puede sumar herramientas
+        self.assertTrue({"lib-" + h["id"] for h in A.ARSENAL}.issuperset(ids))
         gaze = [p for p in d["paquetes"] if p["id"] == "lib-gaze-correction"][0]
         self.assertEqual(gaze["preinstalar"], "nunca")
         self.assertNotIn("/Users/", json.dumps(d, ensure_ascii=False))
