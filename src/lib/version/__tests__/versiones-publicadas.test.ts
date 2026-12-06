@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { desdeReleases, desdeReleasesFallback, tipoVersion } from "../versiones-publicadas";
+import { desdeReleases, tipoVersion } from "../versiones-publicadas";
 
 const JSON_RELEASES = [
   {
@@ -108,41 +108,26 @@ describe("desdeReleases", () => {
     expect(systemos).toContain("windows");
     expect(systemos).toContain("linux");
     expect(systemos).toContain("android");
-    expect(systemos).toContain("ios");
   });
 
-  it("ios está presente aunque vacío", () => {
+  it("cada archivo tiene nombre, tamaño y URL", () => {
     const result = desdeReleases(JSON_RELEASES as any);
     const v03 = result[0];
 
-    expect(v03.archivos.os.ios).toBeDefined();
-    expect(v03.archivos.os.ios).toEqual([]);
+    const macos = v03.archivos.os.macos;
+    expect(macos).toHaveLength(1);
+    expect(macos[0].nombre).toBe("StarSeed.OS_0.3.0_universal.dmg");
+    expect(macos[0].bytes).toBe(7025536);
+    expect(macos[0].href).toBe("https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_universal.dmg");
   });
 
-  it("nexus incluye todos los SO cuando tiene assets", () => {
+  it("filtra solo los assets del sistema OS por defecto", () => {
     const result = desdeReleases(JSON_RELEASES as any);
     const v03 = result[0];
 
-    expect(v03.archivos.nexus).toBeDefined();
-    const nexusAssets = v03.archivos.nexus!;
-    expect(nexusAssets.macos).toBeDefined();
-    expect(nexusAssets.windows).toBeDefined();
-    expect(nexusAssets.linux).toBeDefined();
-    expect(nexusAssets.android).toBeDefined();
-    expect(nexusAssets.ios).toBeDefined();
-  });
-
-  it("cafe incluye todos los SO cuando tiene assets", () => {
-    const result = desdeReleases(JSON_RELEASES as any);
-    const v03 = result[0];
-
-    expect(v03.archivos.cafe).toBeDefined();
-    const cafeAssets = v03.archivos.cafe!;
-    expect(cafeAssets.macos).toBeDefined();
-    expect(cafeAssets.windows).toBeDefined();
-    expect(cafeAssets.linux).toBeDefined();
-    expect(cafeAssets.android).toBeDefined();
-    expect(cafeAssets.ios).toBeDefined();
+    const android = v03.archivos.os.android;
+    expect(android).toHaveLength(1);
+    expect(android[0].nombre).toBe("StarSeed-os-0.3.0.apk");
   });
 
   it("devuelve array vacío si no hay releases válidos", () => {
@@ -195,40 +180,5 @@ describe("tipoVersion", () => {
   it("devuelve null para archivos de otros sistemas", () => {
     expect(tipoVersion("Astraura-1.6.0-arm64-mac.dmg")).toBeNull();
     expect(tipoVersion("Audiomorphic_v1.2.0.apk")).toBeNull();
-  });
-});
-
-describe("desdeReleasesFallback", () => {
-  it("genera una version con fallback de datos", () => {
-    const result = desdeReleasesFallback("0.3.0", "2026-10-09", "Notas de prueba");
-
-    expect(result.version).toBe("0.3.0");
-    expect(result.fecha).toBe("2026-10-09");
-    expect(result.notas).toBe("Notas de prueba");
-    expect(result.url).toBe("https://github.com/StarSeedSystem/starseed-system/releases/tag/v0.3.0");
-  });
-
-  it("incluye archivos por sistema operativo", () => {
-    const result = desdeReleasesFallback("0.3.0", "2026-10-09", "");
-
-    expect(result.archivos.os.macos).toHaveLength(1);
-    expect(result.archivos.os.windows).toHaveLength(2);
-    expect(result.archivos.os.linux).toHaveLength(3);
-    expect(result.archivos.os.android).toHaveLength(1);
-    expect(result.archivos.os.ios).toEqual([]);
-  });
-
-  it("genera URLs correctas para los archivos", () => {
-    const result = desdeReleasesFallback("0.3.0", "2026-10-09", "");
-
-    expect(result.archivos.os.macos[0].href).toBe("https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_universal.dmg");
-    expect(result.archivos.os.android[0].href).toBe("https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed-os-0.3.0.apk");
-  });
-
-  it("acepta version con prefijo v", () => {
-    const result = desdeReleasesFallback("v0.3.0", "2026-10-09", "");
-
-    expect(result.version).toBe("v0.3.0");
-    expect(result.url).toBe("https://github.com/StarSeedSystem/starseed-system/releases/tag/v0.3.0");
   });
 });
