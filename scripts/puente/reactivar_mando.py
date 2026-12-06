@@ -196,9 +196,9 @@ def paso_servicios(correr=_correr, plists_fn=_plists):
             "detalle": " · ".join(partes) or "%d servicios vivos" % len(vivos)}
 
 
-def paso_autocuracion():
+def paso_autocuracion(forzar=True):
     import autocuracion_mando
-    r = autocuracion_mando.revisar(forzar=True)
+    r = autocuracion_mando.revisar(forzar=forzar)
     hechos = r.get("hechos") or []
     enj = r.get("enjambre") or {}
     detalle = []
@@ -211,6 +211,31 @@ def paso_autocuracion():
     detalle += hechos
     estado = estado_autocuracion(r)
     return {"paso": "Directores de autocuración", "estado": estado, "detalle": " · ".join(detalle)}
+
+
+#: (DIR1206A) Origen de la pasada automática que lanza la agenda de directores cada media hora.
+ORIGEN_AGENDA = "agenda"
+
+
+def paso_autocuracion_a_su_ritmo():
+    """(DIR1206A) La autocuración SIN `forzar`, para la pasada automática. `forzar` baja a 2 y 5 min los tiempos
+    mínimos del enjambre: cada media hora y sin cupo, reiniciaría el orquestador y cortaría a quien escribe."""
+    return paso_autocuracion(forzar=False)
+
+
+def pasos_para(origen, pasos):
+    """PURA (DIR1206A). Los pasos de una pasada: la automática cambia la autocuración forzada por la normal."""
+    if origen != ORIGEN_AGENDA:
+        return tuple(pasos)
+    return tuple(paso_autocuracion_a_su_ritmo if p is paso_autocuracion else p for p in pasos)
+
+
+def conviene_publicar(origen, pasos):
+    """PURA (DIR1206A). El parte de la pasada automática solo va al chat si algo se reparó o falló: «todo bien»
+    cada media hora sería ruido. Lo que lanza una persona (botón o terminal) se publica siempre."""
+    if origen != ORIGEN_AGENDA:
+        return True
+    return any((p or {}).get("estado") in ("reparado", "fallo") for p in pasos)
 
 
 def paso_orquestador(correr=_correr):
@@ -372,7 +397,7 @@ def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar,
     informe = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "origen": origen, "enMarcha": True,
                "pasos": [], "resumen": "en marcha…"}
     guardar(informe)
-    for paso in pasos:
+    for paso in pasos_para(origen, pasos):
         try:
             r = paso()
         except Exception as e:
@@ -386,7 +411,8 @@ def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar,
     lineas = ["Reactivador de directores (%s): %s" % (origen, informe["resumen"])]
     lineas += ["· %s — %s: %s" % (p["paso"], p["estado"], str(p.get("detalle") or "")[:300])
                for p in informe["pasos"]]
-    publicar("\n".join(lineas))
+    if conviene_publicar(origen, informe["pasos"]):
+        publicar("\n".join(lineas))
     return informe
 
 

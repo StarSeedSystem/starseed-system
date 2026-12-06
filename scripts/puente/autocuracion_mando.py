@@ -891,8 +891,79 @@ def _vigia_resultados_en_fondo() -> bool:
         return False
 
 
+#: (DIR1206A) Un parte «en marcha» más viejo que esto es de un reactivador que murió a medias: no frena al siguiente.
+REACTIVADOR_EN_MARCHA_MAX_S = 15 * 60
+
+
+def toca_reactivador_completo(ultimo_s, ahora, intervalo_s, forzado=False, en_marcha=False):
+    """PURA (DIR1206A). ¿Toca lanzar solo el reactivador completo (lo mismo que el botón «Reactivar directores»)?
+    Sí si nunca corrió o ya pasó su intervalo. Nunca dentro de una pasada forzada —esa pasada ES el reactivador
+    llamando a la autocuración— ni con otro en marcha."""
+    if forzado or en_marcha:
+        return False
+    ultimo = float(ultimo_s or 0)
+    return ultimo <= 0 or ahora - ultimo >= float(intervalo_s)
+
+
+def leer_ultimo_reactivador(informe, anotado_s, ahora):
+    """PURA (DIR1206A). (cuándo corrió por última vez, ¿sigue en marcha?) con el parte del reactivador —el mismo
+    que Genesis enseña en «Último: hace…»— y lo que la agenda tenía anotado. Así el botón también cuenta."""
+    ultimo = float(anotado_s or 0)
+    en_marcha = False
+    if isinstance(informe, dict):
+        try:
+            t = time.mktime(time.strptime(str(informe.get("t") or ""), "%Y-%m-%d %H:%M:%S"))
+        except (ValueError, OverflowError):
+            t = 0.0
+        ultimo = max(ultimo, t)
+        en_marcha = bool(informe.get("enMarcha")) and 0 <= ahora - t < REACTIVADOR_EN_MARCHA_MAX_S
+    return ultimo, en_marcha
+
+
+def _informe_reactivador():
+    try:
+        import reactivar_mando
+        with open(reactivar_mando.INFORME, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError, ImportError):
+        return None
+
+
+def _reactivador_completo_en_fondo() -> bool:
+    """(DIR1206A) `reactivar_mando.py --origen agenda` suelto; tiene su propio cerrojo.
+    En una prueba no se lanza nunca: la pasada real toca launchctl, el chat y los medidores."""
+    try:
+        import director_chat
+        if director_chat.en_pruebas():
+            return False
+        with open("/tmp/starseed-reactivador-agenda.log", "a", encoding="utf-8") as log:
+            subprocess.Popen([sys.executable, os.path.join(DIRECTORIO, "reactivar_mando.py"), "--origen", "agenda"],
+                             cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                             start_new_session=True)
+        return True
+    except (OSError, ImportError):
+        return False
+
+
+def agenda_reactivador_completo(estado, estado_agenda, ahora, intervalo_s, real=True, forzado=False,
+                                informe_fn=None, lanzar_fn=None):
+    """(DIR1206A) El reactivador completo, solo y a su ritmo. Maggasukha (06-12): «los directores se reactiven
+    automáticamente periódicamente; en MetaGenesis dice que el último fue hace 14 horas». La agenda lo saltaba
+    («excepto reactivador_completo») y nadie más lo lanzaba: solo corría al pulsar el botón.
+    Devuelve la línea para `hechos`, o "" si no tocaba."""
+    informe = (informe_fn or _informe_reactivador)()
+    anotado = estado_agenda.get("ultimo_reactivador_completo") or (estado or {}).get("ultimo_reactivador_completo")
+    ultimo, en_marcha = leer_ultimo_reactivador(informe, anotado, ahora)
+    if not real or not toca_reactivador_completo(ultimo, ahora, intervalo_s, forzado, en_marcha):
+        return ""
+    if not (lanzar_fn or _reactivador_completo_en_fondo)():
+        return "agenda: no pude lanzar el reactivador completo"
+    estado_agenda["ultimo_reactivador_completo"] = ahora
+    return "agenda: reactivador completo lanzado (cada %d min)" % int(float(intervalo_s) // 60)
+
+
 def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: bool, avisar_fn,
-                                 real: bool = True) -> list[str]:
+                                 real: bool = True, forzado: bool = False) -> list[str]:
     """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores.
     Devuelve lista de acciones realizadas para añadir a `hechos`."""
     if not dirijo:
@@ -1050,6 +1121,15 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                     hechos_agenda.append(f"agenda: {tipo} no disparado (trigger: {tr.get('motivo')})")
             except Exception as e:
                 hechos_agenda.append(f"agenda: {tipo} error en trigger: {e}")
+
+    # (DIR1206A) El reactivador completo, solo y a su ritmo (media hora): antes solo corría con el botón.
+    try:
+        intervalo = float(sched._agenda.get("reactivador_completo_intervalo_s") or AD.REACTIVADOR_COMPLETO_INTERVALO_S)
+        linea = agenda_reactivador_completo(estado, estado_agenda, ahora, intervalo, real, forzado)
+        if linea:
+            hechos_agenda.append(linea)
+    except Exception as e:
+        hechos_agenda.append("agenda: reactivador completo: %s: %s" % (type(e).__name__, e))
 
     # Actualizar estado con timestamps de la agenda
     estado["ultimo_reactivador_completo"] = estado_agenda.get("ultimo_reactivador_completo", estado.get("ultimo_reactivador_completo", 0))
@@ -1630,7 +1710,7 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
     if dirijo:
         try:
             hechos_agenda = _consultar_agenda_y_disparar(estado, ahora, dirijo, avisar_fn,
-                                                         limpiar_fn is limpiar)
+                                                         limpiar_fn is limpiar, forzar)
             hechos.extend(hechos_agenda)
         except Exception as e:
             hechos.append("no pude consultar la agenda de directores: %s: %s" % (type(e).__name__, e))
