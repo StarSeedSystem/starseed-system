@@ -1,0 +1,146 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "CLR1201Nb",
+   "ola": "direccion-1201u",
+   "prioridad": 93,
+   "capacidad": "media",
+   "titulo": "Cloudroom: lanzar los hilos en un proyecto de NUBE (carpeta en la nube), no en el proyecto local de la Mac",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_proyecto_nube_1201.py"
+   ],
+   "depende": [],
+   "prompt": "CLR1201H se cerró sin cambios (commit vacío). Causa real medida el 01-12 con room-cli v180: «HTTP 400: Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin, Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a cloud folder. Forks, scheduling and native machine targets are not supported.» proyecto_del_repo() elige el proyecto LOCAL starseed-os-main (fuente en la Mac). Los hilos de nube necesitan un proyecto cuya fuente sea una carpeta en la nube (GitHub ya está conectado: `room-cli cloud github status` = connected). En cloudroom_lanzar.py: elige SOLO un proyecto de nube para --machine cloud (lee `room-cli project list --json` y los campos que indiquen nube; si no hay ninguno, no lances y di en la línea del medio «falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system»); respeta STARSEED_CLOUDROOM_PROYECTO. Guarda el mensaje de error completo. Pruebas con el CLI simulado. REGLAS: las pruebas NUNCA llaman a room-cli real ni abren hilos; commit solo con commit-seguro; cambia solo los archivos declarados.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46861150256`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ([66 chars]ac))' != 'falta un proyecto de nube: créalo en Clou[46 chars]stem'\nE       - sin modelos en la nube que quepan ahora (codex: Codex al 100 % (tope 80 %; es la cuota del enjambre de la Mac))\nE       + falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system\n\nscripts/puente/test_cloudroom_proyecto_nube_1201.py:113: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_cloudroom_proyecto_nube_1201.py::FaltaProyecto::test_falta_proyecto_nube_mensaje_claros\n1 failed, 71 passed in 1.95s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46861150256:refs/remotes/origin/nube/46861150256\"` y `git cherry-pick --no-commit 0b840a51750d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/cloudroom_lanzar.py, scripts/puente/test_cloudroom_lanzar.py, scripts/puente/test_cloudroom_proyecto_nube_1201.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46861150256"
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ],
+   "segundos": 15,
+   "t": "2026-12-01 13:15:42",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 1 de 2) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 12:05:59",
+   "medio": "nube",
+   "t_reasignada": 1796172987.74059,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:53:27",
+   "id": "BON1201B-d1b-d1c",
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "ALC1125B-d2s",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial",
+   "id": "ALC1125B-d2s-d2",
+   "titulo": "Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3) · lo que faltó: native/sr (parte 2 de 2)",
+   "archivos": [
+    "native/src-tauri/capabilities/default.json"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de ALC1125B-d2, que ya está integrada (sha 12c2d612dbda). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3)\n\n--- encargo original, como contexto ---\nContrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Comando Tauri almacenes_listar: volúmenes con etiqueta, UUID, serie, sistema de archivos, extraíble, total, libre, punto de montaje y si es el disco del sistema (Linux: /proc/mounts + /sys/block + lsblk -J si está; macOS: diskutil info -plist; Windows: Get-Volume/Get-Disk; Android: StorageManager por el puente que ya exista o lista vacía con motivo). La lógica de interpretación va en almacenes_logica.rs como funciones puras con pruebas. Regístralo en COMANDOS_APP (build.rs), en la capability y en el inventario de permisos. Cliente TS con prueba.\n\n## PARTE 2 DE 3 (la dirección dividió ALC1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json, architecture/permisos-y-control-del-dispositivo.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 2 (la dirección dividió ALC1125B-d2s: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/capabilities/default.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main."
+  },
+  {
+   "id": "PRES1002",
+   "ola": "capacidad-1002",
+   "titulo": "Guardia de memoria antes de cargar un modelo",
+   "archivos": [
+    "src/lib/capacidad/guardia-memoria.ts",
+    "src/lib/capacidad/__tests__/guardia-memoria.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea src/lib/capacidad/guardia-memoria.ts, un módulo puro en TypeScript estricto (sin any, sin red, sin credenciales, sin git) que decida si una neurona puede cargar un modelo ahora mismo. Exporta la interfaz EstadoMemoria { ramTotalGb: number; ramLibreGb: number; swapUsadoGb: number; procesosPesados: number } y el tipo Veredicto = 'admitir' | 'esperar' | 'ceder-a-la-malla'. Exporta MARGEN_MINIMO_GB = 1.5 y la función evaluarCarga(estado: EstadoMemoria, necesitaGb: number): { veredicto: Veredicto; holguraGb: number; motivo: string }. Reglas en este orden: si algún campo no es un número finito o es negativo, devuelve 'esperar' con holguraGb 0 y motivo 'estado inválido'; calcula holguraGb = redondear a dos decimales ramLibreGb - necesitaGb - MARGEN_MINIMO_GB; si holguraGb es mayor o igual que 0 devuelve 'admitir'; si holguraGb es negativa pero ramLibreGb - necesitaGb es mayor o igual que 0 devuelve 'esperar' con motivo que mencione el margen; si no cabe de ninguna forma y swapUsadoGb supera el 30 % de ramTotalGb devuelve 'ceder-a-la-malla' con motivo que mencione el intercambio; en cualquier otro caso devuelve 'esperar'. Añade también exporta puedeCargarEnParalelo(estado: EstadoMemoria, necesitaGb: number, copias: number): boolean que devuelva true solo si copias es un entero entre 1 y 4 y necesitaGb * copias más el margen cabe en ramLibreGb y procesosPesados es menor que 3. Escribe el test en src/lib/capacidad/__tests__/guardia-memoria.test.ts con import { describe, it, expect } from 'vitest', cubriendo: 8 GB con 5 libres y modelo de 2 GB admite; 8 GB con 2 libres y modelo de 2 GB espera por el margen; 8 GB con 1 libre, modelo de 4 GB y swap de 3 GB cede a la malla; estado con ramLibreGb NaN espera con holgura 0 y motivo 'estado inválido'; holgura calculada a dos decimales; puedeCargarEnParalelo true con dos copias que caben y false con procesosPesados 3, con copias 0 y con copias 5. Comentarios y textos en español con acentos, máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RAM1102",
+   "ola": "capacidad-1002",
+   "titulo": "Detección automática de capacidad RAM para selección de modelos",
+   "archivos": [
+    "src/lib/system/ram-checker.ts",
+    "pruebas/ram-checker.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro de TypeScript que detecte automáticamente la memoria RAM disponible en cada neurona del enjambre StarSeed OS. El módulo debe: 1) Leer la RAM total y disponible del sistema operativo (usando comandos diferentes según plataforma: 'vm_stat' en macOS, '/proc/meminfo' en Linux), 2) Calcular un umbral de seguridad del 20% para evitar sobrecarga, 3) Devolver un objeto con: { totalMB: number, disponibleMB: number, umbralMB: number, modeloRecomendado: string | null }. 4) El modelo recomendado debe ser: null si disponible < 2GB, 'bonsai-2b' si disponible < 4GB, 'bonsai-4b' si disponible < 8GB, 'bonsai-9b' si disponible < 12GB, 'bonsai-27b' si disponible >= 12GB. 5) Exportar funciones: getRAMInfo(): Promise<RAMInfo>,getModelForRAM(ramInfo: RAMInfo): string | null. 6) Sin red, sin credenciales, sin efectos secundarios. Crea también pruebas unitarias con vitest que cubran: lectura de RAM en diferentes formatos, cálculo del umbral, selección correcta del modelo según disponibilidad, manejo de errores. Usa interfaces TypeScript estrictas. No uses any.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "REP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Reparto de modelos Bonsai por aparato",
+   "archivos": [
+    "src/lib/capacidad/reparto-por-aparato.ts",
+    "src/lib/capacidad/__tests__/reparto-por-aparato.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea src/lib/capacidad/reparto-por-aparato.ts, un módulo puro en TypeScript estricto (sin any, sin red, sin credenciales, sin git) que decida qué modelo local le corresponde a una neurona según su memoria. Exporta el tipo Aparato = 'servidor' | 'computadora' | 'movil' | 'web' y la interfaz Censo { ramTotalGb: number; ramLibreGb: number; tipo: Aparato }. Exporta TABLA_CAPAS: array de objetos { modelo: string; minimoLibreGb: number; tipos: Aparato[] } con estas filas ordenadas de mayor a menor: 'Ternary Bonsai 2.5 27B' (minimoLibreGb 10, tipos servidor y computadora), 'Ternary Bonsai 2 9B' (3, servidor), 'Ternary Bonsai 2 4B' (2, computadora), 'Ternary Bonsai 2 2B' (0.5, movil y computadora), 'Ternary Bonsai 1.7B ONNX' (0.3, web). Exporta repartirModelo(censo: Censo): { modelo: string; local: boolean; motivo: string } que devuelve la primera fila de TABLA_CAPAS cuyo tipo incluya censo.tipo y cuyo minimoLibreGb sea menor o igual que censo.ramLibreGb; si ninguna encaja devuelve { modelo: 'remoto', local: false, motivo: 'sin memoria suficiente para modelo local' }. Si censo.tipo es 'movil' o 'web' y la fila elegida pide más del 60 % de ramTotalGb, devuelve remoto con motivo que lo explique. No lances excepciones: valida con números finitos y no negativos y, si no lo son, devuelve remoto con motivo 'censo inválido'. Escribe el test en src/lib/capacidad/__tests__/reparto-por-aparato.test.ts con import { describe, it, expect } from 'vitest', cubriendo: servidor de 24 GB con 18 libres elige 27B; servidor de 12 GB con 5,8 libres elige 9B; computadora de 8 GB con 2,5 libres elige 4B; móvil de 3 GB con 1 GB elige 2B; web con 0,4 libres elige 1.7B ONNX; servidor con 0,2 libres devuelve remoto; censo con ramLibreGb negativo devuelve remoto con motivo 'censo inválido'; y que repartirModelo no muta el censo recibido. Comentarios y textos en español con acentos, máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RSV1202",
+   "ola": "capacidad-1002",
+   "titulo": "Reserva del 20 % en la cuota de la flota",
+   "archivos": [
+    "src/lib/flota/reserva-cuota.ts",
+    "src/lib/flota/reserva-cuota.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en TypeScript estricto, sin `any`, sin red, sin credenciales y sin git, en `src/lib/flota/reserva-cuota.ts`. La flota de modelos guarda siempre una reserva del 20 % de la cuota que nunca se gasta. Exporta `interface EstadoCuota { modelo: string; limite: number; usado: number }`, la constante `RESERVA_FRACCION = 0.2`, `disponibleParaGastar(estado: EstadoCuota, reserva?: number): number` (devuelve lo que queda por encima de la reserva y nunca baja de 0; lanza `RangeError` si `limite` no es mayor que 0, si `usado` es negativo o si la reserva no está entre 0 y 1), `puedeLanzar(estado: EstadoCuota, costeEstimado: number, reserva?: number): { permitido: boolean; motivo: string }`, que no permite lanzar si el coste se comería la reserva y lo explica en español claro, y `ordenarPorHolgura(estados: EstadoCuota[]): EstadoCuota[]`, que devuelve una copia ordenada de más a menos disponible relativo a su límite y, en caso de empate, por nombre de modelo; no debe modificar el arreglo de entrada. Comentarios en español con acentos. Escribe las pruebas en `src/lib/flota/reserva-cuota.test.ts` con `import { describe, it, expect } from \"vitest\"` (globals está en false y no se usa `vi.mock`). Cubre: holgura normal, el límite justo en la reserva, un uso que ya pasó la reserva (debe devolver 0), una reserva personalizada, las entradas no válidas, un coste que sí cabe y otro que no, el orden con empate y que el arreglo original no cambia. Cada archivo debe tener 120 líneas o menos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RUT1002",
+   "ola": "capacidad-1002",
+   "titulo": "Configuración reglas de enrutamiento Astraura IA",
+   "archivos": [
+    "src/modules/astraura/reglas-enrutamiento.ts",
+    "src/modules/astraura/reglas-enrutamiento.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea módulo de enrutamiento para Astraura IA. Define reglas por tipo de tarea: chat vivo → modelo mencionado en metagenesis.md; escritura → gemini-flash-lite → NIM minimax-m3.1; producción → gemini-4-neo; pruebas → gemini-3.8-flash-bajo. Función principal: elegirModelo(tarea: 'chat'|'escritura'|'produccion'|'prueba', ramDisponible: number). 12 tests con vitest verificando asignaciones correctas y fallback por memoria. Archivos NUEVOS en el worktree. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "BON1201B-d1b-d1c",
+   "PRES1002",
+   "RAM1102",
+   "REP1002",
+   "RSV1202",
+   "RUT1002",
+   "CLR1201Nb",
+   "ALC1125B-d2s-d2"
+  ]
+ }
+}
