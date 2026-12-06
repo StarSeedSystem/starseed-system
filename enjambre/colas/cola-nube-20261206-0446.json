@@ -1,0 +1,123 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "prioridad": 99,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "CHT1205A-d1",
+   "titulo": "El chat de los canales en MetaGenesis se ve y se escribe sin la Mac (por el espejo del A1) (parte 1 de 2)",
+   "archivos": [
+    "src/components/mando/chat-director.tsx",
+    "src/components/mando/panel-chat-especializado.tsx",
+    "src/lib/mando/chat-director-feed.ts"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12, palabras suyas): «por momentos no funciona abrir MetaGenesis desde algún otro medio porque dice que la Mac está apagada o sin túnel, pero la Mac debe ser un medio aparte: debería de funcionar con los demás contenedores que usa MetaGenesis en todos sus medios de capacidades para todos los canales activos; todo debe ser autoenrutable. Y no aparecen los mensajes del chat del canal dentro de la app de StarSeed OS en MetaGenesis desde los demás medios aparte de esta Mac, y da error al intentar entrar al canal».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): en la página de MetaGenesis los canales leen SOLO de la Mac: `chat-director.tsx` pide `/api/mando/director-chat` y `panel-chat-especializado.tsx` pide `/api/mando/canales-direccion?canal=…`; en otro aparato esas llamadas van al túnel de la Mac. Si la Mac está apagada, ahogada o relanzando el túnel, `chat-director` hace `if (!res.ok) return;` (lista vacía, sin decir nada) y `panel-chat-especializado` lanza `HTTP <estado>` (el error al entrar al canal). PERO los mismos mensajes ya están fuera de la Mac: el servicio `genesis_chats_puerta.py` sube el espejo de los canales a la puerta de datos del A1 (131 671 registros subidos, último envío hace segundos) y el cliente web ya existe: `src/lib/chats-genesis/puerta-chats.ts` (`crearClienteChatsGenesis().feed({fuente, desde, esperar, limite})` y `enviar(…)` firmado por el aparato emparejado). La pestaña Genesis de Astraura ya lo usa (`src/components/chats-genesis/hilo-direccion.tsx`): mira cómo traduce los registros del espejo a mensajes.\n\nQUÉ HACER:\n1) Módulo PURO `src/lib/mando/canal-por-espejo.ts`: dado el canal de MetaGenesis (principal, general, audiovisual) devuelve la fuente del espejo que le toca (mira `FUENTES_ESPEJO`, `FUENTES_ESPEJO_ESPECIALIZADAS` y cómo marca la Mac `canalEspecializado`) y convierte `RegistroEspejo[]` al formato de mensaje que ya pintan `chat-director` y `panel-chat-especializado`, sin duplicar los que ya llegaron por la Mac (misma id o mismo t+de+texto).\n2) En los dos componentes: si la petición a la Mac falla (sin respuesta, 5xx, o el estado remoto es «mac-apagada»), se leen los mensajes del espejo del A1 y se enseñan, con una línea a la vista: «Mensajes por el A1 (espejo). La Mac no responde; último latido hace X». Cuando la Mac vuelve, se funde sin saltos. Nunca una lista vacía con un error si el espejo tiene mensajes; si tampoco responde el A1 se dice qué dos medios se probaron.\n3) Escribir sin la Mac: si el aparato está emparejado se envía con `enviar` del cliente del espejo (queda en «entradas» y la Mac o el nodo líder la recogen); si no lo está, se muestra el texto que ya existe en `TEXTOS_SIN_RED` y se conserva el borrador. Nunca se pierde lo escrito.\n4) Pruebas: el módulo puro (mapa canal→fuente, conversión, sin duplicados, orden por tiempo) y los dos componentes con `fetch` y el cliente del espejo inyectados (Mac caída → se ven los mensajes del espejo y el aviso; Mac viva → no se llama al espejo; los dos caídos → mensaje que nombra los dos medios). No debilites las pruebas que ya hay en `src/components/mando/__tests__/chat-director.test.tsx` y `panel-chat-especializado-rico.test.tsx`.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, el A1, la red, credenciales reales ni carpetas reales del usuario (todo con dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 1 DE 2 (la dirección dividió CHT1205A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/mando/chat-director.tsx, src/components/mando/panel-chat-especializado.tsx, src/lib/mando/chat-director-feed.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CHT1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   }
+  },
+  {
+   "id": "TPR1201Cs",
+   "ola": "TPR1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Taller de producción: primer montaje por bloques y cápsulas 9:16 con animáticas, tarjetas y rótulos · lo que faltó: scripts/puente/taller_produccion.py",
+   "archivos": [
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…en formatos de producción audiovisual profesional en cada folder de cada paso…»",
+   "prompt": "SEGUIMIENTO de TPR1201C, que ya está integrada. Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/taller_produccion.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Taller de producción: primer montaje por bloques y cápsulas 9:16 con animáticas, tarjetas y rótulos\n\n--- encargo original, como contexto ---\nLee architecture/taller-produccion-1201.md TPR1201C. Con las animáticas de 04, las tarjetas y rótulos de 05 y la línea de tiempo del guion aprobado, arma con ffmpeg un montaje de referencia por bloque y las tres cápsulas 9:16, con la intro canónica delante en las piezas de ≥ 60 s. Sin Higgsfield. Pruebas sin red.",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "ola": "1021G",
+   "revisor_quitadas": [
+    "GUI1021I",
+    "GUI1021K2-d2"
+   ],
+   "id": "GUI1021K2-d3b",
+   "titulo": "Guía sin cuenta · el mismo acceso en la bienvenida y en retomar sesión (parte 3 de 3)",
+   "archivos": [
+    "src/components/welcome/__tests__/bienvenida-guia.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Añade «Conoce StarSeed» (bienvenida: `desde: 'bienvenida'`; retomar sesión: `desde: 'login'`) con `abrirGuia`, sin tocar nada más. Pruebas de los dos botones. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## PARTE 3 DE 3 (la dirección dividió GUI1021K2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/welcome/__tests__/bienvenida-guia.test.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261102-061640-GUI1021K2-d3`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261102-061640-GUI1021K2-d3:refs/remotes/origin/nube/a1-20261102-061640-GUI1021K2-d3\"` y `git cherry-pick --no-commit 6a95690a7a72 2af3fb7a1864`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/sso/session-resume-prompt.tsx, src/components/welcome/__tests__/bienvenida-guia.test.tsx, src/components/welcome/welcome-window.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "GUI1021K2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261102-061640-GUI1021K2-d3"
+  },
+  {
+   "id": "CX1002",
+   "ola": "capacidad-1002",
+   "titulo": "Monitoreo de salud de neuronas",
+   "archivos": [
+    "src/lib/capacidad/salud-neuronas.ts",
+    "src/lib/capacidad/__tests__/salud-neuronas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro para monitorear la salud del enjambre de neuronas. El módulo debe: 1) Recibir un array de objetos estado-neurona (cada uno con id, salud_global, cpu_pct, memoria_pct, tareas_en_cola, latencia_ms); 2) Clasificar cada neurona en categorías: óptima (salud > 80), saludable (60 < salud <= 80), advertencia (40 < salud <= 60), crítica (salud <= 40); 3) Exportar tres funciones: obtenerEstadisticasGenerales, obtenerNeuronasPorCategoria, obtenerNeuronasCriticas; 4) Calcular el porcentaje de neuronas críticas y sanas del total; 5) Sin red, sin credenciales, sin git. Pruebas puras con vitest: testear clasificación por categoría, cálculo de porcentajes y exportación de funciones. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DET1002",
+   "ola": "capacidad-1002",
+   "titulo": "Tests unitarios detector de capas automático Bonsai",
+   "archivos": [
+    "src/modules/bonsai/detector-capas.test.ts",
+    "src/modules/bonsai/detector-capas.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro de detector de capas para Bonsai. El detector debe recibir RAM disponible y devolver modelo óptimo (27B si >=10GB libres, 9B si 6-10GB, 4B si 4-6GB, 2B si <4GB). Incluye 15 tests con vitest cubriendo: umbrales exactos, valores límite, tipos de entrada inválidos, fallback correcto. Usa describe/it/expect con globals=false. Archivos NUEVOS en el worktree. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "GMB1002",
+   "ola": "capacidad-1002",
+   "titulo": "Guardia de memoria para elegir Bonsai por neurona",
+   "archivos": [
+    "src/lib/astraura/guardia-memoria-bonsai.ts",
+    "src/lib/astraura/guardia-memoria-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro NUEVO `src/lib/astraura/guardia-memoria-bonsai.ts` (máximo 120 líneas, TypeScript estricto, sin `any`, comentarios en español con acentos). No uses red, credenciales, git, `fs` ni `process`, y no importes nada de otros módulos del repo. Debe exportar: (1) el tipo `TipoAparato = \"servidor\" | \"computadora\" | \"telefono\" | \"tableta\" | \"web\"`; (2) el tipo `ModeloBonsai = { id: string; nombre: string; tamanoGb: number; ramMinimaLibreGb: number }`; (3) la constante `CATALOGO_BONSAI: readonly ModeloBonsai[]` con estos modelos, ordenados de mayor a menor: Ternary Bonsai 2.5 27B Q2_0 (7,67 GB, pide 10 GB libres), Ternary Bonsai 2 9B Q2_0 (2,56 GB, pide 4 GB), Ternary Bonsai 2 4B Q2_0 (1,21 GB, pide 2 GB), Ternary Bonsai 2 2B Q2_0 (0,55 GB, pide 1 GB) y Ternary Bonsai 1.7B ONNX (0,5 GB, solo para `web`); (4) la función pura `elegirBonsai(entrada: { aparato: TipoAparato; ramLibreGb: number; margenGb?: number }): { local: ModeloBonsai | null; remoto: ModeloBonsai | null; motivo: string }`. Reglas: el margen por defecto es 1 GB y se resta de la RAM libre antes de comparar. `web` devuelve siempre el 1.7B ONNX como `local`. `telefono` y `tableta` nunca pasan de 2B en `local`. `computadora` nunca pasa de 9B. Solo `servidor` puede llevar el 27B en `local`. Si la RAM libre es negativa, NaN o infinita, se trata como 0. Si no cabe ningún modelo, `local` es null. `remoto` es el 27B siempre que el elegido en `local` no sea el 27B; si lo es, `remoto` es null. `motivo` es una frase corta en español que explica la elección, con la cifra de RAM usable formateada con coma decimal y un decimal. Crea también `src/lib/astraura/guardia-memoria-bonsai.test.ts` con `import { describe, it, expect } from \"vitest\"` (aquí `globals` está en false; sin `vi.mock`) y al menos 10 pruebas puras: A1 con 5,8 GB libres → 9B local y 27B remoto; servidor con 18 GB → 27B local y remoto null; Mac con 2,5 GB → 2B (2,5 − 1 = 1,5 < 2); computadora con 20 GB → 9B como máximo; teléfono con 8 GB → 2B; web con 0 GB → 1.7B ONNX; RAM negativa o NaN → local null; margen personalizado de 0; el catálogo va ordenado de mayor a menor; y el motivo lleva coma decimal. No modifiques ningún otro archivo, no añadas dependencias y no ejecutes npm install.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "GME1202",
+   "ola": "capacidad-1002",
+   "titulo": "Guardia de memoria para modelos locales",
+   "archivos": [
+    "src/lib/astraura/guardia-memoria.ts",
+    "src/lib/astraura/guardia-memoria.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro src/lib/astraura/guardia-memoria.ts, de 120 líneas como máximo, con TypeScript estricto, sin any, sin red y sin leer procesos ni el sistema: todo llega por parámetros. Exporta la interfaz EstadoMemoria { ramTotalGB: number; ramLibreGB: number; intercambioUsadoGB: number; intercambioTotalGB: number }, la interfaz PeticionCarga { modeloGB: number; margenGB?: number }, donde margenGB vale 1 por defecto, y el tipo Veredicto = { accion: 'cargar' | 'rechazar' | 'descargar-otro'; motivo: string; sobranteGB: number }. Exporta la función decidirCarga(estado: EstadoMemoria, peticion: PeticionCarga, cargadosGB?: number[]): Veredicto con estas reglas. Si el intercambio está ocupado por encima del 80 %, se rechaza siempre. Si ramLibreGB - margen >= modeloGB, se carga. Si no cabe pero, al descargar el modelo cargado más grande de cargadosGB, cabría, la acción es descargar-otro. En cualquier otro caso, se rechaza. sobranteGB es la RAM libre que quedaría tras la acción, redondeada a 2 decimales (negativa si se rechaza). El motivo va en español sencillo y con acentos. Valida que ningún número sea negativo ni NaN y, si alguno lo es, lanza un Error en español. Escribe las pruebas en src/lib/astraura/guardia-memoria.test.ts con import { describe, it, expect } from 'vitest' (globals false); cubre el caso de la Mac (8 GB, casi nada libre e intercambio lleno → rechazar), el de la A1 (12 GB, 5.8 libres, modelo 2.56 → cargar), el de descargar-otro, el margen por defecto y la entrada inválida. Sin vi.mock y sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "CX1002",
+   "DET1002",
+   "GMB1002",
+   "GME1202",
+   "CHT1205A-d1",
+   "TPR1201Cs",
+   "GUI1021K2-d3b"
+  ]
+ }
+}
