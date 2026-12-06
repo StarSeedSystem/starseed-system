@@ -1,0 +1,107 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "CAT1205C-d1",
+   "titulo": "Terminar (entera, sin partir) CAT1205A desde su rama (7ad409387d): quedan pruebas de Python en rojo (parte 1 de 2)",
+   "archivos": [
+    "metagenesis.md",
+    "scripts/puente/catalogo_malla.py",
+    "scripts/puente/pruebas_malla.py"
+   ],
+   "depende": [],
+   "prompt": "EL TRABAJO YA ESTÁ ESCRITO EN SU RAMA. NO LO REHAGAS. Tráelo a tu worktree tal cual:\n`git checkout 7ad409387d -- metagenesis.md scripts/puente/catalogo_malla.py scripts/puente/pruebas_malla.py scripts/puente/test_catalogo_malla.py starseed_memory_root/pruebas/generar_catalogo_1130.py`\nEse commit es el «salvavidas» de CAT1205A (rama conservada `ola/CAT1205A`), escrito hoy 05-12. Pasó la escritura y se paró en la puerta de pruebas de Python con ESTAS pruebas en rojo (salida real):\n\n>       assert GEN.construir() == bateria\nE       AssertionError: assert {'bateria': '...', ...}, ...]} == {'bateria': '...a': True, ...}\nE         \nE         Omitting 2 identical items, use -vv to show\nE         Differing items:\nE         {'pruebas': [{'id': 'B1-MBMX-WIFI', 'bloque': 'B1', 'ronda': 1, 'titulo': 'Enlace por wifi entre MaggaBook y Maggabox'... {'id': 'B1-MBTF-BLE', 'bloque': 'B1', 'ronda': 1, 'titulo': 'Enlace por ble entre MaggaBook y Maggaphone', .\nE         Right contains 5 more items:\nE         {'evi...\nE         \nE         ...Full output truncated (17 lines hidden), use '-vv' to show\nscripts/puente/test_pruebas_malla_pru1128b.py:187: AssertionError\n>       assert datos[\"telefono\"][\"neurona\"] is None\nE       AssertionError: assert '2f497ab2-7abc-4e2e-9b94-ff3337e6984b' is None\nscripts/puente/test_pruebas_malla_pru1128b.py:237: AssertionError\n>       assert any(p[\"id\"] == \"B4-MT-A1\" for p in PM.cargar_bateria()[\"pruebas\"])\nE       assert False\nE        +  where False = any(<generator object test_si_falta_la_1128_se_usa_la_1118.<locals>.<genexpr> at 0x10ac12260>)\nscripts/puente/test_pruebas_malla_pru1128b.py:245: AssertionError\n>       assert actual == GEN.construir()\nE       AssertionError: assert {'bateria': '...a': True, ...} == {'bateria': '...', ...}, ...]}\nE         \nE         Omitting 2 identical items, use -vv to show\nE         Differing items:\nE         {'pruebas': [{'id': 'B1-MBMX-WIFI', 'bloque': 'B1', 'ronda': 1, 'titulo': 'Enlace por wifi entre MaggaBook y Maggabox'... {'id': 'B1-MBTF-BLE', 'bloque': 'B1', 'ronda': 1, 'titulo': 'Enlace por ble entre MaggaBook y Maggaphone', .\nE         Left contains 5 more items:\nE         {'evid...\nE         \nE         ...Full output truncated (17 lines hidden), use '-vv' to show\nscripts/puente/test_pruebas_malla_pru1128b_rev.py:234: AssertionError\nFAILED scripts/puente/test_pruebas_malla_pru1128b.py::test_la_bateria_1128_es_la_que_genera_el_script_y_es_la_de_por_defecto\nFAILED scripts/puente/test_pruebas_malla_pru1128b.py::test_aparatos_1128_tiene_las_cuatro_neuronas_y_el_conductor_avisa_del_id_que_falta\nFAILED scripts/puente/test_pruebas_malla_pru1128b.py::test_si_falta_la_1128_se_usa_la_1118\nFAILED scripts/puente/test_pruebas_malla_pru1128b_rev.py::test_la_bateria_en_disco_sigue_al_dia_con_el_generador\n\nTu trabajo: 1) traer esos archivos con la orden de arriba; 2) correr `python3 -m pytest -q scripts/puente/test_pruebas_malla_pru1128b.py scripts/puente/test_pruebas_malla_pru1128b_rev.py scripts/puente/test_catalogo_malla.py` y verlas fallar; 3) arreglar el CÓDIGO (o la prueba nueva, solo si es la prueba nueva la que está mal planteada) hasta dejarlas en verde; las pruebas que ya existían en main mandan: si tu cambio rompe una, ajusta tu cambio para que siga valiendo lo que esa prueba protege; 4) volver a correr esas pruebas y las del archivo de pruebas nuevo. Nada más: no amplíes el alcance.\n\n— ENCARGO ORIGINAL (CAT1205A) —\n(Sustituye a CAT1130C, que llevaba días rebotando entre la Mac y la nube sin que ningún modelo escribiera.)\n\nCAT1130C · VA DESPUÉS DE BAT1129S (toca pruebas_malla.py). CONTEXTO: Maggasukha preguntó el 29-11 si estaban consideradas, categorizadas y enlistadas TODAS las pruebas de la malla: de cada antena, entre sistemas operativos, en todas las capas, entre nodos y neuronas. No lo estaban: la batería ejecutable (starseed_memory_root/pruebas/bateria-1128.json) tiene 63 pruebas de 5 funciones y 3 antenas. La dirección escribió el catálogo completo: starseed_memory_root/pruebas/catalogo-malla-1130.json (767 pruebas, 16 familias F1–F16; lo genera generar_catalogo_1130.py, que está al lado). Cada prueba trae: id, familia, titulo, quien (orden | direccion | persona | falta-aparato), origen, destino, sistemas, carril, variantes, hace_falta, aprobado, estado, ultimo, falta_orden_automatica. TAREA: 1) módulo nuevo scripts/puente/catalogo_malla.py (puro, con pruebas) que lea el catálogo y dé: resumen por familia y por quién; la SIGUIENTE prueba que se puede correr ahora mismo sin manos (quien=orden, o quien=direccion cuando exista su orden del banco: prueba-mensaje, prueba-archivo, prueba-llamada de BAN1130M) dado qué neuronas están vivas y qué parejas ya se aceptaron; y anotar un resultado (estado, ultimo con fecha y versión de la app, y la ruta de la evidencia) escribiendo el JSON de forma atómica y sin perder lo que no toca. 2) `pruebas_malla.py` gana `catalogo resumen | siguiente | correr <id> | anotar <id> --estado … --nota …`; `correr` traduce la prueba del catálogo a la orden del banco (con su carril en `via`) y saca el veredicto de la línea `prueba-fin` del aparato que origina. La batería vieja sigue funcionando igual. 3) Regla de honestidad: una prueba solo pasa a `ok` con la línea del aparato delante; `aceptada` no es `ok`; lo que necesita a la persona se queda en `pendiente-persona` con la frase exacta de qué hacer y en qué aparato; lo de falta-aparato no se cuenta como fallo. 4) Añade a metagenesis.md un apartado corto «Catálogo de pruebas de la malla» para que el Director presidente y sus tareas programadas sepan que existe, cómo pedir la siguiente y que el bucle de automejora (architecture/automejora-pruebas-malla.md) se alimenta de él. 5) Si al regenerar el catálogo cambian aparatos o carriles, los resultados ya anotados se conservan por id. Informe para personas, sin siglas.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, el A1, la red, credenciales reales ni carpetas reales del usuario. No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres una prueba para que pase: si la prueba tiene razón, cambia el código.\n\n## PARTE 1 DE 2 (la dirección dividió CAT1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: metagenesis.md, scripts/puente/catalogo_malla.py, scripts/puente/pruebas_malla.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "CAT1205C",
+   "revisor": {
+    "origen": "CAT1205C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "EFI1205A-d1",
+   "titulo": "El director optimizador corre de verdad y mejora los flujos de trabajo de toda MetaGenesis (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/director_optimizador.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/optimizador_metricas.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «agrega o mejora los directores que mejoren progresivamente la eficiencia, capacidades y contextos de los flujos de trabajo de toda MetaGenesis… para mejorar la calidad profesional y reducir el consumo innecesario, perfeccionando y especializando cada proceso, agente, bot, reglas, conexiones, uso de capacidades y funciones de autoenrutamiento inteligente relativo al contexto y caso, abriendo y sincronizando canales y medios, analizando cada funcionamiento para buscar mejoras… y que se supervise y verifique que los resultados sean los mejores posibles… autoprogramados inteligentemente como directores».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): el director optimizador YA ESTÁ ESCRITO y nadie lo llama. Existen `optimizador_metricas.py` (métricas puras, §2 del contrato `architecture/director-optimizador.md`), `optimizador_reglas.py` (reglas R1–R8 → hallazgos), `optimizador_experimentos.py` (cada cambio se abre con métricas base y se confirma o se deshace solo) y `optimizador_panel.py` (panel de modelos gratuitos que propone mejoras y las convierte en tareas `OPZ…`). Ningún archivo los importa, no hay estado en `~/.starseed`, y en la agenda de directores (`autocuracion_mando.py`, `_accion_director`) el tipo «optimizador» solo devuelve el texto «optimizador: build/rendimiento revisado». El modelo a seguir es el vigía de resultados (`vigia_resultados.py`, SIS1205A): pasada con cerrojo, lanzada en segundo plano desde la agenda, con pulso de una línea.\n\nQUÉ HACER:\n1) `scripts/puente/director_optimizador.py`: una pasada = cargar fuentes → `medir` → `diagnosticar` → cerrar los experimentos vencidos (confirmar o deshacer) → pedir propuestas al panel → encolar como mucho las tareas del día en su cola propia → guardar estado (`~/.starseed/optimizador-estado.json`) y un pulso de una línea. Con cerrojo, modo `--seco` y sin lanzar nunca una excepción hacia la agenda.\n2) La agenda: el tipo «optimizador» lanza esa pasada en segundo plano (como `_vigia_resultados_en_fondo`) y enseña el pulso anterior. Ritmo y enfriamiento los que ya trae `agenda_directores.py`.\n3) Amplía métricas y reglas a lo que pide (cada regla nueva con su prueba y su evidencia, sin romper R1–R8): (a) consumo por tarea integrada (intentos, minutos, y tokens donde se sepan) por modelo y por tipo de tarea; (b) intentos tirados por causa (medio caído, puerta sin terminar, sin cambios); (c) capacidad ociosa por medio (Cloudroom con créditos sin usar, nube, A1, Maggabox) frente a la Mac saturada; (d) qué modelo acierta en qué tipo de tarea, para proponer cambios de enrutado POR CONTEXTO; (e) tamaño del encargo frente al acierto, para recortar contexto que no ayuda.\n4) Toda mejora que cambie una perilla va como experimento con su métrica objetivo: si no mejora, se deshace sola. Lo que no sea una perilla (reglas nuevas, especializar un agente, abrir un canal) va como tarea con la evidencia.\n5) Pruebas con fuentes y panel inyectados: pasada completa, tope diario, experimento que se confirma y uno que se deshace, agenda que lanza la pasada, y que un fallo del panel no tumba la pasada. Actualiza el contrato.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 1 DE 2 (la dirección dividió EFI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/director_optimizador.py, scripts/puente/autocuracion_mando.py, scripts/puente/optimizador_metricas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "EFI1205A",
+   "revisor": {
+    "origen": "EFI1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "BIB1201Bb-d1",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts",
+    "src/lib/library/__tests__/capas-cuenta.test.ts",
+    "src/components/library/capas-cuenta-panel.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "BIB1201A"
+   ]
+  },
+  {
+   "prioridad": 96,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "EDI1205A-d1",
+   "titulo": "Edificios · fase E1: el modelo puro (edificio, piso, vínculo, pieza, permiso) y los edificios por defecto (parte 1 de 3)",
+   "archivos": [
+    "src/lib/edificios/tipos.ts",
+    "src/lib/edificios/modelo.ts",
+    "src/lib/edificios/plantillas.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee ENTERO `architecture/contrato-edificios-1205.md` (petición de Maggasukha del 05-12) y cúmplelo en su fase E1. Mira cómo están hechos los cerebros (`src/lib/cerebros/`) para seguir el mismo estilo de módulos puros y de guardado.\n\nQUÉ HACER (todo PURO: sin `node:*`, sin red, sin React):\n1) `tipos.ts`: Edificio (dueño de cualquiera de los tipos del contrato §1 y ámbito genesis | poligenesis | metagenesis | libre), Piso (función, carpetas y archivos dinámicos = fuente + formato, piezas ejecutables, permisos, asignación a nodos y neuronas, capa de transmisión, vista 2D | 3D | 4D), Vínculo con tipo (contiene, sincroniza, alimenta, ejecuta, refleja) entre pisos, cerebros, carpetas, archivos y otros edificios.\n2) `modelo.ts`: crear, renombrar, añadir y quitar pisos y vínculos, validar (ids únicos, vínculos sin extremos huérfanos, sin jerarquía impuesta: un piso puede vincularse con cualquiera, ciclos permitidos), y consultas del grafo (vecinos de un piso, pisos por función, pisos de un nodo).\n3) `permisos.ts`: quién ve, edita y ejecuta (público, privado, por grupos); por defecto privado; una pieza ejecutable nunca hereda más permiso que su piso.\n4) `plantillas.ts`: plantillas de piso (contenidos, nodos y servidores, recursos, operaciones, desarrollo, comunidad, libre) y los edificios por defecto de MetaGenesis (los seis pisos del contrato §6), Genesis y PoliGenesis.\n5) `guardado.ts`: serializar y leer con clave versionada y migración desde versiones anteriores (lo guardado nunca se pierde al cambiar el modelo); el almacén se inyecta.\n6) Pruebas de todo lo anterior, incluidos los casos límite (vínculo a un piso borrado, permiso más amplio en una pieza que en su piso, migración de una versión vieja).\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 1 DE 3 (la dirección dividió EDI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/edificios/tipos.ts, src/lib/edificios/modelo.ts, src/lib/edificios/plantillas.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "EDI1205A",
+   "revisor": {
+    "origen": "EDI1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-051459.json": [
+   "EDI1205A-d1",
+   "EFI1205A-d1",
+   "BIB1201Bb-d1",
+   "CAT1205C-d1"
+  ]
+ }
+}
