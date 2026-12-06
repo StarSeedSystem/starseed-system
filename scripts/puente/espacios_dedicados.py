@@ -86,11 +86,17 @@ def nueva(titulo, orden, pide="direccion", t=None, **kw):
 
 def pedir(titulo, orden, d=None, **kw):
     """Lo que llaman los directores: deja la petición en la lista y devuelve su ficha. Si ya hay una petición viva con
-    la misma orden, devuelve esa (nunca dos espacios para el mismo trabajo)."""
+    la misma orden, devuelve esa (nunca dos espacios para el mismo trabajo). Con `reposo_min`, si ese mismo trabajo falló o
+    caducó hace menos de esos minutos, devuelve None."""
     sol = leer(d)
+    reposo = float(kw.pop("reposo_min", 0) or 0) * 60
     for s in sol:
-        if s.get("estado") in VIVOS and s.get("orden") == orden:
+        if s.get("orden") != orden:
+            continue
+        if s.get("estado") in VIVOS:
             return s
+        if reposo and s.get("estado") in ("fallido", "caducado") and time.time() - float(s.get("fin") or 0) < reposo:
+            return None  # se intentó hace poco y no salió: quien pide no debe insistir en bucle
     s = nueva(titulo, orden, **kw)
     guardar(sol + [s], d)
     return s

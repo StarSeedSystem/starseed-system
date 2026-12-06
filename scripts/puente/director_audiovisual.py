@@ -1413,24 +1413,32 @@ NOTA_TALLER = ("DESPUÉS DE TI, el taller de producción de MetaGenesis puede co
                "nombres de personas en pantalla.")
 
 
-def lanzar_taller(st):
-    """Lanza (en su propia sesión) el taller para las etapas cerradas sin material, como mucho TALLER_MAX a la vez."""
+def lanzar_taller(st, pedir=None):
+    """Pide un ESPACIO DEDICADO (ESP1205) para el taller de cada etapa cerrada sin material, como mucho TALLER_MAX a la
+    vez. El director ya no lanza el taller por su cuenta: el gobernador le busca el hueco (carga, memoria, sin otro
+    Blender), hace que el enjambre deje de lanzar agentes nuevos mientras dura y lo reanuda al acabar."""
     if not TALLER_AUTOMATICO:
         return
+    import shlex
     import taller_produccion as TP
+    import espacios_dedicados as ESP
     vivos = 0
     for raiz, _, archivos in os.walk(TP.TALLER):
         if "estado.json" in archivos:
             e = leer(os.path.join(raiz, "estado.json"), {})
             if e.get("fase") in ("manifiesto", "produciendo") and _pid_vivo(e.get("pid")):
                 vivos += 1
+    vivos += sum(1 for s in ESP.leer() if s.get("estado") in ("pendiente", "cediendo") and "taller_produccion.py" in str(s.get("orden")))
     for plan_id, n, clave in TP.pendientes():
         if vivos >= TALLER_MAX:
             break
         os.makedirs(TP.TALLER, exist_ok=True)
-        with open(os.path.join(TP.TALLER, "taller.log"), "a") as salida_log:
-            subprocess.Popen([sys.executable, os.path.join(AQUI, "taller_produccion.py"), plan_id, str(n), clave], cwd=AQUI,
-                             stdout=salida_log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+        orden = "%s %s %s %s %s >> %s 2>&1" % tuple(shlex.quote(str(x)) for x in (
+            sys.executable, os.path.join(AQUI, "taller_produccion.py"), plan_id, n, clave, os.path.join(TP.TALLER, "taller.log")))
+        esp = (pedir or ESP.pedir)("Taller de producción · %s · etapa %s" % (plan_id, n), orden, pide="director-audiovisual",
+                                   cwd=AQUI, prioridad=2, duracion_max_min=240, reposo_min=360)
+        if not esp:
+            continue  # ya se intentó hace poco y no hubo hueco o falló: no insistir en bucle
         vivos += 1
         log("taller", plan_id, n, clave)
 

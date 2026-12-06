@@ -141,6 +141,39 @@ class Vuelta(unittest.TestCase):
             b = E.pedir("Mesa otra vez", "python3 mesa.py", d=d)
             self.assertEqual((a["id"], len(E.leer(d)), E.leer(d)[0]["prioridad"]), (b["id"], 1, 1))
 
+    def test_con_reposo_no_se_insiste_en_un_trabajo_que_acaba_de_fallar(self):
+        with tempfile.TemporaryDirectory() as d:
+            E.guardar([dict(E.nueva("Taller", "python3 taller.py", id="ESP-F"), estado="caducado", fin=time.time() - 600)], d)
+            self.assertIsNone(E.pedir("Taller", "python3 taller.py", d=d, reposo_min=360))
+            self.assertEqual(E.pedir("Taller", "python3 taller.py", d=d, reposo_min=5)["estado"], "pendiente")
+
+    def test_el_director_pide_espacio_para_el_taller_y_no_lo_lanza_el_mismo(self):
+        import sys
+        import types
+        import director_audiovisual as D
+        with tempfile.TemporaryDirectory() as d:
+            falso = types.ModuleType("taller_produccion")
+            falso.TALLER, falso.pendientes = os.path.join(d, "taller"), lambda: [("PAZ1202", 4, "clave 1"), ("PAZ1202", 5, "c2"), ("X", 1, "c3")]
+            pedidos = []
+            previo = (sys.modules.get("taller_produccion"), D.TALLER_AUTOMATICO, D.TALLER_MAX, D.subprocess.Popen, E.DIR)
+            sys.modules["taller_produccion"], D.TALLER_AUTOMATICO, D.TALLER_MAX, E.DIR = falso, True, 2, d
+
+            def nunca(*a, **k):
+                raise AssertionError("el director no debe lanzar el taller directamente")
+            D.subprocess.Popen = nunca
+            try:
+                D.lanzar_taller({}, pedir=lambda titulo, orden, **kw: pedidos.append((titulo, orden, kw)) or {"id": "ESP-T"})
+            finally:
+                D.TALLER_AUTOMATICO, D.TALLER_MAX, D.subprocess.Popen, E.DIR = previo[1:]
+                if previo[0] is None:
+                    sys.modules.pop("taller_produccion", None)
+                else:
+                    sys.modules["taller_produccion"] = previo[0]
+            self.assertEqual(len(pedidos), 2)  # como mucho TALLER_MAX
+            self.assertIn("taller_produccion.py", pedidos[0][1])
+            self.assertIn("'clave 1'", pedidos[0][1])
+            self.assertEqual((pedidos[0][2]["pide"], pedidos[0][2]["reposo_min"]), ("director-audiovisual", 360))
+
     def test_sin_peticiones_no_mide_ni_retiene(self):
         with tempfile.TemporaryDirectory() as d:
             def no(*a):
