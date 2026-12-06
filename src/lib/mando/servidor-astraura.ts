@@ -47,7 +47,6 @@ import {
     type AstrauraBitnetEstado,
     type Bateria,
     type AstrauraServidorEstado,
-    type EnergiaServidor,
     type EnjambreEstado,
     type EntradaServidor,
     type EstadoServidorAstraura,
@@ -57,9 +56,11 @@ import {
     type NubeServidorEstado,
     type ServicioMando,
     type ServidorRegistrado,
-    type SondaServidor,
     type TipoServidor,
+    type SondaServidor,
+    type EnergiaServidor,
 } from "@/lib/mando/servidor-astraura-tipos";
+import { getDeviceInfo } from "@/services/model-layer-detector";
 
 const execFileAsync = promisify(execFile);
 
@@ -420,13 +421,15 @@ async function medirEnjambre(): Promise<EnjambreEstado> {
 // ── Máquina ───────────────────────────────────────────────────────────────────
 
 function medirMaquina(): MaquinaEstado {
+    const osModule = os;
+    const deviceInfo = getDeviceInfo(osModule);
     const carga = os.loadavg();
     return {
-        hostname: os.hostname(),
+        hostname: deviceInfo.hostname,
         uptimeS: Math.round(os.uptime()),
         loadavg: [carga[0] ?? 0, carga[1] ?? 0, carga[2] ?? 0],
         memLibreMb: Math.round(os.freemem() / (1024 * 1024)),
-        memTotalMb: Math.round(os.totalmem() / (1024 * 1024)),
+        memTotalMb: deviceInfo.totalRamGb * 1024,
         plataforma: process.platform,
     };
 }
