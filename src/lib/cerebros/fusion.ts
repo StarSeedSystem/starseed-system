@@ -31,17 +31,19 @@ export function seccionesDe(texto: string): string[] {
   const lines = texto.split('\n');
   const sections: string[] = [];
   let current = '';
+  let seenFirstHeading = false;
   for (const line of lines) {
     if (line.startsWith('## ')) {
-      if (current) {
+      if (current && seenFirstHeading) {
         sections.push(current);
       }
       current = line;
+      seenFirstHeading = true;
     } else {
       current += (current ? '\n' : '') + line;
     }
   }
-  if (current) {
+  if (current && seenFirstHeading) {
     sections.push(current);
   }
   return sections;
@@ -72,6 +74,26 @@ export interface PlanFusion {
   };
 }
 
+function parseJsonArray<T>(content: string | undefined): T[] {
+  if (!content) return [];
+  try {
+    const parsed = JSON.parse(content);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseJsonObject(content: string | undefined): Record<string, unknown> {
+  if (!content) return {};
+  try {
+    const parsed = JSON.parse(content);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export function planFusion(e: {
   destino: Brain;
   origenes: Brain[];
@@ -79,7 +101,6 @@ export function planFusion(e: {
   prefs: Record<string, PrefsCerebro>;
   fecha: string;
 }): PlanFusion {
-  // Map of brain_id -> Map<file name, ArchivoMemoria>
   const archivosMap = new Map<string, Map<string, ArchivoMemoria>>();
   for (const archivo of e.archivos) {
     if (!archivosMap.has(archivo.brain_id)) {
@@ -87,29 +108,24 @@ export function planFusion(e: {
     }
     archivosMap.get(archivo.brain_id)!.set(archivo.name, archivo);
   }
-  // Set of all file names
   const fileNames = new Set<string>();
   for (const [, fileMap] of archivosMap) {
     for (const name of fileMap.keys()) {
       fileNames.add(name);
     }
   }
-  // Also include destino and origenes brain ids in the map (even if they have no archivos, we need to know they exist)
-  // But we already have them from the archivos if they have files. If a brain has no archivos, then we treat it as having no files.
   const planArchivos: PlanFusion['archivos'] = [];
   let resumen = { archivosNuevos: 0, archivosAnexados: 0, archivosOmitidos: 0, bytes: 0 };
   for (const name of fileNames) {
     const destinoFile = archivosMap.get(e.destino.id)?.get(name);
     const hasDestino = !!destinoFile;
     const destinoContent = hasDestino ? quitarFrontmatter(destinoFile.content) : '';
-    const normalizedDestinoContent = normalizar(destinoContent);
     let action: 'copiar' | 'anexar' | 'omitir' = 'omitir';
     let finalContent = destinoContent;
     let addedBytes = 0;
     let contribuidores: string[] = [];
     if (!hasDestino) {
       action = 'copiar';
-      // Find first origen that has the file
       let firstOrigenIndex = -1;
       for (let i = 0; i < e.origenes.length; i++) {
         const origen = e.origenes[i];
@@ -123,7 +139,6 @@ export function planFusion(e: {
           break;
         }
       }
-      // Process remaining origenes
       for (let i = firstOrigenIndex + 1; i < e.origenes.length; i++) {
         const origen = e.origenes[i];
         const origenFile = archivosMap.get(origen.id)?.get(name);
@@ -173,14 +188,12 @@ export function planFusion(e: {
           }
         }
       }
-      if (!isEqual) {
-        action = 'anexar';
-        // finalContent is already updated
-      } else {
+      if (addedBytes === 0) {
         action = 'omitir';
         finalContent = destinoContent;
-        addedBytes = 0;
         contribuidores = [];
+      } else {
+        action = 'anexar';
       }
     }
     planArchivos.push({
@@ -196,7 +209,6 @@ export function planFusion(e: {
     else if (action === 'omitir') resumen.archivosOmitidos++;
     resumen.bytes += addedBytes;
   }
-  // Compute includes: union without duplicates
   const includes: BrainIncludes = {
     vaults: [],
     backends: [],
@@ -214,7 +226,6 @@ export function planFusion(e: {
       if (!arr.includes(item)) arr.push(item);
     }
   };
-  // Helper to get includes from a brain
   const getIncludesFromBrain = (brainId: string) => {
     const brainIncludes = archivosMap.get(brainId)?.get('includes')?.content;
     if (brainIncludes) {
@@ -226,7 +237,6 @@ export function planFusion(e: {
     }
     return { vaults: [], backends: [], personalities: [], runtimes: [], tokens: [], memories: [], connections: [], bindScope: false, permissions: [], aiProvider: undefined } as BrainIncludes;
   };
-  // Start with destino includes
   let destIncludes = getIncludesFromBrain(e.destino.id);
   addUnique(includes.vaults, destIncludes.vaults);
   addUnique(includes.backends, destIncludes.backends);
@@ -236,15 +246,12 @@ export function planFusion(e: {
   addUnique(includes.memories, destIncludes.memories);
   addUnique(includes.connections, destIncludes.connections);
   includes.bindScope = includes.bindScope || destIncludes.bindScope;
-  // Merge permissions: we'll just concatenate and then unique by who and level? 
-  // For simplicity, we'll just concat and later we can unique by JSON.stringify
   let allPermissions: (BrainPermission | Record<string, unknown>)[] = [];
   if (Array.isArray(destIncludes.permissions)) {
     allPermissions.push(...destIncludes.permissions);
-  } else {
+  } else if (destIncludes.permissions) {
     allPermissions.push(destIncludes.permissions);
   }
-  // AI Provider: destino's or first origen's if destino doesn't have
   let aiProvider = destIncludes.aiProvider;
   if (!aiProvider) {
     for (const origen of e.origenes) {
@@ -255,7 +262,6 @@ export function planFusion(e: {
       }
     }
   }
-  // Now add from origenes
   for (const origen of e.origenes) {
     const inc = getIncludesFromBrain(origen.id);
     addUnique(includes.vaults, inc.vaults);
@@ -268,14 +274,13 @@ export function planFusion(e: {
     includes.bindScope = includes.bindScope || inc.bindScope;
     if (Array.isArray(inc.permissions)) {
       allPermissions.push(...inc.permissions);
-    } else {
+    } else if (inc.permissions) {
       allPermissions.push(inc.permissions);
     }
     if (!aiProvider && inc.aiProvider) {
       aiProvider = inc.aiProvider;
     }
   }
-  // Deduplicate permissions by JSON.stringify
   const seen = new Set<string>();
   const uniquePermissions: (BrainPermission | Record<string, unknown>)[] = [];
   for (const perm of allPermissions) {
@@ -287,55 +292,42 @@ export function planFusion(e: {
   }
   includes.permissions = uniquePermissions as BrainPermission[] | Record<string, unknown>;
   includes.aiProvider = aiProvider;
-  // Compute servers: union by id, and same endpoint counts as one
   const servers: BrainServer[] = [];
   const endpointMap = new Map<string, BrainServer>();
   const addServer = (server: BrainServer) => {
     if (!server.endpoint) {
-      // No endpoint, use id
       if (!servers.find(s => s.id === server.id)) {
         servers.push(server);
       }
     } else {
       const existing = endpointMap.get(server.endpoint);
-      if (existing) {
-        // Already have a server with this endpoint, do nothing
-      } else {
+      if (!existing) {
         endpointMap.set(server.endpoint, server);
         servers.push(server);
       }
     }
   };
-  // Add destino servers
-  const destinoServers = archivosMap.get(e.destino.id)?.get('servers')?.content;
-  if (Array.isArray(destinoServers)) {
-    (destinoServers as BrainServer[]).forEach(addServer);
-  }
-  // Add origenes servers
+  const destinoServers = parseJsonArray<BrainServer>(archivosMap.get(e.destino.id)?.get('servers')?.content);
+  destinoServers.forEach(addServer);
   for (const origen of e.origenes) {
-    const origenServers = archivosMap.get(origen.id)?.get('servers')?.content;
-    if (Array.isArray(origenServers)) {
-      (origenServers as BrainServer[]).forEach(addServer);
-    }
+    const origenServers = parseJsonArray<BrainServer>(archivosMap.get(origen.id)?.get('servers')?.content);
+    origenServers.forEach(addServer);
   }
-  // Compute config: destino wins, add fusionados and fusionadoEn
-  let destinoConfig: Record<string, unknown> = {};
-  const destinoConfigRaw = archivosMap.get(e.destino.id)?.get('config')?.content;
-  if (destinoConfigRaw) {
-    try {
-      destinoConfig = JSON.parse(destinoConfigRaw) as Record<string, unknown>;
-    } catch {
-      destinoConfig = {};
-    }
-  }
+  let destinoConfig = parseJsonObject(archivosMap.get(e.destino.id)?.get('config')?.content);
   const config: Record<string, unknown> = { ...destinoConfig };
+  for (const origen of e.origenes) {
+    const origenConfig = parseJsonObject(archivosMap.get(origen.id)?.get('config')?.content);
+    for (const key of Object.keys(origenConfig)) {
+      if (!(key in config)) {
+        config[key] = origenConfig[key];
+      }
+    }
+  }
   const fusionados = e.origenes.map(o => o.id);
-  // Remove duplicates that are already in destino.config.fusionados
   const existingFusionados = Array.isArray(destinoConfig.fusionados) ? destinoConfig.fusionados : [];
   const newFusionados = fusionados.filter(id => !existingFusionados.includes(id));
   config.fusionados = [...existingFusionados, ...newFusionados];
   config.fusionadoEn = e.fecha;
-  // Compute prefs: merge as per contract
   const prefs: PrefsCerebro = {};
   const getPrefsFromBrain = (brainId: string) => {
     const prefsContent = archivosMap.get(brainId)?.get('prefs')?.content;
@@ -349,21 +341,16 @@ export function planFusion(e: {
     return {} as PrefsCerebro;
   };
   const destinoPrefs = getPrefsFromBrain(e.destino.id);
-  // Start with destino prefs
   Object.assign(prefs, destinoPrefs);
-  // Merge origenes prefs
   for (const origen of e.origenes) {
     const origenPrefs = getPrefsFromBrain(origen.id);
     for (const key in origenPrefs) {
       if (!(key in prefs)) {
         prefs[key] = origenPrefs[key];
       } else {
-        // Both have the key
         const destinoVal = prefs[key];
         const origenVal = origenPrefs[key];
-        // If both are arrays, union by id (if objects have id) or by value
         if (Array.isArray(destinoVal) && Array.isArray(origenVal)) {
-          // Try to union by id if elements are objects with id property
           if (destinoVal.every((item: any) => typeof item === 'object' && item !== null && 'id' in item) &&
               origenVal.every((item: any) => typeof item === 'object' && item !== null && 'id' in item)) {
             const idSet = new Set<string>();
@@ -376,7 +363,6 @@ export function planFusion(e: {
             }
             prefs[key] = union;
           } else {
-            // Union by JSON.stringify
             const seen = new Set<string>();
             const union: any[] = [];
             for (const item of [...destinoVal, ...origenVal]) {
@@ -390,7 +376,6 @@ export function planFusion(e: {
           }
         } else if (typeof destinoVal === 'object' && destinoVal !== null && !Array.isArray(destinoVal) &&
                    typeof origenVal === 'object' && origenVal !== null && !Array.isArray(origenVal)) {
-          // Both are objects: destino wins, fill missing keys from origen
           const merged: Record<string, unknown> = { ...(destinoVal as Record<string, unknown>) };
           const origenValTyped: Record<string, unknown> = origenVal as Record<string, unknown>;
           for (const k in origenValTyped) {
@@ -400,8 +385,6 @@ export function planFusion(e: {
           }
           prefs[key] = merged;
         } else {
-          // Other types: destino wins
-          // Do nothing, keep destinoVal
         }
       }
     }
