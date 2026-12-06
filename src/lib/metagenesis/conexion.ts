@@ -187,8 +187,8 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
     const probados = resultado.probados.map((p) => {
         const latidoHaceMs = p.motor.ultimo_latido ? Math.max(0, d.ahora() - Date.parse(p.motor.ultimo_latido)) : null;
         let motivo = "Sin respuesta";
-        if (p.sonda.tipo === "rechazado") motivo = `Rechazado (${p.sonda.estado})`;
-        else if (p.sonda.tipo === "no-es-motor") motivo = `No es motor (${p.sonda.estado})`;
+        if (!p.sonda.ok && p.sonda.tipo === "rechazado") motivo = `Rechazado (${p.sonda.estado})`;
+        else if (!p.sonda.ok && p.sonda.tipo === "no-es-motor") motivo = `No es motor (${p.sonda.estado})`;
         return { maquina: p.motor.maquina, latidoHaceMs, motivo };
     });
 
