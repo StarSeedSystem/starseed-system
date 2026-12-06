@@ -1,0 +1,188 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ],
+   "id": "DSP1202B-d1",
+   "titulo": "Barra de herramientas abiertas de diseño y edición para MetaGenesis y Genesis (parte 1 de 2)",
+   "archivos": [
+    "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/metagenesis/barra-herramientas-diseno-abierto.tsx` (≤110 líneas, sin `any`, `cursor-pointer` en botones/enlaces) que consume `herramientasParaSuperficie('metagenesis')` de `@/lib/library/puente-herramientas-creativas`. Permite seleccionar una etapa (`04 Bocetos`, `05 Referencias`, `06 Assets`, `07 Higgsfield`, `08 Montaje`, `09 Difusión`) y muestra las herramientas open source correspondientes con enlace a la Biblioteca (`/library?q=...`) y a la carpeta de producción. Incluye pruebas en `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx` con `import { describe, it, expect } from 'vitest'`.\n\n## PARTE 1 DE 2 (la dirección dividió DSP1202B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/metagenesis/barra-herramientas-diseno-abierto.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "DSP1202B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "CLR1201Nc",
+   "ola": "direccion-1201u",
+   "prioridad": 93,
+   "capacidad": "media",
+   "titulo": "Cloudroom: lanzar los hilos en un proyecto de NUBE (carpeta en la nube), no en el proyecto local de la Mac",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_proyecto_nube_1201.py"
+   ],
+   "depende": [],
+   "prompt": "CLR1201H se cerró sin cambios (commit vacío). Causa real medida el 01-12 con room-cli v180: «HTTP 400: Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin, Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a cloud folder. Forks, scheduling and native machine targets are not supported.» proyecto_del_repo() elige el proyecto LOCAL starseed-os-main (fuente en la Mac). Los hilos de nube necesitan un proyecto cuya fuente sea una carpeta en la nube (GitHub ya está conectado: `room-cli cloud github status` = connected). En cloudroom_lanzar.py: elige SOLO un proyecto de nube para --machine cloud (lee `room-cli project list --json` y los campos que indiquen nube; si no hay ninguno, no lances y di en la línea del medio «falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system»); respeta STARSEED_CLOUDROOM_PROYECTO. Guarda el mensaje de error completo. Pruebas con el CLI simulado. REGLAS: las pruebas NUNCA llaman a room-cli real ni abren hilos; commit solo con commit-seguro; cambia solo los archivos declarados.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47622456486`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ([66 chars]ac))' != 'falta un proyecto de nube: créalo en Clou[46 chars]stem'\nE       - sin modelos en la nube que quepan ahora (codex: Codex al 100 % (tope 80 %; es la cuota del enjambre de la Mac))\nE       + falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system\n\nscripts/puente/test_cloudroom_proyecto_nube_1201.py:113: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_cloudroom_proyecto_nube_1201.py::FaltaProyecto::test_falta_proyecto_nube_mensaje_claros\n1 failed, 71 passed in 2.36s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47622456486:refs/remotes/origin/nube/47622456486\"` y `git cherry-pick --no-commit 2e4e2196d4be`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/cloudroom_lanzar.py, scripts/puente/test_cloudroom_lanzar.py, scripts/puente/test_cloudroom_proyecto_nube_1201.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47622456486"
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "id": "ARS1205D2-d1",
+   "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida) (parte 1 de 2)",
+   "archivos": [
+    "package.json",
+    "src/components/canvas/xr-view.tsx",
+    "src/components/protomolecula/atomo-escena3d.tsx"
+   ],
+   "depende": [],
+   "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió ARS1205D2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "ARS1205D2",
+   "revisor": {
+    "origen": "ARS1205D2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida) (parte 1 de 2)",
+   "archivos": [
+    "package.json",
+    "src/components/canvas/xr-view.tsx",
+    "src/components/protomolecula/atomo-escena3d.tsx"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205D2",
+   "segundos": 7,
+   "t": "2026-12-06 02:49:45",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "ARS1205D2-d1b",
+   "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió ARS1205D2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "fondos-1126",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "revisor": {
+    "origen": "FON1126A-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "FON1126A-d1-d1",
+   "titulo": "«Elige tu fondo»: vista previa de cada fondo, se elige uno solo, todo el catálogo modificable y «añadir más» desde la Librería o archivos pr (parte 1 de 3)",
+   "archivos": [
+    "src/components/onboarding/elegir-fondo-inicial.tsx"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (26-11) sobre la ventana «Elige tu fondo» de la guía, la que sale al configurar la neurona (`elegir-fondo-inicial.tsx`, usada en `onboarding-wizard.tsx`). Contrato de fondos: architecture/fondos-shaders.md. Hoy: cada opción muestra el mismo icono genérico de imagen y se pueden marcar varias a la vez (`alternar` hace una lista; en su captura salían tres marcadas). Pide: (1) **vista previa real de cada fondo** en su tarjeta: miniatura del efecto o set (con el componente de `shaders` ya instalado en pequeño, quieto o a pocos cuadros, respetando el modo de rendimiento y «movimiento reducido»; si no hay WebGPU, una imagen fija generada del mismo efecto), y al pasar el cursor o enfocar, la animación; (2) **se elige uno solo** (como radio): al tocar otro se desmarca el anterior; el elegido se ve grande arriba como vista previa antes de «Guardar y seguir»; (3) **todo el catálogo predeterminado disponible** (Fondo actual, los sets oficiales y todos los efectos de `CATALOGO_FONDOS`), y en cada uno un botón «Personalizar» que abre su edición (colores, velocidad, capas) en el editor de fondos/Protomolécula y vuelve con el resultado; (4) siempre al final, dos tarjetas: «Añadir desde la Librería» (fondos y sets publicados) y «Desde mis archivos» (imagen, vídeo o set de la Biblioteca local o del aparato), que entran al catálogo del perfil y se pueden elegir y modificar igual; (5) se mantienen «Se aplica a» (Perfil / Apps), «Ahora no · 7 días» y guardar el set en la carpeta «Fondos» de la Biblioteca. Rejilla que no se sale en pantallas chicas (2 columnas en escritorio, 1 en móvil) y accesible (teclado, etiquetas, contraste). Pruebas: una sola selección, vista previa del elegido, tarjetas de añadir, personalizar.\n\n## PARTE 1 DE 2 (la dirección dividió FON1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx, src/components/onboarding/onboarding-wizard.tsx, src/components/onboarding/miniatura-fondo.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió FON1126A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "FON1126A-d1"
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "ALC1125B-d2s",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "ALC1125B-d2u",
+   "titulo": "Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3) · lo que faltó: native/sr (parte 1 de 2)",
+   "archivos": [
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de ALC1125B-d2, que ya está integrada (sha 12c2d612dbda). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3)\n\n--- encargo original, como contexto ---\nContrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Comando Tauri almacenes_listar: volúmenes con etiqueta, UUID, serie, sistema de archivos, extraíble, total, libre, punto de montaje y si es el disco del sistema (Linux: /proc/mounts + /sys/block + lsblk -J si está; macOS: diskutil info -plist; Windows: Get-Volume/Get-Disk; Android: StorageManager por el puente que ya exista o lista vacía con motivo). La lógica de interpretación va en almacenes_logica.rs como funciones puras con pruebas. Regístralo en COMANDOS_APP (build.rs), en la capability y en el inventario de permisos. Cliente TS con prueba.\n\n## PARTE 2 DE 3 (la dirección dividió ALC1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json, architecture/permisos-y-control-del-dispositivo.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 2 (la dirección dividió ALC1125B-d2s: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46595271414`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/ALC1125B-d2s-d1` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46595271414:refs/remotes/origin/nube/46595271414\"` y `git cherry-pick --no-commit 3d00b53ba670`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/build.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46595271414",
+   "dependencias_ya_en_main": [
+    "ALC1125B-d1"
+   ]
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 78,
+   "id": "MV1125D-d1",
+   "titulo": "Ramas 4D: zoom semántico (galaxias que se abren en sistemas, planetas y contenido) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/ramas4d/agrupar.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Agrupación jerárquica para el zoom semántico del contrato: por dueño, cerebro, entidad, carpeta o comunidad; nivelDeDetalle(distancia) → qué grupos se muestran colapsados (un cuerpo con tamaño = suma de pesos) y cuáles abiertos; respeta un tope de cuerpos visibles. Funciones puras. Pruebas con grafos de 10, 1 000 y 20 000 nodos.\n\n## PARTE 1 DE 2 (la dirección dividió MV1125D: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/agrupar.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125B"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 74,
+   "id": "NOM1125A-d2",
+   "titulo": "Maggasukha en vez de «Alex» en la interfaz de Genesis, MetaGenesis y Astraura (parte 2 de 5)",
+   "archivos": [
+    "src/components/mando/medios-computo.tsx",
+    "src/components/seleccion/selector-color-seleccion.tsx",
+    "src/lib/metageminis/consulta.ts"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. En la interfaz: etiquetas como «Requiere Alex», «Necesitan a Alex», «Alex (tú)», «Lo envía Alex», «Mac de Alex», «la decide Alex», el remitente por defecto «Alex · StarSeed OS» y las citas de las pistas (hint='Alex: \"…\"'). Si un valor como «aviso: decide Alex» lo produce un script de scripts/puente, acepta los dos textos al comparar. Pruebas con vitest de lo que cambie.\n\n## PARTE 2 DE 5 (la dirección dividió NOM1125A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/mando/medios-computo.tsx, src/components/seleccion/selector-color-seleccion.tsx, src/lib/metageminis/consulta.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125A-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-051459.json": [
+   "ARS1205D2-d1b",
+   "ALC1125B-d2u",
+   "CLR1201Nc",
+   "NOM1125A-d2",
+   "DSP1202B-d1",
+   "ARS1205D2-d1",
+   "FON1126A-d1-d1",
+   "MV1125D-d1"
+  ]
+ }
+}
