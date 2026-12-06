@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "fs";
 import { join } from "path";
 
@@ -132,7 +132,7 @@ describe("coop-qa skill: Estructura y documentación", () => {
     });
 
     it("menciona bot in-game (no mouse/teclado falso)", () => {
-      expect(readme).toContain("Bot in-game");
+      expect(readme).toContain("Bot dentro del código");
       expect(readme).toContain("no mouse");
     });
   });
@@ -164,7 +164,7 @@ describe("coop-qa skill: Estructura y documentación", () => {
     });
 
     it("menciona bot in-game", () => {
-      expect(skill).toContain("bot inside the game");
+      expect(skill).toContain("in-game test bot");
     });
 
     it("menciona mutantes (turn each fix off once)", () => {
@@ -301,7 +301,8 @@ describe("coop-qa skill: Estructura y documentación", () => {
     });
 
     it("menciona network chaos testing", () => {
-      expect(ref).toContain("Lag, loss, reorder");
+      expect(ref).toContain("chaos relay");
+      expect(ref).toContain("lag and loss");
     });
 
     it("menciona steam mock", () => {
@@ -413,8 +414,9 @@ describe("coop-qa skill: Estructura y documentación", () => {
     it("Ejemplos usan describe/it/expect de vitest (no globals)", () => {
       const ejemplo1 = readFileSync(join(SKILL_DIR, "examples", "sala-coop-qa-test.ts"), "utf-8");
       const ejemplo2 = readFileSync(join(SKILL_DIR, "examples", "shared-state-assertion-test.ts"), "utf-8");
-      expect(ejemplo1).toContain('import { describe, it, expect } from "vitest"');
-      expect(ejemplo2).toContain('import { describe, it, expect } from "vitest"');
+      // Verificar que importan de vitest y usan describe/it/expect (pueden tener imports adicionales)
+      expect(ejemplo1).toMatch(/import\s+\{[\s\S]*describe[\s\S]*it[\s\S]*expect[\s\S]*\}\s+from\s+["']vitest["']/);
+      expect(ejemplo2).toMatch(/import\s+\{[\s\S]*describe[\s\S]*it[\s\S]*expect[\s\S]*\}\s+from\s+["']vitest["']/);
     });
 
     it("No usan vi.mock de módulos de Node", () => {
