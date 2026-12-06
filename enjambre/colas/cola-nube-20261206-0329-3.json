@@ -1,0 +1,110 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "Ola 1011K · Capacidad: ceder CADENAS enteras a la nube y al A1",
+   "importancia": "capacidad",
+   "depende": [],
+   "titulo": "Las mismas cadenas en el botón «Buscar más capacidad» y en el préstamo al A1",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/test_cadenas_en_medios.py"
+   ],
+   "dependencias_ya_en_main": [
+    "CAPC1011Bc"
+   ],
+   "segundos": 4120,
+   "t": "2026-10-12 20:07:27",
+   "rama": "ola/CAPC1011C",
+   "sha": "2ecf8619958a14c7c8e32b75126ef5b07dc9de53",
+   "revisor": "bloqueante",
+   "motivo_vb": "revisión bloqueante confirmada",
+   "faltan": [],
+   "id": "CAPC1011Cd",
+   "prompt": "Usa `repartir_nube.cedibles_y_lote` (CAPC1011B) en los otros dos sitios que hoy calculan `cedibles` a mano: `_reparto_nube` de scripts/puente/buscar_capacidad.py (lo que enseña el botón, para que diga lo mismo que el reparto real: «cede N sueltas y M cadenas (K tareas)») y el préstamo al A1 en scripts/puente/oracle_nodo.py (donde está `RN.cedibles_de_la_tanda`), pasando `mismo_lote` a `elegir`/`clasificar` si lo admiten. Prueba en scripts/puente/test_cadenas_en_medios.py con funciones y disco falsos de que los dos usan la función común y de que el resumen del botón cuenta las cadenas. Las pruebas existentes de esos dos módulos siguen en verde.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Bloqueante — `lote` puede no existir en `oracle_nodo.py`.** En el `except Exception` solo se asigna `cedibles = []`, pero unas líneas después se llama `RN.elegir(..., mismo_lote=lote)`. Si `asignar_huecos.reunir()` o `cedibles_y_lote` lanzan (caso previsto por el propio comentario «sin la foto de la Mac no se cede nada»), `lote` queda sin definir y `lanzar()` revienta con `NameError` justo en el camino degradado que el try/except pretendía proteger. Falta `lote = set()` en el `except` (o inicializarlo antes del try).\n2. En `buscar_capacidad.py` se calcula `lote_set` y queda un comentario «Pasar mismo_lote a elegir si admite», pero `lote_set` no se usa en lo mostrado: código muerto y posible intención incompleta (no rompe nada, pero sugiere que el cableado de `mismo_lote` en este módulo quedó a medias).\n3. `cadenas_m = cadenas_k` con el comentario «aproximación» hace que el texto del botón pueda afirmar «N cadena(s) (N tarea(s) en cadenas)» con números iguales aunque una cadena tenga varias tareas: mensaje potencialmente engañoso, no incorrecto en datos.\n\nSeguimiento: sí, bloqueante — `lote` sin inicializar en el `except` de `oracle_nodo.lanzar` provoca `NameError` en el camino de degradación.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261013-030024-CAPC1011Cb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261013-030024-CAPC1011Cb:refs/remotes/origin/nube/a1-20261013-030024-CAPC1011Cb\"` y `git cherry-pick --no-commit b994ac526bfb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/buscar_capacidad.py, scripts/puente/oracle_nodo.py, scripts/puente/test_cadenas_en_medios.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261013-030024-CAPC1011Cb"
+  },
+  {
+   "id": "BLR1202",
+   "ola": "capacidad-1002",
+   "titulo": "Detector de capas automático para modelos locales",
+   "archivos": [
+    "src/services/model-layer-detector.ts",
+    "src/config/model-capacity-matrix.json",
+    "tests/model-layer-detector.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro que detecte automáticamente qué modelos locales caben en cada dispositivo del enjambre. El detector debe: 1) Medir memoria RAM disponible usando os.totalmem() y os.freemem(); 2) Identificar el tipo de dispositivo (Mac, servidor A1, Maggabox, teléfono) basándose en os.hostname() y process.versions; 3) Consultar un matriz JSON de capacidades por modelo (Bonsai 27B, Bonsai 9B, Laya, BitNet, etc.) con sus requerimientos de RAM; 4) Devolver la lista de modelos aptos ordenados por prioridad; 5) Exportar funciones:detectAvailableModels(deviceInfo), getModelRequirements(modelName), updateCapacityMatrix(newMatrix). Usa solo APIs de Node.js, sin red ni credenciales. Crea también pruebas unitarias que verifiquen: detección correcta de dispositivos, filtrado por memoria, manejo de matriz vacía, actualización de capacidades.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BON1202B",
+   "ola": "capacidad-1002",
+   "titulo": "Bonsai principal en Astraura",
+   "archivos": [
+    "src/lib/bonsai/bonsai-principal.ts",
+    "src/lib/bonsai/bonsai-principal.test.ts",
+    "src/lib/bonsai/bonsai-principal.md"
+   ],
+   "depende": [],
+   "prompt": "Implementa Bonsai 2.5 27B como el modelo principal en Astraura. Debe ser capaz de manejar múltiples tareas simultáneamente y debe ser eficiente en el uso de recursos. Implementa el reparto de modelos por aparato según las especificaciones en el plan. Asegúrate de que la implementación sea robusta y pueda manejar errores y excepciones adecuadamente.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BON1205A",
+   "ola": "capacidad-1002",
+   "titulo": "Validar capacidad de Bonsai 2.5 27B en Astraura",
+   "archivos": [
+    "src/tests/bonsai-capacity-validator.js",
+    "src/models/bonsai-capacidad-schema.json",
+    "src/utils/bonsai-memory-analyzer.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo de prueba puro para validar la capacidad de inferencia del modelo Ternary Bonsai 2.5 27B en Astraura. El módulo debe: 1) Medir tiempo de respuesta y uso de memoria al procesar prompts de Metagenesis, 2) Validar que el routing automático por aparato funciona (A1, Mac, Maggabox, web), 3) Verificar que la versión Q2_0 27B carga correctamente con mmproj, 4) Generar reportes de capacidad por neurona sin usar credenciales ni red. Incluye tests de carga ligera (1-10 prompts) y métricas de autoajuste. Archivo principal: bonsai-capacity-validator.js",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BONS1201",
+   "ola": "capacidad-1002",
+   "titulo": "Pruebas funcionamiento Bonsai 2.5 27B local",
+   "archivos": [
+    "pruebas/test-bonsai-loading.ts",
+    "pruebas/test-bonsai-inference.ts",
+    "pruebas/test-bonsai-memory.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear pruebas puras para verificar el funcionamiento de Ternary Bonsai 2.5 27B instalado localmente. Las pruebas deben validar: 1) que el modelo se carga correctamente desde el archivo GGML, 2) que la inferencia funciona con prompts de texto simple y devuelve respuestas coherentes, 3) que el manejo de memoria es sostenible sin fugas. Usar vitest con globals: false, sin mocking de módulos de Node ni importación de route.ts. Cada prueba debe ser independiente y ejecutar en <30s. Incluir métricas de tiempo y consumo de RAM. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DET1202",
+   "ola": "capacidad-1002",
+   "titulo": "Detector automático de capas para Bonsai en Astraura",
+   "archivos": [
+    "src/components/bonsai/detector-capas.tsx",
+    "src/lib/bonsai/config-equipo.ts",
+    "scripts/astraura/reparto-bonsai.py"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro para Astraura que detecte automáticamente las capacidades de hardware disponibles (RAM libre, GPU VRAM) y recomiende la versión óptima de Ternary Bonsai 2.5 27B que cabe en cada dispositivo. El detector debe: 1) leer memoria disponible usando sysstat/os-utils, 2) identificar GPU con nvidia-smi o rocm-smi, 3) devolver configuración por tipo de dispositivo (servidor, computadora, móvil, web), 4) incluir umbrales de seguridad (10% margen), 5) generar JSON con modelo recomendado, peso y path de carga. Pruebas unitarias con vitest que simulen diferentes escenarios (8GB RAM, 24GB RAM, sin GPU, GPU 8GB). Sin red, sin credenciales, sin git. Estilo: funciones puras, tipos TypeScript explícitos, documentación en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "CAPC1011Cd",
+   "BLR1202",
+   "BON1202B",
+   "BON1205A",
+   "BONS1201",
+   "DET1202"
+  ]
+ }
+}
