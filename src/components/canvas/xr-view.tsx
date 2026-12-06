@@ -10,18 +10,19 @@
 //   1. Detecta `navigator.xr`. Si no existe → UI de fallback clara (no soportado).
 //   2. `await navigator.xr.isSessionSupported('immersive-vr' | 'immersive-ar')`.
 //      Solo se ofrecen los modos realmente soportados.
-//   3. Al iniciar: `navigator.xr.requestSession(mode, {optionalFeatures:[…]})`,
+//   3. Al iniciar: `navigator.xr.requestSession(mode, {optionalFeatures:[…]}`,
 //      se monta un `THREE.WebGLRenderer({xr:true, alpha:true})` con
 //      `renderer.xr.enabled=true` y `renderer.xr.setSession(session)`.
 //   4. Bucle de render vía `renderer.setAnimationLoop`.
 //   5. "Salir" / fin de sesión → teardown limpio (end session, dispose, loop off).
-//
+//   6. Físicas: Rapier opcional, carga diferrada, apagado por defecto.
 // Dependencia única: three. SSR-safe: TODO acceso a WebGL / WebXR ocurre en
 // efectos o handlers (nunca en el cuerpo del módulo). Español.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { PhysicsWrapper } from "@/components/canvas/physics-wrapper";
 import { Button } from "@/components/ui/button";
 import { Glasses, X, Loader2, AlertTriangle } from "lucide-react";
 import type { CanvasBlock } from "@/lib/canvas/canvas";
@@ -360,7 +361,10 @@ export default function XRView({
     [buildScene, teardown],
   );
 
-  // ── 4) Salir (cierra sesión + teardown) ─────────────────────────────────────
+  // ── 4) Estado de físicas (rapier) ─────────────────────────────────────────────
+  const [physicsEnabled, setPhysicsEnabled] = useState(false);
+
+  // ── 5) Salir (cierra sesión + teardown) ─────────────────────────────────────
   const exitImmersive = useCallback(() => {
     teardown(true);
     setActive(false);
