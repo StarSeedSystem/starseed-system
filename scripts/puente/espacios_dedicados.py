@@ -109,6 +109,8 @@ def cumple(req, m):
         return False, "nodo sin respuesta"
     if m.get("conversando"):
         return False, "hay una conversación con Astraura"
+    if (req or {}).get("claude") and float(m.get("claude_descansa_min") or 0) > 0:  # LIM1206: va primero, no es falta de hueco
+        return False, "Claude descansa %.0f min más por el límite de uso del plan" % float(m["claude_descansa_min"])
     # La presión de memoria solo la da macOS: en Linux no existe y no se exige. Lo demás, sin dato, no cumple.
     for clave, dato, peor, texto, obligatorio in (
             ("carga_max", "carga", lambda v, tope: v > tope, "carga %.1f en equivalente a 8 núcleos (máximo %s)", True),
@@ -162,6 +164,9 @@ def decidir(t, solicitudes, medidas, vida=None):
         if ok:
             s["estado"], s["inicio"] = "en_curso", t
             aviso(s, "arranca en %s" % s["nodo"], que="lanzar")
+        elif "Claude descansa" in motivo:  # LIM1206: el nodo no cede por esto; se suelta y la petición espera
+            s["estado"], s["motivo"] = "pendiente", "esperando (%s)" % motivo
+            ocupados.discard(s["nodo"])
         elif t - float(s.get("cede_desde") or t) > s["ceder_max_min"] * 60:
             s["intentos"] = int(s.get("intentos") or 0) + 1
             ocupados.discard(s["nodo"])
@@ -177,18 +182,19 @@ def decidir(t, solicitudes, medidas, vida=None):
         if float(s.get("no_antes_de") or 0) > t:
             continue
         libres = [n for n in s["nodos"] if n not in ocupados]
-        elegido, motivo = None, "sin nodo libre"
+        elegido, motivo, espera_claude = None, "sin nodo libre", False
         for n in libres:
             ok, motivo_n = cumple(s["requisitos"], medidas.get(n))
             if ok:
                 elegido = n
                 break
             motivo = "%s: %s" % (n, motivo_n)
+            espera_claude = espera_claude or "Claude descansa" in motivo_n
         if elegido:
             s["estado"], s["nodo"], s["inicio"] = "en_curso", elegido, t
             ocupados.add(elegido)
             aviso(s, "arranca en %s" % elegido, que="lanzar", nodo=elegido)
-        elif libres and t - float(s.get("espera_desde") or s["creado"]) >= s["espera_min"] * 60:
+        elif libres and not espera_claude and t - float(s.get("espera_desde") or s["creado"]) >= s["espera_min"] * 60:
             casa = libres[0]
             s["estado"], s["nodo"], s["cede_desde"] = "cediendo", casa, t
             ocupados.add(casa)
@@ -257,6 +263,12 @@ def medir_mac(mem=None, gobernador=GOBERNADOR, ahora=None, vigilar=("Blender",))
             sys.path.insert(0, AQUI)
         import prioridad_conversacion as PC
         m["conversando"] = bool(PC.activa(PC.leer_concesion()))
+    except Exception:  # noqa: BLE001
+        pass
+    try:  # LIM1206: ¿descansa el equipo Claude por el límite del plan?
+        import equipo_claude as _EQ
+        _hasta = _EQ.limite_hasta(ahora=ahora)
+        m["claude_descansa_min"] = round((_hasta - ahora) / 60.0, 1) if _hasta else 0
     except Exception:  # noqa: BLE001
         pass
     return m

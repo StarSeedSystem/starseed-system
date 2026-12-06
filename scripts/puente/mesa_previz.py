@@ -151,7 +151,13 @@ def main(argv):
     paneles = argv[argv.index("--paneles") + 1].split(",")
     it = int(argv[argv.index("--iter") + 1]) if "--iter" in argv else 2
     notas = json.load(open(argv[argv.index("--notas") + 1])) if "--notas" in argv else None
-    print(json.dumps(mesa(etapa, paneles, it, notas), ensure_ascii=False, indent=1))
+    estado = mesa(etapa, paneles, it, notas)
+    print(json.dumps(estado, ensure_ascii=False, indent=1))
+    fichas = list((estado.get("paneles") or {}).values())
+    # LIM1206: sin un solo veredicto no hubo mesa. Código 75 si fue por el límite del plan de Claude, 3 por otra causa.
+    if fichas and not any(f.get("nota") is not None or f.get("aprobado") for f in fichas):
+        textos = " ".join(str(f.get("error") or "") + str(f.get("td_error") or "") for f in fichas).lower()
+        return 75 if ("limit" in textos or "descansa" in textos) else 3
     return 0
 
 

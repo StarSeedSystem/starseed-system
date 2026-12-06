@@ -173,6 +173,46 @@ def anotar(registro, casa=None):
         f.write(json.dumps(registro, ensure_ascii=False) + "\n")
 
 
+# ── límite de uso del plan (LIM1206) ──
+#: «You've hit your 5-hour limit · resets 2:40am (America/Mexico_City)»: el plan de Claude se agota por ventanas. Mientras
+#: dura, cada llamada falla y un taller entero «termina bien» sin haber hecho nada (pasó el 06-12 a las 00:22).
+RE_LIMITE = re.compile(r"hit your .{0,40}limit|usage limit", re.I)
+RE_REINICIO = re.compile(r"resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)", re.I)
+
+
+def fin_de_limite(texto, ahora=None):
+    """PURA. Si `texto` es el aviso de límite del plan, la hora (epoch) en que se reinicia, con 3 minutos de margen; si
+    no trae hora, una hora desde ahora. None si no es un aviso de límite."""
+    if not RE_LIMITE.search(str(texto or "")):
+        return None
+    ahora = time.time() if ahora is None else ahora
+    m = RE_REINICIO.search(str(texto))
+    if not m:
+        return ahora + 3600
+    h, mi = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "pm" else 0), int(m.group(2) or 0)
+    lt = time.localtime(ahora)
+    fin = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, h, mi, 0, 0, 0, -1))
+    return (fin if fin > ahora else fin + 86400) + 180
+
+
+def limite_hasta(casa=None, ahora=None):
+    """Hasta cuándo (epoch) descansa Claude por el límite del plan; 0 si está libre."""
+    ahora = time.time() if ahora is None else ahora
+    try:
+        with open(os.path.join(casa or CASA, "limite.json"), encoding="utf-8") as f:
+            hasta = float(json.load(f).get("hasta") or 0)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0
+    return hasta if hasta > ahora else 0
+
+
+def anotar_limite(hasta, texto="", casa=None):
+    os.makedirs(casa or CASA, exist_ok=True)
+    with open(os.path.join(casa or CASA, "limite.json"), "w", encoding="utf-8") as f:
+        json.dump({"hasta": hasta, "hasta_texto": time.strftime("%Y-%m-%d %H:%M", time.localtime(hasta)),
+                   "aviso": str(texto)[:200], "t": time.strftime("%Y-%m-%d %H:%M")}, f, ensure_ascii=False)
+
+
 # ── llamada ──
 
 def orden(agente, pedido, con_herramientas=True, mcp=None, modelo=None):
@@ -247,6 +287,11 @@ def llamar(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=
     """Llama a un agente del equipo. Devuelve {ok, texto, json, error, modelo, segundos, tokens, coste}."""
     a = POR_ID[agente]
     modelo = modelo or a["modelo"]
+    descanso = limite_hasta(casa)
+    if descanso:  # LIM1206: con el plan agotado no se llama; el paso espera o va a otro motor
+        return {"ok": False, "error": "Claude descansa hasta las %s por el límite de uso del plan"
+                % time.strftime("%H:%M", time.localtime(descanso)), "texto": "", "json": None, "modelo": modelo,
+                "limite": True, "limite_hasta": descanso}
     if not puede(modelo, casa):
         return {"ok": False, "error": "presupuesto diario de «%s» agotado (%d): el paso vuelve a Gemini o a la flota"
                 % (modelo, topes(casa).get(modelo, 0)), "texto": "", "json": None, "modelo": modelo, "presupuesto": True}
@@ -293,12 +338,17 @@ def llamar(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=
     texto = "" if error else str(datos.get("result") or "")
     if not error and datos.get("is_error"):
         error, texto = texto[:300] or "error de claude", ""
+    fin_lim = fin_de_limite(error) if error else None
+    if fin_lim:
+        anotar_limite(fin_lim, error, casa)
     uso = datos.get("usage") or {}
     real = next(iter(datos.get("modelUsage") or {}), None)
     salida = {"ok": not error, "error": error, "texto": texto, "json": json_de_texto(texto) if texto else None,
               "modelo": modelo, "modelo_real": real, "agente": agente, "segundos": int(time.time() - t0),
               "tokens": [uso.get("input_tokens") or 0, uso.get("output_tokens") or 0], "coste": datos.get("total_cost_usd") or 0,
               "turnos": datos.get("num_turns")}
+    if fin_lim:
+        salida["limite"], salida["limite_hasta"] = True, fin_lim
     anotar({"dia": _hoy(), "t": time.strftime("%H:%M:%S"), "agente": agente, "modelo": modelo, "modelo_real": real,
             "ok": salida["ok"], "segundos": salida["segundos"], "tokens": salida["tokens"], "coste": salida["coste"],
             "error": (error or "")[:160]}, casa)

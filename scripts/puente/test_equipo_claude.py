@@ -156,5 +156,36 @@ class Equipo1205(unittest.TestCase):
         self.assertIn("más luz", vueltas[1])
 
 
+
+class Limite1206(unittest.TestCase):
+    AVISO = "You've hit your 5-hour limit · resets 2:40am (America/Mexico_City)"
+
+    def test_reconoce_el_aviso_y_calcula_la_hora_de_reinicio(self):
+        import time
+        fin = Q.fin_de_limite(self.AVISO, time.mktime((2026, 12, 6, 0, 22, 0, 0, 0, -1)))
+        self.assertEqual(time.strftime("%d %H:%M", time.localtime(fin)), "06 02:43")
+        tarde = Q.fin_de_limite("You've hit your 5-hour limit · resets 1am", time.mktime((2026, 12, 6, 23, 0, 0, 0, 0, -1)))
+        self.assertEqual(time.strftime("%d %H:%M", time.localtime(tarde)), "07 01:03")
+        self.assertIsNone(Q.fin_de_limite("otro error cualquiera"))
+
+    def test_con_el_plan_agotado_no_se_vuelve_a_llamar_hasta_el_reinicio(self):
+        llamadas = []
+
+        class Sal:
+            def __init__(self, out):
+                self.stdout, self.stderr, self.returncode = out, "", 0
+
+        def run(cmd, **kw):
+            llamadas.append(1)
+            return Sal(json.dumps({"is_error": True, "result": self.AVISO}))
+        with tempfile.TemporaryDirectory() as casa:
+            r1 = Q.llamar("direccion-guion", "x", run=run, casa=casa, cerrojo=_Sin)
+            r2 = Q.llamar("direccion-guion", "x", run=run, casa=casa, cerrojo=_Sin)
+            self.assertTrue(Q.limite_hasta(casa) > 0)
+        self.assertTrue(r1.get("limite")); self.assertTrue(r2.get("limite"))
+        self.assertEqual(len(llamadas), 1)
+        self.assertIn("descansa", r2["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

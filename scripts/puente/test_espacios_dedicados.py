@@ -224,5 +224,27 @@ class RetencionEnElOrquestador(unittest.TestCase):
         self.assertEqual(self._tope({"trabajadores": 1, "retener_arranques": True, "retener_hasta": time.time() + 9999}, edad_s=4000), 3)
 
 
+
+class Claude1206(unittest.TestCase):
+    M = {"nodo": "mac", "alcanzable": True, "procesos": [], "conversando": False, "nucleos": 8, "carga": 2.0, "presion": 1,
+         "ram_libre_mb": 3000, "swap_pct": 10.0}
+
+    def test_un_espacio_que_necesita_a_claude_espera_su_descanso_sin_hacer_ceder_al_nodo(self):
+        s = E.nueva("mesa", "x", t=0, requisitos={"claude": True}, espera_min=0)
+        sol, acc, ret = E.decidir(600, [s], {"mac": dict(self.M, carga=30, claude_descansa_min=40)})
+        self.assertEqual(sol[0]["estado"], "pendiente"); self.assertEqual(ret, {})
+        self.assertIn("Claude descansa", sol[0]["motivo"])
+        sol, acc, ret = E.decidir(660, sol, {"mac": dict(self.M, claude_descansa_min=0)})
+        self.assertEqual(sol[0]["estado"], "en_curso")
+
+    def test_si_claude_se_agota_mientras_el_nodo_cede_el_nodo_se_suelta(self):
+        s = dict(E.nueva("mesa", "x", t=0, requisitos={"claude": True}), estado="cediendo", nodo="mac", cede_desde=0)
+        sol, acc, ret = E.decidir(60, [s], {"mac": dict(self.M, carga=30, claude_descansa_min=40)})
+        self.assertEqual(sol[0]["estado"], "pendiente"); self.assertEqual(ret, {})
+
+    def test_sin_pedir_a_claude_su_descanso_no_importa(self):
+        self.assertTrue(E.cumple(E.REQUISITOS, dict(self.M, claude_descansa_min=40))[0])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1658,3 +1658,7 @@ El número lo dan los escritores vivos; los jobs a la vez salen de ahí y los do
 El A1 se colgó ese día (SSH «Connection timed out during banner exchange» con Oracle diciendo «RUNNING» y snapd con
 timeouts en el registro): se reinició en suave por la API de Oracle con la palabra de Alex. Síntomas: `oracle_nodo.py
 estado` con «timed out» y `vivos_oracle` 0 durante horas.
+
+
+## Espacios dedicados y reparto de recursos (ESP1205 · LIM1206)
+Los directores piden un espacio dedicado para cada trabajo pesado y el gobernador reparte los nodos (mac, maggabox, a1): mide, hace ceder al enjambre sin matar nada, lanza y reanuda. El equipo Claude descansa solo cuando el plan llega a su límite de uso. Detalle: `architecture/espacios-dedicados-1205.md`.
