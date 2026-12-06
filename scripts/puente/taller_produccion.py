@@ -19,11 +19,13 @@ Los talleres de dirección escriben el PLAN de cada etapa (un Doc). Este taller 
      · 07 Higgsfield → un paquete por toma (prompt, parámetros, imágenes de entrada de 04 y 05, créditos estimados). Nada se
        genera: lo aprueba Maggasukha toma por toma.
   3. Entrega en la carpeta del paso: «Material de producción» en Drive (lo ligero, por el A1) y en la Maggabox (todo).
+  4. Publicación en el canal de diseño (audiovisual) con parte_avance.publicar.
 
 Uso: taller_produccion.py <plan> <caso> <clave_etapa> [--rehacer]   ·   --pendientes (lo que el director aún no produjo)
 """
 from __future__ import annotations
 
+import argparse
 import base64
 import csv
 import html
@@ -844,6 +846,55 @@ def producir_higgsfield(man, out, plan_id, n):
     return resumen, indice
 
 
+# ─────────────────────────────── publicar con parte_avance ───────────────────────────────
+
+def ubicaciones_agRUPADAS(enlaces, out=None):
+    """Construye ubicaciones agrupadas por carpeta (Biblioteca y Drive) para parte_avance.publicar."""
+    bibliotecas = []
+    drives = []
+    for k, v in enlaces.items():
+        if v is None:
+            continue
+        enlace = str(v) or ""
+        if not enlace or enlace == "-":
+            continue
+        if enlace.startswith(("/", "http")):
+            medio = "Biblioteca" if "library?" in enlace or enlace.startswith("/library") else "Drive"
+            ubicacion = {"medio": medio, "enlace": enlace, "que": k}
+            if medio == "Biblioteca":
+                bibliotecas.append(ubicacion)
+            else:
+                drives.append(ubicacion)
+    return bibliotecas, drives
+
+
+def entrega_como_parte(n, etapa, resumen, enlaces, out, plan_id, que_es, contexto, proposito, datos_tecnicos):
+    """Publica una entrega usando parte_avance.publicar con estructura estandarizada."""
+    import parte_avance as PA
+    bibliotecas, drives = ubicaciones_agRUPADAS(enlaces, out)
+    
+    ubicaciones = bibliotecas + drives
+    
+    parte = {
+        "proyecto": "#%02d" % n,
+        "paso": etapa,
+        "parte": "Material verificado multiformato",
+        "estado": "verificado",
+        "que_es": que_es,
+        "contexto": contexto,
+        "proposito": proposito,
+        "datos_tecnicos": datos_tecnicos,
+        "ubicaciones": ubicaciones,
+    }
+    
+    try:
+        r = PA.publicar(parte, de="taller-produccion")
+        return r
+    except Exception as e:
+        log("publicar parte:", str(e)[:200])
+        return {"ok": False, "error": str(e)}
+
+
 # ─────────────────────────────── 2e. capturas reales de StarSeed OS ───────────────────────────────
 
 _CAPTURAS_OS_JS = r"""
@@ -1235,7 +1286,23 @@ def entregar_verificado(plan_id, n, clave, director):
                     raise RuntimeError("%s nombra a una persona: no se entrega" % rel_arch)
     indice = Path(os.path.join(out, "LEEME.md")).read_text(encoding="utf-8") if os.path.exists(os.path.join(out, "LEEME.md")) else ""
     enlaces = entregar(out, n, etapa, plan_id, estado.get("resumen", ""), indice)
-    avisar(n, etapa, estado.get("resumen", ""), enlaces, out=out)
+    
+    plan = next((p for p in D.PLANES_FIJOS if p["id"] == plan_id), {})
+    nombres = {c["id"]: c.get("nombre", "") for c in D.leer(os.path.join(D.CANAL, "a1", "expedientes.json"), {"casos": []}).get("casos", [])}
+    nombre_proyecto = nombres.get(n, "#%02d" % n)
+    
+    resumen = estado.get("resumen", "")
+    que_es = "%s de %s · %s" % (etapa, nombre_proyecto, plan_id)
+    contexto = "Material verificado multiformato tras revisión de dirección principal: %s" % director
+    proposito = "Entrega de producción audiovisual para integración en MetaGenesis y difusión en redes."
+    datos_tecnicos = []
+    if n:
+        datos_tecnicos.append("Proyecto #%02d" % n)
+        datos_tecnicos.append("Etapa: %s" % etapa)
+        datos_tecnicos.append("Verificado por: %s" % director)
+    datos_tecnicos.append("Formato: multiformato (MP4, PNG, JSON, CSV, MD, SVG)")
+    
+    entrega_como_parte(n, etapa, resumen, enlaces, out, plan_id, que_es, contexto, proposito, datos_tecnicos)
     estado.update({"fase": "entregado", "verificado_por": director, "entregado": ahora(), "enlaces": enlaces})
     D.escribir(os.path.join(base, "estado.json"), estado)
     return estado
