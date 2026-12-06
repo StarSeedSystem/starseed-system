@@ -264,6 +264,17 @@ def main() -> int:
                "disco_libre_mb": None if mem.get("disco_libre_mb") is None else round(mem["disco_libre_mb"])}
     if d["bitnet"] == "despertar":
         d["bitnet_despierto"] = despertar_bitnet()
+    # (ESP1205) Espacios dedicados: una vuelta del reparto entre los trabajos pesados de la dirección y el
+    # enjambre. Si la Mac tiene un espacio vivo, se retienen los arranques (nada en marcha se interrumpe).
+    try:
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        if aqui not in sys.path:
+            sys.path.insert(0, aqui)
+        import espacios_dedicados as _esp
+        d = _esp.pasar_por_gobernador(d, medidas)
+    except Exception as e:  # noqa: BLE001  el reparto nunca rompe al gobernador
+        d = dict(d, retener_arranques=False, retener_hasta=0, espacio=None)
+        print("gobernador: espacios dedicados con error (%s: %s)" % (type(e).__name__, str(e)[:120]))
     escribir_estado(d, medidas)
     print("gobernador: %d/%d trabajadores · %s · bitnet %s" % (d["trabajadores"], maximo, d["motivo"], d["bitnet"]))
     return 0

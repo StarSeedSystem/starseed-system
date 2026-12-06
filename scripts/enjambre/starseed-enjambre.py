@@ -10693,9 +10693,18 @@ def tope_gobernador(workers, ruta=RUTA_GOBERNADOR, ahora=None, frescura_s=900):
             return workers
         if st.st_mtime != _GOBERNADOR["mtime"]:
             with open(ruta, encoding="utf-8") as f:
-                n = int(json.load(f).get("trabajadores") or workers)
+                g = json.load(f)
+            n = int(g.get("trabajadores") or workers)
             _GOBERNADOR["mtime"] = st.st_mtime
-            _GOBERNADOR["tope"] = max(1, n)
+            # (ESP1205) Espacio dedicado: el gobernador retiene los arranques mientras un trabajo pesado
+            # de la dirección usa la máquina (`scripts/puente/espacios_dedicados.py`). Lo que está en
+            # marcha termina; solo no se LANZA nada nuevo. Sin la marca, el tope nunca baja de 1.
+            # La marca caduca sola (`retener_hasta`): si quien la puso desaparece, no retiene para siempre.
+            try:
+                retiene = g.get("retener_arranques") is True and float(g.get("retener_hasta") or 0) > ahora
+            except (TypeError, ValueError):
+                retiene = False
+            _GOBERNADOR["tope"] = 0 if retiene else max(1, n)
     except (OSError, ValueError, TypeError, AttributeError):
         _GOBERNADOR["tope"] = workers
     tope = min(workers, _GOBERNADOR["tope"])

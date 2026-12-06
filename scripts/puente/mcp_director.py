@@ -185,6 +185,15 @@ ESQUEMAS = {
     "arsenal_audiovisual": _esquema(
         {"etapa": _s("string", "Etapa (00–09, ps o ida para identidad #14); vacía = registro completo con estado de instalación.")}, []
     ),
+    "espacio_dedicado": _esquema(
+        {"accion": _s("string", "pedir, estado, cancelar o medir."),
+         "titulo": _s("string", "Para pedir: qué trabajo es, en una frase."),
+         "orden": _s("string", "Para pedir: la línea de órdenes del trabajo (corre desde la raíz del repo)."),
+         "nodos": _s("string", "Para pedir o medir: nodos candidatos separados por comas (mac, maggabox, a1); por defecto mac."),
+         "prioridad": _s("string", "Para pedir: 1 urgente, 2 normal (por defecto), 3 cuando se pueda."),
+         "duracion_max_min": _s("string", "Para pedir: minutos máximos del trabajo (por defecto 90)."),
+         "id": _s("string", "Para cancelar: el identificador del espacio.")}, ["accion"]
+    ),
     "metagenesis_orden": _esquema(
         {
             "orden": _P_ORDEN,
@@ -238,6 +247,9 @@ _HERR = [
     ("arsenal_audiovisual", "Arsenal audiovisual 1205 (lemo-opuscar, manim, pixelfx, librosa, ShotCraft, Blender MCP, Rapier, "
      "rough-cut, b-roll, storyboard, reverse-any-video, OpenScreen, RVM, MMAudio, ACE-Step): cómo se usa cada herramienta, "
      "en qué nodo corre, licencia y qué sirve para una etapa."),
+    ("espacio_dedicado", "Espacios dedicados (ESP1205): pide la máquina para un trabajo pesado y prioritario (render, mesa de "
+     "bocetos, montaje). El gobernador busca el hueco en mac, maggabox o a1, hace que el enjambre deje de lanzar agentes "
+     "nuevos mientras dura y lo reanuda al terminar. Nunca lances un trabajo pesado directamente: pídelo aquí."),
     ("metagenesis_orden", "Ejecuta una orden de MetaGenesis de la lista cerrada de la dirección."),
     ("sqlite_estado", "Comprueba la conexión sqlite: base configurada, abierta y número de tablas."),
     ("sqlite_tablas", "Lista las tablas de la base sqlite permitida."),
@@ -896,6 +908,30 @@ def _llamar(nombre, args):
             args.get("orden"), args.get("argumentos"), args.get("quien"), args.get("motivo"),
             canal=args.get("canal") or "mando", medio=args.get("medio") or "mcp",
         )
+    if nombre == "espacio_dedicado":
+        import json
+        _aqui = str(Path(__file__).resolve().parent)
+        if _aqui not in sys.path:
+            sys.path.insert(0, _aqui)
+        import espacios_dedicados as ESP
+        accion = (args.get("accion") or "estado").strip().lower()
+        nodos = [n.strip() for n in str(args.get("nodos") or "").split(",") if n.strip()]
+        if accion == "pedir":
+            if not (args.get("titulo") and args.get("orden")):
+                return "Para pedir un espacio hacen falta «titulo» y «orden»."
+            extra = {"nodos": nodos or ["mac"], "pide": args.get("quien") or "agente/mcp"}
+            for clave in ("prioridad", "duracion_max_min"):
+                if str(args.get(clave) or "").strip():
+                    extra[clave] = float(args[clave])
+            esp = ESP.nueva(args["titulo"], args["orden"], **extra)
+            ESP.guardar(ESP.leer() + [esp])
+            return json.dumps({"ok": True, "id": esp["id"], "estado": esp["estado"], "nodos": esp["nodos"]}, ensure_ascii=False)
+        if accion == "cancelar":
+            return json.dumps({"ok": ESP.main(["cancelar", str(args.get("id") or "")]) == 0}, ensure_ascii=False)
+        if accion == "medir":
+            return json.dumps(ESP.medir(nodos or list(ESP.NODOS)), ensure_ascii=False)
+        return json.dumps([{k: e.get(k) for k in ("id", "titulo", "estado", "nodo", "nodos", "prioridad", "motivo", "pide")}
+                           for e in ESP.leer()[-12:]], ensure_ascii=False)
     if nombre == "arsenal_audiovisual":
         import json
         _aqui = str(Path(__file__).resolve().parent)
