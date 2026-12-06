@@ -67,6 +67,7 @@ export function BarraHerramientasDisenoAbierto() {
                                 rel="noopener noreferrer"
                                 className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 text-xs transition-colors"
                                 data-testid={`link-biblioteca-${herramienta.id}`}
+                                aria-label={`Biblioteca: ${herramienta.nombre}`}
                             >
                                 <ExternalLink className="h-3 w-3" aria-hidden />
                                 Biblioteca
@@ -77,6 +78,7 @@ export function BarraHerramientasDisenoAbierto() {
                                 rel="noopener noreferrer"
                                 className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 text-xs transition-colors"
                                 data-testid={`link-produccion-${herramienta.id}`}
+                                aria-label={`Producción: ${herramienta.nombre}`}
                             >
                                 <FolderOpen className="h-3 w-3" aria-hidden />
                                 Producción

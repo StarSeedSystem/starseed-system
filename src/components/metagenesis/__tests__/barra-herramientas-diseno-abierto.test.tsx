@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { BarraHerramientasDisenoAbierto } from "../barra-herramientas-diseno-abierto";
 
@@ -32,11 +33,12 @@ describe("BarraHerramientasDisenoAbierto", () => {
         expect(botonBocetos).toHaveAttribute("aria-pressed", "true");
     });
 
-    it("cambia la etapa seleccionada al hacer clic", () => {
+    it("cambia la etapa seleccionada al hacer clic", async () => {
         pintar();
+        const user = userEvent.setup();
         const botonAssets = screen.getByRole("button", { name: "06 Assets" });
         expect(botonAssets).toHaveAttribute("aria-pressed", "false");
-        botonAssets.click();
+        await user.click(botonAssets);
         expect(botonAssets).toHaveAttribute("aria-pressed", "true");
         expect(screen.getByRole("button", { name: "04 Bocetos" })).toHaveAttribute("aria-pressed", "false");
     });
@@ -44,22 +46,24 @@ describe("BarraHerramientasDisenoAbierto", () => {
     it("muestra herramientas para la etapa 04 Bocetos (vector: Inkscape)", () => {
         pintar();
         expect(screen.getByText("Inkscape")).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: /Inkscape/i })).toHaveAttribute("href", "/library?q=Inkscape");
+        expect(screen.getByTestId("link-biblioteca-inkscape")).toHaveAttribute("href", "/library?q=Inkscape");
     });
 
-    it("muestra herramientas para la etapa 06 Assets (raster + vector: Krita, Inkscape)", () => {
+    it("muestra herramientas para la etapa 06 Assets (raster + vector: Krita, Inkscape)", async () => {
         pintar();
+        const user = userEvent.setup();
         const botonAssets = screen.getByRole("button", { name: "06 Assets" });
-        botonAssets.click();
+        await user.click(botonAssets);
         expect(screen.getByText("Krita")).toBeInTheDocument();
         expect(screen.getByText("Inkscape")).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: /Krita/i })).toHaveAttribute("href", "/library?q=Krita");
+        expect(screen.getByTestId("link-biblioteca-krita")).toHaveAttribute("href", "/library?q=Krita");
     });
 
-    it("muestra herramientas para la etapa 08 Montaje (video + timeline)", () => {
+    it("muestra herramientas para la etapa 08 Montaje (video + timeline)", async () => {
         pintar();
+        const user = userEvent.setup();
         const botonMontaje = screen.getByRole("button", { name: "08 Montaje" });
-        botonMontaje.click();
+        await user.click(botonMontaje);
         expect(screen.getByText("Kdenlive")).toBeInTheDocument();
         expect(screen.getByText("Olive")).toBeInTheDocument();
         expect(screen.getByText("Natron")).toBeInTheDocument();
@@ -70,7 +74,7 @@ describe("BarraHerramientasDisenoAbierto", () => {
 
     it("los enlaces a la Biblioteca y a la carpeta de producción tienen cursor-pointer", () => {
         pintar();
-        const enlaceBiblioteca = screen.getByRole("link", { name: /Inkscape/i });
+        const enlaceBiblioteca = screen.getByTestId("link-biblioteca-inkscape");
         expect(enlaceBiblioteca).toHaveClass("cursor-pointer");
     });
 
