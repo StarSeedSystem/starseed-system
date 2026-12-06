@@ -1,0 +1,146 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "direccion-1130",
+   "prioridad": 87,
+   "capacidad": "alta",
+   "titulo": "Entre computadoras el control va a 1 cuadro por segundo: usa el modo de pedir cuadro a cuadro aunque el vídeo fluido está disponible (parte 2 de 3)",
+   "archivos": [
+    "src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts"
+   ],
+   "depende": [],
+   "quitar_dependencias": [
+    "VID1130F-d1c"
+   ],
+   "segundos": 7,
+   "t": "2026-12-06 03:08:51",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 4,
+   "id": "VID1130F-d2b",
+   "prompt": "VID1130F · EVIDENCIA REAL con la versión de prueba .73 (30-11, 05:03–05:10 UTC), MaggaBook (macOS, 62d50afc) ↔ Maggabox (Linux X11, 9a543488), misma wifi. Cuatro controles Mac → Maggabox y dos Maggabox → Mac. En la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «control-pantalla · marca paso=sonda-gstreamer ms=1610 gstreamer=si vp8_webrtc=si» (la sonda dice que el vídeo fluido SÍ se puede) y, acto seguido, «banco control-pantalla modo=malla so=linux webrtc=no gracia-ms=30000 vigencia-ms=8000». Resultado de cada sesión: «control-pantalla · fin fuente=linux-pantalla ancho=1280 alto=720 fps=1.4 capturas_fps=6.4 cuadros=25 via=xshm» (y 1.1, 1.2 y 1.1 en las otras tres): captura a 6 por segundo y entrega a 1. Entre medias, por cada «banco orden pantalla-cuadro … resultado=ok» hay casi otra «resultado=rechazo:cuadro-cambiado» (42 ok y 27 rechazos en esos minutos): el que controla pide un cuadro, el cuadro ya cambió, se rechaza y hay que volver a pedir. En el otro sentido igual: la Mac controlada anota «pantalla-parada fin fuente=mac-pantalla ancho=1280 alto=800 fps=0.9 capturas_fps=5.8 cuadros=24 via=xcap». En cambio Mac → teléfono Android llegó a 15,6 cuadros por segundo el 29-11. El primer cuadro tarda entre 621 ms y 12.511 ms según la sesión. Meta del contrato (architecture/automejora-pruebas-malla.md, sección D): 5 cuadros por segundo en el anillo de pruebas y 15 para versión pública. TAREA: 1) encuentra dónde se decide `webrtc=no` para so=linux y para macOS como aparato controlado y por qué no se usa el resultado de la sonda (gstreamer=si vp8_webrtc=si); si la sonda dice que se puede, el modo por defecto debe ser el fluido, con el de pedir cuadros solo como respaldo cuando el fluido falla, y dejando escrito el motivo exacto cuando se cae al respaldo. 2) En el modo de respaldo, un «cuadro-cambiado» no debe costar una vuelta entera: que la respuesta traiga ya el cuadro nuevo (o que la petición no ate el cuadro a una versión que caduca), de modo que la entrega se acerque a la captura (≥5 por segundo en red local). 3) El primer cuadro no debe tardar más de 2 s en red local: mira qué espera cuando tarda 5–12 s. 4) Pruebas automáticas de la decisión de modo (sonda sí → fluido; sonda no → respaldo con motivo) y del respaldo sin la vuelta perdida. Los nombres de archivo de arriba son orientativos: usa los módulos reales de src/lib/control-remoto y de native/src-tauri/src que deciden el modo; no toques ejecutores.ts (PRU1129A) y coordina con LNX1129A si sigue abierta (su evidencia era «GStreamer element appsink not found», que con la .73 ya no aparece en la sonda). No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 2 DE 3 (la dirección dividió VID1130F: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "PRU1129B-d3"
+   ],
+   "segundos": 19,
+   "t": "2026-12-01 15:04:16",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796173171.061895,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:57:40",
+   "id": "BAT1129S-d1c",
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 1 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/pruebas_malla.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 78,
+   "id": "MV1125D-d1",
+   "titulo": "Ramas 4D: zoom semántico (galaxias que se abren en sistemas, planetas y contenido) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/ramas4d/agrupar.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Agrupación jerárquica para el zoom semántico del contrato: por dueño, cerebro, entidad, carpeta o comunidad; nivelDeDetalle(distancia) → qué grupos se muestran colapsados (un cuerpo con tamaño = suma de pesos) y cuáles abiertos; respeta un tope de cuerpos visibles. Funciones puras. Pruebas con grafos de 10, 1 000 y 20 000 nodos.\n\n## PARTE 1 DE 2 (la dirección dividió MV1125D: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/agrupar.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125B"
+   ]
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "ALC1125B-d2s",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial",
+   "id": "ALC1125B-d2s-d2",
+   "titulo": "Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3) · lo que faltó: native/sr (parte 2 de 2)",
+   "archivos": [
+    "native/src-tauri/capabilities/default.json"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de ALC1125B-d2, que ya está integrada (sha 12c2d612dbda). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3)\n\n--- encargo original, como contexto ---\nContrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Comando Tauri almacenes_listar: volúmenes con etiqueta, UUID, serie, sistema de archivos, extraíble, total, libre, punto de montaje y si es el disco del sistema (Linux: /proc/mounts + /sys/block + lsblk -J si está; macOS: diskutil info -plist; Windows: Get-Volume/Get-Disk; Android: StorageManager por el puente que ya exista o lista vacía con motivo). La lógica de interpretación va en almacenes_logica.rs como funciones puras con pruebas. Regístralo en COMANDOS_APP (build.rs), en la capability y en el inventario de permisos. Cliente TS con prueba.\n\n## PARTE 2 DE 3 (la dirección dividió ALC1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json, architecture/permisos-y-control-del-dispositivo.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 2 (la dirección dividió ALC1125B-d2s: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/capabilities/default.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main."
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 74,
+   "id": "NOM1125A-d2",
+   "titulo": "Maggasukha en vez de «Alex» en la interfaz de Genesis, MetaGenesis y Astraura (parte 2 de 5)",
+   "archivos": [
+    "src/components/mando/medios-computo.tsx",
+    "src/components/seleccion/selector-color-seleccion.tsx",
+    "src/lib/metageminis/consulta.ts"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. En la interfaz: etiquetas como «Requiere Alex», «Necesitan a Alex», «Alex (tú)», «Lo envía Alex», «Mac de Alex», «la decide Alex», el remitente por defecto «Alex · StarSeed OS» y las citas de las pistas (hint='Alex: \"…\"'). Si un valor como «aviso: decide Alex» lo produce un script de scripts/puente, acepta los dos textos al comparar. Pruebas con vitest de lo que cambie.\n\n## PARTE 2 DE 5 (la dirección dividió NOM1125A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/mando/medios-computo.tsx, src/components/seleccion/selector-color-seleccion.tsx, src/lib/metageminis/consulta.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125A-d1"
+   ]
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 58,
+   "capacidad": "alta",
+   "id": "TRM1129W-d2",
+   "titulo": "Ayudante privilegiado · Windows: el servicio de verdad (binario propio, tubería con permisos, sin PowerShell desde la app) (parte 2 de 3)",
+   "archivos": [
+    "native/src-tauri/src/ayudante_windows.rs"
+   ],
+   "depende": [],
+   "prompt": "TRM1129W · PEDIDO DE MAGGASUKHA (29-11): «los instaladores deben funcionar completos en todos los sistemas». La revisión de la dirección (claude/direccion-1128-retoma.md, sección del 29-11; architecture/ayudante-privilegiado-estado.md §5.5 y §6 «Windows») dice qué falta. Hazlo SIN conectar el instalador (no toques tauri.conf.json, build.rs, lib.rs ni capabilities: eso lo hace la dirección tras revisar).\n\n(1) Crate propio native/src-tauri/ayudante-windows (Cargo.toml aparte, `[[bin]] name = \"ayudante\"`, dependencias windows-service, windows, serde, serde_json; `#![cfg(windows)]` y un `main` vacío en otros sistemas para que `cargo check` del espacio de trabajo no se rompa). (2) src/main.rs: service_dispatcher con el nombre que ya usa hooks.nsh; tubería con nombre `\\\\.\\pipe\\starseed-ayudante` con ACL SOLO para SYSTEM y el SID del usuario que instaló (guardado en el registro por el instalador), PIPE_REJECT_REMOTE_CLIENTS, y comprobación del proceso cliente (GetNamedPipeClientProcessId → ruta del ejecutable = la de StarSeed OS instalada). (3) Protocolo: una línea JSON por orden con el mismo `enum OrdenAyudante` y validación de ayudante_windows_logica (`decidir_orden`, `identificador_seguro`); lista CERRADA, sin shell: cada orden llama a la API de Windows o a un ejecutable del sistema con argumentos separados (nunca `cmd /c` ni `powershell -Command` con texto del cliente). (4) Registro de cada orden (hora, orden, resultado, SID del cliente) en %ProgramData%\\StarSeed OS\\ayudante.log con rotación. (5) ayudante_windows.rs deja de lanzar PowerShell: habla con la tubería (con tiempo límite) y exige `acceso_equipo::exigir` con nivel administrador ANTES de enviar nada. (6) hooks.nsh: `IfFileExists \"$INSTDIR\\ayudante.exe\"` → si falta, OMITE el servicio sin cuadro de mensaje; al desinstalar para y borra el servicio y el .exe. (7) Pruebas: las de lógica en ayudante_windows_logica y, en el crate nuevo, pruebas del analizador de órdenes que corran en cualquier sistema. El CI ya compila Windows (trabajo «Tauri · cargo check (windows-latest)»): añade el crate nuevo a ese trabajo. (8) Actualiza architecture/ayudante-privilegiado-estado.md con evidencia por punto. La firma del binario queda como pendiente documentado (sin certificado funciona, con aviso de SmartScreen).\n\n## PARTE 2 DE 3 (la dirección dividió TRM1129W: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: native/src-tauri/src/ayudante_windows.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TRM1129W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "TRM1129W-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "VID1130F-d2b",
+   "BAT1129S-d1c",
+   "NOM1125A-d2",
+   "ALC1125B-d2s-d2",
+   "MV1125D-d1",
+   "TRM1129W-d2"
+  ]
+ }
+}
