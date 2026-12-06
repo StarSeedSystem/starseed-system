@@ -1,0 +1,105 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "id": "BIB1201Bc",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts",
+    "src/lib/library/__tests__/capas-cuenta.test.ts",
+    "src/components/library/capas-cuenta-panel.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47645059968`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47655962107) falla «tsc»: /bin/bash -e {0}\n2026-12-06T13:37:52.3528831Z env:\n2026-12-06T13:37:52.3529386Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-12-06T13:37:52.3529887Z   DO_NOT_TRACK: 1\n2026-12-06T13:37:52.3530330Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-12-06T13:37:52.3530870Z ##[endgroup]\n2026-12-06T13:41:24.2757913Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.2768199Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.9120084Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47645059968:refs/remotes/origin/nube/47645059968\"` y `git cherry-pick --no-commit 4335066c1f04`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/capas-cuenta-panel.tsx, src/lib/library/__tests__/capas-cuenta.test.ts, src/lib/library/capas-cuenta.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47645059968",
+   "dependencias_ya_en_main": [
+    "BIB1201A"
+   ]
+  },
+  {
+   "prioridad": 96,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "EDI1205A-d1",
+   "titulo": "Edificios · fase E1: el modelo puro (edificio, piso, vínculo, pieza, permiso) y los edificios por defecto (parte 1 de 3)",
+   "archivos": [
+    "src/lib/edificios/tipos.ts",
+    "src/lib/edificios/modelo.ts",
+    "src/lib/edificios/plantillas.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee ENTERO `architecture/contrato-edificios-1205.md` (petición de Maggasukha del 05-12) y cúmplelo en su fase E1. Mira cómo están hechos los cerebros (`src/lib/cerebros/`) para seguir el mismo estilo de módulos puros y de guardado.\n\nQUÉ HACER (todo PURO: sin `node:*`, sin red, sin React):\n1) `tipos.ts`: Edificio (dueño de cualquiera de los tipos del contrato §1 y ámbito genesis | poligenesis | metagenesis | libre), Piso (función, carpetas y archivos dinámicos = fuente + formato, piezas ejecutables, permisos, asignación a nodos y neuronas, capa de transmisión, vista 2D | 3D | 4D), Vínculo con tipo (contiene, sincroniza, alimenta, ejecuta, refleja) entre pisos, cerebros, carpetas, archivos y otros edificios.\n2) `modelo.ts`: crear, renombrar, añadir y quitar pisos y vínculos, validar (ids únicos, vínculos sin extremos huérfanos, sin jerarquía impuesta: un piso puede vincularse con cualquiera, ciclos permitidos), y consultas del grafo (vecinos de un piso, pisos por función, pisos de un nodo).\n3) `permisos.ts`: quién ve, edita y ejecuta (público, privado, por grupos); por defecto privado; una pieza ejecutable nunca hereda más permiso que su piso.\n4) `plantillas.ts`: plantillas de piso (contenidos, nodos y servidores, recursos, operaciones, desarrollo, comunidad, libre) y los edificios por defecto de MetaGenesis (los seis pisos del contrato §6), Genesis y PoliGenesis.\n5) `guardado.ts`: serializar y leer con clave versionada y migración desde versiones anteriores (lo guardado nunca se pierde al cambiar el modelo); el almacén se inyecta.\n6) Pruebas de todo lo anterior, incluidos los casos límite (vínculo a un piso borrado, permiso más amplio en una pieza que en su piso, migración de una versión vieja).\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 1 DE 3 (la dirección dividió EDI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/edificios/tipos.ts, src/lib/edificios/modelo.ts, src/lib/edificios/plantillas.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "EDI1205A",
+   "revisor": {
+    "origen": "EDI1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "REAPLICAR-20261202-061916",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "vitest.config.ts"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-061904. MANIFIESTO.json tiene los detalles.\n\nArchivos: vitest.config.ts\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-061904. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-091623",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidades-tareas.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-091612. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidades-tareas.json\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-091612. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-031603",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (2 archivos)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "architecture/canal-diseno-metagenesis-principal-1202.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-031549. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/sincronizador_direccion.py, architecture/canal-diseno-metagenesis-principal-1202.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-031549. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "BIB1201Bc",
+   "EDI1205A-d1",
+   "REAPLICAR-20261202-031603",
+   "REAPLICAR-20261202-061916",
+   "REAPLICAR-20261202-091623"
+  ]
+ }
+}
