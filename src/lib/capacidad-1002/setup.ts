@@ -1,4 +1,4 @@
-import * as capacidad from "./capacidad-1002.json";
+import * as capacidad from "../../config/capacidad-1002.json";
 
 export interface ParametrosCapacidad {
   maximoOperacionesPorMinuto: number;

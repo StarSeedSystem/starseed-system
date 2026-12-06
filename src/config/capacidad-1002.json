@@ -1,0 +1,29 @@
+{
+  "nombre": "capacidad-1002",
+  "version": "1.0.0",
+  "descripcion": "Configuración pura del módulo capacidad-1002",
+  "parametros": {
+    "maximoOperacionesPorMinuto": 100,
+    "tiempoEsperaMs": 5000,
+    "reintentos": 3,
+    "tamanoBuffer": 1024,
+    "modoTurbo": false
+  },
+  "validacion": {
+    "camposRequeridos": ["nombre", "version"],
+    "tiposPermitidos": ["string", "number", "boolean", "object", "array"],
+    "rangoNumeros": {
+      "minimo": 0,
+      "maximo": 10000
+    },
+    "longitudMaxima": {
+      "cadena": 256,
+      "array": 1000
+    }
+  },
+  "reglas": {
+    "aplicarValidacion": true,
+    "permitirCamposDesconocidos": false,
+    "normalizarNombres": true
+  }
+}
