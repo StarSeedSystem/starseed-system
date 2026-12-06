@@ -1,0 +1,113 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "BM1201",
+   "ola": "capacidad-1002",
+   "titulo": "Validador de configuraciones de modelo",
+   "archivos": [
+    "scripts/validar_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un script en Python scripts/validar_modelos.py que lea un directorio de configuraciones de modelo (archivos .json con nombre modelo, tamaño, tipo) y reporte cualquier inconsistencia: tamaño que excede el límite del dispositivo, tipo de modelo incompatible con el hardware, o campos faltantes. El script debe ser puro: solo lectura de archivos, sin red, sin credenciales, sin operaciones git. Debe salir con código 0 cuando todo sea válido y código 1 con mensaje de error cuando encuentre algún problema. Probar con tres archivos de configuración de muestra en la misma tarea.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CA0101",
+   "ola": "capacidad-1002",
+   "titulo": "Verificador de disponibilidad de modelos",
+   "archivos": [
+    "scripts/verificar-modelos.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro en Python que verifique y reporte la disponibilidad de modelos de IA locales en diferentes dispositivos. El script debe detectar hardware disponible, listar modelos instalados con sus tamaños, reportar cuáles pueden cargarse según memoria disponible y salir con código 0 si todo ok, 1 si hay advertencias. No debe hacer redes, no debe usar credenciales, debe ser autónomo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DB0202",
+   "ola": "capacidad-1002",
+   "titulo": "Normalización de campos de metadatos",
+   "archivos": [
+    "scripts/transformacion/normalizar-metadatos.ts"
+   ],
+   "depende": [],
+   "prompt": "NORMALIZACIÓN DE METADATOS · módulo puro. Crear un archivo TypeScript en scripts/transformacion/normalizar-metadatos.ts que exporte una función pura normalizarMetadatos(objeto) que reciba un objeto de metadatos y devuelva una copia con: nombres de campos en minúsculales, eliminación de espacios en blanco alrededor de strings, compresión de arrays anidados a formato plano, y conversión de booleanos a minúsculas 'true'/'false'. La función debe ser 100% pura (mismo entrada → misma salida, sin efectos laterales). Incluir 3 pruebas unitarias vitest que cubran: objeto normal, objeto con espacios, objeto con booleanos mixtos y objeto con arrays anidados. No importar ningún módulo de node, fs, http, o cualquier proveedor de IA. Usar solo TypeScript built-in y operadores puros. El prompt completo debe estar en español.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DOC1202",
+   "ola": "capacidad-1002",
+   "titulo": "Documentar distribución de capacidad",
+   "archivos": [
+    "docs/estrategia-capacidad-dispositivos.md"
+   ],
+   "depende": [],
+   "prompt": "Crear un documento markdown que documente cómo se distribuyen los modelos Bonsai según el dispositivo y la RAM disponible. Incluir una tabla con tamaños por defecto para A1, Mac, Maggabox, teléfono/tableta y Web. Sin importar credenciales, redes ni git. Formato markdown con tabla.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "GA1202",
+   "ola": "capacidad-1002",
+   "titulo": "Chequeo de modelos Bonsai locales",
+   "archivos": [
+    "scripts/puente/chequeo_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un script puro en Python que inspeccione modelos Ternary Bonsai disponibles en el almacenamiento local, reporte su tamaño en GB y estado de carga, sin conexiones de red, sin credenciales y sin modificar archivos del repo. El script debe leer solo rutas de configuración y archivos de modelo existentes.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "KPL1202",
+   "ola": "capacidad-1002",
+   "titulo": "Validador panel conocimiento StarSeed",
+   "archivos": [
+    "src/data/validate-knowledge.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro que lea src/data/starseed-knowledge.ts y valide la consistencia de todos los ids de área (1oBD, 1klIZ, 1jFul, 1Vfb) contra la estructura real de directorios de Drive. Verificar que cada id tenga un nombre descriptivo y tipo asociado. Reportar faltantes o inconsistencias por consola. Sin red, sin credenciales, sin git. Solo análisis y reporte local.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "LM1201",
+   "ola": "capacidad-1002",
+   "titulo": "Calibración de latencia de modelos locales",
+   "archivos": [
+    "src/lib/calibracion/latencia-modelos-1201.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño que calibre la latencia de modelos locales en neurenas del enjambre. El módulo debe: 1) Medir tiempo de inferencia de modelos locales según tamaño y tipo (Q2_0, BitNet), 2) Reportar tokens por segundo, tiempo de primera token y memoria usada, 3) Comparar rendimiento entre modelos pequeños (2B), medianos (9B) y grandes (27B), 4) Exportar resultados en JSON con campos: modelo, tamanioGB, tokensPorSeg, tiempoPrimeraToken_ms, tiempoTotal_ms, memoriaUtilizadaMB, exitosa, error. Sin red externo, sin credenciales, sin llamadas a git. Módulo autónomo con pruebas puras vitest. Código en español con acentos. Límite: ≤120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "MA1002",
+   "ola": "capacidad-1002",
+   "titulo": "Prueba de carga y respuesta de modelos locales",
+   "archivos": [
+    "starseed_memory_root/pruebas/carga-modelos-MA1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que pruebe la carga e inicialización de modelos de IA locales en diferentes dispositivos. El módulo debe: 1) Detectar automáticamente la memoria RAM disponible y el dispositivo (Mac, A1, Maggabox, Web), 2) Cargar y medir el tiempo de inicialización de un modelo pequeño (1.7B-4B) simulando tres escenarios: bajo carga, carga media y máxima, 3) Verificar que el modelo responde con salida coherente en cada escenario sin errores fatales, 4) Medir y reportar el uso de memoria pico durante la inferencia, 5) Exportar resultados en JSON con campos: dispositivo, modelo_tamaño, tiempo_inicializacion_ms, tiempo_respuesta_ms, uso_memoria_pico_mb, errores, estado_dispositivo. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función pruebaCargaModelo devuelve objetos con los campos esperados y que estado_dispositivo es 'ok' o 'limitado'. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "KPL1202",
+   "LM1201",
+   "MA1002",
+   "GA1202",
+   "DB0202",
+   "DOC1202",
+   "BM1201",
+   "CA0101"
+  ]
+ }
+}
