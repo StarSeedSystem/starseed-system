@@ -1,0 +1,63 @@
+{
+ "groq": {
+  "ultimo_429": "2026-12-06 10:31:28",
+  "estado": "vivo",
+  "t": "2026-12-06 10:41:49",
+  "desde": "2026-12-06 03:25:56"
+ },
+ "codex": {
+  "sin_cupo_hasta": "2026-12-22 20:12:30",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "xkiro": {
+  "estado": "vivo",
+  "t": "2026-12-06 10:41:47",
+  "desde": "2026-12-06 03:23:50",
+  "sin_cupo_hasta": "2026-12-06 18:00:19",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2026-12-06 10:41:47",
+  "desde": "2026-12-06 07:42:00",
+  "ultimo_429": "2026-12-06 08:07:21"
+ },
+ "aihubmix": {
+  "estado": "vivo",
+  "t": "2026-12-06 10:41:47",
+  "desde": "2026-12-06 03:23:50"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2026-12-06 10:41:48",
+  "desde": "2026-12-06 03:23:51",
+  "sin_cupo_hasta": "2026-12-06 18:00:19",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2026-12-06 10:41:49",
+  "desde": "2026-12-06 03:23:52"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2026-12-06 10:41:49",
+  "desde": "2026-12-06 03:23:52"
+ },
+ "explabs": {
+  "estado": "vivo",
+  "t": "2026-12-06 10:41:49",
+  "desde": "2026-12-06 03:23:52"
+ },
+ "opencode": {},
+ "google": {
+  "sin_cupo_hasta": "2026-12-07 02:00:19",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "llm7": {
+  "estado": "caido",
+  "t": "2026-12-06 03:38:23",
+  "desde": "2026-12-06 03:38:23"
+ },
+ "ultimo_revisor_ok": "freellmapi/auto"
+}
