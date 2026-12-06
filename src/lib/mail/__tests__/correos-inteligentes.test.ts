@@ -149,6 +149,24 @@ describe("aplicarReglas", () => {
       { reglaId: "c", hacer: "destacar" },
     ]);
   });
+
+  it("permite misma acción con distinto parámetro", () => {
+    const reglas: ReglaCorreo[] = [
+      regla({ id: "a", hacer: "etiquetar", parametro: "a" }),
+      regla({ id: "b", hacer: "etiquetar", parametro: "b" }),
+    ];
+    const h = hilo({ id: "h1" });
+    expect(aplicarReglas(reglas, h)).toHaveLength(2);
+  });
+
+  it("filtra reglas con acción inválida", () => {
+    const reglas: ReglaCorreo[] = [
+      { ...regla({ id: "a" }), hacer: "enviar" as ReglaCorreo["hacer"] },
+      regla({ id: "b", hacer: "etiquetar", parametro: "t" }),
+    ];
+    const h = hilo({ id: "h1" });
+    expect(aplicarReglas(reglas, h)).toHaveLength(1);
+  });
 });
 
 describe("seguimiento de respuestas («Reply Zero»)", () => {
@@ -184,6 +202,12 @@ describe("seguimiento de respuestas («Reply Zero»)", () => {
 
   it("un hilo sin mensajes queda resuelto", () => {
     expect(clasificarHilo(hilo({ id: "h", ultimoEn: "" }), YO, AHORA)).toBe("resuelto");
+  });
+
+  it("acepta Date o number como instante 'ahora'", () => {
+    const h = hilo({ id: "h", ultimoEn: "2026-10-28T06:00:00Z" });
+    expect(clasificarHilo(h, YO, new Date(AHORA))).toBe("por-responder");
+    expect(clasificarHilo(h, YO, AHORA.getTime())).toBe("por-responder");
   });
 
   it("resumenSeguimiento reparte los ids por estado", () => {
