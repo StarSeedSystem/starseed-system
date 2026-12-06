@@ -73,7 +73,7 @@ describe("comandos nativos fuera de la tabla del control (UNI1116B)", () => {
             expect(leer("native/src-tauri/build.rs"), "build.rs").toContain(`"${c}"`);
             expect(leer("native/src-tauri/capabilities/default.json"), "capability").toContain(`"${permiso}"`);
             expect(leer("architecture/permisos-y-control-del-dispositivo.md"), "inventario §4.8.1").toContain(`\`${permiso}\``);
-            expect(leer("native/src-tauri/src/banco_latido.rs"), "Rust").toMatch(new RegExp(`pub fn ${c}\\(app: tauri::AppHandle, webview: tauri::Webview, activo: bool\\)`));
+            expect(leer("native/src-tauri/src/banco_latido.rs"), "Rust").toMatch(new RegExp(`pub fn ${c}\\(app: AppHandle, webview: Webview, activo: bool\\)`));
             expect(leer("src/lib/banco-llamadas/app.ts"), "web").toContain(`"${c}", { activo:`);
         });
     }
