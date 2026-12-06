@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "ultima_actualizacion": "2026-12-06",
+  "neuronas": [
+    {
+      "id": "neurona-principal",
+      "nombre": "Neurona Principal",
+      "descripcion": "Neurona principal del sistema StarSeed OS",
+      "modelos": [
+        {
+          "id": "bonsai-2-5-27b",
+          "nombre": "Bonsai 2.5 27B",
+          "tamanio_gb": 27,
+          "requerimientos": {
+            "ram_min_gb": 27,
+            "ram_recomendado_gb": 32
+          },
+          "ruta_instalacion": "~/.ollama/models/bonsai-2-5-27b"
+        },
+        {
+          "id": "qwen3-8b",
+          "nombre": "Qwen3 8B",
+          "tamanio_gb": 8,
+          "requerimientos": {
+            "ram_min_gb": 8,
+            "ram_recomendado_gb": 12
+          },
+          "ruta_instalacion": "~/.ollama/models/qwen3-8b"
+        }
+      ]
+    },
+    {
+      "id": "neurona-a1",
+      "nombre": "Neurona A1 (Oracle)",
+      "descripcion": "Neurona en Oracle Always Free",
+      "modelos": [
+        {
+          "id": "qwen-4b-privado",
+          "nombre": "Qwen 4B Privado",
+          "tamanio_gb": 4,
+          "requerimientos": {
+            "ram_min_gb": 4,
+            "ram_recomendado_gb": 6
+          },
+          "ruta_instalacion": "/opt/ollama/models/qwen-4b-privado"
+        }
+      ]
+    }
+  ]
+}
