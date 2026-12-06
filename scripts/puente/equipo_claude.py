@@ -355,6 +355,130 @@ def llamar(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=
     return salida
 
 
+# ── llamado con relevo automático (MOT1206A) ──
+
+def _construir_prompt_completo(agente, pedido):
+    """Construye el prompt completo (sistema + pedido) para reenviar a otros motores. PURA."""
+    a = POR_ID[agente] if isinstance(agente, str) else agente
+    return sistema(a) + "\n\n" + pedido
+
+
+def _extraer_rc_salida(resultado):
+    """Extrae (rc, salida) de un resultado de run/correr. Soporta tupla y objeto estilo CompletedProcess."""
+    if isinstance(resultado, tuple) and len(resultado) == 2:
+        return resultado
+    # Objeto con atributos returncode/stdout (como subprocess.CompletedProcess o _R de tests)
+    rc = getattr(resultado, "returncode", None)
+    salida = getattr(resultado, "stdout", None)
+    if rc is not None and salida is not None:
+        return rc, salida
+    # Fallback: asumir que es la salida directa
+    return 0, str(resultado)
+
+
+def _llamar_agy(prompt, modelo=None, timeout=900, run=None, casa=None):
+    """Llama a Antigravity (Gemini) vía agy. Devuelve dict como llamar."""
+    try:
+        from motores_director import orden_agy, correr, leer_agy
+    except Exception:
+        return {"ok": False, "error": "motores_director no disponible", "motor": "agy"}
+    modelo = modelo or "gemini-4-neon-high"
+    cmd = orden_agy(prompt, modelo=modelo, segundos=timeout)
+    rc, salida = _extraer_rc_salida((run or correr)(cmd, entrada=None, segundos=timeout))
+    datos = leer_agy(salida, rc)
+    if datos.get("error"):
+        return {"ok": False, "error": datos["error"], "texto": "", "json": None, "modelo": modelo, "motor": "agy"}
+    texto = datos.get("texto", "")
+    return {"ok": True, "error": None, "texto": texto, "json": json_de_texto(texto), "modelo": modelo, "motor": "agy"}
+
+
+def _llamar_codex(prompt, modelo=None, timeout=900, run=None, casa=None):
+    """Llama a Codex (ChatGPT) vía codex exec. Devuelve dict como llamar."""
+    try:
+        from motores_director import orden_codex, correr
+    except Exception:
+        return {"ok": False, "error": "motores_director no disponible", "motor": "codex"}
+    modelo = modelo or "gpt-5.6-sol"
+    cmd = orden_codex(modelo, ".")
+    rc, salida = _extraer_rc_salida((run or correr)(cmd, entrada=prompt, segundos=timeout))
+    if rc != 0:
+        return {"ok": False, "error": f"codex salió con código {rc}: {salida[:200]}", "texto": "", "json": None, "modelo": modelo, "motor": "codex"}
+    try:
+        datos = json.loads(salida)
+        texto = datos.get("response") or datos.get("result") or salida
+    except Exception:
+        texto = salida
+    return {"ok": True, "error": None, "texto": texto, "json": json_de_texto(texto), "modelo": modelo, "motor": "codex"}
+
+
+def _llamar_flota(prompt, timeout=900, run=None, casa=None):
+    """Llama a la flota gratuita (enjambre). Devuelve dict como llamar."""
+    try:
+        from motores_director import correr
+    except Exception:
+        return {"ok": False, "error": "motores_director no disponible", "motor": "flota"}
+    cmd = ["starseed-enjambre.py", "encolar", "--tarea", json.dumps({
+        "tipo": "analisis", "prompt": prompt, "modelo": "gratuito"
+    })]
+    rc, salida = _extraer_rc_salida((run or correr)(cmd, segundos=timeout))
+    if rc != 0:
+        return {"ok": False, "error": f"flota falló: {salida[:200]}", "texto": "", "json": None, "modelo": "flota-gratuita", "motor": "flota"}
+    try:
+        datos = json.loads(salida)
+        texto = datos.get("resultado") or salida
+    except Exception:
+        texto = salida
+    return {"ok": True, "error": None, "texto": texto, "json": json_de_texto(texto), "modelo": "flota-gratuita", "motor": "flota"}
+
+
+def llamar_con_relevo(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=None, mcp=None,
+                      run=None, casa=None, cerrojo=None,
+                      llamar_agy_fn=None, llamar_codex_fn=None, llamar_flota_fn=None):
+    """Llama a un agente del equipo con relevo automático si Claude descansa o agota presupuesto.
+
+    Orden de relevo: 1) Gemini vía Antigravity (agy), 2) Codex si tiene crédito, 3) Flota gratuita.
+    Devuelve el resultado de llamar + campos: motor (str), relevo (bool).
+    Anota el relevo en uso.jsonl.
+    """
+    # Primera llamada: Claude
+    r = llamar(agente, pedido, cwd=cwd, con_herramientas=con_herramientas, timeout=timeout,
+               modelo=modelo, mcp=mcp, run=run, casa=casa, cerrojo=cerrojo)
+
+    if r.get("ok") and not (r.get("limite") or r.get("presupuesto")):
+        r["motor"], r["relevo"] = "claude", False
+        return r
+
+    # Necesita relevo: construir prompt completo (sistema + pedido)
+    prompt_completo = _construir_prompt_completo(agente, pedido)
+
+    # Funciones de motor por defecto
+    agy_fn = llamar_agy_fn or (lambda p: _llamar_agy(p, timeout=timeout, run=run, casa=casa))
+    codex_fn = llamar_codex_fn or (lambda p: _llamar_codex(p, timeout=timeout, run=run, casa=casa))
+    flota_fn = llamar_flota_fn or (lambda p: _llamar_flota(p, timeout=timeout, run=run, casa=casa))
+
+    # Orden de motores de relevo
+    motores_relevo = [
+        ("agy", lambda: agy_fn(prompt_completo)),
+        ("codex", lambda: codex_fn(prompt_completo)),
+        ("flota", lambda: flota_fn(prompt_completo)),
+    ]
+
+    for motor_nombre, motor_fn in motores_relevo:
+        r2 = motor_fn()
+        # Anotar el intento de relevo en uso.jsonl
+        anotar({"dia": _hoy(), "t": time.strftime("%H:%M:%S"), "agente": agente, "modelo": r2.get("modelo"),
+                "ok": r2.get("ok"), "motor": motor_nombre, "relevo": True,
+                "error": (r2.get("error") or "")[:160]}, casa)
+        if r2.get("ok"):
+            r2["motor"], r2["relevo"] = motor_nombre, True
+            return r2
+
+    # Todos fallaron: devolver el último error con info de relevo
+    r["motor"], r["relevo"] = "ninguno", True
+    r["error"] = (r.get("error") or "") + " | relevo: todos los motores fallaron"
+    return r
+
+
 # ── puerta de verificación visual ──
 
 def pedido_verificacion(piezas, contexto=""):

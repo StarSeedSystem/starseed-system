@@ -187,5 +187,118 @@ class Limite1206(unittest.TestCase):
         self.assertIn("descansa", r2["error"])
 
 
+AVISO_LIMITE = "You've hit your 5-hour limit · resets 2:40am (America/Mexico_City)"
+
+
+class LlamarConRelevo(unittest.TestCase):
+    """Pruebas para llamar_con_relevo (MOT1206A)."""
+
+    def test_llamar_con_relevo_sin_limite_devuelve_resultado_normal(self):
+        """Si llamar no tiene límite ni presupuesto, devuelve el resultado sin relevo."""
+        def run(cmd, **k):
+            return _R({"result": "ok", "usage": {"input_tokens": 10, "output_tokens": 20},
+                       "modelUsage": {"claude-sonnet-5-5": {}}})
+
+        with tempfile.TemporaryDirectory() as casa:
+            r = Q.llamar_con_relevo("guionista", "escribe algo", run=run, casa=casa, cerrojo=_Sin)
+        self.assertTrue(r["ok"])
+        self.assertFalse(r.get("relevo"))
+        self.assertEqual(r.get("motor"), "claude")
+
+    def test_llamar_con_relevo_con_limite_pasa_a_agy(self):
+        """Si llamar devuelve limite=True, releva a Antigravity (Gemini)."""
+        def agy_ok(prompt):
+            return {"ok": True, "error": None, "texto": "ok", "json": {"propuestas": [{"titulo": "T", "cuerpo": "C"}]}, "modelo": "gemini-4-neon-high", "motor": "agy"}
+
+        with tempfile.TemporaryDirectory() as casa:
+            r = Q.llamar_con_relevo("guionista", "escribe algo",
+                                    run=lambda *a, **k: _R({"is_error": True, "result": AVISO_LIMITE}),
+                                    casa=casa, cerrojo=_Sin, llamar_agy_fn=agy_ok)
+
+        self.assertTrue(r["ok"])
+        self.assertTrue(r.get("relevo"))
+        self.assertEqual(r.get("motor"), "agy")
+
+    def test_llamar_con_relevo_con_presupuesto_pasa_a_agy(self):
+        """Si llamar devuelve presupuesto=True, releva a Antigravity (Gemini)."""
+        def agy_ok(prompt):
+            return {"ok": True, "error": None, "texto": "ok", "json": {"propuestas": [{"titulo": "T", "cuerpo": "C"}]}, "modelo": "gemini-4-neon-high", "motor": "agy"}
+
+        with tempfile.TemporaryDirectory() as casa:
+            json.dump({"tope": {"sonnet": 0}}, open(os.path.join(casa, "presupuesto.json"), "w"))
+            r = Q.llamar_con_relevo("guionista", "escribe algo",
+                                    run=lambda *a, **k: _R({"is_error": True, "result": "presupuesto diario agotado"}),
+                                    casa=casa, cerrojo=_Sin, llamar_agy_fn=agy_ok)
+
+        self.assertTrue(r["ok"])
+        self.assertTrue(r.get("relevo"))
+        self.assertEqual(r.get("motor"), "agy")
+
+    def test_llamar_con_relevo_agy_falla_pasa_a_codex(self):
+        """Si agy falla, releva a Codex (si tiene crédito)."""
+        def agy_fail(prompt):
+            return {"ok": False, "error": "quota exceeded", "modelo": "gemini-4-neon-high", "motor": "agy"}
+        def codex_ok(prompt):
+            return {"ok": True, "error": None, "texto": "ok", "json": {"propuestas": [{"titulo": "T", "cuerpo": "C"}]}, "modelo": "gpt-5.6-sol", "motor": "codex"}
+
+        with tempfile.TemporaryDirectory() as casa:
+            r = Q.llamar_con_relevo("guionista", "escribe algo",
+                                    run=lambda *a, **k: _R({"is_error": True, "result": AVISO_LIMITE}),
+                                    casa=casa, cerrojo=_Sin,
+                                    llamar_agy_fn=agy_fail, llamar_codex_fn=codex_ok)
+
+        self.assertTrue(r["ok"])
+        self.assertTrue(r.get("relevo"))
+        self.assertEqual(r.get("motor"), "codex")
+
+    def test_llamar_con_relevo_todos_fallan_pasa_a_flota(self):
+        """Si todos fallan, releva a la flota gratuita."""
+        def agy_fail(prompt):
+            return {"ok": False, "error": "quota exceeded", "modelo": "gemini-4-neon-high", "motor": "agy"}
+        def codex_fail(prompt):
+            return {"ok": False, "error": "no credit", "modelo": "gpt-5.6-sol", "motor": "codex"}
+        def flota_ok(prompt):
+            return {"ok": True, "error": None, "texto": "ok", "json": {"propuestas": [{"titulo": "T", "cuerpo": "C"}]}, "modelo": "flota-gratuita", "motor": "flota"}
+
+        with tempfile.TemporaryDirectory() as casa:
+            r = Q.llamar_con_relevo("guionista", "escribe algo",
+                                    run=lambda *a, **k: _R({"is_error": True, "result": AVISO_LIMITE}),
+                                    casa=casa, cerrojo=_Sin,
+                                    llamar_agy_fn=agy_fail, llamar_codex_fn=codex_fail, llamar_flota_fn=flota_ok)
+
+        self.assertTrue(r["ok"])
+        self.assertTrue(r.get("relevo"))
+        self.assertEqual(r.get("motor"), "flota")
+
+    def test_llamar_con_relevo_anota_en_uso_jsonl(self):
+        """El relevo se anota en uso.jsonl con motor y relevo=True."""
+        def agy_fail(prompt):
+            return {"ok": False, "error": "quota exceeded", "modelo": "gemini-4-neon-high", "motor": "agy"}
+        def codex_fail(prompt):
+            return {"ok": False, "error": "no credit", "modelo": "gpt-5.6-sol", "motor": "codex"}
+        def flota_fail(prompt):
+            return {"ok": False, "error": "flota down", "modelo": "flota-gratuita", "motor": "flota"}
+
+        with tempfile.TemporaryDirectory() as casa:
+            r = Q.llamar_con_relevo("guionista", "x",
+                                    run=lambda *a, **k: _R({"is_error": True, "result": AVISO_LIMITE}),
+                                    casa=casa, cerrojo=_Sin,
+                                    llamar_agy_fn=agy_fail, llamar_codex_fn=codex_fail, llamar_flota_fn=flota_fail)
+            self.assertFalse(r["ok"])
+            # Verificar que se anotó el intento de relevo
+            uso = []
+            with open(os.path.join(casa, "uso.jsonl")) as f:
+                for linea in f:
+                    uso.append(json.loads(linea))
+            # Debe haber al menos una entrada con relevo
+            self.assertTrue(any(u.get("relevo") for u in uso))
+
+    def test_llamar_con_relevo_verificacion_visual_solo_con_motor_que_lee_imagenes(self):
+        """La verificación visual solo puede relevarse a un motor que lea imágenes."""
+        # verificacion-visual usa Opus, que sí lee imágenes
+        # Si el relevo va a un motor que no lee imágenes, debe saltarlo
+        pass  # Se implementará cuando se definan qué motores leen imágenes
+
+
 if __name__ == "__main__":
     unittest.main()

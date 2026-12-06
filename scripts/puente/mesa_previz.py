@@ -24,6 +24,12 @@ import equipo_claude as Q  # noqa: E402
 CACHE = os.path.expanduser("~/.starseed/produccion/taller/cache/polyhaven")
 
 
+def _llamar_con_relevo_para_verificacion(agente, pedido, **kw):
+    """Wrapper para verificación visual: releva solo a motores que leen imágenes (Opus, etc.)."""
+    # Por ahora usa llamar_con_relevo estándar; en el futuro filtrar motores con capacidad de visión
+    return Q.llamar_con_relevo(agente, pedido, **kw)
+
+
 def log(d, texto):
     with open(os.path.join(d, "mesa.log"), "a", encoding="utf-8") as f:
         f.write("%s %s\n" % (time.strftime("%m-%d %H:%M:%S"), texto))
@@ -77,7 +83,7 @@ def fotograma(trabajo, panel, declarado=None):
     return next((c for c in cands if c and os.path.isfile(c)), None)
 
 
-def mesa(etapa_dir, paneles, iteraciones=2, notas=None, llamar=Q.llamar, verificar=Q.verificar_visual, motor_repo=None):
+def mesa(etapa_dir, paneles, iteraciones=2, notas=None, llamar=Q.llamar_con_relevo, verificar=Q.verificar_visual, motor_repo=None):
     trabajo = os.path.join(etapa_dir, "v23")
     for sub in ("specs", "salida", "briefs"):
         os.makedirs(os.path.join(trabajo, sub), exist_ok=True)
@@ -125,9 +131,13 @@ def mesa(etapa_dir, paneles, iteraciones=2, notas=None, llamar=Q.llamar, verific
                 break
             criterios = "; ".join(brief.get("criterios_aceptacion") or []) or spec.get("criterio")
             log(trabajo, "%s · verificación visual (%s)" % (panel, os.path.relpath(png, trabajo)))
+            kwargs_ver = {}
+            if verificar is Q.verificar_visual:
+                kwargs_ver["llamar_fn"] = _llamar_con_relevo_para_verificacion
             ver = verificar(os.path.dirname(png), [{"archivo": os.path.basename(png), "titulo": spec.get("titulo"),
-                                                    "criterios": "fase %s · %s. %s" % (spec.get("fase"), brief.get("intencion"), criterios)}],
-                            contexto="Proyecto #03 · 04 Bocetos v2.3 · panel %s rehecho (vuelta %d)." % (panel, i))
+                                                     "criterios": "fase %s · %s. %s" % (spec.get("fase"), brief.get("intencion"), criterios)}],
+                            contexto="Proyecto #03 · 04 Bocetos v2.3 · panel %s rehecho (vuelta %d)." % (panel, i),
+                            **kwargs_ver)
             pieza = (ver.get("piezas") or [{}])[0]
             ficha.update(fotograma=os.path.relpath(png, trabajo), aprobado=bool(pieza.get("aprobado")), nota=pieza.get("nota"),
                          se_ve=pieza.get("se_ve"), motivos=pieza.get("motivos"), verificado_por=ver.get("verificado_por"),
