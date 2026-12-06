@@ -1,0 +1,117 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "SIS1205C-d2",
+   "titulo": "Terminar SIS1205B desde su rama (83f50a8230): quedan pruebas de Python en rojo (parte 2 de 3)",
+   "archivos": [
+    "scripts/enjambre/test_continuar_rama_1205.py"
+   ],
+   "depende": [],
+   "prompt": "EL TRABAJO YA ESTÁ ESCRITO EN SU RAMA. NO LO REHAGAS. Tráelo a tu worktree tal cual:\n`git checkout 83f50a8230 -- scripts/enjambre/starseed-enjambre.py scripts/enjambre/test_continuar_rama_1205.py scripts/puente/revisor_bloqueadas_logica.py`\nEse commit es el «salvavidas» de SIS1205B (rama conservada `ola/SIS1205B`), escrito hoy 05-12. Pasó la escritura y se paró en la puerta de pruebas de Python con ESTAS pruebas en rojo (salida real):\n\n>       self.assertEqual(self.prog[\"A\"][\"modelos_fallidos\"], [\"nim/nemotron\"])\nE       KeyError: 'A'\nscripts/enjambre/test_continuar_rama_1205.py:148: KeyError\nFAILED scripts/enjambre/test_continuar_rama_1205.py::ReponerModelosTest::test_repone_solo_las_pendientes_y_solo_lo_que_volvio\n\nTu trabajo: 1) traer esos archivos con la orden de arriba; 2) correr `python3 -m pytest -q scripts/enjambre/test_continuar_rama_1205.py` y verlas fallar; 3) arreglar el CÓDIGO (o la prueba nueva, solo si es la prueba nueva la que está mal planteada) hasta dejarlas en verde; las pruebas que ya existían en main mandan: si tu cambio rompe una, ajusta tu cambio para que siga valiendo lo que esa prueba protege; 4) volver a correr esas pruebas y las del archivo de pruebas nuevo. Nada más: no amplíes el alcance.\n\n— ENCARGO ORIGINAL (SIS1205B) —\nDOS FALLOS MEDIDOS que dejaron el plan parado desde el 01-12:\n(1) PERDER EL TRABAJO AL PARTIR. MAL1201A escribió 934 líneas (rama ola/MAL1201A, commit 1baa725a32) y falló 5 aserciones. El sistema la marcó «sustituida» y creó MAL1201A-d1 → -d1-d1 → -d1-d1b → -d1-d1c («parte 1 de 3»), cada una en un worktree NUEVO desde main, con otro archivo declarado y sin el trabajo de la madre: 33 arranques, «ningún modelo tocó archivos». Igual VID1130F (rama ola/VID1130F, +302 líneas; 35 arranques).\n→ Cuando una tarea con rama conservada y cambios se parte, se reabre o se sustituye, la sucesora ARRANCA SU WORKTREE DESDE ESA RAMA (o trae sus commits) y su prompt dice «continúa lo hecho; falla esto: <las líneas exactas del fallo>». Solo se parte en trozos independientes lo que de verdad lo es. Tope: 2 generaciones de sucesoras; a la tercera se aparta y se pide un escritor capaz, no otra parte.\n(2) QUEMAR MODELOS QUE NO ESTABAN. Esas tareas tienen `modelos_fallidos` = [codex/gpt-5.6-sol, claude/sonnet, claude/opus, nemotron, minimax, big-pickle], `intentos_auto: 10`, `modelo_siguiente: None`: Claude y Codex figuran como «fallidos» de los días en que NO estaban disponibles (CLI de Claude sin sesión o semana al 100 %; Codex sin cupo/apagado a mano), con el evento «sin cambios con claude/sonnet (1/5)». Y varias quedaron fijadas a `modelo: codex/gpt-5.6-sol`, que no podía escribir.\n→ «No disponible» (sin sesión, sin cupo, apagado, 401/402/429, rc 126, salida vacía en < 20 s) NO cuenta como intento ni entra en `modelos_fallidos`. Cuando un proveedor VUELVE (p. ej. `claude auth status` pasa a loggedIn, o se reinicia el cupo), se quita de `modelos_fallidos` de las tareas pendientes y se repone su `modelo_siguiente`. Una tarea fijada a un modelo no disponible usa el siguiente escritor capaz en vez de esperar. Añade una orden `--reponer-modelos` y dime cuántas tareas repuso hoy.\nPruebas con repos git temporales y dobles de los escritores.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, el A1, la red, credenciales reales ni carpetas reales del usuario. No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres una prueba para que pase: si la prueba tiene razón, cambia el código.\n\n## PARTE 2 DE 3 (la dirección dividió SIS1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/enjambre/test_continuar_rama_1205.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "SIS1205C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "SIS1205C-d1"
+   ]
+  },
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-ag",
+   "ola": "Imaginación · ENTREGABLE 2026-12-05",
+   "titulo": "Reparar ruta de salida de kit.manifest.js y añadir pruebas de validación",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Reparar ruta de salida de kit.manifest.js y añadir pruebas de validación. ## Cambio\nEn `kit.manifest.js`, centralizar la ruta de salida y validarla antes de escribir:\n\n```js\nconst OUTPUT_DIR = 'starseed_memory_root/imaginacion/agentes';\nconst OUTPUT_EXT = '.json';\n\nfunction assertAllowedOutputPath(outputPath) {\n  const prefix = OUTPUT_DIR + '/';\n  if (!outputPath.startsWith(prefix)) {\n    throw new Error('ruta fuera de ' + OUTPUT_DIR + ': ' + outputPath);\n  }\n  const relative = outputPath.slice(prefix.length);\n  if (relative.includes('/')) {\n    throw new Error('subcarpeta no permitida: ' + outputPath);\n  }\n  if (!relative.endsWith(OUTPUT_EXT)) {\n    throw new Error Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-3-paque",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Paquete multiformato: hilos, comunidad y profesional (X, Bluesky, Mastodon, LinkedIn, Facebook, Telegram)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Paquete multiformato: hilos, comunidad y profesional (X, Bluesky, Mastodon, LinkedIn, Facebook, Telegram). # Piezas por red · Bloque editorial, redes abiertas y comunidad\n\nCada red recibe el tono propio de su cultura sin perder claridad para quien descubre **StarSeed OS** por primera vez. Ningún enlace pendiente se presenta como destino único; la conversación directa es siempre la primera puerta.\n\n---\n\n## 7. X (hilo de 5 mensajes + bucle visual)\n\n- **Pieza, formato y duración:** Hilo de 5 publicaciones · Bucle MP4/GIF cuadrado 1:1 (480×480 o 720×720, **4 s**) en el mensaje 1 y recorte de 3 s de la visualización G2 en el mensaje 3 (`motion-graphics`).\n- **Gancho (1–3 s):** Bucle de la chispa abriénd Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-4-de-4",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 de 4 · Calendario editorial de 4 semanas, compuerta de aprobación y métricas ontocráticas",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 de 4 · Calendario editorial de 4 semanas, compuerta de aprobación y métricas ontocráticas. # Paquete de difusión multiformato · Versión recomendada (Parte 4 de 4)\n\nEste calendario organiza cuatro semanas de difusión serena, coherente con la **soberanía atencional**: ritmo sostenible, cero saturación y escucha activa en cada ciclo. **Condición previa obligatoria:** ninguna publicación se agenda en `Postiz` hasta recibir la aprobación explícita de Maggasukha (fecha de arranque `T0` definida por él).\n\n---\n\n## 8. Calendario de 4 semanas\n\n### Semana 1 · Semilla y presentación (Abrir el taller)\n*Objetivo:* presentar con transparencia qué son los personajes icono de StarSeed OS (**en desar Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ia-version-expresiva-c",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Cine empático Solarpunk y narrativa emocional multi-formato",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Cine empático Solarpunk y narrativa emocional multi-formato. # Etapa 07 · Higgsfield (Preparación) — Versión expresiva\n\n**Proyecto:** #03 «Una solución para la paz :)» · **Cuenta:** `@maggasukha` (Higgsfield Plus, 1.000 créditos/mes; https://higgsfield.ai/) · **Estado:** Propuesta previa (**0 créditos consumidos**; ejecución sujeta a aprobación de Maggasukha y revisión final del director principal de diseño).\n\n---\n\n## 1. Criterio selectivo: cine emocional sin sustituir el núcleo técnico\n\nEsta propuesta eleva la emoción del arco narrativo —*del cansancio cotidiano a la alegría tangible de construir abundancia colectiva en democracia directa, educación li Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-storyboarder-notas-de-direccion",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección: síntesis editorial, cambios desde la crítica y decisiones para Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección: síntesis editorial, cambios desde la crítica y decisiones para Maggasukha. # Notas de dirección · Proyecto #14 · Etapa 02\n\n## 1. Qué se tomó de la versión base y cómo se enriqueció\nEn el paquete de contexto de esta etapa se recibió la **versión sobria elegida por la crítica** junto con su **evaluación detallada** (sin el texto literal de versiones alternativas descartadas). Para producir una versión recomendada completa y lista para rodaje/producción, conservamos intacta la columna vertebral mejor valorada de la versión sobria (9/10 en coherencia, fidelidad a la Matriz, honestidad, nivel profesional y alineación con StarSeed) y trabajamos específicamente los dos fren Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "CL2002",
+   "ola": "capacidad-1002",
+   "titulo": "Helper de checksums para pruebas",
+   "archivos": [
+    "tests/helpers/test_checksum.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo de pruebas en tests/helpers/test_checksum.py que implemente tres funciones puras: calcular_checksum(ruta) que retorne el hash SHA256 de un archivo, verificar_checksum(ruta, hash_esperado) que retorne booleano, y reporte_diferencias(lista_de_resultados) que formatee un informe textual. El módulo debe importar solo hashlib y os, sin dependencias externas, sin llamadas de red, y ser importable desde otros tests sin efectos secundarios. Probar las tres funciones con al menos dos archivos de prueba diferentes.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DA0101",
+   "ola": "capacidad-1002",
+   "titulo": "Validación de esquema de datos de entrada",
+   "archivos": [
+    "scripts/validacion/esquema-entrada.ts"
+   ],
+   "depende": [],
+   "prompt": "VALIDACIÓN DE ENTRADA · módulo puro. Crear un archivo TypeScript en scripts/validacion/esquema-entrada.ts que exporte una función pura validarDatos(entrada, esquema) que verifique: tipos de datos primitivos, rangos numéricos, formatos de email y opcionales. La función debe ser 100% pura (sin efectos laterales, sin acceso a red, sin fechas dinámicas). Incluir 3 pruebas unitarias vitest en el mismo archivo o en un archivo __tests__/adjunto que prueben casos válidos, tipos incorrectos y valores fuera de rango. Usar solo TypeScript built-in types. No importar ningún módulo de node, fs, http, o cualquier proveedor de IA. El prompt completo debe estar en español.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "CL2002",
+   "DA0101",
+   "SIS1205C-d2",
+   "IMG-agentes-estratega-difusion-parte-3-paque",
+   "IMG-agentes-estratega-difusion-parte-4-de-4",
+   "IMG-agentes-productor-ia-version-expresiva-c",
+   "IMG-agentes-storyboarder-notas-de-direccion",
+   "IMG-agentes-analista-agentes-analista-img-ag"
+  ]
+ }
+}
