@@ -1,0 +1,100 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "VGR-120610-a22388",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «ningún proveedor llegó a intentarlo (todos caídos) — la tarea sigue sin hacer; r» 28 vece",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «ningún proveedor llegó a intentarlo (todos caídos) — la tarea sigue sin hacer; r» 28 veces en 2 h.\nTareas afectadas: BIB1201Bc, BON1201B-d1b-d1c, CAN1201Dc-d2, CAT1205B-d2-d2, CLR1201Nd, CLR1205C-d1b, COL1205B-d1-d2b, ENC1205REF, TPR1201E-d1b, TRM1129Wd.\nEvidencia:\n2026-12-06 09:11:04 CAT1205B-d2-d2 ningún proveedor llegó a intentarlo (todos caídos) — la tarea sigue SIN hacer; relánzala con --solo CAT1205B-d2-d2\n2026-12-06 09:11:13 CLR1201Nd ningún proveedor llegó a intentarlo (todos caídos) — la tarea sigue SIN hacer; relánzala con --solo CLR1201Nd\n2026-12-06 09:11:41 BON1201B-d1b-d1c ningún proveedor llegó a intentarlo (todos caídos) — la tarea sigue SIN hacer; relánzala con --solo BON1201B-d1b-d1c\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "A5CE3B09F",
+   "ola": "Ola A-desbloqueo · publicacion-af4db6819",
+   "titulo": "URGENTE · Desbloquear la publicación (af4db6819)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-af4db6819",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: CI en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `native/src-tauri/ayudante-macos/src/validacion.rs`, línea 22. (El log nombra una copia generada; el archivo fuente del repo es ese.)\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> m= note: `?` operator cannot convert from `XuCred` to `LocalPeerCred`\n> 2026-12-06T14:14:10.3921410Z\n> 2026-12-06T14:14:10.3940010Z error[E0308]: `?` operator has incompatible types\n> 2026-12-06T14:14:10.3941880Z   --> src/validacion.rs:22:20\n> 2026-12-06T14:14:10.3943070Z    |\n> 2026-12-06T14:14:10.3944640Z 22 |     let pid: u32 = getsockopt(stream, LocalPeerPid)?;\n> 2026-12-06T14:14:10.3946580Z    |\n> […]\n> --noEmit\n> 2026-12-06T14:12:30.3207812Z npx tsc --noEmit\n> 2026-12-06T14:12:30.3236647Z shell: /usr/bin/bash -e {0}\n> 2026-12-06T14:12:30.3236954Z env:\n> 2026-12-06T14:12:30.3237072Z   OPENUI_TELEMETRY_DISABLED: 1\n> 2026-12-06T14:12:30.3237210Z   DO_NOT_TRACK: 1\n> 2026-12-06T14:12:30.3237373Z   NODE_OPTIONS: --max-old-space-size=8192\n> 2026-12-06T14:12:30.3237533Z ##[endgroup]\n> 2026-12-06T14:14:51.2278667Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n> 2026-12-06T14:14:51.2280434Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n> 2026-12-06T14:14:51.8003013Z ##[error]Process completed with exit code 2.\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "id": "AFD5280BE",
+   "ola": "Ola A-desbloqueo · publicacion-d69c31862",
+   "titulo": "URGENTE · Desbloquear la publicación (d69c31862)",
+   "archivos": [
+    "opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socket.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-d69c31862",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo\n\nEl archivo que señala la evidencia es `opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socket.py`.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> File \"/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socket.py\", line 729, in readinto\n>     return self._sock.recv_into(b)\n>            ~~~~~~~~~~~~~~~~~~~~^^^\n> ConnectionResetError: [Errno 54] Connection reset by peer\n> ----------------------------------------\n> ..............................................................................................\n> […]\n> nError: Lists differ: ['reporte-enjambre.py: Puente de Mando'] != []\n> \n> First list contains 1 additional elements.\n> First extra element 0:\n> 'reporte-enjambre.py: Puente de Mando'\n> \n> - ['reporte-enjambre.py: Puente de Mando']\n> + [] : nombres viejos fuera de los alias históricos:\n> reporte-enjambre.py: Puente de Mando\n> \n> ----------------------------------------------------------------------\n> Ran 8072 tests in 1748.662s\n> \n> FAILED (failures=1, skipped=11, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 65329)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 65338)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 65348)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "id": "VGR-120513-4bc50c",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json » 32 vece",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json » 32 veces en 2 h.\nTareas afectadas: IMG-agentes-artista-3d-notas-de-direccion-si-d2, IMG-agentes-critico-direccion-dictamen-de-se, IMG-agentes-critico-direccion-plan-de-viabil, IMG-agentes-critico-direccion-propuesta-de-r, IMG-agentes-guionista-notas-de-direccion-que, IMG-agentes-guionista-parte-1-de-4-guion-v3, IMG-agentes-guionista-parte-3-de-4-escaleta, IMG-agentes-guionista-version-experimental-a-d2.\nEvidencia:\n2026-12-05 13:56:06 IMG-agentes-guionista-notas-de-direccion-que análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n2026-12-05 13:56:14 IMG-agentes-guionista-parte-1-de-4-guion-v3 análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n2026-12-05 13:56:22 IMG-agentes-guionista-parte-3-de-4-escaleta análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "A42B02808",
+   "ola": "Ola A-desbloqueo · publicacion-27b0143e5",
+   "titulo": "URGENTE · Desbloquear la publicación (27b0143e5)",
+   "archivos": [
+    "pt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/server.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-27b0143e5",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `pt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/server.py`.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> pt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/server.py\", line 502, in handle\n>     self.handle_one_request()\n>     ~~~~~~~~~~~~~~~~~~~~~~~^^\n>   File \"/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/server.py\", line 468, in handle_one_request\n>     self.raw_requestline = self.rfile.readline(65537)\n> […]\n> t):\n>   File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_director_audiovisual.py\", line 154, in test_puede_ver_antes_de_05_12_false\n>     self.assertTrue(D.puede_ver(datetime.date(2026, 12, 5)))\n>     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> AssertionError: False is not true\n> \n> ----------------------------------------------------------------------\n> Ran 7983 tests in 291.850s\n> \n> FAILED (failures=1, skipped=11, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 58578)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 58586)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 58589)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "id": "PAV1205Bb",
+   "ola": "PAV1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "titulo": "Canal de diseño en MetaGenesis: tarjeta de parte de avance con opciones elegibles y panel de notas por proyecto",
+   "archivos": [
+    "src/components/metagenesis/parte-avance-card.tsx",
+    "src/components/metagenesis/notas-proyecto-panel.tsx",
+    "src/lib/metagenesis/partes-avance.ts",
+    "src/lib/metagenesis/__tests__/partes-avance.test.ts"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-05 18:23 · Maggasukha: elecciones de variaciones con opciones comandadas desde el canal de diseño en todos sus medios",
+   "prompt": "Lee metagenesis.md (PAV1205) y el formato de scripts/puente/parte_avance.py (contexto.proyecto, paso, parte, estado; opciones [{id,nombre,que}]). En el chat del canal de diseño de /metagenesis, los mensajes con ese contexto se pintan como tarjeta de parte: estado, qué es, para qué se usa, datos técnicos plegables, enlaces a carpetas (Biblioteca y Drive) y, si hay opciones, botones para elegir una y un campo de nota; al elegir se envía al canal el mensaje «<proyecto> <paso>: elijo X · <nota>». Panel lateral «Notas del proyecto» que lee el libro de notas por la API existente del director. Módulo puro con pruebas vitest; sin next build en la Mac.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47656454384`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47664107920) falla «pruebas TS»: reground hover:border-ring/40 rounded-full h-7 cursor-pointer gap-1 px-2 text-xs relative overflow-hidden transition-all duration-300 text-foreground bg-foreground/5 hover:bg-foreground/15 border border-foreground/20 shadow-lg backdrop-blur-md group/glassbtn\"\n              data-component=\"button\"\n            >\n              <div\n                class=\"absolute inset-0 z-0 bg-gradient-to-tr from-foreground/5 via-transparent to-foreground/10 opacity-0 group-hover/glassbtn:opacity-100 transition-opacity duration-500 pointer-events-none\"\n              />\n              <span\n                class=\"relative z-10 drop-shadow-\n2026-12-06T15:04:35.2181574Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47656454384:refs/remotes/origin/nube/47656454384\"` y `git cherry-pick --no-commit ddf84a860c69 fd60ccc5755f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/notas-proyecto-panel.tsx, src/components/metagenesis/parte-avance-card.tsx, src/lib/metagenesis/__tests__/partes-avance.test.ts, src/lib/metagenesis/conexion.ts, src/lib/metagenesis/partes-avance.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47656454384",
+   "dependencias_ya_en_main": [
+    "PAV1205A-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "VGR-120610-a22388",
+   "PAV1205Bb",
+   "A5CE3B09F",
+   "VGR-120513-4bc50c",
+   "AFD5280BE",
+   "A42B02808"
+  ]
+ }
+}
