@@ -1,0 +1,84 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "BP1002A",
+   "ola": "capacidad-1002",
+   "titulo": "Implementar funciones de backpressure en colas",
+   "archivos": [
+    "starseed_memory_root/pruebas/backpressure-BP1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Implementar las funciones faltantes en backpressure-BP1002.ts: calcularBackpressure(colas), detectarColasCriticas(colas), calcularEquidadColas(colas). Cada función debe ser módulo puro, tipado estrictamente, sin dependencias externas. Usar tipos definidos en el archivo. Retornar valores con las propiedades esperadas por los tests. No tocar archivos de test."
+  },
+  {
+   "id": "CAP-skill-awesome-design-md-uso",
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/README.md"
+   ],
+   "depende": [],
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use."
+  },
+  {
+   "id": "MTR1002",
+   "ola": "capacidad-1002",
+   "titulo": "Monitoreo de latencia del enjambre",
+   "archivos": [
+    "starseed_memory_root/pruebas/monitoreo-latencia-MTR1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para monitoreo de latencia del enjambre. El módulo debe exportar una función que reciba un array de conexiones con latencia_actual_ms, umbral_alerta_ms y estado (activo/inactivo), y retorne un objeto con: conexiones_activas, latencia_promedio_ms, conexiones_alta_latencia, alertas_activas, estado_general. Incluye tests que verifiquen detección de conexiones saludables, conexiones con latencia alta, manejo de lista vacía y cálculo correcto del promedio. Sin red, sin credenciales, sin git. Código en español con acentos."
+  },
+  {
+   "id": "AS1001",
+   "ola": "capacidad-1002",
+   "titulo": "Probar carga básica de Bonsai 27B",
+   "archivos": [
+    "tests/bonsai/capacity_test.py",
+    "tests/bonsai/model_spec.json"
+   ],
+   "depende": [],
+   "prompt": "Probar que el modelo Ternary Bonsai 2.5 27B puede cargarse y generar una salida mínima en el hardware disponible, sin conexiones de red ni credenciales. Verificar tamaño de memoria, tiempo de primer token y salida de prueba.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BK1002",
+   "ola": "capacidad-1002",
+   "titulo": "Balanceo de carga en el enjambre",
+   "archivos": [
+    "src/lib/capacidad/balance-carga.ts",
+    "src/lib/capacidad/__tests__/balance-carga.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para balanceo de carga en el enjambre de neuronas. El módulo debe: 1) Recibir un array de objetos de estado de neuronas (cada una con cpu_pct, memoria_pct, tareas_en_cola, latencia_ms); 2) Asignar nuevas tareas a las neuronas con salud_global > 70 y carga de tareas < 70%; 3) Reasignar tareas de neuronas con salud_global < 40 al pool de recuperación; 4) Retornar un objeto con tareas_asignadas, tareas_reasignadas y neuronas_sobrecargadas. Sin red, sin credenciales, sin git. Pruebas puras con vitest: testear que el función asignarTareas distribuye carga balanceada y que neuronas sobrecargadas son detectadas. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "BNS0001",
+   "ola": "capacidad-1002",
+   "titulo": "Diagnóstico de disponibilidad de modelos Bonsai",
+   "archivos": [
+    "scripts/diag-bonsai-verificar.py",
+    "scripts/diag-bonsai-checksum.py"
+   ],
+   "depende": [],
+   "prompt": "Crear dos scripts puros y pequeños en Python para diagnóstico de modelos Ternary Bonsai: 1) script que verifica tamaños y rutas de los modelos GGUF disponibles en ~/StarSeed-almacen/modelos/bonsai y ~/Users/alex/.local/share/bonsai, y 2) script que compara checksums de los archivos .Q2_0 contra una lista SHA256 esperada. Ambos scripts deben: no requerir red, no usar credenciales, no tocar git, y escribir sus resultados a stdout en formato JSON legible. Documentar en los scripts los tamaños reales observados vs los esperados. Máximo 60 líneas cada uno.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "AS1001",
+   "BK1002",
+   "BNS0001",
+   "BP1002A",
+   "CAP-skill-awesome-design-md-uso",
+   "MTR1002"
+  ]
+ }
+}
