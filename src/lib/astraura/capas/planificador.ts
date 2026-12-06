@@ -2,6 +2,8 @@ import type { classifyTask, estimateDifficulty } from "@/ai/astraura/router";
 import { sesgoNivelador, type PreferenciaCapas } from "@/lib/astraura/capas-conciencia";
 import { profundidadNeedle, type Capa } from "./catalogo";
 import { ordenarPorMedidas, type MedidaNeurona } from "./medidas";
+import { getRecommendedBonsaiModel, BONSAI_MODEL_RANGES } from "@/ai/bonsai-memory-guard";
+import type { BonsaiModel } from "@/lib/memory-utils";
 
 type Tarea = ReturnType<typeof classifyTask>["kind"];
 type Dificultad = ReturnType<typeof estimateDifficulty>;
@@ -90,12 +92,26 @@ export function planificar(entrada: EntradaPlanificador): PlanCapas {
   if (p.activo && p.capas.local) {
     for (const instalada of entrada.instaladas) {
       const webIncapaz = perfil.medio === "web" && capa !== "reflejo" && !perfil.webgpu;
-      if (instalada.capa === capa && verificada(instalada) && !webIncapaz &&
-          (instalada.ramMinMb ?? 0) <= limiteRam) {
+      const ramOk = (instalada.ramMinMb ?? 0) <= limiteRam;
+      if (instalada.capa === capa && verificada(instalada) && !webIncapaz && ramOk) {
+        let puntos = 30 + puntuarModelo(instalada.id) + sesgoNivelador(p, "astraura-158-local");
+        if (esBonsaiId(instalada.id)) {
+            const rec = getRecommendedBonsaiModel(limiteRam);
+            const match = bonsaiMatchesRecommendation(instalada.id, rec);
+            if (match) puntos += 100;
+        }
         candidatos.push({ modelo: instalada.id, donde: "local", capa: instalada,
-          puntos: 30 + puntuarModelo(instalada.id) + sesgoNivelador(p, "astraura-158-local") });
+          puntos });
       }
     }
+  }
+  function esBonsaiId(id: string): boolean {
+    return id.includes("bonsai-") || id.includes("ternary-bonsai");
+  }
+  function bonsaiMatchesRecommendation(id: string, rec: BonsaiModel): boolean {
+    const normalizedId = id.toLowerCase().replace(/-/g, "").replace(/onnx/, "");
+    const normalizedRec = rec.name.toLowerCase().replace(/ /g, "").replace(/onnx/, "");
+    return normalizedId.includes(normalizedRec) || normalizedRec.includes(normalizedId);
   }
   if (hayRed) for (const nodo of entrada.nodos) {
     if (!nodo.conectado || (fondo && capa !== "reflejo")) continue;
