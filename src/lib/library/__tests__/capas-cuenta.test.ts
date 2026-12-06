@@ -118,7 +118,7 @@ describe("capas-cuenta", () => {
         ],
         version: 1,
         actualizado: "2024-01-01T00:00:00.000Z",
-      };
+      } as Partial<CapasCuentaDoc>;
       const doc = normalizeCapasCuentaDoc(input);
       expect(doc.capas).toHaveLength(1);
       expect(doc.capas[0].id).toBe("valida");
@@ -183,7 +183,7 @@ describe("capas-cuenta", () => {
     });
 
     it("debe devolver false si la capa no tiene nodo", () => {
-      const capa: CapaCuenta = { id: "1", nombre: "Test", nodo: "", ruta: "ruta", driveRootId: "drive", canal: "canal", activa: true, propuesta: false };
+      const capa: CapaCuenta = { id: "1", nombre: "Test", nodo: "" as NodoCapa, ruta: "ruta", driveRootId: "drive", canal: "canal", activa: true, propuesta: false };
       expect(capaTieneNodo(capa)).toBe(false);
     });
   });

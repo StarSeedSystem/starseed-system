@@ -136,6 +136,19 @@ import { emitAttach, openComposer } from "@/lib/share/bridge";
 import { FilePreview, type FileLike } from "@/components/files/file-preview";
 import { toast } from "sonner";
 
+// ── Capas de la cuenta (BIB1201B): registro en entity_state(user:<uid>, 'library-capas')
+// con solo punteros; semilla "Producción StarSeed".
+import {
+  leerCapasCuenta,
+  suscribirCapasCuenta,
+  asegurarCapaProduccionStarSeed,
+  obtenerCapasActivas,
+  capaTieneNodo,
+  capaTieneDrive,
+  type CapaCuenta,
+  type CapasCuentaDoc,
+} from "@/lib/library/capas-cuenta";
+
 // ── Biblioteca por entidad (Adenda 64): área NUEVA y separada de la Librería.
 // Conmutador superior "Librería | Biblioteca" — ver architecture/libreria-biblioteca-sync.md
 import { EntityLibraryPanel } from "@/components/library/entity-library-panel";
@@ -1570,7 +1583,135 @@ function EntityLibraryArea() {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════
+// Capas de la cuenta (BIB1201B) — panel en "Mi Biblioteca > Mi Biblioteca"
+function CapasCuentaPanel() {
+  const [doc, setDoc] = useState<CapasCuentaDoc | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+
+    async function cargar() {
+      try {
+        await asegurarCapaProduccionStarSeed();
+        const data = await leerCapasCuenta();
+        if (alive) {
+          setDoc(data);
+          setLoading(false);
+        }
+      } catch (e) {
+        if (alive) {
+          setError("No se pudieron cargar las capas de la cuenta");
+          setLoading(false);
+        }
+      }
+    }
+
+    cargar();
+
+    const unsub = suscribirCapasCuenta((nuevoDoc) => {
+      if (alive) setDoc(nuevoDoc);
+    });
+
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <GlassCard className="p-4 border-white/5 bg-white/5">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Cargando capas de la cuenta…
+        </div>
+      </GlassCard>
+    );
+  }
+
+  if (error) {
+    return (
+      <GlassCard className="p-4 border-rose-500/20 bg-rose-500/5 text-rose-200">
+        <p className="text-sm">{error}</p>
+      </GlassCard>
+    );
+  }
+
+  if (!doc) return null;
+
+  const capasActivas = obtenerCapasActivas(doc.capas);
+
+  return (
+    <GlassCard className="p-4 border-white/5 bg-white/5">
+      <div className="mb-3 flex items-center gap-2">
+        <HardDrive className="w-5 h-5 text-cyan-300" />
+        <h2 className="text-lg font-bold">Capas de mi cuenta</h2>
+      </div>
+      <p className="mb-3 text-xs text-muted-foreground">
+        Capas registradas en tu cuenta (solo punteros; los datos viven en el nodo o Drive).
+        La Protomolécula propone cambios; una persona acepta.
+      </p>
+      {capasActivas.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No hay capas activas.</p>
+      ) : (
+        <div className="space-y-2">
+          {capasActivas.map((capa) => (
+            <div
+              key={capa.id}
+              className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold truncate text-white">{capa.nombre}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{capa.canal}</p>
+                  <div className="mt-1 flex flex-wrap gap-1 text-[10px]">
+                    <span
+                      className={cn(
+                        "px-1.5 py-0.5 rounded border",
+                        capaTieneNodo(capa)
+                          ? "border-emerald-500/30 text-emerald-300 bg-emerald-500/5"
+                          : "border-white/10 text-muted-foreground"
+                      )}
+                    >
+                      {capa.nodo}
+                    </span>
+                    <span
+                      className={cn(
+                        "px-1.5 py-0.5 rounded border",
+                        capaTieneDrive(capa)
+                          ? "border-cyan-500/30 text-cyan-300 bg-cyan-500/5"
+                          : "border-white/10 text-muted-foreground"
+                      )}
+                    >
+                      Drive
+                    </span>
+                    {capa.propuesta && (
+                      <span className="px-1.5 py-0.5 rounded border border-amber-500/30 text-amber-300 bg-amber-500/5">
+                        Propuesta
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="shrink-0 text-[10px] text-muted-foreground font-mono">
+                  {capa.ruta}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mt-3 text-[10px] text-muted-foreground">
+        Versión del registro: {doc.version} · Actualizado:{" "}
+        {new Date(doc.actualizado).toLocaleString("es-ES")}
+      </p>
+    </GlassCard>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // Página unificada
 // ══════════════════════════════════════════════════════════════════
 
@@ -1857,6 +1998,7 @@ function LibraryContent() {
           </div>
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
+          <CapasCuentaPanel />
           <FileSystemExplorer mode="PERSONAL" />
         </TabsContent>
 
