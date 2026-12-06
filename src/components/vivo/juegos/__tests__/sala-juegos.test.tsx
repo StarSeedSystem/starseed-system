@@ -81,9 +81,19 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
     return false;
 }
 
-/** ¿El texto contiene el trozo tal cual, pegado a lo que sea? Para fugas sin separador («Beto»+palabra). */
+/** Minúsculas y sin acentos, conservando los espacios: así «Beto vela» no se confunde con «Betovela». */
+function sinCajaNiAcentos(texto: string): string {
+    return texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+/**
+ * ¿El texto contiene el trozo pegado a lo que sea, aunque cambie la caja o los acentos?
+ * Para fugas sin separador («Beto»+palabra): `textContent` junta autor y texto sin espacio,
+ * así que la cadena buscada es la concatenación exacta. No usa `\b`, que la dejaría pasar.
+ */
 function textoContienePegado(texto: string | null, trozo: string): boolean {
-    return !!texto && trozo.length > 0 && texto.includes(trozo);
+    if (!texto || trozo.length === 0) return false;
+    return sinCajaNiAcentos(texto).includes(sinCajaNiAcentos(trozo));
 }
 
 describe("ayudantes de fuga de palabra", () => {
@@ -114,6 +124,9 @@ describe("ayudantes de fuga de palabra", () => {
         expect(textoContienePegado(null, `Beto${palabraVela}`)).toBe(false);
         expect(textoContienePegado("Beto ", "Beto")).toBe(true);
         expect(textoContienePegado("Beto hay", "Beto")).toBe(true);
+        // la caja y los acentos no dan falsa tranquilidad: la concatenación se ve igual
+        expect(textoContienePegado("zzzzBETOVELA salir", `Beto${palabraVela}`)).toBe(true);
+        expect(textoContienePegado("Beto Vela", `Beto${palabraVela}`)).toBe(false);
     });
 
     test("la fuga pegada a un nombre («Beto»+palabra) la ve el pegado, no el de palabra propia", () => {
@@ -127,6 +140,7 @@ describe("ayudantes de fuga de palabra", () => {
         // Y lo mismo con acentos: la «á» tampoco es límite de palabra para el `\b` de JS.
         expect(textoContienePalabra("Anaárbol", "árbol")).toBe(false);
         expect(textoContienePegado("Anaárbol y más", `Ana${"árbol"}`)).toBe(true);
+        expect(textoContienePegado("AnaÁRBOL y más", `Ana${"árbol"}`)).toBe(true);
     });
 });
 
