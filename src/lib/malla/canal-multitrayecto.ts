@@ -26,10 +26,13 @@
 
 import { TAM_TROZO_POR_DEFECTO, trozoBinarioATexto, type CanalArchivos } from "@/lib/network/archivos-malla";
 import { crearSelectorPonderado, pesosPorCapacidad } from "@/lib/malla/eleccion-enlace";
+import { ordenarDirectoPrimero, type Lana } from "@/lib/malla/matriz-enlaces";
 
 export interface SubcanalArchivos {
   id: string;
   canal: CanalArchivos;
+  /** Carril del enlace (para ordenar control primero los directos). */
+  lana?: Lana;
   /** Capacidad medida (kbps) para el peso del reparto; null = sin medir. */
   capacidadKbps?: number | null;
 }
@@ -91,11 +94,12 @@ export function crearCanalMultitrayecto(subcanales: SubcanalArchivos[], opts: { 
     return false;
   };
 
-  /** Control: por el principal y, si falla, por el siguiente que funcione. */
+  /** Control: usa `ordenarDirectoPrimero` para preferir enlaces directos sobre el router. */
   const enviarControl = (texto: string): boolean => {
-    for (const s of subs) {
+    const ordenados = ordenarDirectoPrimero(subs.map((s) => ({ lana: s.lana ?? "lan-tcp", s })));
+    for (const item of ordenados) {
       try {
-        if (s.canal.enviar(texto)) return true;
+        if (item.s.canal.enviar(texto)) return true;
       } catch {
         /* siguiente */
       }
