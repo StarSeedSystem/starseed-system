@@ -2877,7 +2877,7 @@ export function detalleDeMedidor(
             const medios = estado.medios ?? {};
             const pasos = estado.pasos ?? [];
 
-            const filas: FilaMedidor[] = Object.entries(medios).map(([medio, m]: [string, any]) => {
+            const filas: FilaMedidor[] = Object.entries(medios).map(([medio, m]: [string, NonNullable<DatosMedidores["lanzamientosEstado"]>["medios"][string] | undefined]) => {
                 const etiqueta = MEDIOS_VERSIONES.find(([k]) => k === medio)?.[1] ?? medio;
                 const estadoMedio = m?.estado ?? "desconocido";
                 const faltan = m?.faltan ?? [];
@@ -3281,7 +3281,7 @@ const busca = d.buscarCapacidad;
             const suenosSueltos = rancias.filter((r) => esSueno(r.id));
             const todas = [...ranciasTrabajo, ...filas, ...suenosSueltos];
             const medio = mediaDeAvance([...ranciasTrabajo, ...filas]);
-const busca = d.buscarCapacidad;
+            const busca = d.buscarCapacidad;
             const cargando = busca?.en_curso
                 ? { texto: "Buscando capacidad en todos los medios…", progreso: undefined }
                 : undefined;
