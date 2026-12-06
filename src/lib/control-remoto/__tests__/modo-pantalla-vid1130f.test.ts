@@ -2,9 +2,9 @@
  * VID1130F · decisión de modo (fluido o respaldo por cuadros, con su motivo) y respaldo sin la vuelta perdida.
  */
 import { describe, expect, it } from "vitest";
-import { leerSonda, motivoMalla } from "../modo-pantalla";
+import { leerSonda, motivoMalla, type MotivoMalla } from "../modo-pantalla";
 import { OrigenPantalla, type DepsOrigen, type PeerLike, type Pintor, type SesionViva } from "../pantalla-origen";
-import { PARTE_CUADRO_MAX, ReensambladorCuadro, leerParteCuadro } from "../cuadro-malla";
+import { PARTE_CUADRO_MAX, ReensambladorCuadro, leerParteCuadro, partirCuadro } from "../cuadro-malla";
 
 const SI = { gstreamer: true, vp8Webrtc: true };
 
@@ -94,6 +94,41 @@ describe("VID1130F · el registro del aparato dice por qué cae al respaldo", ()
         const linea = m.lineas.find((l) => l.includes("modo=malla"));
         expect(linea).toContain("so=linux webrtc=no");
         expect(linea).toContain("respaldo=sin-emisor-gstreamer");
+        await m.origen.parar("fin");
+    });
+
+    it("respeto del cuadro nuevo al pedir por la malla: flujo rápido de peticiones", async () => {
+        const m = montar(false);
+        await m.origen.ejecutar("pantalla-iniciar", {}, ctx);
+        await hasta(() => m.lineas.some((l) => l.includes("modo=malla")));
+
+        // La captura da cuadro 1 (grande: 3 partes)
+        await m.llega(1, PARTE_CUADRO_MAX * 3 + 200);
+        
+        // Pedimos parte 0 del cuadro 1 lo más rápido posible
+        const p0 = leerParteCuadro(await m.pide({ desde: 0, pide: 0 }));
+        expect(p0).toBeDefined();
+        expect(p0?.num).toBe(1);
+
+        // Pedimos parte 1 del cuadro 1 SIN esperar a que llegue un nuevo cuadro
+        // Si el flujo de peticiones es rápido, el cuadro 1 sigue en a.envio
+        const p1 = leerParteCuadro(await m.pide({ desde: 0, pide: 1, num: 1 }));
+        expect(p1).toBeDefined();
+        expect(p1?.num).toBe(1);
+
+        // Pedimos parte 2 del cuadro 1
+        const p2 = leerParteCuadro(await m.pide({ desde: 0, pide: 2, num: 1 }));
+        expect(p2).toBeDefined();
+        expect(p2?.num).toBe(1);
+
+        // Ahora llega un cuadro 2
+        await m.llega(2, 500);
+        
+        // El cuadro 2 es nuevo (porque parte 1 se sirvió del cuadro 1)
+        const p2_nuevo = await m.pide({ desde: 1, pide: 0 });
+        expect((p2_nuevo as any).nuevo).toBe(true);
+        expect((p2_nuevo as any).num).toBe(2);
+
         await m.origen.parar("fin");
     });
 });
