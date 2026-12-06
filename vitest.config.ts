@@ -42,7 +42,7 @@ export default defineConfig({
     // ayudantes compartidos (`ayudas-prueba.ts`) viven allí pero no son suites.
     // `pruebas/` es una carpeta de pruebas de primer nivel pedida por algunas tareas del
     // enjambre (p. ej. CAP1001); sin este patrón `vitest` no las descubre aunque se nombren.
-    include: ["src/**/*.{test,spec}.ts", "src/**/*.{test,spec}.tsx", "pruebas/**/*.{test,spec}.ts"],
+    include: ["src/**/*.{test,spec}.ts", "src/**/*.{test,spec}.tsx", "pruebas/**/*.{test,spec}.ts", "scripts/**/*.{test,spec}.ts"],
     exclude: ["node_modules", ".next", "dist"],
     globals: false,
     // (2026-10-05) Margen para una máquina cargada: ver el porqué en `vitest.setup-dom.ts`.
