@@ -21,6 +21,15 @@ describe("Biblioteca · todo kind del catálogo es válido y pintable", () => {
     }
   });
 
+  // BOT1011Zb: el salvavidas de la nube duplicó «repo-openbot»/«repo-opendots» en
+  // dos repos a la vez; el buscador y el índice solo ven uno. Guardia: cada id una vez.
+  it("no hay ids de paquete duplicados en el catálogo completo", () => {
+    const paquetes = allPackages();
+    const ids = paquetes.map((p) => p.id);
+    const repetidos = ids.filter((id, i) => ids.indexOf(id) !== i);
+    expect(repetidos, `ids repetidos: ${[...new Set(repetidos)].join(", ")}`).toEqual([]);
+  });
+
   it("cada kind válido tiene su entrada en el KIND_META de la tienda (se pinta con su chip e icono)", () => {
     const tienda = readFileSync(
       path.join(RAIZ, "src/components/library/package-store.tsx"),

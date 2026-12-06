@@ -21,6 +21,23 @@ describe("Catálogo de apps · BOT1011Zf", () => {
   });
 });
 
+// BOT1011Zb: la nube añadió una segunda app «Bots de Astraura» con otro id y el
+// índice CATALOG_INDEX se quedó con una sola: un id repetido deja apps invisibles.
+describe("Catálogo de apps · guardia anti-duplicados (BOT1011Zb)", () => {
+  it("no hay ids duplicados en APP_CATALOG", () => {
+    const ids = APP_CATALOG.map((a) => a.id);
+    const repetidos = ids.filter((id, i) => ids.indexOf(id) !== i);
+    expect(repetidos, `ids repetidos: ${repetidos.join(", ")}`).toEqual([]);
+  });
+
+  it("no hay ids repetidos dentro de cada colección del lanzador", () => {
+    for (const [coleccion, ids] of Object.entries(APP_COLLECTIONS)) {
+      const repetidos = ids.filter((id, i) => ids.indexOf(id) !== i);
+      expect(repetidos, `colección «${coleccion}»: ${repetidos.join(", ")}`).toEqual([]);
+    }
+  });
+});
+
 describe("Catálogo de apps · PM1010F0I (Protomolécula)", () => {
   it("existe la app protomolecula como ventana con ruta propia", () => {
     const app = getApp("protomolecula");
