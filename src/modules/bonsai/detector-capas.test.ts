@@ -60,15 +60,15 @@ describe("detector-capas", () => {
     });
 
     it("lanza error con string numérica", () => {
-      expect(() => detectarCapaOptima("8" as unknown)).toThrow("RAM disponible debe ser un número");
+      expect(() => detectarCapaOptima("8" as unknown as number)).toThrow("RAM disponible debe ser un número");
     });
 
     it("lanza error con null", () => {
-      expect(() => detectarCapaOptima(null as unknown)).toThrow("RAM disponible debe ser un número");
+      expect(() => detectarCapaOptima(null as unknown as number)).toThrow("RAM disponible debe ser un número");
     });
 
     it("lanza error con undefined", () => {
-      expect(() => detectarCapaOptima(undefined as unknown)).toThrow("RAM disponible debe ser un número");
+      expect(() => detectarCapaOptima(undefined as unknown as number)).toThrow("RAM disponible debe ser un número");
     });
   });
 
