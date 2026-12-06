@@ -6,7 +6,7 @@
 
 import os from "node:os";
 import { execFile } from "node:child_process";
-import { statfs } from "node:fs/promises";
+import { readFile, statfs } from "node:fs/promises";
 import { promisify } from "node:util";
 import type { CapacidadInfo, DiscoInfo, EstadoCapacidad, HardwareInfo, MemoriaInfo, ProcesoInfo, ReporteCapacidad } from "./types";
 
@@ -230,7 +230,7 @@ export async function generarReporteCapacidad(raiz: string = process.cwd()): Pro
         }
     } else if (process.platform === "linux") {
         try {
-            const contenido = await (await import("node:fs")).readFile("/proc/meminfo", "utf8");
+            const contenido = await readFile("/proc/meminfo", "utf8");
             const m = memoriaDeMeminfo(contenido);
             memoria = m ?? memoriaBasica();
         } catch {
