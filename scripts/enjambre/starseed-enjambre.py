@@ -3853,6 +3853,20 @@ def fusionar_progreso(memoria, disco, propias):
         estado = valor.get("estado") if isinstance(valor, dict) else ""
         en_memoria = salida.get(tid)
         prestada = isinstance(en_memoria, dict) and en_memoria.get("estado") == "reasignada"
+        # Reapertura explícita del director/revisor: si esta tanda puso la tarea en
+        # pendiente (p. ej. rechazo mecánico reescrito como tarea:alcance) no puede
+        # ganar un «rechazada» viejo del disco, o el reabrir se deshace en bucle.
+        # Solo para rechazo mecánico, no para decisiones de revisor.
+        es_mecanico = es_rechazo_mecanico(valor)
+        reabierta = (
+            bool(propias)
+            and tid in propias
+            and isinstance(en_memoria, dict)
+            and en_memoria.get("estado") == "pendiente"
+            and es_mecanico
+        )
+        if reabierta:
+            continue
         # (AF26FCCD1 + RST06c) Un rechazo mecánico no es irreversible en una tarea MÍA: si no,
         # `guardar_prog` revertía a «rechazada» el «pendiente» de la reapertura. En una ajena
         # manda el disco, como siempre: otro medio la cerró y este orquestador no la reabre.
