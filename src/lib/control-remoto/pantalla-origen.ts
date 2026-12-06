@@ -704,12 +704,16 @@ export class OrigenPantalla {
         a.mallaHasta = this.d.ahora() + VIGENCIA_MALLA_MS;
         const pide = Number(args.pide);
         if (pide > 0) {
-            // VID1130F: el cuadro congelado se sirve ENTERO aunque la captura ya tenga otro más nuevo. Descartarlo a medias
-            // (CTL1124E) costaba una vuelta y la espera creciente de quien manda: con capturas a 6/s se entregaba 1/s.
-            // El nuevo sale en la siguiente parte 0.
+            // VID1130F: el cuadro congelado se sirve ENTERO aunque la captura ya tenga otro más nuevo.
+            // La petición pide un cuadro (num) que caduca si ya no estamos en él, pero si el cuadro está en `a.envio`
+            // seguimos sirviéndolo aunque el sistema interno ya haya pasado a otro.
             const e = a.envio;
-            if (!e || e.num !== Number(args.num) || !e.partes[pide]) throw new Error("cuadro-cambiado");
-            return { ...e.partes[pide] };
+            if (e && e.num === Number(args.num) && e.partes[pide]) {
+                return { ...e.partes[pide] };
+            }
+            // Si el cuadro pedido no está en `a.envio` (o el número no coincide), entonces sí es un error (cuadro-cambiado)
+            // porque no podemos servir partes de un cuadro que ya no está en buffer.
+            throw new Error("cuadro-cambiado");
         }
         const u = this.ultimoCompartido ?? a.ultimo;
         if (!u || u.numero <= Number(args.desde)) return { nuevo: false, numero: u?.numero ?? 0 };
