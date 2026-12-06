@@ -24,6 +24,31 @@ ESTADOS_RECUPERABLES = {"sin_cambios", "fallo", "fallo_tsc", "fallo_tests", "con
 TOPE_REINTENTOS_MEDIO = 6
 
 
+#: (SUP1206D) «Ningún proveedor respondió» = ningún escritor tenía cupo: ningún modelo llegó a leer la tarea.
+#: Reabrirla al momento la hacía caer otra vez a los diez segundos, quemaba los seis reintentos del medio en media
+#: hora y después contaba como intento suyo: el 06-12 VID1205A iba por el 7 de 8 («requiere una persona» al
+#: siguiente) sin que nadie la hubiera intentado. Ahora espera y nunca sube la escalera.
+NOTA_SIN_PROVEEDOR = "ningún proveedor respondió"
+ESPERA_SIN_PROVEEDOR_S = 60 * 60
+_FORMATO_T = "%Y-%m-%d %H:%M:%S"
+
+
+def cayo_sin_proveedor(entrada):
+    """PURA: ¿la tarea cayó porque ningún escritor tenía cupo? (nota del orquestador, sin reescribir)."""
+    return str((entrada or {}).get("nota") or "").startswith(NOTA_SIN_PROVEEDOR)
+
+
+def espera_a_un_proveedor(entrada, ahora):
+    """PURA: ¿cayó por falta de escritores hace menos de una hora? Entonces aún no se reabre. Sin hora clara, False."""
+    if not cayo_sin_proveedor(entrada):
+        return False
+    try:
+        hace = datetime.strptime(str(ahora), _FORMATO_T) - datetime.strptime(str(entrada.get("t")), _FORMATO_T)
+    except (TypeError, ValueError):
+        return False
+    return 0 <= hace.total_seconds() < ESPERA_SIN_PROVEEDOR_S
+
+
 def es_fallo_del_medio(entrada):
     """¿La nota de esta entrada dice que falló el MEDIO y no la tarea? (misma regla que el revisor)."""
     try:
@@ -146,6 +171,18 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
     niveles = niveles_de(config, codex_ok, agy_ok)
     if not reabrible(entrada, niveles):
         return None
+
+    if entrada.get("estado") != "bloqueante" and cayo_sin_proveedor(entrada):
+        if espera_a_un_proveedor(entrada, ahora):
+            return None
+        return {
+            "estado": "pendiente",
+            "modelo": None,
+            "cuenta": None,
+            "no_cuenta": True,
+            "sin_proveedor": True,
+            "motivo": "ningún escritor tenía cupo: vuelve a la cola (no cuenta como intento)",
+        }
 
     if (entrada.get("estado") != "bloqueante" and es_fallo_del_medio(entrada)
             and int(entrada.get("reintentos_medio") or 0) < TOPE_REINTENTOS_MEDIO):
@@ -296,7 +333,9 @@ def aplicar(progreso, tid, paso, ahora):
     entrada = p[tid]
 
     entrada["estado"] = paso["estado"]
-    if paso.get("no_cuenta"):
+    if paso.get("sin_proveedor"):
+        pass  # (SUP1206D) un apagón de cupos no es de la tarea: ni intento ni reintento del medio
+    elif paso.get("no_cuenta"):
         entrada["reintentos_medio"] = int(entrada.get("reintentos_medio") or 0) + 1
     else:
         entrada["intentos_auto"] = entrada.get("intentos_auto", 0) + 1

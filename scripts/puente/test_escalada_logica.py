@@ -15,6 +15,43 @@ from escalada_logica import (
 )
 
 
+class SinNingunProveedor(unittest.TestCase):
+    """(SUP1206D) Ningún escritor con cupo: la tarea espera una hora y no sube la escalera."""
+
+    def paso(self, ahora, **campos):
+        entrada = {"estado": "fallo", "nota": "ningún proveedor respondió (todos caídos)", "t": "2026-12-06 12:00:00"}
+        entrada.update(campos)
+        return siguiente_paso(entrada, {}, {"escalada": {"niveles": ["libre"] * 8}}, "2026-12-06", [], ahora)
+
+    def test_recien_caida_no_se_reabre(self):
+        for ahora in ("2026-12-06 12:00:00", "2026-12-06 12:00:10", "2026-12-06 12:59:59"):
+            self.assertIsNone(self.paso(ahora), ahora)
+
+    def test_a_la_hora_vuelve_sin_contar_intento(self):
+        p = self.paso("2026-12-06 13:00:00")
+        self.assertEqual((p["estado"], p["no_cuenta"]), ("pendiente", True))
+
+    def test_nunca_acaba_en_requiere_una_persona(self):
+        p = self.paso("2026-12-06 18:00:00", intentos_auto=8, reintentos_medio=6)
+        self.assertEqual((p["estado"], p["no_cuenta"]), ("pendiente", True))
+
+    def test_aplicar_no_sube_sus_intentos(self):
+        prog = {"T1": {"estado": "fallo", "nota": "ningún proveedor respondió (todos caídos)", "t": "2026-12-06 12:00:00",
+                       "intentos_auto": 7, "reintentos_medio": 6}}
+        nuevo = aplicar(prog, "T1", self.paso("2026-12-06 13:30:00", intentos_auto=7, reintentos_medio=6), "2026-12-06 13:30:00")
+        self.assertEqual(nuevo["T1"]["estado"], "pendiente")
+        self.assertEqual((nuevo["T1"]["intentos_auto"], nuevo["T1"]["reintentos_medio"]), (7, 6))
+
+    def test_un_fallo_de_la_tarea_sigue_subiendo_la_escalera(self):
+        p = self.paso("2026-12-06 12:00:10", estado="fallo_tsc", nota="3 errores tsc", intentos_auto=8)
+        self.assertEqual(p["estado"], "bloqueante")
+
+    def test_sin_hora_clara_no_se_queda_esperando(self):
+        for t in (None, "", "ayer"):
+            self.assertEqual(self.paso("2026-12-06 12:00:10", t=t)["estado"], "pendiente", t)
+        self.assertFalse(E.espera_a_un_proveedor({"nota": "ningún proveedor respondió (x)", "t": "2026-12-06 12:00:00"}, None))
+
+
 class TestEscaladaLogica(unittest.TestCase):
     """Pruebas de la escalera de reintentos automáticos."""
 
