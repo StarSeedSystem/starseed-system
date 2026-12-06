@@ -1,0 +1,121 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "RAM1102",
+   "ola": "capacidad-1002",
+   "titulo": "Detección automática de capacidad RAM para selección de modelos",
+   "archivos": [
+    "src/lib/system/ram-checker.ts",
+    "pruebas/ram-checker.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro de TypeScript que detecte automáticamente la memoria RAM disponible en cada neurona del enjambre StarSeed OS. El módulo debe: 1) Leer la RAM total y disponible del sistema operativo (usando comandos diferentes según plataforma: 'vm_stat' en macOS, '/proc/meminfo' en Linux), 2) Calcular un umbral de seguridad del 20% para evitar sobrecarga, 3) Devolver un objeto con: { totalMB: number, disponibleMB: number, umbralMB: number, modeloRecomendado: string | null }. 4) El modelo recomendado debe ser: null si disponible < 2GB, 'bonsai-2b' si disponible < 4GB, 'bonsai-4b' si disponible < 8GB, 'bonsai-9b' si disponible < 12GB, 'bonsai-27b' si disponible >= 12GB. 5) Exportar funciones: getRAMInfo(): Promise<RAMInfo>,getModelForRAM(ramInfo: RAMInfo): string | null. 6) Sin red, sin credenciales, sin efectos secundarios. Crea también pruebas unitarias con vitest que cubran: lectura de RAM en diferentes formatos, cálculo del umbral, selección correcta del modelo según disponibilidad, manejo de errores. Usa interfaces TypeScript estrictas. No uses any.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "REP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Reparto de modelos Bonsai por aparato",
+   "archivos": [
+    "src/lib/capacidad/reparto-por-aparato.ts",
+    "src/lib/capacidad/__tests__/reparto-por-aparato.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea src/lib/capacidad/reparto-por-aparato.ts, un módulo puro en TypeScript estricto (sin any, sin red, sin credenciales, sin git) que decida qué modelo local le corresponde a una neurona según su memoria. Exporta el tipo Aparato = 'servidor' | 'computadora' | 'movil' | 'web' y la interfaz Censo { ramTotalGb: number; ramLibreGb: number; tipo: Aparato }. Exporta TABLA_CAPAS: array de objetos { modelo: string; minimoLibreGb: number; tipos: Aparato[] } con estas filas ordenadas de mayor a menor: 'Ternary Bonsai 2.5 27B' (minimoLibreGb 10, tipos servidor y computadora), 'Ternary Bonsai 2 9B' (3, servidor), 'Ternary Bonsai 2 4B' (2, computadora), 'Ternary Bonsai 2 2B' (0.5, movil y computadora), 'Ternary Bonsai 1.7B ONNX' (0.3, web). Exporta repartirModelo(censo: Censo): { modelo: string; local: boolean; motivo: string } que devuelve la primera fila de TABLA_CAPAS cuyo tipo incluya censo.tipo y cuyo minimoLibreGb sea menor o igual que censo.ramLibreGb; si ninguna encaja devuelve { modelo: 'remoto', local: false, motivo: 'sin memoria suficiente para modelo local' }. Si censo.tipo es 'movil' o 'web' y la fila elegida pide más del 60 % de ramTotalGb, devuelve remoto con motivo que lo explique. No lances excepciones: valida con números finitos y no negativos y, si no lo son, devuelve remoto con motivo 'censo inválido'. Escribe el test en src/lib/capacidad/__tests__/reparto-por-aparato.test.ts con import { describe, it, expect } from 'vitest', cubriendo: servidor de 24 GB con 18 libres elige 27B; servidor de 12 GB con 5,8 libres elige 9B; computadora de 8 GB con 2,5 libres elige 4B; móvil de 3 GB con 1 GB elige 2B; web con 0,4 libres elige 1.7B ONNX; servidor con 0,2 libres devuelve remoto; censo con ramLibreGb negativo devuelve remoto con motivo 'censo inválido'; y que repartirModelo no muta el censo recibido. Comentarios y textos en español con acentos, máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RSV1202",
+   "ola": "capacidad-1002",
+   "titulo": "Reserva del 20 % en la cuota de la flota",
+   "archivos": [
+    "src/lib/flota/reserva-cuota.ts",
+    "src/lib/flota/reserva-cuota.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en TypeScript estricto, sin `any`, sin red, sin credenciales y sin git, en `src/lib/flota/reserva-cuota.ts`. La flota de modelos guarda siempre una reserva del 20 % de la cuota que nunca se gasta. Exporta `interface EstadoCuota { modelo: string; limite: number; usado: number }`, la constante `RESERVA_FRACCION = 0.2`, `disponibleParaGastar(estado: EstadoCuota, reserva?: number): number` (devuelve lo que queda por encima de la reserva y nunca baja de 0; lanza `RangeError` si `limite` no es mayor que 0, si `usado` es negativo o si la reserva no está entre 0 y 1), `puedeLanzar(estado: EstadoCuota, costeEstimado: number, reserva?: number): { permitido: boolean; motivo: string }`, que no permite lanzar si el coste se comería la reserva y lo explica en español claro, y `ordenarPorHolgura(estados: EstadoCuota[]): EstadoCuota[]`, que devuelve una copia ordenada de más a menos disponible relativo a su límite y, en caso de empate, por nombre de modelo; no debe modificar el arreglo de entrada. Comentarios en español con acentos. Escribe las pruebas en `src/lib/flota/reserva-cuota.test.ts` con `import { describe, it, expect } from \"vitest\"` (globals está en false y no se usa `vi.mock`). Cubre: holgura normal, el límite justo en la reserva, un uso que ya pasó la reserva (debe devolver 0), una reserva personalizada, las entradas no válidas, un coste que sí cabe y otro que no, el orden con empate y que el arreglo original no cambia. Cada archivo debe tener 120 líneas o menos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RUT1002",
+   "ola": "capacidad-1002",
+   "titulo": "Configuración reglas de enrutamiento Astraura IA",
+   "archivos": [
+    "src/modules/astraura/reglas-enrutamiento.ts",
+    "src/modules/astraura/reglas-enrutamiento.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea módulo de enrutamiento para Astraura IA. Define reglas por tipo de tarea: chat vivo → modelo mencionado en metagenesis.md; escritura → gemini-flash-lite → NIM minimax-m3.1; producción → gemini-4-neo; pruebas → gemini-3.8-flash-bajo. Función principal: elegirModelo(tarea: 'chat'|'escritura'|'produccion'|'prueba', ramDisponible: number). 12 tests con vitest verificando asignaciones correctas y fallback por memoria. Archivos NUEVOS en el worktree. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "TG1102",
+   "ola": "capacidad-1002",
+   "titulo": "Validar formato de metadatos de modelos",
+   "archivos": [
+    "scripts/validacion/modelos/validar-metadatos.ts",
+    "scripts/validacion/modelos/validar-metadatos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Escribir un módulo puro en TypeScript que valide el formato de metadatos de modelos de IA. El módulo debe exportar una función `validarMetadatos(meta: any): boolean` que verifique: 1) presencia de campos obligatorios (nombre, version, tipo), 2) tipos de datos correctos para cada campo, 3) rangos válidos para versiones y tamaños. Luego crear pruebas unitarias usando vitest que cubran: metadatos válidos, campos faltantes, tipos incorrectos y valores fuera de rango. No hacer peticiones de red, no usar credenciales, ni importar módulos de Node relacionados con APIs. El código debe ser autocontenido y puro.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "TMP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Módulo de seguimiento de tiempo de ejecución y límites de memoria",
+   "archivos": [
+    "starseed_memory_root/pruebas/modulo-tiempo-ejecucion-TMP1202.ts",
+    "starseed_memory_root/pruebas/modulo-tiempo-ejecucion-TMP1202.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que implemente seguimiento de tiempo de ejecución y control de límites de memoria para tareas en el enjambre. El módulo debe: 1) Definir una interfaz TiempoEjecucion con campos: inicio, fin, duracionMs, memoriaMaximaMB, memoriaPromedioMB, 2) Implementar una función iniciarCronometro que registre la hora de inicio y devuelva el objeto TiempoEjecucion inicializado, 3) Implementar una función detenerCronometro que calcule la duración en ms y actualice la memoria máxima y promedio usando mediciones simuladas, 4) Implementar una función verificarLimetasMemoria que reciba la memoria actual y un límite umbral y devuelva un objeto con estado ('saludable'/'advertencia'/'critico') y nivel de prioridad ('baja'/'media'/'alta'), 5) Implementar una función generarReporteTiempo que devuelva un resumen formateado con la duración total, memoria máxima alcanzada y recomendaciones. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear iniciarCronometro y detenerCronometro para calcular duración correcta, testear verificarLimetasMemoria para los tres estados de salud, testear generarReporteTiempo con combinación de duradas y memorias. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "UT8902",
+   "ola": "capacidad-1002",
+   "titulo": "Utilidad de logging minimalista",
+   "archivos": [
+    "scripts/utilidades/logger_min.py",
+    "scripts/utilidades/tests/test_logger_min.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro de logging minimalista en Python que proporcione una función `log(mensaje: str, nivel: str = 'INFO') -> None` que imprima mensajes con formato '[NIVEL] mensaje'. El módulo no debe configurar handlers ni dependencias externas. Incluir 3 pruebas unitarias que verifiquen que la función registra mensajes con el nivel correcto y que el formato es el esperado. Solo usar módulos de stdlib.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "VA1201",
+   "ola": "capacidad-1002",
+   "titulo": "Validador de compatibilidad de modelos IA",
+   "archivos": [
+    "src/lib/model-compat.ts",
+    "src/lib/__tests__/model-compat.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro para validación de compatibilidad de modelos de IA. El script debe recibir un catálogo de modelos con sus requerimientos de RAM y un modelo objetivo, y devolver si el modelo cabe en la capacidad disponible. Reglas: (1) función principal `validarCompatibilidad(catalogo, modeloId, ramDisponibleGB)` 100% pura (sin acceso a red, sin efectos laterales); (2) tipo `ModeloMetadato` con `id`, `nombre`, `ramMinGB`, `ramMaxGB`; (3) devuelve `{cabe: boolean, mensaje: string, ramNecesaria: number}`; (4) manejo de modelos inexistentes, valores nulos, ramDisponible negativa; (5) sin acceso a filesystem, sin imports de node; (6) escrito en TypeScript estricto con pruebas unitarias vitest. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "TG1102",
+   "TMP1202",
+   "UT8902",
+   "VA1201",
+   "RAM1102",
+   "REP1002",
+   "RSV1202",
+   "RUT1002"
+  ]
+ }
+}
