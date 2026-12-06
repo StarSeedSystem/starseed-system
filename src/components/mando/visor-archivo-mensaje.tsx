@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ZoomIn, Play } from "lucide-react";
 
 import type { AdjuntoRicoCanal } from "@/lib/mando/mensajes-ricos-canal";
@@ -37,6 +37,9 @@ export function VisorArchivoMensaje({ adjunto, onResponderArchivo }: {
 
     return (
         <div className="space-y-3">
+            {/* (DIR1206B) Con su propio proveedor: /genesis no tiene uno global y, sin él, el primer mensaje con
+                archivo tumbaba el canal entero («Tooltip must be used within TooltipProvider», CTL1126D). */}
+            <TooltipProvider delayDuration={200}>
             <Tooltip>
                 <TooltipTrigger asChild>
                     <div
@@ -56,6 +59,7 @@ export function VisorArchivoMensaje({ adjunto, onResponderArchivo }: {
                     {adjunto.herramientas_abiertas && <p className="text-xs text-white/50">Herramientas abiertas</p>}
                 </TooltipContent>
             </Tooltip>
+            </TooltipProvider>
 
             {(categoria === "imagen" || categoria === "vector") && (
                 <div className="rounded-lg border border-white/10 bg-black/30 p-3 cursor-pointer hover:bg-black/50 transition-colors" onClick={() => window.open(obtenerUrlPreview() || "/library", "_blank")}>
