@@ -1,0 +1,113 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "CA0101",
+   "ola": "capacidad-1002",
+   "titulo": "Verificador de disponibilidad de modelos",
+   "archivos": [
+    "scripts/verificar-modelos.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro en Python que verifique y reporte la disponibilidad de modelos de IA locales en diferentes dispositivos. El script debe detectar hardware disponible, listar modelos instalados con sus tamaños, reportar cuáles pueden cargarse según memoria disponible y salir con código 0 si todo ok, 1 si hay advertencias. No debe hacer redes, no debe usar credenciales, debe ser autónomo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CAP1002A",
+   "ola": "capacidad-1002",
+   "titulo": "Test de disponibilidad de modelos Bonsai",
+   "archivos": [
+    "scripts/test_bonsai_disponibilidad.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro en Python (≤3 archivos, ≤120 líneas) que inspeccione modelos Ternary Bonsai instalados localmente sin acceso a red ni credenciales. El script debe: listar modelos GGUF disponibles en rutas estándar, reportar su tamaño en GB, verificar requisitos de memoria contra RAM disponible del dispositivo, y clasificar cada modelo como 'ejecutable_local' o 'distancia_necesaria'. Incluir tests vitest simples que validen: 1) script ejecuta sin errores, 2) output contiene nombres de modelo, 3) tamaños reportados son números positivos. Usar solo librerías stdlib o las ya presentes en el entorno. No hacer peticiones de red ni importar módulos de credenciales.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CF1002",
+   "ola": "capacidad-1002",
+   "titulo": "Conmutación por fallos basada en capacidad disponible",
+   "archivos": [
+    "starseed_memory_root/pruebas/conmutacion-capacidad-CF1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que pruebe la conmutación por fallos basada en capacidad disponible del sistema. El módulo debe: 1) Simular un nodo que alcanza el 95% de su capacidad (RAM/CPU), 2) Verificar que el sistema enruta automáticamente las solicitudes a nodos alternativos con capacidad disponible >20%, 3) Medir el tiempo de conmutación y verificar que no hay pérdida de mensajes ni duplicados, 4) Exportar resultados en JSON con campos: nodos_saturados, nodos_alternativos, tiempo_conmutacion_ms, mensajes_perdidos, mensajes_duplicados, capacidad_utilizada_final. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función pruebaConmutacionCapacidad devuelve objetos con los campos esperados y que mensajes_perdidos = 0. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CHK1002",
+   "ola": "capacidad-1002",
+   "titulo": "Verificación de checksums criptográficos en mensajes",
+   "archivos": [
+    "starseed_memory_root/pruebas/verificacion-checksums-CHK1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que verifique la integridad de mensajes usando checksums criptográficos SHA-256. El módulo debe: 1) Generar checksums para mensajes en formato JSON antes del envío, 2) Adjuntar el checksum como campo 'integridad_checksums' en el mensaje, 3) Verificar el checksum al recibir y detectar cualquier alteración, 4) Exportar resultados en JSON con campos: mensaje_id, checksum_generado, checksum_verificado, alterado, diferencia_bytes, tiempo_verificacion_ms. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función verificaChecksum devuelve objetos con los campos esperados y que alterado es booleano cuando el mensaje no cambia. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CL2002",
+   "ola": "capacidad-1002",
+   "titulo": "Helper de checksums para pruebas",
+   "archivos": [
+    "tests/helpers/test_checksum.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo de pruebas en tests/helpers/test_checksum.py que implemente tres funciones puras: calcular_checksum(ruta) que retorne el hash SHA256 de un archivo, verificar_checksum(ruta, hash_esperado) que retorne booleano, y reporte_diferencias(lista_de_resultados) que formatee un informe textual. El módulo debe importar solo hashlib y os, sin dependencias externas, sin llamadas de red, y ser importable desde otros tests sin efectos secundarios. Probar las tres funciones con al menos dos archivos de prueba diferentes.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DA0101",
+   "ola": "capacidad-1002",
+   "titulo": "Validación de esquema de datos de entrada",
+   "archivos": [
+    "scripts/validacion/esquema-entrada.ts"
+   ],
+   "depende": [],
+   "prompt": "VALIDACIÓN DE ENTRADA · módulo puro. Crear un archivo TypeScript en scripts/validacion/esquema-entrada.ts que exporte una función pura validarDatos(entrada, esquema) que verifique: tipos de datos primitivos, rangos numéricos, formatos de email y opcionales. La función debe ser 100% pura (sin efectos laterales, sin acceso a red, sin fechas dinámicas). Incluir 3 pruebas unitarias vitest en el mismo archivo o en un archivo __tests__/adjunto que prueben casos válidos, tipos incorrectos y valores fuera de rango. Usar solo TypeScript built-in types. No importar ningún módulo de node, fs, http, o cualquier proveedor de IA. El prompt completo debe estar en español.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DB0202",
+   "ola": "capacidad-1002",
+   "titulo": "Normalización de campos de metadatos",
+   "archivos": [
+    "scripts/transformacion/normalizar-metadatos.ts"
+   ],
+   "depende": [],
+   "prompt": "NORMALIZACIÓN DE METADATOS · módulo puro. Crear un archivo TypeScript en scripts/transformacion/normalizar-metadatos.ts que exporte una función pura normalizarMetadatos(objeto) que reciba un objeto de metadatos y devuelva una copia con: nombres de campos en minúsculales, eliminación de espacios en blanco alrededor de strings, compresión de arrays anidados a formato plano, y conversión de booleanos a minúsculas 'true'/'false'. La función debe ser 100% pura (mismo entrada → misma salida, sin efectos laterales). Incluir 3 pruebas unitarias vitest que cubran: objeto normal, objeto con espacios, objeto con booleanos mixtos y objeto con arrays anidados. No importar ningún módulo de node, fs, http, o cualquier proveedor de IA. Usar solo TypeScript built-in y operadores puros. El prompt completo debe estar en español.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DOC1202",
+   "ola": "capacidad-1002",
+   "titulo": "Documentar distribución de capacidad",
+   "archivos": [
+    "docs/estrategia-capacidad-dispositivos.md"
+   ],
+   "depende": [],
+   "prompt": "Crear un documento markdown que documente cómo se distribuyen los modelos Bonsai según el dispositivo y la RAM disponible. Incluir una tabla con tamaños por defecto para A1, Mac, Maggabox, teléfono/tableta y Web. Sin importar credenciales, redes ni git. Formato markdown con tabla.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "CA0101",
+   "CAP1002A",
+   "CF1002",
+   "CHK1002",
+   "CL2002",
+   "DA0101",
+   "DB0202",
+   "DOC1202"
+  ]
+ }
+}
