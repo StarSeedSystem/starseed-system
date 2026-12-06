@@ -50,6 +50,7 @@ vi.mock("@/lib/realtime/realtime", () => ({ onTableChange: () => () => {} }));
 vi.mock("@/lib/metagenesis/motor", () => ({
     proveedorTokenDeLaSesion: () => async () => "token-prueba",
     leerMotor: async () => ({ ok: true, fila: null }),
+    leerMotores: async () => ({ ok: false, sinTabla: true, motivo: "aún sin la tabla de motores" }),
     sondearMotor: async () => ({ ok: false, tipo: "sin-respuesta" }),
 }));
 vi.mock("@/lib/mando/guardia-fetch", () => ({
