@@ -59,11 +59,28 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
         expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Dejar de usar como contenedor" });
     });
 
+    it("sin trabajo en curso, contenedor activo, sin relevo activo: botón desconectar deshabilitado", () => {
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: "" } });
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
+        expect(b.desconectar.explica).toContain("Dejar de usar como contenedor");
+        expect(b.desconectar.explica).not.toContain("puedes apagarlo sin más");
+        expect(b.desconectar.confirmar).toBeFalsy();
+        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Dejar de usar como contenedor" });
+    });
+
     it("mostrar botón de desconectar cuando hay trabajo en curso con 1 agente", () => {
         const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1, relevoActivo: true } as NeuronaColmena);
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
         expect(b.desconectar.explica).toContain("1 agente");
         expect(b.desconectar.confirmar).toBe(true);
+    });
+
+    it("mostrar botón de desconectar con 1 agente sin relevo activo: explica el paso a otro contenedor", () => {
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1 });
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
+        expect(b.desconectar.explica).toContain("El traspaso del trabajo a otro contenedor aún no está activo");
+        expect(b.desconectar.explica).toContain("cuando acaben sus 1 tarea(s)");
+        expect(b.desconectar.confirmar).toBeFalsy();
     });
 
     it("un nodo que puede ser contenedor y ya tiene trabajo en curso lo sigue ofreciendo, sin confirmar", () => {
