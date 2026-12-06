@@ -31,8 +31,8 @@ describe("colores-seleccion", () => {
 
     it("asigna colores deterministas y únicos sin colisiones en sesiones compartidas y transmisiones", () => {
         const participantes = [
-            { id: "maggasukha", nombre: "Alex", colorPreferido: "#007FFF" },
-            { id: "hermes", nombre: "Hermes", colorPreferido: "#007FFF" }, // colisión intencional
+            { id: "maggasukha", nombre: "Maggasukha", colorPreferido: "#007FFF" },
+            { id: "hermes", nombre: "Hermes", colorPreferido: "#007FFF" },
             { id: "nodo-oracle-a1", nombre: "Oracle A1" },
             { id: "maggabox", nombre: "Maggabox" },
             { id: "transmision-canal-1", nombre: "Transmisión 1" },
