@@ -32,7 +32,8 @@ export type FaseConexion =
     | {
           fase: "conectado";
           base: string;
-          desde: "tunel" | "esta-pagina" | "motor-local" | "entorno-alterno";
+          /** Por dónde se llegó al motor: el túnel de la Mac, el nodo A1, esta misma página… */
+          desde: "tunel" | "a1" | "esta-pagina" | "motor-local" | "entorno-alterno";
           maquina: string | null;
           /** Momento (ms) de la última sonda que contestó: la prueba de vida que se enseña. */
           comprobadoEn: number;
@@ -61,6 +62,20 @@ export interface DepsConexion {
     leerMotores: (hostsExtra: string[]) => Promise<{ ok: true; candidatos: MotorCandidato[] } | { ok: false; motivo: string; sinTabla?: boolean }>;
     sondear: (base: string, token: string | null) => Promise<SondaMotor>;
     ahora: () => number;
+}
+
+/** PURA. Por qué no hay consola ahora mismo, con lo que dice cada fase (nunca un motivo prestado). */
+export function motivoSinConsola(fase: FaseConexion): string {
+    switch (fase.fase) {
+        case "mac-apagada":
+        case "error":
+        case "sin-tabla":
+            return fase.motivo;
+        case "sin-motor":
+            return `Ningún motor responde: ${fase.probados.map((p) => `${p.maquina} (${p.motivo})`).join("; ")}.`;
+        default:
+            return "El motor no acepta la sesión.";
+    }
 }
 
 export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> {

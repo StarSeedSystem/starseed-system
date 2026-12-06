@@ -11,6 +11,7 @@ const estado = {
     miembro: true as boolean,
     fila: null as unknown,
     sondas: {} as Record<string, { ok: boolean; tipo?: string; estado?: number }>,
+    motores: null as unknown[] | null,
 };
 const ponerModoRemoto = vi.fn();
 
@@ -20,7 +21,8 @@ vi.mock("@/lib/metagenesis/accesos", () => ({
 vi.mock("@/lib/metagenesis/motor", () => ({
     proveedorTokenDeLaSesion: () => async () => "token-de-prueba",
     leerMotor: async () => ({ ok: true, fila: estado.fila }),
-    leerMotores: async () => ({ ok: false, sinTabla: true, motivo: "tabla nueva no existe" }),
+    leerMotores: async () =>
+        estado.motores ? { ok: true, candidatos: estado.motores } : { ok: false, sinTabla: true, motivo: "tabla nueva no existe" },
     sondearMotor: async (base: string) => estado.sondas[base] ?? { ok: false, tipo: "sin-respuesta" },
 }));
 vi.mock("@/lib/mando/guardia-fetch", () => ({
@@ -48,6 +50,7 @@ describe("MetaGenesisRemoto fuera de la Mac", () => {
         estado.miembro = true;
         estado.fila = null;
         estado.sondas = {};
+        estado.motores = null;
         ponerModoRemoto.mockClear();
     });
     afterEach(() => cleanup());
@@ -91,5 +94,20 @@ describe("MetaGenesisRemoto fuera de la Mac", () => {
         expect(ponerModoRemoto).toHaveBeenCalledWith(expect.objectContaining({ base: MOTOR }));
         // La URL del túnel nunca se pinta.
         expect(document.body.textContent).not.toContain("trycloudflare");
+    });
+
+    it("conectado por el A1 con la Mac caída: el aviso nombra el A1 y no dice que sea la Mac", async () => {
+        const A1 = "https://a1-estrella.trycloudflare.com";
+        estado.motores = [
+            { maquina: "Mac-de-Alex", url: MOTOR, tipo: "mac", ultimo_latido: null },
+            { maquina: "A1", url: A1, tipo: "a1", ultimo_latido: new Date().toISOString() },
+        ];
+        estado.sondas[A1] = { ok: true };
+        pintar();
+        const aviso = await screen.findByTestId("metagenesis-remoto-conectado");
+        expect(aviso).toHaveTextContent("Conectado a MetaGenesis en A1");
+        expect(aviso).toHaveTextContent("por el nodo A1");
+        expect(aviso).not.toHaveTextContent("la Mac");
+        expect(ponerModoRemoto).toHaveBeenCalledWith(expect.objectContaining({ base: A1 }));
     });
 });

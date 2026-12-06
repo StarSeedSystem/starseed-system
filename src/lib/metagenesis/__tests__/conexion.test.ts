@@ -3,7 +3,7 @@
  * membresía primero, y el estado sale de SONDEAR el motor, no de lo que diga la fila.
  */
 import { describe, expect, it, vi } from "vitest";
-import { comprobarConexion, type DepsConexion } from "../conexion";
+import { comprobarConexion, motivoSinConsola, type DepsConexion } from "../conexion";
 import type { FilaMotor, SondaMotor, MotorCandidato } from "../remoto";
 
 const AHORA = Date.parse("2026-10-10T12:00:00Z");
@@ -221,6 +221,20 @@ describe("comprobarConexion", () => {
             }),
         );
         expect(r).toMatchObject({ fase: "conectado", base: MOTOR, desde: "tunel", maquina: "Mac-de-Alex" });
+    });
+
+    it("cada fase sin consola dice su motivo: con varios motores caídos, cuáles; con rechazo, la sesión", () => {
+        expect(motivoSinConsola({ fase: "mac-apagada", latidoHaceMs: 1, motivo: "El túnel de la Mac no contesta.", maquina: "Mac" })).toBe("El túnel de la Mac no contesta.");
+        expect(
+            motivoSinConsola({
+                fase: "sin-motor",
+                probados: [
+                    { maquina: "Mac", latidoHaceMs: 60_000, motivo: "Sin respuesta" },
+                    { maquina: "A1", latidoHaceMs: null, motivo: "Rechazado (401)" },
+                ],
+            }),
+        ).toBe("Ningún motor responde: Mac (Sin respuesta); A1 (Rechazado (401)).");
+        expect(motivoSinConsola({ fase: "rechazado", estado: 401 })).toBe("El motor no acepta la sesión.");
     });
 
     it("solo existe la Mac (tabla vieja) y no contesta → mac-apagada (compatibilidad)", async () => {

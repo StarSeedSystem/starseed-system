@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { leerMotor, leerMotores, proveedorTokenDeLaSesion, sondearMotor } from "@/lib/metagenesis/motor";
 import { hostsExtraDeEntorno, textoHace } from "@/lib/metagenesis/remoto";
-import { comprobarConexion, type FaseConexion } from "@/lib/metagenesis/conexion";
+import { comprobarConexion, motivoSinConsola, type FaseConexion } from "@/lib/metagenesis/conexion";
 import { fetchSinGuardia, ponerModoRemoto } from "@/lib/mando/guardia-fetch";
 
 const CADA_MS = 60_000;
@@ -107,8 +107,7 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                 // La consola ya está pintada: se queda con lo último que llegó y lo dice.
                 const anterior = previo.fase === "conectado" ? previo : previo.anterior;
                 const latidoHaceMs = fase.fase === "mac-apagada" ? fase.latidoHaceMs : null;
-                const motivo = fase.fase === "mac-apagada" || fase.fase === "error" || fase.fase === "sin-tabla" ? fase.motivo : "La Mac no acepta la sesión.";
-                setEstado({ fase: "perdido", anterior, latidoHaceMs, motivo });
+                setEstado({ fase: "perdido", anterior, latidoHaceMs, motivo: motivoSinConsola(fase) });
             } else {
                 setEstado(fase);
             }
@@ -259,9 +258,13 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
         case "conectado":
         case "perdido": {
             const c = estado.fase === "conectado" ? estado : estado.anterior;
+            /** Por la Mac o por otro motor (el A1, un entorno alterno): el aviso dice cuál contesta. */
+            const porOtroMotor = c.desde === "a1" || c.desde === "entorno-alterno";
             const textoDesde =
                 c.desde === "tunel"
                     ? "por túnel cifrado"
+                    : c.desde === "a1"
+                      ? "por el nodo A1"
                     : c.desde === "motor-local"
                       ? "por motor local en esta máquina"
                       : c.desde === "entorno-alterno"
@@ -276,7 +279,9 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                             className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100"
                         >
                             <PlugZap className="h-4 w-4 shrink-0" aria-hidden />
-                            <span className="font-medium">Conectado a MetaGenesis en la Mac{c.maquina ? ` (${c.maquina})` : ""}</span>
+                            <span className="font-medium">
+                                Conectado a MetaGenesis en {porOtroMotor ? (c.maquina ?? "otro motor") : `la Mac${c.maquina ? ` (${c.maquina})` : ""}`}
+                            </span>
                             <span className="text-xs text-emerald-100/70">
                                 {textoDesde} · respuesta comprobada {textoHace(ahora - c.comprobadoEn)}
                             </span>
@@ -288,7 +293,11 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                         >
                             <Unplug className="h-4 w-4 shrink-0" aria-hidden />
                             <span className="min-w-0 flex-1">
-                                <span className="font-medium">La Mac está apagada o sin túnel (último latido {textoHace(estado.latidoHaceMs)}).</span>{" "}
+                                <span className="font-medium">
+                                    {porOtroMotor
+                                        ? `${c.maquina ?? "El motor"} dejó de responder.`
+                                        : `La Mac está apagada o sin túnel (último latido ${textoHace(estado.latidoHaceMs)}).`}
+                                </span>{" "}
                                 <span className="text-xs text-amber-100/75">
                                     {estado.motivo} Lo que ves es lo último que llegó. {textoReintento(fallosRef.current)}
                                 </span>
