@@ -46,6 +46,8 @@ RETENCION_S = 240
 NODOS = ("maggabox", "a1", "mac")
 REQUISITOS = {"carga_max": 8.0, "presion_max": 2, "swap_max_pct": 90, "ram_libre_min_mb": 1500, "sin_procesos": ["Blender"]}
 ORDEN_NODOS = ["maggabox", "a1", "mac"]
+# Requisitos específicos para espacios de tipo render (más estrictos, sin Blender concurrente)
+REQUISITOS_RENDER = {"carga_max": 6.0, "presion_max": 1, "swap_max_pct": 80, "ram_libre_min_mb": 2000, "sin_procesos": ["Blender"]}
 PATH_TRABAJO = ":".join(os.path.expanduser(p) for p in (
     "~/.local/bin", "~/bin", "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"))
 
@@ -74,19 +76,24 @@ def guardar(lista, d=None):
 def nueva(titulo, orden, pide="direccion", t=None, **kw):
     """PURA. Una petición de espacio con sus valores por defecto. `orden` es la línea de órdenes del trabajo; con
     `ordenes` ({nodo: orden}) cada nodo puede llevar la suya. `prioridad`: 1 urgente, 2 normal, 3 cuando se pueda.
-    `nodos`: lista ordenada de nodos candidatos por preferencia (por defecto: maggabox, a1, mac)."""
+    `nodos`: lista ordenada de nodos candidatos por preferencia (por defecto: maggabox, a1, mac).
+    `tipo`: tipo de espacio ("render", "general", etc.). Para "render", usa REQUISITOS_RENDER y nodos ordenados por preferencia."""
     t = time.time() if t is None else t
+    tipo = kw.get("tipo", "general")
     nodos_input = kw.get("nodos") or ORDEN_NODOS
     nodos = [n for n in (nodos_input if isinstance(nodos_input, list) else [nodos_input]) if n in ("maggabox", "a1", "mac")]
     if not nodos:
         nodos = ORDEN_NODOS
+    if tipo == "render":
+        nodos = ["maggabox", "a1", "mac"]
     ordenes = kw.get("ordenes") or {}
     if not ordenes:
         ordenes = {n: orden for n in nodos}
+    requisitos_base = REQUISITOS_RENDER if tipo == "render" else REQUISITOS
     return {"id": kw.get("id") or "ESP-%s" % time.strftime("%m%d-%H%M%S", time.localtime(t)), "titulo": str(titulo).strip(),
-            "orden": orden, "ordenes": ordenes, "cwd": kw.get("cwd") or REPO, "pide": pide,
+            "tipo": tipo, "orden": orden, "ordenes": ordenes, "cwd": kw.get("cwd") or REPO, "pide": pide,
             "prioridad": int(kw.get("prioridad") or 2), "nodos": nodos,
-            "requisitos": dict(REQUISITOS, **(kw.get("requisitos") or {})),
+            "requisitos": dict(requisitos_base, **(kw.get("requisitos") or {})),
             "espera_min": float(kw.get("espera_min", 15)), "ceder_max_min": float(kw.get("ceder_max_min", 90)),
             "duracion_max_min": float(kw.get("duracion_max_min", 90)), "reintentos": int(kw.get("reintentos", 3)),
             "retiene": bool(kw.get("retiene", True)), "estado": "pendiente", "creado": t, "espera_desde": t, "intentos": 0}
@@ -190,6 +197,10 @@ def decidir(t, solicitudes, medidas, vida=None):
         if float(s.get("no_antes_de") or 0) > t:
             continue
         libres = [n for n in s["nodos"] if n not in ocupados]
+        # Blocker: nunca dos Blender a la vez en un nodo (cerrojo por tipo render)
+        if s.get("tipo") == "render":
+            blender_ocupados = {s2.get("nodo") for s2 in sol if s2.get("tipo") == "render" and s2["estado"] in ("cediendo", "en_curso")}
+            libres = [n for n in libres if n not in blender_ocupados]
         elegido, motivo, espera_claude = None, "sin nodo libre", False
         # Intenta nodos en orden de preferencia: primero los que vienen en s["nodos"], luego ORDEN_NODOS
         nodos_a_probar = list(s.get("nodos", [])) + [n for n in ORDEN_NODOS if n not in libres]

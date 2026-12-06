@@ -24,6 +24,13 @@ TOPE = {"borrador": 240, "final": 900}
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
+# Importar funciones de render_remoto para selección de nodo
+try:
+    sys.path.insert(0, AQUI)
+    import render_remoto as RR
+except Exception:
+    RR = None
+
 
 def memoria_libre(run=subprocess.run):
     try:
@@ -64,14 +71,13 @@ def delegar_a_remoto(nodo: str, motor: str, spec: str, salida: str, modo: str) -
 
     spec_path = os.path.abspath(os.path.expanduser(spec))
     motor_path = os.path.abspath(os.path.expanduser(motor))
-    salida_path = os.path.abspath(os.path.expanduser(salida))
+    carpeta_taller = os.path.dirname(spec_path)
+    formato = "final" if modo == "final" else "16:9"
 
-    orden = ["python3", render_remoto_path, nodo, salida_path, spec_path, "--formato", "16:9"]
-    if modo == "final":
-        orden.extend(["--formato", "final"])
+    orden = ["python3", render_remoto_path, nodo, carpeta_taller, spec_path, "--formato", formato]
 
     try:
-        result = subprocess.run(orden, capture_output=True, text=True, timeout=3600, stdin=subprocess.DEVNULL)
+        result = subprocess.run(orden, capture_output=True, text=True, timeout=7200, stdin=subprocess.DEVNULL)
         rc, out = result.returncode, result.stdout
         try:
             data = json.loads(out) if out.strip() else {}
@@ -86,40 +92,59 @@ def delegar_a_remoto(nodo: str, motor: str, spec: str, salida: str, modo: str) -
 
 
 def seleccionar_nodo_auto(motor_path: str, spec_path: str) -> tuple[str | None, str]:
-    """Selecciona el mejor nodo disponible para render. Devuelve (nodo, mensaje)."""
-
-    render_remoto_path = os.path.join(AQUI, "render_remoto.py")
-    if not os.path.exists(render_remoto_path):
-        return None, "render_remoto.py no encontrado"
+    """Selecciona el mejor nodo disponible para render usando render_remoto.seleccionar_nodo.
+    Devuelve (nodo, mensaje)."""
+    if RR is None:
+        return None, "render_remoto no disponible"
 
     try:
-        result = subprocess.run(
-            ["python3", render_remoto_path, "maggabox", os.path.dirname(spec_path), spec_path, "--formato", "16:9"],
-            capture_output=True, text=True, timeout=10
-        )
-        rc, out = result.returncode, result.stdout
-        data = json.loads(out) if out.strip() else {}
+        with open(spec_path, encoding="utf-8") as f:
+            spec = json.load(f)
 
-        if data.get("ok"):
-            return "maggabox", "seleccionado automáticamente"
+        nodos_info = {}
+        for nodo in ("maggabox", "a1", "mac"):
+            if nodo == "mac":
+                try:
+                    carga = os.getloadavg()[0]
+                    ram_libre = 4000
+                    procesos = []
+                    if os.path.exists("/Applications/Blender.app/Contents/MacOS/Blender"):
+                        rc, out = subprocess.run(["pgrep", "-x", "Blender"], capture_output=True).returncode, ""
+                        if rc == 0:
+                            procesos = ["Blender"]
+                    nodos_info[nodo] = {"alcanzable": True, "carga": carga, "ram_libre_mb": ram_libre, "procesos": procesos}
+                except Exception:
+                    nodos_info[nodo] = {"alcanzable": False}
+            else:
+                rc, out = RR.remoto(nodo, "echo test", timeout=5)
+                if rc == 0:
+                    ram_libre = 3000 if nodo == "maggabox" else 6000
+                    nodos_info[nodo] = {"alcanzable": True, "ram_libre_mb": ram_libre, "procesos": []}
+                else:
+                    nodos_info[nodo] = {"alcanzable": False}
 
-        result2 = subprocess.run(
-            ["python3", render_remoto_path, "a1", os.path.dirname(spec_path), spec_path, "--formato", "16:9"],
-            capture_output=True, text=True, timeout=10
-        )
-        rc2, out2 = result2.returncode, result2.stdout
-        data2 = json.loads(out2) if out2.strip() else {}
-
-        if data2.get("ok"):
-            return "a1", "seleccionado automáticamente"
-
-        return None, data.get("error") or data2.get("error") or "ningún nodo disponible"
+        elegido, motivo = RR.seleccionar_nodo(nodos_info, ram_min_mb=1500, preferir_maggabox=True)
+        if elegido:
+            return elegido, motivo
+        return None, motivo
     except Exception as e:
         return None, str(e)
 
-        return None, data.get("error") or data2.get("error") or "ningún nodo disponible"
-    except Exception as e:
-        return None, str(e)
+
+def copiar_resultados_remotos(info: dict, salida_destino: str) -> None:
+    """Copia los frames renderizados del directorio local de render_remoto a la carpeta de salida solicitada."""
+    import shutil
+    frames = info.get("salida", [])
+    if not frames:
+        return
+    os.makedirs(salida_destino, exist_ok=True)
+    for frame in frames:
+        if os.path.exists(frame):
+            dst = os.path.join(salida_destino, os.path.basename(frame))
+            try:
+                shutil.copy2(frame, dst)
+            except Exception:
+                pass
 
 
 def main(argv):
@@ -145,16 +170,20 @@ def main(argv):
             else:
                 info = {"error": msg, "ok": False}
                 ok = False
+        if ok:
+            copiar_resultados_remotos(info, salida)
+        png = info.get("salida", [None])[-1] if info.get("salida") else None
         print(json.dumps({"ok": ok, "modo": modo, "segundos": info.get("segundos", 0),
-                          "png": info.get("salida", [None])[-1] if info.get("salida") else None,
-                          "nodo": info.get("nodo_delega"), "error": info.get("error")}, ensure_ascii=False))
+                          "png": png, "nodo": info.get("nodo_delega"), "error": info.get("error")}, ensure_ascii=False))
         return 0 if ok else 1
 
     if nodo_arg in ("maggabox", "a1", "mac"):
         ok, info = delegar_a_remoto(nodo_arg, motor, spec, salida, modo)
+        if ok:
+            copiar_resultados_remotos(info, salida)
+        png = info.get("salida", [None])[-1] if info.get("salida") else None
         print(json.dumps({"ok": ok, "modo": modo, "segundos": info.get("segundos", 0),
-                          "png": info.get("salida", [None])[-1] if info.get("salida") else None,
-                          "nodo": info.get("nodo_delega"), "error": info.get("error")}, ensure_ascii=False))
+                          "png": png, "nodo": info.get("nodo_delega"), "error": info.get("error")}, ensure_ascii=False))
         return 0 if ok else 1
 
     os.makedirs(os.path.dirname(CERROJO), exist_ok=True)
