@@ -1,0 +1,39 @@
+{
+ "ola": "oracle-20261206",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "REAPLICAR-20261202-031603",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (2 archivos)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "architecture/canal-diseno-metagenesis-principal-1202.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-031549. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/sincronizador_direccion.py, architecture/canal-diseno-metagenesis-principal-1202.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-031549. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "ola": "DIR1121C",
+   "tipo": "codigo",
+   "prioridad": 50,
+   "id": "REAPLICAR-20261206-001153-d1",
+   "titulo": "Reaplicar cambios de main en cuarentena (6 archivos) (parte 1 de 2)",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/puente/gobernador-recursos.py",
+    "scripts/puente/mcp_director.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261206-001141. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/enjambre/starseed-enjambre.py, scripts/puente/gobernador-recursos.py, scripts/puente/mcp_director.py, scripts/puente/test_mcp_director.py, scripts/puente/espacios_dedicados.py, scripts/puente/test_espacios_dedicados.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261206-001141. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.\n\n## PARTE 1 DE 2 (la dirección dividió REAPLICAR-20261206-001153: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/enjambre/starseed-enjambre.py, scripts/puente/gobernador-recursos.py, scripts/puente/mcp_director.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "REAPLICAR-20261206-001153",
+   "revisor": {
+    "origen": "REAPLICAR-20261206-001153",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  }
+ ]
+}
