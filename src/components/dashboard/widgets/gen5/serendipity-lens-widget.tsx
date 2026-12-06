@@ -193,7 +193,11 @@ export function SerendipityLensWidget() {
         <div className="min-w-0">
             <Rot color={tinta(h.color, 0.25)} className="whitespace-normal">{h.tipo} · {h.origen === "app" ? "del lanzador" : "de la Biblioteca"}</Rot>
             <p className="mt-0.5 truncate text-[16px] font-medium leading-tight text-white" title={h.titulo}>{h.titulo}</p>
-            <Prescindible nivel={3}><p className={`mt-1 text-[12px] leading-snug text-white/65 ${l.base === "xl" ? "line-clamp-4" : "line-clamp-2"}`} title={h.descripcion}>{h.descripcion}</p></Prescindible>
+            {h.descripcion && (
+        <Prescindible nivel={3}>
+          <p className={`mt-1 text-[12px] leading-snug text-white/65 ${l.base === "xl" ? "line-clamp-4" : "line-clamp-2"}`} title={h.descripcion}>{h.descripcion}</p>
+        </Prescindible>
+      )}
         </div>
     );
     const acciones = h && (
