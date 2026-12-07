@@ -30,6 +30,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -76,6 +77,27 @@ TOPE_INFORME = 1500  # texto a tope de cada informe nuevo
 TOPE_RESUMEN = 4000  # el resumen de actividad, si es dict grande, sale a tope
 TOPE_SALIDA = 2500   # cada salida de análisis del día dentro del encargo de respaldo
 CARPETA_DOC = "1PenzAWw1VWpSAMXa7ms2VRrEhJ5uFbmI"  # «Síntesis diarias» de Drive (alex-docs)
+
+# CAN1130D: una síntesis = un mensaje (tablero + pie ☀️), como mucho 3 ideas nuevas y
+# «Avanzó» solo con prueba de hoy. Al desplegar esto en el A1, la dirección retira el
+# respaldo provisional con estas órdenes exactas:
+ORDEN_RETIRAR_RESPALDO = (
+    "systemctl --user disable --now starseed-sintesis-respaldo.timer",
+    "systemctl --user disable --now starseed-sintesis-respaldo.service",
+    "rm -f ~/.config/systemd/user/starseed-sintesis-respaldo.timer "
+    "~/.config/systemd/user/starseed-sintesis-respaldo.service",
+    "rm -f ~/.starseed/peticiones/sintesis_respaldo.sh",
+    "mv ~/.starseed/peticiones/sintesis_hoy.py "
+    "~/.starseed/peticiones/sintesis_hoy.py.retirado-1130",
+    "systemctl --user daemon-reload",
+)
+MAX_IDEAS_DIA = 3
+MESES_CORTOS = ("ene", "feb", "mar", "abr", "may", "jun",
+                "jul", "ago", "sep", "oct", "nov", "dic")
+PALABRAS_TEMA_VACIAS = {
+    "para", "con", "por", "los", "las", "una", "uno", "del", "que", "como",
+    "mas", "sus", "este", "esta", "desde", "entre", "sobre", "nuevo", "nueva",
+}
 
 # ALC1113G: secciones nuevas para la síntesis
 SECCIONES_RESPALDO = ("Portada y rotación", "Noticias con fuente y fecha", "Actividad de Maggasukha",
@@ -712,7 +734,221 @@ def _resumen_1500_3000(texto):
     return texto[:RESUMEN_MAX]
 
 
+# ─── CAN1130D: progreso real, ideas nuevas y un solo mensaje ─────────────────
+
+def _fecha_humana(fecha):
+    """PURA: «2026-11-30» → «30 nov» (el pie del §4); si no es fecha, la deja igual."""
+    try:
+        dia = datetime.strptime(str(fecha)[:10], "%Y-%m-%d")
+        return f"{dia.day} {MESES_CORTOS[dia.month - 1]}"
+    except (ValueError, TypeError):
+        return str(fecha or "")
+
+
+def _misma_fecha(valor, fecha):
+    """PURA: ¿el valor (ISO, fecha o texto) cae en la fecha AAAA-MM-DD pedida?"""
+    if not valor or not fecha:
+        return False
+    hallada = re.search(r"(\d{4}-\d{2}-\d{2})", str(valor))
+    return bool(hallada and hallada.group(1) == str(fecha)[:10])
+
+
+def _normalizar_titulo(texto):
+    """PURA: minúsculas, sin acentos ni signos, espacios simples (para no repetir ideas)."""
+    base = unicodedata.normalize("NFKD", str(texto or ""))
+    base = "".join(c for c in base if not unicodedata.combining(c))
+    base = re.sub(r"[^a-z0-9]+", " ", base.lower())
+    return " ".join(base.split())
+
+
+def _tokens_tema(texto):
+    """PURA: palabras con peso del título, sin vacías (similitud de tema sin modelo)."""
+    return {p for p in _normalizar_titulo(texto).split()
+            if (len(p) > 2 or p.isdigit()) and p not in PALABRAS_TEMA_VACIAS}
+
+
+def _similitud_tema(a, b):
+    """PURA: Jaccard de palabras con peso; 0 si alguno no tiene tema."""
+    temas_a, temas_b = _tokens_tema(a), _tokens_tema(b)
+    if not temas_a or not temas_b:
+        return 0.0
+    return len(temas_a & temas_b) / len(temas_a | temas_b)
+
+
+def _titulo_idea(item):
+    """PURA: el título de una idea venga como texto o como dict del agente."""
+    if isinstance(item, str):
+        return item.strip()
+    if isinstance(item, dict):
+        for clave in ("titulo", "título", "title", "idea", "nombre", "texto"):
+            valor = item.get(clave)
+            if isinstance(valor, str) and valor.strip():
+                return valor.strip()
+    return ""
+
+
+def _extraer_ideas(datos):
+    """PURA: títulos de ideas de un JSON de agente, del banco o de recomendaciones."""
+    if isinstance(datos, dict):
+        for clave in ("ideas", "propuestas", "recomendaciones", "hallazgos", "resultados"):
+            if isinstance(datos.get(clave), list):
+                return [x for x in (_titulo_idea(i) for i in datos[clave]) if x]
+        return []
+    if isinstance(datos, list):
+        return [x for x in (_titulo_idea(i) for i in datos) if x]
+    return []
+
+
+def _recortar_titulo(texto):
+    """PURA: corta el detalle («Vídeo 4: guion…») y deja el título de la idea."""
+    limpio = re.sub(r"\*\*|__", "", str(texto or "")).strip()
+    return re.split(r"\s+[—–-]\s+|:", limpio, maxsplit=1)[0].strip()
+
+
+def _ideas_del_texto(texto):
+    """PURA: viñetas de la sección «Ideas…» de la síntesis, ya sin el detalle."""
+    en_ideas, fuera = False, []
+    for linea in str(texto or "").splitlines():
+        limpia = linea.strip()
+        if limpia.startswith("#"):
+            titulo = re.sub(r"^#{1,6}\s*", "", limpia)
+            en_ideas = "idea" in titulo.lower()
+            continue
+        if not en_ideas:
+            continue
+        vineta = re.match(r"^[-*]\s+(.+)$", limpia)
+        if vineta:
+            titulo = _recortar_titulo(vineta.group(1))
+            if titulo:
+                fuera.append(titulo)
+    return fuera
+
+
 # ─── ALC1113G: Generación de las tres secciones nuevas ──────────────────────
+
+def _leer_jsonl(ruta):
+    """Lee un JSONL línea a línea; una línea rota no tumba el resto."""
+    salida = []
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            for linea in f:
+                linea = linea.strip()
+                if not linea:
+                    continue
+                try:
+                    salida.append(json.loads(linea))
+                except ValueError:
+                    continue
+    except OSError:
+        return []
+    return salida
+
+
+def _cargar_casos(home=None):
+    """Los casos del canal (~/.starseed/peticiones/expedientes.json), o []."""
+    base = home or os.path.expanduser("~")
+    datos = _leer_json(os.path.join(base, ".starseed", "peticiones", "expedientes.json"), [])
+    if isinstance(datos, dict):
+        datos = datos.get("casos") or []
+    return [c for c in datos if isinstance(c, dict)] if isinstance(datos, list) else []
+
+
+def _banco_ideas(home=None):
+    """Los títulos del banco de ideas (~/.starseed/peticiones/banco_ideas.json)."""
+    base = home or os.path.expanduser("~")
+    return _extraer_ideas(_leer_json(
+        os.path.join(base, ".starseed", "peticiones", "banco_ideas.json"), []))
+
+
+def _ideas_del_dia(raiz, fecha, home=None, texto=None):
+    """Ideas de hoy: agente de ideas, recomendaciones del día o la sección «Ideas»."""
+    candidatos = _extraer_ideas(_leer_json(os.path.join(
+        raiz, "starseed_memory_root", "imaginacion", "agentes",
+        "sintesis-%s-ideas.json" % fecha), []))
+    for item in _leer_jsonl(os.path.join(raiz, "starseed_memory_root",
+                                         "sintesis", "recomendaciones.jsonl")):
+        if (isinstance(item, dict) and _misma_fecha(item.get("fecha"), fecha)
+                and str(item.get("estado") or "propuesta") == "propuesta"):
+            titulo = _titulo_idea(item)
+            if titulo:
+                candidatos.append(titulo)
+    if not candidatos:
+        candidatos = _ideas_del_texto(texto)
+    return candidatos
+
+
+def _avance_de_hoy(casos, fecha):
+    """PURA: lo que cambió hoy con prueba en el historial del caso; si no, «nada nuevo»."""
+    partes = []
+    for caso in casos or []:
+        for hito in caso.get("historial") or []:
+            if not isinstance(hito, dict) or not _misma_fecha(hito.get("fecha"), fecha):
+                continue
+            que = " ".join(str(hito.get("que") or "").split())
+            if not que:
+                continue
+            prueba = " ".join(str(hito.get("prueba") or "").split())
+            partes.append("#%s %s%s" % (caso.get("id"), que,
+                                        " (%s)" % prueba if prueba else ""))
+            break
+    return "; ".join(partes[:5]) if partes else "nada nuevo en tus casos desde ayer"
+
+
+def _te_toca_decidir(casos):
+    """PURA: los casos en estado «decides», con su número y nombre."""
+    nombres = ["#%s %s" % (c.get("id"), c.get("nombre") or "")
+               for c in casos or [] if c.get("estado") == "decides"]
+    return ", ".join(n.strip() for n in nombres[:5]) if nombres else "nada"
+
+
+def _deduplicar_ideas(candidatos, banco=(), casos=(), maximo=MAX_IDEAS_DIA):
+    """PURA: hasta `maximo` ideas nuevas; fuera lo repetido por título o por tema."""
+    defendidas = [t for t in (_titulo_idea(x) for x in banco or []) if t]
+    defendidas += [str(c.get("nombre") or "") for c in casos or []
+                   if isinstance(c, dict) and c.get("nombre")]
+    normalizadas = {_normalizar_titulo(t) for t in defendidas}
+    fuera = []
+    for candidato in candidatos or []:
+        titulo = _recortar_titulo(_titulo_idea(candidato))
+        normal = _normalizar_titulo(titulo)
+        if not normal or normal in normalizadas:
+            continue
+        if any(_similitud_tema(titulo, previa) >= 0.6 for previa in defendidas):
+            continue
+        fuera.append(titulo)
+        defendidas.append(titulo)
+        normalizadas.add(normal)
+        if len(fuera) >= maximo:
+            break
+    return fuera
+
+
+def _tarjeta_resumen(fecha, casos, ideas):
+    """El pie ☀️ del §4 (texto y botones) por el mensajero único del canal."""
+    import canal_mensajes as CM
+    return CM.resumen_dia(_fecha_humana(fecha), _avance_de_hoy(casos, fecha),
+                          _te_toca_decidir(casos), ideas)
+
+
+def _tablero_png(casos, fecha, home=None):
+    """Ruta del tablero si el módulo del repo (CAN1130F) o el provisional lo dejan listo."""
+    base = home or os.path.expanduser("~")
+    try:
+        import tablero_produccion as T
+        for nombre in ("generar_png", "dibujar", "renderizar"):
+            funcion = getattr(T, nombre, None)
+            if callable(funcion):
+                ruta = funcion(casos, fecha, base)
+                if ruta and os.path.exists(ruta):
+                    return ruta
+    except Exception:  # el tablero es opcional: si no está, va el pie solo
+        pass
+    for ruta in (os.path.join(base, ".starseed", "canal", "tablero-%s.png" % fecha),
+                 os.path.join(base, ".starseed", "canal", "tablero.png")):
+        if os.path.exists(ruta):
+            return ruta
+    return None
+
 
 def _cargar_recomendaciones_dia(raiz, fecha):
     """Carga las recomendaciones de alcance_recomendaciones del día (propuesta-<fecha>.json)."""
@@ -1364,9 +1600,11 @@ def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, 
 
 
 def _entregar(raiz, estado, ahora, enviar, jev, seco, redactar=None, subir_drive=None,
-              asegurar_fuente=None, drive_doc_id=None):
+              asegurar_fuente=None, drive_doc_id=None, home=None, enviar_foto=None,
+              tablero=None):
     """Fase 3: a las 07:54 sin texto, respaldo (la flota redacta en un paso); luego puntúa,
-    guarda markdown, envía a Telegram, sube a Drive y añade la fuente a NotebookLM."""
+    guarda markdown, sube a Drive y envía UN mensaje: tablero + pie ☀️ con sus botones.
+    Los formatos largos no se envían uno a uno: quedan en la carpeta del día."""
     fecha = _fecha_cdmx(ahora)
     ruta_md = os.path.join(raiz, REL_SINTESIS, f"{fecha}.md")
     if not os.path.exists(ruta_md):
@@ -1399,15 +1637,21 @@ def _entregar(raiz, estado, ahora, enviar, jev, seco, redactar=None, subir_drive
 
     puntuacion = _puntuar({"texto": texto[:6000]}, jev)
     estado["puntuacion"] = puntuacion
-    resumen = _resumen_1500_3000(texto)
 
-    # Línea extra para el mensaje completo de Telegram
-    LINEA_NB = "\n\nPídeme en este chat infografía, audio, vídeo o presentación de esta síntesis"
-    texto_con_nb = texto + LINEA_NB
+    # Un solo mensaje: tablero (si está) y pie ☀️ con botones (CAN1130D).
+    casos = _cargar_casos(home)
+    ideas = _deduplicar_ideas(_ideas_del_dia(raiz, fecha, home, texto), _banco_ideas(home), casos)
+    tarjeta = _tarjeta_resumen(fecha, casos, ideas)
+    extra = {"botones": tarjeta.inline_keyboard, "parse_mode": tarjeta.parse_mode}
+    ruta_tablero = (tablero or _tablero_png)(casos, fecha, home)
+    if ruta_tablero and enviar_foto:
+        r1 = enviar_foto(ruta_tablero, tarjeta.texto, **extra)
+        if not r1.get("ok"):
+            r1 = enviar(tarjeta.texto, **extra)
+    else:
+        r1 = enviar(tarjeta.texto, **extra)
 
-    r1 = enviar(resumen)
-    r2 = enviar(texto_con_nb)
-    if r1.get("ok") and r2.get("ok"):
+    if r1.get("ok"):
         estado["entregada"] = True
         estado["sintesis_path"] = ruta_md
 
@@ -1420,13 +1664,14 @@ def _entregar(raiz, estado, ahora, enviar, jev, seco, redactar=None, subir_drive
             except Exception:
                 pass
 
-        return {"ok": True, "accion": "entregada", "resumen": resumen, "puntuacion": puntuacion,
-                "telegram": {"resumen": r1, "completa": r2}, "notebooklm_fuente": nb_ok}
-    return {"ok": False, "accion": "error_envio", "resumen": r1, "completa": r2}
+        return {"ok": True, "accion": "entregada", "resumen": tarjeta.texto, "puntuacion": puntuacion,
+                "telegram": {"mensaje": r1}, "notebooklm_fuente": nb_ok}
+    return {"ok": False, "accion": "error_envio", "resumen": r1}
 
 
 def ciclo(raiz, ahora=None, encargar=None, jev=None, enviar=None, forzar=False, seco=False, home=None,
-          redactar=None, subir_drive=None, asegurar_fuente=None, drive_doc_id=None):
+          redactar=None, subir_drive=None, asegurar_fuente=None, drive_doc_id=None,
+          enviar_foto=None, tablero=None):
     """Un ciclo: decide fase, ejecuta y guarda estado. Todo inyectable; `seco` no escribe."""
     momento = _como_fecha(ahora)
     fecha = _fecha_cdmx(momento)
@@ -1449,7 +1694,9 @@ def ciclo(raiz, ahora=None, encargar=None, jev=None, enviar=None, forzar=False, 
         if _debe_entregar(estado, momento):
             res = _entregar(raiz, estado, momento, enviar or SG.enviar, jev, seco,
                             redactar=redactar, subir_drive=subir_drive,
-                            asegurar_fuente=asegurar_fuente, drive_doc_id=drive_doc_id)
+                            asegurar_fuente=asegurar_fuente, drive_doc_id=drive_doc_id,
+                            home=home, enviar_foto=enviar_foto or SG.enviar_foto,
+                            tablero=tablero)
         else:
             res = {"accion": "ya_entregada", "mensaje": "Síntesis ya entregada hoy."}
     if not seco:

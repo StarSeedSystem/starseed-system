@@ -114,7 +114,7 @@ class TestCiclo(unittest.TestCase):
         self.assertEqual(r["resultado"]["accion"], "seco")
         self.assertFalse(os.path.exists(os.path.join(self.raiz, A.REL_SINTESIS)))
 
-    def test_entregar_con_sintesis_envia_resumen_y_completa(self):
+    def test_entregar_con_sintesis_envia_un_mensaje(self):
         # Crea síntesis en disco
         os.makedirs(os.path.join(self.raiz, A.REL_SINTESIS), exist_ok=True)
         texto = "Síntesis completa con fuentes y fechas. " * 100
@@ -133,11 +133,10 @@ class TestCiclo(unittest.TestCase):
 
         self.assertTrue(r["ok"])
         self.assertEqual(r["resultado"]["accion"], "entregada")
-        self.assertEqual(len(enviados), 2)
-        self.assertTrue(len(enviados[0]) >= A.RESUMEN_MIN and len(enviados[0]) <= A.RESUMEN_MAX)
-        # El texto completo ahora incluye la línea de NotebookLM al final
-        self.assertTrue(enviados[1].endswith("Pídeme en este chat infografía, audio, vídeo o presentación de esta síntesis"))
-        self.assertTrue(enviados[1].startswith(texto))
+        # CAN1130D: un solo mensaje con el pie ☀️; el texto largo va a Drive.
+        self.assertEqual(len(enviados), 1)
+        self.assertIn("Resumen del día", enviados[0])
+        self.assertIn("nada nuevo", enviados[0])
         estado = A.cargar_estado(self.raiz)
         self.assertTrue(estado["entregada"])
         self.assertEqual(estado["sintesis_path"], ruta)
@@ -459,8 +458,8 @@ class TestRespaldo(unittest.TestCase):
                     subir_drive=lambda f, t: None)
         self.assertTrue(r["ok"])
         self.assertEqual(r["resultado"]["accion"], "entregada")
-        self.assertEqual(len(enviados), 2)
-        self.assertIn("Pídeme en este chat", enviados[1])
+        self.assertEqual(len(enviados), 1)
+        self.assertIn("Resumen del día", enviados[0])
         estado = A.cargar_estado(self.raiz)
         self.assertTrue(estado["entregada"])
         self.assertTrue(estado["respaldo"])
@@ -508,8 +507,8 @@ class TestNotebookLMSource(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def test_entregar_añade_fuente_notebooklm_y_linea_telegram(self):
-        """Tras entregar, se llama a asegurar_fuente y se añade la línea al texto completo."""
+    def test_entregar_añade_fuente_notebooklm_y_un_solo_mensaje(self):
+        """Tras entregar, se llama a asegurar_fuente y el chat recibe un solo mensaje."""
         os.makedirs(os.path.join(self.raiz, A.REL_SINTESIS), exist_ok=True)
         ruta = os.path.join(self.raiz, A.REL_SINTESIS, f"{FECHA}.md")
         texto = "Síntesis completa con fuentes y fechas. " * 100
@@ -533,11 +532,9 @@ class TestNotebookLMSource(unittest.TestCase):
                     drive_doc_id="doc-abc-123")
         self.assertTrue(r["ok"])
         self.assertEqual(r["resultado"]["accion"], "entregada")
-        self.assertEqual(len(enviados), 2)
-        # El resumen no lleva la línea extra
+        self.assertEqual(len(enviados), 1)
+        self.assertIn("Resumen del día", enviados[0])
         self.assertNotIn("Pídeme en este chat", enviados[0])
-        # El texto completo sí la lleva al final
-        self.assertTrue(enviados[1].endswith("Pídeme en este chat infografía, audio, vídeo o presentación de esta síntesis"))
         # Se llamó a asegurar_fuente con el doc_id
         self.assertEqual(len(nb_calls), 1)
         self.assertEqual(nb_calls[0][1], "doc-abc-123")
@@ -592,7 +589,7 @@ class TestNotebookLMSource(unittest.TestCase):
                     subir_drive=subir_drive_falso)
         self.assertTrue(r["ok"])
         self.assertEqual(r["resultado"]["accion"], "entregada")
-        self.assertEqual(len(enviados), 2)
+        self.assertEqual(len(enviados), 1)
         self.assertEqual(len(subidos), 1)
         self.assertEqual(subidos[0][0], FECHA)
         self.assertEqual(len(nb_calls), 1)
@@ -1047,6 +1044,118 @@ class TestPaquetesPorAgente(unittest.TestCase):
         p = paquetes["contactos"]
         self.assertIn("rotacion", p)
         self.assertIn("sintesis_previas", p)
+
+
+class TestSintesisUnMensaje1130(unittest.TestCase):
+    """CAN1130D: la síntesis diaria entrega UN mensaje (tablero + pie ☀️), «Avanzó» solo
+    con prueba de hoy y como mucho 3 ideas nuevas sin repetir banco ni casos."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = self._tmp.name
+        self.raiz = os.path.join(self.tmp, "repo")
+        self.home = os.path.join(self.tmp, "home")
+        os.makedirs(self.raiz)
+        self.peticiones = os.path.join(self.home, ".starseed", "peticiones")
+        os.makedirs(self.peticiones, exist_ok=True)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _sintesis(self, fecha, texto=None):
+        os.makedirs(os.path.join(self.raiz, A.REL_SINTESIS), exist_ok=True)
+        ruta = os.path.join(self.raiz, A.REL_SINTESIS, f"{fecha}.md")
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(texto or ("Síntesis completa con fuentes y fechas. " * 100))
+        return ruta
+
+    def _json(self, nombre, datos):
+        ruta = os.path.join(self.peticiones, nombre)
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False)
+        return ruta
+
+    def _entregar(self, ahora, enviados):
+        def enviar_falso(texto, **extra):
+            enviados.append(dict(extra, texto=texto))
+            return {"ok": True, "trozos": 1}
+
+        return A.ciclo(self.raiz, ahora, encargar=False, jev=False, enviar=enviar_falso,
+                       home=self.home, seco=False, subir_drive=lambda f, t: "doc-1130")
+
+    def test_entrega_un_solo_mensaje_con_pie_y_botones(self):
+        self._sintesis(FECHA)
+        enviados = []
+        r = self._entregar(AHORA_CDMX_07, enviados)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["resultado"]["accion"], "entregada")
+        self.assertEqual(len(enviados), 1, "una síntesis es un solo mensaje")
+        msg = enviados[0]
+        self.assertTrue(msg["texto"].startswith("☀️ <b>Resumen del día"))
+        self.assertIn("nada nuevo", msg["texto"])
+        self.assertNotIn("**", msg["texto"])
+        self.assertNotIn("Pídeme en este chat", msg["texto"])
+        self.assertLessEqual(len(msg["texto"]), 600)
+        botones = msg.get("botones") or []
+        etiquetas = [b["text"] for fila in botones for b in fila]
+        self.assertEqual(len(etiquetas), 3)
+        self.assertTrue(any("Síntesis completa" in e for e in etiquetas))
+        self.assertTrue(any("Audio, vídeo e infografía" in e for e in etiquetas))
+        self.assertTrue(any("Ver ideas" in e for e in etiquetas))
+
+    def test_dos_dias_sin_cambios_no_repite_ideas_del_banco(self):
+        self._json("expedientes.json", {"casos": [
+            {"id": 1, "nombre": "Paz", "estado": "trabajo",
+             "historial": [{"fecha": "2026-11-01", "que": "guion hecho", "prueba": "doc"}]},
+        ]})
+        self._json("banco_ideas.json", {"ideas": ["Vídeo 4", "Vídeo 5", "Paz"]})
+        texto = ("# Síntesis\n## Ideas de vídeo y redes\n"
+                 "- Vídeo 4: versión nueva\n- Vídeo 5\n- Paz\n")
+        self._sintesis(FECHA, texto)
+        self._sintesis("2026-11-20", texto)
+        for fecha, ahora in ((FECHA, AHORA_CDMX_07),
+                             ("2026-11-20", datetime(2026, 11, 20, 13, 54, tzinfo=timezone.utc))):
+            enviados = []
+            r = self._entregar(ahora, enviados)
+            self.assertTrue(r["ok"])
+            self.assertEqual(len(enviados), 1)
+            msg = enviados[0]["texto"]
+            self.assertIn("nada nuevo", msg)
+            self.assertIn("ninguna", msg)
+            self.assertNotIn("Vídeo 4", msg)
+            self.assertNotIn("Vídeo 5", msg)
+
+    def test_avance_solo_con_prueba_de_hoy(self):
+        self._json("expedientes.json", {"casos": [
+            {"id": 2, "nombre": "Guion solar", "estado": "decides",
+             "historial": [
+                 {"fecha": FECHA, "que": "storyboard aprobado", "prueba": "drive:xyz"},
+                 {"fecha": "2026-11-01", "que": "viejo avance", "prueba": "doc"}]},
+        ]})
+        self._sintesis(FECHA)
+        enviados = []
+        self._entregar(AHORA_CDMX_07, enviados)
+        msg = enviados[0]["texto"]
+        self.assertIn("storyboard aprobado", msg)
+        self.assertNotIn("viejo avance", msg)
+        self.assertIn("#2 Guion solar", msg)
+
+    def test_ideas_maximo_tres_y_sin_repetir_titulo_ni_tema(self):
+        ideas = A._deduplicar_ideas(
+            ["vídeo 4", "Video 5", "Paz Interior", "semilla solar", "Marea de datos",
+             "Ritmo Fibonacci", "Flor de la vida"],
+            ["Vídeo 4", "Paz interior"], [{"id": 3, "nombre": "Semilla solar"}])
+        self.assertEqual(ideas, ["Video 5", "Marea de datos", "Ritmo Fibonacci"])
+        norm = {A._normalizar_titulo(i) for i in ideas}
+        self.assertNotIn("video 4", norm)
+        self.assertNotIn("paz interior", norm)
+
+    def test_orden_para_retirar_el_respaldo_provisional(self):
+        texto = "\n".join(A.ORDEN_RETIRAR_RESPALDO)
+        self.assertIn("starseed-sintesis-respaldo.timer", texto)
+        self.assertIn("starseed-sintesis-respaldo.service", texto)
+        self.assertIn("sintesis_hoy.py", texto)
+        self.assertIn("daemon-reload", texto)
 
 
 class TestHumoSinRed(unittest.TestCase):
