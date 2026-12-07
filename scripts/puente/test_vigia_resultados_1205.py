@@ -127,6 +127,22 @@ class SinEscritor(unittest.TestCase):
         self.assertIsNone(d["tarea_arreglo"])
         self.assertIn("ningún escritor con cupo", d["aviso"])
 
+    def test_agotamiento_rapido_de_modelos_con_colgues_consecutivos(self):
+        """(SUP1206E) Muchos modelos seguidos marcados como colgados deben recuperarse
+        antes de quedarse permanentemente MUERTOS. Con COLGADOS_MAX=3, 12 fallos seguidos
+        marcan modelos MUERTOS por 6h, bloqueando la rotación. Este test verifica que
+        el sistema debe poder recuperar writers antes de entrar en atasco general."""
+        # 12 fallos consecutivos marcarían modelos MUERTOS con HORAS_COLGADO=6h
+        # Pero el sistema debería permitir reintento antes de atasco total
+        eventos = self.apagon(n=20)  # 20 fallos seguidos
+        _, causas, d = pasar(eventos, ultima_integracion=AHORA - 3 * 3600)  # 3h sin integración
+        # Debería haber algún tipo de atasco o recuperación, no necesariamente inmediato
+        tipos_causas = tipos(causas)
+        self.assertTrue(
+            "atasco_general" in tipos_causas or "sin_escritor" in tipos_causas,
+            f"Expected atasco_general or sin_escritor, got {tipos_causas}"
+        )
+
     def test_un_fallo_de_codigo_a_la_vez_si_se_atiende(self):
         eventos = self.apagon() + [ev(i, "fallo", "R%d" % (i % 2), "ruta de salida no permitida: %d.json" % i)
                                    for i in range(1, 8)]

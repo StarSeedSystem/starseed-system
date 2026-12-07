@@ -730,7 +730,7 @@ HORAS_PAGO = int(os.environ.get("STARSEED_HORAS_PAGO", "6"))
 # costaba ~300 s y la siguiente tarea lo volvía a elegir, porque MUERTOS vive solo en
 # memoria y el orquestador se relanza a menudo. La racha de cuelgues se guarda en
 # disco y a la COLGADOS_MAX seguida el modelo sale de la rotación HORAS_COLGADO horas.
-COLGADOS_MAX = int(os.environ.get("STARSEED_COLGADOS_MAX", "3"))
+COLGADOS_MAX = int(os.environ.get("STARSEED_COLGADOS_MAX", "5"))
 HORAS_COLGADO = int(os.environ.get("STARSEED_HORAS_COLGADO", "6"))
 ARCHIVO_COLGADOS = os.path.expanduser("~/.starseed/colgados.json")
 

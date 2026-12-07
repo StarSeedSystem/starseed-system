@@ -72,10 +72,12 @@ class ApartarSiSeCuelga(unittest.TestCase):
         with mock.patch.object(enjambre, "marcar_sin_cupo"):
             self.assertFalse(enjambre.apartar_si_se_cuelga("T1", M1))
             self.assertFalse(enjambre.apartar_si_se_cuelga("T1", M1))
+            self.assertFalse(enjambre.apartar_si_se_cuelga("T1", M1))
+            self.assertFalse(enjambre.apartar_si_se_cuelga("T1", M1))
             self.assertTrue(enjambre.apartar_si_se_cuelga("T1", M1))
         self.assertIn(M1, enjambre.MUERTOS)
         d = json.load(open(self.archivo, encoding="utf-8"))
-        self.assertEqual(d[M1]["seguidos"], 3)
+        self.assertEqual(d[M1]["seguidos"], 5)
 
     def test_un_exito_a_mitad_reinicia(self):
         with mock.patch.object(enjambre, "marcar_sin_cupo"):
