@@ -9,10 +9,19 @@ import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from contextlib import contextmanager
 from typing import Any
 
-from canal_mensajes import _es_tecnico
+from canal_mensajes import (
+    _es_tecnico,
+    _para_html,
+    _cortar,
+    CHAT as CANAL_CHAT,
+    TOKEN as CANAL_TOKEN,
+    LIMITE_PIE,
+    foto as canal_foto,
+)
 from peticiones_reglas import TIPOS, INDICACIONES
 
 CASA = os.path.expanduser("~")
@@ -326,25 +335,31 @@ def ffmpeg(args: list[str]) -> int:
     return subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + args, capture_output=True, timeout=1800).returncode
 
 
-def subir(metodo: str, campo: str, ruta: str, pie: str) -> dict[str, Any]:
-    import uuid
+def _subir_archivo(metodo: str, campo: str, ruta: str, pie: str, content_type: str = "application/octet-stream") -> dict[str, Any]:
+    """Sube un archivo a Telegram con enrutado técnico al Mando."""
     frontera = uuid.uuid4().hex
     partes = []
-    destino_chat = os.environ.get("TELEGRAM_SINTESIS_CHAT_ID", "")
+    destino_chat = CANAL_CHAT
     if _es_tecnico(pie):
-        destino_chat = os.environ.get("TELEGRAM_MANDO_CHAT_ID", "")
-    for k, v in (("chat_id", destino_chat), ("caption", pie[:1000])):
+        destino_chat = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CANAL_CHAT)
+    for k, v in (("chat_id", destino_chat), ("caption", _cortar(_para_html(pie), LIMITE_PIE))):
         partes.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (frontera, k, v)).encode())
     with open(ruta, "rb") as f:
         contenido = f.read()
     cabecera = ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\n'
-                'Content-Type: application/octet-stream\r\n\r\n' % (frontera, campo, os.path.basename(ruta)))
+                'Content-Type: %s\r\n\r\n' % (frontera, campo, os.path.basename(ruta), content_type))
     partes.append(cabecera.encode() + contenido + b"\r\n")
     partes.append(("--%s--\r\n" % frontera).encode())
-    token = os.environ.get("TELEGRAM_SINTESIS_BOT_TOKEN", "")
-    req = urllib.request.Request("https://api.telegram.org/bot%s/%s" % (token, metodo), b"".join(partes),
+    req = urllib.request.Request("https://api.telegram.org/bot%s/%s" % (CANAL_TOKEN, metodo), b"".join(partes),
                                   {"Content-Type": "multipart/form-data; boundary=%s" % frontera})
     return _respuesta_http(lambda: urllib.request.urlopen(req, timeout=900))
+
+
+def subir(metodo: str, campo: str, ruta: str, pie: str) -> dict[str, Any]:
+    """Compatibilidad: delega al nuevo mensajero (canal_foto para fotos, _subir_archivo para resto)."""
+    if metodo == "sendPhoto":
+        return canal_foto(ruta, pie)
+    return _subir_archivo(metodo, campo, ruta, pie)
 
 
 def enviar_resultado(tipo: str, ruta: str, titulo: str) -> None:
