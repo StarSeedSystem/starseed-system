@@ -5211,6 +5211,31 @@ def errores_de_a1(detalle):
     return lineas
 
 
+_RE_PASO_GITHUB = re.compile(r"en GitHub \(run [^)]*\) falla «([^»]+)»")
+_RE_PASO_A1 = re.compile(r"^en el A1: ([^:\n]+):")
+
+
+def paso_del_rojo(detalle):
+    """PURA (VGR1207): qué puerta falló según el detalle remoto («tsc», «vitest», «pytest», «pruebas del
+    puente»…), o "" si no consta.
+
+    El A1 y GitHub corren tsc ANTES que vitest y pytest: si la que falla es otra, tsc pasó. MEDIDO el
+    07-12: SIN1114Ac-d1-d3b moría en 97 s con «tsc sigue con 1 errores» (una línea sin «error TS»), el
+    orquestador la mandaba «reparar» como TypeScript y volvía a conservar la rama."""
+    s = str(detalle or "")
+    m = _RE_PASO_GITHUB.search(s) or _RE_PASO_A1.search(s)
+    return m.group(1).strip() if m else ""
+
+
+def rojo_de_tsc(detalle):
+    """PURA (VGR1207): ¿el rojo remoto es de tsc, o de una puerta de pruebas que corre después?
+
+    Ante la duda («no consta el paso») devuelve True: se prefiere no integrar a dar por bueno un tsc
+    que no se sabe si pasó."""
+    paso = paso_del_rojo(detalle)
+    return not paso or paso.lower() == "tsc"
+
+
 def _copiar_indice(cwd, destino):
     """(SUP0411A) Copia el índice del worktree del agente a `destino` (la foto lo usa de partida). False si
     no se pudo: entonces la foto parte de `read-tree HEAD`, como antes."""
@@ -5343,7 +5368,12 @@ def tsc_en_a1(cwd, log=None, comprobar=None, en_github=None):
                             "detalle": str(detalle_gh)[:160],
                             "run_id": run_id,
                         }
-                    return (0, []) if ok_gh else (1, errores_de_a1(detalle_gh))
+                        return 0, []
+                    if not rojo_de_tsc(detalle_gh):
+                        evento("aviso", tid, "puerta tsc: GitHub en rojo por «%s», no por tsc → tsc en verde"
+                               % paso_del_rojo(detalle_gh))
+                        return 0, []
+                    return 1, errores_de_a1(detalle_gh)
                 evento("aviso", tid, "puerta tsc: GitHub sin veredicto en %.0f s → A1 o Mac" % (time.time() - inicio_gh))
             if comprobar is None:
                 return None
@@ -5359,7 +5389,13 @@ def tsc_en_a1(cwd, log=None, comprobar=None, en_github=None):
         evento("aviso", tid, "puerta tsc: Mac (%.0f s; A1: %s)" % (seg, str(detalle)[:160]))
         return None
     evento("aviso", tid, "puerta tsc: A1 (%.0f s) %s" % (seg, "en verde" if ok else "en rojo"))
-    return (0, []) if ok else (1, errores_de_a1(detalle))
+    if ok:
+        return 0, []
+    if not rojo_de_tsc(detalle):
+        evento("aviso", tid, "puerta tsc: el A1 en rojo por «%s», no por tsc → tsc en verde"
+               % paso_del_rojo(detalle))
+        return 0, []
+    return 1, errores_de_a1(detalle)
 
 
 def tsc(cwd, log):
