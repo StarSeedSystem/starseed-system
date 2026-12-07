@@ -1,0 +1,160 @@
+{
+ "ola": "nube-20261207",
+ "tareas": [
+  {
+   "ola": "direccion-1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Pestaña Genesis de los chats: zona de mensajes grande, pantalla completa y las herramientas de los chats de Astraura, especializadas para cada canal de dirección (MetaGenesis, Genesis y PoliGenesis)",
+   "archivos": [
+    "src/components/chats-genesis/"
+   ],
+   "depende": [],
+   "revisor_quitadas": [
+    "CAN1201D"
+   ],
+   "corregido": "2026-11-30 21:01:21",
+   "segundos": 14,
+   "t": "2026-12-01 11:40:12",
+   "quitar_dependencias": [
+    "CAN1201D"
+   ],
+   "revisado_por": "revisor-bloqueadas",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus",
+    "opencode/deepseek-v4.1-flash-free",
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "opencode/big-pickle"
+   ],
+   "intentos_auto": 10,
+   "id": "GEN1201Vc",
+   "prompt": "GEN1201V · VA DESPUÉS DE CAN1201D (mismo componente hilo-puente.tsx). PETICIÓN DE MAGGASUKHA (30-11, con captura de Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed»): «la vista de esa pestaña de chats es muy pequeña la sección de mensajes y faltan más opciones como en la pestaña de chats de Astraura principal, como para abrir en pantalla completa y las demás opciones y herramientas de chats, pero especializadas para cada caso de canal de dirección, innovador e intuitivo para el desarrollo profesional especializado de cada canal de producción de MetaGenesis, y también para las versiones de PoliGenesis y de Genesis». En la captura la cabecera del canal (descripción + fichas de herramientas + aviso) se come la pantalla y el hilo queda en una franja; no hay pantalla completa ni las opciones de la pestaña «Chats» principal. TAREA: 1) Reutiliza el chat principal de Astraura (pestaña «Chats»: busca su componente en src/components) en vez de mantener un hilo aparte: misma zona de mensajes amplia, pantalla completa con transición fluida, buscar en el hilo, adjuntos, responder/citar, copiar, fijar, filtros por autor (director, agente, persona) y ajustes del chat. 2) Especialización por canal, a partir del perfil que ya existe (canalPorPuenteAstraura en src/lib/mando/canales-especializados.ts): cabecera plegable y compacta con las herramientas propias de cada canal como acciones de verdad, no solo fichas — Principal/dirección: estado de encargos y compilaciones, pedir compilación (con confirmación), tabla de la última ronda de pruebas; General/puente: enjambre, puertas, colas; Audiovisual y diseño: tablero de casos, Stitch/DESIGN.md, Higgsfield SIEMPRE con aprobación previa (higgsfield_aprobado.py), NotebookLM, Drive de producción; Avisos de los directores: solo lectura con filtros. 3) Lo mismo para Genesis (la cuenta de la persona: «Agente de Mi Genesis») y PoliGenesis (grupos y páginas), con sus propios canales cuando existan y un estado vacío que explique cómo crear uno. 4) Diseño del sistema de StarSeed, intuitivo, sin jerga; legible y sin cortes a 390 px, tableta y escritorio; el hilo ocupa la mayor parte del alto en todos los tamaños. 5) Pruebas vitest (pantalla completa abre y cierra; cabecera plegable; acciones por canal visibles según el perfil) y capturas en los tres tamaños. Las pruebas no tocan Telegram, GitHub ni credenciales; ninguna acción de canal que gaste créditos o publique se lanza sin confirmación de la persona.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/components/chats-genesis/ no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Casos con número: registro, botones con callback, hilos, «#n …», respuestas cortas y banco de ideas",
+   "archivos": [
+    "scripts/puente/canal_casos.py",
+    "scripts/puente/test_canal_casos.py",
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/libro_recomendaciones.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ],
+   "segundos": 2559,
+   "t": "2026-12-07 15:10:31",
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "freellmapi/auto"
+   ],
+   "intentos_auto": 1,
+   "rama": "ola/CAN1130B",
+   "sha": "0cc040a17cde9d3d5ab85fa7b210a2ec400f163b",
+   "trabajo_en_rama": true,
+   "fallo_lineas": [
+    "E       IndexError: list index out of range",
+    "FAILED scripts/puente/test_peticiones_telegram_dis1126a.py::test_decir_firma_y_refleja"
+   ],
+   "id": "CAN1130Bb",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. §5 completo. Registro ~/.starseed/peticiones/expedientes.json (migra el sembrado de ~/.starseed/canal/expedientes.json, 12 casos, conservando ids, y deja allí un enlace simbólico). El bucle de getUpdates pide allowed_updates=[message,callback_query] y atiende callback_query caso:{n}:{si|cambios|pausa|ver|a|b} (answerCallbackQuery, historial, editar tarjeta). «#n sí|cambios: …|pausa|tema: …» y cualquier respuesta dentro del hilo de un caso (reply_to_message.message_id == mensaje_raiz o un avance del caso) se aplican a ese caso. Respuestas cortas (sí, ok, dale, no, adelante) → última pregunta abierta; si no hay, plantilla «¿Sí a qué? Dime el número del caso». Banco de ideas ~/.starseed/peticiones/banco_ideas.json sembrado desde el inventario del 30-11 (el JSON de ideas se copia desde la Mac ~/.starseed/produccion/inventario/; si no está, deja la importación como orden). libro_recomendaciones.py escribe al banco. Pruebas §10.3.\n\n## REPARACIÓN\nRepara las pruebas que fallaron y conserva las que ya pasan:\n✓ src/lib/__tests__/ss-meta-limite.test.ts (4 tests) 254ms\n ✓ src/lib/__tests__/persona-avatar-vivo.test.ts (4 tests) 40ms\n ✓ src/lib/__tests__/paquete-linux-webrtc.test.ts (4 tests) 30ms\n ✓ src/lib/__tests__/router-presupuesto.test.ts (5 tests) 8ms\n ✓ src/lib/__tests__/mando-modelos-partir.test.ts (3 tests) 12ms\n ✓ src/lib/__tests__/mando-numero-ola.test.ts (4 tests) 9ms\n ✓ src/lib/__tests__/mando-asistente-acciones.test.ts (4 tests) 139ms\n ✓ src/lib/__tests__/sin-node-en-cliente.test.ts (1 test) 6ms\n ✓ src/lib/__tests__/comprimir-imagen.test.ts (2 tests) 7ms\n ✓ src/lib/__tests__/os-subidas-inmutables.test.ts (3 tests) 83ms\n ✓ src/lib/__tests__/nombre-genesis.test.ts (2 tests) 77722ms\n ✓ src/lib/__tests__/sin-vitest-en-produccion.test.ts (2 tests) 74197ms\n   ✓ guardia: vitest solo en pruebas > ningún archivo de producción de src/ importa vitest 74084ms\n ✓ src/lib/__tests__/mundo-escenarios.test.ts (19 tests) 75ms\n ✓ src/lib/__tests__/dashboards-sync-consumo.test.tsx (6 tests) 170ms\n ✓ src/lib/__tests__/mundo-simulacion-1025u.test.ts (16 tests) 402ms\n ✓ src/lib/__tests__/mundo-habitantes.test.ts (22 tests) 146ms\n Test Files  138 passed (138)\n      Tests  1398 passed (1398)\n   Duration  129.13s (transform 76.94s, setup 30.71s, collect 265.96s, tests 198.84s, environment 77.21s, prepare 42.84s)\nstderr | src/lib/__tests__/mundo-habitantes.test.ts\nstderr | src/lib/__tests__/mundo-habitantes.test.ts > leerHabitantesDeCuenta · con las fuentes inyectadas > si una fuente falla, las demás siguen y se dice cuál\n[avatares] fallo { contexto: 'mundo.bots-entidad', error: 'Error' }\nstderr | src/lib/__tests__/mundo-habitantes.test.ts > leerHabitantesDeCuenta · con las fuentes inyectadas > las fuentes que lanzan no tumban la lectura\n[avatares] fallo { contexto: 'mundo.personalidades', error: 'Error' }\n[avatares] fallo { contexto: 'mundo.agentes-grupo', error: 'Error' }\n[avatares] fallo { contexto: 'mundo.entidades', error: 'Error' }\nscripts/puente/test_canal_casos.py\n$ env PYTHONPATH=/Users/alex/Documents/starseed-wt/CAN1130B/scripts/puente /opt/homebrew/bin/python3 -m unittest -q scripts/puente/test_accesos_director_acc1121d.py scripts/puente/test_oracle_nodo.py scripts/puente/test_sincronizador_direccion.py\nRan 95 tests in 1.730s\n$ env PYTHONPATH=/Users/alex/Documents/starseed-wt/CAN1130B/scripts/puente /opt/homebrew/bin/python3 -m pytest -q scripts/puente/test_canal_casos.py scripts/puente/test_canal_mensajes.py scripts/puente/test_genesis_chats_cruce.py scripts/puente/test_peticiones_clientes.py scripts/puente/test_peticiones_puerta.py scripts/puente/test_peticiones_telegram.py scripts/puente/test_peticiones_telegram_dir1121b.py scripts/puente/test_peticiones_telegram_dis1126a.py scripts/puente/test_peticiones_telegram_pet1116e.py scripts/puente/test_peticiones_telegram_respaldo.py scripts/puente/test_peticiones_telegram_ses1113a.py scripts/puente/test_sintesis_multiformato.py scripts/puente/test_te_toca_aceptar_1126.py\n=================================== FAILURES ===================================\n__________________________ test_decir_firma_y_refleja __________________________\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x107b48600>\n    def test_decir_firma_y_refleja(monkeypatch):\nE       IndexError: list index out of range\nscripts/puente/test_peticiones_telegram_dis1126a.py:91: IndexError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_peticiones_telegram_dis1126a.py::test_decir_firma_y_refleja\n1 failed, 337 passed in 172.56s (0:02:52)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CON1206A",
+   "ola": "CON1206",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "src/lib/mando/canales-especializados.ts",
+    "src/lib/mando/canales-nombres.ts",
+    "src/lib/mando/canales-direccion-servidor.ts",
+    "src/lib/mando/__tests__/canales-especializados.test.ts",
+    "src/lib/mando/__tests__/canales-nombres.test.ts"
+   ],
+   "titulo": "Canal «Contactos y difusión»: registro web del 4.º canal de dirección",
+   "prompt": "Maggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nAñade el canal `contactos` a la web, de punta a punta y en un solo cambio (si falta un sitio, tsc falla):\n1) `canales-especializados.ts`: `IdCanalEspecializado` incluye `\"contactos\"`; `ORDEN_CANALES_ESPECIALIZADOS` lo pone el cuarto; `PERFILES_CANALES.contactos` completo (nombre «Contactos y difusión», nombreCorto, descripción, rol del director de contactos, capacidades, herramientas de categoría `alcance` que YA existen —agente de alcance, fichas, lista, aprobación, envío en sombra, libreta de Contactos, dirección de difusión—, reglasClave del §5 del contrato, 3–4 accionesRapidas útiles: «buscar referencias afines», «analizar un vídeo o perfil para un mensaje», «redactar mensaje para…», «ver la lista y sus estados»; medios según el §1; tono nuevo `\"amber\"`). Si `tono` se usa para elegir clases o colores en algún componente, añade el caso ámbar ahí también (busca con grep `tono` y `\"emerald\"`).\n2) `canales-nombres.ts`: `IdCanalDireccion` y `NOMBRES_CANALES_POR_DEFECTO.contactos = \"Contactos y difusión\"`.\n3) `canales-direccion-servidor.ts`: `esIdCanalEspecializado` acepta `contactos`; el hilo es `contactos.jsonl` (lo da `jsonl_local` de `~/.starseed/canales-direccion.json`, que ya tiene la entrada); el resumen del canal incluye el estado del alcance (lo que hoy se lee para `audiovisual` desde `starseed_memory_root/alcance`), sin nombres ni direcciones de personas.\n4) Recorre con grep todos los `switch`, `Record<IdCanal…>`, listas literales `[\"principal\", \"general\", \"audiovisual\"]` y `Exclude<IdCanalEspecializado, …>` de `src/` y complétalos (también `chat-director.tsx`, `panel-chat-especializado.tsx`, `centro-mando.tsx`, `chat-orquestacion.tsx` y `src/app/api/mando/canales-direccion/route.ts` si lo necesitan: tócalos y dilo).\n5) Pruebas: el canal aparece cuarto, su perfil tiene todos los campos, el nombre por defecto es el del contrato, `esIdCanalEspecializado(\"contactos\")` es verdadero y uno inventado sigue siendo falso. Corre `npx vitest run src/lib/mando src/components/mando` y deja todo en verde.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (usa carpetas temporales e inyecta dependencias). No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres pruebas. Datos de personas reales NUNCA en el repositorio: solo en el almacén privado del alcance. Nada se envía a nadie sin aprobación humana. No instales nada en el A1 ni apliques migraciones: eso lo hace la dirección."
+  },
+  {
+   "id": "CAN1130E",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "titulo": "Voz de los agentes del canal: estilo común y filtro de salida con pruebas de salidas malas",
+   "archivos": [
+    "scripts/puente/canal_estilo.py",
+    "scripts/puente/test_canal_estilo.py",
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/contexto_agente.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. §8. canal_estilo.py: instrucción de sistema común (principios §3, plantillas §4, ejemplo antes/después, nombre «Maggasukha») que usan el bot, el planificador de peticiones, la síntesis, el puente de Hermes del canal (sincronizador_direccion) y contexto_agente para los roles audiovisual/diseño. Filtro de salida: nombre, markdown→HTML, longitud (resumen con el modelo gratuito o documento enlazado), jerga prohibida. Pruebas con 10 salidas «malas» reales del diagnóstico (§2).",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "id": "CAN1130G",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "titulo": "Avisos técnicos fuera del chat de diseño",
+   "archivos": [
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/verificar_accesos.py",
+    "scripts/puente/genesis_canon_logica.py",
+    "scripts/puente/test_canal_mensajes.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Todo aviso sin decisión para Maggasukha ni avance de un caso (Mac 401/sin respuesta, sesiones, reintentos, colas, reinicios, accesos) va al Mando por canal_mensajes con destino «tecnico». Al chat de diseño solo llega, una vez, si un caso queda bloqueado más de 24 h, con la plantilla ⚠️ en palabras simples. Prueba §10.5.",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "BIB1201C-d1-d3"
+   ],
+   "id": "BIB1201C-d2-d1",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/test_capas_cuenta.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py, scripts/puente/contexto_agente.py, scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió BIB1201C-d2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "BIB1201C-d2"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1207-122331.json": [
+   "CAN1130Bb",
+   "CON1206A",
+   "BIB1201C-d2-d1",
+   "GEN1201Vc",
+   "CAN1130E",
+   "CAN1130G"
+  ]
+ }
+}
