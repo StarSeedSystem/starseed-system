@@ -3916,5 +3916,34 @@
    "src/lib/library/capas-personales.ts"
   ],
   "prompt": "Los partes del canal de diseño enlazan a `/library?tab=personal&capa=produccion-starseed&ruta=<ruta>&archivo=<ruta/archivo>` (ver scripts/puente/director_audiovisual.py, enlace_biblioteca_capa). Hoy page.tsx ignora capa, ruta y archivo: el enlace solo abre la pestaña personal. (1) Lee esos parámetros, abre la capa «Producción StarSeed» (library-projects.tsx y api/library/produccion, servida por la neurona desde la Maggabox, local-first) y navega a la ruta; con archivo, abre su vista previa (imagen, vídeo, markdown). (2) Añade a la API el listado de una carpeta de la capa y la lectura de un archivo por ruta, sin salir de la capa (rechaza '..' y rutas absolutas). (3) Botón «Abrir en Google Drive» cuando la carpeta tenga su gemela: el mismo árbol vive en Drive › Pláticas y videos › Producción StarSeed (scripts/puente/espejo_capa.py). (4) Pruebas de vitest y tsc en verde; verifica en localhost con la carpeta «4 · Identidad y personajes/Avatares de Astraura/Aurora»."
+ },
+ {
+  "id": "EQC1206R",
+  "ola": "EQC1206",
+  "prioridad": 90,
+  "capacidad": "media",
+  "depende": [],
+  "adelantar": "2026-12-06 19:20 · dirección principal",
+  "titulo": "equipo_claude: llamar_con_relevo falla con run=None y Fable no puede leer archivos del repositorio",
+  "archivos": [
+   "scripts/puente/equipo_claude.py",
+   "scripts/puente/test_equipo_claude.py"
+  ],
+  "prompt": "(1) `llamar_con_relevo(...)` pasa `run=None` a `llamar`, que sustituye el valor por defecto `correr_en_grupo` y termina en «TypeError: 'NoneType' object is not callable | relevo: todos los motores fallaron». Si run es None, no lo pases (o usa correr_en_grupo). (2) Con `con_herramientas=True` y `cwd` = repositorio, la dirección creativa (Fable) respondió que no pudo abrir memory/principles.md ni otros archivos: revisa en `orden()` las herramientas permitidas y los permisos de lectura para que pueda leer el repositorio. Añade pruebas para ambos casos; nada de red en las pruebas."
+ },
+ {
+  "id": "RRM1206A",
+  "ola": "RRM1206",
+  "prioridad": 85,
+  "capacidad": "media",
+  "depende": [],
+  "adelantar": "2026-12-06 19:25 · dirección principal",
+  "titulo": "render_remoto.py no puede renderizar en la Maggabox: rutas de la Mac, sin copia de archivos y blender fuera del PATH",
+  "archivos": [
+   "scripts/arsenal/render_remoto.py",
+   "scripts/arsenal/render_previz.py",
+   "scripts/arsenal/test_render_remoto.py"
+  ],
+  "prompt": "`render_previz.py --nodo maggabox` delega en render_remoto.py, que ejecuta en la Maggabox `blender -b -P <ruta de la Mac>` sin copiar antes el motor, el spec ni los recursos, y `blender` no está en el PATH (está en ~/StarSeed-almacen/arsenal/blender/blender). Arréglalo siguiendo el patrón que ya funcionó el 06-12 en ~/.starseed/produccion/taller/HOLO1206/02-geometria/correr.sh: copiar por tar a ~/StarSeed-almacen/taller/<escena>/, un solo Blender con flock, `timeout -k 20 <tope> nice -n 10`, estado.json, traer los PNG de vuelta y CYCLES en CPU cuando el nodo no tiene GPU (EEVEE no arranca sin pantalla). Pruebas con `run` simulado, sin red."
  }
 ]
