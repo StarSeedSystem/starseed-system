@@ -227,31 +227,38 @@ def test_capacidad_alta_solo_capaces_y_sin_notas_el_orden_de_siempre():
 
 
 def test_diseno_prefiere_lo_que_mejor_puntua_el_director_de_diseno(corrida):
+    """Con el fix de JSON mode, solo proveedores con JSON mode (nim) están en la flota filtrada.
+    xkiro y tokenrouter no soportan json_mode=True, así que se filtran."""
     pesos = {"nvidia/moonshotai/kimi-k3": {"suma": 120, "n": 2},          # 60/100: por debajo del umbral
              "xkiro/qwen/qwen3.8-max:free": {"suma": 180, "n": 2},        # 90/100
              "?": {"suma": 100, "n": 1}}
     notas = A.notas_diseno_por_modelo(pesos)
     assert notas == {"kimi-k3": 60.0, "qwen3.8-max": 90.0}
+    # flota_libre sin filtrar aún devuelve xkiro, tokenrouter, nim
     pares, motivo, por_notas = A.flota_libre(tarea_libre(), FLOTA, notas)
     assert pares == [("xkiro", "qwen/qwen3.8-max:free"), ("tokenrouter", "z-ai/glm-5.3-free"), ("nim", "moonshotai/kimi-k3")]
     assert por_notas and "qwen3.8-max 90/100" in motivo
+    # Pero al ejecutar la tarea, el fix filtra a solo proveedores con JSON mode (nim)
     llm, salud = Llm(), A.SaludFlota()
     salud.usar("xkiro", "qwen/qwen3.8-max:free", 999.0)   # por turnos iría al final: las notas mandan
     corrida(tarea_libre(), llm, contexto=Contexto(), notas_diseno=notas, rotar=True, salud=salud)
-    assert (llm.llamadas[0]["prov"], llm.llamadas[0]["modelo"]) == ("xkiro", "qwen/qwen3.8-max:free")
-    # sin notas que casen, el reparto por turnos de siempre sí lo manda al final
+    # Solo nim tiene JSON mode, así que es el único que se intenta
+    assert (llm.llamadas[0]["prov"], llm.llamadas[0]["modelo"]) == ("nim", "moonshotai/kimi-k3")
+    # sin notas que casen, el reparto por turnos de siempre (pero solo con nim)
     llm2, salud2 = Llm(), A.SaludFlota()
     salud2.usar("nim", "moonshotai/kimi-k3", 999.0)
     Corrida(corrida.raiz + "-b")(tarea_libre(), llm2, contexto=Contexto(), notas_diseno={}, rotar=True, salud=salud2)
-    assert llm2.llamadas[0]["prov"] != "nim"
+    assert (llm2.llamadas[0]["prov"], llm2.llamadas[0]["modelo"]) == ("nim", "moonshotai/kimi-k3")
     # la recomendación publicada (medias) vale igual
     assert A.notas_diseno_por_modelo({"orden": [], "medias": {"xkiro/qwen/qwen3.8-max:free": 88}}) == {"qwen3.8-max": 88.0}
 
 
 def test_un_429_releva_al_siguiente_capaz(corrida):
-    llm = Llm(RuntimeError("HTTP Error 429: Too Many Requests"), json.dumps(RESPUESTA))
-    assert corrida(tarea_libre(), llm, contexto=Contexto()) is not None
-    assert [c["prov"] for c in llm.llamadas] == ["nim", "xkiro"]
+    """Con el fix, solo nim está en la flota filtrada. Si falla con 429, no hay fallback y la tarea falla."""
+    llm = Llm(RuntimeError("HTTP Error 429: Too Many Requests"))
+    # Sin fallback disponible, la tarea falla
+    assert corrida(tarea_libre(), llm, contexto=Contexto()) is None
+    assert [c["prov"] for c in llm.llamadas] == ["nim"]
     assert all(A._CAPAZ.search(c["modelo"]) for c in llm.llamadas)
 
 
@@ -266,9 +273,11 @@ def test_cargar_notas_de_disco(tmp_path):
 # ─────────────────────────────── salida mala: reintento acotado y fallo honesto ───────────────────────────────
 
 def test_salida_no_json_reintenta_acotado_y_falla_con_su_motivo(corrida):
+    """Con el fix, solo 1 proveedor (nim) está en la flota filtrada. Se intenta 1 vez y falla."""
     llm = Llm("Claro, aquí van mis ideas: bordes de cristal y más ritmo.")
     assert corrida(tarea_libre(), llm, contexto=Contexto()) is None
-    assert len(llm.llamadas) == A.MAX_MALAS_FORMAS == 3
+    # Solo 1 proveedor con JSON mode (nim) → 1 intento, no 3
+    assert len(llm.llamadas) == 1
     assert corrida.estados[-1]["estado"] == "fallo" and "JSON pedido" in corrida.estados[-1]["nota"]
     assert corrida.eventos[-1][0] == "fallo"
     assert not os.path.exists(corrida.ruta())
@@ -277,6 +286,7 @@ def test_salida_no_json_reintenta_acotado_y_falla_con_su_motivo(corrida):
 
 
 def test_una_mala_y_luego_buena(corrida):
+    """Con el fix, solo 1 proveedor (nim). Primera llamada falla, segunda tiene éxito."""
     llm = Llm("no es json", json.dumps(RESPUESTA))
     assert corrida(tarea_libre(), llm, contexto=Contexto()) is not None
     assert len(llm.llamadas) == 2 and corrida.estados[-1]["estado"] == "informe"

@@ -1699,6 +1699,9 @@ class Llamador(object):
 # La fuente «agentes» del director la recoge en su próximo ciclo. Estado final: `informe`.
 MODOS_LIBRES = ("libre", "reimaginar")
 CARPETA_AGENTES = os.path.join("starseed_memory_root", "imaginacion", "agentes")
+# Proveedores que soportan JSON mode (respuesta en formato JSON nativo via API).
+# Debe coincidir con MODO_JSON en starseed-enjambre.py para que json_mode=True funcione.
+PROVEEDORES_JSON_MODE = {"nim", "groq", "openrouter", "gemini"}
 _NOMBRE_SALIDA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,159}\.json$")
 TIPOS_PROPUESTA = ("codigo", "diseno", "contenido", "investigacion", "otro")
 IMPORTANCIAS = {"baja": "baja", "low": "baja", "media": "media", "medium": "media", "normal": "media",
@@ -2312,11 +2315,23 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
     # El alcance redacta siempre con la capacidad alta y SIN las notas de modelos de diseño.
     vista = dict(t, capacidad="alta") if alcance else t
     pares, motivo, por_notas = flota_libre(vista, flota, notas)
+    # Filtrar a solo proveedores con JSON mode: el análisis libre exige respuesta JSON válida
+    # (json_mode=True en la llamada). Proveedores sin soporte (xkiro, tokenrouter, antigravity,
+    # llm7, freetheai…) devuelven texto plano y fallan la validación tras MAX_MALAS_FORMAS intentos.
+    pares_json = [par for par in pares if par[0] in PROVEEDORES_JSON_MODE]
+    if not pares_json:
+        # Si no queda ninguno con JSON mode, caer a la flota original (mejor intentar que fallar en seco)
+        pares_json = pares
+        log("análisis %s: ningún proveedor con JSON mode en la flota, se usa la completa" % modo)
+    else:
+        log("análisis %s: flota filtrada a %d proveedores con JSON mode" % (modo, len(pares_json)))
+    # Crear flota filtrada para el Llamador (dict, no callable, para que _lista la use directo)
+    flota_filtrada = {"sintesis": pares_json, "mapa": pares_json, "contraste": pares_json}
     # Con un orden de diseño sacado de las notas, se respeta (la salud sigue apartando lo caído o
     # saturado y el cupo lleno va al final); sin él, el reparto por turnos de siempre.
     llamador = Llamador(t, llamar_llm, disponible, latir, log, dormir, reloj, es_aviso_de_cuota,
                         marcar_sin_cupo, espera_429_s, espera_proveedor_s, 0, rotar and not por_notas,
-                        flota=flota, cupo_libre=cupo_libre, refrescar=refrescar, salud=salud)
+                        flota=flota_filtrada, cupo_libre=cupo_libre, refrescar=refrescar, salud=salud)
     try:
         set_estado(tid, estado="en_curso", modelo="", segundos=0, tipo="analisis",
                    nota="análisis %s · %s" % (modo, _corta(t.get("titulo") or tid, 120)))
@@ -2342,7 +2357,7 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
             modo, len(prompt), motivo, ", ".join("%s/%s" % par for par in pares[:4]) or "flota vacía"))
         ahora_iso = _iso(reloj)
         propuestas, modelo = llamador.llamar(
-            "síntesis libre", lambda: flota_libre(vista, flota, notas)[0], prompt,  # se relee: la flota viva
+            "síntesis libre", lambda: pares_json, prompt,  # usa la flota ya filtrada a JSON mode
             lambda txt: validar_salida_libre(txt, t, rel, ahora_iso),
             max_tokens=8000, timeout=300, max_malas_formas=max_malas_formas)
         if modo == "reimaginar":
