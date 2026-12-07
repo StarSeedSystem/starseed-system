@@ -20,6 +20,7 @@ import { cargarEventos, clasificar } from "@/lib/mando/eventos";
 import type { EventoRelevo } from "@/lib/mando/tipos";
 import { ChatAgentePuente } from "@/components/mando/chat-agente-puente";
 import { PanelChatEspecializado } from "@/components/mando/panel-chat-especializado";
+import { NOMBRES_CANALES_POR_DEFECTO } from "@/lib/mando/canales-nombres";
 
 /** Intervalo de sondeo del bus (ms). */
 // (2026-09-25) 45 s y nunca con la pestaña oculta: cada sondeo son 100 filas del bus de Supabase.
@@ -68,8 +69,8 @@ function Mensaje({ evento }: { evento: EventoRelevo }) {
 }
 
 export function ChatOrquestacion() {
-    // Tres secciones: asistente técnico, estudio de producción audiovisual/diseño/promoción y bus de orquestación.
-    const [seccion, setSeccion] = useState<"asistente" | "audiovisual" | "orquestacion">("asistente");
+    // Cuatro secciones: asistente técnico, estudio audiovisual/diseño/promoción, contactos y difusión, y bus de orquestación.
+    const [seccion, setSeccion] = useState<"asistente" | "audiovisual" | "contactos" | "orquestacion">("asistente");
     const [eventos, setEventos] = useState<EventoRelevo[]>([]);
     const [cargando, setCargando] = useState(true);
     const sondeo = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -109,6 +110,15 @@ export function ChatOrquestacion() {
             <div className="space-y-3">
                 <SelectorSeccion seccion={seccion} onCambio={setSeccion} />
                 <PanelChatEspecializado canal="audiovisual" modo="integrado" />
+            </div>
+        );
+    }
+
+    if (seccion === "contactos") {
+        return (
+            <div className="space-y-3">
+                <SelectorSeccion seccion={seccion} onCambio={setSeccion} />
+                <PanelChatEspecializado canal="contactos" modo="integrado" />
             </div>
         );
     }
@@ -157,22 +167,23 @@ export function ChatOrquestacion() {
 }
 
 
-/** Pestañas internas de la pestaña Chat: Asistente técnico · Audiovisual y diseño · Orquestación (bus). */
+/** Pestañas internas de la pestaña Chat: Asistente técnico · Audiovisual y diseño · Contactos y difusión · Orquestación (bus). */
 function SelectorSeccion({
     seccion,
     onCambio,
 }: {
-    seccion: "asistente" | "audiovisual" | "orquestacion";
-    onCambio: (s: "asistente" | "audiovisual" | "orquestacion") => void;
+    seccion: "asistente" | "audiovisual" | "contactos" | "orquestacion";
+    onCambio: (s: "asistente" | "audiovisual" | "contactos" | "orquestacion") => void;
 }) {
-    const etiquetas: Record<"asistente" | "audiovisual" | "orquestacion", string> = {
+    const etiquetas: Record<"asistente" | "audiovisual" | "contactos" | "orquestacion", string> = {
         asistente: "Asistente técnico",
-        audiovisual: "Audiovisual y diseño",
+        audiovisual: NOMBRES_CANALES_POR_DEFECTO.audiovisual,
+        contactos: NOMBRES_CANALES_POR_DEFECTO.contactos,
         orquestacion: "Orquestación (bus)",
     };
     return (
         <div className="flex flex-wrap gap-1.5 text-[11px]">
-            {(["asistente", "audiovisual", "orquestacion"] as const).map((s) => (
+            {(["asistente", "audiovisual", "contactos", "orquestacion"] as const).map((s) => (
                 <button
                     key={s}
                     type="button"

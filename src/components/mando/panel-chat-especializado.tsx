@@ -60,6 +60,9 @@ interface Props {
 }
 
 function claseAcento(tono: PerfilCanalEspecializado["tono"]): string {
+    if (tono === "amber") {
+        return "border-amber-400/30 bg-amber-500/10 text-amber-100";
+    }
     if (tono === "emerald") {
         return "border-emerald-400/30 bg-emerald-500/10 text-emerald-100";
     }
@@ -403,7 +406,9 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     placeholder={
                         canal === "audiovisual"
                             ? `Encarga a ${nombre}: diseño (Stitch/DESIGN.md), vídeo/motion, síntesis NotebookLM o borrador de promoción/contactos…`
-                            : `Escribe una orden operativa para ${nombre} (Hermes y @starseed_puente_bot)…`
+                            : canal === "contactos"
+                              ? `Pide a ${nombre}: buscar referencias afines, analizar un vídeo o perfil, redactar un mensaje o revisar la lista y sus estados…`
+                              : `Escribe una orden operativa para ${nombre} (Hermes y @starseed_puente_bot)…`
                     }
                     aria-label={`Mensaje para ${nombre}`}
                     className="min-h-[54px] flex-1 rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-violet-400/60 focus:outline-none"

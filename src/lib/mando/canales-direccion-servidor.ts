@@ -87,7 +87,16 @@ function leerJsonSeguro<T>(ruta: string, respaldo: T): T {
 }
 
 export function esIdCanalEspecializado(valor: string | null | undefined): valor is IdCanalEspecializado {
-    return valor === "principal" || valor === "general" || valor === "audiovisual";
+    return valor === "principal" || valor === "general" || valor === "audiovisual" || valor === "contactos";
+}
+
+/** El resumen de alcance sin el último objetivo, que puede ser un nombre o una dirección de persona. */
+export function resumenAlcanceSinPersonas(
+    resumen: ResumenAlcanceEspecializado,
+): ResumenAlcanceEspecializado {
+    const copia: ResumenAlcanceEspecializado = { ...resumen };
+    delete copia.ultimoObjetivo;
+    return copia;
 }
 
 function leerConfigCanales(): Partial<Record<IdCanalEspecializado, ConfigCanalSincronizado>> {
@@ -368,7 +377,17 @@ export async function obtenerEstadoCanalEspecializado(
             sincronizado: Boolean(hermesSesion),
         },
         mensajes,
-        ...(canal === "audiovisual" ? { produccion: leerResumenProduccion(raiz) } : {}),
+        ...(canal === "audiovisual"
+            ? { produccion: leerResumenProduccion(raiz) }
+            : canal === "contactos"
+              ? {
+                    produccion: {
+                        encargoActivo: null,
+                        ultimasPeticiones: [],
+                        alcance: resumenAlcanceSinPersonas(leerResumenAlcance(raiz)),
+                    },
+                }
+              : {}),
     };
 }
 

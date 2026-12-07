@@ -373,6 +373,7 @@ const PESTANAS = [
     { id: "neurona", etiqueta: "Neurona", grupo: "Medios" },
     { id: "servidor", etiqueta: "Servidor 1.58", grupo: "Medios" },
     { id: "produccion-audiovisual", etiqueta: NOMBRES_CANALES_POR_DEFECTO.audiovisual, grupo: "Medios" },
+    { id: "contactos", etiqueta: NOMBRES_CANALES_POR_DEFECTO.contactos, grupo: "Medios" },
     { id: "voces", etiqueta: "Voces", grupo: "Medios" },
     { id: "aprendizaje", etiqueta: "Aprendizaje", grupo: "Medios" },
     // Cómo piensan y qué saben los agentes.
@@ -2382,6 +2383,17 @@ export function CentroMando() {
                     >
                         {pestana === "produccion-audiovisual" ? (
                             <PanelChatEspecializado canal="audiovisual" modo="completo" />
+                        ) : null}
+                    </VentanaPestana>
+                </TabsContent>
+                <TabsContent value="contactos">
+                    <VentanaPestana
+                        pestana="contactos"
+                        panel="contactos"
+                        titulo={NOMBRES_CANALES_POR_DEFECTO.contactos}
+                    >
+                        {pestana === "contactos" ? (
+                            <PanelChatEspecializado canal="contactos" modo="completo" />
                         ) : null}
                     </VentanaPestana>
                 </TabsContent>

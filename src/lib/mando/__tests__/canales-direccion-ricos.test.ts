@@ -6,6 +6,7 @@ import {
     sanearPermisosCapa,
     sanearRespuestaArchivo,
     parsearRegistroJson,
+    resumenAlcanceSinPersonas,
 } from "../canales-direccion-servidor";
 
 describe("canales-direccion-ricos", () => {
@@ -384,6 +385,39 @@ describe("canales-direccion-ricos", () => {
             expect(mensaje.respuesta_a).toBeDefined();
             expect(mensaje.respuesta_a?.mensaje_id).toBe("msg-original");
             expect(mensaje.respuesta_a?.archivo).toBe("archivo.txt");
+        });
+    });
+
+    describe("resumenAlcanceSinPersonas", () => {
+        it("conserva los conteos y quita el nombre o dirección del último objetivo", () => {
+            const resumen = {
+                pendientes: 3,
+                aprobadosSinEnviar: 1,
+                contactosListas: 2,
+                contactosTotal: 40,
+                ultimoObjetivo: "persona@ejemplo.com",
+                ultimoEstado: "borrador",
+            };
+            const limpio = resumenAlcanceSinPersonas(resumen);
+            expect(limpio).toEqual({
+                pendientes: 3,
+                aprobadosSinEnviar: 1,
+                contactosListas: 2,
+                contactosTotal: 40,
+                ultimoEstado: "borrador",
+            });
+            expect("ultimoObjetivo" in limpio).toBe(false);
+            expect(resumen.ultimoObjetivo).toBe("persona@ejemplo.com");
+        });
+
+        it("no falla cuando el resumen no trae último objetivo", () => {
+            const resumen = {
+                pendientes: 0,
+                aprobadosSinEnviar: 0,
+                contactosListas: 0,
+                contactosTotal: 0,
+            };
+            expect(resumenAlcanceSinPersonas(resumen)).toEqual(resumen);
         });
     });
 });
