@@ -122,6 +122,21 @@ import { STARSEED_APP_LISTINGS } from "@/data/starseed-apps-listings";
 import { articles, courses, files } from "@/lib/data";
 import { samplePages } from "@/data/sample-entities";
 import { ReferenciasPanel } from '@/components/library/referencias/referencias-panel';
+// ── Capas de mi cuenta (BIB1201B): registro por cuenta SOLO con punteros ──
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
+import {
+  CLAVE_REGISTRO_CAPAS,
+  crearRegistroCapasInicial,
+  punterosDesdeRegistro,
+  estadoCapaLista,
+  estadoCapaSinDrive,
+  estadoCapaSinNodo,
+  type CapaCuenta,
+  type ManifiestoCapa,
+  type PunteroCapa,
+} from "@/lib/library/capas-cuenta";
+import { getEntityStateChecked, setEntityStateChecked } from "@/lib/sync/entity-state";
+import { listarCarpetasRemotas } from "@/lib/storage/carpetas-remotas";
 
 // ── Interconexión aditiva (Módulo 8) ──
 import { useSavedLibrary, type SavedResource } from "@/lib/library-store";
@@ -1612,6 +1627,104 @@ function resolveInitialArea(area: string | null): LibraryArea {
   return (area ?? "").toLowerCase() === "biblioteca" ? "biblioteca" : "libreria";
 }
 
+// ══════════════════════════════════════════════════════════════════
+// Capas de mi cuenta (BIB1201B)
+// ------------------------------------------------------------------
+// El registro por cuenta vive en entity_state(user:<uid>,'library-capas')
+// SOLO con punteros. El árbol y los archivos se leen en vivo: de Drive con
+// el token del usuario; si no hay nodo ni sesión, se dice el motivo real
+// (nunca una lista vacía fingiendo que no hay nada).
+// ══════════════════════════════════════════════════════════════════
+
+/** Resuelve una capa a su estado visible usando el transporte de Drive que ya existe. */
+async function cargarCapaCuenta(puntero: PunteroCapa): Promise<CapaCuenta> {
+  if (!puntero.driveRootId) return estadoCapaSinNodo(puntero);
+  const resultado = await listarCarpetasRemotas("google-drive", puntero.driveRootId, "");
+  if (!resultado.ok) {
+    if (resultado.motivo === "sesion-caducada" || resultado.motivo === "sin-cuenta") {
+      return estadoCapaSinDrive(puntero);
+    }
+    return estadoCapaSinNodo(puntero);
+  }
+  const manifiesto: ManifiestoCapa = {
+    version: (puntero.versionManifiesto ?? 0) + 1,
+    actualizadoEn: new Date().toISOString(),
+    categorias: resultado.carpetas.map((c) => ({ id: c.id, nombre: c.nombre, proyectos: [] })),
+  };
+  return estadoCapaLista(puntero, manifiesto);
+}
+
+function CapasCuentaArea() {
+  const [capas, setCapas] = useState<CapaCuenta[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [uid, setUid] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    createClient()
+      .auth.getUser()
+      .then((res: { data: { user: { id: string } | null } }) => {
+        if (vivo) setUid(res.data.user?.id ?? null);
+      })
+      .catch(() => {
+        if (vivo) setUid(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  const cargar = useCallback(async (id: string) => {
+    setCargando(true);
+    const ref = { kind: "user" as const, id };
+    const { row } = await getEntityStateChecked<{ capas: PunteroCapa[] }>(ref, CLAVE_REGISTRO_CAPAS);
+    let punteros = punterosDesdeRegistro(row?.value, id);
+    if (!row) {
+      const inicial = crearRegistroCapasInicial(id);
+      punteros = inicial.capas;
+      void setEntityStateChecked(ref, CLAVE_REGISTRO_CAPAS, inicial);
+    }
+    const resueltas = await Promise.all(punteros.map((p) => cargarCapaCuenta(p)));
+    setCapas(resueltas);
+    setCargando(false);
+  }, []);
+
+  useEffect(() => {
+    if (!uid) {
+      setCargando(false);
+      return;
+    }
+    void cargar(uid);
+  }, [uid, cargar]);
+
+  const refrescar = useCallback(async () => {
+    if (uid) await cargar(uid);
+  }, [uid, cargar]);
+
+  if (!uid) {
+    return (
+      <div className="flex items-center gap-2 rounded-2xl border border-dashed border-white/10 bg-white/5 p-6 text-sm text-muted-foreground">
+        <Lock className="h-4 w-4 text-emerald-300" />
+        <span>
+          <Link href="/login" className="text-primary hover:underline cursor-pointer">Inicia sesión</Link>{" "}
+          para ver las capas de tu cuenta.
+        </span>
+      </div>
+    );
+  }
+
+  if (cargando) {
+    return (
+      <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-emerald-300" />
+        Cargando capas de tu cuenta…
+      </div>
+    );
+  }
+
+  return <CapasCuentaPanel capas={capas} onRefrescar={refrescar} />;
+}
+
 function LibraryContent() {
   const searchParams = useSearchParams();
   const initial = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"));
@@ -1855,6 +1968,7 @@ function LibraryContent() {
             <Lock className="w-4 h-4 text-emerald-300" />
             Tu espacio personal seguro para archivos, ideas y proyectos.
           </div>
+          <CapasCuentaArea />
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
