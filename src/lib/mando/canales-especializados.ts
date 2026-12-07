@@ -1,4 +1,4 @@
-export type IdCanalEspecializado = "principal" | "general" | "audiovisual";
+export type IdCanalEspecializado = "principal" | "general" | "audiovisual" | "contactos";
 
 export type IdPestanaDireccion =
     | "todo"
@@ -63,7 +63,7 @@ export interface PerfilCanalEspecializado {
     herramientas: HerramientaCanal[];
     reglasClave: string[];
     accionesRapidas: AccionRapidaCanal[];
-    tono: "violet" | "sky" | "emerald";
+    tono: "violet" | "sky" | "emerald" | "amber";
     medios: MedioCanal;
     nodos: NodoCanal[];
 }
@@ -80,6 +80,7 @@ export const ORDEN_CANALES_ESPECIALIZADOS: readonly IdCanalEspecializado[] = [
     "principal",
     "general",
     "audiovisual",
+    "contactos",
 ] as const;
 
 export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspecializado> = {
