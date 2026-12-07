@@ -2755,6 +2755,38 @@ def entorno_sin_push(env):
     return e
 
 
+def con_git_global_desechable(env, origen=None, carpeta=None):
+    """(DIR1206G) dict NUEVO con `GIT_CONFIG_GLOBAL` en una COPIA del ~/.gitconfig de esta máquina.
+
+    El 06-12 un agente, siguiendo una sugerencia de la revisión, ejecutó `git config --global
+    url.nopush.pushInsteadOf https://github.com/`: desde ese momento nada de la Mac podía subir a GitHub (ni la
+    autopublicación, ni las colas de la nube, ni la puerta de tipos). Con la copia, lo que un agente escriba con
+    `--global` no llega al de verdad. Si no se puede copiar, el entorno va como estaba."""
+    e = dict(env)
+    origen = origen or os.path.expanduser("~/.gitconfig")
+    carpeta = carpeta or os.path.join(tempfile.gettempdir(), "starseed-git-agentes-%d" % os.getuid())
+    try:
+        os.makedirs(carpeta, mode=0o700, exist_ok=True)
+        datos = b""
+        if os.path.exists(origen):
+            with open(origen, "rb") as f:
+                datos = f.read()
+        fd, destino = tempfile.mkstemp(prefix="gitconfig-", dir=carpeta)
+        with os.fdopen(fd, "wb") as f:
+            f.write(datos)
+    except OSError:
+        return e
+    e["GIT_CONFIG_GLOBAL"] = destino
+    try:  # las copias de agentes que ya acabaron (más de un día) se retiran solas
+        for n in os.listdir(carpeta):
+            vieja = os.path.join(carpeta, n)
+            if n.startswith("gitconfig-") and time.time() - os.path.getmtime(vieja) > 86400:
+                os.remove(vieja)
+    except OSError:
+        pass
+    return e
+
+
 _CLAVES_EXTRA = (
     # No viven en opencode.json: revisores por HTTP directo, avisos y alias históricos.
     "GROQ_API_KEY",
@@ -4725,7 +4757,8 @@ def opencode(prompt, modelo, cwd, log, timeout=1500, tid=None):
                 # (2026-11-07, 0711) el agente NO puede empujar a GitHub (ni sus hijos):
                 # su worktree comparte referencias con el main vivo y un push saltaría
                 # las puertas de la autopublicación. El orquestador (sh()) sí empuja.
-                env=entorno_sin_push(entorno_hijo(_sync_opencode_clave(modelo))),
+                # (DIR1206G) …ni escribir el git GLOBAL de la máquina: lleva una copia suya.
+                env=con_git_global_desechable(entorno_sin_push(entorno_hijo(_sync_opencode_clave(modelo)))),
                 # (2026-09-23) Grupo propio: al cortarlo se va con sus hijos (tsserver
                 # de ~2 GB incluido) en vez de dejarlos huérfanos. Ver `matar_grupo`.
                 start_new_session=True,
@@ -4887,7 +4920,7 @@ def escribir_con_codex(prompt, modelo, cwd, log, timeout=1500, tid=None):
                 stdout=f,
                 stderr=subprocess.STDOUT,
                 # (2026-11-07, 0711) mismo bloqueo de push que opencode: ver `entorno_sin_push`.
-                env=entorno_sin_push(entorno_hijo()),
+                env=con_git_global_desechable(entorno_sin_push(entorno_hijo())),  # (DIR1206G) y su copia del git global
                 start_new_session=True,  # (2026-09-23) ver `matar_grupo`
             )
         try:

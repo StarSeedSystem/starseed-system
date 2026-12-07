@@ -1666,8 +1666,9 @@ def _lanzar(tope=TOPE_DEFECTO, simular=False, cola_dada=None, ceder=True):
 
     cedibles, colas_mac = [], []
 
-    if RN.nube_pausada():
-        return {"ok": False, "motivo": "la nube está en pausa (~/.starseed/nube-pausada.json)"}
+    pausa = RN.nube_pausada()
+    if pausa:
+        return {"ok": False, "motivo": "la nube está en pausa (%s)" % pausa}
     rep = _repartir()
     rep.validar_raiz(RAIZ)
     if cola_dada:

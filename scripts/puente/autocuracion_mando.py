@@ -565,6 +565,17 @@ def _guardia_progreso():
     return GP.vigilar()
 
 
+#: (DIR1206G) El aviso de que nada sube a GitHub, una vez cada 6 h.
+SUBIDA_AVISO_S = 6 * 3600
+
+
+def _subida_desviada():
+    """(DIR1206G) Por qué nada de esta máquina puede subir a GitHub (una regla del git global), o None. Solo mira."""
+    import repartir_nube as RN
+
+    return RN.subida_desviada()
+
+
 def _servicios_al_dia():
     """(1104 · AC) Los servicios de launchd de larga vida, relanzados cuando corren código viejo."""
     import servicios_al_dia as SD
@@ -1415,7 +1426,7 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             buscar_fn=_buscar, traer_fn=_traer_en_fondo, forzar=False, curar_fn=None,
             servicios_fn=_servicios, medidores_fn=_levantar_por_medidores, worktrees_fn=None,
             reparar_fn=None, explabs_fn=None, relevo_fn=None, a1_fn=None, lider_fn=None, estatico_fn=None,
-            orquestador_fn=None, parado_fn=None, progreso_fn=None):
+            orquestador_fn=None, parado_fn=None, progreso_fn=None, subida_fn=None):
     """Una pasada completa. Devuelve lo que vio y lo que hizo (también queda en ESTADO).
     `forzar` (el botón «Reactivar directores»): todo ya, sin los tiempos mínimos.
     `lider_fn`: el arriendo de dirección (IND1029Cb); si dirige otra neurona, solo se cuida esta máquina."""
@@ -1620,6 +1631,22 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
                 avisar_fn("Autocuración: " + h + ".")
         except Exception as e:
             hechos.append("no pude vigilar progreso.json: %s: %s" % (type(e).__name__, e))
+
+    # (DIR1206G) Una regla `pushInsteadOf` en el git GLOBAL lo para todo sin que se vea: publicación, nube, A1 y la puerta
+    # de tipos en GitHub. No se toca (la quita Maggasukha): se dice, con el comando exacto, una vez cada 6 h.
+    sub_fn = subida_fn if subida_fn is not None else (_subida_desviada if limpiar_fn is limpiar else None)
+    if sub_fn:
+        try:
+            motivo = sub_fn()
+        except Exception as e:
+            motivo = None
+            hechos.append("no pude mirar si sube a GitHub: %s: %s" % (type(e).__name__, e))
+        if motivo:
+            hechos.append("nada sube a GitHub: %s" % motivo)
+            if ahora - float(estado.get("ultimo_aviso_subida") or 0) >= SUBIDA_AVISO_S:
+                estado["ultimo_aviso_subida"] = ahora
+                avisar_fn("URGENTE · Nada sube a GitHub: %s. Mientras siga así no se publica, la nube y el A1 no reciben "
+                          "tareas y las comprobaciones pesadas se quedan en la Mac." % motivo)
 
     # (1103 · G) El orquestador al día, en ESTA máquina: si main trae código nuevo del enjambre se instala solo, y el
     # orquestador que corre con el viejo se reinicia en un momento seguro (SIGTERM con el cerrojo del progreso; el

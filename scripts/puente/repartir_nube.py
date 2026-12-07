@@ -13,6 +13,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import time
 
 import urgencia_tarea
@@ -1215,11 +1216,45 @@ def motivo_pausa(datos, ahora_local=None):
     return str(datos.get("motivo") or "pausada a mano").strip()
 
 
-def nube_pausada(ruta=PAUSA_NUBE):
-    """Motivo de la pausa de la nube, o None si se puede repartir. Nunca lanza."""
+def _git_sin_red(args):
+    """Salida de una orden de git que solo mira la configuración, o "". Sin las GIT_CONFIG_* del entorno: las que llevan
+    los agentes para no poder subir (`entorno_sin_push`) son cosa suya, no de la máquina."""
+    raiz = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    entorno = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG")}
     try:
-        with open(ruta, encoding="utf-8") as f:
-            return motivo_pausa(json.load(f))
-    except (OSError, ValueError):
+        return subprocess.run(["git", "-C", raiz] + list(args), capture_output=True, text=True, timeout=15,
+                              env=entorno).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def subida_desviada(git=_git_sin_red):
+    """(SUP1207C) Por qué NADA de esta máquina puede subir a GitHub, en llano y con su arreglo, o None.
+
+    Una regla `url.<x>.pushInsteadOf` para github.com en el git GLOBAL manda cada subida a un sitio que no existe. El
+    06-12 a las 15:09 un agente dejó una («nopush»): no se publicaba, y cada reparto marcaba seis tareas como
+    «reasignada · nube», no podía subir la cola y las devolvía a los cinco minutos, sin parar. Solo mira; quitarla es
+    cosa de Maggasukha."""
+    leer, subir = git(["remote", "get-url", "origin"]), git(["remote", "get-url", "--push", "origin"])
+    if "github.com" not in leer or not subir or "github.com" in subir:
         return None
+    arreglo = "revisar «pushInsteadOf» en ~/.gitconfig"
+    for linea in git(["config", "--global", "--get-regexp", r"^url\..*\.pushinsteadof$"]).splitlines():
+        clave, _, destino = linea.partition(" ")
+        if "github.com" in destino:
+            arreglo = "git config --global --remove-section %s" % clave[:-len(".pushinsteadof")]
+            break
+    return "el git de esta máquina tiene desviadas las subidas a GitHub; se arregla en la Terminal con: %s" % arreglo
+
+
+def nube_pausada(ruta=None):
+    """Motivo de la pausa de la nube, o None si se puede repartir. Nunca lanza.
+
+    (SUP1207C) Con las subidas a GitHub desviadas también: lo que se reparta no puede llegar."""
+    try:
+        with open(ruta or PAUSA_NUBE, encoding="utf-8") as f:
+            motivo = motivo_pausa(json.load(f))
+    except (OSError, ValueError):
+        motivo = None
+    return motivo or (subida_desviada() if ruta is None else None)
 

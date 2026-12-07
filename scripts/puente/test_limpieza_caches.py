@@ -35,6 +35,7 @@ SIN_EFECTOS_REALES = {
     "_orquestador_al_dia": lambda: {},
     "_servicios_al_dia": lambda: {},
     "_guardia_progreso": lambda: [],
+    "_subida_desviada": lambda: None,
     "_reparar_medidores_en_fondo": lambda forzar=False: True,
     "_explabs_en_fondo": lambda: True,
     "_relevo_claude": lambda: {},

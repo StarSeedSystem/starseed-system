@@ -378,6 +378,16 @@ def publicadas_hoy(historial, ahora):
     return sum(1 for h in historial or [] if h.get("resultado") == "publicado" and str(h.get("dia")) == hoy)
 
 
+def _subida_desviada():
+    """(SUP1207C) `repartir_nube.subida_desviada`, o None si no se puede mirar."""
+    try:
+        import repartir_nube
+
+        return repartir_nube.subida_desviada()
+    except Exception:  # noqa: BLE001 — un diagnóstico que falla no cambia lo que se hace
+        return None
+
+
 def con_fase(est, fase, detalle, ahora, **mas):
     nuevo = dict(est)
     nuevo.update(fase=fase, detalle=detalle, actualizado=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora)))
@@ -1017,6 +1027,14 @@ def _nuevo_lote(m, est, ahora):
         return con_fase(est, "al-dia", MENSAJE_CANDIDATO_PERDIDO, ahora, sha=None, pendientes=pendientes)
     rc, _, err = m.git(["push", "--force", "origin", "%s:refs/heads/%s" % (head, RAMA_CANDIDATO)], timeout=300)
     if rc != 0:
+        desviada = _subida_desviada() if "does not appear to be a git repository" in (err or "") else None
+        if desviada:
+            # (SUP1207C) No es un tropiezo: hasta que alguien lo quite no sube nada. Se dice claro y una vez cada 6 h (el
+            # 07-12 iban 40 avisos seguidos con el error en inglés de git).
+            if ahora - float(est.get("aviso_subida") or 0) >= 6 * 3600:
+                m.avisar("URGENTE · No se puede publicar (%d commits esperando): %s." % (pendientes, desviada), tipo="aviso")
+                est["aviso_subida"] = ahora
+            return con_fase(est, "esperando", "No puedo subir nada: %s." % desviada, ahora, pendientes=pendientes)
         m.avisar("Autopublicación: no pude subir el candidato (%s): %s" % (head[:8], err[-300:]), tipo="aviso")
         return con_fase(est, "esperando", "No pude subir el candidato; reintento en la próxima pasada.", ahora)
     nota_jev = ""
