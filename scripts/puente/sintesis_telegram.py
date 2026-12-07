@@ -147,7 +147,7 @@ def _resolver_mando(env):
     return env.get("TELEGRAM_MANDO_CHAT_ID", "")
 
 
-def _enviar_con(env, texto, boton_url, pedir, fecha=None):
+def _enviar_con(env, texto, boton_url, pedir, fecha=None, botones=None, parse_mode=None):
     """Envía con credenciales ya resueltas; `pedir` es inyectable para las pruebas."""
     pedir = pedir or _pedir
     token, chat_id, prefijo = _resolver(env, fecha)
@@ -163,7 +163,11 @@ def _enviar_con(env, texto, boton_url, pedir, fecha=None):
     trozos = partir(texto, TOPE_TROZO)
     for trozo in trozos:
         cuerpo = {"chat_id": chat_id, "text": trozo, "disable_web_page_preview": True}
-        if boton_url:
+        if parse_mode:
+            cuerpo["parse_mode"] = parse_mode
+        if botones:
+            cuerpo["reply_markup"] = {"inline_keyboard": botones}
+        elif boton_url:
             cuerpo["reply_markup"] = {
                 "inline_keyboard": [[{"text": "Abrir", "url": boton_url}]]
             }
@@ -179,15 +183,62 @@ def _enviar_con(env, texto, boton_url, pedir, fecha=None):
     return {"ok": True, "trozos": len(trozos), "chat_id": chat_id}
 
 
+def enviar_foto(ruta, pie, botones=None, parse_mode="HTML", leer_env=None, fecha=None, abrir=None):
+    """Envía el tablero con el pie ☀️ y sus botones: UN solo mensaje en Telegram.
+    `abrir` es inyectable (urlopen); nunca imprime el token."""
+    if not ruta or not os.path.exists(ruta):
+        return {"ok": False, "motivo": "sin imagen"}
+    lector = leer_env or _leer_env
+    token, chat_id, prefijo = _resolver(lector(), fecha)
+    if not token or not chat_id:
+        return {"ok": False, "motivo": "sin token"}
+    pie = (prefijo or "") + pie
+    if _es_tecnico(pie):
+        mando_chat = _resolver_mando(lector())
+        if mando_chat:
+            chat_id = mando_chat
+    abrir = abrir or urllib.request.urlopen
+    frontera = "starseed%d" % int(time.time() * 1000)
+    campos = [("chat_id", chat_id), ("caption", pie)]
+    if parse_mode:
+        campos.append(("parse_mode", parse_mode))
+    if botones:
+        campos.append(("reply_markup", json.dumps({"inline_keyboard": botones}, ensure_ascii=False)))
+    partes = []
+    for nombre, valor in campos:
+        partes.append(
+            ("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
+             % (frontera, nombre, valor)).encode("utf-8"))
+    with open(ruta, "rb") as f:
+        imagen = f.read()
+    partes.append(
+        ("--%s\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"%s\"\r\n"
+         "Content-Type: image/png\r\n\r\n" % (frontera, os.path.basename(ruta))).encode("utf-8")
+        + imagen + b"\r\n")
+    partes.append(("--%s--\r\n" % frontera).encode("utf-8"))
+    peticion = urllib.request.Request(
+        f"{API_BASE}/bot{token}/sendPhoto", b"".join(partes),
+        {"Content-Type": "multipart/form-data; boundary=%s" % frontera})
+    try:
+        with abrir(peticion, timeout=900) as respuesta:
+            datos = json.loads(respuesta.read().decode("utf-8"))
+    except Exception as error:
+        return {"ok": False, "motivo": tachar(str(error))}
+    if datos.get("ok"):
+        return {"ok": True, "chat_id": chat_id}
+    return {"ok": False, "motivo": tachar(str(datos.get("description", "")))}
+
+
 def enviar(texto, boton_url=None, pedir=None, leer_env=None, fecha=None, cuentas=None,
-           ruta_avisos=RUTA_AVISOS):
+           ruta_avisos=RUTA_AVISOS, botones=None, parse_mode=None):
     """Envía el texto al chat de las síntesis. Devuelve {ok, motivo|trozos}.
 
+    `botones`: teclado inline (lista de filas) para el pie del canal; `parse_mode`: «HTML».
     `cuentas`: filas de cuentas_google.estado(); si alguna no está viva, avisa UNA vez al día
     al mismo chat con la orden exacta para rehacer el alta y la síntesis sigue con lo demás.
     """
     lector = leer_env or _leer_env
-    resultado = _enviar_con(lector(), texto, boton_url, pedir, fecha)
+    resultado = _enviar_con(lector(), texto, boton_url, pedir, fecha, botones, parse_mode)
     avisos = avisos_pendientes(cuentas, fecha, ruta_avisos) if cuentas is not None else []
     for aviso in avisos:
         _enviar_con(lector(), aviso, None, pedir, fecha)
@@ -196,8 +247,8 @@ def enviar(texto, boton_url=None, pedir=None, leer_env=None, fecha=None, cuentas
     return resultado
 
 
-def enviar_desde(ruta_env, texto, boton_url=None, pedir=None):
-    return _enviar_con(_leer_env(ruta_env), texto, boton_url, pedir)
+def enviar_desde(ruta_env, texto, boton_url=None, pedir=None, botones=None, parse_mode=None):
+    return _enviar_con(_leer_env(ruta_env), texto, boton_url, pedir, None, botones, parse_mode)
 
 
 def main(argv):
