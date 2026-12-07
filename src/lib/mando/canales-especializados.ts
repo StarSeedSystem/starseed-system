@@ -1,4 +1,4 @@
-export type IdCanalEspecializado = "principal" | "general" | "audiovisual";
+export type IdCanalEspecializado = "principal" | "general" | "audiovisual" | "contactos";
 
 export type IdPestanaDireccion =
     | "todo"
@@ -80,6 +80,7 @@ export const ORDEN_CANALES_ESPECIALIZADOS: readonly IdCanalEspecializado[] = [
     "principal",
     "general",
     "audiovisual",
+    "contactos",
 ] as const;
 
 export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspecializado> = {
@@ -314,6 +315,87 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             { nombre: "MaggaBook", rol: "neurona", sistema: "magga" },
             { nombre: "Maggaboard", rol: "neurona", sistema: "magga" },
             { nombre: "Maggaphone", rol: "neurona", sistema: "magga" },
+        ],
+    },
+    contactos: {
+        id: "contactos",
+        nombre: "Contactos, difusión y expansión",
+        nombreCorto: "Contactos y difusión",
+        descripcion:
+            "Canal de búsqueda de activistas, análisis de contexto y redes, redacción empática y seguimiento de vínculos con estados y notas activas. Sincronizado con Telegram @StarSeed_Contactos_bot (pendiente), Hermes, MetaGenesis y Astraura › Genesis.",
+        botTelegram: "@StarSeed_Contactos_bot",
+        botNombre: "Contactos y difusión StarSeed",
+        puenteAstraura: "genesis",
+        sesionHermesTitulo: "StarSeed · Contactos y difusión (@StarSeed_Contactos_bot)",
+        rol: "Búsqueda de referencias afines, análisis de vídeo y contenido público, redacción carismática personalizada, enrutado desde otros canales, listas y estados de cada vínculo.",
+        capacidades: [
+            "Investigación de referencias nuevas sin repetir contactos previos (regla 27-11)",
+            "Análisis de contenido público, transcripción de vídeo, extracción de resonancias con StarSeed",
+            "Redacción de mensajes ≤220 palabras, empáticos, con fuentes y enlaces actualizados",
+            "Seguimiento de vínculos: descubierto → investigado → prospecto → borrador → aprobado → enviado → respondió → en conversación → colabora; laterales en pausa, no interesa, baja",
+            "Enrutado de peticiones de contacto desde otros canales (diseño, general, principal)",
+            "Verificador Jev (p ≥ 0,8) para tono, veracidad, privacidad y no insistencia",
+        ],
+        herramientas: [
+            { id: "alcance-fichas", nombre: "alcance_fichas / alcance_lista / alcance_objetivos", categoria: "alcance" },
+            { id: "alcance-aprobacion", nombre: "alcance_aprobacion (SHA-256)", categoria: "alcance", regla: "SHA-256 obligatorio para cada envío" },
+            { id: "jev", nombre: "Jev (veredictos.py, p ≥ 0,8)", categoria: "eficiencia" },
+            { id: "video-analisis", nombre: "Transcripción y resumen de vídeo", categoria: "sintesis" },
+            { id: "redaccion", nombre: "Redacción empática con contexto de redes", categoria: "sintesis" },
+        ],
+        reglasClave: [
+            "Nada se envía sin huella SHA-256 de alcance_aprobacion (Maggasukha).",
+            "Solo información pública y sin sesión (reglas R1–R8 de alcance).",
+            "Datos de personas solo en alcance_objetivos (fuera del repo, 700/600).",
+            "Respetar baja y no interesa para siempre; tope 5 envíos/día.",
+            "Honestidad: el mensaje no inventa cercanía, cifras, citas ni enlaces; dice quién escribe y por qué.",
+            "Pruebas automáticas sin red, Telegram, GitHub, Drive, Supabase, Cloudroom, A1, credenciales ni carpetas reales.",
+        ],
+        accionesRapidas: [
+            {
+                id: "buscar-referencias",
+                etiqueta: "Buscar referencias afines",
+                plantilla:
+                    "Busca 10 referencias nuevas (activistas, proyectos, comunidades) afines a StarSeed que no hayamos contactado antes. Entrega fichas con resumen, redes, propósitos y resonancias.",
+                descripcion: "Investigación de contactos nuevos.",
+            },
+            {
+                id: "analizar-video",
+                etiqueta: "Analizar vídeo para mensaje",
+                plantilla:
+                    "Transcribe y resume este vídeo (URL), extrae puntos de resonancia con StarSeed y prepara ficha de contexto para redactar mensaje personalizado.",
+                descripcion: "Análisis de vídeo para redacción de contacto.",
+            },
+            {
+                id: "redactar-mensaje",
+                etiqueta: "Redactar mensaje de contacto",
+                plantilla:
+                    "Redacta mensaje empático ≤220 palabras para [nombre/medio] usando la ficha de contexto. Incluye fuentes, enlaces, resonancias y explica en qué podríamos colaborar. Borrador para aprobación.",
+                descripcion: "Borrador de contacto personalizado.",
+            },
+            {
+                id: "actualizar-vinculo",
+                etiqueta: "Actualizar estado de vínculo",
+                plantilla:
+                    "Actualiza el vínculo con [nombre] a estado [estado] con nota: [próximo paso y fecha]. Registra en alcance_objetivos.",
+                descripcion: "Seguimiento de listas y estados.",
+            },
+        ],
+        tono: "amber",
+        medios: {
+            telegram: "TELEGRAM_CONTACTOS_BOT_TOKEN",
+            hermes: "StarSeed · Contactos y difusión",
+            antigravity_cli: "antigravity_chat_id_contactos",
+            claude_cowork: true,
+            claude_cli: false,
+            codex: true,
+            astraura_neurona: "Todas las neuronas de contacto",
+            metagenesis_localhost: true,
+            espejo_jsonl: true,
+        },
+        nodos: [
+            { nombre: "A1 de Oracle", rol: "nube; investigación y redacción", sistema: "a1" },
+            { nombre: "Maggabox", rol: "nodo Linux", sistema: "maggabox" },
         ],
     },
 };

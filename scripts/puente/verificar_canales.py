@@ -29,15 +29,16 @@ if AQUI not in sys.path:
 import director_chat
 import sincronizador_direccion as SD
 
-CANALES = ("principal", "general", "audiovisual")
+CANALES = ("principal", "general", "audiovisual", "contactos")
 MEDIOS = ("registro", "hermes", "telegram", "antigravity", "codex", "claude-cowork", "metagenesis")
 MARCA = "[prueba de sincronía]"
 LLEGA = "llega"
 NO_LLEGA = "no llega"
 NO_COMPROBABLE = "no comprobable"
-ARCHIVO_CANAL = {"principal": "chat.jsonl", "general": "general.jsonl", "audiovisual": "audiovisual.jsonl"}
+ARCHIVO_CANAL = {"principal": "chat.jsonl", "general": "general.jsonl", "audiovisual": "audiovisual.jsonl", "contactos": "contactos.jsonl"}
 SALIDA = "verificacion-canales.json"
 LOG_BOT = "~/.starseed/peticiones/audiovisual-sync.jsonl"
+LOG_BOT_CONTACTOS = "~/.starseed/peticiones/contactos-sync.jsonl"
 
 
 def _resultado(llego: Optional[bool], motivo: str) -> Dict[str, Any]:
@@ -155,6 +156,8 @@ def leer_hermes(canal: str, aguja: str, canales_cfg: Optional[Dict[str, Any]] = 
 def leer_telegram(canal: str, aguja: str, updates: Optional[List[Dict[str, Any]]] = None,
                   log_bot: Optional[Union[str, Path]] = None,
                   envio: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if canal == "contactos":
+        return _sin_datos("pendiente de bot (lo crea Maggasukha)")
     if log_bot:
         ruta = Path(os.path.expanduser(log_bot))
         if ruta.exists():
@@ -287,9 +290,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     def telegram(canal: str, aguja: str) -> Dict[str, Any]:
         if args.sin_telegram:
             return _sin_datos("verificación de Telegram desactivada")
+        log_bot_canal = None
+        if canal == "audiovisual":
+            log_bot_canal = log_bot
+        elif canal == "contactos":
+            log_bot_canal = os.path.expanduser(LOG_BOT_CONTACTOS)
         return leer_telegram(
             canal, aguja,
-            log_bot=log_bot if canal == "audiovisual" else None,
+            log_bot=log_bot_canal,
             envio=publicaciones.get(canal),
         )
 

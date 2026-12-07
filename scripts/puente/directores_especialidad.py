@@ -44,6 +44,7 @@ AREAS = (
     "datos",
     "pruebas",
     "audiovisual",
+    "contactos",
 )
 
 # Umbral: tras 2 fallos de puertas (tsc/vitest) en la misma tarea → director
@@ -86,6 +87,14 @@ ARCHIVOS_POR_AREA = {
         r"three", r"webgl", r"shader", r"glsl", r"frag$", r"vert$",
         r"audio", r"audiomorphic", r"geometry-drawers", r"renderer",
         r"immersive", r"canvas", r"webgpu", r"spline", r"higgsfield",
+    ),
+    "contactos": (
+        r"contactos", r"difusion", r"expansion", r"activista", r"vinculo",
+        r"alcance_fichas", r"alcance_lista", r"alcance_objetivos", r"alcance_aprobacion",
+        r"alcance_envio", r"alcance_sombra", r"alcance_fuentes", r"peticiones_alcance",
+        r"fichas_canales", r"verificar_canales", r"director_contactos",
+        r"redaccion", r"empatica", r"seguimiento", r"prospecto", r"borrador",
+        r"con1206", r"test_canal_contactos",
     ),
 }
 
@@ -160,6 +169,17 @@ CHECKLISTS = {
         "movimiento_reducido": "prefers-reduced-motion desactiva animaciones",
         "assets": "Texturas/modelos comprimidos; lazy load; CSP compatible",
         "accesibilidad": "Alternativa textual; controles de pausa/volumen",
+    },
+    "contactos": {
+        "aprobacion_envio": "Nada se envía sin huella SHA-256 de alcance_aprobacion (Maggasukha)",
+        "info_publica": "Solo información pública y sin sesión (reglas R1–R8 de alcance)",
+        "almacen_privado": "Datos de personas solo en alcance_objetivos (fuera del repo)",
+        "respeto_estados": "Respetar baja y no interesa para siempre; tope 5 envíos/día",
+        "honestidad": "Mensaje no inventa cercanía, cifras, citas ni enlaces; dice quién escribe y por qué",
+        "sin_red_en_tests": "Pruebas sin red, Telegram, GitHub, Drive, Supabase, Cloudroom, A1, credenciales ni carpetas reales",
+        "modulo_puro": "Funciones puras sin E/S; E/S inyectable para tests",
+        "sin_any": "Cero 'any'; tipos estrictos en firmas públicas",
+        "claves_nombre": "Solo nombres de variables de entorno; nunca valores",
     },
 }
 

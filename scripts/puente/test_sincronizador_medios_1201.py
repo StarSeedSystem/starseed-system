@@ -60,6 +60,13 @@ class TestRegistroMediosCanal(unittest.TestCase):
                 "hermes_sesion": "s-av",
                 "antigravity_chat_id": "chat-av",
             },
+            "contactos": {
+                "nombre": "Contactos, difusión y expansión",
+                "telegram_env_token": "tok-contactos",
+                "telegram_env_chat_id": "cid-contactos",
+                "hermes_sesion": "s-contactos",
+                "antigravity_chat_id": "chat-contactos",
+            },
         }
         medios = SD._lista_medios_por_canal(canales)
         # principal debe tener metagenesis (está en su lista)
@@ -68,6 +75,8 @@ class TestRegistroMediosCanal(unittest.TestCase):
         self.assertNotIn("metagenesis", medios["general"])
         # audiovisual debe tener metagenesis (está en su lista)
         self.assertIn("metagenesis", medios["audiovisual"])
+        # contactos debe tener metagenesis (está en su lista)
+        self.assertIn("metagenesis", medios["contactos"])
         # Todos los canales deben tener astraura
         for canal in SD.CANALES_ESPECIALIZADOS:
             self.assertIn("astraura", medios[canal])

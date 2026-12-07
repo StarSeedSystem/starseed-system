@@ -54,13 +54,14 @@ except ImportError:
 ARCHIVOS_ENV_DEFECTO = ("~/.starseed/env", "~/.hermes/.env")
 DB_HERMES_DEFECTO = os.path.expanduser("~/.hermes/state.db")
 RUTA_CANALES_DEFECTO = os.path.expanduser("~/.starseed/canales-direccion.json")
-CANALES_ESPECIALIZADOS = ("principal", "general", "audiovisual")
+CANALES_ESPECIALIZADOS = ("principal", "general", "audiovisual", "contactos")
 
 # ÚNICO lugar del módulo con los nombres escritos a mano. El registro manda; esto es el respaldo.
 NOMBRES_CANALES_POR_DEFECTO: Dict[str, str] = {
     "principal": "Principal",
     "general": "General",
     "audiovisual": "Audiovisual y diseño",
+    "contactos": "Contactos, difusión y expansión",
 }
 
 # Medios donde una persona ve el nombre de cada canal. El orden es el de la salida de `nombres`.
@@ -73,6 +74,7 @@ _ENV_TELEGRAM_POR_CANAL: Dict[str, Tuple[Tuple[str, str], ...]] = {
     ),
     "general": (("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"),),
     "audiovisual": (("TELEGRAM_SINTESIS_BOT_TOKEN", "TELEGRAM_SINTESIS_CHAT_ID"),),
+    "contactos": (("TELEGRAM_CONTACTOS_BOT_TOKEN", "TELEGRAM_CONTACTOS_CHAT_ID"),),
 }
 
 _PREFIJOS_ECO_INTERNO = (
@@ -993,8 +995,8 @@ def sincronizar_canal_secundario_hermes(
     enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]] = None,
     orden_fn: Optional[Callable[..., Optional[str]]] = None,
 ) -> int:
-    """Sincroniza la sesión Hermes de `general` o `audiovisual` hacia `director/<canal>.jsonl`."""
-    if canal_clave not in ("general", "audiovisual"):
+    """Sincroniza la sesión Hermes de `general`, `audiovisual` o `contactos` hacia `director/<canal>.jsonl`."""
+    if canal_clave not in ("general", "audiovisual", "contactos"):
         return 0
     sync_cfg = (cfg or {}).get("sincronizar_canales") or {}
     if not sync_cfg.get("hermes", True):
@@ -2290,6 +2292,7 @@ LISTA_MEDIOS_CANAL: Dict[str, list] = {
     "principal": ["telegram", "hermes", "antigravity_cli", "claude", "codex", "astraura", "metagenesis"],
     "general": ["telegram", "hermes", "astraura"],
     "audiovisual": ["telegram", "hermes", "antigravity_cli", "claude", "astraura", "metagenesis"],
+    "contactos": ["telegram", "hermes", "antigravity_cli", "astraura", "metagenesis"],
 }
 
 

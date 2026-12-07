@@ -22,7 +22,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
-CANALES: Tuple[str, ...] = ("principal", "general", "audiovisual")
+CANALES: Tuple[str, ...] = ("principal", "general", "audiovisual", "contactos")
 MEDIOS: Tuple[str, ...] = (
     "hermes", "antigravity", "codex", "claude", "cartero",
     "telegram", "astraura", "metagenesis",
@@ -179,6 +179,55 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
             "gastar créditos o ampliar permisos",
         ),
         "releva": "Releva al General en lo audiovisual y le pasa a Alex lo que exige su palabra.",
+    },
+    "contactos": {
+        "proposito": "Contactos, difusión y expansión: busca activistas y proyectos afines, entiende su contexto, redacta mensajes empáticos y personalizados, y hace seguimiento de cada vínculo con estados y notas activas.",
+        "especialidad": "Búsqueda de referencias, análisis de contexto y redes, redacción empática y carismática, seguimiento de vínculos con listas y estados, enrutado desde otros canales.",
+        "decide": (
+            "qué referencias buscar y cómo priorizarlas",
+            "el tono, el estilo y el contenido de cada mensaje personalizado",
+            "el estado y los próximos pasos de cada vínculo",
+            "qué caso se enruta aquí desde otro canal",
+        ),
+        "no_decide": (
+            "el plan de la ola ni el orden de las colas",
+            "ampliar permisos de escritura",
+            "enviar mensajes sin aprobación de Maggasukha (huella SHA-256 de alcance_aprobacion)",
+            "usar información no pública ni entrar con cuentas ajenas",
+        ),
+        "herramientas": (
+            "skills de investigación, análisis de vídeo y redacción",
+            "alcance_fichas, alcance_lista, alcance_objetivos (almacén privado)",
+            "MCP starseed-director (una sola puerta)",
+            "colas de dirección y puertas tsc · vitest · build",
+            "Jev (umbral p ≥ 0,8) como verificador de tono, veracidad y privacidad",
+        ),
+        "motores": (
+            ("hermes", "hermes/predeterminado", "cuota gratuita"),
+            ("antigravity", "gemini-3.8-flash-medium", "cuota Antigravity, investigación y contexto"),
+            ("codex", "gpt-5-codex", "respaldo de lectura"),
+            ("claude", "claude-sonnet-5-5", "solo redacción que lo justifique"),
+        ),
+        "memorias": (
+            "metagenesis.md (fundamentos)",
+            "memory/orquestacion-economica.md",
+            "memory/aprendizaje-olas.md",
+            "alcance_objetivos (fichas, listas, estados, notas y recuerdo de cada vínculo)",
+            "acciones de Maggasukha y encargos de difusión",
+        ),
+        "sin_alex": (
+            "buscar referencias nuevas sin repetir contactos previos",
+            "analizar contenido público, transcribir vídeo, extraer resonancias",
+            "preparar borradores de mensaje con fuentes y enlaces",
+            "actualizar listas, estados y notas activas de cada vínculo",
+            "enrutar peticiones de contacto desde otros canales",
+        ),
+        "con_alex": (
+            "aprobar y enviar un mensaje (huella SHA-256)",
+            "dar por bueno un estado de vínculo (colabora, baja, no interesa)",
+            "gastar créditos o ampliar permisos",
+        ),
+        "releva": "Releva al General en la búsqueda y redacción; escala a Alex la aprobación de envíos y decisiones de privacidad.",
     },
 }
 
