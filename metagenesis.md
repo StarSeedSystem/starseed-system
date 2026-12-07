@@ -584,6 +584,42 @@ Reglas del área:
   otra función exportada rompe la comprobación de tipos de Next (`.next/types`, TS2344). Las
   funciones auxiliares van en `src/lib/…`.
 
+### Qué puerta prueba la publicación (PUB1205A · 05-12)
+
+Antes, cada pasada de `scripts/puente/autopublicar.py` corría EN LA MAC todo
+`python -m unittest discover -s scripts/puente` y todo `pytest scripts/enjambre` con un tope de
+45 min. Con la Mac de 8 GB cargada no terminaban y reintentaba cada 30 min: la autopublicación
+llevaba desde las 16:00 sin publicar (23 commits). Esas mismas pruebas ya corren fuera de la Mac
+(CI de GitHub, A1) y el orquestador ya sabe correr solo lo que toca el alcance del cambio.
+
+Ahora el orden lo decide `scripts/puente/puertas_publicacion.py`, un módulo PURO (sin red, sin
+dependencias externas) que recibe lo que cambió entre `origin/main` y el commit a publicar y el
+estado de cada medio, y devuelve qué puerta intentar y, para la Mac, la lista de pruebas por
+alcance. `autopublicar.py` usa ese orden en vez de correr siempre todo en la Mac.
+
+- **Medios y prioridad:** GitHub Actions (CI) → A1 (Oracle) → esta Mac. Un medio está disponible
+  con `estado` `listo` o `usable`.
+- **Veredicto:** verde con `status` `verde`, `ok` o `success`; rojo con `status` `rojo` o
+  `conclusion` `failure`; cualquier otro caso no es veredicto todavía.
+- **(a) Primer veredicto claro manda:** el primero verde o rojo de cualquier puerta termina la
+  búsqueda, en el orden de prioridad.
+- **(b) Caído no es rojo:** un medio que no contesta o se pasa de tiempo NO es rojo; se pasa al
+  siguiente y se anota por qué no dio veredicto.
+- **(c) Sin veredicto no se publica:** si ninguna puerta da verde ni rojo, no se publica y el aviso
+  dice qué puertas se probaron y cuáles no contestaron.
+- **(d) Un rojo siempre frena:** venga de GitHub, del A1 o de la Mac, el rojo detiene la
+  publicación.
+- **(e) Verde reutilizable:** si el commit ya tiene un verde anterior de esas mismas pruebas para
+  ese mismo `sha`, se reutiliza y no se vuelve a probar.
+- **Mac cargada, solo por alcance:** con `carga_alta` o con `memoria_libre` de 2000 MB o menos,
+  la Mac recibe únicamente las pruebas del alcance del cambio (`alcance_pruebas.py`: hermanas,
+  importadoras y lectoras de texto), nunca la carpeta entera. Sin carga, puede recibir todo.
+
+El estado de la publicación (`~/.starseed/produccion/autopublicar-estado.json`) guarda qué puerta
+dio el veredicto y cuánto tardó, y el aviso lo dice en llano. Las pruebas del módulo están en
+`scripts/puente/test_puertas_publicacion_1205.py` y la integración en `autopublicar` usa puertas
+inyectadas, sin tocar GitHub, A1, red ni carpetas reales.
+
 ## 🤖 Pedir cosas a MetaGenesis por Telegram
 
 El chat **@StarSeed_Design_bot** («Síntesis de producción StarSeed») atiende a Alex desde el **A1 (Oracle, líder de dirección)** sin necesidad de la Mac. El bot procesa peticiones con FreeLLMAPI local (modelos gratuitos con nombre, nunca `auto` ni Claude) y genera en NotebookLM (infografía, audio tipo podcast, vídeo, presentación, mapa mental, informe, cuestionario, tarjetas, tabla) usando la última síntesis diaria de Drive o el cuaderno de producción. Comandos: `/estado`, `/ayuda`, `/encargos`, `/pausa`, `/sigue`, `/cancela`. La sesión de NotebookLM es **solo del A1** (único dueño); se renueva cada 20 min con `auth refresh` y, si cae, `navegador_alta.py notebooklm` usa la sesión `google-alex` del navegador propio para importar cookies al CLI. Texto de renovación: «MetaGenesis › Apps Linux». Todo queda en el A1: claves en `~/.starseed/env`, cola durable en `~/.starseed/peticiones/cola.json`, preferencias en `~/.starseed/peticiones/preferencias.json`.
