@@ -66,6 +66,9 @@ function claseAcento(tono: PerfilCanalEspecializado["tono"]): string {
     if (tono === "sky") {
         return "border-sky-400/30 bg-sky-500/10 text-sky-100";
     }
+    if (tono === "amber") {
+        return "border-amber-400/30 bg-amber-500/10 text-amber-100";
+    }
     return "border-violet-400/30 bg-violet-500/10 text-violet-100";
 }
 

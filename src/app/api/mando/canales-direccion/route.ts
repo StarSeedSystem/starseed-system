@@ -34,7 +34,7 @@ export async function GET(peticion: Request): Promise<Response> {
     const canalRaw = new URL(peticion.url).searchParams.get("canal") ?? "audiovisual";
     if (!esIdCanalEspecializado(canalRaw)) {
         return Response.json(
-            { ok: false, error: "Canal no válido. Usa principal, general o audiovisual." },
+            { ok: false, error: "Canal no válido. Usa principal, general, audiovisual o contactos." },
             { status: 400, headers: SIN_CACHE },
         );
     }

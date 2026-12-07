@@ -94,7 +94,7 @@ const ChatDirector = dynamic(
 );
 const PanelChatEspecializado = dynamic(
     () => import("@/components/mando/panel-chat-especializado").then((m) => m.PanelChatEspecializado),
-    { ssr: false, loading: () => <p className="text-xs text-white/40">Cargando {NOMBRES_CANALES_POR_DEFECTO.audiovisual}…</p> },
+    { ssr: false, loading: () => <p className="text-xs text-white/40">Cargando canal especializado…</p> },
 );
 const OficinaMando = dynamic(
     () => import("@/components/mando/oficina-mando").then((m) => m.OficinaMando),

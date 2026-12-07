@@ -68,8 +68,8 @@ function Mensaje({ evento }: { evento: EventoRelevo }) {
 }
 
 export function ChatOrquestacion() {
-    // Tres secciones: asistente técnico, estudio de producción audiovisual/diseño/promoción y bus de orquestación.
-    const [seccion, setSeccion] = useState<"asistente" | "audiovisual" | "orquestacion">("asistente");
+    // Cuatro secciones: asistente técnico, estudio de producción audiovisual/diseño/promoción, contactos/difusión y bus de orquestación.
+    const [seccion, setSeccion] = useState<"asistente" | "audiovisual" | "contactos" | "orquestacion">("asistente");
     const [eventos, setEventos] = useState<EventoRelevo[]>([]);
     const [cargando, setCargando] = useState(true);
     const sondeo = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -109,6 +109,15 @@ export function ChatOrquestacion() {
             <div className="space-y-3">
                 <SelectorSeccion seccion={seccion} onCambio={setSeccion} />
                 <PanelChatEspecializado canal="audiovisual" modo="integrado" />
+            </div>
+        );
+    }
+
+    if (seccion === "contactos") {
+        return (
+            <div className="space-y-3">
+                <SelectorSeccion seccion={seccion} onCambio={setSeccion} />
+                <PanelChatEspecializado canal="contactos" modo="integrado" />
             </div>
         );
     }
@@ -157,22 +166,23 @@ export function ChatOrquestacion() {
 }
 
 
-/** Pestañas internas de la pestaña Chat: Asistente técnico · Audiovisual y diseño · Orquestación (bus). */
+/** Pestañas internas de la pestaña Chat: Asistente técnico · Audiovisual y diseño · Contactos y difusión · Orquestación (bus). */
 function SelectorSeccion({
     seccion,
     onCambio,
 }: {
-    seccion: "asistente" | "audiovisual" | "orquestacion";
-    onCambio: (s: "asistente" | "audiovisual" | "orquestacion") => void;
+    seccion: "asistente" | "audiovisual" | "contactos" | "orquestacion";
+    onCambio: (s: "asistente" | "audiovisual" | "contactos" | "orquestacion") => void;
 }) {
-    const etiquetas: Record<"asistente" | "audiovisual" | "orquestacion", string> = {
+    const etiquetas: Record<"asistente" | "audiovisual" | "contactos" | "orquestacion", string> = {
         asistente: "Asistente técnico",
         audiovisual: "Audiovisual y diseño",
+        contactos: "Contactos y difusión",
         orquestacion: "Orquestación (bus)",
     };
     return (
         <div className="flex flex-wrap gap-1.5 text-[11px]">
-            {(["asistente", "audiovisual", "orquestacion"] as const).map((s) => (
+            {(["asistente", "audiovisual", "contactos", "orquestacion"] as const).map((s) => (
                 <button
                     key={s}
                     type="button"

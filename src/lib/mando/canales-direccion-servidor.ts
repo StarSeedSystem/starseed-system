@@ -87,7 +87,7 @@ function leerJsonSeguro<T>(ruta: string, respaldo: T): T {
 }
 
 export function esIdCanalEspecializado(valor: string | null | undefined): valor is IdCanalEspecializado {
-    return valor === "principal" || valor === "general" || valor === "audiovisual";
+    return valor === "principal" || valor === "general" || valor === "audiovisual" || valor === "contactos";
 }
 
 function leerConfigCanales(): Partial<Record<IdCanalEspecializado, ConfigCanalSincronizado>> {
@@ -368,7 +368,7 @@ export async function obtenerEstadoCanalEspecializado(
             sincronizado: Boolean(hermesSesion),
         },
         mensajes,
-        ...(canal === "audiovisual" ? { produccion: leerResumenProduccion(raiz) } : {}),
+        ...((canal === "audiovisual" || canal === "contactos") ? { produccion: leerResumenProduccion(raiz) } : {}),
     };
 }
 

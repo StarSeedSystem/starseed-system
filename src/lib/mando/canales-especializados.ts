@@ -317,6 +317,90 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             { nombre: "Maggaphone", rol: "neurona", sistema: "magga" },
         ],
     },
+    contactos: {
+        id: "contactos",
+        nombre: "Contactos y difusión",
+        nombreCorto: "Contactos",
+        descripcion:
+            "Canal especializado en contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed. Mensajes empáticos, carismáticos y personalizados con recuerdo y notas activas, listas con estados y prospectos de cada vínculo, sincronizado con Telegram, Hermes, MetaGenesis y Astraura › Genesis.",
+        botTelegram: "@StarSeed_Contactos_bot",
+        botNombre: "Contactos y difusión",
+        puenteAstraura: "peticiones",
+        sesionHermesTitulo: "StarSeed · Contactos y difusión",
+        rol: "Contactos, difusión, expansión y búsqueda de activistas; redacción empática, seguimiento de vínculos con estados y notas, enrutamiento de peticiones de contacto desde otros canales.",
+        capacidades: [
+            "Búsqueda de referencias afines: activistas, proyectos, comunidades, desarrolladores y organizaciones con cualquier enfoque, sin repetir contactos previos",
+            "Análisis de contexto y vídeo: contenido público, propósitos, proyectos y redes; transcripción, resumen y puntos de resonancia con StarSeed",
+            "Redacción empática y personalizada: ≤ 220 palabras, estilo de la persona y el medio, cada afirmación con fuente y enlaces actualizados",
+            "Seguimiento de vínculos: listas con estados (descubierto → investigado → prospecto → borrador → aprobado → enviado → respondió → en conversación → colabora; laterales: en pausa, no interesa, baja), notas activas y recuerdo completo",
+            "Enrutamiento exclusivo: peticiones de contacto de otros canales pasan aquí y el origen recibe confirmación",
+        ],
+        herramientas: [
+            { id: "agente-alcance", nombre: "Agente de alcance (INV1025)", categoria: "alcance" },
+            { id: "fichas", nombre: "Fichas de referencias (alcance_fichas)", categoria: "alcance" },
+            { id: "lista", nombre: "Lista de contactos (alcance_lista)", categoria: "alcance" },
+            { id: "aprobacion", nombre: "Aprobación de envíos (alcance_aprobacion)", categoria: "alcance", regla: "SHA-256 obligatorio; nada sale sin aprobación explícita de Maggasukha" },
+            { id: "envio-sombra", nombre: "Envío en sombra (alcance_envio)", categoria: "alcance", regla: "Modo sombra hasta validación; tope 5 envíos/día" },
+            { id: "libreta", nombre: "Libreta de Contactos (app/contactos)", categoria: "alcance" },
+            { id: "direccion-difusion", nombre: "Dirección de difusión (.claude/agents/direccion-difusion.md)", categoria: "alcance" },
+        ],
+        reglasClave: [
+            "Nada se envía solo: envío solo con aprobación de Maggasukha por mensaje (huella SHA-256 de alcance_aprobacion); envío automático inteligente sigue en modo sombra hasta que él lo valide.",
+            "Solo información pública y sin sesión (reglas R1–R8 de alcance): nada de entrar con cuenta propia en redes, saltar barreras ni guardar datos privados.",
+            "Datos de personas en el almacén privado (alcance_objetivos, 700/600, fuera de starseed_memory_root): nunca en el repositorio, documentos del proyecto, memoria de Claude ni registros públicos.",
+            "Respetar baja y no interesa para siempre; tope de envíos por día (5).",
+            "Honestidad: el mensaje no inventa cercanía, cifras, citas ni enlaces; dice quién escribe y por qué.",
+        ],
+        accionesRapidas: [
+            {
+                id: "buscar-referencias",
+                etiqueta: "Buscar referencias afines",
+                plantilla:
+                    "Busca referencias afines (activistas, proyectos, comunidades, desarrolladores, organizaciones) para contactar sobre StarSeed, sin repetir los ya contactados. Enfoque: ",
+                descripcion: "Búsqueda de nuevos contactos afines con deduplicación.",
+            },
+            {
+                id: "analizar-video-perfil",
+                etiqueta: "Analizar vídeo o perfil para mensaje",
+                plantilla:
+                    "Analiza este vídeo/perfil para redactar un mensaje de contacto: transcripción, resumen, puntos de resonancia con StarSeed y borrador empático personalizado. URL: ",
+                descripcion: "Análisis de contenido y borrador de mensaje para un vínculo específico.",
+            },
+            {
+                id: "redactar-mensaje",
+                etiqueta: "Redactar mensaje para…",
+                plantilla:
+                    "Redacta un mensaje de contacto empático, carismático y honesto (≤ 220 palabras, con fuentes y enlaces) para [nombre/perfil] en [medio], explicando en qué resonamos y cómo podría colaborar con StarSeed. Contexto: ",
+                descripcion: "Redacción de mensaje personalizado para un vínculo.",
+            },
+            {
+                id: "ver-lista-estados",
+                etiqueta: "Ver la lista y sus estados",
+                plantilla:
+                    "Muestra la lista actual de contactos con sus estados (descubierto, investigado, prospecto, borrador, aprobado, enviado, respondió, en conversación, colabora, en pausa, no interesa, baja), notas activas y próximo paso de cada vínculo.",
+                descripcion: "Vista completa de la lista de contactos con estados y seguimiento.",
+            },
+        ],
+        tono: "amber",
+        medios: {
+            telegram: "TELEGRAM_CONTACTOS_BOT_TOKEN",
+            hermes: "StarSeed · Contactos y difusión",
+            antigravity_cli: "antigravity_chat_id_contactos",
+            claude_cowork: false,
+            claude_cli: false,
+            codex: false,
+            astraura_neurona: "Todas las neuronas de producción",
+            metagenesis_localhost: true,
+            espejo_jsonl: true,
+        },
+        nodos: [
+            { nombre: "A1 de Oracle", rol: "nube; contacto y difusión", sistema: "a1" },
+            { nombre: "Maggabox", rol: "nodo Linux", sistema: "maggabox" },
+            { nombre: "MaggaBook", rol: "neurona", sistema: "magga" },
+            { nombre: "Maggaboard", rol: "neurona", sistema: "magga" },
+            { nombre: "Maggaphone", rol: "neurona", sistema: "magga" },
+        ],
+    },
 };
 
 export const PERFILES_PESTANAS_DIRECCION: Record<IdPestanaDireccion, PerfilPestanaDireccion> = {
