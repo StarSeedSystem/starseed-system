@@ -946,12 +946,27 @@ en la Mac y aprobó**. Fuente de verdad: `docs/adendas/adenda-228-mando-ampliado
   «Sin publicar» (con «Revisar ahora» y «Publicar sin Jev esta vez»). Encendida,
   `scripts/puente/autopublicar.py` (servicio `com.starseed.produccion`, cada 5 min) publica ESE commit
   solo si pasa: análisis del lote (secretos, migraciones destructivas, vetos, Jev que solo frena y solo con certeza, p ≥ 0,95) →
-  pruebas del puente en la Mac (unittest + pytest) → CI de GitHub en `produccion/candidato` (tsc,
+  pruebas del puente en la puerta que toque (GitHub, A1 o Mac, ver «Cómo se elige la puerta») → CI de GitHub en `produccion/candidato` (tsc,
   vitest, núcleo mesh, `next build` con 8 GB de heap) → push fast-forward sin force → despliegue de
   Vercel en «success» + humo de `/`, `/login` y `/version.json`. Un fallo veta ese sha (espera un
   commit nuevo) y se dice en el Chat Director con el enlace y el motivo. Estado en
-  `~/.starseed/produccion/autopublicar-estado.json`. Apagada, nada se publica solo. Rutas `/api/mando/*` son SOLO locales (404 en producción)
+  `~/.starseed/produccion/autopublicar-estado.json` (incluye qué puerta dio el veredicto y cuánto
+  tardó). Apagada, nada se publica solo. Rutas `/api/mando/*` son SOLO locales (404 en producción)
   y jamás devuelven claves ni rutas del disco.
+- **Cómo se elige la puerta de pruebas (PUB1205A)**: `scripts/puente/puertas_publicacion.py` (módulo
+  puro, sin red) recibe lo que cambió entre `origin/main` y el commit, y el estado de cada medio
+  (GitHub: cupo y respuesta; A1: respuesta y memoria; Mac: carga y memoria), y devuelve el **orden**
+  de puertas a intentar y, para la Mac, las pruebas **por alcance** (`alcance_pruebas.py`: hermanas,
+  importadoras y lectoras), nunca la carpeta entera si la Mac está cargada. Reglas:
+  (a) vale el **primer veredicto claro** (verde o rojo) de cualquier puerta;
+  (b) un medio que **no contesta o se pasa de tiempo no es rojo**: se pasa al siguiente;
+  (c) **sin ningún veredicto no se publica** y se dice qué puertas se probaron y por qué no dieron;
+  (d) **un rojo siempre frena**, venga de donde venga;
+  (e) si ese mismo `sha` ya tiene un **verde anterior** de esas pruebas, se reutiliza.
+  Orden de preferencia: GitHub → A1 → Mac. Así la Mac de 8 GB deja de correr siempre el `unittest`
+  y el `pytest` completos (lo que la dejó 45 min en bucle con 23 commits sin publicar el 05-12) y
+  solo recibe pruebas por alcance cuando está cargada. El estado y el aviso dicen qué puerta dio
+  el veredicto y cuánto tardó.
 - **El escáner de secretos no frena los textos de ayuda** (2026-10-25, PRO1025A): 77 commits llevaban desde el
   24-10 sin salir por cinco líneas de ayuda de `.agent/skills/claude-video-studio/` («posible secreto
   (variable-entorno)»). `produccion_puertas._no_es_secreto` libra, **en cualquier archivo** y sin mayúsculas,
