@@ -2104,7 +2104,7 @@ def sincronizar_todos_los_canales(
 
     # Canal 3 (`audiovisual`): Hermes dedicado + A1 audiovisual-sync + Antigravity de diseño.
     n_a1_av = 0
-    if raiz is None and not director_chat.en_pruebas():
+    if not director_chat.en_pruebas():
         n_a1_av = sincronizar_desde_a1_audiovisual(
             estado,
             log_a1_path="~/.starseed/peticiones/audiovisual-sync.jsonl",
