@@ -65,6 +65,7 @@ import { TunelMetaGenesisEstado } from "@/components/mando/tunel-metagenesis-est
 import { PanelNeurona } from "@/components/mando/panel-neurona";
 import { PanelServidor } from "@/components/mando/panel-servidor";
 import { PanelAprendizaje } from "@/components/mando/panel-aprendizaje";
+import { EspaciosNodos } from "@/components/mando/EspaciosNodos";
 import { PanelPublicaciones } from "@/components/mando/panel-publicaciones";
 import { PanelPublicacion } from "@/components/mando/panel-publicacion";
 // Ola p323 · p323D: la pestaña «Reportes» monta la bandeja curada. La insignia
@@ -375,6 +376,8 @@ const PESTANAS = [
     { id: "produccion-audiovisual", etiqueta: NOMBRES_CANALES_POR_DEFECTO.audiovisual, grupo: "Medios" },
     { id: "voces", etiqueta: "Voces", grupo: "Medios" },
     { id: "aprendizaje", etiqueta: "Aprendizaje", grupo: "Medios" },
+    // MND1206A: panel de espacios dedicados y nodos (reparto de recursos de los directores).
+    { id: "espacios-nodos", etiqueta: "Espacios y nodos", grupo: "Medios" },
     // Cómo piensan y qué saben los agentes.
     { id: "astra", etiqueta: "Astra", grupo: "Agentes" },
     { id: "taller", etiqueta: "Taller del agente", grupo: "Agentes" },
