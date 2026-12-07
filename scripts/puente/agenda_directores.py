@@ -45,6 +45,11 @@ CERROJO_REACTIVADOR = os.path.expanduser("~/.starseed/cerrojos/reactivador.lock"
 # Archivo de agenda generada
 AGENDA_JSON = os.path.expanduser("~/.starseed/agenda_directores.json")
 
+# Director "lista": higiene de tareas pendientes (DIR1206E)
+LISTA_RITMO_S = 6 * 60 * 60      # cada 6 horas
+LISTA_ENFRIAMIENTO_S = 1 * 60 * 60  # enfriamiento 1 hora
+LISTA_UMBRAL_PENDIENTES = 300     # publica resumen si hay más de 300 pendientes
+
 
 def parsear_ritmo(valor: str | int) -> int:
     """Convierte un ritmo a segundos.
@@ -198,6 +203,18 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "disparadores": ["resultados_sin_medir"],
         "enfriamiento_s": 25 * 60,
         "descripcion": "Director de resultados: mide lo que llega a main, aparta lo que falla igual y avisa",
+    },
+    "resultados": {
+        "ritmo_s": 30 * 60,  # (SIS1205A) ¿el trabajo llega a main?
+        "disparadores": ["resultados_sin_medir"],
+        "enfriamiento_s": 25 * 60,
+        "descripcion": "Director de resultados: mide lo que llega a main, aparta lo que falla igual y avisa",
+    },
+    "lista": {
+        "ritmo_s": LISTA_RITMO_S,  # cada 6 horas
+        "disparadores": ["periodico", "muchas_pendientes"],
+        "enfriamiento_s": LISTA_ENFRIAMIENTO_S,  # enfriamiento 1 hora
+        "descripcion": "Director de lista: higiene de tareas pendientes (caducidad, topes generador)",
     },
     "reactivador_completo": {
         "ritmo_s": REACTIVADOR_COMPLETO_INTERVALO_S,
@@ -389,12 +406,6 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
             return True, "resultados sin medir todavía"
         return False, "resultados ya medidos"
 
-    if nombre == "periodico":
-        ult = estado.get("ultimo_reactivador_completo", 0)
-        if ahora - ult >= REACTIVADOR_COMPLETO_INTERVALO_S:
-            return True, f"reactivador completo hace {int((ahora - ult) // 60)} min"
-        return False, "reactivador completo reciente"
-
     if nombre == "muchos_avisos":
         # Simplificado: si hay muchos avisos en historial reciente
         return False, "avisos normales"
@@ -410,6 +421,35 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
 
     if nombre == "credenciales_expuestas":
         return False, "credenciales seguras"
+
+    # Director "lista" triggers (DIR1206E) - periodico maneja todos los directores
+    if nombre == "periodico":
+        # Para reactivador_completo, usar su timestamp específico
+        if cfg.get("ritmo_s") == REACTIVADOR_COMPLETO_INTERVALO_S:
+            ult = estado.get("ultimo_reactivador_completo", 0)
+            if ult > 0 and ahora - ult >= REACTIVADOR_COMPLETO_INTERVALO_S:
+                return True, f"reactivador completo hace {int((ahora - ult) // 60)} min"
+            return False, "reactivador completo reciente"
+        # Para el director lista, usar su propio timestamp
+        if cfg.get("ritmo_s") == LISTA_RITMO_S:
+            ult = estado.get("ultimo_disparo", {}).get("lista", 0)
+            if ult > 0 and ahora - ult >= LISTA_RITMO_S:
+                return True, f"ritmo periódico lista ({int(LISTA_RITMO_S // 3600)} h)"
+            # Primera vez también dispara
+            if ult == 0:
+                return True, "primer disparo lista"
+            return False, "esperando ritmo lista"
+        # Otros directores: solo si ya dispararon antes
+        ult = estado.get("ultimo_disparo", {}).get("periodico", 0)
+        if ult > 0 and ahora - ult >= cfg.get("ritmo_s", 0):
+            return True, f"ritmo periódico ({int(cfg.get('ritmo_s', 0) // 60)} min)"
+        return False, "esperando primer disparo periódico"
+
+    if nombre == "muchas_pendientes":
+        pendientes = colas.get("pendientes", 0)
+        if pendientes >= LISTA_UMBRAL_PENDIENTES:
+            return True, f"{pendientes} pendientes (umbral {LISTA_UMBRAL_PENDIENTES})"
+        return False, f"pendientes {pendientes} bajo umbral"
 
     return False, f"disparador desconocido: {nombre}"
 
@@ -592,6 +632,43 @@ class DirectorSchedule:
         if len(historial) > 100:
             historial[:] = historial[-100:]
         estado["historial_reparaciones"] = historial
+
+    def ejecutar_higiene_lista(self, estado: dict[str, Any]) -> dict[str, Any]:
+        """Ejecuta la higiene de lista y publica resumen si procede.
+        
+        Publica resumen solo si:
+        - Se cerraron tareas hoy, O
+        - Hay más de LISTA_UMBRAL_PENDIENTES (300) pendientes
+        """
+        try:
+            from higiene_lista import higiene_lista, generar_resumen
+        except ImportError:
+            return {"ok": False, "motivo": "higiene_lista no disponible"}
+
+        raiz = estado.get("raiz_repo") or os.environ.get("STARSEED_ROOT") or os.getcwd()
+        cerradas, resumen = higiene_lista(raiz, simular=False)
+
+        # Decidir si publicar resumen
+        debe_publicar = len(cerradas) > 0 or resumen.get("total_pendientes", 0) >= LISTA_UMBRAL_PENDIENTES
+
+        resultado = {
+            "ok": True,
+            "cerradas": len(cerradas),
+            "resumen": resumen,
+            "publicado": debe_publicar,
+        }
+
+        if debe_publicar:
+            texto = generar_resumen(resumen)
+            resultado["resumen_texto"] = texto
+            # Publicar al canal común
+            try:
+                import puente
+                puente.decir(texto, quien="director-lista", tipo="hecho")
+            except Exception:
+                pass  # Si no se puede publicar, continuamos
+
+        return resultado
 
 
 def _segundos_a_legible(segundos: int) -> str:
