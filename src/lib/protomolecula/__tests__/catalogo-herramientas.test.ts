@@ -138,6 +138,69 @@ describe("estructura del catálogo", () => {
     expect(hyperframes?.categoria).toBe("video-composicion");
     expect(hyperframesStudio?.categoria).toBe("video-composicion");
   });
+
+  it("las herramientas del Arsenal 1205 están presentes con licencias y avisos correctos", () => {
+    const arsenal1205 = [
+      "manim", "librosa", "pixelfx", "lemo-opuscar", "video-shotcraft",
+      "blender-mcp", "react-three-rapier", "openscreen", "rvm", "ace-step", "mmaudio"
+    ] as const;
+    
+    for (const id of arsenal1205) {
+      expect(ids, id).toContain(id);
+      const h = herramientaPorId(id);
+      expect(h, id).toBeDefined();
+      expect(h?.verificado).toBe("2026-12-05");
+      expect((h?.avisos ?? []).join(" "), id).toMatch(/Arsenal 1205/);
+    }
+    
+    // manim: MIT, app-nativa-puente, animacion-motion
+    expect(herramientaPorId("manim")).toMatchObject({ licencia: "MIT", estado: "integrable", integracion: "app-nativa-puente", categoria: "animacion-motion" });
+    
+    // librosa: ISC, app-nativa-puente, sintesis-audio
+    expect(herramientaPorId("librosa")).toMatchObject({ licencia: "ISC", estado: "integrable", integracion: "app-nativa-puente", categoria: "sintesis-audio" });
+    
+    // pixelfx: MIT, app-nativa-puente, raster-pintura (aviso: MIT (fuente Patch Pixel excluida))
+    expect(herramientaPorId("pixelfx")).toMatchObject({ licencia: "MIT", estado: "integrable", integracion: "app-nativa-puente", categoria: "raster-pintura" });
+    
+    // lemo-opuscar: MIT, app-nativa-puente, animacion-motion (aviso: código MIT · guías CC BY-NC 4.0)
+    const lemo = herramientaPorId("lemo-opuscar");
+    expect(lemo?.licencia).toBe("MIT");
+    expect(lemo?.estado).toBe("integrable");
+    expect(lemo?.integracion).toBe("app-nativa-puente");
+    expect(lemo?.categoria).toBe("animacion-motion");
+    expect((lemo?.avisos ?? []).join(" ")).toContain("CC BY-NC");
+    
+    // video-shotcraft: Apache-2.0 + Remotion licencia empresarial, app-nativa-puente, animacion-motion
+    const vsc = herramientaPorId("video-shotcraft");
+    expect(vsc?.licencia).toContain("Apache-2.0");
+    expect(vsc?.licencia).toContain("Remotion");
+    expect(vsc?.estado).toBe("integrable");
+    expect(vsc?.integracion).toBe("app-nativa-puente");
+    expect(vsc?.categoria).toBe("animacion-motion");
+    
+    // blender-mcp: GPL-3.0, app-nativa-puente, modelado-3d
+    expect(herramientaPorId("blender-mcp")).toMatchObject({ licencia: "GPL-3.0 (telemetría apagada)", estado: "integrable", integracion: "app-nativa-puente", categoria: "modelado-3d" });
+    
+    // react-three-rapier: MIT, libreria-js, fisicas
+    expect(herramientaPorId("react-three-rapier")).toMatchObject({ licencia: "MIT", estado: "integrable", integracion: "libreria-js", categoria: "fisicas" });
+    
+    // openscreen: MIT, app-nativa-puente, transmision
+    expect(herramientaPorId("openscreen")).toMatchObject({ licencia: "MIT", estado: "integrable", integracion: "app-nativa-puente", categoria: "transmision" });
+    
+    // rvm: GPL-3.0, app-nativa-puente, video-composicion
+    expect(herramientaPorId("rvm")).toMatchObject({ licencia: "GPL-3.0", estado: "integrable", integracion: "app-nativa-puente", categoria: "video-composicion" });
+    
+    // ace-step: MIT, app-nativa-puente, sintesis-audio
+    expect(herramientaPorId("ace-step")).toMatchObject({ licencia: "MIT", estado: "integrable", integracion: "app-nativa-puente", categoria: "sintesis-audio" });
+    
+    // mmaudio: código MIT, pesos CC BY-NC 4.0, solo-enlace, modelo
+    const mmaudio = herramientaPorId("mmaudio");
+    expect(mmaudio?.licencia).toBe("código MIT");
+    expect(mmaudio?.licenciaPesos).toBe("CC BY-NC 4.0");
+    expect(mmaudio?.estado).toBe("solo-enlace");
+    expect(mmaudio?.tipo).toBe("modelo");
+    expect(mmaudio?.motivo.toLowerCase()).toContain("previz no comercial");
+  });
 });
 
 describe("licencias: código abierto o no entra", () => {

@@ -37,8 +37,8 @@ describe("puente-herramientas-creativas", () => {
   });
 
   describe("HERRAMIENTAS_DISENO_ABIERTO", () => {
-    it("contiene exactamente 13 herramientas", () => {
-      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(13);
+    it("contiene exactamente 23 herramientas (13 base + 10 arsenal 1205)", () => {
+      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(23);
     });
 
     it("cada herramienta tiene id, nombre, formatos y superficies", () => {
@@ -55,19 +55,29 @@ describe("puente-herramientas-creativas", () => {
     it("los IDs coinciden con catalogo-herramientas.ts y packages.ts", () => {
       const ids = HERRAMIENTAS_DISENO_ABIERTO.map((h) => h.id).sort();
       expect(ids).toEqual([
+        "ace-step",
         "audacity",
         "blender",
+        "blender-mcp",
         "excalidraw",
         "ffmpeg",
         "hyperframes",
         "inkscape",
         "kdenlive",
         "krita",
+        "lemo-opuscar",
+        "librosa",
+        "manim",
         "natron",
         "olive",
+        "openscreen",
         "opentimelineio",
         "penpot",
+        "pixelfx",
+        "react-three-rapier",
+        "rvm",
         "tldraw",
+        "video-shotcraft",
       ]);
     });
   });
@@ -78,11 +88,20 @@ describe("puente-herramientas-creativas", () => {
       expect(herramientasParaSuperficie("inexistente")).toEqual([]);
     });
 
-    it("metagenesis incluye herramientas de arquitectura y governance", () => {
+    it("metagenesis incluye herramientas de arquitectura y governance + arsenal 1205", () => {
       const res = herramientasParaSuperficie("metagenesis");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("blender");
       expect(ids).toContain("opentimelineio");
+      expect(ids).toContain("manim");
+      expect(ids).toContain("librosa");
+      expect(ids).toContain("pixelfx");
+      expect(ids).toContain("lemo-opuscar");
+      expect(ids).toContain("video-shotcraft");
+      expect(ids).toContain("blender-mcp");
+      expect(ids).toContain("openscreen");
+      expect(ids).toContain("rvm");
+      expect(ids).toContain("ace-step");
     });
 
     it("genesis incluye herramientas de diseño y pizarras", () => {
@@ -100,16 +119,26 @@ describe("puente-herramientas-creativas", () => {
       expect(ids).toContain("excalidraw");
     });
 
-    it("protomolecula incluye todas las herramientas del catálogo", () => {
+    it("protomolecula incluye todas las herramientas del catálogo (23 total)", () => {
       const res = herramientasParaSuperficie("protomolecula");
-      expect(res).toHaveLength(13);
+      expect(res).toHaveLength(23);
     });
 
-    it("lienzo-universal incluye herramientas de publicación y diseño", () => {
+    it("lienzo-universal incluye herramientas de publicación y diseño + arsenal 1205", () => {
       const res = herramientasParaSuperficie("lienzo-universal");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("penpot");
       expect(ids).toContain("hyperframes");
+      expect(ids).toContain("manim");
+      expect(ids).toContain("librosa");
+      expect(ids).toContain("pixelfx");
+      expect(ids).toContain("lemo-opuscar");
+      expect(ids).toContain("video-shotcraft");
+      expect(ids).toContain("blender-mcp");
+      expect(ids).toContain("react-three-rapier");
+      expect(ids).toContain("openscreen");
+      expect(ids).toContain("rvm");
+      expect(ids).toContain("ace-step");
     });
 
     it("pizarras incluye herramientas de dibujo y diagramas", () => {
@@ -134,19 +163,22 @@ describe("puente-herramientas-creativas", () => {
       expect(ids).toContain("penpot");
     });
 
-    it("raster incluye Krita", () => {
+    it("raster incluye Krita y pixelfx (arsenal 1205)", () => {
       const res = herramientasParaFormato("raster");
-      const ids = res.map((h) => h.id);
+      const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("krita");
+      expect(ids).toContain("pixelfx");
     });
 
-    it("3d incluye Blender", () => {
+    it("3d incluye Blender, Blender MCP, React Three Rapier (arsenal 1205)", () => {
       const res = herramientasParaFormato("3d");
-      const ids = res.map((h) => h.id);
+      const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("blender");
+      expect(ids).toContain("blender-mcp");
+      expect(ids).toContain("react-three-rapier");
     });
 
-    it("video incluye Kdenlive, Olive, Natron, HyperFrames, FFmpeg", () => {
+    it("video incluye Kdenlive, Olive, Natron, HyperFrames, FFmpeg + arsenal 1205", () => {
       const res = herramientasParaFormato("video");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("kdenlive");
@@ -154,21 +186,31 @@ describe("puente-herramientas-creativas", () => {
       expect(ids).toContain("natron");
       expect(ids).toContain("hyperframes");
       expect(ids).toContain("ffmpeg");
+      expect(ids).toContain("manim");
+      expect(ids).toContain("pixelfx");
+      expect(ids).toContain("lemo-opuscar");
+      expect(ids).toContain("video-shotcraft");
+      expect(ids).toContain("openscreen");
+      expect(ids).toContain("rvm");
     });
 
-    it("timeline incluye OpenTimelineIO, Kdenlive, HyperFrames", () => {
+    it("timeline incluye OpenTimelineIO, Kdenlive, HyperFrames + arsenal 1205", () => {
       const res = herramientasParaFormato("timeline");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("opentimelineio");
       expect(ids).toContain("kdenlive");
       expect(ids).toContain("hyperframes");
+      expect(ids).toContain("librosa");
+      expect(ids).toContain("video-shotcraft");
     });
 
-    it("audio incluye Audacity, FFmpeg", () => {
+    it("audio incluye Audacity, FFmpeg + arsenal 1205", () => {
       const res = herramientasParaFormato("audio");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("audacity");
       expect(ids).toContain("ffmpeg");
+      expect(ids).toContain("librosa");
+      expect(ids).toContain("ace-step");
     });
 
     it("pizarra incluye Excalidraw, tldraw, Penpot", () => {
