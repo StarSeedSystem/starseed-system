@@ -26,6 +26,31 @@ PREFIJO_ENTREGA = "nube/mg-"
 RE_ENTRANTE = re.compile(r"^cola-maggabox-[A-Za-z0-9._-]{1,80}\.json$")
 RE_ID_TAREA = re.compile(r"^[A-Za-z0-9._-]{1,60}$")
 
+# SSH a la Maggabox (la Mac ya llega por SSH con su llave)
+SSH_NODO = "maggasukha@starseed-nodo-1.local"
+SSH_KEY = os.environ.get("STARSEED_SSH_KEY", "~/.ssh/starseed_nodo1")
+SSH_OPTS = [
+    "-T", "-i", SSH_KEY,
+    "-o", "IdentitiesOnly=yes",
+    "-o", "BatchMode=yes",
+    "-o", "ConnectTimeout=12",
+    "-o", "UserKnownHostsFile=~/.ssh/known_hosts_starseed_nodo",
+]
+
+
+def _ssh_cmd(args: List[str], timeout: float = 15) -> tuple[int, str]:
+    """Ejecuta un comando por SSH en la Maggabox. Devuelve (código, salida)."""
+    try:
+        cmd = ["ssh", *SSH_OPTS, SSH_NODO, *args]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        return 1, str(e)
+
+
+def _num(x: Any, defecto: float = 0.0) -> float:
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else defecto
+
 
 def rama_de_cola(ts: float) -> str:
     """Nombre de la rama de cola de Maggabox para la hora ts (AAAAMMDD-HHMMSS)."""
@@ -33,36 +58,117 @@ def rama_de_cola(ts: float) -> str:
 
 
 def verificar_podman() -> Dict[str, Any]:
-    """PURA. Verifica si Podman está disponible y devuelve estado."""
-    try:
-        proc = subprocess.run(
-            ["podman", "--version"], capture_output=True, text=True, timeout=5
-        )
-        if proc.returncode != 0:
-            return {"disponible": False, "razon": "podman no instalado"}
-        version = proc.stdout.strip().split()[2] if len(proc.stdout.strip().split()) > 2 else proc.stdout.strip()
-        return {"disponible": True, "version": version}
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return {"disponible": False, "razon": "podman no encontrado"}
+    """Verifica si Podman está disponible en la Maggabox y devuelve estado."""
+    rc, out = _ssh_cmd(["podman", "--version"])
+    if rc != 0:
+        return {"disponible": False, "razon": "podman no instalado en la Maggabox"}
+    version = out.strip().split()[2] if len(out.strip().split()) > 2 else out.strip()
+    return {"disponible": True, "version": version}
+
+
+def _medir_capacidad_maggabox() -> Dict[str, Any]:
+    """Mide la capacidad de la Maggabox vía SSH (lógica de gobernador_generico)."""
+    # RAM total
+    rc, out = _ssh_cmd(["free", "-m"])
+    ram_total_mb = None
+    if rc == 0:
+        for line in out.splitlines():
+            if line.startswith("Mem:"):
+                parts = line.split()
+                if len(parts) >= 2:
+                    ram_total_mb = _num(parts[1])
+                break
+
+    # Núcleos CPU
+    rc, out = _ssh_cmd(["nproc"])
+    nucleos = 4
+    if rc == 0 and out.strip().isdigit():
+        nucleos = int(out.strip())
+
+    # Disco libre en GB
+    rc, out = _ssh_cmd(["df", "-BG", "/home"])
+    disco_libre_gb = 0.0
+    if rc == 0:
+        for line in out.splitlines()[1:]:
+            parts = line.split()
+            if len(parts) >= 4:
+                libre = parts[3].replace("G", "")
+                try:
+                    disco_libre_gb = float(libre)
+                except ValueError:
+                    pass
+                break
+
+    # Herramientas
+    herramientas = {}
+    for h in ("git", "node", "python3", "opencode", "podman"):
+        rc, out = _ssh_cmd(["which", h])
+        herramientas[h] = rc == 0
+
+    # Versiones para validación
+    versiones = {}
+    if herramientas.get("node"):
+        rc, out = _ssh_cmd(["node", "--version"])
+        if rc == 0:
+            versiones["node"] = out.strip()
+    if herramientas.get("python3"):
+        rc, out = _ssh_cmd(["python3", "--version"])
+        if rc == 0:
+            versiones["python3"] = out.strip().replace("Python ", "")
+    if herramientas.get("opencode"):
+        rc, out = _ssh_cmd(["opencode", "--version"])
+        if rc == 0:
+            versiones["opencode"] = out.strip()
+
+    return {
+        "ram_total_mb": ram_total_mb,
+        "nucleos": nucleos,
+        "disco_libre_gb": disco_libre_gb,
+        "herramientas": herramientas,
+        "versiones": versiones,
+    }
 
 
 def agentes_disponibles() -> Dict[str, Any]:
-    """PURA. Cuenta agentes ligeros disponibles en la Maggabox via SSH."""
+    """Cuenta agentes ligeros disponibles en la Maggabox via SSH (mide capacidad real)."""
     try:
-        proc = subprocess.run(
-            ["ssh", "-T", "-i", os.environ.get("STARSEED_SSH_KEY", "~/.ssh/id_rsa"),
-             "-o", "BatchMode=yes", "-o", "ConnectTimeout=12",
-             "maggasukha@starseed-nodo-1.local", "cat", "/tmp/agentes_disponibles.txt"],
-            capture_output=True, text=True, timeout=15
-        )
-        if proc.returncode != 0:
-            return {"disponibles": 0, "error": proc.stdout.strip() or "sin respuesta"}
-        try:
-            n = int(proc.stdout.strip())
-            return {"disponibles": n, "error": None}
-        except ValueError:
-            return {"disponibles": 0, "error": f"salida no numérica: {proc.stdout.strip()}"}
-    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        # Primero intenta leer el archivo cacheado (escrito por el instalador)
+        rc, out = _ssh_cmd(["cat", "/tmp/agentes_disponibles.txt"])
+        if rc == 0:
+            try:
+                n = int(out.strip())
+                return {"disponibles": n, "error": None}
+            except ValueError:
+                pass  # cae a medir en vivo
+
+        # Mide capacidad en vivo (misma lógica que gobernador_generico.capacidad_contenedor)
+        cap = _medir_capacidad_maggabox()
+        ram_mb = _num(cap.get("ram_total_mb"))
+        nucleos = int(_num(cap.get("nucleos"), 1))
+        disco_gb = _num(cap.get("disco_libre_gb"))
+        herr = cap.get("herramientas") or {}
+
+        # Requisitos mínimos para agentes ligeros
+        RAM_LIGERO_MB = int(1.2 * 1024)  # 1228 MB
+        MAX_AGENTES_LIGEROS = 2
+        DISCO_BASE_GB = 5.0
+        DISCO_POR_AGENTE_GB = 0.1
+
+        if not all(herr.get(h) for h in ("git", "node", "python3", "opencode")):
+            return {"disponibles": 0, "error": "faltan herramientas en la Maggabox"}
+
+        if disco_gb < DISCO_BASE_GB + DISCO_POR_AGENTE_GB:
+            return {"disponibles": 0, "error": f"poco disco: {disco_gb:.1f} GB libres"}
+
+        if ram_mb and ram_mb >= RAM_LIGERO_MB:
+            n = min(MAX_AGENTES_LIGEROS, int(ram_mb // RAM_LIGERO_MB), nucleos)
+            caben = int(round((disco_gb - DISCO_BASE_GB) / DISCO_POR_AGENTE_GB, 6))
+            if caben < n:
+                n = caben
+            return {"disponibles": max(1, n), "error": None}
+
+        return {"disponibles": 0, "error": "RAM insuficiente para agentes ligeros"}
+    except Exception as e:
         return {"disponibles": 0, "error": str(e)}
 
 
