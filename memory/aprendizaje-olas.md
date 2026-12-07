@@ -8114,3 +8114,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-07 15:50 · mg-oracle-1207-0825
+
+**Lo que se pidió.** Arreglar el lector
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (REAPLICAR-20261206-223240, RIM-diaria-arreglar-el-lector-637b19-v2, TRD1020Db, SGO1024Db, RLB1020Ab, RIM-agentes-referencias-diseno-agentes-re-4b3996-v2). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261206-223240` — no escribió nada
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — no escribió nada
+- `TRD1020Db` — no escribió nada
+- `SGO1024Db` — no escribió nada
+- `RLB1020Ab` — no escribió nada
+- `RIM-agentes-referencias-diseno-agentes-re-4b3996-v2` — no escribió nada
