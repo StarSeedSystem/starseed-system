@@ -77,7 +77,8 @@ def nueva(titulo, orden, pide="direccion", t=None, **kw):
     """PURA. Una petición de espacio con sus valores por defecto. `orden` es la línea de órdenes del trabajo; con
     `ordenes` ({nodo: orden}) cada nodo puede llevar la suya. `prioridad`: 1 urgente, 2 normal, 3 cuando se pueda.
     `nodos`: lista ordenada de nodos candidatos por preferencia (por defecto: maggabox, a1, mac).
-    `tipo`: tipo de espacio ("render", "general", etc.). Para "render", usa REQUISITOS_RENDER y nodos ordenados por preferencia."""
+    `tipo`: tipo de espacio ("render", "general", etc.). Para "render", usa REQUISITOS_RENDER y nodos ordenados por preferencia.
+    `necesita`: lista de herramientas requeridas (filtra nodos por capacidades)."""
     t = time.time() if t is None else t
     tipo = kw.get("tipo", "general")
     nodos_input = kw.get("nodos") or ORDEN_NODOS
@@ -90,9 +91,13 @@ def nueva(titulo, orden, pide="direccion", t=None, **kw):
     if not ordenes:
         ordenes = {n: orden for n in nodos}
     requisitos_base = REQUISITOS_RENDER if tipo == "render" else REQUISITOS
+    necesita = kw.get("necesita") or []
+    if isinstance(necesita, str):
+        necesita = [x.strip() for x in necesita.split(",") if x.strip()]
     return {"id": kw.get("id") or "ESP-%s" % time.strftime("%m%d-%H%M%S", time.localtime(t)), "titulo": str(titulo).strip(),
             "tipo": tipo, "orden": orden, "ordenes": ordenes, "cwd": kw.get("cwd") or REPO, "pide": pide,
             "prioridad": int(kw.get("prioridad") or 2), "nodos": nodos,
+            "necesita": list(necesita),
             "requisitos": dict(requisitos_base, **(kw.get("requisitos") or {})),
             "espera_min": float(kw.get("espera_min", 15)), "ceder_max_min": float(kw.get("ceder_max_min", 90)),
             "duracion_max_min": float(kw.get("duracion_max_min", 90)), "reintentos": int(kw.get("reintentos", 3)),
