@@ -1,0 +1,184 @@
+{
+ "ola": "nube-20261207",
+ "tareas": [
+  {
+   "id": "VGR-120712-4d000b",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «tsc sigue con N errores; rama … conservada» 5 veces en 2 h",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «tsc sigue con N errores; rama … conservada» 5 veces en 2 h.\nTareas afectadas: CAN1130A-d2-d2c, SIN1114Ac-d1-d3b.\nEvidencia:\n2026-12-07 12:21:50 SIN1114Ac-d1-d3b tsc sigue con 1 errores; rama ola/SIN1114Ac-d1-d3b conservada\n2026-12-07 12:25:37 SIN1114Ac-d1-d3b tsc sigue con 1 errores; rama ola/SIN1114Ac-d1-d3b conservada\n2026-12-07 12:26:29 CAN1130A-d2-d2c tsc sigue con 3 errores; rama ola/CAN1130A-d2-d2c conservada\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "CAN1130C",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Una petición = una tarjeta editada; «Entendí…»; resultado con contenido; fallos sin contradicciones; enrutador limpio",
+   "archivos": [
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/canal_enrutador.py",
+    "scripts/puente/test_canal_enrutador.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Reescribe recibir() como un enrutador en canal_enrutador.py con este orden: comando → caso (#n, hilo, callback) → respuesta corta → pregunta (💬) → petición. Quita «Recibido ✓ Lo atiende MetaGenesis…», «El modo de encargo por frentes… no está listo», «En marcha en NotebookLM…» y «Listo ✓ También quedó en el cuaderno» como mensajes sueltos: UNA tarjeta 📝 «Entendí: … Lo hago así: …» que se edita a ✅ con el resultado en 3-6 líneas (resumen del informe o de la respuesta, no solo un enlace). Una petición nunca se guarda como preferencia salvo que empiece por «recuerda», «siempre» o «a partir de ahora»; limpia en preferencias.json las claves «preferencia» y «siempre» mal guardadas (copia antes). Fallo: UNA tarjeta ⚠️ con botones Reintentar/Dejarlo; se elimina la pareja contradictoria «No pude… lo reintento» + «Retiro de la cola…» (PET1130B). Pruebas §10.2 y §10.6.",
+   "revisor_quitadas": [
+    "CAN1130B"
+   ],
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "id": "CAN1130D",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Síntesis diaria con progreso real y un solo mensaje (tablero + pie); retirar el respaldo provisional",
+   "archivos": [
+    "scripts/puente/agente_sintesis.py",
+    "scripts/puente/sintesis_telegram.py",
+    "scripts/puente/test_agente_sintesis.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. §6. «Avanzó» solo con prueba de hoy (historial de casos, entregables nuevos en Drive, decisiones). Ideas nuevas: máx. 3, deduplicadas contra banco_ideas.json y casos (título normalizado + similitud de tema con el modelo gratuito); lo repetido no se propone. Un mensaje: tablero (CAN1130F o ~/.starseed/canal/tablero.py mientras) + pie de la plantilla ☀️ con botones. Formatos de NotebookLM a la carpeta del día sin enviarlos. Cuando esté en main y desplegado en el A1, deja la orden exacta para que la dirección retire starseed-sintesis-respaldo (timer, servicio y ~/.starseed/peticiones/sintesis_hoy.py). Prueba §10.4.",
+   "revisor_quitadas": [
+    "CAN1130B"
+   ],
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "id": "CAN1130F",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "titulo": "Tablero de producción al repo y panel «Producción» en el Mando",
+   "archivos": [
+    "scripts/puente/tablero_produccion.py",
+    "scripts/puente/test_tablero_produccion.py",
+    "src/components/mando/panel-produccion.tsx",
+    "src/components/mando/__tests__/panel-produccion.test.tsx"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. §7. Absorbe ~/.starseed/canal/tablero.py (fuentes incrustadas, símbolo oficial, dos pasadas de Chromium) como tablero_produccion.py; pruebas sobre el HTML (grupos, fases, escape). Panel del Mando con las mismas tarjetas y botones que llaman a la API de casos (CAN1130B), integrado en la estética del Mando (como panel-te-toca). Pruebas con datos falsos.",
+   "revisor_quitadas": [
+    "CAN1130B"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "BIB1201C-d1-d3"
+   ],
+   "id": "BIB1201C-d2-d1",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/test_capas_cuenta.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py, scripts/puente/contexto_agente.py, scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió BIB1201C-d2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "BIB1201C-d2"
+  },
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "PUB1205A-d2",
+   "titulo": "Publicación: varias puertas de pruebas sincronizadas y autoenrutables (GitHub, A1, Mac por alcance) (parte 2 de 2)",
+   "archivos": [
+    "metagenesis.md"
+   ],
+   "depende": [],
+   "prompt": "DECISIÓN DE MAGGASUKHA (05-12): «quizá sea mejor usar múltiples puertas sincronizadas y autoenrutables para cada caso».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): la autopublicación llevaba desde las 16:00 sin publicar (23 commits). Antes de cada push, `scripts/puente/autopublicar.py` (método que llama a `correr_pruebas`, ~línea 650) corre EN LA MAC todo `python -m unittest discover -s scripts/puente` y todo `pytest scripts/enjambre` con un tope de 45 min; con la Mac de 8 GB cargada no terminaban («el unittest de scripts/puente seguía a los 45 min») y reintentaba cada 30 min, igual. Esas mismas pruebas ya corren fuera de la Mac: en la CI de GitHub (job «Typecheck · Unit · Mesh · Build», ~31 min) y se pueden pedir al A1 (`scripts/puente/comprobar_en_a1.py`) o a GitHub sobre una rama de puerta (`scripts/puente/comprobar_en_github.py`, que el orquestador ya usa para tsc). Y el orquestador ya sabe correr solo las pruebas del alcance de lo que cambió (`scripts/puente/alcance_pruebas.py`: hermanas, importadoras y lectoras de texto).\n\nQUÉ HACER:\n1) Módulo PURO `scripts/puente/puertas_publicacion.py`: dado lo que cambió entre `origin/main` y el commit a publicar y el estado de cada medio (GitHub: ¿hay cupo y contesta?; A1: ¿responde y tiene memoria?; Mac: ¿carga y memoria?), devuelve el ORDEN de puertas a intentar y, para la Mac, la lista de pruebas por alcance (nunca la carpeta entera si la Mac está cargada). Reglas: (a) vale el primer veredicto claro (verde o rojo) de cualquier puerta; (b) un medio que no contesta o se pasa de tiempo NO es rojo: se pasa al siguiente; (c) sin ningún veredicto no se publica y se dice qué puertas se probaron y por qué no dieron; (d) un rojo siempre frena, venga de donde venga; (e) si el commit ya tiene un verde anterior de esas pruebas para ese mismo sha, se reutiliza.\n2) `autopublicar.py`: el paso de pruebas del puente usa ese orden en vez de correr siempre todo en la Mac; el estado (`autopublicar-estado.json`) guarda qué puerta dio el veredicto y cuánto tardó, y el aviso lo dice. No toques el resto de la autopublicación (vetos, Jev, humo, lo de SUP1205E sobre los jobs de la CI).\n3) Pruebas: el orden según el estado de los medios, que un medio caído no cuenta como rojo, que sin veredicto no se publica, que un rojo frena, que la Mac cargada solo recibe pruebas por alcance, y la integración en `autopublicar` con las puertas inyectadas. Documenta en `metagenesis.md` (sección de publicación) cómo se elige la puerta.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, el A1, la red, credenciales reales ni carpetas reales del usuario (todo con dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 2 DE 2 (la dirección dividió PUB1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: metagenesis.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PUB1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "PUB1205A-d1"
+   ]
+  },
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "revisor": {
+    "origen": "EFI1205A-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "EFI1205A-d1-d1",
+   "titulo": "El director optimizador corre de verdad y mejora los flujos de trabajo de toda MetaGenesis (parte 1 de 2) (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/director_optimizador.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «agrega o mejora los directores que mejoren progresivamente la eficiencia, capacidades y contextos de los flujos de trabajo de toda MetaGenesis… para mejorar la calidad profesional y reducir el consumo innecesario, perfeccionando y especializando cada proceso, agente, bot, reglas, conexiones, uso de capacidades y funciones de autoenrutamiento inteligente relativo al contexto y caso, abriendo y sincronizando canales y medios, analizando cada funcionamiento para buscar mejoras… y que se supervise y verifique que los resultados sean los mejores posibles… autoprogramados inteligentemente como directores».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): el director optimizador YA ESTÁ ESCRITO y nadie lo llama. Existen `optimizador_metricas.py` (métricas puras, §2 del contrato `architecture/director-optimizador.md`), `optimizador_reglas.py` (reglas R1–R8 → hallazgos), `optimizador_experimentos.py` (cada cambio se abre con métricas base y se confirma o se deshace solo) y `optimizador_panel.py` (panel de modelos gratuitos que propone mejoras y las convierte en tareas `OPZ…`). Ningún archivo los importa, no hay estado en `~/.starseed`, y en la agenda de directores (`autocuracion_mando.py`, `_accion_director`) el tipo «optimizador» solo devuelve el texto «optimizador: build/rendimiento revisado». El modelo a seguir es el vigía de resultados (`vigia_resultados.py`, SIS1205A): pasada con cerrojo, lanzada en segundo plano desde la agenda, con pulso de una línea.\n\nQUÉ HACER:\n1) `scripts/puente/director_optimizador.py`: una pasada = cargar fuentes → `medir` → `diagnosticar` → cerrar los experimentos vencidos (confirmar o deshacer) → pedir propuestas al panel → encolar como mucho las tareas del día en su cola propia → guardar estado (`~/.starseed/optimizador-estado.json`) y un pulso de una línea. Con cerrojo, modo `--seco` y sin lanzar nunca una excepción hacia la agenda.\n2) La agenda: el tipo «optimizador» lanza esa pasada en segundo plano (como `_vigia_resultados_en_fondo`) y enseña el pulso anterior. Ritmo y enfriamiento los que ya trae `agenda_directores.py`.\n3) Amplía métricas y reglas a lo que pide (cada regla nueva con su prueba y su evidencia, sin romper R1–R8): (a) consumo por tarea integrada (intentos, minutos, y tokens donde se sepan) por modelo y por tipo de tarea; (b) intentos tirados por causa (medio caído, puerta sin terminar, sin cambios); (c) capacidad ociosa por medio (Cloudroom con créditos sin usar, nube, A1, Maggabox) frente a la Mac saturada; (d) qué modelo acierta en qué tipo de tarea, para proponer cambios de enrutado POR CONTEXTO; (e) tamaño del encargo frente al acierto, para recortar contexto que no ayuda.\n4) Toda mejora que cambie una perilla va como experimento con su métrica objetivo: si no mejora, se deshace sola. Lo que no sea una perilla (reglas nuevas, especializar un agente, abrir un canal) va como tarea con la evidencia.\n5) Pruebas con fuentes y panel inyectados: pasada completa, tope diario, experimento que se confirma y uno que se deshace, agenda que lanza la pasada, y que un fallo del panel no tumba la pasada. Actualiza el contrato.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 1 DE 2 (la dirección dividió EFI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/director_optimizador.py, scripts/puente/autocuracion_mando.py, scripts/puente/optimizador_metricas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió EFI1205A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/director_optimizador.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "EFI1205A-d1"
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "BIB1201Bb-d2",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 2 de 2)",
+   "archivos": [
+    "src/components/library/__tests__/capas-cuenta-panel.test.tsx",
+    "src/app/(app)/library/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "revisor_quitadas": [
+    "BIB1201Bb-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1207-122331.json": [
+   "VGR-120712-4d000b",
+   "EFI1205A-d1-d1",
+   "BIB1201C-d2-d1",
+   "CAN1130C",
+   "CAN1130D",
+   "CAN1130F",
+   "BIB1201Bb-d2",
+   "PUB1205A-d2"
+  ]
+ }
+}
