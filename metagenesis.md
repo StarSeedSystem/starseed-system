@@ -946,11 +946,13 @@ en la Mac y aprobó**. Fuente de verdad: `docs/adendas/adenda-228-mando-ampliado
   «Sin publicar» (con «Revisar ahora» y «Publicar sin Jev esta vez»). Encendida,
   `scripts/puente/autopublicar.py` (servicio `com.starseed.produccion`, cada 5 min) publica ESE commit
   solo si pasa: análisis del lote (secretos, migraciones destructivas, vetos, Jev que solo frena y solo con certeza, p ≥ 0,95) →
-  pruebas del puente en la Mac (unittest + pytest) → CI de GitHub en `produccion/candidato` (tsc,
+  pruebas del puente por la **primera puerta que dé veredicto claro** (GitHub, A1 o Mac; ver
+  «Puertas de publicación» abajo) → CI de GitHub en `produccion/candidato` (tsc,
   vitest, núcleo mesh, `next build` con 8 GB de heap) → push fast-forward sin force → despliegue de
   Vercel en «success» + humo de `/`, `/login` y `/version.json`. Un fallo veta ese sha (espera un
   commit nuevo) y se dice en el Chat Director con el enlace y el motivo. Estado en
-  `~/.starseed/produccion/autopublicar-estado.json`. Apagada, nada se publica solo. Rutas `/api/mando/*` son SOLO locales (404 en producción)
+  `~/.starseed/produccion/autopublicar-estado.json`: guarda **qué puerta dio el veredicto y cuánto
+  tardó**, y el aviso lo dice. Apagada, nada se publica solo. Rutas `/api/mando/*` son SOLO locales (404 en producción)
   y jamás devuelven claves ni rutas del disco.
 - **El escáner de secretos no frena los textos de ayuda** (2026-10-25, PRO1025A): 77 commits llevaban desde el
   24-10 sin salir por cinco líneas de ayuda de `.agent/skills/claude-video-studio/` («posible secreto
@@ -976,6 +978,35 @@ en la Mac y aprobó**. Fuente de verdad: `docs/adendas/adenda-228-mando-ampliado
 - **Verificación de la neurona**: `scripts/verificar-neurona.mjs` (checks HTTP, umbrales, `--voz/--oido/--bitnet`,
   `--help`, `starseed_memory_root/verificaciones/ultimo.json`); primera corrida real 92/100.
 - **Cuidado**: `pgrep -f` mata la propia shell si el patrón aparece en la orden → usar `patr[o]n`.
+
+### Puertas de publicación: cómo se elige el medio (PUB1205A · 2026-12-05)
+
+La autopublicación ya no corre siempre las mismas pruebas en la Mac. `scripts/puente/puertas_publicacion.py`
+(módulo **puro**, sin red ni archivos) recibe **lo que cambió** entre `origin/main` y el commit a publicar y
+el **estado de cada medio** (GitHub: ¿hay cupo y contesta?; A1: ¿responde y tiene memoria?; Mac: ¿carga y
+memoria?) y devuelve el **orden de puertas** a intentar. `autopublicar.py` lo usa en el paso de pruebas,
+guarda en `autopublicar-estado.json` qué puerta dio el veredicto y cuánto tardó, y lo dice en el aviso.
+
+Orden por defecto: **GitHub (CI) → A1 (Oracle) → Mac**, saltándose los medios que no estén `listo` o
+`usable`. Las reglas que mandan:
+
+- **(a) Vale el primer veredicto claro** (verde o rojo) de cualquier puerta: en cuanto una contesta, no se
+  gasta tiempo en las siguientes.
+- **(b) Un medio que no contesta o se pasa de tiempo NO es rojo**: se pasa al siguiente. La Mac cargada no
+  es un fallo, es una puerta más lenta.
+- **(c) Sin ningún veredicto no se publica**: el aviso dice qué puertas se probaron y por qué no dieron
+  (`sin_veredicto_claro`), para no confundir «no probado» con «verde».
+- **(d) Un rojo siempre frena**, venga de GitHub, del A1 o de la Mac; no se compensa con verdes de otros.
+- **(e) Se reutiliza un verde anterior** de esas mismas pruebas para el **mismo sha**: no se repiten pruebas
+  ya pasadas sobre el mismo árbol.
+
+**Alcance de la Mac.** Con la Mac cargada (carga alta o ≤ 2 GB de RAM libre) nunca se le pide la
+carpeta entera: recibe solo las pruebas de lo que cambió (`scripts/puente/alcance_pruebas.py`: hermanas,
+importadoras y lectoras de texto). Las puertas remotas (GitHub, A1) sí pueden correr el conjunto completo.
+Así la Mac de 8 GB deja de ser el cuello de botella que dejó 23 commits sin publicar desde las 16:00 del
+05-12 (el `unittest`/`pytest` completo no terminaba en 45 min con el enjambre encima). La selección es
+determinista y se prueba con dobles inyectados, sin tocar GitHub, el A1, la red ni credenciales reales
+(`scripts/puente/test_puertas_publicacion_1205.py`).
 
 ## 📦 Versión del OS: UNA sola verdad y un checkpoint que la sella (Ola 303 · 2026-09-09)
 
