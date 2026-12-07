@@ -38,6 +38,8 @@ import {
     rolDeDirector,
     type FiltroFeed,
 } from "@/lib/mando/chat-director-feed";
+
+export { nombreDeAutor } from "@/lib/mando/chat-director-feed";
 import {
     CANALES,
     MODELO_PRESIDENTE,
