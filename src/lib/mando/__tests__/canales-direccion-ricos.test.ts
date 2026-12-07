@@ -1,5 +1,9 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
+    obtenerEstadoCanalEspecializado,
     sanearAdjuntoRico,
     sanearContextoEntrega,
     sanearNodosSync,
@@ -418,6 +422,54 @@ describe("canales-direccion-ricos", () => {
                 contactosTotal: 0,
             };
             expect(resumenAlcanceSinPersonas(resumen)).toEqual(resumen);
+        });
+    });
+
+    describe("obtenerEstadoCanalEspecializado · contactos", () => {
+        it("aplica el resumen de alcance sin personas en el hilo de contactos", async () => {
+            const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-contactos-"));
+            const home = path.join(tmp, "home");
+            const raiz = path.join(tmp, "repo");
+            const dirAlcance = path.join(raiz, "starseed_memory_root", "alcance");
+            mkdirSync(dirAlcance, { recursive: true });
+            mkdirSync(path.join(home, ".starseed"), { recursive: true });
+            writeFileSync(
+                path.join(dirAlcance, "pendientes.json"),
+                JSON.stringify([
+                    {
+                        destinatario: "Persona Real <persona@ejemplo.com>",
+                        estado: "borrador",
+                        aprobado: true,
+                    },
+                ]),
+            );
+            writeFileSync(
+                path.join(dirAlcance, "contactos-comunidades.json"),
+                JSON.stringify([{ id: "a" }, { id: "b" }]),
+            );
+
+            const previoRaiz = process.env.STARSEED_ROOT;
+            const previoHome = process.env.HOME;
+            process.env.STARSEED_ROOT = raiz;
+            process.env.HOME = home;
+            try {
+                const estado = await obtenerEstadoCanalEspecializado("contactos");
+                expect(estado.canal).toBe("contactos");
+                expect(estado.produccion?.alcance).toEqual({
+                    pendientes: 1,
+                    aprobadosSinEnviar: 1,
+                    contactosListas: 1,
+                    contactosTotal: 2,
+                    ultimoEstado: "borrador",
+                });
+                expect(estado.produccion?.alcance).not.toHaveProperty("ultimoObjetivo");
+            } finally {
+                if (previoRaiz === undefined) delete process.env.STARSEED_ROOT;
+                else process.env.STARSEED_ROOT = previoRaiz;
+                if (previoHome === undefined) delete process.env.HOME;
+                else process.env.HOME = previoHome;
+                rmSync(tmp, { recursive: true, force: true });
+            }
         });
     });
 });
