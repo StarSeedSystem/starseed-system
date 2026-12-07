@@ -110,6 +110,8 @@ import { LibraryStorePanel } from "@/components/library/library-store-panel";
 import { LibraryUpdatesPanel } from "@/components/library/library-updates-panel";
 import { AppFilePage, type LibraryDetailItem } from "@/components/library/app-file-page";
 import { LibraryCatalog, starseedAppToDetail } from "@/components/library/library-catalog";
+import { LibraryProjects } from "@/components/library/library-projects";
+import { esCapaProduccion } from "@/lib/library/capa-navegacion";
 import { FranjaDescargaOs } from "@/components/library/franja-descarga-os";
 import { VersionesOs } from "@/components/library/versiones-os";
 import { SimboloStarSeed } from "@/components/library/simbolo-starseed";
@@ -1582,7 +1584,11 @@ function EntityLibraryArea() {
 function resolveInitialTab(
   view: string | null,
   tab: string | null,
+  capa: string | null = null,
 ): { top: LibraryTab; inner: CollectionTab } {
+  // Los enlaces del canal de diseño abren SIEMPRE la capa «Producción StarSeed»
+  // dentro de «Mi colección › Mi Biblioteca».
+  if (esCapaProduccion(capa)) return { top: "coleccion", inner: "personal" };
   const t = (tab ?? "").toLowerCase();
   // Instalación oficial: acepta varios alias de enlace hacia la nueva sección.
   if (t === "instalar-starseed" || t === "instalar" || t === "install") {
@@ -1614,7 +1620,11 @@ function resolveInitialArea(area: string | null): LibraryArea {
 
 function LibraryContent() {
   const searchParams = useSearchParams();
-  const initial = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"));
+  // Enlaces del canal de diseño: capa, ruta y archivo de la Biblioteca.
+  const capaParam = searchParams.get("capa");
+  const rutaParam = searchParams.get("ruta");
+  const archivoParam = searchParams.get("archivo");
+  const initial = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"), capaParam);
   const [area, setArea] = useState<LibraryArea>(() => resolveInitialArea(searchParams.get("area")));
   const [tab, setTab] = useState<LibraryTab>(initial.top);
   const [collectionTab, setCollectionTab] = useState<CollectionTab>(initial.inner);
@@ -1630,9 +1640,9 @@ function LibraryContent() {
     setDetailOpen(true);
   };
 
-  // Reacciona a cambios de query (?view / ?tab / ?area) sin recargar.
+  // Reacciona a cambios de query (?view / ?tab / ?area / capa) sin recargar.
   useEffect(() => {
-    const next = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"));
+    const next = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"), searchParams.get("capa"));
     setTab(next.top);
     setCollectionTab(next.inner);
     setArea(resolveInitialArea(searchParams.get("area")));
@@ -1855,6 +1865,12 @@ function LibraryContent() {
             <Lock className="w-4 h-4 text-emerald-300" />
             Tu espacio personal seguro para archivos, ideas y proyectos.
           </div>
+          {/* Capa «Producción StarSeed»: abre la carpeta y el archivo del enlace. */}
+          <LibraryProjects
+            capa={capaParam}
+            rutaInicial={rutaParam}
+            archivoInicial={archivoParam}
+          />
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
