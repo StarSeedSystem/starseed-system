@@ -5,6 +5,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -66,6 +67,7 @@ import peticiones_llm as PLLM
 import higgsfield_aprobado as hfa
 import salud_directores as SD
 import canal_direccion as CD  # CAN1201G: los pedidos de trabajo van a la dirección de MetaGenesis
+import canal_enrutador as ER  # CAN1130C: comando → caso → respuesta corta → pregunta → petición
 import peticiones_sintesis_respaldo as PSR
 
 from canal_mensajes import (
@@ -723,8 +725,8 @@ def _plan_de_encargo(texto: str, drive_id: str = "") -> dict[str, Any]:
     }
 
 
-def _convertir_en_encargo(p: dict[str, Any], motivo: Any = "") -> None:
-    """Convierte una petición fallida en encargo con plan por frentes y avisa en una línea."""
+def _convertir_en_encargo(p: dict[str, Any], motivo: Any = "", avisar: bool = True) -> None:
+    """Convierte una petición fallida en encargo con plan por frentes (el aviso va en su tarjeta)."""
     texto = _texto_para_encargo(p)
     previo = p.get("plan")
     drive_id = str(previo.get("drive_id") or "") if isinstance(previo, dict) else ""
@@ -740,7 +742,8 @@ def _convertir_en_encargo(p: dict[str, Any], motivo: Any = "") -> None:
         texto_encargo=texto,
         motivo_encargo=str(motivo)[:300],
     )
-    decir("No pude con «%s», lo reintento como encargo." % _resumen_peticion(p.get("texto")))
+    if avisar:
+        _avisar_fallo(p, _resumen_peticion(p.get("texto")), "un paso no salió", "lo reintento en 5 min")
 
 
 def reencolar_fallidas() -> int:
@@ -750,7 +753,7 @@ def reencolar_fallidas() -> int:
     n = 0
     for p in cola:
         if p.get("estado") == "fallida" and not p.get("convertida_a_encargo"):
-            _convertir_en_encargo(p, p.get("error") or "falló antes")
+            _convertir_en_encargo(p, p.get("error") or "falló antes", avisar=False)
             n += 1
     return n
 
@@ -765,7 +768,11 @@ def atender(p: dict[str, Any]) -> None:
             # CAN1201G: un encargo es trabajo de la dirección de MetaGenesis (talleres multiagente), no de NotebookLM.
             reg = CD.al_buzon(p.get("texto_encargo") or p["texto"], "telegram", p.get("id"),
                               motivo=str(p.get("motivo_encargo") or "clasificado como encargo"))
-            decir(CD.tarjeta_entendi(p["texto"], reg["analisis"]))
+            texto_entendi = CD.tarjeta_entendi(p["texto"], reg["analisis"])
+            if _tarjeta_id(p):
+                _publicar(p, Tarjeta(texto=_resumen_corto(_para_telegram(texto_entendi), 600)))
+            else:
+                decir(texto_entendi)
             actualizar(p["id"], estado="en_direccion", buzon=reg["id"], terminada=time.time())
             return
         if tipo == "encargo" and _clientes_de_encargo() is None and not p.get("convertida_a_encargo"):
@@ -798,6 +805,7 @@ def atender(p: dict[str, Any]) -> None:
         actualizar(p["id"], estado="reintentar")
     except Exception as e:
         log("falló", p["id"], traceback.format_exc()[-1500:])
+        resumen = _resumen_peticion(p.get("texto"))
         if not p.get("convertida_a_encargo"):
             # PET1130B: en vez de morir en «fallida» sin respuesta, se convierte en encargo por frentes.
             try:
@@ -806,19 +814,17 @@ def atender(p: dict[str, Any]) -> None:
                 # Ni siquiera convertir puede perderla: queda en «reintentar» y se avisa igual.
                 log("no pude convertir en encargo:", traceback.format_exc()[-1500:])
                 actualizar(p["id"], estado="reintentar", error=str(e)[:500])
-                decir("Un paso falló y no pude convertir «%s» en encargo; lo reintento en 5 min."
-                      % _resumen_peticion(p.get("texto")))
+                _avisar_fallo(p, resumen, "un paso no salió", "lo reintento en 5 min")
             return
         n = int(p.get("reintentos_encargo", 0)) + 1
-        resumen = _resumen_peticion(p.get("texto"))
         if n < MAX_REINTENTOS_ENCARGO:
             actualizar(p["id"], estado="reintentar", reintentos_encargo=n, error=str(e)[:500])
-            decir("Sigo sin poder con «%s» (encargo %d/%d). Lo reintento en 5 min."
-                  % (resumen, n, MAX_REINTENTOS_ENCARGO))
+            _avisar_fallo(p, resumen, "un paso sigue sin salir (%d/%d)" % (n, MAX_REINTENTOS_ENCARGO),
+                          "lo reintento en 5 min")
         else:
             actualizar(p["id"], estado="fallida", reintentos_encargo=n, error=str(e)[:500])
-            decir("No pude completar «%s» tras %d intentos como encargo: %s"
-                  % (resumen, MAX_REINTENTOS_ENCARGO, str(e)[:400]))
+            _avisar_fallo(p, resumen, "no salió tras %d intentos" % MAX_REINTENTOS_ENCARGO,
+                          "lo dejo para que decidas")
             # PET1116C: Reportar a salud_directores para autorreparación
             plan = p.get("plan")
             tipo_peticion = plan.get("tipo", "respuesta") if plan else "respuesta"
@@ -844,7 +850,7 @@ def atender_encargo(p: dict[str, Any], plan: dict[str, Any]) -> None:
     }
     
     def enviar_avance(texto_avance: str) -> None:
-        decir(texto_avance)
+        log("encargo avance:", texto_avance)
     
     def enviar_entregable(tipo: str, ruta_local: str, titulo: str, enlace_drive: str) -> None:
         """Envía el archivo generado al chat de Telegram."""
@@ -870,14 +876,12 @@ def atender_encargo(p: dict[str, Any], plan: dict[str, Any]) -> None:
             elif tipo == "video":
                 if tam > 49 * 1024 * 1024:
                     log("enviar_entregable: vídeo demasiado grande para Telegram", tam)
-                    decir(f"⚠️ {titulo}: archivo demasiado grande para Telegram ({tam//1024//1024} MB). Disponible en Drive: {enlace_drive}")
                 else:
                     _telegram_send_video(ruta_local, pie, nombre_archivo)
             else:
                 _telegram_send_document(ruta_local, pie, nombre_archivo)
         except Exception as e:
-            log("enviar_entregable falló:", e)
-            decir(f"⚠️ No pude enviar {titulo} al chat (disponible en Drive: {enlace_drive})")
+            log("enviar_entregable falló:", e, titulo, enlace_drive)
     
     try:
         ejecutar_encargo(
@@ -887,16 +891,13 @@ def atender_encargo(p: dict[str, Any], plan: dict[str, Any]) -> None:
             enviar_avance=enviar_avance,
             enviar_entregable=enviar_entregable,
         )
-        decir(f"Encargo {encargo['id']} completado ✓")
     except (ProductorSesionCaducada, SesionCaducada):
         raise
     except (ProductorSesionTransitoria, SesionTransitoria):
         raise
     except Exception as e:
         log("encargo falló", str(e))
-        # Mensaje en lenguaje llano para el usuario
-        msg = _mensaje_error_encargo_llano(e)
-        decir(msg)
+        # El aviso al chat lo da `atender` en UNA tarjeta ⚠️ (nunca dos mensajes contradictorios).
         raise
 
 
@@ -1122,9 +1123,7 @@ def hacer_notebooklm(p: dict[str, Any], plan: dict[str, Any]) -> None:
     hechos = set(p.get("hechos") or [])
     pendientes = [a for a in plan["artefactos"] if a["tipo"] not in hechos]
     nombres = ", ".join(TIPOS[a["tipo"]][0] for a in pendientes)
-    decir("En marcha en NotebookLM (cuaderno «StarSeed: Producción audiovisual»): %s%s.%s\n"
-          "La infografía tarda unos minutos; el audio o vídeo, 10–25 min. Te los envío aquí en cuanto estén."
-          % (nombres, " a partir de «%s»" % titulo if titulo else "", aviso_local))
+    log("notebooklm en marcha:", nombres, aviso_local)
     if fid and not sid:
         sid = asegurar_fuente(fid, titulo)
         actualizar(p["id"], fuente_id=sid)
@@ -1137,9 +1136,12 @@ def hacer_notebooklm(p: dict[str, Any], plan: dict[str, Any]) -> None:
         enviar_resultado(tipo, ruta, titulo)
         hechos.add(tipo)
         actualizar(p["id"], hechos=sorted(hechos))
-    msg_fin = "Listo ✓ También quedó en el cuaderno: %s" % ENLACE_CUADERNO
-    actualizar(p["id"], respuesta=msg_fin)
-    decir(msg_fin)
+    listos = [TIPOS[a["tipo"]][0] for a in plan["artefactos"] if a["tipo"] in hechos]
+    resumen = ("Quedaron listos: %s.\nYa te los envié aquí; la copia completa está en el cuaderno."
+               % ", ".join(listos) if listos else "No se generó ningún formato; te lo digo tal cual.")
+    actualizar(p["id"], respuesta=resumen)
+    _resultado_tarjeta(p, "Formatos listos", resumen,
+                       [("documento", ENLACE_CUADERNO)] if ENLACE_CUADERNO else [])
 
 
 def responder(p: dict[str, Any]) -> None:
@@ -1173,7 +1175,10 @@ def responder(p: dict[str, Any]) -> None:
     texto = _filtro_nombre(texto)
     actualizar(p["id"], respuesta=texto, modelo=modelo)
     _recordar_pregunta_abierta(texto, p["texto"])
-    decir(texto, modelo)
+    if _tarjeta_id(p):
+        _resultado_tarjeta(p, "Respuesta", texto)
+    else:
+        decir(texto, modelo)
 
 
 def trabajar() -> None:
@@ -1190,8 +1195,8 @@ def trabajar() -> None:
                 reg = CD.al_buzon(p.get("texto_encargo") or p["texto"], "telegram", p.get("id"),
                                   motivo="24 h sin poder hacerla aquí: %s" % str(p.get("error") or p.get("estado"))[:200])
                 actualizar(p["id"], estado="en_direccion", buzon=reg["id"])
-                decir("No pude con «%s» en 24 h: lo pasé a la dirección de MetaGenesis, que lo hará con sus agentes."
-                      % p["texto"][:120])
+                _avisar_fallo(p, _resumen_peticion(p.get("texto")), "tardó más de 24 h",
+                              "lo pasé a la dirección, que lo hará con sus agentes")
                 continue
             if p.get("estado") == "esperando_sesion" and not sesion_viva():
                 continue
@@ -1668,7 +1673,7 @@ def _atender_respuesta_corta(texto: str, update_id: int) -> bool:
         return False
     abierta = leer_json(CONVERSACION, {})
     if not isinstance(abierta, dict) or time.time() - float(abierta.get("t") or 0) > VIDA_PREGUNTA_S:
-        decir("Maggasukha, no tengo ninguna pregunta abierta. ¿A qué te refieres con «%s»?" % texto[:60])
+        decir("Maggasukha: ¿a qué te refieres con «%s»? Dime el número del caso, por ejemplo «#2 sí»." % texto[:60])
         return True
     escribir_json(CONVERSACION, {})
     if clase == "no":
@@ -1925,78 +1930,292 @@ def _atender_orden_director_a1(texto: str, enviar_fn=None, estado_fn=None) -> Op
             "la ejecuto en cuanto vuelva." % (r.get("motivo") or "sin respuesta", n))
 
 
-def recibir(upd: dict[str, Any]) -> None:
-    m = upd.get("message") or {}
-    if str((m.get("chat") or {}).get("id")) != CHAT:
-        log("ignoro un mensaje de otro chat")
+# ─── CAN1130C · una tarjeta editada, casos y preferencias limpias ─────────────────
+EXPEDIENTES = os.path.join(DIR, "expedientes.json")
+_FASES = ("Idea", "Guion", "Storyboard", "Bocetos 3D", "Producción", "Entrega")
+
+
+def _copiar_antes(ruta: str) -> None:
+    """Guarda una copia de seguridad antes de limpiar preferencias (la dirección puede revisarla)."""
+    try:
+        if os.path.exists(ruta):
+            shutil.copy2(ruta, ruta + ".antes-can1130c")
+    except OSError as e:  # noqa: BLE001
+        log("CAN1130C: no pude copiar antes de limpiar:", e)
+
+
+def _limpiar_preferencias_mal_guardadas() -> list[str]:
+    """Retira «preferencia» y «siempre» mal guardadas; una petición nunca se vuelve preferencia."""
+    datos = leer_json(PREFERENCIAS, None)
+    if datos is None:
+        return []
+    limpias, quitadas = ER.limpiar_preferencias(datos)
+    if quitadas:
+        _copiar_antes(PREFERENCIAS)
+        escribir_json(PREFERENCIAS, limpias)
+        log("CAN1130C: preferencias mal guardadas retiradas:", ", ".join(quitadas))
+    return quitadas
+
+
+def _tarjeta_id(p: dict[str, Any]) -> int | None:
+    valor = p.get("tarjeta_id")
+    if not valor:
+        return None
+    try:
+        return int(str(valor))
+    except (TypeError, ValueError):
+        return None
+
+
+def _guardar_tarjeta(p: dict[str, Any], r: Any) -> None:
+    mid = r.get("message_id") if isinstance(r, dict) else None
+    if mid:
+        p["tarjeta_id"] = mid
+        if p.get("id") is not None:
+            actualizar(p["id"], tarjeta_id=mid)
+
+
+def _publicar(p: dict[str, Any], tarjeta: Tarjeta) -> Any:
+    """Manda la tarjeta si aún no existe; si existe, la EDITA (una petición = una tarjeta)."""
+    mid = _tarjeta_id(p)
+    if mid:
+        r = editar(mid, tarjeta)
+        if r is None:
+            log("CAN1130C: no pude editar la tarjeta", mid)
+        return r
+    r = enviar(tarjeta)
+    _guardar_tarjeta(p, r)
+    return r
+
+
+def _resumen_corto(texto: str, limite: int = 560, lineas: int = 6) -> str:
+    """3-6 líneas con lo esencial; nunca solo un enlace ni un muro de texto."""
+    limpio = _para_telegram(str(texto or "")).strip()
+    partes = [ln.strip() for ln in limpio.splitlines() if ln.strip()]
+    cuerpo = "\n".join(partes[:lineas])
+    return cuerpo[: limite - 1].rstrip() + "…" if len(cuerpo) > limite else cuerpo
+
+
+def _resultado_tarjeta(p: dict[str, Any], titulo: str, texto: str,
+                       enlaces: list[tuple[str, str]] | None = None) -> None:
+    """Edita la tarjeta de la petición a ✅ con el contenido del resultado."""
+    tarjeta = peticion_resultado(titulo, _resumen_corto(texto), enlaces or [])
+    _publicar(p, tarjeta)
+
+
+def _avisar_fallo(p: dict[str, Any], que: str, por_que: str, que_hago: str) -> None:
+    """UN solo aviso ⚠️ por petición, con Reintentar/Dejarlo (nunca «lo reintento» y «lo retiro» a la vez)."""
+    if p.get("aviso_fallo"):
         return
-    texto = (m.get("text") or m.get("caption") or "").strip()
-    if not texto:
-        decir("Por ahora atiendo mensajes de texto.")
+    p["aviso_fallo"] = time.time()
+    _publicar(p, no_pude(que, por_que, que_hago))
+    try:
+        actualizar(p["id"], aviso_fallo=p["aviso_fallo"])
+    except Exception:  # noqa: BLE001
+        log("CAN1130C: no pude anotar el aviso de fallo")
+
+
+def _leer_expedientes() -> dict[str, Any]:
+    datos = leer_json(EXPEDIENTES, {"casos": []})
+    if isinstance(datos, list):
+        datos = {"casos": datos}
+    if not isinstance(datos, dict):
+        datos = {"casos": []}
+    datos.setdefault("casos", [])
+    return datos
+
+
+def _casos() -> list[dict[str, Any]]:
+    return [c for c in _leer_expedientes().get("casos", []) if isinstance(c, dict)]
+
+
+def _caso(numero: int) -> dict[str, Any] | None:
+    return next((c for c in _casos() if int(str(c.get("id") or -1)) == int(numero)), None)
+
+
+def _hilos_casos() -> dict[Any, int]:
+    return {c.get("mensaje_raiz"): int(str(c.get("id"))) for c in _casos()
+            if c.get("mensaje_raiz") and c.get("id") is not None}
+
+
+def _guardar_caso(caso: dict[str, Any]) -> None:
+    datos = _leer_expedientes()
+    casos = [c for c in datos.get("casos", []) if int(str(c.get("id") or -2)) != int(str(caso.get("id") or -1))]
+    casos.append(caso)
+    datos["casos"] = casos
+    escribir_json(EXPEDIENTES, datos)
+
+
+def _tarjeta_caso(caso: dict[str, Any]) -> Tarjeta:
+    fase = int(caso.get("fase") or 0)
+    nombre_fase = _FASES[fase] if 0 <= fase < len(_FASES) else _FASES[0]
+    return caso_nuevo(int(caso.get("id") or 0), str(caso.get("nombre") or "Caso"),
+                      str(caso.get("hay") or caso.get("resumen") or "En seguimiento"),
+                      nombre_fase, str(caso.get("falta") or "Te aviso en este hilo cuando cambie"))
+
+
+def _atender_caso(ruta: ER.Ruta) -> None:
+    if ruta.callback_id:
+        tg("answerCallbackQuery", {"callback_query_id": ruta.callback_id, "text": "Anotado"})
+    caso = _caso(int(ruta.caso or 0))
+    if not caso:
+        decir("No encuentro el caso #%s. Dime otro número, por ejemplo «#2»." % ruta.caso)
         return
-    
-    update_id = upd["update_id"]
-    
-    # Comandos directos: responden inmediatamente, SIN encolar ni "Recibido ✓"
+    accion = ruta.accion or "respuesta"
+    if accion in ("si", "a", "b", "cambios", "pausa"):
+        caso["estado"] = {"si": "trabajo", "a": "decides", "b": "decides",
+                          "cambios": "decides", "pausa": "pausa"}[accion]
+    if accion in ("si", "a", "b") and isinstance(caso.get("fase"), int):
+        caso["fase"] = min(int(caso["fase"]) + 1, len(_FASES) - 1)
+    caso.setdefault("historial", []).append({"fecha": time.time(), "que": ruta.resto or accion,
+                                            "de": "Maggasukha", "prueba": "telegram"})
+    _guardar_caso(caso)
+    raiz = caso.get("mensaje_raiz")
+    if raiz:
+        editar(int(raiz), _tarjeta_caso(caso))
+    else:
+        enviar(_tarjeta_caso(caso))
+    if accion == "cambios" and not ruta.resto:
+        decir("Dime los cambios con «#%s cambios: …»." % caso.get("id"))
+
+
+def _atender_boton_fallo(ruta: ER.Ruta) -> None:
+    with bloqueo:
+        cola = leer_json(COLA, [])
+    pendientes = [p for p in cola if p.get("aviso_fallo")]
+    if not pendientes:
+        decir("No tengo ningún fallo pendiente, Maggasukha.")
+        return
+    p = pendientes[-1]
+    if ruta.accion == "reintentar":
+        actualizar(p["id"], estado="reintentar", aviso_fallo=None)
+        hay_trabajo.set()
+        decir("Lo reintento ahora.")
+    else:
+        actualizar(p["id"], estado="pausa", aviso_fallo=None)
+        decir("Lo dejo en pausa.")
+
+
+def _atender_comando(texto: str) -> bool:
+    """Los comandos de siempre pasan por el mensajero nuevo; devuelve True si el texto era uno."""
     if texto.startswith("/estado"):
         decir(texto_estado(leer_json(COLA, []), leer_json(ESTADO, {}).get("notebooklm", {})))
-        return
+        return True
     if texto == "/renovar" or texto.startswith("/renovar "):
         partes_ren = texto.split(" ", 1)
         _comando_renovar(partes_ren[1].strip() if len(partes_ren) > 1 else "")
-        return
+        return True
     if texto.startswith(("/start", "/ayuda", "/help")):
-        decir(texto_ayuda())   # GEN1114D
-        return
+        decir(texto_ayuda())
+        return True
     if texto.startswith("/alcance"):
         _comando_alcance()
-        return
-    if texto.startswith("/ver "):
-        _, pid = texto.split(" ", 1)
-        _comando_ver(pid)
-        return
-    if texto.startswith("/approve "):
-        _, pid = texto.split(" ", 1)
-        _comando_approve(pid)
-        return
+        return True
+    for prefijo, funcion in (("/ver ", _comando_ver), ("/approve ", _comando_approve),
+                             ("/reject ", _comando_reject), ("/delete ", _comando_delete),
+                             ("/sent ", _comando_sent)):
+        if texto.startswith(prefijo):
+            funcion(texto.split(" ", 1)[1])
+            return True
     if texto.startswith("/edit "):
         _, resto = texto.split(" ", 1)
         if " " not in resto:
             decir("Uso: /edit <id> <texto nuevo>")
-            return
+            return True
         pid, nuevo_texto = resto.split(" ", 1)
         _comando_edit(pid, nuevo_texto)
-        return
-    if texto.startswith("/reject "):
-        _, pid = texto.split(" ", 1)
-        _comando_reject(pid)
-        return
-    if texto.startswith("/delete "):
-        _, pid = texto.split(" ", 1)
-        _comando_delete(pid)
-        return
-    if texto.startswith("/sent "):
-        _, pid = texto.split(" ", 1)
-        _comando_sent(pid)
-        return
+        return True
     if texto == "/higgsfield":
         _comando_higgsfield_listar()
-        return
+        return True
     if texto.startswith("/higgsfield aprobar "):
-        pid = texto.split(" ", 2)[2]
-        _comando_higgsfield_aprobar(pid, subir_a_drive=_subir_resultado_higgsfield_a_drive)
-        return
+        _comando_higgsfield_aprobar(texto.split(" ", 2)[2], subir_a_drive=_subir_resultado_higgsfield_a_drive)
+        return True
     if texto.startswith("/higgsfield rechazar "):
-        pid = texto.split(" ", 2)[2]
-        _comando_higgsfield_rechazar(pid)
+        _comando_higgsfield_rechazar(texto.split(" ", 2)[2])
+        return True
+    if texto.startswith("/higgsfield presupuesto"):
+        _comando_higgsfield_presupuesto(texto.split(" ", 2)[2] if texto.count(" ") >= 2 else "")
+        return True
+    if texto.startswith("/sintesis"):
+        _comando_sintesis(texto)
+        return True
+    if texto.startswith(("aprobar ", "rechazar ", "ya existe ", "encarga ")):
+        _comando_recomendacion(texto)
+        return True
+    return False
+
+
+def _encolar_peticion(texto: str, update_id: int, *, entendido: str, plan: str,
+                      caso: int | None = None, **extra: Any) -> None:
+    """Encola con UNA tarjeta 📝 que luego se edita a ✅ (nunca «Recibido» + estado + resultado)."""
+    tarjeta = peticion_recibida(entendido, plan, caso)
+    r = enviar(tarjeta)
+    tarjeta_id = r.get("message_id") if isinstance(r, dict) else None
+    with bloqueo:
+        cola = leer_json(COLA, [])
+        if not any(p.get("id") == update_id for p in cola):
+            entrada = {"id": update_id, "texto": texto, "recibida": time.time(), "estado": "nueva",
+                       "intentos": 0, "tarjeta_id": tarjeta_id}
+            entrada.update(extra)
+            cola.append(entrada)
+            escribir_json(COLA, cola[-200:])
+    _registrar_mensaje_recibido(texto)
+    hay_trabajo.set()
+
+
+def recibir(upd: dict[str, Any]) -> None:
+    """Enrutador único: comando → caso → respuesta corta → pregunta (💬) → petición."""
+    m = upd.get("message") or {}
+    cb = upd.get("callback_query") or {}
+    chat = str((m.get("chat") or {}).get("id") or (((cb.get("message") or {}).get("chat") or {}).get("id") or ""))
+    if chat and str(chat) != CHAT:
+        log("ignoro un mensaje de otro chat")
         return
-    if texto.startswith("/higgsfield presupuesto "):
-        args = texto.split(" ", 2)[2]
-        _comando_higgsfield_presupuesto(args)
+    _limpiar_preferencias_mal_guardadas()
+    ruta = ER.clasificar(upd, conversacion=leer_json(CONVERSACION, {}), hilos=_hilos_casos())
+
+    if ruta.tipo == ER.IGNORAR:
+        decir("Por ahora atiendo mensajes de texto.")
         return
-    if texto == "/higgsfield presupuesto":
-        _comando_higgsfield_presupuesto("")
+    if ruta.tipo == ER.COMANDO:
+        if _atender_comando(ruta.texto):
+            return
+    if ruta.tipo == ER.CASO:
+        _atender_caso(ruta)
         return
+    if ruta.tipo == ER.FALLO:
+        _atender_boton_fallo(ruta)
+        return
+
+    texto = ruta.texto
+    update_id = int(ruta.update_id or 0)
+    _registrar_mensaje_audiovisual("entrante", upd, texto)
+    _reflejar_en_mac("entrante", texto)
+
+    if ruta.tipo == ER.RESPUESTA_CORTA:
+        if not ruta.hay_pregunta:
+            decir("¿Sí a qué? Dime el número del caso, por ejemplo «#2 sí».")
+            return
+        _atender_respuesta_corta(texto, update_id)
+        return
+
+    respuesta_orden = _atender_orden_director_a1(texto)
+    if respuesta_orden:
+        decir(respuesta_orden)
+        return
+    if texto.startswith(("aprobar ", "rechazar ", "ya existe ", "encarga ")):
+        _comando_recomendacion(texto)
+        return
+    if _COND.search(texto):
+        _aceptar_con_condiciones(texto)
+        return
+    if _CONJUNTO.search(texto):
+        _iniciar_conjunto(texto, update_id)
+        return
+    if _avanzar_conjunto(texto):
+        return
+
     if _es_peticion_higgsfield(texto):
         propuesta = _crear_propuesta_higgsfield(texto)
         _hfa_leer("propuestas.json", {})
@@ -2016,77 +2235,27 @@ def recibir(upd: dict[str, Any]) -> None:
             f"Para rechazar: /higgsfield rechazar {propuesta['id']}"
         )
         return
-    
-    # SIN1116F: Comandos de síntesis
-    if texto.startswith("/sintesis"):
-        _comando_sintesis(texto)
-        return
-    
-    # SIN1116F: Comandos de recomendaciones (aprobar, rechazar, ya existe, encarga)
-    if texto.startswith(("aprobar ", "rechazar ", "ya existe ", "encarga ")):
-        _comando_recomendacion(texto)
-        return
-    
-    respuesta_orden = _atender_orden_director_a1(texto)
-    if respuesta_orden:
-        decir(respuesta_orden)
-        return
 
-    # DIS1126A: lo que escribe Maggasukha se refleja en la Mac; luego respuesta corta, condición y modo conjunto
-    _registrar_mensaje_audiovisual("entrante", upd, texto)
-    _reflejar_en_mac("entrante", texto)
-    if _atender_respuesta_corta(texto, update_id):
-        return
-    if _COND.search(texto):
-        _aceptar_con_condiciones(texto)
-        return
-    if _CONJUNTO.search(texto):
-        _iniciar_conjunto(texto, update_id)
-        return
-    if _avanzar_conjunto(texto):
-        return
-
-    # CAN1201G: un pedido de trabajo (aprobación, encargo, producción) lo atiende la DIRECCIÓN de MetaGenesis:
-    # va al buzón del director audiovisual y se contesta con UNA tarjeta. Nunca se degrada a NotebookLM ni se
-    # guarda como preferencia (architecture/direccion-audiovisual-1201.md).
+    # CAN1201G: un pedido de trabajo lo atiende la DIRECCIÓN de MetaGenesis, con UNA tarjeta editada.
     if CD.es_pedido_de_trabajo(texto):
         reg = CD.al_buzon(texto, "telegram", update_id)
-        with bloqueo:
-            cola = leer_json(COLA, [])
-            if not any(p["id"] == update_id for p in cola):
-                cola.append({"id": update_id, "texto": texto, "recibida": time.time(), "estado": "en_direccion",
-                             "buzon": reg["id"], "intentos": 0})
-                escribir_json(COLA, cola[-200:])
-        decir(CD.tarjeta_entendi(texto, reg["analisis"]))
-        _registrar_mensaje_recibido(texto)
+        casos = (reg.get("analisis") or {}).get("casos") or []
+        _encolar_peticion(
+            texto, update_id, entendido=_resumen_peticion(texto, 140),
+            plan="lo hace la dirección de MetaGenesis con sus agentes; te aviso aquí por caso",
+            caso=casos[0] if casos else None, estado="en_direccion", buzon=reg["id"])
         return
 
-    # PET1116E: Para peticiones reales (no comandos), SIEMPRE encolar PRIMERO y responder "Recibido ✓"
-    with bloqueo:
-        cola = leer_json(COLA, [])
-        if not any(p["id"] == update_id for p in cola):
-            cola.append({"id": update_id, "texto": texto, "recibida": time.time(), "estado": "nueva", "intentos": 0})
-            escribir_json(COLA, cola[-200:])
-    decir("Recibido ✓ Lo atiende MetaGenesis en el A1, sin la Mac ni Claude.")
-    hay_trabajo.set()
-    
-    # Registrar texto del mensaje (sin claves) en archivo privado
-    _registrar_mensaje_recibido(texto)
-    # Procesar reglas permanentes en try/except: un fallo NO pierde el mensaje
-    try:
-        # PSF1113B: Detectar y procesar reglas permanentes (recuerda/cada día/siempre/para cada/a partir de ahora)
-        # Si es una regla permanente, guardarla y confirmar, PERO seguir procesando como petición normal
-        # CAN1201G: solo cuando EMPIEZA por «recuerda / siempre / a partir de ahora / cada día…» («para cada caso»
-        # dentro de un pedido no es una regla: así se guardaron dos pedidos como «preferencia» el 01-12).
-        if CD.es_regla_permanente(texto):
-            _responder_con_regla_permanente(texto)
-            # NO return: continuar para procesar también como encargo/petición normal
-    
-    except Exception as e:
-        # PET1116E: Fallo en procesado -> marcar petición para reintento y avisar en chat
-        log("recibir procesado falló:", traceback.format_exc()[-800:])
-        actualizar(update_id, estado="reintentar")
-        decir(f"⚠️ Error procesando tu mensaje (reintentará): {str(e)[:200]}")
+    # CAN1130C: una petición NUNCA se guarda como preferencia salvo que empiece por recuerda/siempre/a partir de ahora.
+    if CD.es_regla_permanente(texto) and ER.preferencia_permitida(texto):
+        try:
+            _procesar_regla_permanente(texto)
+        except Exception:  # noqa: BLE001
+            log("recibir: no pude guardar la preferencia:", traceback.format_exc()[-500:])
+
+    plan = "te respondo aquí mismo, sin rodeos" if ruta.tipo == ER.PREGUNTA else \
+        "lo atiendo ahora y te devuelvo el resultado en esta misma tarjeta"
+    _encolar_peticion(texto, update_id, entendido=_resumen_peticion(texto, 140), plan=plan)
 
 
 def escuchar() -> None:
@@ -2870,8 +3039,6 @@ def _reportar_peticion_fallida(tipo: str, texto_peticion: str, error: str) -> No
         r = sd.evaluar_peticion_fallida(tipo, f"{tipo}: {texto_peticion[:200]}", registros)
         if r.get("accion") == "tarea_abierta":
             log(f"PET1116C: Tarea de diagnóstico abierta: {r['id']} (causa: {r.get('causa')})")
-            decir(f"⚠️ Petición fallida detectada. Se ha abierto tarea de diagnóstico automática ({r['id']}).\n"
-                 f"El equipo de directores está analizando la causa y aplicará corrección.")
     except Exception as e:
         log(f"Error reportando a salud_directores: {e}")
 
