@@ -104,6 +104,7 @@ import { StarSeedKnowledgePanel } from "@/components/library/StarSeedKnowledgePa
 import { ModelosIaPanel } from "@/components/library/modelos-ia-panel"; // MOD1110A
 import { Brain as IconoModelosIa } from "lucide-react"; // MOD1110A
 import { DesignAssetsPanel } from "@/components/library/DesignAssetsPanel";
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel"; // BIB1201B
 import { LibrarySourcesPanel } from "@/components/library/library-sources-panel";
 import { LibraryStorageSelector } from "@/components/library/library-storage-selector";
 import { LibraryStorePanel } from "@/components/library/library-store-panel";
@@ -1855,6 +1856,7 @@ function LibraryContent() {
             <Lock className="w-4 h-4 text-emerald-300" />
             Tu espacio personal seguro para archivos, ideas y proyectos.
           </div>
+          <CapasCuentaPanel />
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
