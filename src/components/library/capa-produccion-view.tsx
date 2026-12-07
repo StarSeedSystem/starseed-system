@@ -363,7 +363,7 @@ export function CapaProduccionView({
 
         {renderPreview()}
       </div>
-    );
+    </>
   );
 }
 

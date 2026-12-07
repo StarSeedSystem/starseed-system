@@ -156,6 +156,7 @@ function construirDriveFolderId(rutaBase: string, driveIds: Map<string, string>)
   return driveIds.get(rutaBase);
 }
 
+try {
     const datos = (await respuesta.json()) as ProduccionStarSeedIndex;
     return datos;
   } catch {
