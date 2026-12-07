@@ -156,14 +156,6 @@ function construirDriveFolderId(rutaBase: string, driveIds: Map<string, string>)
   return driveIds.get(rutaBase);
 }
 
-try {
-    const datos = (await respuesta.json()) as ProduccionStarSeedIndex;
-    return datos;
-  } catch {
-    return { casos: [], capa: [capa], actualizado: new Date().toISOString() };
-  }
-}
-
 export function construirArbolDesdeCasos(casos: ProduccionStarSeed[]): Map<string, CapaProduccionItem[]> {
   const arbol = new Map<string, CapaProduccionItem[]>();
 
