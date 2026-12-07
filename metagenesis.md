@@ -946,12 +946,25 @@ en la Mac y aprobó**. Fuente de verdad: `docs/adendas/adenda-228-mando-ampliado
   «Sin publicar» (con «Revisar ahora» y «Publicar sin Jev esta vez»). Encendida,
   `scripts/puente/autopublicar.py` (servicio `com.starseed.produccion`, cada 5 min) publica ESE commit
   solo si pasa: análisis del lote (secretos, migraciones destructivas, vetos, Jev que solo frena y solo con certeza, p ≥ 0,95) →
-  pruebas del puente en la Mac (unittest + pytest) → CI de GitHub en `produccion/candidato` (tsc,
-  vitest, núcleo mesh, `next build` con 8 GB de heap) → push fast-forward sin force → despliegue de
-  Vercel en «success» + humo de `/`, `/login` y `/version.json`. Un fallo veta ese sha (espera un
-  commit nuevo) y se dice en el Chat Director con el enlace y el motivo. Estado en
-  `~/.starseed/produccion/autopublicar-estado.json`. Apagada, nada se publica solo. Rutas `/api/mando/*` son SOLO locales (404 en producción)
-  y jamás devuelven claves ni rutas del disco.
+  **puertas de publicación sincronizadas y autoenrutables** (`scripts/puente/puertas_publicacion.py`) → push
+  fast-forward sin force → despliegue de Vercel en «success» + humo de `/`, `/login` y `/version.json`. Un
+  fallo veta ese sha (espera un commit nuevo) y se dice en el Chat Director con el enlace y el motivo. Estado
+  en `~/.starseed/produccion/autopublicar-estado.json`. Apagada, nada se publica solo. Rutas `/api/mando/*`
+  son SOLO locales (404 en producción) y jamás devuelven claves ni rutas del disco.
+- **Puertas de publicación: cómo se elige la puerta** (PUB1205A-d2 · 2026-12-05). El módulo puro
+  `scripts/puente/puertas_publicacion.py` decide, sin red ni dependencias, el **orden de puertas** a
+  intentar a partir de dos cosas: lo que cambió entre `origin/main` y el commit a publicar, y el estado
+  de cada medio (GitHub: ¿hay cupo y contesta?; A1: ¿responde y tiene memoria?; Mac: ¿carga y memoria?).
+  Devuelve ese orden y, para la Mac, la **lista de pruebas por alcance** —nunca la carpeta entera si la
+  Mac está cargada—. Prioridad por defecto: **GitHub Actions CI → A1 (Oracle) → Mac**. Reglas:
+  (a) vale el **primer veredicto claro** (verde o rojo) de cualquier puerta;
+  (b) un medio que no contesta o se pasa de tiempo **no es rojo**: se pasa al siguiente;
+  (c) sin ningún veredicto **no se publica**, y se dice qué puertas se probaron y por qué no dieron;
+  (d) **un rojo siempre frena**, venga de donde venga;
+  (e) si ese mismo sha ya tiene un verde anterior de esas pruebas, **se reutiliza**.
+  La Mac cargada solo recibe pruebas por alcance (`scripts/puente/alcance_pruebas.py`: hermanas,
+  importadoras y lectoras de texto del diff). El estado `autopublicar-estado.json` guarda **qué puerta
+  dio el veredicto y cuánto tardó**, y el aviso lo dice.
 - **El escáner de secretos no frena los textos de ayuda** (2026-10-25, PRO1025A): 77 commits llevaban desde el
   24-10 sin salir por cinco líneas de ayuda de `.agent/skills/claude-video-studio/` («posible secreto
   (variable-entorno)»). `produccion_puertas._no_es_secreto` libra, **en cualquier archivo** y sin mayúsculas,
