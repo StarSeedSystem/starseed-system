@@ -27,10 +27,34 @@ RAIZ = os.environ.get("STARSEED_ROOT") or os.path.expanduser("~/Documents/starse
 WT = os.environ.get("STARSEED_WT") or os.path.join(os.path.dirname(RAIZ), "starseed-wt")
 AUTOR = ["-c", "user.name=Maggasukha Bordón Garrigós", "-c", "user.email=alexbordongarrigos@gmail.com"]
 CUARENTENA = os.path.expanduser("~/.starseed/cuarentena")
+#: (SUP1207B) Lo que Python regenera solo no es trabajo de nadie. Lo ignora el .gitignore del repo, pero un worktree que
+#: se quedó a medio quitar puede no tenerlo: a SIN1114Ac-d1-d3b solo le quedaban tres `__pycache__` y por ellos, cada
+#: minuto, se creaba otra rama de archivo vacía (681 en 13 h) y nunca se podaba.
+EXCLUIDOS = "__pycache__/\n*.pyc\n"
+RUTA_EXCLUIDOS = os.path.expanduser("~/.starseed/archivar-worktrees.excluidos")
+
+
+def _excluidos():
+    """El archivo para `-c core.excludesFile=`, que vale igual para `status`, `add` y `worktree remove` (sin --force)."""
+    try:
+        with open(RUTA_EXCLUIDOS, encoding="utf-8") as f:
+            if f.read() == EXCLUIDOS:
+                return RUTA_EXCLUIDOS
+    except OSError:
+        pass
+    try:
+        os.makedirs(os.path.dirname(RUTA_EXCLUIDOS), exist_ok=True)
+        tmp = "%s.%d" % (RUTA_EXCLUIDOS, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(EXCLUIDOS)
+        os.replace(tmp, RUTA_EXCLUIDOS)
+        return RUTA_EXCLUIDOS
+    except OSError:
+        return os.devnull
 
 
 def git(ruta, *args, timeout=60):
-    r = subprocess.run(["git", "-C", ruta] + AUTOR + list(args),
+    r = subprocess.run(["git", "-C", ruta] + AUTOR + ["-c", "core.excludesFile=" + _excluidos()] + list(args),
                        capture_output=True, text=True, timeout=timeout)
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
@@ -102,7 +126,10 @@ def _sin_lo_grande(ruta):
 
 
 def archivar(ruta, nombre, hoy):
-    """Guarda lo sin guardar en una rama nueva. Devuelve (ok, rama o motivo)."""
+    """Guarda lo sin guardar en una rama nueva. Devuelve (ok, rama o motivo).
+
+    (SUP1207B) La rama se crea DESPUÉS de preparar el índice y solo si hay algo que guardar; si el commit falla, el
+    worktree vuelve a su rama y la nueva (vacía) se retira. Antes cada intento fallido dejaba una rama más."""
     _, ramas = git(ruta, "for-each-ref", "--format=%(refname:short)", "refs/heads/archivo-wt/")
     rama = nombre_rama(nombre, set(ramas.split()), hoy)
     medias = a_medias(ruta)
@@ -110,16 +137,23 @@ def archivar(ruta, nombre, hoy):
     pasos = []
     if medias:
         pasos.append([medias[0], "--quit"])  # deja el árbol y el índice como estaban, conflictos incluidos
-        pasos.append(["add", "-A"])  # los archivos en conflicto se guardan tal cual, con sus marcas
         mensaje += " · estaba a mitad del %s de %s" % medias
-    pasos += [["switch", "-q", "-c", rama], ["add", "-A"],
-              ["commit", "-q", "--no-verify", "-m", mensaje]]
+    pasos.append(["add", "-A"])  # los archivos en conflicto se guardan tal cual, con sus marcas
     for paso in pasos:
         rc, out = git(ruta, *paso, timeout=300)
         if rc:
             return False, "%s: %s" % (paso[0], out.strip()[:160])
-        if paso[:1] == ["add"]:
-            _sin_lo_grande(ruta)  # GUA1113A
+    _sin_lo_grande(ruta)  # GUA1113A
+    if git(ruta, "diff", "--cached", "--quiet")[0] == 0:
+        return sucio(ruta) == 0, "nada que guardar: lo que le queda es demasiado grande o salida de compilación"
+    _, previa = git(ruta, "symbolic-ref", "-q", "--short", "HEAD")
+    for paso in (["switch", "-q", "-c", rama], ["commit", "-q", "--no-verify", "-m", mensaje]):
+        rc, out = git(ruta, *paso, timeout=300)
+        if rc:
+            if paso[0] == "commit":
+                git(ruta, "switch", "-q", *([previa.strip()] if previa.strip() else ["--detach"]))
+                git(ruta, "branch", "-q", "-d", rama)  # -d: solo se quita si no tiene nada propio
+            return False, "%s: %s" % (paso[0], out.strip()[:160])
     return (sucio(ruta) == 0), rama
 
 

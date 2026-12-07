@@ -161,6 +161,52 @@ def test_archivar_dos_veces_no_pisa_la_rama_anterior(tmp_path):
     assert _g(repo, "show", "archivo-wt/T1:a.txt") == "primera\n"
 
 
+def _ramas_de_archivo(repo):
+    return _g(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads/archivo-wt").split()
+
+
+def test_los_pycache_no_son_trabajo_aunque_falte_el_gitignore(tmp_path, monkeypatch):
+    """SUP1207B: un worktree a medio quitar, sin su .gitignore, al que solo le quedan __pycache__."""
+    monkeypatch.setattr(A, "RUTA_EXCLUIDOS", str(tmp_path / "excluidos"))
+    repo, wt = _repo_con_worktree(tmp_path)
+    (wt / ".gitignore").unlink()
+    _g(wt, "commit", "-q", "-a", "-m", "sin gitignore")
+    (wt / "scripts" / "__pycache__").mkdir(parents=True)
+    (wt / "scripts" / "__pycache__" / "x.cpython-314.pyc").write_bytes(b"0")
+    assert "__pycache__" in _g(wt, "status", "--porcelain") or "scripts/" in _g(wt, "status", "--porcelain")
+    assert A.sucio(str(wt)) == 0
+    rc, out = A.git(str(repo), "worktree", "remove", str(wt))
+    assert rc == 0, out
+    assert not wt.exists() and _ramas_de_archivo(repo) == []
+
+
+def test_sin_nada_que_guardar_no_se_crea_otra_rama(tmp_path, monkeypatch):
+    """SUP1207B: si lo único que queda no entra en el archivo (GUA1113A), repetir no deja una rama por intento."""
+    repo, wt = _repo_con_worktree(tmp_path)
+    (wt / "enorme.bin").write_bytes(b"0" * 64)
+    monkeypatch.setattr(A, "_sin_lo_grande", lambda ruta: A.git(ruta, "reset", "-q"))
+    for _ in range(3):
+        ok, motivo = A.archivar(str(wt), "T1", "2026-12-07")
+        assert not ok and motivo.startswith("nada que guardar")
+    assert _ramas_de_archivo(repo) == []
+    assert _g(wt, "symbolic-ref", "--short", "HEAD").strip() == "ola/T1"
+    assert (wt / "enorme.bin").exists()
+
+
+def test_si_el_commit_falla_el_worktree_vuelve_a_su_rama(tmp_path, monkeypatch):
+    repo, wt = _repo_con_worktree(tmp_path)
+    (wt / "nuevo.txt").write_text("trabajo del agente\n")
+    real = A.git
+    monkeypatch.setattr(A, "git", lambda ruta, *a, **k: (1, "no pude") if a[0] == "commit" else real(ruta, *a, **k))
+    ok, motivo = A.archivar(str(wt), "T1", "2026-12-07")
+    assert (ok, motivo) == (False, "commit: no pude")
+    assert _ramas_de_archivo(repo) == []
+    assert _g(wt, "symbolic-ref", "--short", "HEAD").strip() == "ola/T1"
+    assert (wt / "nuevo.txt").read_text() == "trabajo del agente\n"
+    monkeypatch.setattr(A, "git", real)
+    assert A.archivar(str(wt), "T1", "2026-12-07") == (True, "archivo-wt/T1")
+
+
 def test_liberables_dir1126f():
     """DIR1126F: los intentos fallidos («pendiente») y los reasignados se liberan; lo vivo no."""
     progreso = {
