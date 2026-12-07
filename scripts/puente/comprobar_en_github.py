@@ -31,6 +31,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import re
 import subprocess
 import time
 
@@ -188,6 +189,12 @@ def paso_tsc(jobs):
     return ""
 
 
+def run_y_paso(detalle):
+    """PURA (2026-12-07, SUP1207F). («47618007069», «pruebas del puente») de «en GitHub (run …) falla «…»: …»."""
+    m = re.match(r"en GitHub \(run ([^)]*)\) falla «([^»]+)»", str(detalle or ""))
+    return (m.group(1), m.group(2)) if m else ("", "")
+
+
 def _entrada(base_sha, cwd):
     rc, arbol = _git(cwd, ["rev-parse", "HEAD^{tree}"], timeout=30)
     if rc != 0:
@@ -218,9 +225,11 @@ def esperar_tsc(base_sha, cambiados, cwd, esperar_s, dormir=time.sleep, reloj=ti
             if ok:
                 return True, detalle
             e = _entrada(base_sha, cwd) or {}
-            if e.get("paso") and e.get("paso") != "tsc":
-                return True, "tsc en verde en GitHub (run %s); «%s» en rojo: eso lo ve la puerta de pruebas" % (
-                    e.get("run"), e.get("paso"))
+            run, paso = e.get("run"), e.get("paso")
+            if not paso:  # (SUP1207F) el veredicto puede estar guardado con la clave de otro main
+                run, paso = run_y_paso(detalle)
+            if paso and paso != "tsc":
+                return True, "tsc en verde en GitHub (run %s); «%s» en rojo: eso lo ve la puerta de pruebas" % (run, paso)
             return False, detalle
         if ESPERANDO not in str(detalle) or "ya hay" in str(detalle) or "del medio" in str(detalle):
             return None
@@ -324,6 +333,21 @@ def reutilizable(entrada, parche, movidos):
     if any(os.path.basename(m) in MUEVEN_TODO for m in movidos):
         return False
     return not (set(movidos) & set(entrada.get("archivos") or []))
+
+
+def rojo_de_la_tarea(entrada):
+    """PURA (2026-12-07, SUP1207F). Lo que se comprobó sobre OTRO main y salió en rojo, ¿sigue valiendo en el de ahora?
+    Solo si lo dio tsc y señala un archivo de la tarea. Unas pruebas en rojo, o un tsc que solo señala archivos ajenos,
+    podían ser de aquel main (el 06-12 estuvo roto 4 h y media): se comprueba otra vez. Lo que no es rojo, siempre vale.
+
+    MEDIDO el 07-12: SIN1114Ac-d1-d3b se reanudaba una y otra vez y moría en 97 s con «tsc sigue con 1 errores»; su tsc
+    estaba bien, y el rojo era de las pruebas del puente de un main de 35 h antes."""
+    if not isinstance(entrada, dict) or entrada.get("estado") != "fallo":
+        return True
+    if entrada.get("paso") != "tsc":
+        return False
+    detalle = str(entrada.get("detalle") or "")
+    return any(a and a in detalle for a in entrada.get("archivos") or [])
 
 
 def _parche(cwd, base_sha):
@@ -449,7 +473,7 @@ def _comprobar(arbol, cabeza, base_sha, cambiados, cwd, ahora, rapido=False):
         # (CAP1026R) El mismo cambio comprobado sobre un main anterior que no tocó lo suyo.
         parche = _parche(cwd, base_sha)
         for otra in estado.values():
-            if isinstance(otra, dict) and otra.get("parche") == parche and parche and \
+            if isinstance(otra, dict) and otra.get("parche") == parche and parche and rojo_de_la_tarea(otra) and \
                     reutilizable(otra, parche, _movidos(cwd, otra.get("base"), base_sha)):
                 e = otra
                 break

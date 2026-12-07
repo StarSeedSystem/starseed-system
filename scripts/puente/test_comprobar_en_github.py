@@ -224,6 +224,43 @@ class MainSeMueve(unittest.TestCase):
         self.assertEqual(medio, True)  # main tocó su archivo: se comprueba de nuevo
         self.assertEqual(len(self.empujes), 1)
 
+    def _con_un_rojo_de_otro_main(self, paso, detalle, ahora=T + 600):
+        viejo = "d" * 40
+        self._guardar({"%s:%s" % (viejo[:12], "e" * 40): {
+            "estado": "fallo", "run": 7, "paso": paso, "detalle": detalle, "t": T, "base": viejo, "parche": "pX",
+            "archivos": ["src/a.ts"], "rama": "comprobar/x/y"}})
+        with mock.patch.object(G, "_git", self._git), mock.patch.object(G, "_gh", self._gh(set())), \
+                mock.patch.object(G, "_parche", lambda cwd, base: "pX"), \
+                mock.patch.object(G, "_movidos", lambda cwd, a, b: ["src/otra.ts"]):
+            return G.comprobar(BASE, [], ["src/a.ts"], cwd=self.tmp.name, ahora=ahora)
+
+    def test_un_tsc_rojo_de_lo_suyo_sobre_otro_main_sigue_valiendo(self):
+        ok, detalle, medio = self._con_un_rojo_de_otro_main("tsc", "##[error]src/a.ts(3,1): error TS2322: no encaja")
+        self.assertEqual((ok, medio), (False, False))
+        self.assertIn("run 7", detalle)
+        self.assertEqual(self.empujes, [])  # no gasta otro runner
+
+    def test_unas_pruebas_rojas_sobre_otro_main_se_comprueban_otra_vez(self):
+        # 07-12: SIN1114Ac-d1-d3b, con el rojo de las pruebas de un main de 35 h antes.
+        ok, detalle, medio = self._con_un_rojo_de_otro_main("pruebas del puente", "AssertionError: {'ok': True} != {}")
+        self.assertEqual(medio, True)
+        self.assertEqual(len(self.empujes), 1)
+
+    def test_un_tsc_rojo_de_archivos_ajenos_sobre_otro_main_se_comprueba_otra_vez(self):
+        # 06-12: main con `conexion.ts` roto; ese rojo no era de la tarea.
+        ok, detalle, medio = self._con_un_rojo_de_otro_main("tsc", "##[error]src/lib/conexion.ts(106,25): error TS2304")
+        self.assertEqual(medio, True)
+        self.assertEqual(len(self.empujes), 1)
+
+    def test_rojo_de_la_tarea(self):
+        rojo = {"estado": "fallo", "paso": "tsc", "detalle": "src/a.ts(1,1): error TS1", "archivos": ["src/a.ts"]}
+        self.assertTrue(G.rojo_de_la_tarea(rojo))
+        self.assertTrue(G.rojo_de_la_tarea({"estado": "ok"}))
+        self.assertTrue(G.rojo_de_la_tarea({"estado": "en_curso"}))
+        self.assertFalse(G.rojo_de_la_tarea(dict(rojo, paso="pruebas TS")))
+        self.assertFalse(G.rojo_de_la_tarea(dict(rojo, detalle="")))
+        self.assertFalse(G.rojo_de_la_tarea(dict(rojo, archivos=[])))
+
     def test_parche_y_movidos_con_git_de_verdad(self):
         import subprocess as sp
         repo = os.path.join(self.tmp.name, "repo")
@@ -410,6 +447,14 @@ class LaPuertaDelOrquestadorEspera(unittest.TestCase):
         r = self._correr([(False, "en GitHub (run 5) falla «pruebas TS»: x", False)], entrada={"paso": "pruebas TS", "run": 5})
         self.assertEqual(r[0], True)
         r = self._correr([(False, "en GitHub (run 5) falla «tsc»: error TS1", False)], entrada={"paso": "tsc", "run": 5})
+        self.assertEqual(r, (False, "en GitHub (run 5) falla «tsc»: error TS1"))
+
+    def test_unas_pruebas_rojas_guardadas_con_otro_main_tampoco_son_un_tsc_rojo(self):
+        # 07-12: el rojo venía de la clave de otro main; aquí no había entrada y «pruebas del puente» pasó por tsc.
+        r = self._correr([(False, "en GitHub (run 5) falla «pruebas del puente»: x", False)], entrada=None)
+        self.assertEqual(r[0], True)
+        self.assertIn("run 5", r[1])
+        r = self._correr([(False, "en GitHub (run 5) falla «tsc»: error TS1", False)], entrada=None)
         self.assertEqual(r, (False, "en GitHub (run 5) falla «tsc»: error TS1"))
 
     def test_sin_veredicto_cae_al_a1_o_a_la_mac(self):
