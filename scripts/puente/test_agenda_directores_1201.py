@@ -399,5 +399,50 @@ def test_agenda_JSON_integracion_real():
         except Exception:
             pass
 
+def test_lista_director_esta_definido():
+    """El director 'lista' existe con ritmo 6h y enfriamiento 1h."""
+    assert "lista" in AD.TIPOS_DIRECTOR
+    cfg = AD.TIPOS_DIRECTOR["lista"]
+    assert cfg["ritmo_s"] == 6 * 60 * 60  # 6 horas
+    assert cfg["enfriamiento_s"] == 60 * 60  # 1 hora
+    assert "muchas_pendientes" in cfg["disparadores"]
+    assert "higiene" in cfg["descripcion"].lower() or "caducidad" in cfg["descripcion"].lower() or "lista" in cfg["descripcion"].lower()
+
+
+def test_disparador_muchas_pendientes():
+    """El disparador 'muchas_pendientes' dispara si hay > 300 pendientes."""
+    sched = AD.DirectorSchedule()
+    estado = _estado_limpio()
+    estado["colas"] = {"pendientes": 350, "en_curso": 0}
+    estado["total_pendientes"] = 350
+    # Probar el disparador directamente
+    cumple, motivo = AD._eval_disparador("muchas_pendientes", estado, AD.TIPOS_DIRECTOR["lista"])
+    assert cumple is True
+    assert "350" in motivo
+
+    # Con 200 pendientes no dispara
+    estado["colas"] = {"pendientes": 200, "en_curso": 0}
+    estado["total_pendientes"] = 200
+    cumple, motivo = AD._eval_disparador("muchas_pendientes", estado, AD.TIPOS_DIRECTOR["lista"])
+    assert cumple is False
+    assert "200" in motivo
+
+
+def test_lista_director_respeta_enfriamiento():
+    """El director lista respeta su enfriamiento de 1h."""
+    sched = AD.DirectorSchedule()
+    estado = _estado_limpio()
+    estado["colas"] = {"pendientes": 350, "en_curso": 0}
+    estado["total_pendientes"] = 350
+    # Primera vez: dispara
+    r1 = sched.schedule("lista", estado)
+    assert r1.get("disparar") is True
+    sched.trigger("lista", estado, lambda t, e: {"ok": True})
+    # Segunda vez inmediata: enfriamiento
+    r2 = sched.schedule("lista", estado)
+    assert r2.get("disparar") is False
+    assert "enfriamiento" in r2.get("motivo", "").lower()
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

@@ -199,6 +199,12 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "enfriamiento_s": 25 * 60,
         "descripcion": "Director de resultados: mide lo que llega a main, aparta lo que falla igual y avisa",
     },
+    "lista": {
+        "ritmo_s": 6 * 60 * 60,  # cada 6 h
+        "disparadores": ["muchas_pendientes"],
+        "enfriamiento_s": 60 * 60,  # 1 h
+        "descripcion": "Director de lista: higiene de tareas pendientes (caducidad, topes por generador)",
+    },
     "reactivador_completo": {
         "ritmo_s": REACTIVADOR_COMPLETO_INTERVALO_S,
         "disparadores": ["periodico", "muchos_avisos", "sistema_inestable"],
@@ -388,6 +394,13 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
         if not (estado.get("ultimo_disparo") or {}).get("resultados"):
             return True, "resultados sin medir todavía"
         return False, "resultados ya medidos"
+
+    if nombre == "muchas_pendientes":
+        # Dispara si hay más de 300 pendientes en total
+        total_pendientes = estado.get("total_pendientes", pendientes)
+        if total_pendientes > 300:
+            return True, f"{total_pendientes} pendientes (> 300)"
+        return False, f"{total_pendientes} pendientes (≤ 300)"
 
     if nombre == "periodico":
         ult = estado.get("ultimo_reactivador_completo", 0)
