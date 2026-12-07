@@ -46,9 +46,15 @@ def colgados_a_matar(
 # `informe_analisis.md` suelto en la raíz paró el enjambre de la Mac unas 29 horas: el guardia
 # decía «no arranco · ajeno: informe_analisis.md» y nadie lo apartaba. Ahora desatascar, el
 # vigilante y el orquestador preguntan aquí.
+#
+# (DIR1206F, 06-12) Carpetas sin seguimiento `/.tmp*` o `/.cache*` en la raíz del repo
+# también son estorbo (residuos de builds, cachés temporales, etc.).
 
 SUFIJOS_ESTORBO = (".log", ".new", ".tmp", ".orig", ".rej", ".bak", "~")
 NOMBRES_ESTORBO = (".DS_Store",)
+
+# Prefijos de carpetas en la raíz que son estorbo si no tienen seguimiento
+PREFIJOS_ESTORBO_RAIZ = (".tmp", ".cache")
 
 
 def es_informe_suelto(ruta: str) -> bool:
@@ -77,10 +83,18 @@ def es_estorbo(estado: str, ruta: str) -> bool:
     residuo: copias (`.new`, `.orig`, `.rej`, `.bak`, `~`), temporales y registros, `.DS_Store`
     en cualquier carpeta, informes sueltos de la raíz y colas `.no-lanzada`. Ante la duda es
     trabajo: apartar lo de otro es peor que no arrancar. Un archivo CON seguimiento y
-    modificado nunca es estorbo."""
+    modificado nunca es estorbo.
+
+    (DIR1206F) Carpetas sin seguimiento `/.tmp*` o `/.cache*` en la raíz del repo
+    también son estorbo (residuos de builds, cachés temporales, etc.)."""
     if estado != "??" or not ruta:
         return False
     base = os.path.basename(ruta.rstrip("/"))
+    # Carpeta en la raíz que empieza por .tmp o .cache (ej. .tmp-v/archivo, .cache/algo)
+    if "/" in ruta:
+        primer_componente = ruta.split("/", 1)[0]
+        if any(primer_componente.startswith(p) for p in PREFIJOS_ESTORBO_RAIZ):
+            return True
     return (
         ruta.endswith(SUFIJOS_ESTORBO)
         or base in NOMBRES_ESTORBO

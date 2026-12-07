@@ -20,11 +20,19 @@ disco es comprobar que una cola versionada sigue siendo una lista JSON de tareas
 (2026-11-21, DIR1121C) Nuevo: detectar QUÉ proceso/editor tiene el main abierto
 (Antigravity IDE, Codex, agente con directorio equivocado) para incluirlo en el
 informe de cuarentena y corregir su configuración a worktree.
+
+(DIR1206F, 06-12) Nuevo: reconocer como contabilidad propia archivos VERSIONADOS bajo
+`starseed_memory_root/` cuyo nombre aparece como ruta escrita en `scripts/puente/*.py`
+(búsqueda estática, con caché) — nunca código (`src/`, `scripts/`, `native/`,
+`.github/`, `config/`, `package*.json`). Una carpeta sin seguimiento `/.tmp*`
+o `/.cache*` en la raíz es estorbo.
 """
 
 import json
 import os
+import re
 import subprocess
+import time
 
 # Este módulo vive en <raíz>/scripts/puente/: tres carpetas arriba está el repositorio.
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -63,6 +71,94 @@ PROPIAS = (
     # del 06-12 dejó el enjambre en «0 en proceso» («no arranco · ajeno: notas-canal-diseno.jsonl»).
     "starseed_memory_root/produccion/notas-canal-diseno.jsonl",
 )
+
+# (DIR1206F) Caché para la búsqueda estática de rutas en scripts/puente/*.py
+# Formato: {"timestamp": float, "rutas": set[str]}
+_CACHE_RUTAS_PUENTE = {"timestamp": 0.0, "rutas": set()}
+_CACHE_TTL_S = 300  # 5 minutos
+
+# Prefijos de rutas de CÓDIGO que NUNCA se consideran propios aunque aparezcan en scripts/puente/*.py
+PREFIJOS_CODIGO = (
+    "src/",
+    "scripts/",
+    "native/",
+    ".github/",
+    "config/",
+)
+
+# Archivos de configuración de paquetes que NUNCA son propios
+NOMBRES_PAQUETE = ("package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock")
+
+
+def _es_ruta_codigo(ruta: str) -> bool:
+    """¿Es una ruta de código que nunca debe considerarse propia?"""
+    if any(ruta.startswith(p) for p in PREFIJOS_CODIGO):
+        return True
+    nombre = os.path.basename(ruta)
+    if nombre in NOMBRES_PAQUETE or nombre.startswith("package") and nombre.endswith((".json", ".lock", ".yaml")):
+        return True
+    return False
+
+
+def _es_ruta_starseed_memory_root(ruta: str) -> bool:
+    """¿Es una ruta bajo starseed_memory_root/ (versionada, no código)?"""
+    return ruta.startswith("starseed_memory_root/") and not _es_ruta_codigo(ruta)
+
+
+def _buscar_rutas_en_puente(raiz: str | None = None) -> set[str]:
+    """Búsqueda ESTÁTICA (con caché) de rutas bajo starseed_memory_root/ que aparecen
+    como strings en scripts/puente/*.py. Solo rutas versionadas, nunca código.
+
+    Busca patrones como:
+    - "starseed_memory_root/..."
+    - 'starseed_memory_root/...'
+    - RUTA_ALGO = "starseed_memory_root/..."
+
+    La caché dura 5 minutos (CACHE_TTL_S)."""
+    global _CACHE_RUTAS_PUENTE
+    raiz = raiz or RAIZ
+    ahora = time.time()
+    
+    # Verificar caché
+    if ahora - _CACHE_RUTAS_PUENTE["timestamp"] < _CACHE_TTL_S and _CACHE_RUTAS_PUENTE["rutas"]:
+        return _CACHE_RUTAS_PUENTE["rutas"]
+    
+    puente_dir = os.path.join(raiz, "scripts", "puente")
+    rutas_encontradas: set[str] = set()
+    
+    # Patrón para encontrar strings que contengan rutas bajo starseed_memory_root/
+    # Coincide con comillas simples o dobles
+    patron = re.compile(r'["\'](starseed_memory_root/[^"\']+)["\']')
+    
+    try:
+        for nombre_archivo in os.listdir(puente_dir):
+            if not nombre_archivo.endswith(".py"):
+                continue
+            ruta_archivo = os.path.join(puente_dir, nombre_archivo)
+            try:
+                with open(ruta_archivo, encoding="utf-8") as f:
+                    contenido = f.read()
+            except (OSError, UnicodeDecodeError):
+                continue
+            
+            for match in patron.finditer(contenido):
+                ruta = match.group(1)
+                # Normalizar: quitar barra final si la hay
+                ruta = ruta.rstrip("/")
+                # Solo aceptar si es bajo starseed_memory_root/ y no es código
+                if _es_ruta_starseed_memory_root(ruta):
+                    rutas_encontradas.add(ruta)
+    except OSError:
+        pass
+    
+    _CACHE_RUTAS_PUENTE = {"timestamp": ahora, "rutas": rutas_encontradas}
+    return rutas_encontradas
+
+
+def _rutas_propias_dinamicas(raiz: str | None = None) -> set[str]:
+    """Devuelve el conjunto de rutas propias dinámicas (versionadas bajo starseed_memory_root/
+    que aparecen en scripts/puente/*.py)."""
+    return _buscar_rutas_en_puente(raiz)
 
 
 def ruta_de(linea):
@@ -188,6 +284,10 @@ def clasificar(porcelain, propias=PROPIAS, raiz=None):
     tareas también es propia: se lee del disco (`raiz`, por defecto la del repo) y solo cuenta
     si sigue siendo una lista JSON de tareas con `id`. Si no se puede leer, es ajena.
 
+    (DIR1206F, 06-12) Archivos VERSIONADOS bajo `starseed_memory_root/` cuyo nombre aparece
+    como ruta escrita en `scripts/puente/*.py` (búsqueda estática, con caché) también son
+    propios — nunca código (`src/`, `scripts/`, `native/`, `.github/`, `config/`, `package*.json`).
+
     `ajenas` es solo el trabajo de verdad: lo único que justifica «no arranco». Quien llama
     aparta el estorbo con `curacion_logica.apartar_estorbo` (a `olas/_apartado/AAAAMMDD/`, nunca
     se borra) y sigue. `repartir` se queda como estaba."""
@@ -195,8 +295,10 @@ def clasificar(porcelain, propias=PROPIAS, raiz=None):
 
     lineas = [l for l in (porcelain or "").splitlines() if l.strip()]
     raiz = RAIZ if raiz is None else raiz
-    propias = list(propias or ()) + _colas_propias(lineas, raiz)
-    estorbo, mias, ajenas = curacion_logica.clasificar_lineas(lineas, propias)
+    # Propias estáticas + colas versionadas + rutas dinámicas de starseed_memory_root/ en scripts/puente/*.py
+    propias_dinamicas = _rutas_propias_dinamicas(raiz)
+    propias_completas = list(propias or ()) + _colas_propias(lineas, raiz) + list(propias_dinamicas)
+    estorbo, mias, ajenas = curacion_logica.clasificar_lineas(lineas, propias_completas)
     return mias, estorbo, ajenas
 
 
