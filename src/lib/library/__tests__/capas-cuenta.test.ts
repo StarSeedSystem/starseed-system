@@ -214,8 +214,7 @@ describe("capas-cuenta · árbol", () => {
     const redes = arbol.find((c) => c.nombre === "redes")!;
     expect(redes.archivos.map((a) => a.nombre)).toEqual(["suelto.md"]);
     const identidad = arbol.find((c) => c.nombre === "identidad")!;
-    expect(identidad.proyectos).toHaveLength(1);
-    expect(identidad.proyectos[0].archivos.map((a) => a.nombre)).toEqual(["ficha-raiz.md"]);
+    expect(identidad.archivos.map((a) => a.nombre)).toEqual(["ficha-raiz.md"]);
   });
 
   it("ignora manifiesto.json y .keep, y no pierde archivos sin etapa", () => {

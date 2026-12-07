@@ -17,6 +17,7 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 import {
   cargarDocCapas,
   contarArchivos,
@@ -269,9 +270,11 @@ export function CapasCuentaPanel({
       </header>
 
       {sinSesion && (
-        <p className="rounded-xl border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-xs text-amber-100/85">
-          Inicia sesión para que tus capas queden registradas en tu cuenta; mientras tanto solo se muestra la semilla.
-        </p>
+        <AvisoSesion
+          compacto
+          texto="Inicia sesión para que tus capas queden registradas en tu cuenta."
+          detalle="Mientras tanto solo se muestra la semilla."
+        />
       )}
       {errorAhora && (
         <p className="flex items-start gap-2 rounded-xl border border-red-400/20 bg-red-400/5 px-3 py-2 text-xs text-red-200/90">

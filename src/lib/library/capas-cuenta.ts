@@ -96,6 +96,24 @@ export function fusionarCapas(actuales: CapaCuenta[], nuevas: CapaCuenta[]): Cap
   return [...mapa.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
+/** Completa la semilla con lo que traiga el documento sin perder sus valores canónicos. */
+function completarSemilla(raw: Record<string, unknown>, capa: CapaCuenta): CapaCuenta {
+  const canal = texto(raw.canal ?? raw.canalMetagenesis ?? raw.canal_metagenesis);
+  const estado = raw.estado;
+  return {
+    ...SEMILLA_PRODUCCION_STARSEED,
+    nombre: capa.nombre,
+    nodo: texto(raw.nodo) || SEMILLA_PRODUCCION_STARSEED.nodo,
+    rutaRelativa: capa.rutaRelativa || SEMILLA_PRODUCCION_STARSEED.rutaRelativa,
+    driveIdRaiz: capa.driveIdRaiz ?? SEMILLA_PRODUCCION_STARSEED.driveIdRaiz,
+    canal: canal || SEMILLA_PRODUCCION_STARSEED.canal,
+    estado: estado === "propuesta" || estado === "pausada" || estado === "activa"
+      ? normalizarEstado(estado)
+      : SEMILLA_PRODUCCION_STARSEED.estado,
+    ...(capa.actualizado ? { actualizado: capa.actualizado } : {}),
+  };
+}
+
 /**
  * Normaliza el documento guardado en `entity_state(user:<uid>, 'library-capas')`.
  * La semilla siempre está presente: si falta, se añade sin duplicar.
@@ -103,9 +121,16 @@ export function fusionarCapas(actuales: CapaCuenta[], nuevas: CapaCuenta[]): Cap
 export function normalizarDocCapas(raw: unknown): CapasCuentaDoc {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const lista = Array.isArray(r.capas) ? r.capas : [];
-  const capas = lista
-    .map((capa) => normalizarCapa(capa))
-    .filter((capa): capa is CapaCuenta => capa !== null);
+  const capas: CapaCuenta[] = [];
+  for (const item of lista) {
+    const capa = normalizarCapa(item);
+    if (!capa) continue;
+    capas.push(
+      capa.id === SEMILLA_PRODUCCION_STARSEED.id
+        ? completarSemilla(item as Record<string, unknown>, capa)
+        : capa,
+    );
+  }
   return { version: 1, capas: fusionarCapas([{ ...SEMILLA_PRODUCCION_STARSEED }], capas) };
 }
 
@@ -332,7 +357,8 @@ function archivoDe(entrada: EntradaManifiesto, nodoEnLinea: boolean): ArchivoNod
 
 /**
  * Construye el árbol categoría → proyecto → etapa → archivo a partir de las
- * rutas relativas del manifiesto. Las rutas cortas (archivo suelto) no se pierden.
+ * rutas relativas del manifiesto. El último tramo es siempre el archivo; las
+ * rutas cortas (archivo suelto en la categoría o en el proyecto) no se pierden.
  */
 export function construirArbol(entradas: EntradaManifiesto[], nodoEnLinea = true): CategoriaNodo[] {
   const categorias = new Map<string, CategoriaNodo>();
@@ -341,17 +367,18 @@ export function construirArbol(entradas: EntradaManifiesto[], nodoEnLinea = true
     const partes = entrada.rutaRelativa.split("/").filter(Boolean);
     if (partes.length === 0) continue;
     const archivo = archivoDe(entrada, nodoEnLinea);
-    const nombreCategoria = partes[0];
+    const carpetas = partes.slice(0, -1);
+    const nombreCategoria = carpetas[0] ?? "raíz";
     let categoria = categorias.get(nombreCategoria);
     if (!categoria) {
       categoria = { nombre: nombreCategoria, rutaRelativa: nombreCategoria, proyectos: [], archivos: [] };
       categorias.set(nombreCategoria, categoria);
     }
-    if (partes.length === 1) {
+    if (carpetas.length <= 1) {
       categoria.archivos.push(archivo);
       continue;
     }
-    const nombreProyecto = partes[1];
+    const nombreProyecto = carpetas[1];
     let proyecto = categoria.proyectos.find((p) => p.nombre === nombreProyecto);
     if (!proyecto) {
       proyecto = {
@@ -362,11 +389,11 @@ export function construirArbol(entradas: EntradaManifiesto[], nodoEnLinea = true
       };
       categoria.proyectos.push(proyecto);
     }
-    if (partes.length === 2) {
+    if (carpetas.length === 2) {
       proyecto.archivos.push(archivo);
       continue;
     }
-    const nombreEtapa = partes[2];
+    const nombreEtapa = carpetas.slice(2).join("/");
     let etapa = proyecto.etapas.find((e) => e.nombre === nombreEtapa);
     if (!etapa) {
       etapa = {
