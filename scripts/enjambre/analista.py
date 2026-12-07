@@ -1821,6 +1821,41 @@ def _parece_propuesta(x):
 _MARCA_PROPUESTAS = re.compile(r'"propuestas"\s*:\s*\[')
 
 
+def _buscar_propuestas_recursivo(obj, visitados=None):
+    """Busca recursivamente arrays de propuestas en un objeto JSON, a cualquier profundidad.
+    Devuelve la primera lista válida que encuentra (la más profunda/grande), o None."""
+    if visitados is None:
+        visitados = set()
+    obj_id = id(obj)
+    if obj_id in visitados:
+        return None
+    visitados.add(obj_id)
+    
+    if isinstance(obj, list):
+        if obj and all(isinstance(x, dict) for x in obj) and any(_parece_propuesta(x) for x in obj):
+            return obj
+        for item in obj:
+            res = _buscar_propuestas_recursivo(item, visitados)
+            if res is not None:
+                return res
+    elif isinstance(obj, dict):
+        # Primero: si tiene clave "propuestas" que es lista, prioridad alta
+        prop = obj.get("propuestas")
+        if isinstance(prop, list) and prop and all(isinstance(x, dict) for x in prop) and any(_parece_propuesta(x) for x in prop):
+            return prop
+        # Segundo: claves comunes que envuelven listas (data, result, items, output, response, etc.)
+        for clave in ("items", "data", "result", "output", "response", "propuestas", "propuestas_libres"):
+            val = obj.get(clave)
+            if isinstance(val, list) and val and all(isinstance(x, dict) for x in val) and any(_parece_propuesta(x) for x in val):
+                return val
+        # Tercero: buscar recursivamente en todos los valores
+        for v in obj.values():
+            res = _buscar_propuestas_recursivo(v, visitados)
+            if res is not None:
+                return res
+    return None
+
+
 def leer_propuestas(texto):
     """La lista de propuestas de una respuesta, venga como venga: `{"propuestas": [...]}` (la forma del
     encargo libre), una lista suelta `[...]` (la de reimaginar), una propuesta sola `{titulo…}` o envuelta
@@ -1850,6 +1885,11 @@ def leer_propuestas(texto):
                     return x
                 if _parece_propuesta(x):
                     return [x]
+    # Búsqueda recursiva profunda en todos los valores extraídos
+    for v in valores:
+        res = _buscar_propuestas_recursivo(v)
+        if res is not None:
+            return res
     return None
 
 
