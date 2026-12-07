@@ -946,12 +946,38 @@ en la Mac y aprobó**. Fuente de verdad: `docs/adendas/adenda-228-mando-ampliado
   «Sin publicar» (con «Revisar ahora» y «Publicar sin Jev esta vez»). Encendida,
   `scripts/puente/autopublicar.py` (servicio `com.starseed.produccion`, cada 5 min) publica ESE commit
   solo si pasa: análisis del lote (secretos, migraciones destructivas, vetos, Jev que solo frena y solo con certeza, p ≥ 0,95) →
-  pruebas del puente en la Mac (unittest + pytest) → CI de GitHub en `produccion/candidato` (tsc,
-  vitest, núcleo mesh, `next build` con 8 GB de heap) → push fast-forward sin force → despliegue de
+  **puertas de pruebas sincronizadas y autoenrutables** → push fast-forward sin force → despliegue de
   Vercel en «success» + humo de `/`, `/login` y `/version.json`. Un fallo veta ese sha (espera un
   commit nuevo) y se dice en el Chat Director con el enlace y el motivo. Estado en
   `~/.starseed/produccion/autopublicar-estado.json`. Apagada, nada se publica solo. Rutas `/api/mando/*` son SOLO locales (404 en producción)
   y jamás devuelven claves ni rutas del disco.
+
+#### Puertas de pruebas sincronizadas y autoenrutables (PUB1205A · 2026-12-05)
+
+En lugar de correr siempre **todas** las pruebas del puente en la Mac (unittest + pytest, 45 min de tope), la autopublicación usa **`scripts/puente/puertas_publicacion.py`** para elegir el orden de puertas según el estado real de cada medio y el alcance de lo que cambió.
+
+**Medios disponibles:**
+- **GitHub CI** — job «Typecheck · Unit · Mesh · Build» (~31 min), corre `tsc`, `vitest`, núcleo mesh y `next build` con 8 GB de heap en `produccion/candidato`.
+- **A1 (Oracle)** — `scripts/puente/comprobar_en_a1.py` pide las mismas puertas al A1; el A1 tiene 2 OCPU / 12 GB y memoria persistente.
+- **Mac** — `scripts/puente/autopublicar.py` llama a `correr_pruebas` (línea ~650) que corre `python -m unittest discover -s scripts/puente` y `pytest scripts/enjambre`. **Solo recibe pruebas por alcance** (hermanas, importadoras y lectoras de texto del diff) vía `scripts/puente/alcance_pruebas.py`; nunca la carpeta entera si la Mac está cargada (> 80 % RAM o load alto).
+
+**Algoritmo de elección (en `puertas_publicacion.py`):**
+1. Calcula el **alcance** entre `origin/main` y el commit a publicar (archivos cambiados, hermanas, importadoras, lectoras de texto).
+2. Consulta el **estado de cada medio**:
+   - GitHub: ¿hay cupo en Actions y contesta la API?
+   - A1: ¿responde `comprobar_en_a1.py` y tiene memoria libre?
+   - Mac: ¿carga < 80 % RAM y load bajo?
+3. Devuelve el **orden de puertas a intentar** y, para la Mac, la lista de pruebas por alcance.
+4. Reglas de veredicto:
+   - **(a)** Vale el **primer veredicto claro** (verde o rojo) de cualquier puerta.
+   - **(b)** Un medio que **no contesta o se pasa de tiempo NO es rojo**: se pasa al siguiente.
+   - **(c)** **Sin ningún veredicto no se publica** y se dice qué puertas se probaron y por qué no dieron.
+   - **(d)** Un **rojo siempre frena**, venga de donde venga.
+   - **(e)** Si el commit ya tiene un **verde anterior** de esas pruebas para ese mismo sha, se **reutiliza**.
+
+**Estado persistido** en `autopublicar-estado.json`: qué puerta dio el veredicto, cuánto tardó y el alcance usado. El aviso en el Chat Director lo incluye.
+
+**Integración en `autopublicar.py`**: el paso de pruebas del puente usa ese orden en vez de correr siempre todo en la Mac; el resto de la autopublicación (vetos, Jev, humo, jobs de CI SUP1205E) no se toca.
 - **El escáner de secretos no frena los textos de ayuda** (2026-10-25, PRO1025A): 77 commits llevaban desde el
   24-10 sin salir por cinco líneas de ayuda de `.agent/skills/claude-video-studio/` («posible secreto
   (variable-entorno)»). `produccion_puertas._no_es_secreto` libra, **en cualquier archivo** y sin mayúsculas,
