@@ -713,17 +713,65 @@ def _reanudar(run, cli, fila, plan, mensaje):
     return datos is not None, err
 
 
+def es_fuente_nube(path):
+    """PURA: ¿es una ruta de fuente que apunta a la nube (S3, GCS, Azure, o folder remoto)?
+    
+    Los paths locales son absolutos que empiezan por '/' (después de normalizar).
+    Los paths de nube son: s3://, gs://, azure://, https://, o rutas relativas/nombres de folder.
+    """
+    if not path:
+        return False
+    p = str(path).strip()
+    if not p:
+        return False
+    if p.startswith(("s3://", "gs://", "azure://", "https://", "http://")):
+        return True
+    if p.startswith("/"):
+        return False
+    return True
+
+
+def _extraer_fuentes(p):
+    """PURA: extrae la lista de fuentes de un proyecto, manejando `sources` y `data.sources`."""
+    if not isinstance(p, dict):
+        return []
+    sources = p.get("sources")
+    if isinstance(sources, list):
+        return sources
+    data = p.get("data")
+    if isinstance(data, dict):
+        sources = data.get("sources")
+        if isinstance(sources, list):
+            return sources
+    return []
+
+
 def proyecto_del_repo(proyectos, raiz):
-    """PURA: id del proyecto de Cloudroom cuya fuente local es `raiz` («--project» es obligatorio en
-    `thread spawn`; sin él cada lanzamiento fallaba: medido el 2026-10-24). "" si no hay ninguno."""
+    """PURA: id del proyecto de Cloudroom cuya fuente es un folder en la nube (para --machine cloud).
+    
+    (CLR1201H) HTTP 400: "Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin,
+    Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a cloud folder.
+    Forks, scheduling and native machine targets are not supported."
+    
+    Cada proyecto tiene `sources` con `path`:
+    - Fuente LOCAL: path absoluto (ej: /Users/alex/Documents/starseed-os-main) → NO sirve para --machine cloud
+    - Fuente de NUBE: s3://, gs://, azure://, https://, o nombre de folder → SIRVE para --machine cloud
+    
+    Devuelve el id del PRIMER proyecto con fuente de nube, o "" si no hay ninguno. El mensaje de
+    error completo del CLI se guarda por separado (maximo=0 en _json_cli) cuando no hay proyecto válido.
+    """
     lista = proyectos if isinstance(proyectos, list) else (proyectos or {}).get("projects", []) if isinstance(proyectos, dict) else []
-    destino = os.path.realpath(raiz)
     for p in lista:
         if not isinstance(p, dict):
             continue
-        for fuente in p.get("sources") or []:
-            if isinstance(fuente, dict) and fuente.get("path") and os.path.realpath(str(fuente["path"])) == destino:
-                return str(p.get("id") or "")
+        for fuente in _extraer_fuentes(p):
+            if isinstance(fuente, dict):
+                path = str(fuente.get("path") or "")
+                if path and es_fuente_nube(path):
+                    return str(p.get("id") or "")
+            elif isinstance(fuente, str) and fuente:
+                if es_fuente_nube(fuente):
+                    return str(p.get("id") or "")
     return ""
 
 
@@ -766,6 +814,14 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         res["motivo"] = ("sin modelos en la nube que quepan ahora (%s)" % descartes if descartes else
                          "sin modelos en la nube para esta cuenta (%s)" % (err or "conecta un agente en la app"))
         return res
+    # Verificar proyecto de nube antes de continuar (CLR1201H): --machine cloud exige un project con source en la nube
+    proyecto = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "")
+    if not proyecto:
+        lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
+        proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
+        if not proyecto:
+            res["motivo"] = "falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system"
+            return res
     pot = _potenciado()
     r = ritmo(registro, ahora, *uso_cuenta(estado, ahora), potenciado=pot)
     res.update(quedan=r["quedan"], hoy=r["hoy"])
@@ -806,10 +862,6 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     except (OSError, subprocess.SubprocessError, RuntimeError):
         base = ""
     fecha = time.strftime("%Y%m%d", time.localtime(ahora))
-    proyecto = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "")
-    if not proyecto:
-        lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
-        proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
     rechazados = set()  # (harness, modelo) que la nube rechazó en esta pasada: no se prueban más
     for t, intentos in zip(elegidas, ordenes):
         tid = str(t["id"])
