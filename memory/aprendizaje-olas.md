@@ -8114,3 +8114,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-07 23:08 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** tsc sigue con N errores; rama … conservada
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 5 tareas se fueron por lo mismo — no escribió nada (VGR-120712-4d000b, CLR1205C-d1, GEN1201Vc, ARS1205F2-d3, BIB1201Bb-d2). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 5 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-120712-4d000b` — no escribió nada
+- `CLR1205C-d1` — no escribió nada
+- `GEN1201Vc` — no escribió nada
+- `ARS1205F2-d3` — no escribió nada
+- `BIB1201Bb-d2` — no escribió nada
