@@ -8114,3 +8114,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-07 17:49 · mg-oracle-1207-1028
+
+**Lo que se pidió.** TypeError: 'NoneType' object is not callable | relevo: todos los motores fallaron
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (EQC1206R, NFC1126A-d1, TRM1125B-d3, PUE1205A-d1, IMG-agentes-guionista-version-experimental-a-d1b, IMG-agentes-artista-3d-parte-1-estandares-de-d1c). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `EQC1206R` — no escribió nada
+- `NFC1126A-d1` — no escribió nada
+- `TRM1125B-d3` — no escribió nada
+- `PUE1205A-d1` — no escribió nada
+- `IMG-agentes-guionista-version-experimental-a-d1b` — no escribió nada
+- `IMG-agentes-artista-3d-parte-1-estandares-de-d1c` — no escribió nada
