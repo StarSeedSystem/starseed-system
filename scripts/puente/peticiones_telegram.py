@@ -66,6 +66,7 @@ import peticiones_llm as PLLM
 import higgsfield_aprobado as hfa
 import salud_directores as SD
 import canal_direccion as CD  # CAN1201G: los pedidos de trabajo van a la dirección de MetaGenesis
+import canal_casos as CC  # CAN1130B: casos con número, botones, hilos y banco de ideas
 import peticiones_sintesis_respaldo as PSR
 
 from canal_mensajes import (
@@ -1668,7 +1669,7 @@ def _atender_respuesta_corta(texto: str, update_id: int) -> bool:
         return False
     abierta = leer_json(CONVERSACION, {})
     if not isinstance(abierta, dict) or time.time() - float(abierta.get("t") or 0) > VIDA_PREGUNTA_S:
-        decir("Maggasukha, no tengo ninguna pregunta abierta. ¿A qué te refieres con «%s»?" % texto[:60])
+        decir("Maggasukha, ¿sí a qué? Dime el número del caso. (No tenía una pregunta abierta para «%s».)" % texto[:60])
         return True
     escribir_json(CONVERSACION, {})
     if clase == "no":
@@ -1925,7 +1926,28 @@ def _atender_orden_director_a1(texto: str, enviar_fn=None, estado_fn=None) -> Op
             "la ejecuto en cuanto vuelva." % (r.get("motivo") or "sin respuesta", n))
 
 
+def _caso_responder(callback_id: Any, texto: str = "") -> Any:
+    return tg("answerCallbackQuery", {"callback_query_id": callback_id, "text": texto[:200]})
+
+
+def _caso_pedir_cambios(caso: dict[str, Any], cb: dict[str, Any]) -> None:
+    chat = ((cb.get("message") or {}).get("chat") or {}).get("id") or CHAT
+    raiz = caso.get("mensaje_raiz") or (cb.get("message") or {}).get("message_id")
+    tg("sendMessage", {"chat_id": chat, "text": "✏️ Dime los cambios del #%d en este hilo." % int(caso["id"]),
+                       "reply_to_message_id": raiz,
+                       "reply_markup": json.dumps({"force_reply": True, "selective": True})})
+
+
 def recibir(upd: dict[str, Any]) -> None:
+    cb = upd.get("callback_query")
+    if cb:
+        chat_cb = str(((cb.get("message") or {}).get("chat") or {}).get("id") or "")
+        if chat_cb and chat_cb != CHAT:
+            log("ignoro un callback de otro chat")
+            return
+        CC.atender_callback(upd, responder_fn=_caso_responder, pedir_fn=_caso_pedir_cambios,
+                            editar_fn=lambda mid, tarjeta: editar(mid, tarjeta))
+        return
     m = upd.get("message") or {}
     if str((m.get("chat") or {}).get("id")) != CHAT:
         log("ignoro un mensaje de otro chat")
@@ -2035,6 +2057,11 @@ def recibir(upd: dict[str, Any]) -> None:
     # DIS1126A: lo que escribe Maggasukha se refleja en la Mac; luego respuesta corta, condición y modo conjunto
     _registrar_mensaje_audiovisual("entrante", upd, texto)
     _reflejar_en_mac("entrante", texto)
+    # CAN1130B: primero el caso explícito («#4 cambios: …») y luego el hilo del caso.
+    if CC.atender_texto_caso(texto, decir=decir, mensaje_id=m.get("message_id")):
+        return
+    if CC.atender_hilo(upd, decir=decir):
+        return
     if _atender_respuesta_corta(texto, update_id):
         return
     if _COND.search(texto):
@@ -2092,7 +2119,8 @@ def recibir(upd: dict[str, Any]) -> None:
 def escuchar() -> None:
     offset = leer_json(ESTADO, {}).get("offset", 0)
     while True:
-        r = tg("getUpdates", {"timeout": 50, "offset": offset, "allowed_updates": json.dumps(["message"])}, 75)
+        r = tg("getUpdates", {"timeout": 50, "offset": offset,
+                              "allowed_updates": json.dumps(["message", "callback_query"])}, 75)
         if not r.get("ok"):
             log("getUpdates:", r.get("description"))
             time.sleep(15)
@@ -2880,6 +2908,14 @@ def main() -> None:
     if not TOKEN or not CHAT:
         raise SystemExit("faltan TELEGRAM_SINTESIS_BOT_TOKEN o TELEGRAM_SINTESIS_CHAT_ID en ~/.starseed/env")
     os.makedirs(SALIDAS, exist_ok=True)
+    # CAN1130B: el registro de casos y el banco de ideas viven en ~/.starseed/peticiones/.
+    try:
+        if os.path.exists(CC.EXPEDIENTES) or os.path.exists(CC.EXPEDIENTES_VIEJO):
+            CC.migrar()
+        if os.path.isdir(CC.INVENTARIO) or os.path.exists(CC.BANCO_IDEAS):
+            CC.sembrar_banco()
+    except Exception as e:  # noqa: BLE001
+        log("CAN1130B: no pude sembrar casos o ideas:", e)
     # PET1130B: las que quedaron en «fallida» vuelven como encargo y avisan; nunca se pierden.
     reencolar_fallidas()
     for x in leer_json(COLA, []):

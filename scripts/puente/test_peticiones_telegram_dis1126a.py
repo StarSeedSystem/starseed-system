@@ -82,11 +82,16 @@ def test_nombre_y_formato_telegram():
     assert t.startswith("Plan") and "Maggasukha" in t and "• uno" in t and "• dos" in t
 
 
-def test_decir_firma_y_refleja(monkeypatch):
+def test_decir_firma_y_refleja(monkeypatch, tmp_path):
+    import canal_mensajes as CM
+
     enviados, reflejados = [], []
-    monkeypatch.setattr(mod, "tg", lambda m, d=None, t=0: enviados.append(d["text"]) or {"ok": True})
-    monkeypatch.setattr(mod, "_registrar_mensaje_audiovisual", lambda *a, **k: None)
-    monkeypatch.setattr(mod, "_reflejar_en_mac", lambda d, t: reflejados.append((d, t)))
+    monkeypatch.setattr(CM, "MENSAJES_ENVIADOS", str(tmp_path / "enviados.json"))
+    monkeypatch.setattr(CM, "CANAL_DIR", str(tmp_path))
+    monkeypatch.setattr(CM, "tg", lambda m, d=None, t=0: enviados.append(d["text"])
+                        or {"ok": True, "result": {"message_id": 1}})
+    monkeypatch.setattr(CM, "_registrar_mensaje_audiovisual", lambda *a, **k: None)
+    monkeypatch.setattr(CM, "_reflejar_en_mac", lambda d, t: reflejados.append((d, t)))
     mod.decir("Hola Alex", "gemini")
     assert enviados[0].endswith("— Audiovisual y diseño · gemini") and "Maggasukha" in enviados[0]
     assert reflejados and reflejados[0][0] == "saliente"
