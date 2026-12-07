@@ -27,7 +27,6 @@ import { ArrowDown, Filter, LayoutList, MoreHorizontal, Reply, Route, Send } fro
 import { DESTINO_DE_FUENTE } from "@/lib/chats-genesis/alias-gen1113";
 import { chatDeFuente, chatParaFirmar, nombreDeChat, type CatalogoCanon } from "@/lib/chats-genesis/canon";
 import { riesgoDeEntrada, type AparatoLocal } from "@/lib/chats-genesis/firma-aparato";
-import { perfilDePestana } from "@/lib/mando/canales-especializados";
 import {
     FILTRO_TODOS,
     aplicarFiltro,
@@ -63,9 +62,13 @@ import {
     type Origen,
     type RegistroEspejo,
 } from "./cabecera-espejo";
+import { BarraHilo } from "./barra-hilo";
+import { CabeceraCanal } from "./cabecera-canal";
 import { EmparejarAparato } from "./emparejar-aparato";
+import { accionesDeCanal, buscarEnMensajes, filtrarPorAutor, type AccionCanal, type FiltroAutor } from "./herramientas-canal";
 import { Hoja } from "./hoja";
 import { InfoChat } from "./info-chat";
+import { MarcoPantallaCompleta } from "./pantalla-completa-hilo";
 // GEN1114F: las listas de vistas y filtros van en la hoja de Genesis (deja libre el carril de los flotantes).
 import { MenuListaHoja as MenuListaMovil } from "./menu-lista-hoja";
 import { ANCHO_LG, ANCHO_SM, usePantallaAncha } from "./lista-chats-genesis";
@@ -554,13 +557,21 @@ export function HiloDireccion({ cliente, esDueno, aparato, catalogo = null, onAp
     const [chips, setChips] = useState<Partial<Record<FiltroFeed, string>>>(leerFiltros);
     const [aviso, setAviso] = useState<string | null>(null);
     const [accion, setAccion] = useState<{ mensaje: RegistroEspejo; modo: "responder" | "reenviar" } | null>(null);
+    // GEN1201V · herramientas del canal principal y filtros del hilo (búsqueda y autor).
+    const [busqueda, setBusqueda] = useState("");
+    const [autor, setAutor] = useState<FiltroAutor>("todos");
+    const [pantalla, setPantalla] = useState(false);
+    const [adjuntos, setAdjuntos] = useState<string[]>([]);
+    const [detalle, setDetalle] = useState<AccionCanal | null>(null);
+    const accionesCanal = useMemo(() => accionesDeCanal("principal"), []);
 
     const mensajes = feed.registros;
     const dePestana = useMemo(() => filtrarFeed(mensajes, vista), [mensajes, vista]);
     const chipActivo = chips[vista] ?? FILTRO_TODOS;
     const ahoraFiltro = useMemo(() => Date.now(), [mensajes]); // eslint-disable-line react-hooks/exhaustive-deps
     const opciones = useMemo(() => opcionesDeFiltro(vista, dePestana, ahoraFiltro, chipActivo), [vista, dePestana, ahoraFiltro, chipActivo]);
-    const visibles = useMemo(() => aplicarFiltro(dePestana, chipActivo, ahoraFiltro) as RegistroEspejo[], [dePestana, chipActivo, ahoraFiltro]);
+    const visiblesVista = useMemo(() => aplicarFiltro(dePestana, chipActivo, ahoraFiltro) as RegistroEspejo[], [dePestana, chipActivo, ahoraFiltro]);
+    const visibles = useMemo(() => buscarEnMensajes(filtrarPorAutor(visiblesVista, autor), busqueda), [visiblesVista, autor, busqueda]);
 
     const elegirVista = (id: string) => {
         setVista(id as FiltroFeed);
@@ -602,7 +613,8 @@ export function HiloDireccion({ cliente, esDueno, aparato, catalogo = null, onAp
     const chipsEnLista = !anchaLg && opciones.length > 3;
 
     return (
-        <section aria-label="Dirección de MetaGenesis" data-testid="hilo-direccion" className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <MarcoPantallaCompleta abierta={pantalla} onCerrar={() => setPantalla(false)} titulo={nombreHilo}>
+        <section aria-label="Dirección de MetaGenesis" data-testid="hilo-direccion" data-pantalla-completa={pantalla ? "si" : "no"} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
             <CabeceraChat nombre={nombreHilo} provisional={provisionalHilo} onInfo={() => setInfo(true)} />
             <CabeceraEspejo latido={feed.latido} fallo={feed.fallo} cargado={feed.cargado} origen="mac" queEs="direccion" ahora={ahora} onReintentar={feed.releer} />
 
@@ -642,21 +654,26 @@ export function HiloDireccion({ cliente, esDueno, aparato, catalogo = null, onAp
                 ) : null}
             </div>
 
-            <div
-                data-testid="contexto-pestana-direccion"
-                className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-white/75"
-            >
-                <span className="font-medium text-violet-200">{perfilDePestana(vista).titulo}:</span>
-                <span className="text-white/65">{perfilDePestana(vista).enfoque}</span>
-                {perfilDePestana(vista).herramientas.map((h) => (
-                    <span
-                        key={h}
-                        className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-[10px] text-white/75"
-                    >
-                        {h}
-                    </span>
-                ))}
-            </div>
+            <CabeceraCanal
+                dataTestid="cabecera-canal-direccion"
+                titulo="Dirección principal · @starseed_neurocortex_bot"
+                resumen="Estrategia, arquitectura, relevo del Director presidente y economía de modelos."
+                acciones={accionesCanal}
+                onAccion={(a) => setDetalle(a)}
+                tono="violet"
+            />
+            <BarraHilo
+                busqueda={busqueda}
+                onBuscar={setBusqueda}
+                autor={autor}
+                onAutor={setAutor}
+                pantallaCompleta={pantalla}
+                onPantallaCompleta={() => setPantalla((v) => !v)}
+                onAdjuntar={(nombres) => setAdjuntos((previos) => [...previos, ...nombres.filter((n) => !previos.includes(n))])}
+                onQuitarAdjunto={(n) => setAdjuntos((previos) => previos.filter((x) => x !== n))}
+                adjuntos={adjuntos}
+                onAjustes={() => setInfo(true)}
+            />
 
             <div className="relative flex min-h-0 flex-1 flex-col">
                 <div ref={logRef} role="log" aria-label="Mensajes de dirección" onScroll={alDesplazar} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl border border-white/5 bg-black/20 p-2">
@@ -716,6 +733,22 @@ export function HiloDireccion({ cliente, esDueno, aparato, catalogo = null, onAp
                     onReenviar={(id, canales) => void mandar({ fuente: "direccion", accion: "reenviar", reenviar: id, canales }, `Reenviar a ${canales.map(nombreCanal).join(", ")}`)}
                 />
             ) : null}
+
+            <Hoja titulo={detalle ? detalle.etiqueta : "Herramienta del canal"} abierta={detalle !== null} onCerrar={() => setDetalle(null)}>
+                {detalle ? (
+                    <div className="flex flex-col gap-2 px-1 py-1 text-[12.5px] leading-relaxed text-white/75">
+                        <p>{detalle.descripcion}</p>
+                        {detalle.requiereConfirmacion ? (
+                            <p className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-[11.5px] text-amber-100">
+                                Nada se ejecuta sin tu aprobación explícita: esta herramienta no gasta créditos ni publica por sí sola.
+                            </p>
+                        ) : (
+                            <p className="text-[11.5px] text-white/45">Se consulta en este canal; no cambia nada ni gasta cuota.</p>
+                        )}
+                    </div>
+                ) : null}
+            </Hoja>
         </section>
+        </MarcoPantallaCompleta>
     );
 }

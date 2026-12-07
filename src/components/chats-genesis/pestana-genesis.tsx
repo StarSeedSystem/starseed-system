@@ -40,6 +40,8 @@ import { canalesEspecializadosOrdenados } from "@/lib/mando/canales-especializad
 import { cn } from "@/lib/utils";
 
 import { momentoTexto } from "./cabecera-espejo";
+import { CabeceraCanal } from "./cabecera-canal";
+import { accionesDeCanal, type AccionCanal } from "./herramientas-canal";
 import { HiloDireccion } from "./hilo-direccion";
 import { HiloPuente } from "./hilo-puente";
 import {
@@ -402,8 +404,22 @@ function Enlace({ href, children }: { href: string; children: ReactNode }) {
  */
 function PanelAgente({ conexion, leida }: { conexion: { activo: boolean; memoria: boolean } | undefined; leida: boolean }) {
     const historia = estadoAgenteGenesis(conexion);
+    const [detalle, setDetalle] = useState<AccionCanal | null>(null);
     return (
         <Tarjeta icono={Bot} acento="text-emerald-300" titulo="Agente de Mi Genesis">
+            <CabeceraCanal
+                dataTestid="cabecera-canal-genesis"
+                titulo="Canal de tu cuenta · Mi Genesis"
+                resumen="Propuestas tipadas para tu cuenta, con vista previa, dos toques y deshacer."
+                acciones={accionesDeCanal("genesis")}
+                onAccion={setDetalle}
+                tono="sky"
+            />
+            {detalle ? (
+                <p data-testid="detalle-canal-genesis" className="rounded-lg border border-sky-400/25 bg-sky-500/[0.07] px-3 py-2 text-[12px] leading-relaxed text-sky-100">
+                    {detalle.descripcion}
+                </p>
+            ) : null}
             <p className="max-w-prose text-[13px] leading-relaxed text-white/70">
                 Propone cambios de tu cuenta como operaciones tipadas: siempre con vista previa, se aplican con dos toques y se pueden deshacer. Nunca ejecuta órdenes ni toca código.
             </p>
@@ -439,12 +455,27 @@ function PanelVinculo({ vinculo: v }: { vinculo: VinculoChat }) {
 }
 
 function PanelEntidad({ entidad: e, vinculos, onElegir }: { entidad: EntidadLista; vinculos: VinculoChat[]; onElegir: (id: string) => void }) {
+    const [detalle, setDetalle] = useState<AccionCanal | null>(null);
     return (
         <Tarjeta icono={Users} acento="text-fuchsia-300" titulo={e.nombre}>
-            {vinculos.length === 0 ? (
-                <p className="max-w-prose text-[13px] leading-relaxed text-white/60">
-                    {e.tipo === "grupo" ? "Este grupo" : "Esta página"} aún no tiene chats de Genesis. Desde Chats: menú del chat › Llevar a Genesis, eligiendo PoliGenesis.
+            <CabeceraCanal
+                dataTestid="cabecera-canal-poligenesis"
+                titulo={`PoliGenesis · ${e.tipo === "grupo" ? "grupo" : "página"}`}
+                resumen="Chats de la entidad, con sus canales y permisos."
+                acciones={accionesDeCanal("poligenesis")}
+                onAccion={setDetalle}
+                tono="violet"
+            />
+            {detalle ? (
+                <p data-testid="detalle-canal-poligenesis" className="rounded-lg border border-violet-400/25 bg-violet-500/[0.07] px-3 py-2 text-[12px] leading-relaxed text-violet-100">
+                    {detalle.descripcion}
                 </p>
+            ) : null}
+            {vinculos.length === 0 ? (
+                <div data-testid="poligenesis-vacio" className="max-w-prose text-[13px] leading-relaxed text-white/60">
+                    <p>{e.tipo === "grupo" ? "Este grupo" : "Esta página"} aún no tiene chats de Genesis.</p>
+                    <p className="mt-1 text-white/50">Para crear uno: abre Chats, entra en el chat del grupo o página, abre su menú y elige «Llevar a Genesis» marcando PoliGenesis.</p>
+                </div>
             ) : (
                 <ul className="flex flex-col gap-1">
                     {vinculos.map((v) => (

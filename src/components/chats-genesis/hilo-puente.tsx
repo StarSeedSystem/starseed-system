@@ -28,10 +28,14 @@ import { canalPorPuenteAstraura } from "@/lib/mando/canales-especializados";
 import { fusionarFeed, nombreDeAutor } from "@/lib/mando/chat-director-feed";
 import { cn } from "@/lib/utils";
 
+import { BarraHilo } from "./barra-hilo";
 import { AvisoReloj, CabeceraChat, CabeceraEspejo, useAhora, useEnvios, useFeedEspejo, type ChatVisto, type EntradaEnvio, type RegistroEspejo } from "./cabecera-espejo";
+import { CabeceraCanal } from "./cabecera-canal";
 import { EmparejarAparato } from "./emparejar-aparato";
+import { accionesDeCanal, buscarEnMensajes, canalSoloLectura, filtrarPorAutor, type AccionCanal, type FiltroAutor, type IdCanalGenesis } from "./herramientas-canal";
 import { BotonBajar, Hoja, TarjetaEnvio, horaMensaje, llegoPorGenesis, useTecladoVisible } from "./hilo-direccion";
 import { InfoChat } from "./info-chat";
+import { MarcoPantallaCompleta } from "./pantalla-completa-hilo";
 
 // ── Órdenes de cada puente (§4.4, cerradas) ──────────────────────────────────
 
@@ -223,6 +227,15 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     const origenLatido = canalMac && !feed.latido && feedMac.latido ? "mac" : origen;
     const soloLectura = puente === "avisos-directores";
     const perfilCanal = canalPorPuenteAstraura(puente);
+    // GEN1201V · herramientas propias del canal y filtros del hilo (búsqueda y autor).
+    const idCanal: IdCanalGenesis = perfilCanal?.id ?? (puente === "avisos-directores" ? "avisos" : "general");
+    const accionesCanal = useMemo(() => accionesDeCanal(idCanal), [idCanal]);
+    const [busqueda, setBusqueda] = useState("");
+    const [autor, setAutor] = useState<FiltroAutor>("todos");
+    const [pantalla, setPantalla] = useState(false);
+    const [adjuntos, setAdjuntos] = useState<string[]>([]);
+    const [detalle, setDetalle] = useState<AccionCanal | null>(null);
+    const visibles = useMemo(() => buscarEnMensajes(filtrarPorAutor(registros, autor), busqueda), [registros, autor, busqueda]);
     const ultimo = registros[registros.length - 1];
     const firma = `${ultimo?.id ?? ""}:${ultimo?.texto.length ?? 0}:${envios.length}`;
     useEffect(() => {
@@ -230,45 +243,43 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     }, [firma, pegadoRef, logRef]);
 
     return (
-        <section aria-label={nombre} data-testid="hilo-puente" className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <MarcoPantallaCompleta abierta={pantalla} onCerrar={() => setPantalla(false)} titulo={nombre}>
+        <section aria-label={nombre} data-testid="hilo-puente" data-pantalla-completa={pantalla ? "si" : "no"} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
             <CabeceraChat nombre={nombre} provisional={provisional} onInfo={() => setInfo(true)} />
             <CabeceraEspejo latido={latido} fallo={feed.fallo} cargado={feed.cargado} origen={origenLatido} queEs="puente" ahora={ahora} onReintentar={feed.releer} />
-            {perfilCanal ? (
-                <div
-                    data-testid="cabecera-especializada-puente"
-                    className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] text-white/80"
-                >
-                    <span className="font-medium text-emerald-200">{perfilCanal.botTelegram}</span>
-                    <span className="text-white/65">{perfilCanal.rol}</span>
-                    <div className="flex w-full flex-wrap gap-1">
-                        {perfilCanal.herramientas.map((h) => (
-                            <span
-                                key={h.id}
-                                title={h.regla ?? h.nombre}
-                                className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-[10px] text-white/75"
-                            >
-                                {h.nombre}
-                            </span>
-                        ))}
-                    </div>
-                    {perfilCanal.reglasClave.length > 0 ? (
-                        <p className="w-full text-[10px] text-amber-200/85">
-                            {perfilCanal.reglasClave[0]}
-                        </p>
-                    ) : null}
-                </div>
-            ) : null}
+            <CabeceraCanal
+                dataTestid="cabecera-especializada-puente"
+                titulo={perfilCanal ? `${perfilCanal.nombreCorto} · ${perfilCanal.botTelegram}` : "Avisos de los directores"}
+                resumen={perfilCanal ? perfilCanal.rol : "Solo lectura: lo que los directores publican en este canal."}
+                acciones={accionesCanal}
+                onAccion={(a) => setDetalle(a)}
+                soloLectura={canalSoloLectura(idCanal) || soloLectura}
+                tono={perfilCanal?.tono ?? "neutral"}
+            />
+            <BarraHilo
+                busqueda={busqueda}
+                onBuscar={setBusqueda}
+                autor={autor}
+                onAutor={setAutor}
+                pantallaCompleta={pantalla}
+                onPantallaCompleta={() => setPantalla((v) => !v)}
+                onAdjuntar={(nombres) => setAdjuntos((previos) => [...previos, ...nombres.filter((n) => !previos.includes(n))])}
+                onQuitarAdjunto={(n) => setAdjuntos((previos) => previos.filter((x) => x !== n))}
+                adjuntos={adjuntos}
+            />
             <div className="relative flex min-h-0 flex-1 flex-col">
                 <div ref={logRef} role="log" aria-label={`Mensajes de ${nombre}`} onScroll={alDesplazar} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl border border-white/5 bg-black/20 p-2">
                     <div className="mt-auto flex flex-col gap-2">
-                        {feed.cargado && registros.length === 0 ? (
+                        {feed.cargado && visibles.length === 0 ? (
                             <p data-testid="hilo-vacio" className="p-2 text-[12px] text-white/50">
-                                {latido
-                                    ? `Sin mensajes en la copia de «${nombre}» (último latido: ${horaMensaje(latido.t, ahora)}).`
-                                    : feed.fallo ? "Sin copia que mostrar." : `La puerta del A1 aún no tiene ninguna copia de «${nombre}».`}
+                                {registros.length > 0
+                                    ? `Nada en «${nombre}» con estos filtros (hay ${registros.length} mensajes sin filtrar).`
+                                    : latido
+                                        ? `Sin mensajes en la copia de «${nombre}» (último latido: ${horaMensaje(latido.t, ahora)}).`
+                                        : feed.fallo ? "Sin copia que mostrar." : `La puerta del A1 aún no tiene ninguna copia de «${nombre}».`}
                             </p>
                         ) : null}
-                        {registros.map((m) => <TarjetaPuente key={m.id} mensaje={m} ahora={ahora} />)}
+                        {visibles.map((m) => <TarjetaPuente key={m.id} mensaje={m} ahora={ahora} />)}
                         {envios.map((e) => <TarjetaEnvio key={e.clave} envio={e} ahora={ahora} destino={origen} onQuitar={quitar} />)}
                     </div>
                 </div>
@@ -303,7 +314,23 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
             <Hoja titulo="Información del chat" abierta={info} onCerrar={() => setInfo(false)} completa>
                 <InfoChat chat={chatDeFuente(catalogo, fuente)} claveGen1113={fuente} esDueno={esDueno} />
             </Hoja>
+            <Hoja titulo={detalle ? detalle.etiqueta : "Herramienta del canal"} abierta={detalle !== null} onCerrar={() => setDetalle(null)}>
+                {detalle ? (
+                    <div className="flex flex-col gap-2 px-1 py-1 text-[12.5px] leading-relaxed text-white/75">
+                        <p>{detalle.descripcion}</p>
+                        {detalle.requiereConfirmacion ? (
+                            <p className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-[11.5px] text-amber-100">
+                                Nada se ejecuta sin tu aprobación explícita: esta herramienta no gasta créditos ni publica por sí sola.
+                            </p>
+                        ) : (
+                            <p className="text-[11.5px] text-white/45">Se consulta en este canal; no cambia nada ni gasta cuota.</p>
+                        )}
+                        <p className="text-[11.5px] text-white/45">Para ejecutarla de verdad, usa el cuadro de texto o la orden del puente cuando corresponda.</p>
+                    </div>
+                ) : null}
+            </Hoja>
         </section>
+        </MarcoPantallaCompleta>
     );
 }
 
