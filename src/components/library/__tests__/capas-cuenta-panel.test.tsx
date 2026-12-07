@@ -1,8 +1,12 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+import { AppearanceProvider } from "@/context/appearance-context";
 import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
 import type { CapaCuenta, ManifiestoCapa, PunteroCapa } from "@/lib/library/capas-cuenta";
+
+const renderConApariencia = (ui: ReactElement) => render(<AppearanceProvider>{ui}</AppearanceProvider>);
 
 const puntero: PunteroCapa = {
   id: "capa-produccion-uid-1",
@@ -60,6 +64,7 @@ const manifiesto: ManifiestoCapa = {
               nombre: "05-referencias",
               archivos: [
                 { id: "arch-2", nombre: "refs.md", tamaño: 512, mtime: "", origen: "drive", driveId: "drive-2" },
+                { id: "arch-3", nombre: "notas.txt", tamaño: 10, mtime: "", origen: "maggabox", maggaboxRuta: "notas.txt" },
               ],
             },
           ],
@@ -107,14 +112,14 @@ afterEach(() => {
 
 describe("CapasCuentaPanel · estado listo", () => {
   it("muestra el título, la descripción y el buscador", () => {
-    render(<CapasCuentaPanel capas={[capaLista]} />);
+    renderConApariencia(<CapasCuentaPanel capas={[capaLista]} />);
     expect(screen.getByText("Capas de mi cuenta")).toBeInTheDocument();
     expect(screen.getByText(/sincronizado desde la Maggabox y Drive/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Buscar en capas…")).toBeInTheDocument();
   });
 
   it("muestra la capa con sus estadísticas y categorías", () => {
-    render(<CapasCuentaPanel capas={[capaLista]} />);
+    renderConApariencia(<CapasCuentaPanel capas={[capaLista]} />);
     expect(screen.getByText("Producción StarSeed")).toBeInTheDocument();
     expect(screen.getByText("2 cat.")).toBeInTheDocument();
     expect(screen.getByText("2 proj.")).toBeInTheDocument();
@@ -125,7 +130,7 @@ describe("CapasCuentaPanel · estado listo", () => {
   });
 
   it("al buscar revela el archivo con su insignia y oculta lo demás", () => {
-    render(<CapasCuentaPanel capas={[capaLista]} />);
+    renderConApariencia(<CapasCuentaPanel capas={[capaLista]} />);
     fireEvent.change(screen.getByPlaceholderText("Buscar en capas…"), { target: { value: "guion" } });
     expect(screen.getByText("guion.md")).toBeInTheDocument();
     expect(screen.getByText("En ambos")).toBeInTheDocument();
@@ -134,7 +139,7 @@ describe("CapasCuentaPanel · estado listo", () => {
 
   it("abre el archivo con el callback al pulsarlo", () => {
     const onAbrirArchivo = vi.fn();
-    render(<CapasCuentaPanel capas={[capaLista]} onAbrirArchivo={onAbrirArchivo} />);
+    renderConApariencia(<CapasCuentaPanel capas={[capaLista]} onAbrirArchivo={onAbrirArchivo} />);
     fireEvent.change(screen.getByPlaceholderText("Buscar en capas…"), { target: { value: "guion" } });
     fireEvent.click(screen.getByText("guion.md"));
     expect(onAbrirArchivo).toHaveBeenCalledTimes(1);
@@ -145,7 +150,7 @@ describe("CapasCuentaPanel · estado listo", () => {
 describe("CapasCuentaPanel · estados honestos", () => {
   it("muestra nodo fuera de línea y reintenta", () => {
     const onRefrescar = vi.fn();
-    render(<CapasCuentaPanel capas={[capaSinNodo]} onRefrescar={onRefrescar} />);
+    renderConApariencia(<CapasCuentaPanel capas={[capaSinNodo]} onRefrescar={onRefrescar} />);
     expect(screen.getByText(/Nodo fuera de línea/i)).toBeInTheDocument();
     expect(screen.getByText(/no está en línea/i)).toBeInTheDocument();
     fireEvent.click(screen.getByText(/Reintentar/i));
@@ -153,25 +158,25 @@ describe("CapasCuentaPanel · estados honestos", () => {
   });
 
   it("muestra Drive no disponible", () => {
-    render(<CapasCuentaPanel capas={[capaSinDrive]} onRefrescar={() => {}} />);
+    renderConApariencia(<CapasCuentaPanel capas={[capaSinDrive]} onRefrescar={() => {}} />);
     expect(screen.getByText(/Drive no disponible/i)).toBeInTheDocument();
     expect(screen.getByText(/sesión de Drive ha caducado/i)).toBeInTheDocument();
   });
 
   it("muestra carga global y no una lista vacía fingida", () => {
-    render(<CapasCuentaPanel capas={[]} cargando />);
+    renderConApariencia(<CapasCuentaPanel capas={[]} cargando />);
     expect(screen.getByText(/Leyendo las capas de tu cuenta/i)).toBeInTheDocument();
     expect(screen.queryByText(/No hay capas registradas/i)).not.toBeInTheDocument();
   });
 
   it("muestra el estado de carga de una capa concreta", () => {
     const capaCargando: CapaCuenta = { puntero, manifiesto: null, estado: "cargando" };
-    render(<CapasCuentaPanel capas={[capaCargando]} />);
+    renderConApariencia(<CapasCuentaPanel capas={[capaCargando]} />);
     expect(screen.getByText(/Cargando Producción StarSeed/i)).toBeInTheDocument();
   });
 
   it("sin capas explica qué falta, sin fingir vacío", () => {
-    render(<CapasCuentaPanel capas={[]} />);
+    renderConApariencia(<CapasCuentaPanel capas={[]} />);
     expect(screen.getByText(/No hay capas registradas/i)).toBeInTheDocument();
     expect(screen.getByText(/se crea al sincronizar desde la Maggabox o Drive/i)).toBeInTheDocument();
   });
