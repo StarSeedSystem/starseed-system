@@ -1,0 +1,182 @@
+{
+ "ola": "nube-20261207",
+ "tareas": [
+  {
+   "id": "BIB1206A",
+   "ola": "BIB1206",
+   "prioridad": 99,
+   "capacidad": "media",
+   "depende": [],
+   "adelantar": "2026-12-06 16:52 · Maggasukha: «guardar lo que ya ha sido aprobado en todos los medios … y enviarlo a través del canal por chats de los enlaces o archivos directos de los folders donde estén almacenados en sus folders de la biblioteca de mi cuenta de StarSeed OS … y de Google Drive con sus enlaces; deben ser los mismos folders con los mismos archivos, autosincronizables inteligentemente por MetaGenesis a través del nodo de Maggabox …»",
+   "titulo": "La Biblioteca abre directo las carpetas y archivos que manda el canal (capa, ruta y archivo)",
+   "archivos": [
+    "src/app/(app)/library/page.tsx",
+    "src/components/library/library-projects.tsx",
+    "src/app/api/library/produccion/route.ts",
+    "src/lib/library/capas-personales.ts"
+   ],
+   "prompt": "Los partes del canal de diseño enlazan a `/library?tab=personal&capa=produccion-starseed&ruta=<ruta>&archivo=<ruta/archivo>` (ver scripts/puente/director_audiovisual.py, enlace_biblioteca_capa). Hoy page.tsx ignora capa, ruta y archivo: el enlace solo abre la pestaña personal. (1) Lee esos parámetros, abre la capa «Producción StarSeed» (library-projects.tsx y api/library/produccion, servida por la neurona desde la Maggabox, local-first) y navega a la ruta; con archivo, abre su vista previa (imagen, vídeo, markdown). (2) Añade a la API el listado de una carpeta de la capa y la lectura de un archivo por ruta, sin salir de la capa (rechaza '..' y rutas absolutas). (3) Botón «Abrir en Google Drive» cuando la carpeta tenga su gemela: el mismo árbol vive en Drive › Pláticas y videos › Producción StarSeed (scripts/puente/espejo_capa.py). (4) Pruebas de vitest y tsc en verde; verifica en localhost con la carpeta «4 · Identidad y personajes/Avatares de Astraura/Aurora»."
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Dirección (Claude, revisión visual de los 10 paneles v2.2): P01, P04 y P08 pasan como previz; P02, P03, P05, P06, P07, P09 y P10 no · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "id": "ARS1205F2-d3",
+   "titulo": "PAZ1202 · 04 bocetos v2.3: rehacer los 7 paneles débiles con el arsenal 1205 y verificación visual (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/test_taller_multiformato_paz.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y ~/.starseed/produccion/taller/PAZ1202/03/04/material/LEEME.md. Rehaz SOLO P02, P03, P05, P06, P07, P09 y P10 (16:9, 9:16 y 4:5) con estas correcciones de dirección: (1) la luz debe cumplir la matriz y el Kelvin rotulado: Fase Fruto = HDRI de hora dorada de Poly Haven con sol bajo y sombras largas (P05, P10 «amanecer»), Semilla = interior cálido 2700–3000 K; (2) coherencia de lugar: P06 biblioteca en interior o pórtico, nunca estanterías sueltas en un desierto; (3) P07 no puede ser marcos vacíos: los tres portales muestran interfaz real (glassmorphism con contenido del OS, render HyperFrames o captura de OpenScreen compuesta en Blender); (4) núcleo de cristal real (Transmission, cáusticas, no icosfera plana) en P03 y P09; P03 con la cifra verificada animada con Manim; (5) P02: el mapa táctil y los filamentos deben verse; (6) siluetas o maniquíes sin rostro, NUNCA nombres en pantalla. Usa el MCP blender para iterar la escena, librosa para la animática al pulso de la pista de referencia, y Lemo-Opuscar solo si un estilo encaja con la Fase. Entrega primero 2 paneles corregidos en revisión (fase en_revision, sin --entregar) para la verificación visual del director; nada se sube a carpetas sin ella. Usa Blender 5.2.3 en la Mac (MCP blender o bocetos_v2_motor.py); la tarea anterior falló en pruebas en la nube sin Blender: esta corre en la Mac. Las pruebas son de la lógica (sin render).\n\n## PARTE 3 DE 3 (la dirección dividió ARS1205F2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_taller_multiformato_paz.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ARS1205F2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "ARS1205F2-d2"
+   ]
+  },
+  {
+   "id": "DIR1206E",
+   "ola": "DIR1206",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/higiene_lista.py",
+    "scripts/puente/test_higiene_lista_dir1206e.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "titulo": "Director de la lista: caducidad, topes por generador y el porqué de cada pendiente",
+   "prompt": "Maggasukha (06-12): «investiga por qué hay tantas tareas pendientes en la lista». Medido esa noche: 1475 pendientes y 1373 NUNCA intentadas. Vienen de generadores que encolan sin tope ni caducidad: 516 rescates de ramas de la nube de octubre, 362 entregables de la imaginación, 67 de relleno «capacidad-1002», el vigía de resultados y el revisor (que divide en -d1/-d2…). La dirección archivó a mano 588 (estado `descartada`, campo `archivada_1206`); esto debe pasar solo.\n1) `higiene_lista.py` (lógica PURA + una función que aplica): para cada pendiente nunca intentada calcula su edad (fecha de la ola o del id, o la primera vez que apareció en una cola) y la cierra como `descartada` con motivo si: es de un generador automático (rescate, imaginación, sueños, relleno, vigía) y lleva más de 14 días sin intentar, o su prioridad es < 50 y lleva más de 21 días. NUNCA cierra lo de la dirección (ids de las colas `cola-direccion-*`, prioridad ≥ 90 o pedido por Maggasukha). Topes por generador: si un generador tiene más de 40 pendientes sin intentar, sus nuevas esperan fuera de la lista (`olas/en-espera/`), no en ella.\n2) Un resumen sin jerga para Genesis y el canal principal: cuántas pendientes hay, cuántas nunca se intentaron, de qué generador, cuántas son de la dirección, y cuántas se cerraron hoy y por qué.\n3) `agenda_directores.py`: director `lista` cada 6 h (enfriamiento 1 h) que corre `higiene_lista` y publica el resumen solo si cerró algo o hay más de 300 pendientes.\n4) Pruebas con progreso y colas falsas: cierra lo viejo de los generadores, respeta lo de la dirección y lo de prioridad alta, el tope por generador desvía a `en-espera`, nada se borra y `reabrir` lo recupera.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni la carpeta real del usuario (carpetas temporales e inyección). No escribas fuera de tu worktree. No inventes tareas. No debilites pruebas. NUNCA borres una tarea: se cierra con estado y motivo, y se puede reabrir."
+  },
+  {
+   "id": "DIR1206F",
+   "ola": "DIR1206",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/arbol_de_trabajo.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/test_cero_en_proceso_dir1206f.py"
+   ],
+   "titulo": "«0 en proceso» se cura solo: la autocuración lee por qué el orquestador no arranca y lo arregla",
+   "prompt": "Maggasukha (06-12, noche): «MetaGenesis desde la app de la Mac aparece que tiene 0 en proceso; no puede ser que siga sin funcionar y autorrepararse por los directores». Causa de esa noche: el orquestador salía con «no arranco · ajeno: starseed_memory_root/produccion/notas-canal-diseno.jsonl, .tmp-v/». El libro de notas lo escriben los directores desde PAV1205Bb y nadie lo puso en `PROPIAS` (arreglado a mano en DIR1206D, `a2f053defe`); la autocuración solo decía «sin orquestador: despierto al vigilante» cada pasada. Es la cuarta vez que pasa lo mismo (16-09, 25-10, 21-11, 06-12).\n1) `arbol_de_trabajo.py`: además de `PROPIAS`, reconoce como contabilidad propia un archivo VERSIONADO bajo `starseed_memory_root/` cuyo nombre aparece como ruta escrita en `scripts/puente/*.py` (búsqueda estática, con caché) — nunca código (`src/`, `scripts/`, `native/`, `.github/`, `config/`, `package*.json`). Una carpeta sin seguimiento `/.tmp*` o `/.cache*` en la raíz es estorbo.\n2) `autocuracion_mando.py`: cuando no hay orquestador y la última salida (`/tmp/enjambre.log`) dice «no arranco», lee los archivos que nombra, aplica la regla de arriba (o la cuarentena si es código ajeno viejo) y relanza; si aun así no puede, publica UNA vez por hora en el canal principal el motivo exacto en lenguaje llano («el enjambre está parado porque …; lo que hice; lo que falta») y lo deja en `hechos` para Genesis.\n3) Pruebas con un repositorio temporal: un libro de notas versionado y modificado ya no frena; un cambio en `src/` sí frena y se explica; una carpeta `.tmp-x/` se aparta; el aviso no se repite antes de una hora.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni la carpeta real del usuario (carpetas temporales e inyección). No escribas fuera de tu worktree. No inventes tareas. No debilites pruebas. NUNCA borres una tarea: se cierra con estado y motivo, y se puede reabrir."
+  },
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "PUB1205A-d2",
+   "titulo": "Publicación: varias puertas de pruebas sincronizadas y autoenrutables (GitHub, A1, Mac por alcance) (parte 2 de 2)",
+   "archivos": [
+    "metagenesis.md"
+   ],
+   "depende": [],
+   "prompt": "DECISIÓN DE MAGGASUKHA (05-12): «quizá sea mejor usar múltiples puertas sincronizadas y autoenrutables para cada caso».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): la autopublicación llevaba desde las 16:00 sin publicar (23 commits). Antes de cada push, `scripts/puente/autopublicar.py` (método que llama a `correr_pruebas`, ~línea 650) corre EN LA MAC todo `python -m unittest discover -s scripts/puente` y todo `pytest scripts/enjambre` con un tope de 45 min; con la Mac de 8 GB cargada no terminaban («el unittest de scripts/puente seguía a los 45 min») y reintentaba cada 30 min, igual. Esas mismas pruebas ya corren fuera de la Mac: en la CI de GitHub (job «Typecheck · Unit · Mesh · Build», ~31 min) y se pueden pedir al A1 (`scripts/puente/comprobar_en_a1.py`) o a GitHub sobre una rama de puerta (`scripts/puente/comprobar_en_github.py`, que el orquestador ya usa para tsc). Y el orquestador ya sabe correr solo las pruebas del alcance de lo que cambió (`scripts/puente/alcance_pruebas.py`: hermanas, importadoras y lectoras de texto).\n\nQUÉ HACER:\n1) Módulo PURO `scripts/puente/puertas_publicacion.py`: dado lo que cambió entre `origin/main` y el commit a publicar y el estado de cada medio (GitHub: ¿hay cupo y contesta?; A1: ¿responde y tiene memoria?; Mac: ¿carga y memoria?), devuelve el ORDEN de puertas a intentar y, para la Mac, la lista de pruebas por alcance (nunca la carpeta entera si la Mac está cargada). Reglas: (a) vale el primer veredicto claro (verde o rojo) de cualquier puerta; (b) un medio que no contesta o se pasa de tiempo NO es rojo: se pasa al siguiente; (c) sin ningún veredicto no se publica y se dice qué puertas se probaron y por qué no dieron; (d) un rojo siempre frena, venga de donde venga; (e) si el commit ya tiene un verde anterior de esas pruebas para ese mismo sha, se reutiliza.\n2) `autopublicar.py`: el paso de pruebas del puente usa ese orden en vez de correr siempre todo en la Mac; el estado (`autopublicar-estado.json`) guarda qué puerta dio el veredicto y cuánto tardó, y el aviso lo dice. No toques el resto de la autopublicación (vetos, Jev, humo, lo de SUP1205E sobre los jobs de la CI).\n3) Pruebas: el orden según el estado de los medios, que un medio caído no cuenta como rojo, que sin veredicto no se publica, que un rojo frena, que la Mac cargada solo recibe pruebas por alcance, y la integración en `autopublicar` con las puertas inyectadas. Documenta en `metagenesis.md` (sección de publicación) cómo se elige la puerta.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, el A1, la red, credenciales reales ni carpetas reales del usuario (todo con dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 2 DE 2 (la dirección dividió PUB1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: metagenesis.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PUB1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "PUB1205A-d1"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "BIB1201Bb-d2",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 2 de 2)",
+   "archivos": [
+    "src/components/library/__tests__/capas-cuenta-panel.test.tsx",
+    "src/app/(app)/library/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "revisor_quitadas": [
+    "BIB1201Bb-d1"
+   ]
+  },
+  {
+   "id": "CON1206E",
+   "ola": "CON1206",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/alcance_objetivos.py",
+    "scripts/puente/alcance_seguimiento.py",
+    "scripts/puente/test_alcance_seguimiento_con1206e.py"
+   ],
+   "titulo": "Listas, estados, notas activas y recuerdo de cada vínculo (almacén privado del alcance)",
+   "prompt": "Maggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nSobre el almacén PRIVADO del alcance (`alcance_objetivos.py`, 700/600, fuera de `starseed_memory_root`):\n1) `alcance_seguimiento.py`: listas con nombre; cada vínculo con su estado (los del §3 del contrato, con las transiciones válidas), historial de cambios (fecha, quién, por qué), **notas activas** (texto, autor, próximo paso y fecha) y **recuerdo** (mensajes enviados y recibidos, qué resonó, temas a evitar). Funciones: crear y mover vínculos, anotar, `proximos_pasos(ahora)`, `no_repetir(vinculo)` (verdadero si ya se le escribió y no respondió, o está en `baja`/`no interesa`) y un **resumen sin datos personales** (cuántos por estado y por lista) para el panel y los informes.\n2) Importa sin duplicar lo que ya hay: fichas de `alcance_lista` / `alcance_fichas` y las propuestas de `peticiones_alcance` pasan a vínculos con su estado actual (enviado, borrador, pendiente).\n3) Pruebas con carpeta temporal: transiciones válidas e inválidas, `baja` es para siempre, el resumen no contiene nombres, correos ni URLs de personas, permisos 600 en los archivos.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (usa carpetas temporales e inyecta dependencias). No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres pruebas. Datos de personas reales NUNCA en el repositorio: solo en el almacén privado del alcance. Nada se envía a nadie sin aprobación humana. No instales nada en el A1 ni apliques migraciones: eso lo hace la dirección."
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "id": "BIB1201Bd",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts",
+    "src/lib/library/__tests__/capas-cuenta.test.ts",
+    "src/components/library/capas-cuenta-panel.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47685402643`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47655962107) falla «tsc»: /bin/bash -e {0}\n2026-12-06T13:37:52.3528831Z env:\n2026-12-06T13:37:52.3529386Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-12-06T13:37:52.3529887Z   DO_NOT_TRACK: 1\n2026-12-06T13:37:52.3530330Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-12-06T13:37:52.3530870Z ##[endgroup]\n2026-12-06T13:41:24.2757913Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.2768199Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.9120084Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47685402643:refs/remotes/origin/nube/47685402643\"` y `git cherry-pick --no-commit a116a4af7c57`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/capas-cuenta-panel.tsx, src/lib/library/__tests__/capas-cuenta.test.ts, src/lib/library/capas-cuenta.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47685402643",
+   "dependencias_ya_en_main": [
+    "BIB1201A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1207-122331.json": [
+   "CON1206E",
+   "BIB1206A",
+   "ARS1205F2-d3",
+   "DIR1206E",
+   "DIR1206F",
+   "BIB1201Bb-d2",
+   "BIB1201Bd",
+   "PUB1205A-d2"
+  ]
+ }
+}
