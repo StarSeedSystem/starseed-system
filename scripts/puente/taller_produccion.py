@@ -60,7 +60,7 @@ MAX_ESCENAS = 12
 #: Qué produce cada etapa, por plan.
 #: 02-12: «bocetos» (formas primitivas en Blender) retirado: no tenía sentido audiovisual. Vuelve con el motor v2 (BOC1202:
 #: entornos y objetos reales, maniquíes, composición por capas y revisión visual de un director) cuando la dirección lo apruebe.
-PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield"},
+PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield", "08": "montaje"},
                "IDA1201": {"01": "referencias"}}
 #: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
 NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
@@ -147,13 +147,25 @@ cámara a 4–9 m de la mira; 4–20 elementos por escena que compongan la image
 columnas orgánicas; Fábricas de Cristal = domos y cubos de vidrio; Mente Digital = icosferas emisivas cian y violeta);
 paleta de la marca (noche #0A0F1D, zenith #007FFF, horizonte #10B981, lógica #FFBF00) y de cada fase.""",
     "higgsfield": """{"tomas": [{"toma": "T01", "escena": "esc01", "por_que_ia": "", "modelo": "", "modo": "text-to-video|image-to-video|first-last-frame|motion-control",
- "prompt_en": "", "negativo_en": "", "entradas": ["04:esc01", "05:R03"], "aspecto": "16:9|9:16|4:5", "duracion_s": 5,
- "creditos_estimados": 0, "ruta": "minima|media|completa"}],
- "contexto_fijo": {"estilo_en": "", "paleta": "", "elementos_reutilizables": [""]}, "total_creditos": {"minima": 0, "media": 0, "completa": 0}}
+  "prompt_en": "", "negativo_en": "", "entradas": ["04:esc01", "05:R03"], "aspecto": "16:9|9:16|4:5", "duracion_s": 5,
+  "creditos_estimados": 0, "ruta": "minima|media|completa"}],
+  "contexto_fijo": {"estilo_en": "", "paleta": "", "elementos_reutilizables": [""]}, "total_creditos": {"minima": 0, "media": 0, "completa": 0}}
 Reglas: solo las tomas que el documento propone para Higgsfield; nada se genera (es la preparación para aprobar).""",
     "capturas_os": """{"capturas_os": [{"pantalla": "nombre o ruta de la pantalla de StarSeed OS", "accion": "qué hacer antes de capturar",
- "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional"}]}
+  "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional"}]}
 Reglas: solo pantallas públicas o de sesión de prueba; sin datos privados; cada elemento produce PNG y vídeo WebM/MP4 1920×1080.""",
+    "montaje": """{"bloques": [{"bloque": "B01", "titulo": "", "escenas": ["esc01", "esc02"], "duracion_estimada_s": 120,
+  "con_intro_canonica": true, "formato_salida": "16:9|9:16", "animaticas": ["04:esc01", "04:esc02"],
+  "tarjetas": ["05:R01", "05:R02"], "rotulos": ["05:R01"], "voz": "06:voz_esc01", "musica": "06:musica_bloque1"}],
+ "capsulas_9x16": [{"capsula": "C01", "titulo": "", "bloques": ["B01"], "duracion_objetivo_s": 55,
+   "con_intro_canonica": false, "formato": "9:16", "orden": ["04:esc01", "05:R01", "04:esc02"]},
+  {"capsula": "C02", "titulo": "", "bloques": ["B02"], "duracion_objetivo_s": 58,
+   "con_intro_canonica": false, "formato": "9:16", "orden": ["04:esc03", "05:R03", "04:esc04"]},
+  {"capsula": "C03", "titulo": "", "bloques": ["B03", "B04"], "duracion_objetivo_s": 65,
+   "con_intro_canonica": true, "formato": "9:16", "orden": ["04:esc05", "05:R05", "04:esc06", "05:R06"]}],
+ "intro_canonica": {"archivo": "starseed_memory_root/identidad/intro/escena1-v4.mp4", "duracion_s": 29.6},
+ "linea_tiempo": {"archivo": "01/guion.csv", "formato": "tiempo,imagen,texto_pantalla,voz,sonido,fuente"}}
+Reglas: usa animáticas de 04, tarjetas/rótulos de 05, voces/assets de 06 y línea de tiempo de 01. Intro canónica «Génesis del símbolo» (29,6 s) delante en piezas ≥ 60 s. Tres cápsulas 9:16 obligatorias. Sin Higgsfield. Montaje por bloques con ffmpeg (concat, overlay, scale).""",
 }
 
 
@@ -282,7 +294,7 @@ def validar(tipo, man):
     if not isinstance(man, dict):
         return False
     clave = {"referencias": "referencias", "assets": "polyhaven", "bocetos": "escenas",
-             "higgsfield": "tomas", "capturas_os": "capturas_os"}.get(tipo)
+             "higgsfield": "tomas", "capturas_os": "capturas_os", "montaje": "bloques"}.get(tipo)
     if not clave:
         return False
     lista = man.get(clave)
@@ -739,6 +751,230 @@ def producir_bocetos(man, out, medio="mac"):
               "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
                   "| %s | %s | %s | %s | %s | %s |" % (h["escena"], (h.get("titulo") or "")[:50], h.get("formato") or "16:9",
                                                        h.get("fotogramas"), h.get("motor"), h.get("segundos")) for h in ok)))
+    return resumen, indice
+
+
+# ─────────────────────────────── 2e. montaje por bloques y cápsulas 9:16 ───────────────────────────────
+
+INTRO_CANONICA = os.path.expanduser("~/starseed_memory_root/identidad/intro/escena1-v4.mp4")
+INTRO_DURACION = 29.6
+
+def _encontrar_archivos_origen(base_taller, plan_id, n, referencias):
+    """Localiza animáticas de 04, tarjetas/rótulos de 05 y voces de 06. Devuelve dicts por id."""
+    animaticas, tarjetas, rotulos, voces = {}, {}, {}, {}
+    # 04 Bocetos
+    base04 = os.path.join(base_taller, plan_id, "%02d" % n, "04", "material", "animaticas")
+    if os.path.isdir(base04):
+        for f in os.listdir(base04):
+            if f.endswith(".mp4"):
+                nombre = os.path.splitext(f)[0]
+                animaticas["04:%s" % nombre] = os.path.join(base04, f)
+    # 05 Referencias
+    base05_tarjetas = os.path.join(base_taller, plan_id, "%02d" % n, "05", "material", "tarjetas")
+    if os.path.isdir(base05_tarjetas):
+        for f in os.listdir(base05_tarjetas):
+            if f.endswith(".png"):
+                nombre = os.path.splitext(f)[0]
+                tarjetas["05:%s" % nombre] = os.path.join(base05_tarjetas, f)
+    base05_rotulos = os.path.join(base_taller, plan_id, "%02d" % n, "05", "material", "rotulos")
+    if os.path.isdir(base05_rotulos):
+        for f in os.listdir(base05_rotulos):
+            if f.endswith(".png"):
+                nombre = os.path.splitext(f)[0]
+                rotulos["05:%s" % nombre] = os.path.join(base05_rotulos, f)
+    # 06 Assets - voces
+    base06 = os.path.join(base_taller, plan_id, "%02d" % n, "06", "material", "voces")
+    if os.path.isdir(base06):
+        for f in os.listdir(base06):
+            if f.endswith((".wav", ".mp3")):
+                nombre = os.path.splitext(f)[0]
+                voces["06:%s" % nombre] = os.path.join(base06, f)
+    return animaticas, tarjetas, rotulos, voces
+
+
+def _ffmpeg_concat(lista_archivos, salida, cwd=None):
+    """Concatena vídeos con ffmpeg (re-encode para garantizar compatibilidad)."""
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    lista_txt = os.path.join(os.path.dirname(salida), "concat_lista.txt")
+    with open(lista_txt, "w", encoding="utf-8") as f:
+        for arch in lista_archivos:
+            f.write("file '%s'\n" % arch.replace("'", "'\\''"))
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista_txt,
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-c:a", "aac", "-b:a", "192k",
+                        "-movflags", "+faststart", salida], cwd=cwd, capture_output=True, timeout=600)
+    try:
+        os.remove(lista_txt)
+    except OSError:
+        pass
+    return r.returncode == 0 and os.path.exists(salida) and os.path.getsize(salida) > 0
+
+
+def _ffmpeg_overlay_video(fondo, overlay, salida, posicion="center", escala_overlay=None, inicio_overlay=0, duracion_overlay=None):
+    """Superpone un vídeo/imagen sobre otro con ffmpeg."""
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    filtro = "[1:v]"
+    if escala_overlay:
+        filtro += "scale=%d:%d" % escala_overlay
+    filtro += "[ov];[0:v][ov]overlay=%s" % posicion
+    if inicio_overlay > 0:
+        filtro += ":enable='between(t,%f,%f)'" % (inicio_overlay, inicio_overlay + (duracion_overlay or 9999))
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", fondo, "-i", overlay,
+           "-filter_complex", filtro, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
+           "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", salida]
+    r = subprocess.run(cmd, capture_output=True, timeout=600)
+    return r.returncode == 0 and os.path.exists(salida) and os.path.getsize(salida) > 0
+
+
+def _ffmpeg_scale_video(entrada, salida, ancho, alto):
+    """Escala un vídeo a la resolución indicada (con letterbox/pillarbox si hace falta)."""
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", entrada,
+                        "-vf", "scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:color=0x0A0F1D" % (ancho, alto, ancho, alto),
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-c:a", "aac", "-b:a", "192k",
+                        "-movflags", "+faststart", salida], capture_output=True, timeout=600)
+    return r.returncode == 0 and os.path.exists(salida) and os.path.getsize(salida) > 0
+
+
+def _ffmpeg_add_audio(video, audio, salida, volumen_video=1.0, volumen_audio=1.0, inicio_audio=0):
+    """Añade pista de audio a un vídeo."""
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video, "-i", audio,
+                        "-filter_complex", "[0:a]volume=%f[v0];[1:a]volume=%f,adelay=%d|%d[a1];[v0][a1]amix=inputs=2:duration=first:dropout_transition=0" % (volumen_video, volumen_audio, int(inicio_audio * 1000), int(inicio_audio * 1000)),
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", salida], capture_output=True, timeout=600)
+    return r.returncode == 0 and os.path.exists(salida) and os.path.getsize(salida) > 0
+
+
+def _duracion_video(archivo):
+    """Devuelve la duración en segundos de un vídeo con ffprobe."""
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", archivo],
+                           capture_output=True, text=True, timeout=30)
+        return float(r.stdout.strip())
+    except Exception:
+        return 0.0
+
+
+def _construir_bloque(bloque_def, animaticas, tarjetas, rotulos, voces, out_bloques, formato_salida):
+    """Construye un bloque individual concatenando animáticas e insertando tarjetas/rótulos/voz."""
+    ancho, alto = (1920, 1080) if formato_salida == "16:9" else (1080, 1920)
+    piezas = []
+    for item in bloque_def.get("orden") or bloque_def.get("animaticas") or []:
+        if item.startswith("04:"):
+            arch = animaticas.get(item)
+            if arch:
+                # Escalar a formato de salida si hace falta
+                escalado = os.path.join(out_bloques, "tmp_%s_scaled.mp4" % item.replace(":", "_"))
+                if _ffmpeg_scale_video(arch, escalado, ancho, alto):
+                    piezas.append(escalado)
+        elif item.startswith("05:") and item.endswith("_rotulo"):
+            arch = rotulos.get(item)
+            if arch:
+                # El rótulo es PNG con transparencia; crear vídeo corto con él
+                dur = 3.0
+                escalado = os.path.join(out_bloques, "tmp_%s_vid.mp4" % item.replace(":", "_"))
+                r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", str(dur), "-i", arch,
+                                    "-vf", "scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:color=0x0A0F1D@0" % (ancho, alto, ancho, alto),
+                                    "-c:v", "libx264", "-pix_fmt", "yuva420p", "-crf", "20", "-t", str(dur), escalado], capture_output=True, timeout=120)
+                if r.returncode == 0 and os.path.exists(escalado):
+                    piezas.append(escalado)
+        elif item.startswith("05:"):
+            arch = tarjetas.get(item)
+            if arch:
+                # Tarjeta de cita: crear vídeo corto
+                dur = 4.0
+                escalado = os.path.join(out_bloques, "tmp_%s_vid.mp4" % item.replace(":", "_"))
+                r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", str(dur), "-i", arch,
+                                    "-vf", "scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:color=0x0A0F1D" % (ancho, alto, ancho, alto),
+                                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-t", str(dur), escalado], capture_output=True, timeout=120)
+                if r.returncode == 0 and os.path.exists(escalado):
+                    piezas.append(escalado)
+        elif item.startswith("06:"):
+            arch = voces.get(item)
+            if arch:
+                # La voz se añade después como audio
+                pass
+    if not piezas:
+        return None
+    # Concatenar piezas de vídeo
+    bloque_vid = os.path.join(out_bloques, "%s_video.mp4" % bloque_def.get("bloque", "bloque"))
+    if not _ffmpeg_concat(piezas, bloque_vid, cwd=out_bloques):
+        return None
+    # Añadir voz si hay
+    voz_ref = bloque_def.get("voz")
+    if voz_ref and voz_ref in voces:
+        final = os.path.join(out_bloques, "%s.mp4" % bloque_def.get("bloque", "bloque"))
+        if _ffmpeg_add_audio(bloque_vid, voces[voz_ref], final):
+            return final
+    return bloque_vid
+
+
+def _construir_capsula(capsula_def, bloques_videos, intro_path, out_capsulas):
+    """Construye una cápsula 9:16 concatenando bloques y añadiendo intro si procede."""
+    ancho, alto = 1080, 1920
+    piezas = []
+    if capsula_def.get("con_intro_canonica") and os.path.exists(intro_path):
+        # Escalar intro a 9:16
+        intro_escalada = os.path.join(out_capsulas, "intro_9x16.mp4")
+        if _ffmpeg_scale_video(intro_path, intro_escalada, ancho, alto):
+            piezas.append(intro_escalada)
+    for bloque_id in capsula_def.get("bloques", []):
+        if bloque_id in bloques_videos:
+            # Escalar bloque a 9:16
+            escalado = os.path.join(out_capsulas, "%s_9x16.mp4" % bloque_id)
+            if _ffmpeg_scale_video(bloques_videos[bloque_id], escalado, ancho, alto):
+                piezas.append(escalado)
+    if not piezas:
+        return None
+    capsula_vid = os.path.join(out_capsulas, "%s.mp4" % capsula_def.get("capsula", "capsula"))
+    if _ffmpeg_concat(piezas, capsula_vid, cwd=out_capsulas):
+        return capsula_vid
+    return None
+
+
+def producir_montaje(man, out, plan_id, n):
+    """Montaje de referencia por bloques y tres cápsulas 9:16 con intro canónica."""
+    bloques_def = man.get("bloques") or []
+    capsulas_def = man.get("capsulas_9x16") or []
+    intro_info = man.get("intro_canonica") or {}
+    intro_path = intro_info.get("archivo") or INTRO_CANONICA
+    
+    # Localizar archivos de origen
+    animaticas, tarjetas, rotulos, voces = _encontrar_archivos_origen(TALLER, plan_id, n, man.get("referencias") or [])
+    
+    out_bloques = os.path.join(out, "bloques")
+    out_capsulas = os.path.join(out, "capsulas_9x16")
+    os.makedirs(out_bloques, exist_ok=True)
+    os.makedirs(out_capsulas, exist_ok=True)
+    
+    # Construir bloques
+    bloques_videos = {}
+    for b in bloques_def:
+        vid = _construir_bloque(b, animaticas, tarjetas, rotulos, voces, out_bloques, b.get("formato_salida", "16:9"))
+        if vid:
+            bloques_videos[b["bloque"]] = vid
+    
+    # Construir cápsulas 9:16
+    capsulas_videos = {}
+    for c in capsulas_def[:3]:  # Máximo 3 cápsulas
+        vid = _construir_capsula(c, bloques_videos, intro_path, out_capsulas)
+        if vid:
+            capsulas_videos[c["capsula"]] = vid
+    
+    # Generar índice y resumen
+    hechos_bloques = [{"bloque": k, "archivo": os.path.basename(v), "duracion_s": round(_duracion_video(v), 1)} for k, v in bloques_videos.items()]
+    hechos_capsulas = [{"capsula": k, "archivo": os.path.basename(v), "duracion_s": round(_duracion_video(v), 1), "con_intro": c.get("con_intro_canonica", False)} 
+                       for k, v in capsulas_videos.items() for c in capsulas_def if c.get("capsula") == k]
+    
+    D.escribir(os.path.join(out, "montaje.json"), {"bloques": hechos_bloques, "capsulas_9x16": hechos_capsulas})
+    
+    resumen = ("%d bloques montados (16:9) · %d cápsulas 9:16 (%d con intro canónica «Génesis del símbolo» %.1f s)" %
+               (len(hechos_bloques), len(hechos_capsulas), sum(1 for c in hechos_capsulas if c.get("con_intro")), INTRO_DURACION))
+    indice = ("# Montaje de referencia y cápsulas 9:16\n\n%s\n\n## Bloques (16:9)\n| Bloque | Archivo | Duración (s) |\n|---|---|---|\n%s\n\n"
+              "## Cápsulas 9:16\n| Cápsula | Archivo | Duración (s) | Intro canónica |\n|---|---|---|---|\n%s\n\n"
+              "Fuentes: animáticas de 04, tarjetas/rótulos de 05, voces de 06. Intro: `escena1-v4.mp4` (%.1f s). Sin Higgsfield.\n"
+              % (resumen, "\n".join("| %s | %s | %s |" % (h["bloque"], h["archivo"], h["duracion_s"]) for h in hechos_bloques),
+                 "\n".join("| %s | %s | %s | %s |" % (h["capsula"], h["archivo"], h["duracion_s"], "sí" if h["con_intro"] else "no") for h in hechos_capsulas),
+                 INTRO_DURACION))
     return resumen, indice
 
 
@@ -1214,6 +1450,8 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_bocetos(man, out)
         elif tipo == "capturas_os":
             resumen, indice = producir_capturas_os(man, out)
+        elif tipo == "montaje":
+            resumen, indice = producir_montaje(man, out, plan_id, n)
         else:
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
