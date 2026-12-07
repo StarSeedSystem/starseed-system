@@ -12,7 +12,20 @@
 
 import { InterruptorAutopublicacion } from "@/components/mando/interruptor-autopublicacion";
 import { useCallback, useEffect, useState } from "react";
-import { CircleSlash, Factory, Pause, Play } from "lucide-react";
+import {
+    Check,
+    CircleSlash,
+    Clapperboard,
+    ExternalLink,
+    Factory,
+    Loader2,
+    Pause,
+    PauseCircle,
+    PenLine,
+    Play,
+    RefreshCw,
+    X,
+} from "lucide-react";
 
 import type { ProduccionConfig } from "@/lib/mando/director-config";
 
@@ -410,4 +423,429 @@ export function normalizarEstado(crudo: unknown): EstadoProduccionVista {
         medios: normalizarMedios(obj.medios),
         publicaciones: publicaciones.slice(-10).reverse(),
     };
+}
+
+/* ── Tablero de casos de producción (CAN1130F) ─────────────────────────────── */
+
+export const FASES_PRODUCCION = ["Idea", "Guion", "Storyboard", "Bocetos 3D", "Producción", "Entrega"] as const;
+
+export type EstadoCasoProduccion = "decides" | "trabajo" | "espera" | "pausa" | "listo" | "descartado";
+export type ClaveGrupoProduccion = "decides" | "trabajo" | "espera" | "listo";
+
+export interface EventoCasoProduccion {
+    fecha: string;
+    que: string;
+    de: string;
+    prueba: string;
+}
+
+export interface CasoProduccion {
+    id: number;
+    nombre: string;
+    tipo: string;
+    fase: number;
+    estado: EstadoCasoProduccion;
+    hay: string;
+    falta: string;
+    enlace: string;
+    historial: EventoCasoProduccion[];
+}
+
+export interface GrupoProduccion {
+    clave: ClaveGrupoProduccion;
+    titulo: string;
+    casos: CasoProduccion[];
+}
+
+const ORDEN_GRUPOS: { clave: ClaveGrupoProduccion; titulo: string }[] = [
+    { clave: "decides", titulo: "Te toca decidir" },
+    { clave: "trabajo", titulo: "En trabajo" },
+    { clave: "espera", titulo: "En espera de tu pedido" },
+    { clave: "listo", titulo: "Listo" },
+];
+
+const DESTINO_ESTADO: Record<EstadoCasoProduccion, ClaveGrupoProduccion | null> = {
+    decides: "decides",
+    trabajo: "trabajo",
+    espera: "espera",
+    pausa: "espera",
+    listo: "listo",
+    descartado: null,
+};
+
+const ESTADOS_CASO: EstadoCasoProduccion[] = ["decides", "trabajo", "espera", "pausa", "listo", "descartado"];
+
+const ETIQUETA_ESTADO: Record<EstadoCasoProduccion, string> = {
+    decides: "Te toca decidir",
+    trabajo: "En trabajo",
+    espera: "En espera",
+    pausa: "En pausa",
+    listo: "Listo",
+    descartado: "Descartado",
+};
+
+function numeroCaso(crudo: Record<string, unknown>): number {
+    const bruto = crudo.id ?? crudo.numero;
+    const numero = typeof bruto === "number" ? bruto : Number.parseInt(texto(bruto), 10);
+    return Number.isFinite(numero) && numero > 0 ? Math.trunc(numero) : 0;
+}
+
+function faseCaso(crudo: unknown): number {
+    const numero = typeof crudo === "number" ? crudo : Number.parseInt(texto(crudo), 10);
+    if (!Number.isFinite(numero)) return 0;
+    return Math.min(FASES_PRODUCCION.length - 1, Math.max(0, Math.trunc(numero)));
+}
+
+function estadoCaso(crudo: unknown): EstadoCasoProduccion {
+    const bruto = texto(crudo).trim().toLowerCase();
+    return (ESTADOS_CASO as string[]).includes(bruto) ? (bruto as EstadoCasoProduccion) : "trabajo";
+}
+
+function historialCaso(crudo: unknown): EventoCasoProduccion[] {
+    if (!Array.isArray(crudo)) return [];
+    return crudo.filter(esObjeto).map((evento) => ({
+        fecha: texto(evento.fecha),
+        que: texto(evento.que),
+        de: texto(evento.de),
+        prueba: texto(evento.prueba),
+    }));
+}
+
+export function normalizarCasoProduccion(crudo: unknown): CasoProduccion | null {
+    if (!esObjeto(crudo)) return null;
+    const id = numeroCaso(crudo);
+    if (id === 0) return null;
+    return {
+        id,
+        nombre: texto(crudo.nombre) || `Caso ${id}`,
+        tipo: texto(crudo.tipo),
+        fase: faseCaso(crudo.fase),
+        estado: estadoCaso(crudo.estado),
+        hay: texto(crudo.hay),
+        falta: texto(crudo.falta),
+        enlace: texto(crudo.enlace),
+        historial: historialCaso(crudo.historial),
+    };
+}
+
+export function normalizarCasosProduccion(crudo: unknown): CasoProduccion[] {
+    const lista = Array.isArray(crudo)
+        ? crudo
+        : esObjeto(crudo) && Array.isArray(crudo.casos)
+          ? crudo.casos
+          : [];
+    return lista
+        .map(normalizarCasoProduccion)
+        .filter((caso): caso is CasoProduccion => caso !== null)
+        .sort((a, b) => a.id - b.id);
+}
+
+export function agruparCasosProduccion(casos: CasoProduccion[]): GrupoProduccion[] {
+    return ORDEN_GRUPOS.map(({ clave, titulo }) => ({
+        clave,
+        titulo,
+        casos: casos.filter((caso) => DESTINO_ESTADO[caso.estado] === clave),
+    }));
+}
+
+export function etiquetaEstadoProduccion(estado: EstadoCasoProduccion): string {
+    return ETIQUETA_ESTADO[estado];
+}
+
+function enlaceSeguro(valor: string): string {
+    const url = valor.trim();
+    return /^https?:\/\/[^\s]+$/i.test(url) ? url : "";
+}
+
+const CLASE_ACCION =
+    "inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-xs text-white/85 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40";
+const CLASE_ACCION_PRINCIPAL =
+    "inline-flex cursor-pointer items-center gap-1 rounded-md border border-cyan-400/40 bg-cyan-500/10 px-2.5 py-1.5 text-xs text-cyan-100 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-40";
+const CLASE_ACCION_SUAVE =
+    "inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/10 bg-transparent px-2.5 py-1.5 text-xs text-white/60 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40";
+
+function BarraFasesProduccion({ fase }: { fase: number }) {
+    const actual = FASES_PRODUCCION[fase];
+    return (
+        <div
+            role="img"
+            aria-label={`Fase ${fase + 1} de ${FASES_PRODUCCION.length}: ${actual}`}
+            data-testid="barra-fases-produccion"
+        >
+            <div className="flex gap-1">
+                {FASES_PRODUCCION.map((nombre, indice) => (
+                    <span
+                        key={nombre}
+                        title={nombre}
+                        className={`h-1.5 flex-1 rounded-full ${
+                            indice < fase
+                                ? "bg-emerald-400"
+                                : indice === fase
+                                  ? "bg-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.45)]"
+                                  : "bg-white/10"
+                        }`}
+                    />
+                ))}
+            </div>
+            <p className="mt-1 text-[11px] text-white/50">
+                Fase {fase + 1} de {FASES_PRODUCCION.length} · {actual}
+            </p>
+        </div>
+    );
+}
+
+interface TarjetaCasoProduccionProps {
+    caso: CasoProduccion;
+    ocupado: boolean;
+    cambiosAbiertos: boolean;
+    textoCambios: string;
+    alActuar: (caso: CasoProduccion, accion: string, texto?: string) => void;
+    alAbrirCambios: (id: number | null) => void;
+    alCambiarTexto: (texto: string) => void;
+}
+
+function TarjetaCasoProduccion({
+    caso,
+    ocupado,
+    cambiosAbiertos,
+    textoCambios,
+    alActuar,
+    alAbrirCambios,
+    alCambiarTexto,
+}: TarjetaCasoProduccionProps) {
+    const enlace = enlaceSeguro(caso.enlace);
+    const ultimo = caso.historial[caso.historial.length - 1];
+    return (
+        <article
+            data-testid={`caso-produccion-${caso.id}`}
+            className="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#0A0F1D]/90 p-3"
+        >
+            <header className="flex flex-wrap items-baseline gap-2">
+                <span className="font-mono text-sm font-semibold text-cyan-300">#{caso.id}</span>
+                <h4 className="min-w-0 flex-1 truncate text-sm font-medium text-white">{caso.nombre}</h4>
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-white/60">
+                    {etiquetaEstadoProduccion(caso.estado)}
+                </span>
+            </header>
+            <BarraFasesProduccion fase={caso.fase} />
+            {caso.hay ? (
+                <p className="text-[11px] leading-relaxed text-white/70">
+                    <b className="text-emerald-300">Hay:</b> {caso.hay}
+                </p>
+            ) : null}
+            {caso.falta ? (
+                <p className="text-[11px] leading-relaxed text-white/70">
+                    <b className="text-amber-200">Falta:</b> {caso.falta}
+                </p>
+            ) : null}
+            {ultimo?.que ? (
+                <p className="truncate text-[10px] text-white/40">
+                    {ultimo.fecha ? `${ultimo.fecha} · ` : ""}
+                    {ultimo.que}
+                </p>
+            ) : null}
+            <div className="mt-auto flex flex-wrap items-center gap-1.5">
+                {enlace ? (
+                    <a
+                        href={enlace}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={CLASE_ACCION}
+                    >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Ver
+                    </a>
+                ) : (
+                    <button
+                        type="button"
+                        disabled={ocupado}
+                        onClick={() => alActuar(caso, "ver")}
+                        className={CLASE_ACCION}
+                    >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Ver
+                    </button>
+                )}
+                {caso.estado === "decides" ? (
+                    <>
+                        <button type="button" disabled={ocupado} onClick={() => alActuar(caso, "si")} className={CLASE_ACCION_PRINCIPAL}>
+                            <Check className="h-3.5 w-3.5" aria-hidden /> Adelante
+                        </button>
+                        <button type="button" disabled={ocupado} onClick={() => alAbrirCambios(caso.id)} className={CLASE_ACCION}>
+                            <PenLine className="h-3.5 w-3.5" aria-hidden /> Cambiar
+                        </button>
+                        <button type="button" disabled={ocupado} onClick={() => alActuar(caso, "pausa")} className={CLASE_ACCION_SUAVE}>
+                            <PauseCircle className="h-3.5 w-3.5" aria-hidden /> Después
+                        </button>
+                    </>
+                ) : null}
+                {caso.estado === "trabajo" ? (
+                    <button type="button" disabled={ocupado} onClick={() => alActuar(caso, "pausa")} className={CLASE_ACCION_SUAVE}>
+                        <PauseCircle className="h-3.5 w-3.5" aria-hidden /> Pausa
+                    </button>
+                ) : null}
+                {caso.estado === "listo" ? (
+                    <button type="button" disabled={ocupado} onClick={() => alActuar(caso, "si")} className={CLASE_ACCION_PRINCIPAL}>
+                        <Check className="h-3.5 w-3.5" aria-hidden /> Aprobar
+                    </button>
+                ) : null}
+            </div>
+            {cambiosAbiertos ? (
+                <form
+                    className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-2.5"
+                    onSubmit={(evento) => {
+                        evento.preventDefault();
+                        alActuar(caso, "cambios", textoCambios);
+                    }}
+                >
+                    <label className="block text-[11px] text-white/55">
+                        Qué quieres cambiar
+                        <textarea
+                            value={textoCambios}
+                            onChange={(evento) => alCambiarTexto(evento.target.value)}
+                            rows={2}
+                            className="mt-1 w-full resize-y rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-white/90 focus:border-cyan-400/60 focus:outline-none"
+                        />
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                        <button type="submit" disabled={ocupado || !textoCambios.trim()} className={CLASE_ACCION_PRINCIPAL}>
+                            Enviar cambios
+                        </button>
+                        <button type="button" onClick={() => alAbrirCambios(null)} className={CLASE_ACCION_SUAVE}>
+                            <X className="h-3.5 w-3.5" aria-hidden /> Cancelar
+                        </button>
+                    </div>
+                </form>
+            ) : null}
+        </article>
+    );
+}
+
+export interface PanelProduccionCasosProps {
+    endpoint?: string;
+    alCambiar?: () => void;
+}
+
+export function PanelProduccionCasos({ endpoint = "/api/mando/casos", alCambiar }: PanelProduccionCasosProps) {
+    const [casos, setCasos] = useState<CasoProduccion[]>([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [ocupado, setOcupado] = useState(false);
+    const [cambiosId, setCambiosId] = useState<number | null>(null);
+    const [textoCambios, setTextoCambios] = useState("");
+
+    const cargar = useCallback(async () => {
+        try {
+            const respuesta = await fetch(endpoint, { cache: "no-store" });
+            if (!respuesta.ok) {
+                setError(
+                    respuesta.status === 404
+                        ? "El panel de producción solo existe en local."
+                        : `No se pudieron leer los casos (HTTP ${respuesta.status}).`,
+                );
+                setCasos([]);
+                return;
+            }
+            const cuerpo: unknown = await respuesta.json();
+            setCasos(normalizarCasosProduccion(cuerpo));
+            setError(null);
+        } catch {
+            setError("No se pudieron leer los casos de producción.");
+        } finally {
+            setCargando(false);
+        }
+    }, [endpoint]);
+
+    useEffect(() => {
+        void cargar();
+    }, [cargar]);
+
+    const actuar = useCallback(
+        async (caso: CasoProduccion, accion: string, texto?: string) => {
+            setOcupado(true);
+            setError(null);
+            try {
+                const respuesta = await fetch(endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ caso: caso.id, accion, ...(texto ? { texto } : {}) }),
+                });
+                if (!respuesta.ok) {
+                    setError(`No se pudo aplicar «${accion}» al caso #${caso.id} (HTTP ${respuesta.status}).`);
+                    return;
+                }
+                setCambiosId(null);
+                setTextoCambios("");
+                await cargar();
+                alCambiar?.();
+            } catch {
+                setError(`No se pudo aplicar «${accion}» al caso #${caso.id}.`);
+            } finally {
+                setOcupado(false);
+            }
+        },
+        [alCambiar, cargar, endpoint],
+    );
+
+    const grupos = agruparCasosProduccion(casos);
+    const total = casos.filter((caso) => caso.estado !== "descartado").length;
+
+    return (
+        <section
+            data-testid="panel-produccion-casos"
+            aria-label="Producción audiovisual"
+            className="mc-cristal mc-entrar rounded-xl p-4"
+        >
+            <header className="flex flex-wrap items-center gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <Clapperboard className="h-4 w-4" aria-hidden /> Producción
+                </h3>
+                <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] uppercase tracking-wide text-white/60">
+                    {total} caso{total === 1 ? "" : "s"}
+                </span>
+                <button
+                    type="button"
+                    onClick={() => void cargar()}
+                    disabled={cargando || ocupado}
+                    className={`ml-auto ${CLASE_ACCION_SUAVE}`}
+                >
+                    <RefreshCw className={`h-3.5 w-3.5 ${cargando ? "animate-spin" : ""}`} aria-hidden /> Actualizar
+                </button>
+            </header>
+            {error ? <p role="alert" className="mt-2 text-xs text-rose-200">{error}</p> : null}
+            {cargando && casos.length === 0 && !error ? (
+                <p className="mt-3 flex items-center gap-2 text-xs text-white/50">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Leyendo los casos…
+                </p>
+            ) : null}
+            {!cargando && casos.length === 0 && !error ? (
+                <p className="mt-3 text-xs text-white/45">Sin casos de producción todavía.</p>
+            ) : null}
+            {grupos.map((grupo) =>
+                grupo.casos.length === 0 ? null : (
+                    <div key={grupo.clave} className="mt-4">
+                        <h4 className="text-[11px] font-semibold uppercase tracking-wide text-white/50">
+                            {grupo.titulo} <span className="text-white/30">{grupo.casos.length}</span>
+                        </h4>
+                        <ul className="mt-2 grid gap-2 lg:grid-cols-2">
+                            {grupo.casos.map((caso) => (
+                                <li key={caso.id}>
+                                    <TarjetaCasoProduccion
+                                        caso={caso}
+                                        ocupado={ocupado}
+                                        cambiosAbiertos={cambiosId === caso.id}
+                                        textoCambios={textoCambios}
+                                        alActuar={(c, accion, texto) => void actuar(c, accion, texto)}
+                                        alAbrirCambios={(id) => {
+                                            setCambiosId(id);
+                                            setTextoCambios("");
+                                        }}
+                                        alCambiarTexto={setTextoCambios}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ),
+            )}
+        </section>
+    );
 }

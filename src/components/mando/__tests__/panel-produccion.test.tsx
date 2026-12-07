@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
-import { PanelProduccion, normalizarEstado } from "../panel-produccion";
+import {
+    FASES_PRODUCCION,
+    PanelProduccion,
+    PanelProduccionCasos,
+    agruparCasosProduccion,
+    normalizarCasosProduccion,
+    normalizarEstado,
+} from "../panel-produccion";
 
 const fetchOriginal = globalThis.fetch;
 const pedidos: { url: string; cuerpo?: unknown; metodo?: string }[] = [];
@@ -118,5 +125,102 @@ describe("PanelProduccion", () => {
         expect(await screen.findByText("Puente del chat")).toBeInTheDocument();
         const post = pedidos.find((p) => p.metodo === "POST");
         expect(post?.cuerpo).toEqual({ accion: "vetar", clave: "abc12345", motivo: "rompe el chat" });
+    });
+});
+
+const casosCrudos = [
+    { id: 2, nombre: "Guion del caso 2", estado: "decides", fase: 2, hay: "guion v1", falta: "tu sí" },
+    { id: 1, nombre: "Storyboard del caso 1", estado: "trabajo", fase: 1, hay: "bocetos", falta: "pasar a 3D" },
+    { id: 3, nombre: "Caso en pausa", estado: "pausa", fase: 4 },
+    { id: 4, nombre: "Caso listo", estado: "listo", fase: 5, enlace: "https://drive.google.com/doc/4" },
+    { id: 5, nombre: "Caso descartado", estado: "descartado", fase: 0 },
+    { id: 0, nombre: "sin id" },
+    { nombre: "sin id tampoco" },
+];
+
+describe("normalizarCasosProduccion (pura)", () => {
+    it("ordena, clampa la fase y descarta lo que no tiene número", () => {
+        const casos = normalizarCasosProduccion({ casos: casosCrudos });
+        expect(casos.map((c) => c.id)).toEqual([1, 2, 3, 4, 5]);
+        expect(casos.find((c) => c.id === 2)?.fase).toBe(2);
+        expect(normalizarCasosProduccion([{ id: 6, fase: 99 }])[0].fase).toBe(FASES_PRODUCCION.length - 1);
+        expect(normalizarCasosProduccion([{ id: 7, fase: -2 }])[0].fase).toBe(0);
+        expect(normalizarCasosProduccion("no-json")).toEqual([]);
+    });
+
+    it("normaliza estado e historial y conserva enlace", () => {
+        const [caso] = normalizarCasosProduccion([
+            { id: 8, estado: "DESCONOCIDO", historial: [{ fecha: "hoy", que: "avanzó" }, "basura"] },
+        ]);
+        expect(caso.estado).toBe("trabajo");
+        expect(caso.historial).toEqual([{ fecha: "hoy", que: "avanzó", de: "", prueba: "" }]);
+        expect(caso.enlace).toBe("");
+    });
+});
+
+describe("agruparCasosProduccion (pura)", () => {
+    it("respeta el orden, manda pausa a espera y excluye descartado", () => {
+        const grupos = agruparCasosProduccion(normalizarCasosProduccion(casosCrudos));
+        expect(grupos.map((g) => g.clave)).toEqual(["decides", "trabajo", "espera", "listo"]);
+        expect(grupos[0].casos.map((c) => c.id)).toEqual([2]);
+        expect(grupos[1].casos.map((c) => c.id)).toEqual([1]);
+        expect(grupos[2].casos.map((c) => c.id)).toEqual([3]);
+        expect(grupos[3].casos.map((c) => c.id)).toEqual([4]);
+    });
+});
+
+function servirCasos(casos: unknown, estadoHttp = 200) {
+    globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+        const u = String(url);
+        pedidos.push({ url: u, cuerpo: init?.body ? JSON.parse(String(init.body)) : undefined, metodo: init?.method });
+        if (init?.method === "POST") return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        return new Response(JSON.stringify({ casos }), { status: estadoHttp });
+    }) as typeof fetch;
+}
+
+describe("PanelProduccionCasos", () => {
+    it("pinta los grupos, las tarjetas y la barra de fases", async () => {
+        servirCasos(casosCrudos);
+        render(<PanelProduccionCasos />);
+        expect(await screen.findByText("Guion del caso 2")).toBeInTheDocument();
+        expect(screen.getByRole("region", { name: "Producción audiovisual" })).toBeInTheDocument();
+        for (const titulo of ["Te toca decidir", "En trabajo", "En espera de tu pedido", "Listo"]) {
+            expect(screen.getByRole("heading", { level: 4, name: new RegExp(titulo) })).toBeInTheDocument();
+        }
+        expect(screen.getByText("Fase 3 de 6 · Storyboard")).toBeInTheDocument();
+        expect(screen.getAllByTestId("barra-fases-produccion")).toHaveLength(4);
+        expect(screen.queryByText("Caso descartado")).not.toBeInTheDocument();
+    });
+
+    it("Adelante manda el caso y la acción si a la API de casos", async () => {
+        servirCasos(casosCrudos);
+        render(<PanelProduccionCasos />);
+        fireEvent.click(await screen.findByRole("button", { name: /Adelante/ }));
+        expect(await screen.findByText("Guion del caso 2")).toBeInTheDocument();
+        const post = pedidos.find((p) => p.metodo === "POST");
+        expect(post?.url).toBe("/api/mando/casos");
+        expect(post?.cuerpo).toEqual({ caso: 2, accion: "si" });
+    });
+
+    it("Cambiar abre el formulario y envía el texto del cambio", async () => {
+        servirCasos(casosCrudos);
+        render(<PanelProduccionCasos />);
+        fireEvent.click(await screen.findByRole("button", { name: /Cambiar/ }));
+        fireEvent.change(screen.getByLabelText(/Qué quieres cambiar/), { target: { value: "más corto" } });
+        fireEvent.click(screen.getByRole("button", { name: /Enviar cambios/ }));
+        const post = pedidos.find((p) => p.metodo === "POST");
+        expect(post?.cuerpo).toEqual({ caso: 2, accion: "cambios", texto: "más corto" });
+    });
+
+    it("un 404 avisa de que el panel solo existe en local", async () => {
+        servirCasos([], 404);
+        render(<PanelProduccionCasos />);
+        expect(await screen.findByRole("alert")).toHaveTextContent(/solo existe en local/);
+    });
+
+    it("sin casos muestra el vacío sin romper", async () => {
+        servirCasos([]);
+        render(<PanelProduccionCasos />);
+        expect(await screen.findByText("Sin casos de producción todavía.")).toBeInTheDocument();
     });
 });
