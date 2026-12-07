@@ -74,6 +74,10 @@ ESTADOS_NO_AUTOMATICOS = {
 NO_APLICA = frozenset({"no_aplica", "no-aplica"})
 
 
+#: (2026-12-07, SUP1207G) Cerrada de cualquier manera: una corrección ANTERIOR al cierre no la reabre.
+CERRADAS = frozenset({"commit", "hecho", "integrada", "sustituida", "rechazada", "descartada", "informe"}) | NO_APLICA
+
+
 def _cerrada_en_main(estado):
     """¿Este estado de progreso dice que el trabajo YA está en main? commit, hecho o «no aplica»."""
     return estado in ("commit", "hecho") or estado in NO_APLICA
@@ -357,7 +361,9 @@ def aplicar_correcciones(progreso, correcciones):
         t_c, t_e = str(c.get("t") or ""), str(e.get("t") or "")
         # (2026-11-06) Lo mismo con «no aplica»: la escalera reabrió VER1105Db-d3 con una
         # corrección de antes de la marca y volvió a correr (ENJ1106N).
-        if (_cerrada_en_main(e.get("estado")) and c.get("estado") not in ("commit", "hecho")
+        # (2026-12-07, SUP1207G) Y con cualquier otro cierre: FIX1126As-d2b se cerró como sustituida a las 12:06 y al
+        # relanzar el orquestador, a las 12:23, la reabrió una corrección de las 07:17.
+        if (e.get("estado") in CERRADAS and c.get("estado") not in ("commit", "hecho")
                 and t_c and t_e and t_c < t_e):
             continue
         for campo in CAMPOS_CORRECCION:

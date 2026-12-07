@@ -246,6 +246,21 @@ class Correcciones(unittest.TestCase):
         nueva = {"PT1009Cb": {"estado": "pendiente", "t": "2026-10-08 18:10:00"}}
         self.assertEqual(aplicar_correcciones(prog, nueva)[1], ["PT1009Cb"])
 
+    def test_una_correccion_vieja_no_reabre_lo_cerrado_de_otra_manera(self):
+        # (2026-12-07, SUP1207G) FIX1126As-d2b: sustituida a las 12:06, reabierta a las 12:23 por una corrección de las 07:17.
+        from vigilante_logica import aplicar_correcciones
+        for estado in ("sustituida", "rechazada", "descartada", "informe", "integrada"):
+            prog = {"X": {"estado": estado, "t": "2026-12-07 12:06:56"}}
+            vieja = {"X": {"estado": "pendiente", "nota": "director: reintento gratuito 1/8", "t": "2026-12-07 07:17:31"}}
+            nuevo, aplicadas = aplicar_correcciones(prog, vieja)
+            self.assertEqual((aplicadas, nuevo["X"]["estado"]), ([], estado))
+            # una posterior (reabrirla a propósito) sí manda
+            nueva = {"X": {"estado": "pendiente", "t": "2026-12-07 12:30:00"}}
+            self.assertEqual(aplicar_correcciones(prog, nueva)[1], ["X"])
+        # lo que no está cerrado se corrige como siempre, aunque la corrección sea anterior
+        prog = {"X": {"estado": "interrumpida", "t": "2026-12-07 12:06:56"}}
+        self.assertEqual(aplicar_correcciones(prog, vieja)[1], ["X"])
+
     def test_vacio_devuelve_lo_mismo(self):
         from vigilante_logica import aplicar_correcciones
         prog = {"A": {"estado": "commit"}}
