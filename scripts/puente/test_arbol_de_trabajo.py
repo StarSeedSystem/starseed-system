@@ -309,3 +309,18 @@ class TestIdentificarEditores(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLibroDeNotasDelCanalDeDiseno(unittest.TestCase):
+    """(DIR1206D, 06-12) El libro de notas del canal de diseño dejó el enjambre en «0 en proceso»."""
+
+    def test_el_libro_de_notas_es_contabilidad_propia(self):
+        linea = " M starseed_memory_root/produccion/notas-canal-diseno.jsonl"
+        self.assertTrue(solo_es_nuestro(linea))
+        mias, ajenas = repartir(linea)
+        self.assertEqual(mias, ["starseed_memory_root/produccion/notas-canal-diseno.jsonl"])
+        self.assertEqual(ajenas, [])
+
+    def test_otro_archivo_de_produccion_sigue_siendo_ajeno(self):
+        _mias, ajenas = repartir(" M starseed_memory_root/produccion/relevo-antigravity.md")
+        self.assertEqual(ajenas, ["starseed_memory_root/produccion/relevo-antigravity.md"])

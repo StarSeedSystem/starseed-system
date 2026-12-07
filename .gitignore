@@ -59,6 +59,8 @@ __pycache__/
 .idx/
 .modified
 .tmp/
+# (DIR1206D, 06-12) carpetas temporales de pruebas en la raíz (.tmp-v/ dejó el enjambre en «0 en proceso»)
+/.tmp-*/
 
 # Agent / session artifacts (las skills SÍ van al repo: biblioteca compartida, sin depender de la Mac)
 .agent/*

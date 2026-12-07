@@ -58,6 +58,10 @@ PROPIAS = (
     ".github/copilot-instructions.md",
     ".cursor/rules/puente-de-mando.mdc",
     "memory/workflow-actual.md",
+    # (DIR1206D, 06-12) El libro de notas del canal de diseño (PAV1205Bb, `parte_avance.py`): «lo leen y lo
+    # escriben todos los directores y agentes» y va versionado. Nadie lo puso aquí el día que nació y la noche
+    # del 06-12 dejó el enjambre en «0 en proceso» («no arranco · ajeno: notas-canal-diseno.jsonl»).
+    "starseed_memory_root/produccion/notas-canal-diseno.jsonl",
 )
 
 
