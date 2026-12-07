@@ -9,15 +9,21 @@ guardia de sesión sigue viva) y solo quita la variable si la puso esta activaci
 """
 import atexit
 import http.client
+import ipaddress
 import os
 import socket
+import sys
 import urllib.request
 from urllib.parse import urlparse
 
 _ESQUEMAS_RED = ("http", "https", "ftp", "ftps", "ws", "wss")
-_LOCALES = ("localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0")
 _estado = {"activa": False, "originales": None, "pruebas_previas": None}
 _sesion = {}
+
+# Un solo módulo con los dos nombres de importación. Con dos copias habría dos guardias apiladas y
+# dos clases `ErrorRedEnPruebas` distintas: un `assertRaises` de una no atraparía la de la otra.
+for _nombre in ("guardia_pruebas", "scripts.puente.guardia_pruebas"):
+    sys.modules.setdefault(_nombre, sys.modules[__name__])
 
 
 class ErrorRedEnPruebas(RuntimeError):
@@ -30,7 +36,14 @@ def _es_local(host) -> bool:
     if isinstance(host, bytes):
         host = host.decode("ascii", "ignore")
     host = str(host).strip().lower()
-    return host in _LOCALES or host.startswith("127.")
+    if host == "localhost":
+        return True
+    # Solo una IP de verdad: «127.ejemplo.com» es un nombre externo aunque empiece por «127.».
+    try:
+        ip = ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_unspecified
 
 
 def _url_permitida(url) -> bool:
@@ -83,8 +96,8 @@ def _restaurar(originales):
 
 def instalar_sesion():
     """Instala la guardia para la sesión de pytest (idempotente) y fija STARSEED_PRUEBAS=1."""
+    os.environ["STARSEED_PRUEBAS"] = "1"  # siempre: otra prueba pudo quitarla
     if not _sesion.get("originales"):
-        os.environ["STARSEED_PRUEBAS"] = "1"
         _sesion["originales"] = _capturar()
         _aplicar(_sesion["originales"])
         atexit.register(_restaurar, _sesion["originales"])
@@ -108,7 +121,11 @@ def desactivar():
         return
     _restaurar(_estado["originales"])
     previo = _estado["pruebas_previas"]
-    if previo is None:
+    # Si la guardia de sesión está activa (_sesion tiene originales), nunca quitamos la variable:
+    # la sesión la fijó a "1" y debe persistir. Si no hay sesión, restauramos lo que hubiera.
+    if _sesion.get("originales"):
+        os.environ["STARSEED_PRUEBAS"] = "1"
+    elif previo is None:
         os.environ.pop("STARSEED_PRUEBAS", None)
     else:
         os.environ["STARSEED_PRUEBAS"] = previo

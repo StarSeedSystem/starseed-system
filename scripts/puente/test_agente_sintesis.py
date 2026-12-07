@@ -883,14 +883,24 @@ class TestGuardiaDeRed(unittest.TestCase):
         self.assertEqual(os.environ.get("STARSEED_PRUEBAS"), "1")
 
     def test_activar_desactivar_restaura_el_entorno_previo(self):
+        """Con guardia de sesión activa, desactivar() NUNCA quita STARSEED_PRUEBAS.
+        Sin guardia de sesión, restaura el valor previo (o quita la variable si no había)."""
         self.G.desactivar()
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("STARSEED_PRUEBAS", None)
             self.G.activar()
             self.assertEqual(os.environ.get("STARSEED_PRUEBAS"), "1")
             self.G.desactivar()
-            self.assertNotIn("STARSEED_PRUEBAS", os.environ)
-        self.assertEqual(os.environ.get("STARSEED_PRUEBAS"), "1")
+            # Si hay guardia de sesión (pytest/conftest), la variable persiste como "1".
+            # Si no hay guardia de sesión (unittest directo), se restaura None -> se quita.
+            sesion_activa = bool(self.G._sesion.get("originales"))
+            if sesion_activa:
+                self.assertEqual(os.environ.get("STARSEED_PRUEBAS"), "1")
+            else:
+                self.assertNotIn("STARSEED_PRUEBAS", os.environ)
+        # Fuera del patch, el entorno original se restaura (en unittest, el módulo pone "1" al importar)
+        if not self.G._sesion.get("originales"):
+            self.assertEqual(os.environ.get("STARSEED_PRUEBAS"), "1")
 
 
 class TestContextoSintesisNucleo(unittest.TestCase):
