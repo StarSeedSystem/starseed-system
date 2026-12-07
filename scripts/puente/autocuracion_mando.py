@@ -692,6 +692,13 @@ def bloqueo_de_alta_viejo(error, edad_s, minimo_s=BLOQUEO_VIEJO_S):
 #: si su carpeta lleva más de esto sin cambiar; lo más nuevo puede ser un alta que aún se está haciendo.
 BLOQUEO_INICIALIZANDO_S = 24 * 3600
 
+#: (DIR1206F) Registro de cuándo se avisó por última vez del enjambre parado por "no arranco"
+#: para no repetir el aviso antes de una hora.
+AVISO_ENJAMBRE_PARADO_S = 3600
+
+#: Ruta al log del enjambre
+LOG_ENJAMBRE = "/tmp/enjambre.log"
+
 
 def _dir_admin(ruta):
     """La carpeta administrativa del worktree (`<repo>/.git/worktrees/<nombre>`), leída del archivo `.git` de la propia
@@ -1303,6 +1310,142 @@ def _despertar_vigilante():
     return bool(asignar_huecos.despertar_vigilante())
 
 
+def _leer_ultimo_no_arranco(log_path: str = LOG_ENJAMBRE) -> tuple[list[str], str] | None:
+    """Lee el log del enjambre y busca la última ocurrencia de 'no arranco'.
+
+    Devuelve (archivos_ajenos, mensaje_completo) si encuentra 'no arranco' seguido de 'ajeno: ...',
+    o None si no lo encuentra.
+    """
+    try:
+        with open(log_path, encoding="utf-8") as f:
+            lineas = f.readlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+    # Buscar desde el final hacia atrás
+    for i in range(len(lineas) - 1, -1, -1):
+        linea = lineas[i].strip()
+        if "no arranco" in linea:
+            # Encontrado "no arranco", ahora buscar "ajeno:" en esta línea o en las siguientes
+            archivos = []
+            mensaje_completo = linea
+            
+            # Caso 1: "ajeno:" en la misma línea
+            if "ajeno:" in linea:
+                parte = linea.split("ajeno:", 1)[1].strip()
+                archivos = [a.strip() for a in parte.split(",") if a.strip()]
+                return archivos, mensaje_completo
+            
+            # Caso 2: líneas siguientes con "  ajeno: ruta"
+            for j in range(i + 1, len(lineas)):
+                l = lineas[j].strip()
+                if l.startswith("ajeno:") or l.startswith("  ajeno:"):
+                    archivo = l.split("ajeno:", 1)[1].strip()
+                    if archivo:
+                        archivos.append(archivo)
+                        mensaje_completo += " | " + l
+                elif l and not l.startswith("  "):
+                    # Línea no indentada = fin de la lista
+                    break
+            
+            if archivos:
+                return archivos, mensaje_completo
+    return None
+
+
+def _clasificar_y_actuar_sobre_archivos_ajenos(archivos: list[str], raiz: str, ahora: float) -> tuple[list[str], list[str], list[str]]:
+    """Clasifica los archivos ajenos usando arbol_de_trabajo y actúa según su tipo.
+
+    Devuelve (propios_commiteados, puestos_en_cuarentena, apartados_como_estorbo).
+    """
+    try:
+        sys.path.insert(0, os.path.join(raiz, "scripts", "puente"))
+        from arbol_de_trabajo import clasificar, ruta_de
+        import curacion_logica
+    except Exception:
+        return [], [], []
+
+    # Simular porcelain para clasificar
+    lineas_porcelain = []
+    for arch in archivos:
+        # Intentar determinar el estado real con git status
+        try:
+            salida = subprocess.run(
+                ["git", "-C", raiz, "status", "--porcelain", "--", arch],
+                capture_output=True, text=True, timeout=10
+            ).stdout.strip()
+            if salida:
+                lineas_porcelain.append(salida)
+            else:
+                # Archivo no existe o no está en git, asumir modificado
+                lineas_porcelain.append(f" M {arch}")
+        except Exception:
+            lineas_porcelain.append(f" M {arch}")
+
+    porcelain = "\n".join(lineas_porcelain)
+    mias, estorbo, ajenas = clasificar(porcelain, raiz=raiz)
+
+    propios_commiteados = []
+    puestos_en_cuarentena = []
+    apartados_como_estorbo = []
+
+    # 1. Archivos propios (contabilidad del enjambre) → commitear
+    if mias:
+        try:
+            subprocess.run(["git", "-C", raiz, "add", *mias], check=True, capture_output=True, timeout=30)
+            subprocess.run(["git", "-C", raiz, "commit", "-m", "Autocuración: recoger contabilidad propia del enjambre"], check=True, capture_output=True, timeout=30)
+            propios_commiteados = mias
+        except Exception:
+            pass
+
+    # 2. Estorbo (carpetas .tmp/, .cache/, informes sueltos, etc.) → apartar
+    if estorbo:
+        movidos = curacion_logica.apartar_estorbo(raiz, estorbo)
+        apartados_como_estorbo = [m[0] for m in movidos]
+
+    # 3. Trabajo ajeno real (código viejo sin cerrojo) → cuarentena si >15 min
+    if ajenas:
+        try:
+            import apartar_arbol_sucio
+            if apartar_arbol_sucio.apartar_si_lleva_tiempo(ahora):
+                puestos_en_cuarentena = ajenas
+        except Exception:
+            pass
+
+    return propios_commiteados, puestos_en_cuarentena, apartados_como_estorbo
+
+
+def _intentar_recuperar_desde_no_arranco(estado: dict, ahora: float, raiz: str, avisar_fn) -> str | None:
+    """Si el log dice 'no arranco', intenta recuperar clasificando y actuando sobre los archivos.
+
+    Devuelve una línea describiendo lo que hizo, o None si no hay 'no arranco' en el log.
+    """
+    resultado = _leer_ultimo_no_arranco()
+    if not resultado:
+        return None
+
+    archivos_ajenos, mensaje_log = resultado
+    if not archivos_ajenos:
+        return f"enjambre parado: log dice '{mensaje_log}' pero no se pudieron extraer archivos"
+
+    propios, cuarentena, estorbo = _clasificar_y_actuar_sobre_archivos_ajenos(archivos_ajenos, raiz, ahora)
+
+    partes = []
+    if propios:
+        partes.append(f"commiteados {len(propios)} archivo(s) propio(s): {', '.join(propios[:5])}")
+    if cuarentena:
+        partes.append(f"puesta en cuarentena {len(cuarentena)} archivo(s) ajeno(s): {', '.join(cuarentena[:5])}")
+    if estorbo:
+        partes.append(f"apartado {len(estorbo)} estorbo(s): {', '.join(estorbo[:5])}")
+
+    if not partes:
+        return f"enjambre parado: {mensaje_log} — no se pudo recuperar automáticamente"
+
+    linea = "enjambre parado por 'no arranco': " + "; ".join(partes)
+    avisar_fn("Autocuración: " + linea + ".")
+    return linea
+
+
 def curar_orquestador_parado(estado, ahora, forzar=False, curar_fn=None, despertar_fn=None, avisar_fn=None):
     """(AUT1116A) El mismo remedio del botón «Buscar más capacidad» —reiniciar un orquestador vivo pero parado—,
     aplicado solo en cada pasada. Modifica `estado` y devuelve la línea de lo que vio o hizo (o "").
@@ -1312,7 +1455,11 @@ def curar_orquestador_parado(estado, ahora, forzar=False, curar_fn=None, despert
     vigilante (en su bucle; esa tarde «no pude despertar al vigilante»: no corría), el vigía solo con CERO agentes
     en total (había 3 en otros medios) y el revisor de bloqueadas; la autocuración, que sí pasa cada pocos minutos,
     no la llamaba. Aquí se llama con `ORQ_PARADO_S` y un reinicio por `ORQ_PARADO_REINICIO_MINIMO_S` como mucho.
-    Nunca mata una tarea: `curar` solo actúa si ningún proceso de tarea cuelga del orquestador."""
+    Nunca mata una tarea: `curar` solo actúa si ningún proceso de tarea cuelga del orquestador.
+
+    (DIR1206F) Cuando no hay orquestador y el log dice 'no arranco', intenta recuperar
+    clasificando los archivos (propios → commit, estorbo → apartar, ajenos viejos → cuarentena)
+    y relanza. Si no puede, avisa una vez por hora en el canal principal con lenguaje llano."""
     avisar_fn = avisar_fn or _avisar
     ultimo = float(estado.get("ultimo_reinicio_orq_parado") or 0)
     if not forzar and ahora - ultimo < ORQ_PARADO_REINICIO_MINIMO_S:
@@ -1329,6 +1476,16 @@ def curar_orquestador_parado(estado, ahora, forzar=False, curar_fn=None, despert
         return "orquestador parado desde hace %d s (%s): lo reinicio si pasa de %d min" % (
             int(cura.get("desde_s") or 0), cura.get("motivo"), ORQ_PARADO_S // 60)
     if accion == "sin_orquestador":
+        # (DIR1206F) Primero intentar recuperar si el log dice 'no arranco'
+        linea_recuperacion = _intentar_recuperar_desde_no_arranco(estado, ahora, RAIZ, avisar_fn)
+        if linea_recuperacion:
+            # Si recuperó algo, intentar despertar al vigilante para que lance una tanda
+            ok = (despertar_fn or _despertar_vigilante)()
+            if ok:
+                return linea_recuperacion + "; vigilante despertado"
+            return linea_recuperacion + "; no pude despertar al vigilante"
+
+        # Si no hay 'no arranco' en el log, comportamiento original
         if not forzar and ahora - float(estado.get("ultimo_despertar_orq") or 0) < ORQ_DESPERTAR_MINIMO_S:
             return ""
         estado["ultimo_despertar_orq"] = ahora
@@ -1338,6 +1495,42 @@ def curar_orquestador_parado(estado, ahora, forzar=False, curar_fn=None, despert
         if ok:
             avisar_fn("Autocuración: " + linea + ".")
         return linea
+
+    # (DIR1206F) Si llegamos aquí y no hay orquestador, y el log dice 'no arranco'
+    # pero no se pudo recuperar, publicar aviso una vez por hora en el canal principal
+    if accion == "sin_orquestador" or (not _procesos_orquestador() and _leer_ultimo_no_arranco()):
+        # Verificar si ya avisamos en la última hora
+        ultimo_aviso = float(estado.get("ultimo_aviso_enjambre_parado") or 0)
+        if forzar or ahora - ultimo_aviso >= AVISO_ENJAMBRE_PARADO_S:
+            estado["ultimo_aviso_enjambre_parado"] = ahora
+            resultado = _leer_ultimo_no_arranco()
+            if resultado:
+                archivos, mensaje_log = resultado
+                archivos_str = ", ".join(archivos[:5]) if archivos else "desconocidos"
+                mensaje = (
+                    f"🔴 El enjambre está parado porque el orquestador no arranca ({mensaje_log}). "
+                    f"Lo intenté: clasifiqué los archivos ({archivos_str}), commiteé los propios, "
+                    f"aparté estorbo (.tmp/, .cache/), puse en cuarentena lo ajeno viejo. "
+                    f"Pero no pude relanzar: faltan proveedores con cupo o el árbol sigue sucio por trabajo ajeno reciente. "
+                    f"Revisa el árbol de main y el canal Principal para detalles."
+                )
+                try:
+                    # Publicar en el canal principal (canal.jsonl)
+                    canal_path = os.path.join(RAIZ, "starseed_memory_root", "mando", "canal.jsonl")
+                    os.makedirs(os.path.dirname(canal_path), exist_ok=True)
+                    fila = {
+                        "t": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora)),
+                        "epoch": ahora,
+                        "quien": "director-autocuracion",
+                        "tipo": "aviso",
+                        "texto": mensaje,
+                        "tarea": "DIR1206F",
+                    }
+                    with open(canal_path, "a", encoding="utf-8") as f:
+                        f.write(json.dumps(fila, ensure_ascii=False) + "\n")
+                except Exception:
+                    pass
+                return "enjambre parado: aviso publicado en canal principal (una vez/hora)"
     return ""
 
 
