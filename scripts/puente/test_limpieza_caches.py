@@ -34,6 +34,7 @@ SIN_EFECTOS_REALES = {
     "_lider": lambda: {"soy": True, "motivo": "prueba"},
     "_orquestador_al_dia": lambda: {},
     "_servicios_al_dia": lambda: {},
+    "_guardia_progreso": lambda: [],
     "_reparar_medidores_en_fondo": lambda forzar=False: True,
     "_explabs_en_fondo": lambda: True,
     "_relevo_claude": lambda: {},

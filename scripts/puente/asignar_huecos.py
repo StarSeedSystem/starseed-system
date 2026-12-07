@@ -529,13 +529,16 @@ def _escribir_json_atomico(ruta, datos):
 def marcar_adelantada(tid, ahora_txt=None):
     """`adelantar` en progreso.json: prioridad_logica la pone la primera en la próxima
     selección (tanda nueva o reparto a la nube). Solo toca ESA entrada."""
-    progreso = _leer_json(PROGRESO, None)
-    if not isinstance(progreso, dict):
-        return False
-    entrada = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
-    entrada["adelantar"] = ahora_txt or time.strftime("%Y-%m-%d %H:%M:%S")
-    progreso[tid] = entrada
-    _escribir_json_atomico(PROGRESO, progreso)
+    import guardia_progreso
+
+    with guardia_progreso.cerrojo():  # (SUP1207A) sin él, pisaba lo que otro escribiera entre la lectura y la escritura
+        progreso = _leer_json(PROGRESO, None)
+        if not isinstance(progreso, dict):
+            return False
+        entrada = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
+        entrada["adelantar"] = ahora_txt or time.strftime("%Y-%m-%d %H:%M:%S")
+        progreso[tid] = entrada
+        _escribir_json_atomico(PROGRESO, progreso)
     return True
 
 

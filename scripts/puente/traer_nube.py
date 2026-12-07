@@ -676,10 +676,20 @@ def _progreso():
     return p if isinstance(p, dict) else {}
 
 
+def _progreso_para_escribir():
+    """(SUP1207A) El progreso ENTERO, o `guardia_progreso.ProgresoIlegible`: la lectura de quien va a escribir."""
+    import guardia_progreso
+
+    return guardia_progreso.leer_para_escribir(PROGRESO)
+
+
 def _actualizar_progreso(cambios):
-    """Aplica {tid: {campos}} a progreso.json con el cerrojo de progreso y escritura atómica."""
+    """Aplica {tid: {campos}} a progreso.json con el cerrojo de progreso y escritura atómica.
+
+    (SUP1207A) Con `_progreso()` una lectura fallida era {} y aquí se escribía SOLO lo cambiado: el 06-12 se
+    borraron así más de 8 000 tareas. Ahora lanza `ProgresoIlegible` (un TimeoutError) y no escribe."""
     with _Cerrojo("progreso", 60):
-        p = _progreso()
+        p = _progreso_para_escribir()
         for tid, campos in cambios.items():
             entrada = dict(p.get(tid) or {}) if isinstance(p.get(tid), dict) else {}
             entrada.update(campos)

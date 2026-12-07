@@ -123,6 +123,11 @@ class CerradasEnDiscoTest(unittest.TestCase):
                        "C": {"estado": "pendiente"}})
         self.assertEqual(sorted(enjambre.cerradas_en_disco(cada_s=0, ruta=self.ruta)), ["B", "VER1105Db-d3"])
 
+    def test_un_analisis_entregado_tambien_esta_cerrado(self):
+        """SUP1207A: 545 análisis en «informe» seguían en la tanda y se iban a repetir."""
+        self.escribir({"SA1": {"estado": "informe"}, "SA2": {"estado": "pendiente"}})
+        self.assertEqual(sorted(enjambre.cerradas_en_disco(cada_s=0, ruta=self.ruta)), ["SA1"])
+
     def test_relee_como_mucho_cada_tanto(self):
         self.escribir({"A": {"estado": "commit"}})
         self.assertEqual(set(enjambre.cerradas_en_disco(cada_s=3600, ruta=self.ruta)), {"A"})

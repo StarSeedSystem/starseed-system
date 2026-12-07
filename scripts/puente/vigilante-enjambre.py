@@ -140,17 +140,16 @@ def aplicar_correcciones_pendientes():
     try:
         correcciones = json.load(open(CORRECCIONES, encoding="utf-8"))
         ruta = os.path.join(OLAS, "progreso.json")
-        try:
-            prog = json.load(open(ruta, encoding="utf-8"))
-        except Exception:
-            prog = {}
-        nuevo, aplicadas = aplicar_correcciones(prog, correcciones)
-        if aplicadas:
-            tmp = ruta + ".tmp"
-            json.dump(
-                nuevo, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1
-            )
-            os.replace(tmp, ruta)
+        # (SUP1207A) Antes, sin cerrojo, con «si no se lee, {}» y con el mismo `progreso.json.tmp` que el director de
+        # orquestación (los dos escriben justo cuando el orquestador está parado): una lectura fallida dejaba
+        # progreso.json solo con las correcciones. Ahora, si no se lee entero, no se toca y se repite en otra pasada.
+        import guardia_progreso
+
+        with guardia_progreso.cerrojo():
+            prog = guardia_progreso.leer_para_escribir(ruta)
+            nuevo, aplicadas = aplicar_correcciones(prog, correcciones)
+            if aplicadas:
+                guardia_progreso.escribir(ruta, nuevo)
         os.replace(CORRECCIONES, CORRECCIONES + ".aplicado")
         if aplicadas:
             print(
@@ -264,17 +263,14 @@ def alimentar_tanda_viva():
             ajenas = {k: v for k, v in correcciones.items() if k not in en_cola}
             if ajenas:
                 ruta_p = os.path.join(OLAS, "progreso.json")
-                prog = json.load(open(ruta_p, encoding="utf-8"))
-                nuevo, aplicadas = aplicar_correcciones(prog, ajenas)
+                import guardia_progreso  # (SUP1207A) con el cerrojo y un temporal propio
+
+                with guardia_progreso.cerrojo():
+                    prog = guardia_progreso.leer_para_escribir(ruta_p)
+                    nuevo, aplicadas = aplicar_correcciones(prog, ajenas)
+                    if aplicadas:
+                        guardia_progreso.escribir(ruta_p, nuevo)
                 if aplicadas:
-                    tmp = ruta_p + ".tmp"
-                    json.dump(
-                        nuevo,
-                        open(tmp, "w", encoding="utf-8"),
-                        ensure_ascii=False,
-                        indent=1,
-                    )
-                    os.replace(tmp, ruta_p)
                     restantes = {
                         k: v for k, v in correcciones.items() if k not in aplicadas
                     }

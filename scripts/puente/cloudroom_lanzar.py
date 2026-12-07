@@ -645,11 +645,12 @@ def _registrar(cambiar):
 def _devolver(cambios):
     """Aplica {tid: campos} SOLO a las que siguen prestadas a Cloudroom (otro actor pudo cogerlas)."""
     with traer_nube._Cerrojo("progreso", 60):
-        p = traer_nube._progreso()
-        for tid, campos in cambios.items():
-            if _prestada(p, tid):
-                p[tid] = dict(p[tid], **campos)
-        traer_nube._escribir_json(traer_nube.PROGRESO, p)
+        p = traer_nube._progreso_para_escribir()  # (SUP1207A) con `_progreso()` una lectura fallida lo vaciaba entero
+        tocadas = [tid for tid in cambios if _prestada(p, tid)]
+        for tid in tocadas:
+            p[tid] = dict(p[tid], **cambios[tid])
+        if tocadas:
+            traer_nube._escribir_json(traer_nube.PROGRESO, p)
 
 
 def _reutilizar_hilos_existentes(cli, registro, ahora, res):

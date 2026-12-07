@@ -3857,7 +3857,9 @@ def cerradas_en_disco(cada_s=30, ruta=None):
                     k
                     for k, v in disco.items()
                     if isinstance(v, dict)
-                    and v.get("estado") in (PROGRESO_IRREVERSIBLE | CERRADAS_SIN_CODIGO)
+                    # (SUP1207A) Un análisis en «informe» también está hecho: el 07-12 la tanda llevaba 545 que
+                    # otra corrida ya había entregado.
+                    and v.get("estado") in (PROGRESO_IRREVERSIBLE | CERRADAS_SIN_CODIGO | {"informe"})
                     and not es_rechazo_mecanico(v)
                 )
         except Exception:

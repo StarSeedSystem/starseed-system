@@ -1166,8 +1166,11 @@ class Nodo:
                 cierres = L.reparaciones_superadas(tareas, M.leer_json(ruta, {}), pub)
             else:
                 with T._Cerrojo("progreso", 60):
-                    progreso = T._leer_json(ruta, {})
-                    progreso = progreso if isinstance(progreso, dict) else {}
+                    # (SUP1207A) Con «si falla, {}» TODAS las reparaciones parecían abiertas y se escribía un progreso
+                    # solo con ellas (06-12: 51 de golpe). Si no se lee entero, lanza y esta vuelta no toca nada.
+                    import guardia_progreso
+
+                    progreso = guardia_progreso.leer_para_escribir(ruta)
                     cierres = L.reparaciones_superadas(tareas, progreso, pub)
                     if cierres:
                         hora = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))

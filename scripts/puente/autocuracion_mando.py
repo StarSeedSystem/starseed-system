@@ -558,6 +558,13 @@ def _orquestador_al_dia():
     return OD.revisar(aplicar=True)
 
 
+def _guardia_progreso():
+    """(SUP1207A) Copia de progreso.json cada media hora y, si de golpe le faltan cientos de tareas, las repone."""
+    import guardia_progreso as GP
+
+    return GP.vigilar()
+
+
 def _servicios_al_dia():
     """(1104 · AC) Los servicios de launchd de larga vida, relanzados cuando corren código viejo."""
     import servicios_al_dia as SD
@@ -1408,7 +1415,7 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             buscar_fn=_buscar, traer_fn=_traer_en_fondo, forzar=False, curar_fn=None,
             servicios_fn=_servicios, medidores_fn=_levantar_por_medidores, worktrees_fn=None,
             reparar_fn=None, explabs_fn=None, relevo_fn=None, a1_fn=None, lider_fn=None, estatico_fn=None,
-            orquestador_fn=None, parado_fn=None):
+            orquestador_fn=None, parado_fn=None, progreso_fn=None):
     """Una pasada completa. Devuelve lo que vio y lo que hizo (también queda en ESTADO).
     `forzar` (el botón «Reactivar directores»): todo ya, sin los tiempos mínimos.
     `lider_fn`: el arriendo de dirección (IND1029Cb); si dirige otra neurona, solo se cuida esta máquina."""
@@ -1602,6 +1609,17 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
                 import traceback
                 avisar_fn("Autocuración: 2 fallos seguidos en 'servicios' (%s: %s). Reparación encolada." % (tipo, e))
                 _encolar_reparacion("servicios", e, traceback.format_exc(), "autocuracion_mando.py")
+
+    # (SUP1207A) progreso.json, en ESTA máquina y ANTES de relanzar al orquestador (la pérdida del 06-12 fue en uno de
+    # esos relanzamientos): copia cada media hora y reposición si de golpe faltan muchas tareas.
+    gp_fn = progreso_fn if progreso_fn is not None else (_guardia_progreso if limpiar_fn is limpiar else None)
+    if gp_fn:
+        try:
+            for h in gp_fn() or []:
+                hechos.append(h)
+                avisar_fn("Autocuración: " + h + ".")
+        except Exception as e:
+            hechos.append("no pude vigilar progreso.json: %s: %s" % (type(e).__name__, e))
 
     # (1103 · G) El orquestador al día, en ESTA máquina: si main trae código nuevo del enjambre se instala solo, y el
     # orquestador que corre con el viejo se reinicia en un momento seguro (SIGTERM con el cerrojo del progreso; el

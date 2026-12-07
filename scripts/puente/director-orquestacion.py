@@ -583,11 +583,9 @@ def continuar_estancadas(tope=20):
             if vivo:
                 anotar_correcciones({tid: correccion_de(p_nuevo.get(tid) or {}) for tid in tocadas})
             else:
-                ruta_prog = os.path.join(OLAS, "progreso.json")
-                tmp_prog = ruta_prog + ".tmp"
-                with open(tmp_prog, "w", encoding="utf-8") as fh:
-                    json.dump(p_nuevo, fh, ensure_ascii=False, indent=1)
-                os.replace(tmp_prog, ruta_prog)
+                # (SUP1207A) Solo lo cambiado, sobre el progreso de AHORA, con el cerrojo y un temporal propio: antes
+                # volcaba entera la foto leída al empezar en el mismo `progreso.json.tmp` que el vigilante.
+                guardar_cambios_progreso(os.path.join(OLAS, "progreso.json"), p, p_nuevo)
 
             # Gasto
             tmp_gasto = ruta_gasto + ".tmp"

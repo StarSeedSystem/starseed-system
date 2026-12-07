@@ -596,7 +596,7 @@ def _avisar(texto):
 #: (TMP1113B, 2026-11-13) `raiz_pruebas.py`: `traer_nube` lo importa al arrancar (la raíz temporal de cada orden de
 #: pruebas). Es PURO (solo biblioteca estándar).
 MODULOS_DEL_NODO = ("puerta_datos_cliente.py", "colmena_logica.py", "traer_nube.py", "vigia_runs_nube.py",
-                    "revisor_bloqueadas_logica.py", "raiz_pruebas.py")
+                    "revisor_bloqueadas_logica.py", "raiz_pruebas.py", "guardia_progreso.py")
 
 #: (IND1029D) Dirección en el A1: unidad del repo, arranque generado allí y repo de las piezas; sin claves.
 UNIDAD_DIRECCION = os.path.join(os.path.dirname(os.path.dirname(DIRECTORIO)), "deploy", "oracle",
@@ -1559,7 +1559,7 @@ def traer(estado_a1=None):
         rama_viva = None
     vivas = (rama_viva,) if (vivo and isinstance(rama_viva, str) and rama_viva) else ()
     with _Cerrojo("progreso", 60):
-        progreso = _leer(PROGRESO, {}) or {}
+        progreso = _progreso_para_escribir()
         ids = devolver_de_oracle(progreso, lanzamientos, terminadas, vivo, ahora, colas_vivas=vivas)
         if ids:
             import repartir_nube as RN
@@ -1649,6 +1649,14 @@ def lanzar(tope=TOPE_DEFECTO, simular=False, cola_dada=None, ceder=True):
         return {"ok": False, "motivo": str(e)}
 
 
+def _progreso_para_escribir():
+    """(SUP1207A) El progreso ENTERO, o `ProgresoIlegible` (un TimeoutError): con «si falla, {}» se escribía encima
+    solo lo prestado al A1 y se perdía el estado de todas las demás tareas."""
+    import guardia_progreso
+
+    return guardia_progreso.leer_para_escribir(PROGRESO)
+
+
 def _lanzar(tope=TOPE_DEFECTO, simular=False, cola_dada=None, ceder=True):
     """Reparte N tareas del atraso al A1 o, con `cola_dada` (ruta a un JSON de tareas), le manda esa
     cola tal cual (una tarea escrita para él, o una cola que alguien quiere que corra allí).
@@ -1734,7 +1742,7 @@ def _lanzar(tope=TOPE_DEFECTO, simular=False, cola_dada=None, ceder=True):
         os.replace(ruta, ruta + ".no-lanzada")
         return {"ok": False, "motivo": "no pude subir la cola: %s" % gh.motivo_push(out)}
     with _Cerrojo("progreso", 60):
-        progreso = _leer(PROGRESO, {}) or {}
+        progreso = _progreso_para_escribir()
         _escribir(PROGRESO, marcar_oracle(progreso, ids, ahora.strftime("%Y%m%d"), rama), modo=0o644)
     if cedidas:
         # Solo con la cola ya en GitHub: si el empuje falla, la Mac las sigue teniendo.
