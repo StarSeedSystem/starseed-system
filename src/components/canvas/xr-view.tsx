@@ -23,9 +23,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
-import { Glasses, X, Loader2, AlertTriangle } from "lucide-react";
+import { Glasses, X, Loader2, AlertTriangle, Cpu } from "lucide-react";
 import type { CanvasBlock } from "@/lib/canvas/canvas";
 import { blockKindDef } from "@/lib/canvas/canvas";
+import { RapierPhysics, RapierRigidBody, RapierCollider } from "@/lib/physics";
 
 type XRMode = "immersive-vr" | "immersive-ar";
 
@@ -130,6 +131,8 @@ export default function XRView({
   const [active, setActive] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [physicsEnabled, setPhysicsEnabled] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   // Refs de three.js / sesión (todo vive aquí para un teardown limpio).
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -173,6 +176,15 @@ export default function XRView({
     return () => {
       alive = false;
     };
+  }, []);
+
+  // ── Prefers-reduced-motion ──────────────────────────────────────────────────
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const aplicar = () => setReducedMotion(mq.matches);
+    aplicar();
+    mq.addEventListener("change", aplicar);
+    return () => mq.removeEventListener("change", aplicar);
   }, []);
 
   // ── Teardown limpio de la escena/sesión ─────────────────────────────────────
@@ -386,6 +398,25 @@ export default function XRView({
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
+          <Button
+            size="sm"
+            variant={physicsEnabled ? "default" : "outline"}
+            onClick={() => {
+              if (reducedMotion) return;
+              setPhysicsEnabled((prev) => !prev);
+            }}
+            disabled={reducedMotion || active}
+            title={reducedMotion ? "Desactivado: prefers-reduced-motion" : active ? "No se puede cambiar durante la sesión" : "Alternar físicas (Rapier)"}
+            className="gap-1.5"
+          >
+            <Cpu className="h-4 w-4" />
+            Físicas
+          </Button>
+          {reducedMotion && (
+            <span className="text-[10px] text-amber-300/80" title="prefers-reduced-motion activo">
+              ⚠ movimiento reducido
+            </span>
+          )}
           {active && (
             <Button size="sm" variant="secondary" onClick={exitImmersive}>
               <X className="h-4 w-4" /> Salir de la sesión
