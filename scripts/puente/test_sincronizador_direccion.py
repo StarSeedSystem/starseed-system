@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Pruebas unitarias para la sincronización en tiempo real Hermes ↔ MetaGenesis ↔ Telegram dirección."""
+import contextlib
+import io
 import json
 import os
 import sqlite3
@@ -9,6 +11,7 @@ import time
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
@@ -810,6 +813,150 @@ class TestA1AudiovisualSync(unittest.TestCase):
                 self.assertEqual(ultima["texto"], "Mensaje 649")
             finally:
                 PT.CASA = original_casa
+
+
+class TestEscribirEnCanalDeDisenoDesdeLaVista(unittest.TestCase):
+    """CAN1201Dc-d2: escribir en el canal de diseño desde la vista, con respuesta en palabras llanas."""
+
+    def _publicar_por_cli(self, tmp: str, extra: list[str]) -> tuple[int, dict]:
+        salida = io.StringIO()
+        previo = os.environ.get("STARSEED_ROOT")
+        os.environ["STARSEED_ROOT"] = tmp
+        try:
+            with contextlib.redirect_stdout(salida):
+                rc = SD.main([
+                    "publicar-canal", "--canal", "audiovisual",
+                    "--texto", "Hola, equipo de diseño",
+                    "--de", "alex", "--origen", "metagenesis",
+                    "--sin-telegram", "--raiz", tmp,
+                    *extra,
+                ])
+        finally:
+            if previo is None:
+                os.environ.pop("STARSEED_ROOT", None)
+            else:
+                os.environ["STARSEED_ROOT"] = previo
+        return rc, json.loads(salida.getvalue())
+
+    def test_cli_acepta_respuesta_a_y_la_guarda_en_su_propia_fuente(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            respuesta = {"mensaje_id": "m-1", "archivo": "cartel.png", "version": "v2", "accion": "reemplazar"}
+            rc, res = self._publicar_por_cli(tmp, ["--respuesta-a", json.dumps(respuesta)])
+            self.assertEqual(rc, 0, res)
+            self.assertTrue(res["ok"])
+            ruta = director_chat._directorio(Path(tmp)) / "audiovisual.jsonl"
+            regs = [json.loads(l) for l in ruta.read_text(encoding="utf-8").splitlines() if l.strip()]
+            self.assertEqual(regs[-1]["respuesta_a"], respuesta)
+            self.assertIn("Guardado en el canal", res["detalle"])
+
+    def test_cli_dice_en_llano_si_respuesta_a_no_es_json(self):
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            rc = SD.main([
+                "publicar-canal", "--canal", "audiovisual", "--texto", "Hola",
+                "--sin-telegram", "--respuesta-a", "{",
+            ])
+        self.assertEqual(rc, 1)
+        detalle = json.loads(salida.getvalue())["detalle"]
+        self.assertIn("JSON", detalle)
+
+    def test_cli_no_se_queda_callado_si_publicar_falla(self):
+        salida = io.StringIO()
+        with mock.patch.object(SD, "publicar_en_canal_especializado", side_effect=RuntimeError("boom interna")):
+            with contextlib.redirect_stdout(salida):
+                rc = SD.main([
+                    "publicar-canal", "--canal", "audiovisual", "--texto", "Hola", "--sin-telegram",
+                ])
+        self.assertEqual(rc, 1)
+        res = json.loads(salida.getvalue())
+        self.assertFalse(res["ok"])
+        self.assertIn("No pude publicar", res["detalle"])
+        self.assertNotIn("boom interna", res["detalle"])
+
+
+class TestMensajesPublicadosVisiblesYEspejados(unittest.TestCase):
+    def test_si_telegram_falla_lo_dice_en_llano_y_el_mensaje_sigue_en_la_fuente(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+            res = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "Hola, equipo de diseño",
+                de="alex",
+                origen="metagenesis",
+                enviar_telegram=True,
+                raiz=raiz,
+                enviar_fn=lambda t, c, body: (False, "HTTP 403"),
+                espejar_hermes=False,
+            )
+            self.assertTrue(res["ok"])
+            self.assertFalse(res["telegram_ok"])
+            self.assertIn("No llegó a Telegram", res["detalle"])
+            self.assertIn("sigue en el canal", res["detalle"])
+            ruta = director_chat._directorio(raiz) / "audiovisual.jsonl"
+            self.assertTrue(ruta.exists())
+
+    def test_el_nombre_visible_sale_del_registro_en_el_aviso_de_telegram(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+            enviados: list[str] = []
+            res = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "Hola, equipo de diseño",
+                de="alex",
+                origen="metagenesis",
+                enviar_telegram=True,
+                raiz=raiz,
+                enviar_fn=lambda t, c, body: (enviados.append(body) or True, "ok"),
+                espejar_hermes=False,
+                canales_cfg={"audiovisual": {"nombre": "Estudio y diseño"}},
+            )
+            self.assertTrue(res["ok"])
+            self.assertIn("[Estudio y diseño]", enviados[0])
+
+    def test_escribir_desde_la_vista_espeja_en_la_sesion_hermes_del_canal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            db_path = Path(tmp) / "state.db"
+            con = sqlite3.connect(str(db_path))
+            con.execute(
+                "CREATE TABLE sessions (id TEXT PRIMARY KEY, source TEXT, chat_id TEXT, model TEXT, "
+                "title TEXT, ended_at REAL, message_count INTEGER DEFAULT 0, last_activity_at REAL, "
+                "transcript_revision INTEGER DEFAULT 0)"
+            )
+            con.execute(
+                "CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, role TEXT, "
+                "content TEXT, timestamp REAL, platform_message_id TEXT, observed INTEGER DEFAULT 0, "
+                "active INTEGER DEFAULT 1)"
+            )
+            con.execute(
+                "INSERT INTO sessions (id, source, chat_id, model, title, ended_at, message_count, "
+                "last_activity_at, transcript_revision) VALUES "
+                "('ses-av', 'local', 'ses-av', 'auto', 'Audiovisual y diseño', NULL, 0, 0, 0)"
+            )
+            con.commit()
+            con.close()
+            canales = {"audiovisual": {"nombre": "Audiovisual y diseño", "hermes_sesion": "ses-av"}}
+            res = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "Hola, equipo de diseño",
+                de="alex",
+                origen="metagenesis",
+                enviar_telegram=False,
+                raiz=raiz,
+                db_path=str(db_path),
+                canales_cfg=canales,
+                espejar_hermes=True,
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["hermes_ok"])
+            con = sqlite3.connect(str(db_path))
+            fila = con.execute(
+                "SELECT content, platform_message_id FROM messages WHERE session_id = 'ses-av'"
+            ).fetchone()
+            con.close()
+            self.assertIsNotNone(fila)
+            self.assertIn("Hola, equipo de diseño", fila[0])
+            self.assertTrue(fila[1].startswith("mg-sync:audiovisual:"))
 
 
 if __name__ == "__main__":
