@@ -249,7 +249,7 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
             <CabeceraEspejo latido={latido} fallo={feed.fallo} cargado={feed.cargado} origen={origenLatido} queEs="puente" ahora={ahora} onReintentar={feed.releer} />
             <CabeceraCanal
                 dataTestid="cabecera-especializada-puente"
-                titulo={perfilCanal ? `${perfilCanal.nombreCorto} · ${perfilCanal.botTelegram}` : "Avisos de los directores"}
+                titulo={perfilCanal ? `${perfilCanal.nombreCorto} · ${perfilCanal.botTelegram}` : nombre}
                 resumen={perfilCanal ? perfilCanal.rol : "Solo lectura: lo que los directores publican en este canal."}
                 acciones={accionesCanal}
                 onAccion={(a) => setDetalle(a)}
