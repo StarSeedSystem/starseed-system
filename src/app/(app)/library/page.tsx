@@ -122,6 +122,10 @@ import { STARSEED_APP_LISTINGS } from "@/data/starseed-apps-listings";
 import { articles, courses, files } from "@/lib/data";
 import { samplePages } from "@/data/sample-entities";
 import { ReferenciasPanel } from '@/components/library/referencias/referencias-panel';
+import { CapasCuentaPanel } from '@/components/library/capas-cuenta-panel';
+import { createClient } from '@/utils/supabase/client';
+import type { CapaCuenta } from '@/lib/library/capas-cuenta';
+import { punterosIniciales, estadoCapaCargando, estadoCapaLista, estadoCapaSinNodo } from '@/lib/library/capas-cuenta';
 
 // ── Interconexión aditiva (Módulo 8) ──
 import { useSavedLibrary, type SavedResource } from "@/lib/library-store";
@@ -156,7 +160,6 @@ import {
   type OsFile,
 } from "@/lib/files/os-files";
 import { onTableChange } from "@/lib/realtime/realtime";
-import { createClient } from "@/utils/supabase/client";
 // Cerebros de contexto por biblioteca de perfil (Adenda 65 · SOP §12)
 import { LibraryBrainsPopover } from "@/components/library/library-brains-popover";
 // ── Catálogo público de la Librería — sección "Comunidad" (Adenda 64 §7) ──
@@ -1625,10 +1628,123 @@ function LibraryContent() {
   const [detailItem, setDetailItem] = useState<LibraryDetailItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
+  // Capas de la cuenta (BIB1201B)
+  const [capas, setCapas] = useState<CapaCuenta[]>([]);
+  const [capasLoading, setCapasLoading] = useState(true);
+  const [uid, setUid] = useState<string | null>(null);
+
   const openDetail = (item: LibraryDetailItem) => {
     setDetailItem(item);
     setDetailOpen(true);
   };
+
+  // Cargar UID y capas de la cuenta
+  useEffect(() => {
+    let alive = true;
+    createClient()
+      .auth.getUser()
+      .then((res: { data: { user: { id: string } | null } }) => {
+        if (alive && res.data.user) {
+          setUid(res.data.user.id);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setCapasLoading(false);
+      });
+    return () => { alive = false; };
+  }, []);
+
+  // Cargar capas desde entity_state cuando hay UID
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    setCapasLoading(true);
+    
+    const cargarCapas = async () => {
+      try {
+        // Leer de entity_state(user:<uid>, 'library-capas')
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("entity_state")
+          .select("value")
+          .eq("entity_type", "user")
+          .eq("entity_id", uid)
+          .eq("key", "library-capas")
+          .maybeSingle();
+        
+        if (!alive) return;
+        
+        if (error || !data?.value) {
+          // Semilla inicial: punteros de Producción StarSeed
+          const punteros = punterosIniciales(uid);
+          const capasIniciales = punteros.map((p) => estadoCapaCargando(p));
+          setCapas(capasIniciales);
+          
+          // Intentar cargar manifiesto desde API de producción
+          try {
+            const resp = await fetch("/api/library/produccion");
+            if (resp.ok) {
+              const datos = await resp.json();
+              if (datos.casos && datos.casos.length > 0) {
+                // Transformar a formato de manifiesto
+                const { construirArbolDesdeManifiesto } = await import("@/lib/library/capas-cuenta");
+                const puntero = punteros[0];
+                const manifiesto = {
+                  version: 1,
+                  actualizadoEn: new Date().toISOString(),
+                  categorias: datos.casos.map((caso: any) => ({
+                    id: caso.id,
+                    nombre: caso.nombre,
+                    proyectos: [{
+                      id: caso.id,
+                      nombre: caso.nombre,
+                      etapas: caso.etapas?.map((etapa: string) => ({
+                        id: etapa,
+                        nombre: etapa,
+                        archivos: [],
+                      })) || [],
+                    }],
+                  })),
+                };
+                const capaLista = estadoCapaLista(puntero, manifiesto);
+                setCapas([capaLista]);
+              } else {
+                // Sin datos en la neurona
+                const puntero = punteros[0];
+                const capaSinNodo = estadoCapaSinNodo(puntero);
+                setCapas([capaSinNodo]);
+              }
+            } else {
+              // Error en API
+              const puntero = punteros[0];
+              const capaSinNodo = estadoCapaSinNodo(puntero);
+              setCapas([capaSinNodo]);
+            }
+          } catch {
+            // Error de red - sin nodo
+            const puntero = punteros[0];
+            const capaSinNodo = estadoCapaSinNodo(puntero);
+            setCapas([capaSinNodo]);
+          }
+        } else {
+          // Datos existentes en entity_state
+          const capasGuardadas = data.value as CapaCuenta[];
+          setCapas(capasGuardadas);
+        }
+      } catch {
+        // Error general - mostrar semilla en estado sin nodo
+        const punteros = punterosIniciales(uid);
+        const capasError = punteros.map((p) => estadoCapaSinNodo(p));
+        setCapas(capasError);
+      } finally {
+        if (alive) setCapasLoading(false);
+      }
+    };
+    
+    cargarCapas();
+    return () => { alive = false; };
+  }, [uid]);
 
   // Reacciona a cambios de query (?view / ?tab / ?area) sin recargar.
   useEffect(() => {
@@ -1642,6 +1758,56 @@ function LibraryContent() {
   const goExplore = () => { setTab("coleccion"); setCollectionTab("explorar"); };
   const goFuentes = () => { setTab("coleccion"); setCollectionTab("fuentes"); };
   const goPersonal = () => { setTab("coleccion"); setCollectionTab("personal"); };
+
+  // Refrescar capas
+  const refrescarCapas = async () => {
+    if (!uid) return;
+    setCapasLoading(true);
+    try {
+      const resp = await fetch("/api/library/produccion");
+      if (resp.ok) {
+        const datos = await resp.json();
+        if (datos.casos && datos.casos.length > 0) {
+          const puntero = punterosIniciales(uid)[0];
+          const manifiesto = {
+            version: (puntero.versionManifiesto || 0) + 1,
+            actualizadoEn: new Date().toISOString(),
+            categorias: datos.casos.map((caso: any) => {
+              const etapasArray = Array.isArray(caso.etapas) ? caso.etapas : [];
+              return {
+                id: caso.id,
+                nombre: caso.nombre,
+                proyectos: [{
+                  id: caso.id,
+                  nombre: caso.nombre,
+                  etapas: etapasArray.map((etapa: string) => ({
+                    id: etapa,
+                    nombre: etapa,
+                    archivos: [],
+                  })),
+                }],
+              };
+            }),
+          };
+          const capaLista = estadoCapaLista(puntero, manifiesto);
+          setCapas([capaLista]);
+          
+          // Guardar en entity_state
+          const supabase = createClient();
+          await supabase.from("entity_state").upsert({
+            entity_type: "user",
+            entity_id: uid,
+            key: "library-capas",
+            value: [capaLista],
+          });
+        }
+      }
+    } catch {
+      // Silenciar error, el estado anterior se mantiene
+    } finally {
+      setCapasLoading(false);
+    }
+  };
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col gap-8 px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:gap-10 lg:px-10 lg:pt-8">
@@ -1855,6 +2021,14 @@ function LibraryContent() {
             <Lock className="w-4 h-4 text-emerald-300" />
             Tu espacio personal seguro para archivos, ideas y proyectos.
           </div>
+          {capasLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-emerald-300" />
+              <span className="ml-2 text-sm text-muted-foreground">Cargando capas de tu cuenta…</span>
+            </div>
+          ) : (
+            <CapasCuentaPanel capas={capas} onRefrescar={refrescarCapas} />
+          )}
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
