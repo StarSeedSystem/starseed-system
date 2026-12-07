@@ -3,7 +3,8 @@
 import { ExternalLink, MessageSquare, Users } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import type { EntidadLista, VinculoChat } from "@/lib/chats-genesis/tipos";
+import type { VinculoChat } from "@/lib/chats-genesis/tipos";
+import type { EntidadLista } from "./lista-chats-genesis";
 import { idDeEntradaVinculo } from "./lista-chats-genesis";
 
 interface PanelEntidadProps {

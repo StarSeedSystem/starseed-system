@@ -21,7 +21,6 @@ import { HiloPantallaCompleta } from "./hilo-pantalla-completa";
 import { HiloDireccion } from "./hilo-direccion";
 import { HiloPuente } from "./hilo-puente";
 import { HiloUnificadoPanel } from "./hilo-unificado";
-import { PanelAgente } from "./panel-agente";
 import { PanelVinculo } from "./panel-vinculo";
 import { PanelEntidad } from "./panel-entidad";
 import { ListaChatsGenesis, ID_DIRECCION, ID_AGENTE_GENESIS, type AccesoMeta, type EntidadLista, entradasDeLista } from "./lista-chats-genesis";

@@ -209,7 +209,7 @@ export function HiloPantallaCompleta({
         violet: { borde: "border-violet-400/30", fondo: "bg-violet-500/10", texto: "text-violet-200", boton: "bg-violet-600 hover:bg-violet-500" },
         sky: { borde: "border-sky-400/30", fondo: "bg-sky-500/10", texto: "text-sky-200", boton: "bg-sky-600 hover:bg-sky-500" },
         emerald: { borde: "border-emerald-400/30", fondo: "bg-emerald-500/10", texto: "text-emerald-200", boton: "bg-emerald-600 hover:bg-emerald-500" },
-    }[tono];
+    }[tono] ?? { borde: "border-violet-400/30", fondo: "bg-violet-500/10", texto: "text-violet-200", boton: "bg-violet-600 hover:bg-violet-500" };
 
     return createPortal(
         <div

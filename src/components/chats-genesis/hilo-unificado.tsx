@@ -5,8 +5,8 @@ import { Filter, MessageSquare, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import type { ClienteChatsGenesis } from "@/lib/chats-genesis/puerta-chats";
-import { fusionarMensajes, tipoUnificadoDe, fuenteLegible, type FuenteCrossMedia, type MensajeUnificado } from "@/lib/chats-genesis/hilo-unificado";
-import { horaMensaje } from "./cabecera-espejo";
+import { fusionarMensajes, tipoUnificadoDe, fuentesLegibles, type FuenteCrossMedia, type MensajeUnificado } from "@/lib/chats-genesis/hilo-unificado";
+import { horaMensaje } from "./hilo-direccion";
 import { llegoPorGenesis, nombreDeAutor } from "./hilo-direccion";
 
 const ETIQUETA_FUENTE: Record<FuenteCrossMedia, string> = {
@@ -30,8 +30,8 @@ export function HiloUnificadoPanel({ cliente, esDueno }: HiloUnificadoPanelProps
 
     const cargar = useCallback(async () => {
         setCargando(true);
-        const fuentes = fuenteLegible(esDueno);
-        const respuestas = await Promise.all(fuentes.map((f) => cliente.feed({ fuente: f })));
+        const fuentes = fuentesLegibles(esDueno);
+        const respuestas = await Promise.all(fuentes.map((f: FuenteCrossMedia) => cliente.feed({ fuente: f })));
         const listas = respuestas.flatMap((r) => (r.ok ? [r.registros] : []));
         setMensajes(fusionarMensajes(listas));
         setFallo(listas.length === 0 ? "La puerta de datos del A1 no responde: no hay copia que mostrar." : null);
@@ -47,9 +47,10 @@ export function HiloUnificadoPanel({ cliente, esDueno }: HiloUnificadoPanelProps
         }
         if (filtroAutor !== "todos") {
             resultado = resultado.filter((m) => {
-                if (filtroAutor === "director") return m.rol === "director";
-                if (filtroAutor === "agente") return m.rol === "agente";
-                if (filtroAutor === "persona") return m.rol === "alex" || m.rol === "director";
+                const rol = m.metadata?.rol as string | undefined;
+                if (filtroAutor === "director") return rol === "director";
+                if (filtroAutor === "agente") return rol === "agente";
+                if (filtroAutor === "persona") return rol === "alex" || rol === "director";
                 return true;
             });
         }
@@ -61,7 +62,7 @@ export function HiloUnificadoPanel({ cliente, esDueno }: HiloUnificadoPanelProps
             <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px]">
                 <span className="font-medium text-white/60">Fuente:</span>
                 <button type="button" aria-pressed={filtro === "todas"} onClick={() => setFiltro("todas")} className={cn("cursor-pointer rounded-md border px-2 py-0.5 transition-colors", filtro === "todas" ? "border-emerald-400/60 bg-emerald-500/20 text-white" : "border-white/10 text-white/70 hover:bg-white/5 hover:text-white")}>Todas</button>
-                {fuenteLegible(esDueno).map((f) => (
+                {fuentesLegibles(esDueno).map((f: FuenteCrossMedia) => (
                     <button key={f} type="button" aria-pressed={filtro === f} onClick={() => setFiltro(f)} className={cn("cursor-pointer rounded-md border px-2 py-0.5 transition-colors", filtro === f ? "border-emerald-400/60 bg-emerald-500/20 text-white" : "border-white/10 text-white/70 hover:bg-white/5 hover:text-white")}>{ETIQUETA_FUENTE[f]}</button>
                 ))}
                 <span className="mx-1 text-white/30">|</span>
@@ -81,18 +82,21 @@ export function HiloUnificadoPanel({ cliente, esDueno }: HiloUnificadoPanelProps
                     <p data-testid="hilo-unico-vacio" className="p-2 text-[12px] text-white/50">Sin mensajes en esta fuente.</p>
                 ) : (
                     <div className="mt-auto flex flex-col gap-2">
-                        {visibles.map((m) => (
-                            <article key={m.id} data-testid="mensaje-unificado" className={cn("rounded-xl border p-3 text-xs", m.esDeAlex ? "ml-auto max-w-[92%] border-cyan-400/30 bg-cyan-500/10 sm:max-w-[85%]" : "mr-auto max-w-[92%] border-violet-500/20 bg-zinc-900/70 sm:max-w-[85%]")}>
-                                <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                    <span className={cn("font-semibold", m.esDeAlex ? "text-cyan-200" : "text-violet-200")}>{m.esDeAlex ? "Tú" : m.origen}</span>
-                                    <span data-testid="fuente-badge" className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-[10px] text-white/70">{ETIQUETA_FUENTE[m.fuente]}</span>
-                                    <span className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-[10px] text-white/70">{m.rol === "director" ? "Director" : m.rol === "agente" ? "Agente" : "Persona"}</span>
-                                    {m.tipoUnificado !== "mensaje" ? <span className="rounded border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-100">{m.tipoUnificado}</span> : null}
-                                    <span className="ml-auto text-[10px] text-white/40">{horaMensaje(Date.parse(m.t), Date.now())}</span>
-                                </header>
-                                <p className="mt-2 whitespace-pre-line break-words text-white/90 [overflow-wrap:anywhere]">{m.texto}</p>
-                            </article>
-                        ))}
+                            {visibles.map((m) => {
+                                const rol = m.metadata?.rol as string | undefined;
+                                return (
+                                    <article key={m.id} data-testid="mensaje-unificado" className={cn("rounded-xl border p-3 text-xs", m.esDeAlex ? "ml-auto max-w-[92%] border-cyan-400/30 bg-cyan-500/10 sm:max-w-[85%]" : "mr-auto max-w-[92%] border-violet-500/20 bg-zinc-900/70 sm:max-w-[85%]")}>
+                                        <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                            <span className={cn("font-semibold", m.esDeAlex ? "text-cyan-200" : "text-violet-200")}>{m.esDeAlex ? "Tú" : m.origen}</span>
+                                            <span data-testid="fuente-badge" className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-[10px] text-white/70">{ETIQUETA_FUENTE[m.fuente]}</span>
+                                            <span className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-[10px] text-white/70">{rol === "director" ? "Director" : rol === "agente" ? "Agente" : "Persona"}</span>
+                                            {m.tipoUnificado !== "mensaje" ? <span className="rounded border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-100">{m.tipoUnificado}</span> : null}
+                                            <span className="ml-auto text-[10px] text-white/40">{horaMensaje(m.t, Date.now())}</span>
+                                        </header>
+                                        <p className="mt-2 whitespace-pre-line break-words text-white/90 [overflow-wrap:anywhere]">{m.texto}</p>
+                                    </article>
+                                );
+                            })}
                     </div>
                 )}
             </div>
