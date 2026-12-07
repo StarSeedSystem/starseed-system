@@ -1,0 +1,196 @@
+{
+ "ola": "nube-20261207",
+ "tareas": [
+  {
+   "id": "BIB1206A",
+   "ola": "BIB1206",
+   "prioridad": 99,
+   "capacidad": "media",
+   "depende": [],
+   "adelantar": "2026-12-06 16:52 · Maggasukha: «guardar lo que ya ha sido aprobado en todos los medios … y enviarlo a través del canal por chats de los enlaces o archivos directos de los folders donde estén almacenados en sus folders de la biblioteca de mi cuenta de StarSeed OS … y de Google Drive con sus enlaces; deben ser los mismos folders con los mismos archivos, autosincronizables inteligentemente por MetaGenesis a través del nodo de Maggabox …»",
+   "titulo": "La Biblioteca abre directo las carpetas y archivos que manda el canal (capa, ruta y archivo)",
+   "archivos": [
+    "src/app/(app)/library/page.tsx",
+    "src/components/library/library-projects.tsx",
+    "src/app/api/library/produccion/route.ts",
+    "src/lib/library/capas-personales.ts"
+   ],
+   "prompt": "Los partes del canal de diseño enlazan a `/library?tab=personal&capa=produccion-starseed&ruta=<ruta>&archivo=<ruta/archivo>` (ver scripts/puente/director_audiovisual.py, enlace_biblioteca_capa). Hoy page.tsx ignora capa, ruta y archivo: el enlace solo abre la pestaña personal. (1) Lee esos parámetros, abre la capa «Producción StarSeed» (library-projects.tsx y api/library/produccion, servida por la neurona desde la Maggabox, local-first) y navega a la ruta; con archivo, abre su vista previa (imagen, vídeo, markdown). (2) Añade a la API el listado de una carpeta de la capa y la lectura de un archivo por ruta, sin salir de la capa (rechaza '..' y rutas absolutas). (3) Botón «Abrir en Google Drive» cuando la carpeta tenga su gemela: el mismo árbol vive en Drive › Pláticas y videos › Producción StarSeed (scripts/puente/espejo_capa.py). (4) Pruebas de vitest y tsc en verde; verifica en localhost con la carpeta «4 · Identidad y personajes/Avatares de Astraura/Aurora»."
+  },
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "PUB1205A-d2",
+   "titulo": "Publicación: varias puertas de pruebas sincronizadas y autoenrutables (GitHub, A1, Mac por alcance) (parte 2 de 2)",
+   "archivos": [
+    "metagenesis.md"
+   ],
+   "depende": [],
+   "prompt": "DECISIÓN DE MAGGASUKHA (05-12): «quizá sea mejor usar múltiples puertas sincronizadas y autoenrutables para cada caso».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): la autopublicación llevaba desde las 16:00 sin publicar (23 commits). Antes de cada push, `scripts/puente/autopublicar.py` (método que llama a `correr_pruebas`, ~línea 650) corre EN LA MAC todo `python -m unittest discover -s scripts/puente` y todo `pytest scripts/enjambre` con un tope de 45 min; con la Mac de 8 GB cargada no terminaban («el unittest de scripts/puente seguía a los 45 min») y reintentaba cada 30 min, igual. Esas mismas pruebas ya corren fuera de la Mac: en la CI de GitHub (job «Typecheck · Unit · Mesh · Build», ~31 min) y se pueden pedir al A1 (`scripts/puente/comprobar_en_a1.py`) o a GitHub sobre una rama de puerta (`scripts/puente/comprobar_en_github.py`, que el orquestador ya usa para tsc). Y el orquestador ya sabe correr solo las pruebas del alcance de lo que cambió (`scripts/puente/alcance_pruebas.py`: hermanas, importadoras y lectoras de texto).\n\nQUÉ HACER:\n1) Módulo PURO `scripts/puente/puertas_publicacion.py`: dado lo que cambió entre `origin/main` y el commit a publicar y el estado de cada medio (GitHub: ¿hay cupo y contesta?; A1: ¿responde y tiene memoria?; Mac: ¿carga y memoria?), devuelve el ORDEN de puertas a intentar y, para la Mac, la lista de pruebas por alcance (nunca la carpeta entera si la Mac está cargada). Reglas: (a) vale el primer veredicto claro (verde o rojo) de cualquier puerta; (b) un medio que no contesta o se pasa de tiempo NO es rojo: se pasa al siguiente; (c) sin ningún veredicto no se publica y se dice qué puertas se probaron y por qué no dieron; (d) un rojo siempre frena, venga de donde venga; (e) si el commit ya tiene un verde anterior de esas pruebas para ese mismo sha, se reutiliza.\n2) `autopublicar.py`: el paso de pruebas del puente usa ese orden en vez de correr siempre todo en la Mac; el estado (`autopublicar-estado.json`) guarda qué puerta dio el veredicto y cuánto tardó, y el aviso lo dice. No toques el resto de la autopublicación (vetos, Jev, humo, lo de SUP1205E sobre los jobs de la CI).\n3) Pruebas: el orden según el estado de los medios, que un medio caído no cuenta como rojo, que sin veredicto no se publica, que un rojo frena, que la Mac cargada solo recibe pruebas por alcance, y la integración en `autopublicar` con las puertas inyectadas. Documenta en `metagenesis.md` (sección de publicación) cómo se elige la puerta.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, el A1, la red, credenciales reales ni carpetas reales del usuario (todo con dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 2 DE 2 (la dirección dividió PUB1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: metagenesis.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PUB1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "PUB1205A-d1"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "BIB1201Bb-d2",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 2 de 2)",
+   "archivos": [
+    "src/components/library/__tests__/capas-cuenta-panel.test.tsx",
+    "src/app/(app)/library/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "revisor_quitadas": [
+    "BIB1201Bb-d1"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "id": "BIB1201Bd",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts",
+    "src/lib/library/__tests__/capas-cuenta.test.ts",
+    "src/components/library/capas-cuenta-panel.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47685402643`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47655962107) falla «tsc»: /bin/bash -e {0}\n2026-12-06T13:37:52.3528831Z env:\n2026-12-06T13:37:52.3529386Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-12-06T13:37:52.3529887Z   DO_NOT_TRACK: 1\n2026-12-06T13:37:52.3530330Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-12-06T13:37:52.3530870Z ##[endgroup]\n2026-12-06T13:41:24.2757913Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.2768199Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.9120084Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47685402643:refs/remotes/origin/nube/47685402643\"` y `git cherry-pick --no-commit a116a4af7c57`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/capas-cuenta-panel.tsx, src/lib/library/__tests__/capas-cuenta.test.ts, src/lib/library/capas-cuenta.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47685402643",
+   "dependencias_ya_en_main": [
+    "BIB1201A"
+   ]
+  },
+  {
+   "id": "NOD1206B",
+   "ola": "NOD1206",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "depende": [],
+   "adelantar": "2026-12-06 14:41 · Maggasukha: «¿por qué aún no se usan los otros nodos, Maggabox y el A1, y también Cloudroom, si son medios activos de MetaGenesis para cualquiera de los procesos? ¿y por qué falta lo del cambio de motor y lo del panel del Mando? Todo eso es obvio que automáticamente debería hacerse y usarse».",
+   "titulo": "Selección automática de nodo y herramienta: catálogo de lo que puede hacer cada nodo (Mac, Maggabox, A1 y Cloudroom)",
+   "archivos": [
+    "scripts/puente/capacidades_nodos.py",
+    "scripts/puente/espacios_dedicados.py",
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/test_capacidades_nodos.py"
+   ],
+   "prompt": "Lee primero architecture/espacios-dedicados-1205.md y scripts/puente/espacios_dedicados.py (ESP1205 · LIM1206). No rompas sus 40 pruebas. Crea scripts/puente/capacidades_nodos.py: sondea cada nodo (mac, maggabox, a1) y guarda en ~/.starseed/espacios/capacidades.json, con caducidad de 6 h, qué tiene: blender y versión, ffmpeg, el venv de estudio (manim, librosa), acestep, claude y gemini de línea de órdenes, núcleos, RAM y disco libre. Cloudroom entra como nodo de agentes de código (cupo diario y hilos libres desde cloudroom_lanzar / cola_nube), no de render. `ESP.pedir(..., necesita=[\"blender\"])` filtra y ordena los nodos por ese catálogo y por carga; si ningún nodo tiene la herramienta, la petición queda «sin_nodo» con el motivo y la orden exacta para instalarla, no esperando para siempre. El director audiovisual declara qué necesita cada tipo de paso (render, música con ACE-Step, transcripción, montaje con ffmpeg, agente de texto) y pide el espacio con `necesita`; el montaje con ffmpeg, la música y la transcripción van a la Maggabox por defecto. Reutiliza lo que ya exista del reparto de capacidad del sistema (olas CA1201, MDL1201, MDR1202, CAPB1002) en vez de duplicarlo. Pruebas con dobles."
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 04:32 · Maggasukha: «que se instalen en StarSeed OS para todos los medios de producción como la Protomolécula, los lienzos de creación, Astraura y la Librería autoactualizable» · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "segundos": 11,
+   "t": "2026-12-06 03:07:01",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "titulo": "Protomolécula y lienzos de creación: herramientas del arsenal 1205 en el puente creativo y el catálogo de la Protomolécula (parte 1 de 3)",
+   "archivos": [
+    "src/lib/library/puente-herramientas-creativas.ts"
+   ],
+   "depende": [],
+   "intentos_auto": 8,
+   "apartada_por": "vigia-resultados",
+   "arreglo": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "ARS1205B2b-d1b",
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §3. Añade a HERRAMIENTAS_DISENO_ABIERTO (puente-herramientas-creativas.ts, ≤115 líneas: si no cabe, mueve el arsenal a un módulo hermano puro y re-expórtalo) las herramientas activables del arsenal con formatos y superficies: manim (video; metagenesis, protomolecula, lienzo-universal), librosa (audio, timeline), pixelfx (raster, video), lemo-opuscar (video), video-shotcraft (video, timeline), blender-mcp (3d), react-three-rapier (3d; lienzo-universal, protomolecula), openscreen (video), rvm (video), ace-step (audio). IDs alineados con las fichas lib-* de repos-1205.ts y con src/lib/protomolecula/catalogo-herramientas.ts (añade allí las mismas con aviso de licencia; MMAudio marcada «solo previz no comercial»). Pruebas vitest: cada herramienta aparece en herramientasParaSuperficie('protomolecula') o 'lienzo-universal' según corresponda; sin duplicados. Si el puente pasa de 115 líneas, crea src/lib/library/arsenal-1205-herramientas.ts (puro) y re-expórtalo desde puente-herramientas-creativas.ts: la tarea anterior se cerró sin cambios por ese límite.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/puente-herramientas-creativas.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "MND1206A",
+   "ola": "MND1206",
+   "prioridad": 96,
+   "capacidad": "media",
+   "depende": [],
+   "adelantar": "2026-12-06 14:41 · Maggasukha: «¿por qué aún no se usan los otros nodos, Maggabox y el A1, y también Cloudroom, si son medios activos de MetaGenesis para cualquiera de los procesos? ¿y por qué falta lo del cambio de motor y lo del panel del Mando? Todo eso es obvio que automáticamente debería hacerse y usarse».",
+   "titulo": "Mando: panel «Espacios y nodos» (reparto de recursos de los directores)",
+   "archivos": [
+    "src/app/api/mando/espacios/route.ts",
+    "src/components/mando/EspaciosNodos.tsx",
+    "scripts/puente/espacios_dedicados.py"
+   ],
+   "prompt": "Lee primero architecture/espacios-dedicados-1205.md y scripts/puente/espacios_dedicados.py (ESP1205 · LIM1206). No rompas sus 40 pruebas. Añade al Puente de Mando un panel «Espacios y nodos», con la estética del Mando (cristal líquido, sin tablas crudas): (1) una tarjeta por nodo (Mac, Maggabox, A1, Cloudroom) con carga, RAM libre, swap, si contesta y si está cediendo; (2) la lista de espacios dedicados con estado (pendiente, cediendo, en curso, hecho, fallido, caducado), quién lo pidió, nodo, motivo y tiempo; (3) el descanso de Claude (~/.starseed/produccion/equipo-claude/limite.json) y la última lectura de ~/.starseed/limites-claude.json (sesión, semana y Fable); (4) acciones: cancelar un espacio y cambiar su prioridad, con confirmación. Ruta de API de solo lectura sobre ~/.starseed/espacios/solicitudes.json, sucesos.jsonl y gobernador.json (`espacios_dedicados.py estado --json`, añádelo). Busca dónde viven los paneles del Mando y sigue su patrón; pruebas de vitest y tsc en verde."
+  },
+  {
+   "prioridad": 96,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "EDI1205A-d2",
+   "titulo": "Edificios · fase E1: el modelo puro (edificio, piso, vínculo, pieza, permiso) y los edificios por defecto (parte 2 de 3)",
+   "archivos": [
+    "src/lib/edificios/permisos.ts",
+    "src/lib/edificios/guardado.ts",
+    "src/lib/edificios/__tests__/modelo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee ENTERO `architecture/contrato-edificios-1205.md` (petición de Maggasukha del 05-12) y cúmplelo en su fase E1. Mira cómo están hechos los cerebros (`src/lib/cerebros/`) para seguir el mismo estilo de módulos puros y de guardado.\n\nQUÉ HACER (todo PURO: sin `node:*`, sin red, sin React):\n1) `tipos.ts`: Edificio (dueño de cualquiera de los tipos del contrato §1 y ámbito genesis | poligenesis | metagenesis | libre), Piso (función, carpetas y archivos dinámicos = fuente + formato, piezas ejecutables, permisos, asignación a nodos y neuronas, capa de transmisión, vista 2D | 3D | 4D), Vínculo con tipo (contiene, sincroniza, alimenta, ejecuta, refleja) entre pisos, cerebros, carpetas, archivos y otros edificios.\n2) `modelo.ts`: crear, renombrar, añadir y quitar pisos y vínculos, validar (ids únicos, vínculos sin extremos huérfanos, sin jerarquía impuesta: un piso puede vincularse con cualquiera, ciclos permitidos), y consultas del grafo (vecinos de un piso, pisos por función, pisos de un nodo).\n3) `permisos.ts`: quién ve, edita y ejecuta (público, privado, por grupos); por defecto privado; una pieza ejecutable nunca hereda más permiso que su piso.\n4) `plantillas.ts`: plantillas de piso (contenidos, nodos y servidores, recursos, operaciones, desarrollo, comunidad, libre) y los edificios por defecto de MetaGenesis (los seis pisos del contrato §6), Genesis y PoliGenesis.\n5) `guardado.ts`: serializar y leer con clave versionada y migración desde versiones anteriores (lo guardado nunca se pierde al cambiar el modelo); el almacén se inyecta.\n6) Pruebas de todo lo anterior, incluidos los casos límite (vínculo a un piso borrado, permiso más amplio en una pieza que en su piso, migración de una versión vieja).\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 2 DE 3 (la dirección dividió EDI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/edificios/permisos.ts, src/lib/edificios/guardado.ts, src/lib/edificios/__tests__/modelo.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "EDI1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "EDI1205A-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1207-122331.json": [
+   "EDI1205A-d2",
+   "ARS1205B2b-d1b",
+   "BIB1206A",
+   "BIB1201Bb-d2",
+   "BIB1201Bd",
+   "PUB1205A-d2",
+   "NOD1206B",
+   "MND1206A"
+  ]
+ }
+}
