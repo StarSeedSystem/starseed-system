@@ -8114,3 +8114,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-07 11:52 · mg-oracle-1207-0429
+
+**Lo que se pidió.** visualización
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (IMG-agentes-jefe-produccion-3d-version-expre-d2b, COL1012Mc, CB1013Qb, PRU1118A-d1, IRD12021, WT1011Bb). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `IMG-agentes-jefe-produccion-3d-version-expre-d2b` — no escribió nada
+- `COL1012Mc` — no escribió nada
+- `CB1013Qb` — no escribió nada
+- `PRU1118A-d1` — no escribió nada
+- `IRD12021` — no escribió nada
+- `WT1011Bb` — no escribió nada
