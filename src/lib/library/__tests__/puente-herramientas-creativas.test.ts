@@ -37,8 +37,8 @@ describe("puente-herramientas-creativas", () => {
   });
 
   describe("HERRAMIENTAS_DISENO_ABIERTO", () => {
-    it("contiene exactamente 13 herramientas", () => {
-      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(13);
+    it("contiene exactamente 23 herramientas", () => {
+      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(23);
     });
 
     it("cada herramienta tiene id, nombre, formatos y superficies", () => {
@@ -55,20 +55,87 @@ describe("puente-herramientas-creativas", () => {
     it("los IDs coinciden con catalogo-herramientas.ts y packages.ts", () => {
       const ids = HERRAMIENTAS_DISENO_ABIERTO.map((h) => h.id).sort();
       expect(ids).toEqual([
+        "ace-step",
         "audacity",
         "blender",
+        "blender-mcp",
         "excalidraw",
         "ffmpeg",
         "hyperframes",
         "inkscape",
         "kdenlive",
         "krita",
+        "lemo-opuscar",
+        "librosa",
+        "manim",
         "natron",
         "olive",
+        "openscreen",
         "opentimelineio",
         "penpot",
+        "pixelfx",
+        "react-three-rapier",
+        "robust-video-matting",
         "tldraw",
+        "video-shotcraft",
       ]);
+    });
+
+    it("no hay IDs duplicados", () => {
+      const ids = HERRAMIENTAS_DISENO_ABIERTO.map((h) => h.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+  });
+
+  describe("arsenal audiovisual 1205", () => {
+    /** Fichas `lib-*` de repos-1205.ts: el id del puente es el de la ficha sin el prefijo `lib-`. */
+    const ARSENAL = [
+      "manim",
+      "librosa",
+      "pixelfx",
+      "lemo-opuscar",
+      "video-shotcraft",
+      "blender-mcp",
+      "react-three-rapier",
+      "openscreen",
+      "robust-video-matting",
+      "ace-step",
+    ];
+
+    it("cada herramienta activable del arsenal está en el puente", () => {
+      for (const id of ARSENAL) {
+        expect(HERRAMIENTAS_DISENO_ABIERTO.some((h) => h.id === id), id).toBe(true);
+      }
+    });
+
+    it("cada herramienta aparece en 'protomolecula' o 'lienzo-universal'", () => {
+      const proto = herramientasParaSuperficie("protomolecula").map((h) => h.id);
+      const lienzo = herramientasParaSuperficie("lienzo-universal").map((h) => h.id);
+      for (const id of ARSENAL) {
+        expect(proto.includes(id) || lienzo.includes(id), id).toBe(true);
+      }
+    });
+
+    it("respeta las superficies concretas de manim y react-three-rapier", () => {
+      const meta = herramientasParaSuperficie("metagenesis").map((h) => h.id);
+      const proto = herramientasParaSuperficie("protomolecula").map((h) => h.id);
+      const lienzo = herramientasParaSuperficie("lienzo-universal").map((h) => h.id);
+      expect(meta).toContain("manim");
+      expect(proto).toContain("manim");
+      expect(lienzo).toContain("manim");
+      expect(proto).toContain("react-three-rapier");
+      expect(lienzo).toContain("react-three-rapier");
+    });
+
+    it("declara los formatos del arsenal", () => {
+      const porFormato = (f: FormatoCreativo) => herramientasParaFormato(f).map((h) => h.id);
+      expect(porFormato("audio")).toEqual(expect.arrayContaining(["librosa", "ace-step"]));
+      expect(porFormato("timeline")).toEqual(expect.arrayContaining(["librosa", "video-shotcraft"]));
+      expect(porFormato("raster")).toEqual(expect.arrayContaining(["pixelfx"]));
+      expect(porFormato("3d")).toEqual(expect.arrayContaining(["blender-mcp", "react-three-rapier"]));
+      expect(porFormato("video")).toEqual(
+        expect.arrayContaining(["manim", "pixelfx", "lemo-opuscar", "video-shotcraft", "openscreen", "robust-video-matting"]),
+      );
     });
   });
 
@@ -102,7 +169,7 @@ describe("puente-herramientas-creativas", () => {
 
     it("protomolecula incluye todas las herramientas del catálogo", () => {
       const res = herramientasParaSuperficie("protomolecula");
-      expect(res).toHaveLength(13);
+      expect(res).toHaveLength(23);
     });
 
     it("lienzo-universal incluye herramientas de publicación y diseño", () => {

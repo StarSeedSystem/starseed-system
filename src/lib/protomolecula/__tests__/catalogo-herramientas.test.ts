@@ -545,3 +545,41 @@ describe("avatares 3D · fichas de la ola 1011H (verificadas el 2026-10-11)", ()
     expect(herramientaPorId("meta-horizon")?.motivo.toLowerCase()).toContain("sin api");
   });
 });
+
+describe("arsenal audiovisual 1205", () => {
+  const DEL_ARSENAL = [
+    "manim", "librosa", "pixelfx", "lemo-opuscar", "video-shotcraft",
+    "blender-mcp", "react-three-rapier", "openscreen", "robust-video-matting", "ace-step",
+  ];
+
+  it("las diez herramientas activables están en el catálogo con licencia y fuente", () => {
+    for (const id of DEL_ARSENAL) {
+      const h = herramientaPorId(id);
+      expect(h, id).toBeDefined();
+      expect(h?.licencia.trim().length, id).toBeGreaterThan(0);
+      expect(h?.codigo !== null || h?.web !== null, id).toBe(true);
+    }
+  });
+
+  it("MMAudio queda como solo enlace por sus pesos CC BY-NC (solo previz no comercial)", () => {
+    const mmaudio = herramientaPorId("mmaudio") as HerramientaProto;
+    expect(mmaudio).toMatchObject({ estado: "solo-enlace", integracion: "solo-enlace", licencia: "MIT", licenciaPesos: "CC-BY-NC-4.0" });
+    expect((mmaudio.avisos ?? []).join(" ")).toMatch(/previz|no comercial/i);
+  });
+
+  it("Blender MCP y RVM avisan de su GPL (solo programa aparte)", () => {
+    const blenderMcp = herramientaPorId("blender-mcp") as HerramientaProto;
+    expect(blenderMcp.licencia).toBe("GPL-3.0");
+    expect(usoLicencia(blenderMcp)).toBe("programa-aparte");
+    expect((blenderMcp.avisos ?? []).join(" ")).toMatch(/GPL/);
+    const rvm = herramientaPorId("robust-video-matting") as HerramientaProto;
+    expect(rvm.licencia).toBe("GPL-3.0");
+    expect(usoLicencia(rvm)).toBe("programa-aparte");
+    expect((rvm.avisos ?? []).join(" ")).toMatch(/GPL/);
+  });
+
+  it("ACE-Step y Lemo declaran el límite de su licencia", () => {
+    expect((herramientaPorId("ace-step")?.avisos ?? []).join(" ")).toMatch(/MIT|Apache/);
+    expect((herramientaPorId("lemo-opuscar")?.avisos ?? []).join(" ")).toMatch(/CC BY-NC|no redistribuir/i);
+  });
+});

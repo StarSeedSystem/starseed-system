@@ -26,6 +26,18 @@ export const HERRAMIENTAS_DISENO_ABIERTO: readonly HerramientaCreativa[] = [
   { id: "audacity", nombre: "Audacity", formatos: ["audio"], superficies: ["metagenesis", "protomolecula"] },
   { id: "tldraw", nombre: "tldraw", formatos: ["pizarra"], superficies: ["genesis", "poligenesis", "protomolecula", "pizarras"] },
   { id: "excalidraw", nombre: "Excalidraw", formatos: ["pizarra"], superficies: ["genesis", "poligenesis", "protomolecula", "pizarras"] },
+  // Arsenal audiovisual 1205 (architecture/arsenal-audiovisual-1205.md §3).
+  // El id es el de la ficha `lib-*` sin el prefijo `lib-`, y coincide con `catalogo-herramientas.ts`.
+  { id: "manim", nombre: "Manim", formatos: ["video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "librosa", nombre: "librosa", formatos: ["audio", "timeline"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "pixelfx", nombre: "pixelfx", formatos: ["raster", "video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "lemo-opuscar", nombre: "Lemo-Opuscar", formatos: ["video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "video-shotcraft", nombre: "Video ShotCraft", formatos: ["video", "timeline"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "blender-mcp", nombre: "MCP for Blender", formatos: ["3d"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "react-three-rapier", nombre: "React Three Rapier", formatos: ["3d"], superficies: ["protomolecula", "lienzo-universal"] },
+  { id: "openscreen", nombre: "OpenScreen", formatos: ["video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "robust-video-matting", nombre: "Robust Video Matting", formatos: ["video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "ace-step", nombre: "ACE-Step 1.5", formatos: ["audio"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
 ] as const;
 
 export function herramientasParaSuperficie(superficie: SuperficieCreativaOS): readonly HerramientaCreativa[] {
