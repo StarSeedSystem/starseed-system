@@ -89,6 +89,89 @@ class TallerMultiformatoPaz(unittest.TestCase):
             self.assertEqual(props[0]["estado"], "pendiente")
             self.assertEqual(props[0]["creditos_estimados"], 10.0)
 
+    def test_p02_mapa_tactil_y_filamentos_visibles(self):
+        p02 = next(p for p in M.PLANOS_V2 if p["escena"] == "P02")
+        self.assertIn("mapa táctil", p02["resumen"].lower())
+        self.assertIn("filamentos", p02["resumen"].lower())
+        self.assertEqual(p02["fase"], "semilla")
+        self.assertGreaterEqual(p02["kelvin"], 2700)
+        self.assertLessEqual(p02["kelvin"], 3000)
+
+    def test_p03_nucleo_cristal_real_y_cifra_manim(self):
+        p03 = next(p for p in M.PLANOS_V2 if p["escena"] == "P03")
+        resumen = p03["resumen"].lower()
+        criterio = p03["criterio"].lower()
+        self.assertIn("núcleo de cristal real", resumen)
+        self.assertIn("transmission", criterio)
+        self.assertIn("cáusticas", criterio)
+        self.assertIn("manim", criterio)
+        self.assertNotIn("icosfera", criterio)
+        self.assertEqual(p03["fase"], "semilla")
+        self.assertGreaterEqual(p03["kelvin"], 2700)
+        self.assertLessEqual(p03["kelvin"], 3000)
+
+    def test_p05_fruto_hora_dorada_hdri_sol_bajo(self):
+        p05 = next(p for p in M.PLANOS_V2 if p["escena"] == "P05")
+        self.assertEqual(p05["hdri"], "golden_hour_01")
+        self.assertEqual(p05["fase"], "fruto")
+        resumen = p05["resumen"].lower()
+        criterio = p05["criterio"].lower()
+        self.assertIn("sol bajo", criterio)
+        self.assertIn("sombras largas", criterio)
+        self.assertIn("poly haven", criterio)
+        self.assertGreaterEqual(p05["kelvin"], 3600)
+
+    def test_p06_biblioteca_interior_o_portico_sin_desierto(self):
+        p06 = next(p for p in M.PLANOS_V2 if p["escena"] == "P06")
+        self.assertEqual(p06["fase"], "fruto")
+        resumen = p06["resumen"].lower()
+        criterio = p06["criterio"].lower()
+        self.assertTrue("biblioteca" in resumen or "biblioteca" in criterio)
+        self.assertTrue("interior" in resumen or "pórtico" in resumen or "interior" in criterio or "pórtico" in criterio)
+        self.assertNotIn("desierto", resumen)
+        self.assertNotIn("desierto", criterio)
+
+    def test_p07_tres_portales_interfaz_real(self):
+        p07 = next(p for p in M.PLANOS_V2 if p["escena"] == "P07")
+        self.assertEqual(p07["fase"], "mente")
+        resumen = p07["resumen"].lower()
+        criterio = p07["criterio"].lower()
+        self.assertIn("interfaz real", criterio)
+        self.assertTrue("glassmorphism" in resumen or "hyperframes" in resumen or "openscreen" in resumen or "glassmorphism" in criterio or "hyperframes" in criterio or "openscreen" in criterio)
+        self.assertNotIn("marcos vacíos", criterio)
+        self.assertNotIn("marcos vacios", criterio)
+
+    def test_p09_nucleo_cristal_real_transmission_causticas(self):
+        p09 = next(p for p in M.PLANOS_V2 if p["escena"] == "P09")
+        self.assertEqual(p09["fase"], "mente")
+        resumen = p09["resumen"].lower()
+        criterio = p09["criterio"].lower()
+        self.assertIn("núcleo de cristal", resumen)
+        self.assertIn("transmission", criterio)
+        self.assertIn("cáusticas", criterio)
+        self.assertNotIn("icosfera", criterio)
+
+    def test_p10_fruto_amanecer_hdri_sol_bajo(self):
+        p10 = next(p for p in M.PLANOS_V2 if p["escena"] == "P10")
+        self.assertEqual(p10["hdri"], "dawn_clear_01")
+        self.assertEqual(p10["fase"], "fruto")
+        resumen = p10["resumen"].lower()
+        criterio = p10["criterio"].lower()
+        self.assertIn("amanecer", resumen)
+        self.assertIn("sol bajo", criterio)
+        self.assertIn("poly haven", criterio)
+        self.assertGreaterEqual(p10["kelvin"], 3600)
+
+    def test_paneles_corregidos_generan_svg_valido_tres_formatos(self):
+        for esc in ("P02", "P03", "P05", "P06", "P07", "P09", "P10"):
+            plano = next(p for p in M.PLANOS_V2 if p["escena"] == esc)
+            for fmt, (an, al) in (("16x9", (1920, 1080)), ("9x16", (1080, 1920)), ("4x5", (1080, 1350))):
+                svg = M.construir_svg_panel_storyboard(plano, an, al, None)
+                root = ET.fromstring(svg)
+                self.assertTrue(root.tag.endswith("svg"))
+                self.assertTrue(T.sin_nombres_entrega(f"storyboard-paneles/{fmt}/{esc}_{fmt}.svg", svg))
+                self.assertIn(plano["etiqueta_estado"], svg)
+
 
 if __name__ == "__main__":
     unittest.main()
