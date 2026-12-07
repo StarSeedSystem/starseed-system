@@ -1083,8 +1083,10 @@ class SaludFlota(object):
                 self.enfriado_prov[p] = max(self.enfriado_prov.get(p, 0), ahora + 30)
             return "enfriado %d s (%s, %d seguidos)" % (espera, clase, n)
 
-    def forma(self, p, m, ahora):
-        """Una respuesta sin el JSON pedido: a la segunda seguida, 10 min fuera; a la quinta, sesión."""
+    def forma(self, p, m, ahora, enfriar=True):
+        """Una respuesta sin el JSON pedido: a la segunda seguida, 10 min fuera; a la quinta, sesión.
+        `enfriar=False` (reintento acotado del análisis libre) cuenta la falta pero no aparta al
+        proveedor, para gastar el presupuesto de intentos con el único modelo JSON capaz."""
         with self.lock:
             self._contar(p, m, "forma")
             n = self.mala_forma.get((p, m), 0) + 1
@@ -1092,7 +1094,7 @@ class SaludFlota(object):
             if n >= 5:
                 self.muertos[(p, m)] = "no devuelve el JSON pedido"
                 return "fuera para toda la sesión (no sigue el formato)"
-            if n >= 2:
+            if enfriar and n >= 2:
                 self.enfriado[(p, m)] = ahora + MALA_FORMA_ENFRIAR_S
                 return "enfriado %d min (no sigue el formato)" % (MALA_FORMA_ENFRIAR_S // 60)
             return "se reintenta con otro"
@@ -1631,9 +1633,12 @@ class Llamador(object):
             if not consultado:
                 consultado = True
                 cands, apuesta = self._ruta_jev(fase, rol, cands, tokens_prompt)
+            hubo_forma = False
+            intentados = 0
             for p, m in cands:
                 if not self.salud.sano(p, m, self._reloj()):
                     continue
+                intentados += 1
                 self.salud.usar(p, m, self._reloj())
                 self.latido("%s · %s/%s" % (fase, p, m), "%s/%s" % (p, m))
                 try:
@@ -1662,10 +1667,13 @@ class Llamador(object):
                 except Exception:
                     dato = None
                 if dato is None:
-                    que = self.salud.forma(p, m, self._reloj())
+                    # En el reintento acotado (análisis libre) la falta se cuenta pero NO se enfría:
+                    # el presupuesto de intentos se gasta con el mismo modelo JSON capaz.
+                    que = self.salud.forma(p, m, self._reloj(), enfriar=(max_malas_formas is None))
                     self._log("%s/%s respondió sin el JSON pedido (%s) → %s" % (p, m, _corta(txt, 100), que))
                     apuesta = self._cerrar(apuesta, (p, m), False, "sin el JSON pedido")
                     malas_formas += 1
+                    hubo_forma = True
                     if max_malas_formas is not None and malas_formas >= max_malas_formas:
                         raise SinFormato("%s: %d respuesta(s) sin el JSON pedido; la última de %s/%s"
                                          % (fase, malas_formas, p, m))
@@ -1674,6 +1682,10 @@ class Llamador(object):
                 apuesta = self._cerrar(apuesta, (p, m), True, "respondió")
                 self.latido("%s · %s/%s ✓" % (fase, p, m))
                 return dato, "%s/%s" % (p, m)
+            # Reintento acotado y una pasada sin respuestas válidas: si nadie falló por formato
+            # (p. ej. todos dieron 429), no se insiste con el mismo: se releva y se falla honesto.
+            if max_malas_formas is not None and intentados and not hubo_forma:
+                raise SinProveedor("%s: sin proveedores capaces que respondan; no se insiste con el mismo" % fase)
 
     def _cerrar(self, apuesta, par, acierto, nota):
         """Cierra la experiencia de Jev cuando SU elegido responde o falla (así aprende)."""

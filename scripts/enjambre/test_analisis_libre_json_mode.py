@@ -143,7 +143,7 @@ def test_flota_sin_json_primero_ahora_funciona_con_fix(tmp_path):
 
 
 def test_flota_json_mode_pero_fallan_cuota_falla_tras_3_intentos(tmp_path):
-    """Con flota donde proveedores JSON mode fallan por cuota, falla tras 3 intentos."""
+    """Con flota donde proveedores JSON mode fallan por cuota, falla tras intentar los capaces."""
     corrida = Corrida(tmp_path)
     llm = LlmFalso(FLOTA_JSON_PERO_FALLAN, fallar_json_mode=True)
     
@@ -152,8 +152,9 @@ def test_flota_json_mode_pero_fallan_cuota_falla_tras_3_intentos(tmp_path):
     assert resultado is None, "Debería fallar cuando JSON mode falla por cuota"
     assert corrida.estados[-1]["estado"] == "fallo"
     assert "JSON pedido" in corrida.estados[-1]["nota"] or "sin proveedores" in corrida.estados[-1]["nota"].lower()
-    # Debe haber intentado con los 3 proveedores JSON mode (cada uno falla una vez)
-    assert len(llm.llamadas) >= 3, f"Se esperaban al menos 3 llamadas, hubo {len(llm.llamadas)}"
+    # Con capacidad alta solo son capaces nim (kimi) y groq (gpt-oss-120b); openrouter
+    # (nemotron-3-super) es «rápido» y queda fuera de la flota capaz. Cada uno falla una vez.
+    assert len(llm.llamadas) >= 2, f"Se esperaban al menos 2 llamadas, hubo {len(llm.llamadas)}"
     print("✓ Test reproduce el fallo: proveedores JSON mode fallan por cuota")
 
 

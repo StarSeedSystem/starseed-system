@@ -273,11 +273,11 @@ def test_cargar_notas_de_disco(tmp_path):
 # ─────────────────────────────── salida mala: reintento acotado y fallo honesto ───────────────────────────────
 
 def test_salida_no_json_reintenta_acotado_y_falla_con_su_motivo(corrida):
-    """Con el fix, solo 1 proveedor (nim) está en la flota filtrada. Se intenta 1 vez y falla."""
+    """Con el fix, solo 1 proveedor (nim) está en la flota filtrada: se gasta el presupuesto de
+    MAX_MALAS_FORMAS intentos con él y luego falla con su motivo (sin esperar a que se enfríe)."""
     llm = Llm("Claro, aquí van mis ideas: bordes de cristal y más ritmo.")
     assert corrida(tarea_libre(), llm, contexto=Contexto()) is None
-    # Solo 1 proveedor con JSON mode (nim) → 1 intento, no 3
-    assert len(llm.llamadas) == 1
+    assert len(llm.llamadas) == A.MAX_MALAS_FORMAS == 3
     assert corrida.estados[-1]["estado"] == "fallo" and "JSON pedido" in corrida.estados[-1]["nota"]
     assert corrida.eventos[-1][0] == "fallo"
     assert not os.path.exists(corrida.ruta())
