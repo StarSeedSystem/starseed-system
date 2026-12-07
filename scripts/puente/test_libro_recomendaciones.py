@@ -23,8 +23,9 @@ class TestLibroRecomendaciones(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.raiz = Path(self.tmp.name)
-        # Monkeypatch la ruta
+        # Monkeypatch las rutas
         L.RUTA_RECOMENDACIONES = str(self.raiz / "recomendaciones.jsonl")
+        L.RUTA_BANCO_IDEAS = str(self.raiz / "banco_ideas.json")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -41,6 +42,23 @@ class TestLibroRecomendaciones(unittest.TestCase):
     def test_crear_reconmmendacion_con_id_personalizado(self):
         rec = L.crear_recomendacion("Texto", "ia", "base", id_propuesta="rec-custom-123")
         self.assertEqual(rec["id"], "rec-custom-123")
+
+    def test_crear_recomendacion_escribe_en_el_banco(self):
+        L.crear_recomendacion("Un corto sobre la matriz", "diseno", "matriz", id_propuesta="rec-banco")
+        self.assertTrue(os.path.exists(L.RUTA_BANCO_IDEAS))
+        with open(L.RUTA_BANCO_IDEAS, encoding="utf-8") as f:
+            banco = json.load(f)
+        ideas = banco["ideas"]
+        self.assertEqual(len(ideas), 1)
+        self.assertEqual(ideas[0]["texto"], "Un corto sobre la matriz")
+        self.assertEqual(ideas[0]["recomendacion_id"], "rec-banco")
+
+    def test_crear_recomendacion_no_duplica_en_el_banco(self):
+        L.crear_recomendacion("La misma idea", "ia", "base", id_propuesta="rec-1")
+        L.crear_recomendacion("La misma idea", "ia", "base", id_propuesta="rec-2")
+        with open(L.RUTA_BANCO_IDEAS, encoding="utf-8") as f:
+            banco = json.load(f)
+        self.assertEqual(len(banco["ideas"]), 1)
 
     def test_obtener_recomendacion_existente(self):
         rec = L.crear_recomendacion("Texto", "ia", "base", id_propuesta="rec-test-001")

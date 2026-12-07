@@ -17,6 +17,7 @@ from typing import Any
 
 
 RUTA_RECOMENDACIONES = "starseed_memory_root/sintesis/recomendaciones.jsonl"
+RUTA_BANCO_IDEAS = os.path.join(os.path.expanduser("~"), ".starseed", "peticiones", "banco_ideas.json")
 _ESTADOS_VALIDOS = (
     "propuesta",
     "aprobada",
@@ -100,8 +101,25 @@ def crear_recomendacion(
     items = _leer_recomendaciones()
     items.append(recomendacion)
     _escribir_recomendaciones(items)
+    _registrar_en_banco(recomendacion)
 
     return recomendacion
+
+
+def _registrar_en_banco(recomendacion: dict[str, Any]) -> None:
+    """CAN1130B: toda recomendación pasa también al banco de ideas de casos del canal."""
+    try:
+        import canal_casos as CC
+        CC.agregar_idea(
+            recomendacion.get("texto", ""),
+            origen="libro de recomendaciones",
+            ruta=RUTA_BANCO_IDEAS,
+            extra={"recomendacion_id": recomendacion.get("id"),
+                   "area": recomendacion.get("area"),
+                   "pieza_base": recomendacion.get("pieza_base")},
+        )
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def obtener_recomendacion(rec_id: str) -> dict[str, Any] | None:
