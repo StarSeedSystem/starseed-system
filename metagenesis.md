@@ -584,6 +584,57 @@ Reglas del área:
   otra función exportada rompe la comprobación de tipos de Next (`.next/types`, TS2344). Las
   funciones auxiliares van en `src/lib/…`.
 
+## 🚪 Puertas de publicación sincronizadas y autoenrutables (PUB1205A · 2026-12-05)
+
+La autopublicación (`scripts/puente/autopublicar.py`) usa **múltiples puertas sincronizadas** en
+lugar de correr siempre todas las pruebas en la Mac. El módulo puro `scripts/puente/puertas_publicacion.py`
+decide el orden según el estado real de cada medio y el alcance de lo que cambió.
+
+### Medios disponibles y su prioridad
+
+1. **GitHub Actions (CI)** — Máquina de 16 GB, corre `tsc`, `vitest`, núcleo mesh y `next build`
+   completo. Prioridad más alta: es la más barata para la Mac.
+2. **A1 (Oracle Cloud, líder de dirección)** — Corre las mismas pruebas que la Mac pero en la nube.
+   Disponible cuando el A1 responde y tiene memoria.
+3. **Esta Mac** — Solo como último recurso. Si está cargada (memoria libre ≤ 2 GB o `carga_alta`),
+   recibe **solo pruebas por alcance** (hermanas, importadoras y lectoras de texto del diff,
+   calculadas por `scripts/puente/alcance_pruebas.py`), nunca la carpeta entera.
+
+### Reglas de selección (implementadas en `puertas_publicacion.py`)
+
+| Regla | Qué dice |
+|-------|----------|
+| **(a) Primer veredicto claro** | Vale el primer **verde** o **rojo** de cualquier puerta. Un verde publica; un rojo frena siempre. |
+| **(b) Medio que no contesta** | Si un medio no responde o se pasa de tiempo, **no es rojo**: se pasa al siguiente. |
+| **(c) Sin veredicto** | Si ninguna puerta da veredicto claro, **no se publica** y se dice qué puertas se probaron y por qué no dieron. |
+| **(d) Rojo siempre frena** | Un rojo de cualquier medio (CI, A1, Mac) veta el commit, venga de donde venga. |
+| **(e) Reutilizar verde previo** | Si el commit ya tiene un verde anterior de esas mismas pruebas para ese mismo SHA, se reutiliza. |
+
+### Flujo en `autopublicar.py`
+
+1. Se lee el estado de los tres medios (GitHub: ¿hay cupo y contesta?; A1: ¿responde y tiene memoria?; Mac: ¿carga y memoria?).
+2. `orden_puertas()` devuelve la lista de puertas a intentar en orden, con su alcance (`todo` o `alcance`).
+3. Se intenta cada puerta en orden hasta obtener un veredicto claro.
+4. El estado (`autopublicar-estado.json`) guarda **qué puerta dio el veredicto**, cuánto tardó y el alcance usado.
+5. El aviso en el Chat Director dice **por qué se eligió esa puerta** y cuál fue el resultado.
+
+### Pruebas por alcance (Mac cargada)
+
+Cuando la Mac tiene `carga_alta` o memoria libre ≤ 2 GB, `pruebas_para("mac", "alcance", cambios)` devuelve solo los
+comandos relevantes para los archivos que cambiaron (usa `alcance_pruebas.py`), no `python -m unittest discover`
+ni `pytest scripts/enjambre` completos. Esto evita que la Mac se ahogue (antes el unittest seguía a los 45 min).
+
+### Verificación en producción
+
+Tras el push fast-forward, la autopublicación verifica el despliegue de Vercel (`success`) y hace humo de
+`/`, `/login` y `/version.json`. El SHA servido debe coincidir con el publicado (`confirmado_por_version`).
+
+---
+
+> **Nota:** La CI de GitHub (job «Typecheck · Unit · Mesh · Build», ~31 min) y el A1 (`scripts/puente/comprobar_en_a1.py`)
+> ya corren las mismas pruebas fuera de la Mac. La Mac solo corre pruebas cuando los otros medios no están disponibles
+> o cuando el alcance es pequeño. Así la publicación no se queda horas esperando a que la Mac de 8 GB termine.
+
 ## 🤖 Pedir cosas a MetaGenesis por Telegram
 
 El chat **@StarSeed_Design_bot** («Síntesis de producción StarSeed») atiende a Alex desde el **A1 (Oracle, líder de dirección)** sin necesidad de la Mac. El bot procesa peticiones con FreeLLMAPI local (modelos gratuitos con nombre, nunca `auto` ni Claude) y genera en NotebookLM (infografía, audio tipo podcast, vídeo, presentación, mapa mental, informe, cuestionario, tarjetas, tabla) usando la última síntesis diaria de Drive o el cuaderno de producción. Comandos: `/estado`, `/ayuda`, `/encargos`, `/pausa`, `/sigue`, `/cancela`. La sesión de NotebookLM es **solo del A1** (único dueño); se renueva cada 20 min con `auth refresh` y, si cae, `navegador_alta.py notebooklm` usa la sesión `google-alex` del navegador propio para importar cookies al CLI. Texto de renovación: «MetaGenesis › Apps Linux». Todo queda en el A1: claves en `~/.starseed/env`, cola durable en `~/.starseed/peticiones/cola.json`, preferencias en `~/.starseed/peticiones/preferencias.json`.
