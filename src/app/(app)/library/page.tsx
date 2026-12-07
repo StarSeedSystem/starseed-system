@@ -122,6 +122,7 @@ import { STARSEED_APP_LISTINGS } from "@/data/starseed-apps-listings";
 import { articles, courses, files } from "@/lib/data";
 import { samplePages } from "@/data/sample-entities";
 import { ReferenciasPanel } from '@/components/library/referencias/referencias-panel';
+import { CapaProduccionView } from '@/components/library/capa-produccion-view';
 
 // ── Interconexión aditiva (Módulo 8) ──
 import { useSavedLibrary, type SavedResource } from "@/lib/library-store";
@@ -1618,6 +1619,10 @@ function LibraryContent() {
   const [area, setArea] = useState<LibraryArea>(() => resolveInitialArea(searchParams.get("area")));
   const [tab, setTab] = useState<LibraryTab>(initial.top);
   const [collectionTab, setCollectionTab] = useState<CollectionTab>(initial.inner);
+  // Parámetros de capa personal (Producción StarSeed)
+  const capaParam = searchParams.get("capa");
+  const rutaParam = searchParams.get("ruta") || "";
+  const archivoParam = searchParams.get("archivo") || "";
   // Buscador grande del hero: filtra los paquetes instalables en vivo.
   const [storeQuery, setStoreQuery] = useState("");
 
@@ -1630,7 +1635,7 @@ function LibraryContent() {
     setDetailOpen(true);
   };
 
-  // Reacciona a cambios de query (?view / ?tab / ?area) sin recargar.
+  // Reacciona a cambios de query (?view / ?tab / ?area / ?capa / ?ruta / ?archivo) sin recargar.
   useEffect(() => {
     const next = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"));
     setTab(next.top);
@@ -1851,13 +1856,19 @@ function LibraryContent() {
 
         {/* MI BIBLIOTECA — personal */}
         <TabsContent value="personal" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Lock className="w-4 h-4 text-emerald-300" />
-            Tu espacio personal seguro para archivos, ideas y proyectos.
-          </div>
-          <SavedResourcesPanel onGoExplore={goExplore} />
-          <InstalledServicesPanel />
-          <FileSystemExplorer mode="PERSONAL" />
+          {capaParam === "produccion-starseed" ? (
+            <CapaProduccionView initialRuta={rutaParam} initialArchivo={archivoParam} />
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Lock className="w-4 h-4 text-emerald-300" />
+                Tu espacio personal seguro para archivos, ideas y proyectos.
+              </div>
+              <SavedResourcesPanel onGoExplore={goExplore} />
+              <InstalledServicesPanel />
+              <FileSystemExplorer mode="PERSONAL" />
+            </>
+          )}
         </TabsContent>
 
         {/* FUENTES + servidor/almacenamiento/cerebros */}

@@ -2,16 +2,25 @@
 // API: Producción StarSeed (capa personal) — sin claves, datos sin privacidad
 // ---------------------------------------------------------------------------
 // Sirve el índice de casos de Producción StarSeed desde la neurona del dueño.
+// Soporta listado de carpetas y lectura de archivos por ruta dentro de la capa.
 // Si la neurona no responde, devuelve datos vacíos (sin datos privados).
 // Nada de esto va a Supabase — es local-first.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { NextRequest, NextResponse } from "next/server";
 import type { ProduccionStarSeedIndex } from "@/lib/library/capas-personales";
+import {
+  listarCarpetaCapa,
+  leerArchivoCapa,
+  validarRutaSegura,
+  type CapaProduccionContenido,
+  type ArchivoCapaProduccion,
+} from "@/lib/library/capa-produccion";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const URL_NEURONA_DEFAULT = process.env.NEURONA_URL || "http://localhost:8765";
+const CAPA_NOMBRE = "produccion-starseed";
 
 interface RespuestaProduccion {
   casos: ProduccionStarSeedIndex["casos"];
@@ -25,8 +34,12 @@ const DATOS_VACIOS: RespuestaProduccion = {
   actualizado: new Date().toISOString(),
 };
 
-export async function GET(): Promise<Response> {
-  const urlBase = URL_NEURONA_DEFAULT;
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const { searchParams } = new URL(request.url);
+  const accion = searchParams.get("accion") || "indice";
+  const ruta = searchParams.get("ruta") || "";
+
+  const urlBase = process.env.NEURONA_URL || "http://localhost:8765";
   const timeout = 3000;
 
   try {
@@ -44,10 +57,50 @@ export async function GET(): Promise<Response> {
     clearTimeout(timeoutId);
 
     if (!respuesta.ok) {
-      return Response.json(DATOS_VACIOS, { status: 200 });
+      return NextResponse.json(DATOS_VACIOS, {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+          "Content-Type": "application/json",
+        },
+      });
     }
 
-    const datos = (await respuesta.json()) as RespuestaProduccion;
+    const datos = (await respuesta.json()) as ProduccionStarSeedIndex;
+
+    if (accion === "carpeta") {
+      if (!validarRutaSegura(ruta)) {
+        return NextResponse.json(
+          { error: "Ruta no válida" },
+          { status: 400, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+
+      const contenido = await listarCarpetaCapa(ruta, CAPA_NOMBRE);
+      return NextResponse.json(contenido, {
+        headers: {
+          "Cache-Control": "no-store",
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
+    if (accion === "archivo") {
+      if (!validarRutaSegura(ruta)) {
+        return NextResponse.json(
+          { error: "Ruta de archivo no válida" },
+          { status: 400, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+
+      const archivo = await leerArchivoCapa(ruta, CAPA_NOMBRE);
+      return NextResponse.json(archivo, {
+        headers: {
+          "Cache-Control": "no-store",
+          "Content-Type": "application/json",
+        },
+      });
+    }
 
     const casosFiltrados = (datos.casos || []).map((caso) => ({
       id: caso.id,
@@ -71,14 +124,15 @@ export async function GET(): Promise<Response> {
       actualizado: datos.actualizado || new Date().toISOString(),
     };
 
-    return Response.json(respuestaFiltrada, {
+    return NextResponse.json(respuestaFiltrada, {
       headers: {
         "Cache-Control": "no-store",
         "Content-Type": "application/json",
       },
     });
   } catch {
-    return Response.json(DATOS_VACIOS, {
+    return NextResponse.json(DATOS_VACIOS, {
+      status: 200,
       headers: {
         "Cache-Control": "no-store",
         "Content-Type": "application/json",
