@@ -601,6 +601,7 @@ python3 -c "from scripts.puente.verificar_tokens_sin_exponer import verificar_re
 
 - `scripts/puente/antigravity_flota.py`: agregado test para `medir_tiempo_arranque_agy`
 - `scripts/puente/test_antigravity_flota.py`: agregado `TestMedirTiempoArranque`
+- `scripts/puente/taller_produccion.py`: corregido D.a1() llamadas con argumentos completos, inicialización de drive como dict con clave "carpeta", reordenamiento de definiciones (`md` antes del bucle)
 
 ### Pendiente (acción para Alex)
 
