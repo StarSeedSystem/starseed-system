@@ -299,12 +299,23 @@ console.log(JSON.stringify(resultado, null, 2));
         """4. Mensaje llano en la app cuando falta la plataforma.
         Se prueba vía vitest en src/lib/actualizaciones/__tests__/rutas-y-errores-1108b.test.ts
         """
-        # Verificar que el test de vitest pasa
+        # (DIR1206C) Antes lanzaba `npx vitest` con 60 s de tope desde esta prueba de Python. Con la Mac sin
+        # memoria se cortaba por tiempo y, siendo el único rojo de 8681, frenó la publicación del 06-12 (53 commits).
+        # Ese archivo ya lo corre vitest (CI · verificación web y la puerta del enjambre); aquí solo se comprueba que
+        # sigue existiendo y cubriendo los errores en español. Para correrlo desde aquí: STARSEED_VITEST_DESDE_PY=1.
+        import os
         import subprocess
         project_root = Path(__file__).parent.parent.parent
+        prueba = project_root / "src/lib/actualizaciones/__tests__/rutas-y-errores-1108b.test.ts"
+        self.assertTrue(prueba.exists(), "falta la prueba de vitest de los errores en español")
+        texto = prueba.read_text(encoding="utf-8")
+        self.assertIn("errores en español claro", texto)
+        self.assertIn("Sin conexión", texto)
+        if os.environ.get("STARSEED_VITEST_DESDE_PY") != "1":
+            return
         result = subprocess.run(
-            ["npx", "vitest", "run", "src/lib/actualizaciones/__tests__/rutas-y-errores-1108b.test.ts"],
-            capture_output=True, text=True, timeout=60, cwd=str(project_root)
+            ["npx", "vitest", "run", str(prueba.relative_to(project_root))],
+            capture_output=True, text=True, timeout=300, cwd=str(project_root)
         )
         self.assertEqual(result.returncode, 0, f"vitest falló: {result.stderr}\n{result.stdout}")
 
