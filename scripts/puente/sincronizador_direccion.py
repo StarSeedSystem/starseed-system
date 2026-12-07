@@ -312,7 +312,9 @@ def _nombres_por_medio(
     """Reúne el nombre visible de cada canal en cada medio, sin red y sin escribir nada."""
     nombres: Dict[str, Dict[str, Optional[str]]] = {
         "registro": {c: nombre_de_canal(c, registro) for c in CANALES_ESPECIALIZADOS},
-        "mac": {c: NOMBRES_CANALES_POR_DEFECTO.get(c, c) for c in CANALES_ESPECIALIZADOS},
+        # CAN1201D: la Mac lee el registro igual que la web (`canales-nombres.ts`); usar aquí los
+        # nombres de respaldo marcaba «distinto» aunque la persona viera el nombre correcto.
+        "mac": {c: nombre_de_canal(c, registro) for c in CANALES_ESPECIALIZADOS},
         "astraura": {c: nombre_de_canal(c, registro) for c in CANALES_ESPECIALIZADOS},
     }
     for canal in CANALES_ESPECIALIZADOS:
@@ -1926,6 +1928,14 @@ def sincronizar_antigravity_canal_secundario(
     return importados
 
 
+def _detalle_envio_sin_telegram(motivo: str) -> str:
+    """PURA. Frase en palabras llanas para cuando se guardó aquí pero Telegram no lo aceptó."""
+    limpio = " ".join(str(motivo or "").split()).strip()
+    if not limpio:
+        return "Se guardó en el canal, pero no salió por Telegram; vuelve a intentarlo."
+    return "Se guardó en el canal, pero no salió por Telegram: %s" % limpio
+
+
 def publicar_en_canal_especializado(
     canal_clave: str,
     texto: str,
@@ -2055,7 +2065,7 @@ def publicar_en_canal_especializado(
         "canal": canal_clave,
         "telegram_ok": tg_ok,
         "hermes_ok": hermes_ok,
-        "detalle": tg_det,
+        "detalle": _detalle_envio_sin_telegram(tg_det) if (enviar_telegram and not tg_ok) else tg_det,
     }
 
 
@@ -2440,6 +2450,20 @@ def _cmd_medios(argv: Optional[List[str]] = None) -> int:
     return 0
 
 
+def _respuesta_a_desde_texto(crudo: Any) -> Tuple[Optional[Dict[str, Any]], str]:
+    """PURA. Convierte el JSON de `--respuesta-a` en un dict o devuelve el error en palabras llanas."""
+    texto = str(crudo or "").strip()
+    if not texto:
+        return None, ""
+    try:
+        datos = json.loads(texto)
+    except (ValueError, TypeError):
+        return None, "El archivo al que respondes no llegó bien; no se envió nada."
+    if not isinstance(datos, dict):
+        return None, "El archivo al que respondes no llegó bien; no se envió nada."
+    return datos, ""
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="sincronizador_direccion")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -2449,6 +2473,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_pub.add_argument("--de", default="alex")
     p_pub.add_argument("--origen", default="metagenesis")
     p_pub.add_argument("--sin-telegram", action="store_true")
+    # CAN1201D: la vista manda `--respuesta-a` al responder a un archivo; sin esta opción el envío
+    # moría en argparse y la caja no podía responder nunca a una entrega.
+    p_pub.add_argument("--respuesta-a", default="")
     sub.add_parser(
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
@@ -2464,12 +2491,20 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "medios":
         return _cmd_medios()
     if args.cmd == "publicar-canal":
+        respuesta_a, error_respuesta = _respuesta_a_desde_texto(args.respuesta_a)
+        if error_respuesta:
+            print(json.dumps(
+                {"ok": False, "canal": args.canal, "detalle": error_respuesta},
+                ensure_ascii=False,
+            ))
+            return 1
         res = publicar_en_canal_especializado(
             args.canal,
             args.texto,
             de=args.de,
             origen=args.origen,
             enviar_telegram=not args.sin_telegram,
+            respuesta_a=respuesta_a,
             responder_entendi=args.canal == "audiovisual" and args.de == "alex",
         )
         print(json.dumps(res, ensure_ascii=False))
