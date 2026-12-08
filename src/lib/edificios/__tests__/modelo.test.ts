@@ -33,7 +33,8 @@ import {
   cargarEdificioDeAlmacen,
   migrarEdificioAlmacenado,
 } from "../guardado";
-import type { AlmacenInyectado, PiezaEjecutable, Piso } from "../tipos";
+import type { AlmacenInyectado } from "../guardado";
+import type { PiezaEjecutable, Piso } from "../tipos";
 
 describe("Edificios - Modelo y Consultas del Grafo", () => {
   it("crea un edificio correctamente", () => {
@@ -182,8 +183,8 @@ describe("Edificios - Guardado, Serialización y Migración", () => {
   it("maneja almacén inyectado correctamente", () => {
     const memoria: Record<string, string> = {};
     const almacenInyectado: AlmacenInyectado = {
-      leer: (k) => memoria[k] ?? null,
-      escribir: (k, v) => {
+      leer: (k: string) => memoria[k] ?? null,
+      escribir: (k: string, v: string) => {
         memoria[k] = v;
       },
     };
