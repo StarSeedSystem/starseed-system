@@ -68,6 +68,8 @@ import salud_directores as SD
 import canal_direccion as CD  # CAN1201G: los pedidos de trabajo van a la dirección de MetaGenesis
 import peticiones_sintesis_respaldo as PSR
 
+from canal_enrutador import recibir  # CAN1130C: el router recibe todo lo que llega al bot
+
 from canal_mensajes import (
     enviar,
     editar,
