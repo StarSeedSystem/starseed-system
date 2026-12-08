@@ -45,6 +45,30 @@ METRICAS_EJEMPLO = {
         "runs_6h": [{"commits": 0, "terminado": 1697400100}, {"commits": 1, "terminado": 1697400200}],
         "lanzados_hoy": 3,
     },
+    "consumo": {
+        "por_tarea": {
+            "m1": {"intentos": 15, "minutos": 450, "tokens_input": 150000, "tokens_output": 45000},
+            "m2": {"intentos": 10, "minutos": 300, "tokens_input": 90000, "tokens_output": 30000},
+        },
+        "intentos_tirados": 12,
+        "por_causa": {"medio_caido": 3, "puerta_sin_terminar": 4, "sin_cambios": 5},
+    },
+    "capacidad_ociosa": {
+        "cloudroom": {"creditos_sin_usar": 500, "proponible": True},
+        "nube": {"agentes_libres": 8, "ejecutables": 4},
+        "a1": {"creditos_disponibles": 100, "usados_pct": 0},
+        "maggabox": {"espacio_libre_gb": 50, "disponible": True},
+        "mac_saturation": 0.85,
+    },
+    "aciertos_modelo": {
+        "m1": {"tipo_tarea": "codigo", "acierto": 0.125, "tareas_validas": 150, "tareas_totales": 1200},
+        "m2": {"tipo_tarea": "codigo", "acierto": 0.5, "tareas_validas": 80, "tareas_totales": 160},
+        "m3": {"tipo_tarea": "documentos", "acierto": 0.65, "tareas_validas": 90, "tareas_totales": 140},
+    },
+    "tamanio_encargo": {
+        "archivos": {"promedio": 15, "contexto_util_pct": 0.45},
+        "lineas": {"promedio": 250, "contexto_relevante_pct": 0.60},
+    },
 }
 
 
@@ -441,6 +465,99 @@ def diagnosticar(m, config, historial_cambios, ahora):
                                 "nube.runs_6h[-1].commits=%d" % commits_ultimo_r9,
                                 None,
                             ))
+
+    # ── R10 · Consumo por tarea integrada ──────────────────────────────────────────────
+    consumo = m.get("consumo", {}) or {}
+    por_tarea = consumo.get("por_tarea", {}) or {}
+    total_intentos = 0
+    total_minutos = 0
+    for nombre, datos in por_tarea.items():
+        if isinstance(datos, dict):
+            total_intentos += datos.get("intentos", 0) or 0
+            total_minutos += datos.get("minutos", 0) or 0
+    promedio_minutos = total_minutos / max(1, total_intentos)
+    # Si el promedio de minutos por tarea integrada excede umbral, sugerir optimización
+    umbral_minutos_por_tarea = float(config.get("umbral_minutos_por_tarea", 300))
+    if promedio_minutos > umbral_minutos_por_tarea:
+        hallazgos.append(_hallazgo(
+            "R10", "aviso",
+            "Consumo por tarea integrada: promedio %.1f min/intento > %.0f min umbral. "
+            "Sugerir recortar contexto o cambiar de modelo." % (promedio_minutos, umbral_minutos_por_tarea),
+            "consumo.por_tarea=%s, avg_minutos_intento=%.1f" % (str(por_tarea), promedio_minutos),
+            "recortar_contexto",
+        ))
+
+    # ── R11 · Intentos tirados por causa ────────────────────────────────────────────
+    intentos_tirados = consumo.get("intentos_tirados", 0) if isinstance(consumo, dict) else 0
+    por_causa = consumo.get("por_causa", {}) if isinstance(consumo, dict) else {}
+    if intentos_tirados >= 6:
+        causa_principal = max(por_causa, key=por_causa.get) if por_causa else "desconocida"
+        hallazgos.append(_hallazgo(
+            "R11", "aviso",
+            "Intentos tirados por causa: %d intentos perdidos (principal: %s). "
+            "Revisar medios caídos, puertas sin terminar o sin cambios." % (intentos_tirados, causa_principal),
+            "consumo.intentos_tirados=%d, por_causa=%s" % (intentos_tirados, str(por_causa)),
+            "revisar_medios",
+        ))
+
+    # ── R12 · Capacidad ociosa por medio ────────────────────────────────────────────
+    capacidad = m.get("capacidad_ociosa", {}) or {}
+    cloudroom = capacidad.get("cloudroom", {}) if isinstance(capacidad, dict) else {}
+    nube = capacidad.get("nube", {}) if isinstance(capacidad, dict) else {}
+    a1 = capacidad.get("a1", {}) if isinstance(capacidad, dict) else {}
+    maggabox = capacidad.get("maggabox", {}) if isinstance(capacidad, dict) else {}
+    mac_sat = capacidad.get("mac_saturation", 0) if isinstance(capacidad, dict) else 0
+
+    # Si hay capacidad ociosa en otros medios mientras Mac está saturada
+    cloudroom_creditos = cloudroom.get("creditos_sin_usar", 0) if isinstance(cloudroom, dict) else 0
+    nube_agentes = nube.get("agentes_libres", 0) if isinstance(nube, dict) else 0
+    a1_creditos = a1.get("creditos_disponibles", 0) if isinstance(a1, dict) else 0
+    maggabox_libre = maggabox.get("espacio_libre_gb", 0) if isinstance(maggabox, dict) else 0
+
+    if (cloudroom_creditos > 100 or nube_agentes > 0 or a1_creditos > 50 or maggabox_libre > 20) and mac_sat > 0.7:
+        hallazgos.append(_hallazgo(
+            "R12", "aviso",
+            "Capacidad ociosa por medio: Cloudroom %.0f créditos sin usar, nube %d agentes libres, "
+            "A1 %d créditos, Maggabox %d GB libres frente a Mac saturada (%.1f%%). "
+            "Propone redistribuir carga." % (cloudroom_creditos, nube_agentes, a1_creditos, maggabox_libre, mac_sat * 100),
+            "capacidad_ociosa=%s, mac_saturation=%.2f" % (str(capacidad), mac_sat),
+            "redistribuir_carga",
+        ))
+
+    # ── R13 · Qué modelo acierta en qué tipo de tarea ───────────────────────────────
+    aciertos = m.get("aciertos_modelo", {}) or {}
+    mejor_modelo_tipo = None
+    mejor_acierto = -1
+    for nombre, datos in aciertos.items():
+        if isinstance(datos, dict):
+            acierto = datos.get("acierto", 0) or 0
+            if acierto > mejor_acierto:
+                mejor_acierto = acierto
+                mejor_modelo_tipo = nombre
+    if mejor_modelo_tipo and mejor_acierto >= 0.4:
+        hallazgos.append(_hallazgo(
+            "R13", "info",
+            "Mejor modelo por acierto por tipo de tarea: %s (acierto=%.2f). "
+            "Sugerir enrutado contexto para este tipo de tarea." % (mejor_modelo_tipo, mejor_acierto),
+            "aciertos_modelo=%s, mejor_acierto=%.2f" % (str(aciertos), mejor_acierto),
+            "enrutar_contexto",
+        ))
+
+    # ── R14 · Tamaño encargo frente al acierto ─────────────────────────────────────
+    tamanio = m.get("tamanio_encargo", {}) or {}
+    avg_archivos = tamanio.get("archivos", {}).get("promedio", 0) if isinstance(tamanio, dict) else 0
+    avg_lineas = tamanio.get("lineas", {}).get("promedio", 0) if isinstance(tamanio, dict) else 0
+    ctx_util = tamanio.get("archivos", {}).get("contexto_util_pct", 0) if isinstance(tamanio, dict) else 0
+    ctx_rel = tamanio.get("lineas", {}).get("contexto_relevante_pct", 0) if isinstance(tamanio, dict) else 0
+    # Si el contexto relevante es bajo relative al tamaño, sugerir recorte
+    if ctx_rel < 0.5 and (avg_archivos > 10 or avg_lineas > 200):
+        hallazgos.append(_hallazgo(
+            "R14", "aviso",
+            "Tamaño encargo frente al acierto: %.1f archivos/promedio, %.0f líneas/promedio, "
+            "contexto útil %.0f%% y relevante %.0f%%. Sugerir recorte de contexto." % (avg_archivos, avg_lineas, ctx_util * 100, ctx_rel * 100),
+            "tamanio_encargo=%s, ctx_util_pct=%.2f, ctx_rel_pct=%.2f" % (str(tamanio), ctx_util, ctx_rel),
+            "recortar_contexto",
+        ))
 
     # Orden: rojo primero, luego aviso, luego info. Si hay R2, debe ir antes que R1 (ya ocurre por gravedad).
     orden_gravedad = {"rojo": 0, "aviso": 1, "info": 2}

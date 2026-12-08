@@ -58,6 +58,10 @@ Fuentes, todas opcionales (si una falta, su métrica sale `null` con el motivo):
 | `memoria` | `{swap_usado_mb, swap_total_mb, ram_libre_mb}` (del gobernador) |
 | `coste` | `{jev_dia_usd, opus_semana_pct, supabase_pct_dia}` |
 | `nube` | `{pausada, motivo, contenedores_libres}` |
+| `consumo` | `{por_tarea: {modelo: {intentos, minutos, tokens_input, tokens_output}}, intentos_tirados: int, por_causa: {medio_caido: int, puerta_sin_terminar: int, sin_cambios: int}}` |
+| `capacidad_ociosa` | `{cloudroom: {creditos_sin_usar: int, proponible: bool}, nube: {agentes_libres: int, ejecutables: int}, a1: {creditos_disponibles: int, usados_pct: float}, maggabox: {espacio_libre_gb: int, disponible: bool}, mac_saturation: float}` |
+| `aciertos_modelo` | `{modelo: {tipo_tarea: str, acierto: float, tareas_validas: int, tareas_totales: int}}` |
+| `tamanio_encargo` | `{archivos: {promedio: int, contexto_util_pct: float}, lineas: {promedio: int, contexto_relevante_pct: float}}` |
 
 ## 3. Reglas (`scripts/puente/optimizador_reglas.py`, puro)
 
@@ -91,9 +95,28 @@ Fuentes, todas opcionales (si una falta, su métrica sale `null` con el motivo):
   - Con 2 runs seguidos de cero commits, propone `pausar_nube` con el motivo medido. Pasadas
     6 h, propone `reanudar_nube` para un solo job de prueba.
   - `traer_nube` (las ramas `nube/<run>` con commits) NO lo hace solo: lo propone en el informe
-    para que el supervisor revise e integre.
-- **R8 · Coste.** Si `opus_semana_pct ≥ 60`, `jev_dia_usd ≥ 80 %` del tope o `supabase_pct_dia ≥
-  70`, hallazgo `rojo`, y el optimizador deja de usar el modelo de pago en §7 ese día.
+    para que el supervisor revise e integra.
+- **R10 · Consumo por tarea integrada.** Registra el costo promedio (minutos, tokens) por tarea
+  integrada por modelo. Si el promedio de minutos por intento supera el umbral configurado
+  (por defecto 300 min), sugiere recortar contexto o cambiar de modelo a uno más eficiente.
+  Métrica: `consumo.por_tarea[].minutos` y `consumo.por_tarea[].intentos`.
+- **R11 · Intentos tirados por causa.** Cuenta los intentos perdidos por causas externas
+  (medio caído, puerta sin terminar, sin cambios). Si hay ≥ 6 intentos tirados, sugiere
+  revisar los medios operativos y las configuraciones de puerta. Métrica:
+  `consumo.intentos_tirados` y `consumo.por_causa`.
+- **R12 · Capacidad ociosa por medio.** Detecta si hay capacidad ociosa en otros medios
+  (Cloudroom, nube, A1, Maggabox) mientras la Mac está saturada (swap > 70%). Si hay capacidad,
+  propone redistribuir la carga a otros medios. Métrica: `capacidad_ociosa.cloudroom.creditos_sin_usar`,
+  `capacidad_ociosa.nube.agentes_libres`, `capacidad_ociosa.a1.creditos_disponibles`,
+  `capacidad_ociosa.maggabox.espacio_libre_gb`, `capacidad_ociosa.mac_saturation`.
+- **R13 · Qué modelo acierta en qué tipo de tarea.** Para cada modelo, registra la tasa de acierto
+  por tipo de tarea (ej. "codigo", "documentos"). Los modelos con acierto ≥ 0.4 para su tipo
+  sugieren enrutado de contexto para ese tipo de tarea. Métrica: `aciertos_modelo[].acierto`,
+  `aciertos_modelo[].tipo_tarea`.
+- **R14 · Tamaño encargo frente al acierto.** Si el tamaño del encargo (archivos/promedio, líneas/promedio)
+  es alto pero el contexto útil/relevante es bajo (< 50%), sugiere recorte de contexto para mejorar
+  la eficiencia. Métrica: `tamanio_encargo.archivos.promedio`, `tamanio_encargo.lineas.promedio`,
+  `tamanio_encargo.archivos.contexto_util_pct`, `tamanio_encargo.lineas.contexto_relevante_pct`.
 
 Una acción se descarta si la misma perilla cambió hace menos de `enfriamiento_min` (60), o si el
 día ya lleva `max_cambios_dia` (12) cambios.
