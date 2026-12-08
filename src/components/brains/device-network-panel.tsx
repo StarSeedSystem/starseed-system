@@ -61,14 +61,20 @@ import {
   elegirDeliberador,
   elegirReflejo,
   resumenRed,
+  vozMedida,
   type CapacidadesNodo,
 } from "@/lib/network/capacidades-nodo";
+<<<<<<< HEAD
 import { medirFichaPropia, sincronizarPublicacionFicha } from "@/lib/network/ficha-propia";
 
 // La ficha medida vivía aquí; se extrajo al módulo hermano para que la malla
 // global pueda publicarla sin montar este panel (AUD1117). Se reexporta para
 // la prueba existente de voz medida.
 export { medirFichaPropia };
+=======
+import { leerMedidas } from "@/lib/aurora/medidas-voz";
+import { neuronDeviceIdActual } from "@/lib/network/identidad-dispositivo";
+>>>>>>> fbfe4ca4d (salvavidas · SGO1024Fb: trabajo del agente antes de las puertas (tsc / vitest))
 
 /* ------------------------------------------------------------------ */
 /* Utilidades de presentación                                        */
@@ -204,6 +210,54 @@ function DeviceRow({
 }
 
 /* ------------------------------------------------------------------ */
+<<<<<<< HEAD
+=======
+/* Ficha de capacidades de ESTE dispositivo (medida, no inventada)      */
+/* ------------------------------------------------------------------ */
+
+function medioDesdePlataforma(platform: string): MedioNodo {
+  const p = (platform || "").toLowerCase();
+  if (p.includes("android")) return "android";
+  if (p.includes("iphone") || p.includes("ios") || p.includes("ipad")) return "ios";
+  if (p.includes("linux")) return "linux";
+  if (p.includes("nube") || p.includes("cloud")) return "nube";
+  if (p.includes("win") || p.includes("chrome") || p.includes("browser")) return "navegador";
+  return "mac";
+}
+
+/**
+ * Mide la ficha de ESTE dispositivo. Lo que el navegador no puede medir
+ * (tok/s por capa, RAM libre) queda sin dato («sin medir»), nunca inventado.
+ * También la voz MEDIDA de esta neurona (SGO1024F): solo lo anotado por
+ * `medidas-voz.ts`; sin medidas, el campo no existe.
+ */
+export async function medirFichaPropia(device: DeviceInfo): Promise<CapacidadesNodo> {
+  let bateriaPct: number | null = null;
+  try {
+    const nav = navigator as Navigator & { getBattery?: () => Promise<{ level?: number }> };
+    const bat = await nav.getBattery?.();
+    if (bat && typeof bat.level === "number") bateriaPct = Math.round(bat.level * 100);
+  } catch {
+    /* sin API de batería: se anuncia sin dato */
+  }
+  // (SGO1024F) La voz se filtra por la NEURONA que el propio módulo de medidas
+  // anota (`neuronDeviceIdActual`, `starseed.neuron.device-id`): otra neurona o
+  // una ficha del motor nunca cuentan. Nunca lanza: `vozMedida` devuelve undefined.
+  const voz = vozMedida(leerMedidas(), { neurona: neuronDeviceIdActual(), ahora: Date.now() });
+  return crearFichaNodo({
+    nodoId: device.id,
+    medio: medioDesdePlataforma(device.platform),
+    capas: [],
+    tokS: null,
+    bateriaPct,
+    enSegundoPlano: typeof document !== "undefined" ? document.hidden : false,
+    ambitos: ["propio", "cuenta"],
+    ...(voz ? { voz } : {}),
+  });
+}
+
+/* ------------------------------------------------------------------ */
+>>>>>>> fbfe4ca4d (salvavidas · SGO1024Fb: trabajo del agente antes de las puertas (tsc / vitest))
 /* Panel principal                                                   */
 /* ------------------------------------------------------------------ */
 
