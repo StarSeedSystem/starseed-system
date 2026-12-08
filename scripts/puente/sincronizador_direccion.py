@@ -1926,6 +1926,35 @@ def sincronizar_antigravity_canal_secundario(
     return importados
 
 
+def _detalle_publicacion_canal(
+    nombre_canal: str,
+    telegram_solicitado: bool,
+    telegram_ok: bool,
+    telegram_detalle: str,
+    espejo_solicitado: bool,
+    hermes_ok: bool,
+) -> str:
+    """PURA. Frase llana para la caja: qué quedó guardado y qué medio no llegó."""
+    partes = ["Guardado en el canal %s." % nombre_canal]
+    if not telegram_solicitado:
+        partes.append("El aviso a Telegram está desactivado en este envío.")
+    elif telegram_ok and "deduplic" in str(telegram_detalle or "").lower():
+        partes.append("Ya estaba en el registro del bot, así que no se reenvió a Telegram (para no duplicar).")
+    elif telegram_ok:
+        partes.append("También salió por Telegram.")
+    else:
+        motivo = " ".join(str(telegram_detalle or "").split()).strip()
+        partes.append(
+            "No llegó a Telegram%s; el mensaje sigue en el canal y en los demás medios."
+            % ((" (%s)" % motivo) if motivo else "")
+        )
+    if espejo_solicitado and not hermes_ok:
+        partes.append(
+            "La copia a la sesión de Hermes no se pudo escribir: revisa que su sesión exista y esté fijada."
+        )
+    return " ".join(partes)
+
+
 def publicar_en_canal_especializado(
     canal_clave: str,
     texto: str,
@@ -2013,8 +2042,9 @@ def publicar_en_canal_especializado(
     tg_ok = False
     tg_det = "envío a Telegram desactivado"
     if enviar_telegram:
-        if _es_tecnico(limpio):
-            # Contenido técnico: enviar al Mando en lugar de canales de diseño
+        if rol != "alex" and _es_tecnico(limpio):
+            # Ruido técnico de directores: al Mando. Lo que escribe una persona va a SU canal,
+            # aunque el texto mencione «ola», «mac» o «cola» dentro de otra palabra.
             tg_ok, tg_det = enviar_telegram_canal(
                 "mando", limpio, prefijo=_obtener_chat_mando() and f"[Maggasukha · Mando]" or "",
                 token=None,
@@ -2049,13 +2079,21 @@ def publicar_en_canal_especializado(
             canal_clave, [reg], {}, db_path=db_path, canales_cfg=canales_cfg, max_inicial=1, raiz=raiz
         ) > 0
 
+    detalle = _detalle_publicacion_canal(
+        prefijo,
+        telegram_solicitado=bool(enviar_telegram),
+        telegram_ok=tg_ok,
+        telegram_detalle=tg_det,
+        espejo_solicitado=bool(debe_espejar),
+        hermes_ok=hermes_ok,
+    )
     return {
         "ok": True,
         "id": msg_id,
         "canal": canal_clave,
         "telegram_ok": tg_ok,
         "hermes_ok": hermes_ok,
-        "detalle": tg_det,
+        "detalle": detalle,
     }
 
 
@@ -2449,6 +2487,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_pub.add_argument("--de", default="alex")
     p_pub.add_argument("--origen", default="metagenesis")
     p_pub.add_argument("--sin-telegram", action="store_true")
+    p_pub.add_argument(
+        "--respuesta-a",
+        default="",
+        help="JSON con mensaje_id, archivo, version y accion del archivo al que se responde",
+    )
+    p_pub.add_argument(
+        "--raiz",
+        default="",
+        help="Raíz del repositorio; por defecto, la del entorno",
+    )
     sub.add_parser(
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
