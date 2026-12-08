@@ -165,6 +165,19 @@ import { PublicCatalogSection } from "@/components/library/finder/public-catalog
 import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 // ── Pestaña "Diseños" (Adenda 72 C1): archivos .ssdesign.json del sistema/red/biblioteca ──
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
+// ── Capas de mi cuenta (BIB1201B): registro por cuenta + árbol vivo del manifiesto ──
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
+import {
+  normalizarEntradas,
+  resolverEstadoCapa,
+  type CapaCuenta,
+  type EntradaManifiesto,
+  type EstadoCapa,
+} from "@/lib/library/capas-cuenta";
+import { transporteNeuronaRegistrado } from "@/lib/storage/backends";
+import { crearDriverNeurona } from "@/lib/storage/neurona-driver";
+import { tokenVigente } from "@/lib/storage/carpetas-remotas";
+import { descargar, listarArchivosDeCarpeta } from "@/lib/storage/gdrive-driver";
 
 // --- Types ---
 
@@ -1612,6 +1625,71 @@ function resolveInitialArea(area: string | null): LibraryArea {
   return (area ?? "").toLowerCase() === "biblioteca" ? "biblioteca" : "libreria";
 }
 
+// ── Capas de mi cuenta (BIB1201B) · lectura del árbol vivo por el transporte
+// de neurona/relevo que ya existe o, sin nodo, de Drive con el token del
+// usuario. El contenido privado nunca se sube: aquí solo se lee y se compone. ──
+const MANIFIESTO_CAPA = "manifiesto.json";
+
+interface LecturaLado {
+  entradas: EntradaManifiesto[] | null;
+  disponible: boolean;
+}
+
+async function leerManifiestoNodo(capa: CapaCuenta): Promise<LecturaLado> {
+  const transporte = transporteNeuronaRegistrado(capa.nodo);
+  if (!transporte) return { entradas: null, disponible: false };
+  const driver = crearDriverNeurona(transporte, { privado: true });
+  if (!(await driver.probar())) return { entradas: null, disponible: false };
+  const ruta = `${capa.rutaRelativa.replace(/\/+$/, "")}/${MANIFIESTO_CAPA}`;
+  const res = await driver.obtener(ruta);
+  if (!res.ok || !res.bytes) return { entradas: null, disponible: true };
+  try {
+    return { entradas: normalizarEntradas(JSON.parse(new TextDecoder().decode(res.bytes))), disponible: true };
+  } catch {
+    return { entradas: null, disponible: true };
+  }
+}
+
+async function leerManifiestoDrive(capa: CapaCuenta): Promise<LecturaLado> {
+  if (!capa.driveIdRaiz) return { entradas: null, disponible: false };
+  const token = await tokenVigente("google-drive");
+  if (!token) return { entradas: null, disponible: false };
+  const lista = await listarArchivosDeCarpeta(token, capa.driveIdRaiz);
+  if (!lista.ok) return { entradas: null, disponible: false };
+  const manifiesto = lista.archivos.find((archivo) => archivo.name === MANIFIESTO_CAPA);
+  if (!manifiesto) return { entradas: null, disponible: true };
+  const descarga = await descargar(token, manifiesto.id);
+  if (!descarga.ok || !descarga.contenido) return { entradas: null, disponible: true };
+  try {
+    return { entradas: normalizarEntradas(JSON.parse(descarga.contenido)), disponible: true };
+  } catch {
+    return { entradas: null, disponible: true };
+  }
+}
+
+/** Resuelve una capa con honestidad: dice qué lado falta, nunca finge vacío. */
+async function leerEstadoCapa(capa: CapaCuenta): Promise<EstadoCapa> {
+  try {
+    const [nodo, drive] = await Promise.all([leerManifiestoNodo(capa), leerManifiestoDrive(capa)]);
+    return resolverEstadoCapa({
+      entradasNodo: nodo.entradas,
+      entradasDrive: drive.entradas,
+      nodoEnLinea: nodo.disponible,
+      driveConectado: drive.disponible,
+      actualizado: capa.actualizado ?? null,
+    });
+  } catch (e) {
+    return { tipo: "error", mensaje: (e as Error)?.message || `No se pudo leer la capa «${capa.nombre}».` };
+  }
+}
+
+/** «Capas de mi cuenta» dentro de Mi Biblioteca. Remonta al refrescar para releer. */
+function CapasCuentaSection() {
+  const [refresco, setRefresco] = useState(0);
+  const refrescar = useCallback(() => setRefresco((n) => n + 1), []);
+  return <CapasCuentaPanel key={refresco} cargarEstado={leerEstadoCapa} onRefrescar={refrescar} />;
+}
+
 function LibraryContent() {
   const searchParams = useSearchParams();
   const initial = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"));
@@ -1855,6 +1933,7 @@ function LibraryContent() {
             <Lock className="w-4 h-4 text-emerald-300" />
             Tu espacio personal seguro para archivos, ideas y proyectos.
           </div>
+          <CapasCuentaSection />
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
