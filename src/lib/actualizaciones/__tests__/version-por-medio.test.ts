@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { medioActual, hayActualizacion } from "../version-por-medio";
+import { medioActual, hayActualizacion, plataformaNativa } from "../version-por-medio";
 
 describe("medioActual", () => {
   it("detecta web cuando no hay Tauri ni standalone", () => {
@@ -69,5 +69,31 @@ describe("hayActualizacion", () => {
     expect(hayActualizacion({ medio: "escritorio", instalada: "abc", publicada: "1.0.0" })).toBe(false);
     expect(hayActualizacion({ medio: "escritorio", instalada: "mvq6sg7z-kt91hk", publicada: "0.5.0" })).toBe(false);
     expect(hayActualizacion({ medio: "escritorio", instalada: "1.0.0", publicada: "xyz" })).toBe(false);
+  });
+
+  describe("plataformaNativa", () => {
+    it("devuelve android desde info.plataforma", () => {
+      expect(plataformaNativa({ plataforma: "android" } as any, "")).toBe("android");
+    });
+
+    it("devuelve ios desde info.plataforma", () => {
+      expect(plataformaNativa({ plataforma: "ios" } as any, "")).toBe("ios");
+    });
+
+    it("devuelve desktop desde info.plataforma con valor", () => {
+      expect(plataformaNativa({ plataforma: "desktop" } as any, "")).toBe("desktop");
+    });
+
+    it("devuelve android desde ua cuando info.plataforma vacía", () => {
+      expect(plataformaNativa(null, "Mozilla/5.0 Android")).toBe("android");
+    });
+
+    it("devuelve ios desde ua cuando info.plataforma vacía", () => {
+      expect(plataformaNativa(null, "Mozilla/5.0 iPhone")).toBe("ios");
+    });
+
+    it("devuelve desktop desde ua por defecto", () => {
+      expect(plataformaNativa(null, "Mozilla/5.0")).toBe("desktop");
+    });
   });
 });
