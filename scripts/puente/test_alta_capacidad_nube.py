@@ -19,8 +19,11 @@ sys.path.insert(0, AQUI)
 import traer_nube  # noqa: E402
 
 _espec = importlib.util.spec_from_file_location("alta_capacidad_nube_cli", os.path.join(AQUI, "alta-capacidad-nube.py"))
-cli = importlib.util.module_from_spec(_espec)
-_espec.loader.exec_module(cli)
+if _espec is not None and _espec.loader is not None:
+    cli = importlib.util.module_from_spec(_espec)
+    _espec.loader.exec_module(cli)
+else:
+    raise ImportError("No se pudo cargar el módulo alta-capacidad-nube.py")
 
 AHORA = time.time()
 SALIDA_OK = ("\x1b[>4m Created cloud session: Canal P2P\r\n"
@@ -286,6 +289,7 @@ class LanzarAutoSinSesionDelCli(Entorno):
                           sesion_cli=sesion)
         self.assertEqual((len(filas), len(preguntas)), (2, 1))
 
+
 class Plist(unittest.TestCase):
     def test_plist_del_servicio_corre_ciclo_cada_15_min(self):
         import plistlib
@@ -344,6 +348,126 @@ class CicloSinSesionDelCli(Entorno):
         preguntas = []
         filas = cli.ciclo(ahora=AHORA, ramas=set, traer=lambda: (0, ""), lanzador=Lanzador(), decir=lambda *_: None)
         self.assertEqual((len(filas), preguntas), (2, []))
+
+
+# ── Pruebas de la lógica pura (alta_capacidad_nube_logica.py) ────────────────────────────────
+
+import alta_capacidad_nube_logica as L  # noqa: E402
+from datetime import datetime, timezone
+
+
+class Logica(unittest.TestCase):
+    def test_cupo_vencido_y_sin_vence(self):
+        self.assertFalse(L.cupo_nube({"restante_usd": 250}, AHORA, 0)[0])
+        se_lanza, motivo, presupuesto = L.cupo_nube(
+            {"restante_usd": 250, "vence": "2020-01-01T00:00:00+00:00"}, AHORA, 0)
+        self.assertFalse(se_lanza)
+        self.assertEqual(presupuesto, 0.0)
+        self.assertIn("venció", motivo)
+
+    def test_presupuesto_con_13_dias_y_medio_dia(self):
+        trece = AHORA + 13 * 86400.0
+        vence = datetime.fromtimestamp(trece, timezone.utc).isoformat()
+        _, _, presupuesto = L.cupo_nube({"restante_usd": 250, "vence": vence}, AHORA, 0)
+        self.assertAlmostEqual(presupuesto, round(240.0 / 13.0, 2), places=2)
+        # Con menos de DIAS_AL_VENCER (3) días, la reserva baja a RESERVA_AL_VENCER (3)
+        medio = datetime.fromtimestamp(AHORA + 0.5 * 86400.0, timezone.utc).isoformat()
+        _, _, presupuesto = L.cupo_nube({"restante_usd": 250, "vence": medio}, AHORA, 0)
+        self.assertAlmostEqual(presupuesto, 247.0, places=2)
+
+    def test_tope_de_sesiones_vivas(self):
+        credito = {"restante_usd": 250, "vence": "2099-01-01T00:00:00+00:00"}
+        self.assertFalse(L.cupo_nube(credito, AHORA, 3)[0])
+        self.assertTrue(L.cupo_nube(credito, AHORA, 3)[1].startswith("ya hay 3"))
+        self.assertTrue(L.cupo_nube(credito, AHORA, 2)[0])
+
+    def test_orden_cli_y_rechazos(self):
+        self.assertEqual(L.orden_cli("claude-opus-5-5", "carril"),
+                         ["claude", "--model", "claude-opus-5-5", "--cloud", "carril"])
+        for modelo, descripcion in (("-cloud", "algo"), ("m", ""), ("m", "   ")):
+            with self.assertRaises(ValueError):
+                L.orden_cli(modelo, descripcion)
+
+    def test_brief_conserva_las_llaves_del_prompt(self):
+        PLANTILLA = "Ola: {ID} · Carril en la nube\nFecha: {FECHA}\nArchivos: {ARCHIVOS}\n{PROMPT}"
+        tarea = {"id": "ALT1022A", "titulo": "Carril", "archivos": ["x.ts", "y.py"],
+                 "prompt": "Haz {ID} con {FECHA} y {PROMPT}"}
+        salida = L.brief(PLANTILLA, tarea, "20261022")
+        self.assertTrue(salida.startswith("Ola: ALT1022A · Carril en la nube"))
+        self.assertIn("Archivos: x.ts, y.py", salida)
+        self.assertTrue(salida.endswith("Haz {ID} con {FECHA} y {PROMPT}"))
+
+    def test_sesion_de_salida_con_ansi_y_sin_view(self):
+        self.assertEqual(L.sesion_de_salida(SALIDA_OK), {
+            "sesion": "session_01HW1xkHMRPYXUF5bjHiWxyd",
+            "url": "https://claude.ai/code/session_01HW1xkHMRPYXUF5bjHiWxyd",
+            "titulo": "Canal P2P"})
+        self.assertIsNone(L.sesion_de_salida("\x1b[>4m sin nada útil\r\notra línea"))
+
+    def test_seguir_en_sus_cuatro_salidas_y_sesiones_vivas(self):
+        progreso = {"ALT1022B": {"estado": "reasignada", "medio": "claude-nube"}}
+        registro = {"sesiones": [{"tarea": "ALT1022B", "rama_pedida": "nube/cc-1/ola/ALT1022B",
+                                  "t": AHORA}]}
+        self.assertEqual(L.seguir(registro, {"nube/cc-1/ola/ALT1022B"}, progreso, AHORA),
+                         {"ALT1022B": "traer"})
+        self.assertEqual(L.seguir(registro, set(), progreso, AHORA), {"ALT1022B": "esperar"})
+        self.assertEqual(L.seguir(registro, set(), progreso, AHORA + 9 * 3600.0),
+                         {"ALT1022B": "devolver"})
+        self.assertEqual(L.seguir(registro, set(), {}, AHORA), {"ALT1022B": "olvidar"})
+        self.assertEqual(L.sesiones_vivas(registro, progreso), 1)
+        self.assertEqual(L.sesiones_vivas({}, progreso), 0)
+
+    def test_cupo_con_potenciado(self):
+        """Con potenciado=True, el presupuesto de hoy es todo lo que queda sobre la reserva."""
+        vence = datetime.fromtimestamp(AHORA + 10 * 86400.0, timezone.utc).isoformat()
+        credito = {"restante_usd": 100, "vence": vence}
+        # Sin potenciar: 90 $ / 10 días = 9 $/día
+        _, _, normal = L.cupo_nube(credito, AHORA, 0, potenciado=False)
+        # Con potenciar: 90 $ / 1 día = 90 $/día
+        _, _, pot = L.cupo_nube(credito, AHORA, 0, potenciado=True)
+        self.assertAlmostEqual(pot, 90.0, places=1)
+        self.assertAlmostEqual(normal, 9.0, places=1)
+
+    def test_bloqueadas_por_historial(self):
+        historial = [
+            {"tarea": "T1", "t": AHORA - 1000, "coste_usd": 1.0},
+            {"tarea": "T1", "t": AHORA - 2000, "coste_usd": 1.0},
+        ]
+        # T1 lanzado hace poco (< 24h) y 2 veces (máximo)
+        bloqueadas = L.bloqueadas_por_historial(historial, AHORA)
+        self.assertIn("T1", bloqueadas)
+        # T2 no está en el historial
+        self.assertNotIn("T2", bloqueadas)
+
+    def test_candidatas_orden_y_filtros(self):
+        progreso = {}
+        registro = {"sesiones": []}
+        historial = []
+        colas = [("cola-1.json", [
+            {"id": "T1", "titulo": "Uno", "archivos": ["a.py"], "prompt": "p1"},
+            {"id": "T2", "titulo": "Dos", "archivos": ["a", "b", "c"], "prompt": "p2"},
+            {"id": "T3", "titulo": "Tres", "archivos": ["a"], "depende": ["T9"], "prompt": "p3"},
+            {"id": "T4", "titulo": "Cuatro", "archivos": ["a"], "privada": True, "prompt": "p4"},
+            {"id": "T5", "titulo": "Cinco", "archivos": ["a"], "tipo": "analisis", "prompt": "p5"},
+        ])]
+        cands = L.candidatas(colas, progreso, registro, historial, AHORA)
+        ids = [t["id"] for t, _ in cands]
+        # T3 tiene dependencia no cumplida, T4 es privada, T5 es tipo analisis
+        # Orden: alta_capacidad (ninguna), ≥3 archivos (T2), ya_fallo (ninguna), antigüedad (T1)
+        self.assertEqual(ids, ["T2", "T1"])
+
+    def test_elegir_auto_respeta_presupuesto_y_tope(self):
+        import alta_capacidad_nube_logica as L
+        tareas = [
+            ({"id": "T1", "archivos": ["a"]}, "cola"),
+            ({"id": "T2", "archivos": ["a", "b", "c"]}, "cola"),
+        ]
+        # presupuesto_hoy = 2, gastado = 0, max_dia = 6, max_vivas = 4
+        # T1 cuesta 1 (sonnet), T2 cuesta 3 (opus)
+        elegidas = L.elegir_auto(tareas, vivas=0, max_vivas=4, presupuesto_hoy=2.0, gastado=0.0, max_dia=6)
+        # Solo T1 cabe en el presupuesto de 2
+        self.assertEqual([t["id"] for t, _, _, _ in elegidas], ["T1"])
+
 
 if __name__ == "__main__":
     unittest.main()

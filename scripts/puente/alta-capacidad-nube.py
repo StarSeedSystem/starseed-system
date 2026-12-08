@@ -22,6 +22,7 @@ Pausa: `~/.starseed/alta-nube-pausada.json` (formato de `repartir_nube.motivo_pa
 """
 from __future__ import annotations
 
+import argparse
 import glob
 import json
 import os
@@ -189,7 +190,8 @@ def lanzador_real(orden, log, teclas, espera_s=ESPERA_SESION_S):
         pty = ["script", "-q", "-c", subprocess.list2cmdline(orden), log]
     proc = subprocess.Popen(pty, stdin=tail.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             start_new_session=True)
-    tail.stdout.close()
+    if tail.stdout:
+        tail.stdout.close()
     texto, t0 = "", time.time()
     try:
         while time.time() - t0 < espera_s:
@@ -202,7 +204,8 @@ def lanzador_real(orden, log, teclas, espera_s=ESPERA_SESION_S):
             if L.sesion_de_salida(texto) or proc.poll() is not None:
                 break
     finally:
-        tail.kill()
+        if tail:
+            tail.kill()
         try:
             proc.wait(timeout=15)
         except subprocess.TimeoutExpired:
@@ -282,7 +285,6 @@ def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir):
     anotar_historial(fila)
     decir("%s: sesión %s · %s · rama %s" % (tid, sesion["url"], modelo, rama))
     return fila
-
 
 
 def fuera_por_otros_medios(lista_colas, progreso):
@@ -499,10 +501,12 @@ def ver(ahora=None):
     sesiones = []
     for s in L.abiertas(reg):
         tid = str(s["tarea"])
-        e = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
+        e = progreso.get(tid) if isinstance(progreso, dict) and isinstance(progreso.get(tid), dict) else {}
+        estado = e.get("estado") if isinstance(e, dict) else "pendiente"
+        medio = e.get("medio") if isinstance(e, dict) else "-"
         sesiones.append({"tarea": tid, "url": s.get("url"), "modelo": s.get("modelo"),
                          "horas": round((ahora - float(s.get("t") or 0)) / 3600, 1),
-                         "estado": "%s · %s" % (e.get("estado") or "pendiente", e.get("medio") or "-")})
+                         "estado": "%s · %s" % (estado or "pendiente", medio or "-")})
     inicio = inicio_del_dia(ahora)
     return {"restante_usd": credito.get("restante_usd"), "restante_declarado_usd": declarado,
             "lanzadas_hoy": L.lanzadas_desde(historial, inicio), "max_dia": max_dia(),
@@ -519,27 +523,43 @@ def _valor(argv, nombre):
     return None
 
 
-def main(argv):
-    orden = argv[1] if len(argv) > 1 else "ver"
-    if orden == "lanzar":
-        ids = [x.strip() for x in (_valor(argv, "--ids") or "").split(",") if x.strip()]
-        maximo = _valor(argv, "--max")
-        if "--auto" not in argv and not ids:
+def main(argv: list[str]):
+    ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    sub = ap.add_subparsers(dest="orden", required=True)
+
+    lan = sub.add_parser("lanzar", help="lanza una sesión de Claude en la nube por tarea")
+    lan.add_argument("--ids", help="ids separados por comas")
+    lan.add_argument("--modelo", default=MODELO_DEFECTO)
+    lan.add_argument("--seco", action="store_true", help="hace todo menos lanzar y marcar")
+    lan.add_argument("--auto", action="store_true", help="elige y lanza candidatas automáticamente")
+    lan.add_argument("--max", type=int, help="máximo de lanzamientos en modo --auto")
+
+    seg = sub.add_parser("seguir", help="mira las ramas de la nube y trae, devuelve u olvida")
+    seg.add_argument("--aplicar", action="store_true", help="trae de verdad (sin esto solo informa)")
+
+    cic = sub.add_parser("ciclo", help="traer + lanzar --auto (lo corre launchd cada 15 min)")
+
+    ver_p = sub.add_parser("ver", help="crédito, presupuesto de hoy y sesiones vivas")
+    ver_p.add_argument("--json", action="store_true")
+
+    a = ap.parse_args(argv[1:])
+    if a.orden == "lanzar":
+        ids = [x.strip() for x in (a.ids or "").split(",") if x.strip()]
+        if not a.auto and not ids:
             print("lanzar necesita --ids A,B o --auto")
             return 2
-        lanzar(ids=ids, modelo=_valor(argv, "--modelo"), seco="--seco" in argv, auto="--auto" in argv,
-               maximo=int(maximo) if maximo else None)
+        lanzar(ids=ids, modelo=a.modelo, seco=a.seco, auto=a.auto, maximo=a.max)
         return 0
-    if orden == "seguir":
-        seguir(aplicar="--aplicar" in argv)
+    if a.orden == "seguir":
+        seguir(aplicar=a.aplicar)
         return 0
-    if orden == "ciclo":
+    if a.orden == "ciclo":
         print(time.strftime("── ciclo %Y-%m-%d %H:%M:%S"))
         ciclo()
         return 0
-    if orden == "ver":
+    if a.orden == "ver":
         v = ver()
-        if "--json" in argv:
+        if a.json:
             print(json.dumps(v, ensure_ascii=False, indent=1))
             return 0
         print("Crédito: ~%s $ estimado (declarado %s $, vence %s) · hoy %.2f de %.2f $ · %d de %d lanzamientos · %d/%d vivas · %s"
