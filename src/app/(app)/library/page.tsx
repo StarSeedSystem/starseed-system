@@ -114,6 +114,7 @@ import { FranjaDescargaOs } from "@/components/library/franja-descarga-os";
 import { VersionesOs } from "@/components/library/versiones-os";
 import { SimboloStarSeed } from "@/components/library/simbolo-starseed";
 import { InstalledServicesPanel } from "@/components/library/installed-services-panel";
+import { LibraryProjects } from "@/components/library/library-projects";
 // ── Tienda viva de paquetes (estilo Cydia) — motor en lib/library/packages ──
 import { PackageStore, type StoreSection } from "@/components/library/package-store";
 // ── Sección de INSTALACIÓN OFICIAL (OS + compañero de Aurora + modelos locales) ──
@@ -1638,6 +1639,12 @@ function LibraryContent() {
     setArea(resolveInitialArea(searchParams.get("area")));
   }, [searchParams]);
 
+  // Leer parámetros de capa personal (producción-starseed) para navegación directa.
+  const capaParam = searchParams.get("capa");
+  const rutaParam = searchParams.get("ruta")?.replace(/^\/+/, "").replace(/\/+$/, "") ?? "";
+  const archivoParam = searchParams.get("archivo")?.replace(/^\/+/, "") ?? null;
+  const esCapaProduccion = capaParam === "produccion-starseed" && collectionTab === "personal";
+
   // Navegación interna de la colección (usada por los paneles conservados).
   const goExplore = () => { setTab("coleccion"); setCollectionTab("explorar"); };
   const goFuentes = () => { setTab("coleccion"); setCollectionTab("fuentes"); };
@@ -1851,13 +1858,23 @@ function LibraryContent() {
 
         {/* MI BIBLIOTECA — personal */}
         <TabsContent value="personal" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Lock className="w-4 h-4 text-emerald-300" />
-            Tu espacio personal seguro para archivos, ideas y proyectos.
-          </div>
-          <SavedResourcesPanel onGoExplore={goExplore} />
-          <InstalledServicesPanel />
-          <FileSystemExplorer mode="PERSONAL" />
+          {esCapaProduccion ? (
+            <LibraryProjects
+              capa={capaParam ?? undefined}
+              ruta={rutaParam}
+              archivo={archivoParam ?? undefined}
+            />
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Lock className="w-4 h-4 text-emerald-300" />
+                Tu espacio personal seguro para archivos, ideas y proyectos.
+              </div>
+              <SavedResourcesPanel onGoExplore={goExplore} />
+              <InstalledServicesPanel />
+              <FileSystemExplorer mode="PERSONAL" />
+            </>
+          )}
         </TabsContent>
 
         {/* FUENTES + servidor/almacenamiento/cerebros */}
