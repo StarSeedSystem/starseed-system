@@ -59,7 +59,11 @@ export function LibraryItem({ item }: LibraryItemProps) {
               Instalar
             </Button>
           )}
+<<<<<<< HEAD
            {Boolean(item.url || item.packageData?.payload?.externalUrl) && (
+=======
+          {(item.url || (item.packageData?.payload?.externalUrl as string)) && (
+>>>>>>> c3fcccdd2 (1020U · PDF1020Ab: Stirling-PDF · el cliente ofrece solo las operaciones que la instancia tiene (rotar, dividir, páginas, comprimir, OCR, marca de agua))
             <Button size="sm" variant="ghost" onClick={handleAbrir}>
               <ExternalLink className="h-3 w-3" />
             </Button>
