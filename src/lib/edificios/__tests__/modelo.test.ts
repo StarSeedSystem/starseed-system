@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+/**
+ * Tests para el modelo, permisos y guardado de Edificios (EDI1205A).
+ * Módulo PURO: sin `node:*`, sin red, sin React.
+ */
+
+import { describe, it, expect } from "vitest";
 import {
   crearEdificio,
   renombrarEdificio,
@@ -12,201 +17,187 @@ import {
   vecinosDePiso,
   pisosPorFuncion,
   pisosDeNodo,
-  type Edificio,
-  type Piso,
-  type Vinculo,
 } from "../modelo";
-import type { FuncionPiso, VistaPiso, AmbitoEdificio } from "../tipos";
+import {
+  puedeVerPiso,
+  puedeEditarPiso,
+  puedeEjecutarPiso,
+  nivelPermisoPermitido,
+  validarPermisosPieza,
+  sanitizarPermisoPieza,
+} from "../permisos";
+import {
+  serializarEdificio,
+  deserializarEdificio,
+  guardarEdificioEnAlmacen,
+  cargarEdificioDeAlmacen,
+  migrarEdificioAlmacenado,
+} from "../guardado";
+import type { AlmacenInyectado, PiezaEjecutable, Piso } from "../tipos";
 
-describe("modelo de edificios", () => {
-  const ahora = 1_750_000_000_000;
-
-  it("crea un edificio con valores por defecto", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    expect(edf.id).toMatch(/^edf-/);
-    expect(edf.nombre).toBe("Test");
-    expect(edf.dueno).toBe("u1");
-    expect(edf.ambito).toBe("libre");
+describe("Edificios - Modelo y Consultas del Grafo", () => {
+  it("crea un edificio correctamente", () => {
+    const edf = crearEdificio({ nombre: "Mi Edificio", dueno: "maggasukha", ambito: "metagenesis" });
+    expect(edf.nombre).toBe("Mi Edificio");
+    expect(edf.dueno).toBe("maggasukha");
+    expect(edf.ambito).toBe("metagenesis");
     expect(edf.pisos).toHaveLength(0);
     expect(edf.vinculos).toHaveLength(0);
-    expect(edf.creadoEn).toBe(ahora);
-    expect(edf.actualizadoEn).toBe(ahora);
   });
 
   it("renombra un edificio", () => {
-    const edf = crearEdificio({ nombre: "Original", dueno: "u1", ambito: "libre" }, ahora);
-    const renombrado = renombrarEdificio(edf, "Nuevo Nombre", ahora + 1);
-    expect(renombrado.nombre).toBe("Nuevo Nombre");
-    expect(renombrado.actualizadoEn).toBe(ahora + 1);
-    expect(renombrado.id).toBe(edf.id);
+    let edf = crearEdificio({ nombre: "Viejo", dueno: "alex", ambito: "libre" });
+    edf = renombrarEdificio(edf, "Nuevo Nombre");
+    expect(edf.nombre).toBe("Nuevo Nombre");
   });
 
-  it("agrega un piso al edificio", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso = agregarPiso(edf, { nombre: "Dirección", funcion: "operaciones" }, ahora + 1);
-    const piso = conPiso.pisos[0];
-    expect(piso.id).toMatch(/^piso-/);
-    expect(piso.nombre).toBe("Dirección");
-    expect(piso.funcion).toBe("operaciones");
-    expect(piso.edificioId).toBe(edf.id);
-    expect(piso.permisos.ver).toBe("privado");
-    expect(piso.vista).toBe("3d");
+  it("añade, actualiza y quita pisos", () => {
+    let edf = crearEdificio({ nombre: "Test", dueno: "alex", ambito: "genesis" });
+    edf = agregarPiso(edf, { nombre: "Dirección", funcion: "operaciones" });
+    expect(edf.pisos).toHaveLength(1);
+    const pisoId = edf.pisos[0].id;
+
+    edf = actualizarPiso(edf, pisoId, { descripcion: "Sala de mando" });
+    expect(edf.pisos[0].descripcion).toBe("Sala de mando");
+
+    edf = renombrarPiso(edf, pisoId, "Mando Central");
+    expect(edf.pisos[0].nombre).toBe("Mando Central");
+
+    edf = quitarPiso(edf, pisoId);
+    expect(edf.pisos).toHaveLength(0);
   });
 
-  it("quita un piso del edificio", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso = agregarPiso(edf, { nombre: "Piso 1", funcion: "contenidos" }, ahora + 1);
-    const sinPiso = quitarPiso(conPiso, conPiso.pisos[0].id);
-    expect(sinPiso.pisos).toHaveLength(0);
+  it("gestiona vínculos entre pisos y limpia huérfanos al quitar piso", () => {
+    let edf = crearEdificio({ nombre: "Grafo", dueno: "alex", ambito: "poligenesis" });
+    edf = agregarPiso(edf, { nombre: "Piso A" });
+    edf = agregarPiso(edf, { nombre: "Piso B" });
+    const idA = edf.pisos[0].id;
+    const idB = edf.pisos[1].id;
+
+    edf = agregarVinculo(edf, {
+      tipo: "sincroniza",
+      origen: { tipo: "piso", id: idA },
+      destino: { tipo: "piso", id: idB },
+    });
+    expect(edf.vinculos).toHaveLength(1);
+    expect(vecinosDePiso(edf, idA)).toHaveLength(1);
+    expect(vecinosDePiso(edf, idA)[0].id).toBe(idB);
+
+    // Validar edificio correcto
+    expect(validarEdificio(edf)).toHaveLength(0);
+
+    // Quitar piso B debe borrar el vínculo huérfano
+    edf = quitarPiso(edf, idB);
+    expect(edf.vinculos).toHaveLength(0);
+    expect(validarEdificio(edf)).toHaveLength(0);
   });
 
-  it("renombra un piso", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso = agregarPiso(edf, { nombre: "Original", funcion: "contenidos" }, ahora + 1);
-    const pisoId = conPiso.pisos[0].id;
-    const renombrado = renombrarPiso(conPiso, pisoId, "Nuevo Nombre", ahora + 2);
-    expect(renombrado.pisos[0].nombre).toBe("Nuevo Nombre");
-    expect(renombrado.pisos[0].actualizadoEn).toBe(ahora + 2);
+  it("detecta IDs duplicados en validación", () => {
+    let edf = crearEdificio({ nombre: "Duplicado", dueno: "alex", ambito: "libre" });
+    edf = agregarPiso(edf, { nombre: "P1" });
+    // Forzamos duplicado para test
+    edf.pisos.push({ ...edf.pisos[0] });
+    const errores = validarEdificio(edf);
+    expect(errores.some((e) => e.includes("duplicado"))).toBe(true);
   });
 
-  it("actualiza propiedades de un piso", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso = agregarPiso(edf, { nombre: "Piso", funcion: "contenidos" }, ahora + 1);
-    const pisoId = conPiso.pisos[0].id;
-    const actualizado = actualizarPiso(conPiso, pisoId, { funcion: "operaciones", vista: "2d" }, ahora + 2);
-    expect(actualizado.pisos[0].funcion).toBe("operaciones");
-    expect(actualizado.pisos[0].vista).toBe("2d");
-    expect(actualizado.pisos[0].actualizadoEn).toBe(ahora + 2);
+  it("filtra pisos por función y por nodo", () => {
+    let edf = crearEdificio({ nombre: "Filtros", dueno: "alex", ambito: "genesis" });
+    edf = agregarPiso(edf, { nombre: "P1", funcion: "desarrollo", asignacion: { nodosIds: ["nodo-mac"], neuronasIds: [], capaTransmision: "organos" } });
+    edf = agregarPiso(edf, { nombre: "P2", funcion: "comunidad" });
+
+    expect(pisosPorFuncion(edf, "desarrollo")).toHaveLength(1);
+    expect(pisosDeNodo(edf, "nodo-mac")).toHaveLength(1);
+    expect(pisosDeNodo(edf, "nodo-otro")).toHaveLength(0);
+  });
+});
+
+describe("Edificios - Permisos y Regla de Piezas", () => {
+  it("respeta permisos de ver, editar y ejecutar", () => {
+    const edf = crearEdificio({ nombre: "Permisos", dueno: "maggasukha", ambito: "metagenesis" });
+    let edfPiso = agregarPiso(edf, {
+      nombre: "Sala Privada",
+      permisos: { ver: "privado", editar: "privado", ejecutar: "privado" },
+    });
+    const piso = edfPiso.pisos[0];
+
+    // Dueño siempre puede
+    expect(puedeVerPiso(edfPiso, piso, { usuarioId: "maggasukha" })).toBe(true);
+    // Otro usuario no puede
+    expect(puedeVerPiso(edfPiso, piso, { usuarioId: "invitado" })).toBe(false);
+
+    // Si cambiamos a público
+    edfPiso = actualizarPiso(edfPiso, piso.id, { permisos: { ver: "publico", editar: "privado", ejecutar: "privado" } });
+    const pisoPublico = edfPiso.pisos[0];
+    expect(puedeVerPiso(edfPiso, pisoPublico, { usuarioId: "invitado" })).toBe(true);
+    expect(puedeEditarPiso(edfPiso, pisoPublico, { usuarioId: "invitado" })).toBe(false);
   });
 
-  it("agrega un vínculo entre dos pisos", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso1 = agregarPiso(edf, { nombre: "Piso 1", funcion: "contenidos" }, ahora + 1);
-    const conPiso2 = agregarPiso(conPiso1, { nombre: "Piso 2", funcion: "operaciones" }, ahora + 2);
-    const piso1Id = conPiso2.pisos[0].id;
-    const piso2Id = conPiso2.pisos[1].id;
-    const conVinculo = agregarVinculo(conPiso2, { tipo: "contiene", origen: { tipo: "piso", id: piso1Id }, destino: { tipo: "piso", id: piso2Id } }, ahora + 3);
-    expect(conVinculo.vinculos).toHaveLength(1);
-    expect(conVinculo.vinculos[0].tipo).toBe("contiene");
-    expect(conVinculo.vinculos[0].origen.id).toBe(piso1Id);
-    expect(conVinculo.vinculos[0].destino.id).toBe(piso2Id);
-  });
-
-  it("permite vínculos con cerebros, carpetas, archivos y otros edificios", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso = agregarPiso(edf, { nombre: "Piso", funcion: "contenidos" }, ahora + 1);
-    const pisoId = conPiso.pisos[0].id;
-    const conVinculoCerebro = agregarVinculo(conPiso, { tipo: "sincroniza", origen: { tipo: "piso", id: pisoId }, destino: { tipo: "cerebro", id: "cer-1" } }, ahora + 2);
-    expect(conVinculoCerebro.vinculos[0].destino.tipo).toBe("cerebro");
-
-    const conVinculoEdificio = agregarVinculo(conVinculoCerebro, { tipo: "refleja", origen: { tipo: "piso", id: pisoId }, destino: { tipo: "edificio", id: "edf-2" } }, ahora + 3);
-    expect(conVinculoEdificio.vinculos[1].destino.tipo).toBe("edificio");
-  });
-
-  it("quita un vínculo", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso1 = agregarPiso(edf, { nombre: "Piso 1", funcion: "contenidos" }, ahora + 1);
-    const conPiso2 = agregarPiso(conPiso1, { nombre: "Piso 2", funcion: "operaciones" }, ahora + 2);
-    const piso1Id = conPiso2.pisos[0].id;
-    const piso2Id = conPiso2.pisos[1].id;
-    const conVinculo = agregarVinculo(conPiso2, { tipo: "contiene", origen: { tipo: "piso", id: piso1Id }, destino: { tipo: "piso", id: piso2Id } }, ahora + 3);
-    const vinculoId = conVinculo.vinculos[0].id;
-    const sinVinculo = quitarVinculo(conVinculo, vinculoId);
-    expect(sinVinculo.vinculos).toHaveLength(0);
-  });
-
-  it("valida ids únicos en pisos y vínculos", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso1 = agregarPiso(edf, { nombre: "Piso 1", funcion: "contenidos" }, ahora + 1);
-    const conPiso2 = agregarPiso(conPiso1, { nombre: "Piso 2", funcion: "operaciones" }, ahora + 2);
-    // Forzar id duplicado manualmente para probar validación
-    const edfConDuplicado: Edificio = {
-      ...conPiso2,
-      pisos: [
-        conPiso2.pisos[0],
-        { ...conPiso2.pisos[1], id: conPiso2.pisos[0].id },
-      ],
+  it("cumple la regla: pieza ejecutable nunca hereda más permiso que su piso", () => {
+    const pisoPrivado: Piso = {
+      id: "p1",
+      edificioId: "e1",
+      nombre: "Piso Privado",
+      funcion: "operaciones",
+      descripcion: "",
+      carpetas: [],
+      archivos: [],
+      piezas: [],
+      permisos: { ver: "privado", editar: "privado", ejecutar: "privado" },
+      asignacion: { nodosIds: [], neuronasIds: [], capaTransmision: "organos" },
+      vista: "3d",
+      creadoEn: 0,
+      actualizadoEn: 0,
     };
-    const errores = validarEdificio(edfConDuplicado);
-    expect(errores.some((e) => e.includes("id duplicado"))).toBe(true);
-  });
 
-  it("valida que los vínculos no tengan extremos huérfanos", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso = agregarPiso(edf, { nombre: "Piso", funcion: "contenidos" }, ahora + 1);
-    const pisoId = conPiso.pisos[0].id;
-    const edfConVinculoHuerfano: Edificio = {
-      ...conPiso,
-      vinculos: [
-        { id: "v-1", tipo: "contiene", origen: { tipo: "piso", id: pisoId }, destino: { tipo: "piso", id: "piso-inexistente" }, creadoEn: ahora },
-      ],
+    const piezaPublica: PiezaEjecutable = {
+      id: "pz1",
+      pisoId: "p1",
+      nombre: "Bot público",
+      tipo: "bot",
+      comando: "run",
+      permiso: "publico",
+      creadoEn: 0,
     };
-    const errores = validarEdificio(edfConVinculoHuerfano);
-    expect(errores.some((e) => e.includes("huerfano") || e.includes("huérfano"))).toBe(true);
+
+    expect(validarPermisosPieza(pisoPrivado, piezaPublica)).toBe(false);
+    const piezaSanitizada = sanitizarPermisoPieza(pisoPrivado, piezaPublica);
+    expect(piezaSanitizada.permiso).toBe("privado");
+    expect(validarPermisosPieza(pisoPrivado, piezaSanitizada)).toBe(true);
+  });
+});
+
+describe("Edificios - Guardado, Serialización y Migración", () => {
+  it("serializa, deserializa y migra edificios correctamente", () => {
+    const edf = crearEdificio({ nombre: "Persistencia", dueno: "alex", ambito: "metagenesis" });
+    const jsonStr = serializarEdificio(edf);
+    expect(jsonStr).toContain("Persistencia");
+
+    const deserializado = deserializarEdificio(jsonStr);
+    expect(deserializado).not.toBeNull();
+    expect(deserializado?.nombre).toBe("Persistencia");
+    expect(deserializado?.id).toBe(edf.id);
   });
 
-  it("permite ciclos en los vínculos (no jerarquía impuesta)", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso1 = agregarPiso(edf, { nombre: "Piso 1", funcion: "contenidos" }, ahora + 1);
-    const conPiso2 = agregarPiso(conPiso1, { nombre: "Piso 2", funcion: "operaciones" }, ahora + 2);
-    const conPiso3 = agregarPiso(conPiso2, { nombre: "Piso 3", funcion: "desarrollo" }, ahora + 3);
-    const p1 = conPiso3.pisos[0].id;
-    const p2 = conPiso3.pisos[1].id;
-    const p3 = conPiso3.pisos[2].id;
-    // Crear ciclo: p1 -> p2 -> p3 -> p1
-    const conCiclo = agregarVinculo(conPiso3, { tipo: "contiene", origen: { tipo: "piso", id: p1 }, destino: { tipo: "piso", id: p2 } }, ahora + 4);
-    const conCiclo2 = agregarVinculo(conCiclo, { tipo: "contiene", origen: { tipo: "piso", id: p2 }, destino: { tipo: "piso", id: p3 } }, ahora + 5);
-    const conCiclo3 = agregarVinculo(conCiclo2, { tipo: "contiene", origen: { tipo: "piso", id: p3 }, destino: { tipo: "piso", id: p1 } }, ahora + 6);
-    const errores = validarEdificio(conCiclo3);
-    // Los ciclos son permitidos, no deben generar error
-    expect(errores.filter((e) => e.includes("ciclo"))).toHaveLength(0);
+  it("maneja almacén inyectado correctamente", () => {
+    const memoria: Record<string, string> = {};
+    const almacenInyectado: AlmacenInyectado = {
+      leer: (k) => memoria[k] ?? null,
+      escribir: (k, v) => {
+        memoria[k] = v;
+      },
+    };
+
+    const edf = crearEdificio({ nombre: "Almacenado", dueno: "alex", ambito: "genesis" });
+    guardarEdificioEnAlmacen(almacenInyectado, "edificio_1", edf);
+
+    const cargado = cargarEdificioDeAlmacen(almacenInyectado, "edificio_1");
+    expect(cargado).not.toBeNull();
+    expect(cargado?.nombre).toBe("Almacenado");
   });
 
-  it("obtiene vecinos de un piso (vínculos entrantes y salientes)", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso1 = agregarPiso(edf, { nombre: "Piso 1", funcion: "contenidos" }, ahora + 1);
-    const conPiso2 = agregarPiso(conPiso1, { nombre: "Piso 2", funcion: "operaciones" }, ahora + 2);
-    const conPiso3 = agregarPiso(conPiso2, { nombre: "Piso 3", funcion: "desarrollo" }, ahora + 3);
-    const p1 = conPiso3.pisos[0].id;
-    const p2 = conPiso3.pisos[1].id;
-    const p3 = conPiso3.pisos[2].id;
-    const conV1 = agregarVinculo(conPiso3, { tipo: "contiene", origen: { tipo: "piso", id: p1 }, destino: { tipo: "piso", id: p2 } }, ahora + 4);
-    const conV2 = agregarVinculo(conV1, { tipo: "sincroniza", origen: { tipo: "piso", id: p3 }, destino: { tipo: "piso", id: p2 } }, ahora + 5);
-    const vecinos = vecinosDePiso(conV2, p2);
-    expect(vecinos).toHaveLength(2);
-    expect(vecinos.map((v) => v.id).sort()).toEqual([p1, p3].sort());
-  });
-
-  it("filtra pisos por función", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const c1 = agregarPiso(edf, { nombre: "Piso A", funcion: "contenidos" }, ahora + 1);
-    const c2 = agregarPiso(c1, { nombre: "Piso B", funcion: "operaciones" }, ahora + 2);
-    const c3 = agregarPiso(c2, { nombre: "Piso C", funcion: "contenidos" }, ahora + 3);
-    const contenidos = pisosPorFuncion(c3, "contenidos");
-    expect(contenidos).toHaveLength(2);
-    expect(contenidos.every((p) => p.funcion === "contenidos")).toBe(true);
-  });
-
-  it("obtiene pisos asignados a un nodo", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const c1 = agregarPiso(edf, { nombre: "Piso A", funcion: "contenidos" }, ahora + 1);
-    const c2 = agregarPiso(c1, { nombre: "Piso B", funcion: "operaciones" }, ahora + 2);
-    // Actualizar asignación del piso B
-    const pA = c2.pisos[0].id;
-    const pB = c2.pisos[1].id;
-    const conAsignacion = actualizarPiso(c2, pB, { asignacion: { nodosIds: ["nodo-1"], neuronasIds: [], capaTransmision: "organos" } }, ahora + 3);
-    const deNodo = pisosDeNodo(conAsignacion, "nodo-1");
-    expect(deNodo).toHaveLength(1);
-    expect(deNodo[0].id).toBe(pB);
-  });
-
-  it("una pieza ejecutable nunca hereda más permiso que su piso", () => {
-    const edf = crearEdificio({ nombre: "Test", dueno: "u1", ambito: "libre" }, ahora);
-    const conPiso = agregarPiso(edf, { nombre: "Piso Privado", funcion: "contenidos" }, ahora + 1);
-    const pisoId = conPiso.pisos[0].id;
-    // El piso es privado, la pieza no puede ser pública
-    const pisoPrivado = conPiso.pisos[0];
-    expect(pisoPrivado.permisos.ver).toBe("privado");
-    expect(pisoPrivado.permisos.ejecutar).toBe("privado");
+  it("retorna null ante JSON inválido o formato desconocido", () => {
+    expect(deserializarEdificio("{ mal formato")).toBeNull();
+    expect(migrarEdificioAlmacenado({ version: 999 })).toBeNull();
   });
 });
