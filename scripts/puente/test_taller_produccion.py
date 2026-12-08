@@ -4,6 +4,7 @@ import sys
 import unittest
 from unittest import mock
 
+# Mock PIL before importing taller_produccion
 mock_pil = mock.MagicMock()
 mock_image = mock.MagicMock()
 mock_image.convert.return_value = mock_image
@@ -60,19 +61,18 @@ class Taller(unittest.TestCase):
             self.assertTrue(T.ruta_maggabox(3, "x", shell=False).startswith("~/"))
 
     def test_productores_por_plan(self):
-        self.assertEqual(T.PRODUCTORES["PAZ1202"]["05"], "referencias")
-        self.assertEqual(T.PRODUCTORES["PAZ1202"]["06"], "assets")
-        self.assertEqual(T.PRODUCTORES["PAZ1202"]["07"], "higgsfield")
-        self.assertEqual(T.PRODUCTORES["PAZ1202"]["08"], "montaje")
+        self.assertEqual(T.PRODUCTORES["PAZ1202"], {"05": "referencias", "06": "assets", "07": "higgsfield"})
         self.assertNotIn("bocetos", T.PRODUCTORES["IDA1201"].values())
         self.assertFalse(T.sin_nombres("Concilio · Maggasukha"))
         self.assertTrue(T.sin_nombres("El Concilio del Exocórtex"))
         self.assertIn("01", T.PRODUCTORES["IDA1201"])
 
     def test_sin_nombres_entrega_regla_pantalla_vs_manifiesto(self):
+        # En pantalla: siempre prohibido incluso Maggasukha
         self.assertFalse(T.sin_nombres_entrega("tarjetas/R01_16x9.html", "<p>Maggasukha</p>"))
         self.assertFalse(T.sin_nombres_entrega("subtitulos-seguros/sub.ass", "Dialogue: ... Maggasukha"))
         self.assertFalse(T.sin_nombres_entrega("svg-editables/R01.svg", "<text>Maggasukha</text>"))
+        # En manifiestos técnicos: rutas/cuenta/voz Acto V de Aurora permitidos; nombres civiles siempre prohibidos
         self.assertTrue(T.sin_nombres_entrega(
             "LEEME.md",
             "En la Maggabox: `~/StarSeed-almacen/capas_privadas/maggasukha/produccion-starseed/`",
@@ -140,7 +140,7 @@ class Taller(unittest.TestCase):
         """En la Mac, ejecuta bocetos_motor.py localmente."""
         man = {"escenas": [{"escena": "esc01", "titulo": "Test", "formato": "16:9", "duracion_s": 4,
                            "fondo": "#0A0F1D", "camara": {"lente_mm": 35, "pos": [0, -6, 1.6], "mira": [0, 0, 0.8],
-                                                          "movimiento": "static", "f": 2.8},
+                                                        "movimiento": "static", "f": 2.8},
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch("taller_produccion.subprocess.run") as mrun:
             mrun.return_value.returncode = 0
@@ -160,16 +160,17 @@ class Taller(unittest.TestCase):
         """En el A1, ejecuta bocetos_motor.py vía SSH."""
         man = {"escenas": [{"escena": "esc01", "titulo": "Test", "formato": "16:9", "duracion_s": 4,
                            "fondo": "#0A0F1D", "camara": {"lente_mm": 35, "pos": [0, -6, 1.6], "mira": [0, 0, 0.8],
-                                                          "movimiento": "static", "f": 2.8},
+                                                        "movimiento": "static", "f": 2.8},
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch.object(T, "mb") as mmb:
+            # mb returns JSON lines for each scene
             mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 10.5}')
-            with mock.patch("taller_produccion.D.escribir"):
-                with mock.patch("taller_produccion.shutil.copy"):
-                    with mock.patch("taller_produccion.os.path.exists", return_value=True):
-                        with mock.patch("taller_produccion.subprocess.run") as mrun:
-                            mrun.return_value.returncode = 0
-                            with mock.patch("taller_produccion.os.remove"):
+            with mock.patch("taller_produccion.os.makedirs", side_effect=os.makedirs):
+                with mock.patch("taller_produccion.D.escribir"):
+                    with mock.patch("taller_produccion.shutil.copy"):
+                        with mock.patch("taller_produccion.os.path.exists", return_value=True):
+                            with mock.patch("taller_produccion.subprocess.run") as mrun:
+                                mrun.return_value.returncode = 0
                                 resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
         self.assertIn("escenas", resumen)
 
@@ -177,16 +178,16 @@ class Taller(unittest.TestCase):
         """En la Maggabox, ejecuta bocetos_motor.py vía SSH."""
         man = {"escenas": [{"escena": "esc01", "titulo": "Test", "formato": "16:9", "duracion_s": 4,
                            "fondo": "#0A0F1D", "camara": {"lente_mm": 35, "pos": [0, -6, 1.6], "mira": [0, 0, 0.8],
-                                                          "movimiento": "static", "f": 2.8},
+                                                        "movimiento": "static", "f": 2.8},
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch.object(T, "mb") as mmb:
             mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 12.0}')
-            with mock.patch("taller_produccion.D.escribir"):
-                with mock.patch("taller_produccion.shutil.copy"):
-                    with mock.patch("taller_produccion.os.path.exists", return_value=True):
-                        with mock.patch("taller_produccion.subprocess.run") as mrun:
-                            mrun.return_value.returncode = 0
-                            with mock.patch("taller_produccion.os.remove"):
+            with mock.patch("taller_produccion.os.makedirs", side_effect=os.makedirs):
+                with mock.patch("taller_produccion.D.escribir"):
+                    with mock.patch("taller_produccion.shutil.copy"):
+                        with mock.patch("taller_produccion.os.path.exists", return_value=True):
+                            with mock.patch("taller_produccion.subprocess.run") as mrun:
+                                mrun.return_value.returncode = 0
                                 resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
         self.assertIn("escenas", resumen)
 
@@ -198,91 +199,3 @@ class Higgsfield1201(unittest.TestCase):
         self.assertEqual(T.emparejar_modelo("Kling 3.0 (image-to-video)", cat), "kling_3_0")
         self.assertEqual(T.emparejar_modelo("Veo", cat), "veo_4")
         self.assertIsNone(T.emparejar_modelo("MAGI-2", cat))
-
-    def test_validar_montaje(self):
-        man = {
-            "bloques": [{"id": "B01", "titulo": "Apertura", "escenas": ["esc01"]}],
-            "capsulas": [{"id": "C01", "titulo": "Capsula 1", "escenas": ["esc01"], "formato": "9:16"}],
-        }
-        self.assertTrue(T.validar("montaje", man))
-        self.assertFalse(T.validar("montaje", {"bloques": []}))
-        self.assertFalse(T.validar("montaje", {"capsulas": [{"id": "C01"}]}))
-
-    def test_plan_montaje_bloques_y_capsulas(self):
-        man = {
-            "bloques": [
-                {"id": "B01", "titulo": "Origen", "escenas": ["esc01", "esc02"]},
-                {"id": "B02", "titulo": "Cierre", "escenas": ["esc03"]},
-            ],
-            "capsulas": [
-                {"id": "C01", "titulo": "Vertical 1", "escenas": ["esc01"], "formato": "9:16", "duracion_objetivo_s": 30},
-                {"id": "C02", "titulo": "Vertical 2", "escenas": ["esc02"], "formato": "9:16", "duracion_objetivo_s": 20},
-                {"id": "C03", "titulo": "Vertical 3", "escenas": ["esc03"], "formato": "9:16", "duracion_objetivo_s": 15},
-            ],
-        }
-        mats = {
-            "esc01": {"mp4": "/m/04/animaticas/esc01.mp4", "duracion_s": 8},
-            "esc02": {"mp4": "/m/04/animaticas/esc02.mp4", "duracion_s": 6},
-            "esc03": {"mp4": "/m/04/animaticas/esc03.mp4", "duracion_s": 10},
-        }
-        plan = T.plan_montaje(man, mats, intro="/m/intro.mp4", intro_duracion_s=29.6)
-        self.assertEqual([b["id"] for b in plan["bloques"]], ["B01", "B02"])
-        self.assertEqual([c["id"] for c in plan["capsulas"]], ["C01", "C02", "C03"])
-        # B01 dura 14s (<60) sin intro; B01+B02? cada bloque se evalúa solo
-        self.assertFalse(plan["bloques"][0]["con_intro"])
-        # cápsulas cortas sin intro
-        self.assertFalse(plan["capsulas"][0]["con_intro"])
-        # formato cápsula vertical
-        self.assertEqual(plan["capsulas"][0]["formato"], "9:16")
-
-    def test_plan_montaje_intro_solo_si_larga(self):
-        man = {"bloques": [{"id": "B01", "titulo": "Largo", "escenas": ["a", "b"]}], "capsulas": []}
-        mats = {"a": {"mp4": "/a.mp4", "duracion_s": 40}, "b": {"mp4": "/b.mp4", "duracion_s": 30}}
-        plan = T.plan_montaje(man, mats, intro="/intro.mp4", intro_duracion_s=29.6)
-        self.assertTrue(plan["bloques"][0]["con_intro"])
-        self.assertEqual(plan["bloques"][0]["duracion_total_s"], 99.6)
-
-    def test_producir_montaje_genera_archivos(self):
-        man = {
-            "bloques": [{"id": "B01", "titulo": "Origen", "escenas": ["esc01"]}],
-            "capsulas": [
-                {"id": "C01", "titulo": "V1", "escenas": ["esc01"], "formato": "9:16"},
-                {"id": "C02", "titulo": "V2", "escenas": ["esc01"], "formato": "9:16"},
-                {"id": "C03", "titulo": "V3", "escenas": ["esc01"], "formato": "9:16"},
-            ],
-        }
-        import tempfile, os
-        with tempfile.TemporaryDirectory() as td:
-            out = os.path.join(td, "out")
-            os.makedirs(out)
-            base4 = os.path.join(td, "PAZ1202", "03", "04", "material", "animaticas")
-            os.makedirs(base4)
-            open(os.path.join(base4, "esc01.mp4"), "wb").write(b"x")
-            base5 = os.path.join(td, "PAZ1202", "03", "05", "material", "tarjetas")
-            os.makedirs(base5)
-            open(os.path.join(base5, "R01_9x16.png"), "wb").write(b"p")
-            intro = os.path.join(td, "intro.mp4")
-            open(intro, "wb").write(b"i")
-            calls = []
-
-            def fake_run(cmd, **kw):
-                calls.append(cmd)
-                if cmd and cmd[0] == "ffmpeg":
-                    salida = cmd[-1]
-                    if isinstance(salida, str) and salida.endswith(".mp4"):
-                        os.makedirs(os.path.dirname(salida), exist_ok=True)
-                        open(salida, "wb").write(b"v")
-                class R:
-                    returncode = 0
-                    stdout = ""
-                    stderr = ""
-                return R()
-
-            with mock.patch("taller_produccion.subprocess.run", side_effect=fake_run), \
-                 mock.patch("taller_produccion._duracion_video", return_value=5.0), \
-                 mock.patch("taller_produccion.buscar_intro_canonica", return_value=intro):
-                resumen, indice = T.producir_montaje(man, out, "PAZ1202", 3, taller_base=td)
-            self.assertIn("B01", indice)
-            self.assertIn("C01", indice)
-            self.assertTrue(any(isinstance(c, list) and c and c[0] == "ffmpeg" for c in calls))
-            self.assertTrue(os.path.exists(os.path.join(out, "montaje.json")))
