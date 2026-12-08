@@ -422,11 +422,16 @@ class Nodo:
             res = enlace.latir_puerta(latido, puntos)
             if res is None:
                 # La puerta no respondió: esta vuelta (y las siguientes, hasta que vuelva) por el bus.
-                # Se vuelve a probar en 5 min (una llave sin dar de alta da 403 y no debe rebotar cada vuelta).
+                # Si en la última hora vio un líder por la puerta, no reclama el liderazgo:
+                # sigue de seguidor y reintenta la puerta la próxima vuelta.
+                if self.mem.get("ultimo_lider_puerta_ts") and t - self.mem["ultimo_lider_puerta_ts"] < 3600:
+                    self.mem["puerta_vio_lider_reciente"] = True
+                else:
+                    self.mem.pop("puerta_vio_lider_reciente", None)
                 self.mem["puerta_motivo"] = "la puerta de datos no respondió; sigo por el bus"
                 self.mem["puerta_reintento"] = t + PUERTA_REINTENTO_S
                 enlace = self.enlace = B.EnlaceBus(enlace.rest, self.yo)  # relee su ventana entera
-                informe["enlace"] = "bus (la puerta no respondió)"
+                informe["enlace"] = "bus (la puerta no responded)"
             else:
                 arr = enlace.arriendo or {}
                 decision = {"lider": arr.get("lider"), "termino": int(arr.get("termino") or 0), "reclamar": False,
@@ -438,7 +443,7 @@ class Nodo:
                 if arr.get("lider"):
                     latido.update(lider_visto=arr.get("lider"), termino_visto=int(arr.get("termino") or 0),
                                   puntos_lider=int(arr.get("puntos") or 0))
-                enlace.espejo(latido, t)
+                                    self.mem["ultimo_lider_puerta_ts"] = enlace.espejo(latido, t)
                 self.mem["ultimo_latido"] = t
                 ordenes = enlace.ordenes_de_puerta() + enlace.ordenes_del_bus(t)
                 nov["asignaciones"] = list(enlace.asignaciones)
@@ -447,6 +452,10 @@ class Nodo:
             vivos = L.nodos_vivos(nov["latidos"], nov["bajas"], t)
             vivos[self.yo] = dict(latido, desde=float((vivos.get(self.yo) or {}).get("desde") or t))
             decision = L.elegir_lider(self.yo, puntos, vivos, nov["reclamos"], nov["latidos"], t)
+            # PDA1011: Si el nodo vio un líder por la puerta recientemente (últimas 1h)
+            # y ahora cayó a bus/tablas por rechazo, no reclama el liderazgo: sigue seguidor.
+            if self.mem.get("puerta_vio_lider_reciente", False):
+                decision["reclamar"] = False
             if decision["reclamar"]:
                 enlace.reclamar(decision["termino"], puntos, decision["motivo"], t)
             # En el latido va el líder RECLAMADO (o el mío si lo reclamo ahora), nunca una propuesta.

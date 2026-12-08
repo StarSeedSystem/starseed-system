@@ -251,26 +251,68 @@ def _medio_de_nodo(nodo):
 
 def alta_nodos():
     """(PDA1011) Da de alta en la puerta (ficha admin, `POST /v1/admin/nodos`) la llave del nodo de
-    MetaGenesis de esta Mac y la del A1. Solo viaja la HUELLA; cada llave se crea donde vive si falta."""
+    MetaGenesis de esta Mac y la del A1. Solo viaja la HUELLA; cada llave se crea donde vive si falta.
+    Si se llama sin argumentos, también da de alta todos los nodos registrados en las tablas que falten
+    en la puerta."""
     env = on._env_local()
     url, ficha = env.get("PUERTA_DATOS_URL", "").rstrip("/"), env.get("PUERTA_DATOS_FICHA_ADMIN", "")
     if not url.startswith("https://") or not ficha.startswith("pd_"):
         return {"ok": False, "motivo": "faltan PUERTA_DATOS_URL o PUERTA_DATOS_FICHA_ADMIN en ~/.starseed/env"}
     nodos = []
-    r = subprocess.run([sys.executable, os.path.join(DIR, "nodo_metagenesis.py"), "llave"], capture_output=True,
-                       text=True, timeout=60)
-    mac = _llave_de_nodo(r.stdout)
-    if mac:
-        nodos.append(mac)
-    a1 = None
-    if on._ip():
-        _, salida = on.ssh("sudo -u starseed -H python3 /opt/starseed/nodo/metagenesis/nodo_metagenesis.py llave", timeout=60)
-        a1 = _llave_de_nodo(salida)
-        if a1:
-            nodos.append(a1)
     hechos = []
-    for nodo, huella in nodos:
-        cuerpo = json.dumps({"nodo": nodo, "medio": _medio_de_nodo(nodo), "huella": huella}).encode()
+    if len(sys.argv) > 1 and sys.argv[1] != "alta-nodos":
+        # Con argumentos: --nodo <id> --huella <64 hex> [--medio <valor>]
+        # Parsear args restantes
+        args = {}
+        i = 1
+        while i < len(sys.argv):
+            if sys.argv[i] == "--nodo" and i + 1 < len(sys.argv):
+                args["nodo"] = sys.argv[i + 1]; i += 2
+            elif sys.argv[i] == "--huella" and i + 1 < len(sys.argv):
+                args["huella"] = sys.argv[i + 1]; i += 2
+            elif sys.argv[i] == "--medio" and i + 1 < len(sys.argv):
+                args["medio"] = sys.argv[i + 1]; i += 2
+            else:
+                i += 1
+        if "nodo" in args and "huella" in args:
+            medio = args.get("medio", _medio_de_nodo(args["nodo"]))
+            huella = args["huella"]
+            if re.match(r"^[0-9a-f]{64}$", huella):
+                nodos.append((args["nodo"], medio, huella))
+    else:
+        # Sin argumentos: dar de alta la Mac y el A1 como hoy
+        r = subprocess.run([sys.executable, os.path.join(DIR, "nodo_metagenesis.py"), "llave"], capture_output=True,
+                           text=True, timeout=60)
+        mac = _llave_de_nodo(r.stdout)
+        if mac:
+            nodos.append(mac)
+        a1 = None
+        if on._ip():
+            _, salida = on.ssh("sudo -u starseed -H python3 /opt/starseed/nodo/metagenesis/nodo_metagenesis.py llave", timeout=60)
+            a1 = _llave_de_nodo(salida)
+            if a1:
+                nodos.append(a1)
+        # Además: dar de alta todos los nodos registrados en tablas que falten en la puerta
+        if on._ip():
+            _, sql_salida = on.ssh("psql -U starseed -d postgres -c \"SELECT nodo, huella FROM puerta_datos_llaves;\" 2>&1", timeout=30)
+            re_llave = re.compile(r"Nodo ([a-z0-9-]+) .*huella de su llave: ([0-9a-f]{64})")
+            for line in (sql_salida or "").splitlines():
+                m = re_llave.search(line)
+                if m:
+                    nodo, huella = m.group(1), m.group(2)
+                    if not any(n == nodo for n, _, _ in nodos):
+                        medio = "oracle-a1" if nodo.startswith("oracle-a1-") else nodo.rsplit("-", 1)[0]
+                        cuerpo = json.dumps({"nodo": nodo, "medio": medio, "huella": huella}).encode()
+                        req = urllib.request.Request(url + "/v1/admin/nodos", data=cuerpo, method="POST",
+                                                     headers={"Authorization": "Bearer " + ficha, "Content-Type": "application/json",
+                                                              "User-Agent": "starseed-puerta/1"})
+                        try:
+                            with urllib.request.urlopen(req, timeout=20) as resp:
+                                hechos.append({"nodo": nodo, "ok": resp.status == 200})
+                        except Exception as e:  # noqa: BLE001
+                            hechos.append({"nodo": nodo, "ok": False, "motivo": on.tachar("%s %s" % (type(e).__name__, getattr(e, "code", "")))})
+    for nodo, medio, huella in nodos:
+        cuerpo = json.dumps({"nodo": nodo, "medio": medio, "huella": huella}).encode()
         req = urllib.request.Request(url + "/v1/admin/nodos", data=cuerpo, method="POST",
                                      headers={"Authorization": "Bearer " + ficha, "Content-Type": "application/json",
                                               "User-Agent": "starseed-puerta/1"})

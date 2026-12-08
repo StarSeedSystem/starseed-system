@@ -98,6 +98,8 @@ NODO="(nodo)"; HUELLA=""; re_llave='Nodo ([A-Za-z0-9._-]+) .*huella de su llave:
 if [ "$SECO" = 1 ]; then echo "  [seco] haría: python3 scripts/puente/nodo_metagenesis.py llave (solo enseña la huella)"
 elif SAL=$(en_destino python3 scripts/puente/nodo_metagenesis.py llave) && echo "$SAL" && [[ $SAL =~ $re_llave ]]; then NODO="${BASH_REMATCH[1]}"; HUELLA="${BASH_REMATCH[2]}"
 else echo "No pude crear la llave del nodo o leer su huella." >&2; exit 1; fi
+# Comando exacto para la Mac: dar de alta el nodo en la puerta de datos y en las tablas
+hacer "alta nodos en puerta y tablas" echo "python3 scripts/puente/puerta_datos.py alta-nodos && python3 scripts/puente/nodo_metagenesis.py registrar --nodo $NODO --huella $HUELLA --medio $(python3 -c 'import sys; print(sys.argv[1] or "neutra")' _)" 
 # Modo contenedor = el contenedor.json de la orden `contenedor` del nodo, que un aparato nuevo no puede recibir aún
 # (no tiene el secreto común, §5): se deja aquí, en su carpeta, antes de arrancar el servicio.
 TRAB=$(( AGENTES < 1 ? 1 : AGENTES ))  # 0 = «en espera» por la batería: se apunta 1 de tope, no 0 para siempre
