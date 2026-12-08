@@ -81,6 +81,8 @@ ORDEN_MOTORES_PRESIDENTE = (
 #: sin clave de API ni plan de Claude. El modelo de plan es para mensajes largos o de plan.
 MODELO_AGY = "gemini-4-neon-medium"  # 01-12: Antigravity retiró gemini-3.8-flash
 MODELO_AGY_PLAN = "gemini-4-neon-medium"
+#: Carpeta de trabajo para llamadas de DIRECCIÓN y PLAN a agy (solo lectura, no espacio de trabajo).
+CARPETA_TRABAJO_AGY = os.path.expanduser("~/.starseed/agy-direccion/")
 
 _CLAVES_PROHIBIDAS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 
@@ -1077,8 +1079,9 @@ def correr_agy_fondo(
         try:
             if es_agy:
                 # Llamada a agy con stdin=DEVNULL, modo plan, timeout extendido
+                # Usa CARPETA_TRABAJO_AGY como cwd: solo lectura, no espacio de trabajo
                 orden = orden_agy(prompt, modelo=modelo, segundos=segundos)
-                rc, salida = correr(orden, entrada=SIN_ENTRADA, segundos=segundos, cwd=Path.cwd())
+                rc, salida = correr(orden, entrada=SIN_ENTRADA, segundos=segundos, cwd=CARPETA_TRABAJO_AGY)
                 datos = leer_agy(salida, rc)
                 texto = datos.get("texto", "")
                 tokens_entrada = datos.get("tokens_entrada", 0)
@@ -1097,8 +1100,8 @@ def correr_agy_fondo(
                 error = None if rc == 0 and texto else (salida.strip() or "hermes falló")
             elif modelo == "codex":
                 # Fallback a Codex
-                orden = orden_codex("gpt-4o", Path.cwd())
-                rc, salida = correr(orden, entrada=prompt, segundos=segundos, cwd=Path.cwd())
+                orden = orden_codex("gpt-4o", CARPETA_TRABAJO_AGY)
+                rc, salida = correr(orden, entrada=prompt, segundos=segundos, cwd=CARPETA_TRABAJO_AGY)
                 texto = salida.strip() if rc == 0 else ""
                 tokens_entrada = 0
                 tokens_salida = 0
@@ -1225,7 +1228,7 @@ def _llamar_agy(prompt: str, modelo=None, timeout=900, run=None, casa=None) -> d
     """Llama a Antigravity (Gemini) vía agy. Devuelve dict estilo equipo_claude."""
     modelo = modelo or "gemini-4-neon-high"
     cmd = orden_agy(prompt, modelo=modelo, segundos=timeout)
-    rc, salida = _extraer_rc_salida((run or correr)(cmd, entrada=None, segundos=timeout, cwd=Path.cwd()))
+    rc, salida = _extraer_rc_salida((run or correr)(cmd, entrada=None, segundos=timeout, cwd=CARPETA_TRABAJO_AGY))
     datos = leer_agy(salida, rc)
     if datos.get("error"):
         return {"ok": False, "error": datos["error"], "texto": "", "json": None, "modelo": modelo, "motor": "agy"}
@@ -1240,8 +1243,8 @@ def _llamar_codex(prompt: str, modelo=None, timeout=900, run=None, casa=None) ->
         modelo = CC.modelo_vigente(modelo or "gpt-5.6-sol") or (modelo or "gpt-5.6-sol")
     except Exception:
         modelo = modelo or "gpt-5.6-sol"
-    cmd = orden_codex(modelo, str(Path.cwd()))
-    rc, salida = _extraer_rc_salida((run or correr)(cmd, entrada=prompt, segundos=timeout, cwd=Path.cwd()))
+    cmd = orden_codex(modelo, CARPETA_TRABAJO_AGY)
+    rc, salida = _extraer_rc_salida((run or correr)(cmd, entrada=prompt, segundos=timeout, cwd=CARPETA_TRABAJO_AGY))
     if rc != 0:
         return {"ok": False, "error": f"codex salió con código {rc}: {salida[:200]}", "texto": "", "json": None, "modelo": modelo, "motor": "codex"}
     try:
