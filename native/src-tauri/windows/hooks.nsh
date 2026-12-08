@@ -22,7 +22,8 @@
 ;    el usuario de la sesión (SDDL: O:BAD:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;IU)).
 ;    NO usar shell libre: solo órdenes tipadas del contrato (ver ayudante_windows_logica.rs).
 ; 6. Añadir iconos NSIS: `native/icons/nsis-header.bmp` (140x60) y `nsis-sidebar.bmp` (150x60).
-; Hasta que exista, el hook usa IfFileExists y avisa sin fallar la instalación.
+; Si falta ayudante.exe, el hook omite el servicio SIN cuadro de mensaje; al desinstalar
+; para y borra el servicio y el .exe.
 
 ; ─── Variables ───
 Var STARSEED_SERVICE_EXISTS
@@ -78,9 +79,7 @@ Function StarSeed_InstallService
     Push $R2
 
     ; Verificar que el ejecutable del ayudante existe
-    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 +3
-    MessageBox MB_ICONSTOP "No se encuentra ${STARSEED_AYUDANTE_EXE}$\nEl servicio no se puede instalar."
-    Goto StarSeed_InstallService_Done
+    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 StarSeed_InstallService_Done
 
     ; Verificar si ya existe
     Call StarSeed_CheckServiceExists
@@ -163,6 +162,11 @@ Function StarSeed_UninstallService
     ${Else}
         DetailPrint "Servicio ${STARSEED_SERVICE_NAME} no existe, nada que desinstalar."
     ${EndIf}
+
+    ; Borrar el ejecutable del ayudante si existe
+    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 +2
+    Delete "${STARSEED_AYUDANTE_EXE}"
+    DetailPrint "Eliminado ${STARSEED_AYUDANTE_EXE}"
 
     Pop $R1
     Pop $R0
