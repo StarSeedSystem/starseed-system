@@ -1,0 +1,141 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ],
+   "id": "DSP1202Bb",
+   "titulo": "Barra de herramientas abiertas de diseño y edición para MetaGenesis y Genesis (parte 1 de 2)",
+   "archivos": [
+    "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/metagenesis/barra-herramientas-diseno-abierto.tsx` (≤110 líneas, sin `any`, `cursor-pointer` en botones/enlaces) que consume `herramientasParaSuperficie('metagenesis')` de `@/lib/library/puente-herramientas-creativas`. Permite seleccionar una etapa (`04 Bocetos`, `05 Referencias`, `06 Assets`, `07 Higgsfield`, `08 Montaje`, `09 Difusión`) y muestra las herramientas open source correspondientes con enlace a la Biblioteca (`/library?q=...`) y a la carpeta de producción. Incluye pruebas en `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx` con `import { describe, it, expect } from 'vitest'`.\n\n## PARTE 1 DE 2 (la dirección dividió DSP1202B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/metagenesis/barra-herramientas-diseno-abierto.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47646801795`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47656021453) falla «tsc»: /bin/bash -e {0}\n2026-12-06T13:38:35.0354270Z env:\n2026-12-06T13:38:35.0354525Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-12-06T13:38:35.0354790Z   DO_NOT_TRACK: 1\n2026-12-06T13:38:35.0355084Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-12-06T13:38:35.0355394Z ##[endgroup]\n2026-12-06T13:42:05.1570519Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:42:05.1578253Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:42:05.4926565Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47646801795:refs/remotes/origin/nube/47646801795\"` y `git cherry-pick --no-commit f98ecb448e9b ee1908821cb9`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/metagenesis/page.tsx, src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx, src/components/metagenesis/barra-herramientas-diseno-abierto.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "DSP1202B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47646801795"
+  },
+  {
+   "id": "ENC1205REF",
+   "ola": "ENC1205",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "Referencia de estilo: análisis del vídeo youtu.be/MLj9Rna0Wuc para la producción de StarSeed (pedido del 02-12, relanzado)",
+   "archivos": [
+    "starseed_memory_root/produccion/referencias/MLj9Rna0Wuc-analisis.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-02 21:10 y 21:29 · Maggasukha (ENC12022107 y ENC12022129, quedaron huérfanos): analizar el vídeo como referencia de estilo profesional; el mensaje al creador queda en la lista de pendientes para revisarlo juntos, sin enviarlo",
+   "prompt": "SOLO DOCUMENTO. Con yt-dlp en la Mac baja SOLO metadatos y subtítulos (--skip-download --write-auto-subs --write-info-json) de https://youtu.be/MLj9Rna0Wuc y analízalo como referencia de estilo para los vídeos de StarSeed: estructura y ritmo, tipos de plano, uso de B-roll, grafismo, color, sonido y música, ganchos, cómo plantea problemas y soluciones, y qué herramientas del arsenal 1205 reproducirían cada recurso (architecture/arsenal-audiovisual-1205.md). Cita literal con marca de tiempo de los subtítulos; nada inventado. Al final, sección «Pendiente con Maggasukha»: borrador de mensaje empático al creador ofreciendo participar en StarSeed OS, basado en las propuestas de síntesis anteriores (busca en starseed_memory_root/sintesis y en la red de resonancia), marcado BORRADOR · NO ENVIAR."
+  },
+  {
+   "ola": "RRM1206",
+   "prioridad": 85,
+   "capacidad": "media",
+   "adelantar": "2026-12-06 19:25 · dirección principal",
+   "id": "RRM1206A-d1",
+   "titulo": "render_remoto.py no puede renderizar en la Maggabox: rutas de la Mac, sin copia de archivos y blender fuera del PATH (parte 1 de 3)",
+   "archivos": [
+    "scripts/arsenal/render_remoto.py"
+   ],
+   "depende": [],
+   "prompt": "`render_previz.py --nodo maggabox` delega en render_remoto.py, que ejecuta en la Maggabox `blender -b -P <ruta de la Mac>` sin copiar antes el motor, el spec ni los recursos, y `blender` no está en el PATH (está en ~/StarSeed-almacen/arsenal/blender/blender). Arréglalo siguiendo el patrón que ya funcionó el 06-12 en ~/.starseed/produccion/taller/HOLO1206/02-geometria/correr.sh: copiar por tar a ~/StarSeed-almacen/taller/<escena>/, un solo Blender con flock, `timeout -k 20 <tope> nice -n 10`, estado.json, traer los PNG de vuelta y CYCLES en CPU cuando el nodo no tiene GPU (EEVEE no arranca sin pantalla). Pruebas con `run` simulado, sin red.\n\n## PARTE 1 DE 3 (la dirección dividió RRM1206A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/arsenal/render_remoto.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "RRM1206A",
+   "revisor": {
+    "origen": "RRM1206A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "REAPLICAR-20261202-061916",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "vitest.config.ts"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-061904. MANIFIESTO.json tiene los detalles.\n\nArchivos: vitest.config.ts\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-061904. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261205-043313",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "starseed_memory_root/produccion/relevo-antigravity.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-043303. MANIFIESTO.json tiene los detalles.\n\nArchivos: starseed_memory_root/produccion/relevo-antigravity.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-043303. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261205-184822",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "scripts/puente/parte_avance.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-184812. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/parte_avance.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-184812. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "ola": "DIR1121C",
+   "tipo": "codigo",
+   "prioridad": 50,
+   "id": "REAPLICAR-20261206-001153-d1",
+   "titulo": "Reaplicar cambios de main en cuarentena (6 archivos) (parte 1 de 2)",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/puente/gobernador-recursos.py",
+    "scripts/puente/mcp_director.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261206-001141. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/enjambre/starseed-enjambre.py, scripts/puente/gobernador-recursos.py, scripts/puente/mcp_director.py, scripts/puente/test_mcp_director.py, scripts/puente/espacios_dedicados.py, scripts/puente/test_espacios_dedicados.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261206-001141. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.\n\n## PARTE 1 DE 2 (la dirección dividió REAPLICAR-20261206-001153: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/enjambre/starseed-enjambre.py, scripts/puente/gobernador-recursos.py, scripts/puente/mcp_director.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "REAPLICAR-20261206-001153",
+   "revisor": {
+    "origen": "REAPLICAR-20261206-001153",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "SUP0411Jc",
+   "importancia": "capacidad",
+   "titulo": "Genesis · las comprobaciones de publicar dejan de leer y parsear los 31 MB de eventos.jsonl en cada llamada",
+   "archivos": [
+    "src/lib/mando/publicacion.ts",
+    "src/lib/mando/publicacion.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave; nunca rutas de un worktree; nunca la IP del A1; nunca pkill, kill -9 ni systemctl; nunca `next build` en la Mac; nunca borrar: lo que sobre se MUEVE a ~/.starseed/cuarentena/. Funciones de decisión PURAS con pruebas; solo pytest/vitest de lo tocado; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nMedido el 04-11 a las 23:57 con `GET /api/mando/memoria-servidor` (SUP0411H): el servidor de Genesis tiene 1022 MB de montón vivo con un techo de 2096 MB, y 668 MB son `large_object_space` (cadenas y arrays grandes) frente a 8,6 MB de código. El 04-11 murió tres veces por «JavaScript heap out of memory». Dos lecturas de archivos enteros que no dejan de crecer explican buena parte: `leerComprobaciones()` (src/lib/mando/publicacion.ts, la usa `leerPublicacion()` y con ella `GET /api/mando/publicacion`) hace `readFile` de `starseed_memory_root/olas/eventos.jsonl` ENTERO (31,5 MB el 04-11) y `interpretarComprobaciones` hace `JSON.parse` de sus ~200 000 líneas en cada llamada, para quedarse con el último evento `verificado`/`verificacion_fallida` (el último es del 09-10). El resultado no debe cambiar; solo cómo se lee. (1) Función PURA exportada `avanzarComprobaciones(estado, trozo)`: `estado` es `{ tsc, vitest, resto }` (tsc y vitest como devuelve `interpretarComprobaciones`, `resto` la línea a medias del trozo anterior); junta `resto + trozo`, procesa solo las líneas COMPLETAS (lo que va tras el último `\\n` queda en `resto`) y solo hace `JSON.parse` de las que contienen `\"verifica` (prefiltro barato); a esas les aplica `interpretarComprobaciones` y lo que no sea `null` pisa lo anterior (el último manda). Devuelve un estado nuevo, sin mutar el recibido. (2) `leerComprobacionesDe(ruta)` (exportada; `leerComprobaciones()` la llama con la ruta de siempre) guarda en el módulo, por ruta, `{ offset, estado }`. En cada llamada hace `stat`: si el tamaño es menor que el offset (archivo rotado o truncado) vuelve a 0 con el estado vacío; luego lee de `offset` a `size` con `open` + `read` en trozos de 1 MB (nunca `readFile` del archivo entero), pasa cada trozo por `avanzarComprobaciones` y guarda el offset. La primera llamada recorre el archivo una vez; las siguientes leen solo lo añadido. Sin archivo: «desconocido» como ahora. `revisionesBloqueantes` no cambia. (3) Pruebas vitest en publicacion.test.ts: una línea partida entre dos trozos se lee bien; el último evento manda; una línea rota sin «verifica» no cambia nada; un trozo vacío deja el estado igual; y con un archivo temporal (`mkdtempSync`): primera llamada, luego se añade una línea `verificacion_fallida` de tsc y la segunda devuelve «falla» leyendo solo los bytes añadidos (exporta para pruebas un contador como `bytesLeidosUltimaVez()`); y si el archivo se trunca, vuelve a empezar. Las pruebas que ya hay de `interpretarComprobaciones` no cambian y siguen en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47454297938`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging src/lib/mando/publicacion.ts\nCONFLICT (content): Merge conflict in src/lib/mando/publicacion.ts\nerror: could not apply 3229cdb6bc... salvavidas · SUP0411Jb: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47454297938:refs/remotes/origin/nube/47454297938\"` y `git cherry-pick --no-commit 3229cdb6bce4`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/publicacion.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "0411 · Seguimiento de la supervisión",
+   "depende": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47454297938"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "DSP1202Bb",
+   "ENC1205REF",
+   "RRM1206A-d1",
+   "REAPLICAR-20261206-001153-d1",
+   "REAPLICAR-20261202-061916",
+   "REAPLICAR-20261205-043313",
+   "REAPLICAR-20261205-184822",
+   "SUP0411Jc"
+  ]
+ }
+}
