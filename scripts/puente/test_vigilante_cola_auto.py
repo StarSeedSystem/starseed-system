@@ -96,6 +96,12 @@ class FiltrarTareasNuevasTest(unittest.TestCase):
         nuevas = filtrar_tareas_nuevas(tareas, self.progreso, self.colas_existentes)
         self.assertEqual([t["id"] for t in nuevas], ["NUEVA8"])
 
+    def test_filtra_tareas_ya_en_la_misma_cola_diaria(self):
+        colas_diarias = {"cola-auto-20261129.json": [{"id": "T10"}]}
+        tareas = [{"id": "T10"}, {"id": "NUEVA10"}]
+        nuevas = filtrar_tareas_nuevas(tareas, {}, colas_diarias)
+        self.assertEqual([t["id"] for t in nuevas], ["NUEVA10"])
+
     def test_sin_colas_existentes_no_filtra_por_eso(self):
         tareas = [{"id": "T1"}, {"id": "NUEVA9"}]
         nuevas = filtrar_tareas_nuevas(tareas, self.progreso, {})
