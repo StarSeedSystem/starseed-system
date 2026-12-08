@@ -1985,7 +1985,14 @@ def publicar_en_canal_especializado(
         if adjuntos:
             reg["archivos"] = adjuntos
         reg.update(_sanear_metadatos_entrega(contexto, nodos_sync, capa_permisos, respuesta_a))
-        _escribir_jsonl_canal(canal_clave, reg, raiz=raiz)
+        try:
+            _escribir_jsonl_canal(canal_clave, reg, raiz=raiz)
+        except OSError as err:
+            return {
+                "ok": False,
+                "canal": canal_clave,
+                "detalle": "No se pudo guardar el mensaje en el canal: %s" % (err.strerror or type(err).__name__),
+            }
 
     # MGD1202: los pedidos de trabajo escritos desde MetaGenesis (o cualquier medio enlazado) entran directo al buzón
     # del director audiovisual; si responder_entendi=True, deja tarjeta de confirmación en el hilo de MetaGenesis.
@@ -2049,13 +2056,27 @@ def publicar_en_canal_especializado(
             canal_clave, [reg], {}, db_path=db_path, canales_cfg=canales_cfg, max_inicial=1, raiz=raiz
         ) > 0
 
+    # CAN1201Dc: la caja de la vista muestra este `detalle` en palabras llanas. Un fallo de
+    # Telegram o de Hermes no puede quedarse en silencio: se dice qué falló y qué sí quedó.
+    partes: List[str] = []
+    if enviar_telegram:
+        partes.append("Telegram: enviado" if tg_ok else "Telegram: no se pudo enviar (%s)" % tg_det)
+    if debe_espejar:
+        partes.append(
+            "Hermes: copiado a la sesión del canal"
+            if hermes_ok
+            else "Hermes: no se pudo copiar a la sesión del canal (revisa que exista y esté fijada)"
+        )
+    if not partes:
+        partes.append("Guardado en el canal")
+
     return {
         "ok": True,
         "id": msg_id,
         "canal": canal_clave,
         "telegram_ok": tg_ok,
         "hermes_ok": hermes_ok,
-        "detalle": tg_det,
+        "detalle": " · ".join(partes),
     }
 
 
@@ -2440,7 +2461,12 @@ def _cmd_medios(argv: Optional[List[str]] = None) -> int:
     return 0
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(
+    argv: Optional[List[str]] = None,
+    *,
+    raiz: Optional[Path] = None,
+    enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]] = None,
+) -> int:
     parser = argparse.ArgumentParser(prog="sincronizador_direccion")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_pub = sub.add_parser("publicar-canal", help="Publica en uno de los 3 canales especializados")
@@ -2449,6 +2475,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_pub.add_argument("--de", default="alex")
     p_pub.add_argument("--origen", default="metagenesis")
     p_pub.add_argument("--sin-telegram", action="store_true")
+    p_pub.add_argument(
+        "--respuesta-a",
+        default="",
+        help="JSON con la referencia (mensaje_id, archivo, version, accion) a la que responde",
+    )
     sub.add_parser(
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
@@ -2464,6 +2495,21 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "medios":
         return _cmd_medios()
     if args.cmd == "publicar-canal":
+        respuesta_a: Optional[Dict[str, Any]] = None
+        if args.respuesta_a:
+            try:
+                crudo = json.loads(args.respuesta_a)
+            except (json.JSONDecodeError, TypeError):
+                crudo = None
+            if not isinstance(crudo, dict):
+                fallo = {
+                    "ok": False,
+                    "canal": args.canal,
+                    "detalle": "No se pudo leer la respuesta adjunta: no es un JSON válido.",
+                }
+                print(json.dumps(fallo, ensure_ascii=False))
+                return 1
+            respuesta_a = crudo
         res = publicar_en_canal_especializado(
             args.canal,
             args.texto,
@@ -2471,6 +2517,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             origen=args.origen,
             enviar_telegram=not args.sin_telegram,
             responder_entendi=args.canal == "audiovisual" and args.de == "alex",
+            raiz=raiz,
+            enviar_fn=enviar_fn,
+            respuesta_a=respuesta_a,
         )
         print(json.dumps(res, ensure_ascii=False))
         return 0 if res.get("ok") else 1
