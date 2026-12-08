@@ -84,6 +84,18 @@ class LecturaTS(unittest.TestCase):
         for e in es:
             self.assertEqual(ac.linea_actualizacion(e, e.version, e.fecha), lineas[e.linea], e.id)
 
+    def test_entradas_catalogo_tienen_sangria_consistente(self):
+        texto = ac.CATALOGO.read_text("utf-8")
+        es = ac.leer_catalogo(texto)
+        lineas = texto.split("\n")
+        for e in es:
+            linea_idx = e.linea - 1
+            if linea_idx >= 0 and linea_idx < len(lineas):
+                linea = lineas[linea_idx]
+                leading_space = len(linea) - len(linea.lstrip())
+                self.assertEqual(leading_space, 4, 
+                    f"Entrada '{e.id}' en línea {e.linea} tiene {leading_space} espacios (esperado 4)")
+
 
 class GitHub(unittest.TestCase):
     def setUp(self):
