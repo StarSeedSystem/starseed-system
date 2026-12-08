@@ -59,7 +59,7 @@ export function decidirModo(
         return { fluido: false, motivo: "sin-webrtc-webview" };
     }
     
-        if (!sonda.gstreamer && !sonda.vp8Webrtc) {
+    if (!sonda.gstreamer && !sonda.vp8Webrtc) {
         return { fluido: false, motivo: "sonda-sin-gstreamer" };
     }
     
