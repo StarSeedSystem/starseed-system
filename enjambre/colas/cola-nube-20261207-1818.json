@@ -1,0 +1,203 @@
+{
+ "ola": "nube-20261207",
+ "tareas": [
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "BIB1201C-d1-d3"
+   ],
+   "id": "BIB1201C-d2-d1",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/test_capas_cuenta.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py, scripts/puente/contexto_agente.py, scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió BIB1201C-d2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "BIB1201C-d2"
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "BIB1201Bb-d2",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 2 de 2)",
+   "archivos": [
+    "src/components/library/__tests__/capas-cuenta-panel.test.tsx",
+    "src/app/(app)/library/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "revisor_quitadas": [
+    "BIB1201Bb-d1"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "id": "BIB1201Bd",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts",
+    "src/lib/library/__tests__/capas-cuenta.test.ts",
+    "src/components/library/capas-cuenta-panel.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47685402643`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47655962107) falla «tsc»: /bin/bash -e {0}\n2026-12-06T13:37:52.3528831Z env:\n2026-12-06T13:37:52.3529386Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-12-06T13:37:52.3529887Z   DO_NOT_TRACK: 1\n2026-12-06T13:37:52.3530330Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-12-06T13:37:52.3530870Z ##[endgroup]\n2026-12-06T13:41:24.2757913Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.2768199Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.9120084Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47685402643:refs/remotes/origin/nube/47685402643\"` y `git cherry-pick --no-commit a116a4af7c57`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/capas-cuenta-panel.tsx, src/lib/library/__tests__/capas-cuenta.test.ts, src/lib/library/capas-cuenta.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47685402643",
+   "dependencias_ya_en_main": [
+    "BIB1201A"
+   ]
+  },
+  {
+   "id": "TPR1201Cs",
+   "ola": "TPR1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Taller de producción: primer montaje por bloques y cápsulas 9:16 con animáticas, tarjetas y rótulos · lo que faltó: scripts/puente/taller_produccion.py",
+   "archivos": [
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…en formatos de producción audiovisual profesional en cada folder de cada paso…»",
+   "prompt": "SEGUIMIENTO de TPR1201C, que ya está integrada. Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/taller_produccion.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Taller de producción: primer montaje por bloques y cápsulas 9:16 con animáticas, tarjetas y rótulos\n\n--- encargo original, como contexto ---\nLee architecture/taller-produccion-1201.md TPR1201C. Con las animáticas de 04, las tarjetas y rótulos de 05 y la línea de tiempo del guion aprobado, arma con ffmpeg un montaje de referencia por bloque y las tres cápsulas 9:16, con la intro canónica delante en las piezas de ≥ 60 s. Sin Higgsfield. Pruebas sin red.",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796112685.0850828,
+   "t": "2026-12-01 05:25:02",
+   "segundos": 458,
+   "modelos_fallidos": [
+    "agy/gemini-4-neon-medium"
+   ],
+   "rama": "ola/CAN1201D",
+   "sha": null,
+   "sustituida_por": "CAN1201Db",
+   "modelo_siguiente": null,
+   "intentos_auto": 0,
+   "reintentos_medio": 1,
+   "corregido": "2026-11-30 22:12:52",
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "CAN1201Dc-d2",
+   "titulo": "Canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot): que se vean sus mensajes y se pueda escribir en él desde todos los medios (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "prompt": "CAN1201D · PETICIÓN DE MAGGASUKHA (30-11, 19:20, con captura): «arregla el canal de diseño en todos sus medios». EVIDENCIA: en la app (Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed», canal «Audiovisual y diseño · @StarSeed_Design_bot») se ve «Sin mensajes en la copia de «Síntesis de producción StarSeed» (último latido: 19:20)» y la caja de escribir está bloqueada con «Escribir a Peticiones llega cuando el A1 tenga la versión nueva. Mientras tanto, aquí se lee y en Telegram sigue funcionando.» (TEXTO_A1_SIN_ESCRITURA, hilo-puente.tsx:83). Pero la fuente SÍ tiene mensajes: starseed_memory_root/mando/director/audiovisual.jsonl tiene 28, el último a las 17:22 del 30-11 («Canal de diseño ordenado: 12 casos con número en el tablero…»), y el espejo de la Mac los sube (/tmp/starseed-genesis-chats.log: «espejo: canal audiovisual · N registro(s) a direccion»; genesis_chats_logica.py:556 los mete en la fuente compartida `direccion` con canalEspecializado=audiovisual). La vista (hilo-puente.tsx:202–216) pide el feed `direccion` y filtra en el cliente por canalEspecializado === 'audiovisual': si el canal principal llena la ventana del feed, los del canal de diseño quedan fuera y se ve vacío. Confírmalo antes de arreglar. TAREA, en la causa y para TODOS los medios (app de la Mac, Android, Linux, web y Telegram): 1) Ver: los mensajes del canal de diseño se piden por su propia fuente o filtrados en el servidor (no filtrando una ventana compartida); la conversación completa aparece en orden, con autor y hora, igual en todos los medios. 2) Escribir: la caja se habilita ya, sin esperar al A1: lo escrito sale por el mismo camino que usa la dirección (`sincronizador_direccion.py publicar-canal --canal audiovisual`, que publica en la sesión de Hermes del canal, en `director/audiovisual.jsonl` y en Telegram por `@StarSeed_Design_bot` con sendMessage) y vuelve a la vista; si algo falla, dilo en palabras llanas en la caja, nunca en silencio. Cuando el A1 tenga la versión nueva, puede usar su vía propia sin cambiar lo que ve la persona. 3) Nombre: un solo nombre visible en todos los medios, el del registro ~/.starseed/canales-direccion.json (corre `sincronizador_direccion.py nombres` y arregla lo que marque). 4) Pruebas: vitest de la vista con un feed donde el principal llena la ventana y el de diseño sigue apareciendo; prueba de escribir (envío simulado, nunca un Telegram real en una prueba); pytest del espejo. PROHIBIDO en pruebas: tocar Telegram, GitHub o cualquier red real o credencial. En Zapier › Telegram nunca usar «New Message» ni la lista de chats de @StarSeed_Design_bot. Captura final de la vista con mensajes en escritorio y a 390 px.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-30 22:01:45\", \"tarea\": \"CAN1201D\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-01 05:25:02\", \"tarea\": \"CAN1201D\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n$ npx tsc --noEmit --skipLibCheck\n 7: 0x105299190 v8::internal::Handle<v8::internal::FixedArray> v8::internal::TaggedArrayBase<v8::internal::FixedArray, v8::internal::TaggedArrayShape, v8::internal::HeapObject>::Allocate<v8::internal::Isolate>(v8::internal::Isolate*, int, std::__1::optional<v8::internal::CombinationAssertScope<v8::internal::PerThreadAssertScopeDebugOnly<(v8::internal::PerThreadAssertType)0, false>, v8::internal::PerThreadAssertScopeDebugOnly<(v8::internal::PerThreadAssertType)1, false>>>*, v8::internal::AllocationType) [/opt/homebrew/Cellar/node@22/22.23.3/lib/libnode.127.dylib]\n$ npx tsc --noEmit --skipLibCheck\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió CAN1201Dc: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/sincronizador_direccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAN1201Dc",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "CAN1201Dc-d1-d3"
+   ]
+  },
+  {
+   "id": "CLR1201Nd",
+   "ola": "direccion-1201u",
+   "prioridad": 93,
+   "capacidad": "media",
+   "titulo": "Cloudroom: lanzar los hilos en un proyecto de NUBE (carpeta en la nube), no en el proyecto local de la Mac",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_proyecto_nube_1201.py"
+   ],
+   "depende": [],
+   "prompt": "CLR1201H se cerró sin cambios (commit vacío). Causa real medida el 01-12 con room-cli v180: «HTTP 400: Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin, Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a cloud folder. Forks, scheduling and native machine targets are not supported.» proyecto_del_repo() elige el proyecto LOCAL starseed-os-main (fuente en la Mac). Los hilos de nube necesitan un proyecto cuya fuente sea una carpeta en la nube (GitHub ya está conectado: `room-cli cloud github status` = connected). En cloudroom_lanzar.py: elige SOLO un proyecto de nube para --machine cloud (lee `room-cli project list --json` y los campos que indiquen nube; si no hay ninguno, no lances y di en la línea del medio «falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system»); respeta STARSEED_CLOUDROOM_PROYECTO. Guarda el mensaje de error completo. Pruebas con el CLI simulado. REGLAS: las pruebas NUNCA llaman a room-cli real ni abren hilos; commit solo con commit-seguro; cambia solo los archivos declarados.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47646801795`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ([66 chars]ac))' != 'falta un proyecto de nube: créalo en Clou[46 chars]stem'\nE       - sin modelos en la nube que quepan ahora (codex: Codex al 100 % (tope 80 %; es la cuota del enjambre de la Mac))\nE       + falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system\n\nscripts/puente/test_cloudroom_proyecto_nube_1201.py:113: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_cloudroom_proyecto_nube_1201.py::FaltaProyecto::test_falta_proyecto_nube_mensaje_claros\n1 failed, 71 passed in 1.57s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47646801795:refs/remotes/origin/nube/47646801795\"` y `git cherry-pick --no-commit 49f453dfb51f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/cloudroom_lanzar.py, scripts/puente/test_cloudroom_lanzar.py, scripts/puente/test_cloudroom_proyecto_nube_1201.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47646801795"
+  },
+  {
+   "id": "ARS1205E2",
+   "ola": "ARS1205",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Revisión (sin rediseño): auditoría de los lienzos de creación y el lienzo que no se usa",
+   "archivos": [
+    "architecture/lienzos-auditoria-1205.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-05 04:32 · Maggasukha: «hay un lienzo que no se usa y aún falta rediseñarlo; lo haremos después pero para que se considere revisarlo» · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "prompt": "SOLO DOCUMENTO, ningún cambio de código. Inventaría los lienzos de creación del OS y su uso real (importadores, rutas, enlaces de navegación): /pizarra (canvas-board + tldraw-board + xr-view), /pizarras (work-centers), /design-canvas (DesignIntegrationCanvas), creation/lienzo-composer (creation-center), publish/canvas-editor, el widget gen5/_catalogo/lienzo.tsx (sin importadores directos: comprueba si lo registra un catálogo dinámico) y audiomorphic-canvas. Identifica el lienzo que no se usa o queda huérfano, con pruebas (grep, rutas, telemetría local si existe). Escribe architecture/lienzos-auditoria-1205.md: tabla de lienzos, cuál no se usa y por qué, qué herramientas del arsenal 1205 le darían sentido (Blender MCP, Rapier, manim, pixelfx, librosa) y un brief de rediseño para cuando Maggasukha lo pida. No borres ni rediseñes nada."
+  },
+  {
+   "ola": "direccion-1130",
+   "prioridad": 87,
+   "capacidad": "alta",
+   "id": "VID1130F-d3",
+   "titulo": "Entre computadoras el control va a 1 cuadro por segundo: usa el modo de pedir cuadro a cuadro aunque el vídeo fluido está disponible (parte 3 de 3)",
+   "archivos": [
+    "src/lib/control-remoto/pantalla-origen.ts"
+   ],
+   "depende": [],
+   "prompt": "VID1130F · EVIDENCIA REAL con la versión de prueba .73 (30-11, 05:03–05:10 UTC), MaggaBook (macOS, 62d50afc) ↔ Maggabox (Linux X11, 9a543488), misma wifi. Cuatro controles Mac → Maggabox y dos Maggabox → Mac. En la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «control-pantalla · marca paso=sonda-gstreamer ms=1610 gstreamer=si vp8_webrtc=si» (la sonda dice que el vídeo fluido SÍ se puede) y, acto seguido, «banco control-pantalla modo=malla so=linux webrtc=no gracia-ms=30000 vigencia-ms=8000». Resultado de cada sesión: «control-pantalla · fin fuente=linux-pantalla ancho=1280 alto=720 fps=1.4 capturas_fps=6.4 cuadros=25 via=xshm» (y 1.1, 1.2 y 1.1 en las otras tres): captura a 6 por segundo y entrega a 1. Entre medias, por cada «banco orden pantalla-cuadro … resultado=ok» hay casi otra «resultado=rechazo:cuadro-cambiado» (42 ok y 27 rechazos en esos minutos): el que controla pide un cuadro, el cuadro ya cambió, se rechaza y hay que volver a pedir. En el otro sentido igual: la Mac controlada anota «pantalla-parada fin fuente=mac-pantalla ancho=1280 alto=800 fps=0.9 capturas_fps=5.8 cuadros=24 via=xcap». En cambio Mac → teléfono Android llegó a 15,6 cuadros por segundo el 29-11. El primer cuadro tarda entre 621 ms y 12.511 ms según la sesión. Meta del contrato (architecture/automejora-pruebas-malla.md, sección D): 5 cuadros por segundo en el anillo de pruebas y 15 para versión pública. TAREA: 1) encuentra dónde se decide `webrtc=no` para so=linux y para macOS como aparato controlado y por qué no se usa el resultado de la sonda (gstreamer=si vp8_webrtc=si); si la sonda dice que se puede, el modo por defecto debe ser el fluido, con el de pedir cuadros solo como respaldo cuando el fluido falla, y dejando escrito el motivo exacto cuando se cae al respaldo. 2) En el modo de respaldo, un «cuadro-cambiado» no debe costar una vuelta entera: que la respuesta traiga ya el cuadro nuevo (o que la petición no ate el cuadro a una versión que caduca), de modo que la entrega se acerque a la captura (≥5 por segundo en red local). 3) El primer cuadro no debe tardar más de 2 s en red local: mira qué espera cuando tarda 5–12 s. 4) Pruebas automáticas de la decisión de modo (sonda sí → fluido; sonda no → respaldo con motivo) y del respaldo sin la vuelta perdida. Los nombres de archivo de arriba son orientativos: usa los módulos reales de src/lib/control-remoto y de native/src-tauri/src que deciden el modo; no toques ejecutores.ts (PRU1129A) y coordina con LNX1129A si sigue abierta (su evidencia era «GStreamer element appsink not found», que con la .73 ya no aparece en la sonda). No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 3 DE 3 (la dirección dividió VID1130F: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/control-remoto/pantalla-origen.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "VID1130F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "VID1130F-d2b"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1207-122331.json": [
+   "BIB1201C-d2-d1",
+   "VID1130F-d3",
+   "ARS1205E2",
+   "BIB1201Bb-d2",
+   "TPR1201Cs",
+   "CAN1201Dc-d2",
+   "CLR1201Nd",
+   "BIB1201Bd"
+  ]
+ }
+}
