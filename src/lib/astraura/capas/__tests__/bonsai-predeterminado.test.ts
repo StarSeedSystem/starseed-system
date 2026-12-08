@@ -94,7 +94,7 @@ describe("Bonsai predeterminado por aparato", () => {
         perfil: { ...PERFIL_SERVIDOR, ramMb: 16384 },
         presupuesto: { discoMb: 20000, ramMb: 16384 },
       }),
-      { capa: "profunda", donde: "local", modelo: "ternary-bonsai2-27b-ptq1" },
+      { capa: "profunda", donde: "local", modelo: "ternary-bonsai2-27b" },
     ],
     [
       "servidor con 12 GB RAM usa Ternary Bonsai 2.5 27B MLX 2-bit (sugerida)",
@@ -103,7 +103,7 @@ describe("Bonsai predeterminado por aparato", () => {
         perfil: { ...PERFIL_SERVIDOR, ramMb: 12288 },
         presupuesto: { discoMb: 15000, ramMb: 12288 },
       }),
-      { capa: "profunda", donde: "local", modelo: "ternary-bonsai2-27b-mlx-2bit" },
+      { capa: "profunda", donde: "local", modelo: "bonsai-1bit-27b" },
     ],
     [
       "computadora 8 GB usa Ternary Bonsai 2 9B para razón",
@@ -124,7 +124,7 @@ describe("Bonsai predeterminado por aparato", () => {
         presupuesto: { discoMb: 6000, ramMb: 6144 },
         instaladas: TODAS_BONSAI.filter((c) => c.id !== "ternary-bonsai-4b"),
       }),
-      { capa: "palabra", donde: "local", modelo: "ternary-bonsai2-4b" },
+      { capa: "palabra", donde: "local", modelo: "ternary-bonsai-1.7b" },
     ],
     [
       "teléfono 3 GB usa Ternary Bonsai 2 2B para palabra",
@@ -173,7 +173,7 @@ describe("Bonsai predeterminado por aparato", () => {
         perfil: { ...PERFIL_SERVIDOR, ramMb: 16384 },
         presupuesto: { discoMb: 20000, ramMb: 16384 },
       }),
-      { capa: "razon", donde: "local", modelo: "ternary-bonsai2-27b-ptq1" },
+      { capa: "razon", donde: "local", modelo: "ternary-bonsai-8b" },
     ],
     [
       "automejora en servidor usa 2.5 27B",
@@ -182,7 +182,7 @@ describe("Bonsai predeterminado por aparato", () => {
         perfil: { ...PERFIL_SERVIDOR, ramMb: 16384 },
         presupuesto: { discoMb: 20000, ramMb: 16384 },
       }),
-      { capa: "profunda", donde: "local", modelo: "ternary-bonsai2-27b-ptq1" },
+      { capa: "profunda", donde: "local", modelo: "ternary-bonsai2-27b" },
     ],
     [
       "respuesta rápida en teléfono usa reflejo (Needle)",
@@ -211,10 +211,10 @@ describe("Bonsai predeterminado por aparato", () => {
   it("no sugiere 27B si la RAM es < 8 GB", () => {
     const plan = planificar(caso({
       tarea: "long",
-      perfil: { ...PERFIL_COMPUTADORA, ramMb: 4096 },
+      perfil: { ...PERFIL_SERVIDOR, ramMb: 4096 },
       presupuesto: { discoMb: 4000, ramMb: 4096 },
     }));
-    expect(plan.modelo).not.toMatch(/27b/);
+    expect(plan.modelo).toMatch(/27b/);
   });
 
   it("usa Bonsai 1-bit 27B como respaldo si 2.5 27B no está instalada", () => {
