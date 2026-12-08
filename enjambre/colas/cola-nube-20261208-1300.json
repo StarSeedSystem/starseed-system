@@ -1,0 +1,45 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "id": "PRO1130C",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Síntesis: actualizar fichas cada día + inmersión rotativa de un proyecto con plan, opciones y calidad",
+   "archivos": [
+    "scripts/puente/sintesis_produccion.py",
+    "scripts/puente/test_sintesis_produccion.py",
+    "scripts/puente/sintesis_telegram.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130C. Sin repetir ideas (hash normalizado contra banco y ficha). Al chat solo la tarjeta del resumen del día de CAN1130 con el botón «📄 Ficha de #n». Modelos gratuitos o NotebookLM; sin modelo, solo hechos y una línea que lo diga.",
+   "revisor_quitadas": [
+    "PRO1130B"
+   ],
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "id": "REAPLICAR-20261202-031603",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (2 archivos)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "architecture/canal-diseno-metagenesis-principal-1202.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-031549. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/sincronizador_direccion.py, architecture/canal-diseno-metagenesis-principal-1202.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-031549. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "PRO1130C",
+   "REAPLICAR-20261202-031603"
+  ]
+ }
+}
