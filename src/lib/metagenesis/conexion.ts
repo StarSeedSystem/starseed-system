@@ -33,7 +33,7 @@ export type FaseConexion =
           fase: "conectado";
           base: string;
           /** Por dónde se llegó al motor: el túnel de la Mac, el nodo A1, esta misma página… */
-          desde: "tunel" | "esta-pagina" | "motor-local" | "entorno-alterno";
+          desde: "tunel" | "motor-local" | "esta-pagina" | "entorno-alterno" | "a1";
           maquina: string | null;
           /** Momento (ms) de la última sonda que contestó: la prueba de vida que se enseña. */
           comprobadoEn: number;
@@ -186,9 +186,12 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
 
     // 6) Si alguno contestó OK → conectado
     if (resultado.elegido) {
-        const desde = tipo === "mac"
-            ? "tunel"
-            : "entorno-alterno";
+        const desde =
+            resultado.elegido.tipo === "mac"
+                ? "tunel"
+                : resultado.elegido.tipo === "a1"
+                ? "a1"
+                : "entorno-alterno";
         return {
             fase: "conectado",
             base: resultado.elegido.url,

@@ -165,7 +165,7 @@ import { PublicCatalogSection } from "@/components/library/finder/public-catalog
 import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 // ── Pestaña "Diseños" (Adenda 72 C1): archivos .ssdesign.json del sistema/red/biblioteca ──
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
-import CapasCuentaPanel from "@/components/library/capas-cuenta-panel";
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
 
 // --- Types ---
 

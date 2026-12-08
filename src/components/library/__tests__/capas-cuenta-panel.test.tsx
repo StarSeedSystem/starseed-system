@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import CapasCuentaPanel from "../capas-cuenta-panel";
+import { CapasCuentaPanel } from "../capas-cuenta-panel";
 
 describe("CapasCuentaPanel", () => {
   it("debería renderizar el título del panel", () => {
