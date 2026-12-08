@@ -119,8 +119,8 @@ describe("accionesDelPaso", () => {
 
   it("con cuenta, la guía de siempre: acciones reales y sin etiqueta sustituta", () => {
     expect(accionesDelPaso("cuenta")).toEqual({
-      podeIr: true,
-      podeHazloPorMi: true,
+      puedeIr: true,
+      puedeHazloPorMi: true,
       etiqueta: null,
     });
   });
