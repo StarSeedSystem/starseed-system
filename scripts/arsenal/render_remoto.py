@@ -47,6 +47,13 @@ REPO = os.path.dirname(os.path.dirname(AQUI))
 # Ruta por defecto de Blender 5.2.3 en la Maggabox
 BLENDER_MAGGA = os.path.expanduser("~/StarSeed-almacen/arsenal/blender/blender")
 
+# Rutas absolutas de Blender por nodo (sin PATH, rutas completas)
+BLANDER_PATHS = {
+    "maggabox": os.path.expanduser("~/StarSeed-almacen/arsenal/blender/blender"),
+    "a1": os.path.expanduser("~/StarSeed-almacen/arsenal/blender/blender"),
+    "mac": os.path.expanduser("/Applications/Blender.app/Contents/MacOS/Blender"),
+}
+
 # Formatos de aspecto válidos
 FORMATOS_VALIDOS = ("16:9", "4:3", "1:1", "9:16", "4:5")
 
@@ -127,23 +134,13 @@ def validar_spec(spec_path: str) -> dict:
     return spec
 
 
-def preparar_copia_necessaria(spec_path: str, motor_py_path: str, cache_path: str, escena: str) -> tuple[list[str], str | None]:
-    """Prepara los archivos necesarios para el render remoto. Devuelve lista de nombres base."""
-    archivos = []
-    error = None
-
-    if not os.path.exists(spec_path):
-        return [], f"spec.json no existe: {spec_path}"
-    if not os.path.exists(motor_py_path):
-        return [], f"motor.py no existe: {motor_py_path}"
-
-    archivos.append(os.path.basename(spec_path))
-    archivos.append(os.path.basename(motor_py_path))
-
-    if os.path.exists(cache_path):
-        archivos.append(os.path.basename(cache_path))
-
-    return archivos, None
+def preparar_copia_necessaria(spec_path: str, motor_py_path: str, cache_path: str, escena: str) -> tuple[list[str], tuple[str, str] | None]:
+    """Prepara los archivos necesarios para el render remoto."""
+    if not os.path.exists(spec_path) or not os.path.exists(motor_py_path):
+        return [], None
+    spec_abs = os.path.abspath(os.path.expanduser(spec_path))
+    motor_abs = os.path.abspath(os.path.expanduser(motor_py_path))
+    return [os.path.basename(spec_path), os.path.basename(motor_py_path)], (spec_abs, motor_abs)
 
 
 def remoto(nodo: str, orden: str, timeout: int = 40) -> tuple[int, str]:
@@ -268,33 +265,37 @@ def ejecutar_render_remoto(
 
     cache_path = os.path.expanduser("~/.starseed/produccion/taller/cache/polyhaven")
 
-    archivos, error_preparar = preparar_copia_necessaria(
+    archivos, absolut_paths = preparar_copia_necessaria(
         spec_path=spec_path,
         motor_py_path=motor_py_path,
         cache_path=cache_path,
         escena=spec["escena"]
     )
 
-    if error_preparar:
+    if absolut_paths is None:
         return False, {"error": error_preparar, "segundos": time.time() - t0}
+
+    spec_abs, motor_abs = absolut_paths
 
     limite = LIMITES_NODO.get(nodo, {})
     tope = tope_segundos or limite.get("tope_segundos", 3600)
 
     carpeta_salida = spec.get("salida", "salida")
 
-    # Crear tar con los archivos necesarios para el render remoto
+    # Crear tar con los archivos necesarios para el render remoto (usando rutas absolutas)
     tar_name = f"render_assets_{spec['escena']}.tar.gz"
+    cache_path = os.path.expanduser("~/.starseed/produccion/taller/cache/polyhaven")
     with tarfile.open(tar_name, "w:gz") as tar:
-        for nombre in archivos:
-            if nombre == os.path.basename(spec_path):
-                tar.add(spec_path, arcname=nombre)
-            elif nombre == os.path.basename(motor_py_path):
-                tar.add(motor_py_path, arcname=nombre)
+        tar.add(spec_abs, arcname=os.path.basename(spec_path))
+        tar.add(motor_abs, arcname=os.path.basename(motor_py_path))
+
+    # Rutas absolutas para el comando remoto
+    blender_path = BLANDER_PATHS.get(nodo, "")
+    motor_script = os.path.basename(motor_abs)
 
     orden = f"cd ~ && rm -rf salida && mkdir -p salida && cd salida && "
     orden += f"tar xzf {tar_name} && rm {tar_name} && "
-    orden += f"flock -x blender -b -P motor.py -- spec.json "
+    orden += f"{blender_path} -b --factory-startup -P {motor_script} -- {spec_abs} {carpeta_salida} {cache_path} "
     orden += f"-o estado.json 2>&1 | tee render.log"
 
     rc, out = remoto(nodo, orden, timeout=tope + 60)
