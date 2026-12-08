@@ -421,13 +421,15 @@ def escritores_con_ergo(escritores, estado_frontera):
 
 def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas_mac=0, tope_mac=0,
               tope_runs=TOPE_RUNS_NUBE, por_run=TAREAS_POR_RUN, max_reabrir=REABRIR_POR_PASADA,
-              motivo_tope="", notas=None, potenciado=False):
+              motivo_tope="", notas=None, potenciado=False, mac_guardada=False):
     """PURA. Qué hacer con la nube: {"lanzar": n, "reabrir": [ids], "trabajadores": w, "por_que": str}.
 
     - En pausa o con los jobs al tope: nada, diciendo por qué es ese el tope (`motivo_tope`).
     - Las elegibles van primero. Si no llenan el sitio libre, se reabren agotadas (las que
       `puede_reabrir`), pero nunca tantas que la Mac se quede sin trabajo para su tope:
       la nube suma, no le quita a la Mac lo que la Mac ya puede hacer.
+    - Con `mac_guardada=True` (guardián de disco/memoria activo): la Mac no reserva nada,
+      todo el sitio libre va a reabrir agotadas.
     """
     nada = {"lanzar": 0, "reabrir": [], "trabajadores": 0}
     if pausa:
@@ -442,7 +444,10 @@ def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas
     elegibles = list(elegibles or [])
     reabrir = []
     if len(elegibles) < sitio:
-        sobra_mac = max(0, int(listas_mac) - int(tope_mac))
+        if mac_guardada:
+            sobra_mac = int(listas_mac)
+        else:
+            sobra_mac = max(0, int(listas_mac) - int(tope_mac))
         cupo = min(max_reabrir, sitio - len(elegibles), sobra_mac)
         candidatas = [t for t in (agotadas or [])
                       if (puede_reabrir_potenciada((reaperturas or {}).get(t), ahora) if potenciado
@@ -819,6 +824,51 @@ def representantes(cfg_opencode, maximo=MODELOS_POR_PROVEEDOR):
 #: uno saturado no dice nada de los demás (2026-10-10: kimi-k3 tardaba 45 s y el botón daba a
 #: NIM entero por «no contesta en 25 s» con nemotron contestando en 0,7 s).
 FALLOS_DEL_MODELO = ("no contesta", "error del proveedor")
+
+
+def _es_error_transitorio(error: str) -> bool:
+    """PURA (CAP1119B). ¿El error del empuje a GitHub es transitorio (reintentable)?
+
+    Transitorios: fallos de red temporales, 5xx, timeouts, bloqueos temporales.
+    Definitivos: sin espacio en disco, permisos, conflictos de rama, repositorio no encontrado.
+    """
+    if not isinstance(error, str):
+        return False
+    err = error.lower()
+    # Definitivos: nunca se arreglan reintentando
+    if any(p in err for p in (
+        "no space left on device",
+        "disk full",
+        "permission denied",
+        "could not read from remote repository",
+        "repository not found",
+        "fatal: refusing to merge unrelated histories",
+        "pre-receive hook declined",
+        "push rejected",
+        "remote: error: hook declined",
+    )):
+        return False
+    # Transitorios: problemas de red temporales, servidor ocupado, rate limits
+    if any(p in err for p in (
+        "temporary failure",
+        "temporarily unavailable",
+        "service unavailable",
+        "502 bad gateway",
+        "503 service unavailable",
+        "504 gateway timeout",
+        "connection timed out",
+        "connection reset",
+        "network is unreachable",
+        "could not resolve host",
+        "operation timed out",
+        "remote: error: temporary",
+        "rate limit",
+        "too many requests",
+        "429",
+    )):
+        return True
+    # Por defecto: si contiene "fatal" o "error" sin más contexto, no reintentar ciegamente
+    return False
 
 
 def veredicto_proveedor(modelos, sondear):

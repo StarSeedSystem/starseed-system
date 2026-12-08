@@ -729,7 +729,17 @@ def sondear() -> dict:
         servicios = json.loads(out_c) if rc_c == 0 and out_c else []
     except Exception:
         servicios = []
-    medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, (proyecto or "").strip(), servicios))
+    # (CAP1119B) Cloud Run exige facturación aunque el plan sea gratis: sondeamos si está activa.
+    facturacion_activa = False
+    if cuentas and proyecto:
+        rc_b, out_b, _ = _sh(["gcloud", "beta", "billing", "projects", "describe", proyecto, "--format=json"], timeout=20)
+        if rc_b == 0 and out_b:
+            try:
+                data = json.loads(out_b)
+                facturacion_activa = data.get("billingEnabled", False) if isinstance(data, dict) else False
+            except Exception:
+                pass
+    medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, (proyecto or "").strip(), servicios, facturacion_activa))
     medios.append(medio("colab", "Google Colab / Kaggle", "requiere_alex", "Colab: 2 vCPU · 12 GB · sesiones ≤12 h · Kaggle: 4 vCPU · 30 GB · 30 h/semana", "sin API: hace falta un cuaderno lanzador que clone el repo y corra el orquestador con las claves pegadas en la sesión", "medio por diseñar (cola futura): deploy/colab/enjambre.ipynb"))
     ruta_oracle = os.environ.get("ORACLE_JSON") or RUTA_ORACLE_JSON
     try:
