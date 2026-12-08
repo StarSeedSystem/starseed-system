@@ -159,6 +159,7 @@ import { onTableChange } from "@/lib/realtime/realtime";
 import { createClient } from "@/utils/supabase/client";
 // Cerebros de contexto por biblioteca de perfil (Adenda 65 · SOP §12)
 import { LibraryBrainsPopover } from "@/components/library/library-brains-popover";
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
 // ── Catálogo público de la Librería — sección "Comunidad" (Adenda 64 §7) ──
 import { PublicCatalogSection } from "@/components/library/finder/public-catalog-section";
 // ── Explorar por temas y categorías (Adenda 66 §5) ──
@@ -1560,6 +1561,10 @@ function EntityLibraryArea() {
           <LibraryBrainsPopover ref={selected ? selected.ref : null} />
         </div>
       </GlassCard>
+
+      {/* Capas de mi cuenta (BIB1201B): Producción StarSeed y las áreas de StarSeed,
+          con su árbol vivo desde la Maggabox y Drive. */}
+      <CapasCuentaPanel entidad={selected ? selected.ref : null} />
 
       <EntityLibraryPanel
         ref={selected ? selected.ref : null}
