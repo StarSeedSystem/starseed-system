@@ -3,8 +3,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  checkpointsDisponibles, enviarFlujo,   parseaCheckpoints, pedirInterrupcion,
-  salud, urlView, type FetchHttp, type RelojComfy, type RespuestaHttp,
+  checkpointsDisponibles, enviarFlujo,
+  parseaCheckpoints, parseaSalidasHistorial, parseaSalud, pedirInterrupcion,
+  salud, textoErrorPrompt, urlView, type FetchHttp, type RelojComfy, type RespuestaHttp,
 } from "../comfyui-cliente";
 
 const RES = (status: number, cuerpo: unknown): RespuestaHttp => ({
@@ -63,13 +64,62 @@ describe("enviarFlujo · camino feliz", () => {
     expect(r).toMatchObject({ ok: false, fallo: "prompt" });
     expect(r.ok ? "" : r.motivo).toContain("El nodo 3 (KSampler2) falló: seed no válido");
   });
+
+  it("con error (string) usa el texto legible en español", async () => {
+    const { f } = fetchFalso((ruta) =>
+      ruta === "/prompt" ? { estado: 200, datos: { error: "modelo no encontrado" } } : null);
+    const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: relojFalso().reloj });
+    expect(r).toMatchObject({ ok: false, fallo: "prompt" });
+    expect(r.ok ? "" : r.motivo).toContain("ComfyUI rechazó el envío: modelo no encontrado");
+  });
+
+  it("con error (objeto con message y details) usa el texto legible en español", async () => {
+    const { f } = fetchFalso((ruta) =>
+      ruta === "/prompt" ? { estado: 200, datos: { error: { message: "faltan inputs", details: "CheckpointLoaderSimple requiere ckpt_name" } } } : null);
+    const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: relojFalso().reloj });
+    expect(r).toMatchObject({ ok: false, fallo: "prompt" });
+    expect(r.ok ? "" : r.motivo).toContain("ComfyUI rechazó el envío: faltan inputs (CheckpointLoaderSimple requiere ckpt_name)");
+  });
+
+describe("enviarFlujo · errores HTTP y JSON", () => {
+  it("HTTP 500 en /prompt reporta «http»", async () => {
+    const { f } = fetchFalso((ruta) =>
+      ruta === "/prompt" ? { estado: 500, datos: "error interno" } : null);
+    const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: relojFalso().reloj });
+    expect(r).toMatchObject({ ok: false, fallo: "http" });
+    expect(r.ok ? "" : r.motivo).toContain("ComfyUI respondió 500");
+  });
+
+  it("HTTP 404 en /history reporta «http»", async () => {
+    const { f } = fetchFalso((ruta, metodo) =>
+      ruta === "/prompt" && metodo === "POST" ? { estado: 200, datos: GRAFO_OK }
+        : ruta.startsWith("/history/") ? { estado: 404, datos: "no encontrado" } : null);
+    const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: relojFalso().reloj });
+    expect(r).toMatchObject({ ok: false, fallo: "http" });
+  });
+
+  it("JSON inválido en /prompt reporta «json»", async () => {
+    const { f } = fetchFalso((ruta) =>
+      ruta === "/prompt" ? { estado: 200, datos: "no-es-json" } : null);
+    const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: relojFalso().reloj });
+    expect(r).toMatchObject({ ok: false, fallo: "json" });
+  });
+
+  it("sin prompt_id en la respuesta reporta «registro»", async () => {
+    const { f } = fetchFalso((ruta) =>
+      ruta === "/prompt" ? { estado: 200, datos: { numero_nodos: 1 } } : null);
+    const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: relojFalso().reloj });
+    expect(r).toMatchObject({ ok: false, fallo: "registro" });
+    expect(r.ok ? "" : r.motivo).toContain("no devolvió un prompt_id");
+  });
+});
+
 });
 
 describe("enviarFlujo · tiempo agotado", () => {
   it("al llegar el tope pide POST /interrupt y reporta «tiempo»", async () => {
     const { f, post } = fetchFalso((ruta, metodo) =>
       ruta === "/prompt" && metodo === "POST" ? { estado: 200, datos: GRAFO_OK }
-        : ruta.startsWith("/history/") ? { estado: 200, datos: {} } : null);
     const reloj = relojFalso(500);
     const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: reloj.reloj, intervaloMs: 500, tiempoTopeMs: 1_500 });
     expect(r).toMatchObject({ ok: false, fallo: "tiempo" });
@@ -109,5 +159,23 @@ describe("checkpoints y salud", () => {
     expect(await pedirInterrupcion("http://b:8188", async () => RES(200, {}))).toBe(true);
     expect(await pedirInterrupcion("http://b:8188", async () => RES(500, {}))).toBe(false);
     expect(await pedirInterrupcion("http://b:8188", async () => { throw new Error("x"); })).toBe(false);
+  });
+});
+
+describe("utilidades de parseo", () => {
+  it("textoErrorPrompt maneja varios errores", () => {
+    expect(textoErrorPrompt(null)).toBe(null);
+    expect(textoErrorPrompt({ error: "a" })).toBe("ComfyUI rechazó el envío: a");
+    expect(textoErrorPrompt({ error: { message: "m", details: "d" } })).toBe("ComfyUI rechazó el envío: m (d)");
+    expect(textoErrorPrompt({ node_errors: { "n": { errors: [{ message: "m" }] } } })).toBe("El nodo n falló: m");
+  });
+
+  it("parseaSalidasHistorial extrae las imagenes", () => {
+    expect(parseaSalidasHistorial({})).toEqual([]);
+    expect(parseaSalidasHistorial({ "p": { outputs: { "n": { images: [{ filename: "f" }] } } } })).toEqual([{ filename: "f", subfolder: null, type: "output" }]);
+  });
+
+  it("parseaSalud extrae dispositivos", () => {
+    expect(parseaSalud({ devices: [{ name: "n", vram_total: 100 }] })).toEqual({ dispositivos: [{ nombre: "n", tipo: null, vramTotalBytes: 100, vramLibreBytes: null }] });
   });
 });
