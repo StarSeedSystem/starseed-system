@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useMemo, useRef, useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { ShieldCheck, RefreshCw } from "lucide-react";
 import { useAppearance } from "@/context/appearance-context";
@@ -49,6 +50,14 @@ export function MiGenesis() {
     configRef.current = rawConfig;
     const actualizarRef = useRef(updateConfig);
     actualizarRef.current = updateConfig;
+    const searchParams = useSearchParams();
+
+    useEffect(() => {
+        const pestana = searchParams.get("pestana");
+        if (pestana === "bots") {
+            window.location.hash = "bots";
+        }
+    }, [searchParams]);
 
     const puertos = useMemo(
         () =>
