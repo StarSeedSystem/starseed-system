@@ -1,0 +1,78 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "TMP1205B-d2",
+   "titulo": "Disco: MetaGenesis lo libera sola antes de que el enjambre se pare (continúa TMP1205A) (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_limpieza_temporales_1205.py"
+   ],
+   "depende": [],
+   "prompt": "ANTES DE NADA, trae a tu worktree el trabajo ya hecho (no lo rehagas): `git checkout ec02978922 -- scripts/puente/autocuracion_mando.py scripts/puente/test_limpieza_temporales_1205.py` (commit de la rama conservada `ola/TMP1205A`). Léelo entero y termínalo.\n(De esa rama NO traigas `encargos-propuestos.json` ni `plan-encargo-capacidad-1205.json`: son relleno.) A TMP1205A le faltó tocar `limpieza_caches.py` y `raiz_pruebas.py`, y murió en la puerta por el TIMEOUT de la carpeta entera (ya arreglado).\n\n— ENCARGO ORIGINAL (TMP1205A) —\nMedido el 05-12: el enjambre estuvo HORAS con «latido · sin tareas activas» porque el disco de la Mac estaba bajo el umbral (1,3 GB libres; «poco disco: quedan N GB (umbral 6 GB)» 200 veces en /tmp/enjambre.log) y ningún director lo liberó. Causas que encontré y quité a mano: (1) 77 carpetas `tmpXXXXXXXX` en el temporal del usuario (`getconf DARWIN_USER_TEMP_DIR`), 8,4 GB, restos de `scripts/puente/test_sincronizar_capa_personal.py` (escribía 100 MB + 50 MB por setUp sin limpiar; ya lleva addCleanup en 6df9149bcc); hay además ~1.700 carpetas `tmp*` vacías de otras pruebas. (2) cachés de pnpm/uv de Hermes (2,1 GB). (3) dos copias `state.db.pre-update-emergency-*.bak` de Hermes (5,4 GB; las estoy moviendo a la Maggabox con scripts/puente/mover_a_maggabox.sh).\nQUÉ HACER:\n(a) `limpieza_caches.py`: nueva categoría «temporales de pruebas»: carpetas `tmp[a-z0-9_]{8}` del temporal del usuario con más de 12 h, que nadie tenga abiertas, y cuyo contenido sea vacío o sintético de pruebas (p. ej. solo `maggabox/`/`capas_privadas/` con archivos de tamaño redondo en MiB, o prefijos conocidos de nuestras pruebas). Ante la duda NO se borra. Devuelve cuánto liberó.\n(b) `autocuracion_mando.py`: disparador «disco_bajo»: si libre < umbral del enjambre + 2 GB, corre en orden limpieza de temporales de pruebas, `limpieza_caches` (lo ya permitido), `respaldo_maggabox.py aliviar`; vuelve a medir; publica UNA línea en el canal principal con lo liberado y, si aún no llega al umbral, pide a Maggasukha lo que haga falta diciendo qué carpetas ocupan más (du de primer nivel).\n(c) Las pruebas que escriben ≥ 20 MB usan archivos dispersos (`truncate`) o tamaños simulados; añade una guardia de pytest que falle si una prueba deja más de 50 MB en el temporal al terminar.\n(d) Revisa por qué `raiz_pruebas.abrir()` (conftest de scripts/puente) no cubrió esas corridas (¿se lanzó con `python3 test_x.py` o unittest, o murió por tiempo?) y tápalo.\nNunca borres datos del proyecto ni de cuentas, ni datos de Claude o de Chrome. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (tempfile y dobles).\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\n## PARTE 2 DE 2 (la dirección dividió TMP1205B: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_limpieza_temporales_1205.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TMP1205B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "TMP1205B-d1"
+   ]
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "id": "ARS1205D2-d2",
+   "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida) (parte 2 de 2)",
+   "archivos": [
+    "src/components/canvas/__tests__/fisicas-rapier.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac.\n\n## PARTE 2 DE 2 (la dirección dividió ARS1205D2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/canvas/__tests__/fisicas-rapier.test.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ARS1205D2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "ARS1205D2-d1b"
+   ]
+  },
+  {
+   "ola": "RRM1206",
+   "prioridad": 85,
+   "capacidad": "media",
+   "adelantar": "2026-12-06 19:25 · dirección principal",
+   "id": "RRM1206A-d2",
+   "titulo": "render_remoto.py no puede renderizar en la Maggabox: rutas de la Mac, sin copia de archivos y blender fuera del PATH (parte 2 de 3)",
+   "archivos": [
+    "scripts/arsenal/render_previz.py"
+   ],
+   "depende": [],
+   "prompt": "`render_previz.py --nodo maggabox` delega en render_remoto.py, que ejecuta en la Maggabox `blender -b -P <ruta de la Mac>` sin copiar antes el motor, el spec ni los recursos, y `blender` no está en el PATH (está en ~/StarSeed-almacen/arsenal/blender/blender). Arréglalo siguiendo el patrón que ya funcionó el 06-12 en ~/.starseed/produccion/taller/HOLO1206/02-geometria/correr.sh: copiar por tar a ~/StarSeed-almacen/taller/<escena>/, un solo Blender con flock, `timeout -k 20 <tope> nice -n 10`, estado.json, traer los PNG de vuelta y CYCLES en CPU cuando el nodo no tiene GPU (EEVEE no arranca sin pantalla). Pruebas con `run` simulado, sin red.\n\n## PARTE 2 DE 3 (la dirección dividió RRM1206A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/arsenal/render_previz.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "RRM1206A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "RRM1206A-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "RRM1206A-d2",
+   "ARS1205D2-d2",
+   "TMP1205B-d2"
+  ]
+ }
+}
