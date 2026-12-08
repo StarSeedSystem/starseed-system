@@ -318,6 +318,32 @@ class SucesoraCumpleLaDependencia(unittest.TestCase):
         self.assertEqual(seleccionar_pendientes(colas, progreso, [])[0]["depende"], ["CAMR1005Db"])
 
 
+class EncargoYaEnMainTest(unittest.TestCase):
+    """(SUP1208C) Un encargo viejo reabierto no se reparte si ya entró en main por otro eslabón de su cadena."""
+
+    def _ids(self, tareas, progreso):
+        return [t["id"] for t in seleccionar_pendientes([("cola-311.json", [{"id": i} for i in tareas])], progreso, [])]
+
+    def test_su_sucesora_ya_esta_en_main(self):
+        progreso = {"PRM1108Cb": {"estado": "pendiente"}, "PRM1108Cc": {"estado": "commit"}}
+        self.assertEqual(self._ids(["PRM1108Cb", "PRM1108D"], progreso), ["PRM1108D"])
+
+    def test_todas_sus_partes_ya_estan_en_main(self):
+        progreso = {"ALM1121Ab": {"estado": "pendiente"}, "ALM1121Ab-d1": {"estado": "commit"},
+                    "ALM1121Ab-d2": {"estado": "sustituida"}, "ALM1121Ab-d2b": {"estado": "commit"}}
+        self.assertEqual(self._ids(["ALM1121Ab"], progreso), [])
+
+    def test_con_una_parte_sin_hacer_se_sigue_ofreciendo(self):
+        progreso = {"ALM1121Ab": {"estado": "pendiente"}, "ALM1121Ab-d1": {"estado": "commit"},
+                    "ALM1121Ab-d2": {"estado": "sustituida"}}
+        self.assertEqual(self._ids(["ALM1121Ab"], progreso), ["ALM1121Ab"])
+
+    def test_la_continuacion_de_algo_hecho_se_sigue_ofreciendo(self):
+        progreso = {"CON1206A": {"estado": "commit"}, "CON1206Ab": {"estado": "pendiente"},
+                    "CON1206AB": {"estado": "commit"}, "CON1206B": {"estado": "commit"}}
+        self.assertEqual(self._ids(["CON1206Ab"], progreso), ["CON1206Ab"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

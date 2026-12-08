@@ -587,6 +587,16 @@ class CadenasCediblesCompletas(unittest.TestCase):
         self.assertEqual(r[0][0], "A")  # La cabeza siempre va primero
 
 
+class EncargoYaEnMainTest(unittest.TestCase):
+    """(SUP1208C) La nube y el A1 tampoco rehacen un encargo viejo que ya entró en main por su sucesora."""
+
+    def test_fuera_por_estar_en_main(self):
+        tarea = {"id": "PRM1108Cb", "ola": "x", "archivos": ["src/lib/senses/senses.ts"]}
+        progreso = {"PRM1108Cb": {"estado": "pendiente"}}
+        self.assertIsNone(R.motivo_fuera(tarea, progreso, [], None))
+        self.assertEqual(R.motivo_fuera(tarea, dict(progreso, PRM1108Cc={"estado": "commit"}), [], None), "en-main")
+
+
 if __name__ == "__main__":
     unittest.main()
 

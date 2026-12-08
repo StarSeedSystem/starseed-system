@@ -247,6 +247,35 @@ def sucesora_integrada(dep, progreso, asuntos_git=()):
     return None
 
 
+_PARTE_DE_DIVISION = re.compile(r"(\d+)[a-z]*")
+
+
+def encargo_ya_en_main(tid, progreso):
+    """PURA (SUP1208C). El eslabón por el que el encargo `tid` YA entró en main, o None: una sucesora cerrada
+    (PRM1108Cb → PRM1108Cc) o TODAS sus partes (X-d1 … X-dN, cada una o su reintento).
+
+    El 02-12 una corrección masiva reabrió decenas de encargos de octubre y noviembre que ya estaban hechos. Volvían
+    «sin cambios» una y otra vez y, a veces, reescribían lo de hoy con el encargo viejo: PRM1108Cb deshizo los
+    permisos unificados y dejó la CI en rojo la mañana del 08-12."""
+    tid = str(tid or "")
+    if not tid or not isinstance(progreso, dict):
+        return None
+    base, partes = base_de_cadena(tid), {}
+    for k, v in progreso.items():
+        if k == tid or not str(k).startswith(base):
+            continue
+        hecha = _cerrada_en_main(v.get("estado") if isinstance(v, dict) else "")
+        if hecha and k > tid and base_de_cadena(k) == base:
+            return k
+        parte = _PARTE_DE_DIVISION.fullmatch(k[len(tid) + 2:]) if k.startswith(tid + "-d") else None
+        if parte:
+            n = parte.group(1)
+            partes[n] = partes.get(n) or (k if hecha else None)
+    if partes and all(partes.values()):
+        return ", ".join(sorted(partes.values()))
+    return None
+
+
 def seleccionar_pendientes(colas, progreso, asuntos_git, ahora=None):
     """Deduplica por id y excluye cierres, copias automáticas e integradas en git.
 
@@ -288,6 +317,8 @@ def seleccionar_pendientes(colas, progreso, asuntos_git, ahora=None):
             estado = progreso.get(tid, {})
             actual = estado.get("estado") if isinstance(estado, dict) else ""
             if actual in ESTADOS_NO_AUTOMATICOS or id_en_asuntos(tid, asuntos_git):
+                continue
+            if encargo_ya_en_main(tid, progreso):  # (SUP1208C) rehacerlo gasta, y a veces pisa lo de hoy
                 continue
             # Si el progreso indica un modelo_siguiente, devolver copia con ese modelo
             seleccionada = tarea

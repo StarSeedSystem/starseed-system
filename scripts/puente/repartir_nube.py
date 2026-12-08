@@ -17,7 +17,7 @@ import subprocess
 import time
 
 import urgencia_tarea
-from vigilante_logica import id_en_asuntos, sucesora_integrada
+from vigilante_logica import encargo_ya_en_main, id_en_asuntos, sucesora_integrada
 
 #: (2026-10-03) Antes se clavaba «llm7/minimax-m2.7» a TODA tarea de la nube: llm7 está
 #: caído desde el 09-09 y la tarea gastaba su primer intento (6+ min, medido en el run
@@ -822,7 +822,7 @@ def motivo_fuera(tarea, progreso, asuntos_main, n_ola_actual, envios=None,
     estado = entrada.get("estado") if isinstance(entrada, dict) else None
     if estado not in ESTADOS_REPARTIBLES:
         return "estado"
-    if id_en_asuntos(tid, asuntos_main):
+    if id_en_asuntos(tid, asuntos_main) or encargo_ya_en_main(tid, progreso):
         return "en-main"
     if _n_archivos(tarea) > max_archivos:
         return "grande"
