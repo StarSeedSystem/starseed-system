@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // Registro por cuenta de las capas de la Biblioteca (BIB1201B).
 // SOLO punteros: id, nombre, nodo, ruta relativa, id de la carpeta raíz de Drive
 // y canal de MetaGenesis. El contenido privado NUNCA va a Supabase.
@@ -333,4 +334,29 @@ export function mensajeEstado(estado: EstadoVistaCapas): string {
     return "Las capas están conectadas pero su manifiesto todavía no tiene archivos.";
   }
   return "";
+=======
+// src/lib/library/capas-cuenta.ts
+// Lógica para gestionar las capas de la cuenta del usuario en la biblioteca
+// BIB1201Bb-d1 · Producción StarSeed
+
+export interface CapaCuenta {
+  id: string;
+  nombre: string;
+  manifiestoUrl: string; // URL al JSON con la estructura (categorías/proyectos/etapas/archivos)
+  tipo: "maggabox" | "drive" | "ambas" | "difiere";
+  ultimaSinc: string; // ISO
+}
+
+/** Obtiene las capas registradas para el usuario actual. */
+export async function fetchCapasCuenta(userId: string): Promise<CapaCuenta[]> {
+  // Punteros a entidad_state(user:<uid>,'library-capas')
+  // Simulado por ahora hasta cableado real
+  return [];
+}
+
+/** Valida la estructura de un manifiesto de capa. */
+export function validarManifiesto(data: any): boolean {
+  if (!data || typeof data !== "object") return false;
+  return Array.isArray(data.categorias);
+>>>>>>> a116a4af7 (salvavidas · BIB1201Bc: trabajo del agente antes de las puertas (tsc / vitest))
 }
