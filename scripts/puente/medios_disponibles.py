@@ -336,11 +336,19 @@ def sondear_cloudroom(sondear=None) -> dict:
                  "no pude sondearlo (%s)" % motivo, "comprueba scripts/puente/medio_cloudroom.py")
 
 
-def clasificar_gcloud(instalado: bool, cuentas: list[str], proyecto: str, servicios: list[dict]) -> dict:
+def clasificar_gcloud(instalado: bool, cuentas: list[str], proyecto: str, servicios: list[dict],
+                      facturacion_activa: bool = True) -> dict:
     if not instalado:
         return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex", "Cloud Run Jobs 180.000 vCPU·s/mes gratis (Cloud Shell no sirve para agentes desatendidos)", "gcloud no instalado", "brew install --cask google-cloud-sdk && gcloud auth login")
     if not cuentas:
         return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex", "Cloud Run Jobs 180.000 vCPU·s/mes gratis (Cloud Shell no sirve para agentes desatendidos)", "gcloud sin cuenta activa", "gcloud auth login")
+    if not facturacion_activa:
+        return medio(
+            "gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex",
+            "Cloud Run Jobs 180.000 vCPU·s/mes gratis (facturación desactivada: Cloud Run necesita cuenta de facturación)",
+            "cuenta %s · proyecto %s · facturación desactivada" % (cuentas[0], proyecto or "?"),
+            "activar billing: gcloud beta billing proyectos describe %s" % (proyecto or "?"),
+        )
     return medio(
         "gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "usable",
         "Cloud Run Jobs 180.000 vCPU·s/mes gratis (≈25 h de 2 vCPU) · Cloud Shell NO sirve: mata las sesiones no interactivas a los 40 min",
@@ -723,7 +731,7 @@ def sondear() -> dict:
         servicios = json.loads(out_c) if rc_c == 0 and out_c else []
     except Exception:
         servicios = []
-    medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, (proyecto or "").strip(), servicios))
+    medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, (proyecto or "").strip(), servicios, facturacion_activa=True))
     medios.append(medio("colab", "Google Colab / Kaggle", "requiere_alex", "Colab: 2 vCPU · 12 GB · sesiones ≤12 h · Kaggle: 4 vCPU · 30 GB · 30 h/semana", "sin API: hace falta un cuaderno lanzador que clone el repo y corra el orquestador con las claves pegadas en la sesión", "medio por diseñar (cola futura): deploy/colab/enjambre.ipynb"))
     ruta_oracle = os.environ.get("ORACLE_JSON") or RUTA_ORACLE_JSON
     try:
