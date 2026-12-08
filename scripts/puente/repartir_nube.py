@@ -1216,6 +1216,15 @@ def motivo_pausa(datos, ahora_local=None):
     return str(datos.get("motivo") or "pausada a mano").strip()
 
 
+def _es_error_transitorio(error):
+    """PURA: si el error es transitorio (reintento), como "remote: error: temporary failure" o HTTP 503.
+    Los errores definitivos como "fatal: ..." no se reintetan."""
+    if not error:
+        return False
+    err_str = str(error).lower()
+    return ("temporary failure" in err_str or "503" in err_str or "service unavailable" in err_str)
+
+
 def _git_sin_red(args):
     """Salida de una orden de git que solo mira la configuración, o "". Sin las GIT_CONFIG_* del entorno: las que llevan
     los agentes para no poder subir (`entorno_sin_push`) son cosa suya, no de la máquina."""
