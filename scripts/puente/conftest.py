@@ -12,11 +12,13 @@ hermana de cada `.py` que toca una rama de la nube, así que un fallo de RECOGID
 hacía caer la puerta de tareas correctas y las dejaba «bloqueadas» sin que nadie hubiera roto nada.
 
 Aquí se hace lo que unittest hace solo: la carpeta de este archivo pasa a `sys.path`, una sola vez y
-sin duplicar. No cambia ninguna prueba que ya hacía su `sys.path.insert` (el lugar nuevo queda detrás de
+sin duplicar. No cambia ninguna prueba que ya hiciera su `sys.path.insert` (el lugar nuevo queda detrás de
 los suyos, o delante con el mismo valor: da igual, es la misma carpeta).
 """
 import os
 import sys
+
+import pytest
 
 _CARPETA = os.path.dirname(os.path.abspath(__file__))
 
@@ -44,3 +46,37 @@ import tempfile as _tempfile  # noqa: E402
 
 os.environ["STARSEED_POTENCIAR_RUTA"] = os.path.join(_tempfile.mkdtemp(prefix="potenciar-pruebas-"), "potenciar.json")
 os.environ.pop("STARSEED_POTENCIAR", None)
+
+
+# (TMP1205B · c) guardia: ninguna prueba del puente deja más de 50 MB reales en el temporal.
+# Mide bloques en disco (no el tamaño aparente), así un archivo disperso (`truncate`) apenas cuenta
+# y las pruebas que escriben ≥ 20 MB usan tamaños simulados sin llenar el disco.
+_UMBRAL_TEMPORAL_MB = 50
+
+
+def _tamano_real_arbol(ruta):
+    total = 0
+    try:
+        for base, _dirs, archivos in os.walk(ruta):
+            for nombre in archivos:
+                try:
+                    total += os.stat(os.path.join(base, nombre)).st_blocks * 512
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    return total
+
+
+@pytest.fixture(autouse=True)
+def _guardia_temporal_pruebas():
+    """Falla si una prueba deja más de 50 MB reales en el temporal al terminar."""
+    raiz = os.environ.get("TMPDIR") or _tempfile.gettempdir()
+    antes = _tamano_real_arbol(raiz) if os.path.isdir(raiz) else 0
+    yield
+    despues = _tamano_real_arbol(raiz) if os.path.isdir(raiz) else 0
+    crecido = despues - antes
+    if crecido > _UMBRAL_TEMPORAL_MB * 1024 * 1024:
+        raise AssertionError(
+            "la prueba dejó %d MB en el temporal %s (límite %d MB)"
+            % (crecido // (1024 * 1024), raiz, _UMBRAL_TEMPORAL_MB))

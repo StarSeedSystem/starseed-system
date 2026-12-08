@@ -58,9 +58,11 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
+import limpieza_caches as LC
 import limpieza_worktrees
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
@@ -111,6 +113,9 @@ COLGADOS = os.path.expanduser("~/.starseed/colgados.json")
 CERROJOS = os.path.expanduser("~/.starseed/cerrojos")
 DISCO_AVISO_GB = 6.0
 DISCO_CRITICO_GB = 3.0
+
+#: (TMP1205B · b) disparador disco_bajo: libre < umbral del enjambre + 2 GB
+DISCO_BAJO_MARGEN_GB = 2.0
 
 #: Lo regenerable que se limpia antes (ids de `candidatosRegenerables` en almacenamiento.ts).
 LIMPIABLES = ("npm-cache", "playwright", "drivefs-logs", "olas-logs", "node-cache")
@@ -1614,6 +1619,46 @@ def _lider_local():
     return {"soy": True, "motivo": "líder en local"}
 
 
+#: (TMP1205B · b) disparador disco_bajo: libre < umbral del enjambre + 2 GB
+DISCO_BAJO_MARGEN_GB = 2.0
+
+
+def disco_bajo(libre_gb, umbral_gb=DISCO_AVISO_GB):  # PURA
+    """¿Disco bajo para el enjambre? libre < umbral del enjambre + 2 GB."""
+    if libre_gb is None:
+        return False
+    return libre_gb < umbral_gb + DISCO_BAJO_MARGEN_GB
+
+
+def _correr(orden, ok=(0,), tope_s=60):  # local, para du de primer nivel
+    try:
+        r = subprocess.run(orden, capture_output=True, text=True, timeout=tope_s)
+        return r.stdout if r.returncode in ok else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _du_primer_nivel(base=None, correr=_correr):  # PURA con correr inyectado
+    """`du -sh` de las carpetas de primer nivel del temporal del usuario, las 5 que más ocupan."""
+    base = base or tempfile.gettempdir()
+    try:
+        entradas = [e for e in os.listdir(base)
+                    if os.path.isdir(os.path.join(base, e))]
+    except OSError:
+        return ""
+    rutas = [os.path.join(base, e) for e in entradas]
+    salida = correr(["du", "-sh"] + rutas, ok=(0, 1), tope_s=60)
+    if not salida:
+        return ""
+    lineas = []
+    for l in salida.splitlines():
+        partes = l.split("\t", 1)
+        if len(partes) == 2:
+            lineas.append((partes[0], partes[1]))
+    lineas.sort(reverse=True)
+    return "más ocupan: " + "; ".join("%s %s" % (t, r) for t, r in lineas[:5])
+
+
 def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=limpiar,
             libre_fn=espacio_libre_gb, avisar_fn=_avisar, dormir=time.sleep, asignar_fn=_asignar,
             buscar_fn=_buscar, traer_fn=_traer_en_fondo, forzar=False, curar_fn=None,
@@ -1684,7 +1729,63 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
 
     libre = libre_fn()
     ids = ids_a_limpiar(libre)
-    # Limpieza de worktrees y node_modules.
+
+    # (TMP1205B · b) disparador disco_bajo: libre < umbral del enjambre + 2 GB.
+    # Limpia en orden: temporales de pruebas, limpieza_caches (lo ya permitido) y
+    # respaldo_maggabox.py aliviar; vuelve a medir, avisa una sola línea con lo liberado y,
+    # si aún no llega al umbral, pide a Maggasukha qué carpetas ocupan más (du de primer nivel).
+    if disco_bajo(libre) and (forzar or ahora - float(estado.get("ultima_alivio_disco") or 0)
+                            >= LIMPIEZA_MINIMA_S):
+        estado["ultima_alivio_disco"] = ahora
+        antes = libre
+        liberado = 0.0
+        try:
+            rec = LC.recoger(libre_fn())
+            tp = LC.temporales_de_pruebas(
+                rec.get("existe")(os.path.join(LC.TEMP_USUARIO, "*")),
+                os.path.getmtime, time.time(), rec["proceso_vivo"],
+                os.listdir, os.path.getsize, rec["tamano_mb"])
+            hecho = LC.aplicar(tp, LC.borrar, LC.recortar)
+            liberado = sum(a["mb"] for a in hecho)
+            if hecho:
+                hechos.append("disco bajo: %s" % LC.resumen(hecho))
+        except Exception:  # noqa: BLE001 — no deja la pasada sin disco por las cachés
+            hechos.append("no pudo limpiar los temporales de pruebas")
+        # 2. limpieza_caches (lo ya permitido), salvo que el paso de disco crítico ya la hizo
+        if not ids:
+            try:
+                plan_lc = LC.plan(**LC.recoger(libre_fn()))
+                seguras = solo_en_lista_blanca(plan_lc)
+                hecho2 = LC.aplicar(seguras, LC.borrar, LC.recortar)
+                liberado += sum(a["mb"] for a in hecho2)
+                if hecho2:
+                    hechos.append("disco bajo: %s" % LC.resumen(hecho2))
+            except Exception:  # noqa: BLE001
+                hechos.append("no pudo limpiar las cachés de la lista blanca")
+        # 3. respaldo_maggabox.py aliviar (solo en modo real; las pruebas inyectan limpiar_fn)
+        if limpiar_fn is limpiar:
+            try:
+                if os.path.exists(os.path.join(DIRECTORIO, "respaldo_maggabox.py")):
+                    with open("/tmp/starseed-respaldo-maggabox.log", "a", encoding="utf-8") as log:
+                        subprocess.Popen([sys.executable, os.path.join(DIRECTORIO, "respaldo_maggabox.py"),
+                                          "aliviar"], cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT,
+                                         stdin=subprocess.DEVNULL, start_new_session=True)
+            except Exception:  # noqa: BLE001
+                pass
+        # volver a medir
+        despues = espacio_libre_gb(RAIZ)
+        hechos.append("disco bajo: %.1f GB -> %.1f GB (liberó ≈%.1f MB)" %
+                      (antes or 0.0, despues or 0.0, liberado))
+        avisar_fn("Autocuración: %s." % hechos[-1])
+        # si aún no llega al umbral, pide a Maggasukha con du de primer nivel
+        if despues is not None and despues < DISCO_AVISO_GB:
+            top = _du_primer_nivel()
+            linea = ("disco bajo: aún por debajo del umbral %.1f GB tras aliviar (%.1f GB); "
+                     "pido a Maggasukha que libere disco. %s" % (DISCO_AVISO_GB, despues or 0.0, top))
+            hechos.append(linea)
+            avisar_fn("Autocuración: %s." % linea)
+
+    # Limpieza de worktrees y node modules.
     # (2026-10-23, medido) Este paso NUNCA corría: leía `estado["raiz_wt"]`, `estado["repo"]` y
     # `estado["git_fn"]` del JSON de estado, que no los tiene, y cada pasada acababa en
     # KeyError('raiz_wt') (era lo único que decía `hechos`). Resultado: 52 worktrees y 5,3 GB en
