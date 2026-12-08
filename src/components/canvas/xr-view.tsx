@@ -23,9 +23,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
-import { Glasses, X, Loader2, AlertTriangle } from "lucide-react";
+import { Glasses, X, Loader2, AlertTriangle, Atom } from "lucide-react";
 import type { CanvasBlock } from "@/lib/canvas/canvas";
 import { blockKindDef } from "@/lib/canvas/canvas";
+import { usePhysics, isPhysicsEnabled, setPhysicsConfig } from "@/lib/physics";
 
 type XRMode = "immersive-vr" | "immersive-ar";
 
@@ -130,6 +131,7 @@ export default function XRView({
   const [active, setActive] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [physicsActive, setPhysicsActive] = useState(false);
 
   // Refs de three.js / sesión (todo vive aquí para un teardown limpio).
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -145,6 +147,11 @@ export default function XRView({
   useEffect(() => {
     blocksRef.current = blocks;
   }, [blocks]);
+
+  // Sincroniza estado local con la configuración global de físicas
+  useEffect(() => {
+    setPhysicsActive(isPhysicsEnabled());
+  }, []);
 
   // ── 1) Detección de capacidades (en efecto → SSR-safe) ──────────────────────
   useEffect(() => {
@@ -385,7 +392,33 @@ export default function XRView({
             sesión activa
           </span>
         )}
+        {physicsActive && (
+          <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 text-[10px] text-cyan-200/90 cursor-pointer"
+                onClick={() => {
+                  const current = isPhysicsEnabled();
+                  setPhysicsConfig({ enabled: !current });
+                }}>
+            físicas ON
+          </span>
+        )}
         <div className="ml-auto flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="cursor-pointer"
+            onClick={() => {
+              const current = isPhysicsEnabled();
+              if (current) {
+                setPhysicsConfig({ enabled: false });
+              } else {
+                setPhysicsConfig({ enabled: true, gravity: [0, 0, 0] });
+              }
+              setPhysicsActive(!current);
+            }}
+          >
+            <Atom className="h-4 w-4" />
+            {isPhysicsEnabled() ? "Físicas ON" : "Físicas OFF"}
+          </Button>
           {active && (
             <Button size="sm" variant="secondary" onClick={exitImmersive}>
               <X className="h-4 w-4" /> Salir de la sesión

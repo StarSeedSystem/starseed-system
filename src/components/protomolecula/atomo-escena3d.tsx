@@ -14,11 +14,10 @@ import { OrbitControls } from "@react-three/drei";
 import type { Mesh, PerspectiveCamera } from "three";
 import { FORMAS_ESCENA3D, leerEscena3d, posicionLuz3d, type FormaEscena3d, type ValoresEscena3d } from "@/lib/protomolecula/atomos/escena3d";
 import type { VistaProps } from "@/lib/protomolecula/registro-atomos";
+import { isPhysicsEnabled, loadRapier } from "@/lib/physics";
 
 const COMPROBANDO = "Comprobando si este dispositivo puede dibujar 3D…";
 const SIN_WEBGL = "Este navegador no ofrece WebGL: la escena 3D no se puede dibujar. Prueba otro navegador o activa la aceleración gráfica.";
-
-/** ¿Hay WebGL en este dispositivo? Solo se llama en el cliente, nunca durante el render del servidor. */
 function hayWebgl(): boolean {
   try {
     const lienzo = document.createElement("canvas");
@@ -58,7 +57,7 @@ function Objeto({ escena, rotacion }: { escena: ValoresEscena3d; rotacion: numbe
   });
   return (
     <group rotation={[0.32, 0, 0]}>
-      <mesh ref={malla} scale={escena.escala}>
+      <mesh scale={escena.escala}>
         <Geometria forma={escena.forma} />
         <meshStandardMaterial
           color={`hsl(${escena.tono}, 72%, 58%)`}
@@ -71,9 +70,45 @@ function Objeto({ escena, rotacion }: { escena: ValoresEscena3d; rotacion: numbe
   );
 }
 
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setReduced(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", aplicar);
+  }, []);
+  return reduced;
+}
+
+function SoftBodyNode({ position, shape }: { position: [number, number, number]; shape: "sphere" | "cuboid" | "capsule" }) {
+  const [rapier, setRapier] = useState<typeof import("@react-three/rapier") | null>(null);
+  const physicsEnabled = isPhysicsEnabled();
+
+  useEffect(() => {
+    if (physicsEnabled && !rapier) {
+      loadRapier().then(setRapier).catch(console.error);
+    }
+  }, [physicsEnabled]);
+
+  if (!physicsEnabled || !rapier) {
+    return null;
+  }
+
+  const { RigidBody, Collider } = rapier;
+
+  return (
+    <RigidBody type="dynamic" position={position} friction={0.8} restitution={0.1} linearDamping={0.5} angularDamping={0.5}>
+      <Collider shape={shape} mass={1} />
+    </RigidBody>
+  );
+}
+
 export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reducido, setReducido] = useState(false);
+  const physicsEnabled = isPhysicsEnabled();
   const escena = useMemo(() => leerEscena3d(valores, atomoId), [valores, atomoId]);
 
   useEffect(() => {
@@ -93,7 +128,9 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   }
 
   const rotacion = reducido ? 0 : escena.rotacion;
+  const shouldAnimate = physicsEnabled ? false : rotacion > 0;
   const [lx, ly, lz] = posicionLuz3d(escena.angulo);
+
   return (
     <div className="relative h-full min-h-64 w-full overflow-hidden rounded-md border bg-background">
       <Canvas
@@ -102,14 +139,15 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
         className="!absolute inset-0 cursor-grab"
         camera={{ position: [0, escena.distancia * 0.45, escena.distancia], fov: escena.fov, near: 0.05, far: 200 }}
         dpr={[1, 2]}
-        frameloop={rotacion > 0 ? "always" : "demand"}
+        frameloop={shouldAnimate ? "always" : "demand"}
         gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       >
         <Camara fov={escena.fov} distancia={escena.distancia} />
         <ambientLight intensity={0.3} />
         <directionalLight position={[lx, ly, lz]} intensity={escena.luz} />
+        {physicsEnabled && <SoftBodyNode position={[0, 0, 0]} shape="sphere" />}
         <Objeto escena={escena} rotacion={rotacion} />
-        <OrbitControls enableDamping={!reducido} minDistance={0.6} maxDistance={40} />
+        <OrbitControls enableDamping={!reducido && !physicsEnabled} minDistance={0.6} maxDistance={40} />
       </Canvas>
     </div>
   );
