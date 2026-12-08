@@ -276,6 +276,9 @@ export class OrigenPantalla {
         const inv = this.d.invocar;
         if (!inv) throw new Error("sin-soporte");
         if (this.activas.has(s.token)) await this.pararToken(s.token, "reinicio");
+        // VID1130F · primer cuadro: la sonda de capacidades (en Linux, la de GStreamer) tarda ~1,6 s. Se lanza YA,
+        // en paralelo con el arranque nativo, para que no retrase ni la respuesta ni el primer `control_pantalla_cuadro`.
+        const capacidadesP = inv("control_capacidades").catch(() => null);
         // RST1116A: lo que pide la persona viaja explícito. Con «proyeccion» se pide esa fuente a lo nativo;
         // sin campo o con «auto» no se manda la clave (el aparato arranca con lo que tenga, como siempre).
         const pedida: FuenteReal | null = args.fuente === "proyeccion" ? "proyeccion" : null;
@@ -359,7 +362,7 @@ export class OrigenPantalla {
         // CTL1118F: si no se pidió explícita, la pantalla ya sale y lo fluido se busca UNA vez sin cerrar nada.
         // RST1116A: con «proyeccion» la petición ya fue la de arriba; no se repite sola.
         if (!pedida && debePedirFluida(fuente, this.fluidaPedidas.get(a.token) ?? 0, false)) void this.buscarFluida(a, false);
-        const capacidades = await inv("control_capacidades").catch(() => null);
+        const capacidades = await capacidadesP;
         const webrtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
         return {
             ok: true,
@@ -556,9 +559,9 @@ export class OrigenPantalla {
                         if (modoMallaEfectivo) {
                             if (!a.mallaModoLogado) {
                                 a.mallaModoLogado = true;
-                                // VID1130F: el motivo exacto del respaldo (una lectura por sesión).
-                                const motivo = motivoMalla(hayWebRtc, leerSonda(await inv("control_capacidades").catch(() => null)), linuxSinOferta);
-                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} respaldo=${motivo}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
+                                // VID1130F: el motivo exacto del respaldo (una lectura por sesión), pero SIN frenar la captura:
+                                // la sonda puede tardar segundo y medio y el primer cuadro no debe esperarla.
+                                void this.registrarRespaldo(so, hayWebRtc, modoMalla, linuxSinOferta);
                             }
                             if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
                                 await this.pararToken(a.token, "sin-malla");
@@ -658,6 +661,17 @@ export class OrigenPantalla {
             this.capturaEnMarcha = r.enMarcha;
             if (r.rearmar) this.asegurarBucle();
         }
+    }
+
+    /**
+     * VID1130F · deja en el registro por qué la pantalla va por cuadros, sin retener el bucle de captura mientras
+     * se lee la sonda de capacidades. Se llama UNA vez por sesión (`mallaModoLogado`).
+     */
+    private async registrarRespaldo(so: string, hayWebRtc: boolean, modoMalla: boolean, linuxSinOferta: boolean): Promise<void> {
+        const inv = this.d.invocar;
+        const cap = inv ? await inv("control_capacidades").catch(() => null) : null;
+        const motivo = motivoMalla(hayWebRtc, leerSonda(cap), linuxSinOferta);
+        this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} respaldo=${motivo}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
     }
 
     private vive(a: Activa): boolean {
