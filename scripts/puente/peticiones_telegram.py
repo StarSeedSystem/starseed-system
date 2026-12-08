@@ -1958,10 +1958,79 @@ def recibir(upd: dict[str, Any]) -> None:
         return
     
     update_id = upd["update_id"]
+    message_id = m.get("message_id")
     
-    # 1. COMANDO → Manejar comandos directos (igual que antes, pero sin "Recibido ✓")
+    # Usar el enrutador centralizado de canal_enrutador
+    from canal_enrutador import router as enrutador
+    
+    def say(texto_msg: str, parse_mode: str = "HTML", **kwargs):
+        """Enviar mensaje simple (para comandos y respuestas cortas)."""
+        from canal_mensajes import respuesta, enviar
+        tarjeta = respuesta("", texto_msg)
+        tarjeta.parse_mode = parse_mode
+        enviar(tarjeta)
+    
+    def encolar_y_obtener_id(texto_peticion: str) -> int:
+        """Encolar petición y devolver update_id para tracking."""
+        with bloqueo:
+            cola = leer_json(COLA, [])
+            if not any(p["id"] == update_id for p in cola):
+                cola.append({"id": update_id, "texto": texto_peticion, "recibida": time.time(), "estado": "nueva", "intentos": 0})
+                escribir_json(COLA, cola[-200:])
+        hay_trabajo.set()
+        return update_id
+    
+    def procesar_higgsfield(texto_peticion: str):
+        """Procesar petición de Higgsfield (crear propuesta)."""
+        propuesta = _crear_propuesta_higgsfield(texto_peticion)
+        _hfa_leer("propuestas.json", {})
+        propuestas = _hfa_propuestas()
+        propuestas.append(propuesta)
+        os.makedirs(_hfa_base(), exist_ok=True)
+        with open(os.path.join(_hfa_base(), "propuestas.json"), "w", encoding="utf-8") as f:
+            json.dump({"propuestas": propuestas}, f, ensure_ascii=False, indent=1)
+        decir(
+            f"Nueva propuesta de Higgsfield creada:\n"
+            f"  id: {propuesta['id']}\n"
+            f"  proyecto: {propuesta['proyecto']}\n"
+            f"  pieza: {propuesta['pieza']}\n"
+            f"  modelo: {propuesta['modelo']}\n"
+            f"  créditos estimados: {propuesta['creditos_estimados']:.1f}\n"
+            f"Para aprobar: /higgsfield aprobar {propuesta['id']}\n"
+            f"Para rechazar: /higgsfield rechazar {propuesta['id']}"
+        )
+    
+    def procesar_peticion_normal(texto_peticion: str):
+        """Procesar petición normal (ya encolada, tarjeta 'Entendí' enviada)."""
+        # La petición se procesará en el worker (trabajar())
+        pass
+    
+    # Funciones para el router
+    def caso_func(texto_caso: str) -> bool:
+        from canal_casos import atender_texto_caso as _atender_caso
+        return _atender_caso(texto_caso, ruta=None, decir=lambda t: None, mensaje_id=message_id)
+    
+    # Ejecutar router
+    enrutado = enrutador(
+        texto,
+        say=say,
+        chat_id=chat_id,
+        caso_func=caso_func,
+        hilo_func=None,
+        encolar_func=encolar_y_obtener_id,
+        procesar_peticion_func=procesar_higgsfield,
+        es_regla_permanente_func=CD.es_regla_permanente,
+    )
+    
+    if enrutado:
+        # El router manejó el mensaje (comando, caso, pregunta, higgsfield)
+        # Registrar mensaje recibido
+        _registrar_mensaje_recibido(texto)
+        return
+    
+    # Si el router devuelve False, es un comando no reconocido o petición normal
+    # Procesar comandos (lógica original)
     if texto.startswith("/"):
-        # Comandos que el router reconoce y delega
         if texto.startswith("/estado"):
             decir(texto_estado(leer_json(COLA, []), leer_json(ESTADO, {}).get("notebooklm", {})))
             return
@@ -2021,77 +2090,63 @@ def recibir(upd: dict[str, Any]) -> None:
         if texto == "/higgsfield presupuesto":
             _comando_higgsfield_presupuesto("")
             return
-        if _es_peticion_higgsfield(texto):
-            propuesta = _crear_propuesta_higgsfield(texto)
-            _hfa_leer("propuestas.json", {})
-            propuestas = _hfa_propuestas()
-            propuestas.append(propuesta)
-            os.makedirs(_hfa_base(), exist_ok=True)
-            with open(os.path.join(_hfa_base(), "propuestas.json"), "w", encoding="utf-8") as f:
-                json.dump({"propuestas": propuestas}, f, ensure_ascii=False, indent=1)
-            decir(
-                f"Nueva propuesta de Higgsfield creada:\n"
-                f"  id: {propuesta['id']}\n"
-                f"  proyecto: {propuesta['proyecto']}\n"
-                f"  pieza: {propuesta['pieza']}\n"
-                f"  modelo: {propuesta['modelo']}\n"
-                f"  créditos estimados: {propuesta['creditos_estimados']:.1f}\n"
-                f"Para aprobar: /higgsfield aprobar {propuesta['id']}\n"
-                f"Para rechazar: /higgsfield rechazar {propuesta['id']}"
-            )
-            return
-        
         # SIN1116F: Comandos de síntesis
         if texto.startswith("/sintesis"):
             _comando_sintesis(texto)
             return
-        
-        # SIN1116F: Comandos de recomendaciones (aprobar, rechazar, ya existe, encarga)
-        if texto.startswith(("aprobar ", "rechazar ", "ya existe ", "encarga ")):
-            _comando_recomendacion(texto)
-            return
-    
-    # 2. CASO (#n ...) → Delegar a canal_casos, que maneja encolado/No-encolado
-    from canal_casos import atender_texto_caso as _atender_caso
-    caso_manejado = _atender_caso(texto, ruta=None, decir=lambda t: None, mensaje_id=m.get("message_id") if m else None)
-    if caso_manejado:
-        # El caso fue manejado (puede que encolado o no, depende de la acción)
-        # No enviar "Recibido ✓" - el caso se processará aparte
+        # Comando desconocido - ignorar
         return
     
-    # 3. REGLA PERMANENTE → Procesar reglas (recuerda, cada día, siempre, a partir de ahora)
-    # Esto se hace ANTES de encolar, igual que el código antiguo hacía después de encolar
-    try:
-        if CD.es_regla_permanente(texto):
-            _responder_con_regla_permanente(texto)
-    except Exception as e:
-        log("Error procesando regla permanente:", __import__("traceback").format_exc()[-500:])
+    # SIN1116F: Comandos de recomendaciones (aprobar, rechazar, ya existe, encarga) - sin /
+    if texto.startswith(("aprobar ", "rechazar ", "ya existe ", "encarga ")):
+        _comando_recomendacion(texto)
+        return
     
-    # 4. PETICIÓN normal → encolar SIN mensaje "Recibido ✓ Lo atiende MetaGenesis…"
-    # Igual que el código antiguo hacía, pero sin el mensaje de confirmación
+    # Respuesta corta (si/no/opción) en hilo de caso
+    from canal_casos import atender_hilo as _atender_hilo
+    if _atender_hilo(upd, ruta=None, decir=lambda t: None):
+        return
+    
+    # PETICIÓN NORMAL → encolar y enviar tarjeta "Entendí"
     with bloqueo:
         cola = leer_json(COLA, [])
         if not any(p["id"] == update_id for p in cola):
             cola.append({"id": update_id, "texto": texto, "recibida": time.time(), "estado": "nueva", "intentos": 0})
             escribir_json(COLA, cola[-200:])
+    hay_trabajo.set()
     
-    # 5. Procesar reglas permanentes después de encolar (patrón del código antiguo)
-    # Esto permite que reglas como "recuerda cada día: ..." tanto guarden la rutina
-    # como ejecuten la generación hoy
+    # Enviar tarjeta "Entendí" para petición normal
+    from canal_enrutador import _crear_card_entendido
+    from canal_mensajes import enviar
+    caso_num = None
+    import re
+    m_caso = re.search(r"#(\d+)", texto)
+    if m_caso:
+        caso_num = int(m_caso.group(1))
+    card = _crear_card_entendido(texto, caso_num)
+    # Nota: no podemos editar después porque no tenemos message_id hasta que se envía
+    # El worker (trabajar) actualizará la tarjeta cuando termine
+    resultado_envio = enviar(card)
+    if resultado_envio:
+        msg_id = resultado_envio.get("message_id")
+        if msg_id:
+            # Guardar message_id en la cola para editar después
+            actualizar(update_id, message_id=msg_id)
+    
+    # Procesar reglas permanentes UNA VEZ después de encolar
     try:
-        # PSF1113B: Detectar y procesar reglas permanentes (recuerda/cada día/siempre/para cada/a partir de ahora)
-        # Si es una regla permanente, guardarla y confirmar, PERO seguir procesando como petición normal
-        # CAN1201G: solo cuando EMPIEZA por «recuerda / siempre / a partir de ahora / cada día…» («para cada caso»
-        # dentro de un pedido no es una regla: así se guardaron dos pedidos como «preferencia» el 01-12).
         if CD.es_regla_permanente(texto):
             _responder_con_regla_permanente(texto)
-            # NO return: continuar
-    
     except Exception as e:
-        # PET1116E: Fallo en procesado -> marcar petición para reintento y avisar en chat
         log("recibir procesado falló:", __import__("traceback").format_exc()[-800:])
         actualizar(update_id, estado="reintentar")
-        decir(f"⚠️ Error procesando tu mensaje (reintentará): {str(e)[:200]}")
+        from canal_mensajes import no_pude, enviar
+        tarjeta_error = no_pude(
+            "procesar tu mensaje",
+            str(e)[:200],
+            "reintento en 5 min"
+        )
+        enviar(tarjeta_error)
     
     # Registrar texto del mensaje (sin claves) en archivo privado
     _registrar_mensaje_recibido(texto)

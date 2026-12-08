@@ -5,7 +5,7 @@ Orden: comando → caso (#n, hilo, callback) → respuesta corta → pregunta (�
 Sustituye los mensajes sueltos por una única tarjeta 📝 editada a ✅."""
 
 import re
-from typing import Any, Optional
+from typing import Any, Optional, Callable
 from dataclasses import dataclass
 
 
@@ -16,6 +16,10 @@ LIMITE_TEXTO = 600
 class CardEntendido:
     texto: str
     parse_mode: str = "HTML"
+    message_id: Optional[int] = None
+    reply_to_message_id: Optional[int] = None
+    inline_keyboard: Optional[list[list[dict[str, str]]]] = None
+    disable_web_page_preview: bool = True
 
 
 def _cortar(texto: str, limite: int = LIMITE_TEXTO) -> str:
@@ -63,51 +67,100 @@ def _aplicar_respuesta_corta(texto: str) -> bool:
     return m is not None
 
 
-def router(texto: str, say: callable, chat_id: str,
-           caso_func=None, hilo_func=None) -> bool:
+def _es_peticion_higgsfield(texto: str) -> bool:
+    """Detecta si el mensaje pide algo de Higgsfield (copia de peticiones_telegram)."""
+    t = texto.lower()
+    return any(
+        p in t
+        for p in (
+            "higgsfield",
+            "seedance",
+            "veo-3",
+            "veo 3",
+            "veo3",
+            "veo-2",
+            "veo 2",
+            "veo2",
+            "video generat",
+            "generar video",
+            "clip de",
+            "video para",
+            "haz un video",
+            "crea un video",
+        )
+    )
+
+
+def router(texto: str, say: Callable, chat_id: str,
+           caso_func: Optional[Callable] = None, hilo_func: Optional[Callable] = None,
+           encolar_func: Optional[Callable] = None,
+           procesar_peticion_func: Optional[Callable] = None,
+           es_regla_permanente_func: Optional[Callable] = None) -> bool:
     """Rutero CAN1130C. Orden: comando → caso → respuesta corta → pregunta → petición.
     Devuelve True si el mensaje fue enrutado (no necesita cola a peticiones_telegram)."""
 
-    # 1. COMANDO
+    # 0. REGLA PERMANENTE - delegar al caller para procesar regla Y petición
+    if es_regla_permanente_func and es_regla_permanente_func(texto):
+        return False
+
+    # 1. COMANDO (con o sin /)
+    # Comandos especiales sin /: aprobar, rechazar, ya existe, encarga
+    comandos_sin_slash = ("aprobar ", "rechazar ", "ya existe ", "encarga ")
+    if texto.startswith(comandos_sin_slash):
+        return False  # Delegar al caller para la lógica completa
+
     if texto.startswith("/"):
         # Comandos que el router reconoce y delega al caller (peticiones_telegram)
         # Estos son manejados por los comandos existentes en peticiones_telegram.recibir()
         # Pero los reconocemos aquí para no enviar "Recibido ✓" innecesariamente
-        comandos_router = ["/estado", "/ayuda", "/help", "/sintesis"]
+        comandos_router = ["/estado", "/ayuda", "/help", "/sintesis", "/renovar", "/alcance",
+                           "/ver", "/approve", "/edit", "/reject", "/delete", "/sent",
+                           "/higgsfield"]
         for c in comandos_router:
             if texto.startswith(c):
-                resto = texto[len(c):].strip()
-                if c == "/sintesis" and resto:
-                    say(f"/sintesis {resto}")
-                else:
-                    say(f"Comando {c} recibido")
-                return True
-        # Si no es un comando que el router maneja, continuar (devolver False)
-        # para que el caller ejecute la lógica original de comandos en peticiones_telegram
+                # Delegar al caller para la lógica completa
+                return False
+        # Si no es un comando conocido, continuar para que el caller lo maneje
+        return False
 
     # 2. CASO (#n ..., callbacks, hilos) - delegar a canal_casos
-    # atend_texto_caso internalmente extrae #N y procesa la acción
-    if caso_func and CC_atender_texto_caso(texto, decir=say, mensaje_id=None):
+    if caso_func and caso_func(texto):
         return True
 
     # 3. RESPUESTA CORTA (si / no / opción:<n>)
     if _aplicar_respuesta_corta(texto):
-        say("✅ Respuesta corta aplicada.")
-        return True
+        # La respuesta corta se aplica a la última pregunta abierta del caso
+        # canal_casos.atender_hilo lo maneja
+        return False  # Dejar que el caller lo procese via atender_hilo
 
     # 4. PREGUNTA abierta (termina en ?)
     if texto.rstrip().endswith("?"):
         caso_num = _extraer_numero_caso(texto)
         card = _crear_card_entendido(texto, caso_num)
         say(card.texto, parse_mode="HTML")
-        say("📝 Se guardó tu pregunta. Responde y se editará a ✅ con el resultado.")
         return True
 
-    # 5. Sin enrutar - devolver False para que el caller procese como petición normal
+    # 5. PETICIÓN HIGGSFIELD (sin comando) - detectar y crear propuesta
+    if _es_peticion_higgsfield(texto):
+        if procesar_peticion_func:
+            procesar_peticion_func(texto)
+        return True
+
+    # 6. PETICIÓN NORMAL - encolar y enviar tarjeta "Entendí"
+    if encolar_func:
+        message_id = encolar_func(texto)
+        # Enviar tarjeta "Entendí" con plan básico
+        caso_num = _extraer_numero_caso(texto)
+        card = _crear_card_entendido(texto, caso_num)
+        card.message_id = message_id
+        say(card.texto, parse_mode="HTML")
+        return True
+
+    # Sin enrutar - devolver False para que el caller procese como petición normal
     return False
 
 
-def CC_atender_texto_caso(texto: str, *, decir: Optional[callable] = None,
+def CC_atender_texto_caso(texto: str, *, decir: Optional[Callable] = None,
                           mensaje_id: Optional[int] = None) -> bool:
     """Wrapper para atender_texto_caso desde el router."""
     from canal_casos import atender_texto_caso
