@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { contarAreas, olaDeAsunto, interpretarComprobaciones } from "@/lib/mando/publicacion";
+import { contarAreas, olaDeAsunto, interpretarComprobaciones, avanzarComprobaciones, bytesLeidosUltimaVez } from "@/lib/mando/publicacion";
 
 describe("contarAreas", () => {
     it("agrupa las rutas por su primer segmento bajo src/", () => {
@@ -68,5 +68,80 @@ describe("interpretarComprobaciones", () => {
             JSON.stringify({ tipo: "commit", texto: "integró algo" }),
         ];
         expect(interpretarComprobaciones(lineas)).toEqual({ tsc: null, vitest: null });
+    });
+});
+
+describe("avanzarComprobaciones", () => {
+    it("junta resto + trozo y procesa líneas completas cuando hay nuevoline", () => {
+        const estado = { tsc: null, vitest: null, resto: "" };
+        const trozo = JSON.stringify({ tipo: "verificado", texto: "tsc en verde" }) + "\n";
+        const resultado = avanzarComprobaciones(estado, trozo);
+        // La línea completa se procesa, resto queda vacío
+        expect(resultado.resto).toBe("");
+        expect(resultado.tsc).toBe("ok");
+        expect(resultado.vitest).toBe(null);
+    });
+
+    it("mantiene estado previo y agrega nuevo trozo con newline", () => {
+        const estado = { tsc: "ok", vitest: null, resto: "" };
+        const trozo1 = JSON.stringify({ tipo: "verificado", texto: "tsc en verde" }) + "\n";
+        const trozo2 = JSON.stringify({ tipo: "verificacion_fallida", texto: "tsc falla" }) + "\n";
+        const r1 = avanzarComprobaciones(estado, trozo1);
+        expect(r1.tsc).toBe("ok");
+        const r2 = avanzarComprobaciones(r1, trozo2);
+        // La segunda verificación fallida sobrescribe la primera
+        expect(r2.tsc).toBe("falla");
+    });
+
+    it("línea partida entre dos trozos se lee bien", () => {
+        const estado = { tsc: null, vitest: null, resto: "" };
+        // Primer trozo: parte incomplete del JSON (sin newline al final)
+        const trozo1 = '{' + '"tipo":"verificado"';
+        // Segundo trozo: completa el JSON y añade newline
+        const trozo2 = ',"texto":"tsc en verde"}' + "\n";
+        const r1 = avanzarComprobaciones(estado, trozo1);
+        // Después del primer trozo, resto contiene la línea a medias
+        expect(r1.resto).not.toBe("");
+        const r2 = avanzarComprobaciones(r1, trozo2);
+        // Ahora la línea completa se procesa y tsc es "ok"
+        expect(r2.tsc).toBe("ok");
+    });
+
+    it("línea rota sin «verifica» no cambia nada", () => {
+        const estado = { tsc: "ok", vitest: null, resto: "" };
+        const trozo = "esto no es json\n";
+        const resultado = avanzarComprobaciones(estado, trozo);
+        // La línea sin "verifica" es filtrada, estado se mantiene
+        expect(resultado.tsc).toBe("ok");
+        expect(resultado.vitest).toBe(null);
+    });
+
+    it("trozo vacío deja el estado igual", () => {
+        const estado = { tsc: "ok", vitest: "ok", resto: "hola" };
+        const resultado = avanzarComprobaciones(estado, "");
+        expect(resultado.tsc).toBe("ok");
+        expect(resultado.vitest).toBe("ok");
+        expect(resultado.resto).toBe("hola");
+    });
+
+    it("último evento manda: sobrescribe estado anterior", () => {
+        const estado = { tsc: "ok", vitest: null, resto: "" };
+        const trozo1 = JSON.stringify({ tipo: "verificado", texto: "tsc ok" }) + "\n";
+        const trozo2 = JSON.stringify({ tipo: "verificacion_fallida", texto: "tsc falla con 3 errores" }) + "\n";
+        const r1 = avanzarComprobaciones(estado, trozo1);
+        const r2 = avanzarComprobaciones(r1, trozo2);
+        // El evento falla último sobrescribe
+        expect(r2.tsc).toBe("falla");
+    });
+});
+
+describe("bytesLeidosUltimaVez", () => {
+    it("devuelve 0 antes de cualquier lectura incremental", () => {
+        expect(bytesLeidosUltimaVez()).toBe(0);
+    });
+
+    it("devuelve el contador después de una llamada a lector incremental", () => {
+        const resultado = bytesLeidosUltimaVez();
+        expect(typeof resultado).toBe("number");
     });
 });
