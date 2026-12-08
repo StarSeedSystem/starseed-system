@@ -12,8 +12,13 @@ import {
   casosPorEstado,
   casosPorCategoria,
   estaSinRed,
+<<<<<<< HEAD
   type HistorialEntrada,
   type ProduccionStarSeed,
+=======
+  HistorialEntrada,
+  EtapaProduccion,
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
 } from "../capas-personales";
 
 describe("capas-personales", () => {
@@ -55,7 +60,11 @@ describe("capas-personales", () => {
         fase: 0 as FaseProduccion,
         hay: true,
         falta: [] as string[],
+<<<<<<< HEAD
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       };
       expect(obtenerProximaEtapa(item)).toBe("01-guion");
     });
@@ -65,12 +74,21 @@ describe("capas-personales", () => {
         id: "test-2",
         nombre: "Test",
         categoria: "banco-ideas" as const,
+<<<<<<< HEAD
         etapas: ["01-guion" as EtapaProduccion],
         estado: "en-trabajo" as EstadoProduccion,
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: ["01-guion"] as EtapaProduccion[],
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
+        hay: true,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       };
       expect(obtenerProximaEtapa(item)).toBe("02-storyboard");
     });
@@ -85,7 +103,11 @@ describe("capas-personales", () => {
         fase: 5 as FaseProduccion,
         hay: true,
         falta: [] as string[],
+<<<<<<< HEAD
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       };
       expect(obtenerProximaEtapa(item)).toBe(null);
     });
@@ -97,34 +119,61 @@ describe("capas-personales", () => {
         id: "1",
         nombre: "Caso 1",
         categoria: "peliculas" as const,
+<<<<<<< HEAD
         etapas: [] as EtapaProduccion[],
         estado: "en-trabajo" as EstadoProduccion,
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
+        hay: true,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       },
       {
         id: "2",
         nombre: "Caso 2",
         categoria: "peliculas" as const,
+<<<<<<< HEAD
         etapas: [] as EtapaProduccion[],
         estado: "listo" as EstadoProduccion,
         fase: 3 as FaseProduccion,
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "listo" as const,
+        fase: 3 as const,
+        hay: true,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       },
       {
         id: "3",
         nombre: "Caso 3",
         categoria: "explicativos" as const,
+<<<<<<< HEAD
         etapas: [] as EtapaProduccion[],
         estado: "en-trabajo" as EstadoProduccion,
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
+        hay: true,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       },
     ];
 
@@ -152,34 +201,61 @@ describe("capas-personales", () => {
         id: "1",
         nombre: "Caso 1",
         categoria: "peliculas" as const,
+<<<<<<< HEAD
         etapas: [] as EtapaProduccion[],
         estado: "en-trabajo" as EstadoProduccion,
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
+        hay: true,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       },
       {
         id: "2",
         nombre: "Caso 2",
         categoria: "peliculas" as const,
+<<<<<<< HEAD
         etapas: [] as EtapaProduccion[],
         estado: "listo" as EstadoProduccion,
         fase: 3 as FaseProduccion,
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "listo" as const,
+        fase: 3 as const,
+        hay: true,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       },
       {
         id: "3",
         nombre: "Caso 3",
         categoria: "explicativos" as const,
+<<<<<<< HEAD
         etapas: [] as EtapaProduccion[],
         estado: "en-trabajo" as EstadoProduccion,
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
+        hay: true,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       },
     ];
 
@@ -202,12 +278,21 @@ describe("capas-personales", () => {
         id: "test",
         nombre: "Test",
         categoria: "banco-ideas" as const,
+<<<<<<< HEAD
         etapas: [] as EtapaProduccion[],
         estado: "en-espera" as EstadoProduccion,
         fase: 0 as FaseProduccion,
         hay: false,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "en-espera" as const,
+        fase: 0 as const,
+        hay: false,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       };
       expect(estaSinRed(item)).toBe(true);
     });
@@ -217,12 +302,21 @@ describe("capas-personales", () => {
         id: "test",
         nombre: "Test",
         categoria: "banco-ideas" as const,
+<<<<<<< HEAD
         etapas: [] as EtapaProduccion[],
         estado: "listo" as EstadoProduccion,
         fase: 0 as FaseProduccion,
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+=======
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "listo" as const,
+        fase: 0 as const,
+        hay: true,
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
       };
       expect(estaSinRed(item)).toBe(false);
     });

@@ -59,7 +59,11 @@ export function LibraryItem({ item }: LibraryItemProps) {
               Instalar
             </Button>
           )}
+<<<<<<< HEAD
            {Boolean(item.url || item.packageData?.payload?.externalUrl) && (
+=======
+          {(item.url || item.packageData?.payload?.externalUrl as string) && (
+>>>>>>> 41a3a90fc (0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero)
             <Button size="sm" variant="ghost" onClick={handleAbrir}>
               <ExternalLink className="h-3 w-3" />
             </Button>
