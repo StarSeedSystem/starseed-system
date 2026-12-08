@@ -15,8 +15,6 @@ Así que no se elige. Se turnan:
     medido: wired 3,9 -> 1,9 GB al matar, no al congelar; freeze solo retiene RAM).
     Vuelve con SIGCONT (BitNet) o se relanza (tts-server).
   · Si el orquestador para y hay holgura → SIGCONT. Astraura recupera su motor sola.
-  · Con poca memoria y sin conversación (1031) → se pide a Astraura DORMIR su BitNet local
-    antes que congelarlo: dormido suelta su RAM de verdad (mlock), congelado no.
 
 Un proceso congelado por nosotros se anota, para no reanudar jamás uno que el dueño
 hubiera parado él mismo.
@@ -24,8 +22,7 @@ hubiera parado él mismo.
   python3 scripts/puente/guardia-memoria.py
 """
 
-import importlib.util, json, os, re, signal, subprocess, sys, time
-import urllib.request
+import importlib.util, os, re, signal, subprocess, sys, time
 
 RAIZ = os.environ.get("STARSEED_ROOT") or "/Users/alex/Documents/starseed-os-main"
 INTERVALO_S = int(os.environ.get("STARSEED_GUARDIA_S", "45"))
@@ -33,17 +30,7 @@ INTERVALO_S = int(os.environ.get("STARSEED_GUARDIA_S", "45"))
 # y solo devolvemos el motor cuando hay holgura de verdad, para no ir y venir.
 CONGELAR_BAJO_MB = int(os.environ.get("STARSEED_CONGELAR_MB", "1600"))
 REANUDAR_SOBRE_MB = int(os.environ.get("STARSEED_REANUDAR_MB", "2600"))
-#: (2026-10-31) Sin enjambre, un motor congelado más de esto se reanuda aunque falte memoria:
-#: congelado no suelta su RAM (mlock/wired) y nadie la está usando. BitNet pasó horas en «T».
-REANUDAR_SIN_ENJAMBRE_MIN = float(os.environ.get("STARSEED_REANUDAR_SIN_ENJAMBRE_MIN", "15"))
 MARCA = "/tmp/starseed-%s-congelado-por-el-guardia"  # un marcador por motor
-# (1031 · 2026-10-31) Congelado no suelta su RAM (mlock/wired): solo dormida se libera. Con
-# poca memoria y sin conversación se pide al gestor de Astraura que duerma a su BitNet
-# (POST /api/bitnet/dormir, el mismo punto «Aliviar memoria» de Genesis); desperta solo con
-# el próximo mensaje. Como mucho un intento cada SUENO_CADA_MIN y, en el ciclo del pedido,
-# ni SIGSTOP ni SIGKILL al motor que el gestor está durmiendo.
-URL_ASTRAURA = os.environ.get("STARSEED_ASTRAURA_URL") or "http://127.0.0.1:8000"
-SUENO_CADA_MIN = float(os.environ.get("STARSEED_SUENO_CADA_MIN", "10"))
 # Se compara el EJECUTABLE (`comm`), no la linea de ordenes. Un patron sobre los
 # argumentos detecta como motor el propio shell que lo busca, porque su orden menciona
 # el nombre — esa trampa ya nos hizo matar nuestro shell, contar orquestadores fantasma
@@ -176,113 +163,6 @@ def guardar_marca(motor, pids):
         f.write("\n".join(str(p) for p in sorted(pids)))
 
 
-def presion_nucleo():
-    """Nivel de presión de memoria del kernel (macOS): 1 = bajo, 2 = mediano, 3 = alto."""
-    try:
-        s = subprocess.run(
-            ["sysctl", "-n", "kern.memorystatus_vm_pressure_level"],
-            capture_output=True, text=True, timeout=5
-        ).stdout
-        return int(s.strip())
-    except Exception:
-        return None
-
-
-def falta_memoria(libre_mb, presion):
-    """PURA: ¿se está agotando la RAM? Vale lo medido (bajo el umbral del enjambre)
-    o la presión del kernel (nivel 2 o más, aunque el medidor diga otra cosa).
-    Sin medida y sin presión no se decide nada."""
-    if presion is not None and presion >= 2:
-        return True
-    return libre_mb is not None and libre_mb < CONGELAR_BAJO_MB
-
-
-def toca_pedir_sueno(hay_bitnet, conversando, libre_mb, presion, min_desde_ultimo):
-    """PURA: ¿corresponde pedir a Astraura que duerma su BitNet local?
-
-    Solo con el motor vivo y SIN conversación (la conversación manda sobre los
-    motores, siempre), solo con falta de memoria, y como mucho un intento cada
-    SUENO_CADA_MIN: machacar al gestor con culpa del guardia no es suyo.
-    """
-    if not hay_bitnet or conversando:
-        return False
-    if not falta_memoria(libre_mb, presion):
-        return False
-    return min_desde_ultimo is None or min_desde_ultimo >= SUENO_CADA_MIN
-
-
-GRACIA_ARRANQUE_MIN = float(os.environ.get("STARSEED_GUARDIA_GRACIA_MIN", "10"))
-
-
-def minutos_de_etime(texto):
-    """PURA: «[[dd-]hh:]mm:ss» de `ps -o etime=` en minutos; None si no se entiende."""
-    t = (texto or "").strip()
-    try:
-        dias, _, resto = t.rpartition("-")
-        partes = [int(p) for p in resto.split(":")]
-        while len(partes) < 3:
-            partes.insert(0, 0)
-        h, m, s = partes[-3:]
-        return (int(dias or 0) * 1440) + h * 60 + m + s / 60.0
-    except ValueError:
-        return None
-
-
-def sin_congelar_en_arranque(acciones, edades_min, gracia=None):
-    """PURA: un motor cuyos procesos son TODOS más jóvenes que la gracia no entra en las acciones de congelar.
-    `edades_min` = edad del más viejo de cada motor. Los jóvenes sueltos los aparta `pids_a_congelar`."""
-    g = GRACIA_ARRANQUE_MIN if gracia is None else gracia
-    return [(m, a) for (m, a) in acciones
-            if not (a == "congelar" and edades_min.get(m) is not None and edades_min[m] < g)]
-
-
-def pids_a_congelar(estados, edades, gracia=None):
-    """PURA: los pids sueltos (no en T) que no están arrancando. Sin edad medida, se congela como siempre."""
-    g = GRACIA_ARRANQUE_MIN if gracia is None else gracia
-    return {p for p, e in (estados or {}).items()
-            if "T" not in e and not ((edades or {}).get(p) is not None and edades[p] < g)}
-
-
-def _edades(pids):
-    """{pid: minutos vivo} de los procesos del motor (los que no se pueden medir no salen)."""
-    edades = {}
-    for pid in (pids or {}):
-        try:
-            r = subprocess.run(["ps", "-o", "etime=", "-p", str(pid)], capture_output=True, text=True, timeout=5)
-        except Exception:
-            continue
-        e = minutos_de_etime(r.stdout)
-        if e is not None:
-            edades[pid] = e
-    return edades
-
-
-def sin_tocar_al_dormido(acciones, motor):
-    """PURA: se le pidió dormir: este ciclo ni SIGSTOP ni SIGKILL para ese motor
-    (el gestor está descargando o recolocando el modelo); devolverle la vida nunca sobra.
-    """
-    return [(m, a) for (m, a) in acciones if not (m == motor and a in ("congelar", "reevaluar"))]
-
-
-def pedir_dormir_bitnet(url, min_inactivo_s=60, timeout=8):
-    """POST /api/bitnet/dormir al gestor de Astraura (el gestor vive fuera del repo:
-    aquí solo se le habla). Devuelve (ok, dormido); si no contestó, (False, False): el
-    guardia mantiene el congelar de siempre y no insiste (el cooldown lo cubre
-    `toca_pedir_sueno`). Nunca lanzar: un endpoint apagado no es un drama.
-    """
-    try:
-        req = urllib.request.Request(
-            url.rstrip("/") + "/api/bitnet/dormir",
-            data=json.dumps({"min_inactivo_s": min_inactivo_s}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            j = json.loads(r.read().decode("utf-8") or "{}")
-        return True, bool((j or {}).get("dormido"))
-    except Exception:
-        return False, False
-
-
 def swap_pct():
     """Porcentaje aproximado de swap usada (macOS sysctl)."""
     try:
@@ -358,8 +238,7 @@ def accion_para(motor, congelado_min, swap_pct):
     return "nada"
 
 
-def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, presion=None,
-            minutos=None):
+def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, presion=None):
     """Que hacer, pura: lista de (motor, 'congelar'|'descongelar').
 
     `congelados` son los motores que el guardia tiene marcados Y verificados como
@@ -377,6 +256,9 @@ def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, 
       · Si hay presión de kernel (`presion >= 2`), se trata como si faltara memoria:
         un motor ya congelado pasa a «reevaluar» y uno suelto se congela con las mismas
         condiciones de bajo memoria.
+      · Un motor ya congelado con memoria baja y el enjambre vivo pasa a reevaluación
+        para poder matarlo por accion_para (CNS1010: tts-server siempre muerto; llama-server
+        muerto tras 20 min congelado con swap >= 80 %).
     """
     acciones = []
     if conversando:
@@ -386,28 +268,18 @@ def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, 
     if libre_mb is None:
         return acciones
     for motor in motores:  # orden estable = el de la lista viva
-        if motor not in congelados:
+        if motor in congelados:
+            if orquestador_vivo and libre_mb < CONGELAR_BAJO_MB:
+                acciones.append((motor, "reevaluar"))
+            elif not orquestador_vivo and libre_mb > REANUDAR_SOBRE_MB:
+                acciones.append((motor, "descongelar"))
+        else:
             if orquestador_vivo and libre_mb < CONGELAR_BAJO_MB:
                 acciones.append((motor, "congelar"))
-        elif not orquestador_vivo and libre_mb > REANUDAR_SOBRE_MB:
-            acciones.append((motor, "descongelar"))
-        elif not orquestador_vivo and (minutos or {}).get(motor, 0) > REANUDAR_SIN_ENJAMBRE_MIN:
-            # (2026-10-31) Sin enjambre no hay a quién darle la RAM, y congelado no la suelta.
-            acciones.append((motor, "descongelar"))
-        elif orquestador_vivo and libre_mb < CONGELAR_BAJO_MB:
-            # (2026-10-11) Ya congelado y sigue faltando memoria: se REEVALÚA con
-            # `accion_para`. Antes nunca se volvía a mirar un motor congelado, así que
-            # la regla CNS1010 (tts-server siempre muerto; llama-server muerto tras
-            # 20 min congelado con swap >= 80 %) no se cumplía nunca para los que ya
-            # estaban parados: el tts-server pasó 13 h congelado reteniendo ~900 MB
-            # con la swap al 95 % y el enjambre atascado.
+            elif not orquestador_vivo and libre_mb > REANUDAR_SOBRE_MB:
+                acciones.append((motor, "descongelar"))
+        if presion is not None and presion >= 2 and motor in congelados:
             acciones.append((motor, "reevaluar"))
-        elif presion is not None and presion >= 2:
-            # Presión de kernel alta: trata como memoria baja.
-            if motor not in congelados:
-                acciones.append((motor, "congelar"))
-            else:
-                acciones.append((motor, "reevaluar"))
     return acciones
 
 
@@ -423,7 +295,6 @@ def main():
         "guardia",
         "hecho",
     )
-    ultimo_sueno = None  # t del último intento de sueño pedido a Astraura, o None
     while True:
         try:
             cortados = barrer_trabajadores_huerfanos()
@@ -444,41 +315,7 @@ def main():
             congelados = obtener_congelados(motores) if ps_ok else set()
 
             conversando = _conv.activa(_conv.leer_concesion())
-            libre = libres_mb()
-            presion = presion_nucleo()
-            acciones = decidir(orq, libre, congelados, vivos, conversando, presion,
-                               {m: congelado_min(m) for m in congelados})
-            # (1102) Recién arrancado no se congela: un llama-server parado mientras carga el modelo queda a
-            # medias y su gestor lo mata y lo recarga. Por pid: el de Ollama nace a menudo y no libra al viejo.
-            edades = {m: _edades(motores[m]) for m in vivos}
-            acciones = sin_congelar_en_arranque(
-                acciones, {m: (max(e.values()) if e else None) for m, e in edades.items()})
-            # (1031) El sueño del BitNet manda antes que congelarlo: congelado no suelta su
-            # RAM (mlock), dormida sí. El cooldown del último intento se cuenta desde EL
-            # INTENTO (éxito o fallo): ni machacar al gestor ni repetirlo en cada ciclo.
-            desde_sueno = (
-                None
-                if ultimo_sueno is None
-                else (time.time() - ultimo_sueno) / 60.0
-            )
-            if toca_pedir_sueno("llama-server" in vivos, conversando, libre, presion, desde_sueno):
-                ultimo_sueno = time.time()
-                ok_sueno, dormido = pedir_dormir_bitnet(URL_ASTRAURA)
-                if ok_sueno:
-                    acciones = sin_tocar_al_dormido(acciones, "llama-server")
-                    _p.decir(
-                        "Poca RAM libre y sin conversación: pedido a Astraura que "
-                        "duerma su BitNet local · gestor dice: %s · desperta solo con el "
-                        "próximo mensaje." % ("dormido" if dormido else "en uso, sigue"),
-                        "guardia",
-                        "aviso",
-                    )
-                else:
-                    print(
-                        "guardia: el gestor de Astraura no contó el sueño del BitNet; "
-                        "se mantiene el congelar de siempre.",
-                        flush=True,
-                    )
+            acciones = decidir(orq, libres_mb(), congelados, vivos, conversando)
             # El enjambre cede la RAM mientras dura la conversación y vuelve al acabar.
             if conversando or _conv.leer_marca():
                 print("conversación: %s" % _conv.aplicar(), flush=True)
@@ -489,7 +326,7 @@ def main():
                     # SIGSTOP salvo que lleve >20 min congelado con swap >=80 %.
                     cong_min = congelado_min(motor)
                     swp = swap_pct()
-                    sueltos = pids_a_congelar(motores[motor], edades.get(motor, {}))
+                    sueltos = {p for p, e in motores[motor].items() if "T" not in e}
                     hechos = set()
                     for pid in sueltos:
                         decision = accion_para(motor, cong_min, swp)
@@ -523,29 +360,7 @@ def main():
                             "guardia",
                             "aviso",
                         )
-                elif accion == "reevaluar":
-                    # Congelado y aún sin memoria: si `accion_para` dice matar (tts-server
-                    # siempre; llama-server tras 20 min con swap >= 80 %), SIGKILL a los
-                    # parados. Quien lo usa lo relanza en la siguiente petición.
-                    if accion_para(motor, congelado_min(motor), swap_pct()) == "matar":
-                        parados = {p for p, e in motores[motor].items() if "T" in e}
-                        hechos = set()
-                        for pid in parados:
-                            try:
-                                os.kill(pid, signal.SIGKILL)
-                                hechos.add(pid)
-                            except Exception:
-                                pass
-                        guardar_marca(motor, leer_marca(motor) - hechos)
-                        if hechos:
-                            _p.decir(
-                                "%s congelado y sin memoria libre: matado (pids %s) para "
-                                "devolver su RAM; se relanza en la siguiente petición."
-                                % (motor, ", ".join(map(str, sorted(hechos)))),
-                                "guardia",
-                                "aviso",
-                            )
-                elif accion == "descongelar":
+                else:
                     for pid in leer_marca(motor):
                         try:
                             os.kill(pid, signal.SIGCONT)
