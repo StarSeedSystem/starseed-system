@@ -128,7 +128,6 @@ class Seguir(unittest.TestCase):
         reg = _registro("A", t=AHORA - 8 * 3600)
         self.assertEqual(L.seguir(reg, set(), {"A": PRESTADA}, AHORA, gracia_h=8), {"A": "esperar"})
 
-    @unittest.expectedFailure
     def test_seguir_con_fecha_ilegible_no_juzga_devolver(self):
         """FALLO REAL en main: `seguir` hace `float(s["t"])` sin red y lanza ValueError con una `t`
         corrupta; debe tolerarla como hace `_t` y responder «esperar», no tumbar el seguimiento.
