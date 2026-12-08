@@ -60,7 +60,7 @@ describe("capas-personales", () => {
       expect(obtenerProximaEtapa(item)).toBe("01-guion");
     });
 
-    it("debe devolver la siguiente etapa después de '01-guion'", () => {
+it("debe devolver la siguiente etapa después de '01-guion'", () => {
       const item: ProduccionStarSeed = {
         id: "test-2",
         nombre: "Test",
