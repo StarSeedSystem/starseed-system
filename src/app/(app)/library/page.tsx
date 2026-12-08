@@ -165,6 +165,13 @@ import { PublicCatalogSection } from "@/components/library/finder/public-catalog
 import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 // ── Pestaña "Diseños" (Adenda 72 C1): archivos .ssdesign.json del sistema/red/biblioteca ──
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
+// ── Capas de la cuenta (BIB1201B): Producción StarSeed y áreas en Maggabox/Drive ──
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
+import {
+  cargarCapasDeCuenta,
+  type ArchivoManifiesto,
+  type CapaCuenta,
+} from "@/lib/library/capas-cuenta";
 
 // --- Types ---
 
@@ -1571,6 +1578,90 @@ function EntityLibraryArea() {
 }
 
 // ══════════════════════════════════════════════════════════════════
+// Capas de mi cuenta (BIB1201B)
+// ------------------------------------------------------------------
+// Lee el registro por cuenta (entity_state · SOLO punteros) y pinta el
+// árbol vivo de cada capa: primero del nodo por el transporte de neurona/
+// relevo, y si no está, de Drive con el token del usuario. Nunca finge una
+// lista vacía: el panel dice si falta el nodo o la sesión de Drive.
+// ══════════════════════════════════════════════════════════════════
+
+function CapasCuentaSection() {
+  const [uid, setUid] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [capas, setCapas] = useState<CapaCuenta[]>([]);
+  const [cargando, setCargando] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    createClient()
+      .auth.getUser()
+      .then((res: { data: { user: { id: string } | null } }) => {
+        if (alive) {
+          setUid(res.data.user?.id ?? null);
+          setAuthChecked(true);
+        }
+      })
+      .catch(() => {
+        if (alive) setAuthChecked(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const cargar = useCallback(async (id: string | null) => {
+    if (!id) {
+      setCapas([]);
+      setCargando(false);
+      return;
+    }
+    setCargando(true);
+    try {
+      setCapas(await cargarCapasDeCuenta(id));
+    } catch {
+      setCapas([]);
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargar(uid);
+  }, [uid, cargar]);
+
+  const abrirArchivo = useCallback((archivo: ArchivoManifiesto) => {
+    const enlace = safeHttpUrl(archivo.enlaceDrive);
+    if (enlace) {
+      window.open(enlace, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (archivo.maggaboxRuta) {
+      toast.info(`${archivo.nombre} vive en la Maggabox`, { description: archivo.maggaboxRuta });
+      return;
+    }
+    toast.info(archivo.nombre, { description: "Todavía no hay enlace para abrir este archivo." });
+  }, []);
+
+  if (authChecked && !uid) {
+    return (
+      <GlassCard className="border-dashed border-white/10 p-6 text-sm text-muted-foreground">
+        Inicia sesión para ver las capas de tu cuenta y su árbol vivo en Maggabox y Drive.
+      </GlassCard>
+    );
+  }
+
+  return (
+    <CapasCuentaPanel
+      capas={capas}
+      cargando={cargando || !authChecked}
+      onRefrescar={() => void cargar(uid)}
+      onAbrirArchivo={abrirArchivo}
+    />
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
 // Página unificada
 // ══════════════════════════════════════════════════════════════════
 
@@ -1855,6 +1946,7 @@ function LibraryContent() {
             <Lock className="w-4 h-4 text-emerald-300" />
             Tu espacio personal seguro para archivos, ideas y proyectos.
           </div>
+          <CapasCuentaSection />
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
