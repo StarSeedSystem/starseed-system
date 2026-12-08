@@ -109,6 +109,7 @@ export function MiGenesis() {
                 sugerencias={SUGERENCIAS}
                 atajos={(anadir, ctx) => <AtajosGenesis anadir={anadir} ctx={ctx} />}
             />
+<<<<<<< HEAD
             <SeccionAsignacionesGenesis
                 ambito="mi-cuenta"
                 titulo="Conectar · asignaciones"
@@ -193,6 +194,11 @@ export function MiGenesis() {
                 </button>
                 {actualizacionesAbierta && <ActualizacionesGenesisDinamico uid={uid} />}
             </section>
+=======
+            <section id="bots">
+                <SeccionBotsGenesis />
+            </section>
+>>>>>>> b08691f0c (salvavidas · BOT1011Z: trabajo del agente antes de las puertas (tsc / vitest))
         </section>
     );
 }
