@@ -662,6 +662,122 @@ class TestEspejoHermesYAntigravityBidireccional(unittest.TestCase):
                     os.environ["STARSEED_CHAT_EN_PRUEBAS"] = prev
 
 
+class TestPublicarCanalEspecializado(unittest.TestCase):
+    """CAN1201D: publicar-canal escribe en los 3 canales especializados con envío simulado."""
+
+    def test_publicar_en_principal_sin_telegram(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            enviados = []
+            res = SD.publicar_en_canal_especializado(
+                "principal",
+                "Mensaje de prueba al canal principal",
+                de="alex",
+                origen="metagenesis",
+                enviar_telegram=False,
+                raiz=raiz,
+                enviar_fn=lambda t, c, body: (enviados.append((t, c, body)) or True, "ok"),
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["telegram_ok"], False)
+            self.assertIn("id", res)
+
+    def test_publicar_en_general_sin_telegram(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            enviados = []
+            res = SD.publicar_en_canal_especializado(
+                "general",
+                "Mensaje al canal general desde script",
+                de="alex",
+                origen="metagenesis",
+                enviar_telegram=False,
+                raiz=raiz,
+                enviar_fn=lambda t, c, body: (enviados.append((t, c, body)) or True, "ok"),
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["telegram_ok"], False)
+
+    def test_publicar_en_audiovisual_sin_telegram(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            enviados = []
+            res = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "Diseño lista para revisión",
+                de="alex",
+                origen="metagenesis",
+                enviar_telegram=False,
+                raiz=raiz,
+                enviar_fn=lambda t, c, body: (enviados.append((t, c, body)) or True, "ok"),
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["telegram_ok"], False)
+
+    def test_publicar_audiovisual_con_envio_simulado(self):
+        """CAN1201D: envío simulado a Telegram para audiovisual, sin red real."""
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            raiz.mkdir(parents=True)
+            enviados = []
+            res = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "Prueba de envío simulado",
+                de="alex",
+                origen="metagenesis",
+                enviar_telegram=True,
+                raiz=raiz,
+                enviar_fn=lambda t, c, body: (enviados.append((t, c, body)) or True, "ok"),
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["telegram_ok"])
+            self.assertEqual(len(enviados), 1)
+            self.assertIn("Audiovisual y diseño", enviados[0][2])
+            self.assertIn("Prueba de envío simulado", enviados[0][2])
+
+    def test_publicar_en_principal_con_envio_simulado(self):
+        """CAN1201D: envío simulado a Telegram para canal principal."""
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            raiz.mkdir(parents=True)
+            enviados = []
+            res = SD.publicar_en_canal_especializado(
+                "principal",
+                "Estado del enjambre",
+                de="alex",
+                origen="metagenesis",
+                enviar_telegram=True,
+                raiz=raiz,
+                enviar_fn=lambda t, c, body: (enviados.append((t, c, body)) or True, "ok"),
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["telegram_ok"])
+
+    def test_publicar_mensaje_vacio_devuelve_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            res = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "   ",
+                de="alex",
+                raiz=raiz,
+            )
+            self.assertFalse(res["ok"])
+            self.assertIn("vacío", res.get("detalle", "").lower())
+
+    def test_publicar_canal_invalido_devuelve_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            res = SD.publicar_en_canal_especializado(
+                "invalido",  # type: ignore
+                "Mensaje",
+                de="alex",
+                raiz=raiz,
+            )
+            self.assertFalse(res["ok"])
+            self.assertIn("Canal no válido", res.get("detalle", ""))
+
+
 class TestA1AudiovisualSync(unittest.TestCase):
     """DIR1121B: Sincronización del bot A1 (@StarSeed_Design_bot) con canal Audiovisual."""
 
