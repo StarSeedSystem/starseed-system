@@ -1,9 +1,7 @@
-// src/lib/library/__tests__/capas-cuenta.test.ts
 import { describe, it, expect, vi } from "vitest";
 import { validarManifiesto, fetchCapasCuenta } from "../capas-cuenta";
 import * as entityState from "@/lib/sync/entity-state";
 
-// Mock de entity-state para probar la lógica sin red
 vi.mock("@/lib/sync/entity-state", () => ({
   getEntityState: vi.fn(),
   setEntityState: vi.fn(),

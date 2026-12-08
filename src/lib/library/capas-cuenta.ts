@@ -1,10 +1,13 @@
 // src/lib/library/capas-cuenta.ts
+// Lógica para gestionar las capas de la cuenta del usuario en la biblioteca
+// BIB1201Bb-d1 · Producción StarSeed
+
 import { getEntityState, setEntityState, type EntityRef } from "@/lib/sync/entity-state";
 
 export interface CapaCuenta {
   id: string;
   nombre: string;
-  manifiestoUrl: string; // URL al JSON con la estructura
+  manifiestoUrl: string; // URL al JSON con la estructura (categorías/proyectos/etapas/archivos)
   tipo: "maggabox" | "drive" | "ambas" | "difiere";
   ultimaSinc: string; // ISO
 }
