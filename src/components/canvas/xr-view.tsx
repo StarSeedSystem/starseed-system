@@ -23,9 +23,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
-import { Glasses, X, Loader2, AlertTriangle } from "lucide-react";
+import { Glasses, X, Loader2, AlertTriangle, Settings, Cpu } from "lucide-react";
 import type { CanvasBlock } from "@/lib/canvas/canvas";
 import { blockKindDef } from "@/lib/canvas/canvas";
+import { usePhysicsToggle, useManualPhysics } from "@/components/canvas/physics/rapier-wrapper";
 
 type XRMode = "immersive-vr" | "immersive-ar";
 
@@ -131,6 +132,10 @@ export default function XRView({
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Física Rapier (opcional, apagada por defecto).
+  const { enabled: physicsEnabled, setEnabled: setPhysicsEnabled } = usePhysicsToggle(false);
+  const physicsWorld = useManualPhysics(physicsEnabled, [0, 0, 0]);
+
   // Refs de three.js / sesión (todo vive aquí para un teardown limpio).
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -139,6 +144,7 @@ export default function XRView({
   const disposablesRef = useRef<{ geometries: THREE.BufferGeometry[]; materials: THREE.Material[]; textures: THREE.Texture[] }>(
     { geometries: [], materials: [], textures: [] },
   );
+  const physicsBodiesRef = useRef<Map<THREE.Mesh, any>>(new Map());
 
   // Mantén los bloques actuales accesibles sin recrear callbacks.
   const blocksRef = useRef<CanvasBlock[]>(blocks);
@@ -194,6 +200,9 @@ export default function XRView({
       }
     }
     sessionRef.current = null;
+
+    // Dispose de físicas.
+    physicsBodiesRef.current.clear();
 
     // Dispose de geometrías / materiales / texturas creados.
     const { geometries, materials, textures } = disposablesRef.current;
@@ -269,6 +278,12 @@ export default function XRView({
       mesh.lookAt(0, 1.6, 0); // orienta el panel hacia el usuario
       scene.add(mesh);
 
+      if (physicsWorld) {
+        const halfExtents: [number, number, number] = [panelW / 2, panelH / 2, 0.05];
+        const body = physicsWorld.addPanel(mesh, halfExtents);
+        physicsBodiesRef.current.set(mesh, body);
+      }
+
       disposablesRef.current.geometries.push(geo);
       disposablesRef.current.materials.push(mat);
       if (tex) disposablesRef.current.textures.push(tex);
@@ -292,6 +307,13 @@ export default function XRView({
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(0, 1.6, -2.4);
       scene.add(mesh);
+
+      if (physicsWorld) {
+        const halfExtents: [number, number, number] = [0.6, 0.2, 0.05];
+        const body = physicsWorld.addPanel(mesh, halfExtents);
+        physicsBodiesRef.current.set(mesh, body);
+      }
+
       disposablesRef.current.geometries.push(geo);
       disposablesRef.current.materials.push(mat);
       if (tex) disposablesRef.current.textures.push(tex);
@@ -344,7 +366,18 @@ export default function XRView({
         renderer.setAnimationLoop(() => {
           const scene = sceneRef.current;
           const camera = cameraRef.current;
-          if (scene && camera) renderer.render(scene, camera);
+          if (scene && camera) {
+            if (physicsWorld) {
+              physicsWorld.step(1 / 60);
+              physicsBodiesRef.current.forEach((body, mesh) => {
+                const pos = body.translation();
+                const rot = body.rotation();
+                mesh.position.set(pos.x, pos.y, pos.z);
+                mesh.quaternion.set(rot.x, rot.y, rot.z, rot.w);
+              });
+            }
+            renderer.render(scene, camera);
+          }
         });
 
         setActive(true);
@@ -386,6 +419,17 @@ export default function XRView({
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className={`gap-1.5 ${physicsEnabled ? "bg-fuchsia-500/20 text-fuchsia-300" : "text-white/70"}`}
+            onClick={() => setPhysicsEnabled(!physicsEnabled)}
+            title={physicsEnabled ? "Desactivar físicas" : "Activar físicas (carga diferida)"}
+            aria-pressed={physicsEnabled}
+          >
+            <Cpu className="h-4 w-4" />
+            <span className="hidden sm:inline">Físicas</span>
+          </Button>
           {active && (
             <Button size="sm" variant="secondary" onClick={exitImmersive}>
               <X className="h-4 w-4" /> Salir de la sesión

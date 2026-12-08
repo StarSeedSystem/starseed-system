@@ -14,6 +14,9 @@ import { OrbitControls } from "@react-three/drei";
 import type { Mesh, PerspectiveCamera } from "three";
 import { FORMAS_ESCENA3D, leerEscena3d, posicionLuz3d, type FormaEscena3d, type ValoresEscena3d } from "@/lib/protomolecula/atomos/escena3d";
 import type { VistaProps } from "@/lib/protomolecula/registro-atomos";
+import { usePhysicsToggle, PhysicsCanvas, RigidBody, Collider } from "@/components/canvas/physics/rapier-wrapper";
+import { Cpu } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const COMPROBANDO = "Comprobando si este dispositivo puede dibujar 3D…";
 const SIN_WEBGL = "Este navegador no ofrece WebGL: la escena 3D no se puede dibujar. Prueba otro navegador o activa la aceleración gráfica.";
@@ -50,23 +53,30 @@ function Geometria({ forma }: { forma: FormaEscena3d }) {
 }
 
 /** El objeto: forma, escala, tono y malla de alambre; gira solo si hay rotación automática. */
-function Objeto({ escena, rotacion }: { escena: ValoresEscena3d; rotacion: number }) {
+function Objeto({ escena, rotacion, physicsEnabled }: { escena: ValoresEscena3d; rotacion: number; physicsEnabled: boolean }) {
   const malla = useRef<Mesh>(null);
   useFrame((_, delta) => {
     if (!malla.current || rotacion <= 0) return;
     malla.current.rotation.y += delta * rotacion * 0.6;
   });
+
+  const shape = escena.forma === "esfera" ? "ball" : escena.forma === "toroide" ? "capsule" : "cuboid";
+  const args = escena.forma === "esfera" ? [0.75] : escena.forma === "toroide" ? [0.55, 0.22] : [1, 1, 1];
+
   return (
     <group rotation={[0.32, 0, 0]}>
-      <mesh ref={malla} scale={escena.escala}>
-        <Geometria forma={escena.forma} />
-        <meshStandardMaterial
-          color={`hsl(${escena.tono}, 72%, 58%)`}
-          wireframe={escena.malla}
-          roughness={0.35}
-          metalness={0.15}
-        />
-      </mesh>
+      <RigidBody enabled={physicsEnabled} type="dynamic" position={[0, 0, 0]} linearDamping={0.1} angularDamping={0.9}>
+        <Collider enabled={physicsEnabled} shape={shape} args={args} restitution={0.1} friction={0.5} />
+        <mesh ref={malla} scale={escena.escala}>
+          <Geometria forma={escena.forma} />
+          <meshStandardMaterial
+            color={`hsl(${escena.tono}, 72%, 58%)`}
+            wireframe={escena.malla}
+            roughness={0.35}
+            metalness={0.15}
+          />
+        </mesh>
+      </RigidBody>
     </group>
   );
 }
@@ -74,6 +84,7 @@ function Objeto({ escena, rotacion }: { escena: ValoresEscena3d; rotacion: numbe
 export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reducido, setReducido] = useState(false);
+  const { enabled: physicsEnabled, setEnabled: setPhysicsEnabled } = usePhysicsToggle(false);
   const escena = useMemo(() => leerEscena3d(valores, atomoId), [valores, atomoId]);
 
   useEffect(() => {
@@ -96,21 +107,37 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   const [lx, ly, lz] = posicionLuz3d(escena.angulo);
   return (
     <div className="relative h-full min-h-64 w-full overflow-hidden rounded-md border bg-background">
-      <Canvas
-        role="img"
-        aria-label={`Escena 3D de la forma ${escena.forma}; formas disponibles: ${FORMAS_ESCENA3D.join(", ")}`}
-        className="!absolute inset-0 cursor-grab"
-        camera={{ position: [0, escena.distancia * 0.45, escena.distancia], fov: escena.fov, near: 0.05, far: 200 }}
-        dpr={[1, 2]}
-        frameloop={rotacion > 0 ? "always" : "demand"}
-        gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
-      >
-        <Camara fov={escena.fov} distancia={escena.distancia} />
-        <ambientLight intensity={0.3} />
-        <directionalLight position={[lx, ly, lz]} intensity={escena.luz} />
-        <Objeto escena={escena} rotacion={rotacion} />
-        <OrbitControls enableDamping={!reducido} minDistance={0.6} maxDistance={40} />
-      </Canvas>
+      <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
+        <Button
+          size="sm"
+          variant="outline"
+          className={`gap-1.5 ${physicsEnabled ? "bg-fuchsia-500/20 text-fuchsia-300" : "text-white/70"}`}
+          onClick={() => setPhysicsEnabled(!physicsEnabled)}
+          title={physicsEnabled ? "Desactivar físicas" : "Activar físicas (carga diferida)"}
+          aria-pressed={physicsEnabled}
+          aria-label={physicsEnabled ? "Físicas activadas" : "Físicas desactivadas"}
+        >
+          <Cpu className="h-3 w-3" />
+          <span className="hidden sm:inline text-xs">Físicas</span>
+        </Button>
+      </div>
+      <PhysicsCanvas enabled={physicsEnabled} gravity={[0, 0, 0]} timeStep={1 / 60}>
+        <Canvas
+          role="img"
+          aria-label={`Escena 3D de la forma ${escena.forma}; formas disponibles: ${FORMAS_ESCENA3D.join(", ")}`}
+          className="!absolute inset-0 cursor-grab"
+          camera={{ position: [0, escena.distancia * 0.45, escena.distancia], fov: escena.fov, near: 0.05, far: 200 }}
+          dpr={[1, 2]}
+          frameloop={rotacion > 0 ? "always" : "demand"}
+          gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
+        >
+          <Camara fov={escena.fov} distancia={escena.distancia} />
+          <ambientLight intensity={0.3} />
+          <directionalLight position={[lx, ly, lz]} intensity={escena.luz} />
+          <Objeto escena={escena} rotacion={rotacion} physicsEnabled={physicsEnabled} />
+          <OrbitControls enableDamping={!reducido} minDistance={0.6} maxDistance={40} />
+        </Canvas>
+      </PhysicsCanvas>
     </div>
   );
 }
