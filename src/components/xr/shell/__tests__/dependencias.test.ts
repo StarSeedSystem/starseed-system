@@ -16,10 +16,10 @@ describe("XR1010A — dependencias exactas en package.json", () => {
     expect(pkg.devDependencies["iwer"]).toBe("2.5.0");
   });
 
-  it("NO incluye @iwer/sem ni @react-three/rapier como dependencias directas", () => {
+  it("incluye @react-three/rapier y NO incluye @iwer/sem como dependencias directas", () => {
     const depKeys = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
     expect(depKeys).not.toContain("@iwer/sem");
-    expect(depKeys).not.toContain("@react-three/rapier");
+    expect(depKeys).toContain("@react-three/rapier");
   });
 });
 
@@ -45,12 +45,11 @@ describe("XR1010A — paquetes presentes en node_modules (sin import dinámico)"
     });
   }
 
-  it("@iwer/sem y @react-three/rapier NO deben aparecer como dependencias directas del proyecto (pueden existir anidados)", () => {
+  it("@iwer/sem NO debe aparecer como dependencia directa del proyecto (pueden existir anidados)", () => {
     // Solo comprobación de ausencia en package.json; no se importa ningún módulo WebGL.
     const pkgPath2 = path.resolve(__dirname, "../../../../../package.json");
     const pkg2 = JSON.parse(fs.readFileSync(pkgPath2, "utf-8"));
     const todos = Object.keys({ ...pkg2.dependencies, ...pkg2.devDependencies });
     expect(todos).not.toContain("@iwer/sem");
-    expect(todos).not.toContain("@react-three/rapier");
   });
 });

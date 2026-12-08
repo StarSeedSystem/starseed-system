@@ -264,7 +264,7 @@ export default function XRView({ blocks, onExit }: { blocks: CanvasBlock[]; onEx
     return () => teardown(true);
   }, [teardown]);
 
-  const buildScene = useCallback(() => {
+  const buildScene = useCallback<() => void>(() => {
     const scene = new THREE.Scene();
     sceneRef.current = scene;
 
@@ -380,7 +380,7 @@ export default function XRView({ blocks, onExit }: { blocks: CanvasBlock[]; onEx
       disposablesRef.current.materials.push(mat);
       if (tex) disposablesRef.current.textures.push(tex);
     }
-  }, [buildScene, fisicas]);
+  }, [fisicas]);
 
   const startSession = useCallback(
     async (mode: XRMode) => {
