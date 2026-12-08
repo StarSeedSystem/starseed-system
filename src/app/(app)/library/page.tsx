@@ -167,7 +167,10 @@ import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
 // ── Capas de mi cuenta (BIB1201B): árbol de la Maggabox y Drive, solo punteros ──
 import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
-import { cargarCapasDeCuenta, type CapaCuenta } from "@/lib/library/capas-cuenta";
+import {
+  cargarCapasDeCuenta,
+  type EstadoCapa,
+} from "@/lib/library/capas-cuenta";
 import { currentUserRef } from "@/lib/sync/entity-state";
 
 // --- Types ---
@@ -1618,16 +1621,16 @@ function resolveInitialArea(area: string | null): LibraryArea {
 
 /** Capas de la cuenta: siembra el registro (solo punteros) y lee cada capa en vivo. */
 function CapasCuentaSection() {
-  const [capas, setCapas] = useState<CapaCuenta[]>([]);
+  const [estados, setEstados] = useState<EstadoCapa[]>([]);
   const [cargando, setCargando] = useState(true);
 
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
       const ref = await currentUserRef();
-      setCapas(ref ? await cargarCapasDeCuenta(ref.id) : []);
+      setEstados(ref ? await cargarCapasDeCuenta() : []);
     } catch {
-      setCapas([]);
+      setEstados([]);
     } finally {
       setCargando(false);
     }
@@ -1637,7 +1640,7 @@ function CapasCuentaSection() {
     void cargar();
   }, [cargar]);
 
-  return <CapasCuentaPanel capas={capas} cargando={cargando} onRefrescar={cargar} />;
+  return <CapasCuentaPanel capas={estados} cargando={cargando} onRefrescar={cargar} />;
 }
 
 function LibraryContent() {
