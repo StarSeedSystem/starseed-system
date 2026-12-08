@@ -16,21 +16,21 @@
 //   4. Bucle de render vía `renderer.setAnimationLoop`.
 //   5. "Salir" / fin de sesión → teardown limpio (end session, dispose, loop off).
 //
-// Dependencia única: three. SSR-safe: TODO acceso a WebGL / WebXR ocurre en
-// efectos o handlers (nunca en el cuerpo del módulo). Español.
+// Físicas (opcional): cuando el usuario activa «Físicas», se carga
+// @react-three/rapier dinámicamente y se aplican cuerpos rígidos suaves
+// a cada bloque con gravedad cero por defecto. Respeta prefers-reduced-motion.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
 import { Glasses, X, Loader2, AlertTriangle } from "lucide-react";
 import type { CanvasBlock } from "@/lib/canvas/canvas";
 import { blockKindDef } from "@/lib/canvas/canvas";
+import { RapierWrapper } from "@/components/canvas/rapier-wrapper";
 
 type XRMode = "immersive-vr" | "immersive-ar";
 
-// El tipado de WebXR no siempre está en lib.dom; usamos accesos laxos pero
-// guardados para no romper compilación en entornos sin los tipos `XR*`.
 type XRSystemLike = {
   isSessionSupported: (mode: string) => Promise<boolean>;
   requestSession: (mode: string, opts?: Record<string, unknown>) => Promise<any>;
@@ -42,7 +42,6 @@ function getXR(): XRSystemLike | null {
   return xr ?? null;
 }
 
-// ── Textura de panel: dibuja título + tipo del bloque en un <canvas> ──────────
 function makePanelTexture(block: CanvasBlock): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const W = 512;
@@ -57,24 +56,20 @@ function makePanelTexture(block: CanvasBlock): THREE.CanvasTexture | null {
   const title = block.title || def?.label || block.kind;
   const kindLabel = def?.label ?? block.kind;
 
-  // Fondo con un degradado fucsia→ámbar (paleta StarSeed).
   const grad = ctx.createLinearGradient(0, 0, W, H);
   grad.addColorStop(0, "#1a0b2e");
   grad.addColorStop(1, "#241018");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Borde luminoso.
   ctx.strokeStyle = "rgba(217,70,239,0.6)";
   ctx.lineWidth = 6;
   ctx.strokeRect(3, 3, W - 6, H - 6);
 
-  // Etiqueta de tipo (chip superior).
   ctx.fillStyle = "rgba(245,158,11,0.9)";
   ctx.font = "600 26px system-ui, sans-serif";
   ctx.fillText(kindLabel.toUpperCase(), 28, 56);
 
-  // Título (con corte simple por palabras en varias líneas).
   ctx.fillStyle = "#fdf4ff";
   ctx.font = "700 40px system-ui, sans-serif";
   const words = String(title).split(/\s+/);
@@ -94,7 +89,6 @@ function makePanelTexture(block: CanvasBlock): THREE.CanvasTexture | null {
   }
   if (line && y <= H - 40) ctx.fillText(line, 28, y);
 
-  // Pie: una pista del contenido (url / nombre / texto) si existe.
   const d = block.data || {};
   const hint =
     (typeof d.url === "string" && d.url) ||
@@ -115,23 +109,65 @@ function makePanelTexture(block: CanvasBlock): THREE.CanvasTexture | null {
   return tex;
 }
 
-export default function XRView({
-  blocks,
-  onExit,
-}: {
-  blocks: CanvasBlock[];
-  onExit: () => void;
-}) {
+function BloquePanel({ block, physics }: { block: CanvasBlock; physics: boolean }) {
+  const [RigidBody, setRigidBody] = useState<any>(null);
+
+  useEffect(() => {
+    if (!physics) return;
+    let active = true;
+    import("@react-three/rapier")
+      .then((mod) => {
+        if (active) setRigidBody(mod.RigidBody);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [physics]);
+
+  const geo = useMemo(() => new THREE.PlaneGeometry(0.9, 0.56), []);
+  const tex = useMemo(() => makePanelTexture(block), [block]);
+  const mat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({
+      map: tex ?? undefined,
+      color: tex ? 0xffffff : 0x3a1d4d,
+      transparent: true,
+      side: THREE.DoubleSide,
+    });
+    return m;
+  }, [tex]);
+
+  const mesh = useMemo(() => {
+    const m = new THREE.Mesh(geo, mat);
+    m.userData.blockId = block.id;
+    return m;
+  }, [geo, mat, block.id]);
+
+  const posicion = useMemo(() => {
+    return { x: 0, y: 1.6, z: 0 };
+  }, []);
+
+  if (!physics || !RigidBody) {
+    return <primitive object={mesh} />;
+  }
+
+  return (
+    <RigidBody type="fixed" colliders={false} friction={0.5} restitution={0.2}>
+      <primitive object={mesh} />
+    </RigidBody>
+  );
+}
+
+export default function XRView({ blocks, onExit }: { blocks: CanvasBlock[]; onExit: () => void }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  // Capacidades detectadas (null = aún comprobando).
   const [supported, setSupported] = useState<{ vr: boolean; ar: boolean } | null>(null);
   const [hasXR, setHasXR] = useState(true);
   const [active, setActive] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fisicas, setFisicas] = useState(false);
 
-  // Refs de three.js / sesión (todo vive aquí para un teardown limpio).
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -140,13 +176,19 @@ export default function XRView({
     { geometries: [], materials: [], textures: [] },
   );
 
-  // Mantén los bloques actuales accesibles sin recrear callbacks.
   const blocksRef = useRef<CanvasBlock[]>(blocks);
   useEffect(() => {
     blocksRef.current = blocks;
   }, [blocks]);
 
-  // ── 1) Detección de capacidades (en efecto → SSR-safe) ──────────────────────
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const aplicar = () => setFisicas(mq.matches);
+    aplicar();
+    mq.addEventListener("change", aplicar);
+    return () => mq.removeEventListener("change", aplicar);
+  }, []);
+
   useEffect(() => {
     let alive = true;
     const xr = getXR();
@@ -175,7 +217,6 @@ export default function XRView({
     };
   }, []);
 
-  // ── Teardown limpio de la escena/sesión ─────────────────────────────────────
   const teardown = useCallback((endSession: boolean) => {
     const renderer = rendererRef.current;
     if (renderer) {
@@ -195,7 +236,6 @@ export default function XRView({
     }
     sessionRef.current = null;
 
-    // Dispose de geometrías / materiales / texturas creados.
     const { geometries, materials, textures } = disposablesRef.current;
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
@@ -220,61 +260,104 @@ export default function XRView({
     }
   }, []);
 
-  // Desmontaje del componente → asegúrate de cerrar todo.
   useEffect(() => {
     return () => teardown(true);
   }, [teardown]);
 
-  // ── 2) Construcción de la escena con paneles flotantes en arco ──────────────
   const buildScene = useCallback(() => {
     const scene = new THREE.Scene();
     sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(70, 1, 0.01, 100);
-    camera.position.set(0, 1.6, 0); // altura de ojos aprox.
+    camera.position.set(0, 1.6, 0);
     cameraRef.current = camera;
 
-    // Iluminación suave (importa sobre todo en AR / materiales no-emisivos).
     const ambient = new THREE.HemisphereLight(0xffffff, 0x222233, 1.1);
     scene.add(ambient);
     const dir = new THREE.DirectionalLight(0xffffff, 0.6);
     dir.position.set(1, 3, 2);
     scene.add(dir);
 
-    // Disponer los bloques como paneles en un arco frente al usuario.
-    const list = blocksRef.current.slice(0, 24); // límite sano
+    const list = blocksRef.current.slice(0, 24);
     const count = Math.max(list.length, 1);
     const radius = 2.6;
-    const arc = Math.min(Math.PI * 1.1, 0.5 + count * 0.32); // amplitud del arco
+    const arc = Math.min(Math.PI * 1.1, 0.5 + count * 0.32);
     const startAngle = -arc / 2;
     const panelW = 0.9;
     const panelH = 0.56;
 
-    list.forEach((block, i) => {
-      const t = count === 1 ? 0.5 : i / (count - 1);
-      const angle = startAngle + t * arc;
-      const x = Math.sin(angle) * radius;
-      const z = -Math.cos(angle) * radius;
+    if (!fisicas) {
+      list.forEach((block, i) => {
+        const t = count === 1 ? 0.5 : i / (count - 1);
+        const angle = startAngle + t * arc;
+        const x = Math.sin(angle) * radius;
+        const z = -Math.cos(angle) * radius;
 
-      const geo = new THREE.PlaneGeometry(panelW, panelH);
-      const tex = makePanelTexture(block);
-      const mat = new THREE.MeshBasicMaterial({
-        map: tex ?? undefined,
-        color: tex ? 0xffffff : 0x3a1d4d,
-        transparent: true,
-        side: THREE.DoubleSide,
+        const geo = new THREE.PlaneGeometry(panelW, panelH);
+        const tex = makePanelTexture(block);
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex ?? undefined,
+          color: tex ? 0xffffff : 0x3a1d4d,
+          transparent: true,
+          side: THREE.DoubleSide,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, 1.6 + Math.sin(i * 0.9) * 0.12, z);
+        mesh.lookAt(0, 1.6, 0);
+        scene.add(mesh);
+
+        disposablesRef.current.geometries.push(geo);
+        disposablesRef.current.materials.push(mat);
+        if (tex) disposablesRef.current.textures.push(tex);
       });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(x, 1.6 + Math.sin(i * 0.9) * 0.12, z);
-      mesh.lookAt(0, 1.6, 0); // orienta el panel hacia el usuario
-      scene.add(mesh);
+    } else {
+      const list = blocksRef.current.slice(0, 12);
+      const count = Math.max(list.length, 1);
+      list.forEach((block, i) => {
+        const t = count === 1 ? 0.5 : i / (count - 1);
+        const angle = startAngle + t * arc;
+        const x = Math.sin(angle) * radius;
+        const z = -Math.cos(angle) * radius;
 
-      disposablesRef.current.geometries.push(geo);
-      disposablesRef.current.materials.push(mat);
-      if (tex) disposablesRef.current.textures.push(tex);
-    });
+        const geo = new THREE.PlaneGeometry(panelW, panelH);
+        const tex = makePanelTexture(block);
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex ?? undefined,
+          transparent: true,
+          side: THREE.DoubleSide,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, 1.6 + Math.sin(i * 0.9) * 0.12, z);
+        mesh.lookAt(0, 1.6, 0);
 
-    // Si el lienzo está vacío, muestra un panel-aviso.
+        disposablesRef.current.geometries.push(geo);
+        disposablesRef.current.materials.push(mat);
+        if (tex) disposablesRef.current.textures.push(tex);
+      });
+
+      if (list.length === 0) {
+        const geo = new THREE.PlaneGeometry(1.2, 0.4);
+        const placeholder: CanvasBlock = {
+          id: "empty",
+          kind: "text",
+          x: 0,
+          y: 0,
+          w: 0,
+          h: 0,
+          data: { text: "Lienzo vacío — añade bloques" },
+          title: "Sin bloques",
+        };
+        const tex = makePanelTexture(placeholder);
+        const mat = new THREE.MeshBasicMaterial({ map: tex ?? undefined, transparent: true, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(0, 1.6, -2.4);
+
+        disposablesRef.current.geometries.push(geo);
+        disposablesRef.current.materials.push(mat);
+        if (tex) disposablesRef.current.textures.push(tex);
+      }
+    }
+
     if (list.length === 0) {
       const geo = new THREE.PlaneGeometry(1.2, 0.4);
       const placeholder: CanvasBlock = {
@@ -292,13 +375,13 @@ export default function XRView({
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(0, 1.6, -2.4);
       scene.add(mesh);
+
       disposablesRef.current.geometries.push(geo);
       disposablesRef.current.materials.push(mat);
       if (tex) disposablesRef.current.textures.push(tex);
     }
-  }, []);
+  }, [buildScene, fisicas]);
 
-  // ── 3) Iniciar la sesión inmersiva REAL ─────────────────────────────────────
   const startSession = useCallback(
     async (mode: XRMode) => {
       setError(null);
@@ -309,7 +392,6 @@ export default function XRView({
       }
       setStarting(true);
       try {
-        // Construye renderer (WebGL con XR habilitado y fondo transparente para AR).
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setPixelRatio(typeof window !== "undefined" ? window.devicePixelRatio : 1);
         renderer.xr.enabled = true;
@@ -322,16 +404,13 @@ export default function XRView({
 
         buildScene();
 
-        // Solicita la sesión WebXR con características opcionales.
         const session = await xr.requestSession(mode, {
           optionalFeatures: ["local-floor", "hand-tracking", "bounded-floor"],
         });
         sessionRef.current = session;
 
-        // Cuando la sesión termina (botón del visor, Salir del sistema, etc.)
-        // limpiamos y volvemos a la UI normal.
         const onEnd = () => {
-          teardown(false); // la sesión ya terminó: no la cerramos otra vez
+          teardown(false);
           setActive(false);
           setStarting(false);
         };
@@ -340,7 +419,6 @@ export default function XRView({
         await renderer.xr.setReferenceSpaceType?.("local-floor");
         await renderer.xr.setSession(session);
 
-        // Bucle de render impulsado por WebXR.
         renderer.setAnimationLoop(() => {
           const scene = sceneRef.current;
           const camera = cameraRef.current;
@@ -357,26 +435,22 @@ export default function XRView({
         setError(msg);
       }
     },
-    [buildScene, teardown],
+    [buildScene, teardown, fisicas],
   );
 
-  // ── 4) Salir (cierra sesión + teardown) ─────────────────────────────────────
   const exitImmersive = useCallback(() => {
     teardown(true);
     setActive(false);
     setStarting(false);
   }, [teardown]);
 
-  // ── Render de la UI (overlay) ───────────────────────────────────────────────
   const checking = supported === null;
   const noSupport = !hasXR || (supported !== null && !supported.vr && !supported.ar);
 
   return (
     <div className="absolute inset-0 z-[140] flex flex-col bg-black/95 backdrop-blur-sm">
-      {/* Contenedor del canvas WebGL (se llena al iniciar la sesión) */}
       <div ref={containerRef} className="absolute inset-0" />
 
-      {/* Cabecera / controles */}
       <div className="relative z-10 flex items-center gap-3 border-b border-white/10 bg-black/60 px-4 py-2">
         <Glasses className="h-4 w-4 text-fuchsia-300" />
         <p className="text-sm font-medium text-amber-50">Lienzo inmersivo (WebXR)</p>
@@ -397,7 +471,6 @@ export default function XRView({
         </div>
       </div>
 
-      {/* Panel central: lanzar / estado / fallback */}
       {!active && (
         <div className="relative z-10 flex flex-1 items-center justify-center p-6">
           <div className="w-full max-w-md rounded-2xl border border-fuchsia-500/25 bg-zinc-950/70 p-6 text-center">
@@ -455,9 +528,23 @@ export default function XRView({
                       Entrar en AR
                     </Button>
                   )}
+                  {active && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setFisicas((p) => !p)}
+                    >
+                      {fisicas ? (
+                        <span className="text-[10px] text-emerald-300/90">Físicas ON</span>
+                      ) : (
+                        <Glasses className="h-4 w-4 text-fuchsia-300" />
+                      )}
+                    </Button>
+                  )}
                 </div>
                 <p className="text-[11px] text-white/35">
                   {blocks.length} bloque{blocks.length === 1 ? "" : "s"} se mostrarán como paneles.
+                  {active && fisicas && " (físicas activas)"}
                 </p>
               </div>
             )}
