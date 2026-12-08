@@ -713,17 +713,97 @@ def _reanudar(run, cli, fila, plan, mensaje):
     return datos is not None, err
 
 
+#: Tipos/campos de fuente que dicen «esto vive en la nube» (GitHub conectado incluido).
+_TIPOS_NUBE = frozenset({"cloud", "nube", "remote", "remoto", "github", "git", "repo", "repository",
+                         "s3", "gcs", "gs", "azure", "http", "https", "url"})
+#: Claves donde un proyecto/fuente puede marcar explícitamente que es de nube.
+_CLAVES_NUBE = ("type", "kind", "provider", "sourceType", "source_type", "origin", "location", "storage")
+
+
+def es_fuente_nube(path):
+    """PURA: ¿es una ruta de fuente que apunta a la nube (S3, GCS, Azure, GitHub o folder remoto)?
+
+    Es LOCAL si es una ruta absoluta (`/...`), de casa (`~/...`) o de Windows (`C:\\...`); lo demás
+    (esquemas de nube o el nombre de una carpeta de la nube) cuenta como fuente de nube.
+    """
+    if not path:
+        return False
+    p = str(path).strip()
+    if not p:
+        return False
+    if p.startswith(("s3://", "gs://", "azure://", "https://", "http://")):
+        return True
+    if p.startswith("/") or p.startswith("~") or re.match(r"^[A-Za-z]:[\\/]", p):
+        return False
+    return True
+
+
+def _indica_nube(valor):
+    """PURA: ¿este proyecto o fuente (dict) declara con sus campos que vive en la nube?
+
+    Cubre lo que devuelve `room-cli project list --json`: `type`/`kind`/`provider` de la fuente
+    (github, cloud, remote…), un `url`/`repo` remoto, o banderas `cloud`/`remote`/`isCloud`.
+    """
+    if not isinstance(valor, dict):
+        return False
+    for clave in _CLAVES_NUBE:
+        v = valor.get(clave)
+        if isinstance(v, str) and v.strip().lower() in _TIPOS_NUBE:
+            return True
+    if any(valor.get(k) is True for k in ("cloud", "isCloud", "is_cloud", "remote", "isRemote", "is_remote")):
+        return True
+    for clave in ("url", "repo", "repository", "remote", "href"):
+        v = valor.get(clave)
+        if isinstance(v, str) and v.strip() and es_fuente_nube(v):
+            return True
+    return False
+
+
+def _extraer_fuentes(p):
+    """PURA: extrae la lista de fuentes de un proyecto, manejando `sources` y `data.sources`."""
+    if not isinstance(p, dict):
+        return []
+    sources = p.get("sources")
+    if isinstance(sources, list):
+        return sources
+    data = p.get("data")
+    if isinstance(data, dict):
+        sources = data.get("sources")
+        if isinstance(sources, list):
+            return sources
+    return []
+
+
 def proyecto_del_repo(proyectos, raiz):
-    """PURA: id del proyecto de Cloudroom cuya fuente local es `raiz` («--project» es obligatorio en
-    `thread spawn`; sin él cada lanzamiento fallaba: medido el 2026-10-24). "" si no hay ninguno."""
+    """PURA: id del proyecto de Cloudroom cuya fuente es de NUBE (para --machine cloud).
+
+    (CLR1201H) HTTP 400: "Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin,
+    Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a cloud folder.
+    Forks, scheduling and native machine targets are not supported."
+
+    Elige SOLO un proyecto cuya fuente viva en la nube: por los campos que lo indican (`type`/`kind`/
+    `provider` = github/cloud/remote…, `cloud`/`isCloud`, `url`/`repo`, incluidas `sources` y
+    `data.sources`) o porque su `path` no es local (s3://, gs://, azure://, https:// o carpeta de la
+    nube). Un proyecto con fuente local (la Mac, `raiz`) NO sirve para --machine cloud.
+
+    Devuelve el id del PRIMER proyecto de nube, o "" si no hay ninguno (entonces `lanzar` no abre
+    nada y dice que falta crear uno). El mensaje de error completo del CLI se guarda aparte
+    (maximo=0 en _json_cli). `raiz` se conserva por compatibilidad; ya no decide la elección.
+    """
     lista = proyectos if isinstance(proyectos, list) else (proyectos or {}).get("projects", []) if isinstance(proyectos, dict) else []
-    destino = os.path.realpath(raiz)
     for p in lista:
         if not isinstance(p, dict):
             continue
-        for fuente in p.get("sources") or []:
-            if isinstance(fuente, dict) and fuente.get("path") and os.path.realpath(str(fuente["path"])) == destino:
-                return str(p.get("id") or "")
+        if _indica_nube(p):
+            return str(p.get("id") or "")
+        for fuente in _extraer_fuentes(p):
+            if isinstance(fuente, dict):
+                path = str(fuente.get("path") or "")
+                if _indica_nube(fuente) or (path and es_fuente_nube(path)):
+                    return str(p.get("id") or "")
+            elif isinstance(fuente, str) and fuente:
+                if es_fuente_nube(fuente):
+                    return str(p.get("id") or "")
     return ""
 
 
@@ -754,6 +834,16 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     res["motivo"] = pausa_por_medio(registro, ahora)
     if res["motivo"]:
         return res
+    # (CLR1201H) Antes que nada, un proyecto de NUBE: --machine cloud exige un project cuya fuente sea una
+    # carpeta en la nube, no la Mac. Se comprueba ANTES de los modelos porque, sin proyecto, ningún modelo
+    # sirve y el parte debe decir qué falta (el 400 real del 01-12). Respeta STARSEED_CLOUDROOM_PROYECTO.
+    proyecto = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "")
+    if not proyecto:
+        lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
+        proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
+        if not proyecto:
+            res["motivo"] = "falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system"
+            return res
     nombres = nombres_nube(run, cli)  # (CLR1201H) una sola lectura: qué claves tiene la nube
     declarados = pi_disponibles(run, cli, nombres)
     estado, err = _json_cli(run, [cli, "cloud", "status", "--json"])
@@ -806,10 +896,6 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     except (OSError, subprocess.SubprocessError, RuntimeError):
         base = ""
     fecha = time.strftime("%Y%m%d", time.localtime(ahora))
-    proyecto = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "")
-    if not proyecto:
-        lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
-        proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
     rechazados = set()  # (harness, modelo) que la nube rechazó en esta pasada: no se prueban más
     for t, intentos in zip(elegidas, ordenes):
         tid = str(t["id"])
