@@ -25,6 +25,11 @@ def cli_en_la_app(base=None, glob_fn=None):
 
 #: (1103) Tope de cada orden de `room-cli`: `status` tarda 12 s con la Mac tranquila y más de 15 s con la Mac cargada.
 TOPE_CLI_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_S", "45") or 45)
+#: (CLR1205C) Con la Mac cargada se reintenta UNA vez con más plazo antes de decir que tardó.
+TOPE_LARGO_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_LARGO_S", str(max(90, TOPE_CLI_S * 2))) or 90)
+#: (CLR1205C) El motivo honesto: no es que Cloudroom no esté, es que la Mac tardó.
+MOTIVO_MAC_LENTA = "la Mac tardó (room-cli no contestó ni con más plazo)"
+ENFRIAR_MAC_S = 5 * 60
 
 
 def interpretar(local, nube, hilos=None, errores=()):
@@ -33,6 +38,9 @@ def interpretar(local, nube, hilos=None, errores=()):
     motivo = next((str(e) for e in errores if e), "")
     if local is None and isinstance(nube, dict) and (nube.get("ready") or nube.get("account")):
         local = {}  # (1103) el estado local tardó, pero la cuenta en la nube contesta: el medio sirve
+    if local is None and motivo == MOTIVO_MAC_LENTA:
+        # (CLR1205C) No es «no disponible»: la Mac tardó. Se reintenta solo y, si sigue, 5 min de espera.
+        return medio("no_disponible", motivo, capacidad, "se reintenta solo; si sigue, 5 minutos de espera")
     if local is None:
         return medio("no_disponible", motivo or "app sin instalar", capacidad, "instala Cloudroom y vuelve a sondear")
     if not isinstance(local, dict):
@@ -308,7 +316,11 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
             uso.pop("enfriar_hasta", None)
             uso.pop("enfriar_motivo", None)
         elif motivo:
-            uso["enfriar_hasta"] = ahora + (ENFRIAR_SESION_S if motivo.startswith("sin sesión") else ENFRIAR_S)
+            # (CLR1205C) Un timeout de la Mac no es «no disponible»: 5 min y se dice que la Mac tardó.
+            if motivo.startswith("la Mac tardó"):
+                uso["enfriar_hasta"] = ahora + ENFRIAR_MAC_S
+            else:
+                uso["enfriar_hasta"] = ahora + (ENFRIAR_SESION_S if motivo.startswith("sin sesión") else ENFRIAR_S)
             uso["enfriar_motivo"] = motivo[:160]
         hecho = ""
         if uso.get("abierta_por_direccion"):
@@ -353,13 +365,22 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
                 guardar_uso(uso)
         return reposo()
     def pedir(args):
-        try:
-            p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=TOPE_CLI_S)
-            return json.loads(p.stdout) if p.returncode == 0 else None, (p.stderr or "comando fallido").strip()
-        except FileNotFoundError:
-            return None, "app sin instalar"
-        except (OSError, subprocess.TimeoutExpired, ValueError) as e:
-            return None, type(e).__name__
+        for plazo in (TOPE_CLI_S, TOPE_LARGO_S):
+            try:
+                p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=plazo)
+                if p.returncode != 0:
+                    return None, (p.stderr or "comando fallido").strip()
+                try:
+                    return json.loads(p.stdout), ""
+                except ValueError as e:
+                    return None, type(e).__name__
+            except FileNotFoundError:
+                return None, "app sin instalar"
+            except subprocess.TimeoutExpired:
+                continue  # (CLR1205C) un plazo más y, si sigue, se dice que la Mac tardó
+            except (OSError, ValueError) as e:
+                return None, type(e).__name__
+        return None, MOTIVO_MAC_LENTA
     local, e1 = pedir(["status"]); nube, e2 = pedir(["cloud", "status"])
     # Solo con la orden real y con trabajo que darle (o si se pide expresamente): las pruebas con un
     # `run` falso no abren nada, y una sonda de rutina tampoco.

@@ -63,6 +63,99 @@ MAX_MODELOS_POR_TAREA = 3
 FALLO_DE_MODELO = re.compile(r"\bmodel|modelo|cloud supports|http 400|unsupported|not supported|"
                              r"harness|provider|proveedor", re.I)
 
+#: (CLR1205C) El plan gratis limita los hilos de nube NUEVOS a 10 al mes. Ese 429 no es del modelo ni
+#: del proveedor: no se reintenta; se apunta hasta cuándo dura y se sigue con los hilos reutilizables.
+TOPE_MENSUAL = re.compile(r"new cloud threads this month", re.I)
+_MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre "
+          "january february march april may june july august september october november december").split()
+
+
+def es_tope_mensual(error):
+    """PURA: ¿el error es el 429 del tope de hilos de nube NUEVOS del mes (no del modelo)?"""
+    return bool(error) and bool(TOPE_MENSUAL.search(str(error)))
+
+
+def _mes_num(nombre):
+    n = str(nombre or "").strip().lower()
+    if len(n) < 3:
+        return 0
+    for i, mes in enumerate(_MESES):
+        if mes.startswith(n[:3]) or n.startswith(mes[:3]):
+            return i % 12 + 1
+    return 0
+
+
+def _fecha_iso(texto, ahora):
+    m = re.search(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", texto)
+    if not m:
+        return None
+    try:
+        return time.mktime((int(m.group(1)), int(m.group(2)), int(m.group(3)), 0, 0, 0, 0, 0, -1))
+    except (OverflowError, ValueError):
+        return None
+
+
+def _fecha_numerica(texto, ahora):
+    m = re.search(r"\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b", texto)
+    if not m:
+        return None
+    a, b, anio = int(m.group(1)), int(m.group(2)), m.group(3)
+    if a > 12 and b <= 12:
+        dia, mes = a, b
+    elif b > 12 and a <= 12:
+        mes, dia = a, b
+    else:
+        dia, mes = a, b
+    if anio is None:
+        anio = time.localtime(ahora).tm_year
+    else:
+        anio = int(anio) + (2000 if int(anio) < 100 else 0)
+    try:
+        cuando = time.mktime((anio, mes, dia, 0, 0, 0, 0, 0, -1))
+    except (OverflowError, ValueError):
+        return None
+    return cuando + 365 * 86400 if cuando < ahora - 86400 else cuando
+
+
+def _fecha_con_mes(texto, ahora):
+    for m in re.finditer(r"\b([A-Za-zÁÉÍÓÚáéíóúñÑ]+)\b", texto):
+        mes = _mes_num(m.group(1))
+        if not mes or len(m.group(1)) < 3:
+            continue
+        antes = re.search(r"(\d{1,2})\s+(?:de\s+)?$", texto[:m.start()], re.I)
+        despues = re.search(r"^\s+(?:de\s+)?(\d{1,2})\b", texto[m.end():], re.I)
+        dia = int(antes.group(1)) if antes else (int(despues.group(1)) if despues else 0)
+        if not dia:
+            continue
+        cola = texto[m.end(): m.end() + 30]
+        anio = re.search(r"\b(\d{4})\b", cola)
+        if not anio and antes:
+            anio = re.search(r"\b(\d{4})\b", texto[:antes.start()])
+        anio = int(anio.group(1)) if anio else time.localtime(ahora).tm_year
+        try:
+            cuando = time.mktime((anio, mes, dia, 0, 0, 0, 0, 0, -1))
+        except (OverflowError, ValueError):
+            continue
+        return cuando + 365 * 86400 if cuando < ahora - 86400 else cuando
+    return None
+
+
+def _fin_de_mes(ahora):
+    """El primer día del mes siguiente (si el mensaje reconoce el tope pero no trae la fecha)."""
+    t = time.localtime(ahora)
+    anio, mes = (t.tm_year + 1, 1) if t.tm_mon == 12 else (t.tm_year, t.tm_mon + 1)
+    return time.mktime((anio, mes, 1, 0, 0, 0, 0, 0, -1))
+
+
+def fin_tope_mensual(error, ahora):
+    """PURA: epoch hasta el que dura el tope mensual de hilos nuevos, o None si este error no es ese.
+    La fecha sale del propio mensaje («resets 2026-12-24», «24/12/2026», «December 24, 2026»…)."""
+    if not es_tope_mensual(error):
+        return None
+    texto = str(error)
+    return (_fecha_iso(texto, ahora) or _fecha_numerica(texto, ahora)
+            or _fecha_con_mes(texto, ahora) or _fin_de_mes(ahora))
+
 
 #: (2026-10-24) Pi usa en la nube proveedores gratuitos propios (NIM, xKiro) declarados en el models.json
 #: que escribe el setup de Cloudroom; `cloud status` no los lista, así que se declaran aquí.
@@ -466,7 +559,11 @@ def clasificar_error(error):
         return {"tipo": "otro", "motivo": "", "reintentar": False, "proximo_modelo": None}
     
     err_str = str(error).lower()
-    
+
+    if es_tope_mensual(error):
+        return {"tipo": "tope_mensual", "motivo": "tope mensual de hilos de nube nuevos agotado",
+                "reintentar": False, "proximo_modelo": None}
+
     if "404" in err_str or "model_retired" in err_str or "not found" in err_str:
         return {"tipo": "retirado", "motivo": "modelo retirado", "reintentar": True, "proximo_modelo": None}
     

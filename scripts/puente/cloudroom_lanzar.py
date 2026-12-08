@@ -282,6 +282,9 @@ def motivo_medio(medio):
         return ""
     if estado == "requiere_alex":
         return "sin sesión (%s)" % (medio.get("siguiente_paso") or detalle or "inicia sesión en la app Cloudroom")
+    if detalle.startswith("la Mac tardó"):
+        # (CLR1205C) No es «no disponible»: se enfría 5 min diciendo la verdad.
+        return detalle
     return "app sin instalar" if "sin instalar" in detalle or not detalle else "no disponible (%s)" % detalle
 
 
@@ -653,25 +656,96 @@ def _devolver(cambios):
             traer_nube._escribir_json(traer_nube.PROGRESO, p)
 
 
-def _reutilizar_hilos_existentes(cli, registro, ahora, res):
-    """PURA: busca hilos de nube terminados o en error y los prepara para reutilización.
-    Devuelve True si hay hilos reutilizables, False si no.
-    Actualiza `res` con los hilos disponibles y sus modelos."""
+def _estado_bruto(hilo):
+    return str((hilo or {}).get("status") or (hilo or {}).get("state") or "").strip().lower() if isinstance(hilo, dict) else ""
+
+
+def hilos_ociosos(hilos, registro):
+    """PURA (CLR1205C): hilos de nube YA ARRANCADOS que se pueden reutilizar para otra tarea.
+    Se excluyen los que llevan una tarea abierta en el registro (su última tarea sigue en marcha) y
+    los que no están terminados/idle. Devuelve [{"hilo","harness","modelo"}], ordenado por id."""
+    ocupados = {str(x["hilo"]) for x in abiertos(registro)}
+    salida = []
+    for hilo_id in sorted((hilos or {}), key=str):
+        hilo = hilos[hilo_id]
+        if str(hilo_id) in ocupados or estado_hilo(hilo) != "terminado":
+            continue
+        harness = hilo.get("provider") or hilo.get("harness") or ""
+        modelo = hilo.get("model") or hilo.get("modelo") or ""
+        if isinstance(harness, dict):
+            harness = harness.get("id") or harness.get("name") or ""
+        if isinstance(modelo, dict):
+            modelo = modelo.get("id") or modelo.get("model") or modelo.get("name") or ""
+        salida.append({"hilo": str(hilo_id), "harness": str(harness or ""), "modelo": str(modelo or "")})
+    return salida
+
+
+def pendientes_sin_arrancar(hilos, registro):
+    """PURA (CLR1205C): filas del registro cuyo hilo está «pending» (la nube no lo arrancará mientras
+    dure el tope mensual). Esas tareas vuelven a la cola; las demás no se tocan."""
+    pend = {str(i) for i, h in (hilos or {}).items() if _estado_bruto(h) == "pending"}
+    return [x for x in abiertos(registro) if str(x["hilo"]) in pend]
+
+
+def orden_update(cli, hilo, harness, modelo):
+    """PURA: `room-cli thread update HILO --provider H --model M` (la receta comprobada el 05-12)."""
+    return [cli, "thread", "update", str(hilo), "--provider", str(harness), "--model", str(modelo), "--json"]
+
+
+def orden_preparar(rama):
+    """PURA: la orden que deja listos la rama y los modelos de Pi dentro del hilo reutilizado."""
+    return ("bash scripts/cloudroom/setup-nube.sh && git fetch origin main && "
+            "git checkout -B %s origin/main" % rama)
+
+
+def orden_vm_run(cli, hilo, orden):
+    """PURA: `room-cli vm run --thread HILO '<orden>'` (prepara modelos y rama antes de `thread tell`)."""
+    return [cli, "vm", "run", "--thread", str(hilo), orden]
+
+
+def _hilos_de_la_nube(run, cli):
+    """{id: hilo} de `thread list` (incluidos archivados y ocultos); {} si no se pudo leer."""
+    datos, _err = _json_cli(run, [cli, "thread", "list", "--json", "--include-archived", "--include-hidden"])
+    return hilos_por_id(datos)
+
+
+def tope_mensual_activo(ahora, uso=None):
+    """(hasta, motivo) del tope mensual de hilos nuevos; (0, "") si no hay tope anotado o ya pasó."""
+    import medio_cloudroom
+
+    uso = medio_cloudroom.leer_uso() if uso is None else uso
+    try:
+        hasta = float(uso.get("tope_hasta") or 0)
+    except (TypeError, ValueError):
+        hasta = 0.0
+    if hasta <= ahora:
+        return 0.0, ""
+    return hasta, str(uso.get("tope_motivo") or "tope mensual de hilos nuevos")[:180]
+
+
+def anotar_tope_mensual(error, ahora, uso=None):
+    """Apunta hasta cuándo dura el 429 del tope mensual (la fecha viene en el mensaje)."""
+    import medio_cloudroom
+
+    hasta = CM.fin_tope_mensual(error, ahora)
+    if not hasta:
+        return 0.0
+    uso = dict(medio_cloudroom.leer_uso() if uso is None else uso)
+    uso["tope_hasta"] = hasta
+    uso["tope_motivo"] = "tope mensual de hilos nuevos de Cloudroom hasta %s" % time.strftime(
+        "%Y-%m-%d %H:%M", time.localtime(hasta))
+    medio_cloudroom.guardar_uso(uso)
+    return hasta
+
+
+def _reutilizar_hilos_existentes(cli, registro, ahora, res, run=subprocess.run):
+    """Busca hilos de nube reutilizables (idle/terminados) y los anota en `res`.
+    Devuelve True si hay hilos reutilizables, False si no. Lo demás no se toca."""
     if not cli:
         return False
     try:
-        import subprocess
-        p = subprocess.run([cli, "thread", "list", "--json", "--include-archived"],
-                           capture_output=True, text=True, timeout=30)
-        if p.returncode != 0:
-            return False
-        import json
-        datos = json.loads(p.stdout or "null")
-        hilos = hilos_por_id(datos)
-        reutilizables = []
-        for hilo_id, hilo in hilos.items():
-            if estado_hilo(hilo) == "terminado":
-                reutilizables.append({"hilo": hilo_id, "modelo": hilo.get("model"), "harness": hilo.get("provider")})
+        hilos = _hilos_de_la_nube(run, cli)
+        reutilizables = hilos_ociosos(hilos, registro)
         if reutilizables:
             res["hilos_reutilizables"] = reutilizables
             return True
@@ -734,6 +808,107 @@ def _git(run, args, timeout=120, **kw):
     return (p.stdout or "").strip()
 
 
+def _marcar_final(reg, tarea, hilo, ahora, final="devuelta"):
+    """Marca final la fila abierta (tarea, hilo) del registro; no toca otras filas."""
+    for x in reg:
+        if (isinstance(x, dict) and str(x.get("tarea")) == str(tarea) and str(x.get("hilo")) == str(hilo)
+                and not x.get("final")):
+            x.update({"final": final, "t_final": ahora})
+
+
+def _devolver_pendientes(hilos, registro, ahora, res):
+    """CLR1205C: los hilos «pending» que ya no arrancarán (tope mensual) devuelven su tarea a la cola."""
+    pend = pendientes_sin_arrancar(hilos, registro)
+    for x in pend:
+        tid = str(x["tarea"])
+        _devolver({tid: {"estado": "pendiente", "medio": "",
+                         "nota": "devuelta: su hilo %s no arranca (tope mensual de hilos nuevos)" % x["hilo"]}})
+        _registrar(lambda reg, x=x: _marcar_final(reg, x["tarea"], x["hilo"], ahora))
+    if pend:
+        res["devueltas"] = [str(x["tarea"]) for x in pend]
+    return [str(x["tarea"]) for x in pend]
+
+
+def _reusar(ids, seco, priorizar, tareas, registro, ahora, run, cli, candidatos, fijo, res, hilos=None):
+    """CLR1205C: reparte tareas en hilos YA ARRANCADOS (idle) con la receta update → vm run → tell,
+    sin gastar hilos nuevos del mes. Registra hilo↔tarea para que `seguir` las recoja igual."""
+    hilos = _hilos_de_la_nube(run, cli) if hilos is None else hilos
+    devueltas = _devolver_pendientes(hilos, registro, ahora, res)
+    registro = leer_registro()
+    ociosos = hilos_ociosos(hilos, registro)
+    res["hilos_reutilizables"] = ociosos
+    if not ociosos:
+        if not res.get("motivo"):
+            hasta, motivo = tope_mensual_activo(ahora)
+            res["motivo"] = motivo if hasta else "no hay hilos de Cloudroom que reutilizar"
+        return res
+    with RN.CerrojoReparto():
+        progreso = traer_nube._progreso()
+        orden = por_prioridad(ids, tareas, progreso, ahora) if priorizar else ids
+        elegidas = seleccionar(orden, tareas, progreso, registro, ahora, len(ociosos))
+        if not elegidas:
+            res["motivo"] = res.get("motivo") or (
+                "0 lanzadas: ninguna de las %d tarea(s) cabe en los %d hilo(s) reutilizable(s)"
+                % (len(ids or ()), len(ociosos)))
+            return res
+        ordenes = CM.orden_por_tarea(len(elegidas), candidatos, CM.inicio_rueda(candidatos, registro), fijo)
+        ordenes = CM.repartir_por_tope(ordenes, CM.vivos_por_proveedor(abiertos(registro)), CM.simultaneos_declarados())
+        pares = [(t, o, h) for t, o, h in zip(elegidas, ordenes, ociosos) if o]
+        if not pares:
+            res["motivo"] = res.get("motivo") or "0 lanzadas: los modelos de los hilos están en su tope a la vez"
+            return res
+        plan = {str(t["id"]): (o[0][0], o[0][1], h["hilo"]) for t, o, h in pares}
+        res["modelos"] = {tid: "%s/%s" % (c[0], c[1]) for tid, c in plan.items()}
+        if seco:
+            res.update(lanzadas=list(plan),
+                       motivo="en seco (reutilizando hilos) · %s" % ", ".join(
+                           "%s→%s en %s" % (tid, "%s/%s" % (c[0], c[1]), c[2]) for tid, c in plan.items()))
+            return res
+        traer_nube._actualizar_progreso({tid: marca(c[1], ahora, c[0]) for tid, c in plan.items()})
+    try:
+        base = _git(run, ["rev-parse", "--verify", "-q", "origin/main^{commit}"])
+    except (OSError, subprocess.SubprocessError, RuntimeError):
+        base = ""
+    fecha = time.strftime("%Y%m%d", time.localtime(ahora))
+    for t in [x for x in elegidas if str(x["id"]) in plan]:
+        tid = str(t["id"])
+        harness, modelo, hilo = plan[tid]
+        rama = rama_pedida(tid, fecha)
+        datos, err = _json_cli(run, orden_update(cli, hilo, harness, modelo), timeout=90, maximo=0)
+        if datos is None and "500" in (err or ""):
+            datos, err = _json_cli(run, orden_update(cli, hilo, harness, modelo), timeout=90, maximo=0)
+        if datos is None:
+            _devolver({tid: {"estado": "pendiente", "medio": "",
+                             "nota": "Cloudroom no actualizó el hilo %s: %s" % (hilo, err or "sin respuesta")}})
+            res["errores"].append("%s: no pude actualizar el hilo %s (%s)" % (tid, hilo, err or "sin respuesta"))
+            res["modelos"].pop(tid, None)
+            continue
+        datos, err = _json_cli(run, orden_vm_run(cli, hilo, orden_preparar(rama)), timeout=180, maximo=0)
+        if datos is None:
+            _devolver({tid: {"estado": "pendiente", "medio": "",
+                             "nota": "Cloudroom no preparó el hilo %s: %s" % (hilo, err or "sin respuesta")}})
+            res["errores"].append("%s: no pude preparar el hilo %s (%s)" % (tid, hilo, err or "sin respuesta"))
+            res["modelos"].pop(tid, None)
+            continue
+        datos, err = _json_cli(run, orden_tell(cli, hilo, brief(t, fecha)), timeout=90, maximo=0)
+        if datos is None:
+            _devolver({tid: {"estado": "pendiente", "medio": "",
+                             "nota": "Cloudroom no aceptó el encargo en el hilo %s: %s" % (hilo, err or "sin respuesta")}})
+            res["errores"].append("%s: no pude encargar el hilo %s (%s)" % (tid, hilo, err or "sin respuesta"))
+            res["modelos"].pop(tid, None)
+            continue
+        fila = {"tarea": tid, "hilo": hilo, "entorno": "", "t": ahora, "rama_pedida": rama, "base": base,
+                "harness": harness, "modelo": modelo, "titulo": t.get("titulo") or "", "ola": t.get("ola") or fecha,
+                "reutilizado": True}
+        _registrar(lambda reg, fila=fila: reg.append(fila))
+        res["lanzadas"].append(tid)
+    if devueltas:
+        res["devueltas"] = sorted(set(devueltas) | set(res.get("devueltas") or []))
+    if res.get("lanzadas"):
+        res["motivo"] = ""
+    return res
+
+
 def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subprocess.run, cli=None):
     """Abre hilos de la nube para las tareas de `ids` que caben hoy, cada una con su modelo de la
     rueda (`cloudroom_modelos`). Nunca lanza una excepción por el medio: devuelve {"lanzadas",
@@ -771,11 +946,14 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     res.update(quedan=r["quedan"], hoy=r["hoy"])
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
-    if r["hoy"] <= 0:
-        if not _reutilizar_hilos_existentes(cli, registro, ahora, res):
-            res["motivo"] = r["motivo"]
-            return res
     tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
+    tope_hasta, tope_motivo = tope_mensual_activo(ahora)
+    if tope_hasta:
+        res["tope_hasta"], res["tope_motivo"] = tope_hasta, tope_motivo
+        return _reusar(ids, seco, priorizar, tareas, registro, ahora, run, cli, candidatos, fijo, res)
+    if r["hoy"] <= 0:
+        res["motivo"] = r["motivo"]
+        return _reusar(ids, seco, priorizar, tareas, registro, ahora, run, cli, candidatos, fijo, res)
     with RN.CerrojoReparto():
         progreso = traer_nube._progreso()
         orden = por_prioridad(ids, tareas, progreso, ahora) if priorizar else ids
@@ -811,12 +989,13 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
         proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
     rechazados = set()  # (harness, modelo) que la nube rechazó en esta pasada: no se prueban más
-    for t, intentos in zip(elegidas, ordenes):
+    for i, (t, intentos) in enumerate(zip(elegidas, ordenes)):
         tid = str(t["id"])
         n = sum(1 for x in _filas(registro) if str(x["tarea"]) == tid) + 1
         texto = brief(t, fecha)
         probar = [c for c in intentos if (c[0], c[1]) not in rechazados][:CM.MAX_MODELOS_POR_TAREA]
         datos, err, hilo, usado, fallidos = None, "" if probar else "la nube rechazó todos los modelos probados", "", None, []
+        tope = False
         for k, (h, m, _por) in enumerate(probar):
             # Cada modelo con su `--request-id`: el mismo id sigue siendo idempotente para un reintento.
             peticion = id_peticion(tid, n, k)
@@ -827,10 +1006,30 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             if hilo:
                 usado = (h, m)
                 break
+            if CM.es_tope_mensual(err):
+                # CLR1205C: el 429 del tope mensual no es del modelo ni se reintenta: se apunta hasta
+                # cuándo dura y estas tareas van, si se puede, a hilos ya arrancados.
+                hasta = anotar_tope_mensual(err, ahora)
+                tope = True
+                res["tope_hasta"] = hasta
+                res["tope_motivo"] = ("tope mensual de hilos nuevos de Cloudroom hasta %s"
+                                      % time.strftime("%Y-%m-%d %H:%M", time.localtime(hasta)) if hasta
+                                      else "tope mensual de hilos nuevos de Cloudroom")
+                res["motivo"] = res["tope_motivo"]
+                break
             if not CM.fallo_de_modelo(err):
                 break  # un fallo que no es del modelo (o un tiempo agotado: quizá se abrió) no se reintenta
             rechazados.add((h, m))
             fallidos.append("%s/%s" % (h, m))
+        if tope:
+            restantes = elegidas[i:]
+            for t2 in restantes:
+                tid2 = str(t2["id"])
+                _devolver({tid2: {"estado": "pendiente", "medio": "",
+                                  "nota": "devuelta: el tope mensual de hilos nuevos no deja abrir el hilo"}})
+                res["modelos"].pop(tid2, None)
+            return _reusar([str(x["id"]) for x in restantes], seco, priorizar, tareas,
+                           leer_registro(), ahora, run, cli, candidatos, fijo, res)
         if not hilo:
             probados = " (probados: %s)" % ", ".join(fallidos) if fallidos else ""
             _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "Cloudroom no abrió el hilo: %s%s" % (err or "sin id", probados)}})
