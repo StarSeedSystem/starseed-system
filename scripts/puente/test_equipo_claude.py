@@ -369,7 +369,7 @@ class LlamarSinRun(unittest.TestCase):
     """EQC1206R: llamar_con_relevo debe poder pasar run=None."""
 
     def test_llamar_con_run_none_usa_el_valor_por_defecto(self):
-        """Si el código pasa run=None explícitamente, se usa correr_en_grupo internamente."""
+        """Si el código pasa run=None explícitamente, se usar correr_en_grupo internamente."""
         # Esto falla con TypeError si llamar no maneja run=None correctamente
         with tempfile.TemporaryDirectory() as casa:
             # La llamada no llega a ejecutar por falta de claude bin, pero run=None debe
@@ -380,6 +380,26 @@ class LlamarSinRun(unittest.TestCase):
                 self.assertIn("modelo", r)  # tiene el modelo devuelto
             except TypeError as e:
                 self.fail(f"llamar con run=None causó TypeError: {e}")
+
+    def test_llamar_con_run_none_en_llamar_con_relevo(self):
+        """Si llamar_con_relevo pasa run=None, debe usar el valor por defecto sin TypeError."""
+        def run_fn(cmd, **k):
+            return Q._R({"is_error": True, "result": "error"})
+
+        class _Sin:
+            def __init__(self, **k): pass
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        with tempfile.TemporaryDirectory() as casa:
+            r = Q.llamar_con_relevo("guionista", "escribe algo", run=None, casa=casa, cerrojo=_Sin,
+                                    llamar_agy_fn=lambda p: {"ok": True, "error": None, "texto": "ok",
+                                                         "json": {"propuestas": [{"titulo": "T", "cuerpo": "C"}]},
+                                                         "modelo": "gemini-4-neon-high", "motor": "agy"})
+            # Debe no lanzar TypeError y devolver un resultado válido
+            self.assertIn("ok", r)
+            self.assertIn("motor", r)
+
 
 
 if __name__ == "__main__":

@@ -63,7 +63,8 @@ EQUIPO = [
     # ── Dirección (decide, critica y verifica; no produce archivos) ──
     _a("direccion-creativa", "Dirección creativa general", "dirección", "direccion", "fable",
        "Showrunner: guarda el propósito, el tono y la coherencia de cada pieza y de la identidad de StarSeed; da el veredicto "
-       "final de etapa, resuelve conflictos entre áreas y decide qué se le enseña a Maggasukha y en qué orden.", etapas=["ps"]),
+       "final de etapa, resuelve conflictos entre áreas y decide qué se le enseña a Maggasukha y en qué orden.", herramientas=L,
+       etapas=["ps"]),
     _a("direccion-guion", "Dirección de guion y mensaje", "guion", "direccion", "opus",
        "Estructura dramática, claridad del mensaje, ganchos honestos, impacto y sentido de cada frase por encima de la "
        "duración; cuida que cada público entienda qué gana.", etapas=["00", "01", "05", "pe"]),
