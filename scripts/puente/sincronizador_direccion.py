@@ -2449,6 +2449,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_pub.add_argument("--de", default="alex")
     p_pub.add_argument("--origen", default="metagenesis")
     p_pub.add_argument("--sin-telegram", action="store_true")
+    p_pub.add_argument(
+        "--respuesta-a",
+        default=None,
+        help="JSON con mensaje_id, archivo, version y accion del archivo al que responde",
+    )
     sub.add_parser(
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
@@ -2464,14 +2469,39 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "medios":
         return _cmd_medios()
     if args.cmd == "publicar-canal":
-        res = publicar_en_canal_especializado(
-            args.canal,
-            args.texto,
-            de=args.de,
-            origen=args.origen,
-            enviar_telegram=not args.sin_telegram,
-            responder_entendi=args.canal == "audiovisual" and args.de == "alex",
-        )
+        respuesta_a: Optional[Dict[str, Any]] = None
+        if args.respuesta_a:
+            try:
+                leido = json.loads(args.respuesta_a)
+            except (TypeError, ValueError):
+                leido = None
+            if not isinstance(leido, dict):
+                print(json.dumps({
+                    "ok": False,
+                    "canal": args.canal,
+                    "detalle": "No pude leer los datos de la respuesta a un archivo. "
+                    "Revisa el mensaje e inténtalo otra vez.",
+                }, ensure_ascii=False))
+                return 1
+            respuesta_a = leido
+        try:
+            res = publicar_en_canal_especializado(
+                args.canal,
+                args.texto,
+                de=args.de,
+                origen=args.origen,
+                enviar_telegram=not args.sin_telegram,
+                responder_entendi=args.canal == "audiovisual" and args.de == "alex",
+                respuesta_a=respuesta_a,
+            )
+        except Exception:
+            print(json.dumps({
+                "ok": False,
+                "canal": args.canal,
+                "detalle": "No se pudo publicar en el canal. Inténtalo otra vez; "
+                "si sigue fallando, avísame por Telegram.",
+            }, ensure_ascii=False))
+            return 1
         print(json.dumps(res, ensure_ascii=False))
         return 0 if res.get("ok") else 1
     return 1

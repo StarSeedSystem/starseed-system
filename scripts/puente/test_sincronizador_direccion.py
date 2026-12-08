@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Pruebas unitarias para la sincronización en tiempo real Hermes ↔ MetaGenesis ↔ Telegram dirección."""
+import io
 import json
 import os
 import sqlite3
@@ -9,6 +10,7 @@ import time
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
@@ -810,6 +812,97 @@ class TestA1AudiovisualSync(unittest.TestCase):
                 self.assertEqual(ultima["texto"], "Mensaje 649")
             finally:
                 PT.CASA = original_casa
+
+
+class TestCliPublicarCanal(unittest.TestCase):
+    """CAN1201D: la caja de escribir publica por `publicar-canal` y nunca falla en silencio."""
+
+    def test_publicar_canal_acepta_respuesta_a_y_la_pasa(self):
+        capturado = {}
+
+        def falso(canal, texto, **kwargs):
+            capturado["canal"] = canal
+            capturado["texto"] = texto
+            capturado.update(kwargs)
+            return {"ok": True, "id": "av-1", "canal": canal, "telegram_ok": False, "detalle": "prueba"}
+
+        salida = io.StringIO()
+        with mock.patch.object(SD, "publicar_en_canal_especializado", falso), mock.patch("sys.stdout", salida):
+            codigo = SD.main([
+                "publicar-canal", "--canal", "audiovisual", "--texto", "Mira este archivo",
+                "--de", "alex", "--origen", "metagenesis", "--sin-telegram",
+                "--respuesta-a", json.dumps(
+                    {"mensaje_id": "m1", "archivo": "a.png", "version": "v2", "accion": "aprobar"}
+                ),
+            ])
+        self.assertEqual(codigo, 0)
+        self.assertEqual(capturado["canal"], "audiovisual")
+        self.assertEqual(capturado["respuesta_a"]["archivo"], "a.png")
+        self.assertEqual(capturado["respuesta_a"]["accion"], "aprobar")
+        self.assertTrue(json.loads(salida.getvalue())["ok"])
+
+    def test_respuesta_a_invalida_avisa_sin_publicar(self):
+        llamado = []
+        salida = io.StringIO()
+        with mock.patch.object(
+            SD, "publicar_en_canal_especializado", lambda *a, **k: llamado.append(1)
+        ), mock.patch("sys.stdout", salida):
+            codigo = SD.main([
+                "publicar-canal", "--canal", "audiovisual", "--texto", "Hola",
+                "--sin-telegram", "--respuesta-a", "{no-json",
+            ])
+        self.assertEqual(codigo, 1)
+        self.assertEqual(llamado, [])
+        datos = json.loads(salida.getvalue())
+        self.assertFalse(datos["ok"])
+        self.assertTrue(datos["detalle"].strip())
+
+    def test_publicar_canal_escribe_en_audiovisual_y_simula_telegram(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            enviados = []
+            prev_root = os.environ.get("STARSEED_ROOT")
+            prev_pruebas = os.environ.get("STARSEED_CHAT_EN_PRUEBAS")
+            os.environ["STARSEED_ROOT"] = tmp
+            os.environ["STARSEED_CHAT_EN_PRUEBAS"] = "1"
+            salida = io.StringIO()
+            try:
+                with mock.patch.object(
+                    SD, "enviar_telegram_canal",
+                    lambda canal, texto, **k: (enviados.append((canal, texto)) or True, "ok"),
+                ), mock.patch.object(SD, "espejar_hacia_hermes", lambda *a, **k: 0), mock.patch(
+                    "sys.stdout", salida
+                ):
+                    codigo = SD.main([
+                        "publicar-canal", "--canal", "audiovisual", "--texto", "Listo el caso 4",
+                        "--de", "metagenesis", "--origen", "metagenesis",
+                    ])
+            finally:
+                for clave, previo in (("STARSEED_ROOT", prev_root), ("STARSEED_CHAT_EN_PRUEBAS", prev_pruebas)):
+                    if previo is None:
+                        os.environ.pop(clave, None)
+                    else:
+                        os.environ[clave] = previo
+            self.assertEqual(codigo, 0)
+            ruta = Path(tmp) / "starseed_memory_root" / "mando" / "director" / "audiovisual.jsonl"
+            filas = [json.loads(x) for x in ruta.read_text(encoding="utf-8").splitlines() if x.strip()]
+            self.assertEqual(filas[-1]["texto"], "Listo el caso 4")
+            self.assertEqual(filas[-1]["canal"], "metagenesis")
+            self.assertEqual(enviados, [("audiovisual", "Listo el caso 4")])
+
+    def test_fallo_al_publicar_avisa_en_palabras_llanas(self):
+        def revienta(*a, **k):
+            raise RuntimeError("boom /Users/alex TOKEN=secreto")
+
+        salida = io.StringIO()
+        with mock.patch.object(SD, "publicar_en_canal_especializado", revienta), mock.patch("sys.stdout", salida):
+            codigo = SD.main([
+                "publicar-canal", "--canal", "audiovisual", "--texto", "Hola", "--sin-telegram",
+            ])
+        self.assertEqual(codigo, 1)
+        datos = json.loads(salida.getvalue())
+        self.assertFalse(datos["ok"])
+        self.assertNotIn("boom", datos["detalle"])
+        self.assertNotIn("secreto", datos["detalle"])
 
 
 if __name__ == "__main__":
