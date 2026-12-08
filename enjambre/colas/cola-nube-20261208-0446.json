@@ -1,0 +1,36 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "ARS1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida) (parte 1 de 2)",
+   "archivos": [
+    "package.json",
+    "src/components/canvas/xr-view.tsx",
+    "src/components/protomolecula/atomo-escena3d.tsx"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205D2",
+   "segundos": 7,
+   "t": "2026-12-06 02:49:45",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "ARS1205D2-d1b",
+   "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió ARS1205D2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ]
+}
