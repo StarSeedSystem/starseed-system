@@ -1,0 +1,123 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "id": "CON1206F",
+   "ola": "CON1206",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "src/components/mando/panel-contactos-canal.tsx",
+    "src/lib/alcance/seguimiento-servidor.ts",
+    "src/app/api/mando/alcance/seguimiento/route.ts",
+    "src/components/mando/__tests__/panel-contactos-canal.test.tsx"
+   ],
+   "titulo": "Panel del canal «Contactos y difusión» en MetaGenesis: vínculos, estados, notas y borradores",
+   "prompt": "Maggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nDentro del canal `contactos` (donde `panel-chat-especializado.tsx` pinta lo propio de cada canal), un panel con: las listas y sus vínculos por estado (columnas o filtros), las notas activas y los próximos pasos con fecha, y los borradores que esperan aprobación con «Editar», «Aprobar» y «Descartar» usando las acciones que YA tiene `/api/mando/alcance` (no dupliques la aprobación ni el envío). `seguimiento-servidor.ts` lee `alcance_seguimiento` (CON1206E) solo en el servidor y la ruta es SOLO LOCAL (`guardianMando`, como `/api/mando/alcance`): en producción 404. Accesible: teclado, etiquetas, contraste; ámbar del canal. Pruebas de pintado con datos falsos.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (usa carpetas temporales e inyecta dependencias). No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres pruebas. Datos de personas reales NUNCA en el repositorio: solo en el almacén privado del alcance. Nada se envía a nadie sin aprobación humana. No instales nada en el A1 ni apliques migraciones: eso lo hace la dirección.",
+   "dependencias_ya_en_main": [
+    "CON1206A",
+    "CON1206E"
+   ]
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/SKILL.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795297308.577752,
+   "t": "2026-11-22 21:10:18",
+   "segundos": 2201,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "rama": "ola/CAP-skill-awesome-design-md-uso",
+   "sha": "6ee9acfc8f3a7860e488af829d4c7d6bcbfb4674",
+   "id": "CAP-skill-awesome-design-md-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use. (amplía la sección de uso basándote en SKILL.md)\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 21:13:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:16:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:19:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:43:59\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill agent-reach en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/agent-reach/README.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795470337.643998,
+   "t": "2026-11-24 16:29:19",
+   "segundos": 430,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "rama": "ola/CAP-skill-agent-reach-uso",
+   "sha": null,
+   "intentos_auto": 3,
+   "por": "supervision-1107",
+   "antes": {
+    "estado": "pendiente",
+    "t": "2026-11-23 16:21:15"
+   },
+   "id": "CAP-skill-agent-reach-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill agent-reach para que el enjambre la use.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-23 02:26:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"reabierta por el director: devuelta de la nube: su run terminó · la nube dijo «rechazada»\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-23 16:21:16\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"reabierta por el director: devuelta de la nube: su run terminó · la nube dijo «rechazada»\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-24 23:21:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación."
+  },
+  {
+   "id": "ALT1021Cb",
+   "ola": "1021A",
+   "importancia": "capacidad",
+   "titulo": "Carril de alta capacidad · `alta-capacidad.py` lista las candidatas y el cupo de Claude para la dirección",
+   "archivos": [
+    "scripts/puente/alta-capacidad.py",
+    "scripts/puente/test_alta_capacidad_cli.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto (regla de Alex, 2026-10-21): «para tareas muy complicadas … que requieran más capacidad de detalle en su producción y desarrollo técnico y creativo puedes utilizar agentes potentes más especializados (Claude Opus 5.5 en un contenedor en la nube, los más nuevos de Gemini y ChatGPT, o los gratuitos más potentes) supervisando los créditos para no agotarlos». Es el «carril de alta capacidad» de `memory/orquestacion-economica.md` §0. Hoy lo opera a mano la sesión de dirección (Cowork); estas tareas le dan una lista honesta de qué tareas lo necesitan y si hay cupo de Claude para ellas. Piloto medido: GUI1021D/E (dos agentes Opus, ~240k y ~280k tokens, 12/12 y 14/14 pruebas, tsc limpio).\n\nCrea `scripts/puente/alta-capacidad.py` (ejecutable, sin dependencias nuevas): lee `starseed_memory_root/olas/progreso.json`, las colas fuente (usa el MISMO cargador de colas que ya usa `scripts/puente/revisor_bloqueadas.py` o `reconciliar_progreso.py`; no escribas otro) y `limites_claude.leer()`. Con `alta_capacidad_logica` imprime: una línea de cupo («Cupo de Claude: sí/no · motivo»), y debajo las candidatas (id · título · estado · intentos) y cuáles elegiría ahora con `--en-marcha N` (por defecto 0). Con `--json` devuelve lo mismo como objeto {cupo:{ok,motivo}, candidatas:[…], elegidas:[…]}. Solo lee: no toca `progreso.json` ni lanza agentes.\n\nPruebas en `scripts/puente/test_alta_capacidad_cli.py`: con un directorio temporal de colas y progreso falsos (inyecta las rutas por variables de entorno o argumentos, como hacen los otros scripts del puente) comprueba la salida `--json`. Corre `python3 -m unittest scripts/puente/test_alta_capacidad_cli.py` y lee su resumen entero.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39851179807`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39851179807:refs/remotes/origin/nube/39851179807\"` y `git cherry-pick --no-commit 6f398885dff1 bd95d7f72f62`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/alta-capacidad.py, scripts/puente/test_alta_capacidad_cli.py, scripts/puente/test_alta_capacidad_nube.py, scripts/puente/test_alta_capacidad_nube_logica.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "ALT1021Ab"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39851179807"
+  },
+  {
+   "id": "ALT1022Bb",
+   "ola": "1022A",
+   "importancia": "capacidad",
+   "titulo": "Carril en la nube · `alta-capacidad-nube.py`: lanzar, seguir y traer las sesiones de Claude en la nube",
+   "archivos": [
+    "scripts/puente/alta-capacidad-nube.py",
+    "scripts/puente/test_alta_capacidad_nube.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto: `memory/orquestacion-economica.md` §0, «Carril de alta capacidad», peldaño 4a (léelo ENTERO). Alex tiene un crédito de 250 $ que SOLO gastan las sesiones de Claude Code en la nube (`claude --cloud`); no lo gastan Cowork ni las tareas programadas. Medido el 2026-10-22: dos sesiones lanzadas a mano desde la Mac (XR1010AAd-d1, BOT1011D2) bajaron el crédito de 250 a 248 $ sin mover la semana. Hoy lo opera a mano la dirección; esta ola lo deja automático. Hechos que el código debe respetar:\n- La orden es `claude --model <modelo> --cloud <descripción>` en ESE orden (`--cloud` toma un valor opcional).\n- Sin TTY falla con «--cloud requires an interactive terminal».\n- La salida trae `Created cloud session: <título>` y `View: https://claude.ai/code/session_<id>?from=cli&m=0`.\n- La sesión clona origin/main y trabaja en una rama `claude/<slug>`. Se le pide empujar `nube/cc-<AAAAMMDD>/ola/<ID>`, que `traer_nube.py` reconoce por el sufijo `/ola/<ID>`.\n- Mientras trabaja, la tarea está `reasignada` con `medio: \"claude-nube\"` (ningún reclamador toca ese medio). `traer_nube.decidir` devuelve «esperar» con `reasignada`, así que para traerla hay que pasarla a `pendiente` justo antes de `traer_nube.py revisar --aplicar`.\n- Saldo y vencimiento: `~/.starseed/credito-claude-nube.json` (`credito_claude_nube.py`: total_usd, restante_usd, vence ISO con zona).\n- Registro de sesiones: `~/.starseed/alta-capacidad-nube.json` = {\"sesiones\":[{tarea, sesion, url, rama_pedida, modelo, t}]}.\nReglas de la casa: Python 3 sin dependencias nuevas, español claro, nada de claves en archivos, funciones puras probadas con pytest/unittest como los `test_*.py` vecinos.\n\nTU TAREA (ALT1022B): CLI fino sobre `alta_capacidad_nube_logica.py` (ALT1022A; úsalo, no lo dupliques). Subórdenes:\n- `lanzar --ids A,B [--modelo claude-opus-5-5] [--seco]`: para cada id, busca la tarea en `starseed_memory_root/olas/cola-*.json` (la más reciente que la tenga). Comprueba `cupo_nube` con `credito-claude-nube.json` y `sesiones_vivas`; si no hay cupo, lo dice y no lanza. Construye el brief con `scripts/puente/plantillas/alta-capacidad-nube.md` y lo guarda en `~/.starseed/alta-capacidad-nube/<ID>.md`. Marca la tarea `reasignada · claude-nube` con `traer_nube._actualizar_progreso` (usa su cerrojo; no escribas progreso.json a mano). Lanza `orden_cli` dentro de una pseudoterminal: `script -q <log> <orden…>`, con la entrada de `tail -f <archivo de teclas>` para que no se cierre. Espera hasta 90 s a que `sesion_de_salida(log)` dé la sesión, mata el `tail` y anota la sesión en el registro. Si no sale ninguna sesión, devuelve la tarea a `pendiente` y lo dice. `--seco` hace todo menos lanzar y marcar.\n- `seguir [--aplicar]`: `git ls-remote origin 'refs/heads/nube/cc-*'` y `seguir(...)`. Con «traer»: pasa la tarea a `pendiente` y corre `python3 scripts/puente/traer_nube.py revisar --aplicar` una vez para todas. Con «devolver»: `pendiente` con la nota «devuelta del carril en la nube: sin rama tras N h (sesión <url>)». Con «olvidar»: la quita del registro. Sin `--aplicar` solo informa.\n- `ver [--json]`: crédito restante, presupuesto de hoy, sesiones vivas con su URL y estado.\nNunca imprime el entorno ni claves; en macOS nada de `pgrep -l`/`ps -E` (imprimen el entorno): usa `ps -o pid=,comm=`. Pruebas (≥ 8, sin red ni `claude` real: inyecta el lanzador y `git ls-remote`): cupo agotado no lanza; lanzamiento feliz anota y marca; salida sin sesión devuelve a pendiente; seguir trae y devuelve; `--seco` no toca nada.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39722972333`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39722972333:refs/remotes/origin/nube/39722972333\"` y `git cherry-pick --no-commit da1e1e1affc2`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/alta-capacidad-nube.py, scripts/puente/alta_capacidad_nube_logica.py, scripts/puente/test_alta_capacidad_nube.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "ALT1022A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39722972333"
+  },
+  {
+   "id": "TRA1012Bb",
+   "ola": "Ola 1012T · Capacidad: las comprobaciones pesadas de la Mac van al A1 (12 GB)",
+   "importancia": "capacidad",
+   "depende": [],
+   "titulo": "La puerta tsc del orquestador de la Mac se hace en el A1 cuando responde",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/test_tsc_remoto.py"
+   ],
+   "prompt": "En scripts/enjambre/starseed-enjambre.py, la función que corre la puerta tsc de una tarea (busca `npx tsc --noEmit --skipLibCheck` bajo `SEM_PESADO, cerrojo(\"pesado\")`), cuando el orquestador corre en la Mac (`STARSEED_MEDIO=mac`) y existe scripts/puente/comprobar_en_a1.py (TRA1012A), primero pide la comprobación al A1 con la rama `ola/<id>` (base = main del worktree, shas = los commits de la tarea): si el A1 contesta verde o rojo, ese es el resultado de la puerta (con el mismo formato de errores para la reparación automática); si es fallo del medio (A1 ocupado, sin respuesta), corre el tsc local como hoy. Anota en el evento de la puerta dónde se comprobó («A1» o «Mac») y cuánto tardó. Pruebas con la función remota falsa: verde remoto no lanza tsc local; rojo remoto devuelve los errores; medio remoto cae al local.\n\nContexto medido el 12-10 (hora de la Mac): con 8 GB, cada tsc completo en la Mac pesa ~3,2–3,7 GB y tarda 5–15 min con la swap llena; el gobernador baja a 2 agentes por eso. En el A1 de Oracle (12 GB, siempre encendido) el mismo tsc tarda ~20 s–4 min (guardián). La Mac ya habla con el A1 por SSH con `oracle_nodo.ssh(orden, entrada, timeout)` y le deja paquetes git (`enviar_main`). Reglas: nunca imprimir la IP (`oracle_nodo.tachar`), nada de claves en código ni registros, comentarios en español con el porqué, pruebas con ssh y git falsos (sin red). Para tipos usa `bash scripts/enjambre/tsc-turno.sh`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261013-115052-TRA1012B`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261013-115052-TRA1012B:refs/remotes/origin/nube/a1-20261013-115052-TRA1012B\"` y `git cherry-pick --no-commit 15dc3adb62c8 d7e83588c28c`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/straseed-enjambre.py, scripts/enjambre/test_tsc_remoto.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261013-115052-TRA1012B",
+   "dependencias_ya_en_main": [
+    "TRA1012A"
+   ]
+  }
+ ]
+}
