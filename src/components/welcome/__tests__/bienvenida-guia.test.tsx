@@ -1,5 +1,5 @@
 /**
- * GUI1021K2 · «Conoce StarSeed (sin cuenta)» en la bienvenida y en el aviso de retomar sesión.
+ * GUI1021K2 · «Conoce StarSeed» en la bienvenida y en el aviso de retomar sesión.
  *
  * §5 de `architecture/guias-introduccion.md`: la guía entera se abre sin cuenta, por la puerta
  * común (`abrirGuia`), desde leer bienvenida (`desde: "bienvenida"`) y desde leer detección de
@@ -63,19 +63,19 @@ describe("WelcomeWindow (GUI1021K2)", () => {
     const guia = escucharGuia();
     try {
       render(<WelcomeWindow onContinue={() => undefined} />);
-      screen.getByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
+      screen.getByRole("button", { name: "Conoce StarSeed" });
       expect(guia.recibidos).toEqual([]);
     } finally {
       guia.parar();
     }
   });
 
-  it("«Conoce StarSeed (sin cuenta)» abre la guía desde «bienvenida», con ratón y con teclado", async () => {
+  it("«Conoce StarSeed» abre la guía desde «bienvenida», con ratón y con teclado", async () => {
     render(<WelcomeWindow onContinue={() => undefined} />);
-    const boton = screen.getByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
+    const boton = screen.getByRole("button", { name: "Conoce StarSeed" });
     expect(boton.style.cursor).toBe("pointer");
     expect(boton.style.minHeight).toBe("44px");
-    expect(boton.className).toMatch(/ss-wel-soft/); // su :focus-visible está en el <style>
+    expect(boton.className).toMatch(/ss-wel-soft/);
 
     const guia = escucharGuia();
     fireEvent.click(boton);
@@ -93,7 +93,7 @@ describe("SessionResumePrompt (GUI1021K2)", () => {
     render(<SessionResumePrompt />);
     const guia = escucharGuia();
 
-    const boton = await screen.findByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
+    const boton = await screen.findByRole("button", { name: "Conoce StarSeed" });
     expect(guia.recibidos).toEqual([]); // aún nada sin gesto
 
     fireEvent.click(boton);
@@ -110,7 +110,7 @@ describe("accesibilidad del botón en el retomar sesión (GUI1021K2)", () => {
   it("diana de 44 px con cursor pointer y foco visible por teclado", async () => {
     render(<SessionResumePrompt />);
     const region = await screen.findByRole("region", { name: "Sesión StarSeed detectada" });
-    const boton = within(region).getByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
+    const boton = within(region).getByRole("button", { name: "Conoce StarSeed" });
     expect(boton.style.cursor).toBe("pointer");
     expect(boton.style.minHeight).toBe("44px");
     expect(boton.className).toMatch(/ss-sso-guia/); // su :focus-visible está en el <style>
