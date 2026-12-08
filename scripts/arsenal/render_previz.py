@@ -62,8 +62,37 @@ def puede(run=subprocess.run, carga_fn=None):
     return True, None
 
 
+def _formatos_validos() -> tuple[str, ...]:
+    """Relaciones de aspecto que acepta render_remoto; «final» NUNCA es un formato válido."""
+    if RR is not None and getattr(RR, "FORMATOS_VALIDOS", None):
+        return tuple(RR.FORMATOS_VALIDOS)
+    return ("16:9", "4:3", "1:1", "9:16", "4:5")
+
+
+def formato_para_remoto(spec_path: str) -> str:
+    """Elige un formato real para render_remoto: el del spec si vale y, si no, 16:9.
+
+    El modo borrador/final no es una relación de aspecto: viaja en el spec (frames y muestras),
+    no en --formato. Antes se pasaba «final» y render_remoto lo rechazaba por inválido.
+    """
+    validos = _formatos_validos()
+    candidatos = []
+    try:
+        with open(spec_path, encoding="utf-8") as f:
+            candidatos.append(str(json.load(f).get("formato", "")))
+    except Exception:
+        pass
+    candidatos.append("16:9")
+    return next((c for c in candidatos if c in validos), "16:9")
+
+
 def delegar_a_remoto(nodo: str, motor: str, spec: str, salida: str, modo: str) -> tuple[bool, dict]:
-    """Delega el render a render_remoto.py en el nodo especificado."""
+    """Delega el render a render_remoto.py en el nodo especificado.
+
+    render_remoto busca el motor como <carpeta_taller>/motor.py, así que se le pasa la carpeta
+    del motor (en la mesa el spec vive en specs/ y el motor un nivel arriba). Se le pasa también
+    el tope de tiempo del modo para que el nodo no corra sin límite.
+    """
 
     render_remoto_path = os.path.join(AQUI, "render_remoto.py")
     if not os.path.exists(render_remoto_path):
@@ -71,19 +100,21 @@ def delegar_a_remoto(nodo: str, motor: str, spec: str, salida: str, modo: str) -
 
     spec_path = os.path.abspath(os.path.expanduser(spec))
     motor_path = os.path.abspath(os.path.expanduser(motor))
-    carpeta_taller = os.path.dirname(spec_path)
-    formato = "final" if modo == "final" else "16:9"
+    carpeta_taller = os.path.dirname(motor_path)
+    formato = formato_para_remoto(spec_path)
 
-    orden = ["python3", render_remoto_path, nodo, carpeta_taller, spec_path, "--formato", formato]
+    orden = ["python3", render_remoto_path, nodo, carpeta_taller, spec_path,
+             "--formato", formato, "--tope", str(TOPE[modo])]
 
     try:
         result = subprocess.run(orden, capture_output=True, text=True, timeout=7200, stdin=subprocess.DEVNULL)
-        rc, out = result.returncode, result.stdout
+        out = result.stdout
         try:
             data = json.loads(out) if out.strip() else {}
         except json.JSONDecodeError:
             data = {"error": out[-500:], "ok": False}
         data["nodo_delega"] = nodo
+        data["carpeta_taller"] = carpeta_taller
         return data.get("ok", False), data
     except subprocess.TimeoutExpired:
         return False, {"error": "timeout en render_remoto.py", "ok": False}
@@ -131,20 +162,62 @@ def seleccionar_nodo_auto(motor_path: str, spec_path: str) -> tuple[str | None, 
         return None, str(e)
 
 
-def copiar_resultados_remotos(info: dict, salida_destino: str) -> None:
-    """Copia los frames renderizados del directorio local de render_remoto a la carpeta de salida solicitada."""
+def copiar_resultados_remotos(info: dict, salida_destino: str, nodo: str | None = None,
+                              carpeta_taller: str | None = None) -> list[str]:
+    """Trae los fotogramas renderizados a la carpeta de salida pedida.
+
+    render_remoto puede devolver rutas del nodo (p. ej. ~/salida/out_0001.png) que no existen en
+    la Mac; por eso, cuando un PNG no está en local, se busca en <carpeta_taller>/salida y, si
+    tampoco, se pide al nodo con render_remoto.traer_resultados. Devuelve las rutas locales.
+    """
     import shutil
-    frames = info.get("salida", [])
+    frames = info.get("salida") or []
     if not frames:
-        return
+        return []
     os.makedirs(salida_destino, exist_ok=True)
+    copiados: list[str] = []
+    pendientes: list[str] = []
+
+    def _copiar(origen: str) -> None:
+        destino = os.path.join(salida_destino, os.path.basename(origen))
+        try:
+            shutil.copy2(origen, destino)
+            copiados.append(destino)
+        except Exception:
+            pass
+
     for frame in frames:
         if os.path.exists(frame):
-            dst = os.path.join(salida_destino, os.path.basename(frame))
-            try:
-                shutil.copy2(frame, dst)
-            except Exception:
-                pass
+            _copiar(frame)
+        else:
+            pendientes.append(frame)
+
+    if carpeta_taller:
+        for frame in list(pendientes):
+            local = os.path.join(carpeta_taller, "salida", os.path.basename(frame))
+            if os.path.exists(local):
+                _copiar(local)
+                pendientes.remove(frame)
+
+    if pendientes and nodo and nodo != "mac" and RR is not None and hasattr(RR, "traer_resultados"):
+        carpeta_remota = os.path.dirname(pendientes[0]) or "~/salida"
+        try:
+            traidos, _ = RR.traer_resultados(nodo, carpeta_remota, salida_destino)
+            copiados.extend(traidos or [])
+        except Exception:
+            pass
+
+    return copiados
+
+
+def elegir_png(salida: str, info: dict) -> str | None:
+    """PNG clave: el 16:9 «medio» si está en local; si no, el más reciente; si no, el del nodo."""
+    pngs = glob.glob(os.path.join(salida, "**", "*.png"), recursive=True)
+    if pngs:
+        clave = next((f for f in sorted(pngs) if "16x9" in os.path.basename(f) and "medio" in os.path.basename(f)), None)
+        return clave or max(pngs, key=os.path.getmtime)
+    frames = info.get("salida") or []
+    return frames[-1] if frames else None
 
 
 def main(argv):
@@ -161,29 +234,24 @@ def main(argv):
         if idx + 1 < len(argv):
             nodo_arg = argv[idx + 1]
 
-    if nodo_arg == "auto":
-        ok, info = delegar_a_remoto("maggabox", motor, spec, salida, modo)
-        if not ok:
+    if nodo_arg in ("auto", "maggabox", "a1", "mac"):
+        if nodo_arg == "auto":
             nodo_elegido, msg = seleccionar_nodo_auto(motor, spec)
-            if nodo_elegido:
-                ok, info = delegar_a_remoto(nodo_elegido, motor, spec, salida, modo)
-            else:
-                info = {"error": msg, "ok": False}
-                ok = False
-        if ok:
-            copiar_resultados_remotos(info, salida)
-        png = info.get("salida", [None])[-1] if info.get("salida") else None
-        print(json.dumps({"ok": ok, "modo": modo, "segundos": info.get("segundos", 0),
-                          "png": png, "nodo": info.get("nodo_delega"), "error": info.get("error")}, ensure_ascii=False))
-        return 0 if ok else 1
+            candidatos = [nodo_elegido] if nodo_elegido else []
+            candidatos += [n for n in ("maggabox", "a1", "mac") if n != nodo_elegido]
+        else:
+            candidatos, msg = [nodo_arg], None
 
-    if nodo_arg in ("maggabox", "a1", "mac"):
-        ok, info = delegar_a_remoto(nodo_arg, motor, spec, salida, modo)
+        ok, info = False, {"error": msg or "sin nodo disponible", "ok": False}
+        for nodo in candidatos:
+            ok, info = delegar_a_remoto(nodo, motor, spec, salida, modo)
+            if ok:
+                break
         if ok:
-            copiar_resultados_remotos(info, salida)
-        png = info.get("salida", [None])[-1] if info.get("salida") else None
+            copiar_resultados_remotos(info, salida, info.get("nodo_delega"), info.get("carpeta_taller"))
         print(json.dumps({"ok": ok, "modo": modo, "segundos": info.get("segundos", 0),
-                          "png": png, "nodo": info.get("nodo_delega"), "error": info.get("error")}, ensure_ascii=False))
+                          "png": elegir_png(salida, info), "nodo": info.get("nodo_delega"),
+                          "error": info.get("error")}, ensure_ascii=False))
         return 0 if ok else 1
 
     os.makedirs(os.path.dirname(CERROJO), exist_ok=True)
