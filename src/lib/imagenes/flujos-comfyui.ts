@@ -57,10 +57,7 @@ function validarPeticion(p: PeticionFlujo): void {
   validarAcotado("El número de pasos", p.pasos, 1, 60);
   validarAcotado("El valor de CFG", p.cfg, 1, 15);
   if (!Number.isInteger(p.semilla) || p.semilla < 0) throw new Error(`La semilla (${p.semilla}) tiene que ser un número entero sin signo.`);
-<<<<<<< HEAD
-=======
   validarDeLista("El formato", p.formato, FORMATOS_PUBLICACION);
->>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
   validarDeLista("El muestreador", p.muestreador, MUESTREADORES_COMFYUI);
   validarDeLista("El planificador", p.planificador, PLANIFICADORES_COMFYUI);
   if (!p.checkpoint.trim()) throw new Error("Falta el nombre del archivo del checkpoint para CheckpointLoaderSimple.");

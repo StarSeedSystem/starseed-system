@@ -5,7 +5,6 @@ import {
   imagenAImagen,
   ladosFormato,
   MEGAPIXELES,
-<<<<<<< HEAD
   MUESTREADORES_COMFYUI,
   NODOS_NUCLEO,
   PLANIFICADORES_COMFYUI,
@@ -13,11 +12,6 @@ import {
   variaciones,
   type EscalaImagen,
   type FormatoPublicacion,
-=======
-  NODOS_NUCLEO,
-  textoAImagen,
-  variaciones,
->>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
   type GrafoComfyUI,
   type MuestreadorComfyUI,
   type PlanificadorComfyUI,
@@ -61,7 +55,6 @@ describe("ladosFormato · formatos de publicación", () => {
   it("sd15 da una imagen de 512² en 1:1 (~0,26 MP, la gama SD 1.5)", () => {
     expect(ladosFormato("1:1", "sd15")).toEqual({ ancho: 512, alto: 512 });
   });
-<<<<<<< HEAD
   it("las cuatro proporciones de publicación son distintas entre sí", () => {
     const proporciones = FORMATOS_PUBLICACION.map((formato) => {
       const { ancho, alto } = ladosFormato(formato);
@@ -86,8 +79,6 @@ describe("listas del núcleo · contrato de §2", () => {
       "LoadImage", "VAEEncode", "VAEDecode", "ImageScaleBy", "SaveImage",
     ]);
   });
-=======
->>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
 });
 
 describe("todas las plantillas · grafo en formato API", () => {
@@ -123,7 +114,6 @@ describe("textoAImagen", () => {
     expect(g["2"].inputs.text).toBe("una órbita dorada");
     expect(g["3"].inputs.text).toBe("borroso");
   });
-<<<<<<< HEAD
   it("el muestreador toma el positivo del nodo 2 y el negativo del nodo 3, ambos del CLIP del checkpoint", () => {
     const g = textoAImagen(pet());
     expect(g["5"].inputs.positive).toEqual(["2", 0]);
@@ -133,8 +123,6 @@ describe("textoAImagen", () => {
     expect(g["6"].inputs.vae).toEqual(["1", 2]);
     expect(g["7"].inputs.images).toEqual(["6", 0]);
   });
-=======
->>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
   it("rechaza con error legible los parámetros fuera de rango", () => {
     expect(() => textoAImagen({ ...pet(), pasos: 61 })).toThrow(/pasos.*60/);
     expect(() => textoAImagen({ ...pet(), cfg: 0 })).toThrow(/CFG.*15/);
@@ -161,7 +149,6 @@ describe("imagenAImagen y escalar", () => {
     expect(g["2"].inputs.scale_by).toBe(1.5);
     expect(g["2"].inputs.image).toEqual(["1", 0]);
     expect(() => escalar({ imagen: "x.png", metodo: "lanczos", factor: 9 })).toThrow(/factor/);
-<<<<<<< HEAD
     expect(() => escalar({ imagen: "x.png", metodo: "lanczos", factor: 0 })).toThrow(/factor/);
     expect(() => escalar({ imagen: " ", metodo: "lanczos", factor: 2 })).toThrow(/imagen de entrada/);
   });
@@ -169,11 +156,8 @@ describe("imagenAImagen y escalar", () => {
     for (const metodo of ["nearest-exact", "bilinear", "area", "bicubic", "lanczos"] as const) {
       expect(escalar({ imagen: "x.png", metodo, factor: 2 })["2"].inputs.upscale_method).toBe(metodo);
     }
-  });
-=======
     expect(() => escalar({ imagen: " ", metodo: "lanczos", factor: 2 })).toThrow(/imagen de entrada/);
   });
->>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
 });
 
 describe("variaciones", () => {
