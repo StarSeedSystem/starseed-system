@@ -9,8 +9,12 @@
  */
 
 import { useDeliveryReceipts } from '@/ai/astraura/mesh';
+<<<<<<< HEAD
 import type { DeliveryReceipt } from '@/ai/astraura/mesh/delivery';
 import type { TransmitVia } from '@/ai/astraura/mesh/synaptic-router';
+=======
+import type { DeliveryReceipt, TransmitVia } from '@/ai/astraura/mesh/delivery';
+>>>>>>> d7d38a653 (salvavidas · MC1012Z: trabajo del agente antes de las puertas (tsc / vitest))
 import type { Medio } from '@/lib/malla/cristal/tipos';
 import type { Recibo } from '@/lib/malla/cristal/recibos';
 import { desdeEntregaMesh } from '@/lib/malla/cristal/adaptadores-recibos';
@@ -61,9 +65,14 @@ export function DeliveryReceiptsPanel({ recibos, maximo = 6 }: DeliveryReceiptsP
 // ── Traducción del recibo del mesh al recibo único del modelo ──
 
 /** Traduce un recibo de entrega del mesh a un `Recibo` del modelo único:
+<<<<<<< HEAD
  *  `desdeEntregaMesh` decide estado, medio y ruta de forma monótona. Pura y
  *  privada: el contrato solo pide exportado el panel. */
 function reciboDeEntrega(r: DeliveryReceipt): Recibo {
+=======
+ *  `desdeEntregaMesh` decide estado, medio y ruta de forma monótona. Pura. */
+export function reciboDeEntrega(r: DeliveryReceipt): Recibo {
+>>>>>>> d7d38a653 (salvavidas · MC1012Z: trabajo del agente antes de las puertas (tsc / vitest))
   const ev = desdeEntregaMesh({
     status: r.status,
     hops: r.hops.map((h) => ({ via: MEDIO_DE_VIA[h.via], status: h.status })),
@@ -73,16 +82,25 @@ function reciboDeEntrega(r: DeliveryReceipt): Recibo {
     tipo: 'mensaje',
     estado: ev.estado,
     medio: ev.medio ?? null,
+<<<<<<< HEAD
     ruta: ev.ruta ?? [],
+=======
+    ruta: ev.ruta,
+>>>>>>> d7d38a653 (salvavidas · MC1012Z: trabajo del agente antes de las puertas (tsc / vitest))
     confirmadoPor: null,
     t: r.endedAt || r.startedAt,
     detalle: r.summary,
   };
 }
 
+<<<<<<< HEAD
 /** Hora legible (hh:mm:ss) del recibo para la fila. Solo vive aquí: ni el
  *  contrato ni Señales la piden, y exportarla dejó una superficie muerta. */
 function horaLegal(ms: number): string {
+=======
+/** Hora legible (hh:mm:ss) del recibo para la fila. */
+export function horaLegal(ms: number): string {
+>>>>>>> d7d38a653 (salvavidas · MC1012Z: trabajo del agente antes de las puertas (tsc / vitest))
   const d = new Date(ms);
   const dos = (n: number) => String(n).padStart(2, '0');
   return `${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`;
