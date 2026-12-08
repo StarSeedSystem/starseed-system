@@ -165,6 +165,7 @@ import { PublicCatalogSection } from "@/components/library/finder/public-catalog
 import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 // ── Pestaña "Diseños" (Adenda 72 C1): archivos .ssdesign.json del sistema/red/biblioteca ──
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
+import CapasCuentaPanel from "@/components/library/capas-cuenta-panel";
 
 // --- Types ---
 
@@ -173,7 +174,7 @@ type AssetType = "FILE" | "FOLDER" | "LIBRARY" | "PROGRAM" | "PAGE" | "CONCEPT";
 type ResourceType = "todos" | "articulos" | "cursos" | "documentos" | "comunidades";
 type SortMode = "recientes" | "valorados" | "populares";
 /** Pestañas de nivel superior (la tienda viva + la colección de siempre). */
-type LibraryTab = "instalar-starseed" | "destacado" | "categorias" | "repos" | "comunidad" | "coleccion" | "disenos" | "referencias" | "instalado" | "modelos-ia"; // MOD1110A: «modelos-ia»
+type LibraryTab = "instalar-starseed" | "destacado" | "categorias" | "repos" | "comunidad" | "coleccion" | "disenos" | "referencias" | "instalado" | "modelos-ia" | "capas-cuenta"; // MOD1110A: «modelos-ia»
 /** Pestañas internas de «Mi colección» (la Biblioteca anterior, intacta). */
 type CollectionTab = "explorar" | "personal" | "fuentes" | "updates";
 
@@ -1774,7 +1775,14 @@ function LibraryContent() {
           <TabsTrigger value="modelos-ia" className={PESTANA}>
             <IconoModelosIa className="h-4 w-4" aria-hidden /> Modelos de IA
           </TabsTrigger>
+          <TabsTrigger value="capas-cuenta" className={PESTANA}>
+            <HardDrive className="h-4 w-4" aria-hidden /> Capas de mi cuenta
+          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="capas-cuenta" className="mt-6">
+          <CapasCuentaPanel />
+        </TabsContent>
 
         <TabsContent value="modelos-ia" className="mt-6">
           <ModelosIaPanel />
