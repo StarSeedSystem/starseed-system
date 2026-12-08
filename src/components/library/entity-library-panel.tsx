@@ -25,6 +25,9 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { AlertTriangle, BookMarked, CloudOff, RefreshCw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { watchLibrary, useLibraryPendingSync, type EntityRef } from "@/lib/library/entity-library";
+import { CapasCuentaPanel } from "./capas-cuenta-panel";
+import type { CapaCuenta } from "@/lib/library/capas-cuenta";
+import { leerCapasCuenta } from "@/lib/library/capas-cuenta";
 // Archivos ya subidos a Storage cuya fila `os_files` aún no se ha podido
 // registrar (Adenda 66 §2): se avisa y se reintenta, nunca se da por bueno.
 import { FILES_PENDING_EVENT, flushPendingFiles, pendingFilesCount } from "@/lib/files/os-files";
@@ -189,6 +192,7 @@ export function EntityLibraryPanel({
     }
 
     return (
+        <>
         <GlassCard className="p-[clamp(1rem,2.5vw,1.5rem)]">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -258,6 +262,12 @@ export function EntityLibraryPanel({
                 />
             )}
         </GlassCard>
+
+        {/* ── Capas de mi cuenta: árbol de capas vinculadas a la cuenta (BIB1201B) ── */}
+        {entityRef && entityRef.kind === "user" && (
+            <CapasCuentaPanel uid={entityRef.id} />
+        )}
+        </>
     );
 }
 
