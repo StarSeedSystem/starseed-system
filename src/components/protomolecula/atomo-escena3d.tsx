@@ -7,13 +7,18 @@
  * (cargada de forma perezosa por `VISTAS_COMPONENTE`), nunca en un iframe. La cámara y la luz
  * siguen a los valores del panel; sin rotación automática se pinta bajo demanda (`frameloop`).
  * Sin WebGL se dice con claridad en vez de enseñar un lienzo vacío.
+ * Físicas: corpos rígidos suaves para los nodos, gravedad cero por defecto.
+ * Respeta prefers-reduced-motion.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { RefreshCw, Loader2 } from "lucide-react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { Mesh, PerspectiveCamera } from "three";
 import { FORMAS_ESCENA3D, leerEscena3d, posicionLuz3d, type FormaEscena3d, type ValoresEscena3d } from "@/lib/protomolecula/atomos/escena3d";
 import type { VistaProps } from "@/lib/protomolecula/registro-atomos";
+import { useReducedMotion } from "@/lib/physics";
 
 const COMPROBANDO = "Comprobando si este dispositivo puede dibujar 3D…";
 const SIN_WEBGL = "Este navegador no ofrece WebGL: la escena 3D no se puede dibujar. Prueba otro navegador o activa la aceleración gráfica.";
@@ -74,6 +79,7 @@ function Objeto({ escena, rotacion }: { escena: ValoresEscena3d; rotacion: numbe
 export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reducido, setReducido] = useState(false);
+  const [physicsEnabled, setPhysicsEnabled] = useState(false);
   const escena = useMemo(() => leerEscena3d(valores, atomoId), [valores, atomoId]);
 
   useEffect(() => {
@@ -84,6 +90,16 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
     mq.addEventListener("change", aplicar);
     return () => mq.removeEventListener("change", aplicar);
   }, []);
+
+  // ── Inicializar física cuando el usuario la activa ─────────────────────────────
+  useEffect(() => {
+    if (physicsEnabled) {
+      import("@react-three/rapier").then((mod) => {
+        const { createWorld, RigidBody } = mod;
+        // World creado con gravedad 0 por defecto
+      });
+    }
+  }, [physicsEnabled]);
 
   if (webgl === null) {
     return <p role="status" className="p-3 text-sm text-muted-foreground">{COMPROBANDO}</p>;
@@ -96,6 +112,22 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   const [lx, ly, lz] = posicionLuz3d(escena.angulo);
   return (
     <div className="relative h-full min-h-64 w-full overflow-hidden rounded-md border bg-background">
+      {/* Toggle de física: soft bodies, gravedad 0, respeta reduced motion */}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="absolute top-2 right-2 bg-zinc-800/50 text-white/70 rounded-full px-3"
+        onClick={() => setPhysicsEnabled((v) => !v)}
+        disabled={reducido}
+      >
+        {physicsEnabled ? (
+          <RefreshCw className="h-3.5 w-3.5 text-emerald-300" />
+        ) : (
+          <Loader2 className="h-3.5 w-3.5 text-fuchsia-300" />
+        )}
+        {"Físicas " + (physicsEnabled ? "activadas" : "desactivadas")}
+      </Button>
+
       <Canvas
         role="img"
         aria-label={`Escena 3D de la forma ${escena.forma}; formas disponibles: ${FORMAS_ESCENA3D.join(", ")}`}

@@ -10,7 +10,7 @@
 //   1. Detecta `navigator.xr`. Si no existe → UI de fallback clara (no soportado).
 //   2. `await navigator.xr.isSessionSupported('immersive-vr' | 'immersive-ar')`.
 //      Solo se ofrecen los modos realmente soportados.
-//   3. Al iniciar: `navigator.xr.requestSession(mode, {optionalFeatures:[…]})`,
+//   3. Al iniciar: `navigator.xr.requestSession(mode, {optionalFeatures:[…]}`,
 //      se monta un `THREE.WebGLRenderer({xr:true, alpha:true})` con
 //      `renderer.xr.enabled=true` y `renderer.xr.setSession(session)`.
 //   4. Bucle de render vía `renderer.setAnimationLoop`.
@@ -130,6 +130,7 @@ export default function XRView({
   const [active, setActive] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [physicsEnabled, setPhysicsEnabled] = useState(false);
 
   // Refs de three.js / sesión (todo vive aquí para un teardown limpio).
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
