@@ -97,13 +97,25 @@ describe("RST1116A · fuente de pantalla pedida vs real", () => {
 
 describe("CTL1124C · modo malla para Linux sin WebRTC", () => {
     describe("esModoMalla", () => {
-        it("Linux sin WebRTC → true", () => {
-            expect(esModoMalla("linux", false)).toBe(true);
+        it("Linux sin WebRTC y sin sonda → true (modo malla)", () => {
+            expect(esModoMalla("linux", false, null)).toBe(true);
         });
-        it("Linux con WebRTC → false", () => {
+        it("Linux sin WebRTC y sonda dice no → true (modo malla)", () => {
+            expect(esModoMalla("linux", false, { gstreamer: false, vp8Webrtc: false })).toBe(true);
+        });
+        it("Linux sin WebRTC y sonda parcial → true (modo malla)", () => {
+            expect(esModoMalla("linux", false, { gstreamer: true, vp8Webrtc: false })).toBe(true);
+            expect(esModoMalla("linux", false, { gstreamer: false, vp8Webrtc: true })).toBe(true);
+        });
+        it("Linux sin WebRTC y sonda confirma fluido → false (modo fluido)", () => {
+            expect(esModoMalla("linux", false, { gstreamer: true, vp8Webrtc: true })).toBe(false);
+        });
+        it("Linux con WebRTC → false (modo fluido WebRTC)", () => {
             expect(esModoMalla("linux", true)).toBe(false);
+            expect(esModoMalla("linux", true, null)).toBe(false);
+            expect(esModoMalla("linux", true, { gstreamer: true, vp8Webrtc: true })).toBe(false);
         });
-        it("macOS sin WebRTC → false", () => {
+        it("macOS sin WebRTC → false (solo Linux usa malla)", () => {
             expect(esModoMalla("macos", false)).toBe(false);
         });
         it("macOS con WebRTC → false", () => {

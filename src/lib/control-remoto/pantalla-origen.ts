@@ -549,10 +549,12 @@ export class OrigenPantalla {
                     }
                     const hayWebRtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
                     const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
-                    const modoMalla = esModoMalla(so, hayWebRtc);
+                    const cap = await this.d.invocar("control_capacidades").catch(() => null);
+                    const sonda = leerSonda(cap);
+                    const modoMalla = esModoMalla(so, hayWebRtc, sonda);
                     const linuxSinOferta = so === "linux" && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS;
                     const modoMallaEfectivo = modoMalla || linuxSinOferta;
-                    if (!a.peer) {
+if (!a.peer) {
                         if (modoMallaEfectivo) {
                             if (!a.mallaModoLogado) {
                                 a.mallaModoLogado = true;
@@ -568,14 +570,14 @@ export class OrigenPantalla {
                                 await this.pararToken(a.token, "sin-oferta");
                             }
                         } else {
-                            if (a.mallaHasta > 0) {
-                                if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
-                                    await this.pararToken(a.token, "sin-malla");
-                                }
-                            } else {
-                                if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
-                                    await this.pararToken(a.token, "sin-oferta");
-                                }
+                            // Sin WebSocket ni WebRTC: el fluido va por GStreamer/VP8 o se queda en pausa
+                            // Solo para la primera pantalla viva, pedir cuadro para inicializar la captura
+                            if (!a.mallaModoLogado) {
+                                a.mallaModoLogado = true;
+                                this.d.anotar(`control-pantalla modo=fluido-gstreamer so=${so} webrtc=no`);
+                            }
+                            if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
+                                await this.pararToken(a.token, "sin-oferta");
                             }
                         }
                     }

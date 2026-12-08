@@ -15,10 +15,11 @@ describe("modo-pantalla", () => {
         expect(motivoMalla(false, null, false)).toBe("sin-webrtc-webview");
     });
 
-    it("should respect sonda when webRtc is false", () => {
+    it("should use fluido when sonda confirms both gstreamer and vp8Webrtc", () => {
         const sondaSi = { gstreamer: true, vp8Webrtc: true };
-        expect(motivoMalla(false, sondaSi, false)).toBe("sin-emisor-gstreamer");
-        
+        // La sonda confirma que GStreamer/VP8 WebRTC está disponible → modo fluido
+        expect(motivoMalla(false, sondaSi, false)).toBeNull();
+
         const sondaNo = { gstreamer: false, vp8Webrtc: false };
         expect(motivoMalla(false, sondaNo, false)).toBe("sonda-sin-gstreamer");
     });
