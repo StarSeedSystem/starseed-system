@@ -9,6 +9,7 @@
 // dice qué falta (nodo fuera de línea, sesión de Drive caducada, sin manifiesto).
 
 import { useCallback, useEffect, useState } from "react";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -110,7 +111,7 @@ async function leerManifiestoDrive(capa: CapaPuntero): Promise<{ conectado: bool
   }
 }
 
-const VACIO: ResultadoCapas = { capas: [], avisos: ["Inicia sesión para ver las capas de tu cuenta."] };
+const VACIO: ResultadoCapas = { capas: [], avisos: [] };
 
 /** Carga real: registro por cuenta + manifiestos del nodo y de Drive. */
 export async function cargarCapasCuenta(): Promise<CargaCapas> {
@@ -299,6 +300,8 @@ export function CapasCuentaPanel({ cargar = cargarCapasCuenta, alAbrir, classNam
           <Loader2 className="h-4 w-4 animate-spin" />
           Leyendo las capas de tu cuenta…
         </div>
+      ) : carga && !carga.ref && !carga.error ? (
+        <AvisoSesion compacto texto="Inicia sesión para ver las capas de tu cuenta." />
       ) : (
         <>
           <Avisos avisos={carga?.resultado.avisos ?? []} />
@@ -310,5 +313,4 @@ export function CapasCuentaPanel({ cargar = cargarCapasCuenta, alAbrir, classNam
     </section>
   );
 }
-
 
