@@ -77,6 +77,71 @@ Reglas al escribirlo: los colores llevan **nombre descriptivo** («ciruela polvo
 se midió se marca como inferido; nada de logotipos ni de fotos con licencia; y el archivo declara el registro y la
 fecha del ADN del que sale, para que `check.py` del contexto pueda compararlo.
 
+## Ejemplos de uso por el enjambre
+
+### Modo A — leer 1 a 3 referencias (estudio de patrón)
+
+**Escenario:** Un agente diseñador necesita el patrón de tablas densas para el panel de `/agent`.
+
+1. **Elegir referencias.** En `INDICE.md`, buscar categoría `Productivity & SaaS` y seleccionar `linear.app` (densidad precisa) y `posthog.com` (panel oscuro).
+2. **Leer.** Descargar vía HTTPS:
+   ```
+   https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/linear.app/DESIGN.md
+   https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/posthog.com/DESIGN.md
+   ```
+3. **Anotar** en formato de lectura (máximo 120 palabras cada una):
+
+   > **linear.app**
+   > **Qué resuelve:** tabla densa sin ruido visual.
+   > **Cómo:** filas de una sola línea, jerarquía por peso de fuente no por color, estados vacío/carga/error visibles.
+   > **Por qué funciona:** alineación de columnas sin competencia visual.
+   > **En StarSeed:** rejilla de 8 px, radios φ del ADN de `genesis`, un solo acento para acción principal.
+   > **No tomar:** su paleta de marca, su logotipo, su tipografía propietaria.
+
+4. **Traducir.** Convertir decisiones a tokens del ADN (`memory/diseno/adn/<contexto>/dna.json`):
+   - `espacio.rejilla: 8px`
+   - `tipo.firmas.peso: 400`
+   - `paleta.acento: token del contexto`
+
+**Salida:** propuesta de composición para el agente que construye el panel.
+
+### Modo B — escribir DESIGN.md de un contexto StarSeed
+
+**Escenario:** Generar `DESIGN.md` para un nuevo contexto `mando` usando el ADN existente.
+
+1. **Leer el ADN.** Acceder `memory/diseno/adn/mando/dna.json`.
+2. **Mapear a formato.** Usar formato numerado (9 secciones):
+
+   | ADN → DESIGN.md | Sección |
+   |---|---|
+   | `alma.una_linea`, `alma.adjetivos` | 1. Visual Theme & Atmosphere |
+   | `paleta[]` con nombres descriptivos | 2. Color Palette & Roles |
+   | `tipo` con pesos y medidas | 3. Typography Rules |
+   | `firmas[]`, `superficie` | 4. Component Stylings |
+   | `espacio` (rejilla, márgenes) | 5. Layout Principles |
+   | `superficie.elevacion` | 6. Depth & Elevation |
+   | `prohibiciones[]`, `jugada_rara` | 7. Do's and Don'ts |
+   | `espacio` y regla de aparato | 8. Responsive Behavior |
+   | `PROMPT.md` del contexto | 9. Agent Prompt Guide |
+
+3. **Escribir.** Colocar al inicio del archivo:
+   ```markdown
+   # DESIGN.md de <contexto>
+   
+   Registro del ADN: <commit-hash>
+   Fecha: YYYY-MM-DD
+   ```
+
+4. **Colores.** Usar nombres descriptivos:
+   ```markdown
+   ### Primary
+   - **Cian Cósmico** (`#00F0FF`): acento principal
+   - **Neón Violeta** (`#A855F7`): acento secundario
+   ```
+   Nunca usar nombres como `accent-500`.
+
+5. **Citar ADN.** Al final, indicar registro y fecha para `check.py` del contexto.
+
 ## Cuándo NO usarla
 
 - Para copiar el look de una empresa (riesgo de marca y de imagen comercial).
