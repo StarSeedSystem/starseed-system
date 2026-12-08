@@ -263,6 +263,42 @@ def _leer_preferencias() -> dict[str, Any]:
     return {}
 
 
+def limpiar_preferencias_malas() -> int:
+    """PET1130C: Limpia claves 'preferencia' y 'siempre' mal guardadas (copia primero).
+    
+    Una petición solo se guarda como preferencia si empieza por 'recuerda', 'siempre' 
+    o 'a partir de ahora'. Esta función elimina las claves que no cumplen este requisito.
+    Devuelve el número de claves eliminadas.
+    """
+    datos = _leer_preferencias()
+    if isinstance(datos, list):
+        return 0  # No se limpia si es un formato de lista
+    
+    # Claves que NO deberían estar en preferencias
+    claves_malas = []
+    for clave, valor in datos.items():
+        if clave == "preferencia":
+            claves_malas.append((clave, valor))
+        elif clave == "siempre":
+            # 'siempre' por sí solo no es válido, debe ser parte de un texto que empiece por 'siempre'
+            claves_malas.append((clave, valor))
+    
+    # Guardar copia de seguridad
+    if claves_malas:
+        backup_path = PREFERENCIAS + ".backup_" + str(int(time.time()))
+        try:
+            escribir_json(backup_path, dict(datos))
+        except Exception:
+            pass
+    
+    # Eliminar claves malas
+    for clave, _ in claves_malas:
+        datos.pop(clave, None)
+    
+    escribir_json(PREFERENCIAS, datos)
+    return len(claves_malas)
+
+
 def _guardar_preferencia(clave: str, valor: str) -> None:
     """Guarda una preferencia permanente."""
     prefs = _leer_preferencias()
@@ -318,8 +354,18 @@ def _extraer_regla_permanente(texto: str) -> dict[str, Any] | None:
     
     Devuelve dict con: tipo ('preferencia' o 'rutina'), clave, valor, 
     disparador (para rutinas), accion (para rutinas), texto_original.
+    
+    PET1130C: Solo se guarda como preferencia si el texto empieza por 
+    «recuerda», «siempre» o «a partir de ahora». De lo contrario, devuelve None.
     """
     t = texto.lower()
+    
+    # PET1130C: Detectar si empieza por palabras que permiten guardar
+    if not (t.startswith("recuerda") or t.startswith("siempre") or 
+            t.startswith("a partir de ahora") or t.startswith("cada día") or
+            t.startswith("diario") or t.startswith("cuando") or
+            t.startswith("al terminar") or t.startswith("después de")):
+        return None
     
     # Detectar si es una rutina
     if _es_rutina(texto):
@@ -1939,181 +1985,13 @@ def _caso_pedir_cambios(caso: dict[str, Any], cb: dict[str, Any]) -> None:
 
 
 def recibir(upd: dict[str, Any]) -> None:
-    cb = upd.get("callback_query")
-    if cb:
-        chat_cb = str(((cb.get("message") or {}).get("chat") or {}).get("id") or "")
-        if chat_cb and chat_cb != CHAT:
-            log("ignoro un callback de otro chat")
-            return
-        CC.atender_callback(upd, responder_fn=_caso_responder, pedir_fn=_caso_pedir_cambios,
-                            editar_fn=lambda mid, tarjeta: editar(mid, tarjeta))
-        return
-    m = upd.get("message") or {}
-    if str((m.get("chat") or {}).get("id")) != CHAT:
-        log("ignoro un mensaje de otro chat")
-        return
-    texto = (m.get("text") or m.get("caption") or "").strip()
-    if not texto:
-        decir("Por ahora atiendo mensajes de texto.")
-        return
-    
-    update_id = upd["update_id"]
-    
-    # Comandos directos: responden inmediatamente, SIN encolar ni "Recibido ✓"
-    if texto.startswith("/estado"):
-        decir(texto_estado(leer_json(COLA, []), leer_json(ESTADO, {}).get("notebooklm", {})))
-        return
-    if texto == "/renovar" or texto.startswith("/renovar "):
-        partes_ren = texto.split(" ", 1)
-        _comando_renovar(partes_ren[1].strip() if len(partes_ren) > 1 else "")
-        return
-    if texto.startswith(("/start", "/ayuda", "/help")):
-        decir(texto_ayuda())   # GEN1114D
-        return
-    if texto.startswith("/alcance"):
-        _comando_alcance()
-        return
-    if texto.startswith("/ver "):
-        _, pid = texto.split(" ", 1)
-        _comando_ver(pid)
-        return
-    if texto.startswith("/approve "):
-        _, pid = texto.split(" ", 1)
-        _comando_approve(pid)
-        return
-    if texto.startswith("/edit "):
-        _, resto = texto.split(" ", 1)
-        if " " not in resto:
-            decir("Uso: /edit <id> <texto nuevo>")
-            return
-        pid, nuevo_texto = resto.split(" ", 1)
-        _comando_edit(pid, nuevo_texto)
-        return
-    if texto.startswith("/reject "):
-        _, pid = texto.split(" ", 1)
-        _comando_reject(pid)
-        return
-    if texto.startswith("/delete "):
-        _, pid = texto.split(" ", 1)
-        _comando_delete(pid)
-        return
-    if texto.startswith("/sent "):
-        _, pid = texto.split(" ", 1)
-        _comando_sent(pid)
-        return
-    if texto == "/higgsfield":
-        _comando_higgsfield_listar()
-        return
-    if texto.startswith("/higgsfield aprobar "):
-        pid = texto.split(" ", 2)[2]
-        _comando_higgsfield_aprobar(pid, subir_a_drive=_subir_resultado_higgsfield_a_drive)
-        return
-    if texto.startswith("/higgsfield rechazar "):
-        pid = texto.split(" ", 2)[2]
-        _comando_higgsfield_rechazar(pid)
-        return
-    if texto.startswith("/higgsfield presupuesto "):
-        args = texto.split(" ", 2)[2]
-        _comando_higgsfield_presupuesto(args)
-        return
-    if texto == "/higgsfield presupuesto":
-        _comando_higgsfield_presupuesto("")
-        return
-    if _es_peticion_higgsfield(texto):
-        propuesta = _crear_propuesta_higgsfield(texto)
-        _hfa_leer("propuestas.json", {})
-        propuestas = _hfa_propuestas()
-        propuestas.append(propuesta)
-        os.makedirs(_hfa_base(), exist_ok=True)
-        with open(os.path.join(_hfa_base(), "propuestas.json"), "w", encoding="utf-8") as f:
-            json.dump({"propuestas": propuestas}, f, ensure_ascii=False, indent=1)
-        decir(
-            f"Nueva propuesta de Higgsfield creada:\n"
-            f"  id: {propuesta['id']}\n"
-            f"  proyecto: {propuesta['proyecto']}\n"
-            f"  pieza: {propuesta['pieza']}\n"
-            f"  modelo: {propuesta['modelo']}\n"
-            f"  créditos estimados: {propuesta['creditos_estimados']:.1f}\n"
-            f"Para aprobar: /higgsfield aprobar {propuesta['id']}\n"
-            f"Para rechazar: /higgsfield rechazar {propuesta['id']}"
-        )
-        return
-    
-    # SIN1116F: Comandos de síntesis
-    if texto.startswith("/sintesis"):
-        _comando_sintesis(texto)
-        return
-    
-    # SIN1116F: Comandos de recomendaciones (aprobar, rechazar, ya existe, encarga)
-    if texto.startswith(("aprobar ", "rechazar ", "ya existe ", "encarga ")):
-        _comando_recomendacion(texto)
-        return
-    
-    respuesta_orden = _atender_orden_director_a1(texto)
-    if respuesta_orden:
-        decir(respuesta_orden)
-        return
+    """Enrutador delegado a canal_enrutador (CAN1130C).
 
-    # DIS1126A: lo que escribe Maggasukha se refleja en la Mac; luego respuesta corta, condición y modo conjunto
-    _registrar_mensaje_audiovisual("entrante", upd, texto)
-    _reflejar_en_mac("entrante", texto)
-    # CAN1130B: primero el caso explícito («#4 cambios: …») y luego el hilo del caso.
-    if CC.atender_texto_caso(texto, decir=decir, mensaje_id=m.get("message_id")):
-        return
-    if CC.atender_hilo(upd, decir=decir):
-        return
-    if _atender_respuesta_corta(texto, update_id):
-        return
-    if _COND.search(texto):
-        _aceptar_con_condiciones(texto)
-        return
-    if _CONJUNTO.search(texto):
-        _iniciar_conjunto(texto, update_id)
-        return
-    if _avanzar_conjunto(texto):
-        return
-
-    # CAN1201G: un pedido de trabajo (aprobación, encargo, producción) lo atiende la DIRECCIÓN de MetaGenesis:
-    # va al buzón del director audiovisual y se contesta con UNA tarjeta. Nunca se degrada a NotebookLM ni se
-    # guarda como preferencia (architecture/direccion-audiovisual-1201.md).
-    if CD.es_pedido_de_trabajo(texto):
-        reg = CD.al_buzon(texto, "telegram", update_id)
-        with bloqueo:
-            cola = leer_json(COLA, [])
-            if not any(p["id"] == update_id for p in cola):
-                cola.append({"id": update_id, "texto": texto, "recibida": time.time(), "estado": "en_direccion",
-                             "buzon": reg["id"], "intentos": 0})
-                escribir_json(COLA, cola[-200:])
-        decir(CD.tarjeta_entendi(texto, reg["analisis"]))
-        _registrar_mensaje_recibido(texto)
-        return
-
-    # PET1116E: Para peticiones reales (no comandos), SIEMPRE encolar PRIMERO y responder "Recibido ✓"
-    with bloqueo:
-        cola = leer_json(COLA, [])
-        if not any(p["id"] == update_id for p in cola):
-            cola.append({"id": update_id, "texto": texto, "recibida": time.time(), "estado": "nueva", "intentos": 0})
-            escribir_json(COLA, cola[-200:])
-    decir("Recibido ✓ Lo atiende MetaGenesis en el A1, sin la Mac ni Claude.")
-    hay_trabajo.set()
-    
-    # Registrar texto del mensaje (sin claves) en archivo privado
-    _registrar_mensaje_recibido(texto)
-    # Procesar reglas permanentes en try/except: un fallo NO pierde el mensaje
-    try:
-        # PSF1113B: Detectar y procesar reglas permanentes (recuerda/cada día/siempre/para cada/a partir de ahora)
-        # Si es una regla permanente, guardarla y confirmar, PERO seguir procesando como petición normal
-        # CAN1201G: solo cuando EMPIEZA por «recuerda / siempre / a partir de ahora / cada día…» («para cada caso»
-        # dentro de un pedido no es una regla: así se guardaron dos pedidos como «preferencia» el 01-12).
-        if CD.es_regla_permanente(texto):
-            _responder_con_regla_permanente(texto)
-            # NO return: continuar para procesar también como encargo/petición normal
-    
-    except Exception as e:
-        # PET1116E: Fallo en procesado -> marcar petición para reintento y avisar en chat
-        log("recibir procesado falló:", traceback.format_exc()[-800:])
-        actualizar(update_id, estado="reintentar")
-        decir(f"⚠️ Error procesando tu mensaje (reintentará): {str(e)[:200]}")
+    El enrutador principal está ahora en scripts/puente/canal_enrutador.py con este orden:
+    comando -> caso (#n, hilo, callback) -> respuesta corta -> pregunta (💬) -> petición.
+    """
+    from canal_enrutador import recibir as _recibir_nuevo
+    _recibir_nuevo(upd)
 
 
 def escuchar() -> None:

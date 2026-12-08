@@ -212,14 +212,18 @@ def test_agregar_idea_ignora_textos_vacios(tmp_path):
 
 def test_recibir_enruta_el_callback_y_edita_la_tarjeta(tmp_path, monkeypatch):
     import peticiones_telegram as PT
+    import canal_enrutador as CE
 
     ruta = tmp_path / "expedientes.json"
     _casos(ruta, [_caso()])
     monkeypatch.setattr(CC, "EXPEDIENTES", str(ruta))
     monkeypatch.setattr(PT, "CHAT", "123")
+    monkeypatch.setattr(CE, "CHAT", "123")
     llamadas, editados = [], []
     monkeypatch.setattr(PT, "tg", lambda m, d=None, t=70: llamadas.append(m) or {"ok": True})
+    monkeypatch.setattr(CE, "tg", lambda m, d=None, t=70: llamadas.append(m) or {"ok": True})
     monkeypatch.setattr(PT, "editar", lambda mid, tarjeta: editados.append((mid, tarjeta)))
+    monkeypatch.setattr(CE, "editar", lambda mid, tarjeta: editados.append((mid, tarjeta)))
 
     upd = {"update_id": 1, "callback_query": {"id": "cb", "data": "caso:2:si",
                                                "message": {"message_id": 77, "chat": {"id": "123"}}}}
@@ -232,12 +236,14 @@ def test_recibir_enruta_el_callback_y_edita_la_tarjeta(tmp_path, monkeypatch):
 
 def test_recibir_aplica_un_texto_de_caso_sin_encolarlo(tmp_path, monkeypatch):
     import peticiones_telegram as PT
+    import canal_enrutador as CE
 
     ruta = tmp_path / "expedientes.json"
     cola = tmp_path / "cola.json"
     _casos(ruta, [_caso(4)])
     monkeypatch.setattr(CC, "EXPEDIENTES", str(ruta))
     monkeypatch.setattr(PT, "CHAT", "123")
+    monkeypatch.setattr(CE, "CHAT", "123")
     monkeypatch.setattr(PT, "COLA", str(cola))
     monkeypatch.setattr(PT, "decir", lambda t: None)
     monkeypatch.setattr(PT, "_registrar_mensaje_audiovisual", lambda *a, **k: None)
