@@ -1,0 +1,157 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "id": "A1E4EDB17",
+   "ola": "Ola A-desbloqueo · publicacion-b0fd30088",
+   "titulo": "URGENTE · Desbloquear la publicación (b0fd30088)",
+   "archivos": [],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-b0fd30088",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: CI en rojo · espero a que llegue un commit nuevo\n\nLa evidencia no señala un archivo del repo: búscalo por el nombre de la prueba o del símbolo que cita y dilo en tu respuesta.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> = [\n>   {\n>     id: \\\"microfono\\\",\n>     label: \\\"Micrófono\\\",\n>     blurb:\n>       \\\"Escucha por voz (STT). Aurora ya lo usa para reconocer tus comandos hablados.\\\",\n>     icon: Mic,\n>     permission: \\\"getUserMedia-audio\\\",\n>   },\n>   {\n> \n> \n> \n> \n>     id: \\\"oido-emocional\\\",\n>     label: \\\"Oído emocional\\\",\n>     blurb:\n>       \\\"Percibe el tono y la emoción de tu voz (energía, brillo, ritmo) mientras Aurora escucha. 100% loc\n> […]\n> rb:\n>       \\\"Permitir avisos del sistema para reacciones en tiempo real (mensajes, alarmas).\\\",\n>     icon: Bell,\n>     permission: \\\"notifications\\\",\n>   },\n> ];\n> \n> \n> export function defaultConfig(): SensesConfig {\n>   const enabled: SenseFlags = {};\n>   const aurora: SenseFlags = {};\n>   const astraura: SenseFlags = {};\n>   for (const s of SENSES) {\n>     const on = s.id === \\\"microfono\\\";\n>     enabled[s.id] = on;\n>     aurora[s.id] = on; // Aurora usa el micro por defecto.\n>     astraura[s.id] = false;\n>   }\n>   return { enabled, aurora, astraura };\n> }\n> \n> function normalizeConfig(raw: unknown): SensesConfig {\n>   const base = defaultConfig();\n>   if (!raw || typeof raw !== \\\"object\\\") return base;\n>   const r = raw as Partial<SensesConfig>;\n>   const\n> 2026-12-08T16:15:12.5374870Z ##[error]Process completed with exit code 1.\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "id": "A719838E2",
+   "ola": "Ola A-desbloqueo · publicacion-008def30b",
+   "titulo": "URGENTE · Desbloquear la publicación (008def30b)",
+   "archivos": [],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-008def30b",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: CI en rojo · espero a que llegue un commit nuevo\n\nLa evidencia no señala un archivo del repo: búscalo por el nombre de la prueba o del símbolo que cita y dilo en tu respuesta.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> = [\n>   {\n>     id: \\\"microfono\\\",\n>     label: \\\"Micrófono\\\",\n>     blurb:\n>       \\\"Escucha por voz (STT). Aurora ya lo usa para reconocer tus comandos hablados.\\\",\n>     icon: Mic,\n>     permission: \\\"getUserMedia-audio\\\",\n>   },\n>   {\n> \n> \n> \n> \n>     id: \\\"oido-emocional\\\",\n>     label: \\\"Oído emocional\\\",\n>     blurb:\n>       \\\"Percibe el tono y la emoción de tu voz (energía, brillo, ritmo) mientras Aurora escucha. 100% loc\n> […]\n> rb:\n>       \\\"Permitir avisos del sistema para reacciones en tiempo real (mensajes, alarmas).\\\",\n>     icon: Bell,\n>     permission: \\\"notifications\\\",\n>   },\n> ];\n> \n> \n> export function defaultConfig(): SensesConfig {\n>   const enabled: SenseFlags = {};\n>   const aurora: SenseFlags = {};\n>   const astraura: SenseFlags = {};\n>   for (const s of SENSES) {\n>     const on = s.id === \\\"microfono\\\";\n>     enabled[s.id] = on;\n>     aurora[s.id] = on; // Aurora usa el micro por defecto.\n>     astraura[s.id] = false;\n>   }\n>   return { enabled, aurora, astraura };\n> }\n> \n> function normalizeConfig(raw: unknown): SensesConfig {\n>   const base = defaultConfig();\n>   if (!raw || typeof raw !== \\\"object\\\") return base;\n>   const r = raw as Partial<SensesConfig>;\n>   const\n> 2026-12-08T12:08:32.5778012Z ##[error]Process completed with exit code 1.\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "prioridad": 99,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "CLR1205C-d1",
+   "titulo": "Cloudroom como capacidad real: reutilizar sus hilos, no enfriarse por la Mac y gastar los créditos gratis (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «Cloudroom es una parte importante para los contenedores de los agentes de MetaGenesis… no se está aprovechando como debería y los directores lo están ignorando y no lo están usando correctamente, integrando, conectando y sincronizando todas sus funciones y herramientas con MetaGenesis».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12 21:50, con `room-cli` v180 en la Mac):\n· Créditos gratis: 151 de 1000 usados en 30 días (15 %); en 7 días, 89. El 85 % se pierde sin usar.\n· Tope del plan gratis: 10 hilos de nube NUEVOS al mes, ya gastados (7 los gastó un bucle «Security sweep» con claude-opus-5 que fallaba cada vez; hoy está apagado). Hasta el 24-12 cualquier hilo «pending» responde «HTTP 429: You started 10 new cloud threads this month». Hay 12 hilos «pending» de MetaGenesis esperando en vano.\n· Hay 8 hilos de nube «idle» (ya arrancados) que SÍ se pueden reutilizar. Receta comprobada a mano por la dirección: `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` (si da HTTP 500, se repite una vez), `room-cli vm run --thread HILO '<orden>'` para preparar la rama y los modelos (`~/.pi/agent/models.json`, ver `config/cloudroom-pi-modelos.json`) y `room-cli thread tell HILO \"<encargo>\"`.\n· `room-cli` habla con el servidor local de la app de Cloudroom (127.0.0.1): la app tiene que estar abierta. No la cierres.\n· `~/.starseed/cloudroom-uso.json` tenía «enfriar_motivo: no disponible (TimeoutExpired)»: el medio se enfría porque `room-cli` tarda con la Mac cargada, no porque Cloudroom falle.\n· CLR1201Q-d2 está en main; CLR1201R (rama `ola/CLR1201R`) falla en `test_reutilizar_hilos_existentes_detecta_hilos_terminados`; CLR1205B salió «sin cambios». Lee esas ramas antes de escribir.\n\nQUÉ HACER:\n1) El medio Cloudroom cuenta como capacidad los hilos «idle» reutilizables (no solo hilos nuevos) y reparte tareas en ellos con la receta de arriba, registrando hilo↔tarea en `cloudroom-hilos.json` para que la recogida de siempre (rama, puertas, integración) funcione igual. Un hilo no se reutiliza si su última tarea sigue en marcha.\n2) Un 429 del tope mensual NO se reintenta: se apunta hasta cuándo dura (la fecha viene en el mensaje) y, mientras, el medio vive de los hilos reutilizables. Los hilos «pending» que ya no van a arrancar se devuelven a la cola.\n3) Un `TimeoutExpired` de `room-cli` con la Mac cargada no enfría el medio: se reintenta una vez con más plazo y, si sigue, se enfría 5 min diciendo «la Mac tardó», no «no disponible».\n4) El panel de medios dice la verdad de Cloudroom: créditos usados y libres, hilos reutilizables, hasta cuándo dura el tope, y cuántas tareas lleva hoy.\n5) Pruebas con `room-cli` inyectado: reparto en hilos «idle», 429 mensual, timeout de la Mac, registro hilo↔tarea, hilo ocupado que no se pisa. Documenta la receta en `metagenesis.md`.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\nNOVEDAD (dirección, 05-12 23:55): el A1 YA está inscrito en Cloudroom como máquina `starseed-a1` (proveedor ssh, «connected», demonio como servicio de usuario con linger). Comprobado: `room-cli file list --host <id> <ruta>` lee en él y `room-cli thread spawn --machine starseed-a1 …` está admitido por la CLI (hilos locales: sin tope mensual ni créditos). En esa máquina, de las CLI de proveedor solo está `acp-opencode`; `pi` no. La Maggabox aún no: su Node es 20.19 y `room-runtime` pide 22.19 o más. Cuenta `starseed-a1` como capacidad del medio (respetando su memoria: ~1,6 GB libres) y no lo des por hecho en las pruebas: el estado de las máquinas se inyecta.\n\nNOVEDAD (dirección, 06-12 00:25): la Maggabox TAMBIÉN está inscrita en Cloudroom como máquina `starseed-maggabox` («connected», Node 22.23.5 del usuario en ~/.local/node22, ~1,3 GB de memoria libres, CLI `acp-opencode` presente). Las dos máquinas propias (`starseed-a1` y `starseed-maggabox`) cuentan como capacidad de hilos locales.\n\n## PARTE 1 DE 2 (la dirección dividió CLR1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_lanzar.py, scripts/puente/cloudroom_modelos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CLR1205C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "BIB1206A",
+   "ola": "BIB1206",
+   "prioridad": 99,
+   "capacidad": "media",
+   "depende": [],
+   "adelantar": "2026-12-06 16:52 · Maggasukha: «guardar lo que ya ha sido aprobado en todos los medios … y enviarlo a través del canal por chats de los enlaces o archivos directos de los folders donde estén almacenados en sus folders de la biblioteca de mi cuenta de StarSeed OS … y de Google Drive con sus enlaces; deben ser los mismos folders con los mismos archivos, autosincronizables inteligentemente por MetaGenesis a través del nodo de Maggabox …»",
+   "titulo": "La Biblioteca abre directo las carpetas y archivos que manda el canal (capa, ruta y archivo)",
+   "archivos": [
+    "src/app/(app)/library/page.tsx",
+    "src/components/library/library-projects.tsx",
+    "src/app/api/library/produccion/route.ts",
+    "src/lib/library/capas-personales.ts"
+   ],
+   "prompt": "Los partes del canal de diseño enlazan a `/library?tab=personal&capa=produccion-starseed&ruta=<ruta>&archivo=<ruta/archivo>` (ver scripts/puente/director_audiovisual.py, enlace_biblioteca_capa). Hoy page.tsx ignora capa, ruta y archivo: el enlace solo abre la pestaña personal. (1) Lee esos parámetros, abre la capa «Producción StarSeed» (library-projects.tsx y api/library/produccion, servida por la neurona desde la Maggabox, local-first) y navega a la ruta; con archivo, abre su vista previa (imagen, vídeo, markdown). (2) Añade a la API el listado de una carpeta de la capa y la lectura de un archivo por ruta, sin salir de la capa (rechaza '..' y rutas absolutas). (3) Botón «Abrir en Google Drive» cuando la carpeta tenga su gemela: el mismo árbol vive en Drive › Pláticas y videos › Producción StarSeed (scripts/puente/espejo_capa.py). (4) Pruebas de vitest y tsc en verde; verifica en localhost con la carpeta «4 · Identidad y personajes/Avatares de Astraura/Aurora»."
+  },
+  {
+   "id": "CAN1130G",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "titulo": "Avisos técnicos fuera del chat de diseño",
+   "archivos": [
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/verificar_accesos.py",
+    "scripts/puente/genesis_canon_logica.py",
+    "scripts/puente/test_canal_mensajes.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Todo aviso sin decisión para Maggasukha ni avance de un caso (Mac 401/sin respuesta, sesiones, reintentos, colas, reinicios, accesos) va al Mando por canal_mensajes con destino «tecnico». Al chat de diseño solo llega, una vez, si un caso queda bloqueado más de 24 h, con la plantilla ⚠️ en palabras simples. Prueba §10.5.",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "EFI1205A-d2",
+   "titulo": "El director optimizador corre de verdad y mejora los flujos de trabajo de toda MetaGenesis (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/optimizador_reglas.py",
+    "scripts/puente/test_director_optimizador_1205.py",
+    "architecture/director-optimizador.md"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «agrega o mejora los directores que mejoren progresivamente la eficiencia, capacidades y contextos de los flujos de trabajo de toda MetaGenesis… para mejorar la calidad profesional y reducir el consumo innecesario, perfeccionando y especializando cada proceso, agente, bot, reglas, conexiones, uso de capacidades y funciones de autoenrutamiento inteligente relativo al contexto y caso, abriendo y sincronizando canales y medios, analizando cada funcionamiento para buscar mejoras… y que se supervise y verifique que los resultados sean los mejores posibles… autoprogramados inteligentemente como directores».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): el director optimizador YA ESTÁ ESCRITO y nadie lo llama. Existen `optimizador_metricas.py` (métricas puras, §2 del contrato `architecture/director-optimizador.md`), `optimizador_reglas.py` (reglas R1–R8 → hallazgos), `optimizador_experimentos.py` (cada cambio se abre con métricas base y se confirma o se deshace solo) y `optimizador_panel.py` (panel de modelos gratuitos que propone mejoras y las convierte en tareas `OPZ…`). Ningún archivo los importa, no hay estado en `~/.starseed`, y en la agenda de directores (`autocuracion_mando.py`, `_accion_director`) el tipo «optimizador» solo devuelve el texto «optimizador: build/rendimiento revisado». El modelo a seguir es el vigía de resultados (`vigia_resultados.py`, SIS1205A): pasada con cerrojo, lanzada en segundo plano desde la agenda, con pulso de una línea.\n\nQUÉ HACER:\n1) `scripts/puente/director_optimizador.py`: una pasada = cargar fuentes → `medir` → `diagnosticar` → cerrar los experimentos vencidos (confirmar o deshacer) → pedir propuestas al panel → encolar como mucho las tareas del día en su cola propia → guardar estado (`~/.starseed/optimizador-estado.json`) y un pulso de una línea. Con cerrojo, modo `--seco` y sin lanzar nunca una excepción hacia la agenda.\n2) La agenda: el tipo «optimizador» lanza esa pasada en segundo plano (como `_vigia_resultados_en_fondo`) y enseña el pulso anterior. Ritmo y enfriamiento los que ya trae `agenda_directores.py`.\n3) Amplía métricas y reglas a lo que pide (cada regla nueva con su prueba y su evidencia, sin romper R1–R8): (a) consumo por tarea integrada (intentos, minutos, y tokens donde se sepan) por modelo y por tipo de tarea; (b) intentos tirados por causa (medio caído, puerta sin terminar, sin cambios); (c) capacidad ociosa por medio (Cloudroom con créditos sin usar, nube, A1, Maggabox) frente a la Mac saturada; (d) qué modelo acierta en qué tipo de tarea, para proponer cambios de enrutado POR CONTEXTO; (e) tamaño del encargo frente al acierto, para recortar contexto que no ayuda.\n4) Toda mejora que cambie una perilla va como experimento con su métrica objetivo: si no mejora, se deshace sola. Lo que no sea una perilla (reglas nuevas, especializar un agente, abrir un canal) va como tarea con la evidencia.\n5) Pruebas con fuentes y panel inyectados: pasada completa, tope diario, experimento que se confirma y uno que se deshace, agenda que lanza la pasada, y que un fallo del panel no tumba la pasada. Actualiza el contrato.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 2 DE 2 (la dirección dividió EFI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/optimizador_reglas.py, scripts/puente/test_director_optimizador_1205.py, architecture/director-optimizador.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "EFI1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "EFI1205A-d1-d3"
+   ]
+  },
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "TMP1205B-d1",
+   "titulo": "Disco: MetaGenesis lo libera sola antes de que el enjambre se pare (continúa TMP1205A) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/limpieza_caches.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/raiz_pruebas.py"
+   ],
+   "depende": [],
+   "prompt": "ANTES DE NADA, trae a tu worktree el trabajo ya hecho (no lo rehagas): `git checkout ec02978922 -- scripts/puente/autocuracion_mando.py scripts/puente/test_limpieza_temporales_1205.py` (commit de la rama conservada `ola/TMP1205A`). Léelo entero y termínalo.\n(De esa rama NO traigas `encargos-propuestos.json` ni `plan-encargo-capacidad-1205.json`: son relleno.) A TMP1205A le faltó tocar `limpieza_caches.py` y `raiz_pruebas.py`, y murió en la puerta por el TIMEOUT de la carpeta entera (ya arreglado).\n\n— ENCARGO ORIGINAL (TMP1205A) —\nMedido el 05-12: el enjambre estuvo HORAS con «latido · sin tareas activas» porque el disco de la Mac estaba bajo el umbral (1,3 GB libres; «poco disco: quedan N GB (umbral 6 GB)» 200 veces en /tmp/enjambre.log) y ningún director lo liberó. Causas que encontré y quité a mano: (1) 77 carpetas `tmpXXXXXXXX` en el temporal del usuario (`getconf DARWIN_USER_TEMP_DIR`), 8,4 GB, restos de `scripts/puente/test_sincronizar_capa_personal.py` (escribía 100 MB + 50 MB por setUp sin limpiar; ya lleva addCleanup en 6df9149bcc); hay además ~1.700 carpetas `tmp*` vacías de otras pruebas. (2) cachés de pnpm/uv de Hermes (2,1 GB). (3) dos copias `state.db.pre-update-emergency-*.bak` de Hermes (5,4 GB; las estoy moviendo a la Maggabox con scripts/puente/mover_a_maggabox.sh).\nQUÉ HACER:\n(a) `limpieza_caches.py`: nueva categoría «temporales de pruebas»: carpetas `tmp[a-z0-9_]{8}` del temporal del usuario con más de 12 h, que nadie tenga abiertas, y cuyo contenido sea vacío o sintético de pruebas (p. ej. solo `maggabox/`/`capas_privadas/` con archivos de tamaño redondo en MiB, o prefijos conocidos de nuestras pruebas). Ante la duda NO se borra. Devuelve cuánto liberó.\n(b) `autocuracion_mando.py`: disparador «disco_bajo»: si libre < umbral del enjambre + 2 GB, corre en orden limpieza de temporales de pruebas, `limpieza_caches` (lo ya permitido), `respaldo_maggabox.py aliviar`; vuelve a medir; publica UNA línea en el canal principal con lo liberado y, si aún no llega al umbral, pide a Maggasukha lo que haga falta diciendo qué carpetas ocupan más (du de primer nivel).\n(c) Las pruebas que escriben ≥ 20 MB usan archivos dispersos (`truncate`) o tamaños simulados; añade una guardia de pytest que falle si una prueba deja más de 50 MB en el temporal al terminar.\n(d) Revisa por qué `raiz_pruebas.abrir()` (conftest de scripts/puente) no cubrió esas corridas (¿se lanzó con `python3 test_x.py` o unittest, o murió por tiempo?) y tápalo.\nNunca borres datos del proyecto ni de cuentas, ni datos de Claude o de Chrome. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (tempfile y dobles).\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\n## PARTE 1 DE 2 (la dirección dividió TMP1205B: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/limpieza_caches.py, scripts/puente/autocuracion_mando.py, scripts/puente/raiz_pruebas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "TMP1205B",
+   "revisor": {
+    "origen": "TMP1205B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ],
+   "id": "DSP1202Bb",
+   "titulo": "Barra de herramientas abiertas de diseño y edición para MetaGenesis y Genesis (parte 1 de 2)",
+   "archivos": [
+    "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/metagenesis/barra-herramientas-diseno-abierto.tsx` (≤110 líneas, sin `any`, `cursor-pointer` en botones/enlaces) que consume `herramientasParaSuperficie('metagenesis')` de `@/lib/library/puente-herramientas-creativas`. Permite seleccionar una etapa (`04 Bocetos`, `05 Referencias`, `06 Assets`, `07 Higgsfield`, `08 Montaje`, `09 Difusión`) y muestra las herramientas open source correspondientes con enlace a la Biblioteca (`/library?q=...`) y a la carpeta de producción. Incluye pruebas en `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx` con `import { describe, it, expect } from 'vitest'`.\n\n## PARTE 1 DE 2 (la dirección dividió DSP1202B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/metagenesis/barra-herramientas-diseno-abierto.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47646801795`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47656021453) falla «tsc»: /bin/bash -e {0}\n2026-12-06T13:38:35.0354270Z env:\n2026-12-06T13:38:35.0354525Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-12-06T13:38:35.0354790Z   DO_NOT_TRACK: 1\n2026-12-06T13:38:35.0355084Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-12-06T13:38:35.0355394Z ##[endgroup]\n2026-12-06T13:42:05.1570519Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:42:05.1578253Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:42:05.4926565Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47646801795:refs/remotes/origin/nube/47646801795\"` y `git cherry-pick --no-commit f98ecb448e9b ee1908821cb9`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/metagenesis/page.tsx, src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx, src/components/metagenesis/barra-herramientas-diseno-abierto.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "DSP1202B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47646801795"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "A1E4EDB17",
+   "A719838E2",
+   "CLR1205C-d1",
+   "BIB1206A",
+   "CAN1130G",
+   "EFI1205A-d2",
+   "TMP1205B-d1",
+   "DSP1202Bb"
+  ]
+ }
+}
