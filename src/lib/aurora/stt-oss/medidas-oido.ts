@@ -28,6 +28,10 @@ export interface OpcionesMedidasOido {
 const esPositivo = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v > 0;
 
+/** Asegura que el valor sea un número entero positivo para la mediana. */
+const asegurarEnteroPositivo = (v: number): number =>
+  v <= 0 ? 1 : Number.isInteger(v) ? v : Math.floor(v);
+
 /** «es-ES» → «es»; lo que no parezca un idioma, null. */
 const baseIdioma = (v: unknown): string | null => {
   const base = typeof v === "string" ? v.trim().toLowerCase().split(/[-_]/)[0] : "";
@@ -53,7 +57,7 @@ export function medidasOido(
   try {
     const ahora = opciones.ahora ?? Date.now();
     const vigencia = opciones.vigenciaMs ?? OIDO_VIGENCIA_MS;
-    const maxPorMotor = Math.max(1, Math.trunc(opciones.maxPorMotor ?? OIDO_MEDIDAS_POR_MOTOR));
+    const maxPorMotor = Math.max(1, asegurarEnteroPositivo(opciones.maxPorMotor ?? OIDO_MEDIDAS_POR_MOTOR));
     const idioma = baseIdioma(opciones.idioma);
     const grupos = new Map<string, MedidaVoz[]>();
     for (const m of Array.isArray(medidas) ? medidas : []) {
