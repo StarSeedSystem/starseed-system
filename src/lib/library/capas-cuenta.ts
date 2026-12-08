@@ -146,13 +146,23 @@ export function normalizarRegistro(raw: unknown): RegistroCapasCuenta | null {
   };
 }
 
-/** Parsea el `manifiesto.json` de una capa. null si falta o no tiene forma válida. */
+export function esFechaISOValida(valor: string): boolean {
+  if (typeof valor !== "string") return false;
+  const regex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
+  if (!regex.test(valor)) return false;
+  const d = new Date(valor);
+  return !isNaN(d.getTime());
+}
+
 export function leerManifiestoDesdeJSON(json: string): ManifiestoCapa | null {
   try {
     const obj = JSON.parse(json) as unknown;
     if (!obj || typeof obj !== "object") return null;
     const m = obj as { version?: unknown; actualizadoEn?: unknown; categorias?: unknown };
     if (typeof m.version !== "number" || typeof m.actualizadoEn !== "string" || !Array.isArray(m.categorias)) {
+      return null;
+    }
+    if (!esFechaISOValida(m.actualizadoEn)) {
       return null;
     }
     return obj as ManifiestoCapa;

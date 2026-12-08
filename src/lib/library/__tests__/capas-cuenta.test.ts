@@ -21,6 +21,7 @@ import {
   filtrarArbolPorBusqueda,
   contarArchivosEnArbol,
   obtenerEstadisticasCapa,
+  esFechaISOValida,
   type ManifiestoCapa,
   type RegistroCapasCuenta,
 } from "../capas-cuenta";
@@ -211,5 +212,20 @@ describe("capas-cuenta · insignias y estados", () => {
     expect(estadoCapaError(puntero, "fallo").estado).toBe("error");
     expect(estadoCapaLista(puntero, manifiesto).puntero.versionManifiesto).toBe(1);
     expect(estadoCapaCargando(puntero).estado).toBe("cargando");
+  });
+
+  it("valida fechas ISO válidas e inválidas", () => {
+    expect(esFechaISOValida("2026-12-01T10:00:00Z")).toBe(true);
+    expect(esFechaISOValida("2026-12-01T10:00:00.123Z")).toBe(true);
+    expect(esFechaISOValida("invalid")).toBe(false);
+    expect(esFechaISOValida("2026-12-01")).toBe(false);
+    expect(esFechaISOValida("")).toBe(false);
+    expect(esFechaISOValida("2026-13-01T10:00:00Z")).toBe(false);
+  });
+
+  it("rechaza manifiestos con fecha actualizado inválida", () => {
+    const raw = JSON.parse(JSON.stringify(manifiesto));
+    raw.actualizadoEn = "invalid-date";
+    expect(leerManifiestoDesdeJSON(JSON.stringify(raw))).toBeNull();
   });
 });

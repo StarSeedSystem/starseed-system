@@ -145,6 +145,47 @@ describe("CapasCuentaPanel · estado listo", () => {
     expect(onAbrirArchivo).toHaveBeenCalledTimes(1);
     expect(onAbrirArchivo.mock.calls[0][0].nombre).toBe("guion.md");
   });
+
+  it("muestra la insignia correcta para archivos de origen distinto", () => {
+    const manifiestoDifiere: ManifiestoCapa = {
+      version: 1,
+      actualizadoEn: "2026-12-01T10:00:00Z",
+      categorias: [
+        {
+          id: "cat-1",
+          nombre: "Proyecto",
+          proyectos: [
+            {
+              id: "proj-1",
+              nombre: "Test",
+              etapas: [
+                {
+                  id: "etapa-1",
+                  nombre: "test",
+                  archivos: [
+                    {
+                      id: "arch-1",
+                      nombre: "difiere.txt",
+                      tamaño: 100,
+                      mtime: "2026-12-01T10:00:00Z",
+                      origen: "difiere",
+                      driveId: "drive-difiere",
+                      maggaboxRuta: "test/difiere.txt",
+                      sha256: "maggabox-sha",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const capaDifiere: CapaCuenta = { puntero, manifiesto: manifiestoDifiere, estado: "listo" };
+    renderConApariencia(<CapasCuentaPanel capas={[capaDifiere]} />);
+    fireEvent.change(screen.getByPlaceholderText("Buscar en capas…"), { target: { value: "difiere" } });
+    expect(screen.getByText("Difiere")).toBeInTheDocument();
+  });
 });
 
 describe("CapasCuentaPanel · estados honestos", () => {
