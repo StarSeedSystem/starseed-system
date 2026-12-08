@@ -92,11 +92,17 @@ describe("CTL1118M · pantalla-cuadro (origen)", () => {
         expect(await origen.ejecutar("pantalla-cuadro", { desde: 5, pide: 0 }, ctx)).toMatchObject({ nuevo: false, numero: 5 });
         await origen.parar("fin");
     });
-    it("una parte de un cuadro que ya no es el congelado da cuadro-cambiado", async () => {
+    it("una parte de un cuadro que ya no es el congelado sirve el cuadro nuevo (sin perder vuelta)", async () => {
         await arrancar(7);
         await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 0 }, ctx);
-        await expect(origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 1, num: 6 }, ctx)).rejects.toThrow("cuadro-cambiado");
-        await expect(origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 9, num: 7 }, ctx)).rejects.toThrow("cuadro-cambiado");
+        // Pedir parte 1 del cuadro 6 (ya no es el congelado) → sirve el cuadro nuevo (7)
+        const p1 = leerParteCuadro(await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 1, num: 6 }, ctx));
+        expect(p1).toBeDefined();
+        expect(p1?.num).toBe(7);
+        // Pedir parte 1 del cuadro 7 → también sirve el cuadro actual
+        const p1_again = leerParteCuadro(await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 1, num: 7 }, ctx));
+        expect(p1_again).toBeDefined();
+        expect(p1_again?.num).toBe(7);
         await origen.parar("fin");
     });
     it("con nivel > 0 reduce con el lado y la calidad de ese nivel; con nivel 0 y cuadro pequeño no", async () => {

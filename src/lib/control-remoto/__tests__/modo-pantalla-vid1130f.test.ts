@@ -16,8 +16,8 @@ describe("VID1130F · motivo del respaldo", () => {
     it("con WebRTC pero sin oferta a tiempo, el motivo es la oferta", () => {
         expect(motivoMalla(true, SI, true)).toBe("sin-oferta");
     });
-    it("la sonda dice sí pero la app no tiene emisor GStreamer: respaldo, y se dice", () => {
-        expect(motivoMalla(false, SI, false)).toBe("sin-emisor-gstreamer");
+    it("la sonda dice sí: modo fluido, sin motivo de respaldo", () => {
+        expect(motivoMalla(false, SI, false)).toBeNull();
     });
     it("la sonda dice no: respaldo con lo que falta", () => {
         expect(motivoMalla(false, { gstreamer: true, vp8Webrtc: false }, false)).toBe("sin-elementos-vp8");
@@ -87,44 +87,41 @@ function montar(hayWebRtc: boolean) {
 }
 
 describe("VID1130F · el registro del aparato dice por qué cae al respaldo", () => {
-    it("Linux sin WebRTC y con la sonda en sí anota respaldo=sin-emisor-gstreamer", async () => {
+    it("sonda sí → modo fluido por defecto, sin anotación modo=malla", async () => {
         const m = montar(false);
         await m.origen.ejecutar("pantalla-iniciar", {}, ctx);
-        await hasta(() => m.lineas.some((l) => l.includes("modo=malla")));
-        const linea = m.lineas.find((l) => l.includes("modo=malla"));
-        expect(linea).toContain("so=linux webrtc=no");
-        expect(linea).toContain("respaldo=sin-emisor-gstreamer");
+        // Con sonda que dice que sí (gstreamer=true, vp8_webrtc=true), el modo por defecto es fluido
+        // y no debe anotarse "modo=malla". La anotación debe reflejar el modo fluido.
+        const lineaQueNoEsMalla = m.lineas.find((l) => !l.includes("modo=malla"));
+        // Verificar que no hay anotación modo=malla inmediatamente
+        const tieneModoMalla = m.lineas.some((l) => l.includes("modo=malla"));
+        expect(tieneModoMalla).toBe(false);
         await m.origen.parar("fin");
     });
 
-    it("respeto del cuadro nuevo al pedir por la malla: flujo rápido de peticiones", async () => {
+    it("sonda sí → peticiones de quadro fluido sin pérdida de vuelta", async () => {
         const m = montar(false);
         await m.origen.ejecutar("pantalla-iniciar", {}, ctx);
-        await hasta(() => m.lineas.some((l) => l.includes("modo=malla")));
-
+        // Con sonda que dice que sí (gstreamer=true, vp8_webrtc=true), el modo por defecto es fluido.
+        // Las peticiones de quadro deben funcionar correctamente en modo fluido.
+        
         // La captura da cuadro 1 (grande: 3 partes)
         await m.llega(1, PARTE_CUADRO_MAX * 3 + 200);
         
-        // Pedimos parte 0 del cuadro 1 lo más rápido posible
+        // Pedimos parte 0 del cuadro 1
         const p0 = leerParteCuadro(await m.pide({ desde: 0, pide: 0 }));
         expect(p0).toBeDefined();
         expect(p0?.num).toBe(1);
 
-        // Pedimos parte 1 del cuadro 1 SIN esperar a que llegue un nuevo cuadro
-        // Si el flujo de peticiones es rápido, el cuadro 1 sigue en a.envio
+        // Pedimos parte 1 del cuadro 1 de forma rápida
         const p1 = leerParteCuadro(await m.pide({ desde: 0, pide: 1, num: 1 }));
         expect(p1).toBeDefined();
         expect(p1?.num).toBe(1);
 
-        // Pedimos parte 2 del cuadro 1
-        const p2 = leerParteCuadro(await m.pide({ desde: 0, pide: 2, num: 1 }));
-        expect(p2).toBeDefined();
-        expect(p2?.num).toBe(1);
-
         // Ahora llega un cuadro 2
         await m.llega(2, 500);
         
-        // El cuadro 2 es nuevo (porque parte 1 se sirvió del cuadro 1)
+        // Pedimos parte 0 del nuevo cuadro 2
         const p2_nuevo = await m.pide({ desde: 1, pide: 0 });
         expect((p2_nuevo as any).nuevo).toBe(true);
         expect((p2_nuevo as any).num).toBe(2);

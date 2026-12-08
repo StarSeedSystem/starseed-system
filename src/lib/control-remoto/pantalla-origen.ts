@@ -549,15 +549,22 @@ export class OrigenPantalla {
                     }
                     const hayWebRtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
                     const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
+                    const cap = await inv("control_capacidades").catch(() => null);
+                    const sonda = leerSonda(cap);
+                    const sondaPuedeFluido = sonda?.gstreamer === true && sonda?.vp8Webrtc === true;
                     const modoMalla = esModoMalla(so, hayWebRtc);
+                    // VID1130F: si la sonda dice que el vídeo fluido SÍ se puede, el modo por defecto debe ser el fluido.
+                    // Pero si NO hay WebRTC en la vista web actual, no podemos usar fluido aunque el sistema lo soporte.
+                    // En ese caso, el "fluido" es solo un fallback posible cuando la persona acepte en el aparato.
                     const linuxSinOferta = so === "linux" && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS;
-                    const modoMallaEfectivo = modoMalla || linuxSinOferta;
+                    const modoMallaEfectivo = !hayWebRtc ? (modoMalla || linuxSinOferta) : (modoMalla ? false : (linuxSinOferta ? true : sondaPuedeFluido ? false : modoMalla));
                     if (!a.peer) {
                         if (modoMallaEfectivo) {
                             if (!a.mallaModoLogado) {
                                 a.mallaModoLogado = true;
                                 // VID1130F: el motivo exacto del respaldo (una lectura por sesión).
-                                const motivo = motivoMalla(hayWebRtc, leerSonda(await inv("control_capacidades").catch(() => null)), linuxSinOferta);
+                                // Si la sonda dice que el modo fluido es posible, no se anota modo=malla
+                                const motivo = sondaPuedeFluido ? null : motivoMalla(hayWebRtc, sonda, linuxSinOferta);
                                 this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} respaldo=${motivo}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
                             }
                             if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
@@ -711,8 +718,21 @@ export class OrigenPantalla {
             if (e && e.num === Number(args.num) && e.partes[pide]) {
                 return { ...e.partes[pide] };
             }
-            // Si el cuadro pedido no está en `a.envio` (o el número no coincide), entonces sí es un error (cuadro-cambiado)
-            // porque no podemos servir partes de un cuadro que ya no está en buffer.
+            // Si el cuadro pedido no coincide con el que está en `a.envio`, intentamos servir el cuadro más nuevo
+            // que haya llegado recientemente, para no perder una vuelta entera solicitando partes de un cuadro caducado.
+            const uNuevo = this.ultimoCompartido;
+            if (uNuevo && uNuevo.numero !== Number(args.num) && uNuevo.numero > 0) {
+                // Compute parts from the new cuadro's jpeg, igual que se hace en la ruta normal
+                const maxParte = typeof args.maxParte === "number" && Number.isFinite(args.maxParte)
+                    ? Math.max(PARTE_CUADRO_MAX, Math.min(PARTE_CUADRO_DIRECTO, Math.floor(args.maxParte)))
+                    : PARTE_CUADRO_MAX;
+                const partesNuevas = partirCuadro(uNuevo.jpeg, uNuevo.numero, maxParte);
+                if (partesNuevas[pide]) {
+                    return { ...partesNuevas[pide] };
+                }
+            }
+            // Si el cuadro pedido no está en `a.envio` (o el número no coincide y no hay nuevo disponible),
+            // entonces sí es un error (cuadro-cambiado) porque no podemos servir partes de un cuadro que ya no está en buffer.
             throw new Error("cuadro-cambiado");
         }
         const u = this.ultimoCompartido ?? a.ultimo;
