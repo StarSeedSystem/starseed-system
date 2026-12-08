@@ -41,6 +41,8 @@ class Taller(unittest.TestCase):
         self.assertTrue(T.validar("referencias", {"referencias": [{"id": "R01"}]}))
         self.assertFalse(T.validar("assets", {"tipografias": [{}]}))
         self.assertTrue(T.validar("higgsfield", {"tomas": [{"toma": "T01"}]}))
+        self.assertTrue(T.validar("montaje", {"bloques": [{"id": "bloque_01"}]}))
+        self.assertFalse(T.validar("montaje", {"bloques": []}))
 
     def test_tarjeta_escapa_la_cita_y_lleva_la_fuente(self):
         h = T.html_tarjeta({"cita": "Plan <b>46</b> actuaciones", "autor_medio": "Ajuntament", "fecha": "2026",
@@ -60,7 +62,8 @@ class Taller(unittest.TestCase):
             self.assertTrue(T.ruta_maggabox(3, "x", shell=False).startswith("~/"))
 
     def test_productores_por_plan(self):
-        self.assertEqual(T.PRODUCTORES["PAZ1202"], {"05": "referencias", "06": "assets", "07": "higgsfield"})
+        self.assertEqual(T.PRODUCTORES["PAZ1202"],
+                         {"05": "referencias", "06": "assets", "07": "higgsfield", "08": "montaje"})
         self.assertNotIn("bocetos", T.PRODUCTORES["IDA1201"].values())
         self.assertFalse(T.sin_nombres("Concilio · Maggasukha"))
         self.assertTrue(T.sin_nombres("El Concilio del Exocórtex"))
@@ -195,3 +198,77 @@ class Higgsfield1201(unittest.TestCase):
         self.assertEqual(T.emparejar_modelo("Kling 3.0 (image-to-video)", cat), "kling_3_0")
         self.assertEqual(T.emparejar_modelo("Veo", cat), "veo_4")
         self.assertIsNone(T.emparejar_modelo("MAGI-2", cat))
+
+
+class Montaje1201C(unittest.TestCase):
+    """TPR1201C: montaje de referencia por bloques y cápsulas 9:16 (sin ffmpeg real)."""
+
+    def test_necesita_intro_solo_desde_sesenta_segundos(self):
+        self.assertFalse(T.necesita_intro(59.9))
+        self.assertTrue(T.necesita_intro(60))
+        self.assertTrue(T.necesita_intro(90.0))
+
+    def test_bloques_de_montaje_arma_clips_y_pone_intro(self):
+        linea = [{"id": "bloque1", "titulo": "Inicio", "escenas": ["esc01", "esc02"], "duracion_s": 70},
+                 {"id": "bloque2", "titulo": "Cierre", "escenas": ["esc03"], "duracion_s": 20}]
+        anim = [{"escena": "esc01", "ruta": "/a/e1.mp4", "duracion_s": 30, "formato": "16:9"},
+                {"escena": "esc02", "ruta": "/a/e2.mp4", "duracion_s": 35, "formato": "16:9"},
+                {"escena": "esc03", "ruta": "/a/e3.mp4", "duracion_s": 20, "formato": "16:9"}]
+        tarjetas = [{"escena": "bloque1", "ruta": "/t/R01.png", "tipo": "tarjeta"},
+                    {"escena": "bloque1_cierre", "ruta": "/t/R02.png", "tipo": "rotulo"}]
+        bloques = T.bloques_de_montaje(linea, anim, tarjetas, intro_disponible=True)
+        self.assertEqual(len(bloques), 2)
+        self.assertTrue(bloques[0]["con_intro"])
+        self.assertEqual(bloques[0]["formato"], "16:9")
+        self.assertEqual([c["tipo"] for c in bloques[0]["clips"]], ["tarjeta", "animatica", "animatica", "rotulo"])
+        self.assertGreaterEqual(bloques[0]["duracion_s"], 60)
+        self.assertFalse(bloques[1]["con_intro"])
+
+    def test_bloques_de_montaje_sin_material_no_revienta(self):
+        bloques = T.bloques_de_montaje([{"id": "b1", "escenas": ["x"]}], [], [], intro_disponible=True)
+        self.assertEqual(bloques[0]["clips"], [])
+        self.assertFalse(bloques[0]["con_intro"])
+
+    def test_capsulas_9x16_maximo_tres_y_prefiere_vertical(self):
+        anim = [{"escena": "e1", "ruta": "/a/e1.mp4", "duracion_s": 20, "formato": "16:9"},
+                {"escena": "e2", "ruta": "/a/e2.mp4", "duracion_s": 65, "formato": "9:16"},
+                {"escena": "e3", "ruta": "/a/e3.mp4", "duracion_s": 15, "formato": "9:16"},
+                {"escena": "e4", "ruta": "/a/e4.mp4", "duracion_s": 30, "formato": "9:16"}]
+        caps = T.capsulas_9x16(anim, intro_disponible=True)
+        self.assertEqual(len(caps), 3)
+        self.assertEqual(caps[0]["clips"][0]["escena"], "e2")
+        self.assertTrue(caps[0]["con_intro"])
+        self.assertEqual(caps[0]["formato"], "9:16")
+        self.assertFalse(caps[1]["con_intro"])
+        self.assertGreater(caps[0]["gancho_s"], 0)
+
+    def test_comando_ffmpeg_escala_y_concatena(self):
+        clips = [{"ruta": "/a/e1.mp4", "tipo": "animatica"}]
+        texto = " ".join(T.comando_ffmpeg(clips, "/out/m.mp4", "16:9", intro="/intro.mp4") or [])
+        self.assertIn("scale=1920:1080", texto)
+        self.assertIn("concat=n=2", texto)
+        self.assertIn("/intro.mp4", texto)
+        texto9 = " ".join(T.comando_ffmpeg(clips, "/out/c.mp4", "9:16") or [])
+        self.assertIn("scale=1080:1920", texto9)
+        self.assertIn("concat=n=1", texto9)
+
+    def test_comando_ffmpeg_extiende_las_imagenes_de_05(self):
+        clips = [{"ruta": "/t/R01.png", "tipo": "tarjeta", "duracion_s": 3}]
+        texto = " ".join(T.comando_ffmpeg(clips, "/out/m.mp4") or [])
+        self.assertIn("-loop 1", texto)
+        self.assertIn("-t 3.000", texto)
+
+    def test_producir_montaje_escribe_bloques_y_capsulas(self):
+        man = {"bloques": [{"id": "b1", "titulo": "Uno", "escenas": ["e1"], "duracion_s": 10}]}
+        anim = [{"escena": "e1", "ruta": "/a/e1.mp4", "duracion_s": 10, "formato": "16:9"}]
+        with mock.patch.object(T, "_animaticas_de", return_value=anim):
+            with mock.patch.object(T, "_tarjetas_de", return_value=[]):
+                with mock.patch.object(T, "_intro_canonica", return_value=None):
+                    with mock.patch("taller_produccion.subprocess.run") as mrun:
+                        mrun.return_value.returncode = 0
+                        with mock.patch("taller_produccion.os.makedirs"):
+                            with mock.patch.object(T.D, "escribir"):
+                                resumen, indice = T.producir_montaje(man, "/t/PAZ1202/03/08/material")
+        self.assertIn("bloques", resumen)
+        self.assertIn("cápsulas", resumen)
+        self.assertIn("Cápsulas 9:16", indice)

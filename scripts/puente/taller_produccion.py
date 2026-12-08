@@ -60,7 +60,7 @@ MAX_ESCENAS = 12
 #: Qué produce cada etapa, por plan.
 #: 02-12: «bocetos» (formas primitivas en Blender) retirado: no tenía sentido audiovisual. Vuelve con el motor v2 (BOC1202:
 #: entornos y objetos reales, maniquíes, composición por capas y revisión visual de un director) cuando la dirección lo apruebe.
-PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield"},
+PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield", "08": "montaje"},
                "IDA1201": {"01": "referencias"}}
 #: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
 NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
@@ -154,6 +154,10 @@ Reglas: solo las tomas que el documento propone para Higgsfield; nada se genera 
     "capturas_os": """{"capturas_os": [{"pantalla": "nombre o ruta de la pantalla de StarSeed OS", "accion": "qué hacer antes de capturar",
  "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional"}]}
 Reglas: solo pantallas públicas o de sesión de prueba; sin datos privados; cada elemento produce PNG y vídeo WebM/MP4 1920×1080.""",
+    "montaje": """{"bloques": [{"id": "bloque_01", "titulo": "", "escenas": ["esc01", "esc02"], "duracion_s": 0}],
+ "capsulas": [{"id": "capsula_1", "titulo": "", "escenas": ["esc01"]}]}
+Reglas: los bloques siguen la línea de tiempo del guion aprobado (01) y sus escenas remiten a las animáticas de 04;
+las tarjetas y rótulos de 05 se cosen solos por escena. Sin Higgsfield: es un montaje de referencia.""",
 }
 
 
@@ -282,7 +286,7 @@ def validar(tipo, man):
     if not isinstance(man, dict):
         return False
     clave = {"referencias": "referencias", "assets": "polyhaven", "bocetos": "escenas",
-             "higgsfield": "tomas", "capturas_os": "capturas_os"}.get(tipo)
+             "higgsfield": "tomas", "capturas_os": "capturas_os", "montaje": "bloques"}.get(tipo)
     if not clave:
         return False
     lista = man.get(clave)
@@ -739,6 +743,213 @@ def producir_bocetos(man, out, medio="mac"):
               "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
                   "| %s | %s | %s | %s | %s | %s |" % (h["escena"], (h.get("titulo") or "")[:50], h.get("formato") or "16:9",
                                                        h.get("fotogramas"), h.get("motor"), h.get("segundos")) for h in ok)))
+    return resumen, indice
+
+
+# ─────────────────────────── 2c-bis. montaje de referencia (TPR1201C) ───────────────────────────
+
+INTRO_CANONICA_S = 29.6
+UMBRAL_INTRO_S = 60.0
+
+
+def necesita_intro(duracion_s, umbral_s=UMBRAL_INTRO_S):
+    """¿La pieza lleva delante la intro canónica «Génesis del símbolo»? PURA (≥ 60 s)."""
+    return float(duracion_s or 0) >= float(umbral_s)
+
+
+def bloques_de_montaje(linea_tiempo, animaticas, tarjetas=(), intro_disponible=False,
+                       intro_s=INTRO_CANONICA_S, umbral_s=UMBRAL_INTRO_S):
+    """Planifica el montaje de referencia 16:9 por bloques del guion aprobado. PURA.
+
+    Cada bloque trae `id`, `titulo`, `escenas` y `duracion_s`. Se le cosen las tarjetas y
+    rótulos de 05 (apertura del bloque y cierre `<id>_cierre`) y las animáticas de 04 de sus
+    escenas. La intro canónica se antepone solo si la pieza resultante dura ≥ `umbral_s`.
+    """
+    anim_por_escena = {str(a.get("escena")): a for a in animaticas if a.get("ruta")}
+    tarjetas_por_escena = {}
+    for t in tarjetas:
+        if t.get("ruta"):
+            tarjetas_por_escena.setdefault(str(t.get("escena")), []).append(t)
+    bloques = []
+    for i, bloque in enumerate(linea_tiempo or []):
+        bid = str(bloque.get("id") or "bloque_%02d" % (i + 1))
+        clips = []
+        for t in tarjetas_por_escena.get(bid, []):
+            clips.append({"ruta": t["ruta"], "tipo": t.get("tipo") or "tarjeta", "duracion_s": 3.0})
+        for escena in bloque.get("escenas") or [bid]:
+            a = anim_por_escena.get(str(escena))
+            if a:
+                clips.append({"ruta": a["ruta"], "tipo": "animatica",
+                              "duracion_s": float(a.get("duracion_s") or 0)})
+        for t in tarjetas_por_escena.get(bid + "_cierre", []):
+            clips.append({"ruta": t["ruta"], "tipo": t.get("tipo") or "rotulo", "duracion_s": 3.0})
+        duracion = sum(c["duracion_s"] for c in clips)
+        con_intro = bool(intro_disponible) and necesita_intro(duracion, umbral_s)
+        bloques.append({
+            "id": bid, "titulo": bloque.get("titulo") or bloque.get("nombre") or "Bloque %d" % (i + 1),
+            "clips": clips, "duracion_s": duracion + (intro_s if con_intro else 0.0),
+            "con_intro": con_intro, "formato": "16:9",
+        })
+    return bloques
+
+
+def capsulas_9x16(animaticas, intro_disponible=False, intro_s=INTRO_CANONICA_S,
+                  umbral_s=UMBRAL_INTRO_S, maximo=3):
+    """Planifica hasta `maximo` cápsulas 9:16 (Shorts/Reels/TikTok) con gancho inicial. PURA.
+
+    Prioriza las animáticas ya verticales; si faltan, usa las horizontales (se reencuadran con
+    relleno al montar). Cada cápsula es una animática; la intro se antepone a las de ≥ `umbral_s`.
+    """
+    verticales = [a for a in animaticas if a.get("ruta") and a.get("formato") == "9:16"]
+    horizontales = [a for a in animaticas if a.get("ruta") and a.get("formato") != "9:16"]
+    elegidas = (verticales + horizontales)[:max(0, int(maximo))]
+    capsulas = []
+    for i, a in enumerate(elegidas):
+        dur = float(a.get("duracion_s") or 0)
+        con_intro = bool(intro_disponible) and necesita_intro(dur, umbral_s)
+        capsulas.append({
+            "id": "capsula_%d" % (i + 1), "titulo": a.get("escena") or "Cápsula %d" % (i + 1),
+            "clips": [{"ruta": a["ruta"], "tipo": "animatica", "duracion_s": dur,
+                       "escena": a.get("escena")}],
+            "duracion_s": dur + (intro_s if con_intro else 0.0), "con_intro": con_intro,
+            "formato": "9:16", "gancho_s": min(3.0, dur * 0.3),
+        })
+    return capsulas
+
+
+def comando_ffmpeg(clips, salida, formato="16:9", intro=None):
+    """Argumentos de ffmpeg para concatenar clips en 16:9 o 9:16 (escala + relleno). PURA.
+
+    Devuelve la lista de argumentos (sin ejecutarla) o None si no hay material. La intro
+    canónica, si se pasa, va delante. Sin audio: es un montaje de referencia de imagen.
+    """
+    an, al = (1080, 1920) if formato == "9:16" else (1920, 1080)
+    piezas = ([{"ruta": intro, "duracion_s": INTRO_CANONICA_S}] if intro else []) + \
+             [c for c in clips if c.get("ruta")]
+    if not piezas:
+        return None
+    args = ["ffmpeg", "-y", "-loglevel", "error"]
+    for c in piezas:
+        ruta = c["ruta"]
+        if ruta.lower().endswith((".png", ".jpg", ".jpeg")):
+            args += ["-loop", "1", "-t", "%.3f" % float(c.get("duracion_s") or 3.0)]
+        args += ["-i", ruta]
+    filtros = ["[%d:v]scale=%d:%d:force_original_aspect_ratio=decrease,"
+               "pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[v%d]" % (i, an, al, an, al, i)
+               for i in range(len(piezas))]
+    etiquetas = "".join("[v%d]" % i for i in range(len(piezas)))
+    filtros.append("%sconcat=n=%d:v=1:a=0[vout]" % (etiquetas, len(piezas)))
+    args += ["-filter_complex", ";".join(filtros), "-map", "[vout]", "-an",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida]
+    return args
+
+
+def duracion_video(ruta):
+    """Duración en segundos de un vídeo con ffprobe, o None. (Sin red.)"""
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                            "-of", "default=noprint_wrappers=1:nokey=1", ruta],
+                           capture_output=True, text=True, timeout=30)
+        if r.returncode == 0 and (r.stdout or "").strip():
+            return float(r.stdout.strip())
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _animaticas_de(base_nn):
+    """Animáticas MP4 de 04 con su duración y formato; [] si aún no hay. (Sin red.)"""
+    base = os.path.join(base_nn, "04", "material", "animaticas")
+    if not os.path.isdir(base):
+        return []
+    salida = []
+    for f in sorted(os.listdir(base)):
+        if not f.lower().endswith(".mp4"):
+            continue
+        ruta = os.path.join(base, f)
+        dur = duracion_video(ruta)
+        if not dur:
+            continue
+        vertical = "9x16" in f.lower() or "vertical" in f.lower()
+        salida.append({"escena": f[:-4], "ruta": ruta, "duracion_s": dur,
+                       "formato": "9:16" if vertical else "16:9"})
+    return salida
+
+
+def _tarjetas_de(base_nn):
+    """Tarjetas y rótulos de 05 (PNG/JPG) con su escena; [] si aún no hay. (Sin red.)"""
+    salida = []
+    for carpeta, tipo in (("tarjetas", "tarjeta"), ("rotulos", "rotulo")):
+        base = os.path.join(base_nn, "05", "material", carpeta)
+        if not os.path.isdir(base):
+            continue
+        for f in sorted(os.listdir(base)):
+            if f.lower().endswith((".png", ".jpg", ".jpeg")):
+                salida.append({"escena": f.split("_")[0], "ruta": os.path.join(base, f), "tipo": tipo})
+    return salida
+
+
+def _intro_canonica():
+    """Ruta del máster «Génesis del símbolo» si viaja en la Mac; None si no está. (Sin red.)"""
+    for ruta in (os.path.join(TALLER, "identidad", "intro", "escena1-v4.mp4"),
+                 os.path.join(D.CASA, "..", "identidad", "intro", "escena1-v4.mp4"),
+                 os.path.expanduser("~/starseed_memory_root/identidad/intro/escena1-v4.mp4")):
+        ruta = os.path.abspath(os.path.expanduser(ruta))
+        if os.path.exists(ruta) and os.path.getsize(ruta) > 0:
+            return ruta
+    return None
+
+
+def producir_montaje(man, out):
+    """Montaje de referencia por bloques (16:9) y tres cápsulas 9:16 con ffmpeg. Sin Higgsfield.
+
+    Toma las animáticas de 04, las tarjetas y rótulos de 05 y la línea de tiempo del guion
+    aprobado (01, en el manifiesto) que viven junto a esta etapa; la intro canónica se antepone
+    a las piezas de ≥ 60 s. Escribe los MP4 y `montaje.json`, y devuelve (resumen, índice).
+    """
+    base_nn = os.path.dirname(os.path.dirname(out))
+    animaticas = _animaticas_de(base_nn)
+    tarjetas = _tarjetas_de(base_nn)
+    intro = _intro_canonica()
+    linea = man.get("bloques") or man.get("escenas") or []
+    if not linea:
+        linea = [{"id": "bloque_01", "titulo": "Montaje completo",
+                  "escenas": [a["escena"] for a in animaticas]}]
+    bloques = bloques_de_montaje(linea, animaticas, tarjetas, bool(intro))
+    capsulas = capsulas_9x16(animaticas, bool(intro))
+    dir_bloques = os.path.join(out, "montaje_referencia")
+    dir_capsulas = os.path.join(out, "capsulas_9x16")
+    os.makedirs(dir_bloques, exist_ok=True)
+    os.makedirs(dir_capsulas, exist_ok=True)
+    hechos_bloques, hechos_capsulas = [], []
+    for b in bloques:
+        salida = os.path.join(dir_bloques, "%s.mp4" % seguro(b["id"]))
+        args = comando_ffmpeg(b["clips"], salida, "16:9", intro if b["con_intro"] else None)
+        if args and subprocess.run(args, capture_output=True, text=True, timeout=1800).returncode == 0:
+            hechos_bloques.append(dict(b, ruta=salida))
+    for c in capsulas:
+        salida = os.path.join(dir_capsulas, "%s.mp4" % seguro(c["id"]))
+        args = comando_ffmpeg(c["clips"], salida, "9:16", intro if c["con_intro"] else None)
+        if args and subprocess.run(args, capture_output=True, text=True, timeout=1800).returncode == 0:
+            hechos_capsulas.append(dict(c, ruta=salida))
+    D.escribir(os.path.join(out, "montaje.json"), {
+        "intro": intro, "bloques": bloques, "capsulas": capsulas,
+        "hechos": {"bloques": [b["id"] for b in hechos_bloques],
+                   "capsulas": [c["id"] for c in hechos_capsulas]}})
+    resumen = ("%d/%d bloques de montaje 16:9, %d/%d cápsulas 9:16, intro canónica %s; "
+               "tarjetas y rótulos de 05 cosidos y animáticas de 04."
+               % (len(hechos_bloques), len(bloques), len(hechos_capsulas), len(capsulas),
+                  "usada" if intro else "no encontrada"))
+    indice = ("# Montaje de referencia y cápsulas 9:16 (TPR1201C)\n\n%s\n\n## Bloques 16:9\n\n%s\n\n"
+              "## Cápsulas 9:16\n\n%s\n\nLa intro canónica «Génesis del símbolo» se antepone solo a las "
+              "piezas de ≥ 60 s. Sin Higgsfield: es material de referencia.\n" % (
+                  resumen,
+                  "\n".join("- `montaje_referencia/%s.mp4` · %s · %.1f s%s" % (
+                      seguro(b["id"]), b["titulo"], b["duracion_s"],
+                      " · con intro" if b["con_intro"] else "") for b in bloques) or "- (sin bloques)",
+                  "\n".join("- `capsulas_9x16/%s.mp4` · %s · %.1f s · gancho %.1f s%s" % (
+                      seguro(c["id"]), c["titulo"], c["duracion_s"], c["gancho_s"],
+                      " · con intro" if c["con_intro"] else "") for c in capsulas) or "- (sin cápsulas)"))
     return resumen, indice
 
 
@@ -1212,6 +1423,8 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_assets(man, out, n, etapa)
         elif tipo == "bocetos":
             resumen, indice = producir_bocetos(man, out)
+        elif tipo == "montaje":
+            resumen, indice = producir_montaje(man, out)
         elif tipo == "capturas_os":
             resumen, indice = producir_capturas_os(man, out)
         else:
