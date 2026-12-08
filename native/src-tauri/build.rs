@@ -111,7 +111,13 @@ const COMANDOS_APP: &[&str] = &[
     "nas_leer",
     // (ALC1125B) Almacenes: detección nativa de medios en macOS, Linux, Windows y Android.
     // Da cada volumen con identidad estable (UUID + serie): etiqueta, sistema de archivos,
-    // extraíble, total, libre, punto de montaje y si es el disco del sistema (src/almacenes.rs).
+    // extraíble, total, libre, punto de montaje y si es el disco del sistema. El pegamento
+    // Tauri vive en almacenes.rs y la interpretación (pura, con pruebas) en almacenes_logica.rs
+    // (contrato architecture/almacenes-cerebros.md §1). Android sin el puente Kotlin:
+    // lista vacía con motivo, nunca un error silencioso.
+    // ALC1125B-d2s-d1: registro de seguimiento — el comando está registrado en lib.rs
+    // (almacenes::almacenes_listar) y concedido por capabilities/default.json
+    // (allow-almacenes-listar); contrato-rust.test.ts vigila que casen.
     "almacenes_listar",
     // ALC1125H-d1: almacenes — formatear, montar y desmontar medios (parte 1 de 3)
     // ALC1125H-d2: almacenes — renombrar medios (parte 2 de 3)
