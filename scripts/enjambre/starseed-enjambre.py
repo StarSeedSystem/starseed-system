@@ -5364,6 +5364,7 @@ def tsc_en_a1(cwd, log=None, comprobar=None, en_github=None):
 
 
 def tsc(cwd, log):
+    tid = os.path.basename(cwd.rstrip("/"))
     if repo_es_python(cwd):
         # Compilación de los .py cambiados respecto a main (o todos los del diff sin commit).
         rc0, cambiados = sh(
@@ -5396,9 +5397,25 @@ def tsc(cwd, log):
             nota_tsc_log(log, "tsc no hace falta: el diff no toca TypeScript")
             return 0, []
     # TRA1012Bc-d1: en la Mac el tsc completo pesa ~3,5 GB; si el A1 responde, la puerta se hace allí.
+    tiempo_inicio = time.time()
     remoto = tsc_en_a1(cwd, log)
+    tiempo_transcurrido = time.time() - tiempo_inicio
+
     if remoto is not None:
+        ok = remoto[0] == 0
+        detalle = remoto[1] if isinstance(remoto, tuple) else ""
+        if ok:
+            evento("aviso", tid, "puerta tsc: checked A1 (%.0f s)" % tiempo_transcurrido)
+        else:
+            evento("aviso", tid, "puerta tsc: checked A1 (%.0f s) en rojo" % tiempo_transcurrido)
         return remoto
+
+    # Si no respondió A1 (o no es Mac), anotar que caemos al tsc local
+    if _en_la_mac():
+        evento("aviso", tid, "puerta tsc: checked Mac (local) (%.0f s)" % tiempo_transcurrido)
+    else:
+        evento("aviso", tid, "puerta tsc: checked Mac (local) sin A1 (%.0f s)" % tiempo_transcurrido)
+
     env = env_tsc()
     for intento in range(2):
         with SEM_PESADO, cerrojo("pesado"):
