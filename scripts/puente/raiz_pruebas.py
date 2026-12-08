@@ -146,6 +146,34 @@ def abrir():
     return raiz
 
 
+def asegurar_raiz_desde_fuera():
+    """Fuerza la creación de una raíz de pruebas desde fuera de pytest (cuando no hay conftest).
+    Retorna la raíz en uso. Esta función está dirigida a ser llamada por tests que se ejecutan
+    con `python3 test_x.py` o `unittest`, para que también respeten la raíz única por proceso."""
+    _ESTADO["cuenta"] += 1
+    if _ESTADO["raiz"]:
+        return _ESTADO["raiz"]
+    heredada = os.environ.get(VAR_RAIZ)
+    if heredada and os.path.isdir(heredada):
+        _ESTADO["origen"] = "heredada"
+        return heredada
+    origen = tempfile.gettempdir()
+    raiz = crear(origen)
+    _ESTADO.update(raiz=raiz, origen=origen, limpiada=False)
+    os.environ[VAR_RAIZ] = raiz
+    for var in ("TMPDIR", "TEMP", "TMP"):
+        os.environ[var] = raiz
+    tempfile.tempdir = raiz
+    atexit.register(cerrar)
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        try:
+            previo = signal.signal(sig, _senal)
+            _ESTADO["senales"][sig] = previo
+        except (ValueError, OSError):  # fuera del hilo principal no se pueden instalar manejadores
+            pass
+    return raiz
+
+
 def cerrar():
     """Quita la raíz abierta por `abrir()` (si hay) y devuelve el entorno a como estaba. Segura de llamar varias veces."""
     raiz = _ESTADO["raiz"]
