@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from canal_mensajes import _es_tecnico
+from scripts.puente.canal_estilo import filtrar_salida_voz  # CAN1130E: filtro de estilo voz canal
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
