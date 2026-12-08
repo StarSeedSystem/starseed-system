@@ -98,6 +98,24 @@ def escribir(ruta, datos):
     os.replace(tmp, ruta)
 
 
+def cambiar_si_siguen_igual(ruta, visto, cambiado, ids, espera_s=60):
+    """(SUP1208E) Escribe SOLO las entradas `ids` de `cambiado`, sobre el progreso de AHORA y bajo el cerrojo, y solo las
+    que en el disco siguen como en `visto` (lo que leyó quien decidió). → los ids escritos.
+
+    Para quien lee, pregunta algo por la red y después escribe: volcar entera la foto leída al empezar deshacía lo que
+    otros escribieron en ese rato. El 08-12, cada vuelta de la nube dejaba «pendiente» lo que se acababa de mandar, el
+    mismo encargo viajaba en cuatro runs a la vez y lo recién cerrado se reabría."""
+    with cerrojo(espera_s):
+        todo = leer_para_escribir(ruta)
+        tareas = todo["tareas"] if "tareas" in todo else todo
+        hechas = [i for i in dict.fromkeys(ids) if i in cambiado and tareas.get(i) == visto.get(i)]
+        for i in hechas:
+            tareas[i] = cambiado[i]
+        if hechas:
+            escribir(ruta, todo)
+    return hechas
+
+
 # ── decidir (PURAS) ──────────────────────────────────────────────────────────────────────
 def es_perdida(n_ahora, n_copia):
     """PURA. ¿Faltan de golpe demasiadas tareas respecto a la última copia buena?"""

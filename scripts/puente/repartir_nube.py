@@ -454,6 +454,26 @@ def ya_volvio(entrada):
     return any(nota.startswith(n) for n in NOTAS_DE_VUELTA)
 
 
+def volvio_de_un_envio_anterior(entrada, cuando):
+    """PURA (SUP1208E). ¿La vuelta que dice la nota es de ANTES de `cuando`? Entonces no es de ese envío.
+
+    El 08-12 REAPLICAR-20261205-184822 llevaba «devuelta de la nube» de las 11:31; se mandó a las 11:51 y, con esa nota
+    vieja, el reparto la daba por vuelta y la mandó otra vez a las 11:56, a las 11:57 y a las 11:59."""
+    import datetime as _dt
+
+    if not isinstance(entrada, dict) or str(entrada.get("estado") or "") in ESTADOS_DE_VUELTA:
+        return False
+    t = entrada.get("t")
+    try:
+        return float(t) < cuando
+    except (TypeError, ValueError):
+        pass
+    try:
+        return _dt.datetime.strptime(str(t)[:19], "%Y-%m-%d %H:%M:%S").timestamp() < cuando
+    except ValueError:
+        return False
+
+
 def en_vuelo(colas_nube, ahora_ts, ventana_s=EN_VUELO_S, progreso=None):
     """PURA (CAP1026E): ids de las colas `cola-nube-AAAAMMDD-HHMM*` mandadas hace menos de `ventana_s`.
 
@@ -467,7 +487,7 @@ def en_vuelo(colas_nube, ahora_ts, ventana_s=EN_VUELO_S, progreso=None):
     La hora sale del nombre (hora local, como `leer_colas_nube`), con un minuto de holgura."""
     import datetime as _dt
 
-    salida = set()
+    salida = {}
     for nombre, ids in colas_nube or []:
         m = re.match(r"cola-nube-(\d{8})-(\d{4})", str(nombre or ""))
         if not m:
@@ -477,10 +497,13 @@ def en_vuelo(colas_nube, ahora_ts, ventana_s=EN_VUELO_S, progreso=None):
         except ValueError:
             continue
         if -120 <= ahora_ts - cuando < ventana_s:
-            salida.update(str(i) for i in ids or [] if i)
+            for i in ids or []:
+                if i:
+                    salida[str(i)] = max(cuando, salida.get(str(i), cuando))
     if progreso:  # (1103 · I) lo que ya volvió (su job terminó) no sigue en vuelo
-        salida = {i for i in salida if not ya_volvio(progreso.get(i))}
-    return salida
+        return {i for i, cuando in salida.items()
+                if not ya_volvio(progreso.get(i)) or volvio_de_un_envio_anterior(progreso.get(i), cuando)}
+    return set(salida)
 
 
 class CerrojoReparto:

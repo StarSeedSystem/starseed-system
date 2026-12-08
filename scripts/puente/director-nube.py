@@ -426,25 +426,23 @@ def reclamar_varadas_de_la_nube(runs_vivos):
     if not ids:
         return [], {}
     veredictos = veredictos_del_ultimo_run(ids)
-    ordenar_reapertura_en_colas_vivas(ids, veredictos)
     # (2026-09-24) Con cuántas veces se mandó y con lo que dijo la nube: si ya van tres,
     # a «Bloqueadas» con el motivo, no otra vez a «pendiente» (y otra vez a la nube).
     # (2026-10-05) Con las reaperturas descontadas: la misma cuenta que usa el reparto.
     envios = RN.envios_vigentes(os.path.join(RAIZ, "enjambre", "colas"), time.time())
     nuevas = RN.devolver_a_pendiente(tareas, ids, time.strftime("%Y%m%d"),
                                      envios=envios, veredictos=veredictos)
-    if isinstance(progreso, dict) and "tareas" in progreso:
-        progreso["tareas"] = nuevas
-        salida = progreso
-    else:
-        salida = nuevas
-    tmp = ruta + ".tmp"
+    # (SUP1208E) `veredictos_del_ultimo_run` baja de GitHub: mientras, otros escriben el progreso. Solo se cambian las
+    # que siguen igual que cuando se eligieron.
+    import guardia_progreso
+
     try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(salida, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, ruta)
+        ids = guardia_progreso.cambiar_si_siguen_igual(ruta, tareas, nuevas, ids)
     except OSError:
         return [], {}
+    if not ids:
+        return [], {}
+    ordenar_reapertura_en_colas_vivas(ids, veredictos)
     return ids, veredictos
 
 

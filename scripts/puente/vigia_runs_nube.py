@@ -415,6 +415,7 @@ def devolver_varadas(resumen, raiz, ahora=None, estado_run=None):
     tareas = prog.get("tareas") if isinstance(prog, dict) and "tareas" in prog else prog
     if not isinstance(tareas, dict) or not tareas:
         return None
+    vistas = tareas
     runs_resumen = [f for f in (resumen or {}).get("runs") or [] if isinstance(f, dict)]
     vivos = {str(f.get("run")) for f in runs_resumen if f.get("run") is not None}
     ids_vivos = set()
@@ -457,11 +458,13 @@ def devolver_varadas(resumen, raiz, ahora=None, estado_run=None):
         integradas.extend(olvidadas)
     if not hechas and not integradas:
         return None
-    if isinstance(prog, dict) and "tareas" in prog:
-        prog["tareas"] = tareas
-    else:
-        prog = tareas
-    _escribir(ruta_prog, prog)
+    # (SUP1208E) Entre leer y escribir se pregunta a GitHub: solo se cambian las que siguen como se leyeron.
+    import guardia_progreso
+
+    escritas = set(guardia_progreso.cambiar_si_siguen_igual(ruta_prog, vistas, tareas, hechas + integradas))
+    hechas, integradas = [t for t in hechas if t in escritas], [t for t in integradas if t in escritas]
+    if not hechas and not integradas:
+        return None
     partes = []
     if hechas:
         RN.anotar_reaperturas(hechas, ahora)
@@ -514,11 +517,10 @@ def actuar(resumen, raiz, ahora=None):
                 ids = ids_de_cola(_leer(os.path.join(raiz, str(fila["cola"])), []))
                 nuevas, devueltas = devolver(tareas, ids, run, "se atascó (%s)" % a.get("tipo"), time.strftime("%Y%m%d"))
                 if devueltas:
-                    if isinstance(prog, dict) and "tareas" in prog:
-                        prog["tareas"] = nuevas
-                    else:
-                        prog = nuevas
-                    _escribir(ruta_prog, prog)
+                    import guardia_progreso  # (SUP1208E) bajo el cerrojo y sin pisar lo de otros
+
+                    devueltas = guardia_progreso.cambiar_si_siguen_igual(ruta_prog, tareas, nuevas, devueltas)
+                if devueltas:
                     RN.anotar_reaperturas(devueltas, ahora)
                     texto += " y devolví sus %d tarea(s) a la cola sin gastarles un envío (%s)" % (
                         len(devueltas), ", ".join(devueltas[:8]))
