@@ -39,6 +39,8 @@ interface MiniaturaFondoProps {
   modo: ModoVistaPrevia;
   /** Pide el motor vivo: cursor encima, foco, opción elegida o vista grande. */
   animar?: boolean;
+  /** Si esta opción es la elegida (radio): enciende el motor aunque no haya hover/foco. */
+  seleccionado?: boolean;
   className?: string;
   ariaLabel?: string;
 }
@@ -101,7 +103,7 @@ export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, clas
     return c ? { ...c, opacity: 1, blend: "normal", visible: true } : null;
   }, [conjunto]);
 
-  const conMotor = modo !== "imagen" && !!capa && (animar || enfocado);
+  const conMotor = modo !== "imagen" && !!capa && (animar || enfocado || seleccionado);
   const tamano: CSSProperties | undefined = size && size.w > 0 && size.h > 0 ? { width: size.w, height: size.h, flexShrink: 0 } : undefined;
 
   return (
