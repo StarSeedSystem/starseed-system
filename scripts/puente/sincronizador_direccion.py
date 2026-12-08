@@ -799,6 +799,34 @@ def _archivo_canal_jsonl(canal_clave: str, raiz: Optional[Path] = None) -> Path:
     return director_chat._directorio(raiz) / nombre
 
 
+def leer_canal_especializado(
+    canal_clave: str,
+    limite: int = 200,
+    raiz: Optional[Path] = None,
+) -> List[Dict[str, Any]]:
+    """Lee el feed propio de un canal (fuente propia, sin mezclar con otros canales)."""
+    if canal_clave not in CANALES_ESPECIALIZADOS:
+        return []
+    if canal_clave == "principal":
+        return [r for r in director_chat.leer(limite=limite, raiz=raiz) if isinstance(r, dict)]
+    ruta = _archivo_canal_jsonl(canal_clave, raiz=raiz)
+    return _leer_jsonl_canal(ruta, limite=limite)
+
+
+def leer_canal_especializado(
+    canal_clave: str,
+    limite: int = 200,
+    raiz: Optional[Path] = None,
+) -> List[Dict[str, Any]]:
+    """Lee el feed propio de un canal (fuente propia, sin mezclar con otros canales)."""
+    if canal_clave not in CANALES_ESPECIALIZADOS:
+        return []
+    if canal_clave == "principal":
+        return [r for r in director_chat.leer(limite=limite, raiz=raiz) if isinstance(r, dict)]
+    ruta = _archivo_canal_jsonl(canal_clave, raiz=raiz)
+    return _leer_jsonl_canal(ruta, limite=limite)
+
+
 def _ultima_publicacion(raiz: Optional[Path] = None) -> str:
     """Resumen legible de la última publicación real en canales de dirección."""
     for clave in CANALES_ESPECIALIZADOS:
