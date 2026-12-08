@@ -66,6 +66,7 @@ import peticiones_llm as PLLM
 import higgsfield_aprobado as hfa
 import salud_directores as SD
 import canal_direccion as CD  # CAN1201G: los pedidos de trabajo van a la dirección de MetaGenesis
+from scripts.puente.canal_estilo import filtrar_salida_voz  # CAN1130E: filtro de estilo voz canal
 import canal_casos as CC  # CAN1130B: casos con número, botones, hilos y banco de ideas
 import peticiones_sintesis_respaldo as PSR
 
@@ -503,8 +504,12 @@ def _reflejar_en_mac(direccion: str, texto: str) -> None:
 
 def decir(texto: str, modelo: str = "") -> None:
     """Envía un mensaje simple usando el nuevo mensajero del canal (plantilla respuesta).
-    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje)."""
-    texto = _para_telegram(texto)
+    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje).
+
+    Aplica el filtro de estilo de voz del canal antes de enviar (§10.1-10.6)."""
+    # Aplica el filtro de salida de voz del canal
+    texto_filtrado = filtrar_salida_voz(texto)
+    texto = _para_telegram(texto_filtrado)
     if modelo and "— Audiovisual y diseño" not in texto:
         texto = "%s\n\n— Audiovisual y diseño · %s" % (texto, modelo)
     # Dividir en chunks de 600 caracteres (límite del canal)

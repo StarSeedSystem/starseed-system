@@ -31,6 +31,7 @@ if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
 
 import capas_cuenta as CC
+from scripts.puente.canal_estilo import filtrar_salida_voz  # CAN1130E: filtro de estilo voz canal
 
 ROLES = ("escritor", "revisor", "analista", "supervisor", "subagente", "investigador-diseno",
          "investigador-alcance", "sintesis-produccion", "director-audiovisual", "disenador",
@@ -306,18 +307,18 @@ PROTOCOLO_COMPACTO = (
 )
 
 ORDEN = {
-    "escritor": ("reglas", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "revisor": ("reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
-    "analista": ("reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
-    "supervisor": ("reglas", "protocolo", "herramientas", "nube", "area", "relevo", "archivos", "manifiesto", "recuerdos"),
-    "subagente": ("reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "manifiesto", "recuerdos"),
-    "investigador-diseno": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "investigador-alcance": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "sintesis-produccion": ("reglas", "salida", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
-    "director-audiovisual": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
-    "disenador": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
-    "produccion": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
-    "diseno": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
+    "escritor": ("reglas", "protocolo", "herramientas", "estilo", "area", "archivos", "manifiesto", "recuerdos"),
+    "revisor": ("reglas", "protocolo", "herramientas", "estilo", "area", "archivos", "manifiesto", "recuerdos"),
+    "analista": ("reglas", "protocolo", "herramientas", "estilo", "area", "archivos", "manifiesto", "recuerdos"),
+    "supervisor": ("reglas", "protocolo", "herramientas", "estilo", "nube", "area", "relevo", "archivos", "manifiesto", "recuerdos"),
+    "subagente": ("reglas", "protocolo", "herramientas", "estilo", "nube", "relevo", "area", "archivos", "manifiesto", "recuerdos"),
+    "investigador-diseno": ("reglas", "salida", "identidad", "estilo", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "investigador-alcance": ("reglas", "salida", "identidad", "estilo", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "sintesis-produccion": ("reglas", "salida", "identidad", "estilo", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "director-audiovisual": ("reglas", "identidad", "estilo", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "disenador": ("reglas", "identidad", "estilo", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "produccion": ("reglas", "identidad", "estilo", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
+    "diseno": ("reglas", "identidad", "estilo", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -945,6 +946,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
         "reglas": lambda: seccion_reglas(rol, compacto, es_interfaz),
         "protocolo": lambda: seccion_protocolo(rol, compacto),
         "herramientas": lambda: seccion_herramientas(rol, existe, compacto),
+        "estilo": lambda: "# Filtro de estilo de voz canal\nInstrucción de sistema común y filtro de salida de voz para el canal audiovisual. Aplica corrección de nombre, remoción de markdown crudo, plantilla y límite de 600 caracteres. Voz de Maggasukha: español natural, frases cortas, sin jerga interna. Se le llama Maggasukha, no 'Alex', no 'Canal 3', ni identificadores internos.",
         "area": lambda: seccion_area(area, areas, raices, existe),
         "relevo": lambda: seccion_relevo(leer(RELEVO)),
         "nube": lambda: seccion_nube(oracle),

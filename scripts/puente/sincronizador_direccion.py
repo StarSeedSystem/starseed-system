@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from canal_mensajes import _es_tecnico
-
+from scripts.puente.canal_estilo import filtrar_salida_voz  # CAN1130E: filtro de estilo voz canal
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
@@ -605,8 +605,13 @@ def enviar_telegram_canal(
     enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]] = None,
     archivos: Iterable[str] = ARCHIVOS_ENV_DEFECTO,
 ) -> Tuple[bool, str]:
-    """Envía texto limpio (`sendMessage`, jamás `getUpdates`) al bot de `canal_clave`."""
-    limpio = director_chat.tachar(str(texto or "").strip())
+    """Envía texto limpio (`sendMessage`, jamás `getUpdates`) al bot de `canal_clave`.
+
+    Aplica el filtro de estilo de voz del canal (§10.1-10.6) antes de enviar.
+    """
+    # Aplica el filtro de estilo de voz del canal
+    texto_filtrado = filtrar_salida_voz(texto)
+    limpio = director_chat.tachar(str(texto_filtrado or "").strip())
     if not limpio:
         return False, "mensaje vacío"
     encabezado = f"[{prefijo}] " if prefijo else ""
