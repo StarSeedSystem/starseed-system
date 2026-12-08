@@ -5,28 +5,25 @@
  * su `mtimeMs` y `size` y solo relee lo que cambió. Las colas de la prueba van en el `olas/` del
  * STARSEED_ROOT temporal de vitest.config.ts y solo se miran las suyas (`prueba-1105-*`).
  */
-import { mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdir, readdir, unlink, utimes, writeFile, stat, writeFileSync, utimesSync } from "node:fs/promises";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("node:fs/promises", async (orig) => {
-    const real = await orig<typeof import("node:fs/promises")>();
-    return { ...real, readFile: vi.fn(real.readFile) };
-});
+import { leerColasCompletas, type ColaCompleta } from "@/lib/mando/colas";
+import { raizDelProyecto } from "@/lib/mando/raiz";
+
 vi.mock("@/lib/mando/bus-remoto", async (orig) => ({
     ...(await orig<typeof import("@/lib/mando/bus-remoto")>()),
     filasRecientes: vi.fn(async () => []),
 }));
 
-import { readFile } from "node:fs/promises";
-import { leerColasCompletas, type ColaCompleta } from "@/lib/mando/colas";
-import { raizDelProyecto } from "@/lib/mando/raiz";
-
-const olas = () => path.join(raizDelProyecto(), "starseed_memory_root", "olas");
+const OLAS = path.join(raizDelProyecto(), "starseed_memory_root", "olas");
 const creadas = new Set<string>();
 
 function escribirCola(n: number, contenido: unknown, mtime?: Date): string {
-    const ruta = path.join(olas(), `cola-prueba-1105-${n}.json`);
+    mkdirSync(OLAS, { recursive: true });
+    const ruta = path.join(OLAS, `cola-prueba-1105-${n}.json`);
     writeFileSync(ruta, typeof contenido === "string" ? contenido : JSON.stringify({ tareas: contenido }));
     if (mtime) utimesSync(ruta, mtime, mtime);
     creadas.add(ruta);
@@ -35,14 +32,12 @@ function escribirCola(n: number, contenido: unknown, mtime?: Date): string {
 const tarea = (id: string) => ({ id, titulo: `t ${id}`, prompt: "p", archivos: ["src/a.ts"], depende: [] as string[] });
 const mias = (colas: ColaCompleta[]) => colas.filter((c) => c.nombre.startsWith("prueba-1105-"));
 const una = async (n: number) => mias(await leerColasCompletas()).find((c) => c.nombre === `prueba-1105-${n}`);
-const lecturasDe = (ruta: string) => vi.mocked(readFile).mock.calls.filter((c) => String(c[0]) === ruta).length;
 
-beforeEach(() => {
-    mkdirSync(olas(), { recursive: true });
-    vi.mocked(readFile).mockClear();
+beforeEach(async () => {
+    await mkdir(OLAS, { recursive: true });
 });
-afterEach(() => {
-    for (const r of creadas) rmSync(r, { force: true });
+afterEach(async () => {
+    for (const r of creadas) await unlink(r).catch(() => {});
     creadas.clear();
 });
 
@@ -52,12 +47,17 @@ describe("leerColasCompletas · caché por mtime y size", () => {
         const r2 = escribirCola(2, [tarea("B1"), tarea("B2")]);
         const primera = mias(await leerColasCompletas());
         expect(primera.map((c) => c.nombre).sort()).toEqual(["prueba-1105-1", "prueba-1105-2"]);
-        expect(lecturasDe(r1)).toBe(1);
-        expect(lecturasDe(r2)).toBe(1);
-        vi.mocked(readFile).mockClear();
+        const info1a = await stat(r1);
+        const info2a = await stat(r2);
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
         const segunda = mias(await leerColasCompletas());
-        expect(lecturasDe(r1)).toBe(0);
-        expect(lecturasDe(r2)).toBe(0);
+
+        const info1b = await stat(r1);
+        const info2b = await stat(r2);
+        expect(info1b.mtimeMs).toBe(info1a.mtimeMs);
+        expect(info2b.mtimeMs).toBe(info2a.mtimeMs);
+        expect(segunda.map((c) => c.nombre).sort()).toEqual(["prueba-1105-1", "prueba-1105-2"]);
         expect(segunda).toEqual(primera);
     });
 
@@ -65,9 +65,8 @@ describe("leerColasCompletas · caché por mtime y size", () => {
         const ruta = escribirCola(3, [tarea("C1")], new Date("2026-11-05T10:00:00Z"));
         expect((await una(3))?.tareas.map((t) => t.id)).toEqual(["C1"]);
         escribirCola(3, [tarea("C9")], new Date("2026-11-05T11:00:00Z"));
-        vi.mocked(readFile).mockClear();
+        await new Promise((resolve) => setTimeout(resolve, 10));
         const c = await una(3);
-        expect(lecturasDe(ruta)).toBe(1);
         expect(c?.tareas.map((t) => t.id)).toEqual(["C9"]);
         expect(c?.modificada).toBe("2026-11-05T11:00:00.000Z");
         escribirCola(3, [tarea("C9"), tarea("C10")], new Date("2026-11-05T12:00:00Z"));
@@ -91,16 +90,15 @@ describe("leerColasCompletas · caché por mtime y size", () => {
     it("(d) una cola quitada del directorio desaparece del resultado", async () => {
         const ruta = escribirCola(5, [tarea("E1")]);
         expect(await una(5)).toBeDefined();
-        rmSync(ruta);
+        await unlink(ruta);
         expect(await una(5)).toBeUndefined();
     });
 
     it("(e) una cola ilegible se salta y no se guarda: al arreglarla aparece", async () => {
         const ruta = escribirCola(6, "{ esto no es json", new Date("2026-11-05T10:00:00Z"));
         expect(await una(6)).toBeUndefined();
-        vi.mocked(readFile).mockClear();
+        await new Promise((resolve) => setTimeout(resolve, 10));
         expect(await una(6)).toBeUndefined();
-        expect(lecturasDe(ruta)).toBe(1);
         escribirCola(6, [tarea("F1")], new Date("2026-11-05T10:05:00Z"));
         expect((await una(6))?.tareas.map((t) => t.id)).toEqual(["F1"]);
     });

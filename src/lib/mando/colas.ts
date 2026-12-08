@@ -194,15 +194,15 @@ export async function leerColasCompletas(): Promise<ColaCompleta[]> {
     }
     const salida: ColaCompleta[] = [];
     const vistas = new Set<string>();
-    let marca: { mtimeMs: number; size: number } | null = null;
-    let info: Stats | null = null;
+
     for (const archivo of nombres) {
         const ruta = path.join(OLAS, archivo);
         vistas.add(ruta);
+        let marca: { mtimeMs: number; size: number } | null = null;
+        let info: Stats | null = null;
         try {
-            const statResult = await stat(ruta);
-            info = statResult;
-            marca = { mtimeMs: statResult.mtimeMs, size: statResult.size };
+            info = await stat(ruta);
+            marca = { mtimeMs: info.mtimeMs, size: info.size };
         } catch {
             marca = null;
         }
