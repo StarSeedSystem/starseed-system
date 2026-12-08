@@ -30,6 +30,8 @@ RAIZ = os.path.dirname(os.path.dirname(DIRECTORIO))
 if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
 
+import capas_cuenta as CC
+
 ROLES = ("escritor", "revisor", "analista", "supervisor", "subagente", "investigador-diseno",
          "investigador-alcance", "sintesis-produccion", "director-audiovisual", "disenador",
          "produccion", "diseno")
@@ -304,19 +306,18 @@ PROTOCOLO_COMPACTO = (
 )
 
 ORDEN = {
-    "escritor": ("reglas", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
-    "revisor": ("reglas", "area", "protocolo", "herramientas", "archivos", "recuerdos"),
-    "analista": ("reglas", "area", "protocolo", "herramientas", "archivos", "recuerdos"),
-    "supervisor": ("reglas", "protocolo", "herramientas", "nube", "area", "relevo", "archivos", "recuerdos"),
-    "subagente": ("reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "recuerdos"),
-    "investigador-diseno": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
-    "investigador-alcance": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
-    "sintesis-produccion": ("reglas", "salida", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos",
-                            "recuerdos"),
-    "director-audiovisual": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
-    "disenador": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
-    "produccion": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "recuerdos"),
-    "diseno": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "recuerdos"),
+    "escritor": ("reglas", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "revisor": ("reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
+    "analista": ("reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
+    "supervisor": ("reglas", "protocolo", "herramientas", "nube", "area", "relevo", "archivos", "manifiesto", "recuerdos"),
+    "subagente": ("reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "manifiesto", "recuerdos"),
+    "investigador-diseno": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "investigador-alcance": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "sintesis-produccion": ("reglas", "salida", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "director-audiovisual": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "disenador": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "produccion": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
+    "diseno": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -886,6 +887,26 @@ def seccion_archivos(tarea, existe, buscar=None):
     return "\n".join(salida)
 
 
+def seccion_manifiesto(tarea, CC, leer, max_chars):
+    """Sección de manifiesto de capas: muestra capas registradas en el registro de la cuenta."""
+    try:
+        registro = CC._leer_registro() if hasattr(CC, "_leer_registro") else None
+        if not registro or not registro.get("capas"):
+            return ""
+        capas = registro["capas"]
+        lineas = ["## Manifiesto de capas registradas"]
+        for c in capas[:8]:
+            id_c = c.get("id", "")
+            nom = c.get("nombre", "")
+            est = c.get("estado", "")
+            lineas.append(f"- `{id_c}`: {nom} · {est}")
+        if len(capas) > 8:
+            lineas.append(f"... y {len(capas) - 8} más")
+        return "\n".join(lineas)
+    except Exception:
+        return ""
+
+
 def _recortar(texto, n):
     if len(texto) <= n:
         return texto
@@ -933,6 +954,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
         "identidad": lambda: seccion_identidad(leer(IDENTIDAD)),
         "recuerdos": lambda: seccion_recuerdos(agente, tarea, recuerdos),
         "archivos": lambda: seccion_archivos(tarea, existe, buscar=archivos),
+        "manifiesto": lambda: seccion_manifiesto(tarea, CC, leer, max_chars),
     }
     partes, puestas, recortadas = [cabecera], [], []
     usado = len(cabecera)
