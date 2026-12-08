@@ -159,6 +159,8 @@ import { onTableChange } from "@/lib/realtime/realtime";
 import { createClient } from "@/utils/supabase/client";
 // Cerebros de contexto por biblioteca de perfil (Adenda 65 · SOP §12)
 import { LibraryBrainsPopover } from "@/components/library/library-brains-popover";
+// ── Capas de mi cuenta (BIB1201B): árbol de capas de la cuenta (Maggabox + Drive) en «Mi biblioteca» ──
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
 // ── Catálogo público de la Librería — sección "Comunidad" (Adenda 64 §7) ──
 import { PublicCatalogSection } from "@/components/library/finder/public-catalog-section";
 // ── Explorar por temas y categorías (Adenda 66 §5) ──
@@ -1857,6 +1859,12 @@ function LibraryContent() {
           </div>
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
+
+          {/* ── CAPAS DE MI CUENTA (BIB1201B): árbol categorías → proyectos → etapas → archivos
+              de las capas de la cuenta (semilla «Producción StarSeed»), leído del manifiesto.json
+              de la capa por neurona/relevo o Drive con el token del usuario. ── */}
+          <CapasCuentaPanel />
+
           <FileSystemExplorer mode="PERSONAL" />
         </TabsContent>
 
