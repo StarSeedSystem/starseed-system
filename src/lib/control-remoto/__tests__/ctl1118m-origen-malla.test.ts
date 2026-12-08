@@ -96,16 +96,20 @@ describe("CTL1118M · pantalla-cuadro (origen)", () => {
         await arrancar(7);
         await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 0 }, ctx);
         // VID1130F: solicitar un cuadro que ya cambió debe devolver el nuevo, no lanzar error
+        // Parte 1 con num: 6 (cambiado) devuelve parte del cuadro más nuevo (7)
         const r1 = await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 1, num: 6 }, ctx);
-        expect(r1).toMatchObject({ nuevo: true, num: 6 });
+        expect(r1).toMatchObject({ nuevo: true, num: 7 });
         const r2 = await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 9, num: 7 }, ctx);
         expect(r2).toMatchObject({ nuevo: true, num: 7 });
         await origen.parar("fin");
     });
     it("con nivel > 0 reduce con el lado y la calidad de ese nivel; con nivel 0 y cuadro pequeño no", async () => {
         await arrancar(3, 500);
-        await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 0, nivel: 0 }, ctx);
+        // Primera petición: nivel 0, no se reduce (nivel == 0 y JPEG pequeño)
+        const r0 = (await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 0, nivel: 0 }, ctx)) as Record<string, unknown>;
+        expect(r0.nuevo).toBe(true);
         expect(reducciones).toHaveLength(0);
+        // Segunda petición: nivel 3, se reduce porque nivel > 0
         const r = (await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 0, nivel: 3 }, ctx)) as Record<string, unknown>;
         expect(reducciones).toHaveLength(1);
         expect(reducciones[0].lado).toBeLessThanOrEqual(1280);
