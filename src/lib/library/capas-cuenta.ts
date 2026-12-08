@@ -73,6 +73,10 @@ export interface EstadoFuentes {
   hayRegistro: boolean;
   nodoEnLinea: boolean;
   driveConectado: boolean;
+  /** false si la vista no intentó leer del nodo: no se avisa de una fuente que no se consultó. */
+  nodoConsultado?: boolean;
+  /** false si la vista no intentó leer de Drive: no se avisa de una fuente que no se consultó. */
+  driveConsultado?: boolean;
 }
 
 export interface ResultadoCargaCapa {
@@ -449,13 +453,23 @@ export function contarArchivos(categorias: CategoriaCapa[]): number {
  */
 export function avisosDeCapa(estado: EstadoFuentes): string[] {
   if (!estado.hayRegistro) return ["Esta cuenta todavía no tiene capas registradas."];
+  // Solo se avisa de las fuentes que la vista consultó de verdad: una fuente que
+  // ni se intentó no está «caída», simplemente no participa en esta lectura.
+  const nodoConsultado = estado.nodoConsultado !== false;
+  const driveConsultado = estado.driveConsultado !== false;
   const avisos: string[] = [];
-  if (!estado.nodoEnLinea && !estado.driveConectado) {
-    avisos.push("La Maggabox está fuera de línea y la sesión de Drive no está disponible: no se puede mostrar el árbol ahora.");
-  } else if (!estado.nodoEnLinea) {
-    avisos.push("La Maggabox está fuera de línea; se muestra solo lo que hay en Drive.");
-  } else if (!estado.driveConectado) {
-    avisos.push("La sesión de Drive no está disponible; se muestra solo lo que hay en la Maggabox.");
+  if (nodoConsultado && driveConsultado) {
+    if (!estado.nodoEnLinea && !estado.driveConectado) {
+      avisos.push("La Maggabox está fuera de línea y la sesión de Drive no está disponible: no se puede mostrar el árbol ahora.");
+    } else if (!estado.nodoEnLinea) {
+      avisos.push("La Maggabox está fuera de línea; se muestra solo lo que hay en Drive.");
+    } else if (!estado.driveConectado) {
+      avisos.push("La sesión de Drive no está disponible; se muestra solo lo que hay en la Maggabox.");
+    }
+  } else if (nodoConsultado && !estado.nodoEnLinea) {
+    avisos.push("La Maggabox está fuera de línea; no se pudo leer el manifiesto del nodo.");
+  } else if (driveConsultado && !estado.driveConectado) {
+    avisos.push("La sesión de Drive no está disponible; no se pudo leer el manifiesto de Drive.");
   }
   return avisos;
 }
@@ -470,9 +484,12 @@ export async function cargarCapa(fuentes: {
   leerDrive?: () => Promise<unknown | null>;
   nodoEnLinea?: boolean;
 }): Promise<ResultadoCargaCapa> {
-  const nodoPermitido = fuentes.nodoEnLinea !== false;
+  // Una vista que declara el nodo caído sí «consulta» la fuente (para avisar de
+  // ella), aunque no intente leerlo; si ni se declara ni hay lector, no participa.
+  const nodoConsultado = typeof fuentes.leerNodo === "function" || fuentes.nodoEnLinea === false;
+  const driveConsultado = typeof fuentes.leerDrive === "function";
   let nodo: unknown | null = null;
-  if (nodoPermitido && fuentes.leerNodo) {
+  if (nodoConsultado && fuentes.nodoEnLinea !== false && fuentes.leerNodo) {
     try {
       nodo = await fuentes.leerNodo();
     } catch {
@@ -480,18 +497,26 @@ export async function cargarCapa(fuentes: {
     }
   }
   let drive: unknown | null = null;
-  if (fuentes.leerDrive) {
+  if (driveConsultado && fuentes.leerDrive) {
     try {
       drive = await fuentes.leerDrive();
     } catch {
       drive = null;
     }
   }
-  const nodoEnLinea = nodoPermitido && nodo !== null;
-  const driveConectado = drive !== null;
+  const nodoEnLinea = nodoConsultado && nodo !== null;
+  const driveConectado = driveConsultado && drive !== null;
   const fusionado = fusionarManifiestos(nodo, drive, { nodoEnLinea });
-  const avisos = avisosDeCapa({ hayRegistro: true, nodoEnLinea, driveConectado });
-  if (fusionado.categorias.length === 0 && avisos.length === 0) {
+  const avisos = avisosDeCapa({
+    hayRegistro: true,
+    nodoEnLinea,
+    driveConectado,
+    nodoConsultado,
+    driveConsultado,
+  });
+  // El manifiesto llegó (de una u otra fuente) pero no trae categorías: se dice.
+  // No es una lista vacía fingida, es una capa todavía sin árbol.
+  if (fusionado.categorias.length === 0 && (nodo !== null || drive !== null)) {
     avisos.push("La capa no tiene categorías en su manifiesto todavía.");
   }
   return {

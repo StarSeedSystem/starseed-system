@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 import { GlassCard } from "@/components/ui/glass-card";
 import { cn } from "@/lib/utils";
 import { safeHttpUrl } from "@/lib/library/url-utils";
@@ -224,11 +225,11 @@ function TarjetaCapa({ carga }: { carga: CargaCapa }) {
       <div className="mt-4">
         {resultado.categorias.length > 0 ? (
           <ArbolCapa categorias={resultado.categorias} />
-        ) : (
+        ) : resultado.avisos.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
             No hay archivos que mostrar en esta capa todavía.
           </p>
-        )}
+        ) : null}
       </div>
     </GlassCard>
   );
@@ -238,17 +239,19 @@ export function CapasCuentaPanel({ capaId, leerNodo, leerDrive }: CapasCuentaPan
   const [cargas, setCargas] = useState<CargaCapa[]>([]);
   const [cargando, setCargando] = useState(true);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [sinSesion, setSinSesion] = useState(false);
   const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
     let vivo = true;
     setCargando(true);
     setAviso(null);
+    setSinSesion(false);
     void (async () => {
       const ref = await currentUserRef();
       if (!vivo) return;
       if (!ref) {
-        setAviso("Inicia sesión para ver las capas de tu cuenta.");
+        setSinSesion(true);
         setCargando(false);
         return;
       }
@@ -308,7 +311,13 @@ export function CapasCuentaPanel({ capaId, leerNodo, leerDrive }: CapasCuentaPan
         </button>
       </GlassCard>
 
-      {aviso ? (
+      {sinSesion ? (
+        <AvisoSesion
+          compacto
+          texto="Inicia sesión para ver las capas de tu cuenta."
+          detalle="Con tu cuenta se leen los manifiestos de la Maggabox y de Drive."
+        />
+      ) : aviso ? (
         <GlassCard intensity="low" className="flex items-start gap-2 border-amber-500/30 p-3 text-sm text-amber-800 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span>{aviso}</span>

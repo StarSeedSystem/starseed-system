@@ -7,6 +7,7 @@ import {
   contarArchivos,
   fusionarManifiestos,
   fusionarRegistro,
+  leerManifiestoDelNodo,
   normalizarManifiesto,
   normalizarRegistro,
   registroSemilla,
@@ -15,6 +16,11 @@ import {
   type CapaCuenta,
   type CategoriaCapa,
 } from "../capas-cuenta";
+import {
+  quitarTransporteNeurona,
+  registrarTransporteNeurona,
+} from "@/lib/storage/backends";
+import type { TransporteNeurona } from "@/lib/storage/neurona-driver";
 
 function manifiesto(opciones: {
   categoria?: string;
@@ -282,6 +288,25 @@ describe("capas-cuenta", () => {
       expect(avisosDeCapa({ hayRegistro: true, nodoEnLinea: false, driveConectado: true })[0]).toContain("solo lo que hay en Drive");
       expect(avisosDeCapa({ hayRegistro: true, nodoEnLinea: true, driveConectado: false })[0]).toContain("solo lo que hay en la Maggabox");
     });
+
+    it("no avisa de una fuente que la vista no consultó", () => {
+      expect(
+        avisosDeCapa({
+          hayRegistro: true,
+          nodoEnLinea: true,
+          driveConectado: false,
+          driveConsultado: false,
+        }),
+      ).toEqual([]);
+      expect(
+        avisosDeCapa({
+          hayRegistro: true,
+          nodoEnLinea: false,
+          driveConectado: false,
+          nodoConsultado: false,
+        })[0],
+      ).toContain("sesión de Drive no está disponible");
+    });
   });
 
   describe("cargarCapa", () => {
@@ -335,6 +360,73 @@ describe("capas-cuenta", () => {
       });
       expect(r.categorias).toEqual([]);
       expect(r.avisos).toEqual(["La capa no tiene categorías en su manifiesto todavía."]);
+    });
+
+    it("no culpa a Drive cuando la vista solo pidió el nodo (reparación)", async () => {
+      const r = await cargarCapa({
+        leerNodo: async () => manifiesto(),
+      });
+      expect(r.nodoEnLinea).toBe(true);
+      expect(r.driveConectado).toBe(false);
+      expect(r.avisos).toEqual([]);
+      expect(r.totalArchivos).toBe(1);
+    });
+
+    it("avisa de Drive cuando solo se consultó Drive y no respondió", async () => {
+      const r = await cargarCapa({
+        leerDrive: async () => null,
+      });
+      expect(r.nodoEnLinea).toBe(false);
+      expect(r.driveConectado).toBe(false);
+      expect(r.avisos[0]).toContain("sesión de Drive no está disponible");
+    });
+
+    it("avisa del nodo caído aunque Drive responda y no lea el nodo", async () => {
+      const r = await cargarCapa({
+        nodoEnLinea: false,
+        leerNodo: async () => manifiesto(),
+        leerDrive: async () => manifiesto({ origen: "drive" }),
+      });
+      expect(r.nodoEnLinea).toBe(false);
+      expect(r.driveConectado).toBe(true);
+      expect(r.totalArchivos).toBe(1);
+      expect(r.categorias[0].proyectos[0].etapas[0].archivos[0].insignia).toBe("drive");
+      expect(r.avisos[0]).toContain("solo lo que hay en Drive");
+    });
+  });
+
+  describe("leerManifiestoDelNodo", () => {
+    it("lee el manifiesto por el transporte de neurona registrado y su ruta", async () => {
+      const rutas: string[] = [];
+      const arbol = { categorias: [{ nombre: "Cine", proyectos: [] }] };
+      const transporte: TransporteNeurona = {
+        vivo: async () => true,
+        guardarBanda: async () => true,
+        guardarManifiesto: async () => true,
+        leerManifiesto: async (ruta) => {
+          rutas.push(ruta);
+          return arbol as never;
+        },
+        leerBanda: async () => null,
+        borrar: async () => true,
+      };
+      registrarTransporteNeurona("maggabox-prueba", transporte);
+      try {
+        const capa: CapaCuenta = {
+          ...capaNueva,
+          nodo: "maggabox-prueba",
+          rutaRelativa: "capas/areas/",
+        };
+        expect(await leerManifiestoDelNodo(capa)).toEqual(arbol);
+        expect(rutas).toEqual(["capas/areas/manifiesto.json"]);
+      } finally {
+        quitarTransporteNeurona("maggabox-prueba");
+      }
+    });
+
+    it("sin transporte registrado devuelve null sin inventar un árbol", async () => {
+      const capa: CapaCuenta = { ...capaNueva, nodo: "nodo-sin-canal" };
+      expect(await leerManifiestoDelNodo(capa)).toBeNull();
     });
   });
 });
