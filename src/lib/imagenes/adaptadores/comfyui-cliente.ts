@@ -26,6 +26,8 @@ export type ResultadoComfy =
 
 export interface OpcionesFlujo { reloj?: RelojComfy; intervaloMs?: number; tiempoTopeMs?: number }
 
+type Llamada = { ok: true; estado: number; datos: unknown } | { ok: false; fallo: FalloComfy; motivo: string };
+
 const baseLimpia = (b: string) => b.replace(/\/+$/, "");
 const PEQUE = (s: string) => s.slice(0, 160);
 
@@ -108,7 +110,7 @@ export function parseaSalud(datos: unknown): SaludComfy {
 /** Reloj real: solo para producción; las pruebas inyectan un reloj propio. */
 export const RELOJ_COMFY: RelojComfy = { ahora: () => Date.now(), esperar: (ms) => new Promise<void>((r) => { setTimeout(r, ms); }) };
 
-type Llamada = { ok: true; estado: number; datos: unknown } | { ok: false; fallo: FalloComfy; motivo: string };
+
 
 /** Una llamada fetch con `redirect: "manual"` y el cuerpo leído entero: fallo tipado en español, sin excepciones fuera. */
 async function pedirRuta(b: string, ruta: string, metodo: "GET" | "POST", cuerpo: unknown, f: FetchHttp): Promise<Llamada> {
@@ -130,22 +132,21 @@ async function pedirRuta(b: string, ruta: string, metodo: "GET" | "POST", cuerpo
 export async function enviarFlujo(base: string, flujo: FlujoComfy, clienteId: string, f: FetchHttp, o: OpcionesFlujo = {}): Promise<ResultadoComfy> {
   const b = baseLimpia(base), reloj = o.reloj ?? RELOJ_COMFY;
   const intervalo = Math.max(50, o.intervaloMs ?? 1_000), topeMs = Math.max(intervalo, o.tiempoTopeMs ?? 120_000), t0 = reloj.ahora();
-  const mal = (fallo: FalloComfy, motivo: string): ResultadoComfy => ({ ok: false, fallo, motivo, ms: reloj.ahora() - t0 });
   const envio = await pedirRuta(b, "/prompt", "POST", { prompt: flujo, client_id: clienteId }, f);
-  if (!envio.ok) return mal(envio.fallo, envio.motivo);
+  if (!envio.ok) return { ok: false, fallo: (envio as { ok: false; fallo: FalloComfy; motivo: string }).fallo, motivo: (envio as { ok: false; fallo: FalloComfy; motivo: string }).motivo, ms: reloj.ahora() - t0 };
   const errores = textoErrorPrompt(envio.datos);
-  if (errores) return mal("prompt", errores);
+  if (errores) return { ok: false, fallo: "prompt", motivo: errores, ms: reloj.ahora() - t0 };
   const promptId = (envio.datos as { prompt_id?: unknown }).prompt_id;
-  if (typeof promptId !== "string" || !promptId) return mal("registro", "ComfyUI no devolvió un prompt_id; se ignora su respuesta.");
+  if (typeof promptId !== "string" || !promptId) return { ok: false, fallo: "registro", motivo: "ComfyUI no devolvió un prompt_id; se ignora su respuesta.", ms: reloj.ahora() - t0 };
   for (;;) {
     const h = await pedirRuta(b, `/history/${encodeURIComponent(promptId)}`, "GET", undefined, f);
-    if (!h.ok) return mal(h.fallo, h.motivo);
-    const salidas = parseaSalidasHistorial((h.datos as Record<string, unknown>)[promptId]);
+    if (!h.ok) return { ok: false, fallo: (h as { ok: false; fallo: FalloComfy; motivo: string }).fallo, motivo: (h as { ok: false; fallo: FalloComfy; motivo: string }).motivo, ms: reloj.ahora() - t0 };
+    const salidas = parseaSalidasHistorial(h.datos);
     if (salidas.length)
       return { ok: true, promptId, imagenes: salidas.map((i) => ({ info: i, url: urlView(b, i) })), ms: reloj.ahora() - t0 };
     if (reloj.ahora() - t0 + intervalo >= topeMs) {
       await pedirInterrupcion(b, f);
-      return mal("tiempo", `ComfyUI no terminó el flujo en ${Math.round(topeMs / 1000)} s; se le pidió interrumpir (POST /interrupt).`);
+      return { ok: false, fallo: "tiempo", motivo: `ComfyUI no terminó el flujo en ${Math.round(topeMs / 1000)} s; se le pidió interrumpir (POST /interrupt).`, ms: reloj.ahora() - t0 };
     }
     await reloj.esperar(intervalo);
   }
@@ -162,13 +163,13 @@ export async function pedirInterrupcion(base: string, f: FetchHttp): Promise<boo
 export type ListadoCheckpoints = { ok: true; checkpoints: string[] } | { ok: false; motivo: string };
 export async function checkpointsDisponibles(base: string, f: FetchHttp): Promise<ListadoCheckpoints> {
   const r = await pedirRuta(baseLimpia(base), "/object_info/CheckpointLoaderSimple", "GET", undefined, f);
-  if (!r.ok) return { ok: false, motivo: r.motivo };
-  return { ok: true, checkpoints: [...new Set(parseaCheckpoints(r.datos))] };
+  if (!r.ok) return { ok: false, motivo: (r as { ok: false; fallo: FalloComfy; motivo: string }).motivo };
+  return { ok: true, checkpoints: Array.from(new Set(parseaCheckpoints(r.datos))) };
 }
 
 export type EstadoSalud = { ok: true; salud: SaludComfy } | { ok: false; motivo: string };
 export async function salud(base: string, f: FetchHttp): Promise<EstadoSalud> {
   const r = await pedirRuta(baseLimpia(base), "/system_stats", "GET", undefined, f);
-  if (!r.ok) return { ok: false, motivo: r.motivo };
+  if (!r.ok) return { ok: false, motivo: (r as { ok: false; fallo: FalloComfy; motivo: string }).motivo };
   return { ok: true, salud: parseaSalud(r.datos) };
 }

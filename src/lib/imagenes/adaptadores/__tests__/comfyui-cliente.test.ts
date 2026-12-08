@@ -41,9 +41,9 @@ const HISTORIAL = { "abc-1": { outputs: { "9": { images: [{ filename: "e.png", s
 
 describe("enviarFlujo · camino feliz", () => {
   it("envía el grafo con client_id, sigue /history y arma las URLs de /view", async () => {
-    const { f, llamadas } = fetchFalso((ruta, metodo) =>
+    const { f, llamadas } = fetchFalso((ruta, metodo, cuerpo) =>
       ruta === "/prompt" && metodo === "POST" ? { estado: 200, datos: GRAFO_OK }
-        : ruta === "/history/abc-1" ? { estado: 200, datos: HISTORIAL } : null);
+        : ruta.startsWith("/history/") ? { estado: 200, datos: HISTORIAL } : null);
     const r = await enviarFlujo("http://127.0.0.1:8188/", FLUJO, "astraura", f, { reloj: relojFalso().reloj });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
