@@ -1,0 +1,122 @@
+{
+ "ola": "oracle-20261207",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "CON1206A",
+   "ola": "CON1206",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "src/lib/mando/canales-especializados.ts",
+    "src/lib/mando/canales-nombres.ts",
+    "src/lib/mando/canales-direccion-servidor.ts",
+    "src/lib/mando/__tests__/canales-especializados.test.ts",
+    "src/lib/mando/__tests__/canales-nombres.test.ts"
+   ],
+   "titulo": "Canal «Contactos y difusión»: registro web del 4.º canal de dirección",
+   "prompt": "Maggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nAñade el canal `contactos` a la web, de punta a punta y en un solo cambio (si falta un sitio, tsc falla):\n1) `canales-especializados.ts`: `IdCanalEspecializado` incluye `\"contactos\"`; `ORDEN_CANALES_ESPECIALIZADOS` lo pone el cuarto; `PERFILES_CANALES.contactos` completo (nombre «Contactos y difusión», nombreCorto, descripción, rol del director de contactos, capacidades, herramientas de categoría `alcance` que YA existen —agente de alcance, fichas, lista, aprobación, envío en sombra, libreta de Contactos, dirección de difusión—, reglasClave del §5 del contrato, 3–4 accionesRapidas útiles: «buscar referencias afines», «analizar un vídeo o perfil para un mensaje», «redactar mensaje para…», «ver la lista y sus estados»; medios según el §1; tono nuevo `\"amber\"`). Si `tono` se usa para elegir clases o colores en algún componente, añade el caso ámbar ahí también (busca con grep `tono` y `\"emerald\"`).\n2) `canales-nombres.ts`: `IdCanalDireccion` y `NOMBRES_CANALES_POR_DEFECTO.contactos = \"Contactos y difusión\"`.\n3) `canales-direccion-servidor.ts`: `esIdCanalEspecializado` acepta `contactos`; el hilo es `contactos.jsonl` (lo da `jsonl_local` de `~/.starseed/canales-direccion.json`, que ya tiene la entrada); el resumen del canal incluye el estado del alcance (lo que hoy se lee para `audiovisual` desde `starseed_memory_root/alcance`), sin nombres ni direcciones de personas.\n4) Recorre con grep todos los `switch`, `Record<IdCanal…>`, listas literales `[\"principal\", \"general\", \"audiovisual\"]` y `Exclude<IdCanalEspecializado, …>` de `src/` y complétalos (también `chat-director.tsx`, `panel-chat-especializado.tsx`, `centro-mando.tsx`, `chat-orquestacion.tsx` y `src/app/api/mando/canales-direccion/route.ts` si lo necesitan: tócalos y dilo).\n5) Pruebas: el canal aparece cuarto, su perfil tiene todos los campos, el nombre por defecto es el del contrato, `esIdCanalEspecializado(\"contactos\")` es verdadero y uno inventado sigue siendo falso. Corre `npx vitest run src/lib/mando src/components/mando` y deja todo en verde.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (usa carpetas temporales e inyecta dependencias). No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres pruebas. Datos de personas reales NUNCA en el repositorio: solo en el almacén privado del alcance. Nada se envía a nadie sin aprobación humana. No instales nada en el A1 ni apliques migraciones: eso lo hace la dirección."
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill agent-reach en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/agent-reach/README.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795470337.643998,
+   "t": "2026-11-24 16:29:19",
+   "segundos": 430,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "rama": "ola/CAP-skill-agent-reach-uso",
+   "sha": null,
+   "intentos_auto": 3,
+   "por": "supervision-1107",
+   "antes": {
+    "estado": "pendiente",
+    "t": "2026-11-23 16:21:15"
+   },
+   "id": "CAP-skill-agent-reach-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill agent-reach para que el enjambre la use.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-23 02:26:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"reabierta por el director: devuelta de la nube: su run terminó · la nube dijo «rechazada»\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-23 16:21:16\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"reabierta por el director: devuelta de la nube: su run terminó · la nube dijo «rechazada»\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-24 23:21:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación."
+  },
+  {
+   "importancia": "capacidad",
+   "ola": "0511 · Seguimiento de la supervisión",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/42080536103",
+   "id": "SUP0511Cb-d1",
+   "titulo": "Genesis · leerColasCompletas no vuelve a leer ni parsear las colas que no cambiaron (23 MB por llamada) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/mando/colas.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave; nunca rutas de un worktree; nunca la IP del A1; nunca pkill, kill -9 ni systemctl; nunca `next build` en la Mac; nunca borrar: lo que sobre se MUEVE a ~/.starseed/cuarentena/ (las pruebas sí quitan lo que ellas mismas crean en su temporal). Nunca subas JS compilado bajo src/ (ni `npx tsc` a pelo, que lo genera). Funciones de decisión PURAS con pruebas; solo vitest de lo tocado; tipos con `bash scripts/enjambre/tsc-turno.sh`.\n\nMedido el 05-11 con `GET /api/mando/memoria-servidor`: el servidor de Genesis llega a 1135 MB de montón vivo (techo 2096 MB) y 731 MB son `large_object_space` (cadenas y arrays grandes); murió seis veces entre el 04-11 y el 05-11 por «JavaScript heap out of memory». Ya no se leen enteros `canal.jsonl` (SUP0411K) ni `eventos.jsonl` (SUP0511A, el lector incremental de src/lib/mando/publicacion.ts). Queda esto: `leerColasCompletas()` (src/lib/mando/colas.ts; la usan `GET /api/mando/colas` y varias acciones del mando) hace `readFile` + `JSON.parse` de TODAS las `cola-*.json` de `starseed_memory_root/olas/` en cada llamada: 30 archivos y 23 MB el 05-11 (cola-suenos-2026-10-31.json 6,8 MB, cola-reparar-nube.json 5,5 MB, cola-suenos-2026-10-24.json 5,4 MB). Cambio: una caché en el módulo por archivo, `Map<string, { mtimeMs: number; size: number; cola: ColaCompleta }>`, como `CACHE_COLAS` de src/lib/mando/lector-local.ts (`leerColas`): para cada nombre, `stat` primero; si `mtimeMs` y `size` coinciden con la caché se reutiliza la cola ya interpretada; si no, se lee e interpreta como ahora y se guarda. Las entradas de archivos que ya no están en el directorio salen de la caché. Lo que se DEVUELVE son copias (`{ ...cola, tareas: cola.tareas.map((t) => ({ ...t, archivos: [...t.archivos], depende: [...t.depende] })) }`): quien llama puede mutar lo que recibe sin tocar la caché. El orden, los campos, `modificada` y `colasDelBus()` no cambian; una cola ilegible se salta como ahora y no se guarda. Pruebas vitest en el archivo nuevo listado (`// @vitest-environment node`): `OLAS` sale de `raizDelProyecto()` al cargar el módulo y vitest.config.ts pone STARSEED_ROOT en un temporal, así que la prueba escribe sus colas en `path.join(raizDelProyecto(), \"starseed_memory_root\", \"olas\", \"cola-prueba-1105-<n>.json\")` y las quita en afterEach. Espía `readFile` con `vi.mock(\"node:fs/promises\", async (orig) => ({ ...(await orig()), readFile: vi.fn((await orig()).readFile) }))`. Casos: (a) dos llamadas seguidas sin cambios: en la segunda `readFile` no se llama para esas colas; (b) tras reescribir una cola con otro contenido (y `utimes` a otra hora), la siguiente llamada la relee y devuelve lo nuevo; (c) mutar lo devuelto (`colas[i].tareas.push(...)`, `tareas[0].archivos.push(...)`) no cambia lo que devuelve la siguiente llamada; (d) una cola quitada del directorio desaparece del resultado. Corre también las de `src/lib/mando/__tests__/colas-*.test.ts`: siguen en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/42080536103`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 42093334624) falla «tsc»: 19:23:47.4112725Z env:\n2026-11-05T19:23:47.4112851Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-11-05T19:23:47.4112998Z   DO_NOT_TRACK: 1\n2026-11-05T19:23:47.4113212Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-11-05T19:23:47.4113446Z ##[endgroup]\n2026-11-05T19:25:24.8370892Z ##[error]vitest.setup-dom.ts(16,14): error TS7017: Element implicitly has an 'any' type because type 'typeof globalThis' has no index signature.\n2026-11-05T19:25:24.8377397Z ##[error]vitest.setup-dom.ts(17,16): error TS2306: File '/home/runner/work/starseed-system/starseed-system/node_modules/@testing-library/jest-dom/types/index.d.ts' is not a module.\n2026-11-05T19:25:25.2599991Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/42080536103:refs/remotes/origin/nube/42080536103\"` y `git cherry-pick --no-commit 86a8f5c71379`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/__tests__/colas-cache-1105.test.ts, src/lib/mando/colas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 1 DE 2 (la dirección dividió SUP0511Cb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/mando/colas.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "SUP0511Cb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   }
+  },
+  {
+   "ola": "Ola 1025R · Diseño (Taste Skill, Frontend Slides, Awesome DESIGN.md, onetake, Docusaurus, Refine)",
+   "id": "DSN1025H-d1d",
+   "titulo": "Estudio de Apps · plantilla de panel de datos con Refine y la telemetría apagada (parte 1 de 2)",
+   "archivos": [
+    "src/lib/appgen/plantilla-refine.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1025.md (apartado «Diseño») y la ficha del paquete que se nombra aquí en el catálogo verificado `config/repos-libreria-1025*.json` (datos reales: NO los cambies). Ficha: lib-refine (MIT; `@refinedev/core` 5.0.12 en npm). Refine envía TELEMETRÍA por defecto (a telemetry.refine.dev: proveedores usados, versión, número de recursos, IP, host, navegador y sistema), y su CLI otra a /cli: la plantilla la apaga. Añade al Estudio de Apps (`src/lib/appgen/appgen.ts` define `AppFile { path, content, language }` y `languageForPath`) una plantilla de proyecto «panel de datos»: `src/lib/appgen/plantilla-refine.ts`, PURA (sin `node:*`): `plantillaRefine(op: { nombre: string; recursos: { nombre: string; campos: string[] }[] }): AppFile[]` (importa solo el TIPO `AppFile` y `languageForPath`). Valida con `^[a-z][a-z0-9-]{0,40}$` los nombres de recurso y con `^[A-Za-z_][A-Za-z0-9_]{0,40}$` los campos y lanza un `Error` en español si no casan (los datos del usuario nunca entran crudos en el código generado); el nombre del proyecto se reduce a un slug ASCII. Archivos (vite + react, sin nada más): `package.json` con EXACTAMENTE estas versiones, verificadas en npm el 2026-10-25: `@refinedev/core` 5.0.12, `@refinedev/react-router` 2.0.4, `@refinedev/simple-rest` 6.0.1, `react` y `react-dom` ^19.3.1, `react-router` ^7.0.2, `vite` ^8.3.5, `@vitejs/plugin-react` ^6.1.2, `typescript` ^5.6.0 (no añadas otras ni inventes versiones); `index.html`, `vite.config.ts`, `tsconfig.json`, `.gitignore`, `.env.example` con `VITE_API_URL=` vacío y `REFINE_NO_TELEMETRY=true` (sin ningún valor secreto), `src/main.tsx`, `src/App.tsx` y `src/paginas/listado.tsx` (una por recurso, con `useList` de `@refinedev/core`: en Refine 5 devuelve `{ query, result: { data, total } }` y la carga está en `query.isLoading`; verificado en la rama main). `App.tsx` monta `<Refine dataProvider={dataProvider(import.meta.env.VITE_API_URL)} routerProvider={routerProvider} resources={…} options={{ disableTelemetry: true }}>` (`dataProvider` de `@refinedev/simple-rest`, `routerProvider` de `@refinedev/react-router`). Sin claves en el código: si la API necesita clave, el `LEEME.md` dice que va en un proxy propio, nunca en el navegador. `LEEME.md` en español: activación MANUAL (`npm install`, `npm run dev`, Node 20+ que pide el núcleo), «versiones fijadas el 2026-10-25: revisar con npm outdated», telemetría apagada de las dos formas, y que nada se despliega sin la palabra de Alex; incluye una línea que diga que el proveedor de datos habla con una API REST y que los contratos independientes de la fuente de `src/lib/widget-data/` se conectan en esa API, no dentro del proyecto. Pruebas (`src/lib/appgen/__tests__/plantilla-refine.test.ts`): el `package.json` se parsea y lleva `@refinedev/core` exactamente «5.0.12»; `App.tsx` contiene `disableTelemetry: true`; `.env.example` contiene `REFINE_NO_TELEMETRY=true` y ninguna clave; un recurso «Mal Nombre» o un campo con comillas lanzan; ningún archivo contiene `http://`; hay una página por recurso; dos llamadas dan lo mismo; cada `language` sale de `languageForPath`. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; claves solo en variables de entorno (nunca valores); textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## PARTE 1 DE 2 (la dirección dividió DSN1025H: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: src/lib/appgen/plantilla-refine.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261031-231438-DSN1025H-d1c`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261031-231438-DSN1025H-d1c:refs/remotes/origin/nube/a1-20261031-231438-DSN1025H-d1c\"` y `git cherry-pick --no-commit f59db22e8abd 0b8c17069e18 27bce26f130f 99fdca152f24 e1eddbefc65c f08be09f4bbc`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/appgen/__tests__/conexion-plantilla-refine.test.ts, src/lib/appgen/__tests__/plantilla-refine.test.ts, src/lib/genesis/mcp/__tests__/ruta-capacidades.test.ts, src/lib/genesis/mcp/ruta.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "DSN1025H",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261031-231438-DSN1025H-d1c"
+  },
+  {
+   "ola": "1021G",
+   "id": "GUI1021Id-d1b",
+   "titulo": "Guía sin cuenta · puerta común abrirGuia y reglas del modo invitado (puro) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/onboarding/guia-acceso.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Módulo puro: `EVENTO_ABRIR_GUIA = \"starseed:open-guide\"` (igual que `OPEN_GUIDE_EVENT` de aurora-guide; la prueba lo compara leyendo el texto del archivo, sin importarlo), `abrirGuia({desde, temaInicial?})` (despacha el evento con ese detalle; sin `window`, no hace nada), `modoGuia(haySesion)` → 'invitado' | 'cuenta', `accionesDelPaso(modo)` → en invitado sin «Ir» ni «Hazlo por mí» y con la etiqueta «Disponible al entrar», `zGuia(desde, haySesion)` → 240 si se abre desde una ventana de acceso o sin sesión, si no el valor de hoy, y `unirVistas(local, cuenta)` (lo visto como invitado se une a la marca de la cuenta sin perder nada). Pruebas. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40215021062`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40215021062:refs/remotes/origin/nube/40215021062\"` y `git cherry-pick --no-commit e05ea6e20bb2 6dbaadf16e19`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/onboarding/__tests__/guia-acceso.test.ts, src/lib/onboarding/guia-acceso.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "GUI1021Id",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40215021062"
+  },
+  {
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "revisor_quitadas": [
+    "MTN1027L2"
+   ],
+   "id": "LNN1028I2b",
+   "titulo": "Biblioteca · registrar la tanda 1028 (parte 2 de 3)",
+   "archivos": [
+    "src/lib/library/defaults-seed.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nComo MTN1027L2 con la 1027b: `FICHAS_REPOS_1028` en el catálogo, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])`.\n\n## PARTE 2 DE 3 (la dirección dividió LNN1028I2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/defaults-seed.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261107-012327-LNN1028I2-d2`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261107-012327-LNN1028I2-d2:refs/remotes/origin/nube/a1-20261107-012327-LNN1028I2-d2\"` y `git cherry-pick --no-commit f5a19dce73f1`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/library/__tests__/defaults-seed.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "LNN1028I2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261107-012327-LNN1028I2-d2",
+   "dependencias_ya_en_main": [
+    "LNN1028I2-d1b"
+   ]
+  }
+ ]
+}
