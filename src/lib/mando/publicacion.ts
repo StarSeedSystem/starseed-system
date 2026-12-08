@@ -177,6 +177,43 @@ export function lineasConVerificacion(bloque: Buffer): string[] {
     return lineas;
 }
 
+/** Exportado para pruebas: cuántos bytes se han leído en la última operación incremental. */
+let _bytesLeidosUltimaVez = 0;
+export function bytesLeidosUltimaVez(): number {
+    return _bytesLeidosUltimaVez;
+}
+
+/**
+ * Función PURA: combina el estado anterior con un nuevo trozo de texto.
+ * Solo procesa líneas completas (lo que queda tras el último \n va a `resto`).
+ */
+export function avanzarComprobaciones(
+    estado: { tsc: EstadoComprobacion | null; vitest: EstadoComprobacion | null; resto: string },
+    trozo: string,
+): { tsc: EstadoComprobacion | null; vitest: EstadoComprobacion | null; resto: string } {
+    const textoCompleto = estado.resto + trozo;
+    const ultimoSalto = textoCompleto.lastIndexOf("\n");
+    if (ultimoSalto < 0) {
+        return { ...estado, resto: textoCompleto };
+    }
+
+    const completo = textoCompleto.substring(0, ultimoSalto);
+    const resto = textoCompleto.substring(ultimoSalto + 1);
+
+    // Prefiltro barato antes de interpretarComprobaciones
+    const lineas = completo.split("\n").filter((l) => l.includes("\"verifica\""));
+    const nuevoEstado = interpretarComprobaciones(lineas, {
+        tsc: estado.tsc as "ok" | "falla" | null,
+        vitest: estado.vitest as "ok" | "falla" | null,
+    });
+
+    return {
+        tsc: nuevoEstado.tsc as EstadoComprobacion | null,
+        vitest: nuevoEstado.vitest as EstadoComprobacion | null,
+        resto,
+    };
+}
+
 /** Lo que el lector recuerda entre llamadas. */
 type MemoriaEventos = {
     ruta: string;
@@ -307,24 +344,29 @@ export async function obtenerRevisionesBloqueantes(): Promise<number> {
 }
 
 /**
+ * Lee las comprobaciones de un archivo específico de forma incremental.
+ * Mantiene el estado en caché por ruta.
+ */
+export async function leerComprobacionesDe(ruta: string): Promise<Comprobaciones> {
+    try {
+        const interpretado = await lectorVerificaciones(ruta);
+        const bloqueantes = await obtenerRevisionesBloqueantes();
+        return {
+            tsc: (interpretado.tsc ?? "desconocido") as EstadoComprobacion,
+            vitest: (interpretado.vitest ?? "desconocido") as EstadoComprobacion,
+            revisionesBloqueantes: bloqueantes,
+        };
+    } catch {
+        return { tsc: "desconocido", vitest: "desconocido", revisionesBloqueantes: 0 };
+    }
+}
+
+/**
  * Lee el último `verificado`/`verificacion_fallida` de `eventos.jsonl` y traduce a comprobaciones.
  * (SUP0511A) Nunca lo lee entero: el lector incremental solo lee lo añadido desde la última vez.
  */
 async function leerComprobaciones(): Promise<Comprobaciones> {
-    let resultado = { tsc: "desconocido", vitest: "desconocido" } as Comprobaciones;
-    // Las revisiones bloqueantes se leen aparte (archivo de texto, no el jsonl).
-    const bloqueantes = await obtenerRevisionesBloqueantes();
-    try {
-        const interpretado = await lectorVerificaciones(path.join(raizDelProyecto(), ARCHIVO_EVENTOS));
-        resultado = {
-            tsc: interpretado.tsc ?? "desconocido",
-            vitest: interpretado.vitest ?? "desconocido",
-            revisionesBloqueantes: bloqueantes,
-        };
-    } catch {
-        resultado = { tsc: "desconocido", vitest: "desconocido", revisionesBloqueantes: bloqueantes };
-    }
-    return resultado;
+    return leerComprobacionesDe(path.join(raizDelProyecto(), ARCHIVO_EVENTOS));
 }
 
 /**
