@@ -14,6 +14,7 @@ vi.mock("../prm", () => ({
   subscribePRM: (fn: (activo: boolean) => void) => { fn(false); return () => {}; },
   __resetPRMTestOnly: () => {},
 }));
+
 import {
   moverAvatar,
   reiniciarFrenoKimodo,
