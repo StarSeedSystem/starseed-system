@@ -575,21 +575,6 @@ def _fuente_contactos(tam=15):
     return ImageFont.load_default()
 
 
-def _fuente_contactos(tam=15):
-    from PIL import ImageFont
-    for ruta in (
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ):
-        if os.path.exists(ruta):
-            try:
-                return ImageFont.truetype(ruta, tam)
-            except Exception:
-                continue
-    return ImageFont.load_default()
-
-
 def _producir_bocetos_local(man, out):
     """Ejecuta bocetos localmente en la Mac (Blender nativo)."""
     from PIL import Image, ImageDraw
