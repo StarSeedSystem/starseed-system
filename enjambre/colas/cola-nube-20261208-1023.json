@@ -1,0 +1,103 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ],
+   "id": "DSP1202B-d2",
+   "titulo": "Barra de herramientas abiertas de diseño y edición para MetaGenesis y Genesis (parte 2 de 2)",
+   "archivos": [
+    "src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/metagenesis/barra-herramientas-diseno-abierto.tsx` (≤110 líneas, sin `any`, `cursor-pointer` en botones/enlaces) que consume `herramientasParaSuperficie('metagenesis')` de `@/lib/library/puente-herramientas-creativas`. Permite seleccionar una etapa (`04 Bocetos`, `05 Referencias`, `06 Assets`, `07 Higgsfield`, `08 Montaje`, `09 Difusión`) y muestra las herramientas open source correspondientes con enlace a la Biblioteca (`/library?q=...`) y a la carpeta de producción. Incluye pruebas en `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx` con `import { describe, it, expect } from 'vitest'`.\n\n## PARTE 2 DE 2 (la dirección dividió DSP1202B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "DSP1202B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "DSP1202B-d1"
+   ]
+  },
+  {
+   "id": "REAPLICAR-20261205-184822",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "scripts/puente/parte_avance.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-184812. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/parte_avance.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-184812. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "ALT1022Bb",
+   "ola": "1022A",
+   "importancia": "capacidad",
+   "titulo": "Carril en la nube · `alta-capacidad-nube.py`: lanzar, seguir y traer las sesiones de Claude en la nube",
+   "archivos": [
+    "scripts/puente/alta-capacidad-nube.py",
+    "scripts/puente/test_alta_capacidad_nube.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto: `memory/orquestacion-economica.md` §0, «Carril de alta capacidad», peldaño 4a (léelo ENTERO). Alex tiene un crédito de 250 $ que SOLO gastan las sesiones de Claude Code en la nube (`claude --cloud`); no lo gastan Cowork ni las tareas programadas. Medido el 2026-10-22: dos sesiones lanzadas a mano desde la Mac (XR1010AAd-d1, BOT1011D2) bajaron el crédito de 250 a 248 $ sin mover la semana. Hoy lo opera a mano la dirección; esta ola lo deja automático. Hechos que el código debe respetar:\n- La orden es `claude --model <modelo> --cloud <descripción>` en ESE orden (`--cloud` toma un valor opcional).\n- Sin TTY falla con «--cloud requires an interactive terminal».\n- La salida trae `Created cloud session: <título>` y `View: https://claude.ai/code/session_<id>?from=cli&m=0`.\n- La sesión clona origin/main y trabaja en una rama `claude/<slug>`. Se le pide empujar `nube/cc-<AAAAMMDD>/ola/<ID>`, que `traer_nube.py` reconoce por el sufijo `/ola/<ID>`.\n- Mientras trabaja, la tarea está `reasignada` con `medio: \"claude-nube\"` (ningún reclamador toca ese medio). `traer_nube.decidir` devuelve «esperar» con `reasignada`, así que para traerla hay que pasarla a `pendiente` justo antes de `traer_nube.py revisar --aplicar`.\n- Saldo y vencimiento: `~/.starseed/credito-claude-nube.json` (`credito_claude_nube.py`: total_usd, restante_usd, vence ISO con zona).\n- Registro de sesiones: `~/.starseed/alta-capacidad-nube.json` = {\"sesiones\":[{tarea, sesion, url, rama_pedida, modelo, t}]}.\nReglas de la casa: Python 3 sin dependencias nuevas, español claro, nada de claves en archivos, funciones puras probadas con pytest/unittest como los `test_*.py` vecinos.\n\nTU TAREA (ALT1022B): CLI fino sobre `alta_capacidad_nube_logica.py` (ALT1022A; úsalo, no lo dupliques). Subórdenes:\n- `lanzar --ids A,B [--modelo claude-opus-5-5] [--seco]`: para cada id, busca la tarea en `starseed_memory_root/olas/cola-*.json` (la más reciente que la tenga). Comprueba `cupo_nube` con `credito-claude-nube.json` y `sesiones_vivas`; si no hay cupo, lo dice y no lanza. Construye el brief con `scripts/puente/plantillas/alta-capacidad-nube.md` y lo guarda en `~/.starseed/alta-capacidad-nube/<ID>.md`. Marca la tarea `reasignada · claude-nube` con `traer_nube._actualizar_progreso` (usa su cerrojo; no escribas progreso.json a mano). Lanza `orden_cli` dentro de una pseudoterminal: `script -q <log> <orden…>`, con la entrada de `tail -f <archivo de teclas>` para que no se cierre. Espera hasta 90 s a que `sesion_de_salida(log)` dé la sesión, mata el `tail` y anota la sesión en el registro. Si no sale ninguna sesión, devuelve la tarea a `pendiente` y lo dice. `--seco` hace todo menos lanzar y marcar.\n- `seguir [--aplicar]`: `git ls-remote origin 'refs/heads/nube/cc-*'` y `seguir(...)`. Con «traer»: pasa la tarea a `pendiente` y corre `python3 scripts/puente/traer_nube.py revisar --aplicar` una vez para todas. Con «devolver»: `pendiente` con la nota «devuelta del carril en la nube: sin rama tras N h (sesión <url>)». Con «olvidar»: la quita del registro. Sin `--aplicar` solo informa.\n- `ver [--json]`: crédito restante, presupuesto de hoy, sesiones vivas con su URL y estado.\nNunca imprime el entorno ni claves; en macOS nada de `pgrep -l`/`ps -E` (imprimen el entorno): usa `ps -o pid=,comm=`. Pruebas (≥ 8, sin red ni `claude` real: inyecta el lanzador y `git ls-remote`): cupo agotado no lanza; lanzamiento feliz anota y marca; salida sin sesión devuelve a pendiente; seguir trae y devuelve; `--seco` no toca nada.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39722972333`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39722972333:refs/remotes/origin/nube/39722972333\"` y `git cherry-pick --no-commit da1e1e1affc2`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/alta-capacidad-nube.py, scripts/puente/alta_capacidad_nube_logica.py, scripts/puente/test_alta_capacidad_nube.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "ALT1022A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39722972333"
+  },
+  {
+   "id": "IMG1020Bb",
+   "ola": "1020U",
+   "titulo": "ComfyUI · cliente puro: enviar el flujo, seguir el historial, bajar por /view y leer los checkpoints",
+   "archivos": [
+    "src/lib/imagenes/adaptadores/comfyui-cliente.ts",
+    "src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Cliente puro con `fetch`, reloj y espera inyectados y `redirect: \"manual\"` (como `src/lib/protomolecula/servicio-local.ts`): `POST {base}/prompt` con `{prompt: flujo, client_id}` → `prompt_id`; si vuelven `node_errors` o `error`, texto legible en español; sigue `GET {base}/history/{prompt_id}` hasta que haya `outputs` (con tope de tiempo y `POST {base}/interrupt` al cancelar); saca las imágenes `{filename, subfolder, type}` y arma `{base}/view?…` con URLSearchParams; `checkpointsDisponibles()` lee `GET {base}/object_info/CheckpointLoaderSimple` (`input.required.ckpt_name[0]`); `salud()` lee `GET {base}/system_stats` (dispositivos y VRAM). Pruebas con fetch simulado: éxito, node_errors, tiempo agotado, sin checkpoints. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit c63c9bc4088c 414c8c6f8505`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts, src/lib/imagenes/adaptadores/comfyui-cliente.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "IMG1020A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  },
+  {
+   "id": "VER1105Ib",
+   "ola": "1105V · Centro de Versiones",
+   "titulo": "Actualizaciones · ¿hay versión nueva en ESTE medio? (detección y comparación, puro)",
+   "archivos": [
+    "src/lib/actualizaciones/version-por-medio.ts",
+    "src/lib/actualizaciones/__tests__/version-por-medio.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest) de lo que tocas. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo. Estilo Trinity (clases `mc-*` y componentes de `src/components/ui/`), textos de la interfaz en español, accesible (roles, aria-label, foco).\n\nContrato: `architecture/centro-versiones-1105.md` (léelo entero antes de escribir: es la fuente de verdad). El director que lanza las versiones ya existe: `scripts/puente/director_lanzamientos.py` y su lógica pura `scripts/puente/lanzamientos_logica.py` (MEDIOS, archivos_esperados, FASES). Su estado está en `~/.starseed/produccion/lanzamientos-estado.json`: {fase, detalle, version, pasos[{fase,t,detalle}], jobs[{medio,job,estado,url,inicio,fin}], medios{<medio>:{estado,faltan,pequenos}}, run_url, release_url, historial[], pausado, tono}.\n\n§5. `medioActual(entorno)` PURO a partir de banderas que recibe (Tauri presente, plataforma Android/iOS/escritorio, modo standalone de PWA) → `web` · `pwa` · `escritorio` · `android` · `ios`; `hayActualizacion({medio, instalada, publicada})` con `compararVersiones`/`esVersionMasNueva` de `src/lib/version/os-release.ts` (para web/PWA compara el sha de `/version.json`); y `leerInstalada()` (cliente) que obtiene la versión nativa con `getVersion` de `@tauri-apps/api/app` si existe (import dinámico con try/catch) o el build de `/version.json`. Pruebas de cada medio.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261105-053158-VER1105I`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261105-053158-VER1105I:refs/remotes/origin/nube/a1-20261105-053158-VER1105I\"` y `git cherry-pick --no-commit 7c1aaf025220 c06e8467e464 ed2e929df025`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/actualizaciones/__tests__/version-por-medio.test.ts, src/lib/actualizaciones/version-por-medio.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261105-053158-VER1105I"
+  },
+  {
+   "ola": "CAP1119",
+   "id": "CAP1119B-d1",
+   "titulo": "Usar todos los contenedores en la nube que ya están disponibles: Cloudroom, el A1 al completo y la nube de GitHub sin atascos (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/repartir_nube.py",
+    "scripts/puente/medios_disponibles.py"
+   ],
+   "depende": [],
+   "prompt": "Auditoría de la dirección (19-11, 21:00 local) con medios_disponibles.py y ~/.starseed/salud-proveedores.json: mac listo (2 agentes, recursos al límite, disco 7,5 GB → la guardia de 10 GB frena la tanda); claude usable (sin usar hace 12 días); cloudroom usable con 100 agentes/30 días gratis y 0 hilos abiertos (SIN USAR); nube-gh listo (2 ejecuciones; el último empuje de la cola falló por tiempo agotado de git push a los 120 s); hf requiere PRO; gcloud marcado «usable» pero la facturación está desactivada desde el 25-09 (Cloud Run no arranca sin cuenta de facturación: revisar la clasificación); colab/kaggle requieren un cuaderno lanzador; oracle A1 listo con solo 15 % de CPU usada y 5,6 GB libres (INFRAUTILIZADO). Proveedores: groq, tokenrouter y explabs vivos; xkiro, openrouter y freellmapi con el cupo del día agotado (429); nim con un modelo colgado; aihubmix bloqueado por abuso; llm7 caído; apinex «sin crédito (402)» y aun así acciones-de-alex.json NO pide el check-in diario (solo tiene 2 aprobaciones de Higgsfield). Faltan en la salud de proveedores: abliteration, Antigravity (agy), Ollama del A1 (qwen 4B), Codex y OpenCode Zen. Además starseed_memory_root/olas/medios.json tiene 2336 medios acumulados (codex:mac:mac:<puerto> y opencode:mac:mac:<puerto>, casi todos inactivos). Alex (19-11): «verifica que se estén usando todos los contenedores en nube disponibles de MetaGenesis… creo que faltan activar contenedores que se pueden usar». Tarea: (1) «Buscar más capacidad» y el reparto envían tareas a Cloudroom (100 agentes/30 días, cuenta conectada, cloudroom_modelos.py) respetando su cupo mensual; (2) el A1 sube de agentes mientras tenga CPU y memoria libres (hoy 15 % de CPU), con su propio tope; (3) cuando la Mac está frenada por la guardia de disco o de memoria, las tareas listas van a la nube en vez de esperar; (4) el empuje de la rama de la cola a GitHub reintenta con espera y no deja el job sin salir; (5) medios_disponibles.py clasifica bien gcloud con la facturación desactivada (no «usable» si Cloud Run exige facturación) y explica qué haría falta. Pruebas de las decisiones de reparto. Reglas: nunca imprimir ni guardar claves fuera de variables de entorno; no bajar ningún freno de publicación ni la guardia de disco; lógica pura con pruebas. Español neutro.\n\n## PARTE 1 DE 2 (la dirección dividió CAP1119B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/buscar_capacidad.py, scripts/puente/repartir_nube.py, scripts/puente/medios_disponibles.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAP1119B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  }
+ ]
+}
