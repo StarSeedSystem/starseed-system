@@ -336,11 +336,23 @@ def sondear_cloudroom(sondear=None) -> dict:
                  "no pude sondearlo (%s)" % motivo, "comprueba scripts/puente/medio_cloudroom.py")
 
 
-def clasificar_gcloud(instalado: bool, cuentas: list[str], proyecto: str, servicios: list[dict]) -> dict:
+def clasificar_gcloud(instalado: bool, cuentas: list[str], proyecto: str, servicios: list[dict],
+                       facturacion_activa: bool = True) -> dict:
+    """Clasifica Google Cloud. Si facturacion_activa es False, Cloud Run no funciona:
+    sale 'requiere_alex' explicando que falta activar la facturación."""
     if not instalado:
-        return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex", "Cloud Run Jobs 180.000 vCPU·s/mes gratis (Cloud Shell no sirve para agentes desatendidos)", "gcloud no instalado", "brew install --cask google-cloud-sdk && gcloud auth login")
+        return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex",
+                     "Cloud Run Jobs 180.000 vCPU·s/mes gratis (Cloud Shell no sirve para agentes desatendidos)",
+                     "gcloud no instalado", "brew install --cask google-cloud-sdk && gcloud auth login")
     if not cuentas:
-        return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex", "Cloud Run Jobs 180.000 vCPU·s/mes gratis (Cloud Shell no sirve para agentes desatendidos)", "gcloud sin cuenta activa", "gcloud auth login")
+        return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex",
+                     "Cloud Run Jobs 180.000 vCPU·s/mes gratis (Cloud Shell no sirve para agentes desatendidos)",
+                     "gcloud sin cuenta activa", "gcloud auth login")
+    if not facturacion_activa:
+        return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex",
+                     "Cloud Run requiere facturación activa (billing habilitado)",
+                     "cuenta %s · proyecto %s · facturación DESACTIVADA: Cloud Run no arranca sin billing" % (cuentas[0], proyecto or "?"),
+                     "activar facturación en https://console.cloud.google.com/billing o `gcloud billing projects link %s --billing-account=...`" % proyecto)
     return medio(
         "gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "usable",
         "Cloud Run Jobs 180.000 vCPU·s/mes gratis (≈25 h de 2 vCPU) · Cloud Shell NO sirve: mata las sesiones no interactivas a los 40 min",
@@ -718,12 +730,23 @@ def sondear() -> dict:
     except Exception:
         cuentas = []
     _, proyecto, _ = _sh(["gcloud", "config", "get-value", "project"], timeout=15)
+    proyecto = (proyecto or "").strip()
+    # Verificar facturación (billing) del proyecto: Cloud Run no funciona sin ella.
+    facturacion_activa = False
+    if instalado and rc_g == 0 and cuentas and proyecto:
+        rc_b, out_b, _ = _sh(["gcloud", "billing", "projects", "describe", proyecto, "--format=json"], timeout=20)
+        if rc_b == 0 and out_b:
+            try:
+                billing_info = json.loads(out_b)
+                facturacion_activa = billing_info.get("billingEnabled", False)
+            except Exception:
+                facturacion_activa = False
     rc_c, out_c, _ = _sh(["gcloud", "run", "services", "list", "--format=json"], timeout=40) if cuentas else (1, "", "")
     try:
         servicios = json.loads(out_c) if rc_c == 0 and out_c else []
     except Exception:
         servicios = []
-    medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, (proyecto or "").strip(), servicios))
+    medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, proyecto, servicios, facturacion_activa))
     medios.append(medio("colab", "Google Colab / Kaggle", "requiere_alex", "Colab: 2 vCPU · 12 GB · sesiones ≤12 h · Kaggle: 4 vCPU · 30 GB · 30 h/semana", "sin API: hace falta un cuaderno lanzador que clone el repo y corra el orquestador con las claves pegadas en la sesión", "medio por diseñar (cola futura): deploy/colab/enjambre.ipynb"))
     ruta_oracle = os.environ.get("ORACLE_JSON") or RUTA_ORACLE_JSON
     try:

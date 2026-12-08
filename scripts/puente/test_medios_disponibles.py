@@ -66,6 +66,28 @@ class Clasificar(unittest.TestCase):
         self.assertEqual(d["estado"], "usable")
         self.assertIn("proy", d["detalle"])
 
+    def test_gcloud_sin_facturacion_no_es_usable_cloud_run(self):
+        """Cloud Run requiere facturación activada: sin ella no se puede usar como medio.
+        
+        (CAP1119B) La facturación está desactivada desde el 25-09-2026. Cloud Run no arranca
+        sin cuenta de facturación: se debe clasificar como 'requiere_alex' no como 'usable'."""
+        d = M.clasificar_gcloud(True, ["a@b.c"], "proy", [], facturacion_activa=False)
+        self.assertEqual(d["estado"], "requiere_alex")
+        self.assertIn("facturación", d["detalle"].lower())
+
+    def test_gcloud_usable_con_facturacion_y_cloud_run_activo(self):
+        """Solo es usable cuando hay facturación activa Y servicios Cloud Run en marcha."""
+        d = M.clasificar_gcloud(True, ["a@b.c"], "proy", [{"name": "my-service", "status": "ACTIVE"}], facturacion_activa=True)
+        self.assertEqual(d["estado"], "usable")
+        self.assertIn("Cloud Run", d["capacidad"])
+
+    def test_gcloud_listo_sin_cloud_run_sin_facturacion(self):
+        """Sin facturación, Cloud Run no funciona: el medio sale como 'requiere_alex' explicando
+        que falta activar la facturación."""
+        d = M.clasificar_gcloud(True, ["a@b.c"], "proy", [], facturacion_activa=False)
+        self.assertEqual(d["estado"], "requiere_alex")
+        self.assertIn("facturación", d["detalle"].lower())
+
     def test_ningun_medio_inventa_un_estado(self):
         for m in (M.clasificar_mac(None), M.clasificar_claude(None, 1.0),
                   M.clasificar_gh(True, True, ["X"], []), M.clasificar_hf(None, None, "sin_token"),
