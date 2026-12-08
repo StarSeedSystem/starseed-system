@@ -39,6 +39,15 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from canal_mensajes import _es_tecnico
+from canal_estilo import (
+    PALABRAS_PROHIBIDAS as SYNC_PALABRAS_PROHIBIDAS,
+    LIMITE_CARACTERES,
+    para_html,
+    html_escape,
+    normalizar_nombre,
+    _tiene_prohibido as _tiene_prohibido_sin,
+    _tiene_markdown_crudo as _tiene_markdown_crudo_sin,
+)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:

@@ -8,7 +8,7 @@ from typing import Any
 
 
 # ── Palabras y nombres prohibidos §8.6 ────────────────────────────────────
-PALABRAS_PROHIBIDAS = frozenset(
+PALABRAS_PROHIBIDAS: frozenset[str] = frozenset(
     {
         "ola",
         "frente",
@@ -26,27 +26,39 @@ PALABRAS_PROHIBIDAS = frozenset(
         "canal3",
         "reintento",
         "reintent",
+        "alex",
     }
 )
 
 
 # ── Nombre: Maggasukha (nunca «Alex») ─────────────────────────────────────
 def normalizar_nombre(texto: str) -> str:
-    """Reemplaza 'Alex' por 'Maggasukha' y quita saludos no humanos."""
-    t = re.sub(r"(?i)\bAlex\b", "Maggasukha", texto)
-    t = re.sub(r"\bHola\b", "", t, flags=re.IGNORECASE)
-    t = re.sub(r"\bAdiós\b", "", t, flags=re.IGNORECASE)
-    t = re.sub(r"\bHasta\b", "", t, flags=re.IGNORECASE)
-    return t
+    """Reemplaza 'Alex' por 'Maggasukha'. Quita saludos no humanos."""
+    t = texto
+    t = re.sub(r"(?i)\b[Aa]lex\b", "Maggasukha", t)
+    t = re.sub(r"(?i)\bHola\b\s*", "", t)
+    t = re.sub(r"(?i)\bAdiós\b\s*", "", t)
+    t = re.sub(r"(?i)\bHasta\b\s*", "", t)
+    return t.strip()
 
 
 # ── Filtro de salida: markdown → HTML, truncado, resumen ──────────────────
 LIMITE_CARACTERES = 600
 LIMITE_PIE = 1024
 
+# ── Instrucción de sistema común (§8.1) ───────────────────────────────────────
+INSTRUCCION = """Eres el canal de diseño de MetaGenesis. Escribe para Maggasukha en español natural,
+frases cortas, sin jerga interna. No saludes, no despidas. Usa viñetas • y HTML simple.
+Maggasukha es el nombre correcto, nunca «Alex», nunca «Canal 3», nunca palabras como ola, frente,
+encargo, cola, A1, Mac, puerta, commit, SHA, orquestador, enjambre, NotebookLM, reintento.
+Siempre cita el caso con #n al inicio si hay un número. Tu respuesta debe ser ≤ 600 caracteres.
+Si el texto es largo, ofrece un enlace a documento o imagen en lugar de texto adicional."""
+
+# ── Plantillas literales (antes de las funciones) ───────────────────────────
+
 
 def para_html(texto: str) -> str:
-    """Escapa HTML y pasa markdown corto a etiquetas <b>."""
+    """Escapa HTML y convierte markdown a HTML simple."""
     t = html_escape(texto)
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
     t = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(?!\d)", "", t)
@@ -78,8 +90,12 @@ def _tiene_prohibido(texto: str) -> bool:
 
 
 def _tiene_markdown_crudo(texto: str) -> bool:
-    """Detecta si hay markdown sin escapar tipo ** o # sin formato."""
-    return bool(re.search(r"\*\*", texto) or re.search(r"(?m)^\s{0,3}#{1,6}\s+(?!\d)", texto))
+    """Detecta si hay markdown sin escapar (** o # que no se convertirá a HTML)."""
+    if "**" in texto:
+        return True
+    if re.search(r"(?m)^\s{0,3}#{1,6}\s+(?!\d)", texto):
+        return True
+    return False
 
 
 def _resumir_con_modelo_gratis(texto: str) -> str:
@@ -96,28 +112,33 @@ def _resumir_con_modelo_gratis(texto: str) -> str:
 
 def filtrar_salida(texto: str, *, forzar_resumen: bool = False) -> dict[str, Any]:
     """Aplica el filtro de salida completo.
-
+    
     Devuelve un dict con:
     - texto_procesado: el texto listo para enviar
-    - cambio_nombre: True si se normalizó el nombre
+    - cambio_nombre: True si se normalizó el nombre (Alex → Maggasukha)
     - prohibido_detectado: lista de palabras prohibidas halladas
     - resumen: True si se truncó o resumió
     """
-    cambio_nombre = False
-    texto = normalizar_nombre(texto)
-
-    if "Maggasukha" in texto and "Alex" not in texto:
-        cambio_nombre = True
-
-    prohibido = [p for p in PALABRAS_PROHIBIDAS if p in texto.lower()]
-    texto = para_html(texto)
-    texto = cortar(texto, LIMITE_CARACTERES)
-
-    if len(texto) < LIMITE_CARACTERES and not forzar_resumen:
-        texto_final = texto
+    if not texto:
+        return {
+            "texto_procesado": "",
+            "cambio_nombre": False,
+            "prohibido_detectado": [],
+            "resumen": False,
+        }
+    
+    cambio_nombre = "Alex" in texto or "alex" in texto.lower()
+    texto_limpio = normalizar_nombre(texto)
+    
+    prohibido = [p for p in PALABRAS_PROHIBIDAS if p in texto_limpio.lower()]
+    
+    texto_html = para_html(texto_limpio)
+    
+    if len(texto_html) <= LIMITE_CARACTERES and not forzar_resumen:
+        texto_final = texto_html
         resumen = False
     else:
-        texto_final = _resumir_con_modelo_gratis(texto)
+        texto_final = _resumir_con_modelo_gratis(texto_html)
         resumen = True
 
     return {
@@ -153,20 +174,21 @@ RESULTADO_CASO_TEXTO = "✅ {titulo}: {resultado}"
 
 __all__ = [
     "PALABRAS_PROHIBIDAS",
+    "INSTRUCCION",
+    "LIMITE_CARACTERES",
+    "LIMITE_PIE",
     "normalizar_nombre",
     "para_html",
     "html_escape",
     "cortar",
     "_tiene_prohibido",
+    "_tiene_markdown_crudo",
     "_resumir_con_modelo_gratis",
     "filtrar_salida",
     "EJEMPLO_ANTERIOR",
     "EJEMPLO_DESPUÉS",
-    "LIMITE_CARACTERES",
-    "LIMITE_PIE",
     "PETICION_RECIBIDA_TEXTO",
     "AVANCE_CASO_TEXTO",
     "DECISION_CASO_TEXTO",
     "RESULTADO_CASO_TEXTO",
-    "_tiene_markdown_crudo",
 ]

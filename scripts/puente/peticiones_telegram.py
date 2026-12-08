@@ -62,6 +62,14 @@ from peticiones_notebooklm import (
     drive,
 )
 import peticiones_llm as PLLM
+from canal_estilo import (
+    filtrar_salida,
+    normalizar_nombre,
+    PALABRAS_PROHIBIDAS as CANAL_PALABRAS_PROHIBIDAS,
+    LIMITE_CARACTERES,
+    para_html,
+    html_escape,
+)
 
 import higgsfield_aprobado as hfa
 import salud_directores as SD
@@ -1171,7 +1179,9 @@ def responder(p: dict[str, Any]) -> None:
     texto, modelo = llm([{"role": "system", "content": sistema}, *historial, {"role": "user", "content": p["texto"]}])
     if not texto:
         raise RuntimeError("los modelos gratuitos no respondieron")
-    texto = _filtro_nombre(texto)
+    # Aplica filtro de salida del canal de diseño (CAN1130 §8)
+    texto_filtrado = filtrar_salida(texto, forzar_resumen=False)
+    texto = normalizar_nombre(texto_filtrado["texto_procesado"])
     actualizar(p["id"], respuesta=texto, modelo=modelo)
     _recordar_pregunta_abierta(texto, p["texto"])
     decir(texto, modelo)
