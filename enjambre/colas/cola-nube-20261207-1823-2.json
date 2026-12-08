@@ -1,0 +1,153 @@
+{
+ "ola": "nube-20261207",
+ "tareas": [
+  {
+   "id": "CAN1130C",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Una petición = una tarjeta editada; «Entendí…»; resultado con contenido; fallos sin contradicciones; enrutador limpio",
+   "archivos": [
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/canal_enrutador.py",
+    "scripts/puente/test_canal_enrutador.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Reescribe recibir() como un enrutador en canal_enrutador.py con este orden: comando → caso (#n, hilo, callback) → respuesta corta → pregunta (💬) → petición. Quita «Recibido ✓ Lo atiende MetaGenesis…», «El modo de encargo por frentes… no está listo», «En marcha en NotebookLM…» y «Listo ✓ También quedó en el cuaderno» como mensajes sueltos: UNA tarjeta 📝 «Entendí: … Lo hago así: …» que se edita a ✅ con el resultado en 3-6 líneas (resumen del informe o de la respuesta, no solo un enlace). Una petición nunca se guarda como preferencia salvo que empiece por «recuerda», «siempre» o «a partir de ahora»; limpia en preferencias.json las claves «preferencia» y «siempre» mal guardadas (copia antes). Fallo: UNA tarjeta ⚠️ con botones Reintentar/Dejarlo; se elimina la pareja contradictoria «No pude… lo reintento» + «Retiro de la cola…» (PET1130B). Pruebas §10.2 y §10.6.",
+   "revisor_quitadas": [
+    "CAN1130B"
+   ],
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "id": "CON1206B",
+   "ola": "CON1206",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/chats.json",
+    "scripts/puente/fichas_canales.py",
+    "scripts/puente/verificar_canales.py",
+    "scripts/puente/directores_especialidad.py",
+    "scripts/puente/test_canal_contactos_con1206b.py"
+   ],
+   "titulo": "Canal «Contactos y difusión»: registro en los medios de Python (fichas por medio y verificador)",
+   "prompt": "Maggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nHaz que el canal `contactos` exista para todos los medios que lee Python:\n1) `chats.json`: `_ficha.canales` incluye `contactos`; si hay otras listas de canales, también.\n2) `fichas_canales.py`: `CANALES` incluye `contactos` y su ficha (lo que cada medio —hermes, antigravity, codex, claude, cartero, telegram, astraura, metagenesis— debe saber del canal: nombre, para qué sirve, reglas del §5 del contrato, cómo se responde). `entregar(medio, \"contactos\")` devuelve una ficha completa para cada medio.\n3) `verificar_canales.py`: comprueba también el canal nuevo; si su bot de Telegram aún no tiene clave, informa «pendiente de bot (lo crea Maggasukha)» y NO lo cuenta como fallo de los otros medios.\n4) `directores_especialidad.py`: especialidad `contactos` (búsqueda de referencias, contexto de redes, redacción empática, seguimiento) para que el reparto de tareas por especialidad la conozca.\n5) `test_canal_contactos_con1206b.py`: el canal está en las cuatro piezas; la ficha de cada medio menciona que nada se envía sin aprobación; un canal inventado se rechaza. Corre `python3 -m pytest -q scripts/puente/test_canal_contactos_con1206b.py` y los tests existentes de `fichas_canales` y `verificar_canales`.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (usa carpetas temporales e inyecta dependencias). No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres pruebas. Datos de personas reales NUNCA en el repositorio: solo en el almacén privado del alcance. Nada se envía a nadie sin aprobación humana. No instales nada en el A1 ni apliques migraciones: eso lo hace la dirección."
+  },
+  {
+   "prioridad": 97,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "revisor": {
+    "origen": "EFI1205A-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "EFI1205A-d1-d2",
+   "titulo": "El director optimizador corre de verdad y mejora los flujos de trabajo de toda MetaGenesis (parte 1 de 2) (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/autocuracion_mando.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «agrega o mejora los directores que mejoren progresivamente la eficiencia, capacidades y contextos de los flujos de trabajo de toda MetaGenesis… para mejorar la calidad profesional y reducir el consumo innecesario, perfeccionando y especializando cada proceso, agente, bot, reglas, conexiones, uso de capacidades y funciones de autoenrutamiento inteligente relativo al contexto y caso, abriendo y sincronizando canales y medios, analizando cada funcionamiento para buscar mejoras… y que se supervise y verifique que los resultados sean los mejores posibles… autoprogramados inteligentemente como directores».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12): el director optimizador YA ESTÁ ESCRITO y nadie lo llama. Existen `optimizador_metricas.py` (métricas puras, §2 del contrato `architecture/director-optimizador.md`), `optimizador_reglas.py` (reglas R1–R8 → hallazgos), `optimizador_experimentos.py` (cada cambio se abre con métricas base y se confirma o se deshace solo) y `optimizador_panel.py` (panel de modelos gratuitos que propone mejoras y las convierte en tareas `OPZ…`). Ningún archivo los importa, no hay estado en `~/.starseed`, y en la agenda de directores (`autocuracion_mando.py`, `_accion_director`) el tipo «optimizador» solo devuelve el texto «optimizador: build/rendimiento revisado». El modelo a seguir es el vigía de resultados (`vigia_resultados.py`, SIS1205A): pasada con cerrojo, lanzada en segundo plano desde la agenda, con pulso de una línea.\n\nQUÉ HACER:\n1) `scripts/puente/director_optimizador.py`: una pasada = cargar fuentes → `medir` → `diagnosticar` → cerrar los experimentos vencidos (confirmar o deshacer) → pedir propuestas al panel → encolar como mucho las tareas del día en su cola propia → guardar estado (`~/.starseed/optimizador-estado.json`) y un pulso de una línea. Con cerrojo, modo `--seco` y sin lanzar nunca una excepción hacia la agenda.\n2) La agenda: el tipo «optimizador» lanza esa pasada en segundo plano (como `_vigia_resultados_en_fondo`) y enseña el pulso anterior. Ritmo y enfriamiento los que ya trae `agenda_directores.py`.\n3) Amplía métricas y reglas a lo que pide (cada regla nueva con su prueba y su evidencia, sin romper R1–R8): (a) consumo por tarea integrada (intentos, minutos, y tokens donde se sepan) por modelo y por tipo de tarea; (b) intentos tirados por causa (medio caído, puerta sin terminar, sin cambios); (c) capacidad ociosa por medio (Cloudroom con créditos sin usar, nube, A1, Maggabox) frente a la Mac saturada; (d) qué modelo acierta en qué tipo de tarea, para proponer cambios de enrutado POR CONTEXTO; (e) tamaño del encargo frente al acierto, para recortar contexto que no ayuda.\n4) Toda mejora que cambie una perilla va como experimento con su métrica objetivo: si no mejora, se deshace sola. Lo que no sea una perilla (reglas nuevas, especializar un agente, abrir un canal) va como tarea con la evidencia.\n5) Pruebas con fuentes y panel inyectados: pasada completa, tope diario, experimento que se confirma y uno que se deshace, agenda que lanza la pasada, y que un fallo del panel no tumba la pasada. Actualiza el contrato.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 1 DE 2 (la dirección dividió EFI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/director_optimizador.py, scripts/puente/autocuracion_mando.py, scripts/puente/optimizador_metricas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió EFI1205A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/autocuracion_mando.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "dependencias_ya_en_main": [
+    "EFI1205A-d1-d1"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "BIB1201Bb-d2",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 2 de 2)",
+   "archivos": [
+    "src/components/library/__tests__/capas-cuenta-panel.test.tsx",
+    "src/app/(app)/library/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "revisor_quitadas": [
+    "BIB1201Bb-d1"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "segundos": 72,
+   "t": "2026-12-05 14:28:24",
+   "revisado_por": "revisor-bloqueadas",
+   "medio": "nube",
+   "t_reasignada": 1796228370.8611672,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "id": "BIB1201Bd",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts",
+    "src/lib/library/__tests__/capas-cuenta.test.ts",
+    "src/components/library/capas-cuenta-panel.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx, src/components/library/__tests__/capas-cuenta-panel.test.tsx, src/app/(app)/library/page.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201Bb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts, src/lib/library/__tests__/capas-cuenta.test.ts, src/components/library/capas-cuenta-panel.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47685402643`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47655962107) falla «tsc»: /bin/bash -e {0}\n2026-12-06T13:37:52.3528831Z env:\n2026-12-06T13:37:52.3529386Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-12-06T13:37:52.3529887Z   DO_NOT_TRACK: 1\n2026-12-06T13:37:52.3530330Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-12-06T13:37:52.3530870Z ##[endgroup]\n2026-12-06T13:41:24.2757913Z ##[error]src/lib/metagenesis/conexion.ts(183,13): error TS2322: Type '\"tunel\" | \"a1\" | \"entorno-alterno\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.2768199Z   Type '\"a1\"' is not assignable to type '\"tunel\" | \"motor-local\" | \"esta-pagina\" | \"entorno-alterno\"'.\n2026-12-06T13:41:24.9120084Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47685402643:refs/remotes/origin/nube/47685402643\"` y `git cherry-pick --no-commit a116a4af7c57`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/capas-cuenta-panel.tsx, src/lib/library/__tests__/capas-cuenta.test.ts, src/lib/library/capas-cuenta.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BIB1201Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47685402643",
+   "dependencias_ya_en_main": [
+    "BIB1201A"
+   ]
+  },
+  {
+   "id": "COL1207A",
+   "ola": "COL1207",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/puerta_datos.py",
+    "scripts/puente/nodo_metagenesis.py",
+    "scripts/puente/instalar_trabajador.sh",
+    "scripts/puente/test_alta_nodo_puerta_col1207a.py"
+   ],
+   "titulo": "Un aparato nuevo que se instala como trabajador entra solo en la puerta de datos y no se elige líder a solas",
+   "prompt": "Medido el 07-12 al instalar la Maggabox como trabajador (nodo neurona-392ff7): 1) `nodo_metagenesis.py registrar` lo dio de alta en las tablas, pero la puerta de datos del A1 no lo conocía, así que la Mac y el A1 (que van por la puerta) nunca lo vieron ni le prestaron tareas; hubo que hacer a mano el alta en `/v1/admin/nodos` que `puerta_datos.py alta-nodos` solo hace para la Mac y el A1. 2) Mientras la puerta lo rechazaba, el nodo cayó a «tablas» y se declaró líder a solas («SOY YO — arriendo en la base · Nodos vivos: neurona-392ff7») mientras la Mac y el A1 elegían otro líder por la puerta.\nHaz: a) `puerta_datos.py alta-nodos` acepta `--nodo <id> --huella <64 hex>` (y `--medio`) y, sin argumentos, da de alta también todo nodo registrado en las tablas que falte en la puerta; b) `nodo_metagenesis.py registrar` hace esa alta en la puerta cuando hay `PUERTA_DATOS_FICHA_ADMIN`; c) `instalar_trabajador.sh` dice en una línea el comando exacto de la Mac para las dos altas; d) un nodo que cae al bus o a las tablas porque la puerta lo rechaza NO reclama el liderazgo si en la última hora vio un líder por la puerta: sigue de seguidor y reintenta la puerta. Pruebas sin red: alta con argumentos, alta de los que faltan y la regla de no reclamar el liderazgo tras un rechazo.\nREGLAS: las pruebas nunca tocan la puerta real, Supabase, el A1, la red ni credenciales (HTTP inyectado). No imprimas fichas ni huellas completas. No escribas fuera de tu worktree. No debilites pruebas."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1207-122331.json": [
+   "CON1206B",
+   "EFI1205A-d1-d2",
+   "COL1207A",
+   "BIB1201Bb-d2",
+   "BIB1201Bd",
+   "CAN1130C"
+  ]
+ }
+}
