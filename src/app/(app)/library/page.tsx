@@ -136,6 +136,19 @@ import { emitAttach, openComposer } from "@/lib/share/bridge";
 import { FilePreview, type FileLike } from "@/components/files/file-preview";
 import { toast } from "sonner";
 
+// ── Capas de mi cuenta (BIB1201B): registro de capas por cuenta en
+// entity_state (solo punteros) y panel del árbol categorías → proyectos →
+// etapas → archivos. Cableado en la pestaña «Mi Biblioteca». ──
+import { currentUserRef, getEntityState, setEntityState } from "@/lib/sync/entity-state";
+import {
+  CAPA_PRODUCCION_STARSEED,
+  capasPorDefecto,
+  type CapaCuenta,
+  leerCapasCuenta,
+  registrarCapasCuenta,
+} from "@/lib/library/capas-cuenta";
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
+
 // ── Biblioteca por entidad (Adenda 64): área NUEVA y separada de la Librería.
 // Conmutador superior "Librería | Biblioteca" — ver architecture/libreria-biblioteca-sync.md
 import { EntityLibraryPanel } from "@/components/library/entity-library-panel";
@@ -1621,6 +1634,32 @@ function LibraryContent() {
   // Buscador grande del hero: filtra los paquetes instalables en vivo.
   const [storeQuery, setStoreQuery] = useState("");
 
+  // Capas registradas de la cuenta (solo punteros en entity_state).
+  const [capas, setCapas] = useState<CapaCuenta[]>([]);
+  const [capasLoading, setCapasLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const ref = await currentUserRef();
+      if (!ref || !alive) {
+        setCapasLoading(false);
+        return;
+      }
+      const existentes = await leerCapasCuenta(ref.id);
+      if (!alive) return;
+      setCapas(existentes);
+      if (existentes.length === 0) {
+        await registrarCapasCuenta(ref.id, capasPorDefecto());
+        if (!alive) return;
+        setCapas(capasPorDefecto());
+      }
+      setCapasLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   // Ficha detallada (App Store / Play Store) — modal.
   const [detailItem, setDetailItem] = useState<LibraryDetailItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -1858,6 +1897,17 @@ function LibraryContent() {
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
+
+          {/* Capas de mi cuenta: árbol de categorías → proyectos → etapas → archivos. */}
+          <GlassCard className="w-full">
+            {capasLoading ? (
+              <div className="p-4 flex items-center justify-center text-muted-foreground">
+                Cargando capas de tu cuenta…
+              </div>
+            ) : (
+              <CapasCuentaPanel capas={capas} arbol={null} />
+            )}
+          </GlassCard>
         </TabsContent>
 
         {/* FUENTES + servidor/almacenamiento/cerebros */}
