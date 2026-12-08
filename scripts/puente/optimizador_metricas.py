@@ -370,7 +370,7 @@ def _tasa_reversion_modelos(fuentes, ahora):
             tasa = d["reversiones"] / d["total"] if d["total"] else None
             out[m] = {"total": d["total"], "reversiones": d["reversiones"], "tasa": round(tasa, 3) if tasa is not None else None}
     if not out:
-        return {}, None
+        return {}, "ningún modelo con 3+ lotes en ventana de 7 días"
     return out, None
 
 
@@ -384,7 +384,7 @@ def _latencia_peticion_publicacion(fuentes, ahora):
     for f in historial:
         if (f.get("_t") or 0) < desde:
             continue
-        v = f.get("latencia_peticion_publicacion") or f.get("latencia")
+        v = f.get("latencia_peticion_publicacion") if f.get("latencia_peticion_publicacion") is not None else f.get("latencia")
         if isinstance(v, (int, float)):
             vals.append(float(v))
     if not vals:
@@ -872,7 +872,7 @@ def cargar_fuentes(raiz, home, ahora=None, ventana_h=6):
         if d is not None:
             fuentes[clave] = d
 
-    hist_path = os.path.expanduser("~/.starseed/produccion/historial.jsonl")
+    hist_path = os.path.join(home, ".starseed", "produccion", "historial.jsonl")
     hist = _leer_jsonl_desde_el_final(hist_path, ahora_ep - 7 * 24 * 3600)
     if hist:
         fuentes["produccion_historial"] = hist
