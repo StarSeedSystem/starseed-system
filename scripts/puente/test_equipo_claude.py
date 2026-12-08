@@ -300,5 +300,87 @@ class LlamarConRelevo(unittest.TestCase):
         pass  # Se implementará cuando se definan qué motores leen imágenes
 
 
+class LimiteModelo(unittest.TestCase):
+    """LIM1206B: límite por modelo (fable, opus, sonnet, haiku)."""
+
+    def test_fin_de_limite_entiende_fecha_y_zona_horaria(self):
+        """«resets Dec 12 at 4am (America/Mexico_City)»: fecha y zona horaria."""
+        # Dec 12, 4:00am CDMX = 10:00 UTC
+        import time
+        fin = Q.fin_de_limite("You've hit your Fable limit · resets Dec 12 at 4am (America/Mexico_City)",
+                              time.mktime((2026, 12, 6, 20, 55, 0, 0, 0, -1)))
+        # epoch esperado: 1797069600 (Dec 12 2026 10:00:00 UTC)
+        esperado = 1797069600.0
+        self.assertEqual(int(fin), int(esperado + 180))  # +180 margen
+
+    def test_fin_de_limite_sin_zona_horaria_usa_hora_local(self):
+        """«resets 2:40am»: solo hora, usa zona local."""
+        import time
+        ahora = time.mktime((2026, 12, 6, 0, 22, 0, 0, 0, -1))
+        fin = Q.fin_de_limite("You've hit your 5-hour limit · resets 2:40am", ahora)
+        # 2:40 del día 6, con margen de 3 min = 2:43
+        self.assertEqual(time.strftime("%d %H:%M", time.localtime(fin)), "06 02:43")
+
+    def test_fin_de_limite_con_fecha_sin_zona_usa_fecha_local(self):
+        """«resets Dec 12 at 4am» sin zona: usa la fecha mencionada, hora local."""
+        import time
+        ahora = time.mktime((2026, 12, 6, 23, 0, 0, 0, 0, -1))
+        fin = Q.fin_de_limite("You've hit your limit · resets Dec 12 at 4am", ahora)
+        # Dec 12 a las 4am local (el mensaje dice "Dec 12"), con margen de 3 min
+        self.assertEqual(time.strftime("%d %H:%M", time.localtime(fin)), "12 04:03")
+
+    def test_límite_se_guarda_por_modelo(self):
+        """LIM1206B: anotar_limite guarda el límite bajo la clave del modelo."""
+        with tempfile.TemporaryDirectory() as casa:
+            hasta = 1797069600.0
+            Q.anotar_limite(hasta, "aviso Fable", modelo="fable", casa=casa)
+            data = json.load(open(os.path.join(casa, "limite.json")))
+            self.assertEqual(float(data.get("fable")), hasta)
+
+    def test_limite_hasta_devuelve_límite_por_modelo(self):
+        """limite_hasta(modelo=...) devuelve el límite específico del modelo."""
+        with tempfile.TemporaryDirectory() as casa:
+            hasta_fable = 1797069600.0 + 3600
+            hasta_opus = 1797069600.0 + 7200
+            with open(os.path.join(casa, "limite.json"), "w") as f:
+                json.dump({"fable": hasta_fable, "opus": hasta_opus}, f)
+
+            ahora = 1797069000.0  # antes de ambos
+            self.assertEqual(Q.limite_hasta(casa=casa, modelo="fable", ahora=ahora), hasta_fable)
+            self.assertEqual(Q.limite_hasta(casa=casa, modelo="opus", ahora=ahora), hasta_opus)
+
+    def test_llamar_con_relevo_prueba_otro_modelo_claude_si_descansa(self):
+        """LIM1206B: si fable descansa, releva a opus antes de ir a Gemini (clase test sin red)."""
+        fin = 1797069600.0 + 3600  # en el futuro
+        with tempfile.TemporaryDirectory() as casa:
+            json.dump({"fable": fin}, open(os.path.join(casa, "limite.json"), "w"))
+
+            def run(cmd, **k):
+                return _R({"result": "ok", "usage": {"input_tokens": 10, "output_tokens": 20},
+                           "modelUsage": {"claude-opus-5-5": {}}})
+
+            r = Q.llamar_con_relevo("direccion-creativa", "escribe algo", run=run, casa=casa, cerrojo=_Sin)
+            self.assertTrue(r["ok"])
+            # fable descansa por límite; se prueba opus (otro modelo de nivel direccion)
+            self.assertEqual(r["modelo"], "opus")
+
+
+class LlamarSinRun(unittest.TestCase):
+    """EQC1206R: llamar_con_relevo debe poder pasar run=None."""
+
+    def test_llamar_con_run_none_usa_el_valor_por_defecto(self):
+        """Si el código pasa run=None explícitamente, se usa correr_en_grupo internamente."""
+        # Esto falla con TypeError si llamar no maneja run=None correctamente
+        with tempfile.TemporaryDirectory() as casa:
+            # La llamada no llega a ejecutar por falta de claude bin, pero run=None debe
+            # no causar TypeError
+            try:
+                r = Q.llamar("direccion-guion", "x", run=None, casa=casa, cerrojo=_Sin)
+                # Si llega aquí, el error es otro (claude no disponible), no TypeError
+                self.assertIn("modelo", r)  # tiene el modelo devuelto
+            except TypeError as e:
+                self.fail(f"llamar con run=None causó TypeError: {e}")
+
+
 if __name__ == "__main__":
     unittest.main()
