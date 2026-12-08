@@ -37,6 +37,7 @@ import json
 import os
 import shutil
 import subprocess
+import tarfile
 import sys
 import time
 
@@ -282,8 +283,19 @@ def ejecutar_render_remoto(
 
     carpeta_salida = spec.get("salida", "salida")
 
+    # Crear tar con los archivos necesarios para el render remoto
+    tar_name = f"render_assets_{spec['escena']}.tar.gz"
+    with tarfile.open(tar_name, "w:gz") as tar:
+        for nombre in archivos:
+            if nombre == os.path.basename(spec_path):
+                tar.add(spec_path, arcname=nombre)
+            elif nombre == os.path.basename(motor_py_path):
+                tar.add(motor_py_path, arcname=nombre)
+
     orden = f"cd ~ && rm -rf salida && mkdir -p salida && cd salida && "
-    orden += f"blender -b -P {motor_py_path} -- {spec_path} 2>&1 | tee render.log"
+    orden += f"tar xzf {tar_name} && rm {tar_name} && "
+    orden += f"flock -x blender -b -P motor.py -- spec.json "
+    orden += f"-o estado.json 2>&1 | tee render.log"
 
     rc, out = remoto(nodo, orden, timeout=tope + 60)
 
