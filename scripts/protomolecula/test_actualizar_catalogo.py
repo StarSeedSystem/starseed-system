@@ -79,10 +79,22 @@ class LecturaTS(unittest.TestCase):
         for e in es:
             self.assertIn(e.fuente, {"github-releases", "github-tags", "npm", "pypi", "flathub", "web"})
             self.assertTrue(e.licencia, e.id)
-        # la línea se regenera idéntica: reescribir sin cambios no toca nada
         lineas = texto.split("\n")
         for e in es:
             self.assertEqual(ac.linea_actualizacion(e, e.version, e.fecha), lineas[e.linea], e.id)
+
+    def test_todas_las_entradas_tienen_sangria_consistente(self):
+        texto = ac.CATALOGO.read_text("utf-8")
+        ids_encontrados = []
+        for n, linea in enumerate(texto.split("\n"), 1):
+            if 'id: "' in linea:
+                leading_space = len(linea) - len(linea.lstrip())
+                if leading_space != 4:
+                    self.fail(f"Línea {n} tiene {leading_space} espacios de sangría (esperado 4): {linea[:60]}...")
+                ids_encontrados.append((n, linea))
+        ids_test = re.findall(r'(?m)^    id: "', texto)
+        self.assertEqual(len(ids_encontrados), len(ids_test), 
+                        f"Hay {len(ids_encontrados) - len(ids_test)} entradas con sangría incorrecta")
 
 
 class GitHub(unittest.TestCase):
