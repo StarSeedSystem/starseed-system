@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Instrucción de sistema común para el canal de diseño: voz Maggasukha,
+filtro de salida, plantillas literales y límites de longitud (CAN1130 §8)."""
+import re
+import html
+from typing import Any
+
+
+# ── Palabras y nombres prohibidos §8.6 ────────────────────────────────────
+PALABRAS_PROHIBIDAS = frozenset(
+    {
+        "ola",
+        "frente",
+        "encargo",
+        "cola",
+        "a1",
+        "mac",
+        "puerta",
+        "commit",
+        "sha",
+        "orquestador",
+        "enjambre",
+        "notebooklm",
+        "canal 3",
+        "canal3",
+        "reintento",
+        "reintent",
+    }
+)
+
+
+# ── Nombre: Maggasukha (nunca «Alex») ─────────────────────────────────────
+def normalizar_nombre(texto: str) -> str:
+    """Reemplaza 'Alex' por 'Maggasukha' y quita saludos no humanos."""
+    t = re.sub(r"(?i)\bAlex\b", "Maggasukha", texto)
+    t = re.sub(r"\bHola\b", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bAdiós\b", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bHasta\b", "", t, flags=re.IGNORECASE)
+    return t
+
+
+# ── Filtro de salida: markdown → HTML, truncado, resumen ──────────────────
+LIMITE_CARACTERES = 600
+LIMITE_PIE = 1024
+
+
+def para_html(texto: str) -> str:
+    """Escapa HTML y pasa markdown corto a etiquetas <b>."""
+    t = html_escape(texto)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(?!\d)", "", t)
+    t = re.sub(r"(?m)^(\s*)[*-]\s+", r"\1• ", t)
+    return t
+
+
+def html_escape(text: str) -> str:
+    """Minimal HTML escape for safety."""
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def cortar(texto: str, limite: int) -> str:
+    """Corta texto a límite y añade «…» si se recorta."""
+    if len(texto) <= limite:
+        return texto
+    return texto[: limite - 1].rstrip() + "…"
+
+
+def _tiene_prohibido(texto: str) -> bool:
+    """Detecta palabras prohibidas en el texto."""
+    texto_lower = texto.lower()
+    return any(p in texto_lower for p in PALABRAS_PROHIBIDAS)
+
+
+def _tiene_markdown_crudo(texto: str) -> bool:
+    """Detecta si hay markdown sin escapar tipo ** o # sin formato."""
+    return bool(re.search(r"\*\*", texto) or re.search(r"(?m)^\s{0,3}#{1,6}\s+(?!\d)", texto))
+
+
+def _resumir_con_modelo_gratis(texto: str) -> str:
+    """Resumen genérico cuando el texto supera el límite: se toma solo la parte esencial."""
+    lines = texto.split("\n")
+    esencial = []
+    for line in lines:
+        if len(" ".join(esencial + [line])) > LIMITE_CARACTERES:
+            break
+        esencial.append(line)
+    resultado = " ".join(esencial)
+    return cortar(resultado, LIMITE_CARACTERES)
+
+
+def filtrar_salida(texto: str, *, forzar_resumen: bool = False) -> dict[str, Any]:
+    """Aplica el filtro de salida completo.
+
+    Devuelve un dict con:
+    - texto_procesado: el texto listo para enviar
+    - cambio_nombre: True si se normalizó el nombre
+    - prohibido_detectado: lista de palabras prohibidas halladas
+    - resumen: True si se truncó o resumió
+    """
+    cambio_nombre = False
+    texto = normalizar_nombre(texto)
+
+    if "Maggasukha" in texto and "Alex" not in texto:
+        cambio_nombre = True
+
+    prohibido = [p for p in PALABRAS_PROHIBIDAS if p in texto.lower()]
+    texto = para_html(texto)
+    texto = cortar(texto, LIMITE_CARACTERES)
+
+    if len(texto) < LIMITE_CARACTERES and not forzar_resumen:
+        texto_final = texto
+        resumen = False
+    else:
+        texto_final = _resumir_con_modelo_gratis(texto)
+        resumen = True
+
+    return {
+        "texto_procesado": texto_final,
+        "cambio_nombre": cambio_nombre,
+        "prohibido_detectado": prohibido,
+        "resumen": resumen,
+    }
+
+
+# ── Ejemplo antes/after §8.2 ─────────────────────────────────────────────
+
+EJEMPLO_ANTERIOR = (
+    "Hola Alex. Desde el **Canal 3**… 1. **Sincronización con el Cuaderno StarSeed:**…"
+)
+"""Texto antes del filtro: 1.034 caracteres, saluda a Alex, usa markdown crudo."""
+
+EJEMPLO_DESPUÉS = (
+    "📝 Entendí: quieres saber cómo va lo que pediste el 25-11 (ideas, guiones y storyboards de las propuestas). "
+    "Va así: ✅ inventario hecho, 🔄 guiones de los casos #4 y #5 esperando tu validación. "
+    "Te aviso aquí cuando haya algo que ver."
+)
+"""Texto después del filtro: ≤ 600 caracteres, nombre Maggasukha, HTML, sin jerga."""
+
+
+# ── Plantillas literales §4 (texto con {} que los agentes llenan) ─────────
+
+PETICION_RECIBIDA_TEXTO = "📝 Entendí: {entendido}{caso}"
+AVANCE_CASO_TEXTO = "🔄 #{numero} · {nombre} — {fase_anterior} → {fase_nueva}: {que_se_hizo}"
+DECISION_CASO_TEXTO = "❓ #{numero} · {nombre}: {pregunta}\nA) {opcion_a}  ·  B) {opcion_b}"
+RESULTADO_CASO_TEXTO = "✅ {titulo}: {resultado}"
+
+
+__all__ = [
+    "PALABRAS_PROHIBIDAS",
+    "normalizar_nombre",
+    "para_html",
+    "html_escape",
+    "cortar",
+    "_tiene_prohibido",
+    "_resumir_con_modelo_gratis",
+    "filtrar_salida",
+    "EJEMPLO_ANTERIOR",
+    "EJEMPLO_DESPUÉS",
+    "LIMITE_CARACTERES",
+    "LIMITE_PIE",
+    "PETICION_RECIBIDA_TEXTO",
+    "AVANCE_CASO_TEXTO",
+    "DECISION_CASO_TEXTO",
+    "RESULTADO_CASO_TEXTO",
+    "_tiene_markdown_crudo",
+]
