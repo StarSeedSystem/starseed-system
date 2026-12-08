@@ -60,7 +60,7 @@ MAX_ESCENAS = 12
 #: Qué produce cada etapa, por plan.
 #: 02-12: «bocetos» (formas primitivas en Blender) retirado: no tenía sentido audiovisual. Vuelve con el motor v2 (BOC1202:
 #: entornos y objetos reales, maniquíes, composición por capas y revisión visual de un director) cuando la dirección lo apruebe.
-PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield"},
+PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield", "08": "montaje"},
                "IDA1201": {"01": "referencias"}}
 #: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
 NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
@@ -152,8 +152,15 @@ paleta de la marca (noche #0A0F1D, zenith #007FFF, horizonte #10B981, lógica #F
  "contexto_fijo": {"estilo_en": "", "paleta": "", "elementos_reutilizables": [""]}, "total_creditos": {"minima": 0, "media": 0, "completa": 0}}
 Reglas: solo las tomas que el documento propone para Higgsfield; nada se genera (es la preparación para aprobar).""",
     "capturas_os": """{"capturas_os": [{"pantalla": "nombre o ruta de la pantalla de StarSeed OS", "accion": "qué hacer antes de capturar",
- "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional"}]}
+  "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional"}]}
 Reglas: solo pantallas públicas o de sesión de prueba; sin datos privados; cada elemento produce PNG y vídeo WebM/MP4 1920×1080.""",
+    "montaje": """{"bloques": [{"bloque": "B01", "escenas": ["esc01", "esc02"], "duracion_estimada_s": 120}],
+  "capsulas_9x16": [{"capsula": "C01", "tema": "Semilla", "duracion_s": 55, "escenas": ["esc01"]},
+                    {"capsula": "C02", "tema": "Fruto", "duracion_s": 60, "escenas": ["esc03"]},
+                    {"capsula": "C03", "tema": "Mente", "duracion_s": 65, "escenas": ["esc05"]}],
+  "intro_canonica": {"archivo": "escena1-v4.mp4", "duracion_s": 29.6, "usar_en": [">=60s"]}}
+Reglas: monta con ffmpeg animáticas de 04, tarjetas/rótulos de 05 y línea de tiempo de 01.
+Tres cápsulas 9:16 (1080×1920). Intro canónica (29,6 s) delante en piezas ≥ 60 s. Sin Higgsfield.""",
 }
 
 
@@ -282,7 +289,7 @@ def validar(tipo, man):
     if not isinstance(man, dict):
         return False
     clave = {"referencias": "referencias", "assets": "polyhaven", "bocetos": "escenas",
-             "higgsfield": "tomas", "capturas_os": "capturas_os"}.get(tipo)
+             "higgsfield": "tomas", "capturas_os": "capturas_os", "montaje": "bloques"}.get(tipo)
     if not clave:
         return False
     lista = man.get(clave)
@@ -846,6 +853,167 @@ def producir_higgsfield(man, out, plan_id, n):
     return resumen, indice
 
 
+# ─────────────────────────────── 2e. montaje (TPR1201C) ───────────────────────────────
+
+INTRO_CANONICA = os.path.expanduser("~/starseed_memory_root/identidad/intro/escena1-v4.mp4")
+
+
+def _buscar_animaticas(bocetos_dir, escenas):
+    """Devuelve rutas de animáticas MP4 para las escenas dadas."""
+    anim_dir = os.path.join(bocetos_dir, "animaticas")
+    rutas = {}
+    for esc in escenas:
+        mp4 = os.path.join(anim_dir, "%s.mp4" % esc)
+        if os.path.exists(mp4):
+            rutas[esc] = mp4
+    return rutas
+
+
+def _buscar_rotulos(referencias_dir, escena_ids):
+    """Devuelve rutas de rótulos PNG con transparencia para las escenas."""
+    rot_dir = os.path.join(referencias_dir, "rotulos")
+    rutas = {}
+    for eid in escena_ids:
+        for ext in (".png",):
+            cand = os.path.join(rot_dir, "%s_rotulo%s" % (eid, ext))
+            if os.path.exists(cand):
+                rutas[eid] = cand
+                break
+    return rutas
+
+
+def _duracion_video(ruta):
+    """Obtiene la duración en segundos de un vídeo con ffprobe."""
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                            "-of", "default=noprint_wrappers=1:nokey=1", ruta],
+                           capture_output=True, text=True, timeout=30)
+        return float(r.stdout.strip())
+    except Exception:
+        return 0.0
+
+
+def _concat_videos_ffmpeg(entradas, salida, escala=None, intro=None):
+    """Concatena vídeos con ffmpeg. `entradas` lista de rutas. `escala` tupla (w,h) para escalar.
+    `intro` ruta opcional de vídeo de intro para anteponer."""
+    lista = tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8")
+    try:
+        items = []
+        if intro and os.path.exists(intro):
+            items.append(intro)
+        items.extend(entradas)
+        for item in items:
+            lista.write("file '%s'\n" % item.replace("'", "'\\''"))
+        lista.close()
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista.name]
+        if escala:
+            cmd += ["-vf", "scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2" % (escala[0], escala[1], escala[0], escala[1])]
+        cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", salida]
+        subprocess.run(cmd, check=False, timeout=600)
+        return os.path.exists(salida) and os.path.getsize(salida) > 0
+    finally:
+        try:
+            os.remove(lista.name)
+        except OSError:
+            pass
+
+
+def _producir_bloque(bloque, animaticas, rotulos, intro, out_dir):
+    """Produce un montaje de referencia para un bloque."""
+    nombre = seguro(bloque.get("bloque", "bloque"))
+    escenas = bloque.get("escenas") or []
+    entradas = [animaticas[esc] for esc in escenas if esc in animaticas]
+    if not entradas:
+        return None
+    rotulo_entradas = []
+    for esc in escenas:
+        rid = seguro(esc)
+        if rid in rotulos:
+            rotulo_entradas.append(rotulos[rid])
+    duracion_est = sum(_duracion_video(e) for e in entradas)
+    usa_intro = intro and duracion_est >= 60
+    salida = os.path.join(out_dir, "bloques", "%s.mp4" % nombre)
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    ok = _concat_videos_ffmpeg(entradas, salida, intro=intro if usa_intro else None)
+    return {"bloque": nombre, "archivo": os.path.basename(salida) if ok else None,
+            "duracion_estimada_s": duracion_est, "con_intro": usa_intro, "escenas": len(entradas)}
+
+
+def _producir_capsula_9x16(capsula, animaticas, rotulos, intro, out_dir):
+    """Produce una cápsula 9:16 (1080×1920)."""
+    nombre = seguro(capsula.get("capsula", "capsula"))
+    escenas = capsula.get("escenas") or []
+    entradas = [animaticas[esc] for esc in escenas if esc in animaticas]
+    if not entradas:
+        return None
+    duracion_est = sum(_duracion_video(e) for e in entradas)
+    usa_intro = intro and duracion_est >= 60
+    salida = os.path.join(out_dir, "capsulas_9x16", "%s.mp4" % nombre)
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    ok = _concat_videos_ffmpeg(entradas, salida, escala=(1080, 1920), intro=intro if usa_intro else None)
+    return {"capsula": nombre, "archivo": os.path.basename(salida) if ok else None,
+            "tema": capsula.get("tema"), "duracion_estimada_s": duracion_est,
+            "con_intro": usa_intro, "escenas": len(entradas)}
+
+
+def producir_montaje(man, out, bocetos_dir, referencias_dir):
+    """Montaje de referencia por bloques y tres cápsulas 9:16 con intro canónica en ≥60 s.
+    
+    Args:
+        man: manifiesto con bloques, capsulas_9x16, intro_canonica
+        out: carpeta de salida (08 Montaje y finales/Material de producción)
+        bocetos_dir: carpeta de 04 Bocetos (con animaticas/)
+        referencias_dir: carpeta de 05 Referencias (con rotulos/)
+    """
+    bloques = man.get("bloques") or []
+    capsulas = man.get("capsulas_9x16") or []
+    intro_cfg = man.get("intro_canonica") or {}
+    intro_archivo = intro_cfg.get("archivo") or INTRO_CANONICA
+    if not os.path.exists(intro_archivo):
+        intro_archivo = None
+        log("intro canónica no encontrada en", INTRO_CANONICA)
+    
+    todas_escenas = []
+    for b in bloques:
+        todas_escenas.extend(b.get("escenas") or [])
+    for c in capsulas:
+        todas_escenas.extend(c.get("escenas") or [])
+    
+    animaticas = _buscar_animaticas(bocetos_dir, todas_escenas)
+    rotulos = _buscar_rotulos(referencias_dir, todas_escenas)
+    
+    os.makedirs(os.path.join(out, "bloques"), exist_ok=True)
+    os.makedirs(os.path.join(out, "capsulas_9x16"), exist_ok=True)
+    
+    hechos_bloques = []
+    for b in bloques:
+        r = _producir_bloque(b, animaticas, rotulos, intro_archivo, out)
+        if r:
+            hechos_bloques.append(r)
+    
+    hechos_capsulas = []
+    for c in capsulas:
+        r = _producir_capsula_9x16(c, animaticas, rotulos, intro_archivo, out)
+        if r:
+            hechos_capsulas.append(r)
+    
+    D.escribir(os.path.join(out, "montaje.json"), {"bloques": hechos_bloques, "capsulas_9x16": hechos_capsulas})
+    
+    filas_b = ["| %s | %s | %.1f s | %s | %d |" % (h["bloque"], h["archivo"] or "—", h["duracion_estimada_s"],
+                                                    "sí" if h["con_intro"] else "no", h["escenas"]) for h in hechos_bloques]
+    filas_c = ["| %s | %s | %s | %.1f s | %s | %d |" % (h["capsula"], h["archivo"] or "—", h["tema"],
+                                                        h["duracion_estimada_s"], "sí" if h["con_intro"] else "no", h["escenas"]) for h in hechos_capsulas]
+    
+    resumen = ("Montaje: %d bloques y %d cápsulas 9:16 (intro canónica en %d piezas ≥ 60 s)" %
+               (len(hechos_bloques), len(hechos_capsulas),
+                sum(1 for h in hechos_bloques + hechos_capsulas if h["con_intro"])))
+    indice = ("# Montaje de referencia y cápsulas 9:16\n\n%s\n\n## Bloques (16:9)\n| Bloque | Archivo | Duración | Intro | Escenas |\n"
+              "|---|---|---|---|---|\n%s\n\n## Cápsulas 9:16 (1080×1920)\n| Cápsula | Archivo | Tema | Duración | Intro | Escenas |\n"
+              "|---|---|---|---|---|---|\n%s\n\nAnimáticas de 04, rótulos de 05, intro «Génesis del símbolo» (29,6 s).\n"
+              % (resumen, "\n".join(filas_b), "\n".join(filas_c)))
+    return resumen, indice
+
+
 # ─────────────────────────────── publicar con parte_avance ───────────────────────────────
 
 def ubicaciones_agRUPADAS(enlaces, out=None):
@@ -1214,6 +1382,10 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_bocetos(man, out)
         elif tipo == "capturas_os":
             resumen, indice = producir_capturas_os(man, out)
+        elif tipo == "montaje":
+            bocetos_base = os.path.join(TALLER, plan_id, "%02d" % n, "04", "material")
+            referencias_base = os.path.join(TALLER, plan_id, "%02d" % n, "05", "material")
+            resumen, indice = producir_montaje(man, out, bocetos_base, referencias_base)
         else:
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
