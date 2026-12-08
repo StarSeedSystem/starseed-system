@@ -28,7 +28,7 @@ import {
     siguienteNivelMovimiento,
     type NivelMovimiento,
 } from "./niveles";
-import { isReducedMotion, subscribePRM } from "./prm";
+import { subscribePRM } from "./prm";
 
 /** Identificador público del motor único, para registros y paneles. */
 export const MOVIMIENTO_STARSEED_ID = "starseed.movimiento-unico.v1";
@@ -101,9 +101,14 @@ export function nivelMovimientoActual(): NivelMovimiento | null {
     return nivelEnUso;
 }
 
-/** Lee la preferencia de accesibilidad del sistema (prefers-reduced-motion). Usa el singleton PRM. */
+/** Lee la preferencia de accesibilidad del sistema (prefers-reduced-motion). */
 function prefiereReducirMovimiento(): boolean {
-    return isReducedMotion();
+    if (typeof window === "undefined") return false;
+    try {
+        return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -192,7 +197,7 @@ async function generarPorKimodo(g: Gesto, nivel: NivelMovimiento): Promise<Movim
     const compartida = enVuelo.get(clave);
     if (compartida) return compartida;
     if (Date.now() < kimodoPausadoHasta || enVuelo.size >= MAX_EN_VUELO) return null;
-    const peticion = pedirAKimodo(g).then((clip) => {
+    const peticion = pedirAKimodo(g, nivel).then((clip) => {
         if (clip) guardarEnCache(clave, clip);
         return clip;
     }).finally(() => { enVuelo.delete(clave); });
@@ -200,7 +205,7 @@ async function generarPorKimodo(g: Gesto, nivel: NivelMovimiento): Promise<Movim
     return peticion;
 }
 
-async function pedirAKimodo(g: Gesto): Promise<MovimientoClip | null> {
+async function pedirAKimodo(g: Gesto, nivel: NivelMovimiento): Promise<MovimientoClip | null> {
     try {
         const resp = await fetch("/api/movimiento/generar", {
             method: "POST",
