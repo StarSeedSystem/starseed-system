@@ -9,22 +9,15 @@ vi.mock("@/lib/aurora/voz-starseed/capacidades", () => ({
   detectarCapacidades: async () => ({}),
   capacidadesEnCache: () => null,
 }));
-<<<<<<< HEAD
 vi.mock("../prm", () => ({
   isReducedMotion: () => false,
   subscribePRM: (fn: (activo: boolean) => void) => { fn(false); return () => {}; },
   __resetPRMTestOnly: () => {},
 }));
-=======
->>>>>>> 29290d09d (salvavidas · MOV1026A: trabajo del agente antes de las puertas (tsc / vitest))
 import {
   moverAvatar,
   reiniciarFrenoKimodo,
   semillaDelPrompt,
-<<<<<<< HEAD
-=======
-  segundosDelGesto,
->>>>>>> 29290d09d (salvavidas · MOV1026A: trabajo del agente antes de las puertas (tsc / vitest))
   type MovimientoClip,
 } from "../motor";
 
@@ -35,11 +28,7 @@ const CLIP: MovimientoClip = {
   rotaciones: [[0], [0]],
   raiz: [[0, 0, 0], [0, 0, 0]],
   origen: "kimodo",
-<<<<<<< HEAD
 };
-=======
-} as MovimientoClip;
->>>>>>> 29290d09d (salvavidas · MOV1026A: trabajo del agente antes de las puertas (tsc / vitest))
 
 const ok = () => ({ ok: true, status: 200, headers: new Headers(), json: async () => CLIP });
 
@@ -74,12 +63,8 @@ describe("contrato del cuerpo a /api/movimiento/generar", () => {
 
   it("duracionMs 200 (bajo el mínimo) se acota a 0,5 segundos", async () => {
     await moverAvatar({ prompt: "gesto corto", duracionMs: 200 }, { nivel: "vivo" });
-<<<<<<< HEAD
     const cuerpo = ultimoCuerpo(fetchMock);
     expect(cuerpo).toMatchObject({ segundos: 0.5, esqueleto: "smplx22" });
-=======
-    expect(ultimoCuerpo(fetchMock)).toMatchObject({ segundos: 0.5, esqueleto: "smplx22" });
->>>>>>> 29290d09d (salvavidas · MOV1026A: trabajo del agente antes de las puertas (tsc / vitest))
   });
 
   it("duracionMs 60000 (sobre el máximo) se acota a 10 segundos", async () => {
@@ -93,7 +78,6 @@ describe("contrato del cuerpo a /api/movimiento/generar", () => {
   });
 
   it("un prompt de 400 caracteres llega saneado a 300", async () => {
-<<<<<<< HEAD
     await moverAvatar({ prompt: "ab".repeat(200) }, { nivel: "vivo" });
     const cuerpo = ultimoCuerpo(fetchMock);
     expect(typeof cuerpo.prompt).toBe("string");
@@ -111,19 +95,3 @@ describe("contrato del cuerpo a /api/movimiento/generar", () => {
     expect(semillaDelPrompt("respirar sin prisa")).toBe(esperada);
   });
 });
-=======
-    await moverAvatar({ prompt: "a".repeat(400) }, { nivel: "vivo" });
-    const cuerpo = ultimoCuerpo(fetchMock);
-    expect(typeof cuerpo.prompt === "string" && cuerpo.prompt.length === 300).toBe(true);
-  });
-
-  it("la semilla es un entero estable para el mismo prompt", async () => {
-    await moverAvatar({ prompt: "respirar" }, { nivel: "vivo" });
-    await moverAvatar({ prompt: "respirar" }, { nivel: "vivo" });
-    const cuerpo = ultimoCuerpo(fetchMock);
-    expect(cuerpo.semilla).toBe(semillaDelPrompt("respirar"));
-    expect(Number.isInteger(cuerpo.semilla)).toBe(true);
-  });
-});
-
->>>>>>> 29290d09d (salvavidas · MOV1026A: trabajo del agente antes de las puertas (tsc / vitest))
