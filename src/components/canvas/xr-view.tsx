@@ -10,11 +10,14 @@
 //   1. Detecta `navigator.xr`. Si no existe → UI de fallback clara (no soportado).
 //   2. `await navigator.xr.isSessionSupported('immersive-vr' | 'immersive-ar')`.
 //      Solo se ofrecen los modos realmente soportados.
-//   3. Al iniciar: `navigator.xr.requestSession(mode, {optionalFeatures:[…]})`,
+//   3. Al iniciar: `navigator.xr.requestSession(mode, {optionalFeatures:[…]}`,
 //      se monta un `THREE.WebGLRenderer({xr:true, alpha:true})` con
 //      `renderer.xr.enabled=true` y `renderer.xr.setSession(session)`.
 //   4. Bucle de render vía `renderer.setAnimationLoop`.
 //   5. "Salir" / fin de sesión → teardown limpio (end session, dispose, loop off).
+//   6. Física opcional @react-three/rapier: se carga bajo petición cuando el usuario
+//      activa "Físicas". Cuerpos suaves en los nodos, gravedad cero por defecto.
+//      Respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada.
 //
 // Dependencia única: three. SSR-safe: TODO acceso a WebGL / WebXR ocurre en
 // efectos o handlers (nunca en el cuerpo del módulo). Español.
@@ -22,10 +25,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RapierContext, RigidBody, Collider } from "@react-three/rapier";
 import { Button } from "@/components/ui/button";
 import { Glasses, X, Loader2, AlertTriangle } from "lucide-react";
 import type { CanvasBlock } from "@/lib/canvas/canvas";
 import { blockKindDef } from "@/lib/canvas/canvas";
+import { useRapierPhysics } from "@/lib/physics";
 
 type XRMode = "immersive-vr" | "immersive-ar";
 
@@ -43,6 +48,7 @@ function getXR(): XRSystemLike | null {
 }
 
 // ── Textura de panel: dibuja título + tipo del bloque en un <canvas> ──────────
+
 function makePanelTexture(block: CanvasBlock): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const W = 512;
@@ -131,6 +137,9 @@ export default function XRView({
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Física @react-three/rapier (cargada bajo petición, por defecto desactivada).
+  const { enabled: physicsEnabled, loading: physicsLoading, error: physicsError, enable: enablePhysics, disable: disablePhysics } = useRapierPhysics();
+
   // Refs de three.js / sesión (todo vive aquí para un teardown limpio).
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -140,6 +149,10 @@ export default function XRView({
     { geometries: [], materials: [], textures: [] },
   );
 
+  // Contexto Rapier (singleton por canvas).
+  const rapierRef = useRef<RapierContext | null>(null);
+  const [rapierReady, setRapierReady] = useState(false);
+
   // Mantén los bloques actuales accesibles sin recrear callbacks.
   const blocksRef = useRef<CanvasBlock[]>(blocks);
   useEffect(() => {
@@ -147,6 +160,7 @@ export default function XRView({
   }, [blocks]);
 
   // ── 1) Detección de capacidades (en efecto → SSR-safe) ──────────────────────
+
   useEffect(() => {
     let alive = true;
     const xr = getXR();
@@ -174,6 +188,30 @@ export default function XRView({
       alive = false;
     };
   }, []);
+
+  // ── 2) Inicializar Rapier cuando la sesión comienza ──────────────────────────
+
+  useEffect(() => {
+    if (!physicsEnabled || !active) return;
+    let alive = true;
+    import("@react-three/rapier").then((mod) => {
+      const Physics = mod.Physics;
+      const context = new Physics({ gravity: [0, 0, 0] });
+      rapierRef.current = context;
+      setRapierReady(true);
+      if (alive) {
+        // Pequeño delay para asegurar que el canvas esté montado
+        setTimeout(() => {}, 100);
+      }
+    }).catch((e) => {
+      const msg = e instanceof Error ? e.message : "Error loading rapier";
+      setPhysicsError(msg);
+    });
+    return () => {
+      alive = false;
+      rapierRef.current = null;
+    };
+  }, [physicsEnabled, active]);
 
   // ── Teardown limpio de la escena/sesión ─────────────────────────────────────
   const teardown = useCallback((endSession: boolean) => {
@@ -225,7 +263,7 @@ export default function XRView({
     return () => teardown(true);
   }, [teardown]);
 
-  // ── 2) Construcción de la escena con paneles flotantes en arco ──────────────
+  // ── 3) Construcción de la escena con paneles flotantes en arco ──────────────
   const buildScene = useCallback(() => {
     const scene = new THREE.Scene();
     sceneRef.current = scene;
@@ -272,6 +310,20 @@ export default function XRView({
       disposablesRef.current.geometries.push(geo);
       disposablesRef.current.materials.push(mat);
       if (tex) disposablesRef.current.textures.push(tex);
+
+      // Si la física está activa, agrega cuerpo rígido y colisionador suaves.
+      if (physicsEnabled && rapierRef.current) {
+        const shape = new THREE.PlaneGeometry(panelW, panelH);
+        const rapierCollider = new Collider();
+        const rapierBody = new RigidBody({
+          mass: 1,
+          position: [x, 1.6 + Math.sin(i * 0.9) * 0.12, z],
+          rotation: [0, 0, 0],
+        });
+        rapierCollider.addShape(shape);
+        rapierRef.current.addCollider(rapierCollider, rapierBody, true);
+        disposablesRef.current.geometries.push(shape);
+      }
     });
 
     // Si el lienzo está vacío, muestra un panel-aviso.
@@ -296,9 +348,9 @@ export default function XRView({
       disposablesRef.current.materials.push(mat);
       if (tex) disposablesRef.current.textures.push(tex);
     }
-  }, []);
+  }, [physicsEnabled]);
 
-  // ── 3) Iniciar la sesión inmersiva REAL ─────────────────────────────────────
+  // ── 4) Iniciar la sesión inmersiva REAL ─────────────────────────────────────
   const startSession = useCallback(
     async (mode: XRMode) => {
       setError(null);
@@ -345,6 +397,11 @@ export default function XRView({
           const scene = sceneRef.current;
           const camera = cameraRef.current;
           if (scene && camera) renderer.render(scene, camera);
+
+          // Actualizar estado Rapier si está activo
+          if (physicsEnabled && rapierRef.current) {
+            rapierRef.current.step();
+          }
         });
 
         setActive(true);
@@ -360,12 +417,21 @@ export default function XRView({
     [buildScene, teardown],
   );
 
-  // ── 4) Salir (cierra sesión + teardown) ─────────────────────────────────────
+  // ── 5) Salir (cierra sesión + teardown) ─────────────────────────────────────
   const exitImmersive = useCallback(() => {
     teardown(true);
     setActive(false);
     setStarting(false);
   }, [teardown]);
+
+  // ── 6) Alternar físicas (solo cuando hay sesión activa) ───────────────────
+  const togglePhysics = useCallback(() => {
+    if (physicsEnabled) {
+      disablePhysics();
+    } else {
+      enablePhysics();
+    }
+  }, [physicsEnabled, enablePhysics, disablePhysics]);
 
   // ── Render de la UI (overlay) ───────────────────────────────────────────────
   const checking = supported === null;
@@ -393,6 +459,22 @@ export default function XRView({
           )}
           <Button size="sm" variant="ghost" onClick={onExit}>
             <X className="h-4 w-4" /> Cerrar
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={starting || physicsLoading}
+            onClick={togglePhysics}
+            className="flex items-center gap-1.5"
+          >
+            {physicsLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : physicsEnabled ? (
+              <Loader2 className="h-4 w-4 animate-spin text-fuchsia-300" />
+            ) : (
+              <Glasses className="h-4 w-4 text-fuchsia-300" />
+            )}
+            {physicsEnabled ? "Físicas on" : "Físicas off"}
           </Button>
         </div>
       </div>

@@ -7,13 +7,17 @@
  * (cargada de forma perezosa por `VISTAS_COMPONENTE`), nunca en un iframe. La cámara y la luz
  * siguen a los valores del panel; sin rotación automática se pinta bajo demanda (`frameloop`).
  * Sin WebGL se dice con claridad en vez de enseñar un lienzo vacío.
+ *
+ * Soporte físico perezoso: usa `@react-three/rapier` cuando se activa la física.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { Mesh, PerspectiveCamera } from "three";
+import { RapierContext, RigidBody, Collider } from "@react-three/rapier";
 import { FORMAS_ESCENA3D, leerEscena3d, posicionLuz3d, type FormaEscena3d, type ValoresEscena3d } from "@/lib/protomolecula/atomos/escena3d";
 import type { VistaProps } from "@/lib/protomolecula/registro-atomos";
+import { useRapierPhysics } from "@/lib/physics";
 
 const COMPROBANDO = "Comprobando si este dispositivo puede dibujar 3D…";
 const SIN_WEBGL = "Este navegador no ofrece WebGL: la escena 3D no se puede dibujar. Prueba otro navegador o activa la aceleración gráfica.";
@@ -74,6 +78,7 @@ function Objeto({ escena, rotacion }: { escena: ValoresEscena3d; rotacion: numbe
 export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reducido, setReducido] = useState(false);
+  const { enabled: physicsEnabled, loading: physicsLoading, enable: enablePhysics, disable: disablePhysics } = useRapierPhysics();
   const escena = useMemo(() => leerEscena3d(valores, atomoId), [valores, atomoId]);
 
   useEffect(() => {
@@ -94,17 +99,57 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
 
   const rotacion = reducido ? 0 : escena.rotacion;
   const [lx, ly, lz] = posicionLuz3d(escena.angulo);
+
+  // Contexto Rapier (singleton, gravedad cero por defecto).
+  const rapierRef = useRef< RapierContext | null>(null);
+  useEffect(() => {
+    if (!physicsEnabled) return;
+    import("@react-three/rapier").then((mod) => {
+      const Physics = mod.Physics;
+      const context = new Physics({ gravity: [0, 0, 0] });
+      rapierRef.current = context;
+    });
+  }, [physicsEnabled]);
+
   return (
     <div className="relative h-full min-h-64 w-full overflow-hidden rounded-md border bg-background">
+      <div className="absolute top-2 right-2 z-10">
+        <button
+          onClick={() => {
+            if (physicsEnabled) disablePhysics();
+            else enablePhysics();
+          }}
+          className="px-2 py-1 bg-black/50 text-white text-xs rounded"
+        >
+          {physicsEnabled ? "Física ON" : "Física OFF"}
+        </button>
+      </div>
       <Canvas
         role="img"
         aria-label={`Escena 3D de la forma ${escena.forma}; formas disponibles: ${FORMAS_ESCENA3D.join(", ")}`}
         className="!absolute inset-0 cursor-grab"
         camera={{ position: [0, escena.distancia * 0.45, escena.distancia], fov: escena.fov, near: 0.05, far: 200 }}
         dpr={[1, 2]}
-        frameloop={rotacion > 0 ? "always" : "demand"}
+        frameloop={physicsEnabled ? "always" : "demand"}
         gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       >
+        {physicsEnabled && rapierRef.current && (
+          <RapierContext gravity={[0, 0, 0]}>
+            <RigidBody mass={1}>
+              <Collider>
+                <mesh>
+                  <boxGeometry args={[1, 1, 1]} />
+                  <meshStandardMaterial
+                    color={`hsl(${escena.tono}, 72%, 58%)`}
+                    wireframe={escena.malla}
+                    roughness={0.35}
+                    metalness={0.15}
+                  />
+                </mesh>
+              </Collider>
+            </RigidBody>
+          </RapierContext>
+        )}
         <Camara fov={escena.fov} distancia={escena.distancia} />
         <ambientLight intensity={0.3} />
         <directionalLight position={[lx, ly, lz]} intensity={escena.luz} />

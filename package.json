@@ -28,6 +28,7 @@
   "dependencies": {
     "@bufbuild/protobuf": "^2.13.0",
     "@dimforge/rapier3d-compat": "0.21.0",
+    "@react-three/rapier": "^2.2.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
