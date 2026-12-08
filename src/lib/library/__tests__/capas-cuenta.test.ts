@@ -5,11 +5,15 @@ import {
   CAPA_PRODUCCION_STARSEED,
   ETIQUETA_ESTADO,
   avisosDeFuentes,
+  cargarCapasDeCuenta,
   fusionarManifiesto,
+  normalizarManifiesto,
   normalizarRegistroCapas,
   semillaRegistroCapas,
   validarManifiesto,
   type ManifiestoCapa,
+  type PunteroCapa,
+  type RegistroCapas,
 } from "../capas-cuenta";
 
 function manifiesto(
@@ -158,5 +162,143 @@ describe("avisosDeFuentes e insignias", () => {
     expect(ETIQUETA_ESTADO.ambos).toBe("En ambos");
     expect(ETIQUETA_ESTADO.difiere).toBe("Difiere");
     expect(ETIQUETA_ESTADO["fuera-de-linea"]).toBe("Fuera de línea");
+  });
+});
+
+describe("manifiesto.json real de BIB1201C (entradas planas)", () => {
+  const crudo = {
+    version: 1,
+    capa_id: "produccion-starseed",
+    capa_nombre: "Producción StarSeed",
+    actualizado: "2026-12-02T00:00:00.000Z",
+    entradas: [
+      {
+        nombre: "guion.md",
+        ruta_relativa: "peliculas/proyecto-uno/01-guion/guion.md",
+        drive_id: "drive-1",
+        sha256: "aa",
+        size_bytes: 12,
+        mtime: "2026-12-01T00:00:00.000Z",
+        origen: "ambos",
+        tipo: "archivo",
+      },
+      {
+        nombre: "notas.md",
+        ruta_relativa: "peliculas/proyecto-uno/01-guion/notas.md",
+        drive_id: null,
+        sha256: "bb",
+        size_bytes: 5,
+        origen: "maggabox",
+        tipo: "archivo",
+      },
+      {
+        nombre: "suelto.md",
+        ruta_relativa: "suelto.md",
+        drive_id: "drive-2",
+        sha256: "cc",
+        size_bytes: 3,
+        origen: "drive",
+        tipo: "archivo",
+      },
+      {
+        nombre: "manifiesto.json",
+        ruta_relativa: "manifiesto.json",
+        drive_id: null,
+        sha256: "dd",
+        origen: "drive",
+        tipo: "archivo",
+      },
+    ],
+  };
+
+  function archivoDe(m: ManifiestoCapa | null, ruta: string) {
+    if (!m) return undefined;
+    for (const c of m.categorias) for (const p of c.proyectos)
+      for (const e of p.etapas) for (const a of e.archivos) if (a.ruta === ruta) return a;
+    return undefined;
+  }
+
+  it("convierte las entradas planas en categorías → proyectos → etapas → archivos", () => {
+    const m = normalizarManifiesto(crudo);
+    expect(m?.capa).toBe("Producción StarSeed");
+    expect(m?.actualizado).toBe("2026-12-02T00:00:00.000Z");
+    const categoria = m?.categorias.find((c) => c.nombre === "peliculas");
+    expect(categoria?.proyectos[0]?.nombre).toBe("proyecto-uno");
+    expect(categoria?.proyectos[0]?.etapas[0]?.nombre).toBe("01-guion");
+    expect(archivoDe(m, "peliculas/proyecto-uno/01-guion/guion.md")?.nombre).toBe("guion.md");
+  });
+
+  it("traduce el origen del manifiesto a la insignia y arma el enlace de Drive", () => {
+    const m = normalizarManifiesto(crudo);
+    const guion = archivoDe(m, "peliculas/proyecto-uno/01-guion/guion.md");
+    expect(guion?.estado).toBe("ambos");
+    expect(guion?.driveId).toBe("drive-1");
+    expect(guion?.enlace).toContain("drive.google.com/file/d/drive-1");
+    expect(archivoDe(m, "peliculas/proyecto-uno/01-guion/notas.md")?.estado).toBe("maggabox");
+    expect(archivoDe(m, "suelto.md")?.estado).toBe("drive");
+  });
+
+  it("ignora el propio manifiesto.json y no pierde archivos de la raíz", () => {
+    const m = normalizarManifiesto(crudo);
+    expect(archivoDe(m, "manifiesto.json")).toBeUndefined();
+    expect(m?.categorias.some((c) => c.nombre === "General")).toBe(true);
+  });
+
+  it("al fusionar los dos lados conserva la insignia explícita del manifiesto", () => {
+    const m = normalizarManifiesto(crudo) as ManifiestoCapa;
+    const fusionado = fusionarManifiesto(m, m);
+    expect(archivoDe(fusionado, "peliculas/proyecto-uno/01-guion/notas.md")?.estado).toBe("maggabox");
+    expect(archivoDe(fusionado, "peliculas/proyecto-uno/01-guion/guion.md")?.estado).toBe("ambos");
+  });
+
+  it("rechaza un objeto sin categorías ni entradas", () => {
+    expect(normalizarManifiesto({ version: 1, capa: "x" })).toBeNull();
+    expect(normalizarManifiesto(null)).toBeNull();
+  });
+});
+
+describe("cargarCapasDeCuenta · conexión real de registro y fuentes", () => {
+  const puntero: PunteroCapa = { ...CAPA_PRODUCCION_STARSEED, driveId: "drive-raiz" };
+  const registro: RegistroCapas = { version: 1, capas: [puntero] };
+
+  it("usa el registro de la cuenta, fusiona el manifiesto y avisa de la fuente que falta", async () => {
+    const guardados: RegistroCapas[] = [];
+    const capas = await cargarCapasDeCuenta("uid-1", {
+      leerRegistro: async () => registro,
+      guardarRegistro: async (_uid, reg) => { guardados.push(reg); },
+      fuenteNodo: async () => ({ manifiesto: manifiesto("maggabox", [{ ruta: "a/b.md", sha256: "aa" }]), disponible: true }),
+      fuenteDrive: async () => ({ manifiesto: null, disponible: false }),
+    });
+
+    expect(guardados).toHaveLength(1);
+    expect(capas).toHaveLength(1);
+    expect(capas[0].puntero.id).toBe(puntero.id);
+    expect(capas[0].nodoEnLinea).toBe(true);
+    expect(capas[0].driveDisponible).toBe(false);
+    expect(capas[0].manifiesto?.categorias.length).toBe(1);
+    expect(capas[0].avisos.join(" ")).toContain("sesión de Drive");
+  });
+
+  it("sin nodo ni Drive no finge un árbol vacío: devuelve null y los tres avisos", async () => {
+    const capas = await cargarCapasDeCuenta("uid-1", {
+      leerRegistro: async () => registro,
+      guardarRegistro: async () => {},
+      fuenteNodo: async () => ({ manifiesto: null, disponible: false }),
+      fuenteDrive: async () => ({ manifiesto: null, disponible: false }),
+    });
+    expect(capas[0].manifiesto).toBeNull();
+    expect(capas[0].avisos).toHaveLength(3);
+  });
+
+  it("si la cuenta no tiene registro guardado, siembra Producción StarSeed", async () => {
+    const guardados: RegistroCapas[] = [];
+    const capas = await cargarCapasDeCuenta("uid-nuevo", {
+      leerRegistro: async () => ({ version: 1, capas: [] }),
+      guardarRegistro: async (_uid, reg) => { guardados.push(reg); },
+      fuenteNodo: async () => ({ manifiesto: null, disponible: false }),
+      fuenteDrive: async () => ({ manifiesto: null, disponible: false }),
+    });
+    expect(guardados[0]?.capas[0]?.id).toBe(CAPA_PRODUCCION_STARSEED.id);
+    expect(capas.map((c) => c.puntero.id)).toEqual([CAPA_PRODUCCION_STARSEED.id]);
   });
 });
