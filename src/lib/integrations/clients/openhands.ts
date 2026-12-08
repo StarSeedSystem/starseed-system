@@ -15,9 +15,11 @@ import {
   crearConversacion,
   ErrorOpenHands,
   ejecutar,
+  politicaConfirmacion,
   salud,
   type FetchLike,
   type OpcionesOpenHands,
+  type PoliticaConfirmacion,
 } from "../../agentes/openhands-servidor";
 
 function opciones(c: IntegrationConfig, f?: FetchLike): OpcionesOpenHands {
@@ -36,6 +38,7 @@ export async function runTask(c: IntegrationConfig, input: unknown, f?: FetchLik
   if (!directorio) return { ok: false, error: "Indica el directorio de trabajo del sandbox (directorioTrabajo)." };
   const op = opciones(c, f);
   try {
+    const politica: PoliticaConfirmacion = (entrada.politica ?? c.extra?.politica ?? "AlwaysConfirm") as PoliticaConfirmacion;
     const conv = await crearConversacion({
       ...op,
       modelo,
@@ -43,6 +46,7 @@ export async function runTask(c: IntegrationConfig, input: unknown, f?: FetchLik
       directorioTrabajo: directorio,
       mensajeInicial: tarea,
     });
+    await politicaConfirmacion(conv.id, politica, op);
     await ejecutar(conv.id, op);
     return { ok: true, data: { text: `Conversación creada y en marcha: ${conv.id}.`, raw: conv } };
   } catch (e) {

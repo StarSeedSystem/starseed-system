@@ -21,11 +21,7 @@ import { SeccionGobiernoProto } from "../seccion-gobierno-proto";
 import { olvidarTodo } from "@/lib/protomolecula/gobierno/almacen";
 import { olvidarUsos } from "@/lib/protomolecula/gobierno/registro";
 import { reglasPorDefecto } from "@/lib/protomolecula/gobierno/reglas";
-<<<<<<< HEAD
 import { NOMBRES_PROHIBIDOS, cargado, servicios } from "../__fixtures__/ayudas-prueba";
-=======
-import { NOMBRES_PROHIBIDOS, cargado, servicios } from "./ayudas-prueba";
->>>>>>> 9c3256a79 (1020U · OHS1020Ab: OpenHands · cliente puro del Agent Server (conversaciones, mensajes, ejecutar, pausar, eventos y confirmación))
 
 beforeEach(() => {
   olvidarTodo();

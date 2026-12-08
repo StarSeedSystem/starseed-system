@@ -21,12 +21,13 @@ function fetchDe(respuestas: Array<Record<string, unknown>>, llamadas: Array<{ u
 describe("conector openhands sobre el cliente verificado (OHS1020A)", () => {
   it("run-task crea la conversación y la arranca, con la clave dentro del cuerpo y nunca en la URL", async () => {
     const llamadas: Array<{ url: string; init: RequestInit }> = [];
-    const f = fetchDe([{ id: "conv-1", execution_status: "idle" }, { success: true }], llamadas);
+    const f = fetchDe([{ id: "conv-1", execution_status: "idle" }, { success: true }, { success: true }], llamadas);
     const r = await runTask(cfg, { task: "Arregla el test de enteros." }, f);
     expect(r.ok).toBe(true);
-    expect(llamadas).toHaveLength(2);
+    expect(llamadas).toHaveLength(3);
     expect(llamadas[0].url).toBe("http://127.0.0.1:8010/api/conversations");
-    expect(llamadas[1].url).toBe("http://127.0.0.1:8010/api/conversations/conv-1/run");
+    expect(llamadas[1].url).toBe("http://127.0.0.1:8010/api/conversations/conv-1/confirmation_policy");
+    expect(llamadas[2].url).toBe("http://127.0.0.1:8010/api/conversations/conv-1/run");
     const cuerpo = JSON.parse(llamadas[0].init.body as string) as { agent: { llm: { api_key?: string } }; confirmation_policy: { kind: string }; initial_message: unknown };
     expect(cuerpo.agent.llm.api_key).toBe("clave-secreta-1");
     expect(cuerpo.confirmation_policy.kind).toBe("AlwaysConfirm");
