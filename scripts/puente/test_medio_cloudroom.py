@@ -62,15 +62,20 @@ class SondaCloudroom(unittest.TestCase):
                 return type("P", (), {"returncode": 0, "stdout": '{"port":5123}', "stderr": ""})()
             if orden[1:] == ["cloud", "status", "--json"]:
                 return type("P", (), {"returncode": 0, "stdout": '{"account":"alex"}', "stderr": ""})()
-            return type("P", (), {"returncode": 0, "stdout": '{"count":2}', "stderr": ""})()
+            if orden[1:4] == ["thread", "list", "--include-archived"]:
+                return type("P", (), {"returncode": 0, "stdout": '{"threads":[]}', "stderr": ""})()
+            if orden[1:] == ["thread", "count", "--json"]:
+                return type("P", (), {"returncode": 0, "stdout": '{"count":2}', "stderr": ""})()
+            return type("P", (), {"returncode": 0, "stdout": '{}', "stderr": ""})()
         with patch("os.path.isfile", return_value=True):
             d = sondear(run=falso, env={"CLOUDROOM_CLI": "room-cli"})
-        self.assertEqual([o for o, _ in ordenes], [
+        # Ahora se llama thread list --include-archived --include-hidden en lugar de thread count
+        self.assertEqual([o for o, _ in ordenes[:3]], [
             ["room-cli", "status", "--json"],
             ["room-cli", "cloud", "status", "--json"],
-            ["room-cli", "thread", "count", "--json"],
+            ["room-cli", "thread", "list", "--include-archived", "--include-hidden", "--json"],
         ])
-        self.assertTrue(all(t == __import__("medio_cloudroom").TOPE_CLI_S for _, t in ordenes))  # (1103) tope de 45 s, no 15
+        self.assertTrue(all(t == __import__("medio_cloudroom").TOPE_CLI_S for _, t in ordenes[:3]))  # (1103) tope de 45 s, no 15
         self.assertEqual(d["estado"], "usable")
 
     def test_si_falla_cloud_status_no_dice_usable(self):

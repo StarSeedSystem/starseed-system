@@ -25,10 +25,17 @@ def cli_en_la_app(base=None, glob_fn=None):
 
 #: (1103) Tope de cada orden de `room-cli`: `status` tarda 12 s con la Mac tranquila y más de 15 s con la Mac cargada.
 TOPE_CLI_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_S", "45") or 45)
+#: (CLR1205C) Tope extendido para reintento tras TimeoutExpired (Mac cargada).
+TOPE_CLI_REINTENTO_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_REINTENTO_S", "90") or 90)
+#: (CLR1205C) Enfriamiento corto (5 min) cuando la Mac tarda, no cuando Cloudroom falla.
+ENFRIAR_MAC_TARDA_S = 5 * 60
 
 
-def interpretar(local, nube, hilos=None, errores=()):
-    """PURA: interpreta respuestas JSON y errores de `room-cli`."""
+def interpretar(local, nube, hilos=None, hilos_lista=None, errores=()):
+    """PURA: interpreta respuestas JSON y errores de `room-cli`.
+    
+    `hilos` puede ser el resultado de `thread count` (dict con count) o de `thread list`.
+    `hilos_lista` es el resultado completo de `thread list --include-archived --include-hidden`."""
     capacidad = "100 agentes en la nube / 30 días (plan gratis)"
     motivo = next((str(e) for e in errores if e), "")
     if local is None and isinstance(nube, dict) and (nube.get("ready") or nube.get("account")):
@@ -46,13 +53,50 @@ def interpretar(local, nube, hilos=None, errores=()):
     login = bool(login or nube.get("user") or nube.get("account"))
     if not login:
         return medio("requiere_alex", "sin iniciar sesión en Cloudroom", capacidad, "inicia sesión en la app Cloudroom")
-    activos = int((hilos or {}).get("count", 0)) if isinstance(hilos, dict) else 0
-    detalle = "cuenta conectada · %d hilo(s) abierto(s)" % activos
-    return medio("usable", detalle, capacidad)
+    
+    # Contar hilos activos e idle
+    activos = 0
+    idle = 0
+    if isinstance(hilos_lista, dict):
+        hilos_data = hilos_lista.get("data", hilos_lista.get("threads", []))
+        if isinstance(hilos_data, list):
+            for h in hilos_data:
+                if isinstance(h, dict):
+                    estado = str(h.get("status") or h.get("state") or "").strip().lower().replace("-", "_").replace(" ", "_")
+                    if estado in ("idle",):
+                        idle += 1
+                    elif estado in ("running", "working", "busy", "queued", "starting", "pending", "in_progress",
+                                    "active", "thinking", "streaming"):
+                        activos += 1
+    elif isinstance(hilos, dict):
+        activos = int(hilos.get("count", 0))
+    
+    # Extraer créditos de la nube si están disponibles
+    creditos_usados = nube.get("creditsUsed") or nube.get("usedCredits") or nube.get("usage", {}).get("used")
+    creditos_total = nube.get("creditsTotal") or nube.get("totalCredits") or nube.get("plan", {}).get("credits") or 1000
+    creditos_libres = creditos_total - (creditos_usados or 0) if creditos_usados is not None else None
+    
+    partes = ["cuenta conectada"]
+    if activos:
+        partes.append("%d hilo(s) activo(s)" % activos)
+    if idle:
+        partes.append("%d hilo(s) idle reutilizable(s)" % idle)
+    if creditos_usados is not None:
+        partes.append("créditos: %d/%d usados" % (creditos_usados, creditos_total))
+    
+    detalle = " · ".join(partes)
+    m = medio("usable", detalle, capacidad)
+    m["hilos_activos"] = activos
+    m["hilos_idle"] = idle
+    if creditos_usados is not None:
+        m["creditos_usados"] = creditos_usados
+        m["creditos_total"] = creditos_total
+        m["creditos_libres"] = creditos_libres
+    return m
 
 def medio(estado, detalle, capacidad, siguiente=""):
-    return {"id":"cloudroom", "nombre":"Cloudroom", "estado":estado, "detalle":detalle,
-            "capacidad":capacidad, "siguiente_paso":siguiente}
+    return {"id": "cloudroom", "nombre": "Cloudroom", "estado": estado, "detalle": detalle,
+            "capacidad": capacidad, "siguiente_paso": siguiente}
 
 APP_CLOUDROOM = "/Applications/Cloudroom.app"
 BIN_CLOUDROOM = APP_CLOUDROOM + "/Contents/MacOS/Cloudroom"
@@ -335,46 +379,151 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
         return ""
 
 
+def _extraer_fecha_429_mensual(error):
+    """PURA: si el error 429 contiene una fecha de expiración del tope mensual, la devuelve como epoch; None si no."""
+    if not error:
+        return None
+    import re
+    # Formatos esperados: "until 2026-12-24", "reset at 2026-12-24T00:00:00Z", "monthly limit resets 2026-12-24"
+    for patron in [
+        r"until\s+(\d{4}-\d{2}-\d{2})",
+        r"reset\s+at\s+(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?)",
+        r"monthly\s+limit\s+resets?\s+(\d{4}-\d{2}-\d{2})",
+        r"resets?\s+on\s+(\d{4}-\d{2}-\d{2})",
+    ]:
+        m = re.search(patron, str(error), re.I)
+        if m:
+            try:
+                fecha_str = m.group(1).replace("T", " ").replace("Z", "")
+                from datetime import datetime, timezone
+                if "T" in m.group(1):
+                    dt = datetime.fromisoformat(fecha_str.replace("Z", "+00:00"))
+                else:
+                    dt = datetime.strptime(fecha_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                return dt.timestamp()
+            except (ValueError, TypeError):
+                pass
+    return None
+
+
+def _es_429_mensual(error):
+    """PURA: ¿el error 429 es por tope mensual (no por rate limit momentáneo)?"""
+    if not error:
+        return False
+    err = str(error).lower()
+    return ("429" in err or "too many requests" in err) and (
+        "monthly" in err or "month" in err or "new cloud threads" in err or "started 10" in err
+    )
+
+
 def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_trabajo=False, abierta=None):
     """Pregunta a `room-cli` cómo está el medio.
 
     (DIR1129F) Una sonda no abre nada: con la app cerrada y sin trabajo que darle devuelve `reposo()`
-    sin ejecutar ni una orden. Solo con `hay_trabajo` (lo decide `decidir_uso`) abre la app y repregunta."""
+    sin ejecutar ni una orden. Solo con `hay_trabajo` (lo decide `decidir_uso`) abre la app y repregunta.
+    (CLR1205C) Maneja TimeoutExpired de la Mac cargada: reintenta una vez con tope extendido y, si sigue,
+    enfría 5 min diciendo «la Mac tardó». Registra tope mensual 429 y hilos idle reutilizables."""
     ruta = cli_path(env)
     if not ruta:
         return interpretar(None, None, errores=("app sin instalar",))
     real = run is subprocess.run
     abierta = abierta or (app_abierta if real else (lambda: True))
     if not hay_trabajo and abrir is None and not abierta():
-        if real:  # si la cerró él (o ya la cerramos), la marca de «la abrió la dirección» ya no vale
+        if real:
             uso = leer_uso()
             if uso.pop("abierta_por_direccion", None) is not None:
                 uso.pop("ultima_actividad", None)
                 guardar_uso(uso)
         return reposo()
-    def pedir(args):
+    
+    uso = leer_uso()
+    ahora = time.time()
+    # Verificar si hay tope mensual 429 activo
+    hasta_429 = float(uso.get("tope_mensual_hasta") or 0)
+    if ahora < hasta_429:
+        m = medio("usable", "tope mensual de hilos nuevos agotado (hasta %s) · %d hilo(s) idle reutilizable(s)" % (
+            time.strftime("%d/%m %H:%M", time.localtime(hasta_429)),
+            int(uso.get("hilos_idle", 0)) or 0),
+            CAPACIDAD)
+        m["tope_mensual_hasta"] = hasta_429
+        m["hilos_idle"] = int(uso.get("hilos_idle", 0)) or 0
+        return m
+    
+    def pedir(args, tope=TOPE_CLI_S):
         try:
-            p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=TOPE_CLI_S)
+            p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=tope)
             return json.loads(p.stdout) if p.returncode == 0 else None, (p.stderr or "comando fallido").strip()
         except FileNotFoundError:
             return None, "app sin instalar"
-        except (OSError, subprocess.TimeoutExpired, ValueError) as e:
+        except subprocess.TimeoutExpired:
+            return None, "TimeoutExpired"
+        except (OSError, ValueError) as e:
             return None, type(e).__name__
-    local, e1 = pedir(["status"]); nube, e2 = pedir(["cloud", "status"])
+    
+    def pedir_con_reintento(args):
+        """Ejecuta la orden; si da TimeoutExpired, reintenta una vez con tope extendido."""
+        datos, err = pedir(args)
+        if err == "TimeoutExpired":
+            datos, err = pedir(args, tope=TOPE_CLI_REINTENTO_S)
+        return datos, err
+    
+    local, e1 = pedir_con_reintento(["status"])
+    nube, e2 = pedir_con_reintento(["cloud", "status"])
+    
+    # Si hubo TimeoutExtendido en el reintento, enfriar 5 min con mensaje específico
+    if e1 == "TimeoutExpired" or e2 == "TimeoutExpired":
+        uso["enfriar_hasta"] = ahora + ENFRIAR_MAC_TARDA_S
+        uso["enfriar_motivo"] = "la Mac tardó (room-cli timeout)"
+        guardar_uso(uso)
+        return medio("no_disponible", "la Mac tardó (room-cli timeout); se vuelve a sondear en 5 min", CAPACIDAD,
+                     "espera 5 min y vuelve a sondear")
+    
     # Solo con la orden real y con trabajo que darle (o si se pide expresamente): las pruebas con un
     # `run` falso no abren nada, y una sonda de rutina tampoco.
     abrir = abrir or (abrir_app if real and hay_trabajo else (lambda _run: False))
     if (nube is None or local is None) and abrir(run):
         for _ in range(6):  # hasta ~30 s a que la app arranque
             esperar(5)
-            local, e1 = pedir(["status"]); nube, e2 = pedir(["cloud", "status"])
+            local, e1 = pedir_con_reintento(["status"])
+            nube, e2 = pedir_con_reintento(["cloud", "status"])
             if nube is not None and local is not None:
                 break
-    hilos, _ = pedir(["thread", "count"])
-    m = interpretar(local, nube, hilos, (e1, e2))
+    
+    # Obtener lista de hilos para detectar idle
+    hilos_lista, e3 = pedir_con_reintento(["thread", "list", "--include-archived", "--include-hidden"])
+    hilos_count, _ = pedir_con_reintento(["thread", "count"])
+    
+    # Detectar 429 mensual en cloud status
+    if _es_429_mensual(e2):
+        hasta = _extraer_fecha_429_mensual(e2) or (ahora + 30 * 86400)  # por defecto 30 días
+        uso["tope_mensual_hasta"] = hasta
+        uso["tope_mensual_motivo"] = str(e2)[:200]
+        guardar_uso(uso)
+        # Contar hilos idle de la lista
+        hilos_idle = 0
+        if isinstance(hilos_lista, dict):
+            hilos_data = hilos_lista.get("data", hilos_lista.get("threads", []))
+            if isinstance(hilos_data, list):
+                for h in hilos_data:
+                    if isinstance(h, dict):
+                        estado = str(h.get("status") or h.get("state") or "").strip().lower().replace("-", "_").replace(" ", "_")
+                        if estado in ("idle", "completed", "complete", "done", "finished", "stopped", "succeeded", "success"):
+                            hilos_idle += 1
+        uso["hilos_idle"] = hilos_idle
+        guardar_uso(uso)
+        return medio("usable", "tope mensual de hilos nuevos agotado (hasta %s) · %d hilo(s) idle reutilizable(s)" % (
+            time.strftime("%d/%m %H:%M", time.localtime(hasta)), hilos_idle), CAPACIDAD)
+    
+    m = interpretar(local, nube, hilos_count, hilos_lista, (e1, e2, e3))
     if real and m.get("estado") == "usable":
-        uso = leer_uso()
         uso["ultimo_ok"] = time.time()
+        # Actualizar contador de hilos idle
+        idle = 0
+        if isinstance(hilos_lista, dict):
+            hilos_data = hilos_lista.get("data", hilos_lista.get("threads", []))
+            if isinstance(hilos_data, list):
+                idle = sum(1 for h in hilos_data if isinstance(h, dict) and str(h.get("status") or "").strip().lower() in ("idle",))
+        uso["hilos_idle"] = idle
         guardar_uso(uso)
     return m
 
@@ -384,7 +533,7 @@ if __name__ == "__main__":
 
 def clasificar_error_cloudroom(error):
     """PURA: clasifica errores de Cloudroom en tipo y motivo.
-    Tipos: 'retirado' | 'cupo' | 'clave' | 'otro'
+    Tipos: 'retirado' | 'cupo' | 'cupo_mensual' | 'clave' | 'otro'
     Devuelve dict con: tipo, motivo, reintentar (bool)
     """
     if not error:
@@ -398,7 +547,10 @@ def clasificar_error_cloudroom(error):
     if "410" in err_str or "end of life" in err_str or "fin de vida" in err_str:
         return {"tipo": "retirado", "motivo": "modelo de fin de vida (410)", "reintentar": True}
     
+    # Distinguir 429 mensual (no reintentar) de 429 rate limit (reintentar)
     if "429" in err_str or "too many requests" in err_str or "rate limit" in err_str:
+        if "monthly" in err_str or "month" in err_str or "new cloud threads" in err_str or "started 10" in err_str:
+            return {"tipo": "cupo_mensual", "motivo": "tope mensual de hilos nuevos agotado (429)", "reintentar": False}
         return {"tipo": "cupo", "motivo": "cupo agotado (429)", "reintentar": True}
     
     if "no api key" in err_str or "missing or malformed api key" in err_str:
