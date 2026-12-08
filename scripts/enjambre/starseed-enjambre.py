@@ -4351,10 +4351,11 @@ def llamar_llm(
     except urllib.error.HTTPError as e:
         if not (modo_json[0] and getattr(e, "code", 0) in (400, 422)):
             raise
-        # No sabe responder en modo JSON: se aprende y se repite UNA vez sin él.
+        # No sabe responder en modo JSON: se aprende para futuras tareas y se propaga
+        # el fallo para que el Llamador intente el siguiente proveedor.
+        # NO se reintenta sin JSON mode (devolvería texto plano que falla validación).
         _SIN_MODO_JSON.add(proveedor)
-        modo_json[0] = False
-        txt, agota, motivo = _peticion(kay)
+        raise
     if agota and kay:
         agotar_clave(
             proveedor,

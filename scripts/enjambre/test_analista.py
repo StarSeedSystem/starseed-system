@@ -768,7 +768,9 @@ class Orquestador(unittest.TestCase):
         self.assertTrue(E._cupo_libre("llm7"))
         self.assertFalse(E._cupo_libre("no-existe"))
 
-    def test_modo_json_se_pide_y_se_aprende_si_lo_rechazan(self):
+    def test_modo_json_se_pide_y_propaga_fallo_400(self):
+        """Con el FIX: al recibir 400/422 en JSON mode, se propaga la excepción
+        y se aprende (se añade a _SIN_MODO_JSON), NO se reintenta sin JSON mode."""
         import io
         import urllib.error
         E = self.E
@@ -787,16 +789,17 @@ class Orquestador(unittest.TestCase):
             E._clave_para = lambda prov: None
             E.ENV["OPENROUTER_API_KEY"] = "clave-de-prueba"
             E._SIN_MODO_JSON.discard("openrouter")
-            txt = E.llamar_llm("openrouter", "x/y:free", "responde en json", timeout=5, max_tokens=4000, json_mode=True)
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                E.llamar_llm("openrouter", "x/y:free", "responde en json", timeout=5, max_tokens=4000, json_mode=True)
+            self.assertEqual(cm.exception.code, 400)
         finally:
             E.urllib.request.urlopen, E._clave_para = viejos[0], viejos[1]
             E.ENV.clear()
             E.ENV.update(viejos[2])
-        self.assertEqual(txt, '{"ok": 1}')
-        self.assertEqual(len(cuerpos), 2)
+        # Solo una llamada (con response_format), la excepción se propaga
+        self.assertEqual(len(cuerpos), 1)
         self.assertEqual(cuerpos[0]["response_format"], {"type": "json_object"})
-        self.assertNotIn("response_format", cuerpos[1])
-        self.assertEqual(cuerpos[1]["max_tokens"], 4000)
+        # El proveedor se aprende como sin JSON mode para futuras tareas
         self.assertIn("openrouter", E._SIN_MODO_JSON)
         E._SIN_MODO_JSON.discard("openrouter")
 
