@@ -108,7 +108,11 @@ else hacer "nodo_metagenesis.py instalar (launchd en macOS, systemd --user en Li
   en_destino python3 scripts/puente/nodo_metagenesis.py instalar || { echo "No pude instalar el nodo." >&2; exit 1; }; fi
 # systemd --user para el nodo al cerrar la última sesión (un servidor por SSH): se avisa, no se cambia.
 [[ $SO == linux || $SO == wsl2 ]] && [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" != yes ] && echo "Aviso: el nodo se para al cerrar tu última sesión; para que siga, ejecuta «loginctl enable-linger $(id -un)»."
-if [ -z "$CODIGO" ]; then echo "Último paso: vuelve a ejecutarme con --emparejar <código> (botón «Usar como contenedor»)."
+if [ -z "$CODIGO" ]; then
+  echo "Para dar de alta en la puerta de datos (el A1):"
+  echo "  python3 scripts/puente/puerta_datos.py registrar --nodo $NODO --huella $HUELLA --medio $SO"
+  echo "Para dar de alta en las tablas de MetaGenesis (en la Mac, con la clave de servicio):"
+  echo "  python3 scripts/puente/nodo_metagenesis.py registrar --nodo $NODO --huella $HUELLA --medio $SO"
 elif [ "$SECO" = 1 ]; then echo "  [seco] haría: enviar el código, el id del nodo y la huella (nunca la llave) a STARSEED_EMPAREJAR_URL"
 elif [[ ${STARSEED_EMPAREJAR_URL:-} != https://* ]]; then echo "pendiente: falta STARSEED_EMPAREJAR_URL (https://…, el servidor que emitió el código)."
 else  # el cuerpo va por la entrada de curl, no por su línea de órdenes (que cualquiera ve con `ps`)

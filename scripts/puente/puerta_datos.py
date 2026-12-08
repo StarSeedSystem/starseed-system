@@ -249,43 +249,68 @@ def _medio_de_nodo(nodo):
     return "oracle-a1" if nodo.startswith("oracle-a1-") else nodo.rsplit("-", 1)[0]
 
 
-def alta_nodos():
+def alta_nodos(nodo=None, huella=None, medio=None):
     """(PDA1011) Da de alta en la puerta (ficha admin, `POST /v1/admin/nodos`) la llave del nodo de
-    MetaGenesis de esta Mac y la del A1. Solo viaja la HUELLA; cada llave se crea donde vive si falta."""
+    MetaGenesis de esta Mac, la del A1, o un nodo específico.
+    
+    Argumentos opcionales:
+      --nodo <id>      ID del nodo a dar de alta
+      --huella <64 hex> Huella sha256 de la llave del nodo
+      --medio <medio>  Medio donde vive el nodo (se deduce del ID si no se pasa)
+    
+    Sin argumentos, da de alta también a Mac y A1 si no están.
+    Solo viaja la HUELLA; cada llave se crea donde vive si falta.
+    """
     env = on._env_local()
     url, ficha = env.get("PUERTA_DATOS_URL", "").rstrip("/"), env.get("PUERTA_DATOS_FICHA_ADMIN", "")
     if not url.startswith("https://") or not ficha.startswith("pd_"):
         return {"ok": False, "motivo": "faltan PUERTA_DATOS_URL o PUERTA_DATOS_FICHA_ADMIN en ~/.starseed/env"}
-    nodos = []
-    r = subprocess.run([sys.executable, os.path.join(DIR, "nodo_metagenesis.py"), "llave"], capture_output=True,
-                       text=True, timeout=60)
-    mac = _llave_de_nodo(r.stdout)
-    if mac:
-        nodos.append(mac)
-    a1 = None
-    if on._ip():
-        _, salida = on.ssh("sudo -u starseed -H python3 /opt/starseed/nodo/metagenesis/nodo_metagenesis.py llave", timeout=60)
-        a1 = _llave_de_nodo(salida)
-        if a1:
-            nodos.append(a1)
+    
+    nodos_a_alta = []
+    
+    if nodo and huella:
+        nodos_a_alta.append((nodo, huella, medio or _medio_de_nodo(nodo)))
+    else:
+        r = subprocess.run([sys.executable, os.path.join(DIR, "nodo_metagenesis.py"), "llave"], capture_output=True,
+                           text=True, timeout=60)
+        mac = _llave_de_nodo(r.stdout)
+        if mac:
+            nodos_a_alta.append((mac[0], mac[1], _medio_de_nodo(mac[0])))
+        a1 = None
+        if on._ip():
+            _, salida = on.ssh("sudo -u starseed -H python3 /opt/starseed/nodo/metagenesis/nodo_metagenesis.py llave", timeout=60)
+            a1 = _llave_de_nodo(salida)
+            if a1:
+                nodos_a_alta.append((a1[0], a1[1], _medio_de_nodo(a1[0])))
+    
     hechos = []
-    for nodo, huella in nodos:
-        cuerpo = json.dumps({"nodo": nodo, "medio": _medio_de_nodo(nodo), "huella": huella}).encode()
+    for item in nodos_a_alta:
+        if len(item) == 3:
+            nid, huell, med = item
+        else:
+            nid, huell = item
+            med = _medio_de_nodo(nid)
+        cuerpo = json.dumps({"nodo": nid, "medio": med, "huella": huell}).encode()
         req = urllib.request.Request(url + "/v1/admin/nodos", data=cuerpo, method="POST",
                                      headers={"Authorization": "Bearer " + ficha, "Content-Type": "application/json",
                                               "User-Agent": "starseed-puerta/1"})
         try:
             with urllib.request.urlopen(req, timeout=20) as resp:
-                hechos.append({"nodo": nodo, "ok": resp.status == 200})
+                hechos.append({"nodo": nid, "ok": resp.status == 200})
         except Exception as e:  # noqa: BLE001
-            hechos.append({"nodo": nodo, "ok": False, "motivo": on.tachar("%s %s" % (type(e).__name__, getattr(e, "code", "")))})
-    return {"ok": bool(hechos) and all(h["ok"] for h in hechos), "nodos": hechos,
-            "mac": bool(mac), "a1": bool(a1)}
+            hechos.append({"nodo": nid, "ok": False, "motivo": on.tachar("%s %s" % (type(e).__name__, getattr(e, "code", "")))})
+    
+    ids_data = {"mac": any(h.get("nodo", "").startswith("mac-") for h in hechos),
+                "a1": any(h.get("nodo", "").startswith("oracle-a1-") for h in hechos)}
+    return {"ok": bool(hechos) and all(h["ok"] for h in hechos), "nodos": hechos, **ids_data}
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("orden", choices=["desplegar", "fichas", "medir", "estado", "registrar-llave", "alta-nodos"])
+    p.add_argument("orden", choices=["desplegar", "fichas", "medir", "estado", "registrar-llave", "alta-nodos", "registrar"], help="orden a ejecutar")
+    p.add_argument("--nodo", help="ID del nodo a dar de alta (para alta-nodos/registrar)")
+    p.add_argument("--huella", help="Huella sha256 de 64 hex (para alta-nodos/registrar)")
+    p.add_argument("--medio", help="Medio del nodo (para alta-nodos/registrar)")
     a = p.parse_args(argv)
     if a.orden == "desplegar":
         r = desplegar()
@@ -296,7 +321,27 @@ def main(argv=None):
     elif a.orden == "estado":
         r = medir(guardar=False)
     elif a.orden == "alta-nodos":
-        r = alta_nodos()
+        r = alta_nodos(nodo=a.nodo, huella=a.huella, medio=a.medio)
+    elif a.orden == "registrar":
+        if a.nodo and a.huella:
+            env = on._env_local()
+            url, ficha = env.get("PUERTA_DATOS_URL", "").rstrip("/"), env.get("PUERTA_DATOS_FICHA_ADMIN", "")
+            if not url.startswith("https://"):
+                url = ""
+            if not (url and ficha.startswith("pd_")):
+                r = {"ok": False, "motivo": "faltan PUERTA_DATOS_URL o PUERTA_DATOS_FICHA_ADMIN en ~/.starseed/env"}
+            else:
+                cuerpo = json.dumps({"nodo": a.nodo, "medio": a.medio or _medio_de_nodo(a.nodo), "huella": a.huella}).encode()
+                req = urllib.request.Request(url + "/v1/admin/nodos", data=cuerpo, method="POST",
+                                             headers={"Authorization": "Bearer " + ficha, "Content-Type": "application/json",
+                                                      "User-Agent": "starseed-puerta/1"})
+                try:
+                    with urllib.request.urlopen(req, timeout=20) as resp:
+                        r = {"ok": resp.status == 200, "nodo": a.nodo}
+                except Exception as e:
+                    r = {"ok": False, "motivo": "%s %s" % (type(e).__name__, getattr(e, "code", ""))}
+        else:
+            r = registrar_llave()
     else:
         r = registrar_llave()
     print(on.tachar(json.dumps(r, ensure_ascii=False, indent=1)))
