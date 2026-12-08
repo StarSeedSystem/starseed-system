@@ -62,6 +62,8 @@ class SondaCloudroom(unittest.TestCase):
                 return type("P", (), {"returncode": 0, "stdout": '{"port":5123}', "stderr": ""})()
             if orden[1:] == ["cloud", "status", "--json"]:
                 return type("P", (), {"returncode": 0, "stdout": '{"account":"alex"}', "stderr": ""})()
+            if orden[1:4] == ["thread", "list", "--include-archived"]:
+                return type("P", (), {"returncode": 0, "stdout": '{"threads":[]}', "stderr": ""})()
             return type("P", (), {"returncode": 0, "stdout": '{"count":2}', "stderr": ""})()
         with patch("os.path.isfile", return_value=True):
             d = sondear(run=falso, env={"CLOUDROOM_CLI": "room-cli"})
@@ -69,9 +71,12 @@ class SondaCloudroom(unittest.TestCase):
             ["room-cli", "status", "--json"],
             ["room-cli", "cloud", "status", "--json"],
             ["room-cli", "thread", "count", "--json"],
+            ["room-cli", "thread", "list", "--include-archived", "--include-hidden", "--json"],
         ])
         self.assertTrue(all(t == __import__("medio_cloudroom").TOPE_CLI_S for _, t in ordenes))  # (1103) tope de 45 s, no 15
         self.assertEqual(d["estado"], "usable")
+        self.assertIn("creditos_usados", d)
+        self.assertIn("hilos_reutilizables", d)
 
     def test_si_falla_cloud_status_no_dice_usable(self):
         def falso(orden, timeout=15, capture_output=True, text=True):

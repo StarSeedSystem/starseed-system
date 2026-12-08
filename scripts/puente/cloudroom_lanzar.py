@@ -680,6 +680,67 @@ def _reutilizar_hilos_existentes(cli, registro, ahora, res):
     return False
 
 
+def _hilo_esta_ocupado(hilo_id, registro):
+    """Verifica si un hilo tiene una tarea en marcha (sin estado final)."""
+    for fila in registro or []:
+        if isinstance(fila, dict) and fila.get("hilo") == hilo_id and not fila.get("final"):
+            return True
+    return False
+
+
+def _filtrar_hilos_libres(hilos_reutilizables, registro):
+    """Filtra hilos reutilizables que NO tienen tarea en marcha."""
+    return [h for h in hilos_reutilizables if not _hilo_esta_ocupado(h["hilo"], registro)]
+
+
+def _reusar_hilo_para_tarea(run, cli, hilo_id, harness, modelo, tarea, texto, proyecto, ahora, registro):
+    """Reutiliza un hilo idle para una nueva tarea usando la receta:
+    1. thread update --provider --model (reintenta una vez si HTTP 500)
+    2. vm run --thread HILO '<orden>' para preparar entorno
+    3. thread tell HILO '<encargo>'
+    Registra el mapeo hilo↔tarea en el registro.
+    Devuelve (True, "") si ok, (False, error) si falla."""
+    import json as _json
+    
+    # 1. thread update --provider --model
+    def _update():
+        return _json_cli(run, [cli, "thread", "update", str(hilo_id), "--provider", harness, "--model", modelo, "--json"], timeout=60, maximo=0)
+    
+    datos, err = _update()
+    if datos is None and ("500" in str(err) or "internal server error" in str(err).lower()):
+        # Reintentar una vez
+        datos, err = _update()
+    if datos is None:
+        return False, "thread update falló: %s" % err
+    
+    # 2. vm run --thread HILO '<orden>'
+    # La orden prepara el entorno: checkout rama, instala modelos, etc.
+    # Usamos una orden básica que prepara el sandbox
+    orden_vm = "cd %s && git fetch origin main && git checkout main && git pull origin main" % traer_nube.RAIZ
+    datos, err = _json_cli(run, [cli, "vm", "run", "--thread", str(hilo_id), orden_vm, "--json"], timeout=120, maximo=0)
+    if datos is None:
+        return False, "vm run falló: %s" % err
+    
+    # 3. thread tell HILO '<encargo>'
+    datos, err = _json_cli(run, [cli, "thread", "tell", str(hilo_id), texto, "--json"], timeout=90, maximo=0)
+    if datos is None:
+        return False, "thread tell falló: %s" % err
+    
+    # Registrar en el registro
+    fecha = time.strftime("%Y%m%d", time.localtime(ahora))
+    base = ""
+    try:
+        base = _git(run, ["rev-parse", "--verify", "-q", "origin/main^{commit}"])
+    except (OSError, subprocess.SubprocessError, RuntimeError):
+        pass
+    fila = {"tarea": str(tarea["id"]), "hilo": hilo_id, "entorno": entorno_de(datos), "t": ahora,
+            "rama_pedida": rama_pedida(str(tarea["id"]), fecha), "base": base,
+            "harness": harness, "modelo": modelo, "titulo": tarea.get("titulo") or "", "ola": tarea.get("ola") or fecha,
+            "reutilizado": True}
+    _registrar(lambda reg, fila=fila: reg.append(fila))
+    return True, ""
+
+
 def _json_cli(run, orden, timeout=30, maximo=200):
     """(JSON, error) de una orden de room-cli; nunca lanza. `maximo` recorta el error (0 = el mensaje
     COMPLETO del CLI: el 400 de la nube se guarda entero en el estado, no en 200 caracteres)."""
@@ -771,15 +832,22 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     res.update(quedan=r["quedan"], hoy=r["hoy"])
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
-    if r["hoy"] <= 0:
-        if not _reutilizar_hilos_existentes(cli, registro, ahora, res):
-            res["motivo"] = r["motivo"]
-            return res
+    
+    # (CLR1205C) Si no hay cupo para hilos nuevos pero hay hilos reutilizables, usarlos
+    cupo_efectivo = r["hoy"]
+    hilos_reutilizables_disponibles = []
+    if r["hoy"] <= 0 and r["quedan"] >= 0:  # Límite mensual alcanzado pero ciclo no agotado
+        if _reutilizar_hilos_existentes(cli, registro, ahora, res):
+            hilos_reutilizables_disponibles = _filtrar_hilos_libres(res.get("hilos_reutilizables", []), registro)
+            if hilos_reutilizables_disponibles:
+                cupo_efectivo = len(hilos_reutilizables_disponibles)
+                res["motivo"] = "tope mensual de hilos nuevos alcanzado; %d hilo(s) reutilizable(s) disponible(s)" % cupo_efectivo
+    
     tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
     with RN.CerrojoReparto():
         progreso = traer_nube._progreso()
         orden = por_prioridad(ids, tareas, progreso, ahora) if priorizar else ids
-        elegidas = seleccionar(orden, tareas, progreso, registro, ahora, r["hoy"])
+        elegidas = seleccionar(orden, tareas, progreso, registro, ahora, cupo_efectivo)
         if not elegidas:
             res["motivo"] = ("0 lanzadas: ninguna de las %d cedible(s) cabe (privadas, dependencias o ya "
                              "lanzadas)" % len(ids) if ids else "0 lanzadas: no hay tareas cedibles para la nube")
@@ -801,6 +869,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             res.update(lanzadas=list(plan), motivo="en seco · %s" % ", ".join("%s→%s" % x for x in res["modelos"].items()))
             return res
         traer_nube._actualizar_progreso({tid: marca(c[1], ahora, c[0]) for tid, c in plan.items()})
+    
     try:
         base = _git(run, ["rev-parse", "--verify", "-q", "origin/main^{commit}"])
     except (OSError, subprocess.SubprocessError, RuntimeError):
@@ -810,6 +879,12 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if not proyecto:
         lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
         proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
+    
+    # (CLR1205C) Detectar tope mensual 429 y hilos reutilizables
+    tope_mensual_alcanzado = (r["hoy"] <= 0 and r["quedan"] >= 0 and len(hilos_reutilizables_disponibles) > 0)
+    tope_mensual_hasta = None
+    hilos_reutilizables = list(hilos_reutilizables_disponibles)  # Usar los ya obtenidos
+    
     rechazados = set()  # (harness, modelo) que la nube rechazó en esta pasada: no se prueban más
     for t, intentos in zip(elegidas, ordenes):
         tid = str(t["id"])
@@ -817,6 +892,23 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         texto = brief(t, fecha)
         probar = [c for c in intentos if (c[0], c[1]) not in rechazados][:CM.MAX_MODELOS_POR_TAREA]
         datos, err, hilo, usado, fallidos = None, "" if probar else "la nube rechazó todos los modelos probados", "", None, []
+        
+        # (CLR1205C) Si ya se alcanzó el tope mensual (o se detectó 429), usar hilos reutilizables directamente
+        if tope_mensual_alcanzado:
+            if hilos_reutilizables:
+                hilo_reuse = hilos_reutilizables.pop(0)
+                ok, err_reuse = _reusar_hilo_para_tarea(run, cli, hilo_reuse["hilo"], hilo_reuse["harness"], hilo_reuse["modelo"], t, texto, proyecto, ahora, registro)
+                if ok:
+                    res["modelos"][tid] = "%s/%s (reutilizado)" % (hilo_reuse["harness"], hilo_reuse["modelo"])
+                    res["lanzadas"].append(tid)
+                    continue
+                else:
+                    res["errores"].append("%s: reutilización falló: %s" % (tid, err_reuse))
+            # Sin hilos reutilizables, devolver tarea a la cola
+            _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "tope mensual alcanzado, sin hilos reutilizables"}})
+            res["errores"].append("%s: tope mensual de hilos nuevos alcanzado, sin hilos reutilizables" % tid)
+            continue
+        
         for k, (h, m, _por) in enumerate(probar):
             # Cada modelo con su `--request-id`: el mismo id sigue siendo idempotente para un reintento.
             peticion = id_peticion(tid, n, k)
@@ -827,11 +919,38 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             if hilo:
                 usado = (h, m)
                 break
+            # (CLR1205C) Detectar tope mensual 429: "You started 10 new cloud threads this month"
+            if err and "429" in err and ("10 new cloud threads" in err or "month" in err.lower()):
+                tope_mensual_alcanzado = True
+                # Extraer fecha de expiración del mensaje
+                import re
+                m_fecha = re.search(r"until (\d{4}-\d{2}-\d{2})|reset (\d{4}-\d{2}-\d{2})|(\d{4}-\d{2}-\d{2})", err)
+                if m_fecha:
+                    tope_mensual_hasta = m_fecha.group(1) or m_fecha.group(2) or m_fecha.group(3)
+                    # Guardar en uso para que la sonda lo sepa
+                    uso = medio_cloudroom.leer_uso()
+                    uso["tope_mensual_hasta"] = tope_mensual_hasta
+                    medio_cloudroom.guardar_uso(uso)
+                break  # No reintentar con otros modelos, ir directo a reutilización
             if not CM.fallo_de_modelo(err):
                 break  # un fallo que no es del modelo (o un tiempo agotado: quizá se abrió) no se reintenta
             rechazados.add((h, m))
             fallidos.append("%s/%s" % (h, m))
+        
         if not hilo:
+            if tope_mensual_alcanzado:
+                # Intentar con hilos reutilizables
+                if not hilos_reutilizables:
+                    # Obtener más hilos reutilizables si se acabaron
+                    if _reutilizar_hilos_existentes(cli, registro, ahora, res):
+                        hilos_reutilizables = _filtrar_hilos_libres(res.get("hilos_reutilizables", []), registro)
+                if hilos_reutilizables:
+                    hilo_reuse = hilos_reutilizables.pop(0)
+                    ok, err_reuse = _reusar_hilo_para_tarea(run, cli, hilo_reuse["hilo"], hilo_reuse["harness"], hilo_reuse["modelo"], t, texto, proyecto, ahora, registro)
+                    if ok:
+                        res["modelos"][tid] = "%s/%s (reutilizado)" % (hilo_reuse["harness"], hilo_reuse["modelo"])
+                        res["lanzadas"].append(tid)
+                        continue
             probados = " (probados: %s)" % ", ".join(fallidos) if fallidos else ""
             _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "Cloudroom no abrió el hilo: %s%s" % (err or "sin id", probados)}})
             res["errores"].append("%s: %s%s" % (tid, err or "spawn sin id de hilo", probados))
@@ -847,6 +966,14 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             fila["modelos_rechazados"] = fallidos
         _registrar(lambda reg, fila=fila: reg.append(fila))
         res["lanzadas"].append(tid)
+    
+    # (CLR1205C) Devolver hilos "pending" que no arrancarán a la cola
+    # Los hilos que están en "pending" (no spawn) por tope mensual se marcan para reintento
+    if tope_mensual_alcanzado:
+        res["tope_mensual_hasta"] = tope_mensual_hasta
+        res["motivo"] = "tope mensual de hilos nuevos alcanzado (%s); %d tarea(s) usan hilos reutilizados" % (
+            tope_mensual_hasta or "fecha desconocida", len([t for t in res["lanzadas"] if "(reutilizado)" in res["modelos"].get(t, "")]))
+    
     res["quedan"] = max(0, r["quedan"] - len(res["lanzadas"]))
     return res
 

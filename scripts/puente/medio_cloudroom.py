@@ -25,10 +25,16 @@ def cli_en_la_app(base=None, glob_fn=None):
 
 #: (1103) Tope de cada orden de `room-cli`: `status` tarda 12 s con la Mac tranquila y más de 15 s con la Mac cargada.
 TOPE_CLI_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_S", "45") or 45)
+#: (CLR1205C) Tope extendido para reintento tras TimeoutExpired (Mac cargada).
+TOPE_CLI_REINTENTO_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_REINTENTO_S", "90") or 90)
+#: (CLR1205C) Enfriamiento de 5 min cuando la Mac tarda (no "no disponible").
+ENFRIAR_MAC_TARDA_S = 5 * 60
 
 
-def interpretar(local, nube, hilos=None, errores=()):
-    """PURA: interpreta respuestas JSON y errores de `room-cli`."""
+def interpretar(local, nube, hilos=None, errores=(), hilos_lista=None):
+    """PURA: interpreta respuestas JSON y errores de `room-cli`.
+    `hilos_lista`: lista completa de hilos de `thread list --json --include-archived --include-hidden`
+    para contar reutilizables (idle) y tareas de hoy."""
     capacidad = "100 agentes en la nube / 30 días (plan gratis)"
     motivo = next((str(e) for e in errores if e), "")
     if local is None and isinstance(nube, dict) and (nube.get("ready") or nube.get("account")):
@@ -46,9 +52,67 @@ def interpretar(local, nube, hilos=None, errores=()):
     login = bool(login or nube.get("user") or nube.get("account"))
     if not login:
         return medio("requiere_alex", "sin iniciar sesión en Cloudroom", capacidad, "inicia sesión en la app Cloudroom")
+    
+    # Créditos del plan (planUsage)
+    plan_usage = nube.get("planUsage") or nube.get("plan_usage") or {}
+    if isinstance(plan_usage, dict):
+        usados = int(plan_usage.get("agentsUsed", plan_usage.get("agents_used", plan_usage.get("cloudAgentsUsed", plan_usage.get("cloud_agents_used", plan_usage.get("used", 0))))))
+        total = int(plan_usage.get("agentsTotal", plan_usage.get("agents_total", plan_usage.get("cloudAgentsTotal", plan_usage.get("cloud_agents_total", plan_usage.get("total", plan_usage.get("limit", 100)))))))
+    else:
+        usados, total = 0, 100
+    libres = max(0, total - usados)
+    
+    # Hilos activos (abiertos)
     activos = int((hilos or {}).get("count", 0)) if isinstance(hilos, dict) else 0
-    detalle = "cuenta conectada · %d hilo(s) abierto(s)" % activos
-    return medio("usable", detalle, capacidad)
+    
+    # Hilos reutilizables (idle/completed/error de `thread list`)
+    reutilizables = 0
+    tareas_hoy = 0
+    if isinstance(hilos_lista, dict):
+        hilos_data = hilos_lista.get("data", hilos_lista.get("threads", []))
+    elif isinstance(hilos_lista, list):
+        hilos_data = hilos_lista
+    else:
+        hilos_data = []
+    if isinstance(hilos_data, list):
+        ahora = time.time()
+        for h in hilos_data:
+            if not isinstance(h, dict):
+                continue
+            estado_hilo = str(h.get("status") or h.get("state") or "").strip().lower().replace("-", "_").replace(" ", "_")
+            if estado_hilo in ("idle", "completed", "complete", "done", "finished", "stopped", "error", "errored", "failed"):
+                reutilizables += 1
+            # Tareas de hoy: hilos creados hoy
+            creado = h.get("createdAt") or h.get("created_at") or h.get("created")
+            if isinstance(creado, (int, float)) and creado > 0:
+                creado_s = creado / 1000 if creado > 1e11 else creado
+                if time.localtime(creado_s).tm_yday == time.localtime(ahora).tm_yday and time.localtime(creado_s).tm_year == time.localtime(ahora).tm_year:
+                    tareas_hoy += 1
+    
+    # Tope mensual (429): si hay error 429 en errores, extraer fecha de expiración
+    tope_mensual_hasta = None
+    for e in errores:
+        if e and "429" in str(e):
+            # Buscar patrón de fecha en el mensaje de error
+            import re
+            m = re.search(r"until (\d{4}-\d{2}-\d{2})|reset (\d{4}-\d{2}-\d{2})|(\d{4}-\d{2}-\d{2})", str(e))
+            if m:
+                tope_mensual_hasta = m.group(1) or m.group(2) or m.group(3)
+            break
+    
+    detalle = "cuenta conectada · %d hilo(s) abierto(s) · %d/%d créditos · %d reutilizable(s) · %d tarea(s) hoy" % (
+        activos, usados, total, reutilizables, tareas_hoy)
+    m = medio("usable", detalle, capacidad)
+    m["creditos_usados"] = usados
+    m["creditos_libres"] = libres
+    m["creditos_total"] = total
+    m["hilos_reutilizables"] = reutilizables
+    m["tareas_hoy"] = tareas_hoy
+    m["hilos_activos"] = activos
+    if tope_mensual_hasta:
+        m["tope_mensual_hasta"] = tope_mensual_hasta
+        m["detalle"] += " · tope mensual hasta %s" % tope_mensual_hasta
+    return m
 
 def medio(estado, detalle, capacidad, siguiente=""):
     return {"id":"cloudroom", "nombre":"Cloudroom", "estado":estado, "detalle":detalle,
@@ -352,13 +416,22 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
                 uso.pop("ultima_actividad", None)
                 guardar_uso(uso)
         return reposo()
-    def pedir(args):
+    def pedir(args, reintentado=False):
+        tope = TOPE_CLI_REINTENTO_S if reintentado else TOPE_CLI_S
         try:
-            p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=TOPE_CLI_S)
+            p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=tope)
             return json.loads(p.stdout) if p.returncode == 0 else None, (p.stderr or "comando fallido").strip()
         except FileNotFoundError:
             return None, "app sin instalar"
-        except (OSError, subprocess.TimeoutExpired, ValueError) as e:
+        except subprocess.TimeoutExpired:
+            if not reintentado:
+                return pedir(args, reintentado=True)
+            uso = leer_uso()
+            uso["enfriar_hasta"] = time.time() + ENFRIAR_MAC_TARDA_S
+            uso["enfriar_motivo"] = "la Mac tardó (TimeoutExpired en room-cli)"
+            guardar_uso(uso)
+            return None, "TimeoutExpired"
+        except (OSError, ValueError) as e:
             return None, type(e).__name__
     local, e1 = pedir(["status"]); nube, e2 = pedir(["cloud", "status"])
     # Solo con la orden real y con trabajo que darle (o si se pide expresamente): las pruebas con un
@@ -371,7 +444,9 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
             if nube is not None and local is not None:
                 break
     hilos, _ = pedir(["thread", "count"])
-    m = interpretar(local, nube, hilos, (e1, e2))
+    # (CLR1205C) Lista completa de hilos para contar reutilizables y tareas de hoy
+    hilos_lista, _ = pedir(["thread", "list", "--include-archived", "--include-hidden"])
+    m = interpretar(local, nube, hilos, (e1, e2), hilos_lista=hilos_lista)
     if real and m.get("estado") == "usable":
         uso = leer_uso()
         uso["ultimo_ok"] = time.time()

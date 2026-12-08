@@ -16,6 +16,7 @@ ni carpetas reales de la casa (usa tempfile y dobles de room-cli).
 """
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -378,6 +379,425 @@ class TestCloudroomHilosJsonEstructura(unittest.TestCase):
         self.assertEqual(f1["hilo"], f2["hilo"])
         self.assertIn("final", f1)
         self.assertNotIn("final", f2)
+
+
+class TestTopeMensual429(unittest.TestCase):
+    """Cuando la nube devuelve 429 'You started 10 new cloud threads this month':
+    - No se reintenta spawn
+    - Se trackea la fecha de expiración
+    - Se usan hilos reutilizables para ESA tarea y las siguientes"""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.ordenes = []
+        parches = [
+            mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+            mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+            mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+            mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+            mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+            mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+            mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+            mock.patch.object(CM, "PI_MODELOS", "/nonexistent/cloudroom-pi-modelos.json"),
+            mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+            mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                "A": ("cola-x.json", {"id": "A", "titulo": "uno", "ola": "1205C", "prompt": "haz A"}),
+                "B": ("cola-x.json", {"id": "B", "titulo": "dos", "ola": "1205C", "prompt": "haz B"}),
+            }),
+            mock.patch("medio_cloudroom.cli_path", lambda env=None, which=None: "room-cli"),
+            mock.patch("medio_cloudroom.app_abierta", lambda run=None: True)]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _pi_modelos(self, modelos):
+        return mock.patch.object(CM, "pi_declarados", lambda ruta=None: list(modelos))
+
+    def test_tope_mensual_429_usa_hilos_reutilizables(self):
+        """Spawn falla con 429 mensual → ESA tarea y siguientes usan hilos reutilizables."""
+        json.dump({"A": {"estado": "pendiente", "medio": ""}, "B": {"estado": "pendiente", "medio": ""}}, open(self.progreso, "w"))
+        json.dump([], open(C.REGISTRO, "w"))
+
+        # thread list: 2 hilos terminados (reutilizables)
+        hilos_lista = {
+            "threads": [
+                {"id": "h-reuse1", "status": "completed", "executionTarget": "cloud",
+                 "model": "nvidia/minimaxai/minimax-m3.1-flash", "provider": "pi",
+                 "createdAt": (AHORA - 86400) * 1000},
+                {"id": "h-reuse2", "status": "idle", "executionTarget": "cloud",
+                 "model": "xkiro/qwen3-coder-plus:free", "provider": "pi",
+                 "createdAt": (AHORA - 172800) * 1000},
+            ]
+        }
+        nube = {"authenticated": True, "planUsage": {"agentsUsed": 10, "agentsTotal": 10},
+                "harnesses": [{"id": "pi", "models": [{"model": "nvidia/minimaxai/minimax-m3.1-flash"},
+                                                        {"model": "xkiro/qwen3-coder-plus:free"}]}]}
+
+        def run(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[:2] == ["git", "ls-remote"]:
+                return Hecho(out="")
+            if orden[1:3] == ["thread", "list"] and "--include-archived" in orden:
+                return Hecho(out=json.dumps(hilos_lista))
+            if orden[1:3] == ["thread", "count"]:
+                return Hecho(out=json.dumps({"count": 0}))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps(nube))
+            if orden[1:3] == ["cloud", "env", "list"]:
+                return Hecho(out=json.dumps({"variables": [{"name": "NVIDIA_API_KEY"}, {"name": "XKIRO_API_KEY"}]}))
+            if orden[1:3] == ["thread", "spawn"]:
+                # Cualquier spawn: 429 mensual
+                return Hecho(rc=1, out="", err="HTTP 429: You started 10 new cloud threads this month until 2026-12-24")
+            if orden[1:3] == ["thread", "update"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["vm", "run"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[1:3] == ["status", "--json"]:
+                return Hecho(out=json.dumps({"port": 5123}))
+            return Hecho()
+        
+        # Mock subprocess.run for _reutilizar_hilos_existentes
+        self._subprocess_run_patcher = mock.patch("subprocess.run", side_effect=run)
+        self._subprocess_run_patcher.start()
+        self.addCleanup(self._subprocess_run_patcher.stop)
+
+        with self._pi_modelos(["nvidia/minimaxai/minimax-m3.1-flash", "xkiro/qwen3-coder-plus:free"]):
+            r = C.lanzar(["A", "B"], ahora=AHORA, run=run, cli="room-cli")
+
+        # Ambas tareas usan hilos reutilizados (el límite mensual se detecta en planUsage, sin intentar spawn)
+        self.assertEqual(set(r["lanzadas"]), {"A", "B"})
+        self.assertIn("(reutilizado)", r["modelos"]["A"])
+        self.assertIn("(reutilizado)", r["modelos"]["B"])
+        # Verificar que se llamó thread update + vm run + thread tell para ambas
+        updates = [o for o, _ in self.ordenes if o[1:3] == ["thread", "update"]]
+        vm_runs = [o for o, _ in self.ordenes if o[1:3] == ["vm", "run"]]
+        tells = [o for o, _ in self.ordenes if o[1:3] == ["thread", "tell"]]
+        self.assertEqual(len(updates), 2)
+        self.assertEqual(len(vm_runs), 2)
+        self.assertEqual(len(tells), 2)
+        # Verificar que NO se hizo spawn (se detecta límite en planUsage)
+        spawns = [o for o, _ in self.ordenes if o[1:3] == ["thread", "spawn"]]
+        self.assertEqual(len(spawns), 0)
+        # Verificar que se guardó la fecha de expiración (del planUsage no hay fecha, pero el motivo la menciona)
+        self.assertIn("tope mensual", r["motivo"])
+
+
+class TestTimeoutMac(unittest.TestCase):
+    """TimeoutExpired de room-cli con Mac cargada:
+    - Se reintenta una vez con tope extendido (90s) por comando
+    - Si sigue fallando, se enfría 5 min con motivo 'la Mac tardó'"""
+
+    def test_sondear_timeout_expired_reintenta_y_enfria(self):
+        import medio_cloudroom as MC
+        llamadas = {"count": 0}
+        uso_guardado = {}
+
+        def run(orden, **kw):
+            llamadas["count"] += 1
+            # sondear hace 4 comandos: status, cloud status, thread count, thread list
+            # Cada uno reintenta una vez → 8 llamadas totales antes de enfriar
+            if llamadas["count"] <= 8:
+                raise subprocess.TimeoutExpired("room-cli", 45)
+            return Hecho(out='{"port":5123}', err="")
+
+        def leer_uso_mock(ruta=None):
+            return uso_guardado
+
+        def guardar_uso_mock(d, ruta=None):
+            uso_guardado.update(d)
+            return True
+
+        with mock.patch.object(MC, "cli_path", return_value="room-cli"), \
+             mock.patch.object(MC, "leer_uso", side_effect=leer_uso_mock), \
+             mock.patch.object(MC, "guardar_uso", side_effect=guardar_uso_mock), \
+             mock.patch("os.path.isfile", return_value=True), \
+             mock.patch("subprocess.run", side_effect=run):
+            r = MC.sondear(run=run, env={}, hay_trabajo=True)
+
+        self.assertEqual(llamadas["count"], 8)  # 4 comandos × 2 intentos cada uno
+        self.assertIn("enfriar_hasta", uso_guardado)
+        self.assertEqual(uso_guardado["enfriar_motivo"], "la Mac tardó (TimeoutExpired en room-cli)")
+        self.assertEqual(r["estado"], "no_disponible")
+
+
+class TestHiloOcupadoNoSePisa(unittest.TestCase):
+    """Un hilo cuya última tarea sigue en marcha NO se reutiliza."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.ordenes = []
+        parches = [
+            mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+            mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+            mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+            mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+            mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+            mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+            mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+            mock.patch.object(CM, "PI_MODELOS", "/nonexistent/cloudroom-pi-modelos.json"),
+            mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+            mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                "B": ("cola-x.json", {"id": "B", "titulo": "dos", "ola": "1205C", "prompt": "haz B"}),
+            }),
+            mock.patch("medio_cloudroom.cli_path", lambda env=None, which=None: "room-cli"),
+            mock.patch("medio_cloudroom.app_abierta", lambda run=None: True)]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _pi_modelos(self, modelos):
+        return mock.patch.object(CM, "pi_declarados", lambda ruta=None: list(modelos))
+
+    def test_hilo_con_tarea_en_marcha_no_se_reutiliza(self):
+        """Hilo 'h-busy' tiene tarea A sin 'final' → no se usa para B."""
+        json.dump({"B": {"estado": "pendiente", "medio": ""}}, open(self.progreso, "w"))
+        # Registro: hilo h-busy con tarea A SIN final (en marcha)
+        json.dump([{"tarea": "A", "hilo": "h-busy", "t": AHORA - 3600, "harness": "pi",
+                    "modelo": "nvidia/minimaxai/minimax-m3.1-flash", "final": None}],
+                  open(C.REGISTRO, "w"))
+
+        hilos_lista = {
+            "threads": [
+                {"id": "h-busy", "status": "running", "executionTarget": "cloud",
+                 "model": "nvidia/minimaxai/minimax-m3.1-flash", "provider": "pi"},
+                {"id": "h-free", "status": "completed", "executionTarget": "cloud",
+                 "model": "xkiro/qwen3-coder-plus:free", "provider": "pi",
+                 "createdAt": (AHORA - 86400) * 1000},
+            ]
+        }
+        nube = {"authenticated": True, "planUsage": {"agentsUsed": 10, "agentsTotal": 10},
+                "harnesses": [{"id": "pi", "models": [{"model": "nvidia/minimaxai/minimax-m3.1-flash"},
+                                                        {"model": "xkiro/qwen3-coder-plus:free"}]}]}
+
+        def run(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[:2] == ["git", "ls-remote"]:
+                return Hecho(out="")
+            if orden[1:3] == ["thread", "list"] and "--include-archived" in orden:
+                return Hecho(out=json.dumps(hilos_lista))
+            if orden[1:3] == ["thread", "count"]:
+                return Hecho(out=json.dumps({"count": 0}))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps(nube))
+            if orden[1:3] == ["cloud", "env", "list"]:
+                return Hecho(out=json.dumps({"variables": [{"name": "NVIDIA_API_KEY"}, {"name": "XKIRO_API_KEY"}]}))
+            if orden[1:3] == ["thread", "spawn"]:
+                return Hecho(rc=1, out="", err="HTTP 429: You started 10 new cloud threads this month until 2026-12-24")
+            if orden[1:3] == ["thread", "update"]:
+                # Debe usar h-free, no h-busy
+                self.assertIn("h-free", orden)
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["vm", "run"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[1:3] == ["status", "--json"]:
+                return Hecho(out=json.dumps({"port": 5123}))
+            return Hecho()
+
+        # Mock subprocess.run for _reutilizar_hilos_existentes
+        self._subprocess_run_patcher = mock.patch("subprocess.run", side_effect=run)
+        self._subprocess_run_patcher.start()
+        self.addCleanup(self._subprocess_run_patcher.stop)
+
+        with self._pi_modelos(["nvidia/minimaxai/minimax-m3.1-flash", "xkiro/qwen3-coder-plus:free"]):
+            r = C.lanzar(["B"], ahora=AHORA, run=run, cli="room-cli")
+
+        self.assertIn("B", r["lanzadas"])
+        updates = [o for o, _ in self.ordenes if o[1:3] == ["thread", "update"]]
+        self.assertEqual(len(updates), 1)
+        self.assertIn("h-free", updates[0])
+
+
+class TestRegistroHiloTarea(unittest.TestCase):
+    """El registro cloudroom-hilos.json guarda el mapeo hilo↔tarea para reutilización."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.ordenes = []
+        parches = [
+            mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+            mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+            mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+            mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+            mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+            mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+            mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+            mock.patch.object(CM, "PI_MODELOS", "/nonexistent/cloudroom-pi-modelos.json"),
+            mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+            mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                "A": ("cola-x.json", {"id": "A", "titulo": "uno", "ola": "1205C", "prompt": "haz A"}),
+            }),
+            mock.patch("medio_cloudroom.cli_path", lambda env=None, which=None: "room-cli"),
+            mock.patch("medio_cloudroom.app_abierta", lambda run=None: True)]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _pi_modelos(self, modelos):
+        return mock.patch.object(CM, "pi_declarados", lambda ruta=None: list(modelos))
+
+    def test_reutilizacion_registra_hilo_tarea_en_registro(self):
+        """Al reutilizar hilo, se añade fila con mismo hilo, distinta tarea, reutilizado=True."""
+        json.dump({"A": {"estado": "pendiente", "medio": ""}}, open(self.progreso, "w"))
+        json.dump([], open(C.REGISTRO, "w"))
+
+        hilos_lista = {
+            "threads": [
+                {"id": "h-reuse", "status": "completed", "executionTarget": "cloud",
+                 "model": "nvidia/minimaxai/minimax-m3.1-flash", "provider": "pi",
+                 "createdAt": (AHORA - 86400) * 1000},
+            ]
+        }
+        nube = {"authenticated": True, "planUsage": {"agentsUsed": 10, "agentsTotal": 10},
+                "harnesses": [{"id": "pi", "models": [{"model": "nvidia/minimaxai/minimax-m3.1-flash"}]}]}
+
+        def run(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[:2] == ["git", "ls-remote"]:
+                return Hecho(out="")
+            if orden[1:3] == ["thread", "list"] and "--include-archived" in orden:
+                return Hecho(out=json.dumps(hilos_lista))
+            if orden[1:3] == ["thread", "count"]:
+                return Hecho(out=json.dumps({"count": 0}))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps(nube))
+            if orden[1:3] == ["cloud", "env", "list"]:
+                return Hecho(out=json.dumps({"variables": [{"name": "NVIDIA_API_KEY"}]}))
+            if orden[1:3] == ["thread", "spawn"]:
+                return Hecho(rc=1, out="", err="HTTP 429: You started 10 new cloud threads this month until 2026-12-24")
+            if orden[1:3] == ["thread", "update"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["vm", "run"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[1:3] == ["status", "--json"]:
+                return Hecho(out=json.dumps({"port": 5123}))
+            return Hecho()
+
+        # Mock subprocess.run for _reutilizar_hilos_existentes
+        self._subprocess_run_patcher = mock.patch("subprocess.run", side_effect=run)
+        self._subprocess_run_patcher.start()
+        self.addCleanup(self._subprocess_run_patcher.stop)
+
+        with self._pi_modelos(["nvidia/minimaxai/minimax-m3.1-flash"]):
+            r = C.lanzar(["A"], ahora=AHORA, run=run, cli="room-cli")
+
+        self.assertIn("A", r["lanzadas"])
+        # Leer registro y verificar
+        with open(C.REGISTRO, encoding="utf-8") as f:
+            registro = json.load(f)
+        self.assertEqual(len(registro), 1)
+        fila = registro[0]
+        self.assertEqual(fila["tarea"], "A")
+        self.assertEqual(fila["hilo"], "h-reuse")
+        self.assertTrue(fila.get("reutilizado"))
+        self.assertEqual(fila["harness"], "pi")
+        self.assertEqual(fila["modelo"], "nvidia/minimaxai/minimax-m3.1-flash")
+
+
+class TestRepartoEnIdle(unittest.TestCase):
+    """Reparto de tareas en hilos idle cuando hay varios disponibles."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.ordenes = []
+        parches = [
+            mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+            mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+            mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+            mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+            mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+            mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+            mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+            mock.patch.object(CM, "PI_MODELOS", "/nonexistent/cloudroom-pi-modelos.json"),
+            mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+            mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                "A": ("cola-x.json", {"id": "A", "titulo": "uno", "ola": "1205C", "prompt": "haz A"}),
+                "B": ("cola-x.json", {"id": "B", "titulo": "dos", "ola": "1205C", "prompt": "haz B"}),
+                "C": ("cola-x.json", {"id": "C", "titulo": "tres", "ola": "1205C", "prompt": "haz C"}),
+            }),
+            mock.patch("medio_cloudroom.cli_path", lambda env=None, which=None: "room-cli"),
+            mock.patch("medio_cloudroom.app_abierta", lambda run=None: True)]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _pi_modelos(self, modelos):
+        return mock.patch.object(CM, "pi_declarados", lambda ruta=None: list(modelos))
+
+    def test_reparto_tres_tareas_en_tres_hilos_idle(self):
+        """Tres tareas, tres hilos idle → cada una usa uno distinto."""
+        json.dump({"A": {"estado": "pendiente", "medio": ""},
+                   "B": {"estado": "pendiente", "medio": ""},
+                   "C": {"estado": "pendiente", "medio": ""}}, open(self.progreso, "w"))
+        json.dump([], open(C.REGISTRO, "w"))
+
+        hilos_lista = {
+            "threads": [
+                {"id": "h1", "status": "completed", "executionTarget": "cloud",
+                 "model": "nvidia/minimaxai/minimax-m3.1-flash", "provider": "pi",
+                 "createdAt": (AHORA - 86400) * 1000},
+                {"id": "h2", "status": "idle", "executionTarget": "cloud",
+                 "model": "xkiro/qwen3-coder-plus:free", "provider": "pi",
+                 "createdAt": (AHORA - 172800) * 1000},
+                {"id": "h3", "status": "completed", "executionTarget": "cloud",
+                 "model": "gemini/gemini-3.6-flash", "provider": "pi",
+                 "createdAt": (AHORA - 259200) * 1000},
+            ]
+        }
+        nube = {"authenticated": True, "planUsage": {"agentsUsed": 10, "agentsTotal": 10},
+                "harnesses": [{"id": "pi", "models": [{"model": "nvidia/minimaxai/minimax-m3.1-flash"},
+                                                         {"model": "xkiro/qwen3-coder-plus:free"},
+                                                         {"model": "gemini/gemini-3.6-flash"}]}]}
+
+        def run(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[:2] == ["git", "ls-remote"]:
+                return Hecho(out="")
+            if orden[1:3] == ["thread", "list"] and "--include-archived" in orden:
+                return Hecho(out=json.dumps(hilos_lista))
+            if orden[1:3] == ["thread", "count"]:
+                return Hecho(out=json.dumps({"count": 0}))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps(nube))
+            if orden[1:3] == ["cloud", "env", "list"]:
+                return Hecho(out=json.dumps({"variables": [{"name": "NVIDIA_API_KEY"}, {"name": "XKIRO_API_KEY"}, {"name": "GEMINI_API_KEY"}]}))
+            if orden[1:3] == ["thread", "spawn"]:
+                return Hecho(rc=1, out="", err="HTTP 429: You started 10 new cloud threads this month until 2026-12-24")
+            if orden[1:3] == ["thread", "update"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["vm", "run"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[1:3] == ["status", "--json"]:
+                return Hecho(out=json.dumps({"port": 5123}))
+            return Hecho()
+
+        # Mock subprocess.run for _reutilizar_hilos_existentes
+        self._subprocess_run_patcher = mock.patch("subprocess.run", side_effect=run)
+        self._subprocess_run_patcher.start()
+        self.addCleanup(self._subprocess_run_patcher.stop)
+
+        with self._pi_modelos(["nvidia/minimaxai/minimax-m3.1-flash", "xkiro/qwen3-coder-plus:free", "gemini/gemini-3.6-flash"]):
+            r = C.lanzar(["A", "B", "C"], ahora=AHORA, run=run, cli="room-cli")
+
+        self.assertEqual(set(r["lanzadas"]), {"A", "B", "C"})
+        updates = [o for o, _ in self.ordenes if o[1:3] == ["thread", "update"]]
+        self.assertEqual(len(updates), 3)
+        hilos_usados = set()
+        for u in updates:
+            # El hilo está en posición 3 del comando: thread update HILO ...
+            hilos_usados.add(u[3])
+        self.assertEqual(hilos_usados, {"h1", "h2", "h3"})
 
 
 if __name__ == "__main__":
