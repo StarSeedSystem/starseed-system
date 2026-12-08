@@ -29,15 +29,15 @@ if AQUI not in sys.path:
 import director_chat
 import sincronizador_direccion as SD
 
-CANALES = ("principal", "general", "audiovisual")
+CANALES = ("principal", "general", "audiovisual", "contactos")
 MEDIOS = ("registro", "hermes", "telegram", "antigravity", "codex", "claude-cowork", "metagenesis")
 MARCA = "[prueba de sincronía]"
 LLEGA = "llega"
 NO_LLEGA = "no llega"
 NO_COMPROBABLE = "no comprobable"
-ARCHIVO_CANAL = {"principal": "chat.jsonl", "general": "general.jsonl", "audiovisual": "audiovisual.jsonl"}
+ARCHIVO_CANAL = {"principal": "chat.jsonl", "general": "general.jsonl", "audiovisual": "audiovisual.jsonl", "contactos": "contactos.jsonl"}
 SALIDA = "verificacion-canales.json"
-LOG_BOT = "~/.starseed/peticiones/audiovisual-sync.jsonl"
+LOG_BOT = {"audiovisual": "~/.starseed/peticiones/audiovisual-sync.jsonl", "contactos": "~/.starseed/peticiones/contactos-sync.jsonl"}
 
 
 def _resultado(llego: Optional[bool], motivo: str) -> Dict[str, Any]:
@@ -155,6 +155,8 @@ def leer_hermes(canal: str, aguja: str, canales_cfg: Optional[Dict[str, Any]] = 
 def leer_telegram(canal: str, aguja: str, updates: Optional[List[Dict[str, Any]]] = None,
                   log_bot: Optional[Union[str, Path]] = None,
                   envio: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if canal == "contactos" and not log_bot and not updates and not (isinstance(envio, dict) and envio.get("telegram_ok") is not None):
+        return _sin_datos("pendiente de bot (lo crea Maggasukha)")
     if log_bot:
         ruta = Path(os.path.expanduser(log_bot))
         if ruta.exists():
@@ -276,7 +278,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         for canal, prueba in pruebas.items():
             print("%s: %s" % (canal, prueba["texto"]))
         return 0
-    log_bot = os.path.expanduser(LOG_BOT)
     cfg = SD.cargar_canales_direccion()
     publicaciones: Dict[str, Dict[str, Any]] = {}
 
@@ -287,9 +288,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     def telegram(canal: str, aguja: str) -> Dict[str, Any]:
         if args.sin_telegram:
             return _sin_datos("verificación de Telegram desactivada")
+        log_bot_canal = LOG_BOT.get(canal)
         return leer_telegram(
             canal, aguja,
-            log_bot=log_bot if canal == "audiovisual" else None,
+            log_bot=os.path.expanduser(log_bot_canal) if log_bot_canal else None,
             envio=publicaciones.get(canal),
         )
 

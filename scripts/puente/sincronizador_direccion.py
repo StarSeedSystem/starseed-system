@@ -54,13 +54,14 @@ except ImportError:
 ARCHIVOS_ENV_DEFECTO = ("~/.starseed/env", "~/.hermes/.env")
 DB_HERMES_DEFECTO = os.path.expanduser("~/.hermes/state.db")
 RUTA_CANALES_DEFECTO = os.path.expanduser("~/.starseed/canales-direccion.json")
-CANALES_ESPECIALIZADOS = ("principal", "general", "audiovisual")
+CANALES_ESPECIALIZADOS = ("principal", "general", "audiovisual", "contactos")
 
 # ÚNICO lugar del módulo con los nombres escritos a mano. El registro manda; esto es el respaldo.
 NOMBRES_CANALES_POR_DEFECTO: Dict[str, str] = {
     "principal": "Principal",
     "general": "General",
     "audiovisual": "Audiovisual y diseño",
+    "contactos": "Contactos y difusión",
 }
 
 # Medios donde una persona ve el nombre de cada canal. El orden es el de la salida de `nombres`.
@@ -73,6 +74,7 @@ _ENV_TELEGRAM_POR_CANAL: Dict[str, Tuple[Tuple[str, str], ...]] = {
     ),
     "general": (("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"),),
     "audiovisual": (("TELEGRAM_SINTESIS_BOT_TOKEN", "TELEGRAM_SINTESIS_CHAT_ID"),),
+    "contactos": (("TELEGRAM_CONTACTOS_BOT_TOKEN", "TELEGRAM_CONTACTOS_CHAT_ID"),),
 }
 
 _PREFIJOS_ECO_INTERNO = (

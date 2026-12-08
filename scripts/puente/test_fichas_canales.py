@@ -21,7 +21,7 @@ import motores_director as M  # noqa: E402
 import cartero_director as C  # noqa: E402
 import sincronizador_direccion as SD  # noqa: E402
 
-CANONICOS = {"principal": "Principal", "general": "General", "audiovisual": "Audiovisual y diseño"}
+CANONICOS = {"principal": "Principal", "general": "General", "audiovisual": "Audiovisual y diseño", "contactos": "Contactos y difusión"}
 CAMPOS = ("proposito", "especialidad", "decide", "no_decide", "herramientas",
           "motores", "memorias", "sin_alex", "con_alex", "releva")
 

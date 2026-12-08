@@ -22,7 +22,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
-CANALES: Tuple[str, ...] = ("principal", "general", "audiovisual")
+CANALES: Tuple[str, ...] = ("principal", "general", "audiovisual", "contactos")
 MEDIOS: Tuple[str, ...] = (
     "hermes", "antigravity", "codex", "claude", "cartero",
     "telegram", "astraura", "metagenesis",
@@ -179,6 +179,55 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
             "gastar créditos o ampliar permisos",
         ),
         "releva": "Releva al General en lo audiovisual y le pasa a Alex lo que exige su palabra.",
+    },
+    "contactos": {
+        "proposito": "Contactos, difusión y expansión: busca activistas y proyectos afines, entiende su contexto, redacta mensajes empáticos y personalizados, y sigue cada vínculo con estados, notas activas y recuerdo.",
+        "especialidad": "Búsqueda de referencias, análisis de contexto y redes, redacción empática y carismática, seguimiento de vínculos con listas y estados.",
+        "decide": (
+            "qué referencias investigar y en qué orden",
+            "el tono, el contenido y el medio de cada mensaje",
+            "el estado de cada vínculo y sus notas activas",
+            "enrutar peticiones de contacto que lleguen por otros canales",
+        ),
+        "no_decide": (
+            "el plan de la ola ni el orden de las colas",
+            "ampliar permisos de escritura",
+            "enviar mensajes sin la aprobación de Maggasukha",
+            "acceder a datos privados ni saltar barreras de sesión",
+        ),
+        "herramientas": (
+            "alcance (fuentes, fichas, lista, objetivos, aprobación, envío, sombra)",
+            "libreta privada de personas (contactos)",
+            "MCP starseed-director (una sola puerta)",
+            "colas de dirección y puertas tsc · vitest · build",
+            "Jev para vetar tono, veracidad y privacidad (p ≥ 0,8)",
+        ),
+        "motores": (
+            ("hermes", "hermes/predeterminado", "cuota gratuita"),
+            ("antigravity", "gemini-3.8-flash-medium", "cuota Antigravity, investigación y contexto"),
+            ("codex", "gpt-5-codex", "respaldo de lectura y síntesis"),
+            ("claude", "claude-sonnet-5-5", "solo redacción que lo justifique"),
+        ),
+        "memorias": (
+            "metagenesis.md (fundamentos)",
+            "memory/orquestacion-economica.md",
+            "alcance: fuentes, fichas, lista, objetivos, aprobación, envío, sombra",
+            "identidad Trinity Liquid Crystal (ámbar #FFBF00)",
+            "acciones de Maggasukha y encargos de contacto",
+        ),
+        "sin_alex": (
+            "buscar referencias nuevas sin repetir anteriores",
+            "investigar contenido público, propósitos y redes",
+            "preparar borradores de mensajes (≤ 220 palabras, con fuentes)",
+            "actualizar estados, notas activas y recuerdo de cada vínculo",
+        ),
+        "con_alex": (
+            "nada se envía sin aprobación de Maggasukha (huella SHA-256 de alcance_aprobacion)",
+            "aprobar o descartar cada mensaje antes de enviar",
+            "enviar en nombre de Maggasukha (huella SHA-256 de alcance_aprobacion)",
+            "gastar créditos o ampliar permisos",
+        ),
+        "releva": "Releva al General en la búsqueda y redacción; le pasa a Alex lo que exige su palabra (aprobación y envío).",
     },
 }
 

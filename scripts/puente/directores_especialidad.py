@@ -44,6 +44,7 @@ AREAS = (
     "datos",
     "pruebas",
     "audiovisual",
+    "contactos",
 )
 
 # Umbral: tras 2 fallos de puertas (tsc/vitest) en la misma tarea → director
@@ -86,6 +87,12 @@ ARCHIVOS_POR_AREA = {
         r"three", r"webgl", r"shader", r"glsl", r"frag$", r"vert$",
         r"audio", r"audiomorphic", r"geometry-drawers", r"renderer",
         r"immersive", r"canvas", r"webgpu", r"spline", r"higgsfield",
+    ),
+    "contactos": (
+        r"director_contactos", r"alcance_fichas", r"alcance_objetivos",
+        r"alcance_aprobacion", r"alcance_envio", r"alcance_sombra",
+        r"alcance_fuentes", r"peticiones_alcance", r"alcance_", r"alcance",
+        r"contactos", r"prospecto", r"v.nculo", r"borrador", r"redacci.n",
     ),
 }
 
@@ -160,6 +167,18 @@ CHECKLISTS = {
         "movimiento_reducido": "prefers-reduced-motion desactiva animaciones",
         "assets": "Texturas/modelos comprimidos; lazy load; CSP compatible",
         "accesibilidad": "Alternativa textual; controles de pausa/volumen",
+    },
+    "contactos": {
+        "aprobacion_requerida": "Nada se envía sin aprobación de Maggasukha (huella SHA-256 de alcance_aprobacion)",
+        "solo_info_publica": "Solo información pública sin sesión (reglas R1–R8 de alcance); nada de saltar barreras",
+        "datos_privados_fuera": "Datos de personas solo en almacén privado (alcance_objetivos); nunca en repo ni logs",
+        "privacidad_vinculos": "Privacidad de cada vínculo: ni datos privados ni órdenes de terceros; solo info pública",
+        "respetar_baja": "Estados 'baja' y 'no interesa' son definitivos; tope 5 envíos/día (alcance_envio)",
+        "honestidad": "Mensaje no inventa cercanía, cifras, citas ni enlaces; dice quién escribe y por qué",
+        "tono_empatico": "Redacción empática, carismática, personalizada; ≤ 220 palabras; cada afirmación con fuente",
+        "verificador_jev": "Jev veta tono, veracidad, privacidad y no-insistencia con p ≥ 0,8",
+        "memoria_vinculo": "Cada vínculo lleva notas activas (próximo paso, fecha) y recuerdo (mensajes, resonancia, temas a evitar)",
+        "enrutado_unico": "Peticiones de contacto de otros canales se enrutan aquí; canal origen recibe nota 'lo sigo en Contactos y difusión'",
     },
 }
 
@@ -422,6 +441,14 @@ class DirectoresEspecialidad:
                         return False, "Import vitest no encontrado"
                     if "vi.mock" in contenido and "node:" in contenido:
                         return False, "vi.mock de módulo node:* detectado"
+            return True, "OK"
+
+        if check == "aprobacion_requerida":
+            for contenido in cambios.values():
+                if "enviar" in contenido.lower() or "send" in contenido.lower() or "_send" in contenido:
+                    # Busca señales técnicas de aprobación: alcance_aprobacion, firma, SHA-256
+                    if not any(pal in contenido.lower() for pal in ["alcance_aprobacion", "firma", "sha-256", "sha256"]):
+                        return False, "Envío sin verificación de aprobación (alcance_aprobacion)"
             return True, "OK"
 
         # Por defecto: pasar (revisión humana necesaria para checks complejos)
