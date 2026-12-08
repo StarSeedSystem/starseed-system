@@ -2,21 +2,15 @@
  * Guía de introducción · la puerta común para abrirla y las reglas del modo invitado
  * (§5 de `architecture/guias-introduccion.md`).
  * ═══════════════════════════════════════════════════════════════════════════
- * «Una sola puerta»: quien quiera abrir la guía (la pantalla de acceso, la bienvenida, Ajustes,
- * cada aviso «Inicia sesión para…», un botón suelto) llama a `abrirGuia({desde, temaInicial?})`,
- * que lanza el evento de siempre (`starseed:open-guide`, el que escucha `aurora-guide.tsx`) con de
- * dónde se abre y, si se quiere, el tema por el que empezar.
+ * «Una sola puerta»: la pantalla de acceso, la bienvenida, Ajustes, cada aviso «Inicia sesión
+ * para…» o un botón suelto llaman a `abrirGuia({desde, temaInicial?})`, que lanza el evento de
+ * siempre (`starseed:open-guide`, el que escucha `aurora-guide.tsx`) con de dónde se abre y, si
+ * se quiere, el tema por el que empezar.
  *
- * (Ola 1025U · GUIA1025U) La guía que abre este evento recorre el catálogo único de pasos
- * (`guia-completa.ts`, el mismo que la introducción de la ventana de acceso): `temaInicial` es el id de
- * cualquiera de esos pasos y `desde` decide qué hace el final de la guía sin cuenta (en `/login` y
- * `/bienvenida` el formulario ya está detrás; desde cualquier otro sitio se abre la ventana de acceso).
- * Sin `temaInicial`, la guía retoma por donde se quedó (`guia-progreso.ts`) o empieza desde el principio.
- *
- * Las reglas del modo invitado (§5) también viven aquí, y en un solo sitio para que ninguna
- * pantalla las decida por su cuenta: cómo se recorre sin cuenta (`modoGuia`, `accionesDelPaso`),
- * por encima de qué ventanas de acceso se pinta (`zGuia`, `VENTANAS_ACCESO`, `Z_GUIA_SOBRE_ACCESO`)
- * y cómo se une lo visto en el aparato a la cuenta cuando esa llegue (`unirVistas`).
+ * Aquí viven también las reglas del modo invitado (GUI1021I): si hay sesión, qué acciones del
+ * paso se ofrecen, en qué capa se pinta la guía y cómo se une lo visto sin cuenta a la marca de
+ * la cuenta. Aplicarlas es de la parte 2 de esta cadena: `aurora-guide.tsx` (acciones y capa),
+ * `guia-vista.ts` (une al entrar) y los botones de cada ventana de acceso (GUI1021K–O).
  *
  * Módulo PURO: sin React ni importaciones de ningún tipo (lo comprueba la prueba leyendo este
  * archivo); el destino del evento es inyectable para probarlo. Sin `window` (servidor, Node,
@@ -37,23 +31,6 @@ export const VENTANAS_ACCESO: readonly OrigenGuia[] = ["login", "bienvenida", "a
 export interface PeticionGuia {
   desde: OrigenGuia;
   temaInicial?: string;
-}
-
-/**
- * Abre la guía. Devuelve `true` si el evento salió y `false` si no había dónde lanzarlo (servidor)
- * o el navegador lo impidió. Nunca lanza.
- */
-export function abrirGuia(peticion: PeticionGuia, destino?: EventTarget | null): boolean {
-  const objetivo = destino ?? (typeof window === "undefined" ? null : window);
-  if (!objetivo || typeof CustomEvent === "undefined") return false;
-  const detalle: PeticionGuia = { desde: peticion.desde };
-  if (peticion.temaInicial) detalle.temaInicial = peticion.temaInicial;
-  try {
-    objetivo.dispatchEvent(new CustomEvent<PeticionGuia>(EVENTO_ABRIR_GUIA, { detail: detalle }));
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /* ─────────── Lo que pide la guía al terminar sin cuenta (solo en /login y /bienvenida) ─────────── */
@@ -84,7 +61,11 @@ export function pedirAccesoDesdeGuia(accion: AccionGuia, destino?: EventTarget |
 /** Cómo se recorre la guía: con una cuenta propia o como invitado (sin cuenta, en el aparato). */
 export type ModoGuia = "invitado" | "cuenta";
 
-/** Lo que se ofrece en cada paso según el modo (§5: en invitado, nada de acciones reales). */
+/**
+ * Lo que se ofrece en CADA paso según el modo. En invitado «Ir» y «Hazlo por
+ * mí» van detrás de la pantalla de acceso: no se ofrecen; se muestra la
+ * etiqueta honesta «Disponible al entrar». Con cuenta, la guía de siempre.
+ */
 export interface AccionesPaso {
   /** «Ir/mostrar»: acompañar a la ruta real del paso (anda sin cuenta). */
   puedeIr: boolean;
@@ -94,13 +75,13 @@ export interface AccionesPaso {
   etiqueta: string | null;
 }
 
-/** La etiqueta honesta donde con cuenta habría «Ir»: detrás está la pantalla de acceso (§5). */
+/** Etiqueta única para las acciones reservadas a la cuenta (con acentos). */
 export const ETIQUETA_SOLO_CUENTA = "Disponible al entrar";
 
-/** Elevación de la guía de Aurora HOY (`aurora-guide.tsx` la pinta en `z-[95]`). */
+/** Altura de HOY del panel de la guía (`aurora-guide.tsx`, `z-[95]`). */
 export const Z_GUIA_HOY = 95;
 
-/** La capa que le hace sitio por encima de AuthGate (z 200) y la bienvenida (z 210), con margen. */
+/** Por encima de AuthGate (z 200) y la bienvenida (z 210), con margen. */
 export const Z_GUIA_SOBRE_ACCESO = 240;
 
 /**
@@ -111,7 +92,9 @@ export function modoGuia(haySesion: boolean | null | undefined): ModoGuia {
   return haySesion === false ? "invitado" : "cuenta";
 }
 
-/** Con cuenta, la guía de siempre («Ir» y «Hazlo por mí»); en invitado, ninguna de las dos: solo la etiqueta. */
+/**
+ * Acciones del paso según el modo: en invitado se reservan a la cuenta.
+ */
 export function accionesDelPaso(modo: ModoGuia): AccionesPaso {
   if (modo === "cuenta") {
     return { puedeIr: true, puedeHazloPorMi: true, etiqueta: null };
@@ -127,6 +110,23 @@ export function accionesDelPaso(modo: ModoGuia): AccionesPaso {
 export function zGuia(desde: OrigenGuia, haySesion: boolean | null | undefined): number {
   const esVentanaAcceso = VENTANAS_ACCESO.includes(desde);
   return esVentanaAcceso || !haySesion ? Z_GUIA_SOBRE_ACCESO : Z_GUIA_HOY;
+}
+
+/**
+ * Abre la guía. Devuelve `true` si el evento salió y `false` si no había dónde lanzarlo (servidor)
+ * o el navegador lo impidió. Nunca lanza.
+ */
+export function abrirGuia(peticion: PeticionGuia, destino?: EventTarget | null): boolean {
+  const objetivo = destino ?? (typeof window === "undefined" ? null : window);
+  if (!objetivo || typeof CustomEvent === "undefined") return false;
+  const detalle: PeticionGuia = { desde: peticion.desde };
+  if (peticion.temaInicial) detalle.temaInicial = peticion.temaInicial;
+  try {
+    objetivo.dispatchEvent(new CustomEvent<PeticionGuia>(EVENTO_ABRIR_GUIA, { detail: detalle }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
