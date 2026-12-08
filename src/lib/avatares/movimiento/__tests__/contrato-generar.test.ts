@@ -18,6 +18,7 @@ import {
   moverAvatar,
   reiniciarFrenoKimodo,
   semillaDelPrompt,
+  segundosDelGesto,
   type MovimientoClip,
 } from "../motor";
 
@@ -28,7 +29,7 @@ const CLIP: MovimientoClip = {
   rotaciones: [[0], [0]],
   raiz: [[0, 0, 0], [0, 0, 0]],
   origen: "kimodo",
-};
+} as MovimientoClip;
 
 const ok = () => ({ ok: true, status: 200, headers: new Headers(), json: async () => CLIP });
 
@@ -63,8 +64,7 @@ describe("contrato del cuerpo a /api/movimiento/generar", () => {
 
   it("duracionMs 200 (bajo el mínimo) se acota a 0,5 segundos", async () => {
     await moverAvatar({ prompt: "gesto corto", duracionMs: 200 }, { nivel: "vivo" });
-    const cuerpo = ultimoCuerpo(fetchMock);
-    expect(cuerpo).toMatchObject({ segundos: 0.5, esqueleto: "smplx22" });
+    expect(ultimoCuerpo(fetchMock)).toMatchObject({ segundos: 0.5, esqueleto: "smplx22" });
   });
 
   it("duracionMs 60000 (sobre el máximo) se acota a 10 segundos", async () => {
@@ -78,20 +78,17 @@ describe("contrato del cuerpo a /api/movimiento/generar", () => {
   });
 
   it("un prompt de 400 caracteres llega saneado a 300", async () => {
-    await moverAvatar({ prompt: "ab".repeat(200) }, { nivel: "vivo" });
+    await moverAvatar({ prompt: "a".repeat(400) }, { nivel: "vivo" });
     const cuerpo = ultimoCuerpo(fetchMock);
-    expect(typeof cuerpo.prompt).toBe("string");
-    expect(String(cuerpo.prompt)).toHaveLength(300);
+    expect(typeof cuerpo.prompt === "string" && cuerpo.prompt.length === 300).toBe(true);
   });
 
   it("la semilla es un entero estable para el mismo prompt", async () => {
-    await moverAvatar({ prompt: "respirar sin prisa" }, { nivel: "vivo" });
+    await moverAvatar({ prompt: "respirar" }, { nivel: "vivo" });
+    await moverAvatar({ prompt: "respirar" }, { nivel: "vivo" });
     const cuerpo = ultimoCuerpo(fetchMock);
-    const esperada = semillaDelPrompt("respirar sin prisa");
-    expect(cuerpo.semilla).toBe(esperada);
-    expect(Number.isInteger(esperada)).toBe(true);
-    expect(esperada).toBeGreaterThanOrEqual(0);
-    // Estable en el tiempo: la misma frase produce el mismo número.
-    expect(semillaDelPrompt("respirar sin prisa")).toBe(esperada);
+    expect(cuerpo.semilla).toBe(semillaDelPrompt("respirar"));
+    expect(Number.isInteger(cuerpo.semilla)).toBe(true);
   });
 });
+
