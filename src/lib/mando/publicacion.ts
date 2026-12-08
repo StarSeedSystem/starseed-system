@@ -177,18 +177,113 @@ export function lineasConVerificacion(bloque: Buffer): string[] {
     return lineas;
 }
 
-/** Lo que el lector recuerda entre llamadas. */
-type MemoriaEventos = {
-    ruta: string;
-    ino: number;
-    offset: number;
-    /** Los primeros bytes del archivo: si cambian, lo reescribieron y se lee desde el principio. */
-    cabeza: Buffer;
-    aMedias: Buffer;
-    estado: EstadoVerificaciones;
-};
+/**
+ * PURA: avanza el estado de verificaciones con un nuevo trozo de líneas.
+ * Junta `resto + trozo`, procesa solo las líneas COMPLETAS (el resto después del
+ * último \n queda en `resto` para la siguiente llamada), y solo hace JSON.parse
+ * de las que contienen "verifica" (prefiltro barato). A esas les aplica la misma
+ * lógica que `interpretarComprobaciones` y el último evento manda.
+ * No muta el estado recibido.
+ */
+export function avanzarComprobaciones(
+    estado: { tsc: "ok" | "falla" | null; vitest: "ok" | "falla" | null; resto: string },
+    trozo: string,
+): { tsc: "ok" | "falla" | null; vitest: "ok" | "falla" | null; resto: string } {
+    const combined = estado.resto + trozo;
+    const lineas: string[] = [];
+    let restoNuevo = "";
+    let ultimoIndice = 0;
+    while (ultimoIndice < combined.length) {
+        const idx = combined.indexOf("\n", ultimoIndice);
+        if (idx < 0) {
+            // Última línea sin finalizar, queda en resto
+            restoNuevo = combined.substring(ultimoIndice);
+            break;
+        }
+        lineas.push(combined.substring(ultimoIndice, idx));
+        ultimoIndice = idx + 1;
+    }
+    if (ultimoIndice === combined.length && combined.endsWith("\n")) {
+        // Línea final vacía después del último newline
+        restoNuevo = "";
+    }
 
-const BYTES_CABEZA = 256;
+    let tsc = estado.tsc;
+    let vitest = estado.vitest;
+
+    for (const linea of lineas) {
+        if (!/verifica/.test(linea)) continue;
+        let dato: Record<string, unknown>;
+        try {
+            const valor = JSON.parse(linea) as unknown;
+            dato = typeof valor === "object" && valor !== null && !Array.isArray(valor)
+                ? (valor as Record<string, unknown>)
+                : {};
+        } catch {
+            continue;
+        }
+        const tipo = typeof dato.tipo === "string" ? dato.tipo : "";
+        const falla = tipo === "verificacion_fallida";
+        const texto = `${typeof dato.texto === "string" ? dato.texto : ""} ${typeof dato.tarea === "string" ? dato.tarea : ""}`.toLowerCase();
+        if (texto.includes("tsc")) tsc = falla ? "falla" : "ok";
+        else if (texto.includes("vitest") || texto.includes("test")) vitest = falla ? "falla" : "ok";
+    }
+
+    return { tsc, vitest, resto: restoNuevo };
+}
+
+/** Mapa de ruta -> { offset, estado } para lector incremental. */
+type EntradaLector = { offset: number; estado: { tsc: "ok" | "falla" | null; vitest: "ok" | "falla" | null } };
+const mapaLectores = new Map<string, EntradaLector>();
+
+/**
+ * Lector incremental de `eventos.jsonl` que solo lee lo añadido desde la última llamada.
+ * Guarda por ruta el `offset` y el `estado` actual. En cada llamada hace `stat`:
+ * si el tamaño es menor que el offset (archivo rotado o truncado) vuelve a 0 con el
+ * estado vacío. Luego lee de `offset` a `size` con `open` + `read` en trozos de 1 MB,
+ * pasa cada trozo por `avanzarComprobaciones` (con el string convertido de Buffer) y
+ * guarda el offset. La primera llamada recorre el archivo una vez; las siguientes leen
+ * solo lo añadido. Sin archivo: devuelve `{ tsc: "desconocido", vitest: "desconocido" }`.
+ * `revisionesBloqueantes` no cambia.
+ */
+export async function leerComprobacionesDe(ruta: string): Promise<{ tsc: "ok" | "falla" | null; vitest: "ok" | "falla" | null }> {
+    const rutaAbs = path.join(raizDelProyecto(), ruta);
+    try {
+        const info = await stat(rutaAbs);
+        let entrada = mapaLectores.get(ruta);
+        if (info.size < (entrada?.offset ?? 0)) {
+            entrada = { offset: 0, estado: { tsc: null, vitest: null } };
+        }
+        if (!entrada) {
+            entrada = { offset: 0, estado: { tsc: null, vitest: null } };
+        }
+        const { offset, estado } = entrada;
+        let estadoActual = estado;
+        const trozoBytes = 1024 * 1024;
+        if (info.size > offset) {
+            const archivo = await open(rutaAbs, "r");
+            try {
+                let puntero = offset;
+                while (puntero < info.size) {
+                    const buffer = Buffer.allocUnsafe(trozoBytes);
+                    const { bytesRead } = await archivo.read(buffer, 0, trozoBytes, puntero);
+                    if (bytesRead <= 0) break;
+                    puntero += bytesRead;
+                    const chunk = buffer.subarray(0, bytesRead).toString("utf8");
+                    estadoActual = avanzarComprobaciones(estadoActual, chunk);
+                }
+                mapaLectores.set(ruta, { offset: info.size, estado: estadoActual });
+            } finally {
+                await archivo.close();
+            }
+        } else {
+            mapaLectores.set(ruta, { offset: info.size, estado: estadoActual });
+        }
+        return estadoActual;
+    } catch {
+        return { tsc: "desconocido", vitest: "desconocido" };
+    }
+}
 
 function memoriaNueva(ruta: string, ino: number): MemoriaEventos {
     return { ruta, ino, offset: 0, cabeza: Buffer.alloc(0), aMedias: Buffer.alloc(0), estado: { tsc: null, vitest: null } };
