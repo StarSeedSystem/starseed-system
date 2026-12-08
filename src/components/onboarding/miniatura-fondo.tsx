@@ -88,7 +88,7 @@ function MotorShader({ capa, modo }: { capa: BackgroundLayer; modo: ModoVistaPre
   return <canvas ref={canvasRef} aria-hidden data-modo={modo} data-listo={listo ? "si" : "no"} className="pointer-events-none absolute inset-0 block h-full w-full" style={estilo} />;
 }
 
-export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, className, ariaLabel }: MiniaturaFondoProps) {
+export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, className, ariaLabel, seleccionado }: MiniaturaFondoProps) {
   const [enfocado, setEnfocado] = useState(false);
 
   const conjunto = useMemo<SetFondo | undefined>(() => {
