@@ -1,0 +1,133 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "id": "OC1010Ab",
+   "ola": "Ola 1010S · Medidor de Oracle",
+   "titulo": "Gasto diario de Oracle en la tarjeta de «Consumo y créditos»",
+   "archivos": [
+    "src/components/mando/oracle-gasto-dias.tsx",
+    "src/components/mando/__tests__/oracle-gasto-dias.test.tsx",
+    "src/components/mando/medidor-consumo.tsx"
+   ],
+   "depende": [],
+   "prompt": "NOTA DEL DIRECTOR (2026-10-10): esta tarea se escribió durante la ola 1010, que ya está integrada en main. ANTES de escribir, busca con grep/ls si lo que pide ya existe con otro nombre o en otro archivo; si ya está hecho, no lo dupliques: termina sin cambios y dilo. No toques src/lib/metageminis/**, src/lib/protomolecula/**, src/lib/xr/**, scripts/sociales/** ni scripts/protomolecula/** (otros agentes). En textos visibles el producto se llama «Genesis», nunca «Mando».\n\nRepo StarSeed OS (Next.js 15 + TypeScript). Contrato: architecture/oracle-consumo.md. Crea src/components/mando/oracle-gasto-dias.tsx (\"use client\", ≤ 90 líneas): `export function OracleGastoDias({ dias, moneda }: { dias: { dia: string; coste: number }[]; moneda: string })`. Pinta un SVG de barras como `Sparkline` de src/components/mando/medidor-consumo.tsx (viewBox, preserveAspectRatio=\"none\", className=\"block h-9 w-full\"), una barra por día. El coste 0 es un CERO MEDIDO: dibújalo como una línea fina en la base (no como hueco ni como barra inventada). Si `dias` está vacío, devuelve null. Lleva role=\"img\" y un aria-label en español, por ejemplo «Gasto de Oracle por día: máximo 0,00 MXN; hoy 0,00 MXN», con importes formateados con toLocaleString(\"es-ES\", {minimumFractionDigits: 2, maximumFractionDigits: 2}), y un figcaption de texto 10px text-white/40 con «gasto por día (MXN)». Sin emojis. En medidor-consumo.tsx, dentro de la función FilaOracle, justo después del bloque `{v ? (<div className=\"grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4\">…</div>) : null}`, añade `{datos?.gasto?.porDia.length ? <OracleGastoDias dias={datos.gasto.porDia} moneda={datos.gasto.moneda} /> : null}` y su import, sin cambiar nada más. Test con vitest + @testing-library/react (importa describe/it/expect de vitest y \"@testing-library/jest-dom/vitest\"; nada de vi.mock de módulos de Node): renderiza con 3 días (0, 0,5 y 0) y comprueba el aria-label y que hay 3 elementos (rect o line); con [] no renderiza nada. Comprobación: npx vitest run src/components/mando/__tests__/oracle-gasto-dias.test.tsx src/components/mando/__tests__/medidor-oracle.test.tsx.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38197477729`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: tsc: ecutionCallbackInfo const&)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n99: 0x102866efc node::LoadEnvironment(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfo const&)>, std::__1::function<void (node::Environment*, v8::Local<v8::Value>, v8::Local<v8::Value>)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n100: 0x1029ae6c8 node::NodeMainInstance::Run() [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n101: 0x10291f07c node::Start(int, char**) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n102: 0x184d29d54 start [/usr/lib/dyld]\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38197477729:refs/remotes/origin/nube/38197477729\"` y `git cherry-pick --no-commit 8b5d41570fc7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mando/__tests__/oracle-gasto-dias.test.tsx, src/components/mando/medidor-consumo.tsx, src/components/mando/oracle-gasto-dias.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38197477729"
+  },
+  {
+   "id": "DGM1018Fb",
+   "ola": "Ola 1018D · Diagramas con Diagram Design en Astraura: chats, lienzo, pizarra, escritorio, capas flotantes, 3D y XR",
+   "titulo": "Astraura · herramienta `diagrama.crear` en chats, agentes y bots",
+   "archivos": [
+    "src/lib/diagramas/herramienta-diagrama.ts",
+    "src/lib/protomolecula/accion-agente.ts",
+    "src/lib/diagramas/__tests__/herramienta-diagrama.test.ts"
+   ],
+   "depende": [],
+   "prompt": "`pedidoDiagrama({ peticion, tipo?, perfil, tamano, animado })` arma el contexto para el modelo (tipo elegido, guía del tipo desde references/type-*.md, perfil de marca) y `recibirDiagrama(respuesta)` extrae el HTML, lo pasa por fuentes-locales y aislar-diagrama y devuelve { ok, srcdoc, sandbox, tipo, motivos }. En accion-agente.ts añade la acción `diagrama.crear` con el patrón de las demás (solo añadir). Pruebas con respuestas de ejemplo. Contrato: architecture/diagramas.md (léelo entero antes de empezar) y los que amplía (protomolecula.md, laya-y-habilidades.md, fondos-shaders.md, video-hyperframes.md, starseed-xr.md). La skill está en vendor/habilidades/diagram-design/ (MIT; cítala). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; todo HTML de diagrama se muestra SOLO en iframe `sandbox` sin `allow-same-origin` y sin red ni recursos externos (fuentes del OS, nunca Google Fonts en tiempo de uso); módulos PUROS siempre que se pueda; pruebas sin red y sin navegador real salvo Testing Library; nada de `any`; lo privado nunca sale de las neuronas de la persona; comentarios y textos en español con acentos.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40818077772`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40818077772:refs/remotes/origin/nube/40818077772\"` y `git cherry-pick --no-commit 866234540aaa 1885b87d28d6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/aurora/actions.ts, src/lib/diagramas/__tests__/herramienta-diagrama.test.ts, src/lib/diagramas/herramienta-diagrama.ts, src/lib/protomolecula/accion-agente.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "DGM1018C"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40818077772",
+   "dependencias_ya_en_main": [
+    "DGM1018D",
+    "DGM1018E",
+    "HFR1018M"
+   ]
+  },
+  {
+   "id": "MC1012Zb",
+   "titulo": "Montar Recibos y Permisos de antenas en sus pantallas",
+   "archivos": [
+    "src/components/mesh/signals-center.tsx",
+    "src/components/mesh/delivery-receipts-panel.tsx",
+    "src/components/malla/__tests__/montajes-malla.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato que manda: architecture/malla-cristalina-sio2.md (léelo entero antes de escribir). Reglas: como mucho 120 líneas por archivo; módulos puros SIN `node:*` ni Supabase ni `window` (se importan desde el navegador); comentarios en español; nada de `any`; exporta solo lo que se pide más los tipos que necesites; pruebas con vitest en la carpeta `__tests__` indicada (NODE_ENV=test). No toques archivos fuera de la lista. En signals-center.tsx añade la sección «Permisos de antenas» con `<PermisosAntenas/>` junto al panel de la retícula. Crea delivery-receipts-panel.tsx ('use client'): usa `useDeliveryReceipts` (src/ai/astraura/mesh/) y `desdeEntregaMesh` para pintar los últimos recibos con `<RecibosChips/>` (dato, hora, estado, medio, ruta) y móntalo también en Señales. Cambios mínimos en signals-center.tsx. Prueba jsdom: con dos recibos falsos se pintan dos filas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/41083762052`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/41083762052:refs/remotes/origin/nube/41083762052\"` y `git cherry-pick --no-commit d7d38a6538a4 0a7ece17b319 6be7736eda19`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/education/topic-graph.tsx, src/components/malla/__tests__/montajes-malla.test.tsx, src/components/mesh/delivery-receipts-panel.tsx, src/components/mesh/signals-center.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "Ola 1012Q · Malla de sílice amorfa (SiO₂): retícula P2P común en tiempo real, vía por dato, cifrado y antivirus propios, recibos y routers como nodos",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/41083762052",
+   "dependencias_ya_en_main": [
+    "MC1012V",
+    "MC1012Y",
+    "MC1012W2"
+   ]
+  },
+  {
+   "id": "PENA1",
+   "ola": "PEN1116",
+   "titulo": "Mac: latido desde Rust para que el banco de llamadas siga sondeando con la ventana en otro escritorio",
+   "archivos": [
+    "native/src-tauri/src/banco_latido.rs",
+    "native/src-tauri/src/lib.rs",
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. Qué está abierto (verificado leyendo `architecture/ronda-automatica-llamadas.md` §9.5 «Ventana en otro escritorio»): el sondeo del banco de llamadas es un temporizador de la página (`src/lib/banco-llamadas/app.ts`, `setInterval`); macOS lo frena si la ventana no está a la vista y la serie armada se queda sin sondear. «Hacerlo despertar desde Rust no se ha podido comprobar sin la Mac, así que no se ha construido».\nConstruye SOLO el lado Rust: `banco_latido.rs` con (a) una función pura `toca_latido(ultimo_ms: u64, ahora_ms: u64, periodo_ms: u64) -> bool` y un `PERIODO_MS = 20_000`; (b) el comando `banco_latido_activar(app, webview, activo: bool) -> Result<Value, String>` que, SOLO en macOS (`cfg(target_os = \"macos\")`; en otros sistemas devuelve `{\"ok\": false, \"motivo\": \"sin-soporte\"}`), arranca o para UN hilo (nunca dos: guarda un `AtomicBool`/handle) que cada 20 s emite `app.emit(\"banco-llamadas-latido\", json!({\"t\": ahora_ms}))` mientras esté activo, y se para solo al apagar; copia de `control_neuronas.rs` la guarda de página (`pagina_ok`) que usan los demás comandos; (c) el alta del módulo y del comando en `lib.rs` (`mod` + `invoke_handler`, UNA línea cada uno, con comentario `// PENA1`) y en la lista de comandos permitidos de `native/src-tauri/build.rs` (donde está `\"control_entrada_aceptados\"`, una línea). El latido NO lee ni escribe `~/.starseed`: solo despierta a la página.\nPRUEBAS `cargo test --lib banco_latido`: `toca_latido` en los bordes (justo en el periodo, antes, reloj que retrocede = false); activar dos veces no crea dos hilos (con el hilo falso inyectable); desactivar para. COMPRUEBA: `cd native/src-tauri && cargo test --lib banco_latido` en verde y `cargo check` sin errores nuevos. NO se puede comprobar en esta nube (no hay aparato): entrega lógica pura con sus pruebas `cargo test --lib` (en `native/src-tauri`) y di en el commit, en una lista, qué debe mirar Alex en su aparato; nada se da por probado.\n\nREGLAS DE LA CASA (valen aunque no las repita la tarea): toca SOLO los archivos de la lista `archivos`; ≤3 archivos y ≤120 líneas por archivo (si no cabe, para y di qué falta: no lo estires ni lo resumas); sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible (la interfaz dice Genesis); sin red real en las pruebas; ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves. El asunto de tu commit empieza por `PENA1:` y dice qué comprobaste y qué NO pudiste comprobar.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CTL1124Db",
+   "ola": "control-1124",
+   "titulo": "Mac controla Linux: los cuadros llegan «ok» y la ventana queda negra",
+   "archivos": [
+    "src/lib/control-remoto/pantalla-destino.ts",
+    "src/lib/control-remoto/cuadro-malla.ts",
+    "src/lib/control-remoto/usar-pantalla-remota.ts",
+    "src/lib/control-remoto/__tests__/ctl1124d.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Medido con la .63 (Mac→Maggabox, 24-11 22:38:40–22:40Z): «control-fuente paso=via via=malla enlace=directo:red-local causa=sin-webrtc-aparato»; la Maggabox contesta 36 órdenes pantalla-cuadro con resultado=ok en 77 s, pero la ventana de control de la Mac sigue negra con «Pantalla: sin determinar», Cuadros/s «—» y control-calidad fps=0 resolucion=desconocida todo el rato. Con la .55–.59 esos cuadros JPEG sí se veían: es una regresión de CTL1124/def9be7a7. Encuentra dónde se pierde el cuadro (respuesta vacía mientras la fuente es «proyeccion», o el destino no pinta/mide) y arréglalo; el medidor de cuadros/s y la resolución deben contar también los cuadros por la malla. Lógica pura con pruebas (vitest/cargo test); nada de bajar frenos de seguridad: el permiso sigue apagado por defecto, nadie acepta por la persona, firma y antirrepetición intactas. Evidencia completa en starseed_memory_root/pruebas/registro-pruebas.md (sección .63).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45537444033`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 45669258875) falla «tsc»: ined; } | { ...; } | { ...; }>; ... 7 more ...; anotar: () => undefined; }' to type 'DepsOrigen' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.\n2026-11-25T17:56:48.4217412Z   Property 'sistemaOperativo' is missing in type '{ invocar: (cmd: string) => Promise<Uint8Array<ArrayBufferLike> | { ok: boolean; fuente: string; ancho: number; alto: number; giro: number; pantalla?: undefined; entrada?: undefined; falta?: undefined; } | { ...; } | { ...; }>; ... 7 more ...; anotar: () => undefined; }' but required in type 'DepsOrigen'.\n2026-11-25T17:56:49.0312744Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45537444033:refs/remotes/origin/nube/45537444033\"` y `git cherry-pick --no-commit b292ddf7f6dd 9ff22ca2d199`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/control-remoto/__tests__/ctl1124d.test.ts, src/lib/control-remoto/cuadro-malla.ts, src/lib/control-remoto/pantalla-destino.ts, src/lib/control-remoto/pantalla-origen.ts, src/lib/control-remoto/usar-pantalla-remota.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "importancia": "capacidad",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45537444033"
+  },
+  {
+   "id": "CAP1119B",
+   "ola": "CAP1119",
+   "titulo": "Usar todos los contenedores en la nube que ya están disponibles: Cloudroom, el A1 al completo y la nube de GitHub sin atascos",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/repartir_nube.py",
+    "scripts/puente/medios_disponibles.py",
+    "scripts/puente/test_buscar_capacidad.py"
+   ],
+   "depende": [],
+   "prompt": "Auditoría de la dirección (19-11, 21:00 local) con medios_disponibles.py y ~/.starseed/salud-proveedores.json: mac listo (2 agentes, recursos al límite, disco 7,5 GB → la guardia de 10 GB frena la tanda); claude usable (sin usar hace 12 días); cloudroom usable con 100 agentes/30 días gratis y 0 hilos abiertos (SIN USAR); nube-gh listo (2 ejecuciones; el último empuje de la cola falló por tiempo agotado de git push a los 120 s); hf requiere PRO; gcloud marcado «usable» pero la facturación está desactivada desde el 25-09 (Cloud Run no arranca sin cuenta de facturación: revisar la clasificación); colab/kaggle requieren un cuaderno lanzador; oracle A1 listo con solo 15 % de CPU usada y 5,6 GB libres (INFRAUTILIZADO). Proveedores: groq, tokenrouter y explabs vivos; xkiro, openrouter y freellmapi con el cupo del día agotado (429); nim con un modelo colgado; aihubmix bloqueado por abuso; llm7 caído; apinex «sin crédito (402)» y aun así acciones-de-alex.json NO pide el check-in diario (solo tiene 2 aprobaciones de Higgsfield). Faltan en la salud de proveedores: abliteration, Antigravity (agy), Ollama del A1 (qwen 4B), Codex y OpenCode Zen. Además starseed_memory_root/olas/medios.json tiene 2336 medios acumulados (codex:mac:mac:<puerto> y opencode:mac:mac:<puerto>, casi todos inactivos). Alex (19-11): «verifica que se estén usando todos los contenedores en nube disponibles de MetaGenesis… creo que faltan activar contenedores que se pueden usar». Tarea: (1) «Buscar más capacidad» y el reparto envían tareas a Cloudroom (100 agentes/30 días, cuenta conectada, cloudroom_modelos.py) respetando su cupo mensual; (2) el A1 sube de agentes mientras tenga CPU y memoria libres (hoy 15 % de CPU), con su propio tope; (3) cuando la Mac está frenada por la guardia de disco o de memoria, las tareas listas van a la nube en vez de esperar; (4) el empuje de la rama de la cola a GitHub reintenta con espera y no deja el job sin salir; (5) medios_disponibles.py clasifica bien gcloud con la facturación desactivada (no «usable» si Cloud Run exige facturación) y explica qué haría falta. Pruebas de las decisiones de reparto. Reglas: nunca imprimir ni guardar claves fuera de variables de entorno; no bajar ningún freno de publicación ni la guardia de disco; lógica pura con pruebas. Español neutro."
+  },
+  {
+   "id": "ALM1121Ab",
+   "ola": "ALM1121",
+   "titulo": "El respaldo y el alivio del Mac hacia el Maggabox existen en código pero nunca han corrido: hacerlos reales y automáticos",
+   "archivos": [
+    "scripts/puente/respaldo_maggabox.py",
+    "scripts/puente/test_respaldo_maggabox.py",
+    "deploy/launchd/com.starseed.respaldo-maggabox.plist",
+    "scripts/puente/recopilar-capacidades-nodos.py"
+   ],
+   "depende": [],
+   "prompt": "Alex (21-11): «limpia el almacenamiento de esta computadora sin eliminar datos importantes y reparte datos pesados del desarrollo de\nproducción que podrían ser traspasados al almacenamiento del nodo Maggabox vinculado a MetaGenesis». La dirección lo hizo a mano ese día\n(guiones ~/.starseed/opus1121s/limpiar_1121.py y repartir_1121.sh; índice en starseed_memory_root/nodo/indice-pesados-maggabox.md) y\nencontró que `respaldo_maggabox.py` (ALM1118B) NUNCA ha funcionado: `estado` dice log_existe=false y cero bundles; no hay tarea de launchd;\n`aliviar --seco` no dice qué movería; y `respaldar` tiene fallos: el `git bundle` recibe como destino una ruta REMOTA («~/StarSeed-almacen/…»)\nque git trata como local, y el rsync de starseed_memory_root copiaría los 2 GB de `.tmp.driveupload`. Arréglalo y actívalo:\n1) `respaldar`: rsync de starseed_memory_root excluyendo `.tmp.drive*` y lo secreto; el bundle se crea en una carpeta temporal SOLO si hay\nmás de 6 GB libres (si no, se salta y se dice: el espejo de GitHub del Maggabox ya cubre el código), se envía, se comprueba la suma y se\nborra el temporal; rotación de 7. 2) `aliviar`: lista real y medida de candidatos con su porqué — restos `go-build*` de más de 1 h en las\ncarpetas temporales, caché de Go, restos `ShipIt` de actualizadores de más de 1 día, trozos de `.tmp.driveupload` de más de 24 h, worktrees\nterminados (usa archivar_worktrees.py), registros de olas de más de 7 días (estos se MUEVEN a pesados/mac/olas-logs con rsync\n--remove-source-files), compilaciones `.next-anterior` cuando la actual lleva más de 1 h sana, instaladores de versiones de prueba ya\npublicadas en Descargas (mover) — y `--seco` enseña cada candidato con sus MB. Nunca toca cuentas, claves, bases de datos vivas ni proyectos\nen uso; cada movimiento queda en el índice. 3) launchd cada 6 h (`respaldar`) y alivio automático cuando el disco libre baje de 12 GB,\ncon aviso en el canal General de lo ganado. 4) El medidor de almacenamiento de MetaGenesis (hoy vacío) muestra Mac, Maggabox, A1 y Drive:\nlibre, lo movido y el enlace al índice. Comprueba de punta a punta contra el Maggabox real y pega en el informe el `estado` final.\n\nREGLAS: nunca se borra un dato sin copia comprobada; nada con claves sale del Mac sin cifrar (el Maggabox es nodo público); el Maggabox nunca es el único medio de algo principal; no se cierran apps de Alex ni se matan procesos ajenos; no se toca main a mano. Pruebas que fallen sin tu cambio y, en el informe, qué mediste de verdad (GB antes y después).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45136124149`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ', '-C', '/Users/alex/Documents/starseed-os-main', 'bundle', 'create', '/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-66967-4f73/repo-2026-11-23.bundle', '--all'], capture_output=True, text=True, timeout=300.0)\n\nscripts/puente/test_respaldo_maggabox.py:249: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_respaldo_maggabox.py::TestPlan::test_plan_incluye_memory_root_y_repo\nFAILED scripts/puente/test_respaldo_maggabox.py::TestRespaldar::test_respaldar_bundle_en_temp_solo_si_6gb_libres\n2 failed, 24 passed in 27.94s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45136124149:refs/remotes/origin/nube/45136124149\"` y `git cherry-pick --no-commit f098fc39543d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: deploy/launchd/com.starseed.alivio-maggabox.plist, deploy/launchd/com.starseed.respaldo-maggabox.plist, scripts/puente/recopilar-capacidades-nodos.py, scripts/puente/respaldo_maggabox.py, scripts/puente/test_respaldo_maggabox.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45136124149"
+  },
+  {
+   "id": "GEM1119D",
+   "ola": "GEM1119",
+   "titulo": "Medidores de los créditos completos de Antigravity en el pulso de trabajo de MetaGenesis",
+   "archivos": [
+    "src/app/api/mando/medidores/route.ts",
+    "src/lib/mando/creditos-antigravity.ts",
+    "src/lib/mando/__tests__/creditos-antigravity.test.ts",
+    "src/components/genesis/medidor-antigravity.tsx"
+   ],
+   "depende": [],
+   "prompt": "Alex (19-11): los medidores de los créditos completos de Antigravity deben añadirse a los del pulso de trabajo de MetaGenesis. Tarea: src/lib/mando/creditos-antigravity.ts (puro, con pruebas) que lee ~/.starseed/antigravity-modelos.json y ~/.starseed/antigravity-uso.json (los escribe scripts/puente/antigravity_flota.py de GEM1119C) y devuelve, por modelo y en total: llamadas y tokens de hoy, cuota diaria estimada, lo que queda, la reserva del 20 % que no se gasta, último error de cuota con su hora, tiempo medio por turno y qué papeles lo usan; estado verde/ámbar (entrando en la reserva)/rojo (sin cuota o sin sesión de Google: dice «inicia sesión con `agy`»). Súmalo a la respuesta de src/app/api/mando/medidores/route.ts junto a los demás proveedores (mismo estilo que leerCreditosPago y salud-proveedores.json, sin duplicar listas) y muéstralo en el pulso de trabajo de MetaGenesis como una pastilla «Antigravity» con su ventana desplegable por modelo (componente medidor-antigravity.tsx, diseño StarSeed, se puede cerrar la lista como las demás ventanas). Si los archivos no existen todavía, la pastilla dice «sin medir aún» en vez de fallar. Nada de claves ni datos de la cuenta de Google en la respuesta. Verificación: vitest del módulo y tsc. Español neutro.",
+   "dependencias_ya_en_main": [
+    "GEM1119C"
+   ]
+  }
+ ]
+}
