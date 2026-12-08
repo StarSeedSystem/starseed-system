@@ -178,39 +178,86 @@ def anotar(registro, casa=None):
 #: dura, cada llamada falla y un taller entero «termina bien» sin haber hecho nada (pasó el 06-12 a las 00:22).
 RE_LIMITE = re.compile(r"hit your .{0,40}limit|usage limit", re.I)
 RE_REINICIO = re.compile(r"resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)", re.I)
+#: «resets Dec 12 at 4am (America/Mexico_City)»: mes, día y hora (LIM1206). Antes de RE_REINICIO: el «12» del día no
+#: debe leerse como hora.
+RE_REINICIO_FECHA = re.compile(
+    r"resets?\s+([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", re.I)
+MESES_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+MESES_EN = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+MESES_NUM = {m: i + 1 for m, i in zip(MESES_ES + MESES_EN, range(24))}
+
+
+def _hora24(h, am_pm):
+    h = int(h) % 12
+    return h + 12 if (am_pm or "").lower() == "pm" else h
 
 
 def fin_de_limite(texto, ahora=None):
     """PURA. Si `texto` es el aviso de límite del plan, la hora (epoch) en que se reinicia, con 3 minutos de margen; si
-    no trae hora, una hora desde ahora. None si no es un aviso de límite."""
+    no trae hora, una hora desde ahora. None si no es un aviso de límite. Entiende «resets 2:40am», «resets 1am» y
+    «resets Dec 12 at 4am (America/Mexico_City)» (LIM1206)."""
     if not RE_LIMITE.search(str(texto or "")):
         return None
     ahora = time.time() if ahora is None else ahora
-    m = RE_REINICIO.search(str(texto))
+    texto = str(texto)
+    lt = time.localtime(ahora)
+    mf = RE_REINICIO_FECHA.search(texto)
+    if mf:  # fecha completa: mes y día explícitos
+        mes, dia = MESES_NUM.get(mf.group(1).lower()[:3]), int(mf.group(2))
+        h = _hora24(mf.group(3), mf.group(5))
+        mi = int(mf.group(4) or 0)
+        if mes:
+            try:
+                fin = time.mktime((lt.tm_year + (1 if (mes, dia) < (lt.tm_mon, lt.tm_mday) else 0), mes, dia, h, mi, 0, 0, 0, -1))
+                return fin + 180 if fin > ahora else ahora + 3600
+            except (OverflowError, ValueError):
+                pass
+    m = RE_REINICIO.search(texto)
     if not m:
         return ahora + 3600
-    h, mi = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "pm" else 0), int(m.group(2) or 0)
-    lt = time.localtime(ahora)
+    h, mi = _hora24(m.group(1), m.group(3)), int(m.group(2) or 0)
     fin = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, h, mi, 0, 0, 0, -1))
     return (fin if fin > ahora else fin + 86400) + 180
 
 
-def limite_hasta(casa=None, ahora=None):
-    """Hasta cuándo (epoch) descansa Claude por el límite del plan; 0 si está libre."""
+def limite_hasta(modelo=None, casa=None, ahora=None):
+    """Hasta cuándo (epoch) descansa un modelo Claude por el límite del plan; 0 si está libre."""
     ahora = time.time() if ahora is None else ahora
     try:
         with open(os.path.join(casa or CASA, "limite.json"), encoding="utf-8") as f:
-            hasta = float(json.load(f).get("hasta") or 0)
+            data = json.load(f)
+            # Soporta formato por modelo o global antiguo
+            if modelo and isinstance(data.get("modelos"), dict):
+                hasta = float(data["modelos"].get(modelo, 0))
+            else:
+                hasta = float(data.get("hasta") or 0)
     except (OSError, ValueError, TypeError, AttributeError):
         return 0
     return hasta if hasta > ahora else 0
 
 
-def anotar_limite(hasta, texto="", casa=None):
+def anotar_limite(hasta, texto: str = "", modelo: str | None = None, casa: str | None = None):
     os.makedirs(casa or CASA, exist_ok=True)
-    with open(os.path.join(casa or CASA, "limite.json"), "w", encoding="utf-8") as f:
-        json.dump({"hasta": hasta, "hasta_texto": time.strftime("%Y-%m-%d %H:%M", time.localtime(hasta)),
-                   "aviso": str(texto)[:200], "t": time.strftime("%Y-%m-%d %H:%M")}, f, ensure_ascii=False)
+    ruta_limite = os.path.join(casa or CASA, "limite.json")
+    data = {}
+    try:
+        with open(ruta_limite, encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        pass
+    
+    if not isinstance(data.get("modelos"), dict):
+        data["modelos"] = {}
+    
+    if modelo:
+        data["modelos"][modelo] = hasta
+    data["hasta"] = hasta  # retrocompatibilidad global
+    data["hasta_texto"] = time.strftime("%Y-%m-%d %H:%M", time.localtime(hasta))
+    data["aviso"] = str(texto if texto is not None else "")[:200]
+    data["t"] = time.strftime("%Y-%m-%d %H:%M")
+    
+    with open(ruta_limite, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
 
 
 # ── llamada ──
@@ -287,10 +334,10 @@ def llamar(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=
     """Llama a un agente del equipo. Devuelve {ok, texto, json, error, modelo, segundos, tokens, coste}."""
     a = POR_ID[agente]
     modelo = modelo or a["modelo"]
-    descanso = limite_hasta(casa)
+    descanso = limite_hasta(modelo, casa)
     if descanso:  # LIM1206: con el plan agotado no se llama; el paso espera o va a otro motor
-        return {"ok": False, "error": "Claude descansa hasta las %s por el límite de uso del plan"
-                % time.strftime("%H:%M", time.localtime(descanso)), "texto": "", "json": None, "modelo": modelo,
+        return {"ok": False, "error": "Claude %s descansa hasta las %s por el límite de uso del plan"
+                % (modelo, time.strftime("%H:%M", time.localtime(descanso))), "texto": "", "json": None, "modelo": modelo,
                 "limite": True, "limite_hasta": descanso}
     if not puede(modelo, casa):
         return {"ok": False, "error": "presupuesto diario de «%s» agotado (%d): el paso vuelve a Gemini o a la flota"
@@ -340,7 +387,7 @@ def llamar(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=
         error, texto = texto[:300] or "error de claude", ""
     fin_lim = fin_de_limite(error) if error else None
     if fin_lim:
-        anotar_limite(fin_lim, error, casa)
+        anotar_limite(fin_lim, error or "Claude hit usage limit", modelo, casa)
     uso = datos.get("usage") or {}
     real = next(iter(datos.get("modelUsage") or {}), None)
     salida = {"ok": not error, "error": error, "texto": texto, "json": json_de_texto(texto) if texto else None,
@@ -436,19 +483,32 @@ def llamar_con_relevo(agente, pedido, cwd=None, con_herramientas=True, timeout=9
                       llamar_agy_fn=None, llamar_codex_fn=None, llamar_flota_fn=None):
     """Llama a un agente del equipo con relevo automático si Claude descansa o agota presupuesto.
 
-    Orden de relevo: 1) Gemini vía Antigravity (agy), 2) Codex si tiene crédito, 3) Flota gratuita.
+    Orden de relevo: 1) Otro modelo Claude del mismo nivel, 2) Gemini (agy), 3) Codex, 4) Flota.
     Devuelve el resultado de llamar + campos: motor (str), relevo (bool).
     Anota el relevo en uso.jsonl.
     """
-    # Primera llamada: Claude
+    a = POR_ID[agente]
+    modelo_ini = modelo or a["modelo"]
+    
+    # 1. Primera llamada: Claude solicitado
     r = llamar(agente, pedido, cwd=cwd, con_herramientas=con_herramientas, timeout=timeout,
-               modelo=modelo, mcp=mcp, run=run, casa=casa, cerrojo=cerrojo)
+               modelo=modelo_ini, mcp=mcp, run=run, casa=casa, cerrojo=cerrojo)
 
     if r.get("ok") and not (r.get("limite") or r.get("presupuesto")):
         r["motor"], r["relevo"] = "claude", False
         return r
 
-    # Necesita relevo: construir prompt completo (sistema + pedido)
+    # 2. Relevo mismo nivel Claude (fable <-> opus)
+    if r.get("limite") or r.get("presupuesto"):
+        alt = {"fable": "opus", "opus": "fable"}.get(modelo_ini)
+        if alt:
+            r_alt = llamar(agente, pedido, cwd=cwd, con_herramientas=con_herramientas, timeout=timeout,
+                           modelo=alt, mcp=mcp, run=run, casa=casa, cerrojo=cerrojo)
+            if r_alt.get("ok"):
+                r_alt["motor"], r_alt["relevo"] = "claude", True
+                return r_alt
+
+    # Necesita relevo fuera de Claude: construir prompt completo (sistema + pedido)
     prompt_completo = _construir_prompt_completo(agente, pedido)
 
     # Funciones de motor por defecto

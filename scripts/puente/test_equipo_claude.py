@@ -164,6 +164,18 @@ class Limite1206(unittest.TestCase):
         import time
         fin = Q.fin_de_limite(self.AVISO, time.mktime((2026, 12, 6, 0, 22, 0, 0, 0, -1)))
         self.assertEqual(time.strftime("%d %H:%M", time.localtime(fin)), "06 02:43")
+        
+        # Caso LIM1206: fecha completa
+        aviso_fecha = "You've hit your Fable limit · resets Dec 12 at 4am (America/Mexico_City)"
+        fin_f = Q.fin_de_limite(aviso_fecha, time.mktime((2026, 12, 6, 20, 55, 0, 0, 0, -1)))
+        self.assertGreater(fin_f, time.time())  # type: ignore
+        self.assertEqual(time.strftime("%m-%d %H", time.localtime(fin_f)), "12-12 04")
+        
+        # "resets 4am" sin día - usa hoy a las 04:00 (si es antiguo, mañana)
+        aviso_hoy = "You've hit your limit · resets 4am"
+        fin_hoy = Q.fin_de_limite(aviso_hoy, time.mktime((2026, 12, 6, 20, 55, 0, 0, 0, -1)))
+        self.assertEqual(time.strftime("%m-%d %H", time.localtime(fin_hoy)), "12-07 04")
+        
         tarde = Q.fin_de_limite("You've hit your 5-hour limit · resets 1am", time.mktime((2026, 12, 6, 23, 0, 0, 0, 0, -1)))
         self.assertEqual(time.strftime("%d %H:%M", time.localtime(tarde)), "07 01:03")
         self.assertIsNone(Q.fin_de_limite("otro error cualquiera"))
@@ -178,13 +190,42 @@ class Limite1206(unittest.TestCase):
         def run(cmd, **kw):
             llamadas.append(1)
             return Sal(json.dumps({"is_error": True, "result": self.AVISO}))
+        
         with tempfile.TemporaryDirectory() as casa:
-            r1 = Q.llamar("direccion-guion", "x", run=run, casa=casa, cerrojo=_Sin)
-            r2 = Q.llamar("direccion-guion", "x", run=run, casa=casa, cerrojo=_Sin)
-            self.assertTrue(Q.limite_hasta(casa) > 0)
-        self.assertTrue(r1.get("limite")); self.assertTrue(r2.get("limite"))
-        self.assertEqual(len(llamadas), 1)
+            # Primero falla y anota
+            r1 = Q.llamar("direccion-creativa", "x", run=run, casa=casa, cerrojo=_Sin)
+            self.assertTrue(r1.get("limite"))
+            self.assertEqual(r1["modelo"], "fable")
+            self.assertTrue(Q.limite_hasta("fable", casa) > 0)
+            
+            # Segunda llamada al MISMO modelo no debe ni intentar run
+            r2 = Q.llamar("direccion-creativa", "x", run=run, casa=casa, cerrojo=_Sin)
+            self.assertTrue(r2.get("limite"))
+            
+            # Llamada a OTRO modelo (opus) sí debe intentar run
+            r3 = Q.llamar("direccion-guion", "x", run=run, casa=casa, cerrojo=_Sin)
+            self.assertTrue(r3.get("limite"))
+            self.assertEqual(r3["modelo"], "opus")
+            
+        self.assertEqual(len(llamadas), 2)  # Uno para fable, otro para opus
         self.assertIn("descansa", r2["error"])
+
+    def test_relevo_entre_modelos_claude(self):
+        """fable agota límite y releva a opus."""
+        llamadas = []
+        def run(cmd, **kw):
+            llamadas.append(cmd[cmd.index("--model") + 1])
+            if "fable" in cmd:
+                return _R({"is_error": True, "result": self.AVISO})
+            return _R({"result": "ok_opus", "modelUsage": {"claude-opus-5-5": {}}})
+            
+        with tempfile.TemporaryDirectory() as casa:
+            r = Q.llamar_con_relevo("direccion-creativa", "pedido", run=run, casa=casa, cerrojo=_Sin)
+            
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["motor"], "claude")
+        self.assertTrue(r["relevo"])
+        self.assertEqual(llamadas[-1], "opus")
 
 
 AVISO_LIMITE = "You've hit your 5-hour limit · resets 2:40am (America/Mexico_City)"
