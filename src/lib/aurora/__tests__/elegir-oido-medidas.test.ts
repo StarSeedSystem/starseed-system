@@ -64,6 +64,7 @@ describe("medidasOido · de lo medido a la entrada del elector", () => {
     expect(medidasOido([])).toEqual({});
     expect(medidasOido([medida({ valor: 0 }), medida({ valor: Number.NaN })])).toEqual({});
   });
+<<<<<<< HEAD
 
   it("promedia las dos centrales cuando hay un número par de medidas", () => {
     const salida = medidasOido(
@@ -108,6 +109,8 @@ describe("medidasOido · de lo medido a la entrada del elector", () => {
     );
     expect(medidasOido(medidas, { ahora: AHORA }).navegador).toBe(20.5);
   });
+=======
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
 });
 
 describe("elegirOido · aprende de lo medido (VOZ1024A)", () => {
@@ -129,6 +132,7 @@ describe("elegirOido · aprende de lo medido (VOZ1024A)", () => {
     expect(eleccion.motivo).toContain("parcial");
   });
 
+<<<<<<< HEAD
   it("con una sola medida, el motor medido gana al que no consta", () => {
     const medidas = medidasOido([medida({ motor: "navegador", valor: 45 })], { ahora: AHORA });
     const eleccion = elegirOido({
@@ -140,6 +144,8 @@ describe("elegirOido · aprende de lo medido (VOZ1024A)", () => {
     expect(eleccion.motor).toBe("navegador");
   });
 
+=======
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
   it("sin medidas mantiene el orden de siempre (phonon-2 primero)", () => {
     const eleccion = elegirOido({
       idioma: "es",
