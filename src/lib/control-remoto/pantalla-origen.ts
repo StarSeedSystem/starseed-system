@@ -917,6 +917,11 @@ export class OrigenPantalla {
         // CTL1124G: NO se invalida la generación aquí. Si se hiciera, el bucle saldría sin limpiar «en marcha»
         // y la siguiente pantalla se quedaría a 0 cuadros/s; el propio bucle termina al ver que no quedan vivas.
         if (this.vivas().length === 0) {
+            this.capturaGen += 1;
+            // CTL1124D: el bucle que termina por cambio de generación ya no puede limpiar su bandera
+            // (`capturaGen !== gen`), así que se limpia aquí; si no, la captura quedaba «en marcha» para
+            // siempre y al reabrir el control no se servía ni un cuadro (ventana negra con «ok»).
+            this.capturaEnMarcha = false;
             this.desdeCaptura = 0;
             this.ultimoCompartido = null;
             this.soltarOcupado?.();
