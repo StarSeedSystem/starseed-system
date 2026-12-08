@@ -631,6 +631,80 @@ def liberar_disco(minimo_gb, raiz=RAIZ):
     return libre, hecho
 
 
+def decidir_disco_bajo(libre_gb_actual=None):
+    """Disparador 'disc_bajo': si libre < umbral del enjambre + 2 GB, limpia en orden:
+    1. temporales de pruebas (limpieza_caches), 2. limpieza_caches (lo ya permitido), 3. respaldo_maggabox aliviar.
+    Devuelve (accion_tomada, mb_liberados, mensaje)."""
+    from limpieza_caches import temporales_de_pruebas, TEMP_PRUEBAS, TEMP_USUARIO, MIB
+    import os, time, json
+    from urllib.request import Request, urlopen
+    import urllib.error
+    umbral = 6.0 + 2.0  # umbral del enjambre (6 GB) + 2 GB
+    if libre_gb_actual is None:
+        libre = espacio_libre_gb()
+    else:
+        libre = libre_gb_actual
+    if libre is None or libre >= umbral:
+        return False, 0, ""
+    # Paso 1: limpieza de temporales de pruebas
+    temp_dir = TEMP_USUARIO
+    ahora = time.time()
+    mtime = lambda r: os.path.getmtime(r)
+    listar = lambda r: os.listdir(r) if os.path.isdir(r) else []
+    tamano_archivo = lambda r: os.path.getsize(r) if os.path.isfile(r) else 0
+    candidatas = [os.path.join(temp_dir, nombre) for nombre in os.listdir(temp_dir) if TEMP_PRUEBAS.match(nombre)]
+    tb_acciones = temporales_de_pruebas(
+        candidatas, mtime, ahora, lambda r: False, listar, tamano_archivo,
+        lambda r: max(os.path.getsize(r) / MIB, 0.0) if os.path.isfile(r) else 0.0
+    )
+    liberado_1 = sum(a.get("mb", 0) for a in tb_acciones)
+    # Paso 2: limpieza_caches lo ya permitido (LIMPIABLES)
+    ids = ["npm-cache", "playwright", "drivefs-logs", "olas-logs", "node-cache"]
+    cuerpo = json.dumps({"accion": "limpiar", "ids": ids}).encode("utf-8")
+    req = Request(MANDO + "/api/mando/almacenamiento", data=cuerpo, method="POST",
+                  headers={"Content-Type": "application/json"})
+    try:
+        with urlopen(req, timeout=120) as r:
+            paso2 = json.loads(r.read().decode("utf-8"))
+        liberado_2 = sum((payload.get("mb", 0) for payload in paso2.get("limpiados", []) or []), 0.0)
+    except Exception as e:
+        paso2 = {"limpiados": [], "detalle": "error: %s" % str(e)}
+        liberado_2 = 0.0
+    # Paso 3: respaldo_maggabox aliviar
+    try:
+        if DIRECTORIO not in __import__("sys").path:
+            __import__("sys").path.insert(0, DIRECTORIO)
+        import respaldo_maggabox
+        resultado = respaldo_maggabox.aliviar()
+        liberado_3 = resultado.get("libre_gb", 0.0) - (resultado.get("anterior_libre_gb", 0.0) or 0.0)
+    except Exception:
+        liberado_3 = 0.0
+    total_liberado = round(liberado_1 + liberado_2 + liberado_3, 1)
+    # Volver a medir
+    libre_despues = espacio_libre_gb()
+    mb_libres_despues = (libre_despues or 0)
+    mensaje = ("Autocuración disco_bajo: liberaron ≈%d MB (temporales: %d, limpiables: %d, maggabox: %d), "
+               "ahora libres ≈%d GB") % (total_liberado, liberado_1, liberado_2, liberado_3, mb_libres_despues)
+    # Publicar UNA línea en el canal principal
+    try:
+        if DIRECTORIO not in __import__("sys").path:
+            __import__("sys").path.insert(0, DIRECTORIO)
+        import director_chat
+        director_chat.publicar(mensaje, de="director-autocuracion", rol="director", tipo="aviso")
+    except Exception:
+        pass
+    # Si aún no llega al umbral, pedir a Maggasukha
+    if mb_libres_despues < 6.0:
+        try:
+            if DIRECTORIO not in __import__("sys").path:
+                __import__("sys").path.insert(0, DIRECTORIO)
+            import director_chat
+            director_chat.publicar("Aviso: aún falta espacio en disco (%.1f GB libres). Solicitando ayuda a Maggasukha." % mb_libres_despues, de="director-autocuracion", rol="director", tipo="aviso")
+        except Exception:
+            pass
+    return True, total_liberado, mensaje
+
+
 def _avisar(texto):
     """Una línea al Chat Director (si no se puede, se queda en el estado)."""
     try:

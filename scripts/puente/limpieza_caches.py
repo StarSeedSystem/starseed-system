@@ -3,6 +3,8 @@
 import glob
 import hashlib
 import os
+import re
+import tempfile
 import shutil
 import subprocess
 import time
@@ -25,6 +27,95 @@ VERSIONES = (("~/.local/share/claude/versions/*", "~/.local/bin/claude"),  # (ve
 EJECUTABLE_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"  # exacto: un ayudante no llega
 _MES = {"Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6,
         "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12}
+
+#: (TMP1205B · a) carpeta de temporales de pruebas del usuario: «tmp» + 8 alfanuméricos o guion bajo
+TEMP_PRUEBAS = re.compile(r"^tmp[a-z0-9_]{8}$")
+#: Prefijos de archivos/carpetas que nuestras pruebas generan: contenido sintético, no datos reales
+PREFIJOS_PRUEBAS = ("maggabox", "capas_privadas", "potenciar-pruebas", "cupo-codex", "memvid-origen")
+#: Más de 12 h sin tocar: candidata a borrar
+EDAD_PRUEBAS_S = 12 * 3600
+#: Tamaño «redondo» en MiB (múltiplo entero de 2^20 bytes)
+MIB = 1 << 20
+#: Temporal del usuario (respeta TMPDIR; es donde quedan las tmp* de las pruebas)
+TEMP_USUARIO = tempfile.gettempdir()
+
+
+# ── (TMP1205B · a) temporales de pruebas ───────────────────────────────────────
+
+
+def _es_nombre_prueba(nombre):  # PURA
+    return any(nombre.startswith(p) for p in PREFIJOS_PRUEBAS)
+
+
+def _tamano_redondo(tamano_bytes):  # PURA
+    return tamano_bytes % MIB == 0
+
+
+def _archivo_sintetico(nombre, tamano_bytes):  # PURA
+    """Un archivo es sintético de pruebas si lleva un prefijo conocido o pesa un entero de MiB."""
+    return _es_nombre_prueba(nombre) or _tamano_redondo(tamano_bytes)
+
+
+def _contenido_sintetico(ruta, listar_fn, tamano_archivo_fn):  # PURA con inyectados
+    """True si la carpeta está vacía o todo su árbol es sintético de pruebas.
+
+    None si algo no se puede leer: ante la duda no se borra."""
+    try:
+        pila = [ruta]
+        while pila:
+            actual = pila.pop()
+            try:
+                entradas = listar_fn(actual)
+            except OSError:
+                return None
+            for nombre in (entradas or []):
+                hijo = os.path.join(actual, nombre)
+                try:
+                    es_dir = os.path.isdir(hijo)
+                except OSError:
+                    return None
+                if es_dir:
+                    pila.append(hijo)
+                else:
+                    try:
+                        tam = tamano_archivo_fn(hijo)
+                    except OSError:
+                        return None
+                    if tam is None or not _archivo_sintetico(nombre, tam):
+                        return False
+    except OSError:
+        return None
+    return True
+
+
+def temporales_de_pruebas(candidatas, mtime_fn, ahora, proceso_vivo,
+                          listar_fn, tamano_archivo_fn, tamano_mb):  # PURA con inyectados
+    """Carpetas `tmp[a-z0-9_]{8}` del temporal del usuario, más de 12 h, sin nadie abierto y cuyo
+    contenido está vacío o es sintético de pruebas → acciones «borrar». Devuelve cuánto liberan (mb)."""
+    acciones = []
+    referencia = ahora or 0.0
+    for r in (candidatas or []):
+        nombre = os.path.basename(str(r))
+        if not TEMP_PRUEBAS.match(nombre):
+            continue
+        try:
+            m = mtime_fn(r)
+        except OSError:
+            continue
+        if m is None or referencia - m <= EDAD_PRUEBAS_S:
+            continue
+        if proceso_vivo(r):
+            continue
+        if _contenido_sintetico(r, listar_fn, tamano_archivo_fn) is not True:
+            continue
+        acciones.append({
+            "accion": "borrar", "ruta": r,
+            "mb": round(max(tamano_mb(r), 0.0), 1),
+            "por_que": ("temporal de pruebas de más de 12 h (vacío o sintético de pruebas, "
+                        "sin nadie abierto)"),
+            "temporal_pruebas": True,
+        })
+    return acciones
 
 
 def vetada(ruta):  # PURA: la lista negra, y nunca una ruta relativa ni con «..»
@@ -148,6 +239,18 @@ def plan(libre_gb, existe, tamano_mb, proceso_vivo, enlace_destino,
         for r in rs if uso else []:  # sin saber cuál de ESTAS está en uso no se toca ninguna
             if r not in uso and not proceso_vivo(r):
                 poner("borrar", r, tamano_mb(r), "versión vieja sin procesos (en uso: %s)" % os.path.basename(destino))
+    # (TMP1205B · a) temporales de pruebas del usuario
+    temp_dir = tempfile.gettempdir()
+    candidatas = [r for r in os.listdir(temp_dir) if TEMP_PRUEBAS.match(r)]
+    mtime = lambda r: os.path.getmtime(os.path.join(temp_dir, r))
+    ahora = time.time()
+    listar = lambda r: os.listdir(r) if os.path.isdir(r) else []
+    tamano_archivo = lambda r: os.path.getsize(r) if os.path.isfile(r) else 0
+    tb_acciones = temporales_de_pruebas(
+        candidatas, mtime, ahora, proceso_vivo, listar, tamano_archivo, tamano_mb
+    )
+    for a in tb_acciones:
+        poner(a["accion"], a["ruta"], a["mb"], a["por_que"])
     # el paso «al Drive»: borrarlos JAMÁS (lista negra), pero el viejo viaja con copia verificada;
     # por eso este paso no pasa por `poner` ni por `vetada` (el patrón se acota en respaldo_llevable)
     if respaldos is not None and drive_vivo:
