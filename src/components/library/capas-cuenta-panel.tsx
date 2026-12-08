@@ -2,7 +2,7 @@ import * as React from "react";
 import { useEffect, useState } from "react";
 import { fetchCapasCuenta, type CapaCuenta, obtenerEstadoCapa, escalaIdentidad, obtenerIconoSegunEstado, type EstadoConexionCapa } from "@/lib/library/capas-cuenta";
 import { type ManifiestoCapa } from "@/lib/library/manifiesto-capa";
-import { useUsuarioActual } from "@/lib/consumo/usuario";
+import { uidActual } from "@/lib/consumo/usuario";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, FolderGit, RefreshCw } from "lucide-react";
@@ -20,38 +20,24 @@ export interface CapasCuentaPanelProps {
 }
 
 function useCapasConEstado(uidProp?: string) {
-  const [uid, setUid] = useState<string | null>(uidProp ?? null);
   const [capas, setCapas] = useState<CapaConEstado[]>([]);
   const [cargando, setCargando] = useState(!uidProp);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    if (uidProp) {
-      setCargando(false);
-      loadCapas(uidProp, setError, setCapas, alive, setCapas);
-    }
-    return () => {
-      alive = false;
-    };
-  }, [uidProp]);
-
-  useEffect(() => {
-    let alive = true;
-    setCargando(true);
-
     const cargar = async () => {
       try {
-        const usuario = await useUsuarioActual();
-        if (!usuario) {
-          setError("Sin sesión");
-          setCargando(false);
+        const userId = uidProp ?? (await uidActual());
+        if (!userId) {
+          if (alive) {
+            setError("Sin sesión");
+            setCargando(false);
+          }
           return;
         }
 
-        setUid(usuario.id);
-
-        const capasData = await fetchCapasCuenta(usuario.id);
+        const capasData = await fetchCapasCuenta(userId);
 
         const estadoConexion: EstadoConexionCapa = {
           nodoEnLinea: true,
@@ -79,14 +65,19 @@ function useCapasConEstado(uidProp?: string) {
       }
     };
 
-    cargar();
+    if (uidProp) {
+      cargar();
+    } else {
+      setCargando(true);
+      cargar();
+    }
 
     return () => {
       alive = false;
     };
-  }, []);
+  }, [uidProp]);
 
-  return { uid, capas, cargando, error };
+  return { capas, cargando, error };
 }
 
 async function loadCapas(

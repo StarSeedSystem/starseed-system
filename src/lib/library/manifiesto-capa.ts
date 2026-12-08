@@ -19,7 +19,7 @@ export interface CapaCuenta {
 
 export type EstadoCapa = {
   conectado: boolean;
-  fuente: "maggabox" | "drive" | "ambas" | "desconocido";
+  fuente: "maggabox" | "drive" | "ambas" | "difiere";
   manifiesto?: ManifiestoCapa;
   error?: string;
   ultimaActualizacion?: string;
@@ -105,10 +105,11 @@ export async function validarManifiestoCapa(datos: unknown): Promise<{ valido: b
   return validarManifiestoEstricto(datos);
 }
 
-export function escalaIdentidad(tipo: "maggabox" | "drive" | "ambas"): string {
+export function escalaIdentidad(tipo: "maggabox" | "drive" | "ambas" | "difiere"): string {
   if (tipo === "maggabox") return "Maggabox · en línea";
   if (tipo === "drive") return "Drive · sincronizado";
   if (tipo === "ambas") return "Maggabox · Drive · en línea";
+  if (tipo === "difiere") return "sin conexión";
   return "sin conexión";
 }
 
