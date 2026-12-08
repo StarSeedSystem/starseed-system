@@ -2332,11 +2332,16 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
     # llm7, freetheai…) devuelven texto plano y fallan la validación tras MAX_MALAS_FORMAS intentos.
     pares_json = [par for par in pares if par[0] in PROVEEDORES_JSON_MODE]
     if not pares_json:
-        # Si no queda ninguno con JSON mode, caer a la flota original (mejor intentar que fallar en seco)
-        pares_json = pares
-        log("análisis %s: ningún proveedor con JSON mode en la flota, se usa la completa" % modo)
-    else:
-        log("análisis %s: flota filtrada a %d proveedores con JSON mode" % (modo, len(pares_json)))
+        # Si no queda ninguno con JSON mode, fallar INMEDIATAMENTE con mensaje claro.
+        # NO caer a la flota original: eso gasta intentos en proveedores que nunca devolverán JSON.
+        nota = "ningún proveedor de la flota soporta JSON mode (requerido para análisis libre): %s" % (
+            ", ".join("%s/%s" % par for par in pares[:5]) or "flota vacía"
+        )
+        set_estado(tid, estado="fallo", nota=_corta(nota, 200), tipo="analisis")
+        evento("fallo", tid, "análisis %s sin proveedores JSON mode" % modo)
+        log("fallo: %s" % nota)
+        return None
+    log("análisis %s: flota filtrada a %d proveedores con JSON mode" % (modo, len(pares_json)))
     # Crear flota filtrada para el Llamador (dict, no callable, para que _lista la use directo)
     flota_filtrada = {"sintesis": pares_json, "mapa": pares_json, "contraste": pares_json}
     # Con un orden de diseño sacado de las notas, se respeta (la salud sigue apartando lo caído o
