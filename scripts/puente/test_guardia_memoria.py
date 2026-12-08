@@ -154,6 +154,28 @@ class AccionPara(unittest.TestCase):
         self.assertEqual("congelar", G.accion_para("llama-server", 25, 79.9))
         self.assertEqual("matar", G.accion_para("llama-server", 25, 80))
 
+    def test_llama_server_con_cero_minutos_y_cero_swap(self):
+        self.assertEqual("congelar", G.accion_para("llama-server", 0, 0))
+
+    def test_tts_server_con_minutos_y_swap_extremos(self):
+        self.assertEqual("matar", G.accion_para("tts-server", 100, 100))
+        self.assertEqual("matar", G.accion_para("tts-server", 99, 1))
+
+    def test_llama_server_con_un_minuto_y_swap_79_pct(self):
+        self.assertEqual("congelar", G.accion_para("llama-server", 1, 79))
+
+    def test_llama_server_con_21_minutos_y_swap_80_pct(self):
+        self.assertEqual("matar", G.accion_para("llama-server", 21, 80))
+
+    def test_motor_desconocido_con_cero_todos_los_parametros(self):
+        self.assertEqual("nada", G.accion_para("otro-motor", 0, 0))
+
+    def test_tts_server_siempre_mata_aunque_swap_cero(self):
+        self.assertEqual("matar", G.accion_para("tts-server", 0, 0))
+
+    def test_llama_server_con_large_congelado_min_y_swap_bajo(self):
+        self.assertEqual("congelar", G.accion_para("llama-server", 50, 10))
+
 
 if __name__ == "__main__":
     unittest.main()
