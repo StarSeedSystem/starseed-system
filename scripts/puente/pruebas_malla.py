@@ -1343,8 +1343,11 @@ def _esperar_cierre(inicio: datetime, limite_s: float) -> bool:
         time.sleep(min(2.0, max(0.05, resto)))
 
 
-def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | None:
-    limite = time.monotonic() + espera_s
+def _esperar_resultado(
+    resultado: Path, espera_s: float, orden_id: str | None = None,
+    lanzamiento_t: float | None = None,
+) -> dict[str, Any] | None:
+    limite = time.monotonic() + max(espera_s, 0.1)
     while True:
         if resultado.exists():
             try:
@@ -1352,10 +1355,30 @@ def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | Non
             except (OSError, ValueError):
                 datos = None
             if isinstance(datos, dict):
-                return datos
+                if orden_id and datos.get("id") != orden_id:
+                    datos = None
+                elif lanzamiento_t is not None:
+                    try:
+                        if os.path.getmtime(resultado) < lanzamiento_t:
+                            datos = None
+                    except OSError:
+                        pass
+                if datos is not None:
+                    return datos
         if time.monotonic() >= limite:
             return None
         time.sleep(min(0.5, max(espera_s, 0.1) / 10))
+
+
+def _buzzer_esta_libre(timeout_s: float = 10.0) -> bool:
+    """Check if the buzón (orden.json) is free. Wait up to timeout_s for it to be collected."""
+    limite = time.monotonic() + max(timeout_s, 0.1)
+    while time.monotonic() < limite:
+        buzon = BANCO_DIR / "orden.json"
+        if not buzon.exists():
+            return True
+        time.sleep(min(1.0, max(timeout_s, 0.1) / 10))
+    return False
 
 
 def cmd_lanzar(args: argparse.Namespace) -> int:
@@ -1373,11 +1396,16 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
     if args.fuente not in FUENTES_VALIDAS:
         print(f"fuente no válida: {', '.join(FUENTES_VALIDAS)}.")
         return 1
+    # Verificar que el buzón esté libre antes de lanzar
+    if not _buzzer_esta_libre(timeout_s=5.0):
+        print("Buzón ocupado: la orden anterior aún no ha sido recogida. Espera o cojea la prueba manualmente.")
+        return 1
+    lanzamiento_t = time.monotonic()
     resultado = _escribir_orden(
         args.id, args.origen, args.destino, args.duracion, args.fuente,
         caduca_ms=int((ESPERA_RESULTADO_S + MARGEN_CADUCIDAD_S) * 1000),
     )
-    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S)
+    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S, orden_id=args.id, lanzamiento_t=lanzamiento_t)
     if datos is None:
         retirada = _retirar_orden(args.id)
         print("sin respuesta de la app de dirección" + (" (orden retirada del buzón)" if retirada else ""))
@@ -1398,6 +1426,10 @@ def cmd_correr(args: argparse.Namespace) -> int:
         print(f"Prueba {args.id} no encontrada en la batería.")
         return 1
     inicio = _ahora_utc() - timedelta(seconds=1)
+    # Verificar que el buzón esté libre antes de lanzar
+    if not _buzzer_esta_libre(timeout_s=args.espera):
+        print(f"Buzón ocupado: la orden anterior no se recogió en {args.espera:.0f} s. No se lanza la prueba.")
+        return 1
     lanzadas = _empezar(prueba, lanzar=True, duracion=args.duracion, espera_s=args.espera)
     notas: list[str] = []
     sin_ejecutar: list[str] = []
@@ -1407,7 +1439,7 @@ def cmd_correr(args: argparse.Namespace) -> int:
         if l["estado"] != "lanzada":
             notas.append(f"automático no lanzado: {l['motivo']}")
             continue
-        datos = _esperar_resultado(l["resultado"], args.espera)
+        datos = _esperar_resultado(l["resultado"], args.espera, orden_id=prueba["id"], lanzamiento_t=t0)
         if datos is None:
             retirada = _retirar_orden(l["orden_id"])
             print(f"  {l['orden_id']}: sin respuesta de la app de dirección en {args.espera:.0f} s"
@@ -1601,7 +1633,7 @@ def cmd_catalogo_correr(args: argparse.Namespace) -> int:
         "caduca_ms": int((time.time() + espera + MARGEN_CADUCIDAD_S) * 1000),
     })
     inicio = _ahora_utc() - timedelta(seconds=1)
-    datos = _esperar_resultado(_dejar_en_buzon(orden), espera)
+    datos = _esperar_resultado(_dejar_en_buzon(orden), espera, orden_id=args.id, lanzamiento_t=time.monotonic() - args.espera - 1)
     if datos is None:
         _retirar_orden(orden["id"])
         print("Sin respuesta de la app de la Mac: no se probó nada y el catálogo no cambia.")
