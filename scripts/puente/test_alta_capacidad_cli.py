@@ -99,7 +99,8 @@ class AltaCapacidadCLI(unittest.TestCase):
                          "--limites", limites, "--en-marcha", "2")
         self.assertEqual(r.returncode, 0, r.stderr)
         primera = r.stdout.splitlines()[0]
-        self.assertTrue(primera.startswith("Cupo de Claude: sí ·"), primera)
+        self.assertTrue(primera.startswith("Cupo de Claude: no ·"), primera)
+        self.assertIn("ya hay 2 Opus en marcha", primera)
         self.assertIn("T1 · Pieza grande · pendiente · 0 intento(s)", r.stdout)
         self.assertIn("Elegidas ahora (2 en marcha): ninguna", r.stdout)
 
