@@ -68,6 +68,7 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.3.0",
+    "@react-three/rapier": "^2.2.0",
     "@react-three/uikit": "1.0.76",
     "@react-three/xr": "6.6.31",
     "@sparkjsdev/spark": "2.3.1",
