@@ -1,0 +1,35 @@
+{
+  "tareas": [
+    {
+      "id": "DIR1121C",
+      "ola": "nube-20261204",
+      "titulo": "Reaplicar cambios de main en cuarentena",
+      "archivos": [
+        "capacidades-tareas.json"
+      ],
+      "prompt": "Reaplicar cambios de main en cuarentena (1 archivos). Archivos: capacidades-tareas.json. Antes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-091612. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido. Tu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+      "depende": []
+    },
+    {
+      "id": "BIB1201A",
+      "ola": "BIB1201",
+      "titulo": "Perfil por defecto automático",
+      "archivos": [
+        "src/lib/profiles/profiles.ts"
+      ],
+      "prompt": "Implementar asegurarPerfilPorDefecto() en profiles.ts que cree la faceta por defecto desde os_profiles o profiles si listMyProfiles() devuelve vacío con sesión. Debe ser idempotente, no lanzar nunca, y usar un cerrojo en memoria para una sola vez por sesión. Incluir caso de prueba: cuenta sin facetas → se crea una; con facetas → no toca nada; choque de handle.",
+      "depende": []
+    },
+    {
+      "id": "BIB1201B",
+      "ola": "BIB1201",
+      "titulo": "Capas de mi cuenta en la Biblioteca",
+      "archivos": [
+        "src/lib/library/capas-cuenta.ts",
+        "src/components/library/capas-cuenta-panel.tsx"
+      ],
+      "prompt": "Implementar registro por cuenta en entity_state(user:<uid>, 'library-capas') con SOLO punteros. Vista en 'Mi biblioteca' que muestre árbol categorías → proyectos → etapas → archivos leído del manifiesto.json de la capa. Sincronizar desde nodo (relevo) o Drive con token del usuario. Insignias: Maggabox · Drive · en ambos · difiere · fuera de línea. Nunca lista vacía fingida: decir qué falta (nodo fuera de línea, sesión caducada). Pruebas: registro, fusión de manifiestos, insignias, estados sin nodo y sin Drive.",
+      "depende": ["BIB1201A"]
+    }
+  ]
+}
