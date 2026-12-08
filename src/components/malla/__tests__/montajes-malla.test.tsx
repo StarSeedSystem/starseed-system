@@ -130,6 +130,27 @@ describe("DeliveryReceiptsPanel — panel directo de recibos", () => {
     expect(filas).toHaveLength(3);
     expect(screen.getByText("3")).toBeInTheDocument();
   });
+
+  it("muestra la ruta de la transmisión (dato, hora, estado, medio y ruta)", () => {
+    const recibo = {
+      id: "dlv-ruta",
+      summary: "Test con ruta",
+      status: "delivered" as DeliveryStatus,
+      scope: "local-group" as TransmitScope,
+      cls: "P1" as TrafficClass,
+      hops: [
+        { via: "server-public" as TransmitVia, label: "Servidor", role: "primary" as const, status: "confirmed" as HopStatus, detail: "fila creada", through: "nube", at: 1 },
+      ],
+      startedAt: 1,
+      endedAt: 2,
+    };
+    render(<EnMarco clase="l"><DeliveryReceiptsPanel recibos={[recibo]} /></EnMarco>);
+    
+    expect(screen.getByText("Test con ruta")).toBeInTheDocument();
+    expect(screen.getByText(/Recibido/)).toBeInTheDocument();
+    const servidores = screen.getAllByText(/servidor/i);
+    expect(servidores.length).toBeGreaterThanOrEqual(1);
+  });
 });
 
 describe("PermisosAntenas — inventario honesto por plataforma", () => {
