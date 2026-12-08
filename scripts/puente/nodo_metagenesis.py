@@ -48,6 +48,7 @@ import secrets
 import signal
 import sys
 import time
+import urllib.request
 from typing import Any, Callable, Dict, List, Optional
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
@@ -1432,10 +1433,28 @@ def registrar_cli(nodo_id: str, huella: str, medio: str) -> int:
     estado, datos = rest.pedir("POST", "/rest/v1/rpc/metagenesis_registrar_nodo",
                                {"_nodo": nodo_id, "_huella": huella, "_medio": medio})
     if 200 <= estado < 300:
-        print("Nodo %s dado de alta: ya puede usar las tablas de MetaGenesis." % nodo_id)
-        return 0
-    print("No se pudo dar de alta (%s): %s" % (estado, L.tachar(str(datos))[:200]), file=sys.stderr)
-    return 1
+        print("Nodo %s dado de alta en tablas: ya puede usar las tablas de MetaGenesis." % nodo_id)
+    else:
+        print("No se pudo dar de alta en tablas (%s): %s" % (estado, L.tachar(str(datos))[:200]), file=sys.stderr)
+        return 1
+    
+    url = env.get("PUERTA_DATOS_URL", "").rstrip("/")
+    ficha = env.get("PUERTA_DATOS_FICHA_ADMIN", "")
+    if url.startswith("https://") and ficha.startswith("pd_"):
+        cuerpo = json.dumps({"nodo": nodo_id, "medio": medio, "huella": huella}).encode()
+        req = urllib.request.Request(url + "/v1/admin/nodos", data=cuerpo, method="POST",
+                                     headers={"Authorization": "Bearer " + ficha, "Content-Type": "application/json",
+                                              "User-Agent": "starseed-nodo/1"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                if resp.status == 200:
+                    print("Nodo %s dado de alta en puerta de datos." % nodo_id)
+                else:
+                    print("Advertencia: puerta respondió con HTTP %s" % resp.status, file=sys.stderr)
+        except Exception as e:
+            print("Advertencia al dar de alta en puerta: %s" % type(e).__name__, file=sys.stderr)
+    
+    return 0
 
 
 def instalar(seco: bool) -> int:
