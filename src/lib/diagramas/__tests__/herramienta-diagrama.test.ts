@@ -118,3 +118,12 @@ describe("recibirDiagrama", () => {
     expect(r.ok).toBe(true); expect(r.tipo).toBe("flowchart");
   });
 });
+
+describe("exposición a Astraura", () => {
+  it("la acción «protomolecula» anuncia «diagrama.crear» para que el modelo la encuentre", async () => {
+    const { AURORA_ACTIONS } = await import("@/lib/aurora/actions");
+    const def = AURORA_ACTIONS.find((a) => a.name === "protomolecula");
+    expect(def?.describe).toContain("«diagrama.crear»");
+    expect(def?.describe).toContain("respuesta");
+  });
+});
