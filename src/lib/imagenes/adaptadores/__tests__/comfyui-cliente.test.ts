@@ -61,7 +61,7 @@ describe("enviarFlujo · camino feliz", () => {
       ruta === "/prompt" ? { estado: 200, datos: { node_errors: { "3": { class_type: "KSampler2", errors: [{ message: "seed no válido" }] } } } } : null);
     const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: relojFalso().reloj });
     expect(r).toMatchObject({ ok: false, fallo: "prompt" });
-    expect(r.ok ? "" : r.motivo).toContain("El nodo 3 (KSampler2) falló: seed no válido");
+    if (!r.ok) expect((r as { ok: false; motivo: string }).motivo).toContain("El nodo 3 (KSampler2) falló: seed no válido");
   });
 });
 
@@ -73,7 +73,7 @@ describe("enviarFlujo · tiempo agotado", () => {
     const reloj = relojFalso(500);
     const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: reloj.reloj, intervaloMs: 500, tiempoTopeMs: 1_500 });
     expect(r).toMatchObject({ ok: false, fallo: "tiempo" });
-    expect(r.ok ? "" : r.motivo).toContain("interrumpir");
+    if (!r.ok) expect((r as { ok: false; motivo: string }).motivo).toContain("interrumpir");
     expect(post("/interrupt")).toBe(true);
     expect(reloj.vueltas()).toBeGreaterThanOrEqual(2);
   });
@@ -91,7 +91,7 @@ describe("checkpoints y salud", () => {
   it("checkpointsDisponibles con el endpoint caído lo dice sin inventar", async () => {
     const r = await checkpointsDisponibles("http://127.0.0.1:8188", async () => { throw new Error("caída"); });
     expect(r.ok).toBe(false);
-    expect(r.ok ? "" : r.motivo).toContain("no contesta");
+    if (!r.ok) expect((r as { ok: false; motivo: string }).motivo).toContain("no contesta");
   });
 
   it("salud lee los dispositivos y su VRAM; en caída motivón", async () => {
