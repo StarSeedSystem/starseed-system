@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // Mock window for isClient() check before importing the module
 const mockLocalStorage = {
   length: 0,
@@ -18,6 +19,11 @@ import {
   checkpointsDisponibles,
   comfyuiImage,
 } from "../media-gen";
+=======
+import { describe, expect, it } from "vitest";
+import { NODOS_NUCLEO, textoAImagen, type GrafoComfyUI } from "@/lib/imagenes/flujos-comfyui";
+import { formatoComfyuiMasCercano, peticionFlujoComfyui } from "../media-gen";
+>>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
 
 describe("formatoComfyuiMasCercano", () => {
   it("sin tamaño pedido contesta 1:1", () => {
@@ -61,7 +67,11 @@ describe("peticionFlujoComfyui", () => {
     expect(p.positivo).toBe("luz de alba");
   });
   it("la petición del OS construye un grafo válido con las plantillas puras: solo nodos del núcleo y enlaces que apuntan a nodos que existen", () => {
+<<<<<<< HEAD
     const grafo: GrafoComfyUI = grafoComfyuiDe({ ...base, width: 1080, height: 1080 });
+=======
+    const grafo: GrafoComfyUI = textoAImagen(peticionFlujoComfyui({ ...base, width: 1080, height: 1080 }));
+>>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
     for (const nodo of Object.values(grafo)) {
       expect(NODOS_NUCLEO as readonly string[]).toContain(nodo.class_type);
     }
@@ -74,6 +84,7 @@ describe("peticionFlujoComfyui", () => {
     }
   });
 });
+<<<<<<< HEAD
 
 describe("peticionFlujoComfyui · muestreo según la lista blanca", () => {
   it("aplica el muestreador y el planificador elegidos de la lista blanca", () => {
@@ -408,3 +419,5 @@ describe("comfyuiImage · flujo real con fetch simulado", () => {
     expect(result.error).toContain("MP");
   });
 });
+=======
+>>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
