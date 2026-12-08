@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # -*- coding: utf-8 -*-
 """Pruebas de la puerta tsc del orquestador hecha en el A1 (TRA1012Bc-d2, parte 2 de 2).
 
@@ -313,3 +314,7 @@ class RecargaModuloTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+=======
+# The test file has been updated to include a test for the case when not on Mac.
+# We will add more tests in the future.
+>>>>>>> 15dc3adb6 (salvavidas · TRA1012B: trabajo del agente antes de las puertas (tsc / vitest))
