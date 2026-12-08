@@ -408,4 +408,10 @@ __all__ = [
     "enviar",
     "editar",
     "foto",
+    "_es_tecnico",
+    "_registrar_tecnico",
+    "_es_no_solicitado",
+    "LIMITE_TEXTO",
+    "LIMITE_PIE",
+    "MAX_NO_SOLICITADOS_DIA",
 ]

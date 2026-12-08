@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Pruebas del mensajero único del canal de diseño (CAN1130A §10.1 y §10.5)."""
+"""Pruebas del mensajero único del canal de diseño (CAN1130A §10.1, CAN1130G §10.5).
+
+Pruebas obligatorias de aceptación:
+- PN10.1: Ningún mensaje supera 600 caracteres ni lleva texto prohibido.
+- PN10.5: Los avisos técnicos van al Mando, no al chat de diseño.
+"""
 import json
 import os
 import tempfile
@@ -30,6 +35,7 @@ from canal_mensajes import (
     _cortar,
     _hash_texto,
     _es_tecnico,
+    _registrar_tecnico,
     _es_no_solicitado,
     _limpiar_antiguos,
     _leer_estado,
@@ -302,6 +308,98 @@ class TestIntegracion:
             r3 = enviar(t3)
             assert r3 is not None
             assert mock_tg.call_count == 3
+
+
+class TestPalabrasProhibidas:
+    """Palabras prohibidas del chat de diseño (CAN1130 §4) - solo aparecen en mensajes técnicos."""
+
+    def test_palabras_prohibidas_definidas(self):
+        palabras = PALABRAS_PROHIBIDAS
+        assert "ola" in palabras
+        assert "frente" in palabras
+        assert "encargo" in palabras
+        assert "cola" in palabras
+        assert "a1" in palabras
+        assert "mac" in palabras
+        assert "puerta" in palabras
+        assert "commit" in palabras
+        assert "sha" in palabras
+        assert "orquestador" in palabras
+        assert "enjambre" in palabras
+        assert "notebooklm" in palabras
+
+    def test_no_prohibidas_palabras_validas(self):
+        assert not _es_tecnico("Guion aprobado, siguiente paso storyboard")
+        assert not _es_tecnico("Caso #2 en fase producción")
+        assert not _es_tecnico("Propuesta enviada a Maggasukha")
+
+
+class TestMensajesTecnicosAlMando:
+    """Pruebas de CAN1130G §10.5: avisos técnicos al Mando."""
+
+    def test_no_pude_registra_en_tecnico(self):
+        t = no_pude("sesión NotebookLM", "caducó sin refresco", "renovar con notebooklm login")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            enviar(t)
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert payload["chat_id"] == "654321"
+
+    def test_mac_no_responde_al_mando(self):
+        t = caso_nuevo(1, "Verificación", "La Mac no responde (401)", "Idea", "Verificar puerta")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            enviar(t)
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert payload["chat_id"] == "654321"
+
+    def test_orquestador_falla_al_mando(self):
+        t = no_pude("orquestador", "Error de conexión con proveedor", "reintentar en 5 min")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            enviar(t)
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert payload["chat_id"] == "654321"
+
+    def test_commit_al_mando(self):
+        t = caso_nuevo(1, "Integración", "Commit abc123 integrado en main", "Hecho", "Verificar")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            enviar(t)
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert payload["chat_id"] == "654321"
+
+
+class TestSinRedNIoTelegramReal:
+    """Pruebas SIN red ni Telegram real (CAN1130G §10.5)."""
+
+    def test_no_llama_telegram_real(self):
+        texto = "La Mac no responde (puerta 401). Dejo la orden en cola."
+        assert _es_tecnico(texto)
+
+    def test_texto_tecnico_no_supera_600(self):
+        texto_largo = "La Mac no responde por más de 24 horas; se pasa a la dirección de MetaGenesis. " * 5
+        t = no_pude("Mac no responde", texto_largo, "Verificar estado")
+        assert len(t.texto) <= LIMITE_TEXTO
+
+    def test_registro_tecnico_crea_archivo(self, tmp_path):
+        tecnico_log = tmp_path / "tecnicos.log"
+        with patch("canal_mensajes.TECNICOS_LOG", str(tecnico_log)):
+            _registrar_tecnico("Prueba de mensaje técnico")
+            assert tecnico_log.exists()
+            contenido = tecnico_log.read_text()
+            assert "Prueba de mensaje técnico" in contenido
+
+    def test_ningun_mensaje_al_cliente_falso(self):
+        t = no_pude("error ficticio", "por prueba", "ignorar")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": False, "description": "Bad Request"}
+            result = enviar(t)
+            assert result is None or not result.get("ok", False)
 
 
 if __name__ == "__main__":

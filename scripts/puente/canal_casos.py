@@ -429,3 +429,43 @@ leer_expedientes = cargar
 guardar_expedientes = guardar
 leer_casos = cargar
 registrar_decision = aplicar
+
+# Export para uso external
+__all__ = [
+    "cargar",
+    "guardar",
+    "migrar",
+    "buscar",
+    "siguiente_numero",
+    "fase_nombre",
+    "registrar_evento",
+    "aplicar",
+    "tarjeta_caso",
+    "atender_callback",
+    "atender_texto_caso",
+    "atender_hilo",
+    "agregar_idea",
+    "leer_banco",
+    "guardar_banco",
+    "FASES",
+    "ESTADOS",
+    "ACCIONES",
+    "SI",
+    "NO",
+    "EXPEDIENTES",
+    "BANCO_IDEAS",
+]
+
+# Export del mensajero (CAN1130G §10.5)
+from canal_mensajes import (
+    Tarjeta,
+    caso_nuevo,
+    avance,
+    decision,
+    peticion_recibida,
+    peticion_resultado,
+    no_pude,
+    resumen_dia,
+    respuesta,
+    _es_tecnico,
+)
