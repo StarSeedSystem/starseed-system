@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 // Pruebas puras del registro y árbol de capas de la cuenta (BIB1201B).
 // Sin red, sin disco y sin Supabase: todo entra y sale como datos.
 import { describe, it, expect } from "vitest";
@@ -142,16 +141,5 @@ describe("mensajes de estado honestos", () => {
     expect(aviso).toContain("todavía no tiene archivos");
     expect(mensajeEstado({ nodoEnLinea: true, driveConectado: true, capas: 1, totalArchivos: 3 })).toBe("");
     expect(mensajeEstado({ nodoEnLinea: true, driveConectado: true, capas: 0, totalArchivos: 0 })).toContain("no tiene capas");
-=======
-// src/lib/library/__tests__/capas-cuenta.test.ts
-import { describe, it, expect } from "vitest";
-import { validarManifiesto } from "../capas-cuenta";
-
-describe("capas-cuenta", () => {
-  it("valida manifiesto correctamente", () => {
-    expect(validarManifiesto({ categorias: [] })).toBe(true);
-    expect(validarManifiesto({})).toBe(false);
-    expect(validarManifiesto(null)).toBe(false);
->>>>>>> a116a4af7 (salvavidas · BIB1201Bc: trabajo del agente antes de las puertas (tsc / vitest))
   });
 });
