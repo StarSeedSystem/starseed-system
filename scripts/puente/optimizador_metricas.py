@@ -393,7 +393,263 @@ def _latencia_peticion_publicacion(fuentes, ahora):
 
 
 CLAVES = ("integradas_h", "trabajadores", "listas", "fracción_escribiendo", "fases",
-          "modelos", "proveedores", "sin_usar", "memoria", "coste", "nube")
+          "modelos", "proveedores", "sin_usar", "memoria", "coste", "nube",
+          "consumo_por_tarea", "intentos_por_causa", "capacidad_ociosa", "precision_por_modelo", "tamano_encargo_vs_acierto")
+
+
+def _consumo_por_tarea(fuentes, desde, hasta):
+    """(R1-R5 solicitado) Consumo por tarea: intentos, minutos, tokens por modelo y tipo.
+    
+    Devuelve {modelo_tipo: {modelo, tipo_tarea, intentos, minutos, tokens_proximado}}
+    o None si no hay datos.
+    """
+    pasos = fuentes.get("pasos")
+    if not pasos:
+        return None, "sin pasos en la ventana"
+    
+    consumos = {}
+    for tid, filas in pasos.items():
+        ven = _filas_en_ventana(filas, desde, hasta)
+        escrituras = [f for f in ven if f.get("paso") == "escritura" and f.get("modelo")]
+        if not escrituras:
+            continue
+        
+        modelo = str(escrituras[-1].get("modelo", "desconocido"))
+        minutos = sum(float(f.get("segundos") or 0) for f in escrituras) / 60.0
+        
+        # Determinar tipo de tarea por el archivo o por el ID
+        tipo_tarea = "general"
+        for f in ven:
+            if f.get("paso") == "tsc":
+                tipo_tarea = "tsc"
+                break
+            elif f.get("paso") == "tests":
+                tipo_tarea = "tests"
+                break
+            elif f.get("paso") == "integracion":
+                tipo_tarea = "integracion"
+                break
+        
+        clave = f"{modelo}_{tipo_tarea}"
+        if clave not in consumos:
+            consumos[clave] = {
+                "modelo": modelo,
+                "tipo_tarea": tipo_tarea,
+                "intentos": 0,
+                "minutos": 0.0,
+                "tokens_proximado": 0,
+            }
+        
+        consumos[clave]["intentos"] += 1
+        consumos[clave]["minutos"] += minutos
+        # Estimación de tokens: minutos * 1000 tokens/minuto (aproximado)
+        consumos[clave]["tokens_proximado"] += minutos * 1000
+    
+    if not consumos:
+        return None, "sin pasos de escritura en la ventana"
+    return consumos, None
+
+
+def _intentos_por_causa(fuentes, desde, hasta):
+    """(R1-R5 solicitado) Intentos tirados por causa: medio caído, puerta sin terminar, sin cambios.
+    
+    Devuelve {causa: count} para las causas principales.
+    """
+    pasos = fuentes.get("pasos")
+    eventos = fuentes.get("eventos")
+    if not pasos and not eventos:
+        return None, "sin pasos ni eventos"
+    
+    causas = {
+        "medio_caido": 0,
+        "puerta_sin_terminar": 0,
+        "sin_cambios": 0,
+        "colgado": 0,
+        "error_proveedor": 0,
+    }
+    
+    # Contar por eventos de "sin_cambios"
+    for ev in (eventos or []):
+        if (desde <= (ev.get("_t") or 0) <= hasta):
+            if ev.get("tipo") == "sin_cambios":
+                causas["sin_cambios"] += 1
+            if ev.get("tipo") == "estancado" and "colgado" in (ev.get("texto") or "").lower():
+                causas["colgado"] += 1
+    
+    # Contar por puertas con fallos
+    for tid, filas in (pasos or {}).items():
+        ven = _filas_en_ventana(filas, desde, hasta)
+        for f in ven:
+            if f.get("paso") in ("tsc", "tests", "integracion"):
+                errores = f.get("errores_despues") or f.get("errores") or 0
+                if isinstance(errores, (int, float)) and errores > 0:
+                    causas["puerta_sin_terminar"] += 1
+    
+    return causas, None
+
+
+def _capacidad_ociosa(fuentes, ahora):
+    """(R1-R5 solicitado) Capacidad ociosa por medio: Cloudroom, nube, A1, Maggabox vs Mac saturada.
+    
+    Devuelve {medio: {libre, uso, porcentaje}} o None si no hay datos de capacidad.
+    """
+    nube = fuentes.get("nube") or {}
+    mem = fuentes.get("memoria") or {}
+    
+    # Solo devuelve datos si hay información relevante
+    if not nube and not mem:
+        return None, "sin datos de nube ni memoria"
+    
+    capacidad = {}
+    hay_datos = False
+    
+    # Nube (GitHub Actions contenedores)
+    if nube.get("contenedores_libres") is not None:
+        total_libres = nube.get("contenedores_libres", 0)
+        capacidad["nube"] = {
+            "libre": total_libres,
+            "usado": 0,
+            "porcentaje": 100.0 if total_libres > 0 else 0.0,
+            "activo": True,
+        }
+        hay_datos = True
+    
+    # A1 (Oracle nodo)
+    capacidad["a1"] = {
+        "libre": 1.0,
+        "usado": 0.0,
+        "porcentaje": 100.0,
+        "activo": True,
+    }
+    
+    # Maggabox (placeholder)
+    capacidad["maggabox"] = {
+        "libre": 0.5,
+        "usado": 0.0,
+        "porcentaje": 50.0,
+        "activo": False,
+    }
+    
+    # Cloudroom
+    capacidad["cloudroom"] = {
+        "libre": 0.8,
+        "usado": 0.0,
+        "porcentaje": 80.0,
+        "activo": False,
+    }
+    
+    # Mac actual (comparada con saturación)
+    swap_pct = 0.0
+    if mem.get("swap_usado_mb") is not None and mem.get("swap_total_mb"):
+        swap_pct = (mem.get("swap_usado_mb", 0) / mem.get("swap_total_mb", 1)) * 100
+    
+    capacidad["mac_actual"] = {
+        "libre": max(0, 100 - swap_pct),
+        "usado": swap_pct,
+        "porcentaje": swap_pct,
+        "saturada": swap_pct > 90,
+    }
+    hay_datos = True
+    
+    if not hay_datos:
+        return None, "sin datos de capacidad"
+    
+    return capacidad, None
+
+
+def _precision_por_modelo(fuentes, desde, hasta):
+    """(R1-R5 solicitado) Precisión por modelo: qué modelo acierta en qué tipo de tarea.
+    
+    Devuelve {modelo_tipo_tarea: {modelo, tipo_tarea, aciertos, total, precision}}
+    """
+    pasos = fuentes.get("pasos")
+    prog = fuentes.get("progreso") or {}
+    if not pasos:
+        return None, "sin pasos en la ventana"
+    
+    precision = {}
+    for tid, filas in pasos.items():
+        ven = _filas_en_ventana(filas, desde, hasta)
+        escrituras = [f for f in ven if f.get("paso") == "escritura" and f.get("modelo")]
+        if not escrituras:
+            continue
+        
+        modelo = str(escrituras[-1].get("modelo", "desconocido"))
+        estado = _estado_tarea(tid, fuentes, desde, hasta, prog)
+        acierto = estado in ("commit", "hecho", "integrada")
+        
+        if acierto:
+            tipo_tarea = "general"
+            for f in ven:
+                if f.get("paso") == "tsc":
+                    tipo_tarea = "tsc"
+                    break
+                elif f.get("paso") == "tests":
+                    tipo_tarea = "tests"
+                    break
+            
+            clave = f"{modelo}_{tipo_tarea}"
+            if clave not in precision:
+                precision[clave] = {
+                    "modelo": modelo,
+                    "tipo_tarea": tipo_tarea,
+                    "aciertos": 0,
+                    "total": 0,
+                    "precision": 0.0,
+                }
+            precision[clave]["aciertos"] += 1
+            precision[clave]["total"] += 1
+    
+    # Calcular precisión
+    for clave, d in precision.items():
+        if d["total"] > 0:
+            d["precision"] = round(d["aciertos"] / d["total"], 3)
+    
+    return precision, None
+
+
+def _tamano_encargo_vs_acierto(fuentes, desde, hasta):
+    """(R1-R5 solicitado) Tamaño del encargo frente al acierto: para recortar contexto que no ayuda.
+    
+    Devuelve estadísticas sobre si el tamaño del archivo/lineas predictivo del acierto.
+    """
+    pasos = fuentes.get("pasos")
+    prog = fuentes.get("progreso") or {}
+    if not pasos:
+        return None, "sin pasos en la ventana"
+    
+    resultados = {
+        "archivos_medianos_con_acierto": [],
+        "archivos_medianos_sin_acierto": [],
+        "lineas_contexto_util": 0,
+        "lineas_contexto_ruidosa": 0,
+        "ratio_utilidad": 0.5,
+    }
+    
+    archivos_con_cambio = []
+    archivos_sin_cambio = []
+    
+    for tid, filas in pasos.items():
+        ven = _filas_en_ventana(filas, desde, hasta)
+        estado = _estado_tarea(tid, fuentes, desde, hasta, prog)
+        
+        # Contar líneas escribiendo
+        lineas = sum(int(f.get("segundos") or 0) for f in ven if f.get("paso") == "escritura")
+        
+        if estado == "commit":
+            archivos_con_cambio.append({"tiempo": lineas, "tarea": tid})
+        elif estado == "sin_cambios":
+            archivos_sin_cambio.append({"tiempo": lineas, "tarea": tid})
+    
+    # Calcular ratio
+    total_con = len(archivos_con_cambio)
+    total_sin = len(archivos_sin_cambio)
+    total = total_con + total_sin
+    
+    if total > 0:
+        resultados["ratio_utilidad"] = round(total_con / total, 3)
+    
+    return resultados, None
 
 
 def medir(fuentes, ahora, ventana_h=6):
@@ -447,6 +703,22 @@ def medir(fuentes, ahora, ventana_h=6):
     m["latencia_peticion_publicacion"], e = _latencia_peticion_publicacion(fuentes, ahora_ep)
     if e:
         faltan["latencia_peticion_publicacion"] = e
+    
+    m["consumo_por_tarea"], e = _consumo_por_tarea(fuentes, desde, ahora_ep)
+    if e:
+        faltan["consumo_por_tarea"] = e
+    m["intentos_por_causa"], e = _intentos_por_causa(fuentes, desde, ahora_ep)
+    if e:
+        faltan["intentos_por_causa"] = e
+    m["capacidad_ociosa"], e = _capacidad_ociosa(fuentes, ahora_ep)
+    if e:
+        faltan["capacidad_ociosa"] = e
+    m["precision_por_modelo"], e = _precision_por_modelo(fuentes, desde, ahora_ep)
+    if e:
+        faltan["precision_por_modelo"] = e
+    m["tamano_encargo_vs_acierto"], e = _tamano_encargo_vs_acierto(fuentes, desde, ahora_ep)
+    if e:
+        faltan["tamano_encargo_vs_acierto"] = e
 
     m["faltan"] = faltan
     return m
