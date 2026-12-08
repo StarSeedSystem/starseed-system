@@ -55,7 +55,7 @@ describe("capas-personales", () => {
         fase: 0 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe("01-guion");
     });
@@ -70,7 +70,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe("02-storyboard");
     });
@@ -85,7 +85,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 5 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe(null);
     });
@@ -102,7 +102,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "2",
@@ -113,7 +113,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 3 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "3",
@@ -124,7 +124,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
     ];
 
@@ -157,7 +157,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "2",
@@ -168,7 +168,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 3 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "3",
@@ -179,7 +179,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 1 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
     ];
 
@@ -207,7 +207,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 0 as FaseProduccion,
         hay: false,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(estaSinRed(item)).toBe(true);
     });
@@ -222,7 +222,7 @@ it("debe devolver la siguiente etapa después de '01-guion'", () => {
         fase: 0 as FaseProduccion,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(estaSinRed(item)).toBe(false);
     });
