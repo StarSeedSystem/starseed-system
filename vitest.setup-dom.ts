@@ -15,6 +15,13 @@ if (typeof document !== "undefined") {
   const { configure } = await import("@testing-library/react");
   configure({ asyncUtilTimeout: 5000 });
 
+  // Importar jest-dom para matchers personalizados (toBeInTheDocument, toHaveAttribute, toHaveClass, etc.)
+  // Con globals: false, necesitamos importar expect explícitamente ANTES de importar jest-dom
+  const { expect } = await import("vitest");
+  // @ts-ignore - jest-dom extiende expect globalmente, debe estar disponible antes de importarlo
+  globalThis.expect = expect;
+  await import("@testing-library/jest-dom/vitest");
+
   // FIX1114A — desmonta lo montado al terminar cada prueba.
   // QUÉ: con `globals: false` Testing Library no registra su `cleanup` solo, así que un árbol
   // montado por una prueba seguía vivo (con sus efectos y sus promesas) hasta que jsdom se
