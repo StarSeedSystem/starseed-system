@@ -165,6 +165,10 @@ import { PublicCatalogSection } from "@/components/library/finder/public-catalog
 import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 // ── Pestaña "Diseños" (Adenda 72 C1): archivos .ssdesign.json del sistema/red/biblioteca ──
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
+// ── Capas de mi cuenta (BIB1201B): árbol de la Maggabox y Drive, solo punteros ──
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
+import { cargarCapasDeCuenta, type CapaCuenta } from "@/lib/library/capas-cuenta";
+import { currentUserRef } from "@/lib/sync/entity-state";
 
 // --- Types ---
 
@@ -1612,6 +1616,30 @@ function resolveInitialArea(area: string | null): LibraryArea {
   return (area ?? "").toLowerCase() === "biblioteca" ? "biblioteca" : "libreria";
 }
 
+/** Capas de la cuenta: siembra el registro (solo punteros) y lee cada capa en vivo. */
+function CapasCuentaSection() {
+  const [capas, setCapas] = useState<CapaCuenta[]>([]);
+  const [cargando, setCargando] = useState(true);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    try {
+      const ref = await currentUserRef();
+      setCapas(ref ? await cargarCapasDeCuenta(ref.id) : []);
+    } catch {
+      setCapas([]);
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  return <CapasCuentaPanel capas={capas} cargando={cargando} onRefrescar={cargar} />;
+}
+
 function LibraryContent() {
   const searchParams = useSearchParams();
   const initial = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"));
@@ -1855,6 +1883,7 @@ function LibraryContent() {
             <Lock className="w-4 h-4 text-emerald-300" />
             Tu espacio personal seguro para archivos, ideas y proyectos.
           </div>
+          <CapasCuentaSection />
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
