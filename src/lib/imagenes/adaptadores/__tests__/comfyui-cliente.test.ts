@@ -38,13 +38,14 @@ function relojFalso(paso = 1_000) {
 
 const FLUJO = { "3": { class_type: "KSampler2", inputs: { seed: 1 } } };
 const GRAFO_OK = { prompt_id: "abc-1", numero_nodos: 1 };
-const HISTORIAL = { "abc-1": { outputs: { "9": { images: [{ filename: "e.png", subfolder: "", type: "output" }] } } } };
+const HISTORIAL_CON_IMAGENES = { "abc-1": { outputs: { "9": { images: [{ filename: "e.png", subfolder: "", type: "output" }] } } } };
+const HISTORIAL_SIN_IMAGENES = { "abc-1": { outputs: {} } };
 
 describe("enviarFlujo · camino feliz", () => {
   it("envía el grafo con client_id, sigue /history y arma las URLs de /view", async () => {
     const { f, llamadas } = fetchFalso((ruta, metodo) =>
       ruta === "/prompt" && metodo === "POST" ? { estado: 200, datos: GRAFO_OK }
-        : ruta === "/history/abc-1" ? { estado: 200, datos: HISTORIAL } : null);
+        : ruta === "/history/abc-1" ? { estado: 200, datos: HISTORIAL_CON_IMAGENES } : null);
     const r = await enviarFlujo("http://127.0.0.1:8188/", FLUJO, "astraura", f, { reloj: relojFalso().reloj });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -98,11 +99,11 @@ describe("enviarFlujo · errores HTTP y JSON", () => {
     expect(r).toMatchObject({ ok: false, fallo: "http" });
   });
 
-  it("JSON inválido en /prompt reporta «json»", async () => {
+  it("JSON inválido en /prompt reporta «registro»", async () => {
     const { f } = fetchFalso((ruta) =>
       ruta === "/prompt" ? { estado: 200, datos: "no-es-json" } : null);
     const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: relojFalso().reloj });
-    expect(r).toMatchObject({ ok: false, fallo: "json" });
+    expect(r).toMatchObject({ ok: false, fallo: "registro" });
   });
 
   it("sin prompt_id en la respuesta reporta «registro»", async () => {
@@ -120,6 +121,7 @@ describe("enviarFlujo · tiempo agotado", () => {
   it("al llegar el tope pide POST /interrupt y reporta «tiempo»", async () => {
     const { f, post } = fetchFalso((ruta, metodo) =>
       ruta === "/prompt" && metodo === "POST" ? { estado: 200, datos: GRAFO_OK }
+        : ruta === "/history/abc-1" ? { estado: 200, datos: HISTORIAL_SIN_IMAGENES } : null);
     const reloj = relojFalso(500);
     const r = await enviarFlujo("http://127.0.0.1:8188", FLUJO, "a", f, { reloj: reloj.reloj, intervaloMs: 500, tiempoTopeMs: 1_500 });
     expect(r).toMatchObject({ ok: false, fallo: "tiempo" });
