@@ -96,6 +96,12 @@ describe("compatibilidadPortatil", () => {
     );
     expect(r.estado).toBe("desconocido");
   });
+
+  it("mifi-operador con entrada soportada: delega en compatibilidad", () => {
+    const r = compatibilidadPortatil(modelo("mifi-operador"), tabla);
+    expect(r.estado).toBe("soportado");
+    expect(r.enlace).toContain("firmware-selector.openwrt.org");
+  });
 });
 
 describe("resumenSinSim", () => {
