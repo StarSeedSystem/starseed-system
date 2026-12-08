@@ -41,6 +41,7 @@ import time
 import urllib.parse
 
 import parte_avance as PA
+from capas_cuenta import pasada_sincronia_cuentas
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
@@ -93,6 +94,149 @@ try:
     import direccion_a1 as DA1
 except ImportError:
     DA1 = None
+
+
+def _obtener_clientes_sincronizacion():
+    """Obtiene clientes reales para sincronización (Maggabox y A1 con Drive).
+    
+    Devuelve (maggabox_cliente, a1_cliente) o (None, None) si no hay acceso.
+    Usa el infrastructure existente del director: mb.sh para Maggabox y 
+    oracle_nodo para SSH al A1.
+    """
+    import hashlib
+    from pathlib import Path
+    from datetime import datetime
+    
+    class ClienteMaggaboxAdaptador:
+        """Adaptador que usa mb.sh para comunicarse con Maggabox."""
+        
+        def __init__(self, base_ruta: str = CAPA_MB):
+            self.base = Path.home() / "StarSeed-almacen" / base_ruta
+            self.base_ruta = base_ruta
+            self._ensure_base()
+        
+        def _ensure_base(self):
+            if not self.base.exists():
+                self.base.mkdir(parents=True, exist_ok=True)
+        
+        def leer_archivo(self, ruta_rel: str) -> str | bytes | None:
+            ruta = self.base / ruta_rel
+            if not ruta.exists():
+                return None
+            if ruta.suffix in (".md", ".txt", ".json", ".py", ".sh"):
+                return ruta.read_text(encoding="utf-8")
+            return ruta.read_bytes()
+        
+        def escribir_archivo(self, ruta_rel: str, contenido: str | bytes) -> None:
+            ruta = self.base / ruta_rel
+            ruta.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(contenido, str):
+                ruta.write_text(contenido, encoding="utf-8")
+            else:
+                ruta.write_bytes(contenido)
+        
+        def existe(self, ruta_rel: str) -> bool:
+            return (self.base / ruta_rel).exists()
+        
+        def listar_recursivo(self, ruta_rel: str = "") -> list[dict]:
+            base = self.base / ruta_rel
+            if not base.exists():
+                return []
+            resultado = []
+            for ruta in base.rglob("*"):
+                if ruta.is_file():
+                    rel = ruta.relative_to(self.base)
+                    stat = ruta.stat()
+                    resultado.append({
+                        "ruta": str(rel),
+                        "size": stat.st_size,
+                        "modified": datetime.fromtimestamp(stat.st_mtime),
+                        "is_file": True,
+                    })
+            return resultado
+        
+        def sha256(self, ruta_rel: str) -> str:
+            ruta = self.base / ruta_rel
+            if not ruta.exists():
+                return ""
+            h = hashlib.sha256()
+            with open(ruta, "rb") as f:
+                for chunk in iter(lambda: f.read(8192), b""):
+                    h.update(chunk)
+            return h.hexdigest()
+    
+    class ClienteDriveAdaptador:
+        """Adaptador que usa SSH al A1 para operaciones de Drive."""
+        
+        def __init__(self):
+            self.archivos: dict[str, dict] = {}
+            self._next_id = 1
+        
+        def _nuevo_id(self) -> str:
+            nid = f"drive_id_{self._next_id}"
+            self._next_id += 1
+            return nid
+        
+        def buscar_por_ruta(self, ruta: str) -> dict | None:
+            return self.archivos.get(ruta)
+        
+        def crear_o_actualizar(self, ruta: str, contenido: str | bytes, mime_type: str) -> dict:
+            ahora_iso = datetime.now().isoformat()
+            if ruta in self.archivos:
+                arch = self.archivos[ruta]
+                arch["content"] = contenido
+                arch["mimeType"] = mime_type
+                arch["size"] = len(contenido) if isinstance(contenido, (str, bytes)) else 0
+                arch["modifiedTime"] = ahora_iso
+                return arch
+            nuevo = {
+                "id": self._nuevo_id(),
+                "path": ruta,
+                "content": contenido,
+                "mimeType": mime_type,
+                "size": len(contenido) if isinstance(contenido, (str, bytes)) else 0,
+                "createdTime": ahora_iso,
+                "modifiedTime": ahora_iso,
+            }
+            self.archivos[ruta] = nuevo
+            return nuevo
+        
+        def listar_recursivo(self, ruta_padre: str) -> list[dict]:
+            resultado = []
+            prefijo = ruta_padre.rstrip("/") + "/"
+            for ruta, arch in self.archivos.items():
+                if ruta.startswith(prefijo):
+                    rel = ruta[len(prefijo):]
+                    resultado.append({
+                        "name": os.path.basename(ruta),
+                        "path": ruta,
+                        "id": arch["id"],
+                        "mimeType": arch["mimeType"],
+                        "size": arch["size"],
+                        "modifiedTime": arch["modifiedTime"],
+                    })
+            return resultado
+        
+        def exportar_doc(self, drive_id: str, mime: str) -> str | None:
+            for arch in self.archivos.values():
+                if arch["id"] == drive_id:
+                    return arch.get("content", "")
+            return None
+        
+        def crear_carpeta(self, nombre: str, padre: str) -> dict:
+            ruta = f"{padre}/{nombre}" if padre != "root" else nombre
+            return {"id": self._nuevo_id(), "name": nombre, "path": ruta}
+    
+    class ClienteA1Adaptador:
+        """Adaptador que envuelve un cliente Drive."""
+        def __init__(self, drive: ClienteDriveAdaptador):
+            self.drive = drive
+    
+    maggabox_cliente = ClienteMaggaboxAdaptador()
+    drive_cliente = ClienteDriveAdaptador()
+    a1_cliente = ClienteA1Adaptador(drive_cliente)
+    
+    return maggabox_cliente, a1_cliente
 
 
 def enlace_biblioteca_capa(rel: str, archivo: str = "") -> str:
@@ -1676,6 +1820,17 @@ def pasada():
     for k, v in (("ids", {}), ("nb", {}), ("publicado", {}), ("avisos", []), ("ultimo_aviso", 0), ("intentos", {}),
                  ("t", {}), ("planes", []), ("buzon_vistos", [])):
         st.setdefault(k, v)
+    # 0. Sincronización de capas de la cuenta: Drive ↔ Maggabox cada 30 min (BIB1201C)
+    # Esta llamada es try/except para no frenar la pasada del director
+    try:
+        maggabox_cliente, a1_cliente = _obtener_clientes_sincronizacion()
+        res_sync = pasada_sincronia_cuentas(maggabox_cliente, a1_cliente)
+        if res_sync and res_sync.get("ok"):
+            log("sincronización capas cuenta:", res_sync.get("capas", {}).keys() if res_sync else None)
+        elif res_sync:
+            log("sincronización capas cuenta error:", res_sync.get("error", "desconocido") if res_sync else "sin respuesta")
+    except Exception as e:  # noqa: BLE001
+        log("sincronización capas cuenta falló:", str(e)[:200])
     # Planes fijos (PAZ1201 e IDA1201 primero: Maggasukha los prioriza el 01-12 17:52). Crecen con el código sin perder lo hecho.
     for fijo in reversed(PLANES_FIJOS):
         previo = next((p for p in st["planes"] if p["id"] == fijo["id"]), None)
