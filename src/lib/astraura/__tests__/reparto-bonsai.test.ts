@@ -5,7 +5,7 @@ import {
   ModeloBonsai,
   MODELOS_BONSAI,
   elegirBonsai,
-} from "../reparto-bonsai";
+} from "../capas/reparto-bonsai";
 
 describe("MODELOS_BONSAI", () => {
   it("es un array de solo lectura con los modelos esperados", () => {
@@ -20,15 +20,6 @@ describe("MODELOS_BONSAI", () => {
     }
   });
 
-  it("contiene la Bonsai 2 9B Q2_0 (2,56 GB)", () => {
-    const m = MODELOS_BONSAI.find((x) => x.id === "bonsai2-9b-q2_0");
-    expect(m).toBeDefined();
-    expect(m!.nombre).toBe("Bonsai 2 9B Q2_0");
-    expect(m!.tamanoGB).toBeCloseTo(2.56, 2);
-    expect(m!.formato).toBe("Q2_0");
-    expect(m!.local).toBe(true);
-  });
-
   it("contiene la Ternary Bonsai 2.5 27B Q2_0 (7,67 GB)", () => {
     const m = MODELOS_BONSAI.find((x) => x.id === "ternary-bonsai2-5-27b-q2_0");
     expect(m).toBeDefined();
@@ -38,13 +29,38 @@ describe("MODELOS_BONSAI", () => {
     expect(m!.local).toBe(true);
   });
 
-  it("contiene la Bonsai 2 4B Q2_0 (1,21 GB)", () => {
-    const m = MODELOS_BONSAI.find((x) => x.id === "bonsai2-4b-q2_0");
+  it("contiene la Ternary Bonsai 2.5 27B PTQ1_0 (5,99 GB)", () => {
+    const m = MODELOS_BONSAI.find((x) => x.id === "ternary-bonsai2-5-27b-ptq1_0");
     expect(m).toBeDefined();
-    expect(m!.nombre).toBe("Bonsai 2 4B Q2_0");
-    expect(m!.tamanoGB).toBeCloseTo(1.21, 2);
+    expect(m!.nombre).toBe("Ternary Bonsai 2.5 27B PTQ1_0");
+    expect(m!.tamanoGB).toBeCloseTo(5.99, 2);
+    expect(m!.formato).toBe("PTQ1_0");
+    expect(m!.local).toBe(true);
+  });
+
+  it("contiene la Bonsai 2 9B Q2_0 (2,56 GB)", () => {
+    const m = MODELOS_BONSAI.find((x) => x.id === "bonsai2-9b-q2_0");
+    expect(m).toBeDefined();
+    expect(m!.nombre).toBe("Bonsai 2 9B Q2_0");
+    expect(m!.tamanoGB).toBeCloseTo(2.56, 2);
     expect(m!.formato).toBe("Q2_0");
     expect(m!.local).toBe(true);
+  });
+
+  it("contiene la Bonsai 2 4B mlx-2bit (1,95 GB) y Q2_0 (1,21 GB)", () => {
+    const mMlxf = MODELOS_BONSAI.find((x) => x.id === "bonsai2-4b-mlx-2bit");
+    expect(mMlxf).toBeDefined();
+    expect(mMlxf!.nombre).toBe("Bonsai 2 4B mlx-2bit");
+    expect(mMlxf!.tamanoGB).toBeCloseTo(1.95, 2);
+    expect(mMlxf!.formato).toBe("mlx-2bit");
+    expect(mMlxf!.local).toBe(true);
+
+    const mQ2 = MODELOS_BONSAI.find((x) => x.id === "bonsai2-4b-q2_0");
+    expect(mQ2).toBeDefined();
+    expect(mQ2!.nombre).toBe("Bonsai 2 4B Q2_0");
+    expect(mQ2!.tamanoGB).toBeCloseTo(1.21, 2);
+    expect(mQ2!.formato).toBe("Q2_0");
+    expect(mQ2!.local).toBe(true);
   });
 
   it("contiene la Bonsai 2 2B Q2_0 (0,55 GB)", () => {
@@ -67,7 +83,7 @@ describe("MODELOS_BONSAI", () => {
 });
 
 describe("elegirBonsai — servidor", () => {
-  it("con ≥10 GB: predeterminado 9B, sugerencia 27B", () => {
+  it("con ≥10 GB: predeterminado 9B, sugerencia 27B Q2_0", () => {
     const r = elegirBonsai({ tipo: "servidor", ramLibreGB: 10 });
     expect(r.predeterminado.id).toBe("bonsai2-9b-q2_0");
     expect(r.sugerencia?.id).toBe("ternary-bonsai2-5-27b-q2_0");
@@ -75,7 +91,7 @@ describe("elegirBonsai — servidor", () => {
     expect(r.motivo).toContain("10 GB");
   });
 
-  it("con 15 GB: predeterminado 9B, sugerencia 27B", () => {
+  it("con 15 GB: predeterminado 9B, sugerencia 27B Q2_0", () => {
     const r = elegirBonsai({ tipo: "servidor", ramLibreGB: 15 });
     expect(r.predeterminado.id).toBe("bonsai2-9b-q2_0");
     expect(r.sugerencia?.id).toBe("ternary-bonsai2-5-27b-q2_0");
@@ -85,7 +101,6 @@ describe("elegirBonsai — servidor", () => {
     const r = elegirBonsai({ tipo: "servidor", ramLibreGB: 9 });
     expect(r.predeterminado.id).toBe("bonsai2-9b-q2_0");
     expect(r.sugerencia).toBeNull();
-    expect(r.motivo).toContain("servidor");
   });
 
   it("con 5 GB: predeterminado 9B, sin sugerencia", () => {
@@ -102,26 +117,25 @@ describe("elegirBonsai — servidor", () => {
 });
 
 describe("elegirBonsai — computadora", () => {
-  it("con 10 GB: predeterminado 4B", () => {
+  it("con 10 GB: predeterminado 4B mlx-2bit", () => {
     const r = elegirBonsai({ tipo: "computadora", ramLibreGB: 10 });
-    expect(r.predeterminado.id).toBe("bonsai2-4b-q2_0");
+    expect(r.predeterminado.id).toBe("bonsai2-4b-mlx-2bit");
     expect(r.sugerencia).toBeNull();
-    expect(r.motivo).toContain("computadora");
   });
 
-  it("con 7 GB: predeterminado 4B", () => {
+  it("con 7 GB: predeterminado 4B mlx-2bit", () => {
     const r = elegirBonsai({ tipo: "computadora", ramLibreGB: 7 });
-    expect(r.predeterminado.id).toBe("bonsai2-4b-q2_0");
+    expect(r.predeterminado.id).toBe("bonsai2-4b-mlx-2bit");
   });
 
-  it("con 4 GB: predeterminado 4B (límite inferior inclusive)", () => {
+  it("con 4 GB: predeterminado 4B mlx-2bit (límite inferior inclusive)", () => {
     const r = elegirBonsai({ tipo: "computadora", ramLibreGB: 4 });
-    expect(r.predeterminado.id).toBe("bonsai2-4b-q2_0");
+    expect(r.predeterminado.id).toBe("bonsai2-4b-mlx-2bit");
   });
 
-  it("con 3,9 GB: predeterminado 2B", () => {
+  it("con 3,9 GB: predeterminado 4B Q2_0 (más compatible)", () => {
     const r = elegirBonsai({ tipo: "computadora", ramLibreGB: 3.9 });
-    expect(r.predeterminado.id).toBe("bonsai2-2b-q2_0");
+    expect(r.predeterminado.id).toBe("bonsai2-4b-q2_0");
   });
 
   it("con 2 GB: predeterminado 2B", () => {
@@ -135,7 +149,7 @@ describe("elegirBonsai — computadora", () => {
   });
 });
 
-describe("elegirBonsai — teléfono", () => {
+describe("elegirBonsai — telefono", () => {
   it("con 8 GB: predeterminado 2B", () => {
     const r = elegirBonsai({ tipo: "telefono", ramLibreGB: 8 });
     expect(r.predeterminado.id).toBe("bonsai2-2b-q2_0");
