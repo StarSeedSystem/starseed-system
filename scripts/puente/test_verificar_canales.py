@@ -51,8 +51,9 @@ class TestMensajeYTabla(unittest.TestCase):
                 "principal": {"llega": None, "motivo": "sin sesión"},
             },
         }
-        tabla = VC.tabla(VC.CANALES, ("registro", "hermes"), lecturas)
-        self.assertEqual(len(tabla), 3 * 2)
+        canales = ("principal", "general", "audiovisual")
+        tabla = VC.tabla(canales, ("registro", "hermes"), lecturas)
+        self.assertEqual(len(tabla), len(canales) * 2)
         por = {(f["canal"], f["medio"]): f for f in tabla}
         self.assertEqual(por[("principal", "registro")]["estado"], VC.LLEGA)
         self.assertEqual(por[("general", "registro")]["estado"], VC.NO_LLEGA)
@@ -124,7 +125,7 @@ class TestLectores(unittest.TestCase):
         self.assertIsNone(VC.leer_telegram("general", "g-1")["llega"])
 
     def test_los_canales_y_los_medios_del_contrato_estan_completos(self):
-        self.assertEqual(VC.CANALES, ("principal", "general", "audiovisual"))
+        self.assertEqual(VC.CANALES, ("principal", "general", "audiovisual", "contactos"))
         self.assertEqual(
             VC.MEDIOS,
             ("registro", "hermes", "telegram", "antigravity", "codex",

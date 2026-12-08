@@ -22,7 +22,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
-CANALES: Tuple[str, ...] = ("principal", "general", "audiovisual")
+CANALES: Tuple[str, ...] = ("principal", "general", "audiovisual", "contactos")
 MEDIOS: Tuple[str, ...] = (
     "hermes", "antigravity", "codex", "claude", "cartero",
     "telegram", "astraura", "metagenesis",
@@ -179,6 +179,55 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
             "gastar créditos o ampliar permisos",
         ),
         "releva": "Releva al General en lo audiovisual y le pasa a Alex lo que exige su palabra.",
+    },
+    "contactos": {
+        "proposito": "Contactos, difusión, expansión y búsqueda de activistas que ayuden a desarrollar StarSeed.",
+        "especialidad": "Investigación de referencias, análisis de contexto y vídeo, redacción empática, verificación y seguimiento de vínculos.",
+        "decide": (
+            "qué referencias buscar y en qué redes",
+            "el tono y la forma de cada mensaje personalizado",
+            "el estado y las notas activas de cada vínculo",
+            "qué caso abre el director y qué especialistas autogenera",
+        ),
+        "no_decide": (
+            "el plan de la ola ni el orden de las colas",
+            "ampliar permisos de escritura",
+            "enviar mensajes sin aprobación de Maggasukha",
+            "acceder a cuentas privadas ni saltar barreras",
+        ),
+        "herramientas": (
+            "skills de investigación, análisis de vídeo y redacción",
+            "alcance_fichas, alcance_lista, alcance_objetivos (almacén privado)",
+            "MCP starseed-director (una sola puerta) con canal=contactos",
+            "colas de dirección y puertas tsc · vitest · build",
+        ),
+        "motores": (
+            ("hermes", "hermes/predeterminado", "cuota gratuita"),
+            ("antigravity", "gemini-3.8-flash-medium", "cuota Antigravity, investigación"),
+            ("claude", "claude-sonnet-5-5", "redacción empática donde rinde"),
+            ("codex", "gpt-5-codex", "respaldo de lectura"),
+        ),
+        "memorias": (
+            "metagenesis.md (fundamentos)",
+            "architecture/alcance-github-1113.md (reglas R1–R8)",
+            "architecture/canal-contactos-difusion-1206.md (este contrato)",
+            "memory/orquestacion-economica.md",
+            "registro de pruebas y estado de olas",
+            "acciones de Maggasukha y encargos de difusión",
+        ),
+        "sin_alex": (
+            "buscar referencias afines solo con fuentes públicas",
+            "analizar contenido, transcribir vídeo, resumir resonancias",
+            "redactar borradores empáticos ≤ 220 palabras con fuentes",
+            "mantener listas, estados, notas activas y recuerdo de cada vínculo",
+            "proponer casos al director y especialistas autogenerados",
+        ),
+        "con_alex": (
+            "aprobar y enviar cada mensaje (huella SHA-256 de alcance_aprobacion)",
+            "validar el modo sombra antes de envío automático",
+            "gastar créditos o ampliar permisos",
+        ),
+        "releva": "Releva al General en la búsqueda y redacción; pasa a Alex lo que exige su aprobación.",
     },
 }
 

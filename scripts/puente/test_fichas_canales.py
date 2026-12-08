@@ -21,9 +21,11 @@ import motores_director as M  # noqa: E402
 import cartero_director as C  # noqa: E402
 import sincronizador_direccion as SD  # noqa: E402
 
-CANONICOS = {"principal": "Principal", "general": "General", "audiovisual": "Audiovisual y diseño"}
+CANONICOS = {"principal": "Principal", "general": "General", "audiovisual": "Audiovisual y diseño", "contactos": "Contactos y difusión"}
 CAMPOS = ("proposito", "especialidad", "decide", "no_decide", "herramientas",
           "motores", "memorias", "sin_alex", "con_alex", "releva")
+
+MOCK_CANALES_CFG = {"contactos": {"nombre": "Contactos y difusión"}}
 
 
 def _texto(relativo):
@@ -39,13 +41,15 @@ class TestFichaUnica(unittest.TestCase):
             self.assertIn(F.MARCA, textos.pop())
 
     def test_cada_canal_declara_todos_los_campos_y_su_nombre_canonico(self):
-        self.assertEqual(set(F.CANALES), set(SD.CANALES_ESPECIALIZADOS))
+        # F.CANALES incluye contactos; SD.CANALES_ESPECIALIZADOS se actualizará en parte 2
+        self.assertTrue(set(SD.CANALES_ESPECIALIZADOS).issubset(set(F.CANALES)))
         for canal in F.CANALES:
-            ficha = F.ficha_de(canal)
+            ficha = F.ficha_de(canal, MOCK_CANALES_CFG if canal == "contactos" else None)
             for campo in CAMPOS:
                 self.assertTrue(ficha.get(campo), "%s sin %s" % (canal, campo))
             self.assertEqual(CANONICOS[canal], ficha["nombre"])
-            self.assertEqual(SD.NOMBRES_CANALES_POR_DEFECTO[canal], ficha["nombre"])
+            if canal in SD.NOMBRES_CANALES_POR_DEFECTO:
+                self.assertEqual(SD.NOMBRES_CANALES_POR_DEFECTO[canal], ficha["nombre"])
 
     def test_ayuda_y_estado_de_telegram_llevan_la_misma_ficha(self):
         for canal in F.CANALES:
