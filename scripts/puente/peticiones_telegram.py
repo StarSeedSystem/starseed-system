@@ -2088,6 +2088,11 @@ def recibir(upd: dict[str, Any]) -> None:
         _registrar_mensaje_recibido(texto)
         return
 
+    # CAN1130G: mensajes técnicos van al Mando, no al chat de diseño
+    if _es_tecnico(texto):
+        decir("⚠️ %s" % texto[:150])
+        return
+
     # PET1116E: Para peticiones reales (no comandos), SIEMPRE encolar PRIMERO y responder "Recibido ✓"
     with bloqueo:
         cola = leer_json(COLA, [])
