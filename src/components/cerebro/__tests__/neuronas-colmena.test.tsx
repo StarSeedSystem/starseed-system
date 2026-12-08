@@ -6,16 +6,33 @@ import { listNeurons, type Neuron } from "@/lib/neurons/neurons";
 import * as matchers from "@testing-library/jest-dom/matchers";
 expect.extend(matchers);
 
-   // Mock the necessary hooks and functions
-   vi.mock("@/lib/neurons/neurons", async (importOriginal) => {
-     const actual = await importOriginal();
-     return {
-       ...(actual ?? {}),
-      usePresenciaNeuronas: () => ({
-        medios: [],
-        conectado: false,
-      }),
-      ensureThisNeuron: vi.fn().mockResolvedValue({
+vi.mock("@/lib/neurons/neurons", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...(actual ?? {}),
+    usePresenciaNeuronas: () => ({
+      medios: [],
+      conectado: false,
+    }),
+    ensureThisNeuron: vi.fn().mockResolvedValue({
+      id: "test-id",
+      name: "Test Neuron",
+      kind: "desktop",
+      capabilities: {
+        platform: "macOS",
+        browser: "Chrome 148",
+        memoryGB: 8,
+        cores: 4,
+        touch: false,
+      },
+      permissions: {
+        sync: true,
+      },
+      online: true,
+      isThisDevice: true,
+    }),
+    listNeurons: vi.fn().mockResolvedValue([
+      {
         id: "test-id",
         name: "Test Neuron",
         kind: "desktop",
@@ -31,38 +48,20 @@ expect.extend(matchers);
         },
         online: true,
         isThisDevice: true,
-      }),
-      listNeurons: vi.fn().mockResolvedValue([
-        {
-          id: "test-id",
-          name: "Test Neuron",
-          kind: "desktop",
-          capabilities: {
-            platform: "macOS",
-            browser: "Chrome 148",
-            memoryGB: 8,
-            cores: 4,
-            touch: false,
-          },
-          permissions: {
-            sync: true,
-          },
-          online: true,
-          isThisDevice: true,
-        },
-      ]),
-      summarizeNeurons: vi.fn().mockReturnValue("1 neurona en tu cuenta · 1 online · 1 con IA local."),
-      NEURON_EVENT: "starseed:neurons",
-      thisDeviceId: vi.fn().mockReturnValue("test-device-id"),
-      detectCapabilities: vi.fn().mockResolvedValue({
-        platform: "macOS",
-        browser: "Chrome 148",
-        memoryGB: 8,
-        cores: 4,
-        touch: false,
-      }),
-    };
-  });
+      },
+    ]),
+    summarizeNeurons: vi.fn().mockReturnValue("1 neurona en tu cuenta · 1 online · 1 con IA local."),
+    NEURON_EVENT: "starseed:neurons",
+    thisDeviceId: vi.fn().mockReturnValue("test-device-id"),
+    detectCapabilities: vi.fn().mockResolvedValue({
+      platform: "macOS",
+      browser: "Chrome 148",
+      memoryGB: 8,
+      cores: 4,
+      touch: false,
+    }),
+  };
+});
 
 vi.mock("@/lib/aurora/hermione-autosync", () => ({
   useHermioneStatus: vi.fn().mockReturnValue({
