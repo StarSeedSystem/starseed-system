@@ -336,16 +336,22 @@ def sondear_cloudroom(sondear=None) -> dict:
                  "no pude sondearlo (%s)" % motivo, "comprueba scripts/puente/medio_cloudroom.py")
 
 
-def clasificar_gcloud(instalado: bool, cuentas: list[str], proyecto: str, servicios: list[dict]) -> dict:
+def clasificar_gcloud(instalado: bool, cuentas: list[str], proyecto: str, servicios: list[dict], facturacion_activa: bool = True) -> dict:
     if not instalado:
         return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex", "Cloud Run Jobs 180.000 vCPU·s/mes gratis (Cloud Shell no sirve para agentes desatendidos)", "gcloud no instalado", "brew install --cask google-cloud-sdk && gcloud auth login")
     if not cuentas:
         return medio("gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex", "Cloud Run Jobs 180.000 vCPU·s/mes gratis (Cloud Shell no sirve para agentes desatendidos)", "gcloud sin cuenta activa", "gcloud auth login")
+    if facturacion_activa:
+        return medio(
+            "gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "usable",
+            "Cloud Run Jobs 180.000 vCPU·s/mes gratis (≈25 h de 2 vCPU) · Cloud Shell NO sirve para agentes desatendidos",
+            "cuenta %s · proyecto %s · %d servicio(s) Cloud Run" % (cuentas[0], proyecto or "?", len(servicios)),
+            "medio por abrir: job de Cloud Run con deploy/nube (mismo patrón que nube-gh)",
+        )
     return medio(
-        "gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "usable",
-        "Cloud Run Jobs 180.000 vCPU·s/mes gratis (≈25 h de 2 vCPU) · Cloud Shell NO sirve: mata las sesiones no interactivas a los 40 min",
-        "cuenta %s · proyecto %s · %d servicio(s) Cloud Run" % (cuentas[0], proyecto or "?", len(servicios)),
-        "medio por abrir: job de Cloud Run con deploy/nube (mismo patrón que nube-gh)",
+        "gcloud", "Google Cloud (Cloud Run · Cloud Shell)", "requiere_alex", "Cloud Run Jobs 180.000 vCPU·s/mes gratis (facturación desactivada)",
+        "facturación desactivada: Cloud Run necesita facturación activada (cloud.google.com/billing)",
+        "activar billing en la consola de Google Cloud",
     )
 
 
