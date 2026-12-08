@@ -312,7 +312,9 @@ def _nombres_por_medio(
     """Reúne el nombre visible de cada canal en cada medio, sin red y sin escribir nada."""
     nombres: Dict[str, Dict[str, Optional[str]]] = {
         "registro": {c: nombre_de_canal(c, registro) for c in CANALES_ESPECIALIZADOS},
-        "mac": {c: NOMBRES_CANALES_POR_DEFECTO.get(c, c) for c in CANALES_ESPECIALIZADOS},
+        # La Mac también lee el nombre del registro único: si aquí se pusieran los de respaldo,
+        # `nombres` marcaría «distinto» un medio que en realidad ya muestra el nombre correcto.
+        "mac": {c: nombre_de_canal(c, registro) for c in CANALES_ESPECIALIZADOS},
         "astraura": {c: nombre_de_canal(c, registro) for c in CANALES_ESPECIALIZADOS},
     }
     for canal in CANALES_ESPECIALIZADOS:
@@ -2440,6 +2442,21 @@ def _cmd_medios(argv: Optional[List[str]] = None) -> int:
     return 0
 
 
+def _json_de_argumento(crudo: Optional[str], tipo: type, que: str) -> Tuple[Any, Optional[str]]:
+    """PURA. Lee un argumento JSON del CLI y comprueba su forma sin dejar pasar basura al registro."""
+    if crudo is None:
+        return None, None
+    try:
+        valor = json.loads(crudo)
+    except (TypeError, ValueError):
+        return None, "El dato de %s no es JSON válido." % que
+    if valor is None:
+        return None, None
+    if not isinstance(valor, tipo):
+        return None, "El dato de %s no tiene la forma esperada." % que
+    return valor, None
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="sincronizador_direccion")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -2449,6 +2466,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_pub.add_argument("--de", default="alex")
     p_pub.add_argument("--origen", default="metagenesis")
     p_pub.add_argument("--sin-telegram", action="store_true")
+    p_pub.add_argument("--respuesta-a", help="JSON de la respuesta a un archivo del hilo")
+    p_pub.add_argument("--archivos", help="JSON con los adjuntos del mensaje")
+    p_pub.add_argument("--contexto", help="JSON con el contexto de entrega")
+    p_pub.add_argument("--nodos-sync", help="JSON con el estado de los nodos")
+    p_pub.add_argument("--capa-permisos", help="JSON con los permisos de la capa")
+    p_pub.add_argument("--raiz", help="Raíz del repositorio (por defecto, la de la Mac)")
     sub.add_parser(
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
@@ -2464,6 +2487,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "medios":
         return _cmd_medios()
     if args.cmd == "publicar-canal":
+        respuesta_a, err_resp = _json_de_argumento(args.respuesta_a, dict, "respuesta-a")
+        archivos, err_arch = _json_de_argumento(args.archivos, list, "archivos")
+        contexto, err_ctx = _json_de_argumento(args.contexto, dict, "contexto")
+        nodos_sync, err_nodos = _json_de_argumento(args.nodos_sync, list, "nodos-sync")
+        capa_permisos, err_capa = _json_de_argumento(args.capa_permisos, dict, "capa-permisos")
+        error = err_resp or err_arch or err_ctx or err_nodos or err_capa
+        if error:
+            print(json.dumps({"ok": False, "canal": args.canal, "detalle": error}, ensure_ascii=False))
+            return 1
+        raiz = Path(os.path.expanduser(args.raiz)) if args.raiz else None
         res = publicar_en_canal_especializado(
             args.canal,
             args.texto,
@@ -2471,6 +2504,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             origen=args.origen,
             enviar_telegram=not args.sin_telegram,
             responder_entendi=args.canal == "audiovisual" and args.de == "alex",
+            raiz=raiz,
+            archivos=archivos,
+            contexto=contexto,
+            nodos_sync=nodos_sync,
+            capa_permisos=capa_permisos,
+            respuesta_a=respuesta_a,
         )
         print(json.dumps(res, ensure_ascii=False))
         return 0 if res.get("ok") else 1
