@@ -1,7 +1,10 @@
 """TPR1201: taller de producción (sin red, sin Blender, sin Chrome)."""
+import json
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 mock_pil = mock.MagicMock()
@@ -60,7 +63,8 @@ class Taller(unittest.TestCase):
             self.assertTrue(T.ruta_maggabox(3, "x", shell=False).startswith("~/"))
 
     def test_productores_por_plan(self):
-        self.assertEqual(T.PRODUCTORES["PAZ1202"], {"05": "referencias", "06": "assets", "07": "higgsfield"})
+        self.assertEqual(T.PRODUCTORES["PAZ1202"],
+                         {"05": "referencias", "06": "assets", "07": "higgsfield", "08": "montaje"})
         self.assertNotIn("bocetos", T.PRODUCTORES["IDA1201"].values())
         self.assertFalse(T.sin_nombres("Concilio · Maggasukha"))
         self.assertTrue(T.sin_nombres("El Concilio del Exocórtex"))
@@ -186,6 +190,143 @@ class Taller(unittest.TestCase):
                             with mock.patch("taller_produccion.os.remove"):
                                 resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
         self.assertIn("escenas", resumen)
+
+
+class MontajeReferencia1201C(unittest.TestCase):
+    """TPR1201C · montaje por bloques y cápsulas 9:16 con intro canónica en piezas ≥ 60 s."""
+
+    def test_pieza_con_intro_solo_desde_60_s(self):
+        self.assertTrue(T.pieza_con_intro(60))
+        self.assertTrue(T.pieza_con_intro(60.0))
+        self.assertFalse(T.pieza_con_intro(59.9))
+        self.assertFalse(T.pieza_con_intro(None))
+
+    def test_validar_montaje_exige_bloques_y_capsulas(self):
+        self.assertTrue(T.validar("montaje", {"bloques": [{}], "capsulas": [{}]}))
+        self.assertFalse(T.validar("montaje", {"bloques": [{}]}))
+        self.assertFalse(T.validar("montaje", {"capsulas": [{}]}))
+
+    def test_plan_de_montaje_marca_formato_e_intro(self):
+        plan = T.plan_de_montaje(
+            [{"id": "B01", "titulo": "Apertura", "escenas": ["P01"], "duracion_s": 70},
+             {"id": "B02", "titulo": "Cierre", "escenas": ["P02"], "duracion_s": 30}],
+            [{"id": "C1", "titulo": "Semilla", "escenas": ["P01"], "duracion_s": 30}],
+        )
+        self.assertEqual([b["id"] for b in plan["bloques"]], ["B01", "B02"])
+        self.assertEqual(plan["bloques"][0]["formato"], "16:9")
+        self.assertTrue(plan["bloques"][0]["con_intro"])
+        self.assertFalse(plan["bloques"][1]["con_intro"])
+        self.assertAlmostEqual(plan["bloques"][0]["duracion_total_s"], 99.6)
+        self.assertEqual(plan["capsulas"][0]["formato"], "9:16")
+        self.assertFalse(plan["capsulas"][0]["con_intro"])
+
+    def test_plan_de_montaje_calcula_total_desde_clips(self):
+        plan = T.plan_de_montaje(
+            [{"id": "B1", "clips": [{"ruta": "/a.mp4", "duracion_s": 40},
+                                    {"ruta": "/b.mp4", "duracion_s": 25}]}],
+            [])
+        self.assertEqual(plan["bloques"][0]["duracion_s"], 65.0)
+        self.assertAlmostEqual(plan["bloques"][0]["duracion_total_s"], 94.6)
+        self.assertTrue(plan["bloques"][0]["con_intro"])
+
+    def test_buscar_intro_canonica_usa_la_primera_existente(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            existe = os.path.join(tmp, "intro.mp4")
+            Path(existe).write_bytes(b"x")
+            with mock.patch.object(T, "INTRO_CANDIDATAS", (os.path.join(tmp, "no.mp4"), existe)):
+                self.assertEqual(T.buscar_intro_canonica(), existe)
+        with mock.patch.object(T, "INTRO_CANDIDATAS", ("/no/existe.mp4",)):
+            self.assertIsNone(T.buscar_intro_canonica())
+
+    def test_comando_concat_escala_e_intro(self):
+        cmd = T.comando_concat(["/a.mp4", "/b.mp4"], "/o.mp4", "16:9", intro="/intro.mp4")
+        texto = " ".join(cmd)
+        self.assertEqual(cmd[0], "ffmpeg")
+        self.assertIn("scale=1920:1080", texto)
+        self.assertIn("concat=n=3", texto)
+        self.assertIn("libx264", texto)
+        cmd_916 = T.comando_concat(["/a.mp4"], "/o.mp4", "9:16")
+        texto_916 = " ".join(cmd_916)
+        self.assertIn("scale=1080:1920", texto_916)
+        self.assertIn("[v0]", texto_916)
+        self.assertNotIn("copy", texto_916)
+        self.assertNotIn("/intro.mp4", texto_916)
+
+    def test_comando_concat_sin_clips_genera_placeholder(self):
+        texto = " ".join(T.comando_concat([], "/o.mp4", "9:16"))
+        self.assertIn("lavfi", texto)
+        self.assertIn("1080x1920", texto)
+
+    def test_producir_montaje_falla_sin_material_en_04_ni_05(self):
+        man = {"bloques": [{"id": "B01", "escenas": ["P99"]}],
+               "capsulas": [{"id": "C1", "escenas": ["P98"]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch("taller_produccion.subprocess.run") as mrun:
+                with self.assertRaises(RuntimeError):
+                    T.producir_montaje(man, os.path.join(tmp, "out"))
+                self.assertFalse(mrun.called)
+
+    def test_producir_montaje_crea_tres_capsulas_si_faltan_en_el_manifiesto(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = os.path.join(tmp, "PAZ1202", "03", "04", "material")
+            os.makedirs(os.path.join(base, "animaticas"))
+            animaticas = []
+            for i in range(3):
+                nombre = "P%02d.mp4" % (i + 1)
+                Path(os.path.join(base, "animaticas", nombre)).write_bytes(b"x")
+                animaticas.append({"escena": "P%02d" % (i + 1), "mp4": nombre, "formato": "9:16",
+                                   "duracion_s": 20})
+            Path(os.path.join(base, "bocetos.json")).write_text(json.dumps(animaticas), encoding="utf-8")
+            man = {"bloques": [{"id": "B01", "titulo": "Apertura", "escenas": ["P01", "P02"]}]}
+            with mock.patch.object(T, "TALLER", tmp), mock.patch("taller_produccion.subprocess.run") as mrun:
+                mrun.return_value.returncode = 0
+                mrun.return_value.stdout = ""
+                mrun.return_value.stderr = ""
+                T.producir_montaje(man, os.path.join(tmp, "out"), "PAZ1202", 3)
+            datos = json.loads(Path(os.path.join(tmp, "out", "montaje.json")).read_text(encoding="utf-8"))
+            capsulas = [h for h in datos if h["formato"] == "9:16"]
+            self.assertEqual(len(capsulas), 3)
+
+    def test_producir_montaje_completa_hasta_tres_capsulas(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a = os.path.join(tmp, "a.mp4")
+            Path(a).write_bytes(b"x")
+            man = {"bloques": [],
+                   "capsulas": [{"id": "C1", "clips": [{"ruta": a, "duracion_s": 20}]},
+                                {"id": "C2", "clips": [{"ruta": a, "duracion_s": 20}]}]}
+            out = os.path.join(tmp, "out")
+            with mock.patch("taller_produccion.subprocess.run") as mrun:
+                mrun.return_value.returncode = 0
+                mrun.return_value.stdout = ""
+                mrun.return_value.stderr = ""
+                T.producir_montaje(man, out)
+            datos = json.loads(Path(os.path.join(out, "montaje.json")).read_text(encoding="utf-8"))
+            self.assertEqual(len([h for h in datos if h["formato"] == "9:16"]), 3)
+
+    def test_producir_montaje_escribe_indice_y_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a = os.path.join(tmp, "a.mp4")
+            b = os.path.join(tmp, "b.mp4")
+            Path(a).write_bytes(b"x")
+            Path(b).write_bytes(b"x")
+            man = {
+                "bloques": [{"id": "B01", "titulo": "Apertura", "clips": [
+                    {"ruta": a, "duracion_s": 40}, {"ruta": b, "duracion_s": 25}]}],
+                "capsulas": [{"id": "C1", "titulo": "Semilla", "clips": [
+                    {"ruta": a, "duracion_s": 30}]}],
+            }
+            out = os.path.join(tmp, "out")
+            with mock.patch("taller_produccion.subprocess.run") as mrun:
+                mrun.return_value.returncode = 0
+                mrun.return_value.stdout = ""
+                mrun.return_value.stderr = ""
+                resumen, indice = T.producir_montaje(man, out)
+            self.assertIn("Montaje de referencia", indice)
+            self.assertIn("B01", indice)
+            self.assertIn("C1", indice)
+            self.assertTrue(os.path.exists(os.path.join(out, "montaje.json")))
+            self.assertTrue(os.path.exists(os.path.join(out, "LEEME.md")))
+            self.assertGreaterEqual(mrun.call_count, 2)
 
 
 class Higgsfield1201(unittest.TestCase):
