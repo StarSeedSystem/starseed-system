@@ -549,9 +549,12 @@ export class OrigenPantalla {
                     }
                     const hayWebRtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
                     const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
-                    const cap = await this.d.invocar("control_capacidades").catch(() => null);
+                    const cap = await (this.d.invocar?.("control_capacidades")?.catch(() => null) ?? null);
                     const sonda = leerSonda(cap);
-                    const { fluido, motivo } = decidirModo(hayWebRtc, sonda, so === "linux" && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS);
+                    const ahoraSesion = ahora - a.inicio;
+                    const sinOfertaWebrtc = hayWebRtc && !a.peer && ahoraSesion > ESPERA_OFERTA_MS;
+                    const sinOfertaSinWebrtc = !hayWebRtc && !a.peer && ahoraSesion > ESPERA_OFERTA_MS;
+                    const { fluido, motivo } = decidirModo(hayWebRtc, sonda, sinOfertaWebrtc);
                     if (!a.peer) {
                         if (fluido) {
                             const sondaTexto = sonda ? `gstreamer=${sonda.gstreamer} vp8Webrtc=${sonda.vp8Webrtc}` : "none";
@@ -561,7 +564,11 @@ export class OrigenPantalla {
                                 a.mallaModoLogado = true;
                                 this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} respaldo=${motivo}`);
                             }
-                            if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
+                            if (motivo === "sin-oferta") {
+                                await this.pararToken(a.token, "sin-oferta");
+                            } else if (sinOfertaSinWebrtc && !sonda) {
+                                await this.pararToken(a.token, "sin-oferta");
+                            } else if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
                                 await this.pararToken(a.token, "sin-malla");
                             }
                         }

@@ -52,11 +52,11 @@ describe("modo-pantalla", () => {
             expect(decidirModo(false, { gstreamer: false, vp8Webrtc: true }, false)).toEqual({ fluido: false, motivo: "sin-elementos-vp8" });
         });
 
-        it("returns fluido when sonda has both gstreamer and vp8Webrtc true", () => {
+        it("returns sin-emisor-gstreamer when sonda has both features but no webrtc", () => {
             const sonda = { gstreamer: true, vp8Webrtc: true };
             const r = decidirModo(false, sonda, false);
-            expect(r.fluido).toBe(true);
-            expect(r.motivo).toBeNull();
+            expect(r.fluido).toBe(false);
+            expect(r.motivo).toBe("sin-emisor-gstreamer");
         });
     });
 
@@ -73,9 +73,9 @@ describe("modo-pantalla", () => {
             expect(motivoMalla(false, null, false)).toBe("sin-webrtc-webview");
         });
 
-        it("should return null (fluido) when sonda has both features", () => {
+        it("should return sin-emisor-gstreamer when sonda has both features but no webrtc", () => {
             const sondaSi = { gstreamer: true, vp8Webrtc: true };
-            expect(motivoMalla(false, sondaSi, false)).toBeNull();
+            expect(motivoMalla(false, sondaSi, false)).toBe("sin-emisor-gstreamer");
         });
 
         it("should return sonda-sin-gstreamer when sonda says neither", () => {

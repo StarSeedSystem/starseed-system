@@ -353,6 +353,9 @@ describe("negociación por el canal de control", () => {
                     const c = cuadros.shift();
                     return c ?? new Uint8Array(0);
                 }
+                if (cmd === "control_capacidades") {
+                    return { pantalla: { gstreamer: true, vp8_webrtc: true } };
+                }
                 if (cmd in respuestas) {
                     const r = respuestas[cmd];
                     if (r instanceof Error) throw r;
@@ -371,6 +374,7 @@ describe("negociación por el canal de control", () => {
             esperar: (ms) => pausa(Math.min(ms, 3)),
             ahora: () => ahora,
             anotar: () => undefined,
+            hayWebRtc: () => true,
             sistemaOperativo: () => "macos",
         });
         await origenMac.ejecutar("pantalla-iniciar", {}, ctx("ver"));

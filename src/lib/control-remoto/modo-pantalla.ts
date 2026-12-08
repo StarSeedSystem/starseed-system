@@ -67,7 +67,7 @@ export function decidirModo(
         return { fluido: false, motivo: "sin-elementos-vp8" };
     }
 
-    return { fluido: true, motivo: null };
+    return { fluido: false, motivo: "sin-emisor-gstreamer" };
 }
 
 /** null = va fluido (sin respaldo). `sinOferta`: pasó el plazo sin que llegara la oferta de vídeo. */

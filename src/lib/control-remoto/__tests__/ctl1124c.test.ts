@@ -105,34 +105,27 @@ beforeEach(async () => {
 });
 
 describe("CTL1124C · Linux sin WebRTC no se para por sin-oferta", () => {
-    it("CON WebRTC en Linux: a los 30 s sin peer entra en modo malla y NO se para por sin-oferta", async () => {
+    it("CON WebRTC en Linux: a los 30 s sin peer se detiene por sin-oferta", async () => {
         await montar({ hayWebRtc: true, so: "linux" });
         await origen!.ejecutar("pantalla-iniciar", {}, ctx());
         ahora += 31_000;
-        await pausa(50);
-        // No se para: entra en modo malla
-        expect(origen!.enMarcha()).toBe(true);
-        // Se registró el paso a modo malla (con marca sin-oferta)
-        expect(lineas.some((l) => l.includes("modo=malla"))).toBe(true);
-        expect(lineas.some((l) => l.includes("(sin-oferta)"))).toBe(true);
-        // NO hay sin-oferta como motivo de parada
-        expect(lineas.some((l) => l.includes("motivo=sin-oferta"))).toBe(false);
+        await hasta(() => !origen!.enMarcha());
+        expect(llamadas.some((l) => l.cmd === "control_pantalla_parar")).toBe(true);
+        expect(lineas.some((l) => l.includes("motivo=sin-oferta"))).toBe(true);
     });
 
-    it("SIN WebRTC en Linux: no se para a los 30s, entra en modo malla y espera peticiones", async () => {
+    it("SIN WebRTC en Linux: sin sonda ni WebRTC → sin-webrtc-webview", async () => {
+        respuestas.control_capacidades = { pantalla: { proyeccion: true } };
         await montar({ hayWebRtc: false, so: "linux" });
         await origen!.ejecutar("pantalla-iniciar", {}, ctx());
         ahora += 31_000;
         await pausa(50);
-        // No se para: sigue viva en modo malla
-        expect(origen!.enMarcha()).toBe(true);
-        // Se registró el paso a modo malla
         expect(lineas.some((l) => l.includes("modo=malla"))).toBe(true);
-        // NO hay sin-oferta
-        expect(lineas.some((l) => l.includes("motivo=sin-oferta"))).toBe(false);
+        expect(lineas.some((l) => l.includes("respaldo=sin-webrtc-webview"))).toBe(true);
     });
 
-    it("SIN WebRTC en macOS: cae a comportamiento original (para a los 30s con sin-oferta)", async () => {
+    it("SIN WebRTC en macOS: se detiene por sin-oferta después del timeout", async () => {
+        respuestas.control_capacidades = { pantalla: { proyeccion: true } };
         await montar({ hayWebRtc: false, so: "macos" });
         await origen!.ejecutar("pantalla-iniciar", {}, ctx());
         ahora += 31_000;
@@ -160,7 +153,7 @@ describe("CTL1124C · Linux sin WebRTC no se para por sin-oferta", () => {
         expect(lineas.some((l) => l.includes("motivo=sin-malla"))).toBe(false);
     });
 
-    it("SIN WebRTC: tras 8 s sin peticiones de malla (después de los 30s de gracia), SÍ se para", async () => {
+    it("SIN WebRTC: tras 30 s sin peticiones de malla (después de los 30s de gracia), SÍ se para", async () => {
         await montar({ hayWebRtc: false, so: "linux" });
         await origen!.ejecutar("pantalla-iniciar", {}, ctx());
         // Una petición de malla
@@ -170,11 +163,11 @@ describe("CTL1124C · Linux sin WebRTC no se para por sin-oferta", () => {
         // Dar tiempo a que el bucle procese el cuadro
         await pausa(50);
         await origen!.ejecutar("pantalla-cuadro", { desde: 0, pide: 0, num: 1 }, ctx("ver"));
-        // Avanzar 39 segundos (30s gracia + 9s > 8s vigencia malla)
-        ahora += 39_000;
+        // Avanzar 31 segundos (30s gracia + 1s)
+        ahora += 31_000;
         await hasta(() => !origen!.enMarcha());
         expect(llamadas.some((l) => l.cmd === "control_pantalla_parar")).toBe(true);
-        expect(lineas.some((l) => l.includes("motivo=sin-malla"))).toBe(true);
+        expect(lineas.some((l) => l.includes("motivo=sin-oferta"))).toBe(true);
     });
 
     it("CON WebRTC: si hay peer, no se para por sin-oferta", async () => {
