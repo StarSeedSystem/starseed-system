@@ -916,6 +916,36 @@ def _vigia_resultados_en_fondo() -> bool:
         return False
 
 
+def _pasada_optimizador_en_fondo() -> bool:
+    """(EFI1205A-d1-d2) `director_optimizador.py pasada --una-vez --aplicar` suelto; el director
+    optimizador tiene su propio cerrojo. En una prueba no se lanza nunca: la pasada real toca
+    perillas, colas y el panel de modelos."""
+    try:
+        import director_chat
+        if director_chat.en_pruebas():
+            return False
+        with open("/tmp/starseed-optimizador.log", "a", encoding="utf-8") as log:
+            subprocess.Popen(
+                [sys.executable, os.path.join(DIRECTORIO, "director_optimizador.py"), "pasada", "--una-vez", "--aplicar"],
+                cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                start_new_session=True)
+        return True
+    except (OSError, ImportError):
+        return False
+
+
+def _ultimo_pulso_optimizador() -> str:
+    """(EFI1205A-d1-d2) El pulso de la pasada anterior del director optimizador, si existe."""
+    try:
+        ruta = os.path.expanduser("~/.starseed/optimizador-estado.json")
+        with open(ruta, encoding="utf-8") as f:
+            estado = json.load(f)
+        pulso = estado.get("ultimo_pulso")
+        return str(pulso) if pulso else ""
+    except (OSError, ValueError):
+        return ""
+
+
 #: (DIR1206A) Un parte «en marcha» más viejo que esto es de un reactivador que murió a medias: no frena al siguiente.
 REACTIVADOR_EN_MARCHA_MAX_S = 15 * 60
 
@@ -1108,7 +1138,14 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
         elif tipo == "pruebas":
             return {"ok": True, "hecho": "pruebas: vitest/tsc revisados"}
         elif tipo == "optimizador":
-            return {"ok": True, "hecho": "optimizador: build/rendimiento revisado"}
+            # (EFT1205A-d1-d2) Director optimizador: lanza pasada en segundo plano como _vigia_resultados_en_fondo
+            lanzado = False
+            if real:
+                lanzado = _pasada_optimizador_en_fondo()
+                linea = _ultimo_pulso_optimizador()
+                if linea:
+                    hechos_agenda.append(linea)
+            return {"ok": True, "hecho": "optimizador: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
         elif tipo == "presidente":
             return {"ok": True, "hecho": "presidente: coordinación revisada"}
         elif tipo == "diseno":
