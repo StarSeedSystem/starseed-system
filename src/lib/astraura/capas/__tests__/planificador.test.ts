@@ -65,6 +65,7 @@ describe("planificar", () => {
     ["herramientas", caso({ tarea: "tools" }), { capa: "reflejo" }],
     ["latencia deseada", caso({ instaladas: [], latenciaMs: 100, nodos: [nodo("lento", "par", false, 900), nodo("rápido", "servidor-starseed", false, 20)] }), { nodo: "rápido" }],
     ["SHA ausente", caso({ perfil: { ...BASE.perfil, conexion: "sin" }, instaladas: [{ ...TODAS[2], sha256: "por-verificar" }] }), { modelo: "ninguno" }],
+    ["fallo total de recursos", caso({ instaladas: [], nodos: [] }), { modelo: "ninguno" }],
   ];
 
   it.each(escenarios)("resuelve %s", (_nombre, entrada, esperado) => {
@@ -79,5 +80,19 @@ describe("planificar", () => {
 
   it("ajusta la profundidad de Needle al presupuesto", () => {
     expect(planificar(caso({ tarea: "fast", presupuesto: { discoMb: 12, ramMb: 8192 } })).profundidad).toBe(6);
+  });
+
+  it("maneja agotamiento de director: sin modelos instalados ni nodos, cae a reflejo por defecto con saveData", () => {
+    const entrada = caso({ tarea: "chat", perfil: { ...BASE.perfil, saveData: true }, instaladas: [], nodos: [] });
+    const plan = planificar(entrada);
+    expect(plan.modelo).toBe("ninguno");
+    expect(plan.capa).toBe("reflejo");
+    expect(plan.motivo).toContain("No hay");
+  });
+
+  it("intenta local primero, luego red, antes de rendirse", () => {
+    const entrada = caso({ tarea: "chat", instaladas: [], nodos: [NODOS[4]] });
+    const plan = planificar(entrada);
+    expect(plan.donde).toBe("api-gratis");
   });
 });
