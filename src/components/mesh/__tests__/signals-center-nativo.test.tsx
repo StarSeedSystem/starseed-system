@@ -29,6 +29,7 @@ vi.mock("@/lib/nativa/info-neurona", () => ({
 }));
 vi.mock("@/ai/astraura/mesh", () => ({
   useMeshState: () => h.mesh,
+  useDeliveryReceipts: () => [],
   detectSignals: (...args: unknown[]) => h.detectSignals(...args),
   detectPlatform: () => h.platform,
   recommendNative: () => h.native,
