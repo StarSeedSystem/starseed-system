@@ -44,6 +44,11 @@ from vigilante_logica import (
     seleccionar_pendientes,
     ultima_salida,
 )
+from vigilante_enjambre import (
+    nombre_cola_auto_diaria,
+    filtrar_tareas_nuevas,
+    archivar_colas_auto_terminales,
+)
 import cerrojos_git
 import config_director
 import higiene_colas
@@ -414,11 +419,74 @@ def _pendientes_sin_correcciones():
     return seleccionar_pendientes(colas, prog, asuntos, ahora=datetime.datetime.now())
 
 
+def _leer_colas_existentes():
+    """Lee todas las colas de código existentes (fuente y auto) y devuelve {nombre: tareas}."""
+    colas = {}
+    for f in os.listdir(OLAS):
+        if not f.startswith("cola-") or not f.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(OLAS, f), encoding="utf-8") as fp:
+                data = json.load(fp)
+        except Exception:
+            continue
+        tareas = data.get("tareas", data) if isinstance(data, dict) else data
+        if isinstance(tareas, list):
+            colas[f] = tareas
+    return colas
+
+
+def _leer_progreso():
+    """Lee progreso.json."""
+    try:
+        with open(os.path.join(OLAS, "progreso.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
 def lanzar(tareas, trabajadores=None):
+    """Escribe/actualiza la cola auto diaria con las tareas filtradas (sin duplicados ni terminales)."""
     trabajadores = trabajadores or TRABAJADORES
-    nombre = "cola-auto-%s.json" % time.strftime("%m%d-%H%M%S")
+
+    # Filtrar tareas que ya están en otras colas o tienen estado terminal
+    colas_existentes = _leer_colas_existentes()
+    progreso = _leer_progreso()
+    tareas_filtradas = filtrar_tareas_nuevas(tareas, progreso, colas_existentes)
+
+    if not tareas_filtradas:
+        return None
+
+    # Usar un solo archivo por día (YYYYMMDD)
+    nombre = nombre_cola_auto_diaria()
     ruta = os.path.join(OLAS, nombre)
-    json.dump(tareas, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+    # Si el archivo ya existe, leer tareas existentes y añadir las nuevas (sin duplicar)
+    tareas_existentes = []
+    if os.path.exists(ruta):
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                data = json.load(f)
+            tareas_existentes = data.get("tareas", data) if isinstance(data, dict) else data
+            if not isinstance(tareas_existentes, list):
+                tareas_existentes = []
+        except Exception:
+            tareas_existentes = []
+
+    # Combinar evitando duplicados por id
+    ids_existentes = {str(t.get("id")) for t in tareas_existentes if isinstance(t, dict) and t.get("id")}
+    for t in tareas_filtradas:
+        tid = str(t.get("id"))
+        if tid and tid not in ids_existentes:
+            tareas_existentes.append(t)
+            ids_existentes.add(tid)
+
+    # Escribir archivo (atómico)
+    tmp = ruta + ".tmp"
+    json.dump({"tareas": tareas_existentes}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    os.replace(tmp, ruta)
+
     guion = os.path.join(RAIZ, "scripts", "puente", "lanzar-enjambre.sh")
     demonio = os.path.join(RAIZ, "scripts", "puente", "demonio.py")
     subprocess.run(
@@ -750,6 +818,17 @@ def _dirijo(lider_fn=None, ahora=None):
 
 
 def main():
+    # Modo --archivar: mueve colas-auto terminales a olas/archivo/ y sale
+    if "--archivar" in sys.argv:
+        archivo = os.path.join(OLAS, "archivo")
+        os.makedirs(archivo, exist_ok=True)
+        movidas = archivar_colas_auto_terminales(OLAS, archivo)
+        if movidas:
+            print("archivar: %d colas-auto movidas a olas/archivo/: %s" % (len(movidas), ", ".join(movidas)))
+        else:
+            print("archivar: ninguna cola-auto para mover")
+        return 0
+
     print(
         "Vigilante del enjambre · cada %ss · tope %d tareas por tanda"
         % (INTERVALO_S, TOPE)
