@@ -13,7 +13,7 @@ import {
   agruparPorCategoria,
   type CapaCuenta,
   type ManifiestoCapa,
-  type ArchivoConInsignia,
+  type ArchivoConRuta,
   getSemillaProduccionStarSeed,
 } from "@/lib/library/capas-cuenta";
 import { tokenVigente } from "@/lib/storage/carpetas-remotas";
@@ -81,7 +81,8 @@ export function CapasCuentaPanel({ className = "" }: CapasCuentaPanelProps) {
 
     let accessToken: string | undefined;
     if (capa.driveRootId) {
-      accessToken = await tokenVigente("google-drive");
+      const token = await tokenVigente("google-drive");
+      accessToken = token ?? undefined;
       if (!accessToken) {
         setDriveOk(false);
       }
@@ -144,7 +145,7 @@ export function CapasCuentaPanel({ className = "" }: CapasCuentaPanelProps) {
   }
 
   const archivos = manifiesto ? aplanarArbol(manifiesto, maggaboxOk, driveOk) : [];
-  const grupos = manifiesto ? agruparPorCategoria(archivos) : new Map();
+  const grupos = manifiesto ? agruparPorCategoria(archivos) : new Map<string, Map<string, Map<string, ArchivoConRuta[]>>>();
 
   return (
     <div className={`rounded-2xl border border-border/50 bg-background/60 backdrop-blur-xl overflow-hidden ${className}`}>
@@ -197,15 +198,16 @@ export function CapasCuentaPanel({ className = "" }: CapasCuentaPanelProps) {
       {manifiesto && grupos.size > 0 && (
         <div className="p-4 max-h-[60vh] overflow-y-auto">
           <dl className="space-y-4">
-            {Array.from(grupos.entries()).map(([categoria, proyectos]) => (
+            {Array.from(grupos.entries()).map(([categoria, proyectos]: [string, Map<string, Map<string, ArchivoConRuta[]>>]) => (
               <div key={categoria} className="space-y-3">
                 <dt className="text-xs font-semibold text-foreground/70 uppercase tracking-wider flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary/50" />
                   {categoria}
                 </dt>
                 <dd className="ml-4 space-y-2">
-                  {Array.from(proyectos.entries()).map(([proyecto, etapas]) => (
-                    <details key={proyecto} className="group" defaultOpen>
+                  {Array.from(proyectos.entries()).map(([proyecto, etapas]: [string, Map<string, ArchivoConRuta[]>]) => (
+                    // @ts-expect-error defaultOpen is valid on <details> but not in React types
+                    <details key={proyecto} className="group" defaultOpen={true}>
                       <summary className="cursor-pointer flex items-center gap-2 text-sm text-foreground/80 hover:text-foreground select-none">
                         <span className="w-4 h-4 flex items-center justify-center text-[10px] text-foreground/40 group-open:rotate-90 transition-transform">
                           ▸
@@ -216,8 +218,9 @@ export function CapasCuentaPanel({ className = "" }: CapasCuentaPanelProps) {
                         </span>
                       </summary>
                       <div className="ml-6 mt-2 space-y-2 border-l border-border/30 pl-3">
-                        {Array.from(etapas.entries()).map(([etapa, archivosEtapa]) => (
-                          <details key={etapa} className="group" defaultOpen>
+                        {Array.from(etapas.entries()).map(([etapa, archivosEtapa]: [string, ArchivoConRuta[]]) => (
+                          // @ts-expect-error defaultOpen is valid on <details> but not in React types
+                          <details key={etapa} className="group" defaultOpen={true}>
                             <summary className="cursor-pointer flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground/90 select-none">
                               <span className="w-4 h-4 flex items-center justify-center text-[10px] text-foreground/40 group-open:rotate-90 transition-transform">
                                 ▸
@@ -228,7 +231,7 @@ export function CapasCuentaPanel({ className = "" }: CapasCuentaPanelProps) {
                               </span>
                             </summary>
                             <div className="ml-4 mt-1 space-y-1">
-                              {archivosEtapa.map((archivo) => (
+                              {archivosEtapa.map((archivo: ArchivoConRuta) => (
                                 <div
                                   key={archivo.id}
                                   className="flex items-center gap-3 px-3 py-2 rounded-lg bg-background/50 hover:bg-background/80 transition-colors cursor-pointer border border-border/30"

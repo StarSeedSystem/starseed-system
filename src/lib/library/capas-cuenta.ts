@@ -68,6 +68,12 @@ export interface ArchivoConInsignia extends ArchivoManifiesto {
   insignia: InsigniaArchivo;
 }
 
+export interface ArchivoConRuta extends ArchivoConInsignia {
+  _categoria: string;
+  _proyecto: string;
+  _etapa: string;
+}
+
 function userRef(uid: string): EntityRef {
   return { kind: "user", id: uid };
 }
@@ -108,7 +114,7 @@ async function ensureSemilla(uid: string): Promise<void> {
   }
 }
 
-function toCapaCuenta(p: CapaCuentaPointer): CapaCuenta {
+export function toCapaCuenta(p: CapaCuentaPointer): CapaCuenta {
   const tipo: CapaCuenta["tipo"] = p.nodo === "maggabox" && p.driveRootId ? "ambas" : p.nodo === "drive" ? "drive" : "maggabox";
   return { ...p, tipo };
 }
@@ -200,7 +206,12 @@ export function fusionarManifiestos(base: ManifiestoCapa, entrante: ManifiestoCa
 
 export function calcularInsignia(archivo: ArchivoManifiesto, maggaboxDisponible: boolean, driveDisponible: boolean): InsigniaArchivo {
   if (!maggaboxDisponible && !driveDisponible) return "fuera-linea";
-  if (archivo.origen === "ambos") return "ambas";
+  if (archivo.origen === "ambos") {
+    if (maggaboxDisponible && driveDisponible) return "ambas";
+    if (maggaboxDisponible) return "maggabox";
+    if (driveDisponible) return "drive";
+    return "fuera-linea";
+  }
   if (archivo.origen === "maggabox") return maggaboxDisponible ? "maggabox" : "fuera-linea";
   if (archivo.origen === "drive") return driveDisponible ? "drive" : "fuera-linea";
   return "fuera-linea";
@@ -268,8 +279,8 @@ export async function obtenerManifiestoCapa(
   return { manifiesto, fuente, maggaboxOk, driveOk };
 }
 
-export function aplanarArbol(manifiesto: ManifiestoCapa, maggaboxOk: boolean, driveOk: boolean): ArchivoConInsignia[] {
-  const resultado: ArchivoConInsignia[] = [];
+export function aplanarArbol(manifiesto: ManifiestoCapa, maggaboxOk: boolean, driveOk: boolean): ArchivoConRuta[] {
+  const resultado: ArchivoConRuta[] = [];
   for (const cat of manifiesto.categorias) {
     for (const proy of cat.proyectos) {
       for (const etapa of proy.etapas) {
@@ -279,7 +290,7 @@ export function aplanarArbol(manifiesto: ManifiestoCapa, maggaboxOk: boolean, dr
             _categoria: cat.nombre,
             _proyecto: proy.nombre,
             _etapa: etapa.nombre,
-          } as ArchivoConInsignia & { _categoria: string; _proyecto: string; _etapa: string });
+          });
         }
       }
     }
@@ -288,9 +299,9 @@ export function aplanarArbol(manifiesto: ManifiestoCapa, maggaboxOk: boolean, dr
 }
 
 export function agruparPorCategoria(
-  archivos: (ArchivoConInsignia & { _categoria?: string; _proyecto?: string; _etapa?: string })[]
-): Map<string, Map<string, Map<string, ArchivoConInsignia[]>>> {
-  const mapa = new Map<string, Map<string, Map<string, ArchivoConInsignia[]>>>();
+  archivos: ArchivoConRuta[]
+): Map<string, Map<string, Map<string, ArchivoConRuta[]>>> {
+  const mapa = new Map<string, Map<string, Map<string, ArchivoConRuta[]>>>();
   for (const arch of archivos) {
     const cat = arch._categoria || "Sin categoría";
     const proy = arch._proyecto || "Sin proyecto";
