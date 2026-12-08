@@ -290,8 +290,9 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
             if tid in vistas:
                 continue
             vistas.add(tid)
-            entrada = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
-            if (entrada.get("estado") or "pendiente") != "pendiente":
+            entrada = progreso.get(tid) if isinstance(progreso, dict) and isinstance(progreso.get(tid), dict) else {}
+            estado_entrada = entrada.get("estado") if isinstance(entrada, dict) else "pendiente"
+            if (estado_entrada or "pendiente") != "pendiente":
                 continue
             if t.get("privada") or tid in en_registro:
                 continue
@@ -301,7 +302,7 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
             depende = t.get("depende") or []
             if isinstance(depende, str):
                 depende = [depende]
-            if any((progreso.get(d) or {}).get("estado") not in CUMPLIDAS for d in depende):
+            if any(not isinstance(progreso.get(d), dict) or (progreso.get(d) or {}).get("estado") not in CUMPLIDAS for d in depende):
                 continue
             clave = (0 if t.get("alta_capacidad") else 1, 0 if _num_archivos(t) >= 3 else 1,
                      0 if ya_fallo(t, entrada) else 1, pos)
