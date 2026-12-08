@@ -19,13 +19,11 @@ Los talleres de dirección escriben el PLAN de cada etapa (un Doc). Este taller 
      · 07 Higgsfield → un paquete por toma (prompt, parámetros, imágenes de entrada de 04 y 05, créditos estimados). Nada se
        genera: lo aprueba Maggasukha toma por toma.
   3. Entrega en la carpeta del paso: «Material de producción» en Drive (lo ligero, por el A1) y en la Maggabox (todo).
-  4. Publicación en el canal de diseño (audiovisual) con parte_avance.publicar.
 
 Uso: taller_produccion.py <plan> <caso> <clave_etapa> [--rehacer]   ·   --pendientes (lo que el director aún no produjo)
 """
 from __future__ import annotations
 
-import argparse
 import base64
 import csv
 import html
@@ -60,7 +58,7 @@ MAX_ESCENAS = 12
 #: Qué produce cada etapa, por plan.
 #: 02-12: «bocetos» (formas primitivas en Blender) retirado: no tenía sentido audiovisual. Vuelve con el motor v2 (BOC1202:
 #: entornos y objetos reales, maniquíes, composición por capas y revisión visual de un director) cuando la dirección lo apruebe.
-PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield", "08": "montaje"},
+PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield"},
                "IDA1201": {"01": "referencias"}}
 #: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
 NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
@@ -132,6 +130,9 @@ copia lo que está en el documento; si no tiene cita literal, deja "cita" vacía
  "capturas_os": [{"pantalla": "área real de StarSeed OS", "accion": "", "escena": ""}],
  "voces": [{"personalidad": "", "texto": "", "escena": ""}]}
 Reglas: hasta 24 assets de Poly Haven (HDRI 2k, texturas y modelos 1k); todo lo demás como lista para conseguir o grabar.""",
+    "capturas_os": """{"capturas_os": [{"pantalla": "ruta o nombre de la pantalla de StarSeed OS", "accion": "qué hacer antes de capturar",
+ "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional a destacar"}]}
+Reglas: solo pantallas públicas o de sesión de prueba; sin datos privados; cada elemento produce PNG y vídeo WebM/MP4 1920×1080.""",
     "bocetos": """{"escenas": [{"escena": "esc01", "titulo": "", "fase": "semilla|fruto|mente", "formato": "16:9|9:16", "duracion_s": 4-8,
  "fondo": "#hex", "camara": {"lente_mm": 24-85, "pos": [x,y,z], "mira": [x,y,z], "movimiento": "static|dolly_in|dolly_out|orbit|crane_up|pan|push", "f": 2.8},
  "luz": {"kelvin": 1900-10000, "intensidad": 0.5-2, "hdri": "slug de Poly Haven del inventario de 06 o null"},
@@ -151,9 +152,6 @@ Reglas: solo las tomas que el documento propone para Higgsfield; nada se genera 
     "capturas_os": """{"capturas_os": [{"pantalla": "nombre o ruta de la pantalla de StarSeed OS", "accion": "qué hacer antes de capturar",
  "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional"}]}
 Reglas: solo pantallas públicas o de sesión de prueba; sin datos privados; cada elemento produce PNG y vídeo WebM/MP4 1920×1080.""",
-    "montaje": """{"bloques": [{"id": "B01", "titulo": "", "escenas": ["esc01"], "notas": ""}],
- "capsulas": [{"id": "C01", "titulo": "", "escenas": ["esc01"], "formato": "9:16", "duracion_objetivo_s": 30}]}
-Reglas: bloques por la línea de tiempo del guion aprobado (01); exactamente 3 cápsulas 9:16; usa ids de escena de 04.""",
 }
 
 
@@ -263,10 +261,6 @@ def manifiesto(plan_id, n, clave, carpeta, rehacer=False):
                  "\n\n## Inventario de assets (06)\n" + texto_etapa(plan_id, n, "06", 8000))
     if tipo == "higgsfield":
         extra = "\n\n## Bocetos (04)\n" + texto_etapa(plan_id, n, "04", 10000)
-    if tipo == "montaje":
-        extra = ("\n\n## Guion aprobado (01)\n" + texto_etapa(plan_id, n, "01", 12000)
-                 + "\n\n## Bocetos (04)\n" + texto_etapa(plan_id, n, "04", 6000)
-                 + "\n\n## Referencias (05)\n" + texto_etapa(plan_id, n, "05", 4000))
     prompt = ("Eres el jefe de producción de MetaGenesis (Sociedad StarSeed). Convierte el DOCUMENTO APROBADO de la etapa en un "
               "MANIFIESTO de producción en JSON con EXACTAMENTE este esquema (los motores del taller lo ejecutan tal cual):\n"
               + ESQUEMAS[tipo] + "\n\nDevuelve SOLO el JSON, sin texto alrededor ni bloques de código.\n\n## DOCUMENTO APROBADO\n"
@@ -285,12 +279,6 @@ def validar(tipo, man):
     """¿El manifiesto trae lo mínimo para producir? PURA."""
     if not isinstance(man, dict):
         return False
-    if tipo == "montaje":
-        bloques = man.get("bloques")
-        capsulas = man.get("capsulas")
-        return (isinstance(bloques, list) and len(bloques) > 0
-                and isinstance(capsulas, list) and len(capsulas) > 0
-                and all(isinstance(x, dict) for x in bloques + capsulas))
     clave = {"referencias": "referencias", "assets": "polyhaven", "bocetos": "escenas",
              "higgsfield": "tomas", "capturas_os": "capturas_os"}.get(tipo)
     if not clave:
@@ -728,17 +716,17 @@ def producir_bocetos(man, out, medio="mac"):
             except Exception:
                 pass
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
-    os.makedirs(out, exist_ok=True)
-    os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
-    lista = os.path.join(out, "animaticas", "lista.txt")
-    horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
-    with open(lista, "w", encoding="utf-8") as f:
-        f.write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
-    if horizontales:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
-                        os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
-                       check=False, timeout=600)
-    os.remove(lista)
+        os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
+        lista = os.path.join(out, "animaticas", "lista.txt")
+        horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
+        os.makedirs(os.path.dirname(lista), exist_ok=True)
+        with open(lista, "w") as f:
+            f.write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
+        if horizontales:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
+                            os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
+                           check=False, timeout=600)
+        os.remove(lista)
     D.escribir(os.path.join(out, "bocetos.json"), hechos)
     ok = [h for h in hechos if h.get("mp4")]
     resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
@@ -856,55 +844,6 @@ def producir_higgsfield(man, out, plan_id, n):
     return resumen, indice
 
 
-# ─────────────────────────────── publicar con parte_avance ───────────────────────────────
-
-def ubicaciones_agRUPADAS(enlaces, out=None):
-    """Construye ubicaciones agrupadas por carpeta (Biblioteca y Drive) para parte_avance.publicar."""
-    bibliotecas = []
-    drives = []
-    for k, v in enlaces.items():
-        if v is None:
-            continue
-        enlace = str(v) or ""
-        if not enlace or enlace == "-":
-            continue
-        if enlace.startswith(("/", "http")):
-            medio = "Biblioteca" if "library?" in enlace or enlace.startswith("/library") else "Drive"
-            ubicacion = {"medio": medio, "enlace": enlace, "que": k}
-            if medio == "Biblioteca":
-                bibliotecas.append(ubicacion)
-            else:
-                drives.append(ubicacion)
-    return bibliotecas, drives
-
-
-def entrega_como_parte(n, etapa, resumen, enlaces, out, plan_id, que_es, contexto, proposito, datos_tecnicos):
-    """Publica una entrega usando parte_avance.publicar con estructura estandarizada."""
-    import parte_avance as PA
-    bibliotecas, drives = ubicaciones_agRUPADAS(enlaces, out)
-    
-    ubicaciones = bibliotecas + drives
-    
-    parte = {
-        "proyecto": "#%02d" % n,
-        "paso": etapa,
-        "parte": "Material verificado multiformato",
-        "estado": "verificado",
-        "que_es": que_es,
-        "contexto": contexto,
-        "proposito": proposito,
-        "datos_tecnicos": datos_tecnicos,
-        "ubicaciones": ubicaciones,
-    }
-    
-    try:
-        r = PA.publicar(parte, de="taller-produccion")
-        return r
-    except Exception as e:
-        log("publicar parte:", str(e)[:200])
-        return {"ok": False, "error": str(e)}
-
-
 # ─────────────────────────────── 2e. capturas reales de StarSeed OS ───────────────────────────────
 
 _CAPTURAS_OS_JS = r"""
@@ -1017,270 +956,6 @@ def _ejecutar_capturas_os(capturas, out, base_url="https://starseed-os.vercel.ap
                          for c in capturas], "salida": out}
 
 
-INTRO_DURACION_S = 29.6
-INTRO_MIN_DURACION_S = 60.0
-
-
-def _duracion_video(ruta: str) -> float:
-    """Duración en segundos de un vídeo con ffprobe; 0.0 si no se puede leer."""
-    if not ruta or not os.path.exists(ruta):
-        return 0.0
-    r = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", ruta],
-        capture_output=True, text=True, timeout=30, check=False,
-    )
-    try:
-        return float((r.stdout or "").strip())
-    except (TypeError, ValueError):
-        return 0.0
-
-
-def buscar_intro_canonica(taller_base: str | None = None) -> str | None:
-    """Ruta local de la intro canónica «Génesis del símbolo» si existe. No descarga."""
-    base = os.path.abspath(taller_base or TALLER)
-    candidatos = [
-        os.path.join(base, "intro", "genesis_del_simbolo.mp4"),
-        os.path.join(base, "intro", "intro_genesis_simbolo.mp4"),
-        os.path.join(base, "00", "genesis_del_simbolo.mp4"),
-        os.path.join(base, "genesis_del_simbolo.mp4"),
-    ]
-    env = os.environ.get("STARSEED_INTRO_CANONICA")
-    if env:
-        candidatos.insert(0, os.path.expanduser(env))
-    for ruta in candidatos:
-        if os.path.exists(ruta) and os.path.getsize(ruta) > 0:
-            return ruta
-    return None
-
-
-def _materiales_por_escena(taller_base: str, plan_id: str, n: int) -> dict:
-    """Índice escena->material disponible (animáticas 04, tarjetas 05)."""
-    base = os.path.join(os.path.abspath(taller_base), plan_id, "%02d" % n)
-    mats = {}
-    anim = os.path.join(base, "04", "material", "animaticas")
-    if os.path.isdir(anim):
-        for nombre in os.listdir(anim):
-            if nombre.lower().endswith(".mp4") and nombre.startswith("esc"):
-                esc = os.path.splitext(nombre)[0]
-                ruta = os.path.join(anim, nombre)
-                mats.setdefault(esc, {})["mp4"] = ruta
-                mats[esc]["duracion_s"] = _duracion_video(ruta)
-    bocetos = os.path.join(base, "04", "material", "bocetos.json")
-    if os.path.exists(bocetos):
-        for h in D.leer(bocetos, []):
-            if not isinstance(h, dict):
-                continue
-            esc = str(h.get("escena") or "")
-            if not esc:
-                continue
-            mats.setdefault(esc, {})
-            mp4 = h.get("mp4")
-            if mp4 and os.path.exists(os.path.join(anim, os.path.basename(str(mp4)))):
-                mats[esc]["mp4"] = os.path.join(anim, os.path.basename(str(mp4)))
-            if h.get("formato"):
-                mats[esc]["formato"] = h["formato"]
-    tarjetas = os.path.join(base, "05", "material", "tarjetas")
-    if os.path.isdir(tarjetas):
-        for nombre in os.listdir(tarjetas):
-            ruta = os.path.join(tarjetas, nombre)
-            clave = os.path.splitext(nombre)[0]
-            mats.setdefault(clave, {})["tarjeta"] = ruta
-            m = re.match(r"(esc\d+)", nombre, re.I)
-            if m:
-                mats.setdefault(m.group(1).lower(), {}).setdefault("tarjetas", []).append(ruta)
-    return mats
-
-
-def plan_montaje(man: dict, materiales: dict, intro: str | None = None, intro_duracion_s: float = INTRO_DURACION_S) -> dict:
-    """Plan determinista de montaje por bloques y cápsulas 9:16. PURA respecto a entradas."""
-    bloques_out = []
-    for b in (man.get("bloques") or []):
-        if not isinstance(b, dict):
-            continue
-        escenas = [str(e) for e in (b.get("escenas") or []) if str(e)]
-        items = []
-        dur = 0.0
-        for esc in escenas:
-            m = materiales.get(esc) or {}
-            d = float(m.get("duracion_s") or 0.0)
-            items.append({"escena": esc, "mp4": m.get("mp4"), "duracion_s": d})
-            dur += d
-        con_intro = bool(intro) and dur >= INTRO_MIN_DURACION_S
-        bloques_out.append({
-            "id": str(b.get("id") or "B00"),
-            "titulo": str(b.get("titulo") or ""),
-            "escenas": escenas,
-            "items": items,
-            "duracion_s": round(dur, 3),
-            "duracion_total_s": round(dur + (intro_duracion_s if con_intro else 0.0), 3),
-            "con_intro": con_intro,
-            "formato": "16:9",
-        })
-    caps_out = []
-    for c in (man.get("capsulas") or []):
-        if not isinstance(c, dict):
-            continue
-        escenas = [str(e) for e in (c.get("escenas") or []) if str(e)]
-        items = []
-        dur = 0.0
-        for esc in escenas:
-            m = materiales.get(esc) or {}
-            d = float(m.get("duracion_s") or 0.0)
-            items.append({"escena": esc, "mp4": m.get("mp4"), "duracion_s": d})
-            dur += d
-        con_intro = bool(intro) and dur >= INTRO_MIN_DURACION_S
-        caps_out.append({
-            "id": str(c.get("id") or "C00"),
-            "titulo": str(c.get("titulo") or ""),
-            "escenas": escenas,
-            "items": items,
-            "duracion_s": round(dur, 3),
-            "duracion_total_s": round(dur + (intro_duracion_s if con_intro else 0.0), 3),
-            "con_intro": con_intro,
-            "formato": str(c.get("formato") or "9:16"),
-            "duracion_objetivo_s": c.get("duracion_objetivo_s"),
-        })
-    return {"bloques": bloques_out, "capsulas": caps_out, "intro": intro, "intro_duracion_s": intro_duracion_s}
-
-
-def _ffmpeg_concat(entradas: list, salida: str, cwd: str | None = None) -> bool:
-    """Concatena MP4s con ffmpeg concat demuxer (copia de stream)."""
-    existentes = [e for e in entradas if e and os.path.exists(e)]
-    if not existentes:
-        return False
-    os.makedirs(os.path.dirname(os.path.abspath(salida)), exist_ok=True)
-    if len(existentes) == 1:
-        shutil.copy2(existentes[0], salida)
-        return os.path.exists(salida)
-    fd, lista = tempfile.mkstemp(prefix="concat-", suffix=".txt")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            for ruta in existentes:
-                f.write("file '%s'\n" % ruta.replace("'", "'\\''"))
-        r = subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", salida],
-            cwd=cwd, capture_output=True, text=True, timeout=1200, check=False,
-        )
-        return r.returncode == 0 and os.path.exists(salida) and os.path.getsize(salida) > 0
-    finally:
-        try:
-            os.remove(lista)
-        except OSError:
-            pass
-
-
-def _ffmpeg_vertical(origen: str, salida: str) -> bool:
-    """Versión 9:16 por recorte centrado; copia audio si existe."""
-    if not origen or not os.path.exists(origen):
-        return False
-    os.makedirs(os.path.dirname(os.path.abspath(salida)), exist_ok=True)
-    vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
-    r = subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", origen, "-vf", vf, "-c:v", "libx264", "-preset", "veryfast",
-         "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", salida],
-        capture_output=True, text=True, timeout=1200, check=False,
-    )
-    return r.returncode == 0 and os.path.exists(salida) and os.path.getsize(salida) > 0
-
-
-def _intro_para_formato(intro: str, formato: str, trabajo_dir: str) -> str | None:
-    """Devuelve intro en el formato pedido (genera versión vertical si hace falta)."""
-    if not intro or not os.path.exists(intro):
-        return None
-    if formato != "9:16":
-        return intro
-    salida = os.path.join(trabajo_dir, "_intro_9x16.mp4")
-    if os.path.exists(salida) and os.path.getsize(salida) > 0:
-        return salida
-    return salida if _ffmpeg_vertical(intro, salida) else None
-
-
-def producir_montaje(man: dict, out: str, plan_id: str, n: int, taller_base: str | None = None) -> tuple:
-    """Montaje de referencia por bloque y 3 cápsulas 9:16. Sin Higgsfield, sin red."""
-    base = os.path.abspath(taller_base or TALLER)
-    os.makedirs(out, exist_ok=True)
-    materiales = _materiales_por_escena(base, plan_id, n)
-    intro = buscar_intro_canonica(base)
-    plan = plan_montaje(man, materiales, intro=intro, intro_duracion_s=INTRO_DURACION_S)
-
-    bloques_dir = os.path.join(out, "bloques")
-    caps_dir = os.path.join(out, "capsulas")
-    os.makedirs(bloques_dir, exist_ok=True)
-    os.makedirs(caps_dir, exist_ok=True)
-
-    hechos_bloques = []
-    for b in plan["bloques"]:
-        entradas = [it["mp4"] for it in b["items"] if it.get("mp4")]
-        nombre = seguro("%s_%s" % (b["id"], b["titulo"] or "bloque"))
-        salida_base = os.path.join(bloques_dir, nombre + "_16x9.mp4")
-        ok = _ffmpeg_concat(entradas, salida_base)
-        salida_final = salida_base
-        if ok and b["con_intro"] and intro:
-            con_intro = os.path.join(bloques_dir, nombre + "_16x9_intro.mp4")
-            if _ffmpeg_concat([intro, salida_base], con_intro):
-                salida_final = con_intro
-        hechos_bloques.append({**b, "mp4": salida_final if ok else None, "ok": ok})
-
-    hechos_caps = []
-    for c in plan["capsulas"]:
-        entradas = [it["mp4"] for it in c["items"] if it.get("mp4")]
-        nombre = seguro("%s_%s" % (c["id"], c["titulo"] or "capsula"))
-        base_16x9 = os.path.join(caps_dir, nombre + "_base_16x9.mp4")
-        ok_base = _ffmpeg_concat(entradas, base_16x9)
-        salida_9x16 = os.path.join(caps_dir, nombre + "_9x16.mp4")
-        ok = False
-        if ok_base:
-            ok = _ffmpeg_vertical(base_16x9, salida_9x16)
-            if ok and c["con_intro"] and intro:
-                intro_v = _intro_para_formato(intro, "9:16", caps_dir)
-                if intro_v:
-                    con_intro = os.path.join(caps_dir, nombre + "_9x16_intro.mp4")
-                    if _ffmpeg_concat([intro_v, salida_9x16], con_intro):
-                        salida_9x16 = con_intro
-        hechos_caps.append({**c, "mp4": salida_9x16 if ok else None, "base_16x9": base_16x9 if ok_base else None, "ok": ok})
-
-    resultado = {
-        "plan": plan,
-        "bloques": hechos_bloques,
-        "capsulas": hechos_caps,
-        "intro": intro,
-        "sin_higgsfield": True,
-    }
-    D.escribir(os.path.join(out, "montaje.json"), resultado)
-
-    lineas = [
-        "# Montaje de referencia",
-        "",
-        "Montaje de referencia por bloques y cápsulas 9:16. Sin Higgsfield. La intro canónica «Génesis del símbolo» se antepone solo en piezas de 60 s o más.",
-        "",
-        "## Bloques",
-        "| Bloque | Título | Escenas | Duración (s) | Intro | Salida |",
-        "|---|---|---|---:|---|---|",
-    ]
-    for b in hechos_bloques:
-        lineas.append("| %s | %s | %s | %.1f | %s | %s |" % (
-            b["id"], (b.get("titulo") or "").replace("|", " "), ", ".join(b.get("escenas") or []),
-            float(b.get("duracion_s") or 0), "sí" if b.get("con_intro") else "no",
-            os.path.basename(b["mp4"]) if b.get("mp4") else "pendiente"))
-    lineas += [
-        "",
-        "## Cápsulas 9:16",
-        "| Cápsula | Título | Escenas | Duración (s) | Intro | Salida |",
-        "|---|---|---|---:|---|---|",
-    ]
-    for c in hechos_caps:
-        lineas.append("| %s | %s | %s | %.1f | %s | %s |" % (
-            c["id"], (c.get("titulo") or "").replace("|", " "), ", ".join(c.get("escenas") or []),
-            float(c.get("duracion_s") or 0), "sí" if c.get("con_intro") else "no",
-            os.path.basename(c["mp4"]) if c.get("mp4") else "pendiente"))
-    lineas += ["", "## Materiales", "- Animáticas 04 y tarjetas/rótulos 05 usados como referencia.", "- Sin generación Higgsfield."]
-    indice = "\n".join(lineas) + "\n"
-    resumen = ("%d bloques y %d cápsulas 9:16 montadas (referencia, sin Higgsfield)%s." % (
-        sum(1 for b in hechos_bloques if b.get("ok")), sum(1 for c in hechos_caps if c.get("ok")),
-        "; intro canónica antepuesta en piezas ≥ 60 s" if intro else "; intro canónica no encontrada (se omitió)"))
-    return resumen, indice
-
-
 def producir_capturas_os(man, out, base_url="https://starseed-os.vercel.app"):
     """Graba pantallas reales de StarSeed OS con Playwright: PNG y vídeo por captura."""
     capturas = [c for c in (man.get("capturas_os") or []) if isinstance(c, dict)][:40]
@@ -1343,22 +1018,23 @@ def entregar(out, n, etapa, plan_id, resumen, indice):
                        capture_output=True, timeout=1800)
     en_mb = r.returncode == 0
     # Drive: lo ligero, por lotes de ~18 MB, por el A1
-    lote, tam, drive = [], 0, {"carpeta": ""}
+    lote, tam, drive = [], 0, {}
     rutas = sorted(ligeros(out))
-    md = "%s\n\n**En Biblioteca (Maggabox):** %s\n\n**En la Maggabox:** `%s`%s\n\n%s" % (
-        resumen, url_bib, ruta_maggabox(n, etapa, shell=False), "\n\n**Copia en Drive:** %s" % drive.get("carpeta") if drive.get("carpeta") else "", indice)
     for i, ruta in enumerate(rutas):
         lote.append(ruta)
         tam += os.path.getsize(ruta)
         if tam > 18 * 1024 * 1024 or i == len(rutas) - 1:
-            res = D.a1("python3 prd1201_a1.py subir_archivos %d %s" % (n, D._arg(D.carpeta_de(etapa))), 
-                       entrada=tar_b64(out, lote), timeout=1800,
-                       titulo="subir_archivos", contenido=md, cliente_drive=None)
+            res = D.a1("python3 prd1201_a1.py subir_archivos %d %s" % (n, D._arg(D.carpeta_de(etapa))),
+                       entrada=tar_b64(out, lote), timeout=1800)
             drive = res if res.get("ok") else drive
             lote, tam = [], 0
     rel_capa = _rel_capa_etapa(n, etapa)
     url_bib = D.enlace_biblioteca_capa(rel_capa)
-    doc = D.a1("python3 prd1201_a1.py publicar %d %s %s %s %s" % (n, D._arg(etapa), D._arg(titulo), D._arg(D.carpeta_de(etapa)), D._arg("MAT-" + plan_id)), entrada=md, timeout=300)
+    md = "%s\n\n**En Biblioteca (Maggabox):** %s\n\n**En la Maggabox:** `%s`%s\n\n%s" % (
+        resumen, url_bib, ruta_maggabox(n, etapa, shell=False), "\n\n**Copia en Drive:** %s" % drive.get("carpeta") if drive.get("carpeta") else "", indice)
+    titulo = "#%02d · %s · Material de producción (MetaGenesis)" % (n, etapa)
+    doc = D.a1("python3 prd1201_a1.py publicar %d %s %s %s %s" % (n, D._arg(etapa), D._arg(titulo), D._arg(D.carpeta_de(etapa)),
+                                                                   D._arg("MAT-" + plan_id)), entrada=md, timeout=300)
     return {"maggabox": en_mb, "rel_capa": rel_capa, "biblioteca": url_bib, "drive": drive.get("carpeta"), "doc": doc.get("enlace")}
 
 
@@ -1488,8 +1164,6 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_bocetos(man, out)
         elif tipo == "capturas_os":
             resumen, indice = producir_capturas_os(man, out)
-        elif tipo == "montaje":
-            resumen, indice = producir_montaje(man, out, plan_id, n)
         else:
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
@@ -1534,8 +1208,6 @@ def pendientes():
                         os.path.exists(os.path.join(TALLER, plan_id, "%02d" % n, "04", "estado.json"))
                         or os.path.isdir(os.path.join(TALLER, plan_id, "%02d" % n, "04", "material", "traducciones-higgsfield"))):
                     continue  # 07 usa los fotogramas de 04
-                if clave == "08" and not os.path.isdir(os.path.join(TALLER, plan_id, "%02d" % n, "04", "material")):
-                    continue  # 08 monta sobre animáticas de 04
                 e = D.leer(os.path.join(TALLER, plan_id, "%02d" % n, clave, "estado.json"), {})
                 if e.get("fase") in ("entregado",) or (e.get("fase") in ("manifiesto", "produciendo") and D._pid_vivo(e.get("pid"))):
                     continue
@@ -1563,23 +1235,7 @@ def entregar_verificado(plan_id, n, clave, director):
                     raise RuntimeError("%s nombra a una persona: no se entrega" % rel_arch)
     indice = Path(os.path.join(out, "LEEME.md")).read_text(encoding="utf-8") if os.path.exists(os.path.join(out, "LEEME.md")) else ""
     enlaces = entregar(out, n, etapa, plan_id, estado.get("resumen", ""), indice)
-    
-    plan = next((p for p in D.PLANES_FIJOS if p["id"] == plan_id), {})
-    nombres = {c["id"]: c.get("nombre", "") for c in D.leer(os.path.join(D.CANAL, "a1", "expedientes.json"), {"casos": []}).get("casos", [])}
-    nombre_proyecto = nombres.get(n, "#%02d" % n)
-    
-    resumen = estado.get("resumen", "")
-    que_es = "%s de %s · %s" % (etapa, nombre_proyecto, plan_id)
-    contexto = "Material verificado multiformato tras revisión de dirección principal: %s" % director
-    proposito = "Entrega de producción audiovisual para integración en MetaGenesis y difusión en redes."
-    datos_tecnicos = []
-    if n:
-        datos_tecnicos.append("Proyecto #%02d" % n)
-        datos_tecnicos.append("Etapa: %s" % etapa)
-        datos_tecnicos.append("Verificado por: %s" % director)
-    datos_tecnicos.append("Formato: multiformato (MP4, PNG, JSON, CSV, MD, SVG)")
-    
-    entrega_como_parte(n, etapa, resumen, enlaces, out, plan_id, que_es, contexto, proposito, datos_tecnicos)
+    avisar(n, etapa, estado.get("resumen", ""), enlaces, out=out)
     estado.update({"fase": "entregado", "verificado_por": director, "entregado": ahora(), "enlaces": enlaces})
     D.escribir(os.path.join(base, "estado.json"), estado)
     return estado
