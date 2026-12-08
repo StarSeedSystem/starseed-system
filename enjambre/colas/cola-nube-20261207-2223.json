@@ -1,0 +1,170 @@
+{
+ "ola": "nube-20261207",
+ "tareas": [
+  {
+   "id": "VGR-120712-4d000b",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «tsc sigue con N errores; rama … conservada» 5 veces en 2 h",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «tsc sigue con N errores; rama … conservada» 5 veces en 2 h.\nTareas afectadas: CAN1130A-d2-d2c, SIN1114Ac-d1-d3b.\nEvidencia:\n2026-12-07 12:21:50 SIN1114Ac-d1-d3b tsc sigue con 1 errores; rama ola/SIN1114Ac-d1-d3b conservada\n2026-12-07 12:25:37 SIN1114Ac-d1-d3b tsc sigue con 1 errores; rama ola/SIN1114Ac-d1-d3b conservada\n2026-12-07 12:26:29 CAN1130A-d2-d2c tsc sigue con 3 errores; rama ola/CAN1130A-d2-d2c conservada\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "BIB1201C-d2-d2"
+   ],
+   "id": "BIB1201C-d2-d3",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/director_audiovisual.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py, scripts/puente/contexto_agente.py, scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 3 DE 3 (la dirección dividió BIB1201C-d2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main."
+  },
+  {
+   "id": "TMP1205B",
+   "ola": "direccion-1205b",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Disco: MetaGenesis lo libera sola antes de que el enjambre se pare (continúa TMP1205A)",
+   "archivos": [
+    "scripts/puente/limpieza_caches.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/raiz_pruebas.py",
+    "scripts/puente/test_limpieza_temporales_1205.py"
+   ],
+   "depende": [],
+   "prompt": "ANTES DE NADA, trae a tu worktree el trabajo ya hecho (no lo rehagas): `git checkout ec02978922 -- scripts/puente/autocuracion_mando.py scripts/puente/test_limpieza_temporales_1205.py` (commit de la rama conservada `ola/TMP1205A`). Léelo entero y termínalo.\n(De esa rama NO traigas `encargos-propuestos.json` ni `plan-encargo-capacidad-1205.json`: son relleno.) A TMP1205A le faltó tocar `limpieza_caches.py` y `raiz_pruebas.py`, y murió en la puerta por el TIMEOUT de la carpeta entera (ya arreglado).\n\n— ENCARGO ORIGINAL (TMP1205A) —\nMedido el 05-12: el enjambre estuvo HORAS con «latido · sin tareas activas» porque el disco de la Mac estaba bajo el umbral (1,3 GB libres; «poco disco: quedan N GB (umbral 6 GB)» 200 veces en /tmp/enjambre.log) y ningún director lo liberó. Causas que encontré y quité a mano: (1) 77 carpetas `tmpXXXXXXXX` en el temporal del usuario (`getconf DARWIN_USER_TEMP_DIR`), 8,4 GB, restos de `scripts/puente/test_sincronizar_capa_personal.py` (escribía 100 MB + 50 MB por setUp sin limpiar; ya lleva addCleanup en 6df9149bcc); hay además ~1.700 carpetas `tmp*` vacías de otras pruebas. (2) cachés de pnpm/uv de Hermes (2,1 GB). (3) dos copias `state.db.pre-update-emergency-*.bak` de Hermes (5,4 GB; las estoy moviendo a la Maggabox con scripts/puente/mover_a_maggabox.sh).\nQUÉ HACER:\n(a) `limpieza_caches.py`: nueva categoría «temporales de pruebas»: carpetas `tmp[a-z0-9_]{8}` del temporal del usuario con más de 12 h, que nadie tenga abiertas, y cuyo contenido sea vacío o sintético de pruebas (p. ej. solo `maggabox/`/`capas_privadas/` con archivos de tamaño redondo en MiB, o prefijos conocidos de nuestras pruebas). Ante la duda NO se borra. Devuelve cuánto liberó.\n(b) `autocuracion_mando.py`: disparador «disco_bajo»: si libre < umbral del enjambre + 2 GB, corre en orden limpieza de temporales de pruebas, `limpieza_caches` (lo ya permitido), `respaldo_maggabox.py aliviar`; vuelve a medir; publica UNA línea en el canal principal con lo liberado y, si aún no llega al umbral, pide a Maggasukha lo que haga falta diciendo qué carpetas ocupan más (du de primer nivel).\n(c) Las pruebas que escriben ≥ 20 MB usan archivos dispersos (`truncate`) o tamaños simulados; añade una guardia de pytest que falle si una prueba deja más de 50 MB en el temporal al terminar.\n(d) Revisa por qué `raiz_pruebas.abrir()` (conftest de scripts/puente) no cubrió esas corridas (¿se lanzó con `python3 test_x.py` o unittest, o murió por tiempo?) y tápalo.\nNunca borres datos del proyecto ni de cuentas, ni datos de Claude o de Chrome. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (tempfile y dobles).\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "CON1206F",
+   "ola": "CON1206",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "src/components/mando/panel-contactos-canal.tsx",
+    "src/lib/alcance/seguimiento-servidor.ts",
+    "src/app/api/mando/alcance/seguimiento/route.ts",
+    "src/components/mando/__tests__/panel-contactos-canal.test.tsx"
+   ],
+   "titulo": "Panel del canal «Contactos y difusión» en MetaGenesis: vínculos, estados, notas y borradores",
+   "prompt": "Maggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nDentro del canal `contactos` (donde `panel-chat-especializado.tsx` pinta lo propio de cada canal), un panel con: las listas y sus vínculos por estado (columnas o filtros), las notas activas y los próximos pasos con fecha, y los borradores que esperan aprobación con «Editar», «Aprobar» y «Descartar» usando las acciones que YA tiene `/api/mando/alcance` (no dupliques la aprobación ni el envío). `seguimiento-servidor.ts` lee `alcance_seguimiento` (CON1206E) solo en el servidor y la ruta es SOLO LOCAL (`guardianMando`, como `/api/mando/alcance`): en producción 404. Accesible: teclado, etiquetas, contraste; ámbar del canal. Pruebas de pintado con datos falsos.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (usa carpetas temporales e inyecta dependencias). No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres pruebas. Datos de personas reales NUNCA en el repositorio: solo en el almacén privado del alcance. Nada se envía a nadie sin aprobación humana. No instales nada en el A1 ni apliques migraciones: eso lo hace la dirección.",
+   "dependencias_ya_en_main": [
+    "CON1206A",
+    "CON1206E"
+   ]
+  },
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 95,
+   "capacidad": "media",
+   "id": "COL1205B-d2",
+   "titulo": "Maggabox: 2 agentes ligeros trabajando de verdad, emparejada por SSH (continúa COL1205A) (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_colmena_emparejar_ssh_1205.py"
+   ],
+   "depende": [],
+   "prompt": "ANTES DE NADA mira lo ya hecho en la rama conservada `ola/COL1205A` (commit f0d1af64c0: 6 archivos, +656): `git diff main...f0d1af64c0 --stat` y trae lo que sirva con `git checkout f0d1af64c0 -- <archivo>`. Murió en la puerta por el TIMEOUT de la carpeta entera (ya arreglado), no por su código.\n\n— ENCARGO ORIGINAL (COL1205A) —\nMedido el 05-12: en la Maggabox (Debian 13, 4 núcleos, 3,9 GB, Podman 5.4.2 rootless, Node 20.19.2, opencode 1.18.33, copia del repo en ~/starseed-trabajador ya al día con origin/main) `bash scripts/puente/instalar_trabajador.sh --seco` dice AHORA: «Capacidad (gobernador_generico): 2 agente(s) ligeros: 1 por 1,2 GB RAM, máx 2; tareas sin tsc o delegan a GitHub Actions». Pero no trabaja ninguno: (1) el instalador, sin terminal, responde «no» a usar la copia existente y no sigue; (2) el emparejado exige `--emparejar <código>` + `STARSEED_EMPAREJAR_URL` https, que no existe para un nodo de la LAN; (3) `buscar_capacidad` sigue diciendo «Maggabox: instalar Podman rootless / habilitar contenedores» aunque Podman ya está.\nQUÉ HACER:\n(a) `instalar_trabajador.sh --si` (no interactivo: acepta usar y poner al día la copia existente).\n(b) `colmena_emparejar.py emparejar-ssh --nodo maggabox`: para nodos a los que la Mac YA llega por SSH con su llave (los de `maggabox_medio.py` / `oracle_nodo.py`), la Mac ejecuta por SSH el instalador con `--si`, lee de vuelta el id del nodo y la HUELLA de su llave (nunca la llave) y los registra como contenedor autorizado igual que haría `servir` con un código válido. Sin código ni https: la confianza es la del SSH ya establecido.\n(c) Que `director-capacidad`/`buscar_capacidad` lo haga solo cuando vea un nodo SSH apto sin emparejar, y que la línea de la Maggabox diga la verdad (Podman ya instalado; N agentes ligeros trabajando).\n(d) Lo mismo para el A1 si aplica (hoy recibe tareas por colas/oracle-*; no romper eso).\n(e) Verifica de verdad al final: una tarea ligera (.py o .md) escrita por un agente de la Maggabox e integrada; pega el id en el informe.\nComando SSH de la Maggabox (no imprimas IP): `ssh -T -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=12 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`. Nunca sudo ni contraseñas: si algo las pide, déjalo dicho en el canal para Maggasukha.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile).\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\n## PARTE 2 DE 2 (la dirección dividió COL1205B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_colmena_emparejar_ssh_1205.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "COL1205B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "COL1205B-d1-d3"
+   ]
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida) (parte 1 de 2)",
+   "archivos": [
+    "package.json",
+    "src/components/canvas/xr-view.tsx",
+    "src/components/protomolecula/atomo-escena3d.tsx"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205D2",
+   "segundos": 7,
+   "t": "2026-12-06 02:49:45",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "ARS1205D2-d1b",
+   "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió ARS1205D2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "fondos-1126",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "FON1126A-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "FON1126A-d1b",
+   "titulo": "«Elige tu fondo»: vista previa de cada fondo, se elige uno solo, todo el catálogo modificable y «añadir más» desde la Librería o archivos pr (parte 1 de 3)",
+   "archivos": [
+    "src/components/onboarding/elegir-fondo-inicial.tsx"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (26-11) sobre la ventana «Elige tu fondo» de la guía, la que sale al configurar la neurona (`elegir-fondo-inicial.tsx`, usada en `onboarding-wizard.tsx`). Contrato de fondos: architecture/fondos-shaders.md. Hoy: cada opción muestra el mismo icono genérico de imagen y se pueden marcar varias a la vez (`alternar` hace una lista; en su captura salían tres marcadas). Pide: (1) **vista previa real de cada fondo** en su tarjeta: miniatura del efecto o set (con el componente de `shaders` ya instalado en pequeño, quieto o a pocos cuadros, respetando el modo de rendimiento y «movimiento reducido»; si no hay WebGPU, una imagen fija generada del mismo efecto), y al pasar el cursor o enfocar, la animación; (2) **se elige uno solo** (como radio): al tocar otro se desmarca el anterior; el elegido se ve grande arriba como vista previa antes de «Guardar y seguir»; (3) **todo el catálogo predeterminado disponible** (Fondo actual, los sets oficiales y todos los efectos de `CATALOGO_FONDOS`), y en cada uno un botón «Personalizar» que abre su edición (colores, velocidad, capas) en el editor de fondos/Protomolécula y vuelve con el resultado; (4) siempre al final, dos tarjetas: «Añadir desde la Librería» (fondos y sets publicados) y «Desde mis archivos» (imagen, vídeo o set de la Biblioteca local o del aparato), que entran al catálogo del perfil y se pueden elegir y modificar igual; (5) se mantienen «Se aplica a» (Perfil / Apps), «Ahora no · 7 días» y guardar el set en la carpeta «Fondos» de la Biblioteca. Rejilla que no se sale en pantallas chicas (2 columnas en escritorio, 1 en móvil) y accesible (teclado, etiquetas, contraste). Pruebas: una sola selección, vista previa del elegido, tarjetas de añadir, personalizar.\n\n## PARTE 1 DE 2 (la dirección dividió FON1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx, src/components/onboarding/onboarding-wizard.tsx, src/components/onboarding/miniatura-fondo.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió FON1126A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47943557575`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging src/components/onboarding/elegir-fondo-inicial.tsx\nCONFLICT (content): Merge conflict in src/components/onboarding/elegir-fondo-inicial.tsx\nerror: could not apply f9965afd46... salvavidas · FON1126A-d1-d1: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47943557575:refs/remotes/origin/nube/47943557575\"` y `git cherry-pick --no-commit f9965afd46fa`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/onboarding/__tests__/fon1129-miniatura-fondo.test.tsx, src/components/onboarding/elegir-fondo-inicial.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "continua_de": "FON1126A-d1",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47943557575"
+  },
+  {
+   "id": "REAPLICAR-20261206-223240",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "starseed_memory_root/produccion/notas-canal-diseno.jsonl"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261206-223228. MANIFIESTO.json tiene los detalles.\n\nArchivos: starseed_memory_root/produccion/notas-canal-diseno.jsonl\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261206-223228. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1207-122331.json": [
+   "VGR-120712-4d000b",
+   "FON1126A-d1b",
+   "ARS1205D2-d1b",
+   "COL1205B-d2",
+   "REAPLICAR-20261206-223240",
+   "BIB1201C-d2-d3",
+   "TMP1205B",
+   "CON1206F"
+  ]
+ }
+}
