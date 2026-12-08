@@ -1,0 +1,142 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "revisor_quitadas": [
+    "MTN1027L2"
+   ],
+   "id": "LNN1028I2b",
+   "titulo": "Biblioteca · registrar la tanda 1028 (parte 2 de 3)",
+   "archivos": [
+    "src/lib/library/defaults-seed.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nComo MTN1027L2 con la 1027b: `FICHAS_REPOS_1028` en el catálogo, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])`.\n\n## PARTE 2 DE 3 (la dirección dividió LNN1028I2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/defaults-seed.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261107-012327-LNN1028I2-d2`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261107-012327-LNN1028I2-d2:refs/remotes/origin/nube/a1-20261107-012327-LNN1028I2-d2\"` y `git cherry-pick --no-commit f5a19dce73f1`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/library/__tests__/defaults-seed.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "LNN1028I2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261107-012327-LNN1028I2-d2",
+   "dependencias_ya_en_main": [
+    "LNN1028I2-d1b"
+   ]
+  },
+  {
+   "ola": "1027V · Cápsulas de memoria (Memvid)",
+   "id": "MVD1027Fc",
+   "titulo": "Astraura · recuerdos de las cápsulas antes de responder (parte 1 de 3)",
+   "archivos": [
+    "src/ai/astraura/recuerdos-capsulas.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Memvid (memvid/memvid, Apache-2.0) «en las memorias y capas, agentes, personalidades, perfiles, páginas, donde corresponda». Contrato: `architecture/memvid-capsulas.md` (léelo entero). Firmas del núcleo Rust en `integraciones-de-codigo/memvid/README-starseed.md`. Reglas: núcleo en Rust en un servidor propio (127.0.0.1:4490, token en `~/.starseed/memvid.token`), nunca el SDK de Node, nunca cuenta ni tickets de memvid.com, 50 MB por cápsula y se reparte, alcance de `src/lib/nucleo/alcance-memoria.ts`, personal y perfil cifradas.\n\n`recordarDeCapsulas(contexto, consulta)`: `capsulasParaContexto` del chat (perfil, personalidad, agente, página, grupo, cerebro), `buscar` k=4 en cada una de la más cercana a la más general hasta 6 fragmentos o 1500 caracteres, pasa `filtrarParaAlcance` y, si el modelo elegido es de la nube, `detectarFuga` contra lo personal; devuelve el bloque «RECUERDOS (cápsulas Memvid):» o \"\". En `router.ts`, junto a `chatCfgNote`, solo si `memoryScope` del chat no lo apaga; con 800 ms de tope total; si falla, \"\". Pruebas con el cliente falso.\n\n## PARTE 1 DE 3 (la dirección dividió MVD1027F: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/ai/astraura/recuerdos-capsulas.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261104-210437-MVD1027Fb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261104-210437-MVD1027Fb:refs/remotes/origin/nube/a1-20261104-210437-MVD1027Fb\"` y `git cherry-pick --no-commit 4d4e66b97a5c 4ae18d048406 e4b38d3b932d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/__tests__/recuerdos-capsulas.test.ts, src/ai/astraura/recuerdos-capsulas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "MVD1027F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261104-210437-MVD1027Fb",
+   "dependencias_ya_en_main": [
+    "MVD1027D",
+    "MTN1027Jb"
+   ]
+  },
+  {
+   "ola": "1021G",
+   "revisor_quitadas": [
+    "GUI1021I",
+    "GUI1021K2-d2"
+   ],
+   "id": "GUI1021K2-d3b",
+   "titulo": "Guía sin cuenta · el mismo acceso en la bienvenida y en retomar sesión (parte 3 de 3)",
+   "archivos": [
+    "src/components/welcome/__tests__/bienvenida-guia.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Añade «Conoce StarSeed» (bienvenida: `desde: 'bienvenida'`; retomar sesión: `desde: 'login'`) con `abrirGuia`, sin tocar nada más. Pruebas de los dos botones. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## PARTE 3 DE 3 (la dirección dividió GUI1021K2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/welcome/__tests__/bienvenida-guia.test.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261102-061640-GUI1021K2-d3`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261102-061640-GUI1021K2-d3:refs/remotes/origin/nube/a1-20261102-061640-GUI1021K2-d3\"` y `git cherry-pick --no-commit 6a95690a7a72 2af3fb7a1864`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/sso/session-resume-prompt.tsx, src/components/welcome/__tests__/bienvenida-guia.test.tsx, src/components/welcome/welcome-window.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "GUI1021K2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261102-061640-GUI1021K2-d3"
+  },
+  {
+   "id": "MGP1011-1ECCC4dobjb",
+   "ola": "MetaGenesis · que lo integrado llegue a producción",
+   "titulo": "Puerta de publicación en rojo: CI en rojo · objeción del revisor",
+   "archivos": [
+    "src/components/vivo/juegos/__tests__/sala-juegos.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de MGP1011-1ECCC4d, ya integrada (sha 46bd9a86899c) tras 4 intentos con tsc y pruebas en verde. El revisor puso esta objeción y no se resolvió en la cadena:\n\nLa función `textoContienePalabra` usa `\\b` para delimitar palabras, por lo que no detectará la cadena concatenada “Beto${palabra}” (no hay límite de palabr\n\nTu encargo es SOLO resolver esa objeción sobre el código que ya está en main (léelo primero), con su prueba. Tarea original: Puerta de publicación en rojo: CI en rojo\n\n--- encargo original, como contexto ---\nNOTA DE METAGENESIS (2026-10-11 06:03): la autopublicación lleva más de 60 min frenada en 389c0afd por «CI en rojo» y ningún commit nuevo lo ha arreglado. Esta es la salida de la puerta (recortada):\n```\n\u001b[39m (s\u001b[33m:\u001b[39m \u001b[33mSala\u001b[39m\u001b[33m,\u001b[39m texto\u001b[33m:\u001b[39m string) \u001b[33m=>\u001b[39m {\n2026-10-11T10:58:19.1397595Z \n2026-10-11T10:58:19.1397978Z \u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n2026-10-11T10:58:19.1398354Z \n2026-10-11T10:58:19.1492763Z \u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m829 passed\u001b[39m\u001b[22m\u001b[90m (830)\u001b[39m\n2026-10-11T10:58:19.1522046Z \u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9310 passed\u001b[39m\u001b[22m\u001b[90m (9311)\u001b[39m\n2026-10-11T10:58:19.1523056Z \u001b[2m   Start at \u001b[22m 10:53:56\n2026-10-11T10:58:19.1539714Z \u001b[2m   Duration \u001b[22m 262.62s\u001b[2m (transform 35.34s, setup 32.34s, collect 211.95s, tests 210.00s, environment 140.73s, prepare 59.22s)\u001b[22m\n2026-10-11T10:58:19.1540553Z \n2026-10-11T10:58:19.1610310Z \n2026-10-11T10:58:19.1626282Z ##[error]AssertionError: expected 'Sala de juegosDibujo-adivinaABCEn viv…' not to contain 'vela'\n\nExpected: \"vela\"\nReceived: \"Sala de juegosDibujo-adivinaABCEn vivoCambiar de juegoRonda 1 de 3Dibuja AnaTiempo del dibujo1:16La mesa3 de 8AnaAsiento 1 · le tocaBeto (tú)Asiento 2CarlaAsiento 3Marcador del grupo0Ana0Beto0Carla0Adivina aquíLos intentos aparecerán aquí.EnviarCómo funciona y sus límitesQuien dibuja hace de árbitro de su ronda: elige la palabra, compara los intentos\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39247526172`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39247526172:refs/remotes/origin/nube/39247526172\"` y `git cherry-pick --no-commit de432e2a0109 75763b8ef9b1`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/vivo/juegos/__tests__/sala-juegos.test.tsx, src/lib/aurora/voz-starseed/__tests__/voicestudio.test.ts, src/lib/aurora/voz-starseed/voicestudio.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39247526172"
+  },
+  {
+   "id": "SUP0411Jc",
+   "importancia": "capacidad",
+   "titulo": "Genesis · las comprobaciones de publicar dejan de leer y parsear los 31 MB de eventos.jsonl en cada llamada",
+   "archivos": [
+    "src/lib/mando/publicacion.ts",
+    "src/lib/mando/publicacion.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave; nunca rutas de un worktree; nunca la IP del A1; nunca pkill, kill -9 ni systemctl; nunca `next build` en la Mac; nunca borrar: lo que sobre se MUEVE a ~/.starseed/cuarentena/. Funciones de decisión PURAS con pruebas; solo pytest/vitest de lo tocado; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nMedido el 04-11 a las 23:57 con `GET /api/mando/memoria-servidor` (SUP0411H): el servidor de Genesis tiene 1022 MB de montón vivo con un techo de 2096 MB, y 668 MB son `large_object_space` (cadenas y arrays grandes) frente a 8,6 MB de código. El 04-11 murió tres veces por «JavaScript heap out of memory». Dos lecturas de archivos enteros que no dejan de crecer explican buena parte: `leerComprobaciones()` (src/lib/mando/publicacion.ts, la usa `leerPublicacion()` y con ella `GET /api/mando/publicacion`) hace `readFile` de `starseed_memory_root/olas/eventos.jsonl` ENTERO (31,5 MB el 04-11) y `interpretarComprobaciones` hace `JSON.parse` de sus ~200 000 líneas en cada llamada, para quedarse con el último evento `verificado`/`verificacion_fallida` (el último es del 09-10). El resultado no debe cambiar; solo cómo se lee. (1) Función PURA exportada `avanzarComprobaciones(estado, trozo)`: `estado` es `{ tsc, vitest, resto }` (tsc y vitest como devuelve `interpretarComprobaciones`, `resto` la línea a medias del trozo anterior); junta `resto + trozo`, procesa solo las líneas COMPLETAS (lo que va tras el último `\\n` queda en `resto`) y solo hace `JSON.parse` de las que contienen `\"verifica` (prefiltro barato); a esas les aplica `interpretarComprobaciones` y lo que no sea `null` pisa lo anterior (el último manda). Devuelve un estado nuevo, sin mutar el recibido. (2) `leerComprobacionesDe(ruta)` (exportada; `leerComprobaciones()` la llama con la ruta de siempre) guarda en el módulo, por ruta, `{ offset, estado }`. En cada llamada hace `stat`: si el tamaño es menor que el offset (archivo rotado o truncado) vuelve a 0 con el estado vacío; luego lee de `offset` a `size` con `open` + `read` en trozos de 1 MB (nunca `readFile` del archivo entero), pasa cada trozo por `avanzarComprobaciones` y guarda el offset. La primera llamada recorre el archivo una vez; las siguientes leen solo lo añadido. Sin archivo: «desconocido» como ahora. `revisionesBloqueantes` no cambia. (3) Pruebas vitest en publicacion.test.ts: una línea partida entre dos trozos se lee bien; el último evento manda; una línea rota sin «verifica» no cambia nada; un trozo vacío deja el estado igual; y con un archivo temporal (`mkdtempSync`): primera llamada, luego se añade una línea `verificacion_fallida` de tsc y la segunda devuelve «falla» leyendo solo los bytes añadidos (exporta para pruebas un contador como `bytesLeidosUltimaVez()`); y si el archivo se trunca, vuelve a empezar. Las pruebas que ya hay de `interpretarComprobaciones` no cambian y siguen en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47454297938`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging src/lib/mando/publicacion.ts\nCONFLICT (content): Merge conflict in src/lib/mando/publicacion.ts\nerror: could not apply 3229cdb6bc... salvavidas · SUP0411Jb: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47454297938:refs/remotes/origin/nube/47454297938\"` y `git cherry-pick --no-commit 3229cdb6bce4`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/publicacion.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "0411 · Seguimiento de la supervisión",
+   "depende": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47454297938"
+  },
+  {
+   "id": "SUP0411Kc",
+   "importancia": "capacidad",
+   "titulo": "Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero",
+   "archivos": [
+    "src/lib/mando/director-fuentes.ts",
+    "src/lib/mando/__tests__/director-fuentes.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave; nunca rutas de un worktree; nunca la IP del A1; nunca pkill, kill -9 ni systemctl; nunca `next build` en la Mac; nunca borrar: lo que sobre se MUEVE a ~/.starseed/cuarentena/. Funciones de decisión PURAS con pruebas; solo pytest/vitest de lo tocado; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nMedido el 04-11 a las 23:57 con `GET /api/mando/memoria-servidor` (SUP0411H): el servidor de Genesis tiene 1022 MB de montón vivo con un techo de 2096 MB, y 668 MB son `large_object_space` (cadenas y arrays grandes) frente a 8,6 MB de código. El 04-11 murió tres veces por «JavaScript heap out of memory». Dos lecturas de archivos enteros que no dejan de crecer explican buena parte: `leerCanal(raiz, n = 60)` (src/lib/mando/director-fuentes.ts; la llama `GET /api/mando/director`) hace `readFile` de `starseed_memory_root/mando/canal.jsonl` ENTERO (20 MB el 04-11) y lo parte en líneas para quedarse con las 60 últimas. Cambio: leer solo el final. Añade un tercer parámetro opcional `maxBytes = 1_048_576`; con `open` + `stat` + `read` lee los últimos `maxBytes` (o el archivo entero si es más pequeño); si no empezó en el byte 0, descarta la primera línea (está cortada); con el resto hace lo mismo que ahora (líneas no vacías, las `n` últimas, `JSON.parse` con la línea rota ignorada, mismos campos). Sin archivo o sin permiso: `[]` como ahora; cierra siempre el descriptor (`finally`). Copia el patrón de `leerCola` de src/lib/mando/chat-director.ts, pero NO lo importes (director-fuentes no debe depender de chat-director). Los que ya llaman a `leerCanal(raiz)` o `leerCanal(raiz, n)` no cambian. Pruebas vitest en el archivo de pruebas listado, con un archivo temporal: (a) un canal de ~2 MB con `maxBytes` de 64 KB devuelve las mismas n últimas que el archivo entero; (b) la línea cortada del principio no aparece ni rompe nada; (c) un archivo pequeño da lo mismo que antes; (d) sin archivo, `[]`. Las pruebas que ya hay de leerCanal siguen en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47060819457`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: brary/__tests__/capas-personales.test.ts\nCONFLICT (content): Merge conflict in src/lib/library/__tests__/capas-personales.test.ts\nerror: could not apply 41a3a90fc5... 0411 · Seguimiento de la supervisión · SUP0411Kb: Genesis · leerCanal lee solo el final de canal.jsonl (20 MB) y no el archivo entero). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47060819457:refs/remotes/origin/nube/47060819457\"` y `git cherry-pick --no-commit 03cc18e2e596 41a3a90fc5d8`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/library-item.tsx, src/lib/library/__tests__/capas-personales.test.ts, src/lib/mando/__tests__/director-fuentes.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "0411 · Seguimiento de la supervisión",
+   "depende": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47060819457"
+  },
+  {
+   "id": "VER1105Ib",
+   "ola": "1105V · Centro de Versiones",
+   "titulo": "Actualizaciones · ¿hay versión nueva en ESTE medio? (detección y comparación, puro)",
+   "archivos": [
+    "src/lib/actualizaciones/version-por-medio.ts",
+    "src/lib/actualizaciones/__tests__/version-por-medio.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest) de lo que tocas. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo. Estilo Trinity (clases `mc-*` y componentes de `src/components/ui/`), textos de la interfaz en español, accesible (roles, aria-label, foco).\n\nContrato: `architecture/centro-versiones-1105.md` (léelo entero antes de escribir: es la fuente de verdad). El director que lanza las versiones ya existe: `scripts/puente/director_lanzamientos.py` y su lógica pura `scripts/puente/lanzamientos_logica.py` (MEDIOS, archivos_esperados, FASES). Su estado está en `~/.starseed/produccion/lanzamientos-estado.json`: {fase, detalle, version, pasos[{fase,t,detalle}], jobs[{medio,job,estado,url,inicio,fin}], medios{<medio>:{estado,faltan,pequenos}}, run_url, release_url, historial[], pausado, tono}.\n\n§5. `medioActual(entorno)` PURO a partir de banderas que recibe (Tauri presente, plataforma Android/iOS/escritorio, modo standalone de PWA) → `web` · `pwa` · `escritorio` · `android` · `ios`; `hayActualizacion({medio, instalada, publicada})` con `compararVersiones`/`esVersionMasNueva` de `src/lib/version/os-release.ts` (para web/PWA compara el sha de `/version.json`); y `leerInstalada()` (cliente) que obtiene la versión nativa con `getVersion` de `@tauri-apps/api/app` si existe (import dinámico con try/catch) o el build de `/version.json`. Pruebas de cada medio.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261105-053158-VER1105I`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261105-053158-VER1105I:refs/remotes/origin/nube/a1-20261105-053158-VER1105I\"` y `git cherry-pick --no-commit 7c1aaf025220 c06e8467e464 ed2e929df025`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/actualizaciones/__tests__/version-por-medio.test.ts, src/lib/actualizaciones/version-por-medio.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261105-053158-VER1105I"
+  },
+  {
+   "id": "LNN1028Fb",
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "titulo": "Astraura · «recordar» funde Memvid y LEANN (y pregunta antes si hace falta)",
+   "archivos": [
+    "src/ai/astraura/recuerdos-capsulas.ts",
+    "src/ai/astraura/__tests__/recordar.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nEn `recuerdos-capsulas.ts` (de MVD1027F) añade `recordar(contexto, consulta)` y deja `recordarDeCapsulas` como alias: por cada cápsula de `capsulasParaContexto`, A LA VEZ `buscar` de Memvid y `buscarLeann` (filtros `{alcance: {in: alcanceVisiblePara(actor)}}`, `pesoVector = pesoVectorPara(consulta)`), luego `fundirRecuerdos`, `filtrarParaAlcance` y, si el modelo es de la nube, `detectarFuga`. Si la consulta es de menos de 4 palabras y sin pregunta, no busca (barato). Tope total 900 ms; lo que llegue tarde no entra. Pruebas: los dos responden, solo uno, ninguno.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261104-193945-LNN1028F`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261104-193945-LNN1028F:refs/remotes/origin/nube/a1-20261104-193945-LNN1028F\"` y `git cherry-pick --no-commit d0a2fd7f80df 8230fcc92004`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/recuerdos-capsulas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261104-193945-LNN1028F",
+   "dependencias_ya_en_main": [
+    "MVD1027F-d3",
+    "LNN1028A",
+    "LNN1028D2"
+   ]
+  }
+ ]
+}
