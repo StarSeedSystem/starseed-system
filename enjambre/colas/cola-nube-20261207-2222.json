@@ -1,0 +1,122 @@
+{
+ "ola": "nube-20261207",
+ "tareas": [
+  {
+   "id": "CAN1130E",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "titulo": "Voz de los agentes del canal: estilo común y filtro de salida con pruebas de salidas malas",
+   "archivos": [
+    "scripts/puente/canal_estilo.py",
+    "scripts/puente/test_canal_estilo.py",
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/contexto_agente.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. §8. canal_estilo.py: instrucción de sistema común (principios §3, plantillas §4, ejemplo antes/después, nombre «Maggasukha») que usan el bot, el planificador de peticiones, la síntesis, el puente de Hermes del canal (sincronizador_direccion) y contexto_agente para los roles audiovisual/diseño. Filtro de salida: nombre, markdown→HTML, longitud (resumen con el modelo gratuito o documento enlazado), jerga prohibida. Pruebas con 10 salidas «malas» reales del diagnóstico (§2).",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "id": "ENC1205REF",
+   "ola": "ENC1205",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "Referencia de estilo: análisis del vídeo youtu.be/MLj9Rna0Wuc para la producción de StarSeed (pedido del 02-12, relanzado)",
+   "archivos": [
+    "starseed_memory_root/produccion/referencias/MLj9Rna0Wuc-analisis.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-02 21:10 y 21:29 · Maggasukha (ENC12022107 y ENC12022129, quedaron huérfanos): analizar el vídeo como referencia de estilo profesional; el mensaje al creador queda en la lista de pendientes para revisarlo juntos, sin enviarlo",
+   "prompt": "SOLO DOCUMENTO. Con yt-dlp en la Mac baja SOLO metadatos y subtítulos (--skip-download --write-auto-subs --write-info-json) de https://youtu.be/MLj9Rna0Wuc y analízalo como referencia de estilo para los vídeos de StarSeed: estructura y ritmo, tipos de plano, uso de B-roll, grafismo, color, sonido y música, ganchos, cómo plantea problemas y soluciones, y qué herramientas del arsenal 1205 reproducirían cada recurso (architecture/arsenal-audiovisual-1205.md). Cita literal con marca de tiempo de los subtítulos; nada inventado. Al final, sección «Pendiente con Maggasukha»: borrador de mensaje empático al creador ofreciendo participar en StarSeed OS, basado en las propuestas de síntesis anteriores (busca en starseed_memory_root/sintesis y en la red de resonancia), marcado BORRADOR · NO ENVIAR."
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "id": "BON1201B-d2",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 2 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 2 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BON1201B-d1"
+   ]
+  },
+  {
+   "ola": "direccion-1130",
+   "prioridad": 87,
+   "capacidad": "alta",
+   "id": "VID1130F-d3",
+   "titulo": "Entre computadoras el control va a 1 cuadro por segundo: usa el modo de pedir cuadro a cuadro aunque el vídeo fluido está disponible (parte 3 de 3)",
+   "archivos": [
+    "src/lib/control-remoto/pantalla-origen.ts"
+   ],
+   "depende": [],
+   "prompt": "VID1130F · EVIDENCIA REAL con la versión de prueba .73 (30-11, 05:03–05:10 UTC), MaggaBook (macOS, 62d50afc) ↔ Maggabox (Linux X11, 9a543488), misma wifi. Cuatro controles Mac → Maggabox y dos Maggabox → Mac. En la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «control-pantalla · marca paso=sonda-gstreamer ms=1610 gstreamer=si vp8_webrtc=si» (la sonda dice que el vídeo fluido SÍ se puede) y, acto seguido, «banco control-pantalla modo=malla so=linux webrtc=no gracia-ms=30000 vigencia-ms=8000». Resultado de cada sesión: «control-pantalla · fin fuente=linux-pantalla ancho=1280 alto=720 fps=1.4 capturas_fps=6.4 cuadros=25 via=xshm» (y 1.1, 1.2 y 1.1 en las otras tres): captura a 6 por segundo y entrega a 1. Entre medias, por cada «banco orden pantalla-cuadro … resultado=ok» hay casi otra «resultado=rechazo:cuadro-cambiado» (42 ok y 27 rechazos en esos minutos): el que controla pide un cuadro, el cuadro ya cambió, se rechaza y hay que volver a pedir. En el otro sentido igual: la Mac controlada anota «pantalla-parada fin fuente=mac-pantalla ancho=1280 alto=800 fps=0.9 capturas_fps=5.8 cuadros=24 via=xcap». En cambio Mac → teléfono Android llegó a 15,6 cuadros por segundo el 29-11. El primer cuadro tarda entre 621 ms y 12.511 ms según la sesión. Meta del contrato (architecture/automejora-pruebas-malla.md, sección D): 5 cuadros por segundo en el anillo de pruebas y 15 para versión pública. TAREA: 1) encuentra dónde se decide `webrtc=no` para so=linux y para macOS como aparato controlado y por qué no se usa el resultado de la sonda (gstreamer=si vp8_webrtc=si); si la sonda dice que se puede, el modo por defecto debe ser el fluido, con el de pedir cuadros solo como respaldo cuando el fluido falla, y dejando escrito el motivo exacto cuando se cae al respaldo. 2) En el modo de respaldo, un «cuadro-cambiado» no debe costar una vuelta entera: que la respuesta traiga ya el cuadro nuevo (o que la petición no ate el cuadro a una versión que caduca), de modo que la entrega se acerque a la captura (≥5 por segundo en red local). 3) El primer cuadro no debe tardar más de 2 s en red local: mira qué espera cuando tarda 5–12 s. 4) Pruebas automáticas de la decisión de modo (sonda sí → fluido; sonda no → respaldo con motivo) y del respaldo sin la vuelta perdida. Los nombres de archivo de arriba son orientativos: usa los módulos reales de src/lib/control-remoto y de native/src-tauri/src que deciden el modo; no toques ejecutores.ts (PRU1129A) y coordina con LNX1129A si sigue abierta (su evidencia era «GStreamer element appsink not found», que con la .73 ya no aparece en la sonda). No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 3 DE 3 (la dirección dividió VID1130F: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/control-remoto/pantalla-origen.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "VID1130F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "VID1130F-d2b"
+   ]
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "id": "BAT1129Sb",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_pruebas_malla_ordenes_1129.py"
+   ],
+   "depende": [],
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 2 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_pruebas_malla_ordenes_1129.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47320816257`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ts/puente/taller_produccion.py\nAuto-merging scripts/puente/test_taller_produccion.py\nerror: could not apply 9515c3823e... direccion-1129 · BAT1129S-d2: La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47320816257:refs/remotes/origin/nube/47320816257\"` y `git cherry-pick --no-commit fde886a522d5 9515c3823e0b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/taller_produccion.py, scripts/puente/test_pruebas_malla_ordenes_1129.py, scripts/puente/test_style_frames.py, scripts/puente/test_taller_produccion.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BAT1129S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BAT1129S-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47320816257"
+  },
+  {
+   "id": "REAPLICAR-20261206-011207",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "architecture/espacios-dedicados-1205.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261206-011156. MANIFIESTO.json tiene los detalles.\n\nArchivos: architecture/espacios-dedicados-1205.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261206-011156. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1207-122331.json": [
+   "ENC1205REF",
+   "CAN1130E",
+   "BAT1129Sb",
+   "BON1201B-d2",
+   "VID1130F-d3",
+   "REAPLICAR-20261206-011207"
+  ]
+ }
+}
