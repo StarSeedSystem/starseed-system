@@ -48,6 +48,7 @@ import secrets
 import signal
 import sys
 import time
+import urllib.request
 from typing import Any, Callable, Dict, List, Optional
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
@@ -1433,9 +1434,26 @@ def registrar_cli(nodo_id: str, huella: str, medio: str) -> int:
                                {"_nodo": nodo_id, "_huella": huella, "_medio": medio})
     if 200 <= estado < 300:
         print("Nodo %s dado de alta: ya puede usar las tablas de MetaGenesis." % nodo_id)
-        return 0
-    print("No se pudo dar de alta (%s): %s" % (estado, L.tachar(str(datos))[:200]), file=sys.stderr)
-    return 1
+    else:
+        print("No se pudo dar de alta en tablas (%s): %s" % (estado, L.tachar(str(datos))[:200]), file=sys.stderr)
+    
+    # Si hay ficha admin de la puerta, también registrar en la puerta datos
+    ficha_admin = env.get("PUERTA_DATOS_FICHA_ADMIN", "")
+    url = env.get("PUERTA_DATOS_URL", "").rstrip("/")
+    if ficha_admin.startswith("pd_") and url.startswith("https://"):
+        nodo_key, huella_key = nodo_id, huella
+        medio_def = "oracle-a1" if nodo_key.startswith("oracle-a1-") else nodo_key.rsplit("-", 1)[0]
+        cuerpo = json.dumps({"nodo": nodo_key, "medio": medio_def, "huella": huella_key}).encode()
+        req = urllib.request.Request(url + "/v1/admin/nodos", data=cuerpo, method="POST",
+                                     headers={"Authorization": "Bearer " + ficha_admin, "Content-Type": "application/json",
+                                              "User-Agent": "starseed-puerta/1"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                print("Nodo %s también dado de alta en la puerta datos." % nodo_id)
+        except Exception as e:  # noqa: BLE001
+            print("Alta en tabla OK, pero puerta datos falló: %s" % L.tachar("%s %s" % (type(e).__name__, getattr(e, "code", ""))), file=sys.stderr)
+    
+    return 0 if 200 <= estado < 300 else 1
 
 
 def instalar(seco: bool) -> int:

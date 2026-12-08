@@ -109,7 +109,7 @@ else hacer "nodo_metagenesis.py instalar (launchd en macOS, systemd --user en Li
 # systemd --user para el nodo al cerrar la última sesión (un servidor por SSH): se avisa, no se cambia.
 [[ $SO == linux || $SO == wsl2 ]] && [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" != yes ] && echo "Aviso: el nodo se para al cerrar tu última sesión; para que siga, ejecuta «loginctl enable-linger $(id -un)»."
 if [ -z "$CODIGO" ]; then echo "Último paso: vuelve a ejecutarme con --emparejar <código> (botón «Usar como contenedor»)."
-elif [ "$SECO" = 1 ]; then echo "  [seco] haría: enviar el código, el id del nodo y la huella (nunca la llave) a STARSEED_EMPAREJAR_URL"
+elif [ "$SECO" = 1 ]; then echo "  [seco] haría: enviar el código, el id del nodo y la huella (nunca la llave) a STARSEED_EMPAREJAR_URL"; echo "  [seco] comando Mac para las dos altas: python3 scripts/puente/nodo_metagenesis.py registrar --nodo $NODO --huella $HUELLA --medio neurona && python3 scripts/puente/puerta_datos.py alta-nodos --nodo $NODO --huella $HUELLA --medio neurona"
 elif [[ ${STARSEED_EMPAREJAR_URL:-} != https://* ]]; then echo "pendiente: falta STARSEED_EMPAREJAR_URL (https://…, el servidor que emitió el código)."
 else  # el cuerpo va por la entrada de curl, no por su línea de órdenes (que cualquiera ve con `ps`)
   ESTADO=$(curl -sS -m 20 --proto '=https' -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data @- \
