@@ -2237,6 +2237,28 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
         }
 
 
+def _es_error_transitorio(mensaje: str) -> bool:
+    """Clasifica si un error del push a GitHub es transitorio (se reintenta) o definitivo (no)."""
+    transitorios = (
+        "remote: error: temporary failure",
+        "HTTP 503 Service Unavailable",
+        "timed out",
+        "connection reset",
+    )
+    definitivos = (
+        "fatal:",
+        "no space left on device",
+    )
+    m = str(mensaje or "").lower()
+    for t in transitorios:
+        if t.lower() in m:
+            return True
+    for d in definitivos:
+        if d.lower() in m:
+            return False
+    return False
+
+
 def _lanzar_job_con_reintentos(trabajadores: int, max_reintentos: int = REINTENTOS_GITHUB) -> tuple[bool, str]:
     """Lanza un job con reintentos. Devuelve (exito, salida_o_error)."""
     salida = ""
