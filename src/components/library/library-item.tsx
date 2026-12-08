@@ -53,7 +53,7 @@ export function LibraryItem({ item }: LibraryItemProps) {
               Usar
             </Button>
           )}
-{!item.installed && (
+          {!item.installed && (
             <Button size="sm" variant="outline" onClick={handleInstalar} className="flex-1">
               <Download className="h-3 w-3 mr-1" />
               Instalar
