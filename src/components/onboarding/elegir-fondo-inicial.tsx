@@ -221,7 +221,7 @@ export function ElegirFondoInicial({
                       onClick={() => elegir(o.id)}
                       aria-pressed={activo}
                       aria-label={activo ? `${o.nombre}, elegido` : `Elegir ${o.nombre}`}
-                      className={cn("group flex min-h-11 w-full flex-col overflow-hidden rounded-xl border-2 text-left transition-all duration-200", foco,
+                      className={cn("group flex min-h-11 w-full flex-col overflow-hidden rounded-xl border-2 text-left cursor-pointer transition-all duration-200", foco,
                         activo ? "border-fuchsia-400 bg-fuchsia-500/[0.14] shadow-[0_0_22px_-6px_rgba(217,70,239,0.55)]" : "border-white/10 bg-white/[0.04] hover:border-fuchsia-300/50 hover:bg-white/[0.07]")}
                     >
                       <span className="relative block aspect-[16/10] w-full overflow-hidden">
