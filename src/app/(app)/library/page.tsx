@@ -165,6 +165,12 @@ import { PublicCatalogSection } from "@/components/library/finder/public-catalog
 import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 // ── Pestaña "Diseños" (Adenda 72 C1): archivos .ssdesign.json del sistema/red/biblioteca ──
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
+// ── Capas de mi cuenta (BIB1201B): vista de capas sincronizadas por la cuenta ──
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
+import { Cloud } from "lucide-react";
+
+// ── Tipos extendidos para capas ──
+type CollectionTabWithCapas = "explorar" | "personal" | "fuentes" | "updates" | "capas";
 
 // --- Types ---
 
@@ -175,7 +181,7 @@ type SortMode = "recientes" | "valorados" | "populares";
 /** Pestañas de nivel superior (la tienda viva + la colección de siempre). */
 type LibraryTab = "instalar-starseed" | "destacado" | "categorias" | "repos" | "comunidad" | "coleccion" | "disenos" | "referencias" | "instalado" | "modelos-ia"; // MOD1110A: «modelos-ia»
 /** Pestañas internas de «Mi colección» (la Biblioteca anterior, intacta). */
-type CollectionTab = "explorar" | "personal" | "fuentes" | "updates";
+type CollectionTab = CollectionTabWithCapas;
 
 interface AssetItem {
   id: string;
@@ -1798,18 +1804,17 @@ function LibraryContent() {
           <PublicCatalogSection />
         </TabsContent>
 
-        {/* ── DISEÑOS: archivos .ssdesign.json del sistema/red/biblioteca (Adenda 72 C1) ── */}
+ {/* ── DISEÑOS: archivos .ssdesign.json del sistema/red/biblioteca (Adenda 72 C1) ── */}
         <TabsContent value="disenos" className="mt-6">
           <DesignsLibraryPanel />
-         </TabsContent>
+        </TabsContent>
 
-         {/* ── REFERENCIAS E INSPIRACIÓN: panel con pestañas por tema, buscador y filtros ── */}
-         <TabsContent value="referencias" className="mt-6">
-           <ReferenciasPanel />
-         </TabsContent>
+ {/* ── REFERENCIAS E INSPIRACIÓN: panel con pestañas por tema, buscador y filtros ── */}
+          <TabsContent value="referencias" className="mt-6">
+            <ReferenciasPanel />
+          </TabsContent>
 
-         {/* ── MI COLECCIÓN: la Biblioteca de siempre, intacta ── */}
-        <TabsContent value="coleccion" className="mt-6">
+ {/* ── MI COLECCIÓN: la Biblioteca de siempre, intacta ── */}
           <Tabs value={collectionTab} onValueChange={(v) => setCollectionTab(v as CollectionTab)} className="w-full">
             <TabsList className={LISTA_PESTANAS}>
               <TabsTrigger value="explorar" className={PESTANA}>
@@ -1817,6 +1822,9 @@ function LibraryContent() {
               </TabsTrigger>
               <TabsTrigger value="personal" className={PESTANA}>
                 <Lock className="w-4 h-4" /> Mi Biblioteca
+              </TabsTrigger>
+              <TabsTrigger value="capas" className={PESTANA}>
+                <Cloud className="w-4 h-4" /> Capas
               </TabsTrigger>
               <TabsTrigger value="fuentes" className={PESTANA}>
                 <BookMarked className="w-4 h-4" /> Fuentes
@@ -1828,70 +1836,77 @@ function LibraryContent() {
 
             {/* EXPLORAR — catálogo unificado + intercambio + conocimiento */}
             <TabsContent value="explorar" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Globe className="w-4 h-4 text-indigo-300" />
-            Librería Global — apps, recursos y conocimiento compartidos por toda la red StarSeed.
-          </div>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Globe className="w-4 h-4 text-indigo-300" />
+                Librería Global — apps, recursos y conocimiento compartidos por toda la red StarSeed.
+              </div>
 
-          {/* Jerarquía: buscador → chips de categorías → destacados → grid */}
-          <LibraryCatalog onOpenDetail={openDetail} onGoFuentes={goFuentes} onGoPersonal={goPersonal} />
+              {/* Jerarquía: buscador → chips de categorías → destacados → grid */}
+              <LibraryCatalog onOpenDetail={openDetail} onGoFuentes={goFuentes} onGoPersonal={goPersonal} />
 
-          {/* Intercambio de recursos de la comunidad (publicar/instalar/valorar) */}
-          <LibraryStorePanel onOpenDetail={openDetail} />
+              {/* Intercambio de recursos de la comunidad (publicar/instalar/valorar) */}
+              <LibraryStorePanel onOpenDetail={openDetail} />
 
-          <KnowledgeExplorer onOpenDetail={openDetail} />
-          <FileSystemExplorer mode="GLOBAL" />
-          <div className="w-full mt-2">
-            <StarSeedKnowledgePanel />
-          </div>
-          <div className="w-full mt-2">
-            <DesignAssetsPanel />
-          </div>
-        </TabsContent>
+              <KnowledgeExplorer onOpenDetail={openDetail} />
+              <FileSystemExplorer mode="GLOBAL" />
+              <div className="w-full mt-2">
+                <StarSeedKnowledgePanel />
+              </div>
+              <div className="w-full mt-2">
+                <DesignAssetsPanel />
+              </div>
+            </TabsContent>
 
-        {/* MI BIBLIOTECA — personal */}
-        <TabsContent value="personal" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Lock className="w-4 h-4 text-emerald-300" />
-            Tu espacio personal seguro para archivos, ideas y proyectos.
-          </div>
-          <SavedResourcesPanel onGoExplore={goExplore} />
-          <InstalledServicesPanel />
-          <FileSystemExplorer mode="PERSONAL" />
-        </TabsContent>
+ {/* MI BIBLIOTECA — personal */}
+            <TabsContent value="personal" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Lock className="w-4 h-4 text-emerald-300" />
+                Tu espacio personal seguro para archivos, ideas y proyectos.
+              </div>
+              <SavedResourcesPanel onGoExplore={goExplore} />
+              <InstalledServicesPanel />
+              <FileSystemExplorer mode="PERSONAL" />
+            </TabsContent>
 
-        {/* FUENTES + servidor/almacenamiento/cerebros */}
-        <TabsContent value="fuentes" className="mt-6 flex flex-col gap-6">
-          <GlassCard className="p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <Server className="w-5 h-5 text-cyan-300" />
-              <h2 className="text-lg font-bold">Servidor, almacenamiento y cerebro de contexto</h2>
-            </div>
-            <LibraryStorageSelector />
-          </GlassCard>
+ {/* CAPAS DE MI CUENTA — sincronización Maggabox y Drive (BIB1201B) */}
+            <TabsContent value="capas" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Cloud className="w-4 h-4 text-cyan-300" />
+                Capas de mi cuenta sincronizadas desde Maggabox y Drive.
+              </div>
+              <CapasCuentaPanel />
+            </TabsContent>
 
-          <GlassCard className="p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <BookMarked className="w-5 h-5 text-cyan-300" />
-              <h2 className="text-lg font-bold">Catálogo de fuentes</h2>
-            </div>
-            <p className="mb-4 text-xs text-muted-foreground">
-              GitHub, Dribbble, 21st.dev, v0.app, mcpmarket y cualquier servicio/tienda compatible —
-              de cualquier tipo, para cualquier área o servicio de todos los sistemas.
-            </p>
-            <LibrarySourcesPanel />
-          </GlassCard>
-        </TabsContent>
+ {/* FUENTES + servidor/almacenamiento/cerebros */}
+            <TabsContent value="fuentes" className="mt-6 flex flex-col gap-6">
+              <GlassCard className="p-5">
+                <div className="mb-3 flex items-center gap-2">
+                  <Server className="w-5 h-5 text-cyan-300" />
+                  <h2 className="text-lg font-bold">Servidor, almacenamiento y cerebro de contexto</h2>
+                </div>
+                <LibraryStorageSelector />
+              </GlassCard>
 
-            {/* ACTUALIZACIONES inteligentes */}
+              <GlassCard className="p-5">
+                <div className="mb-3 flex items-center gap-2">
+                  <BookMarked className="w-5 h-5 text-cyan-300" />
+                  <h2 className="text-lg font-bold">Catálogo de fuentes</h2>
+                </div>
+                <p className="mb-4 text-xs text-muted-foreground">
+                  GitHub, Dribbble, 21st.dev, v0.app, mcpmarket y cualquier servicio/tienda compatible —
+                  de cualquier tipo, para cualquier área o servicio de todos los sistemas.
+                </p>
+                <LibrarySourcesPanel />
+              </GlassCard>
+            </TabsContent>
+
+ {/* ACTUALIZACIONES inteligentes */}
             <TabsContent value="updates" className="mt-6">
               <LibraryUpdatesPanel />
             </TabsContent>
           </Tabs>
-        </TabsContent>
-      </Tabs>
-      </>
-      )}
+        </Tabs>
+    
 
       {/* Ficha detallada tipo App Store / Play Store (visible en ambas áreas). La del OS lleva
           DENTRO su Centro de versiones (antes se pintaba detrás de la ventana y con un id que
@@ -1903,6 +1918,14 @@ function LibraryContent() {
         seccionExtra={(it) => (esFichaDelOS(it) ? <VersionesOs /> : null)}
       />
     </div>
+  );
+}
+
+export default function LibraryPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center h-screen text-muted-foreground">Cargando librería...</div>}>
+      <LibraryContent />
+    </Suspense>
   );
 }
 
