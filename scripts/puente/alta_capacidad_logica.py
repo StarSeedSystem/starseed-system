@@ -45,10 +45,14 @@ def necesita_alta(tarea: Dict[str, Any], entrada: Optional[Dict[str, Any]]) -> b
 
 def cupo_claude(lecturas: List[Dict[str, Any]], ahora: datetime,
                 tope_semana: int = 80, tope_sesion: int = 70,
-                frescura_h: int = 6) -> Tuple[bool, str]:
+                frescura_h: int = 6,
+                en_marcha: int = 0) -> Tuple[bool, str]:
     """Revisa si hay cupo de Claude según `~/.starseed/limites-claude.json`.
 
     Devuelve (bool, mensaje_explicativo).
+
+    Adicional al tope de semana/sesión, verifica que no se haya agotado el
+    cupo de agentes Opus en marcha (`en_marcha`).
     """
     # Sin lecturas → lectura vieja.
     if not lecturas:
@@ -89,7 +93,11 @@ def cupo_claude(lecturas: List[Dict[str, Any]], ahora: datetime,
     # Tope justo en 80 o 70 debe rechazar.
     if semana >= tope_semana or sesion >= tope_sesion:
         return False, f"semana {semana:g} % · sesión {sesion:g} % (tope superado)"
-    return True, f"semana {semana:g} % · sesión {sesion:g} %"
+    # Verifica cupo de Opus en marcha.
+    huecos = 2 - max(0, en_marcha)
+    if huecos <= 0:
+        return False, f"ya hay {en_marcha} Opus en marcha (tope 2)"
+    return True, f"semana {semana:g} % · sesión {sesion:g} % · caben {huecos} Opus"
 
 
 def elegir(candidatas: List[Dict[str, Any]], en_marcha: int, max_agentes: int = 2) -> List[Dict[str, Any]]:
