@@ -13,7 +13,7 @@ Uso: render_previz.py <motor.py> <spec.json> <carpeta_salida> [--final] [--nodo 
   · --nodo <id>: usa el nodo especificado (maggabox, a1, mac).
 Responde una línea JSON: {"ok", "modo", "segundos", "png", "error"}.
 """
-import fcntl, glob, json, os, signal, subprocess, sys, time
+import fcntl, glob, json, os, shutil, signal, subprocess, sys, tempfile, time
 
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 CACHE = os.path.expanduser("~/.starseed/produccion/taller/cache/polyhaven")
@@ -21,6 +21,10 @@ CERROJO = os.path.expanduser("~/.starseed/cerrojos/blender-previz.lock")
 MEMORIA_MIN = 18
 CARGA_MAX = 12.0  # carga media de 1 min: por encima, la Mac ya va justa y no se renderiza
 TOPE = {"borrador": 240, "final": 900}
+FORMATOS = ("16:9", "4:3", "1:1", "9:16", "4:5")
+FORMATO_BORRADOR = "16:9"
+TOPE_NODO = {"maggabox": 3600, "a1": 7200, "mac": 3600}  # tope del render en el nodo
+MARGEN_NODO = 300  # margen para copiar el paquete y traer los fotogramas de vuelta
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
@@ -62,33 +66,176 @@ def puede(run=subprocess.run, carga_fn=None):
     return True, None
 
 
+def leer_spec(spec_path: str) -> tuple[dict | None, str | None]:
+    """(spec, None) o (None, motivo en español)."""
+    if not os.path.isfile(spec_path):
+        return None, "no encuentro el spec: %s" % spec_path
+    try:
+        with open(spec_path, encoding="utf-8") as f:
+            spec = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        return None, "el spec no se puede leer: %s" % e
+    if not isinstance(spec, dict):
+        return None, "el spec debe ser un objeto JSON"
+    return spec, None
+
+
+def validar_entrada(motor: str, spec: str) -> tuple[bool, str | None]:
+    """(True, None) o (False, motivo). No gasta un nodo con una entrada rota."""
+    if not os.path.isfile(motor):
+        return False, "no encuentro el motor: %s" % motor
+    datos, motivo = leer_spec(spec)
+    if datos is None:
+        return False, motivo
+    return True, None
+
+
+def motor_para_nodo(nodo: str, motor: str, remoto=None) -> str:
+    """EEVEE no arranca sin pantalla ni GPU: si el nodo no confirma GPU, se renderiza en CYCLES."""
+    if str(motor).upper() != "EEVEE":
+        return motor
+    fn = remoto if remoto is not None else (RR.remoto if RR else None)
+    if fn is None:
+        return "CYCLES"
+    try:
+        rc, out = fn(nodo, "test -e /dev/dri && echo gpu || echo cpu", timeout=8)
+    except Exception:
+        return "CYCLES"
+    if rc == 0 and "gpu" in (out or "").lower():
+        return motor
+    return "CYCLES"
+
+
+def preparar_paquete(motor: str, spec: str, destino: str, modo: str, motor_render: str | None = None) -> tuple[bool, dict]:
+    """Copia motor, spec y escena a una carpeta paquete con rutas que el nodo entiende.
+
+    Al nodo solo le llegan nombres: nada de rutas de la Mac (RRM1206A).
+    """
+    datos, motivo = leer_spec(spec)
+    if datos is None:
+        return False, {"error": motivo}
+    os.makedirs(destino, exist_ok=True)
+    shutil.copy2(motor, os.path.join(destino, "motor.py"))
+
+    taller = os.path.dirname(os.path.abspath(spec))
+    paquete = dict(datos)
+
+    escena = str(datos.get("escena") or "")
+    if escena:
+        base = os.path.basename(escena)
+        origen = escena if os.path.isfile(escena) else os.path.join(taller, base)
+        if os.path.isfile(origen):
+            shutil.copy2(origen, os.path.join(destino, base))
+            paquete["escena"] = base
+        else:
+            # el motor puede construir la escena desde el spec: solo se quita la ruta de la Mac
+            paquete["escena"] = base if "/" in escena else escena
+
+    salida_spec = str(datos.get("salida") or "")
+    if salida_spec.startswith("/"):
+        paquete["salida"] = os.path.basename(salida_spec)
+
+    paquete["modo"] = modo
+    if motor_render:
+        paquete["motor"] = motor_render
+    if str(paquete.get("formato") or "") not in FORMATOS:
+        paquete["formato"] = FORMATO_BORRADOR
+
+    ruta_spec = os.path.join(destino, "spec.json")
+    with open(ruta_spec, "w", encoding="utf-8") as f:
+        json.dump(paquete, f, ensure_ascii=False, indent=2)
+    return True, {"carpeta": destino, "spec": ruta_spec, "motor": os.path.join(destino, "motor.py"),
+                  "escena": paquete.get("escena", "")}
+
+
+def copiar_resultados_remotos(info: dict, salida_destino: str, carpetas_extra=()) -> list[str]:
+    """Copia los fotogramas que devolvió el nodo a la carpeta pedida. Devuelve las rutas locales."""
+    candidatos = []
+    for frame in info.get("salida", []) or []:
+        if frame and os.path.isfile(frame):
+            candidatos.append(frame)
+    for carpeta in carpetas_extra:
+        for patron in ("salida", "."):
+            for f in glob.glob(os.path.join(carpeta, patron, "**", "*.png"), recursive=True):
+                if os.path.isfile(f):
+                    candidatos.append(f)
+    if not candidatos:
+        return []
+    os.makedirs(salida_destino, exist_ok=True)
+    copiados = []
+    for frame in sorted(set(candidatos)):
+        dst = os.path.join(salida_destino, os.path.basename(frame))
+        try:
+            shutil.copy2(frame, dst)
+            copiados.append(dst)
+        except Exception:
+            pass
+    return copiados
+
+
+def elegir_png_clave(pngs: list[str]) -> str | None:
+    """El fotograma clave es el 16:9 del medio; si no hay, el más reciente."""
+    if not pngs:
+        return None
+    clave = next((f for f in sorted(pngs) if "16x9" in os.path.basename(f) and "medio" in os.path.basename(f)), None)
+    if clave:
+        return clave
+    try:
+        return max(pngs, key=os.path.getmtime)
+    except OSError:
+        return pngs[-1]
+
+
 def delegar_a_remoto(nodo: str, motor: str, spec: str, salida: str, modo: str) -> tuple[bool, dict]:
-    """Delega el render a render_remoto.py en el nodo especificado."""
+    """Prepara el paquete, lo delega en render_remoto.py y trae los fotogramas de vuelta.
+
+    El nodo recibe motor, spec y escena con nombres locales; al guardián le queda el PNG clave.
+    """
+    ok, motivo = validar_entrada(motor, spec)
+    if not ok:
+        return False, {"error": motivo, "ok": False}
 
     render_remoto_path = os.path.join(AQUI, "render_remoto.py")
     if not os.path.exists(render_remoto_path):
         return False, {"error": "render_remoto.py no encontrado", "ok": False}
 
-    spec_path = os.path.abspath(os.path.expanduser(spec))
-    motor_path = os.path.abspath(os.path.expanduser(motor))
-    carpeta_taller = os.path.dirname(spec_path)
-    formato = "final" if modo == "final" else "16:9"
+    datos, _ = leer_spec(spec)
+    datos = datos or {}
+    motor_render = motor_para_nodo(nodo, str(datos.get("motor") or "CYCLES"))
+    formato = str(datos.get("formato") or "")
+    if formato not in FORMATOS:
+        formato = FORMATO_BORRADOR
 
-    orden = ["python3", render_remoto_path, nodo, carpeta_taller, spec_path, "--formato", formato]
-
+    tmp = tempfile.mkdtemp(prefix="previz-%s-" % nodo)
     try:
-        result = subprocess.run(orden, capture_output=True, text=True, timeout=7200, stdin=subprocess.DEVNULL)
-        rc, out = result.returncode, result.stdout
+        ok, paquete = preparar_paquete(motor, spec, tmp, modo, motor_render=motor_render)
+        if not ok:
+            return False, {"error": paquete.get("error", "no se pudo preparar el paquete"), "ok": False}
+
+        orden = ["python3", render_remoto_path, nodo, paquete["carpeta"], paquete["spec"], "--formato", formato]
+        try:
+            result = subprocess.run(orden, capture_output=True, text=True,
+                                    timeout=TOPE_NODO.get(nodo, 3600) + MARGEN_NODO, stdin=subprocess.DEVNULL)
+            out = result.stdout
+        except subprocess.TimeoutExpired:
+            return False, {"error": "timeout en render_remoto.py", "ok": False}
+        except Exception as e:
+            return False, {"error": str(e), "ok": False}
+
         try:
             data = json.loads(out) if out.strip() else {}
         except json.JSONDecodeError:
             data = {"error": out[-500:], "ok": False}
         data["nodo_delega"] = nodo
-        return data.get("ok", False), data
-    except subprocess.TimeoutExpired:
-        return False, {"error": "timeout en render_remoto.py", "ok": False}
-    except Exception as e:
-        return False, {"error": str(e), "ok": False}
+        if data.get("ok"):
+            pngs = copiar_resultados_remotos(data, salida, (paquete["carpeta"],))
+            data["png"] = elegir_png_clave(pngs)
+            data["salida_local"] = pngs
+            if not pngs:
+                data["aviso"] = "el nodo terminó el render pero no llegó ningún fotograma"
+        return bool(data.get("ok")), data
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def seleccionar_nodo_auto(motor_path: str, spec_path: str) -> tuple[str | None, str]:
@@ -129,22 +276,6 @@ def seleccionar_nodo_auto(motor_path: str, spec_path: str) -> tuple[str | None, 
         return None, motivo
     except Exception as e:
         return None, str(e)
-
-
-def copiar_resultados_remotos(info: dict, salida_destino: str) -> None:
-    """Copia los frames renderizados del directorio local de render_remoto a la carpeta de salida solicitada."""
-    import shutil
-    frames = info.get("salida", [])
-    if not frames:
-        return
-    os.makedirs(salida_destino, exist_ok=True)
-    for frame in frames:
-        if os.path.exists(frame):
-            dst = os.path.join(salida_destino, os.path.basename(frame))
-            try:
-                shutil.copy2(frame, dst)
-            except Exception:
-                pass
 
 
 def main(argv):
