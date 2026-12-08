@@ -106,6 +106,16 @@ import { Brain as IconoModelosIa } from "lucide-react"; // MOD1110A
 import { DesignAssetsPanel } from "@/components/library/DesignAssetsPanel";
 import { LibrarySourcesPanel } from "@/components/library/library-sources-panel";
 import { LibraryStorageSelector } from "@/components/library/library-storage-selector";
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
+import {
+  construirArbol,
+  resolverEstadoCapa,
+  type CapaCuenta,
+  type CategoriaNodo,
+  type EstadoCapa,
+} from "@/lib/library/capas-cuenta";
+import { tokenVigente } from "@/lib/storage/carpetas-remotas";
+import { listarArchivosDeCarpeta } from "@/lib/storage/gdrive-driver";
 import { LibraryStorePanel } from "@/components/library/library-store-panel";
 import { LibraryUpdatesPanel } from "@/components/library/library-updates-panel";
 import { AppFilePage, type LibraryDetailItem } from "@/components/library/app-file-page";
@@ -1446,6 +1456,105 @@ function esFichaDelOS(item: LibraryDetailItem): boolean {
   return item.id === "ss-app-starseed-os" || item.id === "starseed-os";
 }
 
+// ── BIB1201B · «Capas de mi cuenta» ────────────────────────────────────────
+// El árbol de cada capa se lee de la neurona por el transporte que ya existe
+// (/api/library/produccion) o, sin nodo, de Drive con el token del usuario
+// (carpetas-remotas + gdrive-driver). Nunca se inventan archivos ni se finge
+// una lista vacía: si falta un lado, el panel dice qué falta.
+
+/** Forma mínima del índice de Producción StarSeed que sirve la neurona. */
+interface CasoProduccion {
+  nombre?: string;
+  categoria?: string;
+  etapas?: string[];
+  hay?: boolean;
+}
+
+/**
+ * Categorías → proyectos → etapas desde el índice de la neurona. Las etapas
+ * son carpetas conocidas; los archivos llegarán del manifiesto.json de BIB1201C.
+ */
+function arbolDesdeProduccion(casos: CasoProduccion[]): CategoriaNodo[] {
+  const categorias = new Map<string, CategoriaNodo>();
+  for (const caso of casos) {
+    const nombreCategoria = (caso.categoria || "sin-categoría").trim();
+    let categoria = categorias.get(nombreCategoria);
+    if (!categoria) {
+      categoria = { nombre: nombreCategoria, rutaRelativa: nombreCategoria, proyectos: [], archivos: [] };
+      categorias.set(nombreCategoria, categoria);
+    }
+    const nombreProyecto = (caso.nombre || "Sin nombre").trim();
+    const etapas = (Array.isArray(caso.etapas) ? caso.etapas : []).map((etapa) => ({
+      nombre: etapa,
+      rutaRelativa: `${nombreCategoria}/${nombreProyecto}/${etapa}`,
+      archivos: [],
+    }));
+    categoria.proyectos.push({
+      nombre: nombreProyecto,
+      rutaRelativa: `${nombreCategoria}/${nombreProyecto}`,
+      etapas,
+      archivos: [],
+    });
+  }
+  return [...categorias.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+
+/** Lector de una capa para el panel. No lanza: devuelve siempre un estado honesto. */
+async function leerCapaCuenta(capa: CapaCuenta): Promise<EstadoCapa> {
+  let arbolNodo: CategoriaNodo[] | null = null;
+  let actualizado: string | null = null;
+  let nodoEnLinea = false;
+  try {
+    const r = await fetch("/api/library/produccion", { cache: "no-store" });
+    if (r.ok) {
+      const j = (await r.json()) as { casos?: CasoProduccion[]; actualizado?: string };
+      if (Array.isArray(j.casos) && j.casos.length > 0) {
+        nodoEnLinea = true;
+        actualizado = typeof j.actualizado === "string" ? j.actualizado : null;
+        arbolNodo = arbolDesdeProduccion(j.casos);
+      }
+    }
+  } catch {
+    nodoEnLinea = false;
+  }
+
+  let arbolDrive: CategoriaNodo[] | null = null;
+  let driveConectado = false;
+  if (capa.driveIdRaiz) {
+    const token = await tokenVigente("google-drive");
+    if (token) {
+      const res = await listarArchivosDeCarpeta(token, capa.driveIdRaiz);
+      if (res.ok) {
+        driveConectado = true;
+        const entradas = res.archivos.map((a) => ({
+          nombre: a.name,
+          rutaRelativa: a.name,
+          driveId: a.id,
+          sha256: "",
+          origen: "drive" as const,
+          tipo: "archivo" as const,
+          mtime: a.modifiedTime ?? null,
+        }));
+        arbolDrive = entradas.length > 0 ? construirArbol(entradas, true) : null;
+      }
+    }
+  }
+
+  const arbol = arbolNodo ?? arbolDrive;
+  if (arbol) {
+    return {
+      tipo: "ok",
+      arbol,
+      actualizado,
+      ...(arbolNodo && !driveConectado
+        ? { aviso: "Drive no está conectado: se muestra solo lo que hay en la Maggabox." }
+        : {}),
+      ...(!arbolNodo && arbolDrive ? { aviso: "Maggabox fuera de línea: se muestra el espejo de Drive." } : {}),
+    };
+  }
+  return resolverEstadoCapa({ nodoEnLinea, driveConectado, actualizado });
+}
+
 // ══════════════════════════════════════════════════════════════════
 // Área BIBLIOTECA — lo GUARDADO por una entidad (Adenda 64)
 // ------------------------------------------------------------------
@@ -1855,6 +1964,7 @@ function LibraryContent() {
             <Lock className="w-4 h-4 text-emerald-300" />
             Tu espacio personal seguro para archivos, ideas y proyectos.
           </div>
+          <CapasCuentaPanel cargarEstado={leerCapaCuenta} />
           <SavedResourcesPanel onGoExplore={goExplore} />
           <InstalledServicesPanel />
           <FileSystemExplorer mode="PERSONAL" />
