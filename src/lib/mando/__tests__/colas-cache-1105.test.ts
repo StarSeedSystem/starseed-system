@@ -5,8 +5,8 @@
  * su `mtimeMs` y `size` y solo relee lo que cambió. Las colas de la prueba van en el `olas/` del
  * STARSEED_ROOT temporal de vitest.config.ts y solo se miran las suyas (`prueba-1105-*`).
  */
-import { mkdir, readdir, unlink, utimes, writeFile, stat, writeFileSync, utimesSync } from "node:fs/promises";
-import { mkdirSync } from "node:fs";
+import { mkdir, readdir, unlink, utimes, writeFile, stat } from "node:fs/promises";
+import { mkdirSync, writeFileSync, utimesSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
