@@ -92,11 +92,14 @@ describe("CTL1118M · pantalla-cuadro (origen)", () => {
         expect(await origen.ejecutar("pantalla-cuadro", { desde: 5, pide: 0 }, ctx)).toMatchObject({ nuevo: false, numero: 5 });
         await origen.parar("fin");
     });
-    it("una parte de un cuadro que ya no es el congelado da cuadro-cambiado", async () => {
+    it("solicitar parte de cuadro avanzado devuelve el nuevo cuadro en lugar de error cuadro-cambiado", async () => {
         await arrancar(7);
         await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 0 }, ctx);
-        await expect(origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 1, num: 6 }, ctx)).rejects.toThrow("cuadro-cambiado");
-        await expect(origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 9, num: 7 }, ctx)).rejects.toThrow("cuadro-cambiado");
+        // VID1130F: solicitar un cuadro que ya cambió debe devolver el nuevo, no lanzar error
+        const r1 = await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 1, num: 6 }, ctx);
+        expect(r1).toMatchObject({ nuevo: true, num: 6 });
+        const r2 = await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 9, num: 7 }, ctx);
+        expect(r2).toMatchObject({ nuevo: true, num: 7 });
         await origen.parar("fin");
     });
     it("con nivel > 0 reduce con el lado y la calidad de ese nivel; con nivel 0 y cuadro pequeño no", async () => {

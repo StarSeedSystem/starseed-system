@@ -711,9 +711,24 @@ export class OrigenPantalla {
             if (e && e.num === Number(args.num) && e.partes[pide]) {
                 return { ...e.partes[pide] };
             }
-            // Si el cuadro pedido no está en `a.envio` (o el número no coincide), entonces sí es un error (cuadro-cambiado)
-            // porque no podemos servir partes de un cuadro que ya no está en buffer.
-            throw new Error("cuadro-cambiado");
+            // Si el cuadro pedido no está en `a.envio` (o el número no coincide), obtener el cuadro más nuevo
+            // en lugar de lanzar "cuadro-cambiado": la captura puede haber avanzado y queremos el nuevo.
+            const u = this.ultimoCompartido ?? a.ultimo;
+            if (!u || u.numero <= Number(args.desde)) return { nuevo: false, numero: u?.numero ?? 0 };
+            let { jpeg, ancho, alto } = u;
+            const niv = nivelDe(args.nivel);
+            const reducir = this.d.reducir;
+            if (reducir && (Number(args.nivel) > 0 || jpeg.length > MAX_CUADRO_BYTES)) {
+                const r = await reducir(jpeg, ancho, alto, niv.lado, niv.calidad).catch(() => null);
+                if (r) ({ jpeg, ancho, alto } = r);
+            }
+            if (jpeg.length > MAX_CUADRO_BYTES) return { nuevo: false, numero: u.numero, motivo: "grande" };
+            const maxParte = typeof args.maxParte === "number" && Number.isFinite(args.maxParte)
+                ? Math.max(PARTE_CUADRO_MAX, Math.min(PARTE_CUADRO_DIRECTO, Math.floor(args.maxParte)))
+                : PARTE_CUADRO_MAX;
+            const partes = partirCuadro(jpeg, u.numero, maxParte);
+            a.envio = { num: u.numero, partes, ancho, alto };
+            return { nuevo: true, ancho, alto, ...partes[0] };
         }
         const u = this.ultimoCompartido ?? a.ultimo;
         if (!u || u.numero <= Number(args.desde)) return { nuevo: false, numero: u?.numero ?? 0 };
