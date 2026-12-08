@@ -101,6 +101,11 @@ describe("modoGuia", () => {
     expect(modoGuia(true)).toBe("cuenta");
     expect(modoGuia(false)).toBe("invitado");
   });
+
+  it("mientras no se sepa si hay sesión (null/undefined), no se le quita nada: solo un «no» claro es invitado (§6.3)", () => {
+    expect(modoGuia(null)).toBe("cuenta");
+    expect(modoGuia(undefined)).toBe("cuenta");
+  });
 });
 
 describe("accionesDelPaso", () => {
@@ -114,8 +119,8 @@ describe("accionesDelPaso", () => {
 
   it("con cuenta, la guía de siempre: acciones reales y sin etiqueta sustituta", () => {
     expect(accionesDelPaso("cuenta")).toEqual({
-      puedeIr: true,
-      puedeHazloPorMi: true,
+      podeIr: true,
+      podeHazloPorMi: true,
       etiqueta: null,
     });
   });
@@ -155,13 +160,6 @@ describe("zGuia", () => {
   });
 });
 
-describe("modo desconocido", () => {
-  it("mientras no se sepa si hay sesión (null/undefined), no se le quita nada: solo un «no» claro es invitado (§6.3)", () => {
-    expect(modoGuia(null)).toBe("cuenta");
-    expect(modoGuia(undefined)).toBe("cuenta");
-  });
-});
-
 describe("unirVistas", () => {
   it("lo visto como invitado se une a la marca de la cuenta sin perder nada ni repetir", () => {
     expect(unirVistas(["malla", "protomolecula"], ["protomolecula", "genesis"])).toEqual([
@@ -198,7 +196,8 @@ describe("pureza del módulo", () => {
   it("guia-acceso.ts no importa node:*, ni Supabase, ni componentes, ni nada de valor en tiempo de ejecución", () => {
     const fuente = leer("src/lib/onboarding/guia-acceso.ts");
     expect(fuente).not.toMatch(/from\s+"node:/);
-    expect(fuente).not.toMatch(/from\s+"(?!node:)[^"]*"/);
+    const hasImport = /from\s+"(?:(?!node:).)*"/;
+    expect(fuente).not.toMatch(hasImport);
     expect(fuente).not.toContain("createClient");
     const deValor = fuente
       .split("\n")

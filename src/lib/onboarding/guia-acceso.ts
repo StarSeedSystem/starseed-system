@@ -13,10 +13,10 @@
  * `/bienvenida` el formulario ya está detrás; desde cualquier otro sitio se abre la ventana de acceso).
  * Sin `temaInicial`, la guía retoma por donde se quedó (`guia-progreso.ts`) o empieza desde el principio.
  *
- * Las reglas del modo invitado (§5) también viven aquí, y en un solo sitio para que ninguna
- * pantalla las decida por su cuenta: cómo se recorre sin cuenta (`modoGuia`, `accionesDelPaso`),
- * por encima de qué ventanas de acceso se pinta (`zGuia`, `VENTANAS_ACCESO`, `Z_GUIA_SOBRE_ACCESO`)
- * y cómo se une lo visto en el aparato a la cuenta cuando esa llegue (`unirVistas`).
+ * Aquí viven también las reglas del modo invitado (GUI1021I): si hay sesión, qué acciones del
+ * paso se ofrecen, en qué capa se pinta la guía y cómo se une lo visto sin cuenta a la marca de
+ * la cuenta. Aplicarlas es de la parte 2 de esta cadena: `aurora-guide.tsx` (acciones y capa),
+ * `guia-vista.ts` (une al entrar) y los botones de cada ventana de acceso (GUI1021K–O).
  *
  * Módulo PURO: sin React ni importaciones de ningún tipo (lo comprueba la prueba leyendo este
  * archivo); el destino del evento es inyectable para probarlo. Sin `window` (servidor, Node,
@@ -55,31 +55,6 @@ export function abrirGuia(peticion: PeticionGuia, destino?: EventTarget | null):
     return false;
   }
 }
-
-/* ─────────── Lo que pide la guía al terminar sin cuenta (solo en /login y /bienvenida) ─────────── */
-
-/** El evento con el que la guía le dice a la ventana de acceso de la PÁGINA que vaya al formulario. */
-export const EVENTO_ACCION_GUIA = "starseed:guia-accion";
-
-/** Qué pidió quien terminó la guía sin cuenta. */
-export type AccionGuia = "crear-cuenta" | "entrar";
-
-/**
- * La guía (que va por encima de la página de acceso) pide ir al formulario en la pestaña que toque.
- * Devuelve `true` si el evento salió. Nunca lanza.
- */
-export function pedirAccesoDesdeGuia(accion: AccionGuia, destino?: EventTarget | null): boolean {
-  const objetivo = destino ?? (typeof window === "undefined" ? null : window);
-  if (!objetivo || typeof CustomEvent === "undefined") return false;
-  try {
-    objetivo.dispatchEvent(new CustomEvent<{ accion: AccionGuia }>(EVENTO_ACCION_GUIA, { detail: { accion } }));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/* ─────────── Modo de la guía: con cuenta o invitado (§5) ─────────── */
 
 /** Cómo se recorre la guía: con una cuenta propia o como invitado (sin cuenta, en el aparato). */
 export type ModoGuia = "invitado" | "cuenta";
@@ -145,4 +120,27 @@ export function unirVistas(
     if (clave && !unidas.includes(clave)) unidas.push(clave);
   }
   return unidas;
+}
+
+/* ─────────── Lo que pide la guía al terminar sin cuenta (solo en /login y /bienvenida) ─────────── */
+
+/** El evento con el que la guía le dice a la ventana de acceso de la PÁGINA que vaya al formulario. */
+export const EVENTO_ACCION_GUIA = "starseed:guia-accion";
+
+/** Qué pidió quien terminó la guía sin cuenta. */
+export type AccionGuia = "crear-cuenta" | "entrar";
+
+/**
+ * La guía (que va por encima de la página de acceso) pide ir al formulario en la pestaña que toque.
+ * Devuelve `true` si el evento salió. Nunca lanza.
+ */
+export function pedirAccesoDesdeGuia(accion: AccionGuia, destino?: EventTarget | null): boolean {
+  const objetivo = destino ?? (typeof window === "undefined" ? null : window);
+  if (!objetivo || typeof CustomEvent === "undefined") return false;
+  try {
+    objetivo.dispatchEvent(new CustomEvent<{ accion: AccionGuia }>(EVENTO_ACCION_GUIA, { detail: { accion } }));
+    return true;
+  } catch {
+    return false;
+  }
 }
