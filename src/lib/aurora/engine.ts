@@ -100,6 +100,7 @@ import { isOssSttEnabled } from "@/lib/aurora/stt-oss/opt-in";
 import { escucharFusionado, tramoAWav, type FragmentoOido, type SesionEscuchaFusionada } from "@/lib/aurora/stt-oss/escucha-fusionada";
 import { glosarioBase } from "@/lib/aurora/stt-oss/glosario-oido";
 import { prepararAudio, abrirFlujoOido, type OidoFlujo } from "@/lib/aurora/stt-oss/oido-flujo";
+<<<<<<< HEAD
 import {
   decidirEnvioAlOido,
   INTERVALO_MINIMO_MS_POR_DEFECTO,
@@ -127,18 +128,31 @@ function idiomaBaseDeVoz(lang: string | undefined): string {
   return (lang || "es").split("-")[0];
 }
 
+=======
+import { medidasOido } from "@/lib/aurora/stt-oss/medidas-oido";
+import { cronometroHabla, cronometroOido, leerMedidas } from "@/lib/aurora/medidas-voz";
+import { neuronDeviceIdActual } from "@/lib/network/identidad-dispositivo";
+
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
 /**
  * Medidas REALES de esta neurona para el elector del oído (VOZ1024A). La lectura
  * es local y el helper nunca lanza: si no hay nada medido devuelve `{}` y el
  * elector sigue con su orden de siempre, sin retrasar el arranque del reconocimiento.
  */
+<<<<<<< HEAD
 function medidasOidoDeEstaNeurona(lang: string | undefined): Record<string, number> {
   try {
     return medidasOido(leerMedidas(neuronDeviceIdActual()), { idioma: idiomaBaseDeVoz(lang) });
+=======
+function medidasOidoDeEstaNeurona(idioma: string): Record<string, number> {
+  try {
+    return medidasOido(leerMedidas(neuronDeviceIdActual()), { idioma });
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
   } catch {
     return {};
   }
 }
+<<<<<<< HEAD
 
 // ── EAR1023C · registro del oído ambiental ───────────────────────────────────
 // Las etiquetas que el servicio de oído (earshot) devuelve en ESTA neurona.
@@ -182,6 +196,8 @@ export function lineaContextoOidoParaPrompt(): string {
     return lineaContextoOido(etiquetasOidas, Date.now(), CADUCIDAD_OID_MS);
   } catch { return ""; }
 }
+=======
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
 
 type Voice = { name: string; lang: string; voiceURI: string; default?: boolean };
 
@@ -2172,14 +2188,23 @@ export function useAuroraEngine(): AuroraEngine {
     // Elector del oído (contrato voz-fusionada-astraura.md §3): Phonon-2 es el
     // OÍDO EN FLUJO (WebSocket /v1/audio/stream); cualquier otro motor usa la
     // Web Speech del navegador (el resto de motores se conectan en sus tareas).
+    const idiomaOido = (activeRef.current.voice?.lang || "es").split("-")[0];
     const eleccionOido = elegirOido({
+<<<<<<< HEAD
       idioma: idiomaBaseDeVoz(langVoz),
+=======
+      idioma: idiomaOido,
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
       disponibles: MOTORES_OIDO.filter(
         (m) => !(m.id === "phonon-2" && phononCaidoRef.current),
       ).map((m) => m.id),
       fase: "parcial",
       // (VOZ1024A) Lo medido en ESTA neurona, no la ficha del motor.
+<<<<<<< HEAD
       medidas: medidasOidoDeEstaNeurona(langVoz),
+=======
+      medidas: medidasOidoDeEstaNeurona(idiomaOido),
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
     });
     if (eleccionOido.motor === "phonon-2") return buildFlujoOido();
     // (1105 · VOZ) MÓVIL: una línea de micrófono estable con oído por tramos. El reconocedor del
@@ -2996,15 +3021,25 @@ export function useAuroraEngine(): AuroraEngine {
     const disponibles = MOTORES_OIDO.filter(
       (m) => !(m.id === "phonon-2" && phononCaidoRef.current),
     ).map((m) => m.id);
+<<<<<<< HEAD
     const langVoz = activeRef.current.voice?.lang;
     const eleccionOido = elegirOido({
       idioma: idiomaBaseDeVoz(langVoz),
+=======
+    const idiomaOido = (activeRef.current.voice?.lang || "es").split("-")[0];
+    const eleccionOido = elegirOido({
+      idioma: idiomaOido,
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
       disponibles,
       fase: "parcial",
       // (VOZ1024A) La MISMA elección medida que hace `buildRecognition`: si aquí
       // dijera una cosa y allí otra, se pediría Web Speech para un motor que no
       // lo usa (o al revés) y la elección no se cumpliría.
+<<<<<<< HEAD
       medidas: medidasOidoDeEstaNeurona(langVoz),
+=======
+      medidas: medidasOidoDeEstaNeurona(idiomaOido),
+>>>>>>> 586d74944 (salvavidas · SGO1024Ab: trabajo del agente antes de las puertas (tsc / vitest))
     });
     // (VZF1015G) Ya NO se exige Web Speech: sin reconocimiento del navegador
     // la escucha sigue viva por tramos con elector (`buildEscuchaFusionado`,
