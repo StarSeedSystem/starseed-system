@@ -93,7 +93,12 @@ class TestColmenaOrders(unittest.TestCase):
         self.assertFalse(válido)
         self.assertIn("destino no válido: no se puede mandar a lider, todos o un medio genérico", motivo)
 
-    # --- Nodos de MetaGenesis: desconectar y contenedor ---
+    def test_desconectar_a_nodo_valido(self):
+        """desconectar a un id de nodo válido debe pasar."""
+        nodo_id = "mac-aaaaaa"
+        o = orden_firmada("desconectar", para=nodo_id, args={})
+        válido, motivo = L.validar_orden(o, SECRETO, T0, {})
+        self.assertTrue(válido, motivo)
 
 
 if __name__ == "__main__":
