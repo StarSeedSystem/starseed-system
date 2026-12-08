@@ -1,5 +1,5 @@
 /**
- * RECUERDOS DE CÁPSULAS MEMVID (MVD1027F-d3b, parte 3):
+ * RECUERDOS DE CÁPSULAS MEMVID (MVD1027F):
  * pruebas de `recordarDeCapsulas` — búsqueda en cápsulas, filtrado por alcance,
  * límite de fragmentos/caracteres, detección de fuga y tope de tiempo.
  * Módulo puro: la E/S real (fetch a /api/memorias/capsulas) se inyecta como
@@ -7,18 +7,13 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { recordarDeCapsulas, type RecordarOpciones, type BuscarCapsulaFn } from "@/ai/astraura/recuerdos-capsulas";
-import { type ContextoCapsulas, type SujetoMemoria, capsulaDe } from "@/lib/memorias/capsulas";
+import { type ContextoCapsulas, type SujetoMemoria } from "@/lib/memorias/capsulas";
 import { type ActorMemoria, type AlcanceMemoria } from "@/lib/nucleo/alcance-memoria";
 
 const actorUsuario: ActorMemoria = { tipo: "usuario" };
 const actorPersonal: ActorMemoria = { tipo: "agente-personal" };
 const actorGrupo: ActorMemoria = { tipo: "agente-grupo", grupoId: "g1" };
 const actorPublico: ActorMemoria = { tipo: "agente-publico" };
-
-const sujetoPersonalidad: SujetoMemoria = { tipo: "personalidad", id: "aurora" };
-const sujetoPerfil: SujetoMemoria = { tipo: "perfil", id: "alex" };
-const sujetoGrupo: SujetoMemoria = { tipo: "grupo", id: "equipo", grupoId: "g1" };
-const sujetoPagina: SujetoMemoria = { tipo: "pagina", id: "web" };
 
 const contextoBase: ContextoCapsulas & { actor: ActorMemoria } = {
   personalidadId: "aurora",
@@ -27,11 +22,6 @@ const contextoBase: ContextoCapsulas & { actor: ActorMemoria } = {
   paginaId: "web",
   actor: actorUsuario,
 };
-
-const capsulaPersonalidad = capsulaDe(sujetoPersonalidad, new Date("2026-10-01"));
-const capsulaPerfil = capsulaDe(sujetoPerfil, new Date("2026-10-01"));
-const capsulaGrupo = capsulaDe(sujetoGrupo, new Date("2026-10-01"));
-const capsulaPagina = capsulaDe(sujetoPagina, new Date("2026-10-01"));
 
 function crearBuscarFake(aciertos: Map<string, { titulo: string; texto: string; alcance: AlcanceMemoria }[]>): BuscarCapsulaFn {
   return async (sujeto, _consulta, k) => {
@@ -54,7 +44,7 @@ describe("recordarDeCapsulas", () => {
       const buscar = vi.fn();
       const opts: RecordarOpciones = {
         consulta: "planes",
-        contexto: contextoBase,
+        contexto: { ...contextoBase, actor: actorUsuario },
         buscar,
         memoryScope: "personal",
       };
@@ -66,7 +56,6 @@ describe("recordarDeCapsulas", () => {
 
   describe("actor sin ámbitos visibles", () => {
     it("devuelve cadena vacía cuando el actor no tiene cápsulas visibles en el contexto", async () => {
-      // agente-publico solo ve "publica", pero si el contexto no tiene página/grupo público, no hay cápsulas
       const contextoSoloPrivado: ContextoCapsulas & { actor: ActorMemoria } = {
         personalidadId: "aurora",
         perfilId: "alex",
@@ -111,7 +100,7 @@ describe("recordarDeCapsulas", () => {
       };
       const r = await recordarDeCapsulas(opts);
       expect(r).toBe("");
-      expect(buscar).toHaveBeenCalledTimes(4); // personalidad, perfil, grupo, página
+      expect(buscar).toHaveBeenCalledTimes(4);
     });
   });
 
@@ -138,7 +127,7 @@ describe("recordarDeCapsulas", () => {
       expect(r).toContain("Aurora prefiere el café con leche");
       expect(r).toContain("Le gusta programar en Rust");
       expect(r).toContain("Alex trabaja en StarSeed OS");
-      expect(r.split("\n").length).toBe(4); // cabecera + 3 fragmentos
+      expect(r.split("\n").length).toBe(4);
     });
   });
 
@@ -161,7 +150,7 @@ describe("recordarDeCapsulas", () => {
       const r = await recordarDeCapsulas(opts);
 
       const lineas = r.split("\n");
-      expect(lineas.length).toBe(5); // cabecera + 4 fragmentos (K_POR_CAPSULA)
+      expect(lineas.length).toBe(5);
       expect(r).toContain("Fragmento número 3");
       expect(r).not.toContain("Fragmento número 4");
     });
@@ -204,7 +193,7 @@ describe("recordarDeCapsulas", () => {
       const r = await recordarDeCapsulas(opts);
 
       const lineas = r.split("\n");
-      expect(lineas.length).toBe(2); // cabecera + 1 fragmento (800 + 800 > 1500)
+      expect(lineas.length).toBe(2);
     });
   });
 
@@ -315,7 +304,7 @@ describe("recordarDeCapsulas", () => {
       };
       const opts: RecordarOpciones = {
         consulta: "test",
-        contexto: { actor: actorUsuario, personalidadId: "aurora" }, // solo personalidad
+        contexto: { actor: actorUsuario, personalidadId: "aurora" },
         buscar,
       };
       await recordarDeCapsulas(opts);
@@ -325,7 +314,7 @@ describe("recordarDeCapsulas", () => {
   });
 
   describe("detección de fuga (esModeloNube = true)", () => {
-    it("marca [FUGA DETECTADA] cuando hay coincidencia ≥ 40 chars con fragmento personal", async () => {
+    it("devuelve cadena vacía cuando hay coincidencia ≥ 40 chars con fragmento personal", async () => {
       const textoSecreto = "La contraseña del servidor es supersecreta123 y no se la digas a nadie.";
       const aciertos = new Map<string, { titulo: string; texto: string; alcance: AlcanceMemoria }[]>();
       aciertos.set("personalidad-aurora", [
@@ -341,10 +330,10 @@ describe("recordarDeCapsulas", () => {
       };
       const r = await recordarDeCapsulas(opts);
 
-      expect(r).toContain("[FUGA DETECTADA]");
+      expect(r).toBe("");
     });
 
-    it("NO marca fuga cuando el modelo NO es de la nube", async () => {
+    it("NO devuelve cadena vacía cuando el modelo NO es de la nube", async () => {
       const textoSecreto = "La contraseña del servidor es supersecreta123 y no se la digas a nadie.";
       const aciertos = new Map<string, { titulo: string; texto: string; alcance: AlcanceMemoria }[]>();
       aciertos.set("personalidad-aurora", [
@@ -360,10 +349,10 @@ describe("recordarDeCapsulas", () => {
       };
       const r = await recordarDeCapsulas(opts);
 
-      expect(r).not.toContain("[FUGA DETECTADA]");
+      expect(r).toContain("contraseña del servidor");
     });
 
-    it("NO marca fuga cuando no hay fragmentos de alcance 'personal' en los resultados", async () => {
+    it("NO devuelve cadena vacía cuando no hay fragmentos de alcance 'personal' en los resultados", async () => {
       const aciertos = new Map<string, { titulo: string; texto: string; alcance: AlcanceMemoria }[]>();
       aciertos.set("grupo-equipo", [
         { titulo: "Público", texto: "Reunión del equipo el martes a las 10.", alcance: "grupo" },
@@ -378,13 +367,13 @@ describe("recordarDeCapsulas", () => {
       };
       const r = await recordarDeCapsulas(opts);
 
-      expect(r).not.toContain("[FUGA DETECTADA]");
+      expect(r).toContain("Reunión del equipo");
     });
 
     it("fuga detectada solo con coincidencia ≥ MINIMO_FUGA (40 chars)", async () => {
       const aciertos = new Map<string, { titulo: string; texto: string; alcance: AlcanceMemoria }[]>();
       aciertos.set("personalidad-aurora", [
-        { titulo: "Corto", texto: "Clave: abc123", alcance: "personal" }, // < 40 chars
+        { titulo: "Corto", texto: "Clave: abc123", alcance: "personal" },
       ]);
 
       const buscar = crearBuscarFake(aciertos);
@@ -396,7 +385,7 @@ describe("recordarDeCapsulas", () => {
       };
       const r = await recordarDeCapsulas(opts);
 
-      expect(r).not.toContain("[FUGA DETECTADA]");
+      expect(r).not.toBe("");
     });
   });
 
