@@ -34,6 +34,7 @@ from curacion_logica import (
 )
 import curacion_logica
 from vigilante_logica import (
+    id_en_asuntos,
     decidir_relanzamiento,
     aplicar_correcciones,
     es_motivo_de_arbol_sucio,
@@ -44,6 +45,11 @@ from vigilante_logica import (
     seleccionar_pendientes,
     ultima_salida,
 )
+
+# Estados que se consideran terminales y no deben reencolarse automáticamente
+_CERRADAS = frozenset({"commit", "hecho", "integrada", "sustituida", "rechazada", "descartada", "informe"})
+_NO_APLICA = frozenset({"no_aplica", "no-aplica"})
+
 import cerrojos_git
 import config_director
 import higiene_colas
@@ -364,16 +370,59 @@ def alimentar_tanda_viva():
 def pendientes():
     """Trabajo real: sin copias `auto-*`, duplicados ni commits ya integrados."""
     aplicar_correcciones_pendientes()
-    return _pendientes_sin_correcciones()
+    prog = _leer_progreso()
+    asuntos = _leer_asuntos_git()
+    colas = _leer_colas()
+    for nombre, tareas in colas:
+        chocan = ids_colisionados(tareas, asuntos, prog)
+        if chocan and not _AVISADAS.issuperset(chocan):
+            _AVISADAS.update(chocan)
+            print(
+                "aviso: %s trae ids que otra ola ya integró (se saltan; renómbralos): %s"
+                % (nombre, ", ".join(chocan)),
+                flush=True,
+            )
+    # Filtrar colas: quitar tareas con estado terminal para evitar reencolar commit/hecho/sin_cambios/etc.
+    colas_filtradas = []
+    for nombre, tareas in colas:
+        tareas_sin_terminal = []
+        for tarea in tareas:
+            if not isinstance(tarea, dict) or not tarea.get("id"):
+                continue
+            tid = str(tarea["id"])
+            if _tarea_es_terminal(tid, prog, asuntos):
+                continue
+            tareas_sin_terminal.append(tarea)
+        if tareas_sin_terminal:
+            colas_filtradas.append((nombre, tareas_sin_terminal))
+    resultado = seleccionar_pendientes(colas_filtradas, prog, asuntos, ahora=datetime.datetime.now())
+    # Filtrar adicionalmente cualquier tarea con estado terminal que pudiera haber pasado el filtro
+    resultado_final = [t for t in resultado if not _tarea_es_terminal(str(t.get("id")), prog, asuntos)]
+    return resultado_final
 
 
-def _pendientes_sin_correcciones():
+def _tarea_es_terminal(tid, progreso, asuntos):
+    """¿La tarea con este ID tiene estado terminal o ya está en main?"""
+    if not tid:
+        return False
+    e = progreso.get(str(tid)) if isinstance(progreso, dict) else None
+    estado = e.get("estado") if isinstance(e, dict) else ""
+    estados_terminales = _CERRADAS | _NO_APLICA | {"sin_cambios", "hecho", "commit"}
+    return estado in estados_terminales or id_en_asuntos(tid, asuntos)
+
+
+def _leer_progreso():
+    """Lee progreso.json; devuelve dict vacío si no existe o está corrupto."""
     try:
-        prog = json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
+        return json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
     except Exception:
-        prog = {}
+        return {}
+
+
+def _leer_asuntos_git():
+    """Lee los asuntos de los commits en main; devuelve lista vacía si falla."""
     try:
-        asuntos = subprocess.run(
+        return subprocess.run(
             ["git", "log", "main", "--format=%s"],
             cwd=RAIZ,
             capture_output=True,
@@ -381,7 +430,11 @@ def _pendientes_sin_correcciones():
             timeout=30,
         ).stdout.splitlines()
     except Exception:
-        asuntos = []
+        return []
+
+
+def _leer_colas():
+    """Lee todas las colas de código; devuelve lista de pares (nombre, tareas)."""
     colas = []
     for f in sorted(os.listdir(OLAS), reverse=True):  # las colas nuevas primero
         if not es_cola_de_codigo(f):
@@ -391,6 +444,88 @@ def _pendientes_sin_correcciones():
         except Exception:
             continue
         colas.append((f, d if isinstance(d, list) else d.get("tareas", [])))
+    return colas
+
+
+def _tarea_terminal_en_progreso(tid, progreso, asuntos):
+    """¿La tarea con este ID tiene estado terminal o ya está en main?
+
+    Estado terminal = _CERRADAS | _NO_APLICA | 'sin_cambios' | 'hecho'
+    (según COL1201D-d1c: 'sin_cambios' es terminal para evitar reencolar).
+    """
+    if not tid:
+        return False
+    e = progreso.get(str(tid)) if isinstance(progreso, dict) else None
+    estado = e.get("estado") if isinstance(e, dict) else ""
+    estados_terminales = _CERRADAS | _NO_APLICA | {"sin_cambios", "hecho"}
+    return estado in estados_terminales or id_en_asuntos(tid, asuntos)
+
+
+def archivar_colas_auto(archivo_destino=None, desde=None, simular=False):
+    """MUEVE (nunca borra) cola-auto-* cuyas tareas son todas terminales a olas/archivo/.
+
+    Args:
+        archivo_destino: carpeta destino (por defecto OLAS/archivo/)
+        desde: carpeta origen (por defecto OLAS)
+        simular: si True, solo devuelve lista sin mover
+
+    Devuelve lista de nombres de colas archivadas.
+    """
+    origen = desde or OLAS
+    destino = archivo_destino or os.path.join(OLAS, "archivo")
+    progreso = _leer_progreso()
+    asuntos = _leer_asuntos_git()
+
+    archivadas = []
+    for f in sorted(os.listdir(origen), reverse=True):
+        if not f.startswith("cola-auto-") or not f.endswith(".json"):
+            continue
+        ruta_origen = os.path.join(origen, f)
+        try:
+            d = json.load(open(ruta_origen, encoding="utf-8"))
+        except Exception:
+            continue
+        tareas = d if isinstance(d, list) else d.get("tareas", [])
+
+        if not tareas:
+            continue
+
+        todas_terminales = all(
+            _tarea_terminal_en_progreso(
+                t.get("id") if isinstance(t, dict) else None, progreso, asuntos
+            )
+            for t in tareas
+        )
+
+        if not todas_terminales:
+            continue
+
+        if simular:
+            archivadas.append(f)
+            continue
+
+        os.makedirs(destino, exist_ok=True)
+        os.replace(ruta_origen, os.path.join(destino, f))
+        archivadas.append(f)
+
+    if archivadas and not os.path.isfile(os.path.join(destino, "indice.json")):
+        try:
+            nombres = sorted(f for f in os.listdir(destino) if f.startswith("cola-") and f.endswith(".json"))
+            indice = higiene_colas.indice_de([(f, json.load(open(os.path.join(destino, f), encoding="utf-8"))) for f in nombres])
+            tmp = os.path.join(destino, "indice.json.tmp")
+            with open(tmp, "w", encoding="utf-8") as fl:
+                json.dump(indice, fl, ensure_ascii=False, indent=1)
+            os.replace(tmp, os.path.join(destino, "indice.json"))
+        except Exception:
+            pass
+
+    return archivadas
+
+
+def _pendientes_sin_correcciones():
+    prog = _leer_progreso()
+    asuntos = _leer_asuntos_git()
+    colas = _leer_colas()
     for nombre, tareas in colas:
         chocan = ids_colisionados(tareas, asuntos, prog)
         if chocan and not _AVISADAS.issuperset(chocan):
