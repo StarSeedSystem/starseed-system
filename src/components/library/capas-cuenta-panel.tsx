@@ -4,8 +4,9 @@
 // BIB1201B · Vista «Capas de mi cuenta» dentro de «Mi biblioteca».
 // Cristal Trinity (glassmorphism) del sistema de diseño: paneles translúcidos,
 // radios del OS y acentos de token. Muestra el registro de punteros de la
-// cuenta y, cuando la página le pasa el lector del manifiesto, el árbol vivo
-// categorías → proyectos → etapas → archivos con sus insignias honestas.
+// cuenta y el árbol vivo categorías → proyectos → etapas → archivos. Sin nodo,
+// lee el `manifiesto.json` de Drive con el token del usuario y resuelve aquí las
+// insignias honestas; la página puede pasar un lector con el nodo para fusionar.
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
@@ -22,23 +23,67 @@ import {
   cargarDocCapas,
   contarArchivos,
   etiquetaInsignia,
+  normalizarEntradas,
+  resolverEstadoCapa,
   type ArchivoNodo,
   type CapaCuenta,
   type CategoriaNodo,
   type EstadoCapa,
   type Insignia,
+  type LecturaCapa,
 } from "@/lib/library/capas-cuenta";
+import { tokenVigente } from "@/lib/storage/carpetas-remotas";
+import { descargar, listarArchivosDeCarpeta } from "@/lib/storage/gdrive-driver";
 
 export interface CapasCuentaPanelProps {
   /** Si no se pasa, el panel lee el registro de la cuenta por su cuenta. */
   capas?: CapaCuenta[];
   /** Árbol ya resuelto por capa (lo arma la página con el transporte real). */
   estados?: Record<string, EstadoCapa>;
+  /** Lecturas crudas por capa (nodo y/o Drive); el panel las resuelve aquí. */
+  lecturas?: Record<string, LecturaCapa>;
   /** Lector opcional: si existe, el panel pide el árbol de cada capa. */
   cargarEstado?: (capa: CapaCuenta) => Promise<EstadoCapa>;
   cargando?: boolean;
   error?: string | null;
   onRefrescar?: () => void;
+}
+
+/**
+ * Lector por defecto sin nodo: baja el `manifiesto.json` de la carpeta raíz de
+ * la capa en Drive con el token del usuario (el mismo `tokenVigente` de
+ * `carpetas-remotas.ts` que usa el resto del OS). Si no hay sesión o manifiesto
+ * lo dice con su motivo real; nunca devuelve una lista vacía fingida.
+ */
+async function leerCapaPorDrive(capa: CapaCuenta): Promise<LecturaCapa> {
+  const base: LecturaCapa = { nodoEnLinea: false, driveConectado: false, prefijo: capa.rutaRelativa };
+  if (!capa.driveIdRaiz) return base;
+  const token = await tokenVigente("google-drive").catch(() => null);
+  if (!token) return base;
+  const lista = await listarArchivosDeCarpeta(token, capa.driveIdRaiz);
+  if (!lista.ok) {
+    return { ...base, error: lista.error ?? "No se pudo listar la carpeta de Drive de la capa." };
+  }
+  const manifiesto = lista.archivos.find((archivo) => archivo.name === "manifiesto.json");
+  if (!manifiesto) {
+    return { ...base, driveConectado: true, entradasDrive: [] };
+  }
+  const bajado = await descargar(token, manifiesto.id);
+  if (!bajado.ok || !bajado.contenido) {
+    return { ...base, driveConectado: true, error: bajado.error ?? "No se pudo leer manifiesto.json de Drive." };
+  }
+  let crudo: unknown;
+  try {
+    crudo = JSON.parse(bajado.contenido);
+  } catch {
+    return { ...base, driveConectado: true, error: "El manifiesto.json de Drive no es JSON válido." };
+  }
+  return {
+    ...base,
+    driveConectado: true,
+    entradasDrive: normalizarEntradas(crudo),
+    actualizado: manifiesto.modifiedTime ?? null,
+  };
 }
 
 const COLOR_INSIGNIA: Record<Insignia, string> = {
@@ -189,6 +234,7 @@ function TarjetaCapa({ capa, estado }: { capa: CapaCuenta; estado?: EstadoCapa }
 export function CapasCuentaPanel({
   capas,
   estados,
+  lecturas,
   cargarEstado,
   cargando,
   error,
@@ -217,16 +263,29 @@ export function CapasCuentaPanel({
   const lista = capas ?? docCapas;
   const idsClave = lista.map((capa) => capa.id).join("|");
 
+  const resolverDeCapa = useCallback(
+    async (capa: CapaCuenta): Promise<EstadoCapa> => {
+      if (cargarEstado) {
+        try {
+          return await cargarEstado(capa);
+        } catch {
+          return { tipo: "error", mensaje: `No se pudo leer la capa «${capa.nombre}».` };
+        }
+      }
+      const lectura = lecturas?.[capa.id] ?? (await leerCapaPorDrive(capa));
+      return resolverEstadoCapa({ ...lectura, prefijo: lectura.prefijo ?? capa.rutaRelativa });
+    },
+    [cargarEstado, lecturas],
+  );
+
   useEffect(() => {
-    if (!cargarEstado || !idsClave) return;
+    if (!idsClave) return;
     let vivo = true;
     const pendientes = lista.filter((capa) => !(estados?.[capa.id] ?? estadosLocal[capa.id]));
     if (pendientes.length === 0) return;
     void (async () => {
       for (const capa of pendientes) {
-        const estado = await cargarEstado(capa).catch(
-          (): EstadoCapa => ({ tipo: "error", mensaje: `No se pudo leer la capa «${capa.nombre}».` }),
-        );
+        const estado = await resolverDeCapa(capa);
         if (!vivo) return;
         setEstadosLocal((previo) => ({ ...previo, [capa.id]: estado }));
       }
@@ -235,7 +294,7 @@ export function CapasCuentaPanel({
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cargarEstado, idsClave]);
+  }, [resolverDeCapa, idsClave]);
 
   const refrescar = () => {
     setEstadosLocal({});

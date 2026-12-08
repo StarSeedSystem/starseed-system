@@ -140,6 +140,50 @@ describe("capas-cuenta · manifiesto", () => {
     expect(entradas[1]).toMatchObject({ nombre: "vacio.md", origen: "maggabox", driveId: null });
   });
 
+  it("lee el manifiesto real de BIB1201C (snake_case, capa_id y ausentes)", () => {
+    const entradas = normalizarEntradas({
+      version: 1,
+      capa_id: "produccion-starseed",
+      capa_nombre: "Producción StarSeed",
+      actualizado: "2026-12-01T10:00:00Z",
+      entradas: [
+        {
+          nombre: "guion.md",
+          ruta_relativa: "capas_privadas/maggasukha/produccion-starseed/peliculas/uno/01-guion/guion.md",
+          drive_id: "d1",
+          sha256: "abc",
+          size_bytes: 120,
+          mtime: "2026-12-01T10:00:00Z",
+          origen: "ambos",
+          tipo: "archivo",
+          variacion: 0,
+          ausente_desde: null,
+        },
+        {
+          nombre: "final.mp4",
+          ruta_relativa: "capas_privadas/maggasukha/produccion-starseed/peliculas/uno/08-montaje/final.mp4",
+          drive_id: null,
+          sha256: "",
+          size_bytes: 9000,
+          mtime: "2026-11-20T10:00:00Z",
+          origen: "ausente",
+          tipo: "pesado_indice",
+          variacion: 2,
+          ausente_desde: "2026-12-01T10:00:00Z",
+        },
+      ],
+    });
+    expect(entradas).toHaveLength(2);
+    expect(entradas[0]).toMatchObject({ nombre: "guion.md", origen: "ambos", driveId: "d1", tipo: "archivo" });
+    expect(entradas[1]).toMatchObject({
+      nombre: "final.mp4",
+      origen: "ausente",
+      tipo: "pesado_indice",
+      variacion: 2,
+      ausenteDesde: "2026-12-01T10:00:00Z",
+    });
+  });
+
   it("fusiona nodo y Drive: solo nodo, solo Drive, ambos y conflicto", () => {
     const nodo = [
       entrada({ rutaRelativa: "cat/proy/etapa/solo-nodo.md", sha256: "n1" }),
@@ -180,7 +224,7 @@ describe("capas-cuenta · insignias", () => {
   it("con el nodo fuera de línea lo que solo está en el nodo pasa a fuera de línea", () => {
     expect(insigniaDe("maggabox", false)).toBe("fuera-de-linea");
     expect(insigniaDe("ambos", false)).toBe("drive");
-    expect(insigniaDe("conflicto", false)).toBe("fuera-de-linea");
+    expect(insigniaDe("conflicto", false)).toBe("difiere");
   });
 
   it("cada insignia tiene texto legible en español", () => {
@@ -226,6 +270,33 @@ describe("capas-cuenta · árbol", () => {
     expect(arbol).toHaveLength(1);
     expect(arbol[0].proyectos[0].archivos.map((a) => a.nombre)).toEqual(["archivo-suelto.md"]);
     expect(contarArchivos(arbol)).toBe(1);
+  });
+
+  it("recorta el prefijo de la capa para que la primera rama sea la categoría", () => {
+    const prefijo = "capas_privadas/maggasukha/produccion-starseed";
+    const arbol = construirArbol(
+      [
+        entrada({ rutaRelativa: `${prefijo}/peliculas/uno/01-guion/guion.md`, origen: "ambos", driveId: "d1" }),
+        entrada({ rutaRelativa: `${prefijo}/redes/suelto.md` }),
+      ],
+      true,
+      prefijo,
+    );
+    expect(arbol.map((c) => c.nombre)).toEqual(["peliculas", "redes"]);
+    expect(arbol[0].proyectos[0].etapas[0].archivos[0]).toMatchObject({
+      rutaRelativa: "peliculas/uno/01-guion/guion.md",
+      insignia: "ambos",
+    });
+    expect(contarArchivos(arbol)).toBe(2);
+  });
+
+  it("no toca las rutas que ya vienen relativas a la capa", () => {
+    const arbol = construirArbol(
+      [entrada({ rutaRelativa: "peliculas/uno/01-guion/guion.md" })],
+      true,
+      "capas_privadas/maggasukha/produccion-starseed",
+    );
+    expect(arbol[0].nombre).toBe("peliculas");
   });
 });
 
@@ -278,5 +349,40 @@ describe("capas-cuenta · estado honesto de la capa", () => {
   it("propaga el error de lectura con su mensaje, sin árbol fingido", () => {
     const estado = resolverEstadoCapa({ nodoEnLinea: true, driveConectado: true, error: "Sesión de Drive caducada." });
     expect(estado).toEqual({ tipo: "error", mensaje: "Sesión de Drive caducada." });
+  });
+
+  it("usa el prefijo de la capa al construir el árbol desde el manifiesto", () => {
+    const prefijo = "capas_privadas/maggasukha/produccion-starseed";
+    const estado = resolverEstadoCapa({
+      nodoEnLinea: false,
+      driveConectado: true,
+      prefijo,
+      entradasDrive: [
+        entrada({ rutaRelativa: `${prefijo}/peliculas/uno/01-guion/guion.md`, origen: "drive", driveId: "d1" }),
+      ],
+    });
+    expect(estado.tipo).toBe("ok");
+    if (estado.tipo === "ok") {
+      expect(estado.arbol.map((c) => c.nombre)).toEqual(["peliculas"]);
+      expect(estado.arbol[0].proyectos[0].etapas[0].archivos[0].insignia).toBe("drive");
+    }
+  });
+
+  it("sin nodo, el manifiesto de Drive conserva «difiere» y marca fuera de línea lo que solo vive en la Maggabox", () => {
+    const estado = resolverEstadoCapa({
+      nodoEnLinea: false,
+      driveConectado: true,
+      entradasDrive: [
+        entrada({ rutaRelativa: "peliculas/uno/01-guion/difiere.md", origen: "conflicto", driveId: "d1" }),
+        entrada({ rutaRelativa: "peliculas/uno/01-guion/solo-nodo.md", origen: "maggabox" }),
+      ],
+    });
+    expect(estado.tipo).toBe("ok");
+    if (estado.tipo === "ok") {
+      const archivos = estado.arbol[0].proyectos[0].etapas[0].archivos;
+      const porNombre = new Map(archivos.map((a) => [a.nombre, a.insignia]));
+      expect(porNombre.get("difiere.md")).toBe("difiere");
+      expect(porNombre.get("solo-nodo.md")).toBe("fuera-de-linea");
+    }
   });
 });

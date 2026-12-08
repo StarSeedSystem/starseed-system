@@ -321,7 +321,9 @@ function porNombre(a: { nombre: string }, b: { nombre: string }): number {
 export function insigniaDe(origen: OrigenEntrada, nodoEnLinea = true): Insignia {
   if (origen === "ambos") return nodoEnLinea ? "ambos" : "drive";
   if (origen === "drive") return "drive";
-  if (origen === "conflicto") return nodoEnLinea ? "difiere" : "fuera-de-linea";
+  // «conflicto» lo dice el manifiesto de la sincronía: aunque el nodo no esté en
+  // línea, la copia de Drive se puede abrir y el aviso de que difieren sigue siendo cierto.
+  if (origen === "conflicto") return "difiere";
   if (origen === "ausente") return "fuera-de-linea";
   return nodoEnLinea ? "maggabox" : "fuera-de-linea";
 }
@@ -356,17 +358,37 @@ function archivoDe(entrada: EntradaManifiesto, nodoEnLinea: boolean): ArchivoNod
 }
 
 /**
+ * El manifiesto de BIB1201C puede traer la ruta desde la raíz del nodo
+ * (`capas_privadas/maggasukha/produccion-starseed/Proyecto/...`) o ya relativa a
+ * la capa. Se acepta igual: si la ruta empieza por el prefijo de la capa, se
+ * quita para que el primer nivel del árbol sea de verdad la categoría.
+ */
+function sinPrefijoDeCapa(ruta: string, prefijo?: string): string {
+  const limpia = ruta.replace(/^\/+/, "");
+  const base = (prefijo ?? "").replace(/^\/+|\/+$/g, "");
+  if (!base || !limpia.startsWith(base + "/")) return limpia;
+  return limpia.slice(base.length + 1);
+}
+
+/**
  * Construye el árbol categoría → proyecto → etapa → archivo a partir de las
  * rutas relativas del manifiesto. El último tramo es siempre el archivo; las
  * rutas cortas (archivo suelto en la categoría o en el proyecto) no se pierden.
+ * `prefijo` es la ruta de la capa en el nodo, para no enseñar `capas_privadas`
+ * como si fuera una categoría.
  */
-export function construirArbol(entradas: EntradaManifiesto[], nodoEnLinea = true): CategoriaNodo[] {
+export function construirArbol(
+  entradas: EntradaManifiesto[],
+  nodoEnLinea = true,
+  prefijo?: string,
+): CategoriaNodo[] {
   const categorias = new Map<string, CategoriaNodo>();
   for (const entrada of entradas) {
-    if (esIgnorable(entrada.rutaRelativa)) continue;
-    const partes = entrada.rutaRelativa.split("/").filter(Boolean);
+    const ruta = sinPrefijoDeCapa(entrada.rutaRelativa, prefijo);
+    if (!ruta || esIgnorable(ruta)) continue;
+    const partes = ruta.split("/").filter(Boolean);
     if (partes.length === 0) continue;
-    const archivo = archivoDe(entrada, nodoEnLinea);
+    const archivo = archivoDe({ ...entrada, rutaRelativa: ruta }, nodoEnLinea);
     const carpetas = partes.slice(0, -1);
     const nombreCategoria = carpetas[0] ?? "raíz";
     let categoria = categorias.get(nombreCategoria);
@@ -431,6 +453,8 @@ export interface LecturaCapa {
   driveConectado: boolean;
   actualizado?: string | null;
   error?: string | null;
+  /** Ruta de la capa en el nodo, para recortar el prefijo de las entradas. */
+  prefijo?: string;
 }
 
 function tieneDatos(lista: EntradaManifiesto[] | null | undefined): lista is EntradaManifiesto[] {
@@ -464,7 +488,7 @@ export function resolverEstadoCapa(lectura: LecturaCapa): EstadoCapa {
     };
   }
   const entradas = nodo && drive ? fusionarManifiestos(nodo, drive) : nodo ?? drive ?? [];
-  const arbol = construirArbol(entradas, lectura.nodoEnLinea);
+  const arbol = construirArbol(entradas, lectura.nodoEnLinea, lectura.prefijo);
   const aviso = !lectura.nodoEnLinea
     ? "Maggabox fuera de línea: lo que solo vive en el nodo aparece como fuera de línea."
     : !lectura.driveConectado
