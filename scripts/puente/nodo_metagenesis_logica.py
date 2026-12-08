@@ -81,6 +81,9 @@ ACCIONES_ORDEN: Dict[str, Dict[str, Any]] = {
     # (OPA1011b) Interna: el líder se la pide al medio con las colas en su disco cuando no es él
     # (la web no la manda; por eso no está en el CHECK de la tabla ni en los botones).
     "repartir": {"texto": "Prestar tareas listas a un medio ocioso", "args": ("destino", "tope", "modo", "trabajadores")},
+    # (COL1012A) Estas dos órdenes las manda una persona desde la tarjeta de UN nodo: «desconectar»
+    # deja el trabajo a medias a salvo y «contenedor» ofrece o retira este aparato como contenedor.
+    # Por eso no van a «lider» ni a «todos» (eso lo comprueba `validar_orden`).
     "desconectar": {"texto": "Guardar el trabajo a medias de este aparato y pasarlo a otro contenedor", "args": ()},
     "contenedor": {"texto": "Usar o dejar de usar este aparato como contenedor de agentes", "args": ("activo", "trabajadores")},
     # (VGM1016F) La manda el líder cuando la última pasada del vigía de modelos tiene más de
@@ -296,6 +299,12 @@ def firmar(o: Dict[str, Any], secreto: str) -> str:
     return hmac.new(secreto.encode("utf-8"), texto_a_firmar(o).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+def es_entero(v: Any) -> bool:
+    """PURA. Un entero de verdad. En Python `True` es un `int`, pero un booleano no vale como número
+    de agentes: el mismo criterio que usa la web (`Number.isInteger`)."""
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
 def args_validos(accion: str, args: Any) -> Optional[str]:
     """PURA. None si los argumentos encajan con la acción; si no, el motivo."""
     if args is None:
@@ -313,30 +322,29 @@ def args_validos(accion: str, args: Any) -> Optional[str]:
     if accion in ("lanzar_cola", "detener_cola"):
         if not isinstance(args.get("cola"), str) or not _RE_COLA.match(args["cola"]):
             return "nombre de cola no válido"
-    if "trabajadores" in args and not (isinstance(args["trabajadores"], int) and 1 <= args["trabajadores"] <= 4):
+    if "trabajadores" in args and not (es_entero(args["trabajadores"]) and 1 <= args["trabajadores"] <= 4):
         return "trabajadores fuera de 1–4"
     if accion == "repartir":
         if not id_valido(args.get("destino")):
             return "destino no válido"
-        if "tope" in args and not (isinstance(args["tope"], int) and not isinstance(args["tope"], bool)
-                                   and 1 <= args["tope"] <= 8):
+        if "tope" in args and not (es_entero(args["tope"]) and 1 <= args["tope"] <= 8):
             return "tope fuera de 1–8"
         if "modo" in args and args["modo"] != "alimentar":
             return "modo no admitido"
     if accion == "contenedor":
-        # activo is required and must be boolean
+        # `activo` es obligatorio y booleano: sin él el nodo no sabe si se ofrece o no.
         if "activo" not in args:
             return "falta argumento: activo"
         if not isinstance(args["activo"], bool):
             return "activo debe ser booleano"
-        # if activo is True, then trabajadores must be present and between 1 and 4
+        # Con `activo` a True el nodo ofrece un número de agentes, así que `trabajadores` es obligatorio.
         if args["activo"]:
             if "trabajadores" not in args:
                 return "falta argumento: trabajadores"
-            if not (isinstance(args["trabajadores"], int) and 1 <= args["trabajadores"] <= 4):
+            if not (es_entero(args["trabajadores"]) and 1 <= args["trabajadores"] <= 4):
                 return "trabajadores fuera de 1–4"
         else:
-            # if activo is False, trabajadores should not be present
+            # Con `activo` a False el nodo apaga el contenedor: el número de agentes sobra y se rechaza.
             if "trabajadores" in args:
                 return "trabajadores solo se permite si activo es True"
     return None

@@ -3,7 +3,6 @@
 
 Se prueban las órdenes firmadas y la validación de argumentos.
 """
-import json
 import os
 import sys
 import unittest
@@ -93,7 +92,57 @@ class TestColmenaOrders(unittest.TestCase):
         self.assertFalse(válido)
         self.assertIn("destino no válido: no se puede mandar a lider, todos o un medio genérico", motivo)
 
-    # --- Nodos de MetaGenesis: desconectar y contenedor ---
+    def test_contenedor_a_lider(self):
+        """contenedor a «lider» debe fallar: solo va a un nodo concreto."""
+        o = orden_firmada("contenedor", para="lider", args={"activo": True, "trabajadores": 2})
+        válido, motivo = L.validar_orden(o, SECRETO, T0, {})
+        self.assertFalse(válido)
+        self.assertIn("destino no válido: no se puede mandar a lider, todos o un medio genérico", motivo)
+
+    def test_contenedor_a_todos(self):
+        """contenedor a «todos» debe fallar: no se puede apagar el contenedor de medio mundo."""
+        o = orden_firmada("contenedor", para="todos", args={"activo": False})
+        válido, motivo = L.validar_orden(o, SECRETO, T0, {})
+        self.assertFalse(válido)
+        self.assertIn("destino no válido: no se puede mandar a lider, todos o un medio genérico", motivo)
+
+    def test_contenedor_a_medio_generico(self):
+        """contenedor a un medio genérico (ej. mac) debe fallar."""
+        o = orden_firmada("contenedor", para="mac", args={"activo": True, "trabajadores": 1})
+        válido, motivo = L.validar_orden(o, SECRETO, T0, {})
+        self.assertFalse(válido)
+        self.assertIn("destino no válido: no se puede mandar a lider, todos o un medio genérico", motivo)
+
+    def test_lista_blanca_de_las_dos_ordenes(self):
+        """Las dos órdenes están en la lista blanca con su texto y sus argumentos exactos."""
+        self.assertEqual(
+            L.ACCIONES_ORDEN["desconectar"],
+            {"texto": "Guardar el trabajo a medias de este aparato y pasarlo a otro contenedor", "args": ()})
+        self.assertEqual(
+            L.ACCIONES_ORDEN["contenedor"],
+            {"texto": "Usar o dejar de usar este aparato como contenedor de agentes",
+             "args": ("activo", "trabajadores")})
+
+    def test_contenedor_activo_booleano(self):
+        """`activo` debe ser booleano: un texto no enciende ni apaga el contenedor."""
+        o = orden_firmada("contenedor", para="mac-aaaaaa", args={"activo": "sí"})
+        válido, motivo = L.validar_orden(o, SECRETO, T0, {})
+        self.assertFalse(válido)
+        self.assertIn("activo debe ser booleano", motivo)
+
+    def test_contenedor_trabajadores_booleano(self):
+        """`trabajadores` es un número de agentes: un booleano no vale (mismo criterio que la web)."""
+        o = orden_firmada("contenedor", para="mac-aaaaaa", args={"activo": True, "trabajadores": True})
+        válido, motivo = L.validar_orden(o, SECRETO, T0, {})
+        self.assertFalse(válido)
+        self.assertIn("trabajadores fuera de 1–4", motivo)
+
+    def test_es_entero_no_acepta_booleano(self):
+        """`es_entero` separa el booleano del número: en Python `True` es un `int`."""
+        self.assertTrue(L.es_entero(2))
+        self.assertFalse(L.es_entero(True))
+        self.assertFalse(L.es_entero(2.5))
+        self.assertFalse(L.es_entero("2"))
 
 
 if __name__ == "__main__":
