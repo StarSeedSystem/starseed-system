@@ -16,8 +16,8 @@ describe("VID1130F · motivo del respaldo", () => {
     it("con WebRTC pero sin oferta a tiempo, el motivo es la oferta", () => {
         expect(motivoMalla(true, SI, true)).toBe("sin-oferta");
     });
-    it("la sonda dice sí pero la app no tiene emisor GStreamer: respaldo, y se dice", () => {
-        expect(motivoMalla(false, SI, false)).toBe("sin-emisor-gstreamer");
+    it("sonda dice sí → fluido por defecto, no respaldo", () => {
+        expect(motivoMalla(false, SI, false)).toBeNull();
     });
     it("la sonda dice no: respaldo con lo que falta", () => {
         expect(motivoMalla(false, { gstreamer: true, vp8Webrtc: false }, false)).toBe("sin-elementos-vp8");

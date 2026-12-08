@@ -22,7 +22,7 @@ import { VigiaFondo, esperarCon, type MedidasFondo } from "./vigia-fondo";
 import { CUADROS_POR_MEDIDA, RITMO_INICIAL, capacidadFps, mediaCoste, siguienteRitmo, type EstadoRitmo } from "./ritmo-pantalla";
 import { MAX_CUADRO_BYTES, PARTE_CUADRO_DIRECTO, PARTE_CUADRO_MAX, nivelDe, partirCuadro, type ParteCuadro } from "./cuadro-malla";
 import { ESPERA_FLUIDA_MS, SONDEO_FLUIDA_MS, debePedirFluida, fuenteActivaDe, proyeccionConcedida, type FuenteReal, esModoMalla, GRACIA_MALLA_MS, VIGENCIA_MALLA_MS, debeAvisarPantallaFluida, estadoCuadros, lineaProyeccionNoAceptada, lineaSinCuadros, FUENTE_DEFECTO } from "./fuente-pantalla";
-import { leerSonda, motivoMalla } from "./modo-pantalla";
+import { leerSonda, motivoMalla, decidirModo } from "./modo-pantalla";
 import { marcarOcupado } from "@/lib/actualizaciones/momento-navegador";
 import { añadirCuadro, añadirAcuse, actualizarMedio, calcularMetricas, EstadoCalidad, lineaRegistro, marcarRegistro, tocaRegistro, type AcuseOrden, type CuadroRecibido, type MetricasCalidad, type TipoMedio, INTERVALO_REGISTRO_MS } from "./calidad";
 import { instantaneaMedio } from "./medio-estado";
@@ -549,33 +549,20 @@ export class OrigenPantalla {
                     }
                     const hayWebRtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
                     const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
-                    const modoMalla = esModoMalla(so, hayWebRtc);
-                    const linuxSinOferta = so === "linux" && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS;
-                    const modoMallaEfectivo = modoMalla || linuxSinOferta;
+                    const cap = await this.d.invocar("control_capacidades").catch(() => null);
+                    const sonda = leerSonda(cap);
+                    const { fluido, motivo } = decidirModo(hayWebRtc, sonda, so === "linux" && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS);
                     if (!a.peer) {
-                        if (modoMallaEfectivo) {
+                        if (fluido) {
+                            const sondaTexto = sonda ? `gstreamer=${sonda.gstreamer} vp8Webrtc=${sonda.vp8Webrtc}` : "none";
+                            this.d.anotar(`control-pantalla modo=fluido so=${so} webrtc=${hayWebRtc ? "si" : "no"} sonda=${sondaTexto}`);
+                        } else {
                             if (!a.mallaModoLogado) {
                                 a.mallaModoLogado = true;
-                                // VID1130F: el motivo exacto del respaldo (una lectura por sesión).
-                                const motivo = motivoMalla(hayWebRtc, leerSonda(await inv("control_capacidades").catch(() => null)), linuxSinOferta);
-                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} respaldo=${motivo}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
+                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} respaldo=${motivo}`);
                             }
                             if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
                                 await this.pararToken(a.token, "sin-malla");
-                            }
-                        } else if (hayWebRtc) {
-                            if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
-                                await this.pararToken(a.token, "sin-oferta");
-                            }
-                        } else {
-                            if (a.mallaHasta > 0) {
-                                if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
-                                    await this.pararToken(a.token, "sin-malla");
-                                }
-                            } else {
-                                if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
-                                    await this.pararToken(a.token, "sin-oferta");
-                                }
                             }
                         }
                     }
