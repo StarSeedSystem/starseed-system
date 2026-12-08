@@ -1,9 +1,10 @@
-export type IdCanalDireccion = "principal" | "general" | "audiovisual";
+export type IdCanalDireccion = "principal" | "general" | "audiovisual" | "contactos";
 
 export const NOMBRES_CANALES_POR_DEFECTO: Record<IdCanalDireccion, string> = {
     principal: "Principal",
     general: "General",
     audiovisual: "Audiovisual y diseño",
+    contactos: "Contactos y difusión",
 };
 
 export interface EntradaNombreCanal {

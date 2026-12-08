@@ -124,7 +124,7 @@ class TestLectores(unittest.TestCase):
         self.assertIsNone(VC.leer_telegram("general", "g-1")["llega"])
 
     def test_los_canales_y_los_medios_del_contrato_estan_completos(self):
-        self.assertEqual(VC.CANALES, ("principal", "general", "audiovisual"))
+        self.assertEqual(VC.CANALES, ("principal", "general", "audiovisual", "contactos"))
         self.assertEqual(
             VC.MEDIOS,
             ("registro", "hermes", "telegram", "antigravity", "codex",

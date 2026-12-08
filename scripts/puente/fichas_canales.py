@@ -22,7 +22,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
-CANALES: Tuple[str, ...] = ("principal", "general", "audiovisual")
+CANALES: Tuple[str, ...] = ("principal", "general", "audiovisual", "contactos")
 MEDIOS: Tuple[str, ...] = (
     "hermes", "antigravity", "codex", "claude", "cartero",
     "telegram", "astraura", "metagenesis",
@@ -179,6 +179,56 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
             "gastar créditos o ampliar permisos",
         ),
         "releva": "Releva al General en lo audiovisual y le pasa a Alex lo que exige su palabra.",
+    },
+    "contactos": {
+        "proposito": "Contactos, difusión y expansión: busca activistas y proyectos afines, entiende su contexto, redacta mensajes empáticos y personalizados, y sigue cada vínculo con lista, estado, notas activas y recuerdo.",
+        "especialidad": "Búsqueda de referencias, análisis de contexto y redes, redacción empática y carismática, seguimiento de vínculos con estados y notas activas.",
+        "decide": (
+            "qué referencias buscar y cómo investigarlas",
+            "el tono y el contenido de cada mensaje para cada medio y persona",
+            "el estado y los próximos pasos de cada vínculo",
+            "enrutar peticiones de contacto que lleguen por otros canales",
+        ),
+        "no_decide": (
+            "el plan de la ola ni el orden de las colas",
+            "ampliar permisos de escritura",
+            "enviar mensajes sin aprobación de Maggasukha",
+            "gastar créditos de pago",
+        ),
+        "herramientas": (
+            "skills de investigación, redacción y análisis de vídeo",
+            "alcance (fuentes, fichas, lista, objetivos, aprobación, envío, sombra)",
+            "MCP starseed-director (una sola puerta)",
+            "colas de dirección y puertas tsc · vitest · build",
+        ),
+        "motores": (
+            ("hermes", "hermes/predeterminado", "cuota gratuita"),
+            ("antigravity", "gemini-3.8-flash-medium", "cuota Antigravity"),
+            ("claude", "claude-sonnet-5-5", "solo redacción que lo justifique"),
+            ("codex", "gpt-5-codex", "respaldo de lectura"),
+        ),
+        "memorias": (
+            "metagenesis.md (fundamentos)",
+            "alcance (fuentes, fichas, lista, objetivos, aprobación, envío, sombra)",
+            "memory/orquestacion-economica.md",
+            "memory/aprendizaje-olas.md",
+            "registro de vínculos, estados, notas y recuerdo (almacén privado)",
+            "acciones de Maggasukha y encargos de contacto",
+        ),
+        "sin_alex": (
+            "buscar e investigar referencias nuevas sin repetir",
+            "analizar contenido público, vídeos y redes de cada referencia",
+            "redactar borradores de mensaje empáticos, ≤ 220 palabras, con fuentes",
+            "mantener listas, estados, notas activas y recuerdo de cada vínculo",
+            "proponer enrutado de peticiones desde otros canales",
+        ),
+        "con_alex": (
+            "aprobar o descartar cada envío (huella SHA-256 de alcance_aprobacion)",
+            "validar que no se insiste con quien ya está en baja o no interesa",
+            "dar por buena la redacción final antes de enviar",
+            "gastar créditos o ampliar permisos",
+        ),
+        "releva": "Releva al General en la operación de contactos y le pasa a Maggasukha lo que exige su palabra (aprobación de envíos).",
     },
 }
 
