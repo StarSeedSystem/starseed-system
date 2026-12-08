@@ -1,0 +1,117 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "ARS1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida) (parte 1 de 2)",
+   "archivos": [
+    "package.json",
+    "src/components/canvas/xr-view.tsx",
+    "src/components/protomolecula/atomo-escena3d.tsx"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205D2",
+   "segundos": 7,
+   "t": "2026-12-06 02:49:45",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "ARS1205D2-d1b",
+   "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió ARS1205D2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: package.json, src/components/canvas/xr-view.tsx, src/components/protomolecula/atomo-escena3d.tsx no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "ALT1022Bb",
+   "ola": "1022A",
+   "importancia": "capacidad",
+   "titulo": "Carril en la nube · `alta-capacidad-nube.py`: lanzar, seguir y traer las sesiones de Claude en la nube",
+   "archivos": [
+    "scripts/puente/alta-capacidad-nube.py",
+    "scripts/puente/test_alta_capacidad_nube.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto: `memory/orquestacion-economica.md` §0, «Carril de alta capacidad», peldaño 4a (léelo ENTERO). Alex tiene un crédito de 250 $ que SOLO gastan las sesiones de Claude Code en la nube (`claude --cloud`); no lo gastan Cowork ni las tareas programadas. Medido el 2026-10-22: dos sesiones lanzadas a mano desde la Mac (XR1010AAd-d1, BOT1011D2) bajaron el crédito de 250 a 248 $ sin mover la semana. Hoy lo opera a mano la dirección; esta ola lo deja automático. Hechos que el código debe respetar:\n- La orden es `claude --model <modelo> --cloud <descripción>` en ESE orden (`--cloud` toma un valor opcional).\n- Sin TTY falla con «--cloud requires an interactive terminal».\n- La salida trae `Created cloud session: <título>` y `View: https://claude.ai/code/session_<id>?from=cli&m=0`.\n- La sesión clona origin/main y trabaja en una rama `claude/<slug>`. Se le pide empujar `nube/cc-<AAAAMMDD>/ola/<ID>`, que `traer_nube.py` reconoce por el sufijo `/ola/<ID>`.\n- Mientras trabaja, la tarea está `reasignada` con `medio: \"claude-nube\"` (ningún reclamador toca ese medio). `traer_nube.decidir` devuelve «esperar» con `reasignada`, así que para traerla hay que pasarla a `pendiente` justo antes de `traer_nube.py revisar --aplicar`.\n- Saldo y vencimiento: `~/.starseed/credito-claude-nube.json` (`credito_claude_nube.py`: total_usd, restante_usd, vence ISO con zona).\n- Registro de sesiones: `~/.starseed/alta-capacidad-nube.json` = {\"sesiones\":[{tarea, sesion, url, rama_pedida, modelo, t}]}.\nReglas de la casa: Python 3 sin dependencias nuevas, español claro, nada de claves en archivos, funciones puras probadas con pytest/unittest como los `test_*.py` vecinos.\n\nTU TAREA (ALT1022B): CLI fino sobre `alta_capacidad_nube_logica.py` (ALT1022A; úsalo, no lo dupliques). Subórdenes:\n- `lanzar --ids A,B [--modelo claude-opus-5-5] [--seco]`: para cada id, busca la tarea en `starseed_memory_root/olas/cola-*.json` (la más reciente que la tenga). Comprueba `cupo_nube` con `credito-claude-nube.json` y `sesiones_vivas`; si no hay cupo, lo dice y no lanza. Construye el brief con `scripts/puente/plantillas/alta-capacidad-nube.md` y lo guarda en `~/.starseed/alta-capacidad-nube/<ID>.md`. Marca la tarea `reasignada · claude-nube` con `traer_nube._actualizar_progreso` (usa su cerrojo; no escribas progreso.json a mano). Lanza `orden_cli` dentro de una pseudoterminal: `script -q <log> <orden…>`, con la entrada de `tail -f <archivo de teclas>` para que no se cierre. Espera hasta 90 s a que `sesion_de_salida(log)` dé la sesión, mata el `tail` y anota la sesión en el registro. Si no sale ninguna sesión, devuelve la tarea a `pendiente` y lo dice. `--seco` hace todo menos lanzar y marcar.\n- `seguir [--aplicar]`: `git ls-remote origin 'refs/heads/nube/cc-*'` y `seguir(...)`. Con «traer»: pasa la tarea a `pendiente` y corre `python3 scripts/puente/traer_nube.py revisar --aplicar` una vez para todas. Con «devolver»: `pendiente` con la nota «devuelta del carril en la nube: sin rama tras N h (sesión <url>)». Con «olvidar»: la quita del registro. Sin `--aplicar` solo informa.\n- `ver [--json]`: crédito restante, presupuesto de hoy, sesiones vivas con su URL y estado.\nNunca imprime el entorno ni claves; en macOS nada de `pgrep -l`/`ps -E` (imprimen el entorno): usa `ps -o pid=,comm=`. Pruebas (≥ 8, sin red ni `claude` real: inyecta el lanzador y `git ls-remote`): cupo agotado no lanza; lanzamiento feliz anota y marca; salida sin sesión devuelve a pendiente; seguir trae y devuelve; `--seco` no toca nada.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39722972333`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39722972333:refs/remotes/origin/nube/39722972333\"` y `git cherry-pick --no-commit da1e1e1affc2`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/alta-capacidad-nube.py, scripts/puente/alta_capacidad_nube_logica.py, scripts/puente/test_alta_capacidad_nube.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "ALT1022A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39722972333"
+  },
+  {
+   "id": "TRA1012Bb",
+   "ola": "Ola 1012T · Capacidad: las comprobaciones pesadas de la Mac van al A1 (12 GB)",
+   "importancia": "capacidad",
+   "depende": [],
+   "titulo": "La puerta tsc del orquestador de la Mac se hace en el A1 cuando responde",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/test_tsc_remoto.py"
+   ],
+   "prompt": "En scripts/enjambre/starseed-enjambre.py, la función que corre la puerta tsc de una tarea (busca `npx tsc --noEmit --skipLibCheck` bajo `SEM_PESADO, cerrojo(\"pesado\")`), cuando el orquestador corre en la Mac (`STARSEED_MEDIO=mac`) y existe scripts/puente/comprobar_en_a1.py (TRA1012A), primero pide la comprobación al A1 con la rama `ola/<id>` (base = main del worktree, shas = los commits de la tarea): si el A1 contesta verde o rojo, ese es el resultado de la puerta (con el mismo formato de errores para la reparación automática); si es fallo del medio (A1 ocupado, sin respuesta), corre el tsc local como hoy. Anota en el evento de la puerta dónde se comprobó («A1» o «Mac») y cuánto tardó. Pruebas con la función remota falsa: verde remoto no lanza tsc local; rojo remoto devuelve los errores; medio remoto cae al local.\n\nContexto medido el 12-10 (hora de la Mac): con 8 GB, cada tsc completo en la Mac pesa ~3,2–3,7 GB y tarda 5–15 min con la swap llena; el gobernador baja a 2 agentes por eso. En el A1 de Oracle (12 GB, siempre encendido) el mismo tsc tarda ~20 s–4 min (guardián). La Mac ya habla con el A1 por SSH con `oracle_nodo.ssh(orden, entrada, timeout)` y le deja paquetes git (`enviar_main`). Reglas: nunca imprimir la IP (`oracle_nodo.tachar`), nada de claves en código ni registros, comentarios en español con el porqué, pruebas con ssh y git falsos (sin red). Para tipos usa `bash scripts/enjambre/tsc-turno.sh`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261013-115052-TRA1012B`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261013-115052-TRA1012B:refs/remotes/origin/nube/a1-20261013-115052-TRA1012B\"` y `git cherry-pick --no-commit 15dc3adb62c8 d7e83588c28c`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/straseed-enjambre.py, scripts/enjambre/test_tsc_remoto.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261013-115052-TRA1012B",
+   "dependencias_ya_en_main": [
+    "TRA1012A"
+   ]
+  },
+  {
+   "id": "IMG1020Bb",
+   "ola": "1020U",
+   "titulo": "ComfyUI · cliente puro: enviar el flujo, seguir el historial, bajar por /view y leer los checkpoints",
+   "archivos": [
+    "src/lib/imagenes/adaptadores/comfyui-cliente.ts",
+    "src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Cliente puro con `fetch`, reloj y espera inyectados y `redirect: \"manual\"` (como `src/lib/protomolecula/servicio-local.ts`): `POST {base}/prompt` con `{prompt: flujo, client_id}` → `prompt_id`; si vuelven `node_errors` o `error`, texto legible en español; sigue `GET {base}/history/{prompt_id}` hasta que haya `outputs` (con tope de tiempo y `POST {base}/interrupt` al cancelar); saca las imágenes `{filename, subfolder, type}` y arma `{base}/view?…` con URLSearchParams; `checkpointsDisponibles()` lee `GET {base}/object_info/CheckpointLoaderSimple` (`input.required.ckpt_name[0]`); `salud()` lee `GET {base}/system_stats` (dispositivos y VRAM). Pruebas con fetch simulado: éxito, node_errors, tiempo agotado, sin checkpoints. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit c63c9bc4088c 414c8c6f8505`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts, src/lib/imagenes/adaptadores/comfyui-cliente.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "IMG1020A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  },
+  {
+   "id": "LNN1028Fb",
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "titulo": "Astraura · «recordar» funde Memvid y LEANN (y pregunta antes si hace falta)",
+   "archivos": [
+    "src/ai/astraura/recuerdos-capsulas.ts",
+    "src/ai/astraura/__tests__/recordar.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nEn `recuerdos-capsulas.ts` (de MVD1027F) añade `recordar(contexto, consulta)` y deja `recordarDeCapsulas` como alias: por cada cápsula de `capsulasParaContexto`, A LA VEZ `buscar` de Memvid y `buscarLeann` (filtros `{alcance: {in: alcanceVisiblePara(actor)}}`, `pesoVector = pesoVectorPara(consulta)`), luego `fundirRecuerdos`, `filtrarParaAlcance` y, si el modelo es de la nube, `detectarFuga`. Si la consulta es de menos de 4 palabras y sin pregunta, no busca (barato). Tope total 900 ms; lo que llegue tarde no entra. Pruebas: los dos responden, solo uno, ninguno.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261104-193945-LNN1028F`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261104-193945-LNN1028F:refs/remotes/origin/nube/a1-20261104-193945-LNN1028F\"` y `git cherry-pick --no-commit d0a2fd7f80df 8230fcc92004`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/recuerdos-capsulas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261104-193945-LNN1028F",
+   "dependencias_ya_en_main": [
+    "MVD1027F-d3",
+    "LNN1028A",
+    "LNN1028D2"
+   ]
+  },
+  {
+   "id": "VER1105Ib",
+   "ola": "1105V · Centro de Versiones",
+   "titulo": "Actualizaciones · ¿hay versión nueva en ESTE medio? (detección y comparación, puro)",
+   "archivos": [
+    "src/lib/actualizaciones/version-por-medio.ts",
+    "src/lib/actualizaciones/__tests__/version-por-medio.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest) de lo que tocas. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo. Estilo Trinity (clases `mc-*` y componentes de `src/components/ui/`), textos de la interfaz en español, accesible (roles, aria-label, foco).\n\nContrato: `architecture/centro-versiones-1105.md` (léelo entero antes de escribir: es la fuente de verdad). El director que lanza las versiones ya existe: `scripts/puente/director_lanzamientos.py` y su lógica pura `scripts/puente/lanzamientos_logica.py` (MEDIOS, archivos_esperados, FASES). Su estado está en `~/.starseed/produccion/lanzamientos-estado.json`: {fase, detalle, version, pasos[{fase,t,detalle}], jobs[{medio,job,estado,url,inicio,fin}], medios{<medio>:{estado,faltan,pequenos}}, run_url, release_url, historial[], pausado, tono}.\n\n§5. `medioActual(entorno)` PURO a partir de banderas que recibe (Tauri presente, plataforma Android/iOS/escritorio, modo standalone de PWA) → `web` · `pwa` · `escritorio` · `android` · `ios`; `hayActualizacion({medio, instalada, publicada})` con `compararVersiones`/`esVersionMasNueva` de `src/lib/version/os-release.ts` (para web/PWA compara el sha de `/version.json`); y `leerInstalada()` (cliente) que obtiene la versión nativa con `getVersion` de `@tauri-apps/api/app` si existe (import dinámico con try/catch) o el build de `/version.json`. Pruebas de cada medio.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261105-053158-VER1105I`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261105-053158-VER1105I:refs/remotes/origin/nube/a1-20261105-053158-VER1105I\"` y `git cherry-pick --no-commit 7c1aaf025220 c06e8467e464 ed2e929df025`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/actualizaciones/__tests__/version-por-medio.test.ts, src/lib/actualizaciones/version-por-medio.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261105-053158-VER1105I"
+  }
+ ]
+}
