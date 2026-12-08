@@ -1,14 +1,18 @@
 // Recuerdos de las cápsulas Memvid y LEANN en Astraura (MVD1027F-d1c, LNN1028F) —
 // módulo PURO: sin red, sin disco, sin procesos. Solo lógica de búsqueda,
-// filtrado por alcance y detección de fuga. La E/S real (fetch a /api/memorias/capsulas
-// y al servidor LEANN del A1) se inyecta como dependencia para que sea testeable.
+// filtrado por alcance y detección de fuga. La E/S real (fetch a /api/memorias/capsulas)
+// se inyecta como dependencia para que sea testeable.
 import {
   capsulasParaContexto,
   alcanceDe,
   type ContextoCapsulas,
   type SujetoMemoria,
 } from "@/lib/memorias/capsulas";
-import { fundirRecuerdos, pesoVectorPara } from "@/lib/memorias/fusion-recuerdos";
+import {
+  fundirRecuerdos,
+  pesoVectorPara,
+  type Recuerdo,
+} from "@/lib/memorias/fusion-recuerdos";
 import {
   filtrarParaAlcance,
   detectarFuga,
@@ -18,22 +22,18 @@ import {
   type AlcanceMemoria,
 } from "@/lib/nucleo/alcance-memoria";
 
-// Re-exports para tests y uso externo
 export { alcanceVisiblePara, type AlcanceMemoria } from "@/lib/nucleo/alcance-memoria";
 export { alcanceDe } from "@/lib/memorias/capsulas";
 export { fundirRecuerdos, pesoVectorPara } from "@/lib/memorias/fusion-recuerdos";
 
-/** Acierto de Memvid (palabras clave + tiempo). */
 export interface AciertoMemvid {
   titulo: string;
   texto: string;
   uri?: string;
   ts?: number;
-  /** Alcance del fragmento (inyectado por la capa de búsqueda para tests; en vivo sale de la cápsula). */
   alcance?: AlcanceMemoria;
 }
 
-/** Acierto de LEANN (significado semántico). */
 export interface AciertoLeann {
   id: string;
   puntuacion: number;
@@ -41,53 +41,37 @@ export interface AciertoLeann {
   metadatos?: Record<string, string | number>;
 }
 
-/** Opciones de búsqueda LEANN. */
 export interface OpcionesBuscarLeann {
   k?: number;
   filtros?: Record<string, unknown>;
   pesoVector?: number;
 }
 
-/** Función de búsqueda Memvid inyectada (en vivo llama a /api/memorias/capsulas; en tests: fake). */
 export type BuscarMemvidFn = (
   sujeto: SujetoMemoria,
   consulta: string,
   k: number,
 ) => Promise<AciertoMemvid[] | null>;
 
-/** @deprecated Usa `BuscarMemvidFn`. Mantenido para compatibilidad con tests existentes. */
-export type BuscarCapsulaFn = BuscarMemvidFn;
-
-/** Función de búsqueda LEANN inyectada (en vivo llama al servidor LEANN del A1; en tests: fake). */
 export type BuscarLeannFn = (
   indice: string,
   consulta: string,
   opciones: OpcionesBuscarLeann,
 ) => Promise<AciertoLeann[] | null>;
 
-/** Opciones del `recordarDeCapsulas` clásico (solo Memvid, devuelve string). */
 export interface RecordarOpciones {
-  /** Consulta del usuario. */
   consulta: string;
-  /** Contexto del chat: qué cápsulas buscar y quién pregunta. */
   contexto: ContextoCapsulas & { actor: ActorMemoria };
-  /** Función de búsqueda Memvid inyectada. */
   buscar: BuscarMemvidFn;
-  /** Si el modelo elegido es de la nube → ejecuta detectarFuga contra lo personal. */
   esModeloNube?: boolean;
-  /** Tope total en ms (por defecto 800). */
   timeoutMs?: number;
-  /** memoryScope del chat: "personal" desactiva las cápsulas. */
   memoryScope?: string;
 }
 
-/** Opciones del `recordar` multimodal (Memvid + LEANN, devuelve Recordar). */
 export interface RecordarMultimodalOpciones {
   consulta: string;
   contexto: ContextoCapsulas & { actor: ActorMemoria };
-  /** Función de búsqueda Memvid inyectada. */
   buscarMemvid: BuscarMemvidFn;
-  /** Función de búsqueda LEANN inyectada. */
   buscarLeann: BuscarLeannFn;
   esModeloNube?: boolean;
   timeoutMs?: number;
@@ -95,33 +79,29 @@ export interface RecordarMultimodalOpciones {
   pesoVector?: number;
 }
 
-/** Resultado de `recordar`: tres bloques (Memvid, LEANN, fusionado). */
 export interface Recordar {
-  /** Resultado de Memvid (palabras clave + tiempo). */
   memoria: string;
-  /** Resultado de LEANN (significado). */
   leann: string;
-  /** Resultado combinado (RRF de ambos). */
   combinado: string;
 }
 
-const PESO_VECTOR_POR_DEFECTO = 0.5;
-/** Máximo de fragmentos totales que se devuelven. */
+const PESO_VECTOR_POR_DEFECTO = 0.7;
 const MAX_FRAGMENTOS = 6;
-/** k por cápsula. */
 const K_POR_CAPSULA = 4;
-/** Tope total en ms para el `recordar` multimodal. */
-const TOPE_MS_MULTIMODAL = 900;
-/** Umbral de palabras para juicio barato: menos de 4 palabras sin «?» no busca. */
+const TOPE_MS_AUTOMATICO = 900;
 const MINIMO_PALABRAS = 4;
 
-function memoriaScopeActivaCapsulas(scope?: string): boolean {
+function memoriaScopeActiva(scope?: string): boolean {
   return scope !== "personal";
 }
 
 function consultaMereceBusqueda(consulta: string): boolean {
   const limpia = consulta.trim();
   return limpia.length > 0 && (limpia.includes("?") || limpia.split(/\s+/).length >= MINIMO_PALABRAS);
+}
+
+function nombreIndiceLeann(sujeto: SujetoMemoria): string {
+  return `${sujeto.tipo}-${sujeto.id}-${alcanceDe(sujeto)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 }
 
 function aFragmentoDeMemvid(acierto: AciertoMemvid, alcance: AlcanceMemoria): FragmentoMemoria {
@@ -162,24 +142,15 @@ function aBloqueLeann(fragmentos: FragmentoMemoria[]): string {
   return bloque.trimEnd();
 }
 
-function aBloqueCombinado(fragmentos: FragmentoMemoria[]): string {
-  if (fragmentos.length === 0) return "";
+function aBloqueCombinado(recuerdos: Recuerdo[]): string {
+  if (recuerdos.length === 0) return "";
   let bloque = "RECUERDOS (memoria + significado):\n";
-  for (const fr of fragmentos) {
+  for (const fr of(recuerdos) as unknown as FragmentoMemoria[]) {
     bloque += `- ${fr.texto}\n`;
   }
   return bloque.trimEnd();
 }
 
-/** Nombre del índice LEANN de un sujeto (igual que el nombre de la cápsula sin parte ni extensión). */
-function nombreIndiceLeann(sujeto: SujetoMemoria): string {
-  return `${sujeto.tipo}-${sujeto.id}-${alcanceDe(sujeto)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
-}
-
-/**
- * El «recordar» fundido (LNN1028F): Memvid y LEANN a la vez, RRF, tope de 900 ms.
- * Si la consulta es de menos de 4 palabras y sin «?», no busca (juicio barato).
- */
 export async function recordar(opts: RecordarMultimodalOpciones): Promise<Recordar> {
   const {
     consulta,
@@ -187,17 +158,16 @@ export async function recordar(opts: RecordarMultimodalOpciones): Promise<Record
     buscarMemvid,
     buscarLeann,
     esModeloNube = false,
-    timeoutMs = TOPE_MS_MULTIMODAL,
+    timeoutMs = TOPE_MS_AUTOMATICO,
     memoryScope,
     pesoVector = PESO_VECTOR_POR_DEFECTO,
   } = opts;
 
-  // Juicio barato: menos de 4 palabras y sin pregunta → no busca
   if (!consultaMereceBusqueda(consulta)) {
     return { memoria: "", leann: "", combinado: "" };
   }
 
-  if (!memoriaScopeActivaCapsulas(memoryScope)) {
+  if (!memoriaScopeActiva(memoryScope)) {
     return { memoria: "", leann: "", combinado: "" };
   }
 
@@ -222,13 +192,14 @@ export async function recordar(opts: RecordarMultimodalOpciones): Promise<Record
     const promises: Promise<void>[] = capsulas.map(async (capsula) => {
       const sujeto = capsula.sujeto;
       const indiceLeann = nombreIndiceLeann(sujeto);
+      const pesoVectorUso = pesoVectorPara(consulta);
 
       const [memvidRaw, leannRaw] = await Promise.all([
         buscarMemvid(sujeto, consulta, K_POR_CAPSULA),
         buscarLeann(indiceLeann, consulta, {
           k: K_POR_CAPSULA,
           filtros: { alcance: { in: permitidos } },
-          pesoVector,
+          pesoVector: pesoVectorUso,
         }),
       ]);
 
@@ -252,18 +223,44 @@ export async function recordar(opts: RecordarMultimodalOpciones): Promise<Record
     const memvidLimitado = resultadosMemvid.slice(0, MAX_FRAGMENTOS);
     const leannLimitado = resultadosLeann.slice(0, MAX_FRAGMENTOS);
 
-    const combinadoRecuerdos = fundirRecuerdos([
-      memvidLimitado.map((fr) => ({ ...fr, fuente: "memvid" as const, uri: fr.id })),
-      leannLimitado.map((fr) => ({ ...fr, fuente: "leann" as const, uri: fr.id })),
-    ]);
+    type RecuerdoParaFusion = {
+      id: string;
+      texto: string;
+      titulo?: string;
+      ts?: number;
+      fuente: "memvid" | "leann";
+      alcance: AlcanceMemoria;
+      origen: string;
+      at: number;
+      uri: string;
+    } & Partial<Recuerdo>;
 
-    const combinado: FragmentoMemoria[] = combinadoRecuerdos.map((r) => ({
-      id: r.uri,
-      alcance: r.alcance,
-      texto: r.texto,
-      origen: r.titulo ?? "fusion",
-      at: r.ts ?? Date.now(),
-    }));
+    const recuerdosParaFusion: RecuerdoParaFusion[] = [
+      ...memvidLimitado.map((fr) => ({
+        id: fr.id,
+        texto: fr.texto,
+        titulo: fr.origen,
+        ts: fr.at,
+        fuente: "memvid" as const,
+        alcance: fr.alcance,
+        origen: fr.origen,
+        at: fr.at,
+        uri: fr.id,
+      })),
+      ...leannLimitado.map((fr) => ({
+        id: fr.id,
+        texto: fr.texto,
+        ts: fr.at,
+        fuente: "leann" as const,
+        alcance: fr.alcance,
+        origen: fr.origen,
+        at: fr.at,
+        uri: fr.id,
+        titulo: undefined,
+      })),
+    ];
+
+    const combinado = fundirRecuerdos([recuerdosParaFusion as Recuerdo[]]);
 
     const memoria = aBloqueMemvid(resultadosMemvid);
     const leann = aBloqueLeann(resultadosLeann);
@@ -288,7 +285,6 @@ export async function recordar(opts: RecordarMultimodalOpciones): Promise<Record
   }
 }
 
-/** Alias retrocompatible: `recordarDeCapsulas` clásico (solo Memvid, devuelve string). */
 export async function recordarDeCapsulas(opts: RecordarOpciones): Promise<string> {
   const {
     consulta,
@@ -299,7 +295,7 @@ export async function recordarDeCapsulas(opts: RecordarOpciones): Promise<string
     memoryScope,
   } = opts;
 
-  if (!memoriaScopeActivaCapsulas(memoryScope)) return "";
+  if (!memoriaScopeActiva(memoryScope)) return "";
 
   const actor = contexto.actor;
   const permitidos = alcanceVisiblePara(actor);

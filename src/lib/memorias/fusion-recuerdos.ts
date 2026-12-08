@@ -2,23 +2,17 @@
 // Contrato: architecture/leann-recuerdo-semantico.md §4 — capa PURA: sin red, sin disco,
 // sin procesos. La llama `recordar` (LNN1028F); referencia de la versión Python (LNN1028A2).
 
-import type { AlcanceMemoria } from "@/lib/nucleo/alcance-memoria";
+import type { AlcanceMemoria, FragmentoMemoria } from "@/lib/nucleo/alcance-memoria";
 
 /** De qué sistema salió el recuerdo. */
 export type FuenteRecuerdo = "memvid" | "leann";
 
 /** Un recuerdo candidato, tal como lo devuelven Memvid o LEANN. */
-export interface Recuerdo {
-  /** Dirección única del recuerdo (p. ej. «mv2://…»); vacía, manda la huella del texto. */
-  uri: string;
-  texto: string;
+export interface Recuerdo extends FragmentoMemoria {
+  fuente: FuenteRecuerdo;
   titulo?: string;
   ts?: number;
-  fuente: FuenteRecuerdo;
-  /** Puntuación original del sistema que lo trajo; en la salida va la fundida. */
   puntuacion?: number;
-  alcance: AlcanceMemoria;
-  /** Fuentes que lo trajeron: más de una si el dedupe lo fundió entre listas. */
   fuentes?: FuenteRecuerdo[];
 }
 

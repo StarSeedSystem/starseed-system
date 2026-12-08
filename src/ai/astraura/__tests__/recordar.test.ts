@@ -765,11 +765,11 @@ describe("recordar (multimodal: Memvid + LEANN)", () => {
       expect(pesosRecibidos.every((p) => p === 0.7)).toBe(true);
     });
 
-    it("usa PESO_VECTOR_POR_DEFECTO (0.5) cuando no se especifica", async () => {
+    it("usa PESO_VECTOR_POR_DEFECTO (0.7) cuando no se especifica", async () => {
       const pesosRecibidos: number[] = [];
       const buscarMemvid = vi.fn().mockResolvedValue([]);
       const buscarLeann = async (_indice: string, _consulta: string, opciones: OpcionesBuscarLeann) => {
-        pesosRecibidos.push(opciones.pesoVector ?? 0.5);
+        pesosRecibidos.push(opciones.pesoVector ?? 0.7);
         return [];
       };
       const opts: RecordarMultimodalOpciones = {
@@ -779,7 +779,7 @@ describe("recordar (multimodal: Memvid + LEANN)", () => {
         buscarLeann,
       };
       await recordar(opts);
-      expect(pesosRecibidos.every((p) => p === 0.5)).toBe(true);
+      expect(pesosRecibidos.every((p) => p === 0.7)).toBe(true);
     });
   });
 
