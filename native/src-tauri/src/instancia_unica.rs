@@ -307,6 +307,11 @@ mod pruebas {
         assert!(enviar_a_instancia_con_token(addr, AccionInstancia::Ping, &token));
         assert_eq!(mostradas.load(Ordering::SeqCst), 0);
         assert!(enviar_a_instancia_con_token(addr, AccionInstancia::Mostrar, &token));
+        // (SUP1208D) El servidor contesta «OK» y después muestra la ventana: la cuenta puede tardar un instante.
+        let limite = Instant::now() + Duration::from_secs(5);
+        while mostradas.load(Ordering::SeqCst) == 0 && Instant::now() < limite {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         assert_eq!(mostradas.load(Ordering::SeqCst), 1);
         assert!(!enviar_a_instancia_con_token(addr, AccionInstancia::Mostrar, "token-invalido"));
         assert_eq!(mostradas.load(Ordering::SeqCst), 1);
