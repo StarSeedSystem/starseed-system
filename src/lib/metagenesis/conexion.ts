@@ -189,8 +189,8 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
         const tipo = resultado.elegido.tipo;
         const desde = tipo === "mac"
             ? "tunel"
-            : tipo === "a1"
-                ? "a1"
+            : tipo === "motor-local" || tipo === "a1"
+                ? "motor-local"
                 : "entorno-alterno";
         return {
             fase: "conectado",
