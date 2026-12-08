@@ -421,7 +421,7 @@ def escritores_con_ergo(escritores, estado_frontera):
 
 def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas_mac=0, tope_mac=0,
               tope_runs=TOPE_RUNS_NUBE, por_run=TAREAS_POR_RUN, max_reabrir=REABRIR_POR_PASADA,
-              motivo_tope="", notas=None, potenciado=False):
+              motivo_tope="", notas=None, potenciado=False, mac_guardada=False):
     """PURA. Qué hacer con la nube: {"lanzar": n, "reabrir": [ids], "trabajadores": w, "por_que": str}.
 
     - En pausa o con los jobs al tope: nada, diciendo por qué es ese el tope (`motivo_tope`).
@@ -443,6 +443,8 @@ def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas
     reabrir = []
     if len(elegibles) < sitio:
         sobra_mac = max(0, int(listas_mac) - int(tope_mac))
+        if mac_guardada:
+            sobra_mac = int(listas_mac)  # Sin guardia: la Mac cede todo lo que tiene
         cupo = min(max_reabrir, sitio - len(elegibles), sobra_mac)
         candidatas = [t for t in (agotadas or [])
                       if (puede_reabrir_potenciada((reaperturas or {}).get(t), ahora) if potenciado
@@ -964,6 +966,17 @@ ESTADOS_CERRADOS_TRABAJO = {
 }
 ENCARGOS_POR_PASADA_MAX = 8
 ARCHIVOS_MAX_ENCARGO = 3
+
+
+def _es_error_transitorio(error: str) -> bool:
+    """PURA: clasifica si un error del empuje a GitHub es transitorio (se puede reintentar)
+    o definitivo (no se debe seguir reintentando)."""
+    error_lower = error.lower()
+    return (
+        "temporary failure" in error_lower
+        or "503" in error_lower
+        or "service unavailable" in error_lower
+    )
 
 
 def _entero(valor, defecto=0):
@@ -2017,6 +2030,14 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
             )
             if freno_frase:
                 tope = (vivos, freno_frase)
+            # (CAP1119B) Determinar si la Mac tiene guardia de disco o memoria activa
+            disco_gb = estado_mac.get("disco_gb")
+            retiene_arranques = estado_mac.get("retiene_arranques", False)
+            motivo_tope_str = str(estado_mac.get("motivo_tope") or "").lower()
+            hay_guardia_memoria = any(palabra in motivo_tope_str for palabra in ["swap", "ram", "memoria"])
+            mac_guardada = disco_gb is not None and disco_gb < 1.0 \
+                or retiene_arranques \
+                or hay_guardia_memoria
             plan = plan_nube(
                 nube["clases"].get("elegibles"),
                 agotadas,
@@ -2030,6 +2051,7 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
                 motivo_tope=tope[1],
                 notas=notas,
                 potenciado=pot_gh,
+                mac_guardada=mac_guardada,
             )
             if not pot_gh:
                 _q = pregunta_nube_gh(
