@@ -156,7 +156,7 @@ describe("comprobarConexion", () => {
                 sondas: { [PAGINA]: { ok: false, tipo: "no-es-motor", estado: 404 }, [MOTOR]: { ok: false, tipo: "sin-respuesta" }, [A1]: { ok: true } },
             }),
         );
-        expect(r).toMatchObject({ fase: "conectado", base: A1, desde: "a1", maquina: "A1" });
+        expect(r).toMatchObject({ fase: "conectado", base: A1, desde: "motor-local", maquina: "A1" });
     });
 
     it("dos motores en la tabla nueva, los dos caídos → sin-motor con los dos", async () => {
@@ -198,7 +198,7 @@ describe("comprobarConexion", () => {
                 sondas: { [PAGINA]: { ok: false, tipo: "no-es-motor", estado: 404 }, [MOTOR]: { ok: false, tipo: "sin-respuesta" }, [A1]: { ok: true } },
             }),
         );
-        expect(r).toMatchObject({ fase: "conectado", base: A1, desde: "a1", maquina: "A1" });
+        expect(r).toMatchObject({ fase: "conectado", base: A1, desde: "motor-local", maquina: "A1" });
     });
 
     it("tabla nueva ausente → comportamiento como hoy (tabla vieja)", async () => {

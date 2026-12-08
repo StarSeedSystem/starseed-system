@@ -3,7 +3,8 @@
 // BIB1201Bb-d1 · Producción StarSeed
 
 import { setEntityState, getEntityState, type EntityRef } from "@/lib/sync/entity-state";
-import { tokenVigente, type ServicioAlmacenamiento } from "@/lib/storage/carpetas-remotas";
+import { tokenVigente } from "@/lib/storage/carpetas-remotas";
+import type { ServicioAlmacenamiento } from "@/lib/storage/carpetas-vinculadas";
 
 export interface ManifiestoCapa {
   categorias: Categoria[];
@@ -129,9 +130,7 @@ export async function fetchCapasCuenta(userId: string, opts?: { refrescar?: bool
 
 export async function agregarCapaCuenta(
   userId: string,
-  capa: Omit<CapaCuenta, "id" | "manifiesto" | "estado" | "insignia"> & {
-    manifiesto: ManifiestoCapa | null;
-  }
+  capa: Omit<CapaCuenta, "insignia">
 ): Promise<CapaCuenta | null> {
   if (!userId) return null;
 
@@ -266,6 +265,7 @@ export interface ManifiestoConOrigen {
   driveId?: string;
   nodo?: string;
   canal?: string;
+  manifiestoUrl: string;
 }
 
 export async function cargarManifiestoPorOrigen(
@@ -415,7 +415,7 @@ export async function fusionarManifiestos(
 
   // Forzar retorno explícito para evitar inferencia de tipo
   const resultado: ManifiestoCapa = {
-    categorias: fusionadas,
+    categorias: fusionadas as unknown as Categoria[],
     version: VERSION,
     generado: new Date().toISOString(),
     origen: "ambos",
