@@ -8,6 +8,7 @@ import tempfile
 import time
 import unittest
 from datetime import datetime
+from unittest import mock
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 if DIRECTORIO not in sys.path:
@@ -189,6 +190,51 @@ class ArchivarColasAutoTest(unittest.TestCase):
         self._escribir_progreso({})
         movidas = archivar_colas_auto_terminales(self.olas, self.archivo)
         self.assertEqual(movidas, [])
+
+
+class LanzarTest(unittest.TestCase):
+    """(SUP1208B) `lanzar` arranca de verdad: las tareas pendientes SIEMPRE están ya en una cola fuente."""
+
+    def setUp(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "vigilante_guion_sup1208b", os.path.join(DIRECTORIO, "vigilante-enjambre.py"))
+        self.vig = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.vig)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.olas = tmp.name
+        self.ordenes = []
+        for nombre, valor in (("OLAS", self.olas), ):
+            p = mock.patch.object(self.vig, nombre, valor)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.object(self.vig.subprocess, "run", side_effect=lambda orden, **kw: self.ordenes.append(list(orden)))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _escribir(self, nombre, dato):
+        with open(os.path.join(self.olas, nombre), "w", encoding="utf-8") as f:
+            json.dump(dato, f)
+
+    def test_lanza_lo_pendiente_aunque_este_en_su_cola_fuente_y_en_otra_copia(self):
+        self._escribir("cola-fuente-1208.json", {"tareas": [{"id": "A1208A"}, {"id": "A1208B"}]})
+        self._escribir("cola-auto-1207-225437.json", [{"id": "A1208A"}])
+        self._escribir("progreso.json", {"A1208A": {"estado": "pendiente"}, "A1208B": {"estado": "commit"}})
+        nombre = self.vig.lanzar([{"id": "A1208A"}, {"id": "A1208B"}], 2)
+        self.assertTrue(nombre)
+        with open(os.path.join(self.olas, nombre), encoding="utf-8") as f:
+            cola = json.load(f)
+        cola = cola if isinstance(cola, list) else cola["tareas"]
+        self.assertEqual([t["id"] for t in cola], ["A1208A"])
+        self.assertEqual(len(self.ordenes), 1)
+        self.assertIn(os.path.join("starseed_memory_root", "olas", nombre), self.ordenes[0])
+
+    def test_sin_nada_pendiente_no_lanza(self):
+        self._escribir("progreso.json", {"A1208B": {"estado": "commit"}})
+        self.assertIsNone(self.vig.lanzar([{"id": "A1208B"}], 2))
+        self.assertEqual(self.ordenes, [])
 
 
 if __name__ == "__main__":

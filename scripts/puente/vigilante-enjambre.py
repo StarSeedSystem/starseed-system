@@ -45,7 +45,6 @@ from vigilante_logica import (
     ultima_salida,
 )
 from vigilante_enjambre import (
-    nombre_cola_auto_diaria,
     filtrar_tareas_nuevas,
     archivar_colas_auto_terminales,
 )
@@ -419,23 +418,6 @@ def _pendientes_sin_correcciones():
     return seleccionar_pendientes(colas, prog, asuntos, ahora=datetime.datetime.now())
 
 
-def _leer_colas_existentes():
-    """Lee todas las colas de código existentes (fuente y auto) y devuelve {nombre: tareas}."""
-    colas = {}
-    for f in os.listdir(OLAS):
-        if not f.startswith("cola-") or not f.endswith(".json"):
-            continue
-        try:
-            with open(os.path.join(OLAS, f), encoding="utf-8") as fp:
-                data = json.load(fp)
-        except Exception:
-            continue
-        tareas = data.get("tareas", data) if isinstance(data, dict) else data
-        if isinstance(tareas, list):
-            colas[f] = tareas
-    return colas
-
-
 def _leer_progreso():
     """Lee progreso.json."""
     try:
@@ -447,44 +429,23 @@ def _leer_progreso():
 
 
 def lanzar(tareas, trabajadores=None):
-    """Escribe/actualiza la cola auto diaria con las tareas filtradas (sin duplicados ni terminales)."""
+    """Escribe la cola auto de la tanda y arranca con ella el orquestador. Devuelve su nombre, o None si no queda
+    ninguna tarea que lanzar.
+
+    (SUP1208B) El 08-12 la Mac estuvo sin orquestador desde las 00:05 hasta mediodía: COL1201D-d1c quitaba aquí las
+    tareas «que ya están en otra cola», y lo están TODAS, porque `pendientes()` las lee de las colas fuente. La tanda
+    quedaba vacía y el canal repetía «relanzo con 20 en None». Aquí solo se quita lo que ya terminó, y cada tanda
+    vuelve a tener su archivo: el `control-<cola>` de una tanda muerta no le da órdenes a la siguiente (las copias
+    viejas las retira `higiene_colas`)."""
     trabajadores = trabajadores or TRABAJADORES
-
-    # Filtrar tareas que ya están en otras colas o tienen estado terminal
-    colas_existentes = _leer_colas_existentes()
-    progreso = _leer_progreso()
-    tareas_filtradas = filtrar_tareas_nuevas(tareas, progreso, colas_existentes)
-
-    if not tareas_filtradas:
+    tareas = filtrar_tareas_nuevas(tareas, _leer_progreso(), {})
+    if not tareas:
         return None
-
-    # Usar un solo archivo por día (YYYYMMDD)
-    nombre = nombre_cola_auto_diaria()
+    nombre = "cola-auto-%s.json" % time.strftime("%m%d-%H%M%S")
     ruta = os.path.join(OLAS, nombre)
-
-    # Si el archivo ya existe, leer tareas existentes y añadir las nuevas (sin duplicar)
-    tareas_existentes = []
-    if os.path.exists(ruta):
-        try:
-            with open(ruta, encoding="utf-8") as f:
-                data = json.load(f)
-            tareas_existentes = data.get("tareas", data) if isinstance(data, dict) else data
-            if not isinstance(tareas_existentes, list):
-                tareas_existentes = []
-        except Exception:
-            tareas_existentes = []
-
-    # Combinar evitando duplicados por id
-    ids_existentes = {str(t.get("id")) for t in tareas_existentes if isinstance(t, dict) and t.get("id")}
-    for t in tareas_filtradas:
-        tid = str(t.get("id"))
-        if tid and tid not in ids_existentes:
-            tareas_existentes.append(t)
-            ids_existentes.add(tid)
-
-    # Escribir archivo (atómico)
     tmp = ruta + ".tmp"
-    json.dump({"tareas": tareas_existentes}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(tareas, f, ensure_ascii=False, indent=1)
     os.replace(tmp, ruta)
 
     guion = os.path.join(RAIZ, "scripts", "puente", "lanzar-enjambre.sh")
@@ -927,6 +888,11 @@ def main():
                 callado_desde = None
                 tanda = cola[:tope]
                 nombre = lanzar(tanda, trabajadores)
+                if nombre is None:
+                    # (SUP1208B) No se lanzó nada: ni se anuncia ni se espera un arranque que no hubo.
+                    print("vigilante: lo pendiente ya terminó, no hay nada que lanzar", flush=True)
+                    time.sleep(INTERVALO_S)
+                    continue
                 _p.decir(
                     "orquestador parado con %d pendientes → relanzo con %d en %s"
                     % (len(cola), len(tanda), nombre),
