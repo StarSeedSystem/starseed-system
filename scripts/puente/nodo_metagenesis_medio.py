@@ -971,6 +971,36 @@ def ejecutar(a: Dict[str, Any], medio: str, raiz: str, seco: bool,
     return "nada", "acción desconocida: %s" % que
 
 
+def apartar_contabilidad_propia(raiz: str, sucio: str, sh=None, respaldo: Optional[str] = None,
+                                ahora: Optional[float] = None) -> bool:
+    """(DIR1207B) En un medio trabajador (no la Mac) el orquestador regenera su contabilidad al cerrar cada ola
+    (`PUENTE-DE-MANDO.md`, las reglas de los IDE, `memory/aprendizaje-olas.md`: `arbol_de_trabajo.PROPIAS`) y el
+    árbol queda sucio: el préstamo siguiente fallaba con «árbol con cambios sin commit: no arranco» (la Maggabox,
+    07-12, tres préstamos perdidos). Si TODO lo sucio es esa contabilidad, se copia a
+    `~/.starseed/nodo-metagenesis/contabilidad/<fecha>/` y se devuelve al estado del commit; nada más se toca.
+    True si se apartó algo (quien llama vuelve a mirar el árbol)."""
+    sh = sh or _sh
+    try:
+        import arbol_de_trabajo as A
+    except ImportError:
+        return False
+    mias, ajenas = A.repartir(sucio)
+    if ajenas or not mias:
+        return False
+    destino = os.path.join(respaldo or os.path.expanduser("~/.starseed/nodo-metagenesis/contabilidad"),
+                           time.strftime("%Y%m%d-%H%M%S", time.localtime(ahora or time.time())))
+    try:
+        for ruta in mias:
+            origen = os.path.join(raiz, ruta)
+            if os.path.isfile(origen):
+                os.makedirs(os.path.dirname(os.path.join(destino, ruta)), exist_ok=True)
+                shutil.copy2(origen, os.path.join(destino, ruta))
+    except OSError:
+        return False  # sin copia no se devuelve nada al commit
+    rc, _ = sh(["git", "checkout", "HEAD", "--"] + list(mias), cwd=raiz, tope=30)
+    return rc == 0
+
+
 def lanzar_cola(args: Dict[str, Any], medio: str, raiz: str) -> Tuple[str, str]:
     """Una cola llega a este medio por el camino que ya existe en él (nunca dos orquestadores)."""
     cola = str(args.get("cola") or "")
@@ -996,6 +1026,8 @@ def lanzar_cola(args: Dict[str, Any], medio: str, raiz: str) -> Tuple[str, str]:
     if orquestadores(lineas_ps()):
         return "nada", "ya hay un orquestador vivo en este medio"
     rc, sucio = _sh(["git", "status", "--porcelain"], cwd=raiz, tope=30)
+    if rc == 0 and sucio.strip() and apartar_contabilidad_propia(raiz, sucio):
+        rc, sucio = _sh(["git", "status", "--porcelain"], cwd=raiz, tope=30)
     if rc != 0 or sucio.strip():
         return "fallo", "árbol con cambios sin commit: no arranco"
     ruta = os.path.join(olas, cola + ".json")
