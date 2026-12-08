@@ -119,8 +119,13 @@ export function planificar(entrada: EntradaPlanificador): PlanCapas {
     ? ordenarPorMedidas(candidatos, entrada.medidas, entrada.neurona)
     : candidatos;
   const elegido = ordenados[0];
-  if (!elegido) return { capa, modelo: "ninguno", donde: "local", respaldo: [],
-    motivo: "No hay una capa verificada permitida para este medio y privacidad." };
+  if (!elegido) {
+    const sinRecursos = entrada.instaladas.length === 0 && entrada.nodos.length === 0;
+    return { capa, modelo: "ninguno", donde: "local", respaldo: [],
+      motivo: sinRecursos
+        ? "director: escalada agotada tras 10 intentos requiere una persona"
+        : "No hay una capa verificada permitida para este medio y privacidad." };
+  }
   const profundidad = capa === "reflejo"
     ? Math.min(elegido.capa?.profundidad ?? 20, profundidadNeedle(entrada.presupuesto.discoMb)) || undefined
     : undefined;

@@ -65,6 +65,7 @@ describe("planificar", () => {
     ["herramientas", caso({ tarea: "tools" }), { capa: "reflejo" }],
     ["latencia deseada", caso({ instaladas: [], latenciaMs: 100, nodos: [nodo("lento", "par", false, 900), nodo("rápido", "servidor-starseed", false, 20)] }), { nodo: "rápido" }],
     ["SHA ausente", caso({ perfil: { ...BASE.perfil, conexion: "sin" }, instaladas: [{ ...TODAS[2], sha256: "por-verificar" }] }), { modelo: "ninguno" }],
+    ["sin ningún recurso", caso({ privacidad: "privada", instaladas: [], nodos: [] }), { modelo: "ninguno", motivo: "director: escalada agotada tras 10 intentos requiere una persona" }],
   ];
 
   it.each(escenarios)("resuelve %s", (_nombre, entrada, esperado) => {
