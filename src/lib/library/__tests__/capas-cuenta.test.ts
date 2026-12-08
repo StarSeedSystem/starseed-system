@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { describe, it, expect } from "vitest";
 import {
   CAPAS_CUENTA_KEY,
@@ -107,10 +108,19 @@ describe("capas-cuenta · registro por cuenta", () => {
 describe("capas-cuenta · manifiesto", () => {
   it("valida la estructura del manifiesto", () => {
     expect(validarManifiesto({ entradas: [] })).toBe(true);
+=======
+// src/lib/library/__tests__/capas-cuenta.test.ts
+import { describe, it, expect } from "vitest";
+import { validarManifiesto } from "../capas-cuenta";
+
+describe("capas-cuenta", () => {
+  it("valida manifiesto correctamente", () => {
+>>>>>>> a116a4af7 (salvavidas · BIB1201Bc: trabajo del agente antes de las puertas (tsc / vitest))
     expect(validarManifiesto({ categorias: [] })).toBe(true);
     expect(validarManifiesto({})).toBe(false);
     expect(validarManifiesto(null)).toBe(false);
   });
+<<<<<<< HEAD
 
   it("normaliza entradas de BIB1201C con origen, tipo y tamaños", () => {
     const entradas = normalizarEntradas({
@@ -279,4 +289,6 @@ describe("capas-cuenta · estado honesto de la capa", () => {
     const estado = resolverEstadoCapa({ nodoEnLinea: true, driveConectado: true, error: "Sesión de Drive caducada." });
     expect(estado).toEqual({ tipo: "error", mensaje: "Sesión de Drive caducada." });
   });
+=======
+>>>>>>> a116a4af7 (salvavidas · BIB1201Bc: trabajo del agente antes de las puertas (tsc / vitest))
 });

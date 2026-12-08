@@ -1,4 +1,5 @@
 // src/lib/library/capas-cuenta.ts
+<<<<<<< HEAD
 // BIB1201B · «Capas de mi cuenta»: registro por cuenta con SOLO punteros y
 // lectura del árbol vivo (categorías → proyectos → etapas → archivos) desde el
 // manifiesto de cada capa. El contenido privado nunca va a Supabase: aquí solo
@@ -484,4 +485,28 @@ export function contarArchivos(arbol: CategoriaNodo[]): number {
     }
   }
   return total;
+=======
+// Lógica para gestionar las capas de la cuenta del usuario en la biblioteca
+// BIB1201Bb-d1 · Producción StarSeed
+
+export interface CapaCuenta {
+  id: string;
+  nombre: string;
+  manifiestoUrl: string; // URL al JSON con la estructura (categorías/proyectos/etapas/archivos)
+  tipo: "maggabox" | "drive" | "ambas" | "difiere";
+  ultimaSinc: string; // ISO
+}
+
+/** Obtiene las capas registradas para el usuario actual. */
+export async function fetchCapasCuenta(userId: string): Promise<CapaCuenta[]> {
+  // Punteros a entidad_state(user:<uid>,'library-capas')
+  // Simulado por ahora hasta cableado real
+  return [];
+}
+
+/** Valida la estructura de un manifiesto de capa. */
+export function validarManifiesto(data: any): boolean {
+  if (!data || typeof data !== "object") return false;
+  return Array.isArray(data.categorias);
+>>>>>>> a116a4af7 (salvavidas · BIB1201Bc: trabajo del agente antes de las puertas (tsc / vitest))
 }
