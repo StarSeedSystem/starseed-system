@@ -1,0 +1,93 @@
+{
+ "ola": "oracle-20261207",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "LNN1028Fb",
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "titulo": "Astraura · «recordar» funde Memvid y LEANN (y pregunta antes si hace falta)",
+   "archivos": [
+    "src/ai/astraura/recuerdos-capsulas.ts",
+    "src/ai/astraura/__tests__/recordar.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nEn `recuerdos-capsulas.ts` (de MVD1027F) añade `recordar(contexto, consulta)` y deja `recordarDeCapsulas` como alias: por cada cápsula de `capsulasParaContexto`, A LA VEZ `buscar` de Memvid y `buscarLeann` (filtros `{alcance: {in: alcanceVisiblePara(actor)}}`, `pesoVector = pesoVectorPara(consulta)`), luego `fundirRecuerdos`, `filtrarParaAlcance` y, si el modelo es de la nube, `detectarFuga`. Si la consulta es de menos de 4 palabras y sin pregunta, no busca (barato). Tope total 900 ms; lo que llegue tarde no entra. Pruebas: los dos responden, solo uno, ninguno.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261104-193945-LNN1028F`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261104-193945-LNN1028F:refs/remotes/origin/nube/a1-20261104-193945-LNN1028F\"` y `git cherry-pick --no-commit d0a2fd7f80df 8230fcc92004`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/recuerdos-capsulas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261104-193945-LNN1028F",
+   "dependencias_ya_en_main": [
+    "MVD1027F-d3",
+    "LNN1028A",
+    "LNN1028D2"
+   ]
+  },
+  {
+   "id": "OHS1020Ac",
+   "ola": "1020U",
+   "titulo": "OpenHands · cliente puro del Agent Server (conversaciones, mensajes, ejecutar, pausar, eventos y confirmación)",
+   "archivos": [
+    "src/lib/agentes/openhands-servidor.ts",
+    "src/lib/agentes/__tests__/openhands-servidor.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md (§2 y §7). La API del Agent Server ya está VERIFICADA: su descripción real (OpenAPI de la versión 1.7.1 instalada en el A1) está en docs/referencias/openhands-agent-server-1.7.1-openapi.json; búscala con grep, no la cargues entera. Escribe un cliente puro con `fetch` inyectado, `redirect: \"manual\"` y tope de tiempo: `salud()` (GET /health), `crearConversacion(cfg)` (POST /api/conversations, con los campos que pide su esquema), `enviarMensaje(id, texto)` (POST /api/conversations/{id}/events con el esquema de mensaje del archivo), `ejecutar(id)` (POST …/run), `pausar(id)` (POST …/pause), `eventos(id, desde?)` (GET …/events/search) y `politicaConfirmacion(id, politica)` (POST …/confirmation_policy). Usa SOLO rutas y campos que estén en ese archivo; si algo no está, no lo pongas. La clave del modelo la pasa quien llama y nunca aparece en errores. Por defecto, política de confirmación que pide permiso antes de acciones (los agentes no actúan sin aprobación). Pruebas con fetch simulado de cada función y de los errores. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40404199319`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40404199319:refs/remotes/origin/nube/40404199319\"` y `git cherry-pick --no-commit 7b9618349a98 9c3256a7948d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/agentes/__tests__/openhands-servidor.test.ts, src/lib/agentes/openhands-servidor.ts, src/lib/integrations/__tests__/openhands-conector.test.ts, src/lib/integrations/clients/openhands.ts, src/lib/integrations/registry.ts, src/lib/integrations/run.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40404199319"
+  },
+  {
+   "id": "MOV1026Ab",
+   "ola": "Verificación 1026",
+   "titulo": "Motor de movimiento: el cuerpo que se manda a /api/movimiento/generar cumple su contrato",
+   "archivos": [
+    "src/lib/avatares/movimiento/motor.ts",
+    "src/lib/avatares/movimiento/__tests__/contrato-generar.test.ts"
+   ],
+   "depende": [],
+   "importancia": "normal",
+   "prompt": "Verificado por Claude en localhost:9002 el 2026-10-26: TODAS las peticiones del motor de movimiento a POST /api/movimiento/generar responden 400, así que los niveles «vivo» y «fluido» (Kimodo) nunca funcionan y el avatar siempre cae al clip procedural. Causa: `pedirAKimodo` en src/lib/avatares/movimiento/motor.ts manda {prompt, emocion, energia, duracionMs, bucle, nivel}, y la ruta src/app/api/movimiento/generar/route.ts exige {prompt (texto no vacío, ≤ 300), esqueleto ('smplx22' | 'soma30' | 'g1-34'), segundos (número entre 0,5 y 10), semilla (entero, opcional)}.\n\nHaz SOLO esto en motor.ts: el cuerpo pasa a ser {prompt: g.prompt.trim().slice(0, 300), esqueleto: 'smplx22', segundos: el de g.duracionMs/1000 (2,4 si no viene) acotado a [0,5, 10] y redondeado a 2 decimales, semilla: el mismo hash del prompt que usa generarClipProcedural (sácalo a una función pura y úsala en los dos sitios)}. NO toques el freno de la vía (caché por gesto, peticiones compartidas, máximo 2 en vuelo, pausa con Retry-After: kimodoEnPausaHasta / reiniciarFrenoKimodo) ni la ruta.\n\nPrueba nueva src/lib/avatares/movimiento/__tests__/contrato-generar.test.ts (// @vitest-environment jsdom; mockea '@/lib/aurora/voz-starseed/capacidades' con detectarCapacidades: async () => ({}) y capacidadesEnCache: () => null, como en __tests__/freno-kimodo.test.ts; vi.stubGlobal('fetch', …); reiniciarFrenoKimodo() en beforeEach): con moverAvatar(g, {nivel:'vivo'}) el cuerpo enviado tiene exactamente esas cuatro claves; duracionMs 200 → segundos 0.5; 60000 → 10; sin duración → 2.4; un prompt de 400 caracteres llega con 300; la semilla es un entero estable para el mismo prompt. Las pruebas de freno-kimodo.test.ts deben seguir en verde. Como mucho 120 líneas nuevas por archivo; comentarios en español; nada de any.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40284003578`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40284003578:refs/remotes/origin/nube/40284003578\"` y `git cherry-pick --no-commit 29290d09d565 faf7bbe4921a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/avatares/movimiento/__tests__/contrato-generar.test.ts, src/lib/avatares/movimiento/motor.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40284003578"
+  },
+  {
+   "id": "SGO1024Fc",
+   "ola": "1024S",
+   "titulo": "Malla · la ficha propia de la neurona también lleva su voz medida (medirFichaPropia)",
+   "archivos": [
+    "src/components/brains/device-network-panel.tsx",
+    "src/components/brains/__tests__/ficha-propia-voz.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Hallado por VZF1015Q (2026-10-24): medirFichaPropia (src/components/brains/device-network-panel.tsx:~231) construye CapacidadesNodo sin la voz; debe pasar `voz: vozMedida(leerMedidas(), {neurona, ahora})` (src/lib/network/capacidades-nodo.ts y src/lib/aurora/medidas-voz.ts). Sin medidas, el campo no aparece. Prueba con testing-library y medidas simuladas. Máximo 120 líneas nuevas por archivo.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40404199319`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40404199319:refs/remotes/origin/nube/40404199319\"` y `git cherry-pick --no-commit fbfe4ca4d65f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/brains/__tests__/ficha-propia-voz.test.tsx, src/components/brains/device-network-panel.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40404199319"
+  },
+  {
+   "id": "IMG1020Bb",
+   "ola": "1020U",
+   "titulo": "ComfyUI · cliente puro: enviar el flujo, seguir el historial, bajar por /view y leer los checkpoints",
+   "archivos": [
+    "src/lib/imagenes/adaptadores/comfyui-cliente.ts",
+    "src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Cliente puro con `fetch`, reloj y espera inyectados y `redirect: \"manual\"` (como `src/lib/protomolecula/servicio-local.ts`): `POST {base}/prompt` con `{prompt: flujo, client_id}` → `prompt_id`; si vuelven `node_errors` o `error`, texto legible en español; sigue `GET {base}/history/{prompt_id}` hasta que haya `outputs` (con tope de tiempo y `POST {base}/interrupt` al cancelar); saca las imágenes `{filename, subfolder, type}` y arma `{base}/view?…` con URLSearchParams; `checkpointsDisponibles()` lee `GET {base}/object_info/CheckpointLoaderSimple` (`input.required.ckpt_name[0]`); `salud()` lee `GET {base}/system_stats` (dispositivos y VRAM). Pruebas con fetch simulado: éxito, node_errors, tiempo agotado, sin checkpoints. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit c63c9bc4088c 414c8c6f8505`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts, src/lib/imagenes/adaptadores/comfyui-cliente.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "IMG1020A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  },
+  {
+   "id": "IMG1020Ac",
+   "ola": "1020U",
+   "titulo": "ComfyUI · plantillas puras de flujo (texto a imagen, imagen a imagen, escalado y variaciones por formato de publicación)",
+   "archivos": [
+    "src/lib/imagenes/flujos-comfyui.ts",
+    "src/lib/imagenes/__tests__/flujos-comfyui.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2: un ComfyUI real exige el GRAFO del flujo en formato API: objeto `{\"<id>\": {class_type, inputs}}` con enlaces `[\"<id>\", <salida>]`. Escribe constructores puros: `textoAImagen` (CheckpointLoaderSimple → CLIPTextEncode positivo y negativo → EmptyLatentImage → KSampler → VAEDecode → SaveImage), `imagenAImagen` (LoadImage → VAEEncode → KSampler con `denoise`), `escalar` (LoadImage → ImageScaleBy) y `variaciones` (el mismo flujo con N semillas que da quien llama). Formatos de publicación 1:1, 4:5, 9:16 y 16:9 con lados múltiplos de 8, cerca de 1 megapíxel (y una variante de ~0,26 MP para modelos de la gama SD 1.5). Lista blanca de nodos del núcleo (ningún nodo personalizado), muestreadores `euler`, `euler_ancestral`, `dpmpp_2m`, `dpmpp_sde` y planificadores `normal`, `karras`, `simple`; parámetros acotados (pasos 1–60, cfg 1–15, lado ≤ 2048) con error legible si no. Pruebas: cada formato respeta su proporción (±2 %) y múltiplos de 8; todos los enlaces apuntan a nodos que existen; ningún class_type fuera de la lista. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit 16ae7de0e059 4fa413e1e061`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/media/__tests__/media-gen-comfyui.test.ts, src/ai/astraura/media/media-gen.ts, src/lib/imagenes/__tests__/flujos-comfyui.test.ts, src/lib/imagenes/flujos-comfyui.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  }
+ ]
+}
