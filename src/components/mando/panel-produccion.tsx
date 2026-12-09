@@ -1,20 +1,142 @@
 "use client";
 
-/**
- * Tarjeta «Producción» del panel de Publicación (Ola 1005R · PRD1005I)
- * ─────────────────────────────────────────────────────────────────────────────
- * Contrato `architecture/director-produccion.md` §7: el lote en curso puerta a
- * puerta (verde · ámbar · rojo · omitida), los medios con el `sha` que sirven,
- * las últimas 10 publicaciones y reversiones, el modo y los botones
- * Pausar/Reanudar, Vetar y activar/apartar puentes. Sondea
- * `/api/mando/produccion` cada 5 s, pero solo con la pestaña visible.
- */
-
 import { InterruptorAutopublicacion } from "@/components/mando/interruptor-autopublicacion";
 import { useCallback, useEffect, useState } from "react";
-import { CircleSlash, Factory, Pause, Play } from "lucide-react";
+import {
+    Check,
+    CircleSlash,
+    Factory,
+    Pause,
+    Play,
+    RefreshCw,
+} from "lucide-react";
 
 import type { ProduccionConfig } from "@/lib/mando/director-config";
+
+export type EstadoPuerta = "ok" | "falla" | "corriendo" | "omitida";
+
+interface CasoVista {
+    id: string;
+    nombre: string;
+    fase: string;
+    estado: string;
+    prueba?: string;
+    siguiente?: string;
+    puertas?: Array<{ nombre: string; estado: EstadoPuerta; detalle?: string }>;
+}
+
+interface CasosResponse {
+    casos: CasoVista[];
+    generado?: string;
+    error?: string;
+}
+
+const FASES: Record<string, string> = {
+    idea: "#00F0FF",
+    guion: "#10B981",
+    storyboard: "#FFB846",
+    bocetos: "#F59E0B",
+    produccion: "#3B82F6",
+    entrega: "#8B5CF6",
+};
+
+const estadoClase: Record<EstadoPuerta, string> = {
+    ok: "bg-emerald-400",
+    falla: "bg-red-400",
+    corriendo: "bg-amber-400",
+    omitida: "bg-zinc-600",
+};
+
+function EstadoBadge({ estado }: { estado: EstadoPuerta }) {
+    return (
+        <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${estadoClase[estado]} text-white`}
+            aria-label={estado}
+        >
+            {estado}
+        </span>
+    );
+}
+
+function FaseBadge({ fase }: { fase: string }) {
+    const color = FASES[fase] || "#6B7280";
+    return (
+        <span
+            className="rounded-full px-2 py-0.5 text-[10px] font-medium text-white"
+            style={{ backgroundColor: color }}
+        >
+            {fase}
+        </span>
+    );
+}
+
+function TarjetaCaso({
+    caso,
+    onAccion,
+}: {
+    caso: CasoVista;
+    onAccion: (id: string, accion: string) => void;
+}) {
+    return (
+        <li
+            data-testid={`caso-${caso.id}`}
+            className="rounded-lg border border-white/10 bg-black/30 p-3"
+        >
+            <div className="flex items-start justify-between gap-2">
+                <div className="flex-1">
+                    <h4 className="text-xs font-semibold text-white">{caso.nombre}</h4>
+                    <div className="mt-1.5 flex items-center gap-2">
+                        <span className="font-mono text-[10px] text-white/50">{caso.id}</span>
+                        <FaseBadge fase={caso.fase} />
+                    </div>
+                </div>
+                {caso.puertas && caso.puertas.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                        {caso.puertas.map((p) => (
+                            <EstadoBadge key={p.nombre} estado={p.estado} />
+                        ))}
+                    </div>
+                )}
+            </div>
+            <div className="mt-2 flex items-center gap-2 text-[10px] text-white/50">
+                <span className="uppercase tracking-wide">estado:</span>
+                <EstadoBadge estado={caso.estado as EstadoPuerta} />
+            </div>
+            {caso.prueba && (
+                <p className="mt-1.5 text-xs text-white/60">{caso.prueba}</p>
+            )}
+            {caso.siguiente && (
+                <p className="mt-1 text-xs text-amber-300/80">{caso.siguiente}</p>
+            )}
+            <div className="mt-2 flex items-center gap-1.5">
+                <button
+                    type="button"
+                    onClick={() => onAccion(caso.id, "si")}
+                    className="cursor-pointer rounded-md bg-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-200 hover:bg-emerald-500/30"
+                    aria-label="Aprobar caso"
+                >
+                    ✓ Si
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onAccion(caso.id, "cambios")}
+                    className="cursor-pointer rounded-md bg-cyan-500/20 px-2 py-0.5 text-[10px] font-medium text-cyan-200 hover:bg-cyan-500/30"
+                    aria-label="Añadir cambios"
+                >
+                    ✏️ Cambios
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onAccion(caso.id, "pausa")}
+                    className="cursor-pointer rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-200 hover:bg-amber-500/30"
+                    aria-label="Pausar caso"
+                >
+                    ⏸ Pausa
+                </button>
+            </div>
+        </li>
+    );
+}
 
 export type EstadoPuerta = "ok" | "falla" | "corriendo" | "omitida";
 
