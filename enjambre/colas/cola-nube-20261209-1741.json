@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CON1206C",
+   "ola": "CON1206",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/relevo_medios.py",
+    "scripts/puente/mcp_director.py",
+    "scripts/puente/test_sincronizar_contactos_con1206c.py"
+   ],
+   "titulo": "Canal «Contactos y difusión»: sincronizador, relevo de medios y puerta MCP",
+   "prompt": "Maggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nQue los mensajes del canal `contactos` se sincronicen igual que los de los otros tres:\n1) `sincronizador_direccion.py`: el canal entra en todas sus pasadas (hilo local ↔ Hermes ↔ Telegram ↔ Antigravity ↔ espejo), con los mismos topes y deduplicación. Si su sesión de Hermes o su chat de Antigravity aún no existen (ids vacíos en `~/.starseed/canales-direccion.json`), el sincronizador sabe crearlos como hace con los demás y guarda el id; si no sabe, lo deja dicho en su informe.\n2) `relevo_medios.py`: el canal tiene relevo como los demás.\n3) `mcp_director.py` (y `mcp_director_metagenesis.py` / `mcp_director_ordenes.py` si validan el canal): `director_leer`, `director_decir`, `director_bandeja` y `director_responder` aceptan `canal=\"contactos\"`.\n4) Prueba con carpetas temporales y sin red: un mensaje escrito en el hilo `contactos` se reparte a los medios configurados y no aparece en los otros canales; la puerta MCP acepta el canal nuevo y rechaza uno inventado.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (usa carpetas temporales e inyecta dependencias). No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres pruebas. Datos de personas reales NUNCA en el repositorio: solo en el almacén privado del alcance. Nada se envía a nadie sin aprobación humana. No instales nada en el A1 ni apliques migraciones: eso lo hace la dirección."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "CON1206C"
+  ]
+ }
+}
