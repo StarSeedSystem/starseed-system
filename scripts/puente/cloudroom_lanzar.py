@@ -140,8 +140,8 @@ def medianoche(ahora):
     return time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
 
 
-def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope_dia=TOPE_DIA, potenciado=False):
-    """PURA. {"hoy", "quedan", "motivo", "por_dia"}: cuántos hilos caben AHORA sin agotar el ciclo.
+def ritmo(registro, ahora, total=100, usados_cuenta=0, fuente_uso="registro", max_vivos=MAX_VIVOS, tope_dia=TOPE_DIA, potenciado=False):
+    """PURA. {"hoy", "quedan", "motivo", "por_dia", "fuente_uso"}: cuántos hilos caben AHORA sin agotar el ciclo.
 
     Cada hilo cuenta 30 días (ventana móvil); lo usado es lo mayor entre el registro y lo que diga la
     cuenta.
@@ -157,7 +157,7 @@ def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope
     usados = max(len(ventana), int(usados_cuenta or 0))
     quedan = max(0, int(total) - usados)
     if quedan <= 0:
-        return {"hoy": 0, "quedan": 0, "por_dia": 0.0,
+        return {"hoy": 0, "quedan": 0, "por_dia": 0.0, "fuente_uso": fuente_uso,
                 "motivo": "sin cupo: %d de %d hilos de la nube usados en %d días" % (usados, total, CICLO_DIAS)}
     vivos = len(abiertos(registro))
     hoy_ya = sum(1 for t in ventana if t >= medianoche(ahora))
@@ -167,12 +167,12 @@ def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope
     reparto = "quedan %d para %.0f día(s): %s, tope %d" % (
         quedan, dias, ("%d al día" % por_dia) if por_dia >= 1 else ("1 cada %.0f días" % (1 / por_dia)), int(tope_dia))
     if vivos >= max_vivos:
-        return {"hoy": 0, "quedan": quedan, "por_dia": por_dia,
+        return {"hoy": 0, "quedan": quedan, "por_dia": por_dia, "fuente_uso": fuente_uso,
                 "motivo": "sin cupo ahora: %d hilos abiertos (tope %d)" % (vivos, max_vivos)}
     if potenciado:
         # (1103 · U) Potenciado por Alex: lo que queda del ciclo, sin reparto por día (el tope a la vez sigue).
         hoy = max(0, min(quedan, max_vivos - vivos))
-        return {"hoy": hoy, "quedan": quedan, "por_dia": por_dia, "potenciado": True,
+        return {"hoy": hoy, "quedan": quedan, "por_dia": por_dia, "fuente_uso": fuente_uso, "potenciado": True,
                 "motivo": "potenciado: caben %d ahora (quedan %d del ciclo, sin reparto por día)" % (hoy, quedan)}
     if por_dia >= 1:
         hoy = int(por_dia) - hoy_ya
@@ -180,7 +180,7 @@ def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope
         hoy = 1 if not hoy_ya and (not ventana or ahora - ventana[-1] >= DIA_S / por_dia) else 0
     hoy = max(0, min(hoy, quedan, max_vivos - vivos))
     motivo = ("caben %d (%s)" % (hoy, reparto)) if hoy else ("sin cupo hoy: ya van %d hoy (%s)" % (hoy_ya, reparto))
-    return {"hoy": hoy, "quedan": quedan, "por_dia": por_dia, "motivo": motivo}
+    return {"hoy": hoy, "quedan": quedan, "por_dia": por_dia, "fuente_uso": fuente_uso, "motivo": motivo}
 
 
 def frena_el_ritmo(n_ids, r):
@@ -297,13 +297,35 @@ def elegir_modelo(estado, preferido=""):
     return CM.modelo_fijado(estado, preferido) or (pares[0] if pares else ("", ""))
 
 
-def uso_cuenta(estado, ahora):
-    """PURA: (total, usados) del ciclo según `cloud status` (el lector del medidor de créditos)."""
+def uso_cuenta(estado, ahora, run=None, cli=None):
+    """(total, usados, fuente_uso) del ciclo según `cloud status` y, si falta, hilos de la nube.
+    `fuente_uso`: "planUsage" | "hilos" | "registro". No es PURA si se pasan `run` y `cli`."""
     import medidor_cloudroom as M
 
-    ventanas = M.interpretar(estado or {}, {}, [], datetime.fromtimestamp(ahora, timezone.utc))["ventanas"]
+    ahora_dt = datetime.fromtimestamp(ahora, timezone.utc)
+    ventanas = M.interpretar(estado or {}, {}, [], ahora_dt)["ventanas"]
     v = next((x for x in ventanas if x.get("id") == "cloudroom_30d"), {})
-    return int(v.get("total") or M.CUPO_GRATIS), int(v.get("usado") or 0)
+    total = int(v.get("total") or M.CUPO_GRATIS)
+    usados_plan = v.get("usado")
+
+    if usados_plan is not None:
+        return total, int(usados_plan), "planUsage"
+
+    if run is not None and cli is not None:
+        try:
+            hilos_json, err = _json_cli(run, [cli, "thread", "list", "--json", "--include-archived", "--include-hidden"])
+            if hilos_json is not None:
+                hilos = hilos_json if isinstance(hilos_json, list) else hilos_json.get("threads", []) if isinstance(hilos_json, dict) else []
+                hilos = [h for h in hilos if isinstance(h, dict)]
+                ventanas2 = M.interpretar(estado or {}, {}, hilos, ahora_dt)["ventanas"]
+                v2 = next((x for x in ventanas2 if x.get("id") == "cloudroom_30d"), {})
+                usados_hilos = v2.get("usado")
+                if usados_hilos is not None:
+                    return total, int(usados_hilos), "hilos"
+        except Exception:
+            pass
+
+    return total, 0, "registro"
 
 
 def id_peticion(tid, n, k=0):
@@ -767,7 +789,8 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                          "sin modelos en la nube para esta cuenta (%s)" % (err or "conecta un agente en la app"))
         return res
     pot = _potenciado()
-    r = ritmo(registro, ahora, *uso_cuenta(estado, ahora), potenciado=pot)
+    total, usados_cuenta, fuente_uso = uso_cuenta(estado, ahora, run, cli)
+    r = ritmo(registro, ahora, total, usados_cuenta, fuente_uso, potenciado=pot)
     res.update(quedan=r["quedan"], hoy=r["hoy"])
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
