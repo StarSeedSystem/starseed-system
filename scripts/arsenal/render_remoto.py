@@ -222,7 +222,7 @@ def copiar_desde_nodo(nodo: str, ruta_remota: str, ruta_local: str, timeout: int
     """Copia un archivo desde el nodo remoto usando scp o método equivalente."""
     if nodo == "mac":
         try:
-            if os.path.isfile(ruta_local):
+            if os.path.isdir(ruta_local):
                 return 0, ""
             return 1, "ruta local no existe"
         except Exception as e:
