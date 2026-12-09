@@ -1,0 +1,36 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "EJM1207C",
+   "ola": "EJM1207",
+   "prioridad": "80",
+   "capacidad": "alta",
+   "titulo": "Siembra idempotente de la cuenta de estudio en local",
+   "archivos": [
+    "scripts/ejemplos/"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/ejemplos-sistema-1207.md (reglas de la §2, obligatorias). Escribe scripts/ejemplos/sembrar-estudio (TypeScript o Node, como los scripts del repo) que en localhost crea la cuenta de estudio con varios perfiles y carga los datos de src/lib/ejemplos/estudio/ por las mismas APIs o tablas que usa el OS, de forma idempotente, y un modo --limpiar que lo quita. Solo contra el servidor y la base local (Supabase local si hace falta, carpeta supabase/); si detecta una URL de producción, se niega. Credenciales de prueba solo en el archivo de semillas o de ejemplo del proyecto, nunca claves reales. Prueba: sembrar, comprobar en el navegador local que cada función de la §1 muestra los datos, limpiar, volver a sembrar.",
+   "dependencias_ya_en_main": [
+    "EJM1207B"
+   ]
+  },
+  {
+   "id": "CLR1208A",
+   "ola": "cloudroom-1208",
+   "titulo": "Cloudroom: créditos reales y desglose por hilo (módulo puro)",
+   "archivos": [
+    "scripts/puente/cloudroom_creditos_1208.py",
+    "scripts/puente/test_cloudroom_creditos_1208.py"
+   ],
+   "depende": [],
+   "prompt": "En scripts/puente/cloudroom_creditos_1208.py escribe un módulo PURO (sin red, sin disco, sin reloj, sin subprocess) que interprete la salida real de `room-cli usage`.\n\nFORMAS REALES MEDIDAS HOY (2026-12-08):\n- `usage --json` -> {\"plan\":\"free\",\"credits\":151,\"credits_limit\":1000,\"resets_at\":\"2026-12-24T00:00:00.000Z\",\"extra_credits\":0,\"extra_credits_total\":0}\n- `usage --threads --json` -> lo mismo + {\"history\":{\"since\":\"...\",\"credits\":0,\"threads\":0,\"top\":[]}}. Cada elemento de `top` trae el hilo y sus créditos; los nombres de campo varían (threadId/thread_id/id, credits/creditos, title/titulo): no inventes, acepta los que vengan.\n- `usage --days --json` -> + {\"history\":{\"days\":[{\"day\":\"2026-12-08\",\"credits\":0}],\"last7\":0,\"before7\":152,\"categories\":[],\"idleBurn\":0}}\n\nFUNCIÓN: `leer_creditos(usage, por_hilos, registro, ahora)` -> dict con:\n- plan: str; usado: número o None; limite: número o None; restante: max(0, limite-usado) o None; pct: 1 decimal o None; reinicia: ISO o None; extra: número o None.\n- dias: lista de {\"dia\",\"creditos\"} (máx 7) de history.days.\n- ultimos7 y antes7: números o None (history.last7 / before7).\n- por_hilo: lista de {\"hilo\",\"tarea\",\"ola\",\"harness\",\"modelo\",\"creditos\",\"resultado\"} cruzando history.top con las filas de `registro` por `hilo`; si no hay match, tarea/ola/harness/modelo/resultado vacíos; credits del top.\n- fuente: \"CLI Cloudroom · usage\"; ok: bool; error: str o None.\nSi `usage` no es dict o no trae `credits` numérico (no bool) -> ok False, error \"usage sin créditos\" y NO inventes cifras. Si `registro` no es lista -> [].\n\nPRUEBAS en scripts/puente/test_cloudroom_creditos_1208.py (pytest, assert, sin red): 1) forma real -> 151/1000, pct 15.1, reinicia 2026-12-24, antes7 152; 2) usage vacío -> ok False y sin cifras; 3) top con hilo que coincide con registro -> tarea/ola/harness correctos; 4) top con campos ausentes -> no lanza.\n\nCriterio: `python3 -m pytest -q scripts/puente/test_cloudroom_creditos_1208.py` en verde. Sin dependencias nuevas. ≤120 líneas por archivo."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CLR1208A"
+  ]
+ }
+}
