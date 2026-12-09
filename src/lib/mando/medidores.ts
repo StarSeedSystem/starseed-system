@@ -37,6 +37,9 @@ import {
     estadoCreditos,
     type DocCreditos,
     leerExtrasCloudroom,
+    leerCreditosCloudroom,
+    textoCreditosCloudroom,
+    type CloudroomCreditos,
     type CloudroomHilo,
     type CloudroomResumen,
 } from "./creditos-pago-tipos";
@@ -3799,6 +3802,13 @@ const busca = d.buscarCapacidad;
                             if (crResumen.sin_registro > 0) resumenPartes.push(`${crResumen.sin_registro} sin registro`);
                             if (resumenPartes.length > 0) {
                                 ficha.push({ etiqueta: "Resumen", valor: resumenPartes.join(" · ") });
+                            }
+                        }
+                        const cred = leerCreditosCloudroom(extras);
+                        if (cred) {
+                            const texto = textoCreditosCloudroom(cred, ahoraMs);
+                            if (texto) {
+                                ficha.push({ etiqueta: "Créditos", valor: texto });
                             }
                         }
                     }

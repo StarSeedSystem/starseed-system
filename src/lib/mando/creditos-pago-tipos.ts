@@ -37,6 +37,45 @@ export interface CloudroomExtras {
   hilos?: CloudroomHilo[];
 }
 
+export interface CloudroomCreditos {
+  usado: number;
+  limite: number;
+  restante: number;
+  pct: number;
+  reinicia: string | null;
+  extra: number;
+  ultimos7: number;
+  antes7: number;
+}
+
+function esCloudroomCreditos(x: unknown): x is CloudroomCreditos {
+  if (!x || typeof x !== "object") return false;
+  const o = x as Record<string, unknown>;
+  return (
+    typeof o.usado === "number" &&
+    typeof o.limite === "number" &&
+    typeof o.restante === "number"
+  );
+}
+
+export function leerCreditosCloudroom(extras: Record<string, unknown> | undefined): CloudroomCreditos | null {
+  if (!extras) return null;
+  const c = extras.creditos;
+  if (!esCloudroomCreditos(c)) return null;
+  return c;
+}
+
+export function textoCreditosCloudroom(creditos: CloudroomCreditos | null, ahora: number): string | null {
+  if (!creditos) return null;
+  const parte = `${creditos.usado}/${creditos.limite} · quedan ${creditos.restante}`;
+  const dias = Math.floor((creditos.reinicia ? Date.parse(creditos.reinicia) - ahora : 0) / (24 * 60 * 60 * 1000));
+  const info7dias = creditos.ultimos7 === 0 ? " · 0 en 7 días" : "";
+  const reinicio = creditos.reinicia
+    ? ` · reinicia ${fmt(new Date(creditos.reinicia), { day: "numeric", month: "short" })}`
+    : "";
+  return parte + info7dias + reinicio;
+}
+
 function esCloudroomResumen(x: unknown): x is CloudroomResumen {
   if (!x || typeof x !== "object") return false;
   const o = x as Record<string, unknown>;
