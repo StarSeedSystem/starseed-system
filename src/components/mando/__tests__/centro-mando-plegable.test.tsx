@@ -18,6 +18,11 @@ const sinRed = vi.fn(async () => {
     throw new Error("sin red en las pruebas");
 });
 
+// Mock EspaciosNodos para que no haga fetch
+vi.mock("@/components/mando/EspaciosNodos", () => ({
+    EspaciosNodos: () => <div data-testid="espacios-nodos-mock" />,
+}));
+
 // El módulo instala su guardia de lecturas al importarse (envuelve window.fetch
 // EN LA IMPORTACIÓN): se pisa el fetch antes de que el módulo llegue.
 vi.stubGlobal("fetch", sinRed);

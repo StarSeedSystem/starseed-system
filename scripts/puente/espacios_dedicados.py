@@ -488,6 +488,69 @@ def pasar_por_gobernador(decision, medidas=None, d=None, vuelta_fn=None):
     return dict(decision, retener_arranques=False, retener_hasta=0, espacio=None)
 
 
+def estado_json(d=None):
+    """Devuelve el estado completo de espacios, nodos y límites de Claude como JSON."""
+    sol = leer(d)
+    vivas = [s for s in sol if s.get("estado") in VIVOS]
+    
+    # Medir nodos
+    nodos = sorted({n for s in vivas for n in (s["nodos"] if s["estado"] == "pendiente" else [s.get("nodo") or "mac"])})
+    if not nodos:
+        nodos = list(NODOS)
+    medidas = medir(nodos)
+    
+    # Leer límite de Claude (equipo-claude)
+    limite_claude = None
+    try:
+        import equipo_claude as _EQ
+        ahora = time.time()
+        hasta = _EQ.limite_hasta(ahora=ahora)
+        limite_claude = {
+            "hasta": hasta,
+            "texto": _EQ.fin_de_limite(ahora=ahora) if hasta else None,
+        }
+    except Exception:
+        pass
+    
+    # Leer límites-claude.json (sesión, semana, Fable)
+    limites_claude = None
+    try:
+        ruta = os.path.expanduser("~/.starseed/limites-claude.json")
+        with open(ruta, encoding="utf-8") as f:
+            limites_claude = json.load(f)
+    except (OSError, ValueError):
+        pass
+    
+    # Leer gobernador.json
+    gobernador = None
+    try:
+        with open(GOBERNADOR, encoding="utf-8") as f:
+            gobernador = json.load(f)
+    except (OSError, ValueError):
+        pass
+    
+    return {
+        "espacios": sol,
+        "nodos": {n: medidas.get(n) for n in NODOS + ("cloudroom",) if n in medidas or n == "cloudroom"},
+        "limite_claude": limite_claude,
+        "limites_claude": limites_claude,
+        "gobernador": gobernador,
+    }
+
+
+def prioridad(id, nueva_prioridad, d=None):
+    """Cambia la prioridad de un espacio vivo. Devuelve (ok, mensaje)."""
+    if not 1 <= nueva_prioridad <= 3:
+        return False, "Prioridad debe ser 1, 2 o 3"
+    sol = leer(d)
+    for s in sol:
+        if s["id"] == id and s["estado"] in VIVOS:
+            s["prioridad"] = nueva_prioridad
+            guardar(sol, d)
+            return True, f"Prioridad cambiada a {nueva_prioridad}"
+    return False, "Espacio no encontrado o no está vivo"
+
+
 def main(argv):
     orden = argv[0] if argv else "estado"
     if orden == "pedir":
@@ -506,10 +569,19 @@ def main(argv):
                 s["estado"], s["fin"], s["motivo"] = "cancelado", time.time(), "cancelado a mano"
         guardar(sol)
         print(json.dumps({"ok": True, "id": argv[1]}, ensure_ascii=False))
+    elif orden == "prioridad":
+        if len(argv) < 3:
+            print(json.dumps({"ok": False, "motivo": "Uso: prioridad <id> <1|2|3>"}, ensure_ascii=False))
+            return 1
+        ok, msg = prioridad(argv[1], int(argv[2]))
+        print(json.dumps({"ok": ok, "mensaje": msg}, ensure_ascii=False))
+        return 0 if ok else 1
     elif orden == "vuelta":
         print(json.dumps(vuelta(), ensure_ascii=False))
     elif orden == "medir":
         print(json.dumps(medir(argv[1].split(",") if len(argv) > 1 else list(NODOS)), ensure_ascii=False))
+    elif orden == "estado" and len(argv) > 1 and argv[1] == "--json":
+        print(json.dumps(estado_json(), ensure_ascii=False))
     else:
         for s in leer()[-12:]:
             print("%s · %s · %s · nodo %s · %s" % (s["id"], s["estado"], s["titulo"], s.get("nodo") or "/".join(s["nodos"]), s.get("motivo") or ""))

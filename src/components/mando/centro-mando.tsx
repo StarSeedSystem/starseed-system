@@ -81,6 +81,7 @@ import { PanelTeToca } from "@/components/mando/panel-te-toca";
 import { PanelHiggsfield } from "@/components/mando/panel-higgsfield";
 import { NavegacionPestanasMetaGenesis } from "@/components/mando/navegacion-pestanas-metagenesis";
 import { PanelConfiguracionMetaGenesis } from "@/components/mando/panel-configuracion-metagenesis";
+import { EspaciosNodos } from "@/components/mando/EspaciosNodos";
 // Ola 272 · O3B (2026-09-07): la pestaña «Oficina 3D». El componente carga
 // Three.js, así que entra con `next/dynamic` sin SSR y SOLO se monta al abrir
 // la pestaña (dos barreras: el chunk no baja y el render no se ejecuta hasta que
@@ -343,6 +344,7 @@ const LUGAR_EN_PULSO: Record<string, [GrupoPulso, number]> = {
     almacenamiento: ["maquina", 2],
     "BitNet 1.58": ["maquina", 3],
     "Google Drive": ["maquina", 4],
+    espacios: ["maquina", 5],
 };
 
 /**
@@ -389,6 +391,7 @@ const PESTANAS = [
     // (PDA1012) El agente social de MetaGenesis: cola para aprobar, piezas, directorio y donaciones.
     { id: "metageminis", etiqueta: "MetaGeminis", grupo: "Comunidad" },
     { id: "oficina", etiqueta: "Oficina 3D", grupo: "Comunidad" },
+      { id: "espacios", etiqueta: "Espacios y nodos", grupo: "Infraestructura" },
       { id: "capas-red", etiqueta: "Capas", grupo: "Infraestructura" },
       // (2026-10-30 · APM1017Zb) Apps en la malla §12: ofertas, préstamos vivos y réplicas.
       { id: "recursos-red", etiqueta: "Recursos de la red", grupo: "Infraestructura" },
@@ -2446,11 +2449,16 @@ export function CentroMando() {
                          <MetaGenesisAccesos />
                     </VentanaPestana>
                  </TabsContent>
-                 <TabsContent value="tunel-metagenesis">
-                    <VentanaPestana pestana="tunel-metagenesis" panel="tunel" titulo="Túnel MetaGenesis">
-                         <TunelMetaGenesisEstado />
-                    </VentanaPestana>
-                 </TabsContent>
+                  <TabsContent value="tunel-metagenesis">
+                     <VentanaPestana pestana="tunel-metagenesis" panel="tunel" titulo="Túnel MetaGenesis">
+                          <TunelMetaGenesisEstado />
+                     </VentanaPestana>
+                  </TabsContent>
+                  <TabsContent value="espacios">
+                     <VentanaPestana pestana="espacios" panel="espacios" titulo="Espacios y nodos">
+                         <EspaciosNodos />
+                     </VentanaPestana>
+                  </TabsContent>
             <TabsContent value="capas-red">
                 <VentanaPestana pestana="capas-red" panel="capas-red" titulo="Capas de red">
                     <PanelCapasRed />
