@@ -225,6 +225,14 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
 }
 
 
+#: (EFI1205B) Directores que deben hacer al menos una pasada al arrancar aunque ningún
+#: disparador por hechos se cumpla. Sin esto se quedaban para siempre «esperando primer
+#: disparo (sin último disparo registrado)» y nunca llegaban a ejecutar su comprobación.
+DIRECTORES_ARRANQUE_PRIMERO = frozenset({
+    "presidente", "produccion", "pruebas", "verificacion", "diseno", "protectores", "supervisores",
+})
+
+
 def _leer_json(ruta: str, defecto: Any = None) -> Any:
     try:
         with open(ruta, encoding="utf-8") as f:
@@ -545,6 +553,21 @@ class DirectorSchedule:
                     "enfriamiento_restante": 0,
                     "disparador": disparador,
                     "aprendizaje": aprendizaje_activo,
+                }
+
+        # (EFI1205B) Primera pasada de arranque: si el director nunca ha disparado, se
+        # ejecuta una vez para que su comprobación no quede sin arrancar jamás. Producción
+        # no la da con trabajo en curso: no tiene sentido lanzar otra pasada encima.
+        if ultimo <= 0 and tipo in DIRECTORES_ARRANQUE_PRIMERO:
+            en_curso = (estado.get("colas") or {}).get("en_curso", 0)
+            if not (tipo == "produccion" and en_curso > 0):
+                return {
+                    "ok": True,
+                    "disparar": True,
+                    "motivo": "primer disparo (sin último disparo registrado)",
+                    "ritmo_efectivo": ritmo_efectivo,
+                    "enfriamiento_restante": 0,
+                    "disparador": "primer_disparo",
                 }
 
         # Verificar ritmo periódico (solo si ya disparó antes)
