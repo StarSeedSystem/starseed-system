@@ -46,7 +46,7 @@ function VistaPreviaFondo({ set, modo, className }: { set: SetFondo; modo: ModoV
 export function PersonalizarFondoDialog({ opcion, open, onClose, onGuardar }: PersonalizarFondoDialogProps) {
   const [efecto, setEfecto] = useState<EfectoFondoId>(opcion.set?.capas.find((c) => c.kind === "shader")?.preset?.components?.[0]?.type as EfectoFondoId || "aurora");
   const [props, setProps] = useState<Record<string, unknown>>({});
-  const [capas, setCapas] = useState<number>(opcion.set?.capas.filter((c) => c.kind === "shader").length || 1);
+  const [numCapas, setNumCapas] = useState<number>(opcion.set?.capas.filter((c) => c.kind === "shader").length || 1);
   const [difusion, setDifusion] = useState<"ninguna" | "transparente" | "desenfoque" | "blanco" | "negro" | "tono">("ninguna");
   const [tonoDifusion, setTonoDifusion] = useState("#ffffff");
   const [guardando, setGuardando] = useState(false);
@@ -63,7 +63,7 @@ export function PersonalizarFondoDialog({ opcion, open, onClose, onGuardar }: Pe
       setEfecto(comp.type as EfectoFondoId);
       setProps(comp.props || {});
     }
-    setCapas(opcion.set.capas.filter((c) => c.kind === "shader").length);
+    setNumCapas(opcion.set.capas.filter((c) => c.kind === "shader").length);
     const difLayer = opcion.set.capas.find((c) => c.kind === "difusion");
     if (difLayer?.difusion) {
       setDifusion(difLayer.difusion.modo as typeof difusion);
@@ -86,6 +86,7 @@ export function PersonalizarFondoDialog({ opcion, open, onClose, onGuardar }: Pe
 
   const setActual = useMemo(() => {
     if (!opcion.set) return null;
+    const shaderCapa = opcion.set.capas.find((c) => c.kind === "shader");
     return planFondo({
       id: opcion.set.id,
       nombre: opcion.set.nombre,
@@ -93,14 +94,13 @@ export function PersonalizarFondoDialog({ opcion, open, onClose, onGuardar }: Pe
       creado: opcion.set.creado,
       valores: {
         efecto,
-        props: 100,
-        capas,
+        capas: numCapas,
         difusion,
         alcance: "perfil",
       },
-      props,
+      props: { ...shaderCapa?.preset?.props, ...props },
     });
-  }, [opcion.set, efecto, props, capas, difusion, tonoDifusion]);
+  }, [opcion.set, efecto, props, numCapas, difusion]);
 
   const handleGuardar = async () => {
     if (!setActual) return;
@@ -228,11 +228,11 @@ export function PersonalizarFondoDialog({ opcion, open, onClose, onGuardar }: Pe
                   min={1}
                   max={8}
                   step={1}
-                  value={capas}
-                  onChange={(e) => setCapas(Number(e.target.value))}
+                  value={numCapas}
+                  onChange={(e) => setNumCapas(Number(e.target.value))}
                   className="flex-1"
                 />
-                <span className="text-sm font-mono w-6 text-center">{capas}</span>
+                <span className="text-sm font-mono w-6 text-center">{numCapas}</span>
               </div>
             </fieldset>
 
