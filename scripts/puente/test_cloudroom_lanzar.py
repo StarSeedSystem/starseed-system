@@ -247,41 +247,41 @@ class Seguir(unittest.TestCase):
     def test_sandbox_sin_repo_va_al_diff_patch_y_luego_es_del_medio(self):
         f = fila("A", AHORA - 60, rama_pedida="nube/cr-1/ola/A")
         hilos = {"h-A": {"status": "idle", "lastMessage": "PENDIENTE-DE: no hay una copia del proyecto"}}
-        self.assertEqual(C.decidir(f, set(), hilos, self.p, AHORA), "parche")  # sin esperar los 10 min
-        self.assertEqual(C.decidir(dict(f, intentos_parche=3), set(), hilos, self.p, AHORA), "medio")
-        self.assertEqual(C.decidir(f, {"nube/cr-1/ola/A"}, hilos, self.p, AHORA), "traer")
+        self.assertEqual(C.decidir(f, set(), hilos, self.p, AHORA)[0], "parche")  # sin esperar los 10 min
+        self.assertEqual(C.decidir(dict(f, intentos_parche=3), set(), hilos, self.p, AHORA)[0], "medio")
+        self.assertEqual(C.decidir(f, {"nube/cr-1/ola/A"}, hilos, self.p, AHORA)[0], "traer")
 
     def test_rama_empujada_se_trae(self):
         f = fila("A", AHORA - 3600, rama_pedida="nube/cr-20261024/ola/A")
-        self.assertEqual(C.decidir(f, {"nube/cr-20261024/ola/A"}, {}, self.p, AHORA), "traer")
-        self.assertEqual(C.decidir(f, {"nube/cr-20261025/ola/A"}, {}, self.p, AHORA), "traer")
+        self.assertEqual(C.decidir(f, {"nube/cr-20261024/ola/A"}, {}, self.p, AHORA)[0], "traer")
+        self.assertEqual(C.decidir(f, {"nube/cr-20261025/ola/A"}, {}, self.p, AHORA)[0], "traer")
 
     def test_terminado_sin_rama_va_por_diff_patch(self):
         f = fila("A", AHORA - 3600, rama_pedida="nube/cr-1/ola/A")
         hilos = {"h-A": {"status": "idle"}}
-        self.assertEqual(C.decidir(f, set(), hilos, self.p, AHORA), "parche")
-        self.assertEqual(C.decidir(dict(f, t=AHORA - 60), set(), hilos, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(dict(f, intentos_parche=3), set(), hilos, self.p, AHORA), "devolver")
+        self.assertEqual(C.decidir(f, set(), hilos, self.p, AHORA)[0], "parche")
+        self.assertEqual(C.decidir(dict(f, t=AHORA - 60), set(), hilos, self.p, AHORA)[0], "esperar")
+        self.assertEqual(C.decidir(dict(f, intentos_parche=3), set(), hilos, self.p, AHORA)[0], "devolver")
 
     def test_trabajando_espera_hasta_la_gracia(self):
         """Hilo CON salida (escribiendo) espera 12 h (GRACIA_H)."""
         hilos = {"h-A": {"status": "running", "lastMessage": {"text": "estoy trabajando"}}}
-        self.assertEqual(C.decidir(fila("A", AHORA - 3600), set(), hilos, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(fila("A", AHORA - 10 * 3600), set(), hilos, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(fila("A", AHORA - 13 * 3600), set(), hilos, self.p, AHORA), "devolver")
+        self.assertEqual(C.decidir(fila("A", AHORA - 3600), set(), hilos, self.p, AHORA)[0], "esperar")
+        self.assertEqual(C.decidir(fila("A", AHORA - 10 * 3600), set(), hilos, self.p, AHORA)[0], "esperar")
+        self.assertEqual(C.decidir(fila("A", AHORA - 13 * 3600), set(), hilos, self.p, AHORA)[0], "devolver")
 
     def test_sin_empezar_devuelve_en_dos_horas(self):
         """Hilo SIN salida (sin_empezar) devuelve la tarea en 2 h (GRACIA_SIN_EMPEZAR_H)."""
         hilos = {"h-A": {"status": "running"}}  # sin lastMessage, messages, etc.
-        self.assertEqual(C.decidir(fila("A", AHORA - 3600), set(), hilos, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(fila("A", AHORA - 2.5 * 3600), set(), hilos, self.p, AHORA), "devolver")
+        self.assertEqual(C.decidir(fila("A", AHORA - 3600), set(), hilos, self.p, AHORA)[0], "esperar")
+        self.assertEqual(C.decidir(fila("A", AHORA - 2.5 * 3600), set(), hilos, self.p, AHORA)[0], "devolver")
         # Con salida (escribiendo) sigue con 12 h
         hilos_con_salida = {"h-A": {"status": "running", "lastMessage": {"text": "algo"}}}
-        self.assertEqual(C.decidir(fila("A", AHORA - 10 * 3600), set(), hilos_con_salida, self.p, AHORA), "esperar")
+        self.assertEqual(C.decidir(fila("A", AHORA - 10 * 3600), set(), hilos_con_salida, self.p, AHORA)[0], "esperar")
 
     def test_sin_ramas_no_se_decide_nada_y_ajena_se_olvida(self):
-        self.assertEqual(C.decidir(fila("A", AHORA - 99 * 3600), None, None, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(fila("A", AHORA), set(), {}, {"A": {"estado": "pendiente"}}, AHORA), "olvidar")
+        self.assertEqual(C.decidir(fila("A", AHORA - 99 * 3600), None, None, self.p, AHORA)[0], "esperar")
+        self.assertEqual(C.decidir(fila("A", AHORA), set(), {}, {"A": {"estado": "pendiente"}}, AHORA)[0], "olvidar")
 
     def test_huerfanas(self):
         p = {"A": {"estado": "reasignada", "medio": "cloudroom", "t": AHORA - 3600},
@@ -672,7 +672,7 @@ class Maquina(unittest.TestCase):
         self.assertNotEqual(json.load(open(self.progreso)).get("B", {}).get("estado"), "reasignada")  # no se marcó
 
     def test_seguir_sin_hilos_abiertos_no_llama_a_nadie(self):
-        self.assertEqual(C.seguir(ahora=AHORA, run=self.falso([]), traer=None, cli="room-cli"), {"acciones": {}, "errores": []})
+        self.assertEqual(C.seguir(ahora=AHORA, run=self.falso([]), traer=None, cli="room-cli"), {"acciones": {}, "errores": [], "olvidadas": 0, "creditos_olvidados": 0})
         self.assertEqual(self.ordenes, [])
 
 
