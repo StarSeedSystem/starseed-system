@@ -1,0 +1,27 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "EFI1205B",
+   "prioridad": 94,
+   "capacidad": "media",
+   "depende": [],
+   "titulo": "Ningún director de la agenda dice «revisado» sin haber hecho nada",
+   "archivos": [
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py",
+    "scripts/puente/test_agenda_directores_verdad_1205.py"
+   ],
+   "prompt": "DIAGNÓSTICO MEDIDO (dirección, 05-12): en `autocuracion_mando.py::_accion_director`, los tipos «presidente», «produccion», «pruebas», «verificacion», «diseno», «protectores» y «supervisores» devuelven un texto fijo («presidente: coordinación revisada», «pruebas: vitest/tsc revisados»…) sin hacer nada, y el panel lo enseña como trabajo hecho. Solo actúan «capacidad», «restauradores», «almacenamiento» y «resultados». Además, en el estado real solo constan disparos de «almacenamiento» y «restauradores»: el resto nunca se disparó.\n\nQUÉ HACER: para cada tipo sin acción, una de dos: (a) conectarlo a la comprobación real que YA existe en el repositorio (busca: el director presidente y sus motores, `director_pruebas.py`, los revisores, la guardia de seguridad) lanzada en segundo plano y con su pulso; o (b) si no existe todavía, que la agenda lo diga tal cual («sin acción propia todavía») y NO lo cuente como hecho. Nunca un texto que afirme una revisión que no ocurrió. Arregla también por qué no se disparan (mira `DirectorSchedule.schedule`: «esperando primer disparo (sin último disparo registrado)» los deja sin arrancar nunca). Pruebas: cada tipo o ejecuta su acción inyectada o declara que no tiene; ninguno devuelve un texto de «revisado» sin acción; todos se disparan la primera vez.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.",
+   "ola": "direccion-1205b",
+   "dependencias_ya_en_main": [
+    "EFI1205A-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "EFI1205B"
+  ]
+ }
+}
