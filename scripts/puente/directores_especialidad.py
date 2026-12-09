@@ -44,7 +44,17 @@ AREAS = (
     "datos",
     "pruebas",
     "audiovisual",
+    "contactos",
 )
+
+ESPECIALIDADES = {
+    "contactos": (
+        "búsqueda de referencias y redes",
+        "análisis de contenido y contexto",
+        "redacción empática y personalizada",
+        "seguimiento de vínculos con notas activas",
+    ),
+}
 
 # Umbral: tras 2 fallos de puertas (tsc/vitest) en la misma tarea → director
 UMBRAL_FALLOS_PUERTAS = 2
