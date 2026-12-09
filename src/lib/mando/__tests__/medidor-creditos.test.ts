@@ -46,6 +46,98 @@ const ejemplo = {
   },
 };
 
+const ahora = Date.parse("2026-10-06T18:05:00-06:00");
+
+const cloudroomConExtras = {
+  version: 1,
+  t: "2026-10-06T18:05:00-06:00",
+  medidores: {
+    cloudroom: {
+      id: "cloudroom",
+      proveedor: "cloudroom",
+      nombre: "Cloudroom",
+      tipo: "cupo",
+      plan: "gratis",
+      ventanas: [
+        { id: "mes", etiqueta: "Mes (30 días)", usado_pct: 21, reinicia: "2026-11-05T18:05:00-06:00" },
+      ],
+      saldo: null,
+      extras: {
+        resumen: { usados: 21, quedan: 79, entregados: 1, olvidados: 1, sin_registro: 1, por_harness: {}, por_modelo: {} },
+        hilos: [
+          {
+            hilo: "hilo-1",
+            tarea: "TG1",
+            creado: "2026-10-05T10:00:00-06:00",
+            harness: "pi",
+            modelo: "minimax-m3.1-flash",
+            estado: "completed",
+            final: "traida",
+            de_metagenesis: true,
+            entrego: true,
+            gasto: 0.05,
+          },
+          {
+            hilo: "hilo-2",
+            tarea: "TG2",
+            creado: "2026-10-04T10:00:00-06:00",
+            harness: "pi",
+            modelo: "nemotron-3-ultra",
+            estado: "idle",
+            final: "olvidada",
+            de_metagenesis: true,
+            entrego: false,
+            gasto: 0.02,
+          },
+          {
+            hilo: "hilo-3",
+            tarea: "TG3",
+            creado: "2026-10-03T10:00:00-06:00",
+            harness: "pi",
+            modelo: "gpt-oss-120b",
+            estado: "completed",
+            final: "sin_registro",
+            de_metagenesis: false,
+            entrego: false,
+            gasto: 0.01,
+          },
+        ],
+      },
+      fuente: "medidor_cloudroom.py",
+      leido: "2026-10-06T18:05:00-06:00",
+      ok: true,
+      obsoleto: false,
+      error: null,
+      enlace: "https://cloudroom.ai",
+    },
+  },
+};
+
+const cloudroomSinExtras = {
+  version: 1,
+  t: "2026-10-06T18:05:00-06:00",
+  medidores: {
+    cloudroom: {
+      id: "cloudroom",
+      proveedor: "cloudroom",
+      nombre: "Cloudroom",
+      tipo: "cupo",
+      plan: "gratis",
+      ventanas: [
+        { id: "mes", etiqueta: "Mes (30 días)", usado_pct: 21, reinicia: "2026-11-05T18:05:00-06:00" },
+      ],
+      saldo: null,
+      extras: {},
+      fuente: "medidor_cloudroom.py",
+      leido: "2026-10-06T18:05:00-06:00",
+      ok: true,
+      obsoleto: false,
+      error: null,
+      enlace: "https://cloudroom.ai",
+    },
+  },
+};
+
 describe("medidor creditos", () => {
   it("devuelve 2 filas en orden claude, codex con estados ok y peligro", () => {
     const ahora = Date.parse("2026-10-06T18:05:00-06:00");
@@ -119,5 +211,83 @@ describe("medidor creditos", () => {
     } } };
     const d2 = detalleDeMedidor("creditos", { creditosPago: conSaldo }, ahora);
     expect(d2.filas[2]?.ficha?.find((f) => f.etiqueta === "Saldo")?.valor).toBe("7,50 USD");
+  });
+
+  describe("Cloudroom con extras", () => {
+    it("la fila Cloudroom incluye la línea de resumen en porque", () => {
+      const detalle = detalleDeMedidor("creditos", { creditosPago: cloudroomConExtras }, ahora);
+      const fila = detalle.filas.find((f) => f.id === "cloudroom");
+      expect(fila).toBeDefined();
+      expect(fila?.porque).toContain("Cloudroom: 21/100");
+      expect(fila?.porque).toContain("1 entregado");
+      expect(fila?.porque).toContain("1 olvidado");
+      expect(fila?.porque).toContain("1 sin registro local");
+    });
+
+    it("la ficha tiene sección «En qué se usó» con hilos (máx 8, más nuevos primero)", () => {
+      const detalle = detalleDeMedidor("creditos", { creditosPago: cloudroomConExtras }, ahora);
+      const fila = detalle.filas.find((f) => f.id === "cloudroom");
+      const enQueSeUso = fila?.ficha?.find((f) => f.etiqueta === "—" && f.valor === "En qué se usó");
+      expect(enQueSeUso).toBeDefined();
+      const hilos = fila?.ficha?.filter((f) => f.etiqueta === "·") ?? [];
+      expect(hilos).toHaveLength(3);
+      // Más nuevo primero: TG1, TG2, TG3
+      expect(hilos[0]?.valor).toContain("TG1 · pi/minimax-m3.1-flash · completed · entregó");
+      expect(hilos[1]?.valor).toContain("TG2 · pi/nemotron-3-ultra · idle");
+      expect(hilos[2]?.valor).toContain("TG3 · pi/gpt-oss-120b · completed");
+      expect(hilos[1]?.valor).not.toContain("entregó");
+      expect(hilos[2]?.valor).not.toContain("entregó");
+    });
+
+    it("la ficha tiene fila Cupo con usados/quedan", () => {
+      const detalle = detalleDeMedidor("creditos", { creditosPago: cloudroomConExtras }, ahora);
+      const fila = detalle.filas.find((f) => f.id === "cloudroom");
+      const cupo = fila?.ficha?.find((f) => f.etiqueta === "Cupo");
+      expect(cupo?.valor).toBe("21/100");
+    });
+
+    it("la ficha tiene fila Resumen con entregados/olvidados/sin registro", () => {
+      const detalle = detalleDeMedidor("creditos", { creditosPago: cloudroomConExtras }, ahora);
+      const fila = detalle.filas.find((f) => f.id === "cloudroom");
+      const resumen = fila?.ficha?.find((f) => f.etiqueta === "Resumen");
+      expect(resumen?.valor).toContain("1 entregado");
+      expect(resumen?.valor).toContain("1 olvidado");
+      expect(resumen?.valor).toContain("1 sin registro");
+    });
+
+    it("no muestra ceros inventados en Resumen", () => {
+      const sinCeros = {
+        ...cloudroomConExtras,
+        medidores: {
+          cloudroom: {
+            ...cloudroomConExtras.medidores.cloudroom,
+            extras: {
+              resumen: { usados: 10, quedan: 90, entregados: 0, olvidados: 0, sin_registro: 0, por_harness: {}, por_modelo: {} },
+              hilos: [],
+            },
+          },
+        },
+      };
+      const detalle = detalleDeMedidor("creditos", { creditosPago: sinCeros }, ahora);
+      const fila = detalle.filas.find((f) => f.id === "cloudroom");
+      const resumen = fila?.ficha?.find((f) => f.etiqueta === "Resumen");
+      // No debe haber fila Resumen si todo es cero
+      expect(resumen).toBeUndefined();
+    });
+  });
+
+  describe("Cloudroom sin extras", () => {
+    it("la fila Cloudroom NO tiene sección «En qué se usó»", () => {
+      const detalle = detalleDeMedidor("creditos", { creditosPago: cloudroomSinExtras }, ahora);
+      const fila = detalle.filas.find((f) => f.id === "cloudroom");
+      const enQueSeUso = fila?.ficha?.find((f) => f.etiqueta === "—" && f.valor === "En qué se usó");
+      expect(enQueSeUso).toBeUndefined();
+    });
+
+    it("el porque no incluye línea de Cloudroom", () => {
+      const detalle = detalleDeMedidor("creditos", { creditosPago: cloudroomSinExtras }, ahora);
+      const fila = detalle.filas.find((f) => f.id === "cloudroom");
+      expect(fila?.porque).not.toContain("Cloudroom:");
+    });
   });
 });

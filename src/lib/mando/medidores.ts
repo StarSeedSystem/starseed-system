@@ -33,7 +33,13 @@ import { DONDE_DIRECCION, TEXTO_DIRECCION, VIDA_DIRECCION_MIN, vistaDireccion } 
 import type { EnMarcha } from "./en-marcha";
 import { DONDE_CLOUDROOM, TEXTO_CLOUDROOM } from "./agentes-cloudroom";
 import { DONDE_ORACLE, TEXTO_ORACLE } from "./agentes-oracle";
-import { estadoCreditos, type DocCreditos } from "./creditos-pago-tipos";
+import {
+    estadoCreditos,
+    type DocCreditos,
+    leerExtrasCloudroom,
+    type CloudroomHilo,
+    type CloudroomResumen,
+} from "./creditos-pago-tipos";
 // GEM1119D · Los créditos completos de Antigravity (`agy`) también se miden en el pulso.
 import { detalleAntigravity, resumirAntigravity, type ResumenAntigravity } from "./creditos-antigravity";
 import {
@@ -3753,6 +3759,51 @@ const busca = d.buscarCapacidad;
                 ficha.push({ etiqueta: "Fuente", valor: doc.medidores[e.id]?.fuente ?? "—" });
                 const hace = e.haceMin !== null ? `${e.haceMin} min` : "desconocido";
                 ficha.push({ etiqueta: "Leído hace", valor: hace });
+
+                // Cloudroom: sección "En qué se usó" si hay extras
+                const medidorOriginal = doc.medidores[e.id];
+                const extras = medidorOriginal?.extras;
+                if (extras && (e.id === "cloudroom" || extras.resumen || extras.hilos)) {
+                    const { resumen: crResumen, hilos: crHilos } = leerExtrasCloudroom(extras);
+                    if (crResumen || (crHilos && crHilos.length > 0)) {
+                        ficha.push({ etiqueta: "—", valor: "En qué se usó" });
+                        if (crHilos && crHilos.length > 0) {
+                            const hilosOrdenados = [...crHilos].sort((a, b) =>
+                                Date.parse(b.creado) - Date.parse(a.creado)
+                            );
+                            const maxMostrar = 8;
+                            const mostrar = hilosOrdenados.slice(0, maxMostrar);
+                            for (const h of mostrar) {
+                                const harnessModelo = [h.harness, h.modelo].filter(Boolean).join("/") || "—";
+                                const entrego = h.entrego ? " · entregó" : "";
+                                ficha.push({
+                                    etiqueta: "·",
+                                    valor: `${h.tarea} · ${harnessModelo} · ${h.estado}${entrego}`,
+                                });
+                            }
+                            if (hilosOrdenados.length > maxMostrar) {
+                                ficha.push({
+                                    etiqueta: "·",
+                                    valor: `y ${hilosOrdenados.length - maxMostrar} más`,
+                                });
+                            }
+                        }
+                        if (crResumen) {
+                            ficha.push({
+                                etiqueta: "Cupo",
+                                valor: `${crResumen.usados}/${crResumen.usados + crResumen.quedan}`,
+                            });
+                            const resumenPartes: string[] = [];
+                            if (crResumen.entregados > 0) resumenPartes.push(`${crResumen.entregados} entregado${crResumen.entregados > 1 ? "s" : ""}`);
+                            if (crResumen.olvidados > 0) resumenPartes.push(`${crResumen.olvidados} olvidado${crResumen.olvidados > 1 ? "s" : ""}`);
+                            if (crResumen.sin_registro > 0) resumenPartes.push(`${crResumen.sin_registro} sin registro`);
+                            if (resumenPartes.length > 0) {
+                                ficha.push({ etiqueta: "Resumen", valor: resumenPartes.join(" · ") });
+                            }
+                        }
+                    }
+                }
+
                 return {
                     id: e.id,
                     titulo: e.nombre,
