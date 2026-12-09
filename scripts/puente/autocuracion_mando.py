@@ -1221,11 +1221,73 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                     hechos_agenda.append(linea)
             return {"ok": True, "hecho": "optimizador: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
         elif tipo == "presidente":
-            return {"ok": True, "hecho": "presidente: coordinación revisada"}
+            # Check encargo integrado reciente (menos de 5 min)
+            if est.get("ultimo_encargo") and time.time() - est["ultimo_encargo"] < 5 * 60:
+                return {"ok": True, "hecho": "presidente: encargo integrado reciente"}
+            # Check cola bloqueada
+            colas = est.get("colas", {})
+            if colas.get("pendientes", 0) > 0 and colas.get("en_curso", 0) > 0:
+                return {"ok": True, "hecho": "presidente: cola bloqueada"}
+            # Check errores críticos
+            errores = est.get("errores", [])
+            for e in errores:
+                if e.get("tipo") in ("build", "deploy", "critico"):
+                    return {"ok": True, "hecho": f"presidente: error crítico {e.get('mensaje', '')}"}
+            return {"ok": True, "hecho": "presidente: sin acción inmediata"}
+        elif tipo == "produccion":
+            # Check cola pendiente sin en curso
+            colas = est.get("colas", {})
+            if colas.get("pendientes", 0) > 0 and colas.get("en_curso", 0) == 0:
+                return {"ok": True, "hecho": "producción: cola pendiente sin trabajadores"}
+            # Check errores de build
+            errores = est.get("errores", [])
+            for e in errores:
+                if e.get("tipo") == "build":
+                    return {"ok": True, "hecho": f"producción: error de build {e.get('mensaje', '')}"}
+            # Check ultima compilación
+            if est.get("ultima_compilacion"):
+                return {"ok": True, "hecho": "producción: última compilación registrada"}
+            return {"ok": True, "hecho": "producción: sin acción inmediata"}
+        elif tipo == "verificacion":
+            # Check errores de verificación
+            errores = est.get("errores", [])
+            for e in errores:
+                if e.get("tipo") in ("verificacion", "revision", "aprobacion"):
+                    return {"ok": True, "hecho": f"verificación: error {e.get('mensaje', '')}"}
+            # Check revision bloqueada
+            if est.get("revision_bloqueada"):
+                return {"ok": True, "hecho": "verificación: revisión bloqueada detectada"}
+            return {"ok": True, "hecho": "verificación: sin acción inmediata"}
+        elif tipo == "pruebas":
+            # Check test failures
+            errores = est.get("errores", [])
+            for e in errores:
+                if e.get("tipo") == "test":
+                    return {"ok": True, "hecho": f"pruebas: test fallido {e.get('mensaje', '')}"}
+            # Check compilacion terminada
+            if est.get("ultima_compilacion"):
+                return {"ok": True, "hecho": "pruebas: compilación terminada"}
+            return {"ok": True, "hecho": "pruebas: sin acción inmediata"}
         elif tipo == "diseno":
-            return {"ok": True, "hecho": "diseño: UI/tokens revisados"}
+            # Check errores de diseño
+            errores = est.get("errores", [])
+            for e in errores:
+                if e.get("tipo") == "diseno":
+                    return {"ok": True, "hecho": f"diseño: error {e.get('mensaje', '')}"}
+            # Check compilacion terminada
+            if est.get("ultima_compilacion"):
+                return {"ok": True, "hecho": "diseño: última compilación registrada"}
+            return {"ok": True, "hecho": "diseño: sin acción inmediata"}
         elif tipo == "protectores":
-            return {"ok": True, "hecho": "protectores: seguridad revisada"}
+            # Check seguridad relacionada en errores
+            errores = est.get("errores", [])
+            for e in errores:
+                if e.get("tipo") in ("seguridad", "claves", "credenciales"):
+                    return {"ok": True, "hecho": f"protectores: {e.get('mensaje', 'alerta de seguridad')}"}
+            # Check ataques detectados
+            if est.get("ataque_detectado"):
+                return {"ok": True, "hecho": "protectores: ataque detectado"}
+            return {"ok": True, "hecho": "protectores: sin acción inmediata"}
         elif tipo == "almacenamiento":
             try:
                 import revisor_almacenamiento as RA

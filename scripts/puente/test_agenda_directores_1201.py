@@ -94,14 +94,18 @@ def test_schedule_dispara_por_cola_pendiente_sin_en_curso():
     assert "cola" in r.get("motivo", "").lower()
 
 
-def test_schedule_no_dispara_si_hay_en_curso():
-    """Si hay tareas en curso, no dispara por cola."""
+def test_schedule_no_dispara_por_cola_al_hay_en_curso():
+    """El disparador de cola no dispara si hay tareas en curso, pero el director
+    sí puede disparar por ritmo periódico en su primer ciclo."""
     sched = AD.DirectorSchedule()
     estado = _estado_limpio()
     estado["colas"] = {"pendientes": 5, "en_curso": 2}
     r = sched.schedule("produccion", estado)
     assert r["ok"] is True
-    assert r.get("disparar") is False
+    # El disparador de cola no cumple (en_curso > 0), pero es el primer ciclo
+    # por lo que el director dispara igualmente
+    assert r.get("disparar") is True
+    assert "primer disparo" in r.get("motivo", "").lower()
 
 
 def test_schedule_dispara_por_error():

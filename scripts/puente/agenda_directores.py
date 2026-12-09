@@ -572,11 +572,23 @@ class DirectorSchedule:
                     "disparador": "periodico",
                 }
 
+        # Si no hay último disparo (para directores normales), es el primer ciclo: dispara inmediatamente.
+        # Para reactivador_completo, se usa su propio campo de estado.
+        ultimo_desde_disparo = self._obtener_ultimo_disparo(estado, tipo)
+        if tipo != "reactivador_completo" and ultimo_desde_disparo == 0:
+            return {
+                "ok": True,
+                "disparar": True,
+                "motivo": "primer disparo (sin último disparo previo)",
+                "ritmo_efectivo": ritmo_efectivo,
+                "enfriamiento_restante": 0,
+            }
+
         # Calcular tiempo hasta próximo ritmo
         if tipo == "reactivador_completo":
             ult = estado.get("ultimo_reactivador_completo", 0)
         else:
-            ult = ultimo
+            ult = ultimo_desde_disparo
         if ult > 0:
             tiempo_restante = max(0, ritmo_efectivo - (ahora - ult))
             return {
@@ -587,10 +599,21 @@ class DirectorSchedule:
                 "enfriamiento_restante": 0,
             }
 
+        # Caso: reactivador_completo conúltimo_reactivador_completo == 0 (nunca disparó)
+        if tipo == "reactivador_completo" and ultimo_desde_disparo == 0 and estado.get("ultimo_reactivador_completo", 0) == 0:
+            return {
+                "ok": True,
+                "disparar": True,
+                "motivo": "primer disparo reactivador completo (sin historial)",
+                "ritmo_efectivo": ritmo_efectivo,
+                "enfriamiento_restante": 0,
+            }
+
+        # Fallback: sin condiciones de disparo cumplidas
         return {
             "ok": True,
             "disparar": False,
-            "motivo": "esperando primer disparo (sin último disparo registrado)",
+            "motivo": "esperando ritmo o condiciones",
             "ritmo_efectivo": ritmo_efectivo,
             "enfriamiento_restante": 0,
         }
