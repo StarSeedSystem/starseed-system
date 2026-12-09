@@ -20,6 +20,8 @@ Módulo PURO: entran rutas y una función `existe`, sale una lista de rutas.
 (2026-10-20, AV1011G-d1) Lo mismo para Python: `pruebas_python_a_sumar` (al final).
 """
 
+import json
+import os
 import re
 import posixpath
 
@@ -436,3 +438,79 @@ def repartir_por_corredor(pruebas, leer):
     for ruta in sorted(set(pruebas or [])):
         salida["pytest" if necesita_pytest(leer(ruta)) else "unittest"].append(ruta)
     return salida
+
+
+# ───────────────────────────────── Guardia de pruebas ─────────────────────────────────
+
+GUARDIA_CONFIG_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "config", "pruebas-guardia.json")
+
+
+def _leer_guardia_config():
+    """Lee config/pruebas-guardia.json y devuelve la lista de guardias."""
+    try:
+        with open(GUARDIA_CONFIG_PATH, encoding="utf-8") as f:
+            return json.load(f).get("guardia_pruebas", [])
+    except (OSError, ValueError):
+        return []
+
+
+def _descubrir_pruebas_recursivas(raiz_repo, patron="src/**/__tests__/*.test.ts", excluye=None):
+    """Descubre TODOS los archivos de prueba bajo src/ recursivamente (readdirSync).
+
+    `excluye`: lista de prefijos de ruta a excluir (ej. ["src/lib/__tests__/"]).
+    Devuelve lista ordenada de rutas relativas a la raíz del repo.
+    """
+    import glob
+    excluye = excluye or []
+    patron_abs = os.path.join(raiz_repo, patron)
+    encontrados = glob.glob(patron_abs, recursive=True)
+    relativas = []
+    for abs_path in encontrados:
+        try:
+            rel = os.path.relpath(abs_path, raiz_repo)
+            rel = rel.replace("\\", "/")
+            if not any(rel.startswith(e) for e in excluye):
+                relativas.append(rel)
+        except ValueError:
+            continue
+    return sorted(relativas)
+
+
+def pruebas_guardia_a_sumar(rutas_tocadas, existe, raiz_repo=None):
+    """Qué pruebas de la guardia hay que sumar para las rutas tocadas.
+
+    Lee config/pruebas-guardia.json y:
+    - Para guardias de tipo "test-file": suma si la ruta tocada está bajo su "ruta"
+    - Para guardias de tipo "recursive-discovery": descubre todas las pruebas bajo src/
+      recursivamente (readdirSync) y suma las que NO estén en "excluye"
+
+    Devuelve lista ordenada y sin repetidos de rutas de prueba adicionales.
+    """
+    raiz_repo = raiz_repo or os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+    guardias = _leer_guardia_config()
+    extra = set()
+
+    for g in guardias:
+        if g.get("tipo") == "test-file":
+            ruta_guardia = g.get("ruta", "")
+            if ruta_guardia and any(r.startswith(ruta_guardia) for r in (rutas_tocadas or [])):
+                archivo = g.get("archivo")
+                if archivo and existe(archivo):
+                    extra.add(archivo)
+        elif g.get("tipo") == "recursive-discovery":
+            if any(r.startswith("src/") for r in (rutas_tocadas or [])):
+                excluye = g.get("excluye", [])
+                descubiertas = _descubrir_pruebas_recursivas(raiz_repo, g.get("patron", "src/**/__tests__/*.test.ts"), excluye)
+                for d in descubiertas:
+                    if existe(d):
+                        extra.add(d)
+
+    return sorted(extra)
+
+
+def orden_vitest_con_guardia(extras, base="src/lib/__tests__", raiz_repo=None, rutas_tocadas=None, existe=None):
+    """El comando completo de la puerta: siempre `base`, más lo que toque la tarea, más la guardia."""
+    if rutas_tocadas is not None and existe is not None:
+        guardia_extras = pruebas_guardia_a_sumar(rutas_tocadas, existe, raiz_repo)
+        extras = list(set(extras) | set(guardia_extras))
+    return "npx vitest run " + " ".join([base] + list(extras))

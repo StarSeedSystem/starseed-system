@@ -62,6 +62,7 @@ import time
 import urllib.error
 import urllib.request
 import limpieza_worktrees
+import guardia_config_raiz
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(DIRECTORIO))
@@ -1737,6 +1738,15 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
     ahora = ahora if ahora is not None else time.time()
     estado = _leer_json(ESTADO, {}) if ESTADO else {}
     hechos = []
+    # Guardia de la copia principal: restaura protegidos, aparta ajenos, avisa al canal (punto a)
+    try:
+        informe_guardia = guardia_config_raiz.revisar(aplicar=True)
+        if informe_guardia.get("restaurados") or informe_guardia.get("apartados"):
+            hechos.append("guardia_config_raiz: restaurados %d, apartados %d" % (
+                len(informe_guardia.get("restaurados") or []),
+                len(informe_guardia.get("apartados") or [])))
+    except Exception as e:
+        hechos.append("guardia_config_raiz: %s: %s" % (type(e).__name__, e))
     # (IND1029Cb) La Mac, el A1 y otras neuronas corren esta misma autocuración. Si otra tiene el arriendo
     # vigente, aquí solo se cuida ESTA máquina (Genesis, disco, worktrees, servicios, marcas locales); lo de
     # la cuenta (huecos del enjambre, nube, traer, medidores, relevo de Claude y el A1) lo hace el líder.

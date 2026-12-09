@@ -34,7 +34,7 @@ PROTEGIDOS = (
 CARPETAS_PROPIAS = ("starseed_memory_root/", ".transfer/", "enjambre/colas/")
 EDAD_MINIMA_S = 600  # lo recién escrito puede ser un trabajo legítimo en curso
 A_MEDIAS = ("index.lock", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")
-DESTINO = os.path.join("~", ".starseed", "config-raiz-apartada")
+DESTINO = os.path.join("~", ".starseed", "huerfanos-wt")
 
 
 def es_protegido(ruta):
@@ -78,11 +78,12 @@ def _quieto(raiz, ruta, ahora):
 
 
 def _carpeta_nueva(base, ahora):
-    nombre = os.path.join(base, time.strftime("%Y%m%d-%H%M%S", time.localtime(ahora)))
-    carpeta, n = nombre, 0
+    """Crea una carpeta main-<fecha> dentro de base (huerfanos-wt)."""
+    nombre_base = os.path.join(base, "main-" + time.strftime("%Y%m%d", time.localtime(ahora)))
+    carpeta, n = nombre_base, 0
     while os.path.lexists(carpeta):
         n += 1
-        carpeta = "%s.%d" % (nombre, n)
+        carpeta = "%s.%d" % (nombre_base, n)
     os.makedirs(carpeta, mode=0o700)
     return carpeta
 
@@ -131,12 +132,13 @@ def _linea(informe):
     return " ".join(texto.split())
 
 
-def revisar(raiz=None, destino=None, ahora=None, avisar_fn=_avisar, quien_fn=_quien):
-    """Restaura lo protegido, aparta lo ajeno y avisa. Devuelve un informe; nunca borra."""
+def revisar(raiz=None, destino=None, ahora=None, avisar_fn=_avisar, quien_fn=_quien, aplicar=True):
+    """Restaura lo protegido, aparta lo ajeno y avisa. Devuelve un informe; nunca borra.
+    Si `aplicar=False`, solo simula (dry-run) y no toca nada."""
     raiz = os.path.abspath(raiz or os.environ.get("STARSEED_ROOT") or arbol_de_trabajo.RAIZ)
     ahora = time.time() if ahora is None else ahora
     informe = {"restaurados": [], "apartados": [], "fallos": [], "quien": [],
-               "carpeta": None, "motivo": ""}
+               "carpeta": None, "motivo": "", "aplicar": aplicar}
     gitdir = os.path.join(raiz, ".git")
     if not os.path.isdir(gitdir):
         informe["motivo"] = "no es la copia principal: no toco nada"
@@ -150,29 +152,36 @@ def revisar(raiz=None, destino=None, ahora=None, avisar_fn=_avisar, quien_fn=_qu
     if not (plan["restaurar"] or plan["apartar"]):
         return informe
     informe["quien"] = quien_fn(raiz)  # antes de tocar nada
-    informe["carpeta"] = _carpeta_nueva(os.path.expanduser(destino or DESTINO), ahora)
-    for clave, lista in (("restaurar", "restaurados"), ("apartar", "apartados")):
-        for ruta in plan[clave]:
-            try:
-                if clave == "restaurar":
-                    _restaurar(raiz, ruta, informe["carpeta"])
-                else:
-                    _apartar(raiz, estados[ruta], ruta, informe["carpeta"])
-                informe[lista].append(ruta)
-            except (OSError, subprocess.SubprocessError):
-                informe["fallos"].append(ruta)
-    try:
-        avisar_fn(_linea(informe))
-    except Exception as error:  # el aviso nunca deshace la cura
-        informe["motivo"] = "no pude avisar: %s" % type(error).__name__
+    if aplicar:
+        informe["carpeta"] = _carpeta_nueva(os.path.expanduser(destino or DESTINO), ahora)
+        for clave, lista in (("restaurar", "restaurados"), ("apartar", "apartados")):
+            for ruta in plan[clave]:
+                try:
+                    if clave == "restaurar":
+                        _restaurar(raiz, ruta, informe["carpeta"])
+                    else:
+                        _apartar(raiz, estados[ruta], ruta, informe["carpeta"])
+                    informe[lista].append(ruta)
+                except (OSError, subprocess.SubprocessError):
+                    informe["fallos"].append(ruta)
+        try:
+            avisar_fn(_linea(informe))
+        except Exception as error:  # el aviso nunca deshace la cura
+            informe["motivo"] = "no pude avisar: %s" % type(error).__name__
+    else:
+        # Dry-run: no crear carpeta, solo informar qué haría
+        informe["carpeta"] = None
+        informe["restaurados"] = plan["restaurar"]
+        informe["apartados"] = plan["apartar"]
     return informe
 
 
 def main(argv):
-    if argv != ["revisar"]:
-        print("uso: guardia_config_raiz.py revisar", file=sys.stderr)
+    if not argv or argv[0] != "revisar":
+        print("uso: guardia_config_raiz.py revisar [--aplicar]", file=sys.stderr)
         return 2
-    informe = revisar()
+    aplicar = "--aplicar" in argv
+    informe = revisar(aplicar=aplicar)
     print(json.dumps(informe, ensure_ascii=False))
     return 1 if informe["fallos"] else 0
 

@@ -44,6 +44,58 @@
       "comando": "vitest run src/lib/__tests__/canal-pruebas-flujo.test.ts",
       "ruta": "src/lib/",
       "duracion_estimada": 10
+    },
+    {
+      "nombre": "sin-node-en-cliente-genesis",
+      "archivo": "src/lib/genesis/__tests__/sin-node-en-cliente.test.ts",
+      "tipo": "test-file",
+      "descripcion": "Guarda: ningún código de cliente importa módulos de Node (child_process, fs, etc.)",
+      "comando": "vitest run src/lib/genesis/__tests__/sin-node-en-cliente.test.ts",
+      "ruta": "src/lib/genesis/",
+      "duracion_estimada": 8
+    },
+    {
+      "nombre": "sin-node-en-cliente-mando",
+      "archivo": "src/lib/mando/__tests__/sin-node-en-cliente.test.ts",
+      "tipo": "test-file",
+      "descripcion": "Guarda: ningún código de cliente importa módulos de Node (child_process, fs, etc.)",
+      "comando": "vitest run src/lib/mando/__tests__/sin-node-en-cliente.test.ts",
+      "ruta": "src/lib/mando/",
+      "duracion_estimada": 8
+    },
+    {
+      "nombre": "contrato-rust",
+      "archivo": "src/lib/nativa/__tests__/contrato-rust.test.ts",
+      "tipo": "test-file",
+      "descripcion": "Valida que build.rs, lib.rs y Cargo.toml mantienen el contrato FFI",
+      "comando": "vitest run src/lib/nativa/__tests__/contrato-rust.test.ts",
+      "ruta": "src/lib/nativa/",
+      "duracion_estimada": 12
+    },
+    {
+      "nombre": "culture-discovery",
+      "archivo": "src/lib/network/__tests__/culture-discovery.test.ts",
+      "tipo": "test-file",
+      "descripcion": "Pruebas de descubrimiento de cultura en red",
+      "comando": "vitest run src/lib/network/__tests__/culture-discovery.test.ts",
+      "ruta": "src/lib/network/",
+      "duracion_estimada": 10
+    },
+    {
+      "nombre": "pruebas-recursivas-src",
+      "tipo": "recursive-discovery",
+      "descripcion": "Descubre y ejecuta TODAS las pruebas bajo src/ recursivamente (readdirSync)",
+      "patron": "src/**/__tests__/*.test.ts",
+      "comando_base": "vitest run",
+      "excluye": [
+        "src/lib/__tests__/",
+        "src/lib/aurora/__tests__/",
+        "src/lib/nativa/__tests__/",
+        "src/lib/genesis/__tests__/",
+        "src/lib/mando/__tests__/",
+        "src/lib/network/__tests__/"
+      ],
+      "duracion_estimada": 60
     }
   ]
 }
