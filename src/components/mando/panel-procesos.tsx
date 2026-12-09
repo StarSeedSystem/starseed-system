@@ -28,6 +28,7 @@ import { pedirVerTarea } from "@/lib/mando/asistente-cliente";
 import { ETAPAS } from "@/lib/mando/etapas";
 import { filaDeLatido } from "@/lib/mando/fila-agente";
 import { EnMarchaAhora } from "@/components/mando/en-marcha-ahora"; // MED1111E
+import { EspaciosNodos } from "@/components/mando/EspaciosNodos";
 
 /** Formatea una fecha ISO a hora local corta. */
 function horaCorta(fecha: string): string {
@@ -559,6 +560,16 @@ export function PanelProcesos() {
                     <RefreshCw className="h-3 w-3" aria-hidden />
                     Actualizar procesos observados
                 </button>
+            </section>
+            <section className="rounded-xl border border-white/10 bg-black/30 p-4 backdrop-blur">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <BotMessageSquare className="h-4 w-4 text-white/60" aria-hidden />
+                    Espacios y nodos
+                </h3>
+                <p className="mt-1 text-xs text-white/50">
+                    Estado de nodos y espacios dedicados a los trabajos del enjambre
+                </p>
+                <EspaciosNodos />
             </section>
         </div>
     );
