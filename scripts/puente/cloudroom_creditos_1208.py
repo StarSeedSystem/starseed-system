@@ -3,78 +3,111 @@
 """Módulo de créditos Cloudroom (CLR1208A): parsea usage y usage --threads."""
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
 from typing import Any
 
 
-def _fecha(valor: Any) -> datetime | None:
-    if isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor > 0:
-        try:
-            return datetime.fromtimestamp(valor / 1000 if valor > 1e11 else valor, timezone.utc)
-        except (OverflowError, OSError, ValueError):
-            return None
-    if isinstance(valor, str):
-        try:
-            f = datetime.fromisoformat(valor.replace("Z", "+00:00"))
-            return f if f.tzinfo else f.replace(tzinfo=timezone.utc)
-        except ValueError:
-            return None
+def _num(d: dict, *keys: str) -> int | None:
+    for k in keys:
+        v = d.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            iv = int(v)
+            if iv >= 0:
+                return iv
     return None
 
 
-def _numero(d: dict, claves: tuple[str, ...]) -> int | None:
-    for clave in claves:
-        n = d.get(clave)
-        if isinstance(n, (int, float)) and not isinstance(n, bool) and n >= 0:
-            return int(n)
+def _fecha_iso(v: Any) -> str | None:
+    if not isinstance(v, str):
+        return None
+    try:
+        f = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        if f.tzinfo is None:
+            f = f.replace(tzinfo=timezone.utc)
+        iso = f.astimezone(timezone.utc).isoformat()
+        return iso[:-6] + ".000Z" if iso.endswith("+00:00") else iso
+    except ValueError:
+        return None
+
+
+def _hid(item: dict) -> str | None:
+    for k in ("threadId", "thread_id", "id"):
+        v = item.get(k)
+        if isinstance(v, str) and v:
+            return v
+    return None
+
+
+def _hcred(item: dict) -> int | None:
+    for k in ("credits", "creditos", "credit"):
+        v = item.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            iv = int(v)
+            if iv >= 0:
+                return iv
+    return None
+
+
+def _reg(registro: list[dict], hid: str) -> dict | None:
+    if not isinstance(registro, list):
+        return None
+    for r in registro:
+        if isinstance(r, dict) and r.get("hilo") == hid:
+            return r
     return None
 
 
 def leer_creditos(usage: dict, por_hilos: dict, registro: list[dict], ahora: datetime) -> dict:
-    """
-    Devuelve dict completo de créditos con:
-    - total, usado, reset (ISO)
-    - ultimos7, antes7, dias, por_hilo
-    """
-    total = _numero(usage, ("total", "limit", "creditsTotal", "credits_total"))
-    usado = _numero(usage, ("used", "usage", "creditsUsed", "credits_used"))
-    reset_raw = usage.get("reset") or usage.get("resetAt") or usage.get("reset_at")
-    reset = _fecha(reset_raw)
-
-    # Si no hay reset en usage, calcular: primer día del mes siguiente a 30 días
-    if reset is None:
-        # Por defecto: 30 días desde ahora, al inicio del día
-        from datetime import timedelta
-        reset = (ahora + timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
-
-    # ultimos7 / antes7 / dias / por_hilo
-    ultimos7 = _numero(usage, ("ultimos7", "last7", "last_7", "creditsLast7")) or 0
-    antes7 = _numero(usage, ("antes7", "before7", "before_7", "creditsBefore7")) or 0
-    dias = usage.get("dias") or usage.get("days") or []
-    if not isinstance(dias, list):
-        dias = []
-
-    por_hilo = {}
-    if isinstance(por_hilos, dict):
-        threads = por_hilos.get("threads") or por_hilos.get("data") or []
-        if isinstance(threads, list):
-            for t in threads:
-                if isinstance(t, dict):
-                    tid = t.get("id") or t.get("threadId") or t.get("thread_id")
-                    creditos = _numero(t, ("credits", "credit", "used", "usage"))
-                    if tid and creditos is not None:
-                        por_hilo[str(tid)] = creditos
-
-    reset_iso = reset.astimezone(timezone.utc).isoformat()
-    if reset_iso.endswith("+00:00"):
-        reset_iso = reset_iso[:-6] + ".000Z"
-    return {
-        "total": total or 1000,
-        "usado": usado or 0,
-        "reset": reset_iso,
-        "ultimos7": ultimos7,
-        "antes7": antes7,
-        "dias": dias,
-        "por_hilo": por_hilo,
+    base = {
+        "plan": "", "usado": None, "limite": None, "restante": None, "pct": None,
+        "reinicia": None, "extra": None, "dias": [], "ultimos7": None, "antes7": None,
+        "por_hilo": [], "fuente": "CLI Cloudroom · usage", "ok": False, "error": None,
     }
+    if not isinstance(usage, dict):
+        base["error"] = "usage sin créditos"
+        return base
+    c = usage.get("credits")
+    if not isinstance(c, (int, float)) or isinstance(c, bool):
+        base["error"] = "usage sin créditos"
+        return base
+    base["ok"], base["error"] = True, None
+    base["plan"] = usage.get("plan", "") or ""
+    base["usado"] = int(c)
+    lim = _num(usage, "credits_limit", "limit", "total", "creditsTotal", "credits_total")
+    if lim is not None:
+        base["limite"] = lim
+        base["restante"] = max(0, lim - base["usado"])
+        if lim > 0:
+            base["pct"] = round(base["usado"] / lim * 100, 1)
+    base["reinicia"] = _fecha_iso(usage.get("resets_at") or usage.get("resetAt") or usage.get("reset_at"))
+    ex = _num(usage, "extra_credits", "extraCredits", "extra")
+    if ex is not None:
+        base["extra"] = ex
+    h = por_hilos.get("history") if isinstance(por_hilos, dict) else None
+    if isinstance(h, dict):
+        for d in (h.get("days") or [])[:7]:
+            if isinstance(d, dict):
+                day = d.get("day")
+                creds = _num(d, "credits", "creditos")
+                if isinstance(day, str) and creds is not None:
+                    base["dias"].append({"dia": day, "creditos": creds})
+        for k, dest in (("last7", "ultimos7"), ("last_7", "ultimos7"), ("ultimos7", "ultimos7"),
+                        ("before7", "antes7"), ("before_7", "antes7"), ("antes7", "antes7")):
+            v = _num(h, k)
+            if v is not None:
+                base[dest] = v
+        for item in h.get("top") or []:
+            if not isinstance(item, dict):
+                continue
+            hid_ = _hid(item)
+            creds = _hcred(item)
+            if hid_ is None or creds is None:
+                continue
+            r = _reg(registro, hid_)
+            base["por_hilo"].append({
+                "hilo": hid_, "tarea": r.get("tarea", "") if r else "",
+                "ola": r.get("ola", "") if r else "", "harness": r.get("harness", "") if r else "",
+                "modelo": r.get("modelo", "") if r else "", "creditos": creds,
+                "resultado": r.get("resultado", "") if r else "",
+            })
+    return base
