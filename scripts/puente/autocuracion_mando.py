@@ -1009,6 +1009,23 @@ def _pasada_optimizador_en_fondo() -> bool:
         return False
 
 
+def _pasada_contactos_en_fondo() -> bool:
+    """(CON1206D) `director_contactos.py` suelto en segundo plano.
+    En una prueba no se lanza nunca: la pasada real lee el hilo y publica en el chat."""
+    try:
+        import director_chat
+        if director_chat.en_pruebas():
+            return False
+        with open("/tmp/starseed-contactos.log", "a", encoding="utf-8") as log:
+            subprocess.Popen(
+                [sys.executable, os.path.join(DIRECTORIO, "director_contactos.py")],
+                cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                start_new_session=True)
+        return True
+    except (OSError, ImportError):
+        return False
+
+
 def _ultimo_pulso_optimizador() -> str:
     """(EFI1205A-d1-d2) El pulso de la pasada anterior del director optimizador, si existe."""
     try:
@@ -1221,6 +1238,12 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                 if linea:
                     hechos_agenda.append(linea)
             return {"ok": True, "hecho": "optimizador: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
+        elif tipo == "contactos":
+            # (CON1206D) Director de contactos y difusión: lanza pasada en segundo plano
+            lanzado = False
+            if real:
+                lanzado = _pasada_contactos_en_fondo()
+            return {"ok": True, "hecho": "contactos: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
         elif tipo == "presidente":
             return {"ok": True, "hecho": "presidente: coordinación revisada"}
         elif tipo == "diseno":

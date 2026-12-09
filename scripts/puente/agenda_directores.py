@@ -216,6 +216,12 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "enfriamiento_s": LISTA_ENFRIAMIENTO_S,  # enfriamiento 1 hora
         "descripcion": "Director de lista: higiene de tareas pendientes (caducidad, topes generador)",
     },
+    "contactos": {
+        "ritmo_s": 30 * 60,  # cada 30 min
+        "disparadores": ["mensaje_nuevo_canal", "periodico"],
+        "enfriamiento_s": 10 * 60,  # enfriamiento 10 min
+        "descripcion": "Director de contactos y difusión: lee hilo contactos, clasifica, arma casos y especialistas",
+    },
     "reactivador_completo": {
         "ritmo_s": REACTIVADOR_COMPLETO_INTERVALO_S,
         "disparadores": ["periodico", "muchos_avisos", "sistema_inestable"],
@@ -421,6 +427,15 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
 
     if nombre == "credenciales_expuestas":
         return False, "credenciales seguras"
+
+    # Director "contactos" trigger: mensaje nuevo en el canal contactos
+    if nombre == "mensaje_nuevo_canal":
+        # El estado debe traer 'contactos_ultimo_mensaje' con timestamp del último mensaje
+        ult_msg = estado.get("contactos_ultimo_mensaje", 0)
+        ult_disp = estado.get("ultimo_disparo", {}).get("contactos", 0)
+        if ult_msg > ult_disp:
+            return True, f"mensaje nuevo en contactos hace {int((ahora - ult_msg) // 60)} min"
+        return False, "sin mensajes nuevos en contactos"
 
     # Director "lista" triggers (DIR1206E) - periodico maneja todos los directores
     if nombre == "periodico":
