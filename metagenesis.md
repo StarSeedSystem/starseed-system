@@ -447,6 +447,23 @@ saturados (`~/.starseed/nube-reaperturas.json`: una reapertura devuelve un enví
 tarea en dos días y nunca dejando a la Mac sin trabajo para su tope), lanza los jobs de GitHub
 Actions que caben —tope dinámico: trabajo, escritores vivos en la nube y techo de 14 (§20 de la
 orquestación)— y dice medio por medio qué sumó y por qué no más. La autocuración lo repite cada 30 min.
+
+**Cloudroom como capacidad real (CLR1205C, 2026-12-05)**
+
+El medio Cloudroom (`medio_cloudroom.py`) cuenta como capacidad los hilos de nube «idle» (completed, idle, error) reutilizables, no solo los hilos nuevos del cupo mensual (100 hilos/30 días en plan gratis, 10 hilos nuevos/mes). Cuando el tope de hilos nuevos se agota (HTTP 429 «You started 10 new cloud threads this month»), el medio **no se enfría**: anota la fecha de reset del ciclo en `~/.starseed/cloudroom-uso.json` (`tope_mensual_hasta`) y sigue usable mientras haya hilos reutilizables. Los hilos «pending» que ya no arrancarán se devuelven a la cola.
+
+Un `TimeoutExpired` de `room-cli` con la Mac cargada **no enfría el medio** como «no disponible»: se reintenta una vez con el doble de timeout (`TOPE_CLI_REINTENTO_S = 90 s`). Solo si persiste, se enfría 5 min con motivo «la Mac tardó (timeout room-cli)», no «no disponible».
+
+El panel de medios (`buscar_capacidad.py`) muestra la verdad de Cloudroom: créditos usados/libres (p. ej. «créditos 151/1000»), hilos reutilizables (p. ej. «8 reutilizable(s)»), tope mensual hasta cuándo dura (p. ej. «tope mensual hasta 2026-12-24») y tareas lanzadas hoy (p. ej. «2 tarea(s) hoy»).
+
+La receta de reutilización (verificada a mano por la dirección, `room-cli` v180):
+1. `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` (si HTTP 500, repetir una vez)
+2. `room-cli vm run --thread HILO '<orden>'` para preparar la rama y modelos (`~/.pi/agent/models.json`, ver `config/cloudroom-pi-modelos.json`)
+3. `room-cli thread tell HILO "<encargo>"`
+
+Cada hilo reutilizado registra su tarea en `~/.starseed/cloudroom-hilos.json` (campos: `tarea`, `hilo`, `t`, `harness`, `modelo`, `rama_pedida`, `base`, `entorno`, `titulo`, `ola`) para que la recogida de siempre (rama, puertas, integración) funcione igual. Un hilo no se reutiliza si su última tarea sigue en marcha (status `running`/`working`).
+
+Máquinas propias en Cloudroom (06-12): `starseed-a1` (proveedor ssh, `acp-opencode`, ~1,6 GB libres) y `starseed-maggabox` (Node 22.23.5, `acp-opencode`, ~1,3 GB libres) cuentan como capacidad de hilos locales (sin tope mensual ni créditos). Su estado se inyecta en las pruebas (no se da por hecho).
 **«Solo 8 agentes» y el botón no suma: la nube integraba y la Mac lo tomaba por «a medias»** (2026-10-25, CAP1025). Medido a las 12:10 (hora de la Mac) con 306 listas: de las 292 «agotadas» (tres envíos sin integrarse), **132
 eran trabajo que la nube YA había integrado** (sus artefactos dicen `commit`). `traer_nube.tid_de_asunto` solo
 reconocía la integración por el asunto «Ola N · …» o «<número> · …», y el orquestador lo escribe con el campo
