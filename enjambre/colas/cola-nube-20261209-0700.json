@@ -1,0 +1,21 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CLR1208C",
+   "ola": "cloudroom-1208",
+   "titulo": "Medios y créditos: resumen puro para Genesis (Cloudroom, Codex, Claude, Oracle)",
+   "archivos": [
+    "src/lib/mando/medios-credito.ts",
+    "src/lib/mando/__tests__/medios-credito.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea src/lib/mando/medios-credito.ts: módulo PURO (sin fs, sin fetch, sin React, sin Node) que recibe {medidores, registro, progreso} con formas DESCONOCIDAS (unknown) y devuelve un resumen tipado.\n\nTIPOS:\n- FilaMedio: {id,nombre,plan,etiqueta,usadoPct,reinicia,fuente,ok,obsoleto}\n- MediosCredito: {medios: FilaMedio[], cloudroom: DetalleCloudroom|null}\n- DetalleCloudroom: {creditos: {usado,limite,restante,pct,reinicia,extra}|null, ritmoPorDia:number|null, diasRestantes:number|null, porTarea:{tarea,ola,harness,modelo,creditos,resultado}[], catalogo:{harness,modelos:number}[], ultimos7:number|null, antes7:number|null, fuente:string, ok:boolean, error:string|null}\n\nREGLAS:\n- `medidores` es Record<string, unknown>; por cada entrada con id y ventanas[0] construye FilaMedio (usadoPct numérico, reinicia string|null, ok/obsoleto boolean, fuente string). Incluye claude, codex, oracle y cloudroom si están.\n- Cloudroom: si `extras.creditos` existe (lo escribirá el medidor de Python: usado/limite/restante/pct/reinicia/extra/dias/por_hilo/ultimos7/antes7) úsalo; si no, cae a la ventana `creditos_cloud` o a `cloudroom_30d` y marca la fuente como estimación (\"estimado por hilos\").\n- `porTarea`: cruza `extras.creditos.por_hilo` con `registro` (hilo -> tarea/ola/harness/modelo) y con `progreso` (estado -> resultado: commit/hecho=integrada, bloqueada=bloqueada, fallo*=fallo, pendiente/reasignada=pendiente; sin entrada=desconocido).\n- `catalogo`: de `extras.agentes` [{harness, modelos[]}] -> {harness, modelos: length}.\n- `ritmoPorDia` = floor(restante / días hasta reinicia) si hay fecha válida y restante>0; si no, null. `diasRestantes` = ceil((reinicia-ahora)/86400000) o null.\n- Sin datos -> null/[] y ok=false; NUNCA lances. Prohibido `any`: usa `unknown` y guardas; sin imports de Node/React.\n\nPRUEBAS en src/lib/mando/__tests__/medios-credito.test.ts con `import { describe, it, expect } from \"vitest\"`: 1) forma real (cloudroom 151/1000, reinicia 24-12, un hilo con tarea) -> cifras y porTarea; 2) sin cloudroom -> cloudroom null y medios con claude/codex/oracle; 3) datos corruptos (strings, null, arrays) -> no lanza y ok=false; 4) `por_hilo` sin match -> tarea vacía. Sin `vi.mock`.\n\nCriterio: `npx vitest run src/lib/mando/__tests__/medios-credito.test.ts` en verde; `npx tsc --noEmit` sin errores nuevos. ≤120 líneas por archivo."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CLR1208C"
+  ]
+ }
+}
