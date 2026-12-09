@@ -1,0 +1,32 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "ola": "CON1206",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "id": "CON1206B-d2s",
+   "titulo": "Canal «Contactos y difusión»: registro en los medios de Python (fichas por medio y verificador) (parte 2 de 2) · lo que faltó: scripts/puente/test_canal_contactos_con1206b.py",
+   "archivos": [
+    "scripts/puente/test_canal_contactos_con1206b.py"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de CON1206B-d2, que ya está integrada (sha 76b9eaedd5e1). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/test_canal_contactos_con1206b.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Canal «Contactos y difusión»: registro en los medios de Python (fichas por medio y verificador) (parte 2 de 2)\n\n--- encargo original, como contexto ---\nMaggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nHaz que el canal `contactos` exista para todos los medios que lee Python:\n1) `chats.json`: `_ficha.canales` incluye `contactos`; si hay otras listas de canales, también.\n2) `fichas_canales.py`: `CANALES` incluye `contactos` y su ficha (lo que cada medio —hermes, antigravity, codex, claude, cartero, telegram, astraura, metagenesis— debe saber del canal: nombre, para qué sirve, reglas del §5 del contrato, cómo se responde). `entregar(medio, \"contactos\")` devuelve una ficha completa para cada medio.\n3) `verificar_canales.py`: comprueba también el canal nuevo; si su bot de Telegram aún no tiene clave, informa «pendiente de bot (lo crea Maggasukha)» y NO lo cuenta como fallo de los otros medios.\n4) `directores_especialidad.py`: especialidad `contactos` (búsqueda de referencias, contexto de redes, redacción empática, seguimiento) para que el reparto de tareas por especialidad la conozca.\n5) `test_canal_contactos_con1206b.py`: el canal está en las cuatro piezas; la ficha de cada medio menciona que nada se envía sin aprobación; un canal inventado se rechaza. Corre `python3 -m pytest -q scripts/puente/test_canal_contactos_con1206b.py` y los tests existentes de `fichas_canales` y `verificar",
+   "revisor": {
+    "origen": "CON1206B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "CON1206B-d1"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CON1206B-d2s"
+  ]
+ }
+}
