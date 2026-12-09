@@ -1327,21 +1327,22 @@ def entregar(out, n, etapa, plan_id, resumen, indice):
                        capture_output=True, timeout=1800)
     en_mb = r.returncode == 0
     # Drive: lo ligero, por lotes de ~18 MB, por el A1
-    lote, tam, drive = [], 0, {"carpeta": ""}
+    lote, tam, drive = [], 0, {}
     rutas = sorted(ligeros(out))
-    md = "%s\n\n**En Biblioteca (Maggabox):** %s\n\n**En la Maggabox:** `%s`%s\n\n%s" % (
-        resumen, url_bib, ruta_maggabox(n, etapa, shell=False), "\n\n**Copia en Drive:** %s" % drive.get("carpeta") if drive.get("carpeta") else "", indice)
     for i, ruta in enumerate(rutas):
         lote.append(ruta)
         tam += os.path.getsize(ruta)
         if tam > 18 * 1024 * 1024 or i == len(rutas) - 1:
-            res = D.a1("python3 prd1201_a1.py subir_archivos %d %s" % (n, D._arg(D.carpeta_de(etapa))), 
-                       entrada=tar_b64(out, lote), timeout=1800,
-                       titulo="subir_archivos", contenido=md, cliente_drive=None)
+            res = D.a1("python3 prd1201_a1.py subir_archivos %d %s" % (n, D._arg(D.carpeta_de(etapa))),
+                       entrada=tar_b64(out, lote), timeout=1800)
             drive = res if res.get("ok") else drive
             lote, tam = [], 0
     rel_capa = _rel_capa_etapa(n, etapa)
     url_bib = D.enlace_biblioteca_capa(rel_capa)
+    md = "%s\n\n**En Biblioteca (Maggabox):** %s\n\n**En la Maggabox:** `%s`%s\n\n%s" % (
+        resumen, url_bib, ruta_maggabox(n, etapa, shell=False),
+        "\n\n**Copia en Drive:** %s" % drive.get("carpeta") if drive.get("carpeta") else "", indice)
+    titulo = "#%02d · %s · Material de producción (MetaGenesis)" % (n, etapa)
     doc = D.a1("python3 prd1201_a1.py publicar %d %s %s %s %s" % (n, D._arg(etapa), D._arg(titulo), D._arg(D.carpeta_de(etapa)), D._arg("MAT-" + plan_id)), entrada=md, timeout=300)
     return {"maggabox": en_mb, "rel_capa": rel_capa, "biblioteca": url_bib, "drive": drive.get("carpeta"), "doc": doc.get("enlace")}
 

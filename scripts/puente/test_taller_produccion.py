@@ -286,3 +286,40 @@ class Higgsfield1201(unittest.TestCase):
             self.assertIn("C01", indice)
             self.assertTrue(any(isinstance(c, list) and c and c[0] == "ffmpeg" for c in calls))
             self.assertTrue(os.path.exists(os.path.join(out, "montaje.json")))
+
+    def test_entregar_construye_enlaces_y_llama_a1_sin_kwargs_invalidos(self):
+        import tempfile, os
+        llamadas = []
+
+        def fake_a1(orden, entrada=None, timeout=300):
+            llamadas.append((orden, entrada, timeout))
+            if "subir_archivos" in orden:
+                return {"ok": True, "carpeta": "https://drive.google.com/drive/folders/test"}
+            if "publicar" in orden:
+                return {"ok": True, "enlace": "https://docs.google.com/document/d/test/edit"}
+            return {"ok": False}
+
+        class FakeSubprocess:
+            returncode = 0
+            stdout = ""
+            stderr = ""
+
+        with tempfile.TemporaryDirectory() as td:
+            with open(os.path.join(td, "LEEME.md"), "w", encoding="utf-8") as fh:
+                fh.write("# Material\n")
+            with mock.patch("taller_produccion.subprocess.run", return_value=FakeSubprocess()), \
+                 mock.patch("taller_produccion.ruta_maggabox", return_value="/maggabox/etapa"), \
+                 mock.patch("taller_produccion._rel_capa_etapa", return_value="Categoria/#14/Etapa/Material de producción"), \
+                 mock.patch("taller_produccion.D.enlace_biblioteca_capa", return_value="/library?ruta=test"), \
+                 mock.patch("taller_produccion.D.a1", side_effect=fake_a1):
+                res = T.entregar(td, 14, "02 Paleta y tipografía", "IDA1201", "Resumen prueba", "# Indice")
+
+        self.assertTrue(res["maggabox"])
+        self.assertEqual(res["biblioteca"], "/library?ruta=test")
+        self.assertEqual(res["drive"], "https://drive.google.com/drive/folders/test")
+        self.assertEqual(res["doc"], "https://docs.google.com/document/d/test/edit")
+        self.assertEqual(len(llamadas), 2)
+        self.assertIn("subir_archivos", llamadas[0][0])
+        self.assertIn("publicar", llamadas[1][0])
+        self.assertIn("/library?ruta=test", llamadas[1][1])
+        self.assertIn("https://drive.google.com/drive/folders/test", llamadas[1][1])
