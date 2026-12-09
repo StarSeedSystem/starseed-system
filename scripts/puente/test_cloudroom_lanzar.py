@@ -206,8 +206,54 @@ class CliReal(unittest.TestCase):
         self.assertEqual(C.motivo_medio({"estado": "no_disponible", "detalle": "app sin instalar"}), "app sin instalar")
 
     def test_uso_de_la_cuenta(self):
-        self.assertEqual(C.uso_cuenta({}, AHORA), (100, 0))
-        self.assertEqual(C.uso_cuenta({"plan": "pro", "planUsage": {"agentsUsed": 12, "agentsTotal": 300}}, AHORA), (300, 12))
+        total, usados, fuente = C.uso_cuenta({}, AHORA)
+        self.assertEqual((total, usados), (100, 0))
+        self.assertIn("registro", fuente)
+        self.assertEqual(C.uso_cuenta({"plan": "pro", "planUsage": {"agentsUsed": 12, "agentsTotal": 300}}, AHORA), (300, 12, "planUsage"))
+
+    def test_uso_cuenta_con_planUsage_sin_agents_used(self):
+        hilos = [{"id": f"h{i}", "machine": "cloud", "createdAt": AHORA - 86400 * i, "status": "completed"} for i in range(5)]
+        def mock_run(orden, **kw):
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps(hilos))
+            return Hecho()
+        total, usados, fuente = C.uso_cuenta({"planUsage": {"total": 100}}, AHORA, run=mock_run)
+        self.assertEqual((total, usados), (100, 5))
+        self.assertEqual(fuente, "hilos")
+
+    def test_uso_cuenta_sin_planUsage_usa_hilos(self):
+        hilos = [{"id": "h1", "machine": "cloud", "createdAt": AHORA - 86400, "status": "completed"},
+                 {"id": "h2", "machineType": "cloud", "createdAt": AHORA - 86400 * 2, "status": "completed"},
+                 {"id": "h3", "executionTarget": "cloud", "createdAt": AHORA - 86400 * 3, "status": "completed"},
+                 {"id": "h4", "machine": "local", "createdAt": AHORA - 86400, "status": "completed"},]
+        def mock_run(orden, **kw):
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps(hilos))
+            return Hecho()
+        total, usados, fuente = C.uso_cuenta({}, AHORA, run=mock_run)
+        self.assertEqual((total, usados), (100, 3))
+        self.assertEqual(fuente, "hilos")
+
+    def test_uso_cuenta_lectura_hilos_falla_usa_registro(self):
+        def mock_run(orden, **kw):
+            return Hecho(rc=1, err="error")
+        total, usados, fuente = C.uso_cuenta({}, AHORA, run=mock_run)
+        self.assertEqual((total, usados), (100, 0))
+        self.assertIn("registro", fuente)
+
+    def test_uso_cuenta_register_13_hilos_hilos_21_quedan_79(self):
+        hilos = [{"id": f"h{i}", "machine": "cloud", "createdAt": AHORA - 86400 * i, "status": "completed"} for i in range(21)]
+        def mock_run(orden, **kw):
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps(hilos))
+            return Hecho()
+        total, usados, fuente = C.uso_cuenta({}, AHORA, run=mock_run)
+        self.assertEqual(usados, 21)
+        self.assertEqual(total, 100)
+        self.assertEqual(fuente, "hilos")
+        r = C.ritmo([], AHORA, total=total, usados_cuenta=usados, fuente_uso=fuente)
+        self.assertEqual(r["quedan"], 79)
+        self.assertEqual(r["fuente_uso"], "hilos")
 
     def test_acepta_un_id_o_varios(self):
         self.assertEqual(C.ids_argumento(["--ids", "A"]), ["A"])

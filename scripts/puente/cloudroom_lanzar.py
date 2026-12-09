@@ -140,10 +140,11 @@ def medianoche(ahora):
     return time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
 
 
-def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope_dia=TOPE_DIA, potenciado=False):
+def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope_dia=TOPE_DIA, potenciado=False, fuente_uso="registro"):
     """PURA. {"hoy", "quedan", "motivo", "por_dia", "fuente_uso"}: cuántos hilos caben AHORA sin agotar el ciclo.
 
     Cada hilo cuenta 30 días (ventana móvil); lo usado es el máximo entre el registro y lo que diga la cuenta.
+    `fuente_uso` indica de dónde viene el valor: 'planUsage', 'hilos', o 'registro'.
 
     (2026-10-25, CAP1025C) El cupo de HOY (el día local) = lo que quedaba al empezar el día ÷ días hasta que
     el hilo más viejo salga del ciclo (30 sin ninguno), hacia ARRIBA y con `tope_dia`, menos lo lanzado
@@ -157,7 +158,6 @@ def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope
     usados_cuenta_val = int(usados_cuenta or 0)
     usados = max(usados_registro, usados_cuenta_val)
     quedan = max(0, int(total) - usados)
-    fuente_uso = "planUsage" if usados_cuenta_val > usados_registro else ("hilos" if usados_cuenta_val > 0 else "registro")
     if quedan <= 0:
         return {"hoy": 0, "quedan": 0, "por_dia": 0.0,
                 "motivo": "sin cupo: %d de %d hilos de la nube usados en %d días" % (usados, total, CICLO_DIAS),
@@ -302,57 +302,57 @@ def elegir_modelo(estado, preferido=""):
     return CM.modelo_fijado(estado, preferido) or (pares[0] if pares else ("", ""))
 
 
-def uso_cuenta(estado, ahora):
-    """PURA: (total, usados) del ciclo según `cloud status` (el lector del medidor de créditos)."""
+def uso_cuenta(estado, ahora, run=subprocess.run):
+    """PURA: (total, usados, fuente_uso) del ciclo según `cloud status` o lista de hilos.
+    
+    - Si planUsage da usados → usar ese valor (fuente 'planUsage').
+    - Si `planUsage` existe pero no da usados → intentar leer hilos.
+    - Si `planUsage` no existe → intentar leer hilos con room-cli thread list y usar medidor_cloudroom.interpretar
+      con el MISMO criterio que el medidor (_en_nube/ventana 30 días) (fuente 'hilos').
+    - Si la lectura de hilos falla → usar el registro local (~/.starseed/cloudroom-hilos.json) (fuente 'registro')."""
     import medidor_cloudroom as M
 
-    # Primero intenta obtener planUsage del estado que se recibe (modo actual/legacy)
+    ahora_dt = datetime.fromtimestamp(ahora, timezone.utc)
+    
     uso = estado.get("planUsage") if isinstance(estado, dict) else None
     uso = uso if isinstance(uso, dict) else {}
 
-    if uso and ("agentsUsed" in uso or "agents_total" in uso or "used" in uso or "total" in uso):
-        # Extrae total y usado de planUsage
-        total = M._numero(uso, ("agentsTotal", "agents_total", "cloudAgentsTotal", "cloud_agents_total", "total", "limit"))
-        usado = M._numero(uso, ("agentsUsed", "agents_used", "cloudAgentsUsed", "cloud_agents_used", "used"))
-        if total is None:
-            total = uso.get("agentsTotal") or uso.get("agents_total") or M.CUPO_GRATIS
-        if usado is None:
-            usado = uso.get("agentsUsed") or uso.get("agents_used") or 0
-        return total, usado
+    tiene_usado = bool(uso and ("agentsUsed" in uso or "agents_used" in uso or "used" in uso or "cloudAgentsUsed" in uso or "cloud_agents_used" in uso))
+    
+    total = M._numero(uso, ("agentsTotal", "agents_total", "cloudAgentsTotal", "cloud_agents_total", "total", "limit"))
+    usado = M._numero(uso, ("agentsUsed", "agents_used", "cloudAgentsUsed", "cloud_agents_used", "used"))
+    
+    if total is None:
+        total = uso.get("agentsTotal") or uso.get("agents_total") or M.CUPO_GRATIS
+    if usado is None and tiene_usado:
+        usado = uso.get("agentsUsed") or uso.get("agents_used") or 0
 
-    # Si no hay planUsage en el estado, lee la lista de hilos con room-cli y usa interpretar (mismo criterio que el medidor)
-    import subprocess
-    try:
-        p = subprocess.run(
-            ["room-cli", "cloud", "status", "--json"],
-            capture_output=True, text=True, timeout=30,
-        )
-        if p.returncode == 0 and p.stdout.strip():
-            estado_cli = json.loads(p.stdout)
-        else:
-            estado_cli = {}
-    except Exception:
-        estado_cli = {}
+    if tiene_usado:
+        return int(total or M.CUPO_GRATIS), int(usado or 0), "planUsage"
 
-    # Si no hay planUsage también en el CLI, intenta con thread list
     try:
-        p2 = subprocess.run(
+        p = run(
             ["room-cli", "thread", "list", "--json", "--include-archived", "--include-hidden"],
             capture_output=True, text=True, timeout=30,
         )
-        if p2.returncode == 0 and p2.stdout.strip():
-            hilos_datos = json.loads(p2.stdout)
+        if p.returncode == 0 and p.stdout.strip():
+            hilos_datos = json.loads(p.stdout)
         else:
-            hilos_datos = {}
-    except Exception:
-        hilos_datos = {}
+            raise ValueError("room-cli thread list falló o no devolvió stdout")
+    except Exception as e:
+        return M.CUPO_GRATIS, 0, "registro (lectura de hilos fallida: %s)" % type(e).__name__
 
-    # Usa interpretar con los hilos reales (mismo criterio ventana 30d)
-    ventanas = M.interpretar(estado_cli or {}, {}, hilos_datos, datetime.fromtimestamp(ahora, timezone.utc))["ventanas"]
+    interpretar = M.interpretar({}, {}, hilos_datos, ahora_dt)
+    ventanas = interpretar.get("ventanas", [])
     v = next((x for x in ventanas if x.get("id") == "cloudroom_30d"), {})
-    usado = int(v.get("usado") or 0)
-    total = int(v.get("total") or M.CUPO_GRATIS)
-    return total, usado
+    extras = interpretar.get("extras") or {}
+    if v:
+        usado = int(v.get("usado") or 0)
+        total = int(v.get("total") or M.CUPO_GRATIS)
+    else:
+        usado = extras.get("agentes_nube_ciclo") or 0
+        total = M.CUPO_GRATIS
+    return int(total), int(usado), "hilos"
 
 
 def id_peticion(tid, n, k=0):
@@ -816,8 +816,9 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                          "sin modelos en la nube para esta cuenta (%s)" % (err or "conecta un agente en la app"))
         return res
     pot = _potenciado()
-    r = ritmo(registro, ahora, *uso_cuenta(estado, ahora), potenciado=pot)
-    res.update(quedan=r["quedan"], hoy=r["hoy"])
+    total, usados, fuente = uso_cuenta(estado, ahora, run)
+    r = ritmo(registro, ahora, total=total, usados_cuenta=usados, potenciado=pot, fuente_uso=fuente)
+    res.update(quedan=r["quedan"], hoy=r["hoy"], fuente_uso=r["fuente_uso"])
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
     if r["hoy"] <= 0:
