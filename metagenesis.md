@@ -501,6 +501,31 @@ remoto** en `os_freno` al 100 % hasta las 00:00 UTC, y alarma de **bucles** (rut
 ruta > 800/h). `scripts/puente/limites_supabase.py` pone los topes del servidor (PostgREST `max_rows`
 1000, límites de Auth y Realtime). Se verifica en el medidor **«Consumo y créditos»** de Genesis.
 
+## ☁️ Cloudroom como capacidad real: hilos idle, tope mensual, timeout de la Mac (CLR1205C-d2-d1)
+
+**Diagnóstico medido (05-12):** 15 % de créditos gratis usados en 30 días (85 % se pierde); tope de 10 hilos nuevos/mes ya gastado (7 por bucle «Security sweep» fallido); 12 hilos «pending» esperando en vano (HTTP 429 mensual hasta 24-12); **8 hilos «idle» reutilizables** que SÍ funcionan.
+
+**Receta comprobada a mano por la dirección:**
+1. `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` (si HTTP 500, repetir una vez)
+2. `room-cli vm run --thread HILO '<orden>'` para preparar la rama y modelos (`~/.pi/agent/models.json`, ver `config/cloudroom-pi-modelos.json`)
+3. `room-cli thread tell HILO "<encargo>"`
+
+**Reglas de capacidad (implementadas en `medio_cloudroom.py`, `cloudroom_lanzar.py`, `cloudroom_modelos.py`):**
+
+1. **Hilos «idle» = capacidad reutilizable.** El medio cuenta hilos `idle`/`completed` como trabajadores disponibles (no solo hilos nuevos). `_reutilizar_hilos_existentes` los detecta y `lanzar` los usa con `thread tell` (mismo hilo, no gasta cupo). Registro en `~/.starseed/cloudroom-hilos.json` vincula hilo↔tarea para que la recogida (rama, puertas, integración) funcione igual.
+
+2. **429 mensual NO se reintenta.** `clasificar_error_cloudroom` y `cloudroom_modelos.clasificar_error` detectan «You started 10 new cloud threads this month» → tipo `cupo` con `sin_cupo_hasta` (fecha del mensaje). El proveedor se aparta hasta esa fecha; el medio vive de hilos reutilizables. Hilos «pending» que no arrancarán se devuelven a la cola (`decidir` → «devolver» tras `GRACIA_SIN_EMPEZAR_H`).
+
+3. **Timeout de la Mac no enfría el medio.** `TimeoutExpired` de `room-cli` con la Mac cargada → se reintenta una vez con más plazo; si persiste, enfría 5 min con `enfriar_motivo: "la Mac tardó (TimeoutExpired)"`, no «no disponible». La sonda `sondear` distingue esto de fallo real.
+
+4. **Panel de medios dice la verdad.** El medidor «Agentes» y el parte de Genesis muestran: créditos usados/libres, hilos reutilizables (`idle`/`completed`), `sin_cupo_hasta` (fecha fin tope mensual), tareas lanzadas hoy.
+
+5. **Hilo ocupado no se pisa.** `abiertos(registro)` devuelve hilos sin `final`; `_reutilizar_hilos_existentes` solo toma `idle`/`completed`. Un hilo con tarea en marcha (`running`/`working`/`busy`) queda excluido.
+
+**Máquinas propias como hilos locales (05-12 23:55 / 06-12 00:25):** `starseed-a1` (proveedor ssh, `acp-opencode`, ~1,6 GB libres) y `starseed-maggabox` (Node 22.23.5, `acp-opencode`, ~1,3 GB libres) cuentan como capacidad de hilos locales (sin tope mensual ni créditos). `room-cli thread spawn --machine starseed-a1` admitido por la CLI. El estado de máquinas se inyecta en pruebas (no se da por hecho).
+
+**Pruebas:** `scripts/puente/test_cloudroom_capacidad_1205.py` (reparto en idle, 429 mensual, timeout Mac, registro hilo↔tarea, hilo ocupado no se pisa). Documentación técnica: `architecture/cloudroom-servidor-agentes.md`, `config/cloudroom-pi-modelos.json`.
+
 ## 🗂 Historial de la bitácora de eventos: qué pasó antes y cómo consultarlo (HIS1129 · 2026-11-29)
 
 Decisión de Maggasukha: la bitácora de la nube (`relevo_eventos`) se limpia sola a los 7 días, pero antes se guarda una
