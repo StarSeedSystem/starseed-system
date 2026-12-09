@@ -370,14 +370,65 @@ def medir_mac(mem=None, gobernador=GOBERNADOR, ahora=None, vigilar=("Blender",))
 
 
 def medida_de_texto(nodo, out):
-    """PURA. La salida de ORDEN_MEDIR (cinco líneas al final) convertida en medida."""
-    l = [x.strip() for x in (out or "").strip().splitlines() if x.strip()][-5:]
-    try:
-        carga, ram, (st, su), nb, nucleos = float(l[0]), float(l[1]), (float(x) for x in l[2].split()), int(l[3]), int(l[4])
-    except (IndexError, ValueError):
+    """PURA. La salida de ORDEN_MEDIR convertida en medida. No asume formato fijo: busca cada valor por patrón."""
+    lineas = [x.strip() for x in (out or "").strip().splitlines() if x.strip()]
+    if not lineas:
         return {"nodo": nodo, "alcanzable": False, "procesos": []}
+
+    carga = None
+    ram = None
+    swap_total = None
+    swap_usado = None
+    blender_count = None
+    nucleos = None
+
+    for i, linea in enumerate(lineas):
+        # Línea de carga (primer número de /proc/loadavg)
+        if carga is None:
+            try:
+                carga = float(linea.split()[0])
+                continue
+            except (IndexError, ValueError):
+                pass
+        # RAM libre (free -m columna 7)
+        if ram is None:
+            try:
+                ram = float(linea)
+                continue
+            except ValueError:
+                pass
+        # Swap total y usado (dos números)
+        if swap_total is None and swap_usado is None:
+            partes = linea.split()
+            if len(partes) == 2:
+                try:
+                    swap_total = float(partes[0])
+                    swap_usado = float(partes[1])
+                    continue
+                except ValueError:
+                    pass
+        # Contador de Blender (número entero)
+        if blender_count is None and i > 0:
+            try:
+                blender_count = int(linea)
+                continue
+            except ValueError:
+                pass
+        # nproc (núcleos)
+        if nucleos is None:
+            try:
+                nucleos = int(linea)
+                continue
+            except ValueError:
+                pass
+
+    # Valores obligatorios: carga, ram, nucleos
+    if carga is None or ram is None or nucleos is None:
+        return {"nodo": nodo, "alcanzable": False, "procesos": []}
+
+    swap_pct = (100.0 * (swap_usado or 0) / swap_total) if swap_total and swap_total > 0 else 0.0
     return {"nodo": nodo, "alcanzable": True, "carga": carga, "nucleos": nucleos, "ram_libre_mb": ram, "presion": None,
-            "swap_pct": (100.0 * su / st) if st else 0.0, "procesos": ["Blender"] if nb else [], "conversando": False}
+            "swap_pct": swap_pct, "procesos": ["Blender"] if (blender_count or 0) > 0 else [], "conversando": False}
 
 
 def medir(nodos, mem=None):
