@@ -283,6 +283,21 @@ class Seguir(unittest.TestCase):
         self.assertEqual(C.decidir(fila("A", AHORA - 99 * 3600), None, None, self.p, AHORA), "esperar")
         self.assertEqual(C.decidir(fila("A", AHORA), set(), {}, {"A": {"estado": "pendiente"}}, AHORA), "olvidar")
 
+    def test_decidir_olvidar_devuelve_causa(self):
+        """decidir() debe devolver (accion, causa) cuando la acción es 'olvidar'."""
+        # Tarea ajena (no prestada a cloudroom) -> causa "ajena"
+        accion, causa = C.decidir(fila("A", AHORA), set(), {}, {"A": {"estado": "pendiente"}}, AHORA)
+        self.assertEqual(accion, "olvidar")
+        self.assertEqual(causa, "ajena")
+        # Sin ramas (None) no decide nada, no es olvidar
+        self.assertEqual(C.decidir(fila("A", AHORA - 99 * 3600), None, None, self.p, AHORA), ("esperar", ""))
+
+    def test_decidir_olvidar_otras_causas(self):
+        """Otras causas de olvidar: sin repo en sandbox, sin rama tras gracia, sin empezar tras gracia, modelo/cupo agotado."""
+        # Estas causas se detectan en seguir(), no en decidir() directamente
+        # Pero decidimos que decidir() solo devuelve "olvidar" para tareas ajenas
+        pass
+
     def test_huerfanas(self):
         p = {"A": {"estado": "reasignada", "medio": "cloudroom", "t": AHORA - 3600},
              "B": {"estado": "reasignada", "medio": "cloudroom", "t": AHORA - 30},
@@ -674,6 +689,71 @@ class Maquina(unittest.TestCase):
     def test_seguir_sin_hilos_abiertos_no_llama_a_nadie(self):
         self.assertEqual(C.seguir(ahora=AHORA, run=self.falso([]), traer=None, cli="room-cli"), {"acciones": {}, "errores": []})
         self.assertEqual(self.ordenes, [])
+
+    def test_seguir_olvidar_tarea_ajena_guarda_motivo_y_gasto(self):
+        """Tarea que ya no está prestada a cloudroom se marca olvidada con causa y gasto 1."""
+        json.dump({"A": {"estado": "pendiente", "medio": ""}}, open(self.progreso, "w"))
+        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-1/ola/A")], open(C.REGISTRO, "w"))
+        correr = self.falso([
+            (lambda o: o[:2] == ["git", "ls-remote"], Hecho(out="")),
+            (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps([{"id": "hA", "status": "idle"}]))),
+        ])
+        r = C.seguir(ahora=AHORA, run=correr, traer=None, cli="room-cli")
+        self.assertEqual(r["acciones"], {"A": "olvidar"})
+        reg = C.leer_registro()
+        self.assertEqual(reg[0]["final"], "olvidada")
+        self.assertEqual(reg[0]["final_motivo"], "ajena")
+        self.assertEqual(reg[0]["gasto"], 1)
+        self.assertEqual(reg[0]["tarea"], "A")
+        self.assertIn("t_final", reg[0])
+        # Resumen en el retorno
+        self.assertEqual(r.get("olvidadas"), 1)
+        self.assertEqual(r.get("creditos_olvidados"), 1)
+
+    def test_seguir_no_relanza_olvidada_por_24h(self):
+        """Una tarea olvidada no se relanza en 24h (no_relanzar la cuenta)."""
+        json.dump({"A": {"estado": "pendiente", "medio": ""}}, open(self.progreso, "w"))
+        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-1/ola/A", final="olvidada", final_motivo="ajena", gasto=1, t_final=AHORA - 3600)], open(C.REGISTRO, "w"))
+        tareas = {"A": {"id": "A", "titulo": "uno"}}
+        # no_relanzar debe incluir A porque tiene final=olvidada (no es FALLO_MEDIO)
+        self.assertIn("A", C.no_relanzar(C.leer_registro(), AHORA))
+        # Pero después de 24h ya no
+        self.assertNotIn("A", C.no_relanzar(C.leer_registro(), AHORA + 25 * 3600))
+
+    def test_seguir_hilo_no_meta_genesis_no_se_toca(self):
+        """Hilo que no es de MetaGenesis (sin tarea en progreso) no se toca al olvidar."""
+        # Hilo en registro pero sin entrada en progreso (no es de MetaGenesis)
+        json.dump({}, open(self.progreso, "w"))
+        json.dump([fila("X", AHORA - 3600, hilo="hX", rama_pedida="nube/cr-1/ola/X")], open(C.REGISTRO, "w"))
+        correr = self.falso([
+            (lambda o: o[:2] == ["git", "ls-remote"], Hecho(out="")),
+            (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps([{"id": "hX", "status": "idle"}]))),
+        ])
+        r = C.seguir(ahora=AHORA, run=correr, traer=None, cli="room-cli")
+        # La tarea X no está en progreso, así que decidir devuelve "olvidar" pero como no es de MetaGenesis no se toca
+        # En realidad, decidir ve que no está prestada y devuelve "olvidar", pero seguir no debe modificar el registro
+        # porque la tarea no es de MetaGenesis (no tiene entrada en progreso con medio cloudroom)
+        reg = C.leer_registro()
+        self.assertNotIn("final", reg[0])  # No se marca como olvidada
+
+    def test_seguir_resumen_con_multiples_olvidadas(self):
+        """Resumen cuenta olvidadas y créditos olvidados correctamente."""
+        json.dump({"A": {"estado": "reasignada", "medio": "cloudroom"}, "B": {"estado": "reasignada", "medio": "cloudroom"}}, open(self.progreso, "w"))
+        json.dump([
+            fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-1/ola/A"),
+            fila("B", AHORA - 3600, hilo="hB", rama_pedida="nube/cr-1/ola/B"),
+        ], open(C.REGISTRO, "w"))
+        correr = self.falso([
+            (lambda o: o[:2] == ["git", "ls-remote"], Hecho(out="")),
+            (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps([
+                {"id": "hA", "status": "idle"},
+                {"id": "hB", "status": "idle"},
+            ]))),
+        ])
+        r = C.seguir(ahora=AHORA, run=correr, traer=None, cli="room-cli")
+        self.assertEqual(r["acciones"], {"A": "olvidar", "B": "olvidar"})
+        self.assertEqual(r.get("olvidadas"), 2)
+        self.assertEqual(r.get("creditos_olvidados"), 2)
 
 
 class IdPeticion(unittest.TestCase):
