@@ -710,28 +710,12 @@ def producir_bocetos(man, out, medio="mac"):
     else:
         raise ValueError("medio no soportado: %s" % medio)
     
-    # Procesamiento común: hoja de contactos, montaje, índice
-    from PIL import Image, ImageDraw
-    if miniaturas:
-        cols, an, al = 4, 480, 270
-        filas = (len(miniaturas) + cols - 1) // cols
-        hoja = Image.new("RGB", (cols * an, filas * (al + 36)), (10, 15, 29))
-        dib = ImageDraw.Draw(hoja)
-        fuente = _fuente_contactos(15)
-        for i, (nom, tit, ruta) in enumerate(miniaturas):
-            try:
-                im = Image.open(ruta).convert("RGB")
-                im.thumbnail((an, al))
-                x, y = (i % cols) * an, (i // cols) * (al + 36)
-                hoja.paste(im, (x + (an - im.width) // 2, y))
-                dib.text((x + 8, y + al + 8), ("%s · %s" % (nom, tit))[:60], fill=(210, 225, 240), font=fuente)
-            except Exception:
-                pass
-        hoja.save(os.path.join(out, "hoja_de_contactos.png"))
+    # Procesamiento común: montaje, índice
     os.makedirs(out, exist_ok=True)
     os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
     lista = os.path.join(out, "animaticas", "lista.txt")
     horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
+    os.makedirs(os.path.dirname(lista), exist_ok=True)
     with open(lista, "w", encoding="utf-8") as f:
         f.write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
     if horizontales:
