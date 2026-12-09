@@ -72,9 +72,11 @@ def _encontrar_cli() -> str:
     if cli_custom and os.path.isfile(cli_custom):
         return cli_custom
 
-    # Ruta por defecto
-    if os.path.isfile(CLI_PATH_DEFAULT):
-        return CLI_PATH_DEFAULT
+    # Ruta por defecto (~/.local/bin/room-cli)
+    ruta_local = os.path.expanduser("~/.local/bin/room-cli")
+    for candidato in (CLI_PATH_DEFAULT, ruta_local):
+        if candidato and os.path.isfile(candidato):
+            return candidato
 
     # Búsqueda en PATH
     cli_en_path = shutil.which("room-cli")
@@ -95,12 +97,14 @@ def _buscar_cli_en_app() -> str:
         return ""
 
     import glob
-    candidatos = glob.glob(
-        os.path.join(APP_CLOUDROOM, "*", "host-daemon", "dist", "room-cli")
+    patrones = (
+        os.path.join(APP_CLOUDROOM, "Contents", "Resources", "app.asar.unpacked", "node_modules", "*", "host-daemon", "dist", "room-cli"),
+        os.path.join(APP_CLOUDROOM, "*", "host-daemon", "dist", "room-cli"),
     )
-    for c in candidatos:
-        if os.path.isfile(c):
-            return c
+    for patron in patrones:
+        for c in sorted(glob.glob(patron)):
+            if os.path.isfile(c):
+                return c
     return ""
 
 
@@ -255,6 +259,30 @@ def validar_configuracion() -> Dict[str, Any]:
     if not estado["instalado"]:
         estado["error"] = "Cloudroom no está instalado"
         return estado
+
+    ruta_cli = verificacion.get("ruta_cli") or ""
+    if ruta_cli:
+        try:
+            p = subprocess.run([ruta_cli, "cloud", "status", "--json"], capture_output=True, text=True, timeout=5)
+            if p.returncode == 0 and (p.stdout or "").strip():
+                datos = json.loads(p.stdout)
+                if isinstance(datos, dict) and bool(datos.get("ready") or datos.get("account") or datos.get("logged_in")):
+                    estado["conectado"] = True
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
+        try:
+            pm = subprocess.run([ruta_cli, "machine", "list", "--json"], capture_output=True, text=True, timeout=5)
+            if pm.returncode == 0 and (pm.stdout or "").strip():
+                maqs = json.loads(pm.stdout)
+                if isinstance(maqs, list):
+                    estado["maquinas_conectadas"] = [
+                        str(m.get("name")) for m in maqs
+                        if isinstance(m, dict) and m.get("name") and str(m.get("status") or "").lower() == "connected"
+                    ]
+                    if estado["maquinas_conectadas"]:
+                        estado["conectado"] = True
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
 
     estado["cupo_30d"] = leer_estado_cupo()
     estado["modelos_disponibles"] = obtener_modelos_disponibles()

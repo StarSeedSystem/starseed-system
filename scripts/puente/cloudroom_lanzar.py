@@ -51,6 +51,7 @@ import repartir_nube as RN  # noqa: E402
 import traer_nube  # noqa: E402
 
 MEDIO = "cloudroom"
+MEDIO_LOCAL = "cloudroom-local"
 REGISTRO = os.path.expanduser("~/.starseed/cloudroom-hilos.json")
 CICLO_DIAS, DIA_S = 30, 86400
 #: Hilos de la nube abiertos a la vez, como el carril de Claude en la nube.
@@ -153,13 +154,14 @@ def ritmo(registro, ahora, total=100, usados_cuenta=0, fuente_uso="registro", ma
     van 47 (ritmo 3,4 al día)» con 53 por usar, y después daba 1 al día (1,8 hacia abajo). Ahora: 53 en 29
     días → 2 al día desde hoy, y una ráfaga de ayer no deja parado el día de hoy. Con menos de uno al día,
     uno cada 1/ritmo días desde el último."""
-    ventana = sorted(_t(x) for x in _filas(registro) if ahora - _t(x) < CICLO_DIAS * DIA_S)
+    ventana = sorted(_t(x) for x in _filas(registro)
+                     if x.get("gasto") != 0 and x.get("medio") != MEDIO_LOCAL and ahora - _t(x) < CICLO_DIAS * DIA_S)
     usados = max(len(ventana), int(usados_cuenta or 0))
     quedan = max(0, int(total) - usados)
     if quedan <= 0:
         return {"hoy": 0, "quedan": 0, "por_dia": 0.0, "fuente_uso": fuente_uso,
                 "motivo": "sin cupo: %d de %d hilos de la nube usados en %d días" % (usados, total, CICLO_DIAS)}
-    vivos = len(abiertos(registro))
+    vivos = len([x for x in abiertos(registro) if x.get("medio") != MEDIO_LOCAL])
     hoy_ya = sum(1 for t in ventana if t >= medianoche(ahora))
     dias = max(1.0, (ventana[0] + CICLO_DIAS * DIA_S - ahora) / DIA_S) if ventana else float(CICLO_DIAS)
     crudo = (quedan + hoy_ya) / dias
@@ -268,10 +270,37 @@ def sin_ola(valor):
     return re.sub(r"^\s*ola\s+", "", str(valor or ""), flags=re.I).strip()
 
 
-def marca(modelo, ahora, harness=""):
+def marca(modelo, ahora, harness="", maquina=""):
     """Los campos de progreso de una tarea prestada a un hilo de Cloudroom (la nota dice harness y modelo)."""
     etiqueta = "%s/%s" % (harness, modelo) if harness else modelo
+    if maquina and maquina != "cloud":
+        return {"estado": "reasignada", "medio": MEDIO_LOCAL, "maquina": maquina, "gasto": 0,
+                "nota": "reasignada · %s en %s (%s)" % (MEDIO_LOCAL, maquina, etiqueta), "t": ahora}
     return {"estado": "reasignada", "medio": MEDIO, "nota": "reasignada · cloudroom (%s)" % etiqueta, "t": ahora}
+
+
+def maquinas_conectadas(datos, permitir_mac=False):
+    """PURA: nombres de máquinas persistentes conectadas en Cloudroom ordenadas por preferencia.
+    Prioriza `starseed-maggabox`, luego otras máquinas `ssh` (ej. `starseed-a1`), y solo incluye
+    máquinas locales (`darwin`) si `permitir_mac=True`."""
+    lista = (datos if isinstance(datos, list)
+             else (datos or {}).get("machines", (datos or {}).get("data", [])) if isinstance(datos, dict) else [])
+    remotas, otras_ssh, locales = [], [], []
+    for m in lista or []:
+        if not isinstance(m, dict) or str(m.get("status") or "").lower() != "connected":
+            continue
+        nombre = str(m.get("name") or m.get("id") or "").strip()
+        if not nombre:
+            continue
+        prov = str(m.get("machineProviderId") or "").lower()
+        plat = str(m.get("platform") or "").lower()
+        if nombre == "starseed-maggabox":
+            remotas.append(nombre)
+        elif prov == "ssh" and plat != "darwin":
+            otras_ssh.append(nombre)
+        elif permitir_mac:
+            locales.append(nombre)
+    return remotas + sorted(otras_ssh) + locales
 
 
 def motivo_medio(medio):
@@ -352,17 +381,19 @@ def brief(tarea, fecha):
     return L.brief(PLANTILLA.replace("{OLA}", sin_ola(tarea.get("ola")) or fecha), tarea, fecha)
 
 
-def orden_spawn(cli, tarea, texto, harness, modelo, peticion, proyecto=""):
+def orden_spawn(cli, tarea, texto, harness, modelo, peticion, proyecto="", maquina="cloud"):
     """PURA: `room-cli thread spawn` con sus flags reales (verificados en la Mac el 2026-10-24).
-    `--request-id` hace idempotente un reintento: el mismo id no abre dos hilos."""
+    `--request-id` hace idempotente un reintento: el mismo id no abre dos hilos.
+    Con `maquina != 'cloud'`, usa la máquina persistente conectada con `--new-environment worktree` (0 créditos nube)."""
     if not harness or not modelo:
         raise ValueError("sin modelo de la nube")
     titulo = ("%s · %s" % (tarea.get("id"), tarea.get("titulo") or "")).strip(" ·")[:90]
-    # (2026-10-24) Sin «--new-environment»: pide un valor (personal|worktree) y, suelto, room-cli tomaba el
-    # siguiente argumento como posicional («too many arguments for 'spawn'»). En la nube el sandbox ya es nuevo.
-    orden = [cli, "thread", "spawn", "--machine", "cloud", "--base-branch", "main",
-             "--provider", harness, "--model", modelo, "--permission-mode", PERMISOS, "--title", titulo,
-             "--request-id", peticion, "--json"]
+    destino = str(maquina or "cloud").strip() or "cloud"
+    orden = [cli, "thread", "spawn", "--machine", destino]
+    if destino != "cloud":
+        orden += ["--new-environment", "worktree"]
+    orden += ["--base-branch", "main", "--provider", harness, "--model", modelo, "--permission-mode", PERMISOS,
+              "--title", titulo, "--request-id", peticion, "--json"]
     # (2026-10-24) Los modelos propios de Pi (NIM, xKiro) solo admiten el razonamiento «none» («supported: off»).
     if harness == "pi" and modelo in CM.pi_declarados():
         orden += ["--reasoning-level", "none"]
@@ -440,7 +471,7 @@ def texto_final(hilo):
 
 def _prestada(progreso, tid):
     e = progreso.get(tid) if isinstance(progreso, dict) else None
-    return isinstance(e, dict) and e.get("estado") == "reasignada" and e.get("medio") == MEDIO
+    return isinstance(e, dict) and e.get("estado") == "reasignada" and e.get("medio") in (MEDIO, MEDIO_LOCAL)
 
 
 def decidir(fila, ramas, hilos, progreso, ahora, gracia_h=GRACIA_H, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H):
@@ -756,11 +787,9 @@ def _git(run, args, timeout=120, **kw):
     return (p.stdout or "").strip()
 
 
-def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subprocess.run, cli=None):
-    """Abre hilos de la nube para las tareas de `ids` que caben hoy, cada una con su modelo de la
-    rueda (`cloudroom_modelos`). Nunca lanza una excepción por el medio: devuelve {"lanzadas",
-    "quedan", "hoy", "motivo", "errores", "modelos": {tarea: "harness/modelo"}}. `medio` y `cli` los
-    da la sonda de CRM1024D (`medio_cloudroom`) si no vienen dados."""
+def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subprocess.run, cli=None, maquina=None):
+    """Abre hilos de la nube (o en una máquina persistente conectada si el cupo mensual de nube es 0 o se
+    indica `maquina`) para las tareas de `ids` que caben, cada una con su modelo de la rueda (`cloudroom_modelos`)."""
     ahora = time.time() if ahora is None else ahora
     res = {"lanzadas": [], "quedan": None, "hoy": 0, "motivo": "", "errores": [], "modelos": {}}
     if medio is None or cli is None:
@@ -794,15 +823,37 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     res.update(quedan=r["quedan"], hoy=r["hoy"])
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
-    if r["hoy"] <= 0:
-        if not _reutilizar_hilos_existentes(cli, registro, ahora, res):
+
+    maquina_elegida = "cloud"
+    cupo = r["hoy"]
+    if maquina and maquina != "cloud":
+        maqs_raw, _ = _json_cli(run, [cli, "machine", "list", "--json"])
+        disponibles = maquinas_conectadas(maqs_raw, permitir_mac=True)
+        maquina_elegida = maquina if (not disponibles or maquina in disponibles) else disponibles[0]
+    elif r["hoy"] <= 0:
+        maqs_raw, _ = _json_cli(run, [cli, "machine", "list", "--json"])
+        disponibles = maquinas_conectadas(maqs_raw)
+        if disponibles:
+            maquina_elegida = disponibles[0]
+        elif not _reutilizar_hilos_existentes(cli, registro, ahora, res):
             res["motivo"] = r["motivo"]
             return res
+
+    es_local = maquina_elegida != "cloud"
+    if es_local:
+        vivos_local = sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL)
+        cupo = max(0, MAX_VIVOS - vivos_local)
+        res["maquina"] = maquina_elegida
+        res["medio"] = MEDIO_LOCAL
+        if cupo <= 0:
+            res["motivo"] = "sin cupo ahora en %s (%d hilos abiertos, tope %d)" % (maquina_elegida, vivos_local, MAX_VIVOS)
+            return res
+
     tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
     with RN.CerrojoReparto():
         progreso = traer_nube._progreso()
         orden = por_prioridad(ids, tareas, progreso, ahora) if priorizar else ids
-        elegidas = seleccionar(orden, tareas, progreso, registro, ahora, r["hoy"])
+        elegidas = seleccionar(orden, tareas, progreso, registro, ahora, cupo)
         if not elegidas:
             res["motivo"] = ("0 lanzadas: ninguna de las %d cedible(s) cabe (privadas, dependencias o ya "
                              "lanzadas)" % len(ids) if ids else "0 lanzadas: no hay tareas cedibles para la nube")
@@ -821,9 +872,11 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         plan = {str(t["id"]): o[0] for t, o in zip(elegidas, ordenes)}
         res["modelos"] = {tid: "%s/%s" % (c[0], c[1]) for tid, c in plan.items()}
         if seco:
-            res.update(lanzadas=list(plan), motivo="en seco · %s" % ", ".join("%s→%s" % x for x in res["modelos"].items()))
+            res.update(lanzadas=list(plan), motivo="en seco (%s) · %s" % (maquina_elegida, ", ".join("%s→%s" % x for x in res["modelos"].items()))
+                       if es_local else "en seco · %s" % ", ".join("%s→%s" % x for x in res["modelos"].items()))
             return res
-        traer_nube._actualizar_progreso({tid: marca(c[1], ahora, c[0]) for tid, c in plan.items()})
+        traer_nube._actualizar_progreso({tid: marca(c[1], ahora, c[0], maquina=maquina_elegida if es_local else "")
+                                          for tid, c in plan.items()})
     try:
         base = _git(run, ["rev-parse", "--verify", "-q", "origin/main^{commit}"])
     except (OSError, subprocess.SubprocessError, RuntimeError):
@@ -845,7 +898,8 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             peticion = id_peticion(tid, n, k)
             # (CLR1201H) El mensaje del CLI se guarda COMPLETO: el 400 de la nube dice qué modelos
             # acepta y por qué se rechazó este, y en 200 caracteres se perdía.
-            datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion, proyecto), timeout=180, maximo=0)
+            datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion, proyecto, maquina=maquina_elegida),
+                                   timeout=180, maximo=0)
             hilo = id_hilo(datos)
             if hilo:
                 usado = (h, m)
@@ -862,15 +916,20 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             continue
         harness, modelo = usado
         if usado != tuple(plan[tid][:2]):
-            _devolver({tid: {"nota": marca(modelo, ahora, harness)["nota"]}})
+            _devolver({tid: {"nota": marca(modelo, ahora, harness, maquina=maquina_elegida if es_local else "")["nota"]}})
         res["modelos"][tid] = "%s/%s" % usado
         fila = {"tarea": tid, "hilo": hilo, "entorno": entorno_de(datos), "t": ahora, "rama_pedida": rama_pedida(tid, fecha),
                 "base": base, "harness": harness, "modelo": modelo, "titulo": t.get("titulo") or "", "ola": t.get("ola") or fecha}
+        if es_local:
+            fila["medio"] = MEDIO_LOCAL
+            fila["maquina"] = maquina_elegida
+            fila["gasto"] = 0
         if fallidos:
             fila["modelos_rechazados"] = fallidos
         _registrar(lambda reg, fila=fila: reg.append(fila))
         res["lanzadas"].append(tid)
-    res["quedan"] = max(0, r["quedan"] - len(res["lanzadas"]))
+    if not es_local:
+        res["quedan"] = max(0, r["quedan"] - len(res["lanzadas"]))
     return res
 
 
@@ -1052,12 +1111,17 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
 
 
 def main(argv):
-    uso = "uso: cloudroom_lanzar.py lanzar --ids A,B [--seco] [--json] | seguir [--seco] [--json]"
+    uso = "uso: cloudroom_lanzar.py lanzar --ids A,B [--maquina NOMBRE] [--seco] [--json] | seguir [--seco] [--json]"
     if argv[:1] == ["lanzar"]:
         ids = ids_argumento(argv[1:])
         if not ids:
             raise SystemExit(uso)
-        r = lanzar(ids, seco="--seco" in argv)
+        maq = None
+        if "--maquina" in argv:
+            im = argv.index("--maquina")
+            if im + 1 < len(argv) and not argv[im + 1].startswith("--"):
+                maq = argv[im + 1]
+        r = lanzar(ids, seco="--seco" in argv, maquina=maq)
         texto = ("lanzadas: %s · quedan %s del ciclo" % (", ".join("%s (%s)" % (t, r["modelos"].get(t, "?")) for t in r["lanzadas"]),
                                                          r["quedan"])
                  if r["lanzadas"] else r["motivo"]) + "".join("\n· " + e for e in r["errores"])

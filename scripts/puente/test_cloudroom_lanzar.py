@@ -675,6 +675,60 @@ class Maquina(unittest.TestCase):
         self.assertEqual(C.seguir(ahora=AHORA, run=self.falso([]), traer=None, cli="room-cli"), {"acciones": {}, "errores": [], "olvidadas": 0, "creditos_olvidados": 0})
         self.assertEqual(self.ordenes, [])
 
+    def test_maquinas_conectadas_prioriza_maggabox_y_a1(self):
+        datos = [
+            {"name": "maggasukha", "status": "connected", "machineProviderId": None, "platform": "darwin"},
+            {"name": "starseed-a1", "status": "connected", "machineProviderId": "ssh", "platform": "linux"},
+            {"name": "starseed-maggabox", "status": "connected", "machineProviderId": "ssh", "platform": "linux"},
+            {"name": "otra-off", "status": "disconnected", "machineProviderId": "ssh", "platform": "linux"},
+        ]
+        self.assertEqual(C.maquinas_conectadas(datos), ["starseed-maggabox", "starseed-a1"])
+        self.assertEqual(C.maquinas_conectadas(datos, permitir_mac=True), ["starseed-maggabox", "starseed-a1", "maggasukha"])
+
+    def test_spawn_en_maquina_persistente_usa_worktree(self):
+        orden = C.orden_spawn("room-cli", {"id": "X1", "titulo": "Algo"}, "brief", "opencode", "nvidia/kimi-k3",
+                              "starseed-X1-1", maquina="starseed-maggabox")
+        self.assertEqual(orden[orden.index("--machine") + 1], "starseed-maggabox")
+        self.assertEqual(orden[orden.index("--new-environment") + 1], "worktree")
+        self.assertEqual(orden[orden.index("--base-branch") + 1], "main")
+
+    def test_lanzar_con_cupo_nube_cero_usa_maquina_conectada_sin_gasto(self):
+        # Cupo mensual de nube en 0 (hoy == 0), pero starseed-maggabox está conectada.
+        reg_lleno = [fila("U%d" % i, AHORA - i * 600, final="traida") for i in range(4)]
+        hoy0 = C.medianoche(AHORA)
+        reg_hoy = [fila("H%d" % i, hoy0 + 600 + i * 60, final="traida") for i in range(10)]
+        json.dump(reg_lleno + reg_hoy, open(C.REGISTRO, "w"))
+        maqs = [
+            {"name": "starseed-maggabox", "status": "connected", "machineProviderId": "ssh", "platform": "linux"},
+            {"name": "starseed-a1", "status": "connected", "machineProviderId": "ssh", "platform": "linux"},
+        ]
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps(self.NUBE))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps(maqs))
+            if orden[1:3] == ["thread", "spawn"]:
+                return Hecho(out=json.dumps({"thread": {"id": "h-maggabox-A"}}))
+            return Hecho()
+
+        r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=hoy0 + 12 * 3600, run=correr, cli="room-cli")
+        self.assertEqual(r["lanzadas"], ["A"])
+        self.assertEqual(r.get("maquina"), "starseed-maggabox")
+        self.assertEqual(r.get("medio"), C.MEDIO_LOCAL)
+        spawns = self.spawns()
+        self.assertEqual(self.campo(spawns[0], "--machine"), "starseed-maggabox")
+        self.assertEqual(self.campo(spawns[0], "--new-environment"), "worktree")
+        prog = json.load(open(self.progreso))
+        self.assertEqual(prog["A"]["medio"], C.MEDIO_LOCAL)
+        self.assertEqual(prog["A"]["maquina"], "starseed-maggabox")
+        self.assertEqual(prog["A"]["gasto"], 0)
+        ultima = C.leer_registro()[-1]
+        self.assertEqual((ultima["tarea"], ultima["medio"], ultima["maquina"], ultima["gasto"]),
+                         ("A", C.MEDIO_LOCAL, "starseed-maggabox", 0))
+        # _prestada también reconoce cloudroom-local para que seguir() pueda traerla luego
+        self.assertTrue(C._prestada(prog, "A"))
+
 
 class IdPeticion(unittest.TestCase):
     """(1106I) room-cli exige /^[a-zA-Z0-9_-]{1,64}$/ en `--request-id`."""

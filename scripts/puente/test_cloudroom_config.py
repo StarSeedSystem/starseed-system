@@ -210,6 +210,36 @@ class TestEncontrarCLI(unittest.TestCase):
         finally:
             os.unlink(ruta_custom)
 
+    def test_buscar_cli_en_app_asar_unpacked(self):
+        """Encuentra room-cli dentro de Contents/Resources/app.asar.unpacked/node_modules."""
+        with tempfile.TemporaryDirectory() as td:
+            cli = os.path.join(td, "Contents", "Resources", "app.asar.unpacked", "node_modules", "room-runtime", "host-daemon", "dist", "room-cli")
+            os.makedirs(os.path.dirname(cli))
+            with open(cli, "w", encoding="utf-8") as fh:
+                fh.write("#!/bin/sh\n")
+            with patch.object(CC, "APP_CLOUDROOM", td):
+                self.assertEqual(CC._buscar_cli_en_app(), cli)
+
+    def test_validar_configuracion_marca_conectado_con_nube_y_maquinas(self):
+        """Si cloud status responde ready=True y machine list trae máquinas conectadas, conectado=True."""
+        def fake_run(cmd, **kw):
+            class R:
+                returncode = 0
+                stderr = ""
+                stdout = ""
+            r = R()
+            if "cloud" in cmd:
+                r.stdout = json.dumps({"ready": True})
+            elif "machine" in cmd:
+                r.stdout = json.dumps([{"name": "starseed-maggabox", "status": "connected"}])
+            return r
+
+        with patch("cloudroom_config.verificar_instalacion", return_value={"instalado": True, "ruta_cli": "/tmp/room-cli", "app_abierta": True, "mensaje": ""}), \
+             patch("cloudroom_config.subprocess.run", side_effect=fake_run):
+            res = CC.validar_configuracion()
+        self.assertTrue(res["conectado"])
+        self.assertEqual(res.get("maquinas_conectadas"), ["starseed-maggabox"])
+
 
 if __name__ == "__main__":
     unittest.main()
