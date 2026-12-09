@@ -165,6 +165,7 @@ import { PublicCatalogSection } from "@/components/library/finder/public-catalog
 import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 // ── Pestaña "Diseños" (Adenda 72 C1): archivos .ssdesign.json del sistema/red/biblioteca ──
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
 
 // --- Types ---
 
@@ -1798,9 +1799,14 @@ function LibraryContent() {
           <PublicCatalogSection />
         </TabsContent>
 
-        {/* ── DISEÑOS: archivos .ssdesign.json del sistema/red/biblioteca (Adenda 72 C1) ── */}
-        <TabsContent value="disenos" className="mt-6">
-          <DesignsLibraryPanel />
+          {/* ── DISEÑOS: archivos .ssdesign.json del sistema/red/biblioteca (Adenda 72 C1) ── */}
+          <TabsContent value="disenos" className="mt-6">
+            <DesignsLibraryPanel />
+         </TabsContent>
+
+         {/* ── CAPAS DE MI CUENTA: árbol vivo de producción StarSeed ── */}
+         <TabsContent value="capas" className="mt-6">
+           <CapasCuentaPanel />
          </TabsContent>
 
          {/* ── REFERENCIAS E INSPIRACIÓN: panel con pestañas por tema, buscador y filtros ── */}
