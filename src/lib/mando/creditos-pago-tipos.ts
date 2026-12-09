@@ -35,6 +35,33 @@ export interface CloudroomHilo {
 export interface CloudroomExtras {
   resumen?: CloudroomResumen;
   hilos?: CloudroomHilo[];
+  creditos?: CloudroomCreditos;
+}
+
+export interface CloudroomCreditos {
+  usado: number;
+  limite: number;
+  restante: number;
+  pct: number;
+  reinicia: string;
+  extra: boolean;
+  ultimos7: number;
+  antes7: number;
+}
+
+function esCloudroomCreditos(x: unknown): x is CloudroomCreditos {
+  if (!x || typeof x !== "object") return false;
+  const o = x as Record<string, unknown>;
+  return (
+    typeof o.usado === "number" &&
+    typeof o.limite === "number" &&
+    typeof o.restante === "number" &&
+    typeof o.pct === "number" &&
+    typeof o.reinicia === "string" &&
+    typeof o.extra === "boolean" &&
+    typeof o.ultimos7 === "number" &&
+    typeof o.antes7 === "number"
+  );
 }
 
 function esCloudroomResumen(x: unknown): x is CloudroomResumen {
@@ -64,9 +91,17 @@ export function leerExtrasCloudroom(extras: Record<string, unknown> | undefined)
   if (!extras) return {};
   const r = extras.resumen;
   const h = extras.hilos;
+  const c = extras.creditos;
   const resumen = esCloudroomResumen(r) ? r : undefined;
   const hilos = Array.isArray(h) ? h.filter(esCloudroomHilo) : undefined;
-  return { resumen, hilos };
+  const creditos = esCloudroomCreditos(c) ? c : undefined;
+  return { resumen, hilos, creditos };
+}
+
+export function leerCreditosCloudroom(extras: Record<string, unknown> | undefined): CloudroomCreditos | undefined {
+  if (!extras) return undefined;
+  const c = extras.creditos;
+  return esCloudroomCreditos(c) ? c : undefined;
 }
 
 export function resumenCloudroomTexto(extras: Record<string, unknown> | undefined): string | null {
