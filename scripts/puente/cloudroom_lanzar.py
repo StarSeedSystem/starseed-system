@@ -446,32 +446,32 @@ def _prestada(progreso, tid):
 def decidir(fila, ramas, hilos, progreso, ahora, gracia_h=GRACIA_H, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H):
     """PURA: qué hacer con un hilo abierto: «traer» | «parche» | «devolver» | «medio» | «esperar» | «olvidar».
 
-    `ramas`: las `nube/cr-*` del remoto (None si no se pudieron leer: entonces solo se espera, para no
-    subir un parche encima de una rama que quizá ya existe). `hilos`: {id: hilo} o None. Un hilo
-    terminado que dice que su sandbox no tenía el repo va igual al diff-patch (nada se tira sin
-    mirar), sin esperar los 10 min; si el diff-patch ya falló 3 veces, «medio»: vuelve sin gastarse.
-    Un hilo «trabajando» SIN EMPEZAR (ni salida ni rama) devuelve su tarea en `gracia_sin_empezar_h` h;
-    uno que YA ESCRIBE sigue con `gracia_h` (12 h)."""
+    Devuelve tupla `(decision, causa)` donde `causa` es cadena explicando por qué se olvida
+    (solo cuando decision es «olvidar»), o None para las demás decisiones."""
     tid = str(fila["tarea"])
     if not _prestada(progreso, tid):
-        return "olvidar"
+        return "olvidar", "tarea no prestada a Cloudroom"
     if ramas is None:
-        return "esperar"
+        return "esperar", None
     if fila.get("rama_pedida") in ramas or any(r.startswith("nube/cr-") and r.endswith("/ola/" + tid) for r in ramas):
-        return "traer"
+        return "traer", None
     edad = ahora - _t(fila)
     hilo = hilos.get(str(fila["hilo"])) if hilos is not None else None
     if hilos is not None and estado_hilo(hilo) == "terminado":
         medio_roto = sin_repo(texto_final(hilo))
         if int(fila.get("intentos_parche") or 0) >= 3:
-            return FALLO_MEDIO if medio_roto else "devolver"
+            action = FALLO_MEDIO if medio_roto else "devolver"
+            return action, None
         if edad >= MIN_PARCHE_S or medio_roto:
-            return "parche"
+            return "parche", None
     if hilos is not None and estado_hilo(hilo) == "trabajando":
         sin_empezar = not texto_final(hilo)
         if sin_empezar:
-            return "devolver" if edad > gracia_sin_empezar_h * 3600 else "esperar"
-    return "devolver" if edad > gracia_h * 3600 else "esperar"
+            if edad > gracia_sin_empezar_h * 3600:
+                return "devolver", "sin empezar tras 2 h"
+            return "esperar", None
+    decision = "devolver" if edad > gracia_h * 3600 else "esperar"
+    return decision, None if decision != "olvidar" else "edad excedió gracia"
 
 
 #: (CRM1024K, 2026-10-24) Un hilo que se paró porque el PROVEEDOR de su modelo cortó (429, saturado,
@@ -921,7 +921,7 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
     ahora = time.time() if ahora is None else ahora
     registro, progreso = leer_registro(), traer_nube._progreso()
     filas, huer = abiertos(registro), huerfanas(progreso, registro, ahora)
-    res = {"acciones": {}, "errores": []}
+    res = {"acciones": {}, "errores": [], "olvidadas": 0, "creditos_olvidados": 0}
     if not filas and not huer:
         return res
     try:
@@ -937,7 +937,9 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
     hilos = hilos_por_id(datos) if datos is not None else None
     if hilos is None and filas:
         res["errores"].append("no pude listar los hilos (%s)" % err)
-    acciones = {str(f["tarea"]): decidir(f, ramas, hilos, progreso, ahora, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H) for f in filas}
+    acciones_raw = {str(f["tarea"]): decidir(f, ramas, hilos, progreso, ahora, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H) for f in filas}
+    acciones = {tid: a for tid, (a, _) in acciones_raw.items()}
+    causas = {tid: c for tid, (_, c) in acciones_raw.items()}
     # (CRM1024K) Los parados por un corte del proveedor o de su modelo se reanudan, no se pierden.
     cortes = {}
     for f in filas:
@@ -947,6 +949,7 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
             corte = corte_de(_log_hilo(run, cli, f["hilo"]))
             if reanudable(acciones[tid], f, corte, ahora):
                 cortes[tid], acciones[tid] = corte, "reanudar"
+                causas[tid] = None
     for tid in huer:
         acciones.setdefault(tid, "devolver")
     res["acciones"] = acciones
@@ -1006,7 +1009,7 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
         elif acciones[tid] == "devolver":
             nota = "devuelta de Cloudroom: sin rama tras %d h (hilo %s)" % ((ahora - _t(f)) // 3600, f["hilo"])
         elif acciones[tid] == "olvidar":
-            finales[tid] = {"final": "olvidada", "t_final": ahora, "final_motivo": causas_olvido.get(tid, ""), "gasto": 1, "tarea": tid}
+            finales[tid] = {"final": "olvidada", "t_final": ahora, "final_motivo": causas.get(tid, ""), "gasto": 1, "tarea": tid}
             res["olvidadas"] += 1
             res["creditos_olvidados"] += 1
             continue
