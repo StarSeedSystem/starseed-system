@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from datetime import datetime, timedelta, timezone
@@ -51,7 +52,131 @@ def _fecha(valor):
     except ValueError:
         return None
 
-def interpretar(estado, cuenta_hilos, lista_hilos, ahora):
+
+def _leer_archivo_json(ruta):
+    try:
+        with open(ruta, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _leer_registro_cloudroom():
+    ruta = os.path.expanduser("~/.starseed/cloudroom-hilos.json")
+    dato = _leer_archivo_json(ruta)
+    if isinstance(dato, list):
+        return dato
+    if isinstance(dato, dict) and isinstance(dato.get("hilos"), list):
+        return dato["hilos"]
+    return []
+
+
+def _leer_progreso_olas():
+    ruta = os.path.join(os.getenv("STARSEED_MEMORY_ROOT", ""), "olas", "progreso.json")
+    if not ruta.startswith(os.sep):
+        return None
+    return _leer_archivo_json(ruta)
+
+
+def _estado_hilo(progreso, hilo_id):
+    if not isinstance(progreso, dict):
+        return None
+    hilos = progreso.get("hilos")
+    if not isinstance(hilos, list):
+        return None
+    for h in hilos:
+        if isinstance(h, dict) and h.get("id") == hilo_id:
+            return h.get("estado")
+    return None
+
+
+def _construir_libro_hilos(nube, registro, progreso, ahora):
+    registro_por_hilo = {}
+    for r in registro:
+        if isinstance(r, dict) and r.get("hilo"):
+            registro_por_hilo[r["hilo"]] = r
+
+    libro = []
+    for h in nube:
+        hilo_id = h.get("id") or h.get("threadId") or h.get("thread_id")
+        if not hilo_id:
+            continue
+        fila_registro = registro_por_hilo.get(hilo_id)
+        creado = _fecha(h.get("createdAt", h.get("created_at", h.get("created"))))
+        creado_iso = creado.astimezone(timezone.utc).isoformat() if creado else ""
+        harness = h.get("harness", h.get("provider", h.get("agent")))
+        modelo = h.get("model", h.get("modelId", h.get("model_id")))
+        if isinstance(harness, dict):
+            harness = harness.get("name", harness.get("id"))
+        if isinstance(modelo, dict):
+            modelo = modelo.get("name", modelo.get("id"))
+        harness = str(harness or "desconocido")
+        modelo = str(modelo or "sin modelo")
+
+        final = fila_registro.get("final") if fila_registro else None
+        de_metagenesis = fila_registro is not None
+        sin_registro = not de_metagenesis
+        tarea = fila_registro.get("tarea", "") if fila_registro else ""
+        estado_progreso = _estado_hilo(progreso, hilo_id)
+
+        if final == "olvidada":
+            estado = "olvidado"
+        elif final in ("traida", "parche"):
+            estado = "terminado"
+        elif estado_progreso == "completado":
+            estado = "terminado"
+        elif estado_progreso == "en_curso":
+            estado = "vivo"
+        else:
+            estado = "vivo"
+
+        entrego = final in ("traida", "parche")
+
+        libro.append({
+            "hilo": hilo_id,
+            "tarea": tarea,
+            "creado": creado_iso,
+            "harness": harness,
+            "modelo": modelo,
+            "estado": estado,
+            "final": final,
+            "de_metagenesis": de_metagenesis,
+            "entrego": entrego,
+            "gasto": 1,
+            "sin_registro": sin_registro,
+        })
+
+    libro.sort(key=lambda x: x["creado"], reverse=True)
+    return libro[:50]
+
+
+def _construir_resumen(nube, libro, total_cupo):
+    usados = len(nube)
+    quedan = max(0, (total_cupo or CUPO_GRATIS) - usados)
+    entregados = sum(1 for f in libro if f.get("entrego"))
+    olvidados = sum(1 for f in libro if f.get("estado") == "olvidado")
+    sin_registro = sum(1 for f in libro if f.get("sin_registro"))
+
+    por_harness = {}
+    por_modelo = {}
+    for f in libro:
+        h = f.get("harness", "desconocido")
+        m = f.get("modelo", "sin modelo")
+        por_harness[h] = por_harness.get(h, 0) + 1
+        por_modelo[m] = por_modelo.get(m, 0) + 1
+
+    return {
+        "usados": usados,
+        "quedan": quedan,
+        "entregados": entregados,
+        "olvidados": olvidados,
+        "sin_registro": sin_registro,
+        "por_harness": por_harness,
+        "por_modelo": por_modelo,
+    }
+
+
+def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progreso=None):
     """PURA: salidas JSON simuladas → medidor; el ciclo es una ventana de 30 días."""
     estado = _datos(estado)
     estado = estado if isinstance(estado, dict) else {}
@@ -108,10 +233,14 @@ def interpretar(estado, cuenta_hilos, lista_hilos, ahora):
         if clave not in vistos:
             vistos.add(clave)
             agentes.append({"harness": clave[0], "modelo": clave[1]})
+    libro = _construir_libro_hilos(nube, registro or [], progreso or {}, ahora)
+    resumen = _construir_resumen(nube, libro, total)
+    extras = {"cuenta": bool(estado.get("account") or estado.get("connected")),
+              "agentes": agentes, "agentes_nube_ciclo": len(nube), "hilos_total": total_hilos,
+              "libro_hilos": libro, "resumen": resumen}
     return {"id": "cloudroom", "proveedor": "cloudroom", "nombre": "Cloudroom", "tipo": "plan",
             "plan": plan_texto, "ventanas": ventanas, "saldo": None,
-            "extras": {"cuenta": bool(estado.get("account") or estado.get("connected")),
-                       "agentes": agentes, "agentes_nube_ciclo": len(nube), "hilos_total": total_hilos},
+            "extras": extras,
             "fuente": fuente, "leido": ahora.astimezone().isoformat(), "ok": bool(estado),
             "error": None if estado else "Cloudroom no devolvió el estado del plan"}
 
@@ -141,7 +270,9 @@ def leer_medidor(cfg, ahora):
     if not disponible():
         return interpretar({}, {}, {}, ahora)
     cli = ruta_cli()
-    return interpretar(_correr([cli, "cloud", "status", "--json"]),
-                       _correr([cli, "thread", "count", "--json"]),
-                       # (CRM1024H) los archivados y ocultos también gastaron cupo del ciclo
-                       _correr([cli, "thread", "list", "--json", "--include-archived", "--include-hidden"]), ahora)
+    estado_json = _correr([cli, "cloud", "status", "--json"])
+    cuenta_json = _correr([cli, "thread", "count", "--json"])
+    hilos_json = _correr([cli, "thread", "list", "--json", "--include-archived", "--include-hidden"])
+    registro = _leer_registro_cloudroom()
+    progreso = _leer_progreso_olas()
+    return interpretar(estado_json, cuenta_json, hilos_json, ahora, registro=registro, progreso=progreso)
