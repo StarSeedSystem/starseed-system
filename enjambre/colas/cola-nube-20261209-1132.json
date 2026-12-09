@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "EJM1207C",
+   "ola": "EJM1207",
+   "prioridad": "80",
+   "capacidad": "alta",
+   "titulo": "Siembra idempotente de la cuenta de estudio en local",
+   "archivos": [
+    "scripts/ejemplos/"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/ejemplos-sistema-1207.md (reglas de la §2, obligatorias). Escribe scripts/ejemplos/sembrar-estudio (TypeScript o Node, como los scripts del repo) que en localhost crea la cuenta de estudio con varios perfiles y carga los datos de src/lib/ejemplos/estudio/ por las mismas APIs o tablas que usa el OS, de forma idempotente, y un modo --limpiar que lo quita. Solo contra el servidor y la base local (Supabase local si hace falta, carpeta supabase/); si detecta una URL de producción, se niega. Credenciales de prueba solo en el archivo de semillas o de ejemplo del proyecto, nunca claves reales. Prueba: sembrar, comprobar en el navegador local que cada función de la §1 muestra los datos, limpiar, volver a sembrar.",
+   "dependencias_ya_en_main": [
+    "EJM1207B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "EJM1207C"
+  ]
+ }
+}
