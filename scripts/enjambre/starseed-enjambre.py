@@ -10293,6 +10293,7 @@ def ejecutar(t, intento=1):
             tid=tid,
         )
         rc, errs = tsc(wt, log)
+        tsc_roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
     paso(
         tid,
         "tsc",
