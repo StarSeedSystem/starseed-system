@@ -722,3 +722,167 @@ class RazonamientoPi(unittest.TestCase):
             self.assertNotIn("--reasoning-level", C.orden_spawn("r", {"id": "X"}, "b", "codex", "gpt-6-luna", "p"))
         finally:
             CM.pi_declarados = original
+
+
+class Olvidar(unittest.TestCase):
+    """Pruebas para la acción 'olvidar' con causa y registro de gasto."""
+
+    def setUp(self):
+        self.p = {"A": {"estado": "reasignada", "medio": "cloudroom"}}
+        self.ahora = AHORA
+
+    def test_decidir_devuelve_tupla_con_causa_olvidar_sin_prestamo(self):
+        """Tarea ya no está prestada a cloudroom → 'olvidar' con causa 'tarea no prestada'."""
+        accion, motivo = C.decidir(fila("A", self.ahora), set(), {}, {"A": {"estado": "pendiente"}}, self.ahora)
+        self.assertEqual(accion, "olvidar")
+        self.assertEqual(motivo, "tarea no prestada")
+
+    def test_decidir_devuelve_tupla_con_causa_olvidar_sin_rama_tras_gracia(self):
+        """Hilo terminado sin rama tras 12h → 'olvidar' con causa 'sin rama tras 12 h'."""
+        f = fila("A", self.ahora - 13 * 3600, rama_pedida="nube/cr-1/ola/A")
+        hilos = {"h-A": {"status": "idle"}}
+        accion, motivo = C.decidir(f, set(), hilos, self.p, self.ahora)
+        self.assertEqual(accion, "olvidar")
+        self.assertEqual(motivo, "sin rama tras 12 h")
+
+    def test_decidir_devuelve_tupla_con_causa_olvidar_sin_empezar_tras_gracia(self):
+        """Hilo trabajando sin salida tras 2h → 'olvidar' con causa 'sin empezar tras 2 h'."""
+        f = fila("A", self.ahora - 2.5 * 3600)
+        hilos = {"h-A": {"status": "running"}}
+        accion, motivo = C.decidir(f, set(), hilos, self.p, self.ahora)
+        self.assertEqual(accion, "olvidar")
+        self.assertEqual(motivo, "sin empezar tras 2 h")
+
+    def test_seguir_guarda_final_motivo_t_final_gasto_tarea_al_olvidar(self):
+        """Al cerrar por 'olvidar', la fila tiene final_motivo, t_final, gasto: 1, tarea."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            registro_path = os.path.join(tmpdir, "hilos.json")
+            progreso_path = os.path.join(tmpdir, "progreso.json")
+            
+            with mock.patch.object(C, "REGISTRO", registro_path), \
+                 mock.patch.object(C.traer_nube, "PROGRESO", progreso_path), \
+                 mock.patch.object(C.traer_nube, "CERROJOS", tmpdir), \
+                 mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()), \
+                 mock.patch.object(C.CM, "MEDIDORES", os.path.join(tmpdir, "medidores.json")), \
+                 mock.patch.object(C.CM, "LIMITES", os.path.join(tmpdir, "limites.json")), \
+                 mock.patch.object(C.CM, "SALUD", os.path.join(tmpdir, "salud.json")):
+                
+                json.dump({"A": {"estado": "reasignada", "medio": "cloudroom"}}, open(progreso_path, "w"))
+                json.dump([fila("A", self.ahora - 13 * 3600, hilo="hA", rama_pedida="nube/cr-1/ola/A")], open(registro_path, "w"))
+                
+                def correr(orden, **kw):
+                    if orden[:2] == ["git", "ls-remote"]:
+                        return Hecho(out="")
+                    if orden[1:3] == ["thread", "list"]:
+                        return Hecho(out=json.dumps({"threads": [{"id": "hA", "status": "idle"}]}))
+                    return Hecho()
+                
+                r = C.seguir(ahora=self.ahora, run=correr, traer=None, cli="room-cli")
+                
+                reg = C.leer_registro()
+                self.assertEqual(len(reg), 1)
+                fila_reg = reg[0]
+                self.assertEqual(fila_reg["final"], "olvidada")
+                self.assertEqual(fila_reg["final_motivo"], "sin rama tras 12 h")
+                self.assertEqual(fila_reg["gasto"], 1)
+                self.assertEqual(fila_reg["tarea"], "A")
+                self.assertAlmostEqual(fila_reg["t_final"], self.ahora, delta=1)
+
+    def test_seguir_no_toca_hilo_no_metaGenesis(self):
+        """Hilo que no es de MetaGenesis (no está prestado) no se toca."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            registro_path = os.path.join(tmpdir, "hilos.json")
+            progreso_path = os.path.join(tmpdir, "progreso.json")
+            
+            with mock.patch.object(C, "REGISTRO", registro_path), \
+                 mock.patch.object(C.traer_nube, "PROGRESO", progreso_path), \
+                 mock.patch.object(C.traer_nube, "CERROJOS", tmpdir), \
+                 mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()), \
+                 mock.patch.object(C.CM, "MEDIDORES", os.path.join(tmpdir, "medidores.json")), \
+                 mock.patch.object(C.CM, "LIMITES", os.path.join(tmpdir, "limites.json")), \
+                 mock.patch.object(C.CM, "SALUD", os.path.join(tmpdir, "salud.json")):
+                
+                json.dump({"B": {"estado": "pendiente"}}, open(progreso_path, "w"))
+                json.dump([fila("B", self.ahora - 13 * 3600, hilo="hB", rama_pedida="nube/cr-1/ola/B")], open(registro_path, "w"))
+                
+                def correr(orden, **kw):
+                    if orden[:2] == ["git", "ls-remote"]:
+                        return Hecho(out="")
+                    if orden[1:3] == ["thread", "list"]:
+                        return Hecho(out=json.dumps({"threads": [{"id": "hB", "status": "idle"}]}))
+                    return Hecho()
+                
+                r = C.seguir(ahora=self.ahora, run=correr, traer=None, cli="room-cli")
+                
+                reg = C.leer_registro()
+                self.assertEqual(len(reg), 1)
+                fila_reg = reg[0]
+                self.assertNotIn("final", fila_reg)  # No se modificó
+
+    def test_seguir_hilo_con_rama_no_se_marca_olvidado(self):
+        """Hilo que ya tiene su rama empujada no se marca como olvidado."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            registro_path = os.path.join(tmpdir, "hilos.json")
+            progreso_path = os.path.join(tmpdir, "progreso.json")
+            
+            with mock.patch.object(C, "REGISTRO", registro_path), \
+                 mock.patch.object(C.traer_nube, "PROGRESO", progreso_path), \
+                 mock.patch.object(C.traer_nube, "CERROJOS", tmpdir), \
+                 mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()), \
+                 mock.patch.object(C.CM, "MEDIDORES", os.path.join(tmpdir, "medidores.json")), \
+                 mock.patch.object(C.CM, "LIMITES", os.path.join(tmpdir, "limites.json")), \
+                 mock.patch.object(C.CM, "SALUD", os.path.join(tmpdir, "salud.json")):
+                
+                json.dump({"A": {"estado": "reasignada", "medio": "cloudroom"}}, open(progreso_path, "w"))
+                json.dump([fila("A", self.ahora - 13 * 3600, hilo="hA", rama_pedida="nube/cr-1/ola/A")], open(registro_path, "w"))
+                
+                def correr(orden, **kw):
+                    if orden[:2] == ["git", "ls-remote"]:
+                        return Hecho(out="abc\trefs/heads/nube/cr-1/ola/A\n")
+                    if orden[1:3] == ["thread", "list"]:
+                        return Hecho(out=json.dumps({"threads": [{"id": "hA", "status": "idle"}]}))
+                    return Hecho()
+                
+                r = C.seguir(ahora=self.ahora, run=correr, traer=None, cli="room-cli")
+                
+                reg = C.leer_registro()
+                self.assertEqual(len(reg), 1)
+                self.assertEqual(reg[0]["final"], "traida")
+
+    def test_seguir_devuelve_resumen_con_olvidadas_y_creditos_olvidados(self):
+        """seguir() devuelve olvidadas y creditos_olvidados en el resultado."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            registro_path = os.path.join(tmpdir, "hilos.json")
+            progreso_path = os.path.join(tmpdir, "progreso.json")
+            
+            with mock.patch.object(C, "REGISTRO", registro_path), \
+                 mock.patch.object(C.traer_nube, "PROGRESO", progreso_path), \
+                 mock.patch.object(C.traer_nube, "CERROJOS", tmpdir), \
+                 mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()), \
+                 mock.patch.object(C.CM, "MEDIDORES", os.path.join(tmpdir, "medidores.json")), \
+                 mock.patch.object(C.CM, "LIMITES", os.path.join(tmpdir, "limites.json")), \
+                 mock.patch.object(C.CM, "SALUD", os.path.join(tmpdir, "salud.json")):
+                
+                json.dump({"A": {"estado": "reasignada", "medio": "cloudroom"},
+                           "B": {"estado": "reasignada", "medio": "cloudroom"}}, open(progreso_path, "w"))
+                json.dump([
+                    fila("A", self.ahora - 13 * 3600, hilo="hA", rama_pedida="nube/cr-1/ola/A"),
+                    fila("B", self.ahora - 2.5 * 3600, hilo="hB", rama_pedida="nube/cr-1/ola/B"),
+                ], open(registro_path, "w"))
+                
+                def correr(orden, **kw):
+                    if orden[:2] == ["git", "ls-remote"]:
+                        return Hecho(out="")
+                    if orden[1:3] == ["thread", "list"]:
+                        return Hecho(out=json.dumps({"threads": [
+                            {"id": "hA", "status": "idle"},
+                            {"id": "hB", "status": "running"},
+                        ]}))
+                    return Hecho()
+                
+                r = C.seguir(ahora=self.ahora, run=correr, traer=None, cli="room-cli")
+                
+                self.assertIn("olvidadas", r)
+                self.assertIn("creditos_olvidados", r)
+                self.assertEqual(r["olvidadas"], 2)
+                self.assertEqual(r["creditos_olvidados"], 2)
