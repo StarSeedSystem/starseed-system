@@ -37,8 +37,10 @@ import {
     estadoCreditos,
     type DocCreditos,
     leerExtrasCloudroom,
+    leerCreditosCloudroom,
     type CloudroomHilo,
     type CloudroomResumen,
+    type CloudroomCreditos,
 } from "./creditos-pago-tipos";
 // GEM1119D · Los créditos completos de Antigravity (`agy`) también se miden en el pulso.
 import { detalleAntigravity, resumirAntigravity, type ResumenAntigravity } from "./creditos-antigravity";
@@ -3801,6 +3803,20 @@ const busca = d.buscarCapacidad;
                                 ficha.push({ etiqueta: "Resumen", valor: resumenPartes.join(" · ") });
                             }
                         }
+                    }
+                    // Créditos reales de Cloudroom (CLR1208D)
+                    const creditos = leerCreditosCloudroom(extras);
+                    if (creditos) {
+                        const reiniciaFecha = new Date(creditos.reinicia);
+                        const reiniciaDia = new Intl.DateTimeFormat("es", { day: "numeric", month: "short" }).format(reiniciaFecha).replace(/\.$/, "");
+                        const partes: string[] = [];
+                        partes.push(`${creditos.usado}/${creditos.limite}`);
+                        partes.push(`quedan ${creditos.restante}`);
+                        partes.push(`reinicia ${reiniciaDia}`);
+                        if (creditos.ultimos7 === 0) {
+                            partes.push("0 en 7 días");
+                        }
+                        ficha.push({ etiqueta: "Créditos", valor: partes.join(" · ") });
                     }
                 }
 
