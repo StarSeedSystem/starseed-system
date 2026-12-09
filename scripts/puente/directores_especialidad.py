@@ -44,6 +44,7 @@ AREAS = (
     "datos",
     "pruebas",
     "audiovisual",
+    "contactos",
 )
 
 # Umbral: tras 2 fallos de puertas (tsc/vitest) en la misma tarea → director
@@ -84,8 +85,13 @@ ARCHIVOS_POR_AREA = {
     ),
     "audiovisual": (
         r"three", r"webgl", r"shader", r"glsl", r"frag$", r"vert$",
-        r"audio", r"audiomorphic", r"geometry-drawers", r"renderer",
+        r"audio", "audiomorphic", r"geometry-drawers", r"renderer",
         r"immersive", r"canvas", r"webgpu", r"spline", r"higgsfield",
+    ),
+    "contactos": (
+        r"alcance_", r"contactos", r"difusion", r"expansion", r"activista",
+        r"vinculo", r"prospecto", r"redacci", r"empatica", r"seguimiento",
+        r"director_contactos", r"fichas_canales", r"verificar_canales",
     ),
 }
 
@@ -160,6 +166,16 @@ CHECKLISTS = {
         "movimiento_reducido": "prefers-reduced-motion desactiva animaciones",
         "assets": "Texturas/modelos comprimidos; lazy load; CSP compatible",
         "accesibilidad": "Alternativa textual; controles de pausa/volumen",
+    },
+    "contactos": {
+        "aprobacion": "Nada se envía sin aprobación de Maggasukha (huella SHA-256)",
+        "fuentes_publicas": "Solo información pública y sin sesión (reglas R1–R8 de alcance)",
+        "almacen_privado": "Datos de personas en alcance_objetivos, nunca en repo ni memoria",
+        "respeto_baja": "Respetar baja y no interesa para siempre; tope 5 envíos/día",
+        "honestidad": "Mensaje no inventa cercanía, cifras, citas ni enlaces; dice quién escribe",
+        "pruebas_sin_red": "Tests automáticos sin red, sin Telegram, sin GitHub, sin credenciales",
+        "modulo_puro": "Funciones puras sin E/S; E/S inyectable para tests",
+        "sin_any": "Cero 'any'; tipos estrictos en firmas públicas",
     },
 }
 

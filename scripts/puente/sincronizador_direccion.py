@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Sincronización en tiempo real de los 3 canales de dirección de MetaGenesis.
+"""Sincronización en tiempo real de los 4 canales de dirección de MetaGenesis.
 
 Los nombres visibles NO se escriben aquí: se leen del registro único
 `~/.starseed/canales-direccion.json` (campo `nombre`). Si el registro falta, se usan los
-tres nombres canónicos de `NOMBRES_CANALES_POR_DEFECTO` («Principal», «General» y
-«Audiovisual y diseño»), que es el único lugar del módulo donde están escritos.
+cuatro nombres canónicos de `NOMBRES_CANALES_POR_DEFECTO` («Principal», «General»,
+«Audiovisual y diseño» y «Contactos y difusión»), que es el único lugar del módulo donde están escritos.
 
 Separa bots, sesiones Hermes y puentes Astraura sin mezclarlos ni duplicar polling Telegram:
   1. `principal`: sesión Hermes del registro + bot `@starseed_neurocortex_bot` (ÚNICO bot
@@ -18,6 +18,10 @@ Separa bots, sesiones Hermes y puentes Astraura sin mezclarlos ni duplicar polli
      (`TELEGRAM_SINTESIS_BOT_TOKEN`, propiedad de Oracle A1 `peticiones_telegram.py`: jamás
      `getUpdates` aquí, solo `sendMessage`) + `director/audiovisual.jsonl` + Astraura
      `puente:peticiones`.
+  4. `contactos`: sesión Hermes del registro + bot `@StarSeed_Contactos_bot`
+     (`TELEGRAM_CONTACTOS_BOT_TOKEN`, propiedad del director de contactos: jamás
+     `getUpdates` aquí, solo `sendMessage`) + `director/contactos.jsonl` + Astraura
+     `direccion:contactos`.
 
 Nunca guarda ni imprime claves, tokens ni ids secretos. Solo biblioteca estándar.
 """
@@ -54,13 +58,14 @@ except ImportError:
 ARCHIVOS_ENV_DEFECTO = ("~/.starseed/env", "~/.hermes/.env")
 DB_HERMES_DEFECTO = os.path.expanduser("~/.hermes/state.db")
 RUTA_CANALES_DEFECTO = os.path.expanduser("~/.starseed/canales-direccion.json")
-CANALES_ESPECIALIZADOS = ("principal", "general", "audiovisual")
+CANALES_ESPECIALIZADOS = ("principal", "general", "audiovisual", "contactos")
 
 # ÚNICO lugar del módulo con los nombres escritos a mano. El registro manda; esto es el respaldo.
 NOMBRES_CANALES_POR_DEFECTO: Dict[str, str] = {
     "principal": "Principal",
     "general": "General",
     "audiovisual": "Audiovisual y diseño",
+    "contactos": "Contactos y difusión",
 }
 
 # Medios donde una persona ve el nombre de cada canal. El orden es el de la salida de `nombres`.
@@ -73,6 +78,7 @@ _ENV_TELEGRAM_POR_CANAL: Dict[str, Tuple[Tuple[str, str], ...]] = {
     ),
     "general": (("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"),),
     "audiovisual": (("TELEGRAM_SINTESIS_BOT_TOKEN", "TELEGRAM_SINTESIS_CHAT_ID"),),
+    "contactos": (("TELEGRAM_CONTACTOS_BOT_TOKEN", "TELEGRAM_CONTACTOS_CHAT_ID"),),
 }
 
 _PREFIJOS_ECO_INTERNO = (

@@ -335,17 +335,20 @@ class TestNombresCanales(unittest.TestCase):
             "principal": {"nombre": "Principal"},
             "general": {"nombre": "General"},
             "audiovisual": {"nombre": "Audiovisual y diseño"},
+            "contactos": {"nombre": "Contactos y difusión"},
         }
         medios = {
             "registro": {
                 "principal": "Principal",
                 "general": "General",
                 "audiovisual": "Audiovisual y diseño",
+                "contactos": "Contactos y difusión",
             },
             "telegram": {
                 "principal": "Maggacortex",
                 "general": "General",
                 "audiovisual": "Audiovisual y diseño",
+                "contactos": "Contactos y difusión",
             },
             "hermes": {"principal": "Principal"},
         }
@@ -355,7 +358,8 @@ class TestNombresCanales(unittest.TestCase):
         self.assertEqual(por[("principal", "telegram")]["estado"], "distinto")
         self.assertEqual(por[("general", "hermes")]["estado"], "sin-comprobar")
         self.assertEqual(por[("audiovisual", "mac")]["estado"], "sin-comprobar")
-        self.assertEqual(len(filas), 3 * len(SD.MEDIOS_NOMBRES))
+        self.assertEqual(por[("contactos", "telegram")]["estado"], "igual")
+        self.assertEqual(len(filas), 4 * len(SD.MEDIOS_NOMBRES))
         # `_nombres_por_medio` es quien rellena la Mac con los canónicos y Hermes con el título real.
         completos = SD._nombres_por_medio(
             cfg,
@@ -449,11 +453,11 @@ class TestNombresCanales(unittest.TestCase):
         self.assertNotIn("20260909_210504_867626", sincro)
         self.assertIn("20260828_130104_dc6d43f0", chats)
 
-    def test_chats_declara_los_tres_canales_en_cada_entorno(self):
+    def test_chats_declara_los_cuatro_canales_en_cada_entorno(self):
         d = json.loads((Path(AQUI) / "chats.json").read_text(encoding="utf-8"))
         for entorno in ("claude", "codex", "hermes", "antigravity", "telegram"):
             canales = d["entornos"][entorno]["canales"]
-            self.assertEqual(set(canales), {"principal", "general", "audiovisual"})
+            self.assertEqual(set(canales), {"principal", "general", "audiovisual", "contactos"})
         self.assertEqual(
             d["entornos"]["hermes"]["canales"]["general"]["hermes_sesion"],
             "20260828_130104_dc6d43f0",

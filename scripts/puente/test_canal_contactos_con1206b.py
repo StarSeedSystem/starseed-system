@@ -115,19 +115,28 @@ class TestContactosEnVerificarCanales(unittest.TestCase):
 
 
 class TestContactosEnDirectoresEspecialidad(unittest.TestCase):
-    def test_especialidad_contactos_existe(self):
-        # Importar solo si existe el módulo (parte 2)
-        try:
-            import directores_especialidad as DE  # noqa: E402
-        except ImportError:
-            self.skipTest("directores_especialidad.py no existe aún (parte 2)")
-        # Si existe, verificar que tiene la especialidad
-        if hasattr(DE, "ESPECIALIDADES"):
-            self.assertIn("contactos", DE.ESPECIALIDADES)
-            esp = DE.ESPECIALIDADES["contactos"]
-            self.assertIn("búsqueda", " ".join(esp).lower())
-            self.assertIn("redacción", " ".join(esp).lower())
-            self.assertIn("seguimiento", " ".join(esp).lower())
+    def test_area_contactos_en_areas(self):
+        import directores_especialidad as DE  # noqa: E402
+        self.assertIn("contactos", DE.AREAS)
+
+    def test_area_contactos_tiene_patrones_en_archivos_por_area(self):
+        import directores_especialidad as DE  # noqa: E402
+        self.assertIn("contactos", DE.ARCHIVOS_POR_AREA)
+        patrones = DE.ARCHIVOS_POR_AREA["contactos"]
+        # Debe tener patrones relacionados con alcance, contactos, difusión, etc.
+        self.assertTrue(any("alcance" in p for p in patrones))
+        self.assertTrue(any("contactos" in p or "difusion" in p for p in patrones))
+
+    def test_area_contactos_tiene_checklist(self):
+        import directores_especialidad as DE  # noqa: E402
+        self.assertIn("contactos", DE.CHECKLISTS)
+        checklist = DE.CHECKLISTS["contactos"]
+        # Verificar checks clave del contrato
+        self.assertIn("aprobacion", checklist)
+        self.assertIn("fuentes_publicas", checklist)
+        self.assertIn("almacen_privado", checklist)
+        self.assertIn("respeto_baja", checklist)
+        self.assertIn("honestidad", checklist)
 
 
 if __name__ == "__main__":
