@@ -4,14 +4,13 @@
 
 import type { OsPage, OsGroup, OsEvent } from "@/lib/os-social";
 import type { NormalizedPost } from "@/lib/social-posts";
-import type { Proposal, ProposalVote, ProposalStatus, Delegation } from "@/lib/governance/types";
+import type { Proposal, ProposalVote, ProposalStatus } from "@/lib/governance/types";
 import type { PoliticalMeta } from "@/lib/governance/political";
 import type { GalleryImage } from "@/lib/entity-layout";
 import type { CursoOssu } from "@/lib/education/ossu";
 import type { Badge, ProfileBadge } from "@/lib/badges/badges";
 import type { OKFMemoryLike } from "@/lib/okf";
 import type { EntradaTraductor, ResultadoTraductorHerramienta } from "@/lib/traductor/herramienta-astraura";
-import type { Espacio } from "@/lib/espacios/cliente-espacios";
 import type { MarcaBot } from "@/lib/agentes-red/marca-bot";
 
 // ── Marca de dato ficticio ─────────────────────────────────────────────────
@@ -57,13 +56,24 @@ export interface GrupoEstudio extends OsGroup, EsEjemplo {
 }
 
 // ── Evento de estudio (extiende OsEvent) ───────────────────────────────────
-export interface EventoEstudio extends OsEvent, EsEjemplo {
+export interface EventoEstudio extends Omit<OsEvent, "organizerSlug" | "attendeeCount">, EsEjemplo {
+    system: "cultural" | "politico";
+    cover: string;
+    endsAt: string;
+    online: boolean;
+    organizer: string;
+    organizerAvatar: string;
+    organizerPageSlug: string;
+    attendees: number;
+    accent: string;
     tipoDetalle: "taller" | "encuentro" | "curso" | "asamblea" | "fiesta" | "mercado" | "ritual";
     publicoObjetivo: string;
     requiereInscripcion: boolean;
     cupo?: number;
     materiales?: string[];
     colaboradores: string[]; // ids de PaginaEstudio/GrupoEstudio
+    organizerSlug?: string;
+    attendeeCount?: number;
 }
 
 // ── Propuesta política de estudio (extiende Proposal) ──────────────────────
