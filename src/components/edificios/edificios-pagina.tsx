@@ -415,7 +415,7 @@ export default function EdificiosPagina() {
             )}
 
             {/* Tabs: Grafo / Tablero */}
-            <Tabs value={vistaPisos} onValueChange={setVistaPisos} className="mt-4">
+            <Tabs value={vistaPisos} onValueChange={(v: string) => setVistaPisos(v as "grafo" | "tablero")} className="mt-4">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="grafo">
                   <GitBranch className="mr-2 h-4 w-4" /> Grafo de pisos
@@ -441,7 +441,7 @@ export default function EdificiosPagina() {
                   <PisoTablero
                     piso={pisoSeleccionado}
                     fuentesDisponibles={fuentesParaPiso(pisoSeleccionado.funcion)}
-                    onActualizarPiso={(parche) => handleActualizarPiso(edificioActivo.id, pisoSeleccionado.id, parche)}
+                    onActualizarPiso={(parche: ParchePiso) => handleActualizarPiso(edificioActivo.id, pisoSeleccionado.id, parche)}
                     modoEco={modoEco}
                   />
                 ) : (
