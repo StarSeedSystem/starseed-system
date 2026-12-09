@@ -136,5 +136,128 @@ class TestTachar(unittest.TestCase):
         )
 
 
+class TestPieResumenDia(unittest.TestCase):
+    """_pie_resumen_dia genera el pie según plantilla CAN1130 §4 (☀️)."""
+
+    def test_formato_basico_con_todo(self):
+        pie = S._pie_resumen_dia("9 dic", "#4 guion listo", "#4, #5", ["Idea A", "Idea B"])
+        self.assertIn("☀️ <b>Resumen del día · 9 dic</b>", pie)
+        self.assertIn("<b>Avanzó:</b> #4 guion listo", pie)
+        self.assertIn("<b>Te toca decidir:</b> #4, #5", pie)
+        self.assertIn("<b>Ideas nuevas:</b> Idea A | Idea B", pie)
+
+    def test_sin_ideas_nuevas_dice_ninguna(self):
+        pie = S._pie_resumen_dia("9 dic", "nada", "nada", [])
+        self.assertIn("<b>Ideas nuevas:</b> ninguna", pie)
+
+    def test_mas_de_tres_ideas_solo_tres(self):
+        pie = S._pie_resumen_dia("9 dic", "x", "y", ["1", "2", "3", "4", "5"])
+        self.assertIn("1 | 2 | 3", pie)
+        self.assertNotIn("4", pie)
+        self.assertNotIn("5", pie)
+
+    def test_escapa_html(self):
+        pie = S._pie_resumen_dia("9 dic", "<script>", "\"comillas\"", ["<b>negrita</b>"])
+        self.assertNotIn("<script>", pie)
+        self.assertIn("&lt;script&gt;", pie)
+        self.assertIn("&quot;comillas&quot;", pie)
+        self.assertIn("&lt;b&gt;negrita&lt;/b&gt;", pie)
+
+
+class TestBotonFicha(unittest.TestCase):
+    """_boton_ficha crea el botón «📄 Ficha de #n» con callback_data correcto."""
+
+    def test_boton_tiene_texto_y_callback(self):
+        botones = S._boton_ficha(4)
+        self.assertEqual(len(botones), 1)
+        self.assertEqual(len(botones[0]), 1)
+        btn = botones[0][0]
+        self.assertEqual(btn["text"], "📄 Ficha de #4")
+        self.assertEqual(btn["callback_data"], "caso:4:ver")
+
+
+class TestEnviarResumenDiaConTablero(unittest.TestCase):
+    """enviar_resumen_dia_con_tablero: sin red, usa abrir inyectable y valida pie + botón."""
+
+    def setUp(self):
+        self._viejos = {k: os.environ.pop(k, None) for k in CLAVES}
+        self.peticiones = []
+        self._tmpdir = tempfile.mkdtemp()
+        self.ruta_img = os.path.join(self._tmpdir, "tablero.png")
+        with open(self.ruta_img, "wb") as f:
+            f.write(b"PNGFAKE")
+
+    def tearDown(self):
+        for k, v in self._viejos.items():
+            os.environ[k] = v if v is not None else ""
+        import shutil
+        shutil.rmtree(self._tmpdir, ignore_errors=True)
+
+    def abrir_ok(self):
+        class RespuestaFalsa:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def read(self):
+                return json.dumps({"ok": True, "result": {"message_id": 1}}).encode()
+        def abrir_falsa(req, timeout=900):
+            self.peticiones.append((req.get_full_url(), req.data))
+            return RespuestaFalsa()
+        return abrir_falsa
+
+    def test_sin_token_devuelve_error(self):
+        r = S.enviar_resumen_dia_con_tablero(
+            self.ruta_img, "9 dic", "avanzó", "decide", [], 4,
+            leer_env=lambda: {}, abrir=self.abrir_ok()
+        )
+        self.assertEqual(r["motivo"], "sin token")
+        self.assertEqual(self.peticiones, [])
+
+    def test_envia_foto_con_pie_y_boton_ficha(self):
+        os.environ[CLAVES[0]] = TOKEN
+        os.environ[CLAVES[1]] = CHAT
+        r = S.enviar_resumen_dia_con_tablero(
+            self.ruta_img, "9 dic", "#4 guion listo", "#4, #5", ["Idea A"], 4,
+            abrir=self.abrir_ok()
+        )
+        self.assertTrue(r["ok"])
+        self.assertEqual(len(self.peticiones), 1)
+        url, data = self.peticiones[0]
+        self.assertTrue(url.endswith(f"/bot{TOKEN}/sendPhoto"))
+        self.assertIn(b"chat_id", data)
+        self.assertIn(b"caption", data)
+        self.assertIn(b"Ficha de #4", data)
+        self.assertIn(b"callback_data", data)
+        self.assertIn(b"caso:4:ver", data)
+        self.assertIn(b"parse_mode", data)
+        self.assertIn(b"HTML", data)
+
+    def test_pie_maximo_1024_chars(self):
+        os.environ[CLAVES[0]] = TOKEN
+        os.environ[CLAVES[1]] = CHAT
+        largo = "x" * 2000
+        r = S.enviar_resumen_dia_con_tablero(
+            self.ruta_img, "9 dic", largo, largo, [], 4,
+            abrir=self.abrir_ok()
+        )
+        self.assertTrue(r["ok"])
+        _, data = self.peticiones[0]
+        # caption no debe superar LIMITE_PIE (1024)
+        idx = data.find(b'name="caption"')
+        self.assertNotEqual(idx, -1)
+        trozo = data[idx:idx+2000]
+        self.assertLess(len(trozo), 1500)  # margen amplio
+
+    def test_ruta_imagen_inexistente_devuelve_error(self):
+        os.environ[CLAVES[0]] = TOKEN
+        os.environ[CLAVES[1]] = CHAT
+        r = S.enviar_resumen_dia_con_tablero(
+            "/no/existe.png", "9 dic", "x", "y", [], 4,
+            abrir=self.abrir_ok()
+        )
+        self.assertEqual(r["motivo"], "sin imagen")
+
+
 if __name__ == "__main__":
     unittest.main()
