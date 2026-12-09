@@ -1,80 +1,77 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Módulo de créditos Cloudroom (CLR1208A): parsea usage y usage --threads."""
-from __future__ import annotations
-
-import json
-from datetime import datetime, timezone
-from typing import Any
-
-
-def _fecha(valor: Any) -> datetime | None:
-    if isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor > 0:
-        try:
-            return datetime.fromtimestamp(valor / 1000 if valor > 1e11 else valor, timezone.utc)
-        except (OverflowError, OSError, ValueError):
-            return None
-    if isinstance(valor, str):
-        try:
-            f = datetime.fromisoformat(valor.replace("Z", "+00:00"))
-            return f if f.tzinfo else f.replace(tzinfo=timezone.utc)
-        except ValueError:
-            return None
-    return None
-
-
-def _numero(d: dict, claves: tuple[str, ...]) -> int | None:
-    for clave in claves:
-        n = d.get(clave)
-        if isinstance(n, (int, float)) and not isinstance(n, bool) and n >= 0:
-            return int(n)
-    return None
-
-
-def leer_creditos(usage: dict, por_hilos: dict, registro: list[dict], ahora: datetime) -> dict:
-    """
-    Devuelve dict completo de créditos con:
-    - total, usado, reset (ISO)
-    - ultimos7, antes7, dias, por_hilo
-    """
-    total = _numero(usage, ("total", "limit", "creditsTotal", "credits_total"))
-    usado = _numero(usage, ("used", "usage", "creditsUsed", "credits_used"))
-    reset_raw = usage.get("reset") or usage.get("resetAt") or usage.get("reset_at")
-    reset = _fecha(reset_raw)
-
-    # Si no hay reset en usage, calcular: primer día del mes siguiente a 30 días
-    if reset is None:
-        # Por defecto: 30 días desde ahora, al inicio del día
-        from datetime import timedelta
-        reset = (ahora + timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
-
-    # ultimos7 / antes7 / dias / por_hilo
-    ultimos7 = _numero(usage, ("ultimos7", "last7", "last_7", "creditsLast7")) or 0
-    antes7 = _numero(usage, ("antes7", "before7", "before_7", "creditsBefore7")) or 0
-    dias = usage.get("dias") or usage.get("days") or []
-    if not isinstance(dias, list):
-        dias = []
-
-    por_hilo = {}
-    if isinstance(por_hilos, dict):
-        threads = por_hilos.get("threads") or por_hilos.get("data") or []
-        if isinstance(threads, list):
-            for t in threads:
-                if isinstance(t, dict):
-                    tid = t.get("id") or t.get("threadId") or t.get("thread_id")
-                    creditos = _numero(t, ("credits", "credit", "used", "usage"))
-                    if tid and creditos is not None:
-                        por_hilo[str(tid)] = creditos
-
-    reset_iso = reset.astimezone(timezone.utc).isoformat()
-    if reset_iso.endswith("+00:00"):
-        reset_iso = reset_iso[:-6] + ".000Z"
-    return {
-        "total": total or 1000,
-        "usado": usado or 0,
-        "reset": reset_iso,
-        "ultimos7": ultimos7,
-        "antes7": antes7,
-        "dias": dias,
-        "por_hilo": por_hilo,
+def leer_creditos(usage, registro, ahora):
+    resultado = {
+        "plan": "",
+        "usado": None,
+        "limite": None,
+        "restante": None,
+        "pct": None,
+        "reinicia": None,
+        "extra": None,
+        "dias": [],
+        "ultimos7": None,
+        "antes7": None,
+        "por_hilo": [],
+        "fuente": "CLI Cloudroom · usage",
+        "ok": True,
+        "error": None
     }
+    if not isinstance(usage, dict) or "credits" not in usage:
+        resultado["ok"] = False
+        resultado["error"] = "usage sin créditos"
+        return resultado
+    if not isinstance(registro, list):
+        registro = []
+    plan = usage.get("plan", "")
+    credits = usage.get("credits")
+    credits_limit = usage.get("credits_limit")
+    resets_at = usage.get("resets_at")
+    extra_credits = usage.get("extra_credits")
+    resultado["plan"] = plan if isinstance(plan, str) else ""
+    resultado["usado"] = credits if isinstance(credits, (int, float)) else None
+    resultado["limite"] = credits_limit if isinstance(credits_limit, (int, float)) else None
+    resultado["reinicia"] = resets_at if isinstance(resets_at, str) else None
+    resultado["extra"] = extra_credits if isinstance(extra_credits, (int, float)) else None
+    if resultado["limite"] is not None and resultado["usado"] is not None:
+        resultado["restante"] = max(0, int(resultado["limite"]) - int(resultado["usado"]))
+        resultado["pct"] = round(int(resultado["usado"]) / int(resultado["limite"]) * 100, 1)
+    history = usage.get("history", {})
+    if isinstance(history, dict):
+        days = history.get("days", [])
+        if isinstance(days, list):
+            resultado["dias"] = [
+                {"dia": d.get("day", ""), "creditos": d.get("credits", 0)}
+                for d in days[:7]
+                if isinstance(d, dict) and "day" in d
+            ]
+        resultado["ultimos7"] = history.get("last7") if isinstance(history.get("last7"), (int, float)) else None
+        resultado["antes7"] = history.get("before7") if isinstance(history.get("before7"), (int, float)) else None
+        top = history.get("top", [])
+        if isinstance(top, list):
+            registro_map = {r.get("hilo"): r for r in registro if isinstance(r, dict)}
+            for t in top:
+                if not isinstance(t, dict):
+                    continue
+                hilo = t.get("threadId") or t.get("thread_id") or t.get("id") or ""
+                creditos = t.get("credits") if isinstance(t.get("credits"), (int, float)) else 0
+                if hilo and hilo in registro_map:
+                    r = registro_map[hilo]
+                    resultado["por_hilo"].append({
+                        "hilo": hilo,
+                        "tarea": r.get("tarea", ""),
+                        "ola": r.get("ola", ""),
+                        "harness": r.get("harness", ""),
+                        "modelo": r.get("modelo", ""),
+                        "creditos": int(creditos),
+                        "resultado": r.get("resultado", "")
+                    })
+                else:
+                    resultado["por_hilo"].append({
+                        "hilo": hilo,
+                        "tarea": "",
+                        "ola": "",
+                        "harness": "",
+                        "modelo": "",
+                        "creditos": int(creditos),
+                        "resultado": ""
+                    })
+    return resultado
