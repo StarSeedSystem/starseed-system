@@ -151,7 +151,7 @@ describe("fuentes — tipos de respuesta y fetcher (con fetcher inyectado)", () 
   it("fetcher inyectado permite probar sin red real", async () => {
     const fetcherInyectado = vi.fn<Promise<RespuestaFuente<number[]>>, []>().mockResolvedValue({
       datos: [1, 2, 3],
-      metadatos: { medio: "test", obtenidoEn: AHORA, error: null, vacio: false },
+      metadatos: { medio: "local", obtenidoEn: AHORA, error: null, vacio: false },
     });
 
     const fuenteTest: DefinicionFuente<number[]> = {
@@ -166,7 +166,7 @@ describe("fuentes — tipos de respuesta y fetcher (con fetcher inyectado)", () 
     const resultado = await fuenteTest.fetcher();
     expect(fetcherInyectado).toHaveBeenCalledTimes(1);
     expect(resultado.datos).toEqual([1, 2, 3]);
-    expect(resultado.metadatos.medio).toBe("test");
+    expect(resultado.metadatos.medio).toBe("local");
   });
 
   it("fetcher inyectado puede simular error", async () => {
