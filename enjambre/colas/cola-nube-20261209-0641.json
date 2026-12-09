@@ -1,0 +1,40 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CRD1209D",
+   "ola": "creditos-cloudroom-1209",
+   "titulo": "Cloudroom: un hilo olvidado se explica y no se repite",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_lanzar.py"
+   ],
+   "depende": [],
+   "prompt": "En `cloudroom_lanzar.seguir`, cuando `decidir()` devuelve «olvidar», el hilo se marca `{\"final\": \"olvidada\"}` y no queda ni el motivo ni el coste: el registro local tiene 13 filas y las 13 están «olvidadas», es decir, 13 de los 100 hilos del ciclo gastados sin resultado y sin explicación en Genesis. Maggasukha pidió contar y explicar cada crédito.\n\nEn `cloudroom_lanzar.py`:\n1) `decidir()` debe devolver la CAUSA de «olvidar» (por ejemplo: «sin repo en el sandbox», «sin rama tras 12 h», «sin empezar tras 2 h», «modelo/cupo agotado») en una segunda salida o en un campo aparte; no cambies las acciones existentes.\n2) Al cerrar por «olvidar», guarda en la fila `final_motivo`, `t_final`, `gasto: 1` y `tarea`; nunca un «olvidada» mudo. Si el hilo no tenía fila local (no es de MetaGenesis), no lo toques.\n3) `no_relanzar` debe contar el hilo olvidado como gasto y no relanzar la misma tarea durante 24 h (ya lo hace con `final`, confirma que sigue igual).\n4) `seguir` debe devolver un resumen con `olvidadas` y `creditos_olvidados` (nº de filas con `final: \"olvidada\"` y `gasto: 1`), y el parte debe decirlo.\n5) Pruebas en `test_cloudroom_lanzar.py`: un hilo sin rama tras la gracia → `final: \"olvidada\"`, `final_motivo` no vacío, `gasto: 1`; un hilo sin empezar → causa distinta; un hilo con rama no se marca olvidado; un hilo que no es de MetaGenesis no se toca. Sin red ni `room-cli` real; usa dobles.\n\nArchivos: `scripts/puente/cloudroom_lanzar.py`, `scripts/puente/test_cloudroom_lanzar.py`. No cambies los topes ni las puertas; sin claves.",
+   "dependencias_ya_en_main": [
+    "CRD1209B"
+   ]
+  },
+  {
+   "id": "CLR1208D",
+   "ola": "cloudroom-1208",
+   "titulo": "Genesis: la ficha Cloudroom enseña el crédito real (tras CRD1209C)",
+   "archivos": [
+    "src/lib/mando/creditos-pago-tipos.ts",
+    "src/lib/mando/medidores.ts",
+    "src/lib/mando/__tests__/medidor-creditos-creditos-cloud.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Cuando CRD1209C ya esté en main (ficha de Cloudroom en medidores.ts con «En qué se usó»), añade el crédito real:\n- En `src/lib/mando/creditos-pago-tipos.ts`, extiende el lector PURO de extras para leer `extras.creditos` (usado, limite, restante, pct, reinicia, extra, ultimos7, antes7) con guardas; sin `any`; sin Node.\n- En `src/lib/mando/medidores.ts`, en la ficha de Cloudroom, añade una fila «Créditos» con «151/1000 · quedan 849 · reinicia 24 dic» y, si `ultimos7` es 0, «· 0 en 7 días» (dato honesto, no alarma inventada). Si `extras.creditos` no viene, no pintes nada nuevo y deja la ficha como CRD1209C.\n- No cambies el resto de la ficha ni las demás filas/orden.\n\nPRUEBAS en src/lib/mando/__tests__/medidor-creditos-creditos-cloud.test.ts (vitest, `import { describe, it, expect } from \"vitest\"`): 1) extras.creditos 151/1000 -> la ficha dice «Créditos» y «0 en 7 días»; 2) sin extras.creditos -> no aparece la fila nueva; 3) datos corruptos -> no lanza. Sin `vi.mock`, sin importar `route.ts`.\nCriterio: `npx vitest run src/lib/mando/__tests__/medidor-creditos-creditos-cloud.test.ts` y `npx tsc --noEmit` en verde.",
+   "dependencias_ya_en_main": [
+    "CRD1209C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CLR1208D",
+   "CRD1209D"
+  ]
+ }
+}
