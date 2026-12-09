@@ -51,8 +51,8 @@ class CalcularEdadTareaTest(unittest.TestCase):
 
     def test_edad_desde_campo_ola(self):
         """Edad calculada desde el campo 'ola' si no hay 't'."""
-        # Ola con formato de fecha implícita
-        tarea = {"ola": "2026-11-20"}  # hace ~17 días desde 07-12-2026
+        # Ola con formato de fecha implícita (fecha reciente para que la prueba no caduque)
+        tarea = {"ola": "2026-11-22"}  # hace ~17 días desde 09-12-2026
         edad = calcular_edad_tarea(tarea)
         self.assertGreaterEqual(edad, 16)
         self.assertLessEqual(edad, 18)
