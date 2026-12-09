@@ -95,7 +95,7 @@ describe("atribuciones", () => {
   it("ATRIBUCIONES_AUDIOVISUAL tiene entrada para cada intención", () => {
     const ids = HABILIDADES_AUDIOVISUAL.map((h) => h.id);
     for (const id of ids) {
-      expect(ATRIBUCIONES_AUDIOVISUAL[id]).toBeDefined();
+      expect(ATRIBUCIONES_AUDIOVISUAL[id as keyof typeof ATRIBUCIONES_AUDIOVISUAL]).toBeDefined();
     }
   });
 });
