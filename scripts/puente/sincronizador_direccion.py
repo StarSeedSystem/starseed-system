@@ -61,6 +61,7 @@ NOMBRES_CANALES_POR_DEFECTO: Dict[str, str] = {
     "principal": "Principal",
     "general": "General",
     "audiovisual": "Audiovisual y diseño",
+    "contactos": "Contactos y difusión",
 }
 
 # Medios donde una persona ve el nombre de cada canal. El orden es el de la salida de `nombres`.

@@ -16,7 +16,7 @@ if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 import sincronizador_direccion as SD  # noqa: E402
 
-CANONICOS = {"principal": "Principal", "general": "General", "audiovisual": "Audiovisual y diseño"}
+CANONICOS = {"principal": "Principal", "general": "General", "audiovisual": "Audiovisual y diseño", "contactos": "Contactos y difusión"}
 
 # Lista de alias históricos: viejo → canónico. Único sitio donde se nombran los viejos.
 ALIAS_HISTORICOS = {
@@ -28,6 +28,7 @@ ALIAS_HISTORICOS = {
     "Puente de Mando": "Principal",
     "Síntesis de producción": "Audiovisual y diseño",
     "GENESIS · StarSeed OS": "Principal",
+    "Contactos y difusión": "Contactos y difusión",
 }
 
 # Módulos de alias, migraciones y comentarios que TIENEN que reconocer lo viejo.
@@ -39,6 +40,7 @@ ARCHIVOS_DE_ALIAS = {
     "scripts/puente/genesis_renombrar.py": {"Puente de Mando"},
     "scripts/puente/motores_director.py": {"Dirección MetaGenesis"},
     "scripts/puente/oracle_nodo.py": {"Síntesis de producción"},
+    "scripts/puente/sincronizador_direccion.py": {"Contactos y difusión"},
     "scripts/puente/sintesis_produccion.py": {"Síntesis de producción"},
     "src/lib/chats-genesis/alias-gen1113.ts": {"GENESIS · StarSeed OS"},
     "src/lib/dock/dock-defaults.ts": {"Puente de Mando"},
@@ -50,8 +52,11 @@ PENDIENTES_CONOCIDOS = {
     "src/lib/mando/canales-especializados.ts": {
         "Dirección principal", "Dirección general", "Dirección MetaGenesis",
         "Producción audiovisual, diseño y promoción", "Maggacortex", "Síntesis de producción",
+        "Contactos y difusión",
     },
     "src/lib/mando/presidente-servidor.ts": {"Dirección principal", "Dirección general", "Maggacortex"},
+    "src/lib/mando/canales-nombres.ts": {"Contactos y difusión"},
+    "src/components/mando/chat-orquestacion.tsx": {"Contactos y difusión"},
 }
 
 _SALTAR = {"node_modules", ".git", ".next", "vendor", "dist", "build", "__pycache__",

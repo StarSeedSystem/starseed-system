@@ -453,7 +453,7 @@ class TestNombresCanales(unittest.TestCase):
         d = json.loads((Path(AQUI) / "chats.json").read_text(encoding="utf-8"))
         for entorno in ("claude", "codex", "hermes", "antigravity", "telegram"):
             canales = d["entornos"][entorno]["canales"]
-            self.assertEqual(set(canales), {"principal", "general", "audiovisual"})
+            self.assertEqual(set(canales), {"principal", "general", "audiovisual", "contactos"})
         self.assertEqual(
             d["entornos"]["hermes"]["canales"]["general"]["hermes_sesion"],
             "20260828_130104_dc6d43f0",
