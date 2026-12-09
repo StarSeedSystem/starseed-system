@@ -601,6 +601,22 @@ HERRAMIENTAS = {
           "con créditos estimados), bocetos de 04 como imagen de entrada, HyperFrames y Blender para lo que no necesita IA",
     "ps": "Blender en Mac, A1 y Maggabox; Poly Haven; Higgsfield (MAGI-2 u otro, con cotización); HyperFrames; FFmpeg; voces del OS",
 }
+
+# Qué herramientas requiere cada tipo de paso para filtrar nodos (NOD1206B)
+# El director usa esto para pedir espacio con `necesita` a espacios_dedicados
+NECESITA_POR_ETAPA = {
+    "03": ["blender"],           # Plan de escenas - Blender para render
+    "04": ["blender"],           # Bocetos Blender - Blender render
+    "08": ["ffmpeg"],            # Montaje y finales - ffmpeg
+    "ps": ["blender", "ffmpeg"], # Próximos pasos - Blender + ffmpeg
+    "07": [],                    # Higgsfield - servicio en la nube, no herramienta local
+    "05": [],                    # Referencias - investigación web
+    "06": [],                    # Assets - descargas Poly Haven
+    "09": ["ffmpeg"],            # Publicación - ffmpeg para subtítulos/capsulas
+    "00": [],                    # Ficha y plan - solo agente de texto
+    "01": [],                    # Guion - solo agente de texto
+    "02": [],                    # Storyboard - solo agente de texto
+}
 REDES = ("Redes y formatos: YouTube (pieza larga 16:9 + Shorts 9:16 ≤ 60 s), Instagram (Reels 9:16, carrusel 4:5 de 7–10 "
          "láminas, historias), TikTok (9:16, gancho en 1–3 s), X, Bluesky y Mastodon (hilos de 5–8 mensajes con imagen), LinkedIn "
          "(post + documento PDF para organizaciones), Facebook (comunidades y eventos), Telegram (canal y comunidad), PeerTube "
@@ -1598,10 +1614,14 @@ def lanzar_taller(st, pedir=None):
         os.makedirs(TP.TALLER, exist_ok=True)
         orden = "%s %s %s %s %s >> %s 2>&1" % tuple(shlex.quote(str(x)) for x in (
             sys.executable, os.path.join(AQUI, "taller_produccion.py"), plan_id, n, clave, os.path.join(TP.TALLER, "taller.log")))
+        necesita = NECESITA_POR_ETAPA.get(clave, [])
         esp = (pedir or ESP.pedir)("Taller de producción · %s · etapa %s" % (plan_id, n), orden, pide="director-audiovisual",
-                                   cwd=AQUI, prioridad=2, duracion_max_min=240, reposo_min=360)
+                                   cwd=AQUI, prioridad=2, duracion_max_min=240, reposo_min=360, necesita=necesita)
         if not esp:
             continue  # ya se intentó hace poco y no hubo hueco o falló: no insistir en bucle
+        if esp.get("estado") == "sin_nodo":
+            log("taller sin_nodo", plan_id, n, clave, esp.get("motivo"))
+            continue
         vivos += 1
         log("taller", plan_id, n, clave)
 

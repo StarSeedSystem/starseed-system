@@ -34,6 +34,11 @@ import subprocess
 import sys
 import time
 
+try:
+    import capacidades_nodos as CN
+except Exception:
+    CN = None
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
 DIR = os.environ.get("STARSEED_ESPACIOS") or os.path.expanduser("~/.starseed/espacios")
@@ -73,30 +78,53 @@ def guardar(lista, d=None):
     os.replace(tmp, ruta_solicitudes(d))
 
 
+def _filtrar_nodos_por_capacidad(nodos_base, necesita):
+    """Filtra y ordena nodos según el catálogo de capacidades. Devuelve (nodos_filtrados, motivo_sin_nodo)."""
+    if not necesita or CN is None:
+        return nodos_base, None
+    try:
+        caps = CN.capacidades_vigentes()
+        candidatos = CN.filtrar_por_herramienta(caps, necesita)
+        if not candidatos:
+            cap_ejemplo = next(iter(caps.values())) if caps else None
+            orden = cap_ejemplo.orden_instalacion(necesita[0]) if cap_ejemplo else "desconocido"
+            return [], f"ningún nodo tiene {necesita[0]}; instale con: {orden}"
+        return [c.nodo for c in candidatos], None
+    except Exception:
+        return nodos_base, None
+
+
 def nueva(titulo, orden, pide="direccion", t=None, **kw):
     """PURA. Una petición de espacio con sus valores por defecto. `orden` es la línea de órdenes del trabajo; con
     `ordenes` ({nodo: orden}) cada nodo puede llevar la suya. `prioridad`: 1 urgente, 2 normal, 3 cuando se pueda.
     `nodos`: lista ordenada de nodos candidatos por preferencia (por defecto: maggabox, a1, mac).
-    `tipo`: tipo de espacio ("render", "general", etc.). Para "render", usa REQUISITOS_RENDER y nodos ordenados por preferencia."""
+    `tipo`: tipo de espacio ("render", "general", etc.). Para "render", usa REQUISITOS_RENDER y nodos ordenados por preferencia.
+    `necesita`: lista de herramientas requeridas (ej. ["blender", "ffmpeg"]). Filtra nodos por catálogo de capacidades."""
     t = time.time() if t is None else t
     tipo = kw.get("tipo", "general")
     nodos_input = kw.get("nodos") or ORDEN_NODOS
-    nodos = [n for n in (nodos_input if isinstance(nodos_input, list) else [nodos_input]) if n in ("maggabox", "a1", "mac")]
-    if not nodos:
-        nodos = ORDEN_NODOS
+    nodos_base = [n for n in (nodos_input if isinstance(nodos_input, list) else [nodos_input]) if n in ("maggabox", "a1", "mac")]
+    if not nodos_base:
+        nodos_base = ORDEN_NODOS
     if tipo == "render":
-        nodos = ["maggabox", "a1", "mac"]
+        nodos_base = ["maggabox", "a1", "mac"]
+    necesita = kw.get("necesita") or []
+    nodos, motivo_sin_nodo = _filtrar_nodos_por_capacidad(nodos_base, necesita)
     ordenes = kw.get("ordenes") or {}
     if not ordenes:
         ordenes = {n: orden for n in nodos}
     requisitos_base = REQUISITOS_RENDER if tipo == "render" else REQUISITOS
-    return {"id": kw.get("id") or "ESP-%s" % time.strftime("%m%d-%H%M%S", time.localtime(t)), "titulo": str(titulo).strip(),
+    s = {"id": kw.get("id") or "ESP-%s" % time.strftime("%m%d-%H%M%S", time.localtime(t)), "titulo": str(titulo).strip(),
             "tipo": tipo, "orden": orden, "ordenes": ordenes, "cwd": kw.get("cwd") or REPO, "pide": pide,
             "prioridad": int(kw.get("prioridad") or 2), "nodos": nodos,
             "requisitos": dict(requisitos_base, **(kw.get("requisitos") or {})),
             "espera_min": float(kw.get("espera_min", 15)), "ceder_max_min": float(kw.get("ceder_max_min", 90)),
             "duracion_max_min": float(kw.get("duracion_max_min", 90)), "reintentos": int(kw.get("reintentos", 3)),
             "retiene": bool(kw.get("retiene", True)), "estado": "pendiente", "creado": t, "espera_desde": t, "intentos": 0}
+    if motivo_sin_nodo:
+        s["estado"] = "sin_nodo"
+        s["motivo"] = motivo_sin_nodo
+    return s
 
 
 def pedir(titulo, orden, d=None, **kw):
@@ -300,12 +328,23 @@ def medir_mac(mem=None, gobernador=GOBERNADOR, ahora=None, vigilar=("Blender",))
 
 
 def medida_de_texto(nodo, out):
-    """PURA. La salida de ORDEN_MEDIR (cinco líneas al final) convertida en medida."""
-    l = [x.strip() for x in (out or "").strip().splitlines() if x.strip()][-5:]
+    """PURA. La salida de ORDEN_MEDIR (cinco líneas al final) convertida en medida.
+    Robusto ante formatos de salida variables: valida longitud y tipos antes de acceder."""
+    lineas = [x.strip() for x in (out or "").strip().splitlines() if x.strip()]
+    if len(lineas) < 5:
+        return {"nodo": nodo, "alcanzable": False, "procesos": [], "error": f"salida incompleta: {len(lineas)} líneas"}
+    l = lineas[-5:]
     try:
-        carga, ram, (st, su), nb, nucleos = float(l[0]), float(l[1]), (float(x) for x in l[2].split()), int(l[3]), int(l[4])
-    except (IndexError, ValueError):
-        return {"nodo": nodo, "alcanzable": False, "procesos": []}
+        carga = float(l[0])
+        ram = float(l[1])
+        swap_parts = l[2].split()
+        if len(swap_parts) < 2:
+            raise ValueError("swap incompleto")
+        st, su = float(swap_parts[0]), float(swap_parts[1])
+        nb = int(l[3])
+        nucleos = int(l[4])
+    except (IndexError, ValueError) as e:
+        return {"nodo": nodo, "alcanzable": False, "procesos": [], "error": f"parseo: {e}"}
     return {"nodo": nodo, "alcanzable": True, "carga": carga, "nucleos": nucleos, "ram_libre_mb": ram, "presion": None,
             "swap_pct": (100.0 * su / st) if st else 0.0, "procesos": ["Blender"] if nb else [], "conversando": False}
 
@@ -454,7 +493,10 @@ def main(argv):
     if orden == "pedir":
         datos = json.loads(argv[1])
         s = pedir(datos.pop("titulo"), datos.pop("orden"), **datos)
-        print(json.dumps({"ok": True, "id": s["id"], "estado": s["estado"]}, ensure_ascii=False))
+        if s is None:
+            print(json.dumps({"ok": False, "motivo": "reposo: se intentó hace poco y no salió"}, ensure_ascii=False))
+        else:
+            print(json.dumps({"ok": True, "id": s["id"], "estado": s["estado"]}, ensure_ascii=False))
     elif orden == "cancelar":
         sol = leer()
         for s in sol:

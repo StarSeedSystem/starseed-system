@@ -5,6 +5,7 @@ import os
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import espacios_dedicados as E
 
@@ -248,6 +249,79 @@ class Claude1206(unittest.TestCase):
 
     def test_sin_pedir_a_claude_su_descanso_no_importa(self):
         self.assertTrue(E.cumple(E.REQUISITOS, dict(self.M, claude_descansa_min=40))[0])
+
+
+class NecesitaTests(unittest.TestCase):
+    """Pruebas para el parámetro `necesita` en espacios dedicados (NOD1206B)."""
+
+    def setUp(self):
+        self.t = 1_000_000.0
+
+    def test_nueva_con_necesita_filtra_nodos(self):
+        """nueva() con necesita=['blender'] filtra nodos según catálogo."""
+        with mock.patch("espacios_dedicados.CN") as mock_cn:
+            mock_cn.capacidades_vigentes.return_value = {
+                "mac": mock.Mock(nodo="mac", tiene=lambda h: h == "blender"),
+                "maggabox": mock.Mock(nodo="maggabox", tiene=lambda h: h == "blender"),
+                "a1": mock.Mock(nodo="a1", tiene=lambda h: False),
+            }
+            mock_cn.filtrar_por_herramienta.return_value = [
+                mock.Mock(nodo="mac"),
+                mock.Mock(nodo="maggabox"),
+            ]
+            s = E.nueva("Render", "blender -b", t=self.t, necesita=["blender"])
+            self.assertEqual(s["nodos"], ["mac", "maggabox"])
+            self.assertEqual(s["estado"], "pendiente")
+
+    def test_nueva_sin_nodo_si_ninguno_tiene_herramienta(self):
+        """nueva() pone estado 'sin_nodo' si ningún nodo tiene la herramienta."""
+        with mock.patch("espacios_dedicados.CN") as mock_cn:
+            mock_cn.capacidades_vigentes.return_value = {
+                "mac": mock.Mock(nodo="mac", tiene=lambda h: False),
+                "maggabox": mock.Mock(nodo="maggabox", tiene=lambda h: False),
+                "a1": mock.Mock(nodo="a1", tiene=lambda h: False),
+            }
+            mock_cn.filtrar_por_herramienta.return_value = []
+            s = E.nueva("Render", "blender -b", t=self.t, necesita=["blender"])
+            self.assertEqual(s["estado"], "sin_nodo")
+            self.assertIn("ningún nodo tiene blender", s["motivo"])
+            self.assertIn("instale con:", s["motivo"])
+
+    def test_nueva_sin_necesita_usa_nodos_base(self):
+        """Sin necesita, usa la lista de nodos base."""
+        with mock.patch("espacios_dedicados.CN") as mock_cn:
+            s = E.nueva("General", "echo hola", t=self.t, nodos=["mac", "a1"])
+            self.assertEqual(s["nodos"], ["mac", "a1"])
+            self.assertEqual(s["estado"], "pendiente")
+
+    def test_pedir_propaga_necesita(self):
+        """pedir() pasa necesita a nueva()."""
+        with mock.patch("espacios_dedicados.CN") as mock_cn:
+            mock_cn.capacidades_vigentes.return_value = {}
+            mock_cn.filtrar_por_herramienta.return_value = []
+            with tempfile.TemporaryDirectory() as d:
+                s = E.pedir("Test", "blender -b", d=d, necesita=["blender"])
+                self.assertEqual(s["estado"], "sin_nodo")
+
+    def test_medida_de_texto_salida_incompleta(self):
+        """medida_de_texto maneja salida con menos de 5 líneas."""
+        m = E.medida_de_texto("mac", "0.5\n1000\n")
+        self.assertFalse(m["alcanzable"])
+        self.assertIn("salida incompleta", m.get("error", ""))
+
+    def test_medida_de_texto_swap_incompleto(self):
+        """medida_de_texto maneja línea de swap incompleta."""
+        m = E.medida_de_texto("mac", "0.5\n1000\n100\n0\n8\n")
+        self.assertFalse(m["alcanzable"])
+        self.assertIn("parseo", m.get("error", ""))
+
+    def test_medida_de_texto_valida(self):
+        """medida_de_texto parsea salida válida correctamente."""
+        out = "0.15\n1716\n4072 527\n0\n4\n"
+        m = E.medida_de_texto("maggabox", out)
+        self.assertTrue(m["alcanzable"])
+        self.assertEqual((m["carga"], m["nucleos"], m["ram_libre_mb"]), (0.15, 4, 1716.0))
+        self.assertAlmostEqual(m["swap_pct"], 12.94, places=1)
 
 
 if __name__ == "__main__":
