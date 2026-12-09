@@ -51,6 +51,8 @@ try:
 except ImportError:
     canal_direccion = None  # type: ignore[assignment]
 
+import canal_estilo
+
 ARCHIVOS_ENV_DEFECTO = ("~/.starseed/env", "~/.hermes/.env")
 DB_HERMES_DEFECTO = os.path.expanduser("~/.hermes/state.db")
 RUTA_CANALES_DEFECTO = os.path.expanduser("~/.starseed/canales-direccion.json")
@@ -605,10 +607,19 @@ def enviar_telegram_canal(
     enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]] = None,
     archivos: Iterable[str] = ARCHIVOS_ENV_DEFECTO,
 ) -> Tuple[bool, str]:
-    """Envía texto limpio (`sendMessage`, jamás `getUpdates`) al bot de `canal_clave`."""
+    """Envía texto limpio (`sendMessage`, jamás `getUpdates`) al bot de `canal_clave`.
+    
+    Aplica los filtros del canal de diseño (CAN1130E §8):
+    1. Corrección de nombre (Alex → Maggasukha)
+    2. Filtrado de jerga prohibida
+    3. Conversión markdown→HTML y límite de 600 caracteres
+    """
     limpio = director_chat.tachar(str(texto or "").strip())
     if not limpio:
         return False, "mensaje vacío"
+    # Filtros de voz del canal de diseño (CAN1130E §8)
+    limpio = canal_estilo.para_telegram(limpio)
+    limpio = canal_estilo.largo_o_resumir(limpio)
     encabezado = f"[{prefijo}] " if prefijo else ""
     if enviar_fn is None:
         if director_chat.en_pruebas():
@@ -620,7 +631,7 @@ def enviar_telegram_canal(
             return False, f"faltan credenciales Telegram para canal '{canal_clave}'"
 
         def _http_send(t: str, c: str, cuerpo_txt: str) -> Tuple[bool, str]:
-            payload = json.dumps({"chat_id": str(c), "text": cuerpo_txt}).encode("utf-8")
+            payload = json.dumps({"chat_id": str(c), "text": cuerpo_txt, "parse_mode": "HTML"}).encode("utf-8")
             req = urllib.request.Request(
                 f"https://api.telegram.org/bot{t}/sendMessage",
                 data=payload,

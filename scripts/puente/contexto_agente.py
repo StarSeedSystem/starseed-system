@@ -30,6 +30,7 @@ RAIZ = os.path.dirname(os.path.dirname(DIRECTORIO))
 if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
 
+import canal_estilo
 import capas_cuenta as CC
 
 ROLES = ("escritor", "revisor", "analista", "supervisor", "subagente", "investigador-diseno",
@@ -306,18 +307,18 @@ PROTOCOLO_COMPACTO = (
 )
 
 ORDEN = {
-    "escritor": ("reglas", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "revisor": ("reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
-    "analista": ("reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
-    "supervisor": ("reglas", "protocolo", "herramientas", "nube", "area", "relevo", "archivos", "manifiesto", "recuerdos"),
-    "subagente": ("reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "manifiesto", "recuerdos"),
-    "investigador-diseno": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "investigador-alcance": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "sintesis-produccion": ("reglas", "salida", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
-    "director-audiovisual": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
-    "disenador": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
-    "produccion": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
-    "diseno": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
+    "escritor": ("estilo", "reglas", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "revisor": ("estilo", "reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
+    "analista": ("estilo", "reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
+    "supervisor": ("estilo", "reglas", "protocolo", "herramientas", "nube", "area", "relevo", "archivos", "manifiesto", "recuerdos"),
+    "subagente": ("estilo", "reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "manifiesto", "recuerdos"),
+    "investigador-diseno": ("estilo", "reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "investigador-alcance": ("estilo", "reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "sintesis-produccion": ("estilo", "reglas", "salida", "identidad", "protocolo", "herramientas", "produccion", "area", "manifiesto", "recuerdos"),
+    "director-audiovisual": ("estilo", "reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "manifiesto", "recuerdos"),
+    "disenador": ("estilo", "reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "manifiesto", "recuerdos"),
+    "produccion": ("estilo", "reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "manifiesto", "recuerdos"),
+    "diseno": ("estilo", "reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "manifiesto", "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -914,6 +915,43 @@ def _recortar(texto, n):
     return (texto[:corte] if corte > n // 2 else texto[:max(0, n - 2)]) + "\n…"
 
 
+def _seccion_estilo():
+    """Sección de la instrucción de sistema común (canal_estilo.py · CAN1130E §8).
+
+    Incluye las reglas que todo texto generado para el chat de diseño debe cumplir:
+      - Corrección de nombre (Alex → Maggasukha)
+      - Filtrado de jerga prohibida
+      - Formato Telegram (markdown→HTML, longitud ≤ 600 chars)
+      - Ejemplo antes/después
+    """
+    lineas = [
+        "## Instrucción de sistema común (canal_estilo.py · CAN1130E §8)",
+        "",
+        "### 1. Corrección de nombre",
+        "- Todo texto debe sustituir «Alex» por «Maggasukha» antes de enviarse al canal.",
+        "- Esta regla se aplica como primer filtro a toda generación.",
+        "",
+        "### 2. Filtrado de jerga prohibida",
+        "- Palabras prohibidas: " + ", ".join(canal_estilo.PROHIBIDAS) + "",
+        "- Se eliminan con expresión de palabra boundaries para evitar sustituciones parciales.",
+        "",
+        "### 3. Formato de salida (para Telegram)",
+        "- Aplica `canal_estilo.para_telegram(texto)` antes de enviar.",
+        "- Límite de 600 caracteres por mensaje; si se excede, resumir con modelo gratuito o "
+        "convertir a documento enlazado (ver `canal_estilo.largo_o_resumir`).",
+        "",
+        "### 4. Ejemplo antes/después (canal_estilo.py §8.1)",
+        "- **Antes:** «Hola Alex. Desde el **Canal 3**…» (1.034 caracteres, markdown crudo, nombre incorrecto).",
+        "- **Después:** «📝 Entendí: quieres saber cómo va lo que pediste el 25-11 (ideas, guiones y storyboards de las propuestas). Va así: ✅ inventario hecho, 🔄 guiones de los casos #4 y #5 esperando tu validación. Te aviso aquí cuando haya algo que ver.» (formatocanónico, ≤ 600 chars, nombre corregido, sin markdown crudo, plantilla aplicada).",
+        "",
+        "### 5. Uso desde otros módulos",
+        "- `scripts/puente/peticiones_telegram.py` usa `canal_estilo.filtrar_nombre`, `canal_estilo.quitar_prohibidas`, `canal_estilo.para_telegram`.",
+        "- `scripts/puente/sincronizador_direccion.py` usa los nombres canónicos del registro.",
+        "- `scripts/puente/contexto_agente.py` ahora incluye esta sección en el contexto común de todos los agentes.",
+    ]
+    return "\n".join(lineas)
+
+
 def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, existe=None, excluir=(),
               extras=None, raices=None, oracle=None, agente=None, recuerdos=None, archivos=None,
               produccion=None, hoy=None, produccion_starseed=None):
@@ -944,6 +982,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
     piezas = {
         "reglas": lambda: seccion_reglas(rol, compacto, es_interfaz),
         "protocolo": lambda: seccion_protocolo(rol, compacto),
+        "estilo": lambda: _seccion_estilo(),
         "herramientas": lambda: seccion_herramientas(rol, existe, compacto),
         "area": lambda: seccion_area(area, areas, raices, existe),
         "relevo": lambda: seccion_relevo(leer(RELEVO)),

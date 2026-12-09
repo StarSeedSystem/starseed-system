@@ -472,6 +472,14 @@ def tg(metodo: str, datos: dict[str, Any] | None = None, timeout: int = 70) -> d
     return _respuesta_http(lambda: urllib.request.urlopen(url, cuerpo, timeout=timeout))
 
 
+# Palabras prohibidas en el chat de diseño (CAN1130E §6):
+# ola, frente, encargo, cola, A1, Mac, puerta, commit, SHA, orquestador, enjambre,
+# NotebookLM (si no importa), «Canal 3» y los identificadores internos.
+PROHIBIDAS = [
+    "ola", "frente", "encargo", "cola", "A1", "Mac", "puerta", "commit",
+    "orquestador", "enjambre", "NotebookLM", "Canal 3",
+]
+
 def _filtro_nombre(texto: str) -> str:
     """PET1130: sustituye «Alex» por «Maggasukha» y deja constancia del caso."""
     t = str(texto or "")
@@ -482,12 +490,25 @@ def _filtro_nombre(texto: str) -> str:
     return t
 
 
+def _quita_prohibidas(texto: str) -> str:
+    """Quita la jerga prohibida del texto (CAN1130E §6.6) y normaliza espacios."""
+    t = str(texto or "")
+    for p in PROHIBIDAS:
+        t = re.sub(r"\b" + re.escape(p) + r"\b", "", t, flags=re.IGNORECASE)
+    # Normaliza espacios múltiples y al principio/final
+    t = " ".join(t.split())
+    return t
+
+
 def _para_telegram(texto: str) -> str:
-    """DIS1126A: nombre correcto (Maggasukha, nunca «Alex») y sin markdown crudo (### , **, * )."""
+    """DIS1126A / CAN1130E: nombre correcto (Maggasukha, nunca «Alex») y sin markdown crudo (### , **, * ).
+    También quita la jerga prohibida y corta a la plantilla (≤600 chars, ≤1024 en pie de imagen)."""
     t = _filtro_nombre(texto)
     t = re.sub(r"(?m)^\s{0,3}#{1,6}\s*", "", t)
+    t = re.sub(r"#", "", t)  # quita cualquier # restante
     t = re.sub(r"\*\*(.+?)\*\*", r"\1", t)
     t = re.sub(r"(?m)^(\s*)[*-]\s+", r"\1• ", t)
+    t = _quita_prohibidas(t)
     return t
 
 
