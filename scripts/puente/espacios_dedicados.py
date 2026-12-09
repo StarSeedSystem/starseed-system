@@ -43,13 +43,65 @@ VIVOS = ("pendiente", "cediendo", "en_curso")
 #: La retención caduca sola: el gobernador la renueva en cada pasada (60 s). Si el reparto desaparece (la cuarentena
 #: del árbol apartó este archivo el 06-12 a las 00:11 y la marca se quedó puesta), el orquestador la ignora a los 4 min.
 RETENCION_S = 240
-NODOS = ("maggabox", "a1", "mac")
+NODOS = ("maggabox", "a1", "mac", "cloudroom")
 REQUISITOS = {"carga_max": 8.0, "presion_max": 2, "swap_max_pct": 90, "ram_libre_min_mb": 1500, "sin_procesos": ["Blender"]}
 ORDEN_NODOS = ["maggabox", "a1", "mac"]
 # Requisitos específicos para espacios de tipo render (más estrictos, sin Blender concurrente)
 REQUISITOS_RENDER = {"carga_max": 6.0, "presion_max": 1, "swap_max_pct": 80, "ram_libre_min_mb": 2000, "sin_procesos": ["Blender"]}
 PATH_TRABAJO = ":".join(os.path.expanduser(p) for p in (
     "~/.local/bin", "~/bin", "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"))
+
+
+def _filtrar_nodos_por_necesita(nodos_candidatos, necesita, capacidades_fn=None):
+    """PURA. Filtra nodos que tienen TODAS las herramientas en `necesita` usando el catálogo de capacidades.
+    Devuelve (nodos_filtrados, motivo_si_vacio, orden_instalar_si_vacio)."""
+    if not necesita:
+        return nodos_candidatos, "", ""
+    try:
+        if capacidades_fn is None:
+            if AQUI not in sys.path:
+                sys.path.insert(0, AQUI)
+            import capacidades_nodos as CN_mod
+            caps = CN_mod.obtener_catalogo()
+            filtrados = CN_mod.filtrar_por_necesita(caps, necesita)
+        else:
+            caps = capacidades_fn()
+            import capacidades_nodos as CN_mod
+            filtrados = CN_mod.filtrar_por_necesita(caps, necesita)
+        if not filtrados:
+            motivo = f"ningún nodo tiene {', '.join(necesita)}"
+            primer_nodo = nodos_candidatos[0] if nodos_candidatos else "mac"
+            orden_instalar = CN_mod.orden_instalacion(necesita[0], primer_nodo)
+            return [], motivo, orden_instalar
+        nodos_filtrados = [c["nodo"] for c in filtrados]
+        nodos_ordenados = [n for n in nodos_candidatos if n in nodos_filtrados]
+        return nodos_ordenados, "", ""
+    except Exception:
+        return nodos_candidatos, "", ""
+
+
+def _catalogar_necesita(necesita, capacidades_fn=None):
+    """PURA. Devuelve (motivo, orden_instalar) si ningún nodo cumple, o ("", "") si hay candidatos."""
+    if not necesita:
+        return "", ""
+    try:
+        if capacidades_fn is None:
+            if AQUI not in sys.path:
+                sys.path.insert(0, AQUI)
+            import capacidades_nodos as CN_mod
+            caps = CN_mod.obtener_catalogo()
+            filtrados = CN_mod.filtrar_por_necesita(caps, necesita)
+        else:
+            caps = capacidades_fn()
+            import capacidades_nodos as CN_mod
+            filtrados = CN_mod.filtrar_por_necesita(caps, necesita)
+        if not filtrados:
+            motivo = f"ningún nodo tiene {', '.join(necesita)}"
+            orden_instalar = CN_mod.orden_instalacion(necesita[0], "mac")
+            return motivo, orden_instalar
+    except Exception:
+        pass
+    return "", ""
 
 
 def ruta_solicitudes(d=None):
@@ -77,26 +129,44 @@ def nueva(titulo, orden, pide="direccion", t=None, **kw):
     """PURA. Una petición de espacio con sus valores por defecto. `orden` es la línea de órdenes del trabajo; con
     `ordenes` ({nodo: orden}) cada nodo puede llevar la suya. `prioridad`: 1 urgente, 2 normal, 3 cuando se pueda.
     `nodos`: lista ordenada de nodos candidatos por preferencia (por defecto: maggabox, a1, mac).
-    `tipo`: tipo de espacio ("render", "general", etc.). Para "render", usa REQUISITOS_RENDER y nodos ordenados por preferencia."""
+    `tipo`: tipo de espacio ("render", "general", etc.). Para "render", usa REQUISITOS_RENDER y nodos ordenados por preferencia.
+    `necesita`: lista de herramientas requeridas (ej. ["blender", "ffmpeg"]). Filtra y ordena nodos por catálogo de capacidades.
+    Si ningún nodo tiene la herramienta, estado="sin_nodo" con motivo y orden_instalar."""
     t = time.time() if t is None else t
     tipo = kw.get("tipo", "general")
     nodos_input = kw.get("nodos") or ORDEN_NODOS
-    nodos = [n for n in (nodos_input if isinstance(nodos_input, list) else [nodos_input]) if n in ("maggabox", "a1", "mac")]
+    nodos = [n for n in (nodos_input if isinstance(nodos_input, list) else [nodos_input]) if n in ("maggabox", "a1", "mac", "cloudroom")]
     if not nodos:
         nodos = ORDEN_NODOS
     if tipo == "render":
         nodos = ["maggabox", "a1", "mac"]
+    # Filtrar por necesita (herramientas requeridas)
+    necesita = kw.get("necesita")
+    if necesita:
+        nodos, motivo_sin_nodo, orden_instalar = _filtrar_nodos_por_necesita(nodos, necesita)
+        if not nodos:
+            return {"id": kw.get("id") or "ESP-%s" % time.strftime("%m%d-%H%M%S", time.localtime(t)), "titulo": str(titulo).strip(),
+                    "tipo": tipo, "orden": orden, "ordenes": {}, "cwd": kw.get("cwd") or REPO, "pide": pide,
+                    "prioridad": int(kw.get("prioridad") or 2), "nodos": [],
+                    "requisitos": dict(REQUISITOS_RENDER if tipo == "render" else REQUISITOS, **(kw.get("requisitos") or {})),
+                    "espera_min": float(kw.get("espera_min", 15)), "ceder_max_min": float(kw.get("ceder_max_min", 90)),
+                    "duracion_max_min": float(kw.get("duracion_max_min", 90)), "reintentos": int(kw.get("reintentos", 3)),
+                    "retiene": bool(kw.get("retiene", True)), "estado": "sin_nodo", "creado": t, "espera_desde": t, "intentos": 0,
+                    "motivo": motivo_sin_nodo, "orden_instalar": orden_instalar, "necesita": necesita}
     ordenes = kw.get("ordenes") or {}
     if not ordenes:
         ordenes = {n: orden for n in nodos}
     requisitos_base = REQUISITOS_RENDER if tipo == "render" else REQUISITOS
-    return {"id": kw.get("id") or "ESP-%s" % time.strftime("%m%d-%H%M%S", time.localtime(t)), "titulo": str(titulo).strip(),
+    s = {"id": kw.get("id") or "ESP-%s" % time.strftime("%m%d-%H%M%S", time.localtime(t)), "titulo": str(titulo).strip(),
             "tipo": tipo, "orden": orden, "ordenes": ordenes, "cwd": kw.get("cwd") or REPO, "pide": pide,
             "prioridad": int(kw.get("prioridad") or 2), "nodos": nodos,
             "requisitos": dict(requisitos_base, **(kw.get("requisitos") or {})),
             "espera_min": float(kw.get("espera_min", 15)), "ceder_max_min": float(kw.get("ceder_max_min", 90)),
             "duracion_max_min": float(kw.get("duracion_max_min", 90)), "reintentos": int(kw.get("reintentos", 3)),
             "retiene": bool(kw.get("retiene", True)), "estado": "pendiente", "creado": t, "espera_desde": t, "intentos": 0}
+    if necesita:
+        s["necesita"] = necesita
+    return s
 
 
 def pedir(titulo, orden, d=None, **kw):
@@ -454,7 +524,10 @@ def main(argv):
     if orden == "pedir":
         datos = json.loads(argv[1])
         s = pedir(datos.pop("titulo"), datos.pop("orden"), **datos)
-        print(json.dumps({"ok": True, "id": s["id"], "estado": s["estado"]}, ensure_ascii=False))
+        if s is None:
+            print(json.dumps({"ok": False, "motivo": "reposo: trabajo reciente falló"}, ensure_ascii=False))
+        else:
+            print(json.dumps({"ok": True, "id": s["id"], "estado": s["estado"]}, ensure_ascii=False))
     elif orden == "cancelar":
         sol = leer()
         for s in sol:
