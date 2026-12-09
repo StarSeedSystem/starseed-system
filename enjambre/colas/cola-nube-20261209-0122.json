@@ -1,0 +1,40 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CLR1208B",
+   "ola": "cloudroom-1208",
+   "titulo": "Cloudroom: el medidor lee el crédito REAL (`usage`) tras CRD1209A",
+   "archivos": [
+    "scripts/puente/medidor_cloudroom.py",
+    "scripts/puente/test_medidor_cloudroom_usage_1208.py"
+   ],
+   "depende": [],
+   "prompt": "Cuando CRD1209A ya esté en main (extras.resumen y extras.hilos en medidor_cloudroom.py), añade el crédito REAL que hoy nadie lee:\n- En `leer_medidor`, ejecuta además `_correr([cli, \"usage\", \"--json\"])` y `_correr([cli, \"usage\", \"--threads\", \"--json\"])`; parsea con json.loads y, si falla, {}.\n- Llama a `cloudroom_creditos_1208.leer_creditos(usage, por_hilos, registro, ahora)` (módulo de CLR1208A, ya en main).\n- Añade a `ventanas` la primera: {\"id\":\"creditos_cloud\",\"etiqueta\":\"Créditos Cloudroom: 151/1000\",\"usado_pct\":15.1,\"usado\":151,\"total\":1000,\"reinicia\":\"2026-12-24T00:00:00.000Z\"} y `extras.creditos` con el dict completo (incluye ultimos7/antes7/dias/por_hilo).\n- Conserva `cloudroom_30d` como \"Hilos con sandbox en 30 días (estimado)\" y `extras.resumen`/`extras.hilos` de CRD1209A sin tocar.\n- Si `usage` no contesta: no añadas la ventana; `fuente` = \"estimado por hilos (usage no contestó)\" y la etiqueta de `cloudroom_30d` lo dice.\n\nPRUEBAS en scripts/puente/test_medidor_cloudroom_usage_1208.py con unittest.mock.patch sobre `_correr` (sin CLI ni red): 1) usage real -> ventana creditos_cloud 151/1000 y extras.creditos; 2) usage vacío -> fuente estimada y ventana de hilos; 3) `extras.resumen` de CRD1209A sigue intacto; 4) `interpretar` con planUsage sigue dando \"API Cloudroom\".\nCriterio: `python3 -m pytest -q scripts/puente/test_medidor_cloudroom.py scripts/puente/test_medidor_cloudroom_usage_1208.py` en verde. ≤120 líneas añadidas.",
+   "dependencias_ya_en_main": [
+    "CRD1209A"
+   ]
+  },
+  {
+   "id": "CRD1209C",
+   "ola": "creditos-cloudroom-1209",
+   "titulo": "Genesis: el medidor de créditos dice en qué se usó Cloudroom",
+   "archivos": [
+    "src/lib/mando/creditos-pago-tipos.ts",
+    "src/lib/mando/medidores.ts",
+    "src/lib/mando/__tests__/medidor-creditos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "El medidor «Créditos de pago» de Genesis ya tiene una fila de Cloudroom, pero solo enseña la ventana «Agentes en la nube (30 días): 21/100» y no explica en qué se usó. El adaptador `scripts/puente/medidor_cloudroom.py` va a publicar (tarea CRD1209A, ya integrada o en curso) `extras.resumen` y `extras.hilos`: `{usados, quedan, entregados, olvidados, sin_registro, por_harness, por_modelo}` y una lista de hasta 50 filas `{hilo, tarea, creado, harness, modelo, estado, final, de_metagenesis, entrego, gasto}`.\n\nEn el código de la app:\n1) En `src/lib/mando/creditos-pago-tipos.ts`, añade un lector PURO de esos `extras` (sin `any`, sin `node:*`) que devuelva un resumen tipado y las filas válidas; ignora lo que no tenga forma. Añade a `textoExtras` una línea solo si hay datos: «Cloudroom: 21/100 · 0 entregados · 13 olvidados · 8 sin registro local» (y omite las partes en cero). No inventes cifras si `extras` no las trae.\n2) En `src/lib/mando/medidores.ts`, en la ficha de la fila de Cloudroom, añade una sección «En qué se usó»: una fila por hilo (máximo 8, los más nuevos) con `tarea · harness/modelo · estado` y, si `entrego`, «entregó»; las demás se resumen como «y N más». Añade también una fila «Cupo» con «usados/quedan» y «Resumen» con entregados/olvidados/sin registro. Todo sale de `extras`; si no hay datos, no se pinta la sección.\n3) No cambies la forma de las demás filas ni el orden de los medidores. Sin `any`, sin dependencias nuevas.\n4) Pruebas en `src/lib/mando/__tests__/medidor-creditos.test.ts`: un doc con cloudroom y 3 hilos (uno entregado, uno olvidado, uno sin registro) y otro sin `extras`; comprueba que la ficha y el `porque` dicen lo que hay y que no aparecen ceros inventados. Usa `import { describe, it, expect } from \"vitest\"`.\n\nArchivos: `src/lib/mando/creditos-pago-tipos.ts`, `src/lib/mando/medidores.ts`, `src/lib/mando/__tests__/medidor-creditos.test.ts`. Español con acentos; no toques la UI del panel ni rutas de Next.",
+   "dependencias_ya_en_main": [
+    "CRD1209A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CRD1209C",
+   "CLR1208B"
+  ]
+ }
+}
