@@ -3,7 +3,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 import {
   TARJETAS_ANADIR_FONDO, elegirFondoUnico, incorporarFondo, modoVistaPrevia, opcionElegida, opcionesFondoCompletas,
 } from "@/lib/onboarding/fondo-inicial";
-import ElegirFondoInicial, { CATALOGO_FONDOS, FONDOS_OFICIALES } from "@/components/onboarding/elegir-fondo-inicial";
+import ElegirFondoInicial, { CATALOGO_FONDOS, FONDOS_OFICIALES, type OpcionFondoInicial } from "@/components/onboarding/elegir-fondo-inicial";
 
 const a = { id: "actual", nombre: "Fondo actual" };
 const b = { id: "aurora", nombre: "Aurora" };
@@ -75,7 +75,7 @@ describe("«Elige tu fondo» · lógica", () => {
   });
 
   it("botón Personalizar en opciones con set (no 'actual')", () => {
-    renderElegirFondo({ onPersonalizar: async (o) => o });
+    renderElegirFondo({ onPersonalizar: async (o: OpcionFondoInicial) => o });
     const botonesPersonalizar = screen.getAllByRole("button", { name: /Personalizar/i });
     expect(botonesPersonalizar.length).toBe(FONDOS_OFICIALES.length + CATALOGO_FONDOS.length);
   });
@@ -87,7 +87,7 @@ describe("«Elige tu fondo» · lógica", () => {
   });
 
   it("se puede elegir un solo fondo: selección exclusiva (radio-like)", () => {
-    renderElegirFondo({ onPersonalizar: async (o) => o });
+    renderElegirFondo({ onPersonalizar: async (o: OpcionFondoInicial) => o });
     const botonActual = screen.getByRole("button", { name: "Fondo actual, elegido" });
     expect(botonActual.getAttribute("aria-pressed")).toBe("true");
 

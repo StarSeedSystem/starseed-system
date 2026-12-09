@@ -8,12 +8,13 @@
  * previa medía 0×0 y solo se veía el marco. Además, sin WebGPU no había imagen de respaldo (ningún set
  * trae `vistaPrevia`), así que aunque midiera algo no había nada que pintar.
  *
- * Ahora:
+ * FON1126A · Ahora:
  *  · Sin `size` la vista rellena a su contenedor (lo normal); con `size` mide justo eso.
  *  · SIEMPRE se pinta debajo un degradado CSS fiel al set (síncrono: visible en el primer fotograma).
- *  · El motor shader solo se monta encima cuando `animar` (cursor, foco, elegido, vista grande) y el
- *    aparato tiene WebGPU; aparece con un fundido cuando está listo. Así una rejilla de 15 opciones no
- *    abre 15 contextos GPU, y «reducir movimiento» / ahorro de batería dejan el fotograma quieto.
+ *  · El motor shader solo se monta encima cuando `animar` (cursor, foco), `elegido` (fondo seleccionado)
+ *    o la vista es la grande del fondo elegido; y el aparato tiene WebGPU. Aparece con un fundilo
+ *    cuando está listo. Así una rejilla de 15 opciones no abre 15 contextos GPU, y «reducir movimiento»
+ *    / ahorro de batería dejan el fotograma quieto.
  *  · Si el motor falla, se queda el degradado (nunca un recuadro vacío).
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -39,6 +40,8 @@ interface MiniaturaFondoProps {
   modo: ModoVistaPrevia;
   /** Pide el motor vivo: cursor encima, foco, opción elegida o vista grande. */
   animar?: boolean;
+  /** Cuando es el fondo elegido, siempre muestra la animación del shader (si hay WebGPU). */
+  elegido?: boolean;
   className?: string;
   ariaLabel?: string;
 }
@@ -86,7 +89,7 @@ function MotorShader({ capa, modo }: { capa: BackgroundLayer; modo: ModoVistaPre
   return <canvas ref={canvasRef} aria-hidden data-modo={modo} data-listo={listo ? "si" : "no"} className="pointer-events-none absolute inset-0 block h-full w-full" style={estilo} />;
 }
 
-export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, className, ariaLabel }: MiniaturaFondoProps) {
+export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, elegido = false, className, ariaLabel }: MiniaturaFondoProps) {
   const [enfocado, setEnfocado] = useState(false);
 
   const conjunto = useMemo<SetFondo | undefined>(() => {
@@ -101,7 +104,7 @@ export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, clas
     return c ? { ...c, opacity: 1, blend: "normal", visible: true } : null;
   }, [conjunto]);
 
-  const conMotor = modo !== "imagen" && !!capa && (animar || enfocado);
+  const conMotor = modo !== "imagen" && !!capa && (animar || enfocado || elegido);
   const tamano: CSSProperties | undefined = size && size.w > 0 && size.h > 0 ? { width: size.w, height: size.h, flexShrink: 0 } : undefined;
 
   return (
