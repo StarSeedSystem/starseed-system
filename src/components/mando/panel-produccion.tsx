@@ -138,8 +138,6 @@ function TarjetaCaso({
     );
 }
 
-export type EstadoPuerta = "ok" | "falla" | "corriendo" | "omitida";
-
 export interface PuertaVista {
     nombre: string;
     estado: EstadoPuerta;
