@@ -1,0 +1,90 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "id": "A5944CB4E",
+   "ola": "Ola A-desbloqueo · publicacion-b46050c0c",
+   "titulo": "URGENTE · Desbloquear la publicación (b46050c0c)",
+   "archivos": [
+    "scripts/puente/test_fichas_canales.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-b46050c0c",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `scripts/puente/test_fichas_canales.py`.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> AssertionError: 'contactos' not found in {'principal': {'id': 'session_018RMahTwV5WCPD9iPaXmDC3'}, 'general': {'id': 'session_018RMahTwV5WCPD9iPaXmDC3', 'nota': 'Se espeja en el chat principal; Claude no tiene una sesión aparte.'}, 'audiovisual': {'id': 'session_018RMahTwV5WCPD9iPaXmDC3', 'nota': 'Se espeja en el cha\n> […]\n> /scripts/puente/test_fichas_canales.py\", line 72, in test_chats_json_apunta_a_la_fuente_unica_y_a_los_mismos_canales\n>     self.assertEqual(set(F.CANALES), set(fichas[\"canales\"]))\n>     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> AssertionError: Items in the first set but not the second:\n> 'contactos'\n> \n> ----------------------------------------------------------------------\n> Ran 8950 tests in 583.411s\n> \n> FAILED (failures=3, skipped=11, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 64333)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 64341)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 64344)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "ola": "NOD1206",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-06 14:41 · Maggasukha: «¿por qué aún no se usan los otros nodos, Maggabox y el A1, y también Cloudroom, si son medios activos de MetaGenesis para cualquiera de los procesos? ¿y por qué falta lo del cambio de motor y lo del panel del Mando? Todo eso es obvio que automáticamente debería hacerse y usarse».",
+   "titulo": "Selección automática de nodo y herramienta: catálogo de lo que puede hacer cada nodo (Mac, Maggabox, A1 y Cloudroom) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/capacidades_nodos.py",
+    "scripts/puente/espacios_dedicados.py",
+    "scripts/puente/director_audiovisual.py"
+   ],
+   "depende": [],
+   "continua_de": "NOD1206B",
+   "segundos": 2626,
+   "t": "2026-12-08 16:40:19",
+   "rama": "ola/NOD1206B-d1",
+   "sha": null,
+   "trabajo_en_rama": true,
+   "faltan": [],
+   "id": "NOD1206B-d1b",
+   "prompt": "Lee primero architecture/espacios-dedicados-1205.md y scripts/puente/espacios_dedicados.py (ESP1205 · LIM1206). No rompas sus 40 pruebas. Crea scripts/puente/capacidades_nodos.py: sondea cada nodo (mac, maggabox, a1) y guarda en ~/.starseed/espacios/capacidades.json, con caducidad de 6 h, qué tiene: blender y versión, ffmpeg, el venv de estudio (manim, librosa), acestep, claude y gemini de línea de órdenes, núcleos, RAM y disco libre. Cloudroom entra como nodo de agentes de código (cupo diario y hilos libres desde cloudroom_lanzar / cola_nube), no de render. `ESP.pedir(..., necesita=[\"blender\"])` filtra y ordena los nodos por ese catálogo y por carga; si ningún nodo tiene la herramienta, la petición queda «sin_nodo» con el motivo y la orden exacta para instalarla, no esperando para siempre. El director audiovisual declara qué necesita cada tipo de paso (render, música con ACE-Step, transcripción, montaje con ffmpeg, agente de texto) y pide el espacio con `necesita`; el montaje con ffmpeg, la música y la transcripción van a la Maggabox por defecto. Reutiliza lo que ya exista del reparto de capacidad del sistema (olas CA1201, MDL1201, MDR1202, CAPB1002) en vez de duplicarlo. Pruebas con dobles.\n\n## PARTE 1 DE 2 (la dirección dividió NOD1206B: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/capacidades_nodos.py, scripts/puente/espacios_dedicados.py, scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-12-08 16:19:53\", \"quien\": \"enjambre\", \"tipo\": \"latido\", \"tarea\": \"\", \"texto\": \"VGR-120712-4d000b tests/nemotron-3-ultra-550b-a55b 5m | SA120792 analizando/nemotron-3-ultra-550b-a55b 25m | NOD1206B-d1 revision/nemotron-3-ultra-550b-a55b 0m · 3694 integradas\", \"categoria\": \"supervision\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-08 16:20:12\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"NOD1206B-d1\", \"texto\": \"bloqueo CONFIRMADO por freellmapi/auto: SI  \\nEl cálculo de `idx_nproc` y el acceso posterior a `lineas[0]`, `lineas[1]` y `lineas[2]` asume un formato de salida fijo; si la respuesta remota difiere, s\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-08 16:20:12\", \"quien\": \"enjambre\", \"tipo\": \"paso\", \"tarea\": \"NOD1206B-d1\", \"texto\": \"revision · revisor=freellmapi/auto, bloqueante=True, caracteres=1286, segundos=14, intentos=1\", \"categoria\": \"paso\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-08 16:20:13\", \"quien\": \"enjambre\", \"tipo\": \"esperando_aprobacion\", \"tarea\": \"NOD1206B-d1\", \"texto\": \"rama ola/NOD1206B-d1 lista (5709e50358): tsc 0 · tests ok · revisión bloqueante. Espera tu visto bueno en Genesis. Motivo: revisión bloqueante confirmada.\", \"categoria\": \"aprobacion\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-08 16:20:18\", \"quien\": \"enjambre\", \"tipo\": \"aprobacion\", \"tarea\": \"NOD1206B-d1\", \"texto\": \"esperando tu visto bueno — los verificadores marcaron la revisión como bloqueante\", \"categoria\": \"aprobacion\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "EFI1205B",
+   "prioridad": 94,
+   "capacidad": "media",
+   "depende": [],
+   "titulo": "Ningún director de la agenda dice «revisado» sin haber hecho nada",
+   "archivos": [
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py",
+    "scripts/puente/test_agenda_directores_verdad_1205.py"
+   ],
+   "prompt": "DIAGNÓSTICO MEDIDO (dirección, 05-12): en `autocuracion_mando.py::_accion_director`, los tipos «presidente», «produccion», «pruebas», «verificacion», «diseno», «protectores» y «supervisores» devuelven un texto fijo («presidente: coordinación revisada», «pruebas: vitest/tsc revisados»…) sin hacer nada, y el panel lo enseña como trabajo hecho. Solo actúan «capacidad», «restauradores», «almacenamiento» y «resultados». Además, en el estado real solo constan disparos de «almacenamiento» y «restauradores»: el resto nunca se disparó.\n\nQUÉ HACER: para cada tipo sin acción, una de dos: (a) conectarlo a la comprobación real que YA existe en el repositorio (busca: el director presidente y sus motores, `director_pruebas.py`, los revisores, la guardia de seguridad) lanzada en segundo plano y con su pulso; o (b) si no existe todavía, que la agenda lo diga tal cual («sin acción propia todavía») y NO lo cuente como hecho. Nunca un texto que afirme una revisión que no ocurrió. Arregla también por qué no se disparan (mira `DirectorSchedule.schedule`: «esperando primer disparo (sin último disparo registrado)» los deja sin arrancar nunca). Pruebas: cada tipo o ejecuta su acción inyectada o declara que no tiene; ninguno devuelve un texto de «revisado» sin acción; todos se disparan la primera vez.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.",
+   "ola": "direccion-1205b",
+   "dependencias_ya_en_main": [
+    "EFI1205A-d2"
+   ]
+  },
+  {
+   "ola": "TPR1201",
+   "prioridad": 93,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…con los folders de la biblioteca del proyecto…»",
+   "revisor_quitadas": [
+    "BIB1201B"
+   ],
+   "titulo": "Taller de producción: cada entrega como objeto de la Biblioteca de la cuenta, editable con la Protomolécula (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts"
+   ],
+   "depende": [],
+   "continua_de": "TPR1201E",
+   "segundos": 12,
+   "t": "2026-12-06 02:54:52",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "TPR1201E-d1b",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201E y architecture/biblioteca-capas-cuenta-1201.md. Registra cada entrega del taller (índice, archivos, carpeta) en la capa Producción StarSeed de la Biblioteca de la cuenta, editable con la Protomolécula (propone, una persona acepta). Sin datos privados en Supabase. Pruebas.\n\n## PARTE 1 DE 2 (la dirección dividió TPR1201E: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/library/capas-cuenta.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "NOD1206B-d1b",
+   "TPR1201E-d1b",
+   "EFI1205B",
+   "A5944CB4E"
+  ]
+ }
+}
