@@ -215,6 +215,7 @@ class EjecutarRenderRemoto(unittest.TestCase):
 
             # Parchear remoto para simular éxito
             original_remoto = RR.remoto
+            original_copiar_desde = RR.copiar_desde_nodo
             llamadas = []
 
             def remoto_mock(nodo, orden, timeout=40):
@@ -227,7 +228,11 @@ class EjecutarRenderRemoto(unittest.TestCase):
                     return 0, "Blender log content"
                 return 0, ""
 
+            def copiar_desde_mock(nodo, ruta_remota, ruta_local, timeout=120):
+                return 0, ""
+
             RR.remoto = remoto_mock
+            RR.copiar_desde_nodo = copiar_desde_mock
             try:
                 ok, info = RR.ejecutar_render_remoto(
                     nodo="mac",
@@ -242,6 +247,7 @@ class EjecutarRenderRemoto(unittest.TestCase):
                 self.assertEqual(info["fotogramas"], [1, 2, 3])
             finally:
                 RR.remoto = original_remoto
+                RR.copiar_desde_nodo = original_copiar_desde
 
     def test_fallo_blender_devuelve_error(self):
         with tempfile.TemporaryDirectory() as d:
