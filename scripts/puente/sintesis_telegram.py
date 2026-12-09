@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Envío de la síntesis al chat propio de Telegram (SDP1111B · relevo SDP1111P).
+"""Envío de la síntesis al chat de Telegram (CAN1130 / PRO1130C).
 
-Texto plano a sendMessage troceado a 3.500 caracteres por límites de párrafo; solo admite
-el chat de TELEGRAM_SINTESIS_CHAT_ID; nunca imprime el token (tacha URLs con /bot).
+Soporta dos formatos:
+1. Texto plano troceado a 3.500 caracteres (compatibilidad SDP1111B).
+2. Resumen del día con tablero (imagen + pie ☀️ ≤ 1024 chars) y botón «📄 Ficha de #n»
+   según plantilla CAN1130 y requisito PRO1130C §3.
+
 Variables: TELEGRAM_SINTESIS_BOT_TOKEN y TELEGRAM_SINTESIS_CHAT_ID. Si falta el token propio
-(2026-11-11: en la Mac no hay bot de síntesis) usa el bot ya conectado TELEGRAM_BOT_TOKEN
-(@starseed_puente_bot, de ~/.starseed/env o ~/.hermes/.env) con TELEGRAM_SINTESIS_CHAT_ID y,
-si falta, TELEGRAM_CHAT_ID, antepone la cabecera «Síntesis de Producción StarSeed · AAAA-MM-DD»
-para que se distinga en ese chat y, si un día existe el token propio, manda ese.
+usa el bot del Puente TELEGRAM_BOT_TOKEN (@starseed_puente_bot) con TELEGRAM_SINTESIS_CHAT_ID
+o TELEGRAM_CHAT_ID, anteponiendo la cabecera de fecha.
 Con `cuentas` (filas de cuentas_google.estado), si una cuenta dejó de renovarse avisa UNA vez
 al día con la orden exacta para rehacer el alta; nunca registra tokens ni secretos.
 Uso: prueba.
@@ -19,7 +20,7 @@ import os
 import sys
 import time
 import urllib.request
-from canal_mensajes import _es_tecnico
+from canal_mensajes import _es_tecnico, _para_html, _cortar, LIMITE_PIE
 
 RUTA_ENV = os.path.expanduser("~/.starseed/env")
 API_BASE = "https://api.telegram.org"
@@ -249,6 +250,62 @@ def enviar(texto, boton_url=None, pedir=None, leer_env=None, fecha=None, cuentas
 
 def enviar_desde(ruta_env, texto, boton_url=None, pedir=None, botones=None, parse_mode=None):
     return _enviar_con(_leer_env(ruta_env), texto, boton_url, pedir, None, botones, parse_mode)
+
+
+def _pie_resumen_dia(fecha: str, avanzo: str, te_toca: str, ideas_nuevas: list[str]) -> str:
+    """Genera el pie del resumen del día según plantilla CAN1130 §4 (☀️)."""
+    ideas = " | ".join(_para_html(i) for i in ideas_nuevas[:3]) if ideas_nuevas else "ninguna"
+    return (
+        f"☀️ <b>Resumen del día · {_para_html(fecha)}</b>\n"
+        f"<b>Avanzó:</b> {_para_html(avanzo)}\n"
+        f"<b>Te toca decidir:</b> {_para_html(te_toca)}\n"
+        f"<b>Ideas nuevas:</b> {ideas}"
+    )
+
+
+def _boton_ficha(numero_caso: int) -> list[list[dict[str, str]]]:
+    """Botón «📄 Ficha de #n» para callback_data caso:{n}:ver."""
+    return [[{"text": f"📄 Ficha de #{numero_caso}", "callback_data": f"caso:{numero_caso}:ver"}]]
+
+
+def enviar_resumen_dia_con_tablero(
+    ruta_imagen: str,
+    fecha: str,
+    avanzo: str,
+    te_toca: str,
+    ideas_nuevas: list[str],
+    numero_ficha: int,
+    pedir=None,
+    leer_env=None,
+    abrir=None,
+) -> dict:
+    """
+    Envía el tablero con el pie del resumen del día y el botón «📄 Ficha de #n».
+
+    Requisitos CAN1130/PRO1130C:
+    - Un solo mensaje: imagen (tablero) + pie ☀️ ≤ 1024 chars (HTML)
+    - Botón «📄 Ficha de #n» que responde con callback_data caso:{n}:ver
+    - Mensajes técnicos van al Mando (canal general)
+    - Sin red en pruebas: `pedir` y `abrir` inyectables
+    """
+    lector = leer_env or _leer_env
+    env = lector()
+    token, chat_id, prefijo = _resolver(env)
+    if not token or not chat_id:
+        return {"ok": False, "motivo": "sin token"}
+
+    pie = _pie_resumen_dia(fecha, avanzo, te_toca, ideas_nuevas)
+    if prefijo:
+        pie = prefijo + pie
+    pie = _cortar(pie, LIMITE_PIE)
+
+    if _es_tecnico(pie):
+        mando_chat = _resolver_mando(env)
+        if mando_chat:
+            chat_id = mando_chat
+
+    botones = _boton_ficha(numero_ficha)
+    return enviar_foto(ruta_imagen, pie, botones=botones, parse_mode="HTML", leer_env=lector, abrir=abrir)
 
 
 def main(argv):
