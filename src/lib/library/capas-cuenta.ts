@@ -128,5 +128,3 @@ export function calcularInsignias(
   }
   return "difere";
 }
-
-export type { CapaPuntero };
