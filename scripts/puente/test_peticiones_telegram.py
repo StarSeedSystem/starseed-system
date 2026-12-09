@@ -762,8 +762,12 @@ def test_recibir_guarda_en_cola_antes_confirmar_offset(tmp_path):
         envios = []
         def mock_enviar(tarjeta):
             envios.append(tarjeta)
-            return {"message_id": 123}
-        with patch("canal_mensajes.enviar", mock_enviar), \
+            class MockResult:
+                message_id = 123
+            return MockResult()
+        with patch("peticiones_telegram.enviar", mock_enviar), \
+             patch("canal_mensajes.enviar", mock_enviar), \
+             patch("canal_mensajes.tg", lambda m, d=None, timeout=70: {"ok": True, "result": {"message_id": 123}}), \
              patch("peticiones_telegram.hay_trabajo") as mock_hay:
             recibir({"update_id": 42, "message": {"chat": {"id": "123456"}, "text": "infografía síntesis"}})
         cola = leer_json(mod.COLA, [])
@@ -782,6 +786,972 @@ def test_recibir_guarda_en_cola_antes_confirmar_offset(tmp_path):
         mod.ESTADO = original_estado
         mod.DIR = original_dir
         mod.SALIDAS = original_salidas
+
+
+def test_escuchar_actualiza_offset_en_estado(tmp_path):
+    """escuchar guarda offset en estado.json tras cada update."""
+    original_estado = mod.ESTADO
+    original_token = mod.TOKEN
+    original_chat = mod.CHAT
+    mod.ESTADO = str(tmp_path / "estado.json")
+    mod.TOKEN = "fake"
+    mod.CHAT = "123456"
+    try:
+        updates = [
+            {"ok": True, "result": [{"update_id": 100, "message": {"chat": {"id": "123456"}, "text": "hola"}}]},
+            {"ok": True, "result": [{"update_id": 101, "message": {"chat": {"id": "123456"}, "text": "adiós"}}]},
+            {"ok": False, "description": "timeout"},  # error -> sleep -> KeyboardInterrupt
+        ]
+        idx = [0]
+        def mock_tg(metodo, datos=None, timeout=70):
+            if metodo == "getUpdates":
+                if idx[0] < len(updates):
+                    return updates[idx[0]]
+                return {"ok": False, "description": "timeout"}
+            return {"ok": True}
+        def mock_recibir(upd):
+            idx[0] += 1
+        def mock_sleep(secs):
+            raise KeyboardInterrupt("break loop")
+        with patch("peticiones_telegram.tg", mock_tg), \
+             patch("peticiones_telegram.recibir", mock_recibir), \
+             patch("time.sleep", mock_sleep):
+            try:
+                escuchar()
+            except KeyboardInterrupt:
+                pass
+        estado = leer_json(mod.ESTADO, {})
+        assert estado.get("offset") == 102
+    finally:
+        mod.ESTADO = original_estado
+        mod.TOKEN = original_token
+        mod.CHAT = original_chat
+
+
+def test_main_inicializa_y_arranca_hilos(tmp_path):
+    """main crea directorios, recupera cola, arranca hilos worker y refresh."""
+    original_cola = mod.COLA
+    original_estado = mod.ESTADO
+    original_dir = mod.DIR
+    original_salidas = mod.SALIDAS
+    original_token = mod.TOKEN
+    original_chat = mod.CHAT
+    mod.COLA = str(tmp_path / "cola.json")
+    mod.ESTADO = str(tmp_path / "estado.json")
+    mod.DIR = str(tmp_path)
+    mod.SALIDAS = str(tmp_path / "salidas")
+    mod.TOKEN = "fake-token"
+    mod.CHAT = "123456"
+    try:
+        escribir_json(mod.COLA, [{"id": 1, "estado": "en_curso", "texto": "test", "recibida": time.time()}])
+        hilos = []
+        def mock_thread(target, daemon=True):
+            h = Mock()
+            h.start = Mock()
+            hilos.append((target, h))
+            return h
+        with patch("threading.Thread", mock_thread), \
+             patch("peticiones_telegram.escuchar", lambda: None), \
+             patch("peticiones_telegram.hay_trabajo") as mock_hay:
+            try:
+                main()
+            except SystemExit:
+                pass
+        cola = leer_json(mod.COLA, [])
+        assert cola[0]["estado"] == "reintentar"
+        assert len(hilos) == 4
+        targets = [t.__name__ for t, _ in hilos]
+        assert "trabajar" in targets
+        assert "mantener_sesion" in targets
+        assert "_tarea_multiformato_periodica" in targets
+        assert "_tarea_respaldo_0830" in targets
+        assert mock_hay.set.called
+    finally:
+        mod.COLA = original_cola
+        mod.ESTADO = original_estado
+        mod.DIR = original_dir
+        mod.SALIDAS = original_salidas
+        mod.TOKEN = original_token
+        mod.CHAT = original_chat
+
+
+# Higgsfield (HGF1113B) tests
+
+def _hfa_base_test(tmp_path):
+    return str(tmp_path / "higgsfield")
+
+
+def _hfa_setup(tmp_path, monkeypatch, propuestas=None, aprobaciones=None, gastos=None, limites=None):
+    base = _hfa_base_test(tmp_path)
+    os.makedirs(base, exist_ok=True)
+    with open(os.path.join(base, "propuestas.json"), "w", encoding="utf-8") as f:
+        json.dump({"propuestas": propuestas or []}, f)
+    with open(os.path.join(base, "aprobaciones.json"), "w", encoding="utf-8") as f:
+        json.dump(aprobaciones or {}, f)
+    with open(os.path.join(base, "gasto.jsonl"), "w", encoding="utf-8") as f:
+        for g in (gastos or []):
+            f.write(json.dumps(g) + "\n")
+    with open(os.path.join(base, "presupuestos.json"), "w", encoding="utf-8") as f:
+        json.dump(limites or {}, f)
+    monkeypatch.setattr(mod, "hfa", __import__("higgsfield_aprobado"))
+    monkeypatch.setattr(mod.hfa, "DIR", base)
+    # Aislar «Te toca a ti»: el estado real de la Mac persiste entre pruebas y dejaría
+    # las transiciones de aprobar/rechazar en un estado inválido.
+    import importlib.util
+    ruta_acciones = os.path.join(os.path.dirname(mod.__file__), "acciones-de-alex.py")
+    spec = importlib.util.spec_from_file_location("acciones_de_alex_test_tg", ruta_acciones)
+    acc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(acc)
+    acc.RUTA_ESTADOS = str(tmp_path / "acciones-estado.json")
+    acc.RUTA_DOSSIERS = str(tmp_path / "dossiers-pendientes.json")
+    monkeypatch.setattr(mod, "_ACC", acc)
+
+
+def _recibir_higgsfield(tmp_path, monkeypatch, texto, propuestas=None, aprobaciones=None, gastos=None, limites=None):
+    for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
+                 ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json"))):
+        monkeypatch.setattr(mod, k, v)
+    respuestas = []
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    _hfa_setup(tmp_path, monkeypatch, propuestas, aprobaciones, gastos, limites)
+    recibir({"update_id": 999, "message": {"chat": {"id": "123456"}, "text": texto}})
+    return respuestas
+
+
+def test_higgsfield_listar_vacio(tmp_path, monkeypatch):
+    """/higgsfield sin propuestas dice que no hay pendientes."""
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield")
+    assert "No hay propuestas" in respuestas[0]
+
+
+def test_higgsfield_listar_con_propuestas(tmp_path, monkeypatch):
+    """/higgsfield muestra propuestas con créditos, presupuesto y gasto."""
+    propuestas = [
+        {"id": "abc123", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
+         "comando": ["higgsfield", "generate", "seedance_2_0"], "tomas": 1, "creditos_estimados": 10.0,
+         "motivo": "test"},
+        {"id": "def456", "proyecto": "sistema-diseno", "pieza": "hero", "modelo": "veo-3",
+         "comando": ["higgsfield", "generate", "veo_3"], "tomas": 1, "creditos_estimados": 25.0,
+         "motivo": "test2"},
+    ]
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield", propuestas=propuestas)
+    texto = respuestas[0]
+    assert "abc123" in texto
+    assert "def456" in texto
+    assert "demo" in texto
+    assert "sistema-diseno" in texto
+    assert "10.0" in texto or "10" in texto
+    assert "25.0" in texto or "25" in texto
+
+
+def test_higgsfield_aprobar_ejecuta(tmp_path, monkeypatch):
+    """/higgsfield aprobar <id> aprueba y ejecuta la propuesta."""
+    propuestas = [
+        {"id": "test123", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
+         "comando": ["higgsfield", "generate", "seedance_2_0"], "tomas": 1, "creditos_estimados": 10.0,
+         "motivo": "test"},
+    ]
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield aprobar test123", propuestas=propuestas)
+    # Debe responder con aprobada y ejecutada
+    assert any("Aprobada" in r for r in respuestas)
+    assert any("completada" in r or "falló" in r for r in respuestas)
+
+
+def test_higgsfield_aprobar_no_existe(tmp_path, monkeypatch):
+    """/higgsfield aprobar con id inexistente da error."""
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield aprobar noexiste")
+    assert any("no encontrada" in r for r in respuestas)
+
+
+def test_higgsfield_rechazar(tmp_path, monkeypatch):
+    """/higgsfield rechazar <id> rechaza la propuesta."""
+    propuestas = [
+        {"id": "test456", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
+         "comando": ["higgsfield", "generate", "seedance_2_0"], "tomas": 1, "creditos_estimados": 10.0,
+         "motivo": "test"},
+    ]
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield rechazar test456", propuestas=propuestas)
+    assert any("Rechazada" in r for r in respuestas)
+
+
+def test_higgsfield_presupuesto(tmp_path, monkeypatch):
+    """/higgsfield presupuesto <proyecto> <créditos> establece el límite."""
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield presupuesto demo 100")
+    assert any("Presupuesto de demo establecido a 100" in r for r in respuestas)
+    # Verificar que se guardó
+    base = _hfa_base_test(tmp_path)
+    with open(os.path.join(base, "presupuestos.json"), encoding="utf-8") as f:
+        limites = json.load(f)
+    assert limites.get("proyectos", {}).get("demo", {}).get("creditos") == 100.0
+
+
+def test_higgsfield_presupuesto_uso_incorrecto(tmp_path, monkeypatch):
+    """/higgsfield presupuesto sin argumentos da ayuda."""
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield presupuesto")
+    assert any("Uso:" in r for r in respuestas)
+
+
+def test_peticion_higgsfield_crea_propuesta(tmp_path, monkeypatch):
+    """Mensaje pidiendo video de Higgsfield crea propuesta y pide aprobación."""
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "genera un video con seedance de 5 segundos")
+    assert len(respuestas) == 1
+    texto = respuestas[0]
+    assert "Nueva propuesta" in texto
+    assert "id:" in texto
+    assert "proyecto:" in texto
+    assert "créditos estimados" in texto
+    assert "/higgsfield aprobar" in texto
+    assert "/higgsfield rechazar" in texto
+    # Verificar que se guardó en propuestas.json
+    base = _hfa_base_test(tmp_path)
+    with open(os.path.join(base, "propuestas.json"), encoding="utf-8") as f:
+        datos = json.load(f)
+    assert len(datos.get("propuestas", [])) == 1
+    assert datos["propuestas"][0]["modelo"] == "seedance-2.0"
+
+
+def test_peticion_higgsfield_veo_crea_propuesta(tmp_path, monkeypatch):
+    """Mensaje pidiendo Veo crea propuesta con modelo veo-3."""
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "haz un clip con veo 3")
+    texto = respuestas[0]
+    assert "veo-3" in texto
+
+
+def test_peticion_higgsfield_proyecto_sistema_diseno(tmp_path, monkeypatch):
+    """Mensaje sobre sistema de diseño asigna proyecto correcto."""
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "video para el sistema de diseño")
+    texto = respuestas[0]
+    assert "sistema-diseno" in texto
+
+
+def test_peticion_higgsfield_crea_directorio_si_no_existe(tmp_path, monkeypatch):
+    """Si produccion/higgsfield no existe aún en el nodo, lo crea antes de guardar propuestas.json."""
+    for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
+                 ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json"))):
+        monkeypatch.setattr(mod, k, v)
+    respuestas = []
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    monkeypatch.setattr(mod, "hfa", __import__("higgsfield_aprobado"))
+    base = str(tmp_path / "sin-crear" / "higgsfield")
+    monkeypatch.setattr(mod.hfa, "DIR", base)
+
+    recibir({"update_id": 999, "message": {"chat": {"id": "123456"}, "text": "genera un video con seedance de 5 segundos"}})
+
+    assert len(respuestas) == 1
+    assert "Nueva propuesta de Higgsfield creada" in respuestas[0]
+    assert os.path.exists(os.path.join(base, "propuestas.json"))
+
+
+def test_espanol_veo_no_dispara_higgsfield():
+    """El verbo español «veo» no debe activar Higgsfield; «veo 3» sí."""
+    assert mod._es_peticion_higgsfield("no veo respuesta sobre los demás mensajes") is False
+    assert mod._es_peticion_higgsfield("haz un clip con veo 3") is True
+
+
+def test_comando_higgsfield_aprobar_llama_drive(tmp_path, monkeypatch):
+    """/higgsfield aprobar llama a la función de subida a Drive cuando la ejecución es exitosa."""
+    propuestas = [
+        {"id": "test-drive", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
+         "comando": ["higgsfield", "generate", "seedance_2_0"], "tomas": 1, "creditos_estimados": 10.0,
+         "motivo": "test"},
+    ]
+    drive_calls = []
+    def mock_subir(propuesta, resultado):
+        drive_calls.append((propuesta, resultado))
+    monkeypatch.setattr(mod, "_subir_resultado_higgsfield_a_drive", mock_subir)
+    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield aprobar test-drive", propuestas=propuestas)
+    # Verificar que se llamó a la función de Drive
+    assert len(drive_calls) == 1
+    assert drive_calls[0][0]["id"] == "test-drive"
+    assert drive_calls[0][1].get("ok") is True
+    # Verificar respuestas: aprobada + completada
+    assert any("Aprobada" in r for r in respuestas)
+    assert any("completada" in r for r in respuestas)
+
+
+def test_comando_higgsfield_aprobar_no_llama_drive_si_falla(tmp_path, monkeypatch):
+    """/higgsfield aprobar NO llama a Drive si la ejecución falla."""
+    propuestas = [
+        {"id": "test-drive-fail", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
+         "comando": ["higgsfield", "generate", "seedance_2_0"], "tomas": 1, "creditos_estimados": 10.0,
+         "motivo": "test"},
+    ]
+    drive_calls = []
+    def mock_subir(propuesta, resultado):
+        drive_calls.append((propuesta, resultado))
+    # Mock ejecutar para que falle
+    import higgsfield_aprobado as hfa_mod
+    original_ejecutar = hfa_mod.ejecutar
+    def mock_ejecutar(*args, **kwargs):
+        return {"ok": False, "motivo": "error de prueba", "creditos": 0, "aviso": "", "reintentado": False}
+    monkeypatch.setattr(hfa_mod, "ejecutar", mock_ejecutar)
+    try:
+        respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield aprobar test-drive-fail", propuestas=propuestas)
+    finally:
+        monkeypatch.setattr(hfa_mod, "ejecutar", original_ejecutar)
+    # Verificar que NO se llamó a Drive
+    assert len(drive_calls) == 0
+    # Verificar respuesta de error
+    assert any("falló" in r for r in respuestas)
+
+
+if __name__ == "__main__":
+    import pytest
+    pytest.main([__file__, "-v"])
+
+# ── GEN1114D · «Este chat: <nombre> · id <id>» en /estado y /ayuda, leído de chat-a1.json ──
+
+def _chat_a1(tmp_path, datos, modo=0o600):
+    ruta = tmp_path / "chat-a1.json"
+    ruta.write_text(json.dumps(datos, ensure_ascii=False))
+    os.chmod(ruta, modo)
+
+
+def _responde(tmp_path, monkeypatch, texto):
+    for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
+                 ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json"))):
+        monkeypatch.setattr(mod, k, v)
+    respuestas = []
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    recibir({"update_id": 3, "message": {"chat": {"id": "123456"}, "text": texto}})
+    assert len(respuestas) == 1
+    return respuestas[0]
+
+
+CHAT_B = {"v": 1, "id": "telegram.ejemplo_b_bot", "nombre": "Bot B de ejemplo",
+          "alias": ["puente:peticiones", "peticiones", "Peticiones y encargos"]}
+
+
+def test_estado_y_ayuda_empiezan_con_el_nombre_y_el_id_del_chat(tmp_path, monkeypatch):
+    _chat_a1(tmp_path, CHAT_B)
+    for orden in ("/estado", "/ayuda", "/start"):
+        primera, resto = _responde(tmp_path, monkeypatch, orden).split("\n", 1)
+        assert primera == "Este chat: Bot B de ejemplo · id telegram.ejemplo_b_bot"
+        assert ("Estado de MetaGenesis (A1):" in resto) if orden == "/estado" else (resto == mod.AYUDA)
+    assert not (tmp_path / "estado.json").exists()        # contestar no mueve el offset ni escribe estado
+
+
+def test_sin_chat_a1_no_se_inventa_nombre(tmp_path, monkeypatch):
+    assert _responde(tmp_path, monkeypatch, "/estado").startswith("Este chat: nombre aún no publicado por la Mac\n")
+
+
+def test_chat_a1_que_otro_pudo_tocar_o_mal_formado_no_vale(tmp_path, monkeypatch):
+    _chat_a1(tmp_path, CHAT_B, modo=0o644)
+    assert "nombre aún no publicado" in _responde(tmp_path, monkeypatch, "/ayuda")
+    for malo in (dict(CHAT_B, id="Telegram.Mayus"), dict(CHAT_B, v=2), dict(CHAT_B, nombre=""), ["no", "es", "objeto"]):
+        _chat_a1(tmp_path, malo)
+        assert mod.chat_a1() is None
+
+
+def test_nombre_del_chat_sin_controles_ni_marcas_bidi(tmp_path, monkeypatch):
+    _chat_a1(tmp_path, dict(CHAT_B, nombre="Bot\u202e B\u2066\n de\u200f ejemplo" + "x" * 100))
+    primera = _responde(tmp_path, monkeypatch, "/estado").split("\n", 1)[0]
+    assert primera.startswith("Este chat: Bot B de ejemplo") and len(primera) < 140
+    assert not any(c in primera for c in "\u202e\u2066\u200f")
+
+
+def test_sin_ficha_importar_el_bot_no_carga_la_puerta_ni_las_firmas(tmp_path):
+    """Sin la variable de la puerta el bot es el de hoy: ni peticiones_puerta ni genesis_firma_logica se cargan."""
+    import subprocess
+    env = dict(os.environ, HOME=str(tmp_path))
+    env.pop("STARSEED_PUERTA_FICHA_GENESIS_A1", None)
+    codigo = "import sys, peticiones_telegram; print(sorted({'peticiones_puerta', 'genesis_firma_logica'} & set(sys.modules)))"
+    r = subprocess.run([sys.executable, "-c", codigo], cwd=os.path.dirname(os.path.abspath(__file__)), env=env,
+                       capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0 and r.stdout.strip() == "[]", r.stderr[-300:]
+
+
+# --- Tests para PSF1113B: reglas permanentes ---
+
+def test_por_reglas_permanente_detecta_palabras_clave(tmp_path, monkeypatch):
+    """por_reglas_permanente detecta 'recuerda', 'cada día', 'siempre', 'para cada', 'a partir de ahora'."""
+    # Configurar paths temporales
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    for msg in [
+        "Recuerda cada día: genera todos los formatos al terminar la síntesis",
+        "Siempre envía los archivos al chat",
+        "Para cada síntesis diaria, haz la infografía",
+        "A partir de ahora, genera audio tipo podcast",
+        "Cada día procesa la síntesis completa",
+    ]:
+        tipo = mod.por_reglas_permanente(msg)
+        assert tipo == "regla_permanente", f"Fallo con: {msg}"
+
+
+def test_por_reglas_permanente_no_detecta_sin_palabras_clave(tmp_path, monkeypatch):
+    """Mensajes sin palabras clave de regla permanente → 'otro'."""
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    for msg in [
+        "Genera una infografía de la síntesis",
+        "Haz un audio de esto",
+        "Quiero el vídeo de hoy",
+    ]:
+        tipo = mod.por_reglas_permanente(msg)
+        assert tipo == "otro", f"Fallo con: {msg}"
+
+
+def test_guardar_y_leer_preferencia(tmp_path, monkeypatch):
+    """_guardar_preferencia y _leer_preferencias funcionan correctamente."""
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    mod._guardar_preferencia("nombre", "Maggasukha")
+    mod._guardar_preferencia("tono", "formal")
+    
+    prefs = mod._leer_preferencias()
+    assert prefs["nombre"] == "Maggasukha"
+    assert prefs["tono"] == "formal"
+
+
+def test_guardar_y_leer_rutina(tmp_path, monkeypatch):
+    """_guardar_rutina y _leer_rutinas funcionan correctamente."""
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    rutina = {
+        "nombre": "sintesis_diaria",
+        "disparador": "cada día",
+        "accion": "genera todos los formatos",
+        "texto_original": "Recuerda cada día: genera todos los formatos",
+        "creada": time.time(),
+    }
+    mod._guardar_rutina(rutina)
+    
+    rutinas = mod._leer_rutinas()
+    assert len(rutinas) == 1
+    assert rutinas[0]["nombre"] == "sintesis_diaria"
+    assert rutinas[0]["disparador"] == "cada día"
+    assert rutinas[0]["accion"] == "genera todos los formatos"
+
+
+def test_guardar_rutina_evita_duplicados(tmp_path, monkeypatch):
+    """_guardar_rutina evita duplicados por nombre."""
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    rutina = {"nombre": "test", "disparador": "cada día", "accion": "accion 1", "texto_original": "t1", "creada": time.time()}
+    mod._guardar_rutina(rutina)
+    rutina2 = {"nombre": "test", "disparador": "siempre", "accion": "accion 2", "texto_original": "t2", "creada": time.time()}
+    mod._guardar_rutina(rutina2)
+    
+    rutinas = mod._leer_rutinas()
+    assert len(rutinas) == 1
+    assert rutinas[0]["accion"] == "accion 2"  # La segunda sobrescribe
+
+
+def test_es_rutina_detecta_palabras_clave(tmp_path, monkeypatch):
+    """_es_rutina detecta correctamente las rutinas."""
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    assert mod._es_rutina("Cada día genera la infografía")
+    assert mod._es_rutina("Diario haz el audio")
+    assert mod._es_rutina("Siempre que termine la síntesis, envía los archivos")
+    assert mod._es_rutina("Cuando acabe, genera el vídeo")
+    assert mod._es_rutina("Al terminar la síntesis, procesa todo")
+    assert mod._es_rutina("Después de la síntesis, haz el resumen")
+    
+    assert not mod._es_rutina("Genera una infografía ahora")
+    assert not mod._es_rutina("Haz un audio de esto")
+
+
+def test_extraer_regla_permanente_preferencia_simple(tmp_path, monkeypatch):
+    """_extraer_regla_permanente extrae preferencias simples correctamente."""
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    # "mi nombre es X" - el valor se extrae en minúsculas por el regex
+    regla = mod._extraer_regla_permanente("Mi nombre es Maggasukha")
+    assert regla["tipo"] == "preferencia"
+    assert regla["clave"] == "nombre"
+    assert regla["valor"] == "maggasukha"
+    
+    # "llámame X"
+    regla = mod._extraer_regla_permanente("Llámame Maggasukha")
+    assert regla["clave"] == "nombre"
+    assert regla["valor"] == "maggasukha"
+    
+    # "recuerda que X"
+    regla = mod._extraer_regla_permanente("Recuerda que me gusta el café")
+    assert regla["clave"] == "recordatorio"
+    assert "café" in regla["valor"]
+    
+    # "siempre X"
+    regla = mod._extraer_regla_permanente("Siempre usa tono formal")
+    assert regla["clave"] == "siempre"
+    assert "tono formal" in regla["valor"]
+    
+    # "a partir de ahora X"
+    regla = mod._extraer_regla_permanente("A partir de ahora genera todo en PDF")
+    assert regla["clave"] == "a_partir_de_ahora"
+    assert "pdf" in regla["valor"].lower()
+
+
+def test_extraer_regla_permanente_rutina(tmp_path, monkeypatch):
+    """_extraer_regla_permanente extrae rutinas correctamente."""
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    # "cada día X"
+    regla = mod._extraer_regla_permanente("Cada día genera la infografía de la síntesis")
+    assert regla["tipo"] == "rutina"
+    assert regla["disparador"] == "cada día"
+    assert "infografía" in regla["accion"]
+    
+    # "cuando X, haz Y"
+    regla = mod._extraer_regla_permanente("Cuando termine la síntesis, haz el audio")
+    assert regla["tipo"] == "rutina"
+    assert regla["disparador"] == "cuando"
+    assert "audio" in regla["accion"]
+    
+    # "al terminar X, haz Y"
+    regla = mod._extraer_regla_permanente("Al terminar la síntesis, genera el vídeo")
+    assert regla["tipo"] == "rutina"
+    assert regla["disparador"] == "al terminar"
+    assert "vídeo" in regla["accion"]
+
+
+def test_procesar_regla_permanente_guarda_y_confirma(tmp_path, monkeypatch):
+    """_procesar_regla_permanente guarda la regla y devuelve mensaje de confirmación."""
+    for k, v in (("DIR", str(tmp_path)), ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    # Preferencia
+    msg, es_rutina = mod._procesar_regla_permanente("Mi nombre es Maggasukha")
+    assert not es_rutina
+    assert "Preferencia guardada" in msg
+    assert "nombre" in msg
+    assert "maggasukha" in msg.lower()
+    
+    # Rutina
+    msg, es_rutina = mod._procesar_regla_permanente("Cada día genera la infografía")
+    assert es_rutina
+    assert "Rutina registrada" in msg
+    assert "cada día" in msg
+    assert "infografía" in msg
+
+
+def test_recibir_procesa_regla_permanente_y_continua(tmp_path, monkeypatch):
+    """recibir procesa regla permanente y continúa con procesamiento normal."""
+    for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
+                 ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json")),
+                 ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json")),
+                 ("SALIDAS", str(tmp_path / "salidas"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    respuestas = []
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    
+    # Mock para que no intente procesar como encargo real
+    monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
+    monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
+    
+    # Enviar mensaje con regla permanente
+    recibir({"update_id": 1, "message": {"chat": {"id": "123456"}, "text": "Recuerda cada día: genera todos los formatos"}})
+    
+    # Debe haber respondido con confirmación de regla
+    assert any("Rutina registrada" in r or "Preferencia guardada" in r for r in respuestas)
+    
+    # Y debe haber añadido a la cola (procesamiento normal)
+    cola = mod.leer_json(mod.COLA, [])
+    assert len(cola) == 1
+    assert cola[0]["texto"] == "Recuerda cada día: genera todos los formatos"
+
+
+# ── PET1116E · regresión: preferencias en formato lista + mensaje con regla permanente ──
+
+
+def test_recibir_preferencias_lista_regla_permanente_no_excepcion(tmp_path, monkeypatch):
+    """preferencias.json como LISTA + mensaje con 'recuerda' → no hay excepción, se encola y responde."""
+    for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
+                 ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json")),
+                 ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json")),
+                 ("SALIDAS", str(tmp_path / "salidas"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    # Escribir preferencias en formato LISTA (formato herramienta provisional)
+    mod.escribir_json(mod.PREFERENCIAS, ["preferencia antigua 1", "preferencia antigua 2"])
+    
+    respuestas = []
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    
+    # Mock para procesamiento normal
+    monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
+    monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
+    
+    # Enviar mensaje con palabra clave de regla permanente
+    recibir({"update_id": 42, "message": {"chat": {"id": "123456"}, "text": "Recuerda: mi nombre es Maggasukha"}})
+    
+    # No debe haber excepción (el test habría fallado)
+    # Debe responder "Recibido ✓" ANTES de procesar
+    assert any("Recibido" in r for r in respuestas)
+    
+    # Debe haber encolado el mensaje
+    cola = mod.leer_json(mod.COLA, [])
+    assert len(cola) == 1
+    assert cola[0]["id"] == 42
+    assert cola[0]["texto"] == "Recuerda: mi nombre es Maggasukha"
+    assert cola[0]["estado"] == "nueva"
+    
+    # Debe haber procesado la regla y confirmado
+    assert any("Preferencia guardada" in r or "Rutina registrada" in r for r in respuestas)
+    
+    # Verificar que preferencias.json ahora es dict (convertido de lista)
+    prefs = mod.leer_json(mod.PREFERENCIAS, {})
+    assert isinstance(prefs, dict)
+    assert "preferencia_0" in prefs
+    assert "preferencia_1" in prefs
+    assert "nombre" in prefs
+    assert prefs["nombre"] == "maggasukha"
+
+
+def test_recibir_preferencias_lista_con_siempre_no_excepcion(tmp_path, monkeypatch):
+    """preferencias.json como LISTA + mensaje con 'siempre' → no hay excepción, se encola y responde."""
+    for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
+                 ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json")),
+                 ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json")),
+                 ("SALIDAS", str(tmp_path / "salidas"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    # Escribir preferencias en formato LISTA
+    mod.escribir_json(mod.PREFERENCIAS, ["algo previo"])
+    
+    respuestas = []
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    
+    monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
+    monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
+    
+    # Mensaje con "siempre"
+    recibir({"update_id": 43, "message": {"chat": {"id": "123456"}, "text": "Siempre usa tono formal en las respuestas"}})
+    
+    assert any("Recibido" in r for r in respuestas)
+    cola = mod.leer_json(mod.COLA, [])
+    assert len(cola) == 1
+    assert cola[0]["estado"] == "nueva"
+    assert any("Preferencia guardada" in r for r in respuestas)
+    
+    prefs = mod.leer_json(mod.PREFERENCIAS, {})
+    assert isinstance(prefs, dict)
+    assert "siempre" in prefs
+    assert "tono formal" in prefs["siempre"]
+
+
+# ── PET1116E · regresión: excepción simulada en procesado no pierde el mensaje ──
+
+
+def test_recibir_excepcion_en_procesado_no_pierde_mensaje(tmp_path, monkeypatch):
+    """Excepción simulada durante el procesado de regla permanente → mensaje encolado, marcado reintentar, aviso en chat."""
+    for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
+                 ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json")),
+                 ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json")),
+                 ("SALIDAS", str(tmp_path / "salidas"))):
+        monkeypatch.setattr(mod, k, v)
+    
+    respuestas = []
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    
+    # Mock para procesamiento normal
+    monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
+    monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
+    
+    # Forzar excepción en _responder_con_regla_permanente
+    original_responder = mod._responder_con_regla_permanente
+    def fallar_responder(texto):
+        raise RuntimeError("Fallo simulado en procesado de regla")
+    monkeypatch.setattr(mod, "_responder_con_regla_permanente", fallar_responder)
+    
+    # Enviar mensaje que dispara regla permanente
+    recibir({"update_id": 99, "message": {"chat": {"id": "123456"}, "text": "Recuerda cada día: genera la infografía"}})
+    
+    # Debe haber respondido "Recibido ✓" ANTES de la excepción
+    assert any("Recibido" in r for r in respuestas)
+    
+    # Debe haber encolado el mensaje
+    cola = mod.leer_json(mod.COLA, [])
+    assert len(cola) == 1
+    assert cola[0]["id"] == 99
+    assert cola[0]["texto"] == "Recuerda cada día: genera la infografía"
+    
+    # Debe haber avisado del error y marcado para reintentar
+    assert any("Error procesando tu mensaje" in r and "reintentará" in r for r in respuestas)
+    assert cola[0]["estado"] == "reintentar"
+
+
+# ── SES1113A · cerrojo entre procesos, caducidad real y avisos ──────────────
+
+def _cli_falso(returncode=0, stdout="", stderr="", fallo=None):
+    """Devuelve un sustituto de subprocess.run para ejercitar nb() sin red."""
+    def run(*args, **kwargs):
+        if fallo is not None:
+            raise fallo
+        return Mock(returncode=returncode, stdout=stdout, stderr=stderr)
+    return run
+
+
+def test_cerrojo_serializa_dos_llamadas_simultaneas_al_cli(tmp_path, monkeypatch):
+    """Dos llamadas simultáneas al CLI de NotebookLM no se solapan (flock entre procesos)."""
+    import peticiones_notebooklm as nbmod
+
+    monkeypatch.setattr(nbmod, "LOCK_PATH", str(tmp_path / "perfil" / ".starseed-cli.lock"))
+    activos = []
+    candado = threading.Lock()
+
+    def run(*args, **kwargs):
+        with candado:
+            activos.append(1)
+            solapadas = len(activos)
+        time.sleep(0.08)
+        with candado:
+            activos.pop()
+        assert solapadas == 1
+        return Mock(returncode=0, stdout="ok", stderr="")
+
+    monkeypatch.setattr(nbmod.subprocess, "run", run)
+    errores = []
+
+    def llamar():
+        try:
+            nbmod.nb(["list", "--json"], 30)
+        except Exception as e:  # pragma: no cover - solo diagnóstico
+            errores.append(e)
+
+    hilos = [threading.Thread(target=llamar) for _ in range(2)]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+
+    assert errores == []
+    assert activos == []
+
+
+def test_rc_cero_con_authentication_no_es_caducidad(tmp_path, monkeypatch):
+    """rc 0 con «Authentication» en el texto no es caducidad: nb() devuelve la tupla."""
+    import peticiones_notebooklm as nbmod
+
+    monkeypatch.setattr(nbmod, "LOCK_PATH", str(tmp_path / "lock"))
+    monkeypatch.setattr(nbmod.subprocess, "run",
+                        _cli_falso(0, "Authentication is valid\n", ""))
+    assert nbmod.nb(["auth", "check"], 30) == (0, "Authentication is valid\n", "")
+
+
+def test_rc_no_cero_con_login_es_caducidad(tmp_path, monkeypatch):
+    """rc != 0 con «Run 'notebooklm login'» sí es caducidad."""
+    import peticiones_notebooklm as nbmod
+
+    monkeypatch.setattr(nbmod, "LOCK_PATH", str(tmp_path / "lock"))
+    monkeypatch.setattr(nbmod.subprocess, "run",
+                        _cli_falso(1, "", "Authentication expired. Run 'notebooklm login'"))
+    with pytest.raises(nbmod.SesionCaducada):
+        nbmod.nb(["list", "--json"], 30)
+
+
+def test_error_de_red_es_transitorio_no_caducidad(tmp_path, monkeypatch):
+    """Un URLError (red caída) es transitorio: ni caducidad ni aviso."""
+    import peticiones_notebooklm as nbmod
+
+    monkeypatch.setattr(nbmod, "LOCK_PATH", str(tmp_path / "lock"))
+    monkeypatch.setattr(nbmod.subprocess, "run",
+                        _cli_falso(fallo=urllib.error.URLError("sin red")))
+    with pytest.raises(nbmod.SesionTransitoria) as exc:
+        nbmod.nb(["list", "--json"], 30)
+    assert not isinstance(exc.value, nbmod.SesionCaducada)
+
+
+def test_tiempo_agotado_es_transitorio_no_caducidad(tmp_path, monkeypatch):
+    """Un tiempo agotado del CLI (el 124) es transitorio, no caducidad."""
+    import subprocess
+
+    import peticiones_notebooklm as nbmod
+
+    monkeypatch.setattr(nbmod, "LOCK_PATH", str(tmp_path / "lock"))
+    monkeypatch.setattr(nbmod.subprocess, "run",
+                        _cli_falso(fallo=subprocess.TimeoutExpired("notebooklm", 30)))
+    with pytest.raises(nbmod.SesionTransitoria):
+        nbmod.nb(["list", "--json"], 30)
+
+
+def _correr_keepalive(tmp_path, monkeypatch, nb_resultados):
+    """Ejecuta mantener_sesion hasta `len(nb_resultados)` vueltas y corta el bucle."""
+    monkeypatch.setattr(mod, "CASA", str(tmp_path))
+    monkeypatch.setattr(mod, "DIR", str(tmp_path))
+    monkeypatch.setattr(mod, "ESTADO", str(tmp_path / "estado.json"))
+    llamadas = []
+
+    def nb_falso(args, timeout=600, bloquear=True):
+        llamadas.append((args, bloquear))
+        resultado = nb_resultados[len(llamadas) - 1]
+        if isinstance(resultado, Exception):
+            raise resultado
+        return resultado
+
+    monkeypatch.setattr(mod, "nb", nb_falso)
+    avisos = []
+    monkeypatch.setattr(mod, "decir", avisos.append)
+    esperas = []
+
+    def dormir(segundos):
+        esperas.append(segundos)
+        if len(esperas) >= len(nb_resultados):
+            raise KeyboardInterrupt("fin de la prueba")
+
+    monkeypatch.setattr(time, "sleep", dormir)
+    try:
+        mod.mantener_sesion()
+    except KeyboardInterrupt:
+        pass
+    return llamadas, avisos, esperas
+
+
+def test_uno_o_dos_fallos_de_autenticacion_no_avisan(tmp_path, monkeypatch):
+    """1 o 2 fallos de autenticación seguidos no avisan ni llaman al sanador."""
+    sanador = MagicMock()
+    with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
+        llamadas, avisos, esperas = _correr_keepalive(
+            tmp_path, monkeypatch, [mod.SesionCaducada("expired"), mod.SesionCaducada("expired")]
+        )
+    assert len(llamadas) == 2
+    assert avisos == []
+    assert not sanador.reparar.called
+    estado = mod.leer_json(str(tmp_path / "estado.json"), {})
+    assert estado["notebooklm"]["fallos_consecutivos"] == 2
+    assert esperas == [mod.REFRESCO_S, mod.REFRESCO_S]
+
+
+def test_tres_fallos_seguidos_llaman_al_sanador_sin_avisar(tmp_path, monkeypatch):
+    """Tras 3 fallos seguidos se declara caducada y se llama al sanador, sin escribir a Alex."""
+    sanador = MagicMock()
+    sanador.reparar = MagicMock(return_value="auth refresh")
+    with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
+        llamadas, avisos, _ = _correr_keepalive(
+            tmp_path, monkeypatch,
+            [mod.SesionCaducada("expired")] * 3,
+        )
+    assert len(llamadas) == 3
+    sanador.reparar.assert_called_once_with("notebooklm")
+    assert avisos == []
+
+
+def test_error_transitorio_no_cuenta_como_fallo_ni_avisa(tmp_path, monkeypatch):
+    """Un error de red en el keepalive no incrementa fallos ni avisa."""
+    sanador = MagicMock()
+    with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
+        _, avisos, _ = _correr_keepalive(
+            tmp_path, monkeypatch, [mod.SesionTransitoria("sin red")]
+        )
+    assert avisos == []
+    assert not sanador.reparar.called
+    estado = mod.leer_json(str(tmp_path / "estado.json"), {})
+    assert estado["notebooklm"]["transitorio"] is True
+    assert estado["notebooklm"].get("fallos_consecutivos", 0) == 0
+
+
+def _crear_storage_state(tmp_path):
+    ruta = tmp_path / ".notebooklm" / "profiles" / "default" / "storage_state.json"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text('{"cookies": []}', encoding="utf-8")
+    return ruta.parent
+
+
+def test_refresco_verificado_guarda_solo_tres_copias_buenas(tmp_path, monkeypatch):
+    """Cada refresco verificado copia storage_state y se conservan las 3 más recientes."""
+    perfil = _crear_storage_state(tmp_path)
+    _correr_keepalive(tmp_path, monkeypatch, [(0, "ok", "")] * 4)
+    buenas = sorted(p.name for p in perfil.glob("storage_state.buena-*.json"))
+    assert buenas == ["storage_state.buena-2.json", "storage_state.buena-3.json",
+                      "storage_state.buena-4.json"]
+
+
+def test_al_volver_avisa_una_sola_linea_con_la_receta(tmp_path, monkeypatch):
+    """Tras 3 fallos y la reparación, al volver se avisa una sola línea con la receta."""
+    _crear_storage_state(tmp_path)
+    sanador = MagicMock()
+    sanador.reparar = MagicMock(return_value="restaurar storage_state.buena-3")
+    with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
+        _, avisos, _ = _correr_keepalive(
+            tmp_path, monkeypatch,
+            [mod.SesionCaducada("expired")] * 3 + [(0, "ok", "")],
+        )
+    assert len(avisos) == 1
+    assert avisos[0].startswith("NotebookLM vuelve a estar viva ✓")
+    assert "restaurar storage_state.buena-3" in avisos[0]
+
+
+def test_estado_explica_que_las_peticiones_esperan_en_silencio(tmp_path, monkeypatch):
+    """«/estado» explica por qué esperan las peticiones, sin avisar una por una."""
+    monkeypatch.setattr(mod, "DIR", str(tmp_path))
+    cola = [{"id": 7, "estado": "esperando_sesion", "texto": "infografía de la síntesis"}]
+    texto = mod.texto_estado(cola, {"viva": False, "comprobada": "2026-11-14T02:00"})
+    assert "esperan en silencio" in texto
+    assert "se reanudan solas" in texto
+
+
+def test_atender_caducidad_espera_en_silencio(tmp_path, monkeypatch):
+    """atender() con SesionCaducada no manda aviso por petición: queda esperando_sesion."""
+    monkeypatch.setattr(mod, "COLA", str(tmp_path / "cola.json"))
+    monkeypatch.setattr(mod, "ESTADO", str(tmp_path / "estado.json"))
+    monkeypatch.setattr(mod, "DIR", str(tmp_path))
+    monkeypatch.setattr(mod, "SALIDAS", str(tmp_path / "salidas"))
+    p = {"id": 11, "texto": "infografía de la síntesis", "recibida": time.time(),
+         "estado": "nueva", "intentos": 0,
+         "plan": {"tipo": "notebooklm", "fuente": "ultima_sintesis", "drive_id": "",
+                  "artefactos": [{"tipo": "infographic", "indicaciones": ""}], "resumen": ""}}
+    mod.escribir_json(mod.COLA, [p])
+    monkeypatch.setattr(mod, "interpretar", lambda texto: p["plan"])
+
+    def falla(peticion, plan):
+        raise mod.SesionCaducada("expired")
+
+    monkeypatch.setattr(mod, "hacer_notebooklm", falla)
+    avisos = []
+    monkeypatch.setattr(mod, "decir", avisos.append)
+
+    mod.atender(p)
+
+    assert avisos == []
+    cola = mod.leer_json(mod.COLA, [])
+    assert cola[0]["estado"] == "esperando_sesion"
+
+
+def test_renovar_no_manda_a_claude():
+    """Ningún paso de renovación menciona a Claude."""
+    from peticiones_reglas import RENOVAR
+
+    assert "claude" not in RENOVAR.lower()
+
+
+# ── SIN1116F: Tests para comandos de síntesis /sintesis ──
+
+def _setup_sintesis_test(tmp_path, monkeypatch):
+    """Configuración común para tests de comandos de síntesis."""
+    for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
+                 ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json")),
+                 ("SALIDAS", str(tmp_path / "salidas")),
+                 ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("RUTINAS", str(tmp_path / "rutinas.json"))):
+        monkeypatch.setattr(mod, k, v)
+    respuestas = []
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    return respuestas
+
 
 
 # ── PET1116E · regresión: preferencias en formato lista + mensaje con regla permanente ──
@@ -805,12 +1775,13 @@ def test_recibir_preferencias_lista_regla_permanente_no_excepcion(tmp_path, monk
         class MockResult:
             message_id = 123
         return MockResult()
+    monkeypatch.setattr(mod, "enviar", mock_enviar)
     monkeypatch.setattr("canal_mensajes.enviar", mock_enviar)
-    
+
     # Mock para procesamiento normal
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
-    
+
     # Enviar mensaje con palabra clave de regla permanente
     recibir({"update_id": 42, "message": {"chat": {"id": "123456"}, "text": "Recuerda: mi nombre es Maggasukha"}})
     
@@ -856,8 +1827,9 @@ def test_recibir_preferencias_lista_con_siempre_no_excepcion(tmp_path, monkeypat
         class MockResult:
             message_id = 123
         return MockResult()
+    monkeypatch.setattr(mod, "enviar", mock_enviar)
     monkeypatch.setattr("canal_mensajes.enviar", mock_enviar)
-    
+
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
     
@@ -898,12 +1870,13 @@ def test_recibir_excepcion_en_procesado_no_pierde_mensaje(tmp_path, monkeypatch)
         class MockResult:
             message_id = 123
         return MockResult()
+    monkeypatch.setattr(mod, "enviar", mock_enviar)
     monkeypatch.setattr("canal_mensajes.enviar", mock_enviar)
-    
+
     # Mock para procesamiento normal
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
-    
+
     # Forzar excepción en _responder_con_regla_permanente
     original_responder = mod._responder_con_regla_permanente
     def fallar_responder(texto):
@@ -1186,6 +2159,19 @@ def _setup_sintesis_test(tmp_path, monkeypatch):
     return respuestas
 
 
+def _capturar_tarjetas(monkeypatch):
+    """Captura las tarjetas 📝 y ⚠️ que recibir() envía por el mensajero (sin red)."""
+    tarjetas = []
+
+    def fake_enviar(tarjeta):
+        tarjetas.append(tarjeta)
+        return {"message_id": 555}
+
+    monkeypatch.setattr(mod, "enviar", fake_enviar)
+    monkeypatch.setattr("canal_mensajes.enviar", fake_enviar)
+    return tarjetas
+
+
 def test_comando_sintesis_lanza_sintesis(tmp_path, monkeypatch):
     """/sintesis lanza la síntesis inmediatamente."""
     respuestas = _setup_sintesis_test(tmp_path, monkeypatch)
@@ -1392,16 +2378,18 @@ def test_comando_aprobar_recomendacion_inexistente(tmp_path, monkeypatch):
 def test_recuerda_sintesis_se_guarda_como_regla(tmp_path, monkeypatch):
     """Mensajes 'recuerda...' sobre síntesis se guardan como reglas en el prompt."""
     respuestas = _setup_sintesis_test(tmp_path, monkeypatch)
-    
+    tarjetas = _capturar_tarjetas(monkeypatch)
+
     # Mock para procesamiento normal
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
-    
+
     # Enviar mensaje con regla de síntesis
     recibir({"update_id": 10, "message": {"chat": {"id": "123456"}, "text": "Recuerda: en la síntesis siempre incluye la sección de alcance"}})
-    
-    # Debe haber respondido "Recibido ✓" ANTES de procesar
-    assert any("Recibido" in r for r in respuestas)
+
+    # CAN1130C: una tarjeta «Entendí» ANTES de procesar; nada de «Recibido ✓» suelto
+    assert tarjetas and "Entendí" in tarjetas[0].texto
+    assert not any("Recibido" in r for r in respuestas)
     
     # Debe haber encolado el mensaje
     cola = mod.leer_json(mod.COLA, [])
@@ -1415,13 +2403,15 @@ def test_recuerda_sintesis_se_guarda_como_regla(tmp_path, monkeypatch):
 def test_recuerda_sintesis_con_cada_dia_se_guarda_como_rutina(tmp_path, monkeypatch):
     """'Recuerda cada día...' sobre síntesis se guarda como rutina."""
     respuestas = _setup_sintesis_test(tmp_path, monkeypatch)
-    
+    tarjetas = _capturar_tarjetas(monkeypatch)
+
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
-    
+
     recibir({"update_id": 11, "message": {"chat": {"id": "123456"}, "text": "Recuerda cada día: la síntesis debe incluir las recomendaciones de ayer"}})
-    
-    assert any("Recibido" in r for r in respuestas)
+
+    assert tarjetas and "Entendí" in tarjetas[0].texto
+    assert not any("Recibido" in r for r in respuestas)
     assert any("Rutina registrada" in r for r in respuestas)
     assert any("cada día" in r.lower() for r in respuestas)
 

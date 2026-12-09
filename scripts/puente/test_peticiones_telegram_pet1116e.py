@@ -92,8 +92,27 @@ def test_guardar_preferencia_funciona_con_lista_previa(tmp_path, monkeypatch):
     assert prefs["preferencia_1"] == "pref2"
 
 
+def _tarjetas_y_decir(monkeypatch):
+    """Captura las tarjetas enviadas y los textos de decir() en listas separadas.
+
+    peticiones_telegram importa `enviar` al cargar el módulo, así que el fake
+    debe ir en mod.enviar (y también en canal_mensajes, por si decir() real
+    llega a pasar por ahí)."""
+    tarjetas, respuestas = [], []
+
+    def fake_enviar(tarjeta):
+        tarjetas.append(tarjeta)
+        return {"message_id": 555}
+
+    monkeypatch.setattr(mod, "enviar", fake_enviar)
+    monkeypatch.setattr("canal_mensajes.enviar", fake_enviar)
+    monkeypatch.setattr(mod, "decir", respuestas.append)
+    return tarjetas, respuestas
+
+
 def test_recibir_encola_antes_de_procesar_y_responde_recibido(tmp_path, monkeypatch):
-    """recibir() SIEMPRE encola la petición y responde 'Recibido ✓' ANTES de cualquier procesado."""
+    """recibir() encola ANTES de procesar y avisa con UNA tarjeta «Entendí» (CAN1130C
+    sustituye al «Recibido ✓ Lo atiende MetaGenesis…» suelto)."""
     for k, v in (("CHAT", "123456"), ("TOKEN", "fake"), ("DIR", str(tmp_path)),
                  ("COLA", str(tmp_path / "cola.json")), ("ESTADO", str(tmp_path / "estado.json")),
                  ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
@@ -101,10 +120,9 @@ def test_recibir_encola_antes_de_procesar_y_responde_recibido(tmp_path, monkeypa
                  ("SALIDAS", str(tmp_path / "salidas"))):
         monkeypatch.setattr(mod, k, v)
     
-    respuestas = []
-    monkeypatch.setattr(mod, "decir", respuestas.append)
+    tarjetas, respuestas = _tarjetas_y_decir(monkeypatch)
     monkeypatch.setattr(mod, "hay_trabajo", MagicMock())
-    
+
     # Mock para que el procesamiento posterior falle
     monkeypatch.setattr(mod, "por_reglas_permanente", lambda x: "regla_permanente")
     def fallar_procesar(texto):
@@ -112,13 +130,14 @@ def test_recibir_encola_antes_de_procesar_y_responde_recibido(tmp_path, monkeypa
     monkeypatch.setattr(mod, "_responder_con_regla_permanente", fallar_procesar)
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
-    
+
     # Enviar mensaje
     upd = {"update_id": 100, "message": {"chat": {"id": "123456"}, "text": "recuerda que me gusta el café"}}
     recibir(upd)
-    
-    # Verificar: respondió "Recibido ✓"
-    assert any("Recibido" in r for r in respuestas), f"Respuestas: {respuestas}"
+
+    # Verificar: UNA tarjeta «Entendí» y ningún «Recibido ✓» suelto; el id queda en la cola
+    assert tarjetas and "Entendí" in tarjetas[0].texto
+    assert not any("Recibido" in r for r in respuestas)
     
     # Verificar: se encoló en cola.json
     cola = leer_json(mod.COLA, [])
@@ -141,10 +160,9 @@ def test_recibir_fallo_en_procesado_no_pierde_mensaje(tmp_path, monkeypatch):
                  ("SALIDAS", str(tmp_path / "salidas"))):
         monkeypatch.setattr(mod, k, v)
     
-    respuestas = []
-    monkeypatch.setattr(mod, "decir", respuestas.append)
+    tarjetas, respuestas = _tarjetas_y_decir(monkeypatch)
     monkeypatch.setattr(mod, "hay_trabajo", MagicMock())
-    
+
     # Hacer que _responder_con_regla_permanente lance excepción
     def fallar(texto):
         raise ValueError("Fallo simulado")
@@ -152,13 +170,14 @@ def test_recibir_fallo_en_procesado_no_pierde_mensaje(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "por_reglas_permanente", lambda x: "regla_permanente")
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
-    
+
     # recibir() no debe lanzar la excepción, debe capturarla
     upd = {"update_id": 200, "message": {"chat": {"id": "123456"}, "text": "siempre usa tono formal"}}
     recibir(upd)  # No debe lanzar
-    
-    # Verificar: respondió "Recibido ✓"
-    assert any("Recibido" in r for r in respuestas)
+
+    # Verificar: tarjeta «Entendí» y ningún «Recibido ✓» suelto
+    assert tarjetas and "Entendí" in tarjetas[0].texto
+    assert not any("Recibido" in r for r in respuestas)
     
     # Verificar: mensaje encolado
     cola = leer_json(mod.COLA, [])
@@ -167,8 +186,10 @@ def test_recibir_fallo_en_procesado_no_pierde_mensaje(tmp_path, monkeypatch):
     # PET1116E: fallo en procesado -> estado 'reintentar'
     assert cola[0]["estado"] == "reintentar"
     
-    # Verificar: avisó del error en el chat (por el try/except interno)
-    assert any("falló" in r.lower() or "error" in r.lower() for r in respuestas), f"Respuestas: {respuestas}"
+    # Verificar: UNA tarjeta ⚠️ sin contradicciones (nunca «lo reintento» + «lo retiro»)
+    avisos = [t.texto for t in tarjetas if "⚠️" in t.texto]
+    assert len(avisos) == 1, f"Tarjetas: {[t.texto for t in tarjetas]}"
+    assert "reintento en 5 min" in avisos[0] and "retiro" not in avisos[0].lower()
 
 
 def test_recibir_registra_texto_en_archivo_privado_600(tmp_path, monkeypatch):
@@ -237,21 +258,19 @@ def test_preferencias_lista_mensaje_con_recuerda_no_excepcion(tmp_path, monkeypa
                  ("SALIDAS", str(tmp_path / "salidas"))):
         monkeypatch.setattr(mod, k, v)
     
-    respuestas = []
-    monkeypatch.setattr(mod, "decir", respuestas.append)
+    tarjetas, respuestas = _tarjetas_y_decir(monkeypatch)
     monkeypatch.setattr(mod, "hay_trabajo", MagicMock())
     monkeypatch.setattr(mod, "por_reglas_permanente", lambda x: "regla_permanente")
     monkeypatch.setattr(mod, "_responder_con_regla_permanente", lambda x: None)
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("respuesta", "modelo"))
-    
+
     # Mensaje con palabra clave de regla permanente
     recibir({"update_id": 400, "message": {"chat": {"id": "123456"}, "text": "Recuerda cada día: genera todos los formatos"}})
-    
-    # No debe haber excepción
-    # Debe haber respondido
-    assert len(respuestas) >= 1
-    assert any("Recibido" in r for r in respuestas)
+
+    # No debe haber excepción; responde con la tarjeta «Entendí», sin «Recibido ✓» suelto
+    assert tarjetas and "Entendí" in tarjetas[0].texto
+    assert not any("Recibido" in r for r in respuestas)
     
     # Debe estar encolado
     cola = leer_json(mod.COLA, [])
