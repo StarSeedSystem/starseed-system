@@ -1,0 +1,53 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "direccion-1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Pestaña Genesis de los chats: zona de mensajes grande, pantalla completa y las herramientas de los chats de Astraura, especializadas para cada canal de dirección (MetaGenesis, Genesis y PoliGenesis)",
+   "archivos": [
+    "src/components/chats-genesis/"
+   ],
+   "depende": [],
+   "revisor_quitadas": [
+    "CAN1201D"
+   ],
+   "corregido": "2026-11-30 21:01:21",
+   "segundos": 14,
+   "t": "2026-12-01 11:40:12",
+   "quitar_dependencias": [
+    "CAN1201D"
+   ],
+   "revisado_por": "revisor-bloqueadas",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus",
+    "opencode/deepseek-v4.1-flash-free",
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "opencode/big-pickle"
+   ],
+   "intentos_auto": 10,
+   "id": "GEN1201Vc",
+   "prompt": "GEN1201V · VA DESPUÉS DE CAN1201D (mismo componente hilo-puente.tsx). PETICIÓN DE MAGGASUKHA (30-11, con captura de Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed»): «la vista de esa pestaña de chats es muy pequeña la sección de mensajes y faltan más opciones como en la pestaña de chats de Astraura principal, como para abrir en pantalla completa y las demás opciones y herramientas de chats, pero especializadas para cada caso de canal de dirección, innovador e intuitivo para el desarrollo profesional especializado de cada canal de producción de MetaGenesis, y también para las versiones de PoliGenesis y de Genesis». En la captura la cabecera del canal (descripción + fichas de herramientas + aviso) se come la pantalla y el hilo queda en una franja; no hay pantalla completa ni las opciones de la pestaña «Chats» principal. TAREA: 1) Reutiliza el chat principal de Astraura (pestaña «Chats»: busca su componente en src/components) en vez de mantener un hilo aparte: misma zona de mensajes amplia, pantalla completa con transición fluida, buscar en el hilo, adjuntos, responder/citar, copiar, fijar, filtros por autor (director, agente, persona) y ajustes del chat. 2) Especialización por canal, a partir del perfil que ya existe (canalPorPuenteAstraura en src/lib/mando/canales-especializados.ts): cabecera plegable y compacta con las herramientas propias de cada canal como acciones de verdad, no solo fichas — Principal/dirección: estado de encargos y compilaciones, pedir compilación (con confirmación), tabla de la última ronda de pruebas; General/puente: enjambre, puertas, colas; Audiovisual y diseño: tablero de casos, Stitch/DESIGN.md, Higgsfield SIEMPRE con aprobación previa (higgsfield_aprobado.py), NotebookLM, Drive de producción; Avisos de los directores: solo lectura con filtros. 3) Lo mismo para Genesis (la cuenta de la persona: «Agente de Mi Genesis») y PoliGenesis (grupos y páginas), con sus propios canales cuando existan y un estado vacío que explique cómo crear uno. 4) Diseño del sistema de StarSeed, intuitivo, sin jerga; legible y sin cortes a 390 px, tableta y escritorio; el hilo ocupa la mayor parte del alto en todos los tamaños. 5) Pruebas vitest (pantalla completa abre y cierra; cabecera plegable; acciones por canal visibles según el perfil) y capturas en los tres tamaños. Las pruebas no tocan Telegram, GitHub ni credenciales; ninguna acción de canal que gaste créditos o publique se lanza sin confirmación de la persona.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/components/chats-genesis/ no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CRD1209A",
+   "ola": "creditos-cloudroom-1209",
+   "titulo": "Cloudroom: libro de consumo por hilo y resumen en el medidor",
+   "archivos": [
+    "scripts/puente/medidor_cloudroom.py",
+    "scripts/puente/test_medidor_cloudroom.py"
+   ],
+   "depende": [],
+   "prompt": "Cloudroom es un contenedor de agentes con 100 hilos de nube cada 30 días. El medidor de créditos (`scripts/puente/medidor_cloudroom.py`) ya cuenta los hilos de nube del ciclo y guarda el catálogo de harnesses en `extras`, pero NO dice en qué se gastó cada hilo: Genesis enseña «21/100» y no puede explicar qué tareas, modelos o resultados consumieron esos 21. Maggasukha pidió que el medidor explique en qué se usa el crédito, con sus capacidades y sus costes.\n\nEn `medidor_cloudroom.py`, sin romper las firmas ni las pruebas actuales:\n1) Añade a `interpretar(...)` dos argumentos opcionales `registro=None` y `progreso=None`. Si vienen, calcula un libro de hilos: por cada hilo de nube de la ventana de 30 días, una fila con `hilo`, `tarea` (del registro local `~/.starseed/cloudroom-hilos.json` si coincide por `hilo`), `creado` (ISO), `harness`, `modelo`, `estado` (`vivo` si no tiene `final` y sigue abierto; `terminado` si el hilo está cerrado; `olvidado` si su fila local tiene `final: \"olvidada\"`), `final` (el del registro, si lo hay), `de_metagenesis` (true si hay fila local), `entrego` (true si `final` es `traida` o `parche`), `gasto` (1). Ordena de más nuevo a más viejo y limita a 50 filas.\n2) Añade `extras.resumen` con `{usados, quedan, entregados, olvidados, sin_registro, por_harness, por_modelo}`. `usados` es el mismo número que ya usa la ventana `cloudroom_30d`; `quedan = max(0, total - usados)`. `sin_registro` = hilos de nube sin fila local (los lanzados fuera de MetaGenesis o antes de que existiera el registro).\n3) `leer_medidor` debe leer `~/.starseed/cloudroom-hilos.json` (lista o `{hilos: [...]}`) y `starseed_memory_root/olas/progreso.json` y pasarlos; si no puede, pasa `None` y el medidor sigue funcionando como hoy (nunca falla por eso).\n4) No inventes datos: un hilo sin tarea se pinta con `tarea: \"\"` y `sin_registro: true`; no se le atribuye una tarea por parecido.\n5) No llames a `room-cli` desde las pruebas. Fixtures puros: planUsage presente, ausente, lista con 21 hilos de nube y 105 locales, registro con 13 filas olvidadas, y un hilo sin fila local.\n\nArchivos: `scripts/puente/medidor_cloudroom.py` y `scripts/puente/test_medidor_cloudroom.py`. Pruebas con `unittest` (como el resto de `scripts/puente/test_*.py`). Sin claves, sin red, sin tocar `~/.starseed` real. Español con acentos en los textos."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "GEN1201Vc"
+  ]
+ }
+}
