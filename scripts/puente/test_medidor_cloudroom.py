@@ -111,7 +111,7 @@ def test_solo_conserva_los_otros_medidores():
 
 def test_leer_medidor_resuelve_la_ruta_y_consulta_hilos_archivados(monkeypatch):
     """(RTCRM1024H) Al CLI se le pasa la ruta resuelta (no el nombre suelto) y la lista de
-    hilos pide archivados y ocultos, que también gastaron cupo del ciclo."""
+    hilos pide archivados y ocultos, que también gastaron cupo del ciclo. CLR1208B: también usage."""
     ordenes = []
     monkeypatch.setattr(M, "ruta_cli", lambda *a, **k: "/opt/falsa/room-cli")
     monkeypatch.setattr(M, "_correr", lambda orden: ordenes.append(list(orden)) or "{}")
@@ -120,7 +120,9 @@ def test_leer_medidor_resuelve_la_ruta_y_consulta_hilos_archivados(monkeypatch):
     assert ordenes == [["/opt/falsa/room-cli", "cloud", "status", "--json"],
                        ["/opt/falsa/room-cli", "thread", "count", "--json"],
                        ["/opt/falsa/room-cli", "thread", "list", "--json",
-                        "--include-archived", "--include-hidden"]]
+                        "--include-archived", "--include-hidden"],
+                       ["/opt/falsa/room-cli", "usage", "--json"],
+                       ["/opt/falsa/room-cli", "usage", "--threads", "--json"]]
 
 
 def test_crm1024h_ruta_de_la_cli_fuera_del_path():

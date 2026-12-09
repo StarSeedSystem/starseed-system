@@ -8,6 +8,9 @@ import os
 import shutil
 import subprocess
 from datetime import datetime, timedelta, timezone
+
+import cloudroom_creditos_1208 as CC
+
 CADA_MIN = 20
 CUPO_GRATIS = 100
 
@@ -176,7 +179,8 @@ def _construir_resumen(nube, libro, total_cupo):
     }
 
 
-def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progreso=None):
+def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progreso=None,
+                usage=None, por_hilos=None):
     """PURA: salidas JSON simuladas → medidor; el ciclo es una ventana de 30 días."""
     estado = _datos(estado)
     estado = estado if isinstance(estado, dict) else {}
@@ -198,20 +202,62 @@ def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progres
     gratis = not plan or str(plan).strip().lower() in ("free", "gratis")
     usado = _numero(uso, ("agentsUsed", "agents_used", "cloudAgentsUsed", "cloud_agents_used", "used"))
     total = _numero(uso, ("agentsTotal", "agents_total", "cloudAgentsTotal", "cloud_agents_total", "total", "limit"))
-    fuente = "API Cloudroom"
     if usado is None:
         usado = len(nube)
     if total is None and gratis and estado:
         total = CUPO_GRATIS
-        fuente = "cupo publicado en cloudroom.dev/pricing, sin dato de la API"
     if not estado:
         total = None
     ventanas = []
+
+    # Créditos reales (usage) - ventana creditos_cloud
+    creditos_dict = None
+    usage_ok = False
+    usage_intentado = usage is not None
+    if usage and isinstance(usage, dict) and (usage.get("total") or usage.get("used")):
+        try:
+            creditos_dict = CC.leer_creditos(usage, por_hilos or {}, registro or [], ahora)
+            usage_ok = True
+        except Exception:
+            creditos_dict = None
+
+    if creditos_dict:
+        usado_c = creditos_dict.get("usado", 0)
+        total_c = creditos_dict.get("total", 1000)
+        reset_c = creditos_dict.get("reset")
+        pct = round(min(100, usado_c / total_c * 100), 1) if total_c else 0
+        ventanas.append({
+            "id": "creditos_cloud",
+            "etiqueta": "Créditos Cloudroom: %g/%g" % (usado_c, total_c),
+            "usado_pct": pct,
+            "usado": usado_c,
+            "total": total_c,
+            "reinicia": reset_c,
+        })
+
+    # Ventana cloudroom_30d (hilos con sandbox en 30 días - estimado)
     if total and usado is not None:
-        ventanas.append({"id": "cloudroom_30d", "etiqueta": "Agentes en la nube (30 días): %g/%g" % (usado, total),
+        etiqueta_30d = "Hilos con sandbox en 30 días (estimado): %g/%g" % (usado, total)
+        if usage_intentado and not usage_ok:
+            etiqueta_30d = "Hilos con sandbox en 30 días (estimado, usage no contestó): %g/%g" % (usado, total)
+        ventanas.append({"id": "cloudroom_30d", "etiqueta": etiqueta_30d,
                          "usado_pct": round(min(100, usado / total * 100), 1), "reinicia": None,
                          "usado": usado, "total": total})
+
     ventanas.append({"id": "local", "etiqueta": "Agentes locales: sin límite", "usado_pct": 0, "reinicia": None})
+
+    # Determinar fuente al final
+    if usage_ok:
+        fuente = "API Cloudroom"
+    elif usage_intentado and not usage_ok:
+        fuente = "estimado por hilos (usage no contestó)"
+    elif total is not None and usado is not None and gratis and estado and not uso:
+        fuente = "cupo publicado en cloudroom.dev/pricing, sin dato de la API"
+    elif not estado:
+        fuente = "sin lectura"
+    else:
+        fuente = "API Cloudroom"
+
     plan_texto = str(plan or ("gratis" if estado else "sin lectura"))
     total_hilos = _numero(cuenta_hilos, ("count", "total", "threads"))
     agentes = []
@@ -238,6 +284,8 @@ def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progres
     extras = {"cuenta": bool(estado.get("account") or estado.get("connected")),
               "agentes": agentes, "agentes_nube_ciclo": len(nube), "hilos_total": total_hilos,
               "libro_hilos": libro, "resumen": resumen}
+    if creditos_dict:
+        extras["creditos"] = creditos_dict
     return {"id": "cloudroom", "proveedor": "cloudroom", "nombre": "Cloudroom", "tipo": "plan",
             "plan": plan_texto, "ventanas": ventanas, "saldo": None,
             "extras": extras,
@@ -273,6 +321,12 @@ def leer_medidor(cfg, ahora):
     estado_json = _correr([cli, "cloud", "status", "--json"])
     cuenta_json = _correr([cli, "thread", "count", "--json"])
     hilos_json = _correr([cli, "thread", "list", "--json", "--include-archived", "--include-hidden"])
+    # CLR1208B: leer créditos reales (usage y usage --threads)
+    usage_json = _correr([cli, "usage", "--json"])
+    por_hilos_json = _correr([cli, "usage", "--threads", "--json"])
+    usage = _objeto(usage_json)
+    por_hilos = _objeto(por_hilos_json)
     registro = _leer_registro_cloudroom()
     progreso = _leer_progreso_olas()
-    return interpretar(estado_json, cuenta_json, hilos_json, ahora, registro=registro, progreso=progreso)
+    return interpretar(estado_json, cuenta_json, hilos_json, ahora, registro=registro, progreso=progreso,
+                       usage=usage, por_hilos=por_hilos)
