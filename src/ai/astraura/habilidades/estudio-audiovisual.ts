@@ -41,9 +41,9 @@ export const ATRIBUCIONES_AUDIOVISUAL: Record<
     "Desglosar un vídeo de referencia, reverse-any-video con aprobación",
   storyboard:
     "Storyboard y primer corte de A-roll, storyboard y storytree",
-  a_roll:
+  "a-roll":
     "Primer corte de A-roll y despiece, rough-cut",
-  b_roll:
+  "b-roll":
     "B-roll libre y stock, b-roll con licencia anotada",
 };
 
