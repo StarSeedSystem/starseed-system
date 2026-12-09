@@ -33,7 +33,7 @@ import {
 } from "./tipos";
 
 /** Fuentes especializadas de la dirección (DIR1125W): sub-canales que la Mac sube a "direccion" marcados con canalEspecializado. */
-export const FUENTES_ESPEJO_ESPECIALIZADAS: readonly string[] = ["direccion:audiovisual"] as const;
+export const FUENTES_ESPEJO_ESPECIALIZADAS: readonly string[] = ["direccion:audiovisual", "direccion:contactos"] as const;
 
 /** Todas las fuentes válidas del espejo: las base + las especializadas. */
 const TODAS_FUENTES_ESPEJO = [...FUENTES_ESPEJO, ...FUENTES_ESPEJO_ESPECIALIZADAS] as const;

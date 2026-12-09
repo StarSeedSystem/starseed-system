@@ -20,7 +20,7 @@ import re
 import time
 from datetime import datetime, timezone
 
-FUENTES = ("direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "direccion:audiovisual")
+FUENTES = ("direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "direccion:audiovisual", "direccion:contactos")
 ORDENES_A = {"estado", "olas", "cola", "puertas", "agentes", "ayuda", "aprobar", "rechazar", "soltar", "reasignar", "decir", "a"}
 CAMBIAN = {"aprobar", "rechazar", "soltar", "reasignar"}            # + dirección con motor
 LECTURA_A = {"estado", "olas", "cola", "puertas", "agentes", "ayuda"}
@@ -551,10 +551,11 @@ def linea_registro(e, resultado, motivo, t, firma=None):
 # ── (DIR1125W) Canales especializados en el espejo ─────────────────────────────────────────────
 #: (nombre del canal, archivo bajo starseed_memory_root, fuente del espejo). General va a su puente (lo escribe la
 #: Mac); Audiovisual va a su propia fuente «direccion:audiovisual» para no mezclarse con el canal principal y
-#: que no se pierda cuando la ventana del feed se llene.
+#: que no se pierda cuando la ventana del feed se llene; Contactos va a su propia fuente «direccion:contactos».
 CANALES_ESPEJO = (
     ("general", ("mando", "director", "general.jsonl"), "puente:hermes-avisos"),
     ("audiovisual", ("mando", "director", "audiovisual.jsonl"), "direccion:audiovisual"),
+    ("contactos", ("mando", "director", "contactos.jsonl"), "direccion:contactos"),
 )
 #: Ids de cada canal que se recuerdan como ya subidos.
 MAX_VISTOS_CANAL = 600

@@ -24,7 +24,7 @@ import { riesgoDeEntrada, type AparatoLocal } from "@/lib/chats-genesis/firma-ap
 import type { ClienteChatsGenesis } from "@/lib/chats-genesis/puerta-chats";
 import { TEXTOS_SIN_RED, desfaseRelojMs } from "@/lib/chats-genesis/puerta-chats";
 import type { FuenteEspejo, PuenteTelegram } from "@/lib/chats-genesis/tipos";
-import { canalPorPuenteAstraura } from "@/lib/mando/canales-especializados";
+import { canalPorPuenteAstraura, perfilDeCanal } from "@/lib/mando/canales-especializados";
 import { fusionarFeed, nombreDeAutor } from "@/lib/mando/chat-director-feed";
 import { cn } from "@/lib/utils";
 
@@ -201,28 +201,34 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     const feed = useFeedEspejo(cliente, fuente);
     // (DIR1125X) El canal Audiovisual (@StarSeed_Design_bot) vive en la Mac (`director/audiovisual.jsonl`); la Mac lo
     // sube a «direccion» marcado (DIR1125W) porque `puente:peticiones` solo lo escribe el A1. Aquí se juntan las dos.
-    const canalMac = puente === "peticiones" ? "audiovisual" : null;
-    const feedMac = useFeedEspejo(cliente, canalMac ? "direccion" : null);
+    // (CON1206H) El canal Contactos y difusión (`director/contactos.jsonl`) también sube a «direccion» con fuente `direccion:contactos`.
+    const canalesMac = (puente === "peticiones" ? ["audiovisual", "contactos"] : []) as readonly ("audiovisual" | "contactos")[];
+    const feedMac = useFeedEspejo(cliente, canalesMac.length > 0 ? "direccion" : null);
     const registros = useMemo(
         () =>
-            canalMac
+            canalesMac.length > 0
                 ? fusionarFeed(
                       feed.registros,
-                      feedMac.registros.filter((r) => (r as { canalEspecializado?: string }).canalEspecializado === canalMac),
+                      feedMac.registros.filter((r) => {
+                          const esp = (r as { canalEspecializado?: string }).canalEspecializado;
+                          return esp !== undefined && canalesMac.includes(esp as "audiovisual" | "contactos");
+                      }),
                   ) as RegistroEspejo[]
                 : feed.registros,
-        [canalMac, feed.registros, feedMac.registros],
+        [canalesMac, feed.registros, feedMac.registros],
     );
-    const latido = feed.latido ?? (canalMac ? feedMac.latido : null);
+    const latido = feed.latido ?? (canalesMac.length > 0 ? feedMac.latido : null);
     const emparejado = aparato?.estado === "emparejado" ? aparato : null;
     const { envios, enviar, quitar } = useEnvios(cliente, emparejado ? emparejado.codigo.split("-")[0] : null);
     const ahora = useAhora(1000);
     const { logRef, compositorRef, pegadoRef, pegado, bajar, alDesplazar } = useTecladoVisible();
     const origen = puente === "peticiones" ? "a1" : "mac";
     // (DIR1125X) Si el A1 no late pero la copia de la Mac sí, la cabecera dice la verdad: «desde la Mac».
-    const origenLatido = canalMac && !feed.latido && feedMac.latido ? "mac" : origen;
+    const origenLatido = canalesMac.length > 0 && !feed.latido && feedMac.latido ? "mac" : origen;
     const soloLectura = puente === "avisos-directores";
-    const perfilCanal = canalPorPuenteAstraura(puente);
+    const perfilCanal = puente === "peticiones"
+        ? perfilDeCanal("audiovisual")
+        : canalPorPuenteAstraura(puente);
     const ultimo = registros[registros.length - 1];
     const firma = `${ultimo?.id ?? ""}:${ultimo?.texto.length ?? 0}:${envios.length}`;
     useEffect(() => {
@@ -241,7 +247,7 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
                     <span className="font-medium text-emerald-200">{perfilCanal.botTelegram}</span>
                     <span className="text-white/65">{perfilCanal.rol}</span>
                     <div className="flex w-full flex-wrap gap-1">
-                        {perfilCanal.herramientas.map((h) => (
+                        {perfilCanal.herramientas.map((h: { id: string; nombre: string; regla?: string }) => (
                             <span
                                 key={h.id}
                                 title={h.regla ?? h.nombre}

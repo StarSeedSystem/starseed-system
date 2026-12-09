@@ -42,7 +42,10 @@ export const PREFIJO_TELEGRAM = "telegram.";
  * Mac lo sigue aceptando como id de ESE chat).
  */
 export function idProvisionalDeFuente(f: FuenteEspejo): string {
-    return f === "direccion" ? ID_DIRECCION : `${PREFIJO_TELEGRAM}${f.slice("puente:".length)}`;
+    if (f === "direccion") return ID_DIRECCION;
+    if (f === "direccion:audiovisual") return "genesis.canal.audiovisual";
+    if (f === "direccion:contactos") return "genesis.canal.contactos";
+    return `${PREFIJO_TELEGRAM}${f.slice("puente:".length)}`;
 }
 
 /** Todos los nombres con que GEN1113 llamó a cada fuente: van al `alias[]` del chat (§2.3). */
@@ -51,6 +54,8 @@ export const ALIAS_DE_FUENTE: Readonly<Record<FuenteEspejo, readonly string[]>> 
     "puente:hermes-avisos": Object.freeze(["puente:hermes-avisos", "hermes-avisos", "Hermes y avisos"]),
     "puente:peticiones": Object.freeze(["puente:peticiones", "peticiones", "Peticiones y encargos"]),
     "puente:avisos-directores": Object.freeze(["puente:avisos-directores", "avisos-directores", "Avisos de los directores"]),
+    "direccion:audiovisual": Object.freeze(["direccion:audiovisual", "audiovisual", "Audiovisual y diseño"]),
+    "direccion:contactos": Object.freeze(["direccion:contactos", "contactos", "Contactos y difusión"]),
 });
 
 /**
@@ -62,6 +67,8 @@ export const DESTINO_DE_FUENTE: Readonly<Record<FuenteEspejo, string>> = Object.
     "puente:hermes-avisos": "Hermes, que puede usar herramientas en tu Mac",
     "puente:peticiones": "las peticiones del A1, que trabajan agentes",
     "puente:avisos-directores": "los avisos de los directores (solo lectura)",
+    "direccion:audiovisual": "el canal de producción audiovisual y diseño de la dirección en tu Mac",
+    "direccion:contactos": "el canal de contactos y difusión de la dirección en tu Mac",
 });
 
 /** La fuente de una clave de GEN1113 («hermes-avisos», «puente:hermes-avisos», «Hermes y avisos», «direccion», «mando»…). */
@@ -80,5 +87,7 @@ export function fuenteDePuenteGen1113(p: PuenteTelegram): FuenteEspejo {
 
 /** La etiqueta PROVISIONAL de una fuente (la de GEN1113): solo se ve con la marca «nombre provisional». */
 export function etiquetaProvisional(f: FuenteEspejo): string {
+    if (f === "direccion:audiovisual") return "Audiovisual y diseño";
+    if (f === "direccion:contactos") return "Contactos y difusión";
     return ALIAS_GEN1113[f]?.etiqueta ?? f;
 }
