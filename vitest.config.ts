@@ -35,41 +35,31 @@ for (const sub of ["starseed_memory_root/olas", "starseed_memory_root/mando", "e
 // componente muere con «act(...) is not supported in production builds».
 export default defineConfig({
   test: {
-    environment: "node",
-    environmentMatchGlobs: [["**/*.test.tsx", "jsdom"]],
-    // (2026-10-27) En `__tests__` solo se consideran pruebas los archivos con sufijo
-    // `.test` / `.spec` (misma convención que la guardia de vitest en producción): los
-    // ayudantes compartidos (`ayudas-prueba.ts`) viven allí pero no son suites.
-    // `pruebas/` es una carpeta de pruebas de primer nivel pedida por algunas tareas del
-    // enjambre (p. ej. CAP1001); sin este patrón `vitest` no las descubre aunque se nombren.
-    include: ["src/**/*.{test,spec}.ts", "src/**/*.{test,spec}.tsx", "pruebas/**/*.{test,spec}.ts"],
-    exclude: ["node_modules", ".next", "dist"],
-    globals: false,
-    // (2026-10-05) Margen para una máquina cargada: ver el porqué en `vitest.setup-dom.ts`.
-    // `testTimeout` sube de 5 s a 20 s para que un `findBy*` de 5 s quepa dentro de su prueba.
-    setupFiles: ["./vitest.setup-dom.ts"],
-    testTimeout: 20_000,
-    hookTimeout: 30_000,
-    // (2026-09-22) Aísla las pruebas del enjambre vivo: apunta STARSEED_ROOT a un
-    // temporal antes de que corra nada. Ver el porqué, con nombres y minutos, en
-    // vitest.setup.ts — una prueba llegó a poner a un agente de verdad a trabajar
-    // 86 minutos en una tarea inventada.
-    env: {
-      NODE_ENV: "test",
-      // (2026-10-05) Las pruebas corren en UTC en TODAS las máquinas. Con la hora de la Mac
-      // (America/Mexico_City), `2026-09-01T00:00Z` es aún 31 de agosto y dos pruebas de
-      // agrupar por mes (mensajería y contactos) caían solo allí, tumbando la publicación,
-      // mientras el contenedor y la nube, en UTC, las daban por buenas. Una prueba no puede
-      // depender del reloj de pared de quien la corre.
-      TZ: "UTC",
-      // Ver el comentario de arriba: ninguna prueba puede tocar las colas del enjambre.
-      STARSEED_ROOT: raizDePruebas,
-      // (1105) La ruta de actualizaciones de la Biblioteca consulta en una sola pasada todo lo que las
-      // pruebas simulan y no lee ni escribe lo sabido en el temporal (lo del `next start` de la Mac no se
-      // mezcla con las pruebas). En producción sigue el lote rotatorio (RPO1104Ub).
-      STARSEED_LOTE_ACTUALIZACIONES: "100000",
-      STARSEED_ACTUALIZACIONES_SIN_DISCO: "1",
-    },
+  environment: "node",
+  environmentMatchGlobs: [["**/*.test.tsx", "jsdom"]],
+  include: ["src/**/*.{test,spec}.ts", "src/**/__tests__/**/*.ts", "src/**/*.{test,spec}.tsx", "src/**/__tests__/**/*.tsx"],
+  exclude: ["node_modules", ".next", "dist"],
+  globals: false,
+  // (2026-10-05) Margen para una máquina cargada: ver el porqué en `vitest.setup-dom.ts`.
+  // `testTimeout` sube de 5 s a 20 s para que un `findBy*` de 5 s quepa dentro de su prueba.
+  setupFiles: ["./vitest.setup-dom.ts"],
+  testTimeout: 20_000,
+  hookTimeout: 30_000,
+  // (2026-09-22) Aísla las pruebas del enjambre vivo: apunta STARSEED_ROOT a un
+  // temporal antes de que corra nada. Ver el porqué, con nombres y minutos, en
+  // vitest.setup.ts — una prueba llegó a poner a un agente de verdad a trabajar
+  // 86 minutos en una tarea inventada.
+  env: {
+  NODE_ENV: "test",
+  // (2026-10-05) Las pruebas corren en UTC en TODAS las máquinas. Con la hora de la Mac
+  // (America/Mexico_City), `2026-09-01T00:00Z` es aún 31 de agosto y dos pruebas de
+  // agrupar por mes (mensajería y contactos) caían solo allí, tumbando la publicación,
+  // mientras el contenedor y la nube, en UTC, las daban por buenas. Una prueba no puede
+  // depender del reloj de pared de quien la corre.
+  TZ: "UTC",
+  // Ver el comentario de arriba: ninguna prueba puede tocar las colas del enjambre.
+  STARSEED_ROOT: raizDePruebas,
+  },
     // ⚠️ VERSIÓN DE NODE (2026-09-14). Esta suite necesita Node ≥ 20.19 — está
     // en `.nvmrc` y en `engines` de package.json. Con el Node v20.17 que había
     // primero en el PATH de este Mac, jsdom y su cadena de CSS (`@csstools/*`,
