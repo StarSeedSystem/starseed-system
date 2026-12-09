@@ -122,12 +122,21 @@ function construirFilaMedio(id: string, datos: unknown): FilaMedio | null {
 
     if (!ventana) return null;
 
+    let usadoPct = ventana.usadoPct;
+    const extras = datos.extras;
+    if (id === "cloudroom" && esObjeto(extras)) {
+        const creditosObj = extras.creditos;
+        if (esObjeto(creditosObj) && esNumero(creditosObj.pct)) {
+            usadoPct = creditosObj.pct;
+        }
+    }
+
     return {
         id,
         nombre,
         plan,
         etiqueta: ventana.etiqueta,
-        usadoPct: ventana.usadoPct,
+        usadoPct,
         reinicia: ventana.reinicia,
         fuente,
         ok,
@@ -289,10 +298,10 @@ export function resumirMediosCredito(entrada: EntradaMediosCredito): MediosCredi
 
         if (!detalle) {
             const desdeVentana = extraerCreditosDeVentana(cloudroomMedidor);
-            if (desdeVentana) {
+            if (desdeVentana && desdeVentana.creditos) {
                 const reiniciaMs = parsearFecha(desdeVentana.creditos.reinicia);
                 const diasRestantes = reiniciaMs !== null ? calcularDiasRestantes(reiniciaMs, ahora) : null;
-                const ritmoPorDia = reiniciaMs !== null && desdeVentana.creditos
+                const ritmoPorDia = reiniciaMs !== null
                     ? calcularRitmoPorDia(desdeVentana.creditos.restante, diasRestantes)
                     : null;
 
@@ -338,6 +347,7 @@ export function resumirMediosCredito(entrada: EntradaMediosCredito): MediosCredi
                 ? construirCatalogo(extras.agentes)
                 : [];
 
+            const fuenteMedidor = esString(cloudroomMedidor.fuente) ? cloudroomMedidor.fuente : "desconocida";
             cloudroom = {
                 creditos: detalle.creditos,
                 ritmoPorDia,
@@ -346,7 +356,7 @@ export function resumirMediosCredito(entrada: EntradaMediosCredito): MediosCredi
                 catalogo,
                 ultimos7: detalle.ultimos7,
                 antes7: detalle.antes7,
-                fuente: detalle.fuente,
+                fuente: fuenteMedidor,
                 ok: true,
                 error: null,
             };
