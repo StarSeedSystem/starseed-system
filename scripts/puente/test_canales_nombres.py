@@ -107,11 +107,14 @@ class CanalesNombres(unittest.TestCase):
         for nombre in CANONICOS.values():
             self.assertIn('"%s"' % nombre, texto)
 
-    def test_chats_declara_los_tres_canales_y_el_mismo_titulo_en_cada_entorno(self):
+    def test_chats_declara_los_canales_y_el_mismo_titulo_en_cada_entorno(self):
         datos = json.loads(_texto("scripts/puente/chats.json"))
         self.assertEqual(datos["nombre_canonico"], "Principal")
+        # CON1206B: «contactos» ya viaja en chats.json; su nombre canónico en Python
+        # (SD.NOMBRES_CANALES_POR_DEFECTO) llega con la parte de sincronización.
+        esperados = set(CANONICOS) | {"contactos"}
         for entorno in ("claude", "codex", "hermes", "antigravity", "telegram"):
-            self.assertEqual(set(datos["entornos"][entorno]["canales"]), set(CANONICOS), entorno)
+            self.assertEqual(set(datos["entornos"][entorno]["canales"]), esperados, entorno)
         for entorno in ("claude", "codex", "antigravity"):
             entrada = datos["entornos"][entorno]
             self.assertEqual(entrada["titulo_canal"], "principal", entorno)

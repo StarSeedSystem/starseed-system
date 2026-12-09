@@ -449,11 +449,15 @@ class TestNombresCanales(unittest.TestCase):
         self.assertNotIn("20260909_210504_867626", sincro)
         self.assertIn("20260828_130104_dc6d43f0", chats)
 
-    def test_chats_declara_los_tres_canales_en_cada_entorno(self):
+    def test_chats_declara_los_canales_en_cada_entorno(self):
+        # CON1206B añadió el cuarto canal «contactos»; hasta CON1206C/I sus ids
+        # quedan vacíos o espejados, pero la clave ya viaja en cada entorno.
         d = json.loads((Path(AQUI) / "chats.json").read_text(encoding="utf-8"))
         for entorno in ("claude", "codex", "hermes", "antigravity", "telegram"):
             canales = d["entornos"][entorno]["canales"]
-            self.assertEqual(set(canales), {"principal", "general", "audiovisual"})
+            self.assertEqual(
+                set(canales), {"principal", "general", "audiovisual", "contactos"}
+            )
         self.assertEqual(
             d["entornos"]["hermes"]["canales"]["general"]["hermes_sesion"],
             "20260828_130104_dc6d43f0",
