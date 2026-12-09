@@ -141,10 +141,9 @@ def medianoche(ahora):
 
 
 def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope_dia=TOPE_DIA, potenciado=False):
-    """PURA. {"hoy", "quedan", "motivo", "por_dia"}: cuántos hilos caben AHORA sin agotar el ciclo.
+    """PURA. {"hoy", "quedan", "motivo", "por_dia", "fuente_uso"}: cuántos hilos caben AHORA sin agotar el ciclo.
 
-    Cada hilo cuenta 30 días (ventana móvil); lo usado es lo mayor entre el registro y lo que diga la
-    cuenta.
+    Cada hilo cuenta 30 días (ventana móvil); lo usado es el máximo entre el registro y lo que diga la cuenta.
 
     (2026-10-25, CAP1025C) El cupo de HOY (el día local) = lo que quedaba al empezar el día ÷ días hasta que
     el hilo más viejo salga del ciclo (30 sin ninguno), hacia ARRIBA y con `tope_dia`, menos lo lanzado
@@ -154,11 +153,15 @@ def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope
     días → 2 al día desde hoy, y una ráfaga de ayer no deja parado el día de hoy. Con menos de uno al día,
     uno cada 1/ritmo días desde el último."""
     ventana = sorted(_t(x) for x in _filas(registro) if ahora - _t(x) < CICLO_DIAS * DIA_S)
-    usados = max(len(ventana), int(usados_cuenta or 0))
+    usados_registro = len(ventana)
+    usados_cuenta_val = int(usados_cuenta or 0)
+    usados = max(usados_registro, usados_cuenta_val)
     quedan = max(0, int(total) - usados)
+    fuente_uso = "planUsage" if usados_cuenta_val > usados_registro else ("hilos" if usados_cuenta_val > 0 else "registro")
     if quedan <= 0:
         return {"hoy": 0, "quedan": 0, "por_dia": 0.0,
-                "motivo": "sin cupo: %d de %d hilos de la nube usados en %d días" % (usados, total, CICLO_DIAS)}
+                "motivo": "sin cupo: %d de %d hilos de la nube usados en %d días" % (usados, total, CICLO_DIAS),
+                "fuente_uso": fuente_uso}
     vivos = len(abiertos(registro))
     hoy_ya = sum(1 for t in ventana if t >= medianoche(ahora))
     dias = max(1.0, (ventana[0] + CICLO_DIAS * DIA_S - ahora) / DIA_S) if ventana else float(CICLO_DIAS)
@@ -168,19 +171,21 @@ def ritmo(registro, ahora, total=100, usados_cuenta=0, max_vivos=MAX_VIVOS, tope
         quedan, dias, ("%d al día" % por_dia) if por_dia >= 1 else ("1 cada %.0f días" % (1 / por_dia)), int(tope_dia))
     if vivos >= max_vivos:
         return {"hoy": 0, "quedan": quedan, "por_dia": por_dia,
-                "motivo": "sin cupo ahora: %d hilos abiertos (tope %d)" % (vivos, max_vivos)}
+                "motivo": "sin cupo ahora: %d hilos abiertos (tope %d)" % (vivos, max_vivos),
+                "fuente_uso": fuente_uso}
     if potenciado:
         # (1103 · U) Potenciado por Alex: lo que queda del ciclo, sin reparto por día (el tope a la vez sigue).
         hoy = max(0, min(quedan, max_vivos - vivos))
         return {"hoy": hoy, "quedan": quedan, "por_dia": por_dia, "potenciado": True,
-                "motivo": "potenciado: caben %d ahora (quedan %d del ciclo, sin reparto por día)" % (hoy, quedan)}
+                "motivo": "potenciado: caben %d ahora (quedan %d del ciclo, sin reparto por día)" % (hoy, quedan),
+                "fuente_uso": fuente_uso}
     if por_dia >= 1:
         hoy = int(por_dia) - hoy_ya
     else:
         hoy = 1 if not hoy_ya and (not ventana or ahora - ventana[-1] >= DIA_S / por_dia) else 0
     hoy = max(0, min(hoy, quedan, max_vivos - vivos))
     motivo = ("caben %d (%s)" % (hoy, reparto)) if hoy else ("sin cupo hoy: ya van %d hoy (%s)" % (hoy_ya, reparto))
-    return {"hoy": hoy, "quedan": quedan, "por_dia": por_dia, "motivo": motivo}
+    return {"hoy": hoy, "quedan": quedan, "por_dia": por_dia, "motivo": motivo, "fuente_uso": fuente_uso}
 
 
 def frena_el_ritmo(n_ids, r):
@@ -301,9 +306,53 @@ def uso_cuenta(estado, ahora):
     """PURA: (total, usados) del ciclo según `cloud status` (el lector del medidor de créditos)."""
     import medidor_cloudroom as M
 
-    ventanas = M.interpretar(estado or {}, {}, [], datetime.fromtimestamp(ahora, timezone.utc))["ventanas"]
+    # Primero intenta obtener planUsage del estado que se recibe (modo actual/legacy)
+    uso = estado.get("planUsage") if isinstance(estado, dict) else None
+    uso = uso if isinstance(uso, dict) else {}
+
+    if uso and ("agentsUsed" in uso or "agents_total" in uso or "used" in uso or "total" in uso):
+        # Extrae total y usado de planUsage
+        total = M._numero(uso, ("agentsTotal", "agents_total", "cloudAgentsTotal", "cloud_agents_total", "total", "limit"))
+        usado = M._numero(uso, ("agentsUsed", "agents_used", "cloudAgentsUsed", "cloud_agents_used", "used"))
+        if total is None:
+            total = uso.get("agentsTotal") or uso.get("agents_total") or M.CUPO_GRATIS
+        if usado is None:
+            usado = uso.get("agentsUsed") or uso.get("agents_used") or 0
+        return total, usado
+
+    # Si no hay planUsage en el estado, lee la lista de hilos con room-cli y usa interpretar (mismo criterio que el medidor)
+    import subprocess
+    try:
+        p = subprocess.run(
+            ["room-cli", "cloud", "status", "--json"],
+            capture_output=True, text=True, timeout=30,
+        )
+        if p.returncode == 0 and p.stdout.strip():
+            estado_cli = json.loads(p.stdout)
+        else:
+            estado_cli = {}
+    except Exception:
+        estado_cli = {}
+
+    # Si no hay planUsage también en el CLI, intenta con thread list
+    try:
+        p2 = subprocess.run(
+            ["room-cli", "thread", "list", "--json", "--include-archived", "--include-hidden"],
+            capture_output=True, text=True, timeout=30,
+        )
+        if p2.returncode == 0 and p2.stdout.strip():
+            hilos_datos = json.loads(p2.stdout)
+        else:
+            hilos_datos = {}
+    except Exception:
+        hilos_datos = {}
+
+    # Usa interpretar con los hilos reales (mismo criterio ventana 30d)
+    ventanas = M.interpretar(estado_cli or {}, {}, hilos_datos, datetime.fromtimestamp(ahora, timezone.utc))["ventanas"]
     v = next((x for x in ventanas if x.get("id") == "cloudroom_30d"), {})
-    return int(v.get("total") or M.CUPO_GRATIS), int(v.get("usado") or 0)
+    usado = int(v.get("usado") or 0)
+    total = int(v.get("total") or M.CUPO_GRATIS)
+    return total, usado
 
 
 def id_peticion(tid, n, k=0):
