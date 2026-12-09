@@ -9,11 +9,14 @@ Uso: render_previz.py <motor.py> <spec.json> <carpeta_salida> [--final] [--nodo 
   · no renderiza con menos del 18 % de memoria libre;
   · borrador (por defecto): solo el fotograma clave 16:9, tope de 4 minutos; --final: render completo, tope de 15;
   · Blender corre en su propio grupo de procesos y se cierra entero si se pasa del tope: nunca queda huérfano.
-  · --nodo auto: delega en render_remoto.py, eligiendo maggabox, a1 o mac según disponibilidad;
+  · --nodo auto: elige maggabox, a1 o mac según disponibilidad;
   · --nodo <id>: usa el nodo especificado (maggabox, a1, mac).
+  · En la Maggabox y el A1 el render viaja por tar a ~/StarSeed-almacen/taller/<escena>/, corre
+    con un solo Blender bajo flock, timeout -k 20 y nice -n 10, deja estado.json y vuelve en PNG;
+    sin pantalla ni GPU (EEVEE no arranca) se fuerza CYCLES en CPU.
 Responde una línea JSON: {"ok", "modo", "segundos", "png", "error"}.
 """
-import fcntl, glob, json, os, signal, subprocess, sys, time
+import fcntl, glob, json, os, shutil, signal, subprocess, sys, tarfile, tempfile, time
 
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 CACHE = os.path.expanduser("~/.starseed/produccion/taller/cache/polyhaven")
@@ -21,6 +24,11 @@ CERROJO = os.path.expanduser("~/.starseed/cerrojos/blender-previz.lock")
 MEMORIA_MIN = 18
 CARGA_MAX = 12.0  # carga media de 1 min: por encima, la Mac ya va justa y no se renderiza
 TOPE = {"borrador": 240, "final": 900}
+
+# Render remoto (RRM1206): el patrón que ya funcionó en el Taller Holográfico el 06-12.
+TALLER_REMOTO = "StarSeed-almacen/taller"
+BLENDER_REMOTO = "StarSeed-almacen/arsenal/blender/blender"
+NODOS_REMOTOS = ("maggabox", "a1")
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
@@ -62,8 +70,84 @@ def puede(run=subprocess.run, carga_fn=None):
     return True, None
 
 
+def escena_de_spec(spec_path: str) -> str:
+    """Nombre de escena seguro (solo letras, cifras, guion y raya) leído del spec."""
+    try:
+        with open(spec_path, encoding="utf-8") as f:
+            datos = json.load(f)
+    except Exception:
+        datos = {}
+    nombre = os.path.basename(str(datos.get("escena") or os.path.splitext(spec_path)[0]))
+    if nombre.lower().endswith(".blend"):
+        nombre = nombre[:-6]
+    limpio = "".join(c for c in nombre if c.isalnum() or c in "-_")
+    return limpio or "escena"
+
+
+def spec_para_nodo(spec: dict, nodo: str) -> dict:
+    """Copia el spec y, en nodos sin pantalla ni GPU, fuerza CYCLES en CPU (EEVEE no arranca)."""
+    datos = dict(spec)
+    if nodo in NODOS_REMOTOS:
+        datos["motor"] = "CYCLES"
+        datos["dispositivo"] = "CPU"
+    return datos
+
+
+def orden_remota(escena: str, tope: int) -> str:
+    """Orden shell del nodo: extrae el tar, un Blender bajo flock y deja estado.json."""
+    base = "~/%s/%s" % (TALLER_REMOTO, escena)
+    return ("cd {base} && tar xzf assets.tgz && rm -f assets.tgz && "
+            "flock -x blender.lock timeout -k 20 {tope} nice -n 10 "
+            "~/{blender} -b -P motor.py -- spec.json "
+            "> render.log 2>&1; rc=$?; printf '{{\"codigo\": %s}}\\n' \"$rc\" > estado.json; exit $rc"
+            ).format(base=base, tope=int(tope), blender=BLENDER_REMOTO)
+
+
+def empaquetar_para_nodo(motor: str, spec: str, escena: str, nodo: str) -> str:
+    """Copia motor, spec (con el motor forzado) y recursos en un tar local para el nodo."""
+    staging = tempfile.mkdtemp(prefix="starseed-previz-")
+    shutil.copy2(motor, os.path.join(staging, "motor.py"))
+    with open(spec, encoding="utf-8") as f:
+        datos = json.load(f)
+    datos = spec_para_nodo(datos, nodo)
+    with open(os.path.join(staging, "spec.json"), "w", encoding="utf-8") as f:
+        json.dump(datos, f, ensure_ascii=False)
+    origen = os.path.dirname(spec)
+    for campo in ("escena", "archivos", "recursos"):
+        valor = datos.get(campo)
+        for c in (valor if isinstance(valor, list) else [valor]):
+            if not c or not isinstance(c, str):
+                continue
+            ruta = c if os.path.isabs(c) else os.path.join(origen, c)
+            if os.path.isfile(ruta):
+                shutil.copy2(ruta, os.path.join(staging, os.path.basename(ruta)))
+    tar = os.path.join(staging, "assets.tgz")
+    with tarfile.open(tar, "w:gz") as t:
+        for nombre in os.listdir(staging):
+            if nombre != "assets.tgz":
+                t.add(os.path.join(staging, nombre), arcname=nombre)
+    return tar
+
+
+def formato_para_remoto(spec_path: str) -> str:
+    """Relación de aspecto real del spec; 16:9 si no trae una válida. «final» nunca es formato."""
+    validos = getattr(RR, "FORMATOS_VALIDOS", None) or ("16:9", "4:3", "1:1", "9:16", "4:5")
+    try:
+        with open(spec_path, encoding="utf-8") as f:
+            candidato = str(json.load(f).get("formato") or "")
+        if candidato in validos:
+            return candidato
+    except Exception:
+        pass
+    return "16:9"
+
+
 def delegar_a_remoto(nodo: str, motor: str, spec: str, salida: str, modo: str) -> tuple[bool, dict]:
-    """Delega el render a render_remoto.py en el nodo especificado."""
+    """Delega el render a render_remoto.py (ruta de la Mac y del A1).
+
+    render_remoto busca el motor como <carpeta_taller>/motor.py, así que la carpeta es la del
+    motor (en la mesa el spec vive en specs/). El modo borrador/final no es formato de aspecto.
+    """
 
     render_remoto_path = os.path.join(AQUI, "render_remoto.py")
     if not os.path.exists(render_remoto_path):
@@ -71,8 +155,8 @@ def delegar_a_remoto(nodo: str, motor: str, spec: str, salida: str, modo: str) -
 
     spec_path = os.path.abspath(os.path.expanduser(spec))
     motor_path = os.path.abspath(os.path.expanduser(motor))
-    carpeta_taller = os.path.dirname(spec_path)
-    formato = "final" if modo == "final" else "16:9"
+    carpeta_taller = os.path.dirname(motor_path)
+    formato = formato_para_remoto(spec_path)
 
     orden = ["python3", render_remoto_path, nodo, carpeta_taller, spec_path, "--formato", formato]
 
@@ -89,6 +173,124 @@ def delegar_a_remoto(nodo: str, motor: str, spec: str, salida: str, modo: str) -
         return False, {"error": "timeout en render_remoto.py", "ok": False}
     except Exception as e:
         return False, {"error": str(e), "ok": False}
+
+
+def _mb_sh() -> str:
+    return os.path.expanduser("~/.starseed/herramientas/mb.sh")
+
+
+def _enviar_tar(nodo: str, escena: str, tar: str, run=None) -> tuple[bool, str]:
+    """Copia el tar al nodo por el mismo canal que ya usa el puente (mb.sh / oracle_nodo)."""
+    run = run or subprocess.run
+    base = "~/%s/%s" % (TALLER_REMOTO, escena)
+    orden = "mkdir -p %s && cat > %s/assets.tgz" % (base, base)
+    try:
+        with open(tar, "rb") as f:
+            datos = f.read()
+        if nodo == "maggabox":
+            mb = _mb_sh()
+            if not os.path.exists(mb):
+                return False, "mb.sh no existe"
+            r = run([mb, "sh", "-c", orden], input=datos, capture_output=True, timeout=600)
+            return r.returncode == 0, "" if r.returncode == 0 else "no se pudo copiar el tar a la Maggabox"
+        if nodo == "a1":
+            sys.path.insert(0, AQUI)
+            import importlib
+            O = importlib.import_module("oracle_nodo")
+            rc, _ = O._ssh_bytes(orden, datos, timeout=600)
+            return rc == 0, "" if rc == 0 else "no se pudo copiar el tar al A1"
+        return False, "nodo remoto desconocido: %s" % nodo
+    except Exception as e:
+        return False, str(e)
+
+
+def _ejecutar_render(nodo: str, escena: str, tope: int, run=None) -> tuple[bool, str]:
+    """Lanza el render en el nodo con un solo Blender (flock, timeout y nice)."""
+    run = run or subprocess.run
+    orden = orden_remota(escena, tope)
+    try:
+        if nodo == "maggabox":
+            mb = _mb_sh()
+            if not os.path.exists(mb):
+                return False, "mb.sh no existe"
+            r = run([mb, orden], capture_output=True, text=True, timeout=tope + 120)
+            return r.returncode == 0, (r.stdout or "") + (r.stderr or "")
+        if nodo == "a1":
+            if RR is None:
+                return False, "render_remoto no disponible"
+            rc, out = RR.remoto(nodo, orden, timeout=tope + 120)
+            return rc == 0, out or ""
+        return False, "nodo remoto desconocido: %s" % nodo
+    except subprocess.TimeoutExpired:
+        return False, "timeout ejecutando el render en %s" % nodo
+    except Exception as e:
+        return False, str(e)
+
+
+def _traer_resultados(nodo: str, escena: str, salida: str, run=None) -> tuple[list[str], str | None]:
+    """Trae PNG, estado.json y registro del nodo a la carpeta de salida local."""
+    run = run or subprocess.run
+    base = "~/%s/%s" % (TALLER_REMOTO, escena)
+    os.makedirs(salida, exist_ok=True)
+    try:
+        if nodo == "maggabox":
+            mb = _mb_sh()
+            empaquetar = ("cd %s && tar -cf - $(find . -name '*.png' 2>/dev/null) "
+                          "estado.json render.log 2>/dev/null") % base
+            r = run([mb, "sh", "-c", empaquetar], capture_output=True, timeout=900)
+            if r.returncode != 0 or not r.stdout:
+                return [], "no se pudieron traer los fotogramas de la Maggabox"
+            x = run(["tar", "-xf", "-", "-C", salida], input=r.stdout, capture_output=True, timeout=900)
+            if x.returncode != 0:
+                return [], "no se pudo descomprimir lo traído"
+        elif nodo == "a1":
+            if RR is None:
+                return [], "render_remoto no disponible"
+            traidos, error = RR.traer_resultados(nodo, base, salida)
+            if error:
+                return [], error
+        else:
+            return [], "nodo remoto desconocido: %s" % nodo
+    except Exception as e:
+        return [], str(e)
+    pngs = sorted(glob.glob(os.path.join(salida, "**", "*.png"), recursive=True), key=os.path.getmtime)
+    return pngs, None
+
+
+def render_en_nodo(nodo: str, motor: str, spec: str, salida: str, modo: str,
+                   run=None, traer=None) -> tuple[bool, dict]:
+    """Render remoto completo: empaqueta, copia, ejecuta bajo guardas y trae los PNG."""
+    run = run or subprocess.run
+    motor = os.path.abspath(os.path.expanduser(motor))
+    spec = os.path.abspath(os.path.expanduser(spec))
+    if not os.path.exists(motor):
+        return False, {"ok": False, "error": "motor no existe: %s" % motor, "nodo_delega": nodo}
+    escena = escena_de_spec(spec)
+    t0 = time.time()
+    try:
+        tar = empaquetar_para_nodo(motor, spec, escena, nodo)
+    except Exception as e:
+        return False, {"ok": False, "error": "no se pudo empaquetar: %s" % e, "nodo_delega": nodo}
+    try:
+        ok, msg = _enviar_tar(nodo, escena, tar, run)
+        if not ok:
+            return False, {"ok": False, "error": msg, "nodo_delega": nodo, "segundos": int(time.time() - t0)}
+        ok, texto = _ejecutar_render(nodo, escena, TOPE[modo], run)
+        if not ok:
+            return False, {"ok": False, "error": "render remoto falló: %s" % texto[-500:],
+                           "nodo_delega": nodo, "segundos": int(time.time() - t0)}
+        pngs, error = (traer or _traer_resultados)(nodo, escena, salida, run)
+        if error:
+            return False, {"ok": False, "error": error, "nodo_delega": nodo, "segundos": int(time.time() - t0)}
+        png = next((f for f in sorted(pngs) if "16x9" in os.path.basename(f) and "medio" in os.path.basename(f)), None)
+        png = png or (max(pngs, key=os.path.getmtime) if pngs else None)
+        if not png:
+            return False, {"ok": False, "error": "el render remoto no dejó ningún PNG", "nodo_delega": nodo,
+                           "segundos": int(time.time() - t0)}
+        return True, {"ok": True, "salida": pngs, "png": png, "nodo_delega": nodo,
+                      "segundos": int(time.time() - t0)}
+    finally:
+        shutil.rmtree(os.path.dirname(tar), ignore_errors=True)
 
 
 def seleccionar_nodo_auto(motor_path: str, spec_path: str) -> tuple[str | None, str]:
@@ -161,27 +363,25 @@ def main(argv):
         if idx + 1 < len(argv):
             nodo_arg = argv[idx + 1]
 
-    if nodo_arg == "auto":
-        ok, info = delegar_a_remoto("maggabox", motor, spec, salida, modo)
-        if not ok:
+    if nodo_arg in ("auto", "maggabox", "a1", "mac"):
+        if nodo_arg == "auto":
             nodo_elegido, msg = seleccionar_nodo_auto(motor, spec)
-            if nodo_elegido:
-                ok, info = delegar_a_remoto(nodo_elegido, motor, spec, salida, modo)
-            else:
-                info = {"error": msg, "ok": False}
-                ok = False
-        if ok:
-            copiar_resultados_remotos(info, salida)
-        png = info.get("salida", [None])[-1] if info.get("salida") else None
-        print(json.dumps({"ok": ok, "modo": modo, "segundos": info.get("segundos", 0),
-                          "png": png, "nodo": info.get("nodo_delega"), "error": info.get("error")}, ensure_ascii=False))
-        return 0 if ok else 1
+            candidatos = ([nodo_elegido] if nodo_elegido else []) + \
+                [n for n in ("maggabox", "a1", "mac") if n != nodo_elegido]
+        else:
+            candidatos, msg = [nodo_arg], None
 
-    if nodo_arg in ("maggabox", "a1", "mac"):
-        ok, info = delegar_a_remoto(nodo_arg, motor, spec, salida, modo)
-        if ok:
-            copiar_resultados_remotos(info, salida)
-        png = info.get("salida", [None])[-1] if info.get("salida") else None
+        ok, info = False, {"error": msg or "sin nodo disponible", "ok": False}
+        for nodo in candidatos:
+            if nodo in NODOS_REMOTOS:
+                ok, info = render_en_nodo(nodo, motor, spec, salida, modo)
+            else:
+                ok, info = delegar_a_remoto(nodo, motor, spec, salida, modo)
+                if ok:
+                    copiar_resultados_remotos(info, salida)
+            if ok:
+                break
+        png = info.get("png") or (info.get("salida", [None])[-1] if info.get("salida") else None)
         print(json.dumps({"ok": ok, "modo": modo, "segundos": info.get("segundos", 0),
                           "png": png, "nodo": info.get("nodo_delega"), "error": info.get("error")}, ensure_ascii=False))
         return 0 if ok else 1
