@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "EJM1207B",
+   "ola": "EJM1207",
+   "prioridad": "80",
+   "capacidad": "alta",
+   "titulo": "Datos de ejemplo reales y tipados para la comunidad de estudio",
+   "archivos": [
+    "src/lib/ejemplos/estudio/"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/ejemplos-sistema-1207.md (reglas de la §2, obligatorias). Con el inventario, crea en src/lib/ejemplos/estudio/ los datos de ejemplo tipados con los tipos que ya usa cada función (búscalos en src/; no inventes tipos paralelos). Escenario de la §2.2: una comunidad ficticia en Fase Semilla con su centro social y dos comunidades hermanas en Fase Fruto. Incluye al menos: 12 perfiles adultos ficticios y diversos (nombres inventados, sin personas reales); 6 grupos y 4 páginas (música, FabLab y Repair Café, huerto y compostaje, círculo de paz, cocina abierta, ludoteca); 10 eventos con fechas de las próximas semanas; 6 propuestas políticas en estados distintos (En votación, Aprobada, Ejecutada, Rechazada, Expirada) sobre tecnologías apropiadas reales del catálogo ~/.starseed/produccion/taller/HOLO1206/20-tecnologias/catalogo-tecno.md (por ejemplo, cosecha de agua de lluvia, cooperativa solar, compostaje comunitario, red mesh); 3 decisiones con formato democrático y delegación; una reunión con orden del día, acuerdos y tareas; una tabla de presupuesto común con cifras plausibles marcadas «ejemplo»; 8 entradas de wiki con contenido verdadero y su fuente; una ruta de aprendizaje con cursos reales de OSSU (enlaces reales); insignias y una mentoría; cuerpos y vínculos para el Multiverso; una escena de Sala XR; 6 obras para la Galería (imágenes con licencia libre o propias del repo, con su licencia; nunca el símbolo generado por IA); una pizarra; ejemplos del Traductor. Cada dato del mundo lleva fuente; lo ficticio lleva ejemplo: true.",
+   "dependencias_ya_en_main": [
+    "EJM1207A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "EJM1207B"
+  ]
+ }
+}
