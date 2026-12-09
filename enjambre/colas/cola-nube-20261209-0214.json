@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CRD1209C",
+   "ola": "creditos-cloudroom-1209",
+   "titulo": "Genesis: el medidor de créditos dice en qué se usó Cloudroom",
+   "archivos": [
+    "src/lib/mando/creditos-pago-tipos.ts",
+    "src/lib/mando/medidores.ts",
+    "src/lib/mando/__tests__/medidor-creditos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "El medidor «Créditos de pago» de Genesis ya tiene una fila de Cloudroom, pero solo enseña la ventana «Agentes en la nube (30 días): 21/100» y no explica en qué se usó. El adaptador `scripts/puente/medidor_cloudroom.py` va a publicar (tarea CRD1209A, ya integrada o en curso) `extras.resumen` y `extras.hilos`: `{usados, quedan, entregados, olvidados, sin_registro, por_harness, por_modelo}` y una lista de hasta 50 filas `{hilo, tarea, creado, harness, modelo, estado, final, de_metagenesis, entrego, gasto}`.\n\nEn el código de la app:\n1) En `src/lib/mando/creditos-pago-tipos.ts`, añade un lector PURO de esos `extras` (sin `any`, sin `node:*`) que devuelva un resumen tipado y las filas válidas; ignora lo que no tenga forma. Añade a `textoExtras` una línea solo si hay datos: «Cloudroom: 21/100 · 0 entregados · 13 olvidados · 8 sin registro local» (y omite las partes en cero). No inventes cifras si `extras` no las trae.\n2) En `src/lib/mando/medidores.ts`, en la ficha de la fila de Cloudroom, añade una sección «En qué se usó»: una fila por hilo (máximo 8, los más nuevos) con `tarea · harness/modelo · estado` y, si `entrego`, «entregó»; las demás se resumen como «y N más». Añade también una fila «Cupo» con «usados/quedan» y «Resumen» con entregados/olvidados/sin registro. Todo sale de `extras`; si no hay datos, no se pinta la sección.\n3) No cambies la forma de las demás filas ni el orden de los medidores. Sin `any`, sin dependencias nuevas.\n4) Pruebas en `src/lib/mando/__tests__/medidor-creditos.test.ts`: un doc con cloudroom y 3 hilos (uno entregado, uno olvidado, uno sin registro) y otro sin `extras`; comprueba que la ficha y el `porque` dicen lo que hay y que no aparecen ceros inventados. Usa `import { describe, it, expect } from \"vitest\"`.\n\nArchivos: `src/lib/mando/creditos-pago-tipos.ts`, `src/lib/mando/medidores.ts`, `src/lib/mando/__tests__/medidor-creditos.test.ts`. Español con acentos; no toques la UI del panel ni rutas de Next.",
+   "dependencias_ya_en_main": [
+    "CRD1209A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CRD1209C"
+  ]
+ }
+}
