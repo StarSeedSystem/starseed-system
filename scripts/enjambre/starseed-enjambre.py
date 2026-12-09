@@ -2203,6 +2203,10 @@ CUPOS_RPM = {
 # TOPE_POR_PROVEEDOR intentos seguidos en la misma pasarela.
 TOPE_INTENTOS_ESCRITURA = int(os.environ.get("STARSEED_INTENTOS_ESCRITURA", "5"))
 TOPE_POR_PROVEEDOR = int(os.environ.get("STARSEED_INTENTOS_POR_PROVEEDOR", "2"))
+# (VGR-120712) Cuántas reparaciones tsc se intentan antes de rendirse.
+# El tsc encuentra errores → reparación → tsc → si quedan errores, otra reparación...
+# Por defecto 3 (inicial + 2 reparaciones), configurable por variable de entorno.
+TOPE_REPARACIONES_TSC = int(os.environ.get("STARSEED_REPARACIONES_TSC", "3"))
 
 CONCURRENCIA_OPENCODE = int(
     os.environ.get("STARSEED_CONCURRENCIA", "8")
@@ -5363,9 +5367,14 @@ def tsc_en_a1(cwd, log=None, comprobar=None, en_github=None):
     return (0, []) if ok else (1, errores_de_a1(detalle))
 
 
-def tsc(cwd, log):
+_UNSET = object()
+
+
+def _tsc_una_vez(cwd, log, env=None):
+    """Ejecuta tsc UNA vez (sin reintento por memoria, sin reparaciones). Usado por tsc() y tsc_con_reparaciones().
+    
+    Si se pasa `env`, se usa ese entorno en lugar del generado por `env_tsc()` (útil para reintentos con más memoria)."""
     if repo_es_python(cwd):
-        # Compilación de los .py cambiados respecto a main (o todos los del diff sin commit).
         rc0, cambiados = sh(
             "git diff --name-only main...HEAD; git diff --name-only",
             cwd=cwd,
@@ -5380,49 +5389,79 @@ def tsc(cwd, log):
             }
         )
         if not pys:
-            return 0, []
+            return 0, [], None
         with SEM_PESADO, cerrojo("pesado"):
             rc, out = sh(
                 ["python3", "-m", "py_compile"] + pys, cwd=cwd, timeout=300, log=log
             )
         errores = [l for l in out.splitlines() if l.strip()] if rc != 0 else []
-        return rc, errores
-    # (2026-10-21, TSC1021A) El diff decide si tsc puede cambiar algo: VAR1021A pasó 49 min
-    # en «tsc» haciendo cola con un diff que solo tocaba .py de scripts/puente/, y ese tsc no
-    # podía dar rojo — cada worktree se pone al día con main y main está en verde.
+        return rc, errores, None
     if os.path.exists(os.path.join(cwd, "tsconfig.json")):
         archivos = archivos_cambiados_tsc(cwd)
         if archivos is not None and not diff_necesita_tsc(archivos):
             nota_tsc_log(log, "tsc no hace falta: el diff no toca TypeScript")
-            return 0, []
-    # TRA1012Bc-d1: en la Mac el tsc completo pesa ~3,5 GB; si el A1 responde, la puerta se hace allí.
+            return 0, [], None
     remoto = tsc_en_a1(cwd, log)
     if remoto is not None:
-        return remoto
+        return remoto[0], remoto[1], None
+    if env is None:
+        env = env_tsc()
+    with SEM_PESADO, cerrojo("pesado"):
+        rc, out = sh(
+            "npx tsc --noEmit --skipLibCheck",
+            cwd=cwd,
+            timeout=900,
+            env=env,
+            log=log,
+        )
+    errores = [l for l in out.splitlines() if "error TS" in l]
+    motivo = tsc_sin_terminar(rc, out, errores)
+    return rc, errores, motivo
+
+
+def tsc(cwd, log, reintentar_memoria=True, modelo=_UNSET, tid=_UNSET):
+    """Ejecuta tsc con reintento por memoria (6144 MB si hace falta).
+    Si se pasan explícitamente `modelo` y `tid` (no None), delega en tsc_con_reparaciones."""
+    if modelo is not _UNSET and tid is not _UNSET and modelo is not None and tid is not None:
+        return tsc_con_reparaciones(cwd, log, modelo, tid)
+
     env = env_tsc()
     for intento in range(2):
-        with SEM_PESADO, cerrojo("pesado"):
-            rc, out = sh(
-                "npx tsc --noEmit --skipLibCheck",
-                cwd=cwd,
-                timeout=900,
-                env=env,
-                log=log,
-            )
-        errores = [l for l in out.splitlines() if "error TS" in l]
-        motivo = tsc_sin_terminar(rc, out, errores)
+        rc, errs, motivo = _tsc_una_vez(cwd, log, env=env)
         if not motivo:
-            return rc, errores
+            return rc, errs
         if intento == 0:
-            # Una segunda vuelta con más montón si fue la memoria, tras dejar respirar a la Mac.
-            # 6144 MB coincide con tsc-turno.sh: en la Mac de 8 GB el tsc completo pesa ~3,5 GB + swap.
-            if "memoria" in motivo:
+            if reintentar_memoria and "memoria" in motivo:
                 env = dict(env_tsc(), NODE_OPTIONS="--max-old-space-size=%d" % max(6144, TSC_HEAP_MB))
             time.sleep(30)
     return rc, [
         "%s (%s): la puerta no da el visto bueno sin un tsc completo"
         % (TSC_SIN_TERMINAR, motivo)
     ]
+
+
+def tsc_con_reparaciones(cwd, log, modelo, tid):
+    """Ejecuta tsc y repara errores de TypeScript hasta TOPE_REPARACIONES_TSC intentos totales.
+
+    Flujo: tsc → si hay errores TS (no tsc_roto) → escribir reparación → tsc → repetir.
+    Devuelve (rc, errores_finales). Si tsc muere por memoria/tiempo, no repara y devuelve el error.
+    """
+    rc, errs, motivo = _tsc_una_vez(cwd, log)
+    tsc_roto = motivo is not None
+
+    for intento in range(1, TOPE_REPARACIONES_TSC):
+        if not (errs and not tsc_roto):
+            break
+        prompt = "Corrige SOLO estos errores de TypeScript sin cambiar el comportamiento ni tocar otros archivos:\n" + "\n".join(errs[:40])
+        escribir(prompt, modelo, cwd, log, timeout=900, tid=tid)
+        rc, errs, motivo = _tsc_una_vez(cwd, log)
+        tsc_roto = motivo is not None
+
+    # Si tsc no listó errores TS pero murió (OOM, tiempo, aborto), reportarlo igual
+    if motivo is not None and not errs:
+        errs = [TSC_SIN_TERMINAR]
+
+    return rc, errs
 
 
 #: (2026-10-04) Un tsc que MUERE no es un tsc limpio. La puerta contaba las líneas «error TS»
@@ -10280,8 +10319,12 @@ def ejecutar(t, intento=1):
     errores_antes = len(errs)
     # Un tsc que no terminó no se «repara» escribiendo código: se para con su motivo.
     tsc_roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
-    if errs and not tsc_roto:
-        evento("aviso", tid, "%d errores tsc → reparación" % len(errs))
+    # Bucle de reparaciones tsc: hasta TOPE_REPARACIONES_TSC intentos totales
+    # (1 inicial + TOPE_REPARACIONES_TSC - 1 reparaciones)
+    for intento_tsc in range(1, TOPE_REPARACIONES_TSC):
+        if not (errs and not tsc_roto):
+            break
+        evento("aviso", tid, "%d errores tsc → reparación (intento %d/%d)" % (len(errs), intento_tsc, TOPE_REPARACIONES_TSC - 1))
         latir(tid, "escribiendo", modelo=modelo_ok)
         escribir(
             "Corrige SOLO estos errores de TypeScript sin cambiar el comportamiento ni tocar otros archivos:\n"
@@ -10293,6 +10336,7 @@ def ejecutar(t, intento=1):
             tid=tid,
         )
         rc, errs = tsc(wt, log)
+        tsc_roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
     paso(
         tid,
         "tsc",
