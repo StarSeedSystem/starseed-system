@@ -38,8 +38,8 @@ def leer_env(ruta: str = os.path.join(CASA, ".starseed", "env")) -> dict[str, st
 
 
 ENV = leer_env()
-TOKEN = ENV.get("TELEGRAM_SINTESIS_BOT_TOKEN", "")
-CHAT = str(ENV.get("TELEGRAM_SINTESIS_CHAT_ID", ""))
+TOKEN = os.environ.get("TELEGRAM_SINTESIS_BOT_TOKEN") or ENV.get("TELEGRAM_SINTESIS_BOT_TOKEN", "")
+CHAT = str(os.environ.get("TELEGRAM_SINTESIS_CHAT_ID") or ENV.get("TELEGRAM_SINTESIS_CHAT_ID", ""))
 
 
 def _respuesta_http(abrir):
@@ -99,6 +99,11 @@ LIMITE_TEXTO = 600
 LIMITE_PIE = 1024
 MAX_NO_SOLICITADOS_DIA = 8
 DEDUP_HORAS = 24
+
+# CAN1130G: el chat de diseño solo recibe lo que informa de un caso o pide una decisión.
+# Lo técnico (sesiones, reintentos, colas, reinicios, accesos, la Mac) va al Mando (canal general).
+DESTINO_DISENO = "diseno"
+DESTINO_TECNICO = "tecnico"
 
 PALABRAS_PROHIBIDAS = {
     "ola",
@@ -168,9 +173,39 @@ def _hash_texto(texto: str) -> str:
     return str(hash(texto))[-12:]
 
 
+# La jerga se busca como palabra completa: «hola» no es «ola» y «colaboramos» no es «cola».
+_JERGA_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(p) for p in sorted(PALABRAS_PROHIBIDAS, key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+# Avisos técnicos que no siempre llevan jerga interna (sesiones, accesos, caídas, 401).
+_TECNICO_RE = re.compile(
+    r"\b(?:sesi[oó]n(?:es)?|sesion(?:es)?|caduc\w*|reinici\w*|accesos?|401|sin respuesta|"
+    r"no responde|desconect\w*|ca[ií]d[oa]s?|reintent\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def _chat_mando() -> str:
+    """Chat del Mando (canal general). Si no está configurado devuelve vacío, nunca el de diseño."""
+    return (os.environ.get("TELEGRAM_MANDO_CHAT_ID") or ENV.get("TELEGRAM_MANDO_CHAT_ID") or "").strip()
+
+
 def _es_tecnico(texto: str) -> bool:
-    t = texto.lower()
-    return any(p in t for p in PALABRAS_PROHIBIDAS)
+    t = str(texto or "")
+    return bool(_JERGA_RE.search(t) or _TECNICO_RE.search(t))
+
+
+def _resolver_destino(tarjeta: "Tarjeta", chat_id: Optional[str] = None,
+                      destino: Optional[str] = None) -> str:
+    """A qué chat va una tarjeta: `destino` explícito manda; si no, lo técnico va al Mando."""
+    if destino == DESTINO_TECNICO:
+        return _chat_mando()
+    if destino == DESTINO_DISENO:
+        return chat_id or CHAT
+    if _es_tecnico(tarjeta.texto):
+        return _chat_mando()
+    return chat_id or CHAT
 
 
 def _es_no_solicitado(tarjeta: Tarjeta) -> bool:
@@ -306,26 +341,44 @@ def respuesta(pregunta: str, respuesta_texto: str) -> Tarjeta:
     return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO))
 
 
-def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+def aviso_tecnico(texto: str, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+    """Aviso sin decisión ni caso: va SIEMPRE al Mando, nunca al chat de diseño (CAN1130G §10.5)."""
+    tarjeta = Tarjeta(texto=_cortar(_para_html(texto), LIMITE_TEXTO))
+    return enviar(tarjeta, chat_id=chat_id, destino=DESTINO_TECNICO)
+
+
+def aviso_diseno(texto: str, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+    """Aviso para Maggasukha (un caso o una decisión): se queda en el chat de diseño."""
+    tarjeta = Tarjeta(texto=_cortar(_para_html(texto), LIMITE_TEXTO))
+    return enviar(tarjeta, chat_id=chat_id, destino=DESTINO_DISENO)
+
+
+def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None,
+           destino: Optional[str] = None) -> Optional[dict[str, Any]]:
     _limpiar_antiguos(_leer_estado())
     estado = _leer_estado()
     h = _hash_texto(tarjeta.texto)
     if h in estado.hash_enviados:
         return None
-    if _es_no_solicitado(tarjeta):
-        if estado.no_solicitados_hoy >= MAX_NO_SOLICITADOS_DIA:
-            _registrar_tecnico(f"Techo de {MAX_NO_SOLICITADOS_DIA} mensajes no solicitados: {tarjeta.texto[:100]}")
+    destino_chat = _resolver_destino(tarjeta, chat_id, destino)
+    es_tecnico = destino == DESTINO_TECNICO or (destino is None and _es_tecnico(tarjeta.texto))
+    if es_tecnico:
+        if not destino_chat:
+            # Un aviso técnico sin Mando configurado NUNCA cae en el chat de diseño.
+            _registrar_tecnico(f"Sin chat del Mando para el aviso técnico: {tarjeta.texto[:100]}")
             return None
-        estado.no_solicitados_hoy += 1
+    else:
+        if _es_no_solicitado(tarjeta):
+            if estado.no_solicitados_hoy >= MAX_NO_SOLICITADOS_DIA:
+                _registrar_tecnico(f"Techo de {MAX_NO_SOLICITADOS_DIA} mensajes no solicitados: {tarjeta.texto[:100]}")
+                return None
+            estado.no_solicitados_hoy += 1
+    destino_chat = destino_chat or CHAT
     estado.hash_enviados[h] = time.time()
     _guardar_estado(estado)
 
-    destino = chat_id or CHAT
-    if _es_tecnico(tarjeta.texto):
-        destino = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CHAT)
-
     payload: dict[str, Any] = {
-        "chat_id": destino,
+        "chat_id": destino_chat,
         "text": tarjeta.texto,
         "parse_mode": tarjeta.parse_mode,
         "disable_web_page_preview": tarjeta.disable_web_page_preview,
@@ -344,10 +397,11 @@ def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str
     return None
 
 
-def editar(message_id: int, tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
-    destino = chat_id or CHAT
+def editar(message_id: int, tarjeta: Tarjeta, chat_id: Optional[str] = None,
+           destino: Optional[str] = None) -> Optional[dict[str, Any]]:
+    destino_chat = _resolver_destino(tarjeta, chat_id, destino) or CHAT
     payload: dict[str, Any] = {
-        "chat_id": destino,
+        "chat_id": destino_chat,
         "message_id": message_id,
         "text": tarjeta.texto,
         "parse_mode": tarjeta.parse_mode,
@@ -361,18 +415,19 @@ def editar(message_id: int, tarjeta: Tarjeta, chat_id: Optional[str] = None) -> 
     return r.get("result") if r.get("ok") else None
 
 
-def foto(ruta: str, pie: str, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+def foto(ruta: str, pie: str, chat_id: Optional[str] = None,
+         destino: Optional[str] = None) -> Optional[dict[str, Any]]:
     if not os.path.exists(ruta):
         return None
     pie_cortado = _cortar(_para_html(pie), LIMITE_PIE)
-    destino = chat_id or CHAT
+    destino_chat = _resolver_destino(Tarjeta(texto=pie), chat_id, destino) or CHAT
     try:
         import urllib.request
         frontera = uuid.uuid4().hex
         with open(ruta, "rb") as f:
             contenido = f.read()
         partes = [
-            (f'--{frontera}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{destino}\r\n').encode(),
+            (f'--{frontera}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{destino_chat}\r\n').encode(),
             (f'--{frontera}\r\nContent-Disposition: form-data; name="caption"\r\n\r\n{pie_cortado}\r\n').encode(),
             (f'--{frontera}\r\nContent-Disposition: form-data; name="photo"; filename="{os.path.basename(ruta)}"\r\nContent-Type: image/png\r\n\r\n').encode() + contenido + b'\r\n',
             (f'--{frontera}--\r\n').encode(),
@@ -408,4 +463,8 @@ __all__ = [
     "enviar",
     "editar",
     "foto",
+    "aviso_tecnico",
+    "aviso_diseno",
+    "DESTINO_DISENO",
+    "DESTINO_TECNICO",
 ]

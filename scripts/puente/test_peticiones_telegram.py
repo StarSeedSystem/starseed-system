@@ -760,7 +760,7 @@ def test_recibir_guarda_en_cola_antes_confirmar_offset(tmp_path):
     mod.SALIDAS = str(tmp_path / "salidas")
     try:
         envios = []
-        def mock_enviar(tarjeta):
+        def mock_enviar(tarjeta, **kwargs):
             envios.append(tarjeta)
             class MockResult:
                 message_id = 123
@@ -1770,7 +1770,7 @@ def test_recibir_preferencias_lista_regla_permanente_no_excepcion(tmp_path, monk
     mod.escribir_json(mod.PREFERENCIAS, ["preferencia antigua 1", "preferencia antigua 2"])
     
     envios = []
-    def mock_enviar(tarjeta):
+    def mock_enviar(tarjeta, **kwargs):
         envios.append(tarjeta)
         class MockResult:
             message_id = 123
@@ -1822,7 +1822,7 @@ def test_recibir_preferencias_lista_con_siempre_no_excepcion(tmp_path, monkeypat
     mod.escribir_json(mod.PREFERENCIAS, ["algo previo"])
     
     envios = []
-    def mock_enviar(tarjeta):
+    def mock_enviar(tarjeta, **kwargs):
         envios.append(tarjeta)
         class MockResult:
             message_id = 123
@@ -1865,7 +1865,7 @@ def test_recibir_excepcion_en_procesado_no_pierde_mensaje(tmp_path, monkeypatch)
         monkeypatch.setattr(mod, k, v)
     
     envios = []
-    def mock_enviar(tarjeta):
+    def mock_enviar(tarjeta, **kwargs):
         envios.append(tarjeta)
         class MockResult:
             message_id = 123

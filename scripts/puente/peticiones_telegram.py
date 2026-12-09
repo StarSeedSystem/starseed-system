@@ -83,6 +83,9 @@ from canal_mensajes import (
     respuesta,
     Tarjeta,
     _es_tecnico,
+    DESTINO_DISENO,
+    DESTINO_TECNICO,
+    aviso_tecnico,
 )
 
 CASA = NB_CASA
@@ -268,6 +271,38 @@ def _guardar_preferencia(clave: str, valor: str) -> None:
     prefs = _leer_preferencias()
     prefs[clave] = valor
     escribir_json(PREFERENCIAS, prefs)
+
+
+def _es_pedido_de_trabajo(texto: str) -> bool:
+    """True si el texto es un pedido de trabajo (no una preferencia real)."""
+    try:
+        return bool(CD.es_pedido_de_trabajo(texto))
+    except Exception:  # noqa: BLE001 — si el clasificador falla, no se borra nada
+        return False
+
+
+def limpiar_preferencias_mal_guardadas(ruta: Optional[str] = None) -> int:
+    """CAN1130G: quita las preferencias genéricas que en realidad eran pedidos de trabajo.
+
+    El clasificador viejo guardaba como «preferencia» (o «preferencia_N») el texto de una
+    petición. Una preferencia de verdad tiene clave propia (nombre, recordatorio, siempre…);
+    las genéricas que parecen trabajo se eliminan. Devuelve cuántas quitó."""
+    destino = ruta or PREFERENCIAS
+    prefs = leer_json(destino, {})
+    if not isinstance(prefs, dict):
+        return 0
+    limpias: dict[str, Any] = {}
+    quitadas = 0
+    for clave, valor in prefs.items():
+        texto = valor if isinstance(valor, str) else json.dumps(valor, ensure_ascii=False)
+        generica = clave == "preferencia" or bool(re.fullmatch(r"preferencia_\d+", str(clave)))
+        if generica and (clave == "preferencia" or _es_pedido_de_trabajo(texto)):
+            quitadas += 1
+            continue
+        limpias[clave] = valor
+    if quitadas:
+        escribir_json(destino, limpias)
+    return quitadas
 
 
 def _preferencias_para_sistema() -> str:
@@ -522,18 +557,25 @@ def _reflejar_en_mac(direccion: str, texto: str) -> None:
         pass
 
 
-def decir(texto: str, modelo: str = "") -> None:
+def decir(texto: str, modelo: str = "", destino: Optional[str] = None) -> None:
     """Envía un mensaje simple usando el nuevo mensajero del canal (plantilla respuesta).
-    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje)."""
-    texto = _para_telegram(texto)
+    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje).
+
+    CAN1130G: si el aviso es técnico (sesión, reintento, cola, reinicio, accesos, la Mac…)
+    va al Mando, nunca al chat de diseño. Se decide por el texto ORIGINAL, antes del filtro
+    de voz (que quita justamente esas palabras). `destino` permite forzarlo."""
+    original = str(texto or "")
+    texto = _para_telegram(original)
     if modelo and "— Audiovisual y diseño" not in texto:
         texto = "%s\n\n— Audiovisual y diseño · %s" % (texto, modelo)
+    if destino is None:
+        destino = DESTINO_TECNICO if _es_tecnico(original) else DESTINO_DISENO
     # Dividir en chunks de 600 caracteres (límite del canal)
     LIMITE = 600
     for i in range(0, max(len(texto), 1), LIMITE):
         chunk = texto[i:i + LIMITE]
         tarjeta = respuesta("", chunk)
-        enviar(tarjeta)
+        enviar(tarjeta, destino=destino)
 
 
 def subir(ruta: str, nombre: str) -> str:
@@ -1715,6 +1757,69 @@ def _atender_respuesta_corta(texto: str, update_id: int) -> bool:
     return True
 
 
+# CAN1130G: un caso parado más de 24 h recibe UN aviso en el chat de diseño (plantilla ⚠️).
+HORAS_CASO_BLOQUEADO = 24
+CASOS_AVISADOS_NOMBRE = "casos_bloqueados_avisados.json"
+
+
+def _epoch_de(fecha: Any) -> float:
+    """Convierte «AAAA-MM-DDTHH:MM:SS» a epoch local; 0 si no se entiende."""
+    if isinstance(fecha, (int, float)):
+        return float(fecha)
+    try:
+        return time.mktime(time.strptime(str(fecha), "%Y-%m-%dT%H:%M:%S"))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _ultimo_movimiento(caso: dict[str, Any]) -> float:
+    """La marca más reciente del caso: `actualizado` o el último evento del historial."""
+    marcas = [_epoch_de(caso.get("actualizado"))]
+    for evento in caso.get("historial") or []:
+        if isinstance(evento, dict):
+            marcas.append(_epoch_de(evento.get("fecha")))
+    return max(marcas or [0.0])
+
+
+def casos_bloqueados(casos: list[dict[str, Any]], ahora: Optional[float] = None,
+                     horas: int = HORAS_CASO_BLOQUEADO) -> list[dict[str, Any]]:
+    """PURA. Casos que llevan más de `horas` sin moverse y aún esperan algo (ni listos ni en pausa)."""
+    ahora = time.time() if ahora is None else ahora
+    corte = ahora - horas * 3600
+    return [c for c in casos or []
+            if isinstance(c, dict) and c.get("estado") not in ("listo", "descartado", "pausa")
+            and 0 < _ultimo_movimiento(c) <= corte]
+
+
+def avisar_casos_bloqueados(ahora: Optional[float] = None, ruta: Optional[str] = None,
+                            avisados_ruta: Optional[str] = None,
+                            enviar_fn: Optional[Any] = None) -> int:
+    """Avisa UNA vez, en el chat de diseño, de cada caso parado más de 24 h. Devuelve cuántos avisó."""
+    ruta_avisados = avisados_ruta or os.path.join(DIR, CASOS_AVISADOS_NOMBRE)
+    avisados = leer_json(ruta_avisados, {})
+    avisados = dict(avisados) if isinstance(avisados, dict) else {}
+    nuevos = 0
+    for caso in casos_bloqueados(CC.cargar(ruta), ahora):
+        numero = CC._numero(caso)
+        if numero <= 0 or str(numero) in avisados:
+            continue
+        tarjeta = no_pude("el caso #%d lleva más de 24 h parado" % numero,
+                          "espera una decisión tuya para seguir",
+                          "lo dejo en pausa hasta que me digas")
+        raiz = caso.get("mensaje_raiz")
+        if isinstance(raiz, int):
+            tarjeta.reply_to_message_id = raiz
+        if enviar_fn is not None:
+            enviar_fn(tarjeta)
+        else:
+            enviar(tarjeta, destino=DESTINO_DISENO)
+        avisados[str(numero)] = time.time()
+        nuevos += 1
+    if nuevos:
+        escribir_json(ruta_avisados, avisados)
+    return nuevos
+
+
 _COND = re.compile(r"\b(env[ií]a(?:me)?|m[aá]nda(?:me)?)\b.{0,40}\bantes\b", re.I | re.S)
 _CONJUNTO = re.compile(r"\b(desarroll\w+|d[eé]jame|vamos a)\b.{0,80}\b(juntos|por este canal)\b|"
                        r"\benv[ií]ame todo\b.{0,60}\b(canal|descriptivamente)\b", re.I | re.S)
@@ -2166,6 +2271,10 @@ def recibir(upd: dict[str, Any]) -> None:
 def escuchar() -> None:
     offset = leer_json(ESTADO, {}).get("offset", 0)
     while True:
+        try:
+            avisar_casos_bloqueados()
+        except Exception:
+            log("avisar_casos_bloqueados falló", traceback.format_exc()[-500:])
         r = tg("getUpdates", {"timeout": 50, "offset": offset,
                               "allowed_updates": json.dumps(["message", "callback_query"])}, 75)
         if not r.get("ok"):
@@ -2963,6 +3072,13 @@ def main() -> None:
             CC.sembrar_banco()
     except Exception as e:  # noqa: BLE001
         log("CAN1130B: no pude sembrar casos o ideas:", e)
+    # CAN1130G: limpia las preferencias genéricas que en realidad eran pedidos de trabajo.
+    try:
+        quitadas = limpiar_preferencias_mal_guardadas()
+        if quitadas:
+            log("CAN1130G: %d preferencia(s) mal guardada(s) limpiada(s)" % quitadas)
+    except Exception as e:  # noqa: BLE001 — nunca impide arrancar el bot
+        log("CAN1130G: no pude limpiar preferencias:", e)
     # PET1130B: las que quedaron en «fallida» vuelven como encargo y avisan; nunca se pierden.
     reencolar_fallidas()
     for x in leer_json(COLA, []):

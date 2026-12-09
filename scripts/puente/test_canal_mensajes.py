@@ -41,6 +41,11 @@ from canal_mensajes import (
     PALABRAS_PROHIBIDAS,
     MENSAJES_ENVIADOS,
     CANAL_DIR,
+    aviso_tecnico,
+    aviso_diseno,
+    DESTINO_DISENO,
+    DESTINO_TECNICO,
+    TECNICOS_LOG,
 )
 
 
@@ -302,6 +307,139 @@ class TestIntegracion:
             r3 = enviar(t3)
             assert r3 is not None
             assert mock_tg.call_count == 3
+
+
+class TestTecnicoConPalabrasCompletas:
+    """CAN1130G §10.5: detectar lo técnico sin falsos positivos por subcadena."""
+
+    def test_detecta_avisos_tecnicos(self):
+        for texto in (
+            "La sesión caducó y no se pudo renovar",
+            "El servicio se reinicia solo",
+            "Sin acceso al cuaderno: 401",
+            "La Mac no responde",
+            "Retiro de la cola tras 24 h",
+            "Reintento en cinco minutos",
+            "El orquestador falló",
+        ):
+            assert _es_tecnico(texto), texto
+
+    def test_no_marca_texto_de_diseno(self):
+        for texto in (
+            "Hola Maggasukha, el guion está listo",
+            "Colaboramos en el vídeo del caso #2",
+            "El caso #2 pasó de Idea a Guion",
+            "Propuesta enviada a Maggasukha",
+        ):
+            assert not _es_tecnico(texto), texto
+
+
+class TestDestinos:
+    """CAN1130G §10.5: lo técnico va al Mando; lo del caso se queda en diseño."""
+
+    def _chat_de(self, mock_tg):
+        payload = mock_tg.call_args[0][1]
+        return payload["chat_id"]
+
+    def test_aviso_tecnico_siempre_al_mando(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            aviso_tecnico("Todo listo, sin palabras internas")
+            assert self._chat_de(mock_tg) == "654321"
+
+    def test_aviso_diseno_se_queda_en_diseno(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            aviso_diseno("Caso #2: guion aprobado")
+            assert self._chat_de(mock_tg) == "123456"
+
+    def test_enviar_respeta_destino_explicito(self):
+        t = respuesta("", "Caso #2 avanzó")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            enviar(t, destino=DESTINO_TECNICO)
+            assert self._chat_de(mock_tg) == "654321"
+
+    def test_tecnico_sin_mando_no_cae_en_diseno(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("TELEGRAM_MANDO_CHAT_ID", raising=False)
+        monkeypatch.setattr("canal_mensajes.ENV", {})
+        monkeypatch.setattr("canal_mensajes.TECNICOS_LOG", str(tmp_path / "tecnicos.log"))
+        with patch("canal_mensajes.tg") as mock_tg:
+            r = aviso_tecnico("La sesión caducó")
+            assert r is None
+            assert mock_tg.call_count == 0
+        assert (tmp_path / "tecnicos.log").exists()
+
+
+class TestDecirEnrutaTecnico:
+    """CAN1130G §10.5: `decir` decide por el texto original, antes de quitar la jerga."""
+
+    def test_tecnico_va_al_mando_aunque_el_filtro_quite_las_palabras(self, monkeypatch):
+        import peticiones_telegram as P
+        llamadas = []
+        monkeypatch.setattr(P, "enviar", lambda tarjeta, **kw: llamadas.append(kw))
+        P.decir("La Mac no responde: retiro de la cola tras 24 h")
+        assert llamadas
+        assert llamadas[0].get("destino") == DESTINO_TECNICO
+
+    def test_diseno_se_queda_en_diseno(self, monkeypatch):
+        import peticiones_telegram as P
+        llamadas = []
+        monkeypatch.setattr(P, "enviar", lambda tarjeta, **kw: llamadas.append(kw))
+        P.decir("El caso #2 pasó de Idea a Guion")
+        assert llamadas
+        assert llamadas[0].get("destino") == DESTINO_DISENO
+
+
+class TestCasosBloqueados:
+    """CAN1130G: un caso parado más de 24 h avisa UNA vez y en el chat de diseño."""
+
+    def _caso(self, numero, estado, fecha):
+        return {"id": str(numero), "nombre": "Caso %s" % numero, "estado": estado,
+                "falta": "una decisión", "historial": [{"fecha": fecha}]}
+
+    def test_solo_los_parados(self):
+        import peticiones_telegram as P
+        ahora = 1_000_000.0
+        parado = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(ahora - 25 * 3600))
+        movido = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(ahora - 3600))
+        casos = [self._caso(2, "trabajo", parado), self._caso(3, "trabajo", movido),
+                 self._caso(4, "listo", parado), self._caso(5, "pausa", parado)]
+        assert [c["id"] for c in P.casos_bloqueados(casos, ahora=ahora)] == ["2"]
+
+    def test_avisa_una_sola_vez_y_en_diseno(self, tmp_path):
+        import peticiones_telegram as P
+        ahora = time.time()
+        parado = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(ahora - 25 * 3600))
+        ruta = tmp_path / "expedientes.json"
+        ruta.write_text(json.dumps({"casos": [self._caso(2, "trabajo", parado)]}), encoding="utf-8")
+        avisados = tmp_path / "avisados.json"
+        enviados = []
+        n1 = P.avisar_casos_bloqueados(ahora=ahora, ruta=str(ruta),
+                                       avisados_ruta=str(avisados), enviar_fn=enviados.append)
+        n2 = P.avisar_casos_bloqueados(ahora=ahora, ruta=str(ruta),
+                                       avisados_ruta=str(avisados), enviar_fn=enviados.append)
+        assert (n1, n2) == (1, 0)
+        assert len(enviados) == 1
+        assert "⚠️" in enviados[0].texto and "24" in enviados[0].texto
+        assert not _es_tecnico(enviados[0].texto)
+
+
+class TestPreferenciasMalGuardadas:
+    """CAN1130G: las preferencias genéricas que eran pedidos de trabajo se limpian."""
+
+    def test_limpia_la_generica_y_conserva_las_buenas(self, tmp_path):
+        import peticiones_telegram as P
+        ruta = tmp_path / "preferencias.json"
+        P.escribir_json(str(ruta), {"preferencia": "Enviame antes la idea para validar",
+                                    "nombre": "Maggasukha",
+                                    "recordatorio": "revisa el guion"})
+        quitadas = P.limpiar_preferencias_mal_guardadas(str(ruta))
+        datos = P.leer_json(str(ruta), {})
+        assert quitadas == 1
+        assert "preferencia" not in datos
+        assert datos["nombre"] == "Maggasukha"
+        assert datos["recordatorio"] == "revisa el guion"
 
 
 if __name__ == "__main__":

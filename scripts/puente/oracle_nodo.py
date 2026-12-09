@@ -2207,6 +2207,8 @@ SERVICIO_PETICIONES = "starseed-peticiones-telegram"
 ARCHIVOS_PETICIONES = ("peticiones_telegram.py", "peticiones_reglas.py", "peticiones_encargos.py",
                        "peticiones_productor.py", "peticiones_notebooklm.py", "peticiones_llm.py",
                        "peticiones_clientes.py", "peticiones_alcance.py", "peticiones_sintesis_respaldo.py")
+# CAN1130G: el bot importa estos módulos; si cambian, hay que reiniciarlo igual que un peticiones_*.
+ARCHIVOS_MENSAJERIA = ("canal_mensajes.py", "canal_casos.py", "canal_estilo.py", "canal_direccion.py")
 
 
 def plan_desplegar_bots():
@@ -2304,12 +2306,14 @@ def peticiones(aplicar=False):
 
 
 def _archivos_peticiones_cambiaron(archivos_cambiados):
-    """PURA. True si alguno de los archivos cambiados afecta a peticiones_*.py."""
+    """PURA. True si cambió un peticiones_*.py o un módulo del canal que importa el bot."""
     for a in archivos_cambiados:
         a = a.strip()
         if not a:
             continue
         base = os.path.basename(a)
+        if base in ARCHIVOS_MENSAJERIA:
+            return True
         if base.startswith("peticiones_") and base.endswith(".py"):
             return True
     return False
