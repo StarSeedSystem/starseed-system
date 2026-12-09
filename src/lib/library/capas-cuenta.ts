@@ -5,19 +5,28 @@
 export interface CapaCuenta {
   id: string;
   nombre: string;
-  manifiestoUrl: string; // URL al JSON con la estructura (categorías/proyectos/etapas/archivos)
+  manifiestoUrl: string;
   tipo: "maggabox" | "drive" | "ambas" | "difiere";
-  ultimaSinc: string; // ISO
+  ultimaSinc: string;
 }
 
-/** Obtiene las capas registradas para el usuario actual. */
+export interface PunteroCapa {
+  id: string;
+  nombre: string;
+  nodo: string;
+  rutaRelativa: string;
+  driveId: string;
+  canal: string;
+}
+
 export async function fetchCapasCuenta(userId: string): Promise<CapaCuenta[]> {
-  // Punteros a entidad_state(user:<uid>,'library-capas')
-  // Simulado por ahora hasta cableado real
   return [];
 }
 
-/** Valida la estructura de un manifiesto de capa. */
+export async function registrarPunteroCapa(userId: string, puntero: PunteroCapa): Promise<void> {
+  // TODO: entidad_state(user:<uid>,'library-capas')
+}
+
 export function validarManifiesto(data: any): boolean {
   if (!data || typeof data !== "object") return false;
   return Array.isArray(data.categorias);
