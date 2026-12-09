@@ -1,0 +1,34 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "MGP1209-57EA08",
+   "ola": "MetaGenesis · que lo integrado llegue a producción",
+   "titulo": "Puerta de publicación en rojo: pruebas del puente en rojo",
+   "archivos": [
+    "scripts/puente/test_canales_nombres.py",
+    "scripts/puente/test_sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "origen": "metagenesis",
+   "sha_rojo": "d27907125742",
+   "prompt": "NOTA DE METAGENESIS (2026-12-09 05:42): la autopublicación lleva más de 60 min frenada en d2790712 por «pruebas del puente en rojo» y ningún commit nuevo lo ha arreglado. Esta es la salida de la puerta (recortada):\n```\nles_y_el_mismo_titulo_en_cada_entorno)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_canales_nombres.py\", line 115, in test_chats_declara_los_tres_canales_y_el_mismo_titulo_en_cada_entorno\n    self.assertEqual(set(datos[\"entornos\"][entorno][\"canales\"]), set(CANONICOS), entorno)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Items in the first set but not the second:\n'contactos' : claude\n\n======================================================================\nFAIL: test_chats_declara_los_tres_canales_en_cada_entorno (test_sincronizador_direccion.TestNombresCanales.test_chats_declara_los_tres_canales_en_cada_entorno)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_sincronizador_direccion.py\", line 456, in test_chats_declara_los_tres_canales_en_cada_entorno\n    self.assertEqual(set(canales), {\"principal\", \"general\", \"audiovisual\"})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Items in the first set but not the second:\n'contactos'\n\n----------------------------------------------------------------------\nRan 9073 tests in 556.553s\n\nFAILED (failures=2, skipped=13, expected failures=4)\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 49730)>\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 49740)>\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 49744)>\n\n```\nArregla la CAUSA en estos archivos: el código si la prueba describe bien lo que debe pasar, o la prueba si quedó desfasada respecto a un cambio intencionado (dilo en el mensaje del commit). No toques autopublicar.py, produccion_puertas.py ni el escáner de secretos; no relajes ni borres una prueba para que pase; nada de claves en el código. Comprueba con: `python3 -m unittest scripts/puente/test_canales_nombres.py scripts/puente/test_sincronizador_direccion.py`."
+  },
+  {
+   "id": "CLR1208C",
+   "ola": "cloudroom-1208",
+   "titulo": "Medios y créditos: resumen puro para Genesis (Cloudroom, Codex, Claude, Oracle)",
+   "archivos": [
+    "src/lib/mando/medios-credito.ts",
+    "src/lib/mando/__tests__/medios-credito.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea src/lib/mando/medios-credito.ts: módulo PURO (sin fs, sin fetch, sin React, sin Node) que recibe {medidores, registro, progreso} con formas DESCONOCIDAS (unknown) y devuelve un resumen tipado.\n\nTIPOS:\n- FilaMedio: {id,nombre,plan,etiqueta,usadoPct,reinicia,fuente,ok,obsoleto}\n- MediosCredito: {medios: FilaMedio[], cloudroom: DetalleCloudroom|null}\n- DetalleCloudroom: {creditos: {usado,limite,restante,pct,reinicia,extra}|null, ritmoPorDia:number|null, diasRestantes:number|null, porTarea:{tarea,ola,harness,modelo,creditos,resultado}[], catalogo:{harness,modelos:number}[], ultimos7:number|null, antes7:number|null, fuente:string, ok:boolean, error:string|null}\n\nREGLAS:\n- `medidores` es Record<string, unknown>; por cada entrada con id y ventanas[0] construye FilaMedio (usadoPct numérico, reinicia string|null, ok/obsoleto boolean, fuente string). Incluye claude, codex, oracle y cloudroom si están.\n- Cloudroom: si `extras.creditos` existe (lo escribirá el medidor de Python: usado/limite/restante/pct/reinicia/extra/dias/por_hilo/ultimos7/antes7) úsalo; si no, cae a la ventana `creditos_cloud` o a `cloudroom_30d` y marca la fuente como estimación (\"estimado por hilos\").\n- `porTarea`: cruza `extras.creditos.por_hilo` con `registro` (hilo -> tarea/ola/harness/modelo) y con `progreso` (estado -> resultado: commit/hecho=integrada, bloqueada=bloqueada, fallo*=fallo, pendiente/reasignada=pendiente; sin entrada=desconocido).\n- `catalogo`: de `extras.agentes` [{harness, modelos[]}] -> {harness, modelos: length}.\n- `ritmoPorDia` = floor(restante / días hasta reinicia) si hay fecha válida y restante>0; si no, null. `diasRestantes` = ceil((reinicia-ahora)/86400000) o null.\n- Sin datos -> null/[] y ok=false; NUNCA lances. Prohibido `any`: usa `unknown` y guardas; sin imports de Node/React.\n\nPRUEBAS en src/lib/mando/__tests__/medios-credito.test.ts con `import { describe, it, expect } from \"vitest\"`: 1) forma real (cloudroom 151/1000, reinicia 24-12, un hilo con tarea) -> cifras y porTarea; 2) sin cloudroom -> cloudroom null y medios con claude/codex/oracle; 3) datos corruptos (strings, null, arrays) -> no lanza y ok=false; 4) `por_hilo` sin match -> tarea vacía. Sin `vi.mock`.\n\nCriterio: `npx vitest run src/lib/mando/__tests__/medios-credito.test.ts` en verde; `npx tsc --noEmit` sin errores nuevos. ≤120 líneas por archivo."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CLR1208C"
+  ]
+ }
+}
