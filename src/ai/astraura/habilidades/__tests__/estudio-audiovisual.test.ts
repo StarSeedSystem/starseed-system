@@ -3,6 +3,8 @@ import {
   HABILIDADES_ESTUDIO_AUDIVISUAL,
   obtenerHerramienta,
   estudioAudiovisual,
+  comoCapacidadEstudioAudiovisual,
+  ATRIBUCIONES_ESTUDIO_AUDIVISUAL,
 } from "../estudio-audiovisual";
 
 const INTENCIONES_PRUEBA = [
@@ -14,6 +16,12 @@ const INTENCIONES_PRUEBA = [
   { intencion: "efectos de sonido sincronizados", esperadoId: "mmaudio" },
   { intencion: "música instrumental para video", esperadoId: "ace-step" },
   { intencion: "desglose de video de referencia HeyGen", esperadoId: "reverse-any-video" },
+  { intencion: "estilo de cine cinematográfico con lemo-opuscar", esperadoId: "lemo-opuscar" },
+  { intencion: "estilo de cine estilo neo-noir lemo", esperadoId: "lemo-opuscar" },
+  { intencion: "físicas 3D en la web con rapier", esperadoId: "react-three-rapier" },
+  { intencion: "demo de pantalla con openscreen", esperadoId: "openscreen" },
+  { intencion: "recortar persona del fondo con rvm", esperadoId: "rvm-matting" },
+  { intencion: "primer corte A-roll rough cut", esperadoId: "rough-cut" },
 ];
 
 describe("estudio-audiovisual", () => {
@@ -57,6 +65,33 @@ describe("estudio-audiovisual", () => {
     it("asigna restricción previz a mmaudio", () => {
       const mmaudio = estudioAudiovisual("mmaudio efectos sonido");
       expect(mmaudio?.restriccion).toBe("previz");
+    });
+  });
+
+  describe("comoCapacidadEstudioAudiovisual", () => {
+    it("genera SkillCapability con los campos requeridos", () => {
+      const lemo = HABILIDADES_ESTUDIO_AUDIVISUAL[0];
+      const tarjeta = comoCapacidadEstudioAudiovisual(lemo, "tarjeta");
+      expect(tarjeta.id).toBe(lemo.id);
+      expect(tarjeta.label).toBe(lemo.nombre);
+      expect(tarjeta.systemPrompt).toContain(lemo.tarjeta);
+      expect(tarjeta.rutaCompleta).toBe(lemo.rutaCompleta);
+    });
+
+    it("genera resumen con el texto correcto", () => {
+      const manim = HABILIDADES_ESTUDIO_AUDIVISUAL.find(h => h.id === "manim")!;
+      const resumen = comoCapacidadEstudioAudiovisual(manim, "resumen");
+      expect(resumen.systemPrompt).toContain(manim.resumen);
+    });
+  });
+
+  describe("ATRIBUCIONES_ESTUDIO_AUDIVISUAL", () => {
+    it("contiene atribuciones para todas las herramientas principales", () => {
+      expect(ATRIBUCIONES_ESTUDIO_AUDIVISUAL).toHaveProperty("lemo-opuscar");
+      expect(ATRIBUCIONES_ESTUDIO_AUDIVISUAL).toHaveProperty("manim");
+      expect(ATRIBUCIONES_ESTUDIO_AUDIVISUAL).toHaveProperty("blender-mcp");
+      expect(ATRIBUCIONES_ESTUDIO_AUDIVISUAL).toHaveProperty("reverse-any-video");
+      expect(ATRIBUCIONES_ESTUDIO_AUDIVISUAL).toHaveProperty("higgsfield");
     });
   });
 });
