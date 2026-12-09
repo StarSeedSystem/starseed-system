@@ -120,4 +120,88 @@ describe("medidor creditos", () => {
     const d2 = detalleDeMedidor("creditos", { creditosPago: conSaldo }, ahora);
     expect(d2.filas[2]?.ficha?.find((f) => f.etiqueta === "Saldo")?.valor).toBe("7,50 USD");
   });
+
+  it("Cloudroom con extras añade texto de uso a textoExtras y a porque", () => {
+    const ahora = Date.parse("2026-10-06T18:05:00-06:00");
+    const conCloudroom = {
+      ...ejemplo,
+      medidores: {
+        ...ejemplo.medidores,
+        cloudroom: {
+          id: "cloudroom",
+          proveedor: "cloudroom",
+          nombre: "Cloudroom",
+          tipo: "plan",
+          plan: "gratis",
+          ventanas: [
+            { id: "cloudroom_30d", etiqueta: "Agentes en la nube (30 días): 21/79", usado_pct: 26.6, reinicia: null },
+            { id: "local", etiqueta: "Agentes locales: sin límite", usado_pct: 0, reinicia: null },
+          ],
+          saldo: null,
+          extras: {
+            resumen: {
+              usados: 21,
+              quedan: 79,
+              entregados: 0,
+              olvidados: 13,
+              sin_registro: 8,
+              por_harness: { "nvidia/minimax-m3.1-flash": 15, "pi": 6 },
+              por_modelo: { "minimax-m3.1-flash": 20, "qwen3-coder-plus": 1 },
+            },
+            libro_hilos: [
+              { hilo: "hilo-001", tarea: "CRD1209A", creado: "2026-12-01T10:00:00Z", harness: "nvidia/minimax-m3.1-flash", modelo: "minimax-m3.1-flash", estado: "terminado", final: "traida", de_metagenesis: true, entrego: true, gasto: 1, sin_registro: false },
+              { hilo: "hilo-002", tarea: "CRD1209B", creado: "2026-12-02T14:30:00Z", harness: "pi", modelo: "qwen3-coder-plus", estado: "olvidado", final: "olvidada", de_metagenesis: false, entrego: false, gasto: 1, sin_registro: true },
+              { hilo: "hilo-003", tarea: "CRD1209C", creado: "2026-12-03T09:15:00Z", harness: "nvidia/minimax-m3.1-flash", modelo: "minimax-m3.1-flash", estado: "vivo", final: null, de_metagenesis: false, entrego: false, gasto: 1, sin_registro: true },
+            ],
+            cuenta: true,
+            agentes: [{ harness: "nvidia/minimax-m3.1-flash", modelo: "minimax-m3.1-flash" }],
+            agentes_nube_ciclo: 21,
+            hilos_total: 35,
+          },
+          fuente: "cloudroom.dev",
+          leido: "2026-10-06T18:05:00-06:00",
+          ok: true,
+          obsoleto: false,
+          error: null,
+          enlace: "https://cloudroom.dev",
+        },
+      },
+    };
+    const detalle = detalleDeMedidor("creditos", { creditosPago: conCloudroom }, ahora);
+    expect(detalle.filas).toHaveLength(3);
+    const cloudroom = detalle.filas.find(f => f.id === "cloudroom");
+    expect(cloudroom?.estado).toBe("ok");
+    expect(cloudroom?.porque).toBe("26.6 % cloudroom_30d · 21/79 · 13 olvidados · 8 sin registro local");
+    expect(cloudroom?.ficha?.find(f => f.etiqueta === "Cupo")).toBeUndefined();
+  });
+
+  it("Cloudroom sin extras no muestra texto de uso inventado", () => {
+    const ahora = Date.parse("2026-10-06T18:05:00-06:00");
+    const sinExtras = {
+      ...ejemplo,
+      medidores: {
+        ...ejemplo.medidores,
+        cloudroom: {
+          id: "cloudroom",
+          proveedor: "cloudroom",
+          nombre: "Cloudroom",
+          tipo: "plan",
+          plan: "gratis",
+          ventanas: [
+            { id: "cloudroom_30d", etiqueta: "Agentes en la nube (30 días): 21/79", usado_pct: 26.6, reinicia: null },
+            { id: "local", etiqueta: "Agentes locales: sin límite", usado_pct: 0, reinicia: null },
+          ],
+          saldo: null,
+          fuente: "cloudroom.dev",
+          leido: "2026-10-06T18:05:00-06:00",
+          ok: true,
+          obsoleto: false,
+          error: null,
+        },
+      },
+    };
+    const detalle = detalleDeMedidor("creditos", { creditosPago: sinExtras }, ahora);
+    const cloudroom = detalle.filas.find(f => f.id === "cloudroom");
+    expect(cloudroom?.porque).toContain("26.6 % cloudroom_30d");
+  });
 });

@@ -33,7 +33,7 @@ import { DONDE_DIRECCION, TEXTO_DIRECCION, VIDA_DIRECCION_MIN, vistaDireccion } 
 import type { EnMarcha } from "./en-marcha";
 import { DONDE_CLOUDROOM, TEXTO_CLOUDROOM } from "./agentes-cloudroom";
 import { DONDE_ORACLE, TEXTO_ORACLE } from "./agentes-oracle";
-import { estadoCreditos, type DocCreditos } from "./creditos-pago-tipos";
+import { estadoCreditos, type DocCreditos, tipoFichaCloudroom, leerCloudroomExtras, type CloudroomExtras, type CloudroomHilo } from "./creditos-pago-tipos";
 // GEM1119D · Los créditos completos de Antigravity (`agy`) también se miden en el pulso.
 import { detalleAntigravity, resumirAntigravity, type ResumenAntigravity } from "./creditos-antigravity";
 import {
