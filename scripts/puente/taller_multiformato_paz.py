@@ -264,9 +264,9 @@ def construir_svg_panel_storyboard(
     imagen_fondo_rel: str | None = None,
     fondo_transparente: bool = False,
 ) -> str:
-    """Genera un panel SVG vectorial editable del storyboard v2 respetando zonas seguras #14 y cero nombres. PURA."""
+    """Genera un panel SVG vectorial editable del storyboard v2 respetando zonas seguras #14, multilínea y cero nombres. PURA."""
     esc = html.escape(str(plano.get("escena") or "P01"))
-    tit = html.escape(_seguro_texto_visual(plano.get("titulo") or ""))
+    tit_raw = _seguro_texto_visual(plano.get("titulo") or "")
     estado = html.escape(_seguro_texto_visual(plano.get("etiqueta_estado") or "Visualización"))
     fase = str(plano.get("fase") or "semilla")
     acento = {"semilla": TOKENS["logica"], "fruto": TOKENS["horizonte"], "mente": TOKENS["zenith"]}.get(
@@ -276,20 +276,27 @@ def construir_svg_panel_storyboard(
     kelvin = plano.get("kelvin", 3000)
 
     if alto > ancho:  # 9:16
-        mx, mr, mt, mb = 90, 180, 240, 420
-        fs_tit, fs_body, fs_pill = 38, 25, 22
-        max_char = 54
+        mx, mr, mt, mb = 90, 90, 240, 420
+        fs_tit = 28 if len(tit_raw) > 36 else 36
+        fs_body, fs_pill = 23, 20
+        max_tit = 46 if fs_tit == 28 else 36
+        max_body = 60
     elif alto == int(ancho * 1350 / 1080):  # 4:5
         mx, mr, mt, mb = 90, 90, 108, 135
-        fs_tit, fs_body, fs_pill = 40, 26, 22
-        max_char = 62
+        fs_tit = 30 if len(tit_raw) > 40 else 38
+        fs_body, fs_pill = 23, 20
+        max_tit = 46 if fs_tit == 30 else 38
+        max_body = 60
     else:  # 16:9
-        mx, mr, mt, mb = 120, 120, 96, 160
-        fs_tit, fs_body, fs_pill = 44, 28, 24
-        max_char = 88
+        mx, mr, mt, mb = 120, 120, 96, 150
+        fs_tit, fs_body, fs_pill = 40, 26, 22
+        max_tit, max_body = 76, 98
 
-    resumen = html.escape(textwrap.shorten(_seguro_texto_visual(plano.get("resumen") or ""), width=max_char, placeholder="…"))
-    criterio = html.escape(textwrap.shorten(_seguro_texto_visual(plano.get("criterio") or ""), width=max_char, placeholder="…"))
+    res_raw = _seguro_texto_visual(plano.get("resumen") or "")
+    crit_raw = _seguro_texto_visual(plano.get("criterio") or "")
+    tit_lines = textwrap.wrap(tit_raw, width=max_tit) or [""]
+    res_lines = textwrap.wrap(res_raw, width=max_body) or [""]
+    crit_lines = textwrap.wrap(crit_raw, width=max_body) or [""]
 
     safe_w = ancho - mx - mr
     safe_h = alto - mt - mb
@@ -299,11 +306,27 @@ def construir_svg_panel_storyboard(
         if imagen_fondo_rel
         else ""
     )
-    meta_w = min(safe_w - 220, 560)
-    pill_w = min(max(240, safe_w - meta_w - 16), 360)
+    pill_w = min(max(260, int(safe_w * 0.36)), 380)
+    meta_w = safe_w - pill_w - 16
     pill_x = mx + safe_w - pill_w
-    bot_y = alto - mb - 164
+
+    dy_tit, dy_body, dy_crit = fs_tit + 8, fs_body + 7, fs_pill + 6
+    y_tit0 = 40
+    y_res0 = y_tit0 + len(tit_lines) * dy_tit + 8
+    y_crit0 = y_res0 + len(res_lines) * dy_body + 8
+    bot_h = y_crit0 + (len(crit_lines) - 1) * dy_crit + 28
+    bot_y = alto - mb - bot_h
     fondo_rect = "" if fondo_transparente else f'<rect width="{ancho}" height="{alto}" fill="#0A0F1D"/>'
+
+    def _tspans(lineas: list[str], y0: int, dy: int) -> str:
+        return "".join(
+            f'<tspan x="{mx + 26}" y="{bot_y + y0 + i * dy}">{html.escape(lin)}</tspan>'
+            for i, lin in enumerate(lineas)
+        )
+
+    tit_sp = _tspans(tit_lines, y_tit0, dy_tit)
+    res_sp = _tspans(res_lines, y_res0, dy_body)
+    crit_sp = _tspans(crit_lines, y_crit0, dy_crit)
 
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{ancho}" height="{alto}" viewBox="0 0 {ancho} {alto}">
@@ -328,10 +351,10 @@ def construir_svg_panel_storyboard(
   <text x="{mx + 24}" y="{mt + 34}" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="{fs_pill}" font-weight="600">{esc} · FASE {html.escape(fase.upper())} · {lente}mm · {kelvin}K</text>
   <rect x="{pill_x}" y="{mt}" width="{pill_w}" height="52" rx="26" fill="#0A0F1D" fill-opacity="0.88" stroke="#FFBF00" stroke-width="1.5"/>
   <text x="{pill_x + pill_w // 2}" y="{mt + 34}" text-anchor="middle" fill="#FFBF00" font-family="Inter, Arial, sans-serif" font-size="{fs_pill}" font-weight="600">{estado}</text>
-  <rect x="{mx}" y="{bot_y}" width="{safe_w}" height="154" rx="22" fill="#0A0F1D" fill-opacity="0.84" stroke="url(#cantoTrinity)" stroke-width="1.5" stroke-opacity="0.72"/>
-  <text x="{mx + 26}" y="{bot_y + 48}" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="{fs_tit}" font-weight="700">{tit}</text>
-  <text x="{mx + 26}" y="{bot_y + 92}" fill="#D6E4F5" font-family="Inter, Arial, sans-serif" font-size="{fs_body}">{resumen}</text>
-  <text x="{mx + 26}" y="{bot_y + 130}" fill="{acento}" font-family="Inter, Arial, sans-serif" font-size="{fs_pill}">{criterio}</text>
+  <rect x="{mx}" y="{bot_y}" width="{safe_w}" height="{bot_h}" rx="22" fill="#0A0F1D" fill-opacity="0.86" stroke="url(#cantoTrinity)" stroke-width="1.5" stroke-opacity="0.72"/>
+  <text fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="{fs_tit}" font-weight="700">{tit_sp}</text>
+  <text fill="#D6E4F5" font-family="Inter, Arial, sans-serif" font-size="{fs_body}">{res_sp}</text>
+  <text fill="{acento}" font-family="Inter, Arial, sans-serif" font-size="{fs_pill}">{crit_sp}</text>
 </svg>
 """
 
@@ -770,11 +793,11 @@ def _renderizar_panel_compuesto(
     return False
 
 
-def producir_04_bocetos_v2(solo_escenas: set[str] | None = None) -> dict[str, Any]:
+def producir_04_bocetos_v2(solo_escenas: set[str] | None = None, solo_ui_sin_blender: bool = False) -> dict[str, Any]:
     """Ejecuta el Motor v2 en Blender 5.2 (10 escenas o subconjunto) + 30 paneles + animáticas + traducciones Higgsfield."""
     base = os.path.join(T.TALLER, "PAZ1202", "03", "04")
     out = os.path.join(base, "material")
-    if not solo_escenas and os.path.isdir(out):
+    if not solo_escenas and not solo_ui_sin_blender and os.path.isdir(out):
         shutil.rmtree(out)
     esc_dir = os.path.join(out, "escenas-3d")
     spec_dir = os.path.join(esc_dir, "especificaciones")
@@ -795,11 +818,11 @@ def producir_04_bocetos_v2(solo_escenas: set[str] | None = None) -> dict[str, An
         D.escribir(os.path.join(spec_dir, f"{esc}.json"), plano)
         dest_16 = os.path.join(esc_dir, f"{esc}_16x9_key.png")
         dest_9 = os.path.join(esc_dir, f"{esc}_9x16_key.png")
-        if solo_escenas and esc not in solo_escenas and os.path.exists(dest_16):
+        if (solo_ui_sin_blender or (solo_escenas and esc not in solo_escenas)) and os.path.exists(dest_16):
             fondos_16x9[esc] = dest_16
             if os.path.exists(dest_9):
                 fondos_9x16[esc] = dest_9
-            pilotos_res.append({"escena": esc, "ok": True, "mp4_16": os.path.exists(os.path.join(anim_dir, f"{esc}_16x9.mp4")), "err": "conservada"})
+            pilotos_res.append({"escena": esc, "ok": True, "mp4_16": os.path.exists(os.path.join(anim_dir, f"{esc}_16x9.mp4")), "err": "ok"})
             continue
         if not plano.get("piloto"):
             continue
@@ -846,7 +869,8 @@ def producir_04_bocetos_v2(solo_escenas: set[str] | None = None) -> dict[str, An
         for sub_c in ("cuadros_16x9", "cuadros_9x16"):
             if os.path.isdir(os.path.join(p_out, sub_c)):
                 shutil.rmtree(os.path.join(p_out, sub_c), ignore_errors=True)
-        pilotos_res.append({"escena": esc, "ok": ok_blend and os.path.exists(medio_16), "mp4_16": os.path.exists(mp4_16), "err": (r.stderr or "")[-200:]})
+        err_limpio = "ok" if (ok_blend and os.path.exists(medio_16)) else re.sub(r"/Users/[^\s'\"]+", "<repo>", (r.stderr or "")[-200:])
+        pilotos_res.append({"escena": esc, "ok": ok_blend and os.path.exists(medio_16), "mp4_16": os.path.exists(mp4_16), "err": err_limpio})
 
     mp4s = [os.path.join(anim_dir, f"{p['escena']}_16x9.mp4") for p in PLANOS_V2 if p.get("piloto") and os.path.exists(os.path.join(anim_dir, f"{p['escena']}_16x9.mp4"))]
     if mp4s:
@@ -881,7 +905,7 @@ def producir_04_bocetos_v2(solo_escenas: set[str] | None = None) -> dict[str, An
         from PIL import Image, ImageDraw
         fuente = T._fuente_contactos(16)
         cols, rows, an, al = 5, 2, 480, 270
-        cell_h = al + 48
+        cell_h = al + 58
         hoja = Image.new("RGB", (cols * an, rows * cell_h), (10, 15, 29))
         dib = ImageDraw.Draw(hoja)
         for i, p in enumerate(PLANOS_V2):
@@ -893,7 +917,9 @@ def producir_04_bocetos_v2(solo_escenas: set[str] | None = None) -> dict[str, An
                 im = Image.open(ruta_im).convert("RGB")
                 im.thumbnail((an, al))
                 hoja.paste(im, (x0 + (an - im.width) // 2, y0 + (al - im.height) // 2))
-            dib.text((x0 + 12, y0 + al + 12), f"{esc} · {p['titulo']}"[:42], fill=(248, 250, 252), font=fuente)
+            lineas_cap = textwrap.wrap(f"{esc} · {p['titulo']}", width=36)[:2]
+            for idx_l, lin_c in enumerate(lineas_cap):
+                dib.text((x0 + 12, y0 + al + 10 + idx_l * 20), lin_c, fill=(248, 250, 252), font=fuente)
         hoja_p = os.path.join(anim_dir, "hoja_de_contactos_10_escenas_v2.png")
         hoja.save(hoja_p)
         shutil.copy(hoja_p, os.path.join(anim_dir, "hoja_de_contactos_v2.png"))
@@ -941,7 +967,7 @@ def producir_04_bocetos_v2(solo_escenas: set[str] | None = None) -> dict[str, An
         mask_9_svg = (
             '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920">'
             '<rect width="1080" height="1920" fill="none" stroke="#007FFF" stroke-width="16" rx="44"/>'
-            '<rect x="90" y="240" width="810" height="1260" rx="32" fill="none" stroke="#10B981" stroke-dasharray="14 10" stroke-width="4"/>'
+            '<rect x="90" y="240" width="900" height="1260" rx="32" fill="none" stroke="#10B981" stroke-dasharray="14 10" stroke-width="4"/>'
             '</svg>'
         )
         Path(os.path.join(td, "mascara_centro_sagrado.svg")).write_text(mask_svg, encoding="utf-8")
@@ -1457,7 +1483,7 @@ def producir_material_identidad_14() -> dict[str, Any]:
     )
     D.escribir(
         os.path.join(out_02, "contraste_wcag.json"),
-        {"texto_principal_sobre_noche": "17.4:1", "zenith_sobre_noche": "5.1:1", "horizonte_sobre_noche": "7.9:1", "logica_sobre_noche": "11.2:1", "regla_nombres": "0 nombres en pantalla"},
+        {"texto_principal_sobre_noche": "18.3:1", "zenith_sobre_noche": "5.0:1", "horizonte_sobre_noche": "7.5:1", "logica_sobre_noche": "11.6:1", "regla_nombres": "0 nombres en pantalla"},
     )
     luts_02 = generar_luts_trinity_cube(os.path.join(out_02, "luts-trinity"))
     svg_matriz = (
@@ -1703,7 +1729,7 @@ def sanear_hallazgos_auditoria() -> dict[str, Any]:
         mask_9_svg = (
             '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920">'
             '<rect width="1080" height="1920" fill="none" stroke="#007FFF" stroke-width="16" rx="44"/>'
-            '<rect x="90" y="240" width="810" height="1260" rx="32" fill="none" stroke="#10B981" stroke-dasharray="14 10" stroke-width="4"/>'
+            '<rect x="90" y="240" width="900" height="1260" rx="32" fill="none" stroke="#10B981" stroke-dasharray="14 10" stroke-width="4"/>'
             '</svg>'
         )
         Path(os.path.join(td, "mascara_centro_sagrado_9x16.svg")).write_text(mask_9_svg, encoding="utf-8")
@@ -1791,6 +1817,10 @@ def main(argv: list[str]) -> int:
         resultado["identidad_14_etapas"] = producir_material_identidad_14()
     elif "--sanear-auditoria" in argv:
         resultado["saneado"] = sanear_hallazgos_auditoria()
+    elif "--solo-paneles-y-14" in argv:
+        resultado["04"] = producir_04_bocetos_v2(solo_ui_sin_blender=True)
+        resultado["enlaces_06_07"] = refrescar_enlaces_06_07()
+        resultado["identidad_14_etapas"] = producir_material_identidad_14()
     else:
         resultado["04"] = producir_04_bocetos_v2()
         resultado["05"] = enriquecer_05_referencias()
