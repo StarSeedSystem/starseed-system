@@ -57,3 +57,11 @@ Todo código de producto en `src/` se integra exclusivamente mediante cola fuent
   3. **Protomolécula** (`DSP1202D`)
   4. **Lienzo Universal de Creación (`PublicationComposer` / `Canvas2DEditor`)** (`DSP1202E`)
   5. **Pizarras colaborativas** (`DSP1202F`)
+
+---
+
+## 5. Nota de reaplicación de cuarentena (`REAPLICAR-20261202-181000-d1` · 2026-12-09)
+
+La carpeta `/Users/alex/.starseed/cuarentena/20261202-180946` **no existe en este entorno de nube**: el reaplicador seguro `scripts/puente/reaplicar_cuarentena.py` la rechazó con «Carpeta de cuarentena no existe» (exit 1) y no aplicó nada. Además, `main` evolucionó estos archivos con commits posteriores al 02-12 (último en tocar `taller_produccion.py` y `test_taller_produccion.py`: `1733c95e6`, 07-12), por lo que el parche seguro se habría bloqueado como «sustituido por un commit posterior».
+
+No se forzó el parche ni se invirtió nada: el contenido válido que la cuarentena guardaba ya está integrado en `main` (incluida la puerta `sin_nombres_entrega` y sus pruebas), y este documento coincide con lo integrado. La verificación es la prueba existente del taller, no un cambio de comportamiento: `python3 -m pytest scripts/puente/test_taller_produccion.py` → 20 pruebas en verde. Esta nota es el único cambio de la reaplicación. jev: p=— (regla clara; no se consultó).
