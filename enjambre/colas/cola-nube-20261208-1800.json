@@ -1,0 +1,106 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "prioridad": 99,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "CLR1205C-d1",
+   "titulo": "Cloudroom como capacidad real: reutilizar sus hilos, no enfriarse por la Mac y gastar los créditos gratis (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «Cloudroom es una parte importante para los contenedores de los agentes de MetaGenesis… no se está aprovechando como debería y los directores lo están ignorando y no lo están usando correctamente, integrando, conectando y sincronizando todas sus funciones y herramientas con MetaGenesis».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12 21:50, con `room-cli` v180 en la Mac):\n· Créditos gratis: 151 de 1000 usados en 30 días (15 %); en 7 días, 89. El 85 % se pierde sin usar.\n· Tope del plan gratis: 10 hilos de nube NUEVOS al mes, ya gastados (7 los gastó un bucle «Security sweep» con claude-opus-5 que fallaba cada vez; hoy está apagado). Hasta el 24-12 cualquier hilo «pending» responde «HTTP 429: You started 10 new cloud threads this month». Hay 12 hilos «pending» de MetaGenesis esperando en vano.\n· Hay 8 hilos de nube «idle» (ya arrancados) que SÍ se pueden reutilizar. Receta comprobada a mano por la dirección: `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` (si da HTTP 500, se repite una vez), `room-cli vm run --thread HILO '<orden>'` para preparar la rama y los modelos (`~/.pi/agent/models.json`, ver `config/cloudroom-pi-modelos.json`) y `room-cli thread tell HILO \"<encargo>\"`.\n· `room-cli` habla con el servidor local de la app de Cloudroom (127.0.0.1): la app tiene que estar abierta. No la cierres.\n· `~/.starseed/cloudroom-uso.json` tenía «enfriar_motivo: no disponible (TimeoutExpired)»: el medio se enfría porque `room-cli` tarda con la Mac cargada, no porque Cloudroom falle.\n· CLR1201Q-d2 está en main; CLR1201R (rama `ola/CLR1201R`) falla en `test_reutilizar_hilos_existentes_detecta_hilos_terminados`; CLR1205B salió «sin cambios». Lee esas ramas antes de escribir.\n\nQUÉ HACER:\n1) El medio Cloudroom cuenta como capacidad los hilos «idle» reutilizables (no solo hilos nuevos) y reparte tareas en ellos con la receta de arriba, registrando hilo↔tarea en `cloudroom-hilos.json` para que la recogida de siempre (rama, puertas, integración) funcione igual. Un hilo no se reutiliza si su última tarea sigue en marcha.\n2) Un 429 del tope mensual NO se reintenta: se apunta hasta cuándo dura (la fecha viene en el mensaje) y, mientras, el medio vive de los hilos reutilizables. Los hilos «pending» que ya no van a arrancar se devuelven a la cola.\n3) Un `TimeoutExpired` de `room-cli` con la Mac cargada no enfría el medio: se reintenta una vez con más plazo y, si sigue, se enfría 5 min diciendo «la Mac tardó», no «no disponible».\n4) El panel de medios dice la verdad de Cloudroom: créditos usados y libres, hilos reutilizables, hasta cuándo dura el tope, y cuántas tareas lleva hoy.\n5) Pruebas con `room-cli` inyectado: reparto en hilos «idle», 429 mensual, timeout de la Mac, registro hilo↔tarea, hilo ocupado que no se pisa. Documenta la receta en `metagenesis.md`.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\nNOVEDAD (dirección, 05-12 23:55): el A1 YA está inscrito en Cloudroom como máquina `starseed-a1` (proveedor ssh, «connected», demonio como servicio de usuario con linger). Comprobado: `room-cli file list --host <id> <ruta>` lee en él y `room-cli thread spawn --machine starseed-a1 …` está admitido por la CLI (hilos locales: sin tope mensual ni créditos). En esa máquina, de las CLI de proveedor solo está `acp-opencode`; `pi` no. La Maggabox aún no: su Node es 20.19 y `room-runtime` pide 22.19 o más. Cuenta `starseed-a1` como capacidad del medio (respetando su memoria: ~1,6 GB libres) y no lo des por hecho en las pruebas: el estado de las máquinas se inyecta.\n\nNOVEDAD (dirección, 06-12 00:25): la Maggabox TAMBIÉN está inscrita en Cloudroom como máquina `starseed-maggabox` («connected», Node 22.23.5 del usuario en ~/.local/node22, ~1,3 GB de memoria libres, CLI `acp-opencode` presente). Las dos máquinas propias (`starseed-a1` y `starseed-maggabox`) cuentan como capacidad de hilos locales.\n\n## PARTE 1 DE 2 (la dirección dividió CLR1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_lanzar.py, scripts/puente/cloudroom_modelos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CLR1205C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "PRO1130C",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Síntesis: actualizar fichas cada día + inmersión rotativa de un proyecto con plan, opciones y calidad",
+   "archivos": [
+    "scripts/puente/sintesis_produccion.py",
+    "scripts/puente/test_sintesis_produccion.py",
+    "scripts/puente/sintesis_telegram.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130C. Sin repetir ideas (hash normalizado contra banco y ficha). Al chat solo la tarjeta del resumen del día de CAN1130 con el botón «📄 Ficha de #n». Modelos gratuitos o NotebookLM; sin modelo, solo hechos y una línea que lo diga.",
+   "revisor_quitadas": [
+    "PRO1130B"
+   ],
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "prioridad": 96,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "EDI1205A-d3",
+   "titulo": "Edificios · fase E1: el modelo puro (edificio, piso, vínculo, pieza, permiso) y los edificios por defecto (parte 3 de 3)",
+   "archivos": [
+    "src/lib/edificios/__tests__/permisos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee ENTERO `architecture/contrato-edificios-1205.md` (petición de Maggasukha del 05-12) y cúmplelo en su fase E1. Mira cómo están hechos los cerebros (`src/lib/cerebros/`) para seguir el mismo estilo de módulos puros y de guardado.\n\nQUÉ HACER (todo PURO: sin `node:*`, sin red, sin React):\n1) `tipos.ts`: Edificio (dueño de cualquiera de los tipos del contrato §1 y ámbito genesis | poligenesis | metagenesis | libre), Piso (función, carpetas y archivos dinámicos = fuente + formato, piezas ejecutables, permisos, asignación a nodos y neuronas, capa de transmisión, vista 2D | 3D | 4D), Vínculo con tipo (contiene, sincroniza, alimenta, ejecuta, refleja) entre pisos, cerebros, carpetas, archivos y otros edificios.\n2) `modelo.ts`: crear, renombrar, añadir y quitar pisos y vínculos, validar (ids únicos, vínculos sin extremos huérfanos, sin jerarquía impuesta: un piso puede vincularse con cualquiera, ciclos permitidos), y consultas del grafo (vecinos de un piso, pisos por función, pisos de un nodo).\n3) `permisos.ts`: quién ve, edita y ejecuta (público, privado, por grupos); por defecto privado; una pieza ejecutable nunca hereda más permiso que su piso.\n4) `plantillas.ts`: plantillas de piso (contenidos, nodos y servidores, recursos, operaciones, desarrollo, comunidad, libre) y los edificios por defecto de MetaGenesis (los seis pisos del contrato §6), Genesis y PoliGenesis.\n5) `guardado.ts`: serializar y leer con clave versionada y migración desde versiones anteriores (lo guardado nunca se pierde al cambiar el modelo); el almacén se inyecta.\n6) Pruebas de todo lo anterior, incluidos los casos límite (vínculo a un piso borrado, permiso más amplio en una pieza que en su piso, migración de una versión vieja).\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## PARTE 3 DE 3 (la dirección dividió EDI1205A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/edificios/__tests__/permisos.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "EDI1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "EDI1205A-d2"
+   ]
+  },
+  {
+   "id": "REAPLICAR-20261206-011207",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "architecture/espacios-dedicados-1205.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261206-011156. MANIFIESTO.json tiene los detalles.\n\nArchivos: architecture/espacios-dedicados-1205.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261206-011156. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "ola": "DIR1121C",
+   "tipo": "codigo",
+   "prioridad": 50,
+   "id": "REAPLICAR-20261206-001153-d1",
+   "titulo": "Reaplicar cambios de main en cuarentena (6 archivos) (parte 1 de 2)",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/puente/gobernador-recursos.py",
+    "scripts/puente/mcp_director.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261206-001141. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/enjambre/starseed-enjambre.py, scripts/puente/gobernador-recursos.py, scripts/puente/mcp_director.py, scripts/puente/test_mcp_director.py, scripts/puente/espacios_dedicados.py, scripts/puente/test_espacios_dedicados.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261206-001141. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.\n\n## PARTE 1 DE 2 (la dirección dividió REAPLICAR-20261206-001153: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/enjambre/starseed-enjambre.py, scripts/puente/gobernador-recursos.py, scripts/puente/mcp_director.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "REAPLICAR-20261206-001153",
+   "revisor": {
+    "origen": "REAPLICAR-20261206-001153",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "REAPLICAR-20261206-001153-d1",
+   "CLR1205C-d1",
+   "EDI1205A-d3",
+   "REAPLICAR-20261206-011207",
+   "PRO1130C"
+  ]
+ }
+}
