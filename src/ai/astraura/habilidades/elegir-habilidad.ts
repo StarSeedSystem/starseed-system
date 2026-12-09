@@ -1,5 +1,6 @@
 import { HABILIDADES_INGENIERIA } from "@/ai/astraura/skills-ingenieria";
 import type { PreguntaChoice } from "@/lib/jev/decisiones";
+import { HABILIDADES_AUDIOVISUAL as HABILIDADES_AUDIOVISUAL_ORIGINAL } from "./estudio-audiovisual";
 
 /**
  * Elegir habilidad · Laya elige cuál aplica y el tamaño sale de la capa
@@ -50,6 +51,23 @@ const TAMANO_POR_CAPA: Readonly<Record<string, TamanoInyeccion>> = Object.freeze
   profunda: "completa",
   nube: "completa",
 });
+
+/** Mapea HabilidadAudiovisual a HabilidadElegible añadiendo rutaCompleta. */
+function mapearHabilidadAudiovisual(h: typeof HABILIDADES_AUDIOVISUAL_ORIGINAL[0]): HabilidadElegible {
+  return {
+    id: h.id,
+    nombre: h.nombre,
+    cuando: h.cuando,
+    tarjeta: h.tarjeta,
+    resumen: h.resumen,
+    rutaCompleta: `src/ai/astraura/habilidades/estudio-audiovisual.ts`,
+  };
+}
+
+/** Catálogo de 15 habilidades audiovisuales (1 meta + 14 intenciones) adaptado a HabilidadElegible. */
+export const HABILIDADES_AUDIOVISUAL: HabilidadElegible[] = HABILIDADES_AUDIOVISUAL_ORIGINAL.map(
+  mapearHabilidadAudiovisual,
+);
 
 /** Arma la pregunta choice de Laya del punto `habilidad.elegir`: el criterio de
  *  cada opción es el `cuando` de la habilidad, más «ninguna» como salida. */
