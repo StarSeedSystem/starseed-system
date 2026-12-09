@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CRD1209D",
+   "ola": "creditos-cloudroom-1209",
+   "titulo": "Cloudroom: un hilo olvidado se explica y no se repite",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_lanzar.py"
+   ],
+   "depende": [],
+   "prompt": "En `cloudroom_lanzar.seguir`, cuando `decidir()` devuelve «olvidar», el hilo se marca `{\"final\": \"olvidada\"}` y no queda ni el motivo ni el coste: el registro local tiene 13 filas y las 13 están «olvidadas», es decir, 13 de los 100 hilos del ciclo gastados sin resultado y sin explicación en Genesis. Maggasukha pidió contar y explicar cada crédito.\n\nEn `cloudroom_lanzar.py`:\n1) `decidir()` debe devolver la CAUSA de «olvidar» (por ejemplo: «sin repo en el sandbox», «sin rama tras 12 h», «sin empezar tras 2 h», «modelo/cupo agotado») en una segunda salida o en un campo aparte; no cambies las acciones existentes.\n2) Al cerrar por «olvidar», guarda en la fila `final_motivo`, `t_final`, `gasto: 1` y `tarea`; nunca un «olvidada» mudo. Si el hilo no tenía fila local (no es de MetaGenesis), no lo toques.\n3) `no_relanzar` debe contar el hilo olvidado como gasto y no relanzar la misma tarea durante 24 h (ya lo hace con `final`, confirma que sigue igual).\n4) `seguir` debe devolver un resumen con `olvidadas` y `creditos_olvidados` (nº de filas con `final: \"olvidada\"` y `gasto: 1`), y el parte debe decirlo.\n5) Pruebas en `test_cloudroom_lanzar.py`: un hilo sin rama tras la gracia → `final: \"olvidada\"`, `final_motivo` no vacío, `gasto: 1`; un hilo sin empezar → causa distinta; un hilo con rama no se marca olvidado; un hilo que no es de MetaGenesis no se toca. Sin red ni `room-cli` real; usa dobles.\n\nArchivos: `scripts/puente/cloudroom_lanzar.py`, `scripts/puente/test_cloudroom_lanzar.py`. No cambies los topes ni las puertas; sin claves.",
+   "dependencias_ya_en_main": [
+    "CRD1209B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CRD1209D"
+  ]
+ }
+}
