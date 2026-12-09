@@ -206,8 +206,8 @@ class CliReal(unittest.TestCase):
         self.assertEqual(C.motivo_medio({"estado": "no_disponible", "detalle": "app sin instalar"}), "app sin instalar")
 
     def test_uso_de_la_cuenta(self):
-        self.assertEqual(C.uso_cuenta({}, AHORA), (100, 0))
-        self.assertEqual(C.uso_cuenta({"plan": "pro", "planUsage": {"agentsUsed": 12, "agentsTotal": 300}}, AHORA), (300, 12))
+        self.assertEqual(C.uso_cuenta({}, AHORA), (100, 0, "registro"))
+        self.assertEqual(C.uso_cuenta({"plan": "pro", "planUsage": {"agentsUsed": 12, "agentsTotal": 300}}, AHORA), (300, 12, "planUsage"))
 
     def test_acepta_un_id_o_varios(self):
         self.assertEqual(C.ids_argumento(["--ids", "A"]), ["A"])
