@@ -128,11 +128,18 @@ class EjecutarRender(unittest.TestCase):
             with open(motor_py, "w") as f:
                 f.write("#!/usr/bin/env python3\nimport bpy\nbpy.context.scene.render.engine = 'CYCLES'\n")
 
-            with mock.patch.object(RR, "remoto") as mock_remoto:
+            with mock.patch.object(RR, "remoto") as mock_remoto, \
+                 mock.patch.object(RR, "copiar_a_nodo") as mock_copiar_a, \
+                 mock.patch.object(RR, "copiar_desde_nodo") as mock_copiar_desde:
+
+                mock_copiar_a.return_value = (0, "")
+                mock_copiar_desde.return_value = (0, "")
+
                 mock_remoto.side_effect = [
-                    (0, "salida=1234\n"),
-                    (0, "/home/user/salida/out_0001.png\n"),
-                    (0, "render log content"),
+                    (0, "ok"),           # verificar blender existe (test -x)
+                    (0, "salida=1234\n"), # orden principal
+                    (0, "/home/user/salida/out_0001.png\n"),  # find png
+                    (0, "render log content"),  # cat log
                 ]
 
                 ok, info = RR.ejecutar_render_remoto(
@@ -166,10 +173,8 @@ class EjecutarRender(unittest.TestCase):
             with open(motor_py, "w") as f:
                 f.write("#!/usr/bin/env python3\nimport time\ntime.sleep(10)\n")
 
-            with mock.patch.object(RR, "remoto") as mock_remoto:
-                mock_remoto.side_effect = [
-                    (1, "error: blender not found"),  # orden principal falla
-                ]
+            with mock.patch.object(RR, "copiar_a_nodo") as mock_copiar_a:
+                mock_copiar_a.return_value = (1, "scp failed")
 
                 ok, info = RR.ejecutar_render_remoto(
                     nodo="maggabox",
@@ -182,6 +187,45 @@ class EjecutarRender(unittest.TestCase):
 
                 self.assertFalse(ok)
                 self.assertIn("error", info)
+                self.assertIn("tar", info["error"])
+
+    def test_falla_si_blender_no_disponible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = {
+                "escena": "test.blend",
+                "frame_inicio": 1,
+                "frame_fin": 5,
+                "motor": "CYCLES",
+                "salida": "out_####.png",
+                "formato": "16:9"
+            }
+            spec_path = os.path.join(tmp, "spec.json")
+            with open(spec_path, "w") as f:
+                json.dump(spec, f)
+
+            motor_py = os.path.join(tmp, "motor.py")
+            with open(motor_py, "w") as f:
+                f.write("#!/usr/bin/env python3\nprint('motor')\n")
+
+            with mock.patch.object(RR, "remoto") as mock_remoto, \
+                 mock.patch.object(RR, "copiar_a_nodo") as mock_copiar_a:
+
+                mock_copiar_a.return_value = (0, "")
+                mock_remoto.side_effect = [
+                    (1, "test -x failed"),  # verificar blender falla
+                ]
+
+                ok, info = RR.ejecutar_render_remoto(
+                    nodo="maggabox",
+                    carpeta_taller=tmp,
+                    spec_path=spec_path,
+                    motor_py_path=motor_py,
+                    formato="16:9"
+                )
+
+                self.assertFalse(ok)
+                self.assertIn("error", info)
+                self.assertIn("Blender no disponible", info["error"])
 
 
 class TraerResultados(unittest.TestCase):

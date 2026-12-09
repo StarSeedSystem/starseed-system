@@ -23,6 +23,14 @@ La Maggabox (4 núcleos, 3 GB libres, carga ~0.2) recibe el render con CYCLES en
 hilos = núcleos-1, tope de tiempo y de memoria. Trae de vuelta los fotogramas y
 el registro a la misma ruta `salida/` que usa la Mac.
 
+Patrón de correr.sh (06-12):
+- Copiar por tar a ~/StarSeed-almacen/taller/<escena>/
+- Un solo Blender con flock
+- timeout -k 20 <tope> nice -n 10
+- estado.json
+- Traer los PNG de vuelta
+- CYCLES en CPU cuando el nodo no tiene GPU (EEVEE no arranca sin pantalla)
+
 Requisitos:
     - Blender 5.2.3 oficial en ~/StarSeed-almacen/arsenal/blender/blender
     - Script motor.py que ejecuta el render
@@ -186,6 +194,59 @@ def _sale_local(orden: str, timeout: int = 40) -> tuple[int, str]:
         return 1, str(e)
 
 
+def copiar_a_nodo(nodo: str, ruta_local: str, ruta_remota: str, timeout: int = 60) -> tuple[int, str]:
+    """Copia un archivo al nodo remoto usando scp o método equivalente."""
+    if nodo == "mac":
+        return 0, ""
+    if nodo == "maggabox":
+        mb = os.path.expanduser("~/.starseed/herramientas/mb.sh")
+        if os.path.exists(mb):
+            try:
+                r = subprocess.run([mb, "scp", ruta_local, ruta_remota], capture_output=True, text=True, timeout=timeout)
+                return r.returncode, r.stderr or ""
+            except Exception as e:
+                return 1, str(e)
+        return 1, "mb.sh no existe"
+    if nodo == "a1":
+        try:
+            sys.path.insert(0, AQUI)
+            import oracle_nodo as O
+            rc, out = O.ssh(f"scp {ruta_local} {ruta_remota}", timeout=timeout)
+            return rc, out or ""
+        except Exception as e:
+            return 1, str(e)
+    return 1, f"nodo desconocido: {nodo}"
+
+
+def copiar_desde_nodo(nodo: str, ruta_remota: str, ruta_local: str, timeout: int = 120) -> tuple[int, str]:
+    """Copia un archivo desde el nodo remoto usando scp o método equivalente."""
+    if nodo == "mac":
+        try:
+            if os.path.isfile(ruta_local):
+                return 0, ""
+            return 1, "ruta local no existe"
+        except Exception as e:
+            return 1, str(e)
+    if nodo == "maggabox":
+        mb = os.path.expanduser("~/.starseed/herramientas/mb.sh")
+        if os.path.exists(mb):
+            try:
+                r = subprocess.run([mb, "scp", ruta_remota, ruta_local], capture_output=True, text=True, timeout=timeout)
+                return r.returncode, r.stderr or ""
+            except Exception as e:
+                return 1, str(e)
+        return 1, "mb.sh no existe"
+    if nodo == "a1":
+        try:
+            sys.path.insert(0, AQUI)
+            import oracle_nodo as O
+            rc, out = O.ssh(f"scp {ruta_remota} {ruta_local}", timeout=timeout)
+            return rc, out or ""
+        except Exception as e:
+            return 1, str(e)
+    return 1, f"nodo desconocido: {nodo}"
+
+
 def traer_archivos_remoto(nodo: str, origen: str, destino: str) -> tuple[int, str]:
     """Trae archivos de un nodo remoto al local. Usa rsync+ssh para Maggabox y A1."""
     if nodo == "mac":
@@ -279,9 +340,13 @@ def ejecutar_render_remoto(
         return False, {"error": error_preparar, "segundos": time.time() - t0}
 
     limite = LIMITES_NODO.get(nodo, {})
-    tope = tope_segundos or limite.get("tope_segundos", 3600)
+    tope = (tope_segundos if tope_segundos is not None else limite.get("tope_segundos", 3600))
 
     carpeta_salida = spec.get("salida", "salida")
+    escena_base = os.path.splitext(spec["escena"])[0]
+
+    # Ruta remota en el nodo: ~/StarSeed-almacen/taller/<escena>/
+    ruta_remota = f"~/StarSeed-almacen/taller/{escena_base}"
 
     # Crear tar con los archivos necesarios para el render remoto
     tar_name = f"render_assets_{spec['escena']}.tar.gz"
@@ -292,10 +357,31 @@ def ejecutar_render_remoto(
             elif nombre == os.path.basename(motor_py_path):
                 tar.add(motor_py_path, arcname=nombre)
 
-    orden = f"cd ~ && rm -rf salida && mkdir -p salida && cd salida && "
-    orden += f"tar xzf {tar_name} && rm {tar_name} && "
-    orden += f"flock -x blender -b -P motor.py -- spec.json "
-    orden += f"-o estado.json 2>&1 | tee render.log"
+    # Ruta completa del tar en el nodo remoto
+    tar_remoto = f"{ruta_remota}/{tar_name}"
+
+    # Copiar el tar al nodo remoto
+    rc_tar, out_tar = copiar_a_nodo(nodo, tar_name, tar_remoto, timeout=60)
+    if rc_tar != 0:
+        return False, {"error": f"No se pudo copiar el tar al nodo: {out_tar}", "segundos": time.time() - t0}
+
+    # Verificar si el motor está disponible en el nodo
+    blender_ruta = "~/StarSeed-almacen/arsenal/blender/blender"
+    if nodo == "maggabox":
+        check_rc, _ = remoto(nodo, f"test -x {blender_ruta}", timeout=10)
+        if check_rc != 0:
+            return False, {"error": f"Blender no disponible en {nodo}", "segundos": time.time() - t0}
+    motor_especifico = spec["motor"]
+
+    # Orden para el render remoto siguiendo el patrón de correr.sh:
+    # 1. Copiar tar al taller (ya hecho)
+    # 2. Extraer
+    # 3. Ejecutar con flock, timeout, nice, y estado.json
+    orden = f"mkdir -p {ruta_remota}/salida && cd {ruta_remota}/salida && "
+    orden += f"tar xzf ../{tar_name} && rm ../{tar_name} && "
+    orden += f"echo '{{\"estado\": \"renderizando\", \"escena\": \"' + spec['escena'] + '\"}}' > estado.json && "
+    orden += f"timeout -k 20 {tope} nice -n 10 flock -x blender -b -P motor.py -- {ruta_remota}/spec.json "
+    orden += f"2>&1 | tee render.log"
 
     rc, out = remoto(nodo, orden, timeout=tope + 60)
 
@@ -305,11 +391,18 @@ def ejecutar_render_remoto(
     registro_path = ""
 
     if rc == 0:
-        rc2, salida_files_r = remoto(nodo, f"find ~ -name '*.png' -newer ~/salida/spec.json 2>/dev/null || true", timeout=30)
-        salida_files = [f for f in salida_files_r.strip().split("\n") if f]
+        # Traer los PNG de vuelta
+        salida_local_dir = os.path.expanduser("~/StarSeed-almacen/taller/output")
+        os.makedirs(salida_local_dir, exist_ok=True)
+        rc2, salida_files_r = remoto(nodo, f"find {ruta_remota}/salida -name '*.png' -newer {ruta_remota}/salida/spec.json 2>/dev/null || true", timeout=30)
+        
+        for png_path in [f for f in salida_files_r.strip().split("\n") if f]:
+            rc_cp, _ = copiar_desde_nodo(nodo, png_path, salida_local_dir, timeout=120)
+            if rc_cp == 0:
+                salida_files.append(os.path.join(salida_local_dir, os.path.basename(png_path)))
 
-        rc3, reg = remoto(nodo, "cat ~/salida/render.log 2>/dev/null || echo 'sin registro'", timeout=10)
-        registro_path = "~/salida/render.log" if reg else ""
+        rc3, reg = remoto(nodo, f"cat {ruta_remota}/salida/render.log 2>/dev/null || echo 'sin registro'", timeout=10)
+        registro_path = f"{ruta_remota}/salida/render.log" if reg else ""
 
         if not salida_files and "fotograma" in out.lower():
             return False, {"error": "Blender terminó sin fotogramas", "registro": out, "segundos": segundos}
@@ -322,14 +415,14 @@ def ejecutar_render_remoto(
         "registro": registro_path,
         "segundos": segundos,
         "formato": formato,
-        "motor": spec["motor"],
+        "motor": motor_especifico,
         "fotogramas": list(range(spec["frame_inicio"], spec["frame_fin"] + 1))
     }
 
 
-def main(argv: list[str] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     """CLI principal."""
-    argv = argv or sys.argv[1:]
+    argv = argv if argv is not None else sys.argv[1:]
 
     if not argv or argv[0] in ("--help", "-h"):
         print(__doc__)
