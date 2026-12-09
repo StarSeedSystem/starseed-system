@@ -424,10 +424,12 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
 
     # Director "lista" triggers (DIR1206E) - periodico maneja todos los directores
     if nombre == "periodico":
-        # Para reactivador_completo, usar su timestamp específico
+        # Para reactivador_completo, usar su timestamp específico (EFI1205B: la primera vez también dispara)
         if cfg.get("ritmo_s") == REACTIVADOR_COMPLETO_INTERVALO_S:
             ult = estado.get("ultimo_reactivador_completo", 0)
-            if ult > 0 and ahora - ult >= REACTIVADOR_COMPLETO_INTERVALO_S:
+            if not ult:
+                return True, "primer disparo del reactivador completo"
+            if ahora - ult >= REACTIVADOR_COMPLETO_INTERVALO_S:
                 return True, f"reactivador completo hace {int((ahora - ult) // 60)} min"
             return False, "reactivador completo reciente"
         # Para el director lista, usar su propio timestamp
@@ -439,11 +441,13 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
             if ult == 0:
                 return True, "primer disparo lista"
             return False, "esperando ritmo lista"
-        # Otros directores: solo si ya dispararon antes
+        # Otros directores: la primera vez también dispara (EFI1205B)
         ult = estado.get("ultimo_disparo", {}).get("periodico", 0)
-        if ult > 0 and ahora - ult >= cfg.get("ritmo_s", 0):
+        if not ult:
+            return True, "primer disparo (arranque de la agenda)"
+        if ahora - ult >= cfg.get("ritmo_s", 0):
             return True, f"ritmo periódico ({int(cfg.get('ritmo_s', 0) // 60)} min)"
-        return False, "esperando primer disparo periódico"
+        return False, "esperando ritmo periódico"
 
     if nombre == "muchas_pendientes":
         pendientes = colas.get("pendientes", 0)
@@ -547,30 +551,52 @@ class DirectorSchedule:
                     "aprendizaje": aprendizaje_activo,
                 }
 
-        # Verificar ritmo periódico (solo si ya disparó antes)
-        # Para reactivador_completo, usar su timestamp específico
+        # Verificar ritmo periódico (EFI1205B): la primera vez también dispara.
+        # Antes exigía un último disparo ya registrado y, sin él, el director
+        # quedaba para siempre en «esperando primer disparo»: el arreglo es
+        # disparar al arrancar (paso «periodico» de arranque) y respetar después
+        # el ritmo desde ese primer disparo.
         if tipo == "reactivador_completo":
             ult_react = estado.get("ultimo_reactivador_completo", 0)
-            if ult_react > 0 and ahora - ult_react >= ritmo_efectivo:
-                return {
-                    "ok": True,
-                    "disparar": True,
-                    "motivo": f"ritmo periódico ({int(ritmo_efectivo // 60)} min)",
-                    "ritmo_efectivo": ritmo_efectivo,
-                    "enfriamiento_restante": 0,
-                    "disparador": "periodico",
-                }
         else:
-            # Otros directores: solo ritmo periódico si ya han disparado antes
-            if ultimo > 0 and ahora - ultimo >= ritmo_efectivo:
+            ult_react = ultimo
+        if not ult_react:
+            # Sin trabajo que revisar no hay nada que arrancar: se espera a que
+            # aparezca (pendientes sin nadie, errores, servicio caído o disco
+            # bajo), no a un disparo fantasma que nunca llega (EFI1205B).
+            _colas = estado.get("colas") or {}
+            _hay_trabajo = (
+                (int(_colas.get("pendientes") or 0) > 0 and int(_colas.get("en_curso") or 0) == 0)
+                or bool(estado.get("errores"))
+                or any(not v for v in (estado.get("servicios") or {}).values())
+                or (isinstance(estado.get("disco_libre_gb"), (int, float))
+                    and float(estado.get("disco_libre_gb")) < 10)
+            )
+            if _hay_trabajo:
                 return {
                     "ok": True,
                     "disparar": True,
-                    "motivo": f"ritmo periódico ({int(ritmo_efectivo // 60)} min)",
+                    "motivo": "primer disparo (arranque de la agenda)",
                     "ritmo_efectivo": ritmo_efectivo,
                     "enfriamiento_restante": 0,
                     "disparador": "periodico",
                 }
+            return {
+                "ok": True,
+                "disparar": False,
+                "motivo": "sin trabajo que revisar todavía (primer disparo al aparecer)",
+                "ritmo_efectivo": ritmo_efectivo,
+                "enfriamiento_restante": 0,
+            }
+        if ahora - ult_react >= ritmo_efectivo:
+            return {
+                "ok": True,
+                "disparar": True,
+                "motivo": f"ritmo periódico ({int(ritmo_efectivo // 60)} min)",
+                "ritmo_efectivo": ritmo_efectivo,
+                "enfriamiento_restante": 0,
+                "disparador": "periodico",
+            }
 
         # Calcular tiempo hasta próximo ritmo
         if tipo == "reactivador_completo":
@@ -608,6 +634,11 @@ class DirectorSchedule:
             resultado = accion(tipo, estado)
         except Exception as e:
             return {"ok": False, "motivo": f"error en acción: {e}"}
+
+        # EFI1205B: «sin acción propia todavía» NO es un disparo hecho: no se
+        # cuenta como hecho, no se anota último disparo ni se entra en enfriamiento.
+        if isinstance(resultado, dict) and resultado.get("sin_accion"):
+            return {"ok": True, "sin_accion": True, "resultado": resultado, **r}
 
         # Actualizar último disparo
         self._ultimo_disparo[tipo] = ahora

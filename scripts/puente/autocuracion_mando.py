@@ -1091,8 +1091,27 @@ def agenda_reactivador_completo(estado, estado_agenda, ahora, intervalo_s, real=
     return "agenda: reactivador completo lanzado (cada %d min)" % int(float(intervalo_s) // 60)
 
 
+def _lanzar_en_fondo(argv, log_nombre=None) -> bool:
+    """Lanza `argv` suelto y devuelve si arrancó. En pruebas nunca se lanza."""
+    try:
+        import director_chat
+        if director_chat.en_pruebas():
+            return False
+    except Exception:
+        pass
+    try:
+        ruta_log = "/tmp/starseed-%s.log" % (log_nombre or "accion-director")
+        with open(ruta_log, "a", encoding="utf-8") as log:
+            subprocess.Popen(list(argv), cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL, start_new_session=True)
+        return True
+    except OSError:
+        return False
+
+
 def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: bool, avisar_fn,
-                                 real: bool = True, forzado: bool = False) -> list[str]:
+                                  real: bool = True, forzado: bool = False,
+                                  acciones_director=None) -> list[str]:
     """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores.
     Devuelve lista de acciones realizadas para añadir a `hechos`."""
     if not dirijo:
@@ -1183,14 +1202,52 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
     sched = AD.DirectorSchedule()
     hechos_agenda = []
 
-    # Mapeo de director → función de acción
-    def _accion_director(tipo: str, est: dict[str, Any]) -> dict[str, Any]:
-        """Ejecuta la acción correspondiente al tipo de director."""
+    # Mapeo de director → función de acción (EFI1205B: nadie dice «revisado»
+    # sin haber hecho nada). Cada director o ejecuta su comprobación real —
+    # lanzada en segundo plano con su pulso en `hechos`— o se inyecta un doble
+    # por `acciones_director`, o declara «sin acción propia todavía». El pulso
+    # que se enseña es, como en resultados/optimizador, el de la pasada anterior.
+    acciones_director = acciones_director or {}
+    nombres = {
+        "produccion": "director-produccion.py --una-vez --seco",
+        "pruebas": "director_pruebas.py pasada",
+        "verificacion": "revisor_bloqueadas.py pasada",
+        "diseno": "director-diseno.py --una-vez --seco",
+        "lista": "higiene_lista (agenda)",
+    }
+
+    def _lanzar(nom, scr, extras=()):
+        ok = _lanzar_en_fondo([sys.executable, os.path.join(DIRECTORIO, scr)] + list(extras),
+                              log_nombre=nom) if real else False
+        return "%s: %s" % (nom, "pasada lanzada (%s)" % scr if ok else "sin lanzar en pruebas")
+
+    def _accion_director(tipo: str, est: dict) -> dict:
+        """Ejecuta la acción real del director, la inyectada o declara sin acción."""
+        if tipo in acciones_director:
+            return dict(acciones_director[tipo](tipo, est) or {})
+        if tipo in ("presidente", "supervisores"):
+            return {"ok": False, "sin_accion": True,
+                    "hecho": "%s: sin acción propia todavía" % tipo}
+        if tipo == "produccion":
+            return {"ok": True, "hecho": _lanzar("produccion", "director-produccion.py", ("--una-vez", "--seco"))}
+        if tipo == "pruebas":
+            return {"ok": True, "hecho": _lanzar("pruebas", "director_pruebas.py", ("pasada",))}
+        if tipo == "diseno":
+            return {"ok": True, "hecho": _lanzar("diseno", "director-diseno.py", ("--una-vez", "--seco"))}
+        if tipo == "verificacion":
+            return {"ok": True, "hecho": _lanzar("verificacion", "revisor_bloqueadas.py", ("--json",))}
+        if tipo == "protectores":
+            try:
+                import verificar_tokens_sin_exponer as VT
+                hallados = VT.verificar_repositorio_sin_tokens_reales(RAIZ, solo_seguidos=True)
+                total = sum(len(v) for v in hallados.values())
+                detalle = "limpio" if total == 0 else "%d token(s) real(es) expuestos" % total
+                return {"ok": total == 0, "hecho": "protectores: escaneo de tokens (%s)" % detalle}
+            except Exception as e:
+                return {"ok": False, "hecho": "protectores: no pude escanear (%s)" % type(e).__name__}
         if tipo == "capacidad":
             return {"ok": True, "hecho": "_buscar()"} if _buscar() else {"ok": False}
-        elif tipo == "resultados":
-            # (SIS1205A) En segundo plano: consulta GitHub y la CLI de Claude y el vigía no espera.
-            # El pulso que se enseña en Genesis es el de la pasada anterior.
+        if tipo == "resultados":
             lanzado = False
             if real:
                 import vigia_resultados as VR
@@ -1199,20 +1256,9 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                 if linea:
                     hechos_agenda.append(linea)
             return {"ok": True, "hecho": "resultados: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
-        elif tipo == "restauradores":
+        if tipo == "restauradores":
             return {"ok": True, "hecho": "_servicios()"} if _servicios() else {"ok": False}
-        elif tipo == "supervisores":
-            # Supervisores ya revisan latidos/servicios en otros pasos; solo registrar
-            return {"ok": True, "hecho": "supervisores: revisión de latidos y servicios"}
-        elif tipo == "produccion":
-            # Llenar huecos ya se hace en paso anterior; registrar
-            return {"ok": True, "hecho": "producción: huecos revisados"}
-        elif tipo == "verificacion":
-            return {"ok": True, "hecho": "verificación: revisiones revisadas"}
-        elif tipo == "pruebas":
-            return {"ok": True, "hecho": "pruebas: vitest/tsc revisados"}
-        elif tipo == "optimizador":
-            # (EFT1205A-d1-d2) Director optimizador: lanza pasada en segundo plano como _vigia_resultados_en_fondo
+        if tipo == "optimizador":
             lanzado = False
             if real:
                 lanzado = _pasada_optimizador_en_fondo()
@@ -1220,13 +1266,7 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                 if linea:
                     hechos_agenda.append(linea)
             return {"ok": True, "hecho": "optimizador: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
-        elif tipo == "presidente":
-            return {"ok": True, "hecho": "presidente: coordinación revisada"}
-        elif tipo == "diseno":
-            return {"ok": True, "hecho": "diseño: UI/tokens revisados"}
-        elif tipo == "protectores":
-            return {"ok": True, "hecho": "protectores: seguridad revisada"}
-        elif tipo == "almacenamiento":
+        if tipo == "almacenamiento":
             try:
                 import revisor_almacenamiento as RA
                 guardia = RA.guardia_cargo(est.get("cargo_target") or [])
@@ -1240,8 +1280,15 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                     detalle, "; revisión lanzada" if lanzado else "; no pude lanzar la revisión")}
             except Exception as e:
                 return {"ok": False, "hecho": "almacenamiento: %s" % e}
-        else:
-            return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
+        if tipo == "lista":
+            try:
+                r = sched.ejecutar_higiene_lista(est)
+                return {"ok": bool(r.get("ok")), "hecho": "lista: cerradas %d, publicadas %s" % (
+                    int(r.get("cerradas") or 0), bool(r.get("publicado")))}
+            except Exception as e:
+                return {"ok": False, "hecho": "lista: %s" % type(e).__name__}
+        return {"ok": False, "sin_accion": True,
+                "hecho": "%s: sin acción propia todavía" % tipo}
 
     # Consultar cada tipo de director desde la agenda cargada (excepto reactivador_completo)
     for tipo in sched._tipos_director:
@@ -1252,7 +1299,14 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
             try:
                 tr = sched.trigger(tipo, estado_agenda, _accion_director)
                 if tr.get("ok"):
-                    hechos_agenda.append(f"agenda: {tipo} disparado por {r.get('disparador', 'periodico')}")
+                    resultado = tr.get("resultado") if isinstance(tr.get("resultado"), dict) else {}
+                    linea = str(resultado.get("hecho") or "")
+                    if resultado.get("sin_accion"):
+                        hechos_agenda.append("agenda: %s: %s" % (tipo, linea or "sin acción propia todavía"))
+                    else:
+                        hechos_agenda.append(f"agenda: {tipo} disparado por {r.get('disparador', 'periodico')}")
+                        if linea:
+                            hechos_agenda.append(linea)
                 else:
                     hechos_agenda.append(f"agenda: {tipo} no disparado (trigger: {tr.get('motivo')})")
             except Exception as e:
