@@ -247,47 +247,80 @@ class Seguir(unittest.TestCase):
     def test_sandbox_sin_repo_va_al_diff_patch_y_luego_es_del_medio(self):
         f = fila("A", AHORA - 60, rama_pedida="nube/cr-1/ola/A")
         hilos = {"h-A": {"status": "idle", "lastMessage": "PENDIENTE-DE: no hay una copia del proyecto"}}
-        self.assertEqual(C.decidir(f, set(), hilos, self.p, AHORA), "parche")  # sin esperar los 10 min
-        self.assertEqual(C.decidir(dict(f, intentos_parche=3), set(), hilos, self.p, AHORA), "medio")
-        self.assertEqual(C.decidir(f, {"nube/cr-1/ola/A"}, hilos, self.p, AHORA), "traer")
+        self.assertEqual(C.decidir(f, set(), hilos, self.p, AHORA), ("parche", None))  # sin esperar los 10 min
+        self.assertEqual(C.decidir(dict(f, intentos_parche=3), set(), hilos, self.p, AHORA), ("olvidar", "sin repo en el sandbox"))
+        self.assertEqual(C.decidir(f, {"nube/cr-1/ola/A"}, hilos, self.p, AHORA), ("traer", None))
 
     def test_rama_empujada_se_trae(self):
         f = fila("A", AHORA - 3600, rama_pedida="nube/cr-20261024/ola/A")
-        self.assertEqual(C.decidir(f, {"nube/cr-20261024/ola/A"}, {}, self.p, AHORA), "traer")
-        self.assertEqual(C.decidir(f, {"nube/cr-20261025/ola/A"}, {}, self.p, AHORA), "traer")
+        self.assertEqual(C.decidir(f, {"nube/cr-20261024/ola/A"}, {}, self.p, AHORA), ("traer", None))
+        self.assertEqual(C.decidir(f, {"nube/cr-20261025/ola/A"}, {}, self.p, AHORA), ("traer", None))
 
     def test_terminado_sin_rama_va_por_diff_patch(self):
         f = fila("A", AHORA - 3600, rama_pedida="nube/cr-1/ola/A")
         hilos = {"h-A": {"status": "idle"}}
-        self.assertEqual(C.decidir(f, set(), hilos, self.p, AHORA), "parche")
-        self.assertEqual(C.decidir(dict(f, t=AHORA - 60), set(), hilos, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(dict(f, intentos_parche=3), set(), hilos, self.p, AHORA), "devolver")
+        self.assertEqual(C.decidir(f, set(), hilos, self.p, AHORA), ("parche", None))
+        self.assertEqual(C.decidir(dict(f, t=AHORA - 60), set(), hilos, self.p, AHORA), ("esperar", None))
+        self.assertEqual(C.decidir(dict(f, intentos_parche=3), set(), hilos, self.p, AHORA), ("devolver", None))
 
     def test_trabajando_espera_hasta_la_gracia(self):
         """Hilo CON salida (escribiendo) espera 12 h (GRACIA_H)."""
         hilos = {"h-A": {"status": "running", "lastMessage": {"text": "estoy trabajando"}}}
-        self.assertEqual(C.decidir(fila("A", AHORA - 3600), set(), hilos, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(fila("A", AHORA - 10 * 3600), set(), hilos, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(fila("A", AHORA - 13 * 3600), set(), hilos, self.p, AHORA), "devolver")
+        self.assertEqual(C.decidir(fila("A", AHORA - 3600), set(), hilos, self.p, AHORA), ("esperar", None))
+        self.assertEqual(C.decidir(fila("A", AHORA - 10 * 3600), set(), hilos, self.p, AHORA), ("esperar", None))
+        self.assertEqual(C.decidir(fila("A", AHORA - 13 * 3600), set(), hilos, self.p, AHORA), ("olvidar", "sin rama tras 12 h"))
 
     def test_sin_empezar_devuelve_en_dos_horas(self):
         """Hilo SIN salida (sin_empezar) devuelve la tarea en 2 h (GRACIA_SIN_EMPEZAR_H)."""
         hilos = {"h-A": {"status": "running"}}  # sin lastMessage, messages, etc.
-        self.assertEqual(C.decidir(fila("A", AHORA - 3600), set(), hilos, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(fila("A", AHORA - 2.5 * 3600), set(), hilos, self.p, AHORA), "devolver")
+        self.assertEqual(C.decidir(fila("A", AHORA - 3600), set(), hilos, self.p, AHORA), ("esperar", None))
+        self.assertEqual(C.decidir(fila("A", AHORA - 2.5 * 3600), set(), hilos, self.p, AHORA), ("olvidar", "sin empezar tras 2 h"))
         # Con salida (escribiendo) sigue con 12 h
         hilos_con_salida = {"h-A": {"status": "running", "lastMessage": {"text": "algo"}}}
-        self.assertEqual(C.decidir(fila("A", AHORA - 10 * 3600), set(), hilos_con_salida, self.p, AHORA), "esperar")
+        self.assertEqual(C.decidir(fila("A", AHORA - 10 * 3600), set(), hilos_con_salida, self.p, AHORA), ("esperar", None))
 
     def test_sin_ramas_no_se_decide_nada_y_ajena_se_olvida(self):
-        self.assertEqual(C.decidir(fila("A", AHORA - 99 * 3600), None, None, self.p, AHORA), "esperar")
-        self.assertEqual(C.decidir(fila("A", AHORA), set(), {}, {"A": {"estado": "pendiente"}}, AHORA), "olvidar")
+        self.assertEqual(C.decidir(fila("A", AHORA - 99 * 3600), None, None, self.p, AHORA), ("esperar", None))
+        self.assertEqual(C.decidir(fila("A", AHORA), set(), {}, {"A": {"estado": "pendiente"}}, AHORA), ("olvidar", None))
 
     def test_huerfanas(self):
         p = {"A": {"estado": "reasignada", "medio": "cloudroom", "t": AHORA - 3600},
              "B": {"estado": "reasignada", "medio": "cloudroom", "t": AHORA - 30},
              "C": {"estado": "reasignada", "medio": "cloudroom", "t": AHORA - 3600}}
         self.assertEqual(C.huerfanas(p, [fila("C", AHORA - 3600)], AHORA), ["A"])
+
+    def test_decidir_olvidar_sin_rama_tras_gracia_devuelve_causa(self):
+        """Hilo que pasó la gracia (12 h) sin rama → acción 'olvidar' con causa 'sin rama tras 12 h'."""
+        f = fila("A", AHORA - 13 * 3600, rama_pedida="nube/cr-1/ola/A")
+        hilos = {"h-A": {"status": "idle"}}
+        accion, causa = C.decidir(f, set(), hilos, self.p, AHORA)
+        self.assertEqual(accion, "olvidar")
+        self.assertEqual(causa, "sin rama tras 12 h")
+
+    def test_decidir_olvidar_sin_empezar_devuelve_causa_distinta(self):
+        """Hilo 'trabajando' SIN salida (sin_empezar) que pasó 2 h → 'olvidar' con causa 'sin empezar tras 2 h'."""
+        f = fila("A", AHORA - 3 * 3600, rama_pedida="nube/cr-1/ola/A")
+        hilos = {"h-A": {"status": "running"}}  # sin lastMessage, messages, etc.
+        accion, causa = C.decidir(f, set(), hilos, self.p, AHORA)
+        self.assertEqual(accion, "olvidar")
+        self.assertEqual(causa, "sin empezar tras 2 h")
+
+    def test_decidir_con_rama_no_se_marca_olvidado(self):
+        """Hilo que SÍ tiene su rama en el remoto → 'traer', nunca 'olvidar'."""
+        f = fila("A", AHORA - 13 * 3600, rama_pedida="nube/cr-20261024/ola/A")
+        hilos = {"h-A": {"status": "idle"}}
+        accion, causa = C.decidir(f, {"nube/cr-20261024/ola/A"}, hilos, self.p, AHORA)
+        self.assertEqual(accion, "traer")
+        self.assertIsNone(causa)
+
+    def test_decidir_ajena_no_toca_registro(self):
+        """Tarea que ya no está prestada a cloudroom (estado 'pendiente') → 'olvidar' SIN causa (no se marca en registro)."""
+        f = fila("A", AHORA, rama_pedida="nube/cr-1/ola/A")
+        hilos = {"h-A": {"status": "idle"}}
+        progreso_ajeno = {"A": {"estado": "pendiente"}}
+        accion, causa = C.decidir(f, set(), hilos, progreso_ajeno, AHORA)
+        self.assertEqual(accion, "olvidar")
+        self.assertIsNone(causa)  # sin causa = no se guarda en el registro
 
 
 LOG_429 = """── Assistant ──────────

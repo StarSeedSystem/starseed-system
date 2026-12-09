@@ -446,32 +446,48 @@ def _prestada(progreso, tid):
 def decidir(fila, ramas, hilos, progreso, ahora, gracia_h=GRACIA_H, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H):
     """PURA: qué hacer con un hilo abierto: «traer» | «parche» | «devolver» | «medio» | «esperar» | «olvidar».
 
+    Devuelve tupla (accion, causa). `causa` es el motivo solo para «olvidar» (p.ej. «sin rama tras 12 h»,
+    «sin empezar tras 2 h», «sin repo en el sandbox», «modelo/cupo agotado»); None para las demás.
+
     `ramas`: las `nube/cr-*` del remoto (None si no se pudieron leer: entonces solo se espera, para no
     subir un parche encima de una rama que quizá ya existe). `hilos`: {id: hilo} o None. Un hilo
     terminado que dice que su sandbox no tenía el repo va igual al diff-patch (nada se tira sin
-    mirar), sin esperar los 10 min; si el diff-patch ya falló 3 veces, «medio»: vuelve sin gastarse.
-    Un hilo «trabajando» SIN EMPEZAR (ni salida ni rama) devuelve su tarea en `gracia_sin_empezar_h` h;
-    uno que YA ESCRIBE sigue con `gracia_h` (12 h)."""
+    mirar), sin esperar los 10 min; si el diff-patch ya falló 3 veces, «olvidar» con causa
+    «sin repo en el sandbox»: el hilo gastó su crédito y no se relanza.
+    Un hilo «trabajando» SIN EMPEZAR (ni salida ni rama) que pasa `gracia_sin_empezar_h` h → «olvidar»
+    con causa «sin empezar tras 2 h». Uno que YA ESCRIBE y pasa `gracia_h` (12 h) sin rama → «olvidar»
+    con causa «sin rama tras 12 h». Tarea ajena a MetaGenesis (no `_prestada`) → «olvidar» SIN causa:
+    no se toca el registro."""
     tid = str(fila["tarea"])
     if not _prestada(progreso, tid):
-        return "olvidar"
+        return "olvidar", None
     if ramas is None:
-        return "esperar"
+        return "esperar", None
     if fila.get("rama_pedida") in ramas or any(r.startswith("nube/cr-") and r.endswith("/ola/" + tid) for r in ramas):
-        return "traer"
+        return "traer", None
     edad = ahora - _t(fila)
     hilo = hilos.get(str(fila["hilo"])) if hilos is not None else None
     if hilos is not None and estado_hilo(hilo) == "terminado":
         medio_roto = sin_repo(texto_final(hilo))
         if int(fila.get("intentos_parche") or 0) >= 3:
-            return FALLO_MEDIO if medio_roto else "devolver"
+            if medio_roto:
+                return "olvidar", "sin repo en el sandbox"
+            return "devolver", None
+        # Gracia de 12 h sin rama → olvidar con causa, antes de intentar parche
+        if edad > gracia_h * 3600:
+            return "olvidar", "sin rama tras 12 h"
         if edad >= MIN_PARCHE_S or medio_roto:
-            return "parche"
+            return "parche", None
     if hilos is not None and estado_hilo(hilo) == "trabajando":
         sin_empezar = not texto_final(hilo)
         if sin_empezar:
-            return "devolver" if edad > gracia_sin_empezar_h * 3600 else "esperar"
-    return "devolver" if edad > gracia_h * 3600 else "esperar"
+            if edad > gracia_sin_empezar_h * 3600:
+                return "olvidar", "sin empezar tras 2 h"
+            return "esperar", None
+        if edad > gracia_h * 3600:
+            return "olvidar", "sin rama tras 12 h"
+        return "esperar", None
+    return "devolver" if edad > gracia_h * 3600 else "esperar", None
 
 
 #: (CRM1024K, 2026-10-24) Un hilo que se paró porque el PROVEEDOR de su modelo cortó (429, saturado,
