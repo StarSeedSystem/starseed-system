@@ -1,0 +1,61 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "NOD1206",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-06 14:41 · Maggasukha: «¿por qué aún no se usan los otros nodos, Maggabox y el A1, y también Cloudroom, si son medios activos de MetaGenesis para cualquiera de los procesos? ¿y por qué falta lo del cambio de motor y lo del panel del Mando? Todo eso es obvio que automáticamente debería hacerse y usarse».",
+   "id": "NOD1206B-d2",
+   "titulo": "Selección automática de nodo y herramienta: catálogo de lo que puede hacer cada nodo (Mac, Maggabox, A1 y Cloudroom) (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_capacidades_nodos.py"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/espacios-dedicados-1205.md y scripts/puente/espacios_dedicados.py (ESP1205 · LIM1206). No rompas sus 40 pruebas. Crea scripts/puente/capacidades_nodos.py: sondea cada nodo (mac, maggabox, a1) y guarda en ~/.starseed/espacios/capacidades.json, con caducidad de 6 h, qué tiene: blender y versión, ffmpeg, el venv de estudio (manim, librosa), acestep, claude y gemini de línea de órdenes, núcleos, RAM y disco libre. Cloudroom entra como nodo de agentes de código (cupo diario y hilos libres desde cloudroom_lanzar / cola_nube), no de render. `ESP.pedir(..., necesita=[\"blender\"])` filtra y ordena los nodos por ese catálogo y por carga; si ningún nodo tiene la herramienta, la petición queda «sin_nodo» con el motivo y la orden exacta para instalarla, no esperando para siempre. El director audiovisual declara qué necesita cada tipo de paso (render, música con ACE-Step, transcripción, montaje con ffmpeg, agente de texto) y pide el espacio con `necesita`; el montaje con ffmpeg, la música y la transcripción van a la Maggabox por defecto. Reutiliza lo que ya exista del reparto de capacidad del sistema (olas CA1201, MDL1201, MDR1202, CAPB1002) en vez de duplicarlo. Pruebas con dobles.\n\n## PARTE 2 DE 2 (la dirección dividió NOD1206B: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_capacidades_nodos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOD1206B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "NOD1206B-d1"
+   ]
+  },
+  {
+   "id": "ENC12082252-00-pe-INV-e23",
+   "ola": "ENC12082252 · Dirección audiovisual",
+   "titulo": "Pedido · Pedido · Investigación · investigador-audiovisual",
+   "tipo": "analisis",
+   "modo": "libre",
+   "capacidad": "alta",
+   "agente": "investigador-audiovisual",
+   "fuente": "agentes",
+   "rol": "diseno",
+   "contexto": "enc12082252:00:pe:inv",
+   "ambito": "produccion",
+   "sesion": "2026-12-08",
+   "privado": false,
+   "archivos": [],
+   "salida": "starseed_memory_root/imaginacion/agentes/enc12082252-00-pe-inv.json",
+   "formato_salida": "starseed-imaginacion-agentes/1",
+   "depende": [],
+   "prioridad": 96,
+   "tope_analisis": 8,
+   "prompt": "Formas parte del equipo de DIRECCIÓN AUDIOVISUAL de MetaGenesis (Sociedad StarSeed). Escribes en español, como un\nprofesional de primer nivel. Principios del canal: una revolución de diseño, no de conflicto (Buckminster Fuller); periodismo\nde soluciones; nada de «pornografía del desastre»; futuros alcanzables, cálidos y regenerativos. Matriz visual: Fase Semilla\n(Arts & Crafts, madera, verde salvia, luz 2700–3000 K), Fruto y Cosecha (Solarpunk, Art Nouveau, hora dorada, esmeralda),\nMente Digital (data art bioluminiscente, glassmorphism, cian y violeta). Marca Trinity Liquid Crystal: zenith #007FFF,\nhorizonte #10B981, lógica #FFBF00, noche #0A0F1D; el símbolo se usa con criterio de dirección, SIN «regla estricta del\nsímbolo». Reglas: lo que no existe aún se rotula «en desarrollo» o «visualización»; cifras con fuente y fecha; el nombre\ncivil del fundador nunca aparece (se le llama Maggasukha); la intro canónica «Génesis del símbolo» (29,6 s) abre las piezas\nde 60 s o más; Blender local primero (texturas y HDRI de Poly Haven); Higgsfield solo como propuesta con créditos estimados\n(cuenta @maggasukha, la aprueba él); HyperFrames para interfaces y portales; FFmpeg para color y sonido. Referencias: solo\nURLs https reales que conozcas con seguridad; si dudas, nombra la obra sin URL. No inventes datos.\n\nPROYECTO pedido del chat de diseño · ETAPA «Pedido» · PASO: Investigación · tu rol: investigador.\nENTREGABLE DE ESTA ETAPA: EL ENTREGABLE QUE PIDE MAGGASUKHA, completo y profesional, a partir de su pedido: «Hola Alex, este es un **test** con #markdown y palabras prohibidas como encargo y cola»\n\n## Contexto StarSeed (identidad, sistema de diseño, OS y públicos)\n## La filosofía como firma\n\nEl diseño es la expresión visible de la Ontocracia Ciberdélica Transhumanista Comunista (Documento Maestro §2). Traduce cada término así:\n\n- **Ontocracia:** da visibilidad a la profundidad y a la credibilidad, no a la popularidad ni a la viralidad. Ordena por relevancia verificada, nunca por ruido.\n- **Ciberdelia:** la tecnología como enteógeno digital. Muestra los datos como paisajes vivos y diseña para desincentivar el ego.\n- **Transhumanismo:** la IA es exocórtex, una prótesis cognitiva. Astraura acompaña desde el Zenith y guía en el momento justo.\n- **Comunismo:** sin muros de pago. La Tienda es una biblioteca gratuita y los temas, fondos y variaciones se comparten como procomún.\n\n## Principios\n\n1. **Organismo vivo, no máquina.** La interfaz respira, evoluciona y pulsa en sincronía con quien la usa. Evita la rigidez industrial, el minimalismo estéril y los bordes duros (Manual de Estética §1).\n2. **Lo funcional es bello; lo orgánico es intuitivo** (Manual de Estética §1).\n3. **Cristal líquido como material central:** refracción, cáusticas y reacción física al tacto, al cursor y a la mirada; el canto se define con luz, no con un borde sólido (Manual de Estética §5; DESIGN.md §4).\n4. **Paradigma perimetral:** el centro es sagrado y vacío; los controles viven fuera y salen de los bordes al invocarlos (DESIGN.md §5).\n5. **Interfaz Trinidad:** el color es funcional; cada eje es un portal con su color (Stitch §3; Interfaz Trinidad §1).\n6. **Geometría sagrada y proporción áurea:** Flor de la Vida, espiral de Fibonacci y escala por φ = 1.618 (Manual de Estética §7). El ADN del ecosistema une Solarpunk, Art Nouveau, cristal líquido y geometría sagrada.\n7. **Soberanía atencional:** un Foco Consciente por vista; el elemento activo brilla y el resto se hunde en penumbra desenfocada (Stitch §6).\n8. **Luz semántica y circadiana:** la luz es el espejo\n\nFundamentos de la Sociedad StarSeed (biblioteca, vía NotebookLM):\n**Propósito:** Liberar al ser humano de la servidumbre de la supervivencia material para impulsar la evolución de la consciencia colectiva [1, 2]. Opera en dos dimensiones inseparables: física (**Comunidades StarSeed** o *Sanghas*) y digital (**Red StarSeed / StarSeed OS**, Sistema Operativo Social Descentralizado) [3-5].\n\n**Principios:**\n* **Ontocracia:** Democracia directa («Una Persona, Una Voz») sin representantes intermediarios, guiada por una meritocracia del entendimiento mediante Insignias verificables [2, 6, 7].\n* **Ciberdelia:** Tecnología ética para expandir la mente y la empatía, rechazando el control y la vigilancia [8, 9].\n* **Transhumanismo Comunista:** Automatización ética para erradicar el trabajo servil, convirtiendo los medios de producción en procomún de post-escasez [10-12].\n* **Renacimiento del *Oikos*:** Economía subordinada a la ecología bajo un metabolismo circular sin residuos [13-16].\n\n**Qué ofrece:**\n* **A personas:** Identidad soberana privada, sustento vital garantizado, educación perpetua libre, salud integral, voto directo y ciudadanía nómada [7, 17, 18].\n* **A comunidades:** Soberanía metabólica (agua, energía, alimentos), *Fábricas de Cristal* automatizadas, justicia restaurativa en Círculos de Paz y federación interconectada [19-22].\n* **A organizaciones:** Alianzas estratégicas o federación, tableros transparentes de gestión (*Ayudantía*) y una Biblioteca Universal gratuita de recursos [23-26].\n* **A desarrolladores:** Ecosistema abierto y descentralizado (ActivityPub, IPFS, WebXR/Three.js), entornos colaborativos persistentes y algoritmos configurables [27-30].\n\n**Fases:**\n1. **Semilla:** Centros sociales magnéticos con economía híbrida (donación consciente) para validar la convivencia antes de construir viviendas [31-33].\n2. **Fruto\n\nPúblicos y qué les ofrece StarSeed OS (código abierto, libre, sin fines de lucro, en desarrollo voluntario): personas (escritorio soberano, IA Astraura local, voz directa en las decisiones, red que funciona sin internet, Biblioteca libre); desarrolladores (código abierto, malla P2P, agentes, Rust/TypeScript, apps para la Biblioteca); aportadores, artistas y creadores (Centro de Creación Trinity, lienzo universal, procomún); co\n\n## Ficha del proyecto\nPedido literal de Maggasukha:\nHola Alex, este es un **test** con #markdown y palabras prohibidas como encargo y cola\n\n## Biblioteca de StarSeed (respuesta de NotebookLM, herramienta del director)\nEn la biblioteca **no consta** un guion ni una lista literal de «palabras prohibidas» bajo ese término para el mensaje *«Hola Alex, este es un **test** con #markdown y palabras prohibidas como encargo y cola»*. Sin embargo, para **pruebas de mensajería, filtrado de palabras clave (`encargo`, `cola`) y formato Markdown** en StarSeed, existen los siguientes materiales y decisiones relevantes:\n\n### 1. Gestión de «encargos», «cola» y bot de Telegram\n* **Peticiones y cola (`PET1112` / `PET1116`)**: El bot **@StarSeed_Design_bot** («Síntesis de producción StarSeed») atiende desde el servidor A1, almacena peticiones en una cola (`cola.json`) y opera con los comandos `/estado`, `/ayuda`, `/encargos`, `/pausa`, `/sigue` y `/cancela` [1].\n* **Enrutamiento y encargos (`ENC1111` / `PSF1113B`)**: El protocolo de encargos de chats regula el envío por defecto de los archivos en todos los formatos de NotebookLM [2] y distingue en el enrutador entre `encargo`, `alcance`, `descartar` y URLs como fuente.\n* **Árbitro de duda**: **Jev** afina la zona de duda en Telegram y clasifica errores de pasarela con un techo estricto de **0,05 \\$/día** y **1 \\$/mes** [3].\n\n### 2. Reglas de pruebas (`test`) y formato Markdown\n* **Aislamiento de pruebas (`SIN1114`)**: Tras el fallo del 2026-11-14 —cuando los tests escribieron Docs vacíos en el Drive real y alteraron la selección de la «última síntesis»—, se fijó el modo aislado (`STARSEED_PRUEBAS=1`), un mínimo de **4.000 caracteres** para títulos fechados y limpieza sin borrar [4].\n* **Formato Markdown y extensión**: La plantilla del método de alcance prohíbe vallas Markdown al inicio de línea (`SUP1118A`), y los resúmenes para Telegram se acotan a **1.500–3.000 caracteres** [5].\n* **Regla de verificación**: El silencio no equivale a aprobación; una pa\n\n## TU TAREA\nINVESTIGA para esta etapa. Devuelve 3 propuestas: (1) «Hallazgos y referencias»: lo que hay que saber, con ≥ 6 referencias (obras, artistas, estudios, canales) y por qué sirve cada una; (2) «Ideas y opciones»: al menos 8 ideas concretas y variaciones para el entregable, pensadas para atraer a cada público; (3) «Riesgos y preguntas»: lo que puede fallar y qué conviene decidir.",
+   "estimado": {
+    "llamadas": 2
+   },
+   "creada": "2026-12-08T22:59:15",
+   "ruta": [
+    "enjambre"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "NOD1206B-d2",
+   "ENC12082252-00-pe-INV-e23"
+  ]
+ }
+}
