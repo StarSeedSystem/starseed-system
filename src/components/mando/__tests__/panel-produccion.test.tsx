@@ -158,7 +158,8 @@ describe("PanelProduccion", () => {
         globalThis.fetch = vi.fn(() => promesa);
         render(<PanelProduccion />);
         expect(screen.getByText("Leyendo el estado del director…")).toBeInTheDocument();
-        resolver!(respuesta({ estado: estadoCrudo, config: { modo: "seco" }, pausada: false, vetos: 0 }));
+        const respuesta_ = await respuesta({ estado: estadoCrudo, config: { modo: "seco" }, pausada: false, vetos: 0 });
+        resolver!(respuesta_);
         await waitFor(() => expect(screen.queryByText("Leyendo el estado del director…")).toBeNull());
     });
 
