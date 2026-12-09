@@ -301,11 +301,21 @@ def medir_mac(mem=None, gobernador=GOBERNADOR, ahora=None, vigilar=("Blender",))
 
 def medida_de_texto(nodo, out):
     """PURA. La salida de ORDEN_MEDIR (cinco líneas al final) convertida en medida."""
-    l = [x.strip() for x in (out or "").strip().splitlines() if x.strip()][-5:]
+    l = [x.strip() for x in (out or "").strip().splitlines() if x.strip()]
+    if len(l) < 5:
+        return {"nodo": nodo, "alcanzable": False, "procesos": [], "error": "salida insuficiente: %d líneas" % len(l)}
+    l = l[-5:]
     try:
-        carga, ram, (st, su), nb, nucleos = float(l[0]), float(l[1]), (float(x) for x in l[2].split()), int(l[3]), int(l[4])
-    except (IndexError, ValueError):
-        return {"nodo": nodo, "alcanzable": False, "procesos": []}
+        carga = float(l[0])
+        ram = float(l[1])
+        swap_parts = l[2].split()
+        if len(swap_parts) < 2:
+            return {"nodo": nodo, "alcanzable": False, "procesos": [], "error": "swap mal formado"}
+        st, su = float(swap_parts[0]), float(swap_parts[1])
+        nb = int(l[3])
+        nucleos = int(l[4])
+    except (IndexError, ValueError) as e:
+        return {"nodo": nodo, "alcanzable": False, "procesos": [], "error": str(e)}
     return {"nodo": nodo, "alcanzable": True, "carga": carga, "nucleos": nucleos, "ram_libre_mb": ram, "presion": None,
             "swap_pct": (100.0 * su / st) if st else 0.0, "procesos": ["Blender"] if nb else [], "conversando": False}
 
@@ -450,12 +460,15 @@ def pasar_por_gobernador(decision, medidas=None, d=None, vuelta_fn=None):
 
 
 def main(argv):
+    argv = argv or []
     orden = argv[0] if argv else "estado"
     if orden == "pedir":
-        datos = json.loads(argv[1])
+        datos = json.loads(argv[1]) if len(argv) > 1 else {}
         s = pedir(datos.pop("titulo"), datos.pop("orden"), **datos)
         print(json.dumps({"ok": True, "id": s["id"], "estado": s["estado"]}, ensure_ascii=False))
     elif orden == "cancelar":
+        if len(argv) < 2:
+            return 1
         sol = leer()
         for s in sol:
             if s["id"] == argv[1] and s["estado"] in VIVOS:
