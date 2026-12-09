@@ -40,6 +40,7 @@ import {
     type CloudroomHilo,
     type CloudroomResumen,
 } from "./creditos-pago-tipos";
+import { construirResumenMedios, type MediosCredito, type FilaMedio, type DetalleCloudroom } from "./medios-credito";
 // GEM1119D · Los créditos completos de Antigravity (`agy`) también se miden en el pulso.
 import { detalleAntigravity, resumirAntigravity, type ResumenAntigravity } from "./creditos-antigravity";
 import {
@@ -1748,6 +1749,19 @@ export interface DatosMedidores {
     fila?: FilaContable[];
     /** (2026-10-06) Medidores de crédito por terminal, MC1007F. */
     creditosPago?: DocCreditos | null;
+    /** (2026-12-09) Registro crudo de hilos de Cloudroom (`~/.starseed/cloudroom-hilos.json`),
+     *  para cruzar con extras.creditos.por_hilo en `construirResumenMedios`. */
+    cloudroomRegistro?: Array<{
+        tarea?: unknown;
+        hilo?: unknown;
+        t?: unknown;
+        harness?: unknown;
+        modelo?: unknown;
+        rama_pedida?: unknown;
+        final?: unknown;
+        visto?: unknown;
+        reanudaciones?: unknown;
+    }> | null;
     /** (GEM1119D) Créditos completos de Antigravity (`agy`): catálogo y uso de `~/.starseed/`.
      *  Lo lee la ruta con `leerAntigravity`; `null` = todavía no hay archivos (sin medir aún). */
     antigravity?: ResumenAntigravity | null;
@@ -3708,6 +3722,10 @@ const busca = d.buscarCapacidad;
 
         case "creditos": {
             const doc = d.creditosPago;
+            const progreso = d.progreso ?? {};
+            const registro = d.cloudroomRegistro ?? [];
+            const ahoraMs = ahora ?? Date.now();
+
             if (!doc || !doc.medidores) {
                 return {
                     clave,
@@ -3718,7 +3736,8 @@ const busca = d.buscarCapacidad;
                     vacio: "Sin lecturas todavía: el servicio com.starseed.medidores lee Claude y Codex por terminal cada 10 min.",
                 };
             }
-            const ahoraMs = ahora ?? Date.now();
+
+            // Usar estadoCreditos para las filas principales (compatibilidad con tests y UI existente)
             const estados = estadoCreditos(doc, ahoraMs);
             if (estados.length === 0) {
                 return {
@@ -3730,6 +3749,19 @@ const busca = d.buscarCapacidad;
                     vacio: "Sin lecturas todavía: el servicio com.starseed.medidores lee Claude y Codex por terminal cada 10 min.",
                 };
             }
+
+            // También construir el resumen enriquecido con el nuevo módulo puro para Cloudroom
+            const resumenMedios = construirResumenMedios(
+                doc.medidores as Record<string, unknown>,
+                registro.reduce((acc, h, i) => { acc[String(i)] = h; return acc; }, {} as Record<string, unknown>),
+                progreso as Record<string, unknown>,
+                ahoraMs
+            );
+
+            const fchaReinicio = (iso: string) =>
+                new Intl.DateTimeFormat("es", { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+
+            // Resumen general: peor medidor y SU ventana más usada
             const peso = { peligro: 2, aviso: 1, ok: 0 } as const;
             const masUsada = (e: (typeof estados)[number]) =>
                 e.ventanas.reduce((m, v) => Math.max(m, v.usado_pct), 0);
@@ -3741,8 +3773,7 @@ const busca = d.buscarCapacidad;
             const resumen = ventanaPeor
                 ? `${estados.length} créditos · peor: ${peor.nombre}, ${ventanaPeor.etiqueta} al ${ventanaPeor.usado_pct} %`
                 : `${estados.length} créditos · peor: ${peor.nombre}`;
-            const fchaReinicio = (iso: string) =>
-                new Intl.DateTimeFormat("es", { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+
             const filas: FilaMedidor[] = estados.map(e => {
                 const porque = [e.resumen, ...e.textoExtras].join(" · ");
                 const ficha: DatoDeFicha[] = [];
@@ -3760,45 +3791,99 @@ const busca = d.buscarCapacidad;
                 const hace = e.haceMin !== null ? `${e.haceMin} min` : "desconocido";
                 ficha.push({ etiqueta: "Leído hace", valor: hace });
 
-                // Cloudroom: sección "En qué se usó" si hay extras
+                // Cloudroom: sección "En qué se usó" si hay extras - usar el nuevo resumen enriquecido
                 const medidorOriginal = doc.medidores[e.id];
                 const extras = medidorOriginal?.extras;
                 if (extras && (e.id === "cloudroom" || extras.resumen || extras.hilos)) {
-                    const { resumen: crResumen, hilos: crHilos } = leerExtrasCloudroom(extras);
-                    if (crResumen || (crHilos && crHilos.length > 0)) {
-                        ficha.push({ etiqueta: "—", valor: "En qué se usó" });
-                        if (crHilos && crHilos.length > 0) {
-                            const hilosOrdenados = [...crHilos].sort((a, b) =>
-                                Date.parse(b.creado) - Date.parse(a.creado)
-                            );
-                            const maxMostrar = 8;
-                            const mostrar = hilosOrdenados.slice(0, maxMostrar);
-                            for (const h of mostrar) {
-                                const harnessModelo = [h.harness, h.modelo].filter(Boolean).join("/") || "—";
-                                const entrego = h.entrego ? " · entregó" : "";
+                    // Usar el nuevo módulo para datos enriquecidos
+                    const cr = resumenMedios.cloudroom;
+                    if (cr) {
+                        // Créditos detallados
+                        if (cr.creditos) {
+                            ficha.push({ etiqueta: "—", valor: "Créditos Cloudroom" });
+                            ficha.push({ etiqueta: "Usado", valor: String(cr.creditos.usado) });
+                            ficha.push({ etiqueta: "Límite", valor: String(cr.creditos.limite) });
+                            ficha.push({ etiqueta: "Restante", valor: String(cr.creditos.restante) });
+                            ficha.push({ etiqueta: "Porcentaje", valor: `${cr.creditos.pct} %` });
+                            if (cr.creditos.reinicia) ficha.push({ etiqueta: "Reinicia", valor: fchaReinicio(cr.creditos.reinicia) });
+                            ficha.push({ etiqueta: "Fuente", valor: cr.fuente });
+                            if (cr.error) ficha.push({ etiqueta: "Error", valor: cr.error, aviso: true });
+                        }
+
+                        if (cr.ritmoPorDia !== null) {
+                            ficha.push({ etiqueta: "Ritmo/día", valor: `${cr.ritmoPorDia} créditos/día` });
+                        }
+                        if (cr.diasRestantes !== null) {
+                            ficha.push({ etiqueta: "Días hasta reinicio", valor: `${cr.diasRestantes} día${cr.diasRestantes !== 1 ? "s" : ""}` });
+                        }
+
+                        // Por tarea (desde construirResumenMedios)
+                        if (cr.porTarea.length > 0) {
+                            ficha.push({ etiqueta: "—", valor: "Por tarea" });
+                            for (const pt of cr.porTarea.slice(0, 10)) {
+                                const harnessModelo = [pt.harness, pt.modelo].filter(Boolean).join("/") || "—";
                                 ficha.push({
                                     etiqueta: "·",
-                                    valor: `${h.tarea} · ${harnessModelo} · ${h.estado}${entrego}`,
+                                    valor: `${pt.tarea} · ${harnessModelo} · ${pt.creditos} créditos · ${pt.resultado}`,
                                 });
                             }
-                            if (hilosOrdenados.length > maxMostrar) {
-                                ficha.push({
-                                    etiqueta: "·",
-                                    valor: `y ${hilosOrdenados.length - maxMostrar} más`,
-                                });
+                            if (cr.porTarea.length > 10) {
+                                ficha.push({ etiqueta: "·", valor: `y ${cr.porTarea.length - 10} más` });
                             }
                         }
-                        if (crResumen) {
-                            ficha.push({
-                                etiqueta: "Cupo",
-                                valor: `${crResumen.usados}/${crResumen.usados + crResumen.quedan}`,
-                            });
-                            const resumenPartes: string[] = [];
-                            if (crResumen.entregados > 0) resumenPartes.push(`${crResumen.entregados} entregado${crResumen.entregados > 1 ? "s" : ""}`);
-                            if (crResumen.olvidados > 0) resumenPartes.push(`${crResumen.olvidados} olvidado${crResumen.olvidados > 1 ? "s" : ""}`);
-                            if (crResumen.sin_registro > 0) resumenPartes.push(`${crResumen.sin_registro} sin registro`);
-                            if (resumenPartes.length > 0) {
-                                ficha.push({ etiqueta: "Resumen", valor: resumenPartes.join(" · ") });
+
+                        // Catálogo de agentes
+                        if (cr.catalogo.length > 0) {
+                            ficha.push({ etiqueta: "—", valor: "Catálogo de agentes" });
+                            for (const cat of cr.catalogo) {
+                                ficha.push({ etiqueta: "·", valor: `${cat.harness}: ${cat.modelos} modelo${cat.modelos !== 1 ? "s" : ""}` });
+                            }
+                        }
+
+                        // Historial 7 días
+                        if (cr.ultimos7 !== null || cr.antes7 !== null) {
+                            ficha.push({ etiqueta: "—", valor: "Historial 7 días" });
+                            if (cr.ultimos7 !== null) ficha.push({ etiqueta: "Últimos 7", valor: String(cr.ultimos7) });
+                            if (cr.antes7 !== null) ficha.push({ etiqueta: "Antes 7", valor: String(cr.antes7) });
+                        }
+
+                        // También mantener la sección "En qué se usó" original de leerExtrasCloudroom para compatibilidad
+                        const { resumen: crResumen, hilos: crHilos } = leerExtrasCloudroom(extras);
+                        if (crResumen || (crHilos && crHilos.length > 0)) {
+                            ficha.push({ etiqueta: "—", valor: "En qué se usó" });
+                            if (crHilos && crHilos.length > 0) {
+                                const hilosOrdenados = [...crHilos].sort((a, b) =>
+                                    Date.parse(b.creado) - Date.parse(a.creado)
+                                );
+                                const maxMostrar = 8;
+                                const mostrar = hilosOrdenados.slice(0, maxMostrar);
+                                for (const h of mostrar) {
+                                    const harnessModelo = [h.harness, h.modelo].filter(Boolean).join("/") || "—";
+                                    const entrego = h.entrego ? " · entregó" : "";
+                                    ficha.push({
+                                        etiqueta: "·",
+                                        valor: `${h.tarea} · ${harnessModelo} · ${h.estado}${entrego}`,
+                                    });
+                                }
+                                if (hilosOrdenados.length > maxMostrar) {
+                                    ficha.push({
+                                        etiqueta: "·",
+                                        valor: `y ${hilosOrdenados.length - maxMostrar} más`,
+                                    });
+                                }
+                            }
+                            if (crResumen) {
+                                ficha.push({
+                                    etiqueta: "Cupo",
+                                    valor: `${crResumen.usados}/${crResumen.usados + crResumen.quedan}`,
+                                });
+                                const resumenPartes: string[] = [];
+                                if (crResumen.entregados > 0) resumenPartes.push(`${crResumen.entregados} entregado${crResumen.entregados > 1 ? "s" : ""}`);
+                                if (crResumen.olvidados > 0) resumenPartes.push(`${crResumen.olvidados} olvidado${crResumen.olvidados > 1 ? "s" : ""}`);
+                                if (crResumen.sin_registro > 0) resumenPartes.push(`${crResumen.sin_registro} sin registro`);
+                                if (resumenPartes.length > 0) {
+                                    ficha.push({ etiqueta: "Resumen", valor: resumenPartes.join(" · ") });
+                                }
                             }
                         }
                     }
@@ -3814,6 +3899,7 @@ const busca = d.buscarCapacidad;
                     ficha,
                 };
             });
+
             return {
                 clave,
                 titulo: "Créditos de pago",

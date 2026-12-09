@@ -178,9 +178,9 @@ describe("construirResumenMedios", () => {
         const progreso = null;
 
         // No debe lanzar
-        expect(() => construirResumenMedios(medidores as Record<string, unknown>, registro as Record<string, unknown>, progreso as Record<string, unknown>, AHORA)).not.toThrow();
+        expect(() => construirResumenMedios(medidores as unknown as Record<string, unknown>, registro as unknown as Record<string, unknown>, progreso as unknown as Record<string, unknown>, AHORA)).not.toThrow();
 
-        const resumen = construirResumenMedios(medidores as Record<string, unknown>, registro as Record<string, unknown>, progreso as Record<string, unknown>, AHORA);
+        const resumen = construirResumenMedios(medidores as unknown as Record<string, unknown>, registro as unknown as Record<string, unknown>, progreso as unknown as Record<string, unknown>, AHORA);
 
         // cloudroom debe existir pero con ok=false
         expect(resumen.cloudroom).not.toBeNull();

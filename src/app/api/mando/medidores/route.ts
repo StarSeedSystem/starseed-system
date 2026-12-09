@@ -567,6 +567,28 @@ async function leerHilosCloudroom(progreso: Record<string, { estado?: unknown; m
     }
 }
 
+/** (2026-12-09) Registro CRUDO de hilos de Cloudroom (`~/.starseed/cloudroom-hilos.json`),
+ *  para que `construirResumenMedios` pueda cruzar `extras.creditos.por_hilo` con `hilo`/`tarea`. */
+async function leerCloudroomRegistro(): Promise<Array<{
+    tarea?: unknown;
+    hilo?: unknown;
+    t?: unknown;
+    harness?: unknown;
+    modelo?: unknown;
+    rama_pedida?: unknown;
+    final?: unknown;
+    visto?: unknown;
+    reanudaciones?: unknown;
+}> | null> {
+    try {
+        const crudo = await readFile(path.join(os.homedir(), ".starseed", "cloudroom-hilos.json"), "utf8");
+        const parsed = JSON.parse(crudo);
+        return Array.isArray(parsed) ? parsed : (parsed?.hilos ?? null);
+    } catch {
+        return null;
+    }
+}
+
 /**
  * (2026-10-27, CAP1026O) Los trabajadores del A1 de Oracle: del estado que deja el ciclo del nodo
  * (`~/.starseed/oracle.json`, sin IPs ni claves) y las tareas de su cola (`enjambre/colas/<cola>`, la que
@@ -820,6 +842,7 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
         creditoClaude,
         limitesClaude,
         antigravity,
+        cloudroomRegistro,
         publicacion,
     ] = await Promise.all([
         midiendo("progreso", leerEntradas()),
@@ -866,6 +889,7 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
         leerCreditoClaude().catch(() => null),
         leerLimitesClaude().catch(() => null),
         midiendo("antigravity", leerAntigravity().catch(() => null)),
+        midiendo("cloudroomRegistro", leerCloudroomRegistro().catch(() => null)),
         leerDiario().catch(() => null),
     ]);
 
@@ -1060,6 +1084,7 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
         creditoClaude,
         limitesClaude,
         antigravity,
+        cloudroomRegistro,
         proveedores,
         tokens,
         commitsSinPublicar,
