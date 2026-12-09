@@ -463,7 +463,7 @@ La receta de reutilización (verificada a mano por la dirección, `room-cli` v18
 
 Cada hilo reutilizado registra su tarea en `~/.starseed/cloudroom-hilos.json` (campos: `tarea`, `hilo`, `t`, `harness`, `modelo`, `rama_pedida`, `base`, `entorno`, `titulo`, `ola`) para que la recogida de siempre (rama, puertas, integración) funcione igual. Un hilo no se reutiliza si su última tarea sigue en marcha (status `running`/`working`).
 
-Máquinas propias en Cloudroom (06-12): `starseed-a1` (proveedor ssh, `acp-opencode`, ~1,6 GB libres) y `starseed-maggabox` (Node 22.23.5, `acp-opencode`, ~1,3 GB libres) cuentan como capacidad de hilos locales (sin tope mensual ni créditos). Su estado se inyecta en las pruebas (no se da por hecho).
+Máquinas propias en Cloudroom (06-12): `starseed-a1` (proveedor ssh, `acp-opencode`, ~1,6 GB libres) y `starseed-maggabox` (Node 22.23.5, `acp-opencode`, ~1,3 GB libres) cuentan como capacidad de hilos locales (sin tope mensual ni créditos). Cada hilo local se registra en `~/.starseed/cloudroom-hilos.json` con `harness` correspondiente (ssh o acp-opencode). El estado de ambas máquinas se inyecta en las pruebas (no se da por hecho). Ver también `architecture/almacenamiento-distribuido.md` para el rol de la Maggabox como nodo de trabajo pesado.
 **«Solo 8 agentes» y el botón no suma: la nube integraba y la Mac lo tomaba por «a medias»** (2026-10-25, CAP1025). Medido a las 12:10 (hora de la Mac) con 306 listas: de las 292 «agotadas» (tres envíos sin integrarse), **132
 eran trabajo que la nube YA había integrado** (sus artefactos dicen `commit`). `traer_nube.tid_de_asunto` solo
 reconocía la integración por el asunto «Ola N · …» o «<número> · …», y el orquestador lo escribe con el campo
