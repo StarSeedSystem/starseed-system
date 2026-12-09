@@ -2,11 +2,39 @@
 import json
 import os
 from datetime import datetime, timezone
+from unittest.mock import patch, mock_open
 
 import medidor_cloudroom as M
 import medidores_credito as mc
 
 AHORA = datetime(2026, 10, 24, tzinfo=timezone.utc)
+
+
+def _hilo_nube(hilo_id, created_at, harness="codex", modelo="gpt-4", execution_target="cloud", **extra):
+    base = {
+        "id": hilo_id,
+        "executionTarget": execution_target,
+        "machine": None,
+        "createdAt": created_at,
+        "harness": harness,
+        "model": modelo,
+    }
+    base.update(extra)
+    return base
+
+
+def _registro_hilo(hilo_id, tarea="", creado=None, harness="codex", modelo="gpt-4", final=None, **extra):
+    base = {
+        "hilo": hilo_id,
+        "tarea": tarea,
+        "creado": creado or "2026-10-20T00:00:00Z",
+        "harness": harness,
+        "modelo": modelo,
+    }
+    if final is not None:
+        base["final"] = final
+    base.update(extra)
+    return base
 
 
 def test_cupo_publicado_y_hilos_nube_del_ciclo():
@@ -152,3 +180,156 @@ def test_crm1024h_fusionar_solo_conserva_los_otros_medidores():
     doc = mc.fusionar_solo(previo, nuevo, {"cloudroom"})
     assert doc["medidores"] == {"cloudroom": {"v": 3}, "claude": {"v": 2}}
     assert doc["historial"] == previo["historial"]
+
+
+def test_libro_de_hilos_con_registro_y_progreso():
+    """CRD1209A: interpretar devuelve libro de hilos ordenado (más nuevo primero) y limitado a 50."""
+    ms = int(AHORA.timestamp() * 1000)
+    hilos = [
+        _hilo_nube("hilo-1", ms - 1 * 86400 * 1000, "codex", "gpt-4"),
+        _hilo_nube("hilo-2", ms - 2 * 86400 * 1000, "claude-code", "sonnet"),
+        _hilo_nube("hilo-3", ms - 3 * 86400 * 1000, "codex", "gpt-4"),
+    ]
+    registro = [
+        _registro_hilo("hilo-1", "tarea-1", "2026-10-23T00:00:00Z", "codex", "gpt-4", final="traida"),
+        _registro_hilo("hilo-2", "tarea-2", "2026-10-22T00:00:00Z", "claude-code", "sonnet", final="parche"),
+        _registro_hilo("hilo-3", "tarea-3", "2026-10-21T00:00:00Z", "codex", "gpt-4", final=None),
+    ]
+    progreso = {"hilos": [{"id": "hilo-1", "estado": "completado"}, {"id": "hilo-3", "estado": "en_curso"}]}
+    estado = {"account": {"id": "x"}, "plan": None, "planUsage": None}
+    m = M.interpretar(estado, {}, {"threads": hilos}, AHORA, registro=registro, progreso=progreso)
+    libro = m["extras"]["libro_hilos"]
+    assert len(libro) == 3
+    assert libro[0]["hilo"] == "hilo-1"
+    assert libro[0]["tarea"] == "tarea-1"
+    assert libro[0]["estado"] == "terminado"
+    assert libro[0]["final"] == "traida"
+    assert libro[0]["entrego"] is True
+    assert libro[0]["de_metagenesis"] is True
+    assert libro[0]["gasto"] == 1
+    assert libro[1]["hilo"] == "hilo-2"
+    assert libro[1]["estado"] == "terminado"
+    assert libro[1]["final"] == "parche"
+    assert libro[1]["entrego"] is True
+    assert libro[2]["hilo"] == "hilo-3"
+    assert libro[2]["estado"] == "vivo"
+    assert libro[2]["final"] is None
+    assert libro[2]["entrego"] is False
+
+
+def test_libro_de_hilos_sin_registro_marca_sin_registro():
+    """CRD1209A: hilos de nube sin fila local tienen tarea vacía y sin_registro true."""
+    ms = int(AHORA.timestamp() * 1000)
+    hilos = [_hilo_nube("hilo-x", ms - 1 * 86400 * 1000, "codex", "gpt-4")]
+    registro = []
+    m = M.interpretar({}, {}, {"threads": hilos}, AHORA, registro=registro, progreso={})
+    libro = m["extras"]["libro_hilos"]
+    assert len(libro) == 1
+    assert libro[0]["hilo"] == "hilo-x"
+    assert libro[0]["tarea"] == ""
+    assert libro[0]["de_metagenesis"] is False
+    assert libro[0]["sin_registro"] is True
+    assert libro[0]["estado"] == "vivo"
+
+
+def test_libro_de_hilos_estado_olvidado():
+    """CRD1209A: hilo con final='olvidada' en registro tiene estado 'olvidado'."""
+    ms = int(AHORA.timestamp() * 1000)
+    hilos = [_hilo_nube("hilo-o", ms - 1 * 86400 * 1000, "codex", "gpt-4")]
+    registro = [_registro_hilo("hilo-o", "tarea-o", "2026-10-20T00:00:00Z", "codex", "gpt-4", final="olvidada")]
+    m = M.interpretar({}, {}, {"threads": hilos}, AHORA, registro=registro, progreso={})
+    libro = m["extras"]["libro_hilos"]
+    assert libro[0]["estado"] == "olvidado"
+    assert libro[0]["final"] == "olvidada"
+    assert libro[0]["entrego"] is False
+
+
+def test_libro_de_hilos_limite_50():
+    """CRD1209A: libro de hilos limitado a 50 filas (más nuevas primero)."""
+    ms = int(AHORA.timestamp() * 1000)
+    hilos = [_hilo_nube(f"hilo-{i}", ms - i * 3600 * 1000) for i in range(60)]
+    m = M.interpretar({}, {}, {"threads": hilos}, AHORA, registro=[], progreso={})
+    libro = m["extras"]["libro_hilos"]
+    assert len(libro) == 50
+    assert libro[0]["hilo"] == "hilo-0"
+    assert libro[-1]["hilo"] == "hilo-49"
+
+
+def test_resumen_en_extras():
+    """CRD1209A: extras.resumen con usados, quedan, entregados, olvidados, sin_registro, por_harness, por_modelo."""
+    ms = int(AHORA.timestamp() * 1000)
+    hilos = [
+        _hilo_nube("h1", ms - 1 * 86400 * 1000, "codex", "gpt-4"),
+        _hilo_nube("h2", ms - 2 * 86400 * 1000, "codex", "gpt-4"),
+        _hilo_nube("h3", ms - 3 * 86400 * 1000, "claude-code", "sonnet"),
+        _hilo_nube("h4", ms - 4 * 86400 * 1000, "codex", "gpt-4"),
+    ]
+    registro = [
+        _registro_hilo("h1", "t1", "2026-10-23T00:00:00Z", "codex", "gpt-4", final="traida"),
+        _registro_hilo("h2", "t2", "2026-10-22T00:00:00Z", "codex", "gpt-4", final="parche"),
+        _registro_hilo("h3", "t3", "2026-10-21T00:00:00Z", "claude-code", "sonnet", final="olvidada"),
+    ]
+    estado = {"account": {"id": "x"}, "plan": None, "planUsage": {"used": 4, "total": 100}}
+    m = M.interpretar(estado, {}, {"threads": hilos}, AHORA, registro=registro, progreso={})
+    resumen = m["extras"]["resumen"]
+    assert resumen["usados"] == 4
+    assert resumen["quedan"] == 96
+    assert resumen["entregados"] == 2
+    assert resumen["olvidados"] == 1
+    assert resumen["sin_registro"] == 1
+    assert resumen["por_harness"] == {"codex": 3, "claude-code": 1}
+    assert resumen["por_modelo"] == {"gpt-4": 3, "sonnet": 1}
+
+
+def test_resumen_sin_plan_usa_cupo_gratis():
+    """CRD1209A: resumen usa cupo gratis (100) cuando no hay planUsage."""
+    ms = int(AHORA.timestamp() * 1000)
+    hilos = [_hilo_nube(f"h{i}", ms - i * 86400 * 1000) for i in range(21)]
+    estado = {"account": {"id": "x"}, "plan": None, "planUsage": None}
+    m = M.interpretar(estado, {}, {"threads": hilos}, AHORA, registro=[], progreso={})
+    resumen = m["extras"]["resumen"]
+    assert resumen["usados"] == 21
+    assert resumen["quedan"] == 79
+
+
+def test_leer_medidor_lee_registro_y_progreso(monkeypatch):
+    """CRD1209A: leer_medidor lee ~/.starseed/cloudroom-hilos.json y progreso.json y los pasa a interpretar."""
+    ms = int(AHORA.timestamp() * 1000)
+    hilos_api = {"threads": [_hilo_nube("h1", ms - 1 * 86400 * 1000, "codex", "gpt-4")]}
+    estado_api = {"account": {"id": "x"}, "plan": None, "planUsage": {"used": 1, "total": 100}}
+    registro_json = json.dumps([_registro_hilo("h1", "tarea-1", "2026-10-23T00:00:00Z", "codex", "gpt-4", final="traida")])
+    progreso_json = json.dumps({"hilos": [{"id": "h1", "estado": "completado"}]})
+    ordenes = []
+    monkeypatch.setattr(M, "ruta_cli", lambda *a, **k: "/fake/room-cli")
+    monkeypatch.setattr(M, "_correr", lambda orden: ordenes.append(list(orden)) or (
+        json.dumps(estado_api) if "status" in orden else
+        json.dumps({"count": 1}) if "count" in orden else
+        json.dumps(hilos_api)
+    ))
+    with patch("builtins.open", mock_open(read_data=registro_json)) as m_open:
+        with patch("os.path.expanduser", lambda p: p.replace("~", "/home/test")):
+            with patch("os.path.exists", lambda p: True):
+                with patch("scripts.puente.medidor_cloudroom.os.path.exists", lambda p: True):
+                    with patch("scripts.puente.medidor_cloudroom.open", mock_open(read_data=progreso_json)) as m_progreso:
+                        medidor = M.leer_medidor({}, AHORA)
+    assert medidor["extras"]["libro_hilos"][0]["tarea"] == "tarea-1"
+    assert medidor["extras"]["resumen"]["entregados"] == 1
+
+
+def test_leer_medidor_sin_archivos_no_falla(monkeypatch):
+    """CRD1209A: leer_medidor sigue funcionando si no puede leer los archivos (pasa None)."""
+    ms = int(AHORA.timestamp() * 1000)
+    hilos_api = {"threads": [_hilo_nube("h1", ms - 1 * 86400 * 1000, "codex", "gpt-4")]}
+    estado_api = {"account": {"id": "x"}, "plan": None, "planUsage": {"used": 1, "total": 100}}
+    ordenes = []
+    monkeypatch.setattr(M, "ruta_cli", lambda *a, **k: "/fake/room-cli")
+    monkeypatch.setattr(M, "_correr", lambda orden: ordenes.append(list(orden)) or (
+        json.dumps(estado_api) if "status" in orden else
+        json.dumps({"count": 1}) if "count" in orden else
+        json.dumps(hilos_api)
+    ))
+    with patch("builtins.open", side_effect=FileNotFoundError):
+        medidor = M.leer_medidor({}, AHORA)
+    assert medidor["ok"] is True
+    assert medidor["extras"]["libro_hilos"][0]["sin_registro"] is True
+    assert medidor["extras"]["resumen"]["sin_registro"] == 1
