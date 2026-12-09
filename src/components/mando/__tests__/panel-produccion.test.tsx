@@ -193,7 +193,7 @@ describe("PanelProduccion", () => {
     });
 
     it("muestra mensaje cuando no hay publicaciones", async () => {
-        globalThis.fetch = vi.fn(() => respuesta({ estado: { ultimas: [] }, config: { modo: "seco" }, pausada: false, vetos: 0 }));
+        globalThis.fetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => respuesta({ estado: { ultimas: [] }, config: { modo: "seco" }, pausada: false, vetos: 0 }));
         render(<PanelProduccion />);
         expect(await screen.findByText("Nada publicado aún por este director.")).toBeInTheDocument();
     });
