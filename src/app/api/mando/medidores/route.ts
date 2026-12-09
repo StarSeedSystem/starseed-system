@@ -25,6 +25,7 @@ import { lanzarPublicacion, leerDiario } from "@/lib/mando/publicador";
 import { POST as reintentarTareas } from "@/app/api/mando/reintentar/route";
 import { leerCreditosPago } from "@/lib/mando/creditos-pago";
 import { detalleAntigravity, resumirAntigravity, type ResumenAntigravity } from "@/lib/mando/creditos-antigravity";
+import { construirMediosCredito, type MediosCredito } from "@/lib/mando/medios-credito";
 import { agentesDeClaudeNube } from "@/lib/mando/agentes-claude-nube";
 // MED1111E
 import { agentesDeCarrilClaude } from "@/lib/mando/carril-claude";
@@ -1188,13 +1189,16 @@ export async function GET(peticion: Request): Promise<Response> {
         if (necesitaReunion) {
             await Promise.race([semillaMedidores, new Promise((r) => setTimeout(r, 800))]);
         }
-        const [imaginacion, limitesClaude, creditosPago, lanzamientosEstado, turno, almacenamiento] = await Promise.all([
+        const [imaginacion, limitesClaude, creditosPago, lanzamientosEstado, turno, almacenamiento, registroCloudroom] = await Promise.all([
             claves.includes("imaginacion") ? leerImaginacion(ambito) : Promise.resolve(null),
             claves.includes("credito-claude") ? leerLimitesClaude().catch(() => null) : Promise.resolve(null),
             claves.includes("creditos") ? leerCreditosPago().catch(() => null) : Promise.resolve(null),
             claves.includes("versiones") ? leerLanzamientosEstado().catch(() => null) : Promise.resolve(null),
             necesitaReunion ? reunion.obtener() : Promise.resolve(null),
             claves.includes("almacenamiento") ? almacenamientoCacheado() : Promise.resolve(null),
+            readFile(path.join(os.homedir(), ".starseed", "cloudroom-hilos.json"), "utf8")
+                .then((crudo) => JSON.parse(crudo) as unknown)
+                .catch(() => null),
         ]);
         const base = turno?.datos ?? {};
         const datosDe = turno && turno.t > 0 ? new Date(turno.t).toISOString() : null;
@@ -1219,6 +1223,12 @@ export async function GET(peticion: Request): Promise<Response> {
             else if (c === "almacenamiento") detalles[c] = detalleDeMedidor(c, { almacenamiento });
             else detalles[c] = detalleDeMedidor(c, datos);
         }
+        const mediosCredito: MediosCredito = construirMediosCredito(
+            (creditosPago?.medidores ?? {}) as Record<string, unknown>,
+            registroCloudroom ?? {},
+            datos.progreso ?? {},
+            Date.now(),
+        );
         return Response.json(
             {
                 detalles,
@@ -1228,6 +1238,7 @@ export async function GET(peticion: Request): Promise<Response> {
                 datosDe,
                 obsoleto: turno ? turno.obsoleto : false,
                 puerta: resumenDePuerta(puerta, usarPuerta, Date.now()),
+                mediosCredito,
             },
             { headers: { "Cache-Control": "no-store" } },
         );

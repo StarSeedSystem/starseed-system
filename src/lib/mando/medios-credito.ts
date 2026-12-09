@@ -122,19 +122,19 @@ function cruzarPorTarea(
     progreso: Readonly<Record<string, { estado?: unknown } | undefined>>,
 ): { tarea: string; ola: string | null; harness: string | null; modelo: string | null; creditos: number; resultado: string }[] {
     const mapaRegistro = new Map<string, { tarea?: string; ola?: string; harness?: string; modelo?: string }>();
-    if (Array.isArray(registro)) {
+        if (Array.isArray(registro)) {
         for (const item of registro) {
             if (!item || typeof item !== "object") continue;
             const r = item as Record<string, unknown>;
             const hilo = esString(r.hilo);
             if (!hilo) continue;
             mapaRegistro.set(hilo, {
-                tarea: esString(r.tarea),
-                ola: esString(r.ola),
-                harness: esString(r.harness),
-                modelo: esString(r.modelo),
+                tarea: esString(r.tarea) ?? undefined,
+                ola: esString(r.ola) ?? undefined,
+                harness: esString(r.harness) ?? undefined,
+                modelo: esString(r.modelo) ?? undefined,
             });
-    }
+        }
     } else if (registro && typeof registro === "object" && Array.isArray((registro as { hilos?: unknown[] }).hilos)) {
         for (const item of (registro as { hilos: unknown[] }).hilos) {
             if (!item || typeof item !== "object") continue;
@@ -142,10 +142,10 @@ function cruzarPorTarea(
             const hilo = esString(r.hilo);
             if (!hilo) continue;
             mapaRegistro.set(hilo, {
-                tarea: esString(r.tarea),
-                ola: esString(r.ola),
-                harness: esString(r.harness),
-                modelo: esString(r.modelo),
+                tarea: esString(r.tarea) ?? undefined,
+                ola: esString(r.ola) ?? undefined,
+                harness: esString(r.harness) ?? undefined,
+                modelo: esString(r.modelo) ?? undefined,
             });
         }
     }
