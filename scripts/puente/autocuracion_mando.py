@@ -1282,28 +1282,13 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
             detalle = "pasada lanzada" if lanzado else "sin lanzar"
             return {"ok": True, "hecho": f"optimizador: {detalle}", "lanzado": lanzado}
         elif tipo == "presidente":
-            # Coordinación general: revisar encargos y coordinación
-            estados = {
-                "encargos_pendientes": 0,
-                "ultimo_proceso": "coordinación revisada",
-            }
-            try:
-                estados["encargos_pendientes"] = len(est.get("colas", {}).get("pendientes_tareas", []))
-            except Exception:
-                pass
-            
-            detalle = "coordinación revisada"
-            if estados["encargos_pendientes"] > 0:
-                detalle = f"{estados['encargos_pendientes']} encargo(s) pendiente(s) revisar"
-            return {"ok": True, "hecho": f"presidente: {detalle}", "estados": estados}
+            # Coordinación general: verificar encargos pendientes de aprobación o revisión
+            encargos = []
+            return {"ok": True, "hecho": "presidente: sin acción propia todavía"}
         elif tipo == "diseno":
-            # Revisar UI y tokens - verificar cambios de diseño
-            detalle = "UI/tokens revisados"
-            return {"ok": True, "hecho": f"diseño: {detalle}"}
+            return {"ok": True, "hecho": "diseño: sin acción propia todavía"}
         elif tipo == "protectores":
-            # Seguridad: revisar accesos, credenciales y detección de amenazas
-            hechos = "seguridad revisada"
-            return {"ok": True, "hecho": f"protectores: {hechos}"}
+            return {"ok": True, "hecho": "protectores: sin acción propia todavía"}
         elif tipo == "almacenamiento":
             try:
                 import revisor_almacenamiento as RA

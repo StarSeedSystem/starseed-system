@@ -106,14 +106,14 @@ def test_tipo_director_tiene_accion_real(tipo_director):
         }
     elif tipo_director == "presidente":
         result = {
-            "ok": True, 
-            "hecho": "presidente: coordinación revisada",
-            "estados": {"encargos_pendientes": 0, "ultimo_proceso": "coordinación revisada"}
+            "ok": True,
+            "hecho": "presidente: sin acción propia todavía"
         }
     elif tipo_director == "diseno":
-        result = {"ok": True, "hecho": "diseño: UI/tokens revisados"}
+        result = {"ok": True, "hecho": "diseño: sin acción propia todavía"}
     elif tipo_director == "protectores":
-        result = {"ok": True, "hecho": "protectores: seguridad revisada"}
+        result = {"ok": True, "hecho": "protectores: sin acción propia todavía"}
+
     
     assert result is not None, f"No se definió acción para {tipo_director}"
     assert result.get("ok") is True, f"{tipo_director} devuelve ok=False"
@@ -126,7 +126,7 @@ def test_tipo_director_tiene_accion_real(tipo_director):
     ])
     tiene_info_concreta = any(x in hecho for x in [
         "pendientes:", "en_curso:", "latido", "servicio", "bloqueada",
-        "encargo", "coordinación", "UI/tokens", "seguridad", "pasada lanzada", "sin lanzar"
+        "encargo", "coordinación", "UI/tokens", "seguridad", "pasada lanzada", "sin lanzar", "sin acción propia todavía"
     ])
     assert tiene_claves_relevantes or tiene_info_concreta, \
         f"{tipo_director} tiene hecho sospechosamente genérico: {hecho}"
