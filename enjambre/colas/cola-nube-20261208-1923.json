@@ -1,0 +1,73 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "revisor_quitadas": [
+    "CAN1130B"
+   ],
+   "id": "CAN1130F-d1",
+   "titulo": "Tablero de producción al repo y panel «Producción» en el Mando (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/tablero_produccion.py",
+    "scripts/puente/test_tablero_produccion.py",
+    "src/components/mando/panel-produccion.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. §7. Absorbe ~/.starseed/canal/tablero.py (fuentes incrustadas, símbolo oficial, dos pasadas de Chromium) como tablero_produccion.py; pruebas sobre el HTML (grupos, fases, escape). Panel del Mando con las mismas tarjetas y botones que llaman a la API de casos (CAN1130B), integrado en la estética del Mando (como panel-te-toca). Pruebas con datos falsos.\n\n## PARTE 1 DE 2 (la dirección dividió CAN1130F: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/tablero_produccion.py, scripts/puente/test_tablero_produccion.py, src/components/mando/panel-produccion.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "CAN1130F",
+   "revisor": {
+    "origen": "CAN1130F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "id": "EFI1205B",
+   "prioridad": 94,
+   "capacidad": "media",
+   "depende": [],
+   "titulo": "Ningún director de la agenda dice «revisado» sin haber hecho nada",
+   "archivos": [
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py",
+    "scripts/puente/test_agenda_directores_verdad_1205.py"
+   ],
+   "prompt": "DIAGNÓSTICO MEDIDO (dirección, 05-12): en `autocuracion_mando.py::_accion_director`, los tipos «presidente», «produccion», «pruebas», «verificacion», «diseno», «protectores» y «supervisores» devuelven un texto fijo («presidente: coordinación revisada», «pruebas: vitest/tsc revisados»…) sin hacer nada, y el panel lo enseña como trabajo hecho. Solo actúan «capacidad», «restauradores», «almacenamiento» y «resultados». Además, en el estado real solo constan disparos de «almacenamiento» y «restauradores»: el resto nunca se disparó.\n\nQUÉ HACER: para cada tipo sin acción, una de dos: (a) conectarlo a la comprobación real que YA existe en el repositorio (busca: el director presidente y sus motores, `director_pruebas.py`, los revisores, la guardia de seguridad) lanzada en segundo plano y con su pulso; o (b) si no existe todavía, que la agenda lo diga tal cual («sin acción propia todavía») y NO lo cuente como hecho. Nunca un texto que afirme una revisión que no ocurrió. Arregla también por qué no se disparan (mira `DirectorSchedule.schedule`: «esperando primer disparo (sin último disparo registrado)» los deja sin arrancar nunca). Pruebas: cada tipo o ejecuta su acción inyectada o declara que no tiene; ninguno devuelve un texto de «revisado» sin acción; todos se disparan la primera vez.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.",
+   "ola": "direccion-1205b",
+   "dependencias_ya_en_main": [
+    "EFI1205A-d2"
+   ]
+  },
+  {
+   "ola": "DIR1121C",
+   "tipo": "codigo",
+   "prioridad": 50,
+   "id": "REAPLICAR-20261206-001153-d1",
+   "titulo": "Reaplicar cambios de main en cuarentena (6 archivos) (parte 1 de 2)",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/puente/gobernador-recursos.py",
+    "scripts/puente/mcp_director.py"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261206-001141. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/enjambre/starseed-enjambre.py, scripts/puente/gobernador-recursos.py, scripts/puente/mcp_director.py, scripts/puente/test_mcp_director.py, scripts/puente/espacios_dedicados.py, scripts/puente/test_espacios_dedicados.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261206-001141. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.\n\n## PARTE 1 DE 2 (la dirección dividió REAPLICAR-20261206-001153: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/enjambre/starseed-enjambre.py, scripts/puente/gobernador-recursos.py, scripts/puente/mcp_director.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "REAPLICAR-20261206-001153",
+   "revisor": {
+    "origen": "REAPLICAR-20261206-001153",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "REAPLICAR-20261206-001153-d1",
+   "CAN1130F-d1",
+   "EFI1205B"
+  ]
+ }
+}
