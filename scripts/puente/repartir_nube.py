@@ -719,6 +719,18 @@ def es_privada(tarea):
     return str(tarea.get("prompt") or "").lstrip().startswith("🔒 PRIVADO")
 
 
+def es_solo_mac(tarea):
+    """PURA. Tareas que dependen de archivos locales exclusivos de la Mac (cuarentena, ~/.starseed)
+    y nunca pueden resolverse en runners de la nube."""
+    if not isinstance(tarea, dict):
+        return False
+    tid = str(tarea.get("id") or "").strip().upper()
+    if tid.startswith("REAPLICAR-"):
+        return True
+    texto = "%s\n%s" % (tarea.get("titulo") or "", tarea.get("prompt") or "")
+    return ".starseed/cuarentena" in texto or "/Users/alex/.starseed/" in texto
+
+
 def _n_archivos(tarea):
     return len(tarea.get("archivos") or [])
 
@@ -811,6 +823,7 @@ MOTIVOS_FUERA = (
     ("espera", "esperan a otra tarea"),
     # AUT1116A: una tarea con prioridad (URGENTE) que la Mac aún puede coger no se cede a la nube.
     ("urgente", "son urgentes y la Mac las coge antes que ninguna otra cosa"),
+    ("solo-mac", "necesitan archivos locales de la Mac (cuarentena) y no salen a la nube"),
     ("agotada", "ya se mandaron %d veces sin integrarse" % MAX_ENVIOS_NUBE),
     ("privada", "son privadas y no salen de la Mac"),
 )
@@ -858,6 +871,8 @@ def motivo_fuera(tarea, progreso, asuntos_main, n_ola_actual, envios=None,
     # quedaron horas. Lo urgente se queda en la Mac mientras la Mac pueda cogerlo (`retiene_la_mac`).
     if urgencia_tarea.retiene_la_mac(tarea, entrada, ahora):
         return "urgente"
+    if es_solo_mac(tarea):
+        return "solo-mac"
     if envios_de_cadena(tid, envios) >= max_envios:
         return "agotada"
     if es_privada(tarea):

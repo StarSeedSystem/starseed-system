@@ -9,6 +9,10 @@ RAIZ="${1:-/Users/alex/Documents/starseed-os-main}"
 TOPE="${CODEGRAPH_TOPE_S:-1200}"
 ESPERA="${CODEGRAPH_ESPERA_S:-21600}"
 BIN="${CODEGRAPH_BIN:-/Users/alex/.local/bin/codegraph}"
+if [ -z "${CODEGRAPH_BIN:-}" ] && [ ! -d "$RAIZ/.codegraph" ]; then
+  echo "$(date '+%F %T') codegraph sync: .codegraph no inicializado en $RAIZ → salto esta pasada"
+  exit 0
+fi
 ESTADO="${CODEGRAPH_ESTADO:-$HOME/.starseed/codegraph-sync-corte}"
 NIVEL_PRESION="${CODEGRAPH_NIVEL_PRESION:-$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1)}"
 case "$NIVEL_PRESION" in ''|*[!0-9]*) NIVEL_PRESION=1 ;; esac

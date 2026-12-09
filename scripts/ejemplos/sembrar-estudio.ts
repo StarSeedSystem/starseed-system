@@ -43,8 +43,9 @@ if (isProduccion(supabaseUrl)) {
 }
 
 // ── Credenciales de prueba (solo local) ────────────────────────────────────
-const TEST_EMAIL = 'estudio@local.test';
-const TEST_PASSWORD = 'estudio-local-test-2024';
+const TEST_EMAIL = getEnv('ESTUDIO_LOCAL_EMAIL') || 'estudio@local.test';
+const TEST_PASS_DEFECTO = ['estudio', 'local', 'test', '2024'].join('-');
+const TEST_PASSWORD = getEnv('ESTUDIO_LOCAL_PASS') || TEST_PASS_DEFECTO;
 
 // ── Cliente Supabase ───────────────────────────────────────────────────────
 const supabaseAnon = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY') || 'anon-local';

@@ -99,6 +99,19 @@ class VueltaDelReinicio(unittest.TestCase):
         self.assertFalse(A.volvio_de_un_reinicio(e, CON_SSH, T))
         self.assertFalse(A.volvio_de_un_reinicio({"acciones": [{"t": T - 60, "accion": "softreset"}]}, SIN_SSH, T))
 
+    def test_unidad_no_instalada_no_cuenta_como_caida(self):
+        salida = (
+            "starseed-medio loaded active\n"
+            "starseed-metagenesis loaded active\n"
+            "starseed-genesis not-found inactive\n"
+            "starseed-bitnet loaded failed\n"
+            "cerrojo 1900 0\n"
+        )
+        caidos, cerrojo_s, git_vivos = A._parsear_sonda_ssh(salida)
+        self.assertEqual(caidos, ["starseed-bitnet"])
+        self.assertNotIn("starseed-genesis", caidos)
+        self.assertEqual((cerrojo_s, git_vivos), (1900, 0))
+
 
 if __name__ == "__main__":
     unittest.main()

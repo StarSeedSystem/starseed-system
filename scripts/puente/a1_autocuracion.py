@@ -178,25 +178,38 @@ def _guardar(datos):
     os.replace(tmp, ESTADO)
 
 
+def _parsear_sonda_ssh(salida):
+    """PURA. Extrae (caidos, cerrojo_s, git_vivos) desde la salida SSH de `sondear()`."""
+    caidos, cerrojo_s, git_vivos = [], None, 0
+    for linea in (salida or "").splitlines():
+        partes = linea.split()
+        if len(partes) == 3 and partes[0] in SERVICIOS:
+            load_state, active_state = partes[1], partes[2]
+            if load_state == "loaded" and active_state in ("failed", "inactive"):
+                caidos.append(partes[0])
+        elif len(partes) == 2 and partes[0] in SERVICIOS and partes[1] in ("failed", "inactive"):
+            caidos.append(partes[0])
+        elif len(partes) == 3 and partes[0] == "cerrojo":
+            try:
+                cerrojo_s, git_vivos = int(partes[1]), int(partes[2])
+            except ValueError:
+                pass
+    return caidos, cerrojo_s, git_vivos
+
+
 def sondear():
     import oracle_nodo as O
 
-    orden = ("uptime >/dev/null && for s in %s; do echo \"$s $(systemctl is-active $s)\"; done; "
+    orden = ("uptime >/dev/null && for s in %s; do "
+             "ls=$(systemctl show -p LoadState --value $s 2>/dev/null); "
+             "ac=$(systemctl is-active $s 2>/dev/null); "
+             "echo \"$s ${ls:-unknown} ${ac:-unknown}\"; done; "
              "L=%s/.git/index.lock; if sudo test -f $L; then echo \"cerrojo $(( $(date +%%s) - $(sudo stat -c %%Y $L) )) "
              "$(pgrep -c -x git || true)\"; fi") % (" ".join(SERVICIOS), REPO_A1)
     rc, salida = O.ssh(orden, timeout=60)
     if rc != 0:
         return {"ssh": False, "detalle": salida.strip()[-160:]}
-    caidos, cerrojo_s, git_vivos = [], None, 0
-    for linea in salida.splitlines():
-        partes = linea.split()
-        if len(partes) == 2 and partes[0] in SERVICIOS and partes[1] in ("failed", "inactive"):
-            caidos.append(partes[0])
-        if len(partes) == 3 and partes[0] == "cerrojo":
-            try:
-                cerrojo_s, git_vivos = int(partes[1]), int(partes[2])
-            except ValueError:
-                pass
+    caidos, cerrojo_s, git_vivos = _parsear_sonda_ssh(salida)
     return {"ssh": True, "caidos": caidos, "cerrojo_s": cerrojo_s, "git_vivos": git_vivos}
 
 

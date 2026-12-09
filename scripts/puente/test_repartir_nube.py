@@ -1240,3 +1240,19 @@ class UnSoloRepartidor(unittest.TestCase):
                         pass
             with R.CerrojoReparto(espera_s=0, ruta=ruta):
                 pass  # libre otra vez
+
+
+class TareasSoloMac(unittest.TestCase):
+    """Las tareas REAPLICAR-* leen cuarentena local de la Mac y no deben repartirse a la nube."""
+
+    def test_reaplicar_y_cuarentena_quedan_en_solo_mac(self):
+        tareas = [
+            {"id": "REAPLICAR-20261202-111843", "ola": "DIR1121C", "archivos": ["a.ts"], "prompt": "Reaplicar"},
+            {"id": "OTRA1", "ola": "DIR1121C", "archivos": ["b.ts"], "prompt": "Lee .starseed/cuarentena/x"},
+            {"id": "NUBE1", "ola": "999", "archivos": ["c.ts"], "prompt": "Módulo puro"},
+        ]
+        progreso = {t["id"]: {"estado": "pendiente"} for t in tareas}
+        self.assertEqual(R.motivo_fuera(tareas[0], progreso, [], 123), "solo-mac")
+        self.assertEqual(R.motivo_fuera(tareas[1], progreso, [], 123), "solo-mac")
+        elegidas = R.elegir([("cola-1.json", tareas)], progreso, [], "123")
+        self.assertEqual([t["id"] for t in elegidas], ["NUBE1"])
