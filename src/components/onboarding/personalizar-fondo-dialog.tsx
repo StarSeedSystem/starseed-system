@@ -87,6 +87,7 @@ export function PersonalizarFondoDialog({ opcion, open, onClose, onGuardar }: Pe
   const setActual = useMemo(() => {
     if (!opcion.set) return null;
     const shaderCapa = opcion.set.capas.find((c) => c.kind === "shader");
+    const presetProps = shaderCapa?.preset?.components?.[0]?.props ?? {};
     return planFondo({
       id: opcion.set.id,
       nombre: opcion.set.nombre,
@@ -98,7 +99,7 @@ export function PersonalizarFondoDialog({ opcion, open, onClose, onGuardar }: Pe
         difusion,
         alcance: "perfil",
       },
-      props: { ...shaderCapa?.preset?.props, ...props },
+      props: { ...presetProps, ...props },
     });
   }, [opcion.set, efecto, props, numCapas, difusion]);
 

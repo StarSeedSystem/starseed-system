@@ -221,7 +221,7 @@ export function ElegirFondoInicial({
                       onClick={() => elegir(o.id)}
                       aria-pressed={activo}
                       aria-label={activo ? `${o.nombre}, elegido` : `Elegir ${o.nombre}`}
-                      className={cn("group flex min-h-11 w-full flex-col overflow-hidden rounded-xl border-2 text-left transition-all duration-200", foco,
+                      className={cn("group flex min-h-11 w-full flex-col overflow-hidden rounded-xl border-2 cursor-pointer text-left transition-all duration-200", foco,
                         activo ? "border-fuchsia-400 bg-fuchsia-500/[0.14] shadow-[0_0_22px_-6px_rgba(217,70,239,0.55)]" : "border-white/10 bg-white/[0.04] hover:border-fuchsia-300/50 hover:bg-white/[0.07]")}
                     >
                       <span className="relative block aspect-[16/10] w-full overflow-hidden">
@@ -243,7 +243,7 @@ export function ElegirFondoInicial({
                       <button
                         type="button"
                         onClick={() => abrirPersonalizar(o)}
-                        className={cn("absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-full", foco)}
+                        className={cn("absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer", foco)}
                         aria-label={`Personalizar ${o.nombre}`}
                       >
                         <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white/85 backdrop-blur transition-colors group-hover:bg-black/70 hover:bg-black/75 hover:text-white">
@@ -267,7 +267,7 @@ export function ElegirFondoInicial({
                 <button
                   type="button"
                   onClick={() => void anadir(t.origen)}
-                  className={cn("flex min-h-[60px] w-full items-center gap-3 rounded-xl border-2 border-dashed border-white/20 px-3 py-2.5 text-left transition-colors hover:border-fuchsia-300/60 hover:bg-white/[0.05]", foco)}
+                  className={cn("flex min-h-[60px] w-full items-center gap-3 rounded-xl border-2 border-dashed border-white/20 cursor-pointer px-3 py-2.5 text-left transition-colors hover:border-fuchsia-300/60 hover:bg-white/[0.05]", foco)}
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gradient-to-br from-fuchsia-500/25 to-cyan-400/20">
                     {t.origen === "libreria" ? <Library className="h-4 w-4 text-white/80" aria-hidden /> : <Upload className="h-4 w-4 text-white/80" aria-hidden />}
