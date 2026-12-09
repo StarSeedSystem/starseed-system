@@ -1,0 +1,37 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "VGR-120712-4d000b",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «tsc sigue con N errores; rama … conservada» 5 veces en 2 h",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «tsc sigue con N errores; rama … conservada» 5 veces en 2 h.\nTareas afectadas: CAN1130A-d2-d2c, SIN1114Ac-d1-d3b.\nEvidencia:\n2026-12-07 12:21:50 SIN1114Ac-d1-d3b tsc sigue con 1 errores; rama ola/SIN1114Ac-d1-d3b conservada\n2026-12-07 12:25:37 SIN1114Ac-d1-d3b tsc sigue con 1 errores; rama ola/SIN1114Ac-d1-d3b conservada\n2026-12-07 12:26:29 CAN1130A-d2-d2c tsc sigue con 3 errores; rama ola/CAN1130A-d2-d2c conservada\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "EJM1207A",
+   "ola": "EJM1207",
+   "prioridad": "80",
+   "capacidad": "alta",
+   "titulo": "Inventario de las funciones que se van a grabar: qué se ve hoy y qué ejemplo falta",
+   "archivos": [
+    "docs/ejemplos/inventario-1207.md"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/ejemplos-sistema-1207.md (reglas de la §2, obligatorias). Arranca el servidor de desarrollo en localhost y recorre cada función de la §1 del contrato con la cuenta de pruebas local. Para cada una anota en docs/ejemplos/inventario-1207.md: ruta, qué se ve hoy (vacía, rota, lenta, bien), qué datos de ejemplo necesita para verse funcional (grupos, páginas, eventos, propuestas, decisiones, cursos, entradas de wiki, filas de tabla, escenas XR, cuerpos y vínculos del Multiverso…) y si hace falta un arreglo de código (con el archivo probable). Observado desde producción el 07-12: el Multiverso en perspectiva «Yo» muestra 0 cuerpos; la Sala XR se queda en «Cargando…» en «Mis salas y escenas»; el Mundo de los avatares tarda en «Poblando el mundo…»; en Educación no hay insignias ni camino elegido ni mentoras. Solo lectura y el documento; nada de cambios de código en esta tarea."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "VGR-120712-4d000b",
+   "EJM1207A"
+  ]
+ }
+}
