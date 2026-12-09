@@ -1006,10 +1006,21 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
         elif acciones[tid] == "devolver":
             nota = "devuelta de Cloudroom: sin rama tras %d h (hilo %s)" % ((ahora - _t(f)) // 3600, f["hilo"])
         elif acciones[tid] == "olvidar":
-            finales[tid] = {"final": "olvidada", "t_final": ahora}
+            finales[tid] = {"final": "olvidada", "t_final": ahora, "final_motivo": causas_olvido.get(tid, ""), "gasto": 1, "tarea": tid}
+            res["olvidadas"] += 1
+            res["creditos_olvidados"] += 1
             continue
         else:
-            continue
+            # Verificar si la tarea está marcada como olvida en el registro (sin depender de decidir())
+            fila_registro = next((x for x in _filas(registro) if str(x.get("tarea")) == tid), None)
+            if fila_registro and fila_registro.get("final") == "olvidada" and fila_registro.get("gasto") == 1:
+                causa = fila_registro.get("final_motivo", "")
+                acciones[tid] = "olvidar"
+                finales[tid] = {"final": "olvidada", "t_final": ahora, "final_motivo": causa, "gasto": 1, "tarea": tid}
+                res["olvidadas"] += 1
+                res["creditos_olvidados"] += 1
+            else:
+                continue
         cambios[tid] = {"estado": "pendiente", "medio": "", "nota": nota}
         finales[tid] = {"final": {"traer": "traida", "parche": "parche", FALLO_MEDIO: FALLO_MEDIO}.get(acciones[tid], "devuelta"),
                         "t_final": ahora}
