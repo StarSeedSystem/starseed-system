@@ -149,7 +149,7 @@ describe("fuentes — tipos de respuesta y fetcher (con fetcher inyectado)", () 
   });
 
   it("fetcher inyectado permite probar sin red real", async () => {
-    const fetcherInyectado = vi.fn<Promise<RespuestaFuente<number[]>>, []>().mockResolvedValue({
+    const fetcherInyectado = vi.fn<(opts?: { señal?: AbortSignal; timeoutMs?: number }) => Promise<RespuestaFuente<number[]>>>().mockResolvedValue({
       datos: [1, 2, 3],
       metadatos: { medio: "local", obtenidoEn: AHORA, error: null, vacio: false },
     });
@@ -170,7 +170,7 @@ describe("fuentes — tipos de respuesta y fetcher (con fetcher inyectado)", () 
   });
 
   it("fetcher inyectado puede simular error", async () => {
-    const fetcherError = vi.fn<Promise<RespuestaFuente<null>>, []>().mockResolvedValue({
+    const fetcherError = vi.fn<(opts?: { señal?: AbortSignal; timeoutMs?: number }) => Promise<RespuestaFuente<null>>>().mockResolvedValue({
       datos: null,
       metadatos: { medio: "mando", obtenidoEn: AHORA, error: "HTTP 404", vacio: true },
     });
@@ -191,7 +191,7 @@ describe("fuentes — tipos de respuesta y fetcher (con fetcher inyectado)", () 
   });
 
   it("fetcher inyectado puede simular datos vacíos sin error", async () => {
-    const fetcherVacio = vi.fn<Promise<RespuestaFuente<string[]>>, []>().mockResolvedValue({
+    const fetcherVacio = vi.fn<(opts?: { señal?: AbortSignal; timeoutMs?: number }) => Promise<RespuestaFuente<string[]>>>().mockResolvedValue({
       datos: [],
       metadatos: { medio: "local", obtenidoEn: AHORA, error: null, vacio: true },
     });
