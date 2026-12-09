@@ -10,7 +10,7 @@ import { useMemo, useRef, useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Toast } from "@/components/ui/toast";
+import { toast } from "sonner";
 import {
   Circle,
   Link2,
@@ -29,6 +29,8 @@ import {
   PenTool,
   FileText,
   FolderOpen,
+  Check,
+  X,
 } from "lucide-react";
 import type { Edificio, Piso, Vinculo, OrigenDestino, TipoVinculo, PermisoPiso } from "@/lib/edificios/tipos";
 import { vecinosDePiso } from "@/lib/edificios/modelo";
@@ -476,10 +478,10 @@ export default function PisosGrafo({
                     aria-label="Nombre del piso"
                   />
                   <div className="flex gap-1">
-                    <Button size="xs" className="h-6 gap-1" onClick={handleGuardarEdicion}>
+                    <Button size="sm" className="h-6 gap-1" onClick={handleGuardarEdicion}>
                       <Check className="h-3 w-3" />
                     </Button>
-                    <Button size="xs" variant="ghost" className="h-6" onClick={() => setEditandoPisoId(null)}>
+                    <Button size="sm" variant="ghost" className="h-6" onClick={() => setEditandoPisoId(null)}>
                       <X className="h-3 w-3" />
                     </Button>
                   </div>
@@ -555,7 +557,3 @@ export default function PisosGrafo({
     </div>
   );
 }
-
-// Import Check for the edit mode
-import { Check } from "lucide-react";
-import { toast } from "sonner";
