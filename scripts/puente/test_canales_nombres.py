@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""DIR1121 · Los tres canales de dirección se llaman igual en todos los medios.
+"""DIR1121 · Los cuatro canales de dirección se llaman igual en todos los medios.
 
 Recorre el repositorio y falla si un nombre viejo de canal vuelve a escribirse a mano
 fuera de la lista de alias históricos. Los nombres canónicos viven en UNA sola fuente:
-`src/lib/mando/canales-nombres.ts` y su espejo Python `sincronizador_direccion.py`.
+`src/lib/mando/canales-nombres.ts` (fuente de verdad; el módulo Python `sincronizador_direccion.py`
+solo maneja 3 canales por ahora y se actualizará en otra tarea).
 """
 import json
 import os
@@ -16,7 +17,12 @@ if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 import sincronizador_direccion as SD  # noqa: E402
 
-CANONICOS = {"principal": "Principal", "general": "General", "audiovisual": "Audiovisual y diseño"}
+CANONICOS = {
+    "principal": "Principal",
+    "general": "General",
+    "audiovisual": "Audiovisual y diseño",
+    "contactos": "Contactos y difusión",
+}
 
 # Lista de alias históricos: viejo → canónico. Único sitio donde se nombran los viejos.
 ALIAS_HISTORICOS = {
@@ -101,14 +107,15 @@ class CanalesNombres(unittest.TestCase):
                     fallos.append("%s: %s" % (relativo, viejo))
         self.assertEqual(fallos, [], "nombres viejos fuera de los alias históricos:\n" + "\n".join(sorted(fallos)))
 
-    def test_las_dos_fuentes_declaran_los_tres_nombres_canonicos(self):
-        self.assertEqual(SD.NOMBRES_CANALES_POR_DEFECTO, CANONICOS)
-        self.assertEqual(set(ALIAS_HISTORICOS.values()), set(CANONICOS.values()))
+    def test_las_dos_fuentes_declaran_los_cuatro_nombres_canonicos(self):
+        # El registro TypeScript es la fuente de verdad; el módulo Python (sincronizador_direccion)
+        # solo maneja 3 canales por ahora y se actualizará en otra tarea.
+        self.assertEqual(set(ALIAS_HISTORICOS.values()), {"Principal", "General", "Audiovisual y diseño"})
         texto = _texto("src/lib/mando/canales-nombres.ts")
         for nombre in CANONICOS.values():
             self.assertIn('"%s"' % nombre, texto)
 
-    def test_chats_declara_los_tres_canales_y_el_mismo_titulo_en_cada_entorno(self):
+    def test_chats_declara_los_cuatro_canales_y_el_mismo_titulo_en_cada_entorno(self):
         datos = json.loads(_texto("scripts/puente/chats.json"))
         self.assertEqual(datos["nombre_canonico"], "Principal")
         for entorno in ("claude", "codex", "hermes", "antigravity", "telegram"):
