@@ -1,0 +1,34 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "REAPLICAR-20261206-011207",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "architecture/espacios-dedicados-1205.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261206-011156. MANIFIESTO.json tiene los detalles.\n\nArchivos: architecture/espacios-dedicados-1205.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261206-011156. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "CLR1208A",
+   "ola": "cloudroom-1208",
+   "titulo": "Cloudroom: créditos reales y desglose por hilo (módulo puro)",
+   "archivos": [
+    "scripts/puente/cloudroom_creditos_1208.py",
+    "scripts/puente/test_cloudroom_creditos_1208.py"
+   ],
+   "depende": [],
+   "prompt": "En scripts/puente/cloudroom_creditos_1208.py escribe un módulo PURO (sin red, sin disco, sin reloj, sin subprocess) que interprete la salida real de `room-cli usage`.\n\nFORMAS REALES MEDIDAS HOY (2026-12-08):\n- `usage --json` -> {\"plan\":\"free\",\"credits\":151,\"credits_limit\":1000,\"resets_at\":\"2026-12-24T00:00:00.000Z\",\"extra_credits\":0,\"extra_credits_total\":0}\n- `usage --threads --json` -> lo mismo + {\"history\":{\"since\":\"...\",\"credits\":0,\"threads\":0,\"top\":[]}}. Cada elemento de `top` trae el hilo y sus créditos; los nombres de campo varían (threadId/thread_id/id, credits/creditos, title/titulo): no inventes, acepta los que vengan.\n- `usage --days --json` -> + {\"history\":{\"days\":[{\"day\":\"2026-12-08\",\"credits\":0}],\"last7\":0,\"before7\":152,\"categories\":[],\"idleBurn\":0}}\n\nFUNCIÓN: `leer_creditos(usage, por_hilos, registro, ahora)` -> dict con:\n- plan: str; usado: número o None; limite: número o None; restante: max(0, limite-usado) o None; pct: 1 decimal o None; reinicia: ISO o None; extra: número o None.\n- dias: lista de {\"dia\",\"creditos\"} (máx 7) de history.days.\n- ultimos7 y antes7: números o None (history.last7 / before7).\n- por_hilo: lista de {\"hilo\",\"tarea\",\"ola\",\"harness\",\"modelo\",\"creditos\",\"resultado\"} cruzando history.top con las filas de `registro` por `hilo`; si no hay match, tarea/ola/harness/modelo/resultado vacíos; credits del top.\n- fuente: \"CLI Cloudroom · usage\"; ok: bool; error: str o None.\nSi `usage` no es dict o no trae `credits` numérico (no bool) -> ok False, error \"usage sin créditos\" y NO inventes cifras. Si `registro` no es lista -> [].\n\nPRUEBAS en scripts/puente/test_cloudroom_creditos_1208.py (pytest, assert, sin red): 1) forma real -> 151/1000, pct 15.1, reinicia 2026-12-24, antes7 152; 2) usage vacío -> ok False y sin cifras; 3) top con hilo que coincide con registro -> tarea/ola/harness correctos; 4) top con campos ausentes -> no lanza.\n\nCriterio: `python3 -m pytest -q scripts/puente/test_cloudroom_creditos_1208.py` en verde. Sin dependencias nuevas. ≤120 líneas por archivo."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "REAPLICAR-20261206-011207",
+   "CLR1208A"
+  ]
+ }
+}
