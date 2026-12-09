@@ -1,0 +1,30 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "DIR1121C",
+   "tipo": "codigo",
+   "prioridad": 50,
+   "id": "REAPLICAR-20261202-181000-d1",
+   "titulo": "Reaplicar cambios de main en cuarentena (6 archivos) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/taller_produccion.py",
+    "scripts/puente/test_taller_produccion.py",
+    "architecture/produccion-paz-multiformato-herramientas-1202.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-180946. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/taller_produccion.py, scripts/puente/test_taller_produccion.py, architecture/produccion-paz-multiformato-herramientas-1202.md, scripts/puente/bocetos_v2_motor.py, scripts/puente/taller_multiformato_paz.py, scripts/puente/test_taller_multiformato_paz.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-180946. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.\n\n## PARTE 1 DE 2 (la dirección dividió REAPLICAR-20261202-181000: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/taller_produccion.py, scripts/puente/test_taller_produccion.py, architecture/produccion-paz-multiformato-herramientas-1202.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "REAPLICAR-20261202-181000",
+   "revisor": {
+    "origen": "REAPLICAR-20261202-181000",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "REAPLICAR-20261202-181000-d1"
+  ]
+ }
+}
