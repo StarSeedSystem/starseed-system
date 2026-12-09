@@ -44,6 +44,7 @@ AREAS = (
     "datos",
     "pruebas",
     "audiovisual",
+    "contactos",
 )
 
 # Umbral: tras 2 fallos de puertas (tsc/vitest) en la misma tarea → director
@@ -86,6 +87,11 @@ ARCHIVOS_POR_AREA = {
         r"three", r"webgl", r"shader", r"glsl", r"frag$", r"vert$",
         r"audio", r"audiomorphic", r"geometry-drawers", r"renderer",
         r"immersive", r"canvas", r"webgpu", r"spline", r"higgsfield",
+    ),
+    "contactos": (
+        r"alcance", r"contactos", r"difusion", r"difusión", r"activista",
+        r"redacci[oó]n", r"empat", r"v[ií]nculo", r"prospecto", r"seguimiento",
+        r"director_contactos", r"canal.contactos",
     ),
 }
 
@@ -161,7 +167,20 @@ CHECKLISTS = {
         "assets": "Texturas/modelos comprimidos; lazy load; CSP compatible",
         "accesibilidad": "Alternativa textual; controles de pausa/volumen",
     },
+    "contactos": {
+        "búsqueda_referencias": "Buscar referencias afines en redes públicas; investigar contexto y vídeo",
+        "redacción_empática": "Redactar mensajes empáticos, carismáticos, personalizados ≤ 220 palabras con fuentes",
+        "seguimiento_vínculos": "Mantener listas, estados, notas activas y recuerdo de cada vínculo",
+        "aprobación": "Nada se envía sin aprobación de Maggasukha (huella SHA-256 de alcance_aprobacion)",
+        "fuentes_públicas": "Solo fuentes públicas y sin sesión (reglas R1–R8 de alcance)",
+        "almacén_privado": "Datos de personas en almacén privado (alcance_objetivos), nunca en repo",
+        "respeto_estados": "Respetar baja y no interesa para siempre; tope 5 envíos/día",
+        "honestidad": "Mensaje no inventa cercanía, cifras, citas ni enlaces; dice quién escribe y por qué",
+    },
 }
+
+# ESPECIALIDADES para compatibilidad con tests: claves de checklist por área
+ESPECIALIDADES = {area: list(CHECKLISTS.get(area, {}).keys()) for area in AREAS}
 
 
 @dataclass
