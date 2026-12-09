@@ -19,6 +19,7 @@ export interface CapaProduccionItem {
   tamaño?: number;
   modificado?: string;
   driveLink?: string;
+  driveFolderId?: string;
 }
 
 export interface CapaProduccionContenido {
@@ -35,6 +36,7 @@ export interface ArchivoCapaProduccion {
   nombre: string;
   ruta: string;
   mime?: string;
+  driveLink?: string;
 }
 
 interface BreadcrumbItem {

@@ -266,11 +266,11 @@ async function obtenerIndiceCapaPersonal(
     });
     clearTimeout(timeoutId);
     if (!respuesta.ok) {
-      return { casos: [], capa: [capa], actualizado: new Date().toISOString() };
+      return { casos: [], capa: [capa as CapaPersonal], actualizado: new Date().toISOString() };
     }
     return (await respuesta.json()) as ProduccionStarSeedIndex;
   } catch {
-    return { casos: [], capa: [capa], actualizado: new Date().toISOString() };
+    return { casos: [], capa: [capa as CapaPersonal], actualizado: new Date().toISOString() };
   }
 }
 

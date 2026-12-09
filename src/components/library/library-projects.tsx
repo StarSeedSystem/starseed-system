@@ -329,7 +329,7 @@ export function LibraryProjects({
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-[clamp(1rem,2vw,2rem)] w-full">
-              {contenido.items.map((item) => (
+              {contenido?.items.map((item) => (
                 <GlassCard
                   key={item.ruta}
                   variant="hover"
@@ -343,7 +343,7 @@ export function LibraryProjects({
                     <div className="group-hover:scale-110 transition-transform duration-500 p-6 rounded-full bg-white/5 group-hover:bg-white/10">
                       {getIconForItem(item)}
                     </div>
-                    {getDriveUrl(item, contenido.driveFolderId) && (
+                    {getDriveUrl(item, contenido?.driveFolderId) && (
                       <div className="absolute top-2 right-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                         <Button
                           size="icon"
@@ -351,7 +351,7 @@ export function LibraryProjects({
                           className="h-10 w-10 sm:h-6 sm:w-6 rounded-full bg-black/50 hover:bg-white hover:text-black cursor-pointer"
                           onClick={(e) => {
                             e.stopPropagation();
-                            const driveUrl = getDriveUrl(item, contenido.driveFolderId);
+                            const driveUrl = getDriveUrl(item, contenido?.driveFolderId);
                             if (driveUrl) window.open(driveUrl, "_blank", "noopener,noreferrer");
                           }}
                         >
