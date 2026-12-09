@@ -1,0 +1,60 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "id": "A7A3D9BF6",
+   "ola": "Ola A-desbloqueo · publicacion-dfc17afd7",
+   "titulo": "URGENTE · Desbloquear la publicación (dfc17afd7)",
+   "archivos": [
+    "scripts/puente/test_fichas_canales.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-dfc17afd7",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `scripts/puente/test_fichas_canales.py`.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> AssertionError: 'contactos' not found in {'principal': {'id': 'session_018RMahTwV5WCPD9iPaXmDC3'}, 'general': {'id': 'session_018RMahTwV5WCPD9iPaXmDC3', 'nota': 'Se espeja en el chat principal; Claude no tiene una sesión aparte.'}, 'audiovisual': {'id': 'session_018RMahTwV5WCPD9iPaXmDC3', 'nota': 'Se espeja en el cha\n> […]\n> /scripts/puente/test_fichas_canales.py\", line 72, in test_chats_json_apunta_a_la_fuente_unica_y_a_los_mismos_canales\n>     self.assertEqual(set(F.CANALES), set(fichas[\"canales\"]))\n>     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> AssertionError: Items in the first set but not the second:\n> 'contactos'\n> \n> ----------------------------------------------------------------------\n> Ran 8950 tests in 550.470s\n> \n> FAILED (failures=3, skipped=11, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 62678)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 62691)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 62695)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "revisor_quitadas": [
+    "CAN1130B"
+   ],
+   "id": "CAN1130F-d1",
+   "titulo": "Tablero de producción al repo y panel «Producción» en el Mando (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/tablero_produccion.py",
+    "scripts/puente/test_tablero_produccion.py",
+    "src/components/mando/panel-produccion.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. §7. Absorbe ~/.starseed/canal/tablero.py (fuentes incrustadas, símbolo oficial, dos pasadas de Chromium) como tablero_produccion.py; pruebas sobre el HTML (grupos, fases, escape). Panel del Mando con las mismas tarjetas y botones que llaman a la API de casos (CAN1130B), integrado en la estética del Mando (como panel-te-toca). Pruebas con datos falsos.\n\n## PARTE 1 DE 2 (la dirección dividió CAN1130F: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/tablero_produccion.py, scripts/puente/test_tablero_produccion.py, src/components/mando/panel-produccion.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "CAN1130F",
+   "revisor": {
+    "origen": "CAN1130F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "id": "REAPLICAR-20261202-061916",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "vitest.config.ts"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-061904. MANIFIESTO.json tiene los detalles.\n\nArchivos: vitest.config.ts\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-061904. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CAN1130F-d1",
+   "REAPLICAR-20261202-061916",
+   "A7A3D9BF6"
+  ]
+ }
+}
