@@ -18,6 +18,10 @@ import {
     Check,
     AlertCircle,
     Loader2,
+    Cpu,
+    FlaskConical,
+    Server,
+    Cloud,
 } from "lucide-react";
 
 import type { EstadoMando } from "@/lib/mando/tipos";
@@ -66,14 +70,14 @@ function colorNodo(nodo: string): string {
     return COLORS_NODO[nodo] || "neutral";
 }
 
-function iconoNodo(nodo: string): string {
-    const icons: Record<string, string> = {
-        mac: "CPU",
-        maggabox: "FlaskConical",
-        a1: "Server",
-        cloudroom: "Cloud",
+function iconoNodo(nodo: string) {
+    const icons: Record<string, any> = {
+        mac: Cpu,
+        maggabox: FlaskConical,
+        a1: Server,
+        cloudroom: Cloud,
     };
-    return icons[nodo] || "Server";
+    return icons[nodo] || Server;
 }
 
 export function EspaciosNodos() {
@@ -260,7 +264,7 @@ export function EspaciosNodos() {
                 {["mac", "maggabox", "a1", "cloudroom"].map((nodo) => {
                     const medida = nodosActivos[nodo];
                     const color = colorNodo(nodo);
-                    const icono = iconoNodo(nodo);
+                    const Icono = iconoNodo(nodo);
                     const tieneRespuesta = medida?.alcanzable !== false;
 
                     return (
@@ -269,8 +273,8 @@ export function EspaciosNodos() {
                             className={`rounded-xl border border-white/10 bg-black/30 p-3 backdrop-blur ${tieneRespuesta ? "" : "opacity-60"}`}
                         >
                             <div className="flex items-center gap-2 border-b border-white/10 pb-2">
-                                <span className={`h-5 w-5 shrink-0 rounded-full bg-emerald-500/20 text-emerald-300`}>
-                                    <iconoNodo(nodo === "mac" ? "CPU" : nodo === "maggabox" ? "FlaskConical" : nodo === "a1" ? "Server" : "Cloud") className="h-4 w-4" aria-hidden />
+                                <span className={`h-5 w-5 shrink-0 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center`}>
+                                    <Icono className="h-4 w-4" aria-hidden />
                                 </span>
                                 <span className="font-medium text-white/90">{nodo.toUpperCase()}</span>
                             </div>
@@ -303,7 +307,7 @@ export function EspaciosNodos() {
                             )}
 
                             <button
-                                key={nodo}-ver
+                                key={`${nodo}-ver`}
                                 type="button"
                                 onClick={() => window.open(`/api/mando/hardware?nodo=${nodo}`, "_blank")}
                                 className="mt-2 cursor-pointer text-sm text-emerald-300/60 hover:text-emerald-400 transition-colors"
