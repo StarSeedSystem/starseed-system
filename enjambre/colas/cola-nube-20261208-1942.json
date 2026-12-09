@@ -1,0 +1,34 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "ola": "ARS1205",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "id": "ARS1205D2-d2",
+   "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida) (parte 2 de 2)",
+   "archivos": [
+    "src/components/canvas/__tests__/fisicas-rapier.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac.\n\n## PARTE 2 DE 2 (la dirección dividió ARS1205D2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/canvas/__tests__/fisicas-rapier.test.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ARS1205D2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "ARS1205D2-d1b"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "ARS1205D2-d2"
+  ]
+ }
+}
