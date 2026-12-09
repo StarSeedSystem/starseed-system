@@ -164,7 +164,7 @@ ESQUEMAS = {
     ),
     "leer_canal": _esquema(
         {
-            "canal": _s("string", "Canal a leer (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]),
+            "canal": _s("string", "Canal a leer (principal, general, audiovisual, contactos).", enum=["principal", "general", "audiovisual", "contactos"]),
             "limite": _P_LIMITE,
             "desde": _P_DESDE,
         },
@@ -172,14 +172,14 @@ ESQUEMAS = {
     ),
     "canal_leer": _esquema(
         {
-            "canal": _s("string", "Canal a leer (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]),
+            "canal": _s("string", "Canal a leer (principal, general, audiovisual, contactos).", enum=["principal", "general", "audiovisual", "contactos"]),
             "limite": _P_LIMITE,
             "desde": _P_DESDE,
         },
         ["canal"],
     ),
     "canal_decir": _esquema(
-        {"canal": _s("string", "Canal donde publicar (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]), "texto": _P_TEXTO, "de": _P_DE}, ["canal", "texto", "de"]
+        {"canal": _s("string", "Canal donde publicar (principal, general, audiovisual, contactos).", enum=["principal", "general", "audiovisual", "contactos"]), "texto": _P_TEXTO, "de": _P_DE}, ["canal", "texto", "de"]
     ),
     "metagenesis_estado": _esquema({}, []),
     "arsenal_audiovisual": _esquema(
@@ -873,7 +873,7 @@ def _llamar(nombre, args):
         return "Respondido a %s como %s" % (args["id"], m["id"])
     if nombre == "canal_leer":
         canal = args["canal"]
-        if canal not in ("principal", "general", "audiovisual"):
+        if canal not in ("principal", "general", "audiovisual", "contactos"):
             raise ValueError("canal no válido: %s" % canal)
         limite = args.get("limite")
         limite = 20 if limite is None else int(limite)
@@ -887,7 +887,7 @@ def _llamar(nombre, args):
         return _listar(registros, "Todavía no hay mensajes.")
     if nombre == "leer_canal":
         canal = args["canal"]
-        if canal not in ("principal", "general", "audiovisual"):
+        if canal not in ("principal", "general", "audiovisual", "contactos"):
             raise ValueError("canal no válido: %s" % canal)
         limite = args.get("limite")
         limite = 20 if limite is None else int(limite)
@@ -905,7 +905,7 @@ def _llamar(nombre, args):
         return _listar(registros, "Todavía no hay mensajes.")
     if nombre == "canal_decir":
         canal = args["canal"]
-        if canal not in ("principal", "general", "audiovisual"):
+        if canal not in ("principal", "general", "audiovisual", "contactos"):
             raise ValueError("canal no válido: %s" % canal)
         from scripts.puente.sincronizador_direccion import publicar_en_canal_especializado
         texto = args["texto"]
