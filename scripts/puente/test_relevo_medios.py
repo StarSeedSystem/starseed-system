@@ -31,18 +31,22 @@ CFG = {
         "nombre": "Audiovisual y diseño",
         "telegram_bot": "@StarSeed_Design_bot",
     },
+    "contactos": {
+        "nombre": "Contactos y difusión",
+        "telegram_bot": "@StarSeed_Contactos_bot",
+    },
 }
 
 
 class Registro(unittest.TestCase):
-    def test_los_tres_canales_se_llaman_igual_en_todos_los_medios(self):
+    def test_los_cuatro_canales_se_llaman_igual_en_todos_los_medios(self):
         self.assertEqual(
             [R.nombre_canal(c, CFG) for c in R.CANALES],
-            ["Principal", "General", "Audiovisual y diseño"],
+            ["Principal", "General", "Audiovisual y diseño", "Contactos y difusión"],
         )
         self.assertEqual(
             [R.nombre_canal(c, {}) for c in R.CANALES],
-            ["Principal", "General", "Audiovisual y diseño"],
+            ["Principal", "General", "Audiovisual y diseño", "Contactos y difusión"],
         )
 
     def test_el_registro_no_deja_dependencias_unicas(self):

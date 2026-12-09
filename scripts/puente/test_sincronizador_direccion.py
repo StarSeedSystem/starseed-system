@@ -335,17 +335,20 @@ class TestNombresCanales(unittest.TestCase):
             "principal": {"nombre": "Principal"},
             "general": {"nombre": "General"},
             "audiovisual": {"nombre": "Audiovisual y diseño"},
+            "contactos": {"nombre": "Contactos y difusión"},
         }
         medios = {
             "registro": {
                 "principal": "Principal",
                 "general": "General",
                 "audiovisual": "Audiovisual y diseño",
+                "contactos": "Contactos y difusión",
             },
             "telegram": {
                 "principal": "Maggacortex",
                 "general": "General",
                 "audiovisual": "Audiovisual y diseño",
+                "contactos": "Contactos y difusión",
             },
             "hermes": {"principal": "Principal"},
         }
@@ -355,7 +358,7 @@ class TestNombresCanales(unittest.TestCase):
         self.assertEqual(por[("principal", "telegram")]["estado"], "distinto")
         self.assertEqual(por[("general", "hermes")]["estado"], "sin-comprobar")
         self.assertEqual(por[("audiovisual", "mac")]["estado"], "sin-comprobar")
-        self.assertEqual(len(filas), 3 * len(SD.MEDIOS_NOMBRES))
+        self.assertEqual(len(filas), 4 * len(SD.MEDIOS_NOMBRES))
         # `_nombres_por_medio` es quien rellena la Mac con los canónicos y Hermes con el título real.
         completos = SD._nombres_por_medio(
             cfg,

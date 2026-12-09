@@ -23,19 +23,21 @@ import shutil
 import sys
 import time
 
-CANALES = ("principal", "general", "audiovisual")
+CANALES = ("principal", "general", "audiovisual", "contactos")
 NOMBRES_CANALES = {
     "principal": "Principal",
     "general": "General",
     "audiovisual": "Audiovisual y diseño",
+    "contactos": "Contactos y difusión",
 }
 BOTS = {
     "principal": "@starseed_neurocortex_bot",
     "general": "@starseed_puente_bot",
     "audiovisual": "@StarSeed_Design_bot",
+    "contactos": "@StarSeed_Contactos_bot",
 }
 #: Quién atiende cada canal de forma natural; el otro medio es su respaldo.
-DUENO_NATURAL = {"principal": "mac", "general": "mac", "audiovisual": "a1"}
+DUENO_NATURAL = {"principal": "mac", "general": "mac", "audiovisual": "a1", "contactos": "a1"}
 
 MINUTOS_SIN_LATIDO = float(os.environ.get("STARSEED_RELEVO_MIN") or 5)
 ARRENDAMIENTO_S = float(os.environ.get("STARSEED_RELEVO_ARRIENDO_S") or 180)
@@ -44,22 +46,22 @@ ARRENDAMIENTO_S = float(os.environ.get("STARSEED_RELEVO_ARRIENDO_S") or 180)
 MEDIOS = {
     "mac": {
         "especialidad": ("orquestador", "puertas", "cartero", "presidente", "bot Principal"),
-        "cubre": ("siempre encendido", "bot de diseño", "guardián de main",
+        "cubre": ("siempre encendido", "bot de diseño", "bot de contactos", "guardián de main",
                   "cola de respaldo", "nube"),
         "releva": "a1",
-        "canales": ("principal", "general", "audiovisual"),
+        "canales": ("principal", "general", "audiovisual", "contactos"),
         "publico": False,
         "claves": True,
         "efimero": False,
     },
     "a1": {
-        "especialidad": ("siempre encendido", "bot de diseño", "guardián de main",
+        "especialidad": ("siempre encendido", "bot de diseño", "bot de contactos", "guardián de main",
                          "cola de respaldo", "nube"),
         "cubre": ("orquestador", "puertas", "cartero", "presidente", "bot Principal",
                   "almacén", "espejo de GitHub cada 15 min", "versiones",
                   "respaldos cifrados"),
         "releva": "mac",
-        "canales": ("principal", "general", "audiovisual"),
+        "canales": ("principal", "general", "audiovisual", "contactos"),
         "publico": False,
         "claves": True,
         "efimero": False,

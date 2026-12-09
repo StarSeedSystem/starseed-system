@@ -56,13 +56,14 @@ import canal_estilo
 ARCHIVOS_ENV_DEFECTO = ("~/.starseed/env", "~/.hermes/.env")
 DB_HERMES_DEFECTO = os.path.expanduser("~/.hermes/state.db")
 RUTA_CANALES_DEFECTO = os.path.expanduser("~/.starseed/canales-direccion.json")
-CANALES_ESPECIALIZADOS = ("principal", "general", "audiovisual")
+CANALES_ESPECIALIZADOS = ("principal", "general", "audiovisual", "contactos")
 
 # ÚNICO lugar del módulo con los nombres escritos a mano. El registro manda; esto es el respaldo.
 NOMBRES_CANALES_POR_DEFECTO: Dict[str, str] = {
     "principal": "Principal",
     "general": "General",
     "audiovisual": "Audiovisual y diseño",
+    "contactos": "Contactos y difusión",
 }
 
 # Medios donde una persona ve el nombre de cada canal. El orden es el de la salida de `nombres`.
@@ -75,6 +76,7 @@ _ENV_TELEGRAM_POR_CANAL: Dict[str, Tuple[Tuple[str, str], ...]] = {
     ),
     "general": (("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"),),
     "audiovisual": (("TELEGRAM_SINTESIS_BOT_TOKEN", "TELEGRAM_SINTESIS_CHAT_ID"),),
+    "contactos": (("TELEGRAM_CONTACTOS_BOT_TOKEN", "TELEGRAM_CONTACTOS_CHAT_ID"),),
 }
 
 _PREFIJOS_ECO_INTERNO = (
@@ -90,6 +92,7 @@ _PREFIJOS_ECO_INTERNO = (
     "[dirección ·",
     "[general ·",
     "[audiovisual ·",
+    "[contactos ·",
 )
 
 _ETIQUETAS_CANAL = {
@@ -1956,7 +1959,7 @@ def publicar_en_canal_especializado(
     capa_permisos: Optional[Dict[str, Any]] = None,
     respuesta_a: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Publica un mensaje en `principal`, `general` o `audiovisual` y lo espeja al bot y Hermes."""
+    """Publica un mensaje en `principal`, `general`, `audiovisual` o `contactos` y lo espeja al bot y Hermes."""
     if canal_clave not in CANALES_ESPECIALIZADOS:
         return {"ok": False, "canal": canal_clave, "detalle": "Canal no válido"}
     limpio = director_chat.tachar(str(texto or "").strip())
@@ -2078,11 +2081,12 @@ def sincronizar_todos_los_canales(
     canales_cfg: Optional[Dict[str, Dict[str, Any]]] = None,
     brain_dir: Optional[str] = None,
 ) -> Dict[str, int]:
-    """Ejecuta una pasada bidireccional para `principal`, `general`, `audiovisual` y Antigravity."""
+    """Ejecuta una pasada bidireccional para `principal`, `general`, `audiovisual`, `contactos` y Antigravity."""
     mapa = canales_cfg if canales_cfg is not None else cargar_canales_direccion()
     ses_principal = (mapa.get("principal") or {}).get("hermes_sesion")
     ses_general = (mapa.get("general") or {}).get("hermes_sesion")
     ses_audiovisual = (mapa.get("audiovisual") or {}).get("hermes_sesion")
+    ses_contactos = (mapa.get("contactos") or {}).get("hermes_sesion")
 
     n_antigravity = sincronizar_desde_antigravity(
         estado, cfg, canales_cfg=mapa, raiz=raiz, brain_dir=brain_dir
@@ -2136,6 +2140,21 @@ def sincronizar_todos_los_canales(
         enviar_tg=True,
     )
 
+    # Canal 4 (`contactos`): Hermes dedicado + Antigravity de contactos (sin bot A1 específico).
+    n_ag_ct = sincronizar_antigravity_canal_secundario(
+        "contactos", estado, cfg=cfg, canales_cfg=mapa, raiz=raiz, brain_dir=brain_dir
+    )
+    n_contactos = sincronizar_canal_secundario_hermes(
+        "contactos",
+        ses_contactos,
+        estado,
+        cfg=cfg,
+        db_path=db_path,
+        chat_id_telegram=None,
+        raiz=raiz,
+        enviar_tg=True,
+    )
+
     # Espejo bidireccional hacia las sesiones fijadas de Hermes en ~/.hermes/state.db.
     regs_prin = director_chat.leer(limite=120, raiz=raiz)
     n_esp_prin = espejar_hacia_hermes(
@@ -2149,18 +2168,25 @@ def sincronizar_todos_los_canales(
     n_esp_av = espejar_hacia_hermes(
         "audiovisual", regs_av, estado, cfg=cfg, db_path=db_path, canales_cfg=mapa, raiz=raiz
     )
+    regs_ct = _leer_jsonl_canal(_archivo_canal_jsonl("contactos", raiz=raiz), limite=80)
+    n_esp_ct = espejar_hacia_hermes(
+        "contactos", regs_ct, estado, cfg=cfg, db_path=db_path, canales_cfg=mapa, raiz=raiz
+    )
 
     return {
         "antigravity": n_antigravity,
         "antigravity_audiovisual": n_ag_av,
+        "antigravity_contactos": n_ag_ct,
         "a1_audiovisual": n_a1_av,
         "principal_hermes": n_hermes_prin,
         "principal_maggacortex": n_magga,
         "general": n_general,
         "audiovisual": n_audiovisual,
+        "contactos": n_contactos,
         "hermes_espejo_principal": n_esp_prin,
         "hermes_espejo_general": n_esp_gen,
         "hermes_espejo_audiovisual": n_esp_av,
+        "hermes_espejo_contactos": n_esp_ct,
     }
 
 
@@ -2301,6 +2327,7 @@ LISTA_MEDIOS_CANAL: Dict[str, list] = {
     "principal": ["telegram", "hermes", "antigravity_cli", "claude", "codex", "astraura", "metagenesis"],
     "general": ["telegram", "hermes", "astraura"],
     "audiovisual": ["telegram", "hermes", "antigravity_cli", "claude", "astraura", "metagenesis"],
+    "contactos": ["telegram", "hermes", "antigravity_cli", "claude", "codex", "astraura", "metagenesis"],
 }
 
 
