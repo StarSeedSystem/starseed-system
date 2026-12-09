@@ -380,5 +380,54 @@ class TestCloudroomHilosJsonEstructura(unittest.TestCase):
         self.assertNotIn("final", f2)
 
 
+class TestHilosIdleReutilizables(unittest.TestCase):
+    """Hilos 'idle' ociosos pueden reutilizarse para NUEVAS tareas sin gastar cupo mensual."""
+
+    def test_detecta_hilos_idle_para_reutilizacion(self):
+        """Un hilo con estado 'idle' se puede reutilizar para una tarea nueva."""
+        hilos_lista = {
+            "threads": [
+                {"id": "h-idle", "status": "idle", "executionTarget": "cloud",
+                 "model": "nvidia/z-ai/glm-5.3", "provider": "pi"}
+            ]
+        }
+        with mock.patch("subprocess.run") as mock_run:
+            mock_run.return_value = Hecho(out=json.dumps(hilos_lista))
+            res = {}
+            resultado = C._reutilizar_hilos_existentes("room-cli", [], AHORA, res)
+            self.assertTrue(resultado)
+            self.assertIn("hilos_reutilizables", res)
+            self.assertEqual(res["hilos_reutilizables"][0]["hilo"], "h-idle")
+
+    def test_hilos_running_no_se_reutilizan(self):
+        """Un hilo con estado 'running' no se considera reutilizable."""
+        hilos_lista = {
+            "threads": [
+                {"id": "h-busy", "status": "running", "executionTarget": "cloud"}
+            ]
+        }
+        with mock.patch("subprocess.run") as mock_run:
+            mock_run.return_value = Hecho(out=json.dumps(hilos_lista))
+            res = {}
+            resultado = C._reutilizar_hilos_existentes("room-cli", [], AHORA, res)
+            self.assertFalse(resultado)
+            self.assertNotIn("hilos_reutilizables", res)
+
+    def test_hilos_idle_sin_tarea_abierta(self):
+        """Un hilo idle sin tarea previa en el registro se puede reutilizar."""
+        hilos_lista = {
+            "threads": [
+                {"id": "h-idle", "status": "idle", "executionTarget": "cloud",
+                 "model": "pi/nvidia/z-ai/glm-5.3", "provider": "pi"}
+            ]
+        }
+        with mock.patch("subprocess.run") as mock_run:
+            mock_run.return_value = Hecho(out=json.dumps(hilos_lista))
+            res = {}
+            resultado = C._reutilizar_hilos_existentes("room-cli", [], AHORA, res)
+            self.assertTrue(resultado)
+            self.assertEqual(res["hilos_reutilizables"][0]["modelo"], "pi/nvidia/z-ai/glm-5.3")
+
+
 if __name__ == "__main__":
     unittest.main()
