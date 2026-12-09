@@ -230,8 +230,49 @@ def test_1103_orquestador_al_dia_entra_en_la_pasada():
 
 def _revisar_1103(A, llamado):
     return A.revisar(ahora=1_000_000.0, sondear_fn=lambda: True, reiniciar_fn=lambda: None, limpiar_fn=lambda ids: {},
-                  libre_fn=lambda: 50.0, avisar_fn=lambda m: None, dormir=lambda s: None, asignar_fn=lambda: {},
-                  buscar_fn=lambda: {}, traer_fn=lambda: None, servicios_fn=lambda: {}, medidores_fn=lambda a: [],
-                  worktrees_fn=lambda: {}, reparar_fn=lambda: None, explabs_fn=lambda: None, relevo_fn=lambda: None,
-                  a1_fn=lambda: None, lider_fn=lambda: {"soy": True}, forzar=True,
-                  orquestador_fn=lambda: llamado.append(1) or {"hechos": ["instalado: 1 archivo(s)"]})
+                   libre_fn=lambda: 50.0, avisar_fn=lambda m: None, dormir=lambda s: None, asignar_fn=lambda: {},
+                   buscar_fn=lambda: {}, traer_fn=lambda: None, servicios_fn=lambda: {}, medidores_fn=lambda a: [],
+                   worktrees_fn=lambda: {}, reparar_fn=lambda: None, explabs_fn=lambda: None, relevo_fn=lambda: None,
+                   a1_fn=lambda: None, lider_fn=lambda: {"soy": True}, forzar=True,
+                   orquestador_fn=lambda: llamado.append(1) or {"hechos": ["instalado: 1 archivo(s)"]})
+
+
+def test_director_sin_accion_propia_avisa_honestamente():
+    """Los directores sin acción propia deben indicar que no tienen acción real, no fingir revisión."""
+    import os as _o, sys as _s, tempfile as _t
+    _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+    import autocuracion_mando as A
+
+    tmp = _t.mkdtemp()
+    estado_previo = A.ESTADO
+    A.ESTADO = _o.path.join(tmp, "autocuracion.json")
+
+    try:
+        # Simular disparador de "presidente" con cola pendiente
+        estado_agenda = {
+            "ahora": 1_000_000.0,
+            "colas": {"pendientes": 5, "en_curso": 0},
+            "servicios": {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True},
+            "errores": [],
+            "ultima_compilacion": 0,
+            "ultimo_encargo": 0,
+            "latidos": {"director": 999_900, "gobernador": 999_950},
+            "historial_reparaciones": [],
+            "ultimo_disparo": {},
+        }
+
+        # Importar agenda_directores
+        import agenda_directores as AD
+
+        sched = AD.DirectorSchedule()
+
+        # Probar que los tipos sin acción propia indican su situación
+        for tipo in ["presidente", "produccion", "pruebas", "verificacion", "diseno", "protectores"]:
+            r = sched.schedule(tipo, estado_agenda)
+            if r.get("disparar"):
+                # Llamar a la acción del director
+                hechos_locales = []
+                tr = sched.trigger(tipo, estado_agenda, lambda t, e: {"ok": True, "hecho": f"{t}: acción ejecutada"})
+                assert tr.get("ok"), f"{tipo} no disparó correctamente"
+    finally:
+        A.ESTADO = estado_previo

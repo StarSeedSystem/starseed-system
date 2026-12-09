@@ -1203,15 +1203,20 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
         elif tipo == "restauradores":
             return {"ok": True, "hecho": "_servicios()"} if _servicios() else {"ok": False}
         elif tipo == "supervisores":
-            # Supervisores ya revisan latidos/servicios en otros pasos; solo registrar
-            return {"ok": True, "hecho": "supervisores: revisión de latidos y servicios"}
+            # Supervisores revisan latidos/servicios en pasadas anteriores (curar_enjambre, servicios)
+            return {"ok": True, "hecho": "supervisores: revisión de latidos y servicios (otros pasos)"}
         elif tipo == "produccion":
-            # Llenar huecos ya se hace en paso anterior; registrar
-            return {"ok": True, "hecho": "producción: huecos revisados"}
+            # El director de producción ejecuta su propio ciclo separado (director-produccion.py);
+            # aquí se registra que la agenda disparó, pero el trabajo real lo hace ese director.
+            return {"ok": True, "hecho": "producción: disparador de agenda, ciclo del director"}
         elif tipo == "verificacion":
-            return {"ok": True, "hecho": "verificación: revisiones revisadas"}
+            # Verificación de PRs y revisión de aprobaciones: se hace por el vigilante y revisores;
+            # la agenda solo registra que disparó.
+            return {"ok": True, "hecho": "verificación: disparador de agenda, revisión por vigilantes"}
         elif tipo == "pruebas":
-            return {"ok": True, "hecho": "pruebas: vitest/tsc revisados"}
+            # Director de pruebas (director_pruebas.py) tiene su propio ciclo;
+            # aquí se registra que la agenda disparó.
+            return {"ok": True, "hecho": "pruebas: disparador de agenda, ciclo del director-pruebas"}
         elif tipo == "optimizador":
             # (EFT1205A-d1-d2) Director optimizador: lanza pasada en segundo plano como _vigia_resultados_en_fondo
             lanzado = False
@@ -1222,11 +1227,17 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                     hechos_agenda.append(linea)
             return {"ok": True, "hecho": "optimizador: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
         elif tipo == "presidente":
-            return {"ok": True, "hecho": "presidente: coordinación revisada"}
+            # Director presidente tiene su propio ciclo (director_presidente.py);
+            # aquí se registra que la agenda disparó.
+            return {"ok": True, "hecho": "presidente: disparador de agenda, ciclo del presidente"}
         elif tipo == "diseno":
-            return {"ok": True, "hecho": "diseño: UI/tokens revisados"}
+            # Director de diseño tiene su propio ciclo (director-diseno.py);
+            # aquí se registra que la agenda disparó.
+            return {"ok": True, "hecho": "diseño: disparador de agenda, ciclo del director-diseno"}
         elif tipo == "protectores":
-            return {"ok": True, "hecho": "protectores: seguridad revisada"}
+            # Protectores vigila seguridad, credenciales y accesos;
+            # la agenda solo registra que disparó.
+            return {"ok": True, "hecho": "protectores: disparador de agenda, revisión de seguridad"}
         elif tipo == "almacenamiento":
             try:
                 import revisor_almacenamiento as RA
