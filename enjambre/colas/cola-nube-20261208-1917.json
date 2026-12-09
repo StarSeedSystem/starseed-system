@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "id": "MGP1208-E7DAEA",
+   "ola": "MetaGenesis · que lo integrado llegue a producción",
+   "titulo": "Puerta de publicación en rojo: pruebas del puente en rojo",
+   "archivos": [
+    "scripts/puente/test_canal_contactos_con1206b.py",
+    "scripts/puente/test_fichas_canales.py"
+   ],
+   "depende": [],
+   "origen": "metagenesis",
+   "sha_rojo": "af1d45ce2497",
+   "prompt": "NOTA DE METAGENESIS (2026-12-08 17:31): la autopublicación lleva más de 60 min frenada en af1d45ce por «pruebas del puente en rojo» y ningún commit nuevo lo ha arreglado. Esta es la salida de la puerta (recortada):\n```\nen_fichas_canales (test_canal_contactos_con1206b.TestContactosEnChatsJson.test_chats_json_incluye_contactos_en_fichas_canales)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_canal_contactos_con1206b.py\", line 44, in test_chats_json_incluye_contactos_en_fichas_canales\n    self.assertIn(\"contactos\", datos[\"fichas\"][\"canales\"])\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'contactos' not found in ['principal', 'general', 'audiovisual']\n\n======================================================================\nFAIL: test_chats_json_apunta_a_la_fuente_unica_y_a_los_mismos_canales (test_fichas_canales.TestFichaUnica.test_chats_json_apunta_a_la_fuente_unica_y_a_los_mismos_canales)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_fichas_canales.py\", line 72, in test_chats_json_apunta_a_la_fuente_unica_y_a_los_mismos_canales\n    self.assertEqual(set(F.CANALES), set(fichas[\"canales\"]))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Items in the first set but not the second:\n'contactos'\n\n----------------------------------------------------------------------\nRan 8950 tests in 433.798s\n\nFAILED (failures=3, skipped=11, expected failures=4)\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 64882)>\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 64892)>\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 64897)>\n\n```\nArregla la CAUSA en estos archivos: el código si la prueba describe bien lo que debe pasar, o la prueba si quedó desfasada respecto a un cambio intencionado (dilo en el mensaje del commit). No toques autopublicar.py, produccion_puertas.py ni el escáner de secretos; no relajes ni borres una prueba para que pase; nada de claves en el código. Comprueba con: `python3 -m unittest scripts/puente/test_canal_contactos_con1206b.py scripts/puente/test_fichas_canales.py`."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "MGP1208-E7DAEA"
+  ]
+ }
+}
