@@ -11,6 +11,75 @@ export interface MedidorCredito {
 }
 export interface DocCreditos { version:number; t:string; medidores:Record<string,MedidorCredito>; historial?:unknown }
 
+export interface CloudroomResumen {
+  usados: number;
+  quedan: number;
+  entregados: number;
+  olvidados: number;
+  sin_registro: number;
+  por_harness?: Record<string, number>;
+  por_modelo?: Record<string, number>;
+}
+export interface CloudroomHilo {
+  hilo: string;
+  tarea: string;
+  creado: string;
+  harness?: string;
+  modelo?: string;
+  estado: string;
+  final?: string;
+  de_metagenesis?: boolean;
+  entrego?: boolean;
+  gasto?: number;
+}
+export interface CloudroomExtras {
+  resumen?: CloudroomResumen;
+  hilos?: CloudroomHilo[];
+}
+
+function esCloudroomResumen(x: unknown): x is CloudroomResumen {
+  if (!x || typeof x !== "object") return false;
+  const o = x as Record<string, unknown>;
+  return (
+    typeof o.usados === "number" &&
+    typeof o.quedan === "number" &&
+    typeof o.entregados === "number" &&
+    typeof o.olvidados === "number" &&
+    typeof o.sin_registro === "number"
+  );
+}
+
+function esCloudroomHilo(x: unknown): x is CloudroomHilo {
+  if (!x || typeof x !== "object") return false;
+  const o = x as Record<string, unknown>;
+  return (
+    typeof o.hilo === "string" &&
+    typeof o.tarea === "string" &&
+    typeof o.creado === "string" &&
+    typeof o.estado === "string"
+  );
+}
+
+export function leerExtrasCloudroom(extras: Record<string, unknown> | undefined): CloudroomExtras {
+  if (!extras) return {};
+  const r = extras.resumen;
+  const h = extras.hilos;
+  const resumen = esCloudroomResumen(r) ? r : undefined;
+  const hilos = Array.isArray(h) ? h.filter(esCloudroomHilo) : undefined;
+  return { resumen, hilos };
+}
+
+export function resumenCloudroomTexto(extras: Record<string, unknown> | undefined): string | null {
+  const { resumen } = leerExtrasCloudroom(extras);
+  if (!resumen) return null;
+  const partes: string[] = [];
+  partes.push(`${resumen.usados}/${resumen.usados + resumen.quedan}`);
+  if (resumen.entregados > 0) partes.push(`${resumen.entregados} entregado${resumen.entregados > 1 ? "s" : ""}`);
+  if (resumen.olvidados > 0) partes.push(`${resumen.olvidados} olvidado${resumen.olvidados > 1 ? "s" : ""}`);
+  if (resumen.sin_registro > 0) partes.push(`${resumen.sin_registro} sin registro local`);
+  return `Cloudroom: ${partes.join(" · ")}`;
+}
+
 
 type Tono='peligro'|'aviso'|'ok'
 const tonoDePorcentaje=(p:number):Tono=>p>=90?'peligro':p>=70?'aviso':'ok'
@@ -81,5 +150,7 @@ export function textoExtras(m:MedidorCredito):string[]{
   if(e.freno===true) out.push('freno: el gasto pasó de 0')
   if(e.riesgo_reclamacion===true){ const d=typeof e.reclamable_desde==='string'?new Date(e.reclamable_desde as string):null; out.push(d&&!Number.isNaN(d.getTime())?`riesgo de reclamación desde el ${fmt(d,{day:'numeric',month:'short',timeZone:'UTC'}).replace(/\.$/,'')}`:'riesgo de reclamación') }
   if(typeof m.error==='string'&&m.error){ const corto=m.error.length>80?m.error.slice(0,77)+'…':m.error; out.push(`error: ${corto}`) }
+  const cr = resumenCloudroomTexto(e);
+  if (cr) out.push(cr);
   return out
 }
