@@ -1,0 +1,45 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CLR1208A",
+   "ola": "cloudroom-1208",
+   "titulo": "Cloudroom: créditos reales y desglose por hilo (módulo puro)",
+   "archivos": [
+    "scripts/puente/cloudroom_creditos_1208.py",
+    "scripts/puente/test_cloudroom_creditos_1208.py"
+   ],
+   "depende": [],
+   "prompt": "En scripts/puente/cloudroom_creditos_1208.py escribe un módulo PURO (sin red, sin disco, sin reloj, sin subprocess) que interprete la salida real de `room-cli usage`.\n\nFORMAS REALES MEDIDAS HOY (2026-12-08):\n- `usage --json` -> {\"plan\":\"free\",\"credits\":151,\"credits_limit\":1000,\"resets_at\":\"2026-12-24T00:00:00.000Z\",\"extra_credits\":0,\"extra_credits_total\":0}\n- `usage --threads --json` -> lo mismo + {\"history\":{\"since\":\"...\",\"credits\":0,\"threads\":0,\"top\":[]}}. Cada elemento de `top` trae el hilo y sus créditos; los nombres de campo varían (threadId/thread_id/id, credits/creditos, title/titulo): no inventes, acepta los que vengan.\n- `usage --days --json` -> + {\"history\":{\"days\":[{\"day\":\"2026-12-08\",\"credits\":0}],\"last7\":0,\"before7\":152,\"categories\":[],\"idleBurn\":0}}\n\nFUNCIÓN: `leer_creditos(usage, por_hilos, registro, ahora)` -> dict con:\n- plan: str; usado: número o None; limite: número o None; restante: max(0, limite-usado) o None; pct: 1 decimal o None; reinicia: ISO o None; extra: número o None.\n- dias: lista de {\"dia\",\"creditos\"} (máx 7) de history.days.\n- ultimos7 y antes7: números o None (history.last7 / before7).\n- por_hilo: lista de {\"hilo\",\"tarea\",\"ola\",\"harness\",\"modelo\",\"creditos\",\"resultado\"} cruzando history.top con las filas de `registro` por `hilo`; si no hay match, tarea/ola/harness/modelo/resultado vacíos; credits del top.\n- fuente: \"CLI Cloudroom · usage\"; ok: bool; error: str o None.\nSi `usage` no es dict o no trae `credits` numérico (no bool) -> ok False, error \"usage sin créditos\" y NO inventes cifras. Si `registro` no es lista -> [].\n\nPRUEBAS en scripts/puente/test_cloudroom_creditos_1208.py (pytest, assert, sin red): 1) forma real -> 151/1000, pct 15.1, reinicia 2026-12-24, antes7 152; 2) usage vacío -> ok False y sin cifras; 3) top con hilo que coincide con registro -> tarea/ola/harness correctos; 4) top con campos ausentes -> no lanza.\n\nCriterio: `python3 -m pytest -q scripts/puente/test_cloudroom_creditos_1208.py` en verde. Sin dependencias nuevas. ≤120 líneas por archivo."
+  },
+  {
+   "id": "CLR1208C",
+   "ola": "cloudroom-1208",
+   "titulo": "Medios y créditos: resumen puro para Genesis (Cloudroom, Codex, Claude, Oracle)",
+   "archivos": [
+    "src/lib/mando/medios-credito.ts",
+    "src/lib/mando/__tests__/medios-credito.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea src/lib/mando/medios-credito.ts: módulo PURO (sin fs, sin fetch, sin React, sin Node) que recibe {medidores, registro, progreso} con formas DESCONOCIDAS (unknown) y devuelve un resumen tipado.\n\nTIPOS:\n- FilaMedio: {id,nombre,plan,etiqueta,usadoPct,reinicia,fuente,ok,obsoleto}\n- MediosCredito: {medios: FilaMedio[], cloudroom: DetalleCloudroom|null}\n- DetalleCloudroom: {creditos: {usado,limite,restante,pct,reinicia,extra}|null, ritmoPorDia:number|null, diasRestantes:number|null, porTarea:{tarea,ola,harness,modelo,creditos,resultado}[], catalogo:{harness,modelos:number}[], ultimos7:number|null, antes7:number|null, fuente:string, ok:boolean, error:string|null}\n\nREGLAS:\n- `medidores` es Record<string, unknown>; por cada entrada con id y ventanas[0] construye FilaMedio (usadoPct numérico, reinicia string|null, ok/obsoleto boolean, fuente string). Incluye claude, codex, oracle y cloudroom si están.\n- Cloudroom: si `extras.creditos` existe (lo escribirá el medidor de Python: usado/limite/restante/pct/reinicia/extra/dias/por_hilo/ultimos7/antes7) úsalo; si no, cae a la ventana `creditos_cloud` o a `cloudroom_30d` y marca la fuente como estimación (\"estimado por hilos\").\n- `porTarea`: cruza `extras.creditos.por_hilo` con `registro` (hilo -> tarea/ola/harness/modelo) y con `progreso` (estado -> resultado: commit/hecho=integrada, bloqueada=bloqueada, fallo*=fallo, pendiente/reasignada=pendiente; sin entrada=desconocido).\n- `catalogo`: de `extras.agentes` [{harness, modelos[]}] -> {harness, modelos: length}.\n- `ritmoPorDia` = floor(restante / días hasta reinicia) si hay fecha válida y restante>0; si no, null. `diasRestantes` = ceil((reinicia-ahora)/86400000) o null.\n- Sin datos -> null/[] y ok=false; NUNCA lances. Prohibido `any`: usa `unknown` y guardas; sin imports de Node/React.\n\nPRUEBAS en src/lib/mando/__tests__/medios-credito.test.ts con `import { describe, it, expect } from \"vitest\"`: 1) forma real (cloudroom 151/1000, reinicia 24-12, un hilo con tarea) -> cifras y porTarea; 2) sin cloudroom -> cloudroom null y medios con claude/codex/oracle; 3) datos corruptos (strings, null, arrays) -> no lanza y ok=false; 4) `por_hilo` sin match -> tarea vacía. Sin `vi.mock`.\n\nCriterio: `npx vitest run src/lib/mando/__tests__/medios-credito.test.ts` en verde; `npx tsc --noEmit` sin errores nuevos. ≤120 líneas por archivo."
+  },
+  {
+   "id": "CRD1209B",
+   "ola": "creditos-cloudroom-1209",
+   "titulo": "Cloudroom: el reparto de cupo no ignora los hilos de la cuenta",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_lanzar.py"
+   ],
+   "depende": [],
+   "prompt": "`cloudroom_lanzar.uso_cuenta(estado, ahora)` solo mira `cloud status --json` (`planUsage`). Cuando la cuenta no devuelve `planUsage`, pasa `usados=0`; entonces `ritmo()` usa solo el registro local (`~/.starseed/cloudroom-hilos.json`, 13 filas) y dice «quedan 90/87 del ciclo», mientras el medidor de créditos cuenta 21 hilos de nube reales con `room-cli thread list --json --include-archived --include-hidden`. El reparto puede abrir más hilos de los que caben y el medidor y el lanzador no dicen lo mismo.\n\nEn `cloudroom_lanzar.py`:\n1) Cambia `uso_cuenta` para que, si `planUsage` no da `usados`, lea la lista de hilos con `room-cli thread list --json --include-archived --include-hidden` y cuente los de nube de la ventana de 30 días con `medidor_cloudroom.interpretar(...)` (la MISMA función y el MISMO criterio que el medidor). No dupliques la regla de `_en_nube`/ventana. Si la lectura falla, cae al registro local como hoy y lo dice en el motivo.\n2) `ritmo()` debe usar `max(registro_ventana, usados_cuenta)` y devolver el mismo `quedan` que el medidor. Añade al resultado `fuente_uso` (`planUsage`, `hilos`, `registro`) para que el parte explique de dónde sale.\n3) No cambies el tope diario ni el tope de hilos a la vez; no lances más de lo que ya lanzaría.\n4) Pruebas en `test_cloudroom_lanzar.py`: con `planUsage` manda él; sin `planUsage` mandan los hilos (21 usados, quedan 79); si la lectura de hilos falla, registro local; y un caso donde el registro dice 13 y los hilos 21 → `quedan` 79, no 87. Usa dobles de `run`, sin red ni `room-cli` real.\n\nArchivos: `scripts/puente/cloudroom_lanzar.py`, `scripts/puente/test_cloudroom_lanzar.py`. Sin claves; no toques la app ni `~/.starseed` real."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "CRD1209B",
+   "CLR1208A",
+   "CLR1208C"
+  ]
+ }
+}
