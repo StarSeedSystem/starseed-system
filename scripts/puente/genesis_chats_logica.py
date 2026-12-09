@@ -20,7 +20,7 @@ import re
 import time
 from datetime import datetime, timezone
 
-FUENTES = ("direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores")
+FUENTES = ("direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "direccion:audiovisual")
 ORDENES_A = {"estado", "olas", "cola", "puertas", "agentes", "ayuda", "aprobar", "rechazar", "soltar", "reasignar", "decir", "a"}
 CAMBIAN = {"aprobar", "rechazar", "soltar", "reasignar"}            # + dirección con motor
 LECTURA_A = {"estado", "olas", "cola", "puertas", "agentes", "ayuda"}
