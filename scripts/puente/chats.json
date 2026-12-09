@@ -7,7 +7,7 @@
     "fichas": {
     "fuente": "scripts/puente/fichas_canales.py",
     "funcion": "entregar(medio, canal)",
-    "canales": ["principal", "general", "audiovisual"],
+    "canales": ["principal", "general", "audiovisual", "contactos"],
     "medios": ["hermes", "antigravity", "codex", "claude", "cartero", "telegram", "astraura", "metagenesis"]
   },
   "prefijo_tareas": "ola/",
@@ -31,6 +31,10 @@
         "audiovisual": {
           "id": "session_018RMahTwV5WCPD9iPaXmDC3",
           "nota": "Se espeja en el chat principal; Claude no tiene una sesión aparte."
+        },
+        "contactos": {
+          "id": "session_018RMahTwV5WCPD9iPaXmDC3",
+          "nota": "Se espeja en el chat principal; Claude no tiene una sesión aparte."
         }
       }
     },
@@ -52,6 +56,10 @@
         "audiovisual": {
           "id": "01a08a31-a97c-7332-973a-32ebc5606504",
           "nota": "Se espeja en el chat principal; Codex no tiene una sesión aparte."
+        },
+        "contactos": {
+          "id": "01a08a31-a97c-7332-973a-32ebc5606504",
+          "nota": "Se espeja en el chat principal; Codex no tiene una sesión aparte."
         }
       }
     },
@@ -70,6 +78,9 @@
           "hermes_sesion": "20260828_130104_dc6d43f0"
         },
         "audiovisual": {
+          "hermes_sesion": "local-2409461f5f521f3b8fc237f961b3e91519df2274380fabfcba6472c5dfbd940e"
+        },
+        "contactos": {
           "hermes_sesion": "local-2409461f5f521f3b8fc237f961b3e91519df2274380fabfcba6472c5dfbd940e"
         }
       }
@@ -90,6 +101,10 @@
           "nota": "Se espeja en el chat principal; Antigravity no tiene una sesión aparte."
         },
         "audiovisual": {
+          "id": "28bb41f9-d02c-4cf3-bca4-d1db26ce1521",
+          "nota": "Se espeja en el chat principal; Antigravity no tiene una sesión aparte."
+        },
+        "contactos": {
           "id": "28bb41f9-d02c-4cf3-bca4-d1db26ce1521",
           "nota": "Se espeja en el chat principal; Antigravity no tiene una sesión aparte."
         }
@@ -118,6 +133,10 @@
         "audiovisual": {
           "telegram_bot": "@StarSeed_Design_bot",
           "id": "@StarSeed_Design_bot"
+        },
+        "contactos": {
+          "telegram_bot": "@StarSeed_Contactos_bot",
+          "id": "@StarSeed_Contactos_bot"
         }
       }
     }
