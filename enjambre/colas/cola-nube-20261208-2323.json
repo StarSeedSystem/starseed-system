@@ -1,0 +1,107 @@
+{
+ "ola": "nube-20261208",
+ "tareas": [
+  {
+   "prioridad": 99,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "revisor": {
+    "origen": "CLR1205C-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "id": "CLR1205C-d2-d1",
+   "titulo": "Cloudroom como capacidad real: reutilizar sus hilos, no enfriarse por la Mac y gastar los créditos gratis (parte 2 de 2) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/test_cloudroom_capacidad_1205.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «Cloudroom es una parte importante para los contenedores de los agentes de MetaGenesis… no se está aprovechando como debería y los directores lo están ignorando y no lo están usando correctamente, integrando, conectando y sincronizando todas sus funciones y herramientas con MetaGenesis».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12 21:50, con `room-cli` v180 en la Mac):\n· Créditos gratis: 151 de 1000 usados en 30 días (15 %); en 7 días, 89. El 85 % se pierde sin usar.\n· Tope del plan gratis: 10 hilos de nube NUEVOS al mes, ya gastados (7 los gastó un bucle «Security sweep» con claude-opus-5 que fallaba cada vez; hoy está apagado). Hasta el 24-12 cualquier hilo «pending» responde «HTTP 429: You started 10 new cloud threads this month». Hay 12 hilos «pending» de MetaGenesis esperando en vano.\n· Hay 8 hilos de nube «idle» (ya arrancados) que SÍ se pueden reutilizar. Receta comprobada a mano por la dirección: `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` (si da HTTP 500, se repite una vez), `room-cli vm run --thread HILO '<orden>'` para preparar la rama y los modelos (`~/.pi/agent/models.json`, ver `config/cloudroom-pi-modelos.json`) y `room-cli thread tell HILO \"<encargo>\"`.\n· `room-cli` habla con el servidor local de la app de Cloudroom (127.0.0.1): la app tiene que estar abierta. No la cierres.\n· `~/.starseed/cloudroom-uso.json` tenía «enfriar_motivo: no disponible (TimeoutExpired)»: el medio se enfría porque `room-cli` tarda con la Mac cargada, no porque Cloudroom falle.\n· CLR1201Q-d2 está en main; CLR1201R (rama `ola/CLR1201R`) falla en `test_reutilizar_hilos_existentes_detecta_hilos_terminados`; CLR1205B salió «sin cambios». Lee esas ramas antes de escribir.\n\nQUÉ HACER:\n1) El medio Cloudroom cuenta como capacidad los hilos «idle» reutilizables (no solo hilos nuevos) y reparte tareas en ellos con la receta de arriba, registrando hilo↔tarea en `cloudroom-hilos.json` para que la recogida de siempre (rama, puertas, integración) funcione igual. Un hilo no se reutiliza si su última tarea sigue en marcha.\n2) Un 429 del tope mensual NO se reintenta: se apunta hasta cuándo dura (la fecha viene en el mensaje) y, mientras, el medio vive de los hilos reutilizables. Los hilos «pending» que ya no van a arrancar se devuelven a la cola.\n3) Un `TimeoutExpired` de `room-cli` con la Mac cargada no enfría el medio: se reintenta una vez con más plazo y, si sigue, se enfría 5 min diciendo «la Mac tardó», no «no disponible».\n4) El panel de medios dice la verdad de Cloudroom: créditos usados y libres, hilos reutilizables, hasta cuándo dura el tope, y cuántas tareas lleva hoy.\n5) Pruebas con `room-cli` inyectado: reparto en hilos «idle», 429 mensual, timeout de la Mac, registro hilo↔tarea, hilo ocupado que no se pisa. Documenta la receta en `metagenesis.md`.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\nNOVEDAD (dirección, 05-12 23:55): el A1 YA está inscrito en Cloudroom como máquina `starseed-a1` (proveedor ssh, «connected», demonio como servicio de usuario con linger). Comprobado: `room-cli file list --host <id> <ruta>` lee en él y `room-cli thread spawn --machine starseed-a1 …` está admitido por la CLI (hilos locales: sin tope mensual ni créditos). En esa máquina, de las CLI de proveedor solo está `acp-opencode`; `pi` no. La Maggabox aún no: su Node es 20.19 y `room-runtime` pide 22.19 o más. Cuenta `starseed-a1` como capacidad del medio (respetando su memoria: ~1,6 GB libres) y no lo des por hecho en las pruebas: el estado de las máquinas se inyecta.\n\nNOVEDAD (dirección, 06-12 00:25): la Maggabox TAMBIÉN está inscrita en Cloudroom como máquina `starseed-maggabox` («connected», Node 22.23.5 del usuario en ~/.local/node22, ~1,3 GB de memoria libres, CLI `acp-opencode` presente). Las dos máquinas propias (`starseed-a1` y `starseed-maggabox`) cuentan como capacidad de hilos locales.\n\n## PARTE 2 DE 2 (la dirección dividió CLR1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_cloudroom_capacidad_1205.py, metagenesis.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 2 (la dirección dividió CLR1205C-d2: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_cloudroom_capacidad_1205.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "CLR1205C-d2",
+   "revisor_quitadas": [
+    "CLR1205C-d1"
+   ]
+  },
+  {
+   "prioridad": 99,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "CLR1205Cb",
+   "titulo": "Cloudroom como capacidad real: reutilizar sus hilos, no enfriarse por la Mac y gastar los créditos gratis (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «Cloudroom es una parte importante para los contenedores de los agentes de MetaGenesis… no se está aprovechando como debería y los directores lo están ignorando y no lo están usando correctamente, integrando, conectando y sincronizando todas sus funciones y herramientas con MetaGenesis».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12 21:50, con `room-cli` v180 en la Mac):\n· Créditos gratis: 151 de 1000 usados en 30 días (15 %); en 7 días, 89. El 85 % se pierde sin usar.\n· Tope del plan gratis: 10 hilos de nube NUEVOS al mes, ya gastados (7 los gastó un bucle «Security sweep» con claude-opus-5 que fallaba cada vez; hoy está apagado). Hasta el 24-12 cualquier hilo «pending» responde «HTTP 429: You started 10 new cloud threads this month». Hay 12 hilos «pending» de MetaGenesis esperando en vano.\n· Hay 8 hilos de nube «idle» (ya arrancados) que SÍ se pueden reutilizar. Receta comprobada a mano por la dirección: `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` (si da HTTP 500, se repite una vez), `room-cli vm run --thread HILO '<orden>'` para preparar la rama y los modelos (`~/.pi/agent/models.json`, ver `config/cloudroom-pi-modelos.json`) y `room-cli thread tell HILO \"<encargo>\"`.\n· `room-cli` habla con el servidor local de la app de Cloudroom (127.0.0.1): la app tiene que estar abierta. No la cierres.\n· `~/.starseed/cloudroom-uso.json` tenía «enfriar_motivo: no disponible (TimeoutExpired)»: el medio se enfría porque `room-cli` tarda con la Mac cargada, no porque Cloudroom falle.\n· CLR1201Q-d2 está en main; CLR1201R (rama `ola/CLR1201R`) falla en `test_reutilizar_hilos_existentes_detecta_hilos_terminados`; CLR1205B salió «sin cambios». Lee esas ramas antes de escribir.\n\nQUÉ HACER:\n1) El medio Cloudroom cuenta como capacidad los hilos «idle» reutilizables (no solo hilos nuevos) y reparte tareas en ellos con la receta de arriba, registrando hilo↔tarea en `cloudroom-hilos.json` para que la recogida de siempre (rama, puertas, integración) funcione igual. Un hilo no se reutiliza si su última tarea sigue en marcha.\n2) Un 429 del tope mensual NO se reintenta: se apunta hasta cuándo dura (la fecha viene en el mensaje) y, mientras, el medio vive de los hilos reutilizables. Los hilos «pending» que ya no van a arrancar se devuelven a la cola.\n3) Un `TimeoutExpired` de `room-cli` con la Mac cargada no enfría el medio: se reintenta una vez con más plazo y, si sigue, se enfría 5 min diciendo «la Mac tardó», no «no disponible».\n4) El panel de medios dice la verdad de Cloudroom: créditos usados y libres, hilos reutilizables, hasta cuándo dura el tope, y cuántas tareas lleva hoy.\n5) Pruebas con `room-cli` inyectado: reparto en hilos «idle», 429 mensual, timeout de la Mac, registro hilo↔tarea, hilo ocupado que no se pisa. Documenta la receta en `metagenesis.md`.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\nNOVEDAD (dirección, 05-12 23:55): el A1 YA está inscrito en Cloudroom como máquina `starseed-a1` (proveedor ssh, «connected», demonio como servicio de usuario con linger). Comprobado: `room-cli file list --host <id> <ruta>` lee en él y `room-cli thread spawn --machine starseed-a1 …` está admitido por la CLI (hilos locales: sin tope mensual ni créditos). En esa máquina, de las CLI de proveedor solo está `acp-opencode`; `pi` no. La Maggabox aún no: su Node es 20.19 y `room-runtime` pide 22.19 o más. Cuenta `starseed-a1` como capacidad del medio (respetando su memoria: ~1,6 GB libres) y no lo des por hecho en las pruebas: el estado de las máquinas se inyecta.\n\nNOVEDAD (dirección, 06-12 00:25): la Maggabox TAMBIÉN está inscrita en Cloudroom como máquina `starseed-maggabox` («connected», Node 22.23.5 del usuario en ~/.local/node22, ~1,3 GB de memoria libres, CLI `acp-opencode` presente). Las dos máquinas propias (`starseed-a1` y `starseed-maggabox`) cuentan como capacidad de hilos locales.\n\n## PARTE 1 DE 2 (la dirección dividió CLR1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_lanzar.py, scripts/puente/cloudroom_modelos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/48204003898`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: el tope\n        ^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: '24' not found in 'cuenta conectada · 12 hilo(s) abierto(s) · créditos: 151 usados · 849 libres de 1000 · 3 hilo(s) reutilizable(s) · tope de hilos nuevos hasta el 23-12 · 4 tarea(s) hoy 100 agentes en la nube / 30 días (plan gratis)'\n\nscripts/puente/test_cloudroom_reuso_1205.py:307: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_cloudroom_reuso_1205.py::PanelYMaquinas::test_interpretar_dice_creditos_reutilizables_tope_y_hoy\n1 failed, 108 passed in 6.11s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/48204003898:refs/remotes/origin/nube/48204003898\"` y `git cherry-pick --no-commit 26197739e60c`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/cloudroom_lanzar.py, scripts/puente/cloudroom_modelos.py, scripts/puente/medio_cloudroom.py, scripts/puente/test_cloudroom_reuso_1205.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "CLR1205C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/48204003898"
+  },
+  {
+   "ola": "NOD1206",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-06 14:41 · Maggasukha: «¿por qué aún no se usan los otros nodos, Maggabox y el A1, y también Cloudroom, si son medios activos de MetaGenesis para cualquiera de los procesos? ¿y por qué falta lo del cambio de motor y lo del panel del Mando? Todo eso es obvio que automáticamente debería hacerse y usarse».",
+   "titulo": "Selección automática de nodo y herramienta: catálogo de lo que puede hacer cada nodo (Mac, Maggabox, A1 y Cloudroom) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/capacidades_nodos.py",
+    "scripts/puente/espacios_dedicados.py",
+    "scripts/puente/director_audiovisual.py"
+   ],
+   "depende": [],
+   "continua_de": "NOD1206B",
+   "segundos": 2626,
+   "t": "2026-12-08 16:40:19",
+   "rama": "ola/NOD1206B-d1",
+   "sha": null,
+   "trabajo_en_rama": true,
+   "faltan": [],
+   "id": "NOD1206B-d1b",
+   "prompt": "Lee primero architecture/espacios-dedicados-1205.md y scripts/puente/espacios_dedicados.py (ESP1205 · LIM1206). No rompas sus 40 pruebas. Crea scripts/puente/capacidades_nodos.py: sondea cada nodo (mac, maggabox, a1) y guarda en ~/.starseed/espacios/capacidades.json, con caducidad de 6 h, qué tiene: blender y versión, ffmpeg, el venv de estudio (manim, librosa), acestep, claude y gemini de línea de órdenes, núcleos, RAM y disco libre. Cloudroom entra como nodo de agentes de código (cupo diario y hilos libres desde cloudroom_lanzar / cola_nube), no de render. `ESP.pedir(..., necesita=[\"blender\"])` filtra y ordena los nodos por ese catálogo y por carga; si ningún nodo tiene la herramienta, la petición queda «sin_nodo» con el motivo y la orden exacta para instalarla, no esperando para siempre. El director audiovisual declara qué necesita cada tipo de paso (render, música con ACE-Step, transcripción, montaje con ffmpeg, agente de texto) y pide el espacio con `necesita`; el montaje con ffmpeg, la música y la transcripción van a la Maggabox por defecto. Reutiliza lo que ya exista del reparto de capacidad del sistema (olas CA1201, MDL1201, MDR1202, CAPB1002) en vez de duplicarlo. Pruebas con dobles.\n\n## PARTE 1 DE 2 (la dirección dividió NOD1206B: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/capacidades_nodos.py, scripts/puente/espacios_dedicados.py, scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-12-08 16:19:53\", \"quien\": \"enjambre\", \"tipo\": \"latido\", \"tarea\": \"\", \"texto\": \"VGR-120712-4d000b tests/nemotron-3-ultra-550b-a55b 5m | SA120792 analizando/nemotron-3-ultra-550b-a55b 25m | NOD1206B-d1 revision/nemotron-3-ultra-550b-a55b 0m · 3694 integradas\", \"categoria\": \"supervision\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-08 16:20:12\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"NOD1206B-d1\", \"texto\": \"bloqueo CONFIRMADO por freellmapi/auto: SI  \\nEl cálculo de `idx_nproc` y el acceso posterior a `lineas[0]`, `lineas[1]` y `lineas[2]` asume un formato de salida fijo; si la respuesta remota difiere, s\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-08 16:20:12\", \"quien\": \"enjambre\", \"tipo\": \"paso\", \"tarea\": \"NOD1206B-d1\", \"texto\": \"revision · revisor=freellmapi/auto, bloqueante=True, caracteres=1286, segundos=14, intentos=1\", \"categoria\": \"paso\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-08 16:20:13\", \"quien\": \"enjambre\", \"tipo\": \"esperando_aprobacion\", \"tarea\": \"NOD1206B-d1\", \"texto\": \"rama ola/NOD1206B-d1 lista (5709e50358): tsc 0 · tests ok · revisión bloqueante. Espera tu visto bueno en Genesis. Motivo: revisión bloqueante confirmada.\", \"categoria\": \"aprobacion\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-08 16:20:18\", \"quien\": \"enjambre\", \"tipo\": \"aprobacion\", \"tarea\": \"NOD1206B-d1\", \"texto\": \"esperando tu visto bueno — los verificadores marcaron la revisión como bloqueante\", \"categoria\": \"aprobacion\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Maggasukha: Astraura usa el arsenal en todos sus medios · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "revisor_quitadas": [
+    "ARS1205B2"
+   ],
+   "titulo": "Astraura: habilidad «estudio audiovisual» que elige la herramienta del arsenal por intención (parte 1 de 3)",
+   "archivos": [
+    "src/ai/astraura/habilidades/estudio-audiovisual.ts"
+   ],
+   "depende": [],
+   "continua_de": "ARS1205C2",
+   "segundos": 15,
+   "t": "2026-12-06 03:07:18",
+   "modelos_fallidos": [
+    "google/gemini-3.8-flash",
+    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.6-flash",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 6,
+   "id": "ARS1205C2-d1b",
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y src/ai/astraura/habilidades/diseno-web.ts como modelo. Crea la habilidad pura estudio-audiovisual.ts: dada una intención en español (diagrama o dato animado, montaje al ritmo, efecto pixel, película con estilo de cine, promo de producto, escena 3D, físicas en la web, demo de pantalla, recortar a una persona del fondo, música de fondo, efectos de sonido, desglosar un vídeo de referencia, storyboard, primer corte de A-roll, b-roll libre) devuelve la herramienta del arsenal, el nodo donde corre, cómo se invoca (texto de arsenal_audiovisual.py) y su restricción de licencia o créditos (reverse-any-video y Higgsfield solo con aprobación; MMAudio solo previz no comercial). Regístrala en elegir-habilidad.ts. Pruebas vitest con 14 intenciones.\n\n## PARTE 1 DE 3 (la dirección dividió ARS1205C2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/ai/astraura/habilidades/estudio-audiovisual.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/ai/astraura/habilidades/estudio-audiovisual.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1208-114826.json": [
+   "ARS1205C2-d1b",
+   "NOD1206B-d1b",
+   "CLR1205Cb",
+   "CLR1205C-d2-d1"
+  ]
+ }
+}
