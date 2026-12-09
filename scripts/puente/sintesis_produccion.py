@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Síntesis de producción: actualiza fichas cada día + inmersión rotativa (PRO1130C).
+"""Audiovisual y diseño: síntesis de producción diaria + inmersión rotativa (PRO1130C).
 
 - Cada día, para cada caso que cambió, actualiza la ficha: lo hecho y el siguiente paso.
 - Inmersión rotativa: un proyecto al día, empezando por el que lleva más tiempo sin revisar
