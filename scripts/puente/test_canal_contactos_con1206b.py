@@ -103,7 +103,7 @@ class TestContactosEnVerificarCanales(unittest.TestCase):
 
     def test_tabla_incluye_contactos_por_todos_los_medios(self):
         canales = ("principal", "general", "audiovisual", "contactos")
-        medios = ("registro", "hermes", "telegram")
+        medios = ("registro", "hermes", "telegram", "antigravity", "codex", "claude-cowork", "metagenesis")
         lecturas = {
             m: {c: {"llega": True, "motivo": "ok"} for c in canales}
             for m in medios
