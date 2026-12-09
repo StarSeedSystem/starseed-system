@@ -7,7 +7,7 @@
     "fichas": {
     "fuente": "scripts/puente/fichas_canales.py",
     "funcion": "entregar(medio, canal)",
-    "canales": ["principal", "general", "audiovisual", "contactos"],
+    "canales": ["principal", "general", "audiovisual"],
     "medios": ["hermes", "antigravity", "codex", "claude", "cartero", "telegram", "astraura", "metagenesis"]
   },
   "prefijo_tareas": "ola/",
