@@ -5466,7 +5466,7 @@ def diff_necesita_tsc(archivos):
     for ruta in lista:
         b = ruta.rsplit("/", 1)[-1].lower()
         partes = ruta.rstrip("/").lower().split("/")
-        if "src" in partes or "types" in partes:
+        if partes[:1] == ["src"] or partes[:1] == ["types"]:
             return True
         if b in NOMBRES_TSC or (b.startswith("tsconfig") and b.endswith(".json")):
             return True
