@@ -297,12 +297,27 @@ class TestPuertaPorAlcance(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         self.assertIn("SyntaxError", out)
 
-    def test_si_no_se_puede_importar_el_alcance_cae_a_la_carpeta_entera_con_plazo_largo(self):
+    def test_si_no_se_puede_importar_el_alcance_no_corre_carpeta_entera(self):
+        # DIR1205B: fallback sin alcance_pruebas corre solo la prueba hermana o comprueba sintaxis,
+        # no la carpeta entera (616+ tests, TIMEOUT 600s).
         with mock.patch.dict(sys.modules, {"alcance_pruebas": None}):
             (rc, _), mock_sh = self._puerta({"scripts/puente/x.py": ""}, ["scripts/puente/x.py"])
         cmd = mock_sh.call_args[0][0]
-        self.assertIn("discover", cmd)
-        self.assertEqual(mock_sh.call_args[1]["timeout"], enjambre.PLAZO_PUERTA_PY_COMPLETA_S)
+        self.assertNotIn("discover", cmd)
+        # Sin prueba hermana -> comprobar sintaxis
+        self.assertIn("sin prueba hermana", " ".join(cmd))
+        self.assertEqual(mock_sh.call_args[1]["timeout"], enjambre.PLAZO_PUERTA_PY_S)
+
+    def test_si_no_se_puede_importar_el_alcance_corre_prueba_hermana_si_existe(self):
+        with mock.patch.dict(sys.modules, {"alcance_pruebas": None}):
+            (rc, _), mock_sh = self._puerta(
+                {"scripts/puente/x.py": "", "scripts/puente/test_x.py": ""},
+                ["scripts/puente/x.py"]
+            )
+        cmd = mock_sh.call_args[0][0]
+        self.assertNotIn("discover", cmd)
+        self.assertIn("scripts/puente/test_x.py", cmd)
+        self.assertEqual(mock_sh.call_args[1]["timeout"], enjambre.plazo_por_alcance(1))
 
     def test_una_prueba_en_rojo_de_la_tarea_tumba_la_puerta(self):
         (rc, out), _ = self._puerta(

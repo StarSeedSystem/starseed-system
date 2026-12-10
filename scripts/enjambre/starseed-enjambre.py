@@ -6173,10 +6173,36 @@ def _ordenes_puerta_python(wt, py_tocados, python_bin):
     """
 
     def carpetas_enteras():
-        dirs = ["scripts/puente"]
-        if any(r.startswith("scripts/enjambre/") for r in py_tocados):
-            dirs.append("scripts/enjambre")
-        return [(orden_de_pruebas(d, python_bin), PLAZO_PUERTA_PY_COMPLETA_S) for d in dirs]
+        """Fallback cuando no se puede importar alcance_pruebas: corre solo las pruebas hermanas
+        de los .py tocados, no la carpeta entera (DIR1205B: scripts/puente tiene 616+ tests y no
+        acaba en 600 s)."""
+        ordenes = []
+        for ruta in py_tocados:
+            carpeta, _, nombre = ruta.rpartition("/")
+            if not carpeta or not nombre.endswith(".py") or nombre.startswith("__"):
+                continue
+            modulo = nombre[:-3]
+            # Buscar prueba hermana: test_<modulo>.py o <modulo>_test.py
+            hermanas = []
+            for patron in (f"test_{modulo}.py", f"{modulo}_test.py"):
+                ruta_hermana = os.path.join(carpeta, patron)
+                if os.path.isfile(os.path.join(wt, ruta_hermana)):
+                    hermanas.append(ruta_hermana)
+            if hermanas:
+                ordenes.append((
+                    orden_de_pruebas(carpeta, python_bin, hermanas, raiz=wt),
+                    plazo_por_alcance(len(hermanas)),
+                ))
+            else:
+                # Sin prueba hermana: solo comprobar que compila
+                comprobar = (
+                    "import ast, sys\n"
+                    "for f in sys.argv[1:]:\n"
+                    "    ast.parse(open(f, encoding='utf-8').read(), f)\n"
+                    "print('sin prueba hermana: solo se comprobo que compila:', ', '.join(sys.argv[1:]))"
+                )
+                ordenes.append(([python_bin, "-c", comprobar, ruta], PLAZO_PUERTA_PY_S))
+        return ordenes
 
     def listar(carpeta):
         try:
