@@ -155,40 +155,53 @@ function useUniverso(ctx: ContextoPerspectiva | null, simulado?: Grafo4D): Grafo
       setGrafo(simulado);
       return;
     }
-    if (!ctx?.uid) return;
+    if (!ctx) return;
     let vivo = true;
     let limpiar: (() => void) | null = null;
     // Todas las fuentes que ya existen en el OS; cada una poda por permisos en el bus.
-    void fuentesDelMultiverso().then((fuentes) => {
-      if (!vivo) return;
-      const bus = crearBusRamas4D({ observador: observadorDe(ctx), fuentes });
-      const baja = bus.onGrafo((g) => setGrafo({ ...g }));
-      bus.iniciar();
-      limpiar = () => {
-        baja();
-        bus.destruir();
-      };
-    });
+    void fuentesDelMultiverso()
+      .then((fuentes) => {
+        if (!vivo) return;
+        const bus = crearBusRamas4D({ observador: observadorDe(ctx), fuentes });
+        const baja = bus.onGrafo((g) => setGrafo({ ...g }));
+        bus.iniciar();
+        limpiar = () => {
+          baja();
+          bus.destruir();
+        };
+      })
+      .catch(() => {
+        // Una fuente que no carga no deja la pantalla en «0 cuerpos» sin explicación: se sigue con el grafo vacío.
+        if (vivo) setGrafo(crearGrafo());
+      });
     return () => {
       vivo = false;
       limpiar?.();
     };
-  }, [ctx?.uid, simulado]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ctx, simulado]); // eslint-disable-line react-hooks/exhaustive-deps
   return grafo;
 }
 
-function useContexto(simulado?: ContextoPerspectiva): ContextoPerspectiva | null {
+export function useContexto(simulado?: ContextoPerspectiva): ContextoPerspectiva | null {
   const [ctx, setCtx] = useState<ContextoPerspectiva | null>(simulado ?? null);
   useEffect(() => {
     if (simulado) return;
     let vivo = true;
-    void createClient()
-      .auth.getUser()
-      .then(({ data }) => {
-        if (vivo && data.user) setCtx({ uid: data.user.id, neuronaId: neuronDeviceIdActual() });
-      });
+    const cliente = createClient();
+    const aplicar = (uid: string | null) => {
+      if (vivo) setCtx({ uid: uid ?? "", neuronaId: neuronDeviceIdActual() });
+    };
+    // La sesión LOCAL primero (lectura instantánea): la perspectiva «Yo» no depende de una petición a
+    // `/auth/v1/user`, que puede tardar o fallar y dejaba el universo en «0 cuerpos».
+    void cliente.auth
+      .getSession()
+      .then(({ data }) => aplicar(data.session?.user?.id ?? null))
+      .catch(() => aplicar(null));
+    // Y se sigue en vivo: al restaurarse la sesión o al entrar/salir, el centro cambia sin recargar.
+    const { data } = cliente.auth.onAuthStateChange((_evento, sesion) => aplicar(sesion?.user?.id ?? null));
     return () => {
       vivo = false;
+      data.subscription.unsubscribe();
     };
   }, [simulado]);
   return ctx;

@@ -165,6 +165,18 @@ describe("leerHabitantesDeCuenta · con las fuentes inyectadas", () => {
     expect(r.avisos).toEqual([]);
   });
 
+  it("si la red no responde no se queda «Poblando»: devuelve lo local al agotarse el tiempo máximo", async () => {
+    const r = await leerHabitantesDeCuenta(
+      servicios({
+        entidades: () => new Promise<never>(() => undefined),
+      }),
+      { tiempoMaximoMs: 30 },
+    );
+    expect(r.agentes.map((a) => a.idOrigen)).toContain("aurora");
+    expect(r.sinSesion).toBe(false);
+    expect(r.avisos.join(" ")).toMatch(/a tiempo/i);
+  });
+
   it("las fuentes que lanzan no tumban la lectura", async () => {
     const r = await leerHabitantesDeCuenta(
       servicios({

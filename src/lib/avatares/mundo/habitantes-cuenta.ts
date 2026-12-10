@@ -44,6 +44,54 @@ export interface HabitantesLeidos {
 /** Tope de entidades cuyos bots se leen de una vez (cada una es una consulta). */
 const MAX_ENTIDADES = 20;
 
+/** Sin respuesta en este tiempo se devuelve lo local: el mundo no se queda «Poblando…». */
+const TIEMPO_MAXIMO_MS = 2500;
+
+export interface OpcionesLecturaHabitantes {
+  /** Tiempo máximo por fuente antes de seguir con lo que haya (por defecto 2500 ms). */
+  tiempoMaximoMs?: number;
+}
+
+const TIEMPO_AGOTADO = Symbol("tiempo-agotado");
+
+/** Corre `f` sin pasar de `ms`; al agotarse resuelve el centinela en vez de esperar para siempre. */
+function conTiempoMaximo<T>(p: Promise<T>, ms: number): Promise<T | typeof TIEMPO_AGOTADO> {
+  if (!Number.isFinite(ms) || ms <= 0) return p;
+  return new Promise((resolver, rechazar) => {
+    const reloj = setTimeout(() => resolver(TIEMPO_AGOTADO), ms);
+    p.then(
+      (valor) => {
+        clearTimeout(reloj);
+        resolver(valor);
+      },
+      (error) => {
+        clearTimeout(reloj);
+        rechazar(error);
+      },
+    );
+  });
+}
+
+type Lectura<T> = { ok: true; valor: T } | { ok: false; motivo: "tiempo" | "fallo" };
+
+async function leerConTiempo<T>(f: () => T | Promise<T>, contexto: string, ms: number): Promise<Lectura<T>> {
+  try {
+    const r = await conTiempoMaximo(Promise.resolve().then(f), ms);
+    if (r === TIEMPO_AGOTADO) return { ok: false, motivo: "tiempo" };
+    return { ok: true, valor: r as T };
+  } catch (error) {
+    registrarFallo(contexto, error);
+    return { ok: false, motivo: "fallo" };
+  }
+}
+
+/** Aviso honesto según se haya agotado el tiempo o fallado la fuente. */
+function avisoDeFuente(lectura: Lectura<unknown>, que: string): string {
+  return lectura.ok || lectura.motivo === "fallo"
+    ? `No se pudieron leer ${que}.`
+    : `No se pudieron leer ${que} a tiempo: se sigue con lo que hay en este aparato.`;
+}
+
 const SERVICIOS_REALES: ServiciosHabitantes = {
   personalidades: () => listPersonalityProfiles().map((p) => ({ id: p.id, name: p.name })),
   entidades: async () => {
@@ -83,45 +131,51 @@ const SERVICIOS_REALES: ServiciosHabitantes = {
   },
 };
 
-async function intentar<T>(contexto: string, f: () => T | Promise<T>, respaldo: T, avisos: string[], aviso: string): Promise<T> {
-  try {
-    return await f();
-  } catch (error) {
-    registrarFallo(contexto, error);
-    avisos.push(aviso);
-    return respaldo;
-  }
-}
-
-export async function leerHabitantesDeCuenta(servicios: Partial<ServiciosHabitantes> = {}): Promise<HabitantesLeidos> {
+export async function leerHabitantesDeCuenta(
+  servicios: Partial<ServiciosHabitantes> = {},
+  opciones: OpcionesLecturaHabitantes = {},
+): Promise<HabitantesLeidos> {
   const s: ServiciosHabitantes = { ...SERVICIOS_REALES, ...servicios };
   const avisos: string[] = [];
+  const ms = opciones.tiempoMaximoMs ?? TIEMPO_MAXIMO_MS;
 
-  const [cuentaId, personalidades, agentesGrupo, entidadesLeidas] = await Promise.all([
-    intentar("mundo.cuenta", () => s.cuentaId(), "local", [], ""),
-    intentar("mundo.personalidades", () => s.personalidades(), [], avisos, "No se pudieron leer las personalidades de este aparato."),
-    intentar("mundo.agentes-grupo", () => s.agentesGrupo(), [], avisos, "No se pudieron leer tus agentes de grupo."),
-    intentar<EntidadMundo[] | null>("mundo.entidades", () => s.entidades(), null, avisos, "No se pudieron leer tus grupos y páginas."),
+  const [rCuenta, rPersonalidades, rAgentes, rEntidades] = await Promise.all([
+    leerConTiempo(() => s.cuentaId(), "mundo.cuenta", ms),
+    leerConTiempo(() => s.personalidades(), "mundo.personalidades", ms),
+    leerConTiempo(() => s.agentesGrupo(), "mundo.agentes-grupo", ms),
+    leerConTiempo(() => s.entidades(), "mundo.entidades", ms),
   ]);
 
-  const sinSesion = entidadesLeidas === null;
-  const entidades = (entidadesLeidas ?? []).slice(0, MAX_ENTIDADES);
+  const cuentaId = rCuenta.ok ? rCuenta.valor : "local";
+  const personalidades = rPersonalidades.ok ? rPersonalidades.valor : [];
+  const agentesGrupo = rAgentes.ok ? rAgentes.valor : [];
+  if (!rPersonalidades.ok) avisos.push(avisoDeFuente(rPersonalidades, "las personalidades de este aparato"));
+  if (!rAgentes.ok) avisos.push(avisoDeFuente(rAgentes, "tus agentes de grupo"));
+  if (!rEntidades.ok) avisos.push(avisoDeFuente(rEntidades, "tus grupos y páginas"));
+
+  // `null` significa «sin sesión»; si la lectura falló o se agotó el tiempo no lo sabemos, así que no se finge.
+  const sinSesion = rEntidades.ok && rEntidades.valor === null;
+  const entidades = (rEntidades.ok ? (rEntidades.valor ?? []) : []).slice(0, MAX_ENTIDADES);
   if (sinSesion && !avisos.some((a) => a.includes("grupos y páginas"))) {
     avisos.push("Sin sesión: solo se ven las personalidades y los agentes de este aparato. Inicia sesión para traer los bots de tus grupos y páginas.");
   }
 
-  const resultados = await Promise.allSettled(entidades.map((e) => s.botsDeEntidad(e)));
+  const botsLeidos = await conTiempoMaximo(Promise.allSettled(entidades.map((e) => s.botsDeEntidad(e))), ms);
   const bots: FuenteBot[] = [];
-  let fallidas = 0;
-  resultados.forEach((r) => {
-    if (r.status === "fulfilled") bots.push(...r.value);
-    else {
-      fallidas += 1;
-      registrarFallo("mundo.bots-entidad", r.reason);
+  if (botsLeidos === TIEMPO_AGOTADO) {
+    avisos.push("No se pudieron leer los bots de tus entidades a tiempo: se sigue con las personalidades y los agentes de grupo.");
+  } else {
+    let fallidas = 0;
+    botsLeidos.forEach((r) => {
+      if (r.status === "fulfilled") bots.push(...r.value);
+      else {
+        fallidas += 1;
+        registrarFallo("mundo.bots-entidad", r.reason);
+      }
+    });
+    if (fallidas > 0) {
+      avisos.push(`No se pudieron leer los bots de ${fallidas} ${fallidas === 1 ? "entidad" : "entidades"}.`);
     }
-  });
-  if (fallidas > 0) {
-    avisos.push(`No se pudieron leer los bots de ${fallidas} ${fallidas === 1 ? "entidad" : "entidades"}.`);
   }
 
   return {

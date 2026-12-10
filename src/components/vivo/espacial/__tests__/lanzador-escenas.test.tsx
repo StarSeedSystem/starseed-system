@@ -3,10 +3,17 @@
  * en español sin romperse.
  */
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const h = vi.hoisted(() => ({ push: vi.fn(), crear: vi.fn() }));
+const h = vi.hoisted(() => ({
+    push: vi.fn(),
+    crear: vi.fn(),
+    propias: vi.fn(),
+    compartidas: vi.fn(),
+}));
+
+const RESUMEN_PROPIA = { id: "e1", titulo: "Huerto", actualizada: "2026-09-28T10:00:00Z", objetos: 3 };
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: h.push }) }));
 vi.mock("next/link", () => ({
@@ -17,8 +24,8 @@ vi.mock("next/link", () => ({
     ),
 }));
 vi.mock("@/lib/vivo/espacial/persistencia", () => ({
-    listarEscenasPropias: async () => [{ id: "e1", titulo: "Huerto", actualizada: "2026-09-28T10:00:00Z", objetos: 3 }],
-    listarEscenasCompartidas: async () => [],
+    listarEscenasPropias: () => h.propias(),
+    listarEscenasCompartidas: () => h.compartidas(),
 }));
 vi.mock("@/lib/vivo/escena3d", () => ({
     crearVivoEscena3d: (t: string) => h.crear(t),
@@ -28,6 +35,13 @@ vi.mock("@/lib/vivo/xr", () => ({ rutaSalaXr: (id: string) => `/sala-xr/${id}` }
 
 import { LanzadorEscenas } from "../lanzador-escenas";
 
+beforeEach(() => {
+    h.propias.mockReset();
+    h.compartidas.mockReset();
+    h.propias.mockResolvedValue([RESUMEN_PROPIA]);
+    h.compartidas.mockResolvedValue([]);
+});
+
 afterEach(cleanup);
 
 describe("LanzadorEscenas", () => {
@@ -36,6 +50,14 @@ describe("LanzadorEscenas", () => {
         const enlace = await screen.findByRole("link", { name: /Huerto/ });
         expect(enlace).toHaveAttribute("href", "/sala-xr/e1");
         expect(screen.getByText(/3 objetos/)).toBeInTheDocument();
+    });
+
+    test("si las compartidas fallan, mis salas se ven igual (sin «Cargando…» eterno)", async () => {
+        h.compartidas.mockRejectedValueOnce(new Error("sin red"));
+        render(<LanzadorEscenas destino="xr" />);
+        const enlace = await screen.findByRole("link", { name: /Huerto/ });
+        expect(enlace).toHaveAttribute("href", "/sala-xr/e1");
+        expect(screen.queryByText(/Cargando…/)).not.toBeInTheDocument();
     });
 
     test("si crear falla (migración pendiente), lo explica y no navega", async () => {
