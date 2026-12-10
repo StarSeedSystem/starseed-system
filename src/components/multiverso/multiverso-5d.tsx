@@ -150,30 +150,38 @@ export interface Multiverso5DProps {
 /** Lee el bus de Ramas 4D con los permisos de quien mira. Nunca abre ningún permiso. */
 function useUniverso(ctx: ContextoPerspectiva | null, simulado?: Grafo4D): Grafo4D {
   const [grafo, setGrafo] = useState<Grafo4D>(() => simulado ?? crearGrafo());
+  const uid = ctx?.uid ?? "";
   useEffect(() => {
     if (simulado) {
       setGrafo(simulado);
       return;
     }
-    if (!ctx?.uid) return;
+    // Sin sesión también hay universo: se lee lo público con un observador anónimo. Antes se
+    // cortaba aquí y la perspectiva «Yo» se quedaba en 0 cuerpos aunque hubiera nodos visibles.
+    const observador = observadorDe({ ...(ctx ?? { uid: "" }), uid });
     let vivo = true;
     let limpiar: (() => void) | null = null;
     // Todas las fuentes que ya existen en el OS; cada una poda por permisos en el bus.
-    void fuentesDelMultiverso().then((fuentes) => {
-      if (!vivo) return;
-      const bus = crearBusRamas4D({ observador: observadorDe(ctx), fuentes });
-      const baja = bus.onGrafo((g) => setGrafo({ ...g }));
-      bus.iniciar();
-      limpiar = () => {
-        baja();
-        bus.destruir();
-      };
-    });
+    void fuentesDelMultiverso()
+      .then((fuentes) => {
+        if (!vivo) return;
+        const bus = crearBusRamas4D({ observador, fuentes });
+        const baja = bus.onGrafo((g) => setGrafo({ ...g }));
+        bus.iniciar();
+        limpiar = () => {
+          baja();
+          bus.destruir();
+        };
+      })
+      .catch(() => {
+        // Si ni siquiera se pueden cargar las fuentes, se queda el grafo vacío: la interfaz lo dice.
+        if (vivo) setGrafo(crearGrafo());
+      });
     return () => {
       vivo = false;
       limpiar?.();
     };
-  }, [ctx?.uid, simulado]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [uid, simulado]); // eslint-disable-line react-hooks/exhaustive-deps
   return grafo;
 }
 

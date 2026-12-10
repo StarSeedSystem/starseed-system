@@ -83,12 +83,38 @@ const SERVICIOS_REALES: ServiciosHabitantes = {
   },
 };
 
+/** Tope por fuente: una consulta colgada no puede dejar el mundo «Poblando el mundo…» para siempre. */
+export const TIEMPO_MAXIMO_FUENTE_MS = 2500;
+
+class TiempoAgotado extends Error {
+  constructor() {
+    super("La fuente tardó demasiado en responder.");
+    this.name = "TiempoAgotado";
+  }
+}
+
+function conLimite<T>(promesa: Promise<T>, ms: number = TIEMPO_MAXIMO_FUENTE_MS): Promise<T> {
+  return new Promise<T>((resolver, rechazar) => {
+    const temporizador = setTimeout(() => rechazar(new TiempoAgotado()), ms);
+    promesa.then(
+      (valor) => {
+        clearTimeout(temporizador);
+        resolver(valor);
+      },
+      (error) => {
+        clearTimeout(temporizador);
+        rechazar(error);
+      },
+    );
+  });
+}
+
 async function intentar<T>(contexto: string, f: () => T | Promise<T>, respaldo: T, avisos: string[], aviso: string): Promise<T> {
   try {
-    return await f();
+    return await conLimite(Promise.resolve().then(f));
   } catch (error) {
     registrarFallo(contexto, error);
-    avisos.push(aviso);
+    avisos.push(error instanceof TiempoAgotado ? `${aviso} Tardó demasiado; se sigue con lo que ya se sabe.` : aviso);
     return respaldo;
   }
 }
@@ -110,7 +136,7 @@ export async function leerHabitantesDeCuenta(servicios: Partial<ServiciosHabitan
     avisos.push("Sin sesión: solo se ven las personalidades y los agentes de este aparato. Inicia sesión para traer los bots de tus grupos y páginas.");
   }
 
-  const resultados = await Promise.allSettled(entidades.map((e) => s.botsDeEntidad(e)));
+  const resultados = await Promise.allSettled(entidades.map((e) => conLimite(s.botsDeEntidad(e))));
   const bots: FuenteBot[] = [];
   let fallidas = 0;
   resultados.forEach((r) => {

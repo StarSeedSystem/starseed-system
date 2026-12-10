@@ -20,6 +20,9 @@ function fecha(iso: string): string {
     return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+/** Tope para la carga de la lista: una base que no responde no puede dejar «Cargando…» para siempre. */
+export const TIEMPO_MAXIMO_LISTA_MS = 8000;
+
 export function LanzadorEscenas({ destino }: { destino: "escena" | "xr" }) {
     const router = useRouter();
     const [propias, setPropias] = useState<ResumenEscena[] | null>(null);
@@ -27,6 +30,7 @@ export function LanzadorEscenas({ destino }: { destino: "escena" | "xr" }) {
     const [titulo, setTitulo] = useState("");
     const [creando, setCreando] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [avisoLista, setAvisoLista] = useState<string | null>(null);
     const idTitulo = useId();
     const esXR = destino === "xr";
     const ruta = (id: string) => (esXR ? rutaSalaXr(id) : rutaEscena(id));
@@ -34,13 +38,35 @@ export function LanzadorEscenas({ destino }: { destino: "escena" | "xr" }) {
 
     useEffect(() => {
         let vivo = true;
-        void Promise.all([listarEscenasPropias(), listarEscenasCompartidas()]).then(([p, c]) => {
-            if (!vivo) return;
-            setPropias(p);
-            setCompartidas(c);
+        let espera: ReturnType<typeof setTimeout> | null = null;
+        const limite = new Promise<null>((resolver) => {
+            espera = setTimeout(() => resolver(null), TIEMPO_MAXIMO_LISTA_MS);
         });
+        Promise.race([Promise.all([listarEscenasPropias(), listarEscenasCompartidas()]), limite])
+            .then((resultado) => {
+                if (!vivo) return;
+                if (espera) clearTimeout(espera);
+                if (!resultado) {
+                    // La base no respondió a tiempo: se deja de cargar y se dice, en vez de mentir con vacío.
+                    setPropias([]);
+                    setCompartidas([]);
+                    setAvisoLista("No se pudo cargar la lista ahora mismo. Vuelve a intentarlo en un momento.");
+                    return;
+                }
+                const [p, c] = resultado;
+                setPropias(p);
+                setCompartidas(c);
+            })
+            .catch(() => {
+                if (!vivo) return;
+                if (espera) clearTimeout(espera);
+                setPropias([]);
+                setCompartidas([]);
+                setAvisoLista("No se pudo cargar la lista ahora mismo. Vuelve a intentarlo en un momento.");
+            });
         return () => {
             vivo = false;
+            if (espera) clearTimeout(espera);
         };
     }, []);
 
@@ -129,6 +155,11 @@ export function LanzadorEscenas({ destino }: { destino: "escena" | "xr" }) {
                     </p>
                 ) : (
                     lista(propias, "Aún no has creado ninguna. La primera está a un clic.")
+                )}
+                {avisoLista && (
+                    <p className={css.nota} role="status">
+                        {avisoLista}
+                    </p>
                 )}
                 {compartidas.length > 0 && (
                     <>
