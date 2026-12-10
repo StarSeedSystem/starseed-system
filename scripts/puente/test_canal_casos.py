@@ -4,6 +4,7 @@
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -259,3 +260,95 @@ def test_sembrar_banco_no_repite_la_orden(tmp_path):
 
     with open(ordenes, encoding="utf-8") as f:
         assert len(json.load(f)) == 1
+
+
+# CAN1130G: Tests para verificación de casos bloqueados > 24h
+
+def test_verificar_casos_bloqueados_notifica_una_vez(tmp_path, monkeypatch):
+    """Verifica que un caso en pausa > 24h genera una notificación ⚠️ al chat de diseño."""
+    import peticiones_telegram as PT
+    
+    ruta = tmp_path / "expedientes.json"
+    notificados_path = tmp_path / "casos_bloqueados_notificados.json"
+    # Caso en pausa hace 25 horas
+    hace_25h = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 25 * 3600))
+    caso_bloqueado = _caso(1, estado="pausa", actualizado=hace_25h)
+    _casos(ruta, [caso_bloqueado])
+    
+    # Caso en trabajo (no debería notificar)
+    caso_normal = _caso(2, estado="trabajo", actualizado=hace_25h)
+    CC.guardar(CC.cargar(str(ruta)) + [caso_normal], str(ruta))
+    
+    monkeypatch.setattr(CC, "EXPEDIENTES", str(ruta))
+    monkeypatch.setattr(PT, "DIR", str(tmp_path))
+    monkeypatch.setattr(PT, "BLOQUEO_HORAS", 24)
+    monkeypatch.setattr(PT, "BLOQUEO_ESTADOS", ("pausa", "espera"))
+    monkeypatch.setattr(PT, "BLOQUEO_NOTIFICADOS", str(notificados_path))
+    
+    enviados = []
+    monkeypatch.setattr(PT.CM, "enviar", lambda t, chat_id=None: enviados.append(t))
+    
+    PT._verificar_casos_bloqueados()
+    
+    # Debe haber enviado UNA notificación para el caso 1
+    assert len(enviados) == 1
+    assert "⚠️" in enviados[0].texto
+    assert "caso #1" in enviados[0].texto
+    assert "24h" in enviados[0].texto
+    assert "pausa" in enviados[0].texto
+
+
+def test_verificar_casos_bloqueados_no_repite_notificacion(tmp_path, monkeypatch):
+    """Verifica que la notificación no se repite si ya se envió."""
+    import peticiones_telegram as PT
+    
+    ruta = tmp_path / "expedientes.json"
+    hace_25h = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 25 * 3600))
+    caso_bloqueado = _caso(3, estado="pausa", actualizado=hace_25h)
+    _casos(ruta, [caso_bloqueado])
+    
+    # Marcar como ya notificado
+    notificados_path = tmp_path / "casos_bloqueados_notificados.json"
+    notificados_path.write_text(json.dumps({"3": time.time() - 3600}), encoding="utf-8")
+    monkeypatch.setattr(PT, "BLOQUEO_NOTIFICADOS", str(notificados_path))
+    
+    monkeypatch.setattr(CC, "EXPEDIENTES", str(ruta))
+    monkeypatch.setattr(PT, "DIR", str(tmp_path))
+    monkeypatch.setattr(PT, "BLOQUEO_HORAS", 24)
+    monkeypatch.setattr(PT, "BLOQUEO_ESTADOS", ("pausa", "espera"))
+    
+    enviados = []
+    monkeypatch.setattr(PT.CM, "enviar", lambda t, chat_id=None: enviados.append(t))
+    
+    PT._verificar_casos_bloqueados()
+    
+    # No debe enviar nada porque ya fue notificado
+    assert len(enviados) == 0
+
+
+def test_verificar_casos_bloqueados_limpia_si_ya_no_bloqueado(tmp_path, monkeypatch):
+    """Verifica que si un caso sale de pausa, se limpia del registro de notificados."""
+    import peticiones_telegram as PT
+    
+    ruta = tmp_path / "expedientes.json"
+    hace_25h = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 25 * 3600))
+    # Caso que YA NO está en pausa (está en trabajo)
+    caso_activo = _caso(5, estado="trabajo", actualizado=hace_25h)
+    _casos(ruta, [caso_activo])
+    
+    # Pero estaba en el registro de notificados
+    notificados_path = tmp_path / "casos_bloqueados_notificados.json"
+    notificados_path.write_text(json.dumps({"5": time.time() - 3600}), encoding="utf-8")
+    monkeypatch.setattr(PT, "BLOQUEO_NOTIFICADOS", str(notificados_path))
+    
+    monkeypatch.setattr(CC, "EXPEDIENTES", str(ruta))
+    monkeypatch.setattr(PT, "DIR", str(tmp_path))
+    monkeypatch.setattr(PT, "BLOQUEO_HORAS", 24)
+    monkeypatch.setattr(PT, "BLOQUEO_ESTADOS", ("pausa", "espera"))
+    
+    PT._verificar_casos_bloqueados()
+    
+    # El registro debe haberse limpiado
+    with open(notificados_path, encoding="utf-8") as f:
+        datos = json.load(f)
+    assert "5" not in datos

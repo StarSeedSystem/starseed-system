@@ -67,6 +67,7 @@ import higgsfield_aprobado as hfa
 import salud_directores as SD
 import canal_direccion as CD  # CAN1201G: los pedidos de trabajo van a la dirección de MetaGenesis
 import canal_casos as CC  # CAN1130B: casos con número, botones, hilos y banco de ideas
+import canal_mensajes as CM  # CAN1130A: mensajero único del canal
 import peticiones_sintesis_respaldo as PSR
 
 from canal_mensajes import (
@@ -426,6 +427,8 @@ def _extraer_regla_permanente(texto: str) -> dict[str, Any] | None:
     # "llámame X" -> clave="nombre", valor="X"
     # "siempre X" -> clave="siempre", valor="X"
     # "a partir de ahora X" -> clave="a_partir_de_ahora", valor="X"
+    # "recuerdo X" / "recordar X" -> clave="recordatorio", valor="X"
+    # "de ahora en adelante X" -> clave="a_partir_de_ahora", valor="X"
     
     clave = "preferencia"
     valor = texto
@@ -453,6 +456,11 @@ def _extraer_regla_permanente(texto: str) -> dict[str, Any] | None:
     elif "a partir de ahora" in t:
         clave = "a_partir_de_ahora"
         m = re.search(r"a partir de ahora\s*[,:]?\s*(.+)", t)
+        if m:
+            valor = m.group(1).strip()
+    elif "de ahora en adelante" in t:
+        clave = "a_partir_de_ahora"
+        m = re.search(r"de ahora en adelante\s*[,:]?\s*(.+)", t)
         if m:
             valor = m.group(1).strip()
     
@@ -1484,6 +1492,89 @@ def _subir_a_drive_directo(ruta: str, nombre: str, carpeta_id: str, tok: str) ->
     req = urllib.request.Request(url, b"".join(partes), {"Authorization": f"Bearer {tok}", "Content-Type": f"multipart/related; boundary={frontera}"})
     resp = json.loads(urllib.request.urlopen(req, timeout=60).read().decode())
     return resp.get("id", "")
+
+
+# CAN1130G: Avisos técnicos fuera del chat de diseño - caso bloqueado > 24h
+BLOQUEO_HORAS = 24
+BLOQUEO_ESTADOS = ("pausa", "espera")
+BLOQUEO_NOTIFICADOS = os.path.join(DIR, "casos_bloqueados_notificados.json")
+
+
+def _leer_bloqueo_notificados() -> dict[str, float]:
+    """Lee el registro de casos ya notificados por bloqueo > 24h."""
+    try:
+        with open(BLOQUEO_NOTIFICADOS, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _guardar_bloqueo_notificados(datos: dict[str, float]) -> None:
+    """Guarda el registro de casos notificados por bloqueo."""
+    os.makedirs(os.path.dirname(BLOQUEO_NOTIFICADOS), exist_ok=True)
+    with open(BLOQUEO_NOTIFICADOS + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(datos, f, ensure_ascii=False, indent=1)
+    os.replace(BLOQUEO_NOTIFICADOS + ".tmp", BLOQUEO_NOTIFICADOS)
+
+
+def _verificar_casos_bloqueados() -> None:
+    """Verifica si hay casos en estado bloqueado (pausa/espera) por más de 24h.
+    
+    Si un caso lleva más de 24h en estado bloqueado y no se ha notificado aún,
+    envía UNA sola notificación al chat de diseño con la plantilla ⚠️.
+    """
+    try:
+        casos = CC.cargar()
+        notificados = _leer_bloqueo_notificados()
+        ahora = time.time()
+        corte = ahora - BLOQUEO_HORAS * 3600
+        nuevos_notificados = dict(notificados)
+        
+        for caso in casos:
+            numero = CC._numero(caso)
+            estado = caso.get("estado")
+            actualizado_str = caso.get("actualizado")
+            
+            if estado not in BLOQUEO_ESTADOS:
+                # Si ya no está bloqueado, limpiar del registro
+                if str(numero) in nuevos_notificados:
+                    del nuevos_notificados[str(numero)]
+                continue
+            
+            # Verificar cuándo entró en este estado
+            if not actualizado_str:
+                continue
+            try:
+                actualizado = time.mktime(time.strptime(actualizado_str, "%Y-%m-%dT%H:%M:%S"))
+            except (ValueError, TypeError):
+                continue
+            
+            if actualizado < corte and str(numero) not in notificados:
+                # Caso bloqueado > 24h y no notificado aún
+                nombre = caso.get("nombre") or f"Caso {numero}"
+                fase = CC.fase_nombre(caso)
+                tarjeta = CM.no_pude(
+                    f"caso #{numero} · {nombre} en pausa",
+                    f"Lleva más de 24h en «{fase}» sin avanzar",
+                    "Revisa el caso y decide si continúa o se archiva"
+                )
+                CM.enviar(tarjeta)
+                nuevos_notificados[str(numero)] = ahora
+                log(f"CAN1130G: Notificado caso #{numero} bloqueado > 24h")
+        
+        _guardar_bloqueo_notificados(nuevos_notificados)
+    except Exception as e:
+        log("Error verificando casos bloqueados:", e)
+
+
+def _tarea_verificar_bloqueados() -> None:
+    """Tarea periódica que verifica casos bloqueados cada hora."""
+    while True:
+        time.sleep(3600)  # Cada hora
+        try:
+            _verificar_casos_bloqueados()
+        except Exception as e:
+            log("Error en tarea verificar bloqueados:", e)
 
 
 def _revisar_y_procesar_sintesis_diaria() -> None:
@@ -3022,6 +3113,7 @@ def main() -> None:
     threading.Thread(target=mantener_sesion, daemon=True).start()
     threading.Thread(target=_tarea_multiformato_periodica, daemon=True).start()
     threading.Thread(target=_tarea_respaldo_0830, daemon=True).start()
+    threading.Thread(target=_tarea_verificar_bloqueados, daemon=True).start()
     hay_trabajo.set()
     escuchar()
 
