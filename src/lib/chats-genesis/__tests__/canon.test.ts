@@ -146,8 +146,10 @@ describe("nombreDeChat · la única función que da nombre", () => {
     });
 
     it("las etiquetas de GEN1113 viven solo como alias y la descripción del destino es fija", () => {
-        expect(Object.keys(ALIAS_GEN1113)).toEqual(["direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores"]);
+        expect(Object.keys(ALIAS_GEN1113)).toEqual(["direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "direccion:audiovisual", "direccion:contactos"]);
         expect(DESTINO_DE_FUENTE["puente:hermes-avisos"]).toBe("Hermes, que puede usar herramientas en tu Mac");
+        expect(DESTINO_DE_FUENTE["direccion:audiovisual"]).toBe("el canal de producción audiovisual, diseño y promoción en tu Mac");
+        expect(DESTINO_DE_FUENTE["direccion:contactos"]).toBe("el canal de contactos, difusión y expansión en tu Mac");
     });
 });
 

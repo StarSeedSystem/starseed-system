@@ -68,3 +68,70 @@ describe("fusionarFeed", () => {
         expect(resultado[2].id).toBe("m2");
     });
 });
+
+describe("fusionarFeed · canal contactos (CON1206H)", () => {
+    it("debe fusionar mensajes del principal y del canal de contactos", () => {
+        const principal = [
+            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director" as const, tipo: "mensaje" as const, texto: "Hola", canal: "mando" },
+        ] as const;
+        const contactos = [
+            { id: "c1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Contacto nuevo", canal: "mando", canalEspecializado: "contactos" },
+        ] as const;
+        const resultado = fusionarFeed(principal as any, contactos as any);
+        expect(resultado).toHaveLength(2);
+        expect(resultado[0].id).toBe("m1");
+        expect(resultado[1].id).toBe("c1");
+    });
+
+    it("los mensajes del canal de contactos aparecen aunque el principal tenga muchos mensajes", () => {
+        const principal = Array.from({ length: 100 }, (_, i) => ({
+            id: `m${i}`,
+            t: `2026-12-04T10:00:${i.toString().padStart(2, "0")}Z`,
+            de: "admin",
+            rol: "director" as const,
+            tipo: "mensaje" as const,
+            texto: `Mensaje principal ${i}`,
+            canal: "mando",
+        }));
+        const contactos = [
+            { id: "c1", t: "2026-12-04T10:00:50Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Contacto temprano", canal: "mando", canalEspecializado: "contactos" },
+            { id: "c2", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Contacto tarde", canal: "mando", canalEspecializado: "contactos" },
+        ];
+        const resultado = fusionarFeed(principal as any, contactos as any);
+        expect(resultado).toHaveLength(102);
+        const indicesContactos = resultado.map((m, i) => m.id.startsWith("c") ? i : -1).filter(i => i !== -1);
+        expect(indicesContactos).toHaveLength(2);
+        expect(resultado[indicesContactos[0]].id).toBe("c1");
+        expect(resultado[indicesContactos[1]].id).toBe("c2");
+    });
+
+    it("no duplica mensajes con el mismo id entre principal y contactos", () => {
+        const principal = [
+            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director" as const, tipo: "mensaje" as const, texto: "Hola", canal: "mando" },
+        ] as const;
+        const contactos = [
+            { id: "m1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Duplicado", canal: "mando", canalEspecializado: "contactos" },
+        ] as const;
+        const resultado = fusionarFeed(principal as any, contactos as any);
+        expect(resultado).toHaveLength(1);
+        expect(resultado[0].id).toBe("m1");
+        expect(resultado[0].texto).toBe("Hola");
+    });
+
+    it("fusiona tres fuentes: principal, audiovisual y contactos sin duplicados", () => {
+        const principal = [
+            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director" as const, tipo: "mensaje" as const, texto: "Principal", canal: "mando" },
+        ] as const;
+        const audiovisual = [
+            { id: "a1", t: "2026-12-04T10:00:30Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Audiovisual", canal: "mando", canalEspecializado: "audiovisual" },
+        ] as const;
+        const contactos = [
+            { id: "c1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Contactos", canal: "mando", canalEspecializado: "contactos" },
+        ] as const;
+        const resultado = fusionarFeed(principal as any, audiovisual as any, contactos as any);
+        expect(resultado).toHaveLength(3);
+        expect(resultado[0].id).toBe("m1");
+        expect(resultado[1].id).toBe("a1");
+        expect(resultado[2].id).toBe("c1");
+    });
+});
