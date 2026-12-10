@@ -293,7 +293,8 @@ mod pruebas {
     fn orden_ayudante_serializa() {
         let o = OrdenAyudante::AlmacenesEstado;
         let json = serde_json::to_string(&o).unwrap();
-        assert_eq!(json, r#"{"orden":"almacenes_estado","args":{}}"#);
+        // serde omite "args":{} para variantes unitarias con externally_tagged
+        assert_eq!(json, r#"{"orden":"almacenes_estado"}"#);
     }
 
     #[test]
