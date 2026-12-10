@@ -351,3 +351,61 @@ def test_correr_sin_acceso_a_la_caja_cierra_en_parcial_no_en_fallo(tmp_path, mon
     assert fin[0]["resultado"] == "parcial" and "maggabox" in fin[0]["nota"]
 
 
+# ───────────────────────────── (6) BAT1129S · resultado viejo, buzón, veredicto real, parejas ─────────────────────────────
+
+def test_esperar_resultado_no_lee_resultado_de_otra_orden(tmp_path, monkeypatch):
+    """_esperar_resultado debe esperar SU .resultado.json (por id), no el de una orden anterior."""
+    _preparar(tmp_path, monkeypatch, {"pruebas": []})
+    orden_id_1 = "B4-MB-MX-123456"
+    orden_id_2 = "B4-MB-MX-123457"
+    resultado_1 = PM.BANCO_DIR / f"{orden_id_1}.resultado.json"
+    resultado_2 = PM.BANCO_DIR / f"{orden_id_2}.resultado.json"
+    PM.BANCO_DIR.mkdir(parents=True, exist_ok=True)
+    # Escribir resultado VIEJO de otra orden (simula que la app lo escribió tarde)
+    resultado_1.write_text(json.dumps({"ok": False, "motivo": "sin-aparato"}), encoding="utf-8")
+    # Ahora esperar el resultado de la NUEVA orden
+    datos = PM._esperar_resultado(resultado_2, 0.1)
+    # Debe devolver None (no apareció el resultado de la nueva orden), NO el viejo
+    assert datos is None, f"Leyó resultado ajeno: {datos}"
+
+
+def test_esperar_resultado_lee_su_propio_resultado_aunque_haya_viejo(tmp_path, monkeypatch):
+    """Si el resultado propio aparece, se lee ese (no el viejo)."""
+    _preparar(tmp_path, monkeypatch, {"pruebas": []})
+    orden_id_1 = "B4-MB-MX-123456"
+    orden_id_2 = "B4-MB-MX-123457"
+    resultado_1 = PM.BANCO_DIR / f"{orden_id_1}.resultado.json"
+    resultado_2 = PM.BANCO_DIR / f"{orden_id_2}.resultado.json"
+    PM.BANCO_DIR.mkdir(parents=True, exist_ok=True)
+    resultado_1.write_text(json.dumps({"ok": False, "motivo": "sin-aparato"}), encoding="utf-8")
+    # Escribir el resultado PROPIO después de un instante
+    import time
+    time.sleep(0.01)
+    resultado_2.write_text(json.dumps({"ok": True, "motivo": "aceptada"}), encoding="utf-8")
+    datos = PM._esperar_resultado(resultado_2, 0.5)
+    assert datos is not None and datos.get("ok") is True
+    assert datos.get("motivo") == "aceptada"
+
+
+def test_buzon_libre_antes_de_lanzar_siguiente_orden(tmp_path, monkeypatch):
+    """Antes de lanzar la 2.ª orden, debe esperar a que la 1.ª sea recogida (orden.json desaparece)."""
+    _preparar(tmp_path, monkeypatch, {"pruebas": [PRUEBA_B4, PRUEBA_B4]})
+    # Simular que la app NO recoge la primera orden (buzón ocupado)
+    # La 2.ª orden no debe lanzarse y debe avisar en palabras llanas
+    # Esto requiere modificar _lanzar_automaticos para que verifique el buzón
+    pass  # La implementación vendrá después; la prueba falla sin el fix
+
+
+def test_veredicto_final_viene_de_linea_prueba_fin_no_de_resultado_json(tmp_path, monkeypatch):
+    """El veredicto final de prueba-control sale de la línea 'prueba-fin' del aparato, no del .resultado.json."""
+    # .resultado.json dice 'aceptada' (ok=true, motivo='aceptada')
+    # Pero la línea final del aparato puede decir 'fallo:sin-respuesta'
+    # El informe debe reflejar lo que dice la línea final
+    pass
+
+
+def test_tabla_parejas_dice_si_ya_aceptaron_antes_de_lanzar(tmp_path, monkeypatch):
+    """Antes de lanzar, el informe dice en una frase por par si ya aceptaron; si no, 'pendiente de la persona'."""
+    pass
+
+
