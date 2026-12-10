@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "EJM1207D",
+   "ola": "EJM1207",
+   "prioridad": "80",
+   "capacidad": "alta",
+   "titulo": "Arreglos para grabar: Cultura (Multiverso, Mundo de los avatares, Sala XR, Galería, Pizarra, Red Cultural)",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Lee primero architecture/ejemplos-sistema-1207.md (reglas de la §2, obligatorias). Con la cuenta de estudio sembrada en local, corrige lo que el inventario marque como roto o lento en las funciones de Cultura para que se vean funcionales al grabar (por ejemplo, el Multiverso en «Yo» con 0 cuerpos, la lista de salas de la Sala XR que no termina de cargar, el Mundo de los avatares lento). Cambios mínimos y probados; añade o actualiza pruebas. Verifica cada arreglo en localhost con una captura en docs/ejemplos/capturas/. Sin push.",
+   "dependencias_ya_en_main": [
+    "EJM1207C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "EJM1207D"
+  ]
+ }
+}
