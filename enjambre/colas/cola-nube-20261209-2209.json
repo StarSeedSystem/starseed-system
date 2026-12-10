@@ -1,0 +1,51 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CAN1130G",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "titulo": "Avisos técnicos fuera del chat de diseño",
+   "archivos": [
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/verificar_accesos.py",
+    "scripts/puente/genesis_canon_logica.py",
+    "scripts/puente/test_canal_mensajes.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Todo aviso sin decisión para Maggasukha ni avance de un caso (Mac 401/sin respuesta, sesiones, reintentos, colas, reinicios, accesos) va al Mando por canal_mensajes con destino «tecnico». Al chat de diseño solo llega, una vez, si un caso queda bloqueado más de 24 h, con la plantilla ⚠️ en palabras simples. Prueba §10.5.",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  },
+  {
+   "id": "CON1206H",
+   "ola": "CON1206",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/genesis_chats_logica.py",
+    "src/lib/chats-genesis/tipos.ts",
+    "src/lib/chats-genesis/alias-gen1113.ts",
+    "src/lib/mando/canal-por-espejo.ts",
+    "src/components/chats-genesis/hilo-puente.tsx"
+   ],
+   "titulo": "El espejo del A1 y Astraura › Genesis llevan el canal «Contactos y difusión»",
+   "prompt": "Maggasukha (06-12, noche): «un nuevo canal aparte de los 3 que hay (principal, general y diseño audiovisual), de contactos, difusión, expansión y búsqueda de activistas para desarrollar StarSeed… mensajes empáticos, carismáticos, personalizados para cada caso, con recuerdo y notas activas de las listas con sus estados y prospectos de cada vínculo… en todos los medios… con todos los directores y agentes especializados autogenerados para cada caso».\n\nANTES DE ESCRIBIR lee el contrato `architecture/canal-contactos-difusion-1206.md` (identidad del canal, estados, reglas) y copia el patrón del canal `audiovisual`, que es el más parecido: donde el código trata «audiovisual», el canal `contactos` debe tratarse igual salvo lo que el contrato diga distinto. No rehagas lo que ya existe del alcance.\n\nIgual que CHT1206A/B hicieron con el canal de diseño (`direccion:audiovisual`), añade la fuente `direccion:contactos`: en `FUENTES` del espejo (`genesis_chats_logica.py`, con su alimentación desde `contactos.jsonl`), en `FuenteEspejo`/`FUENTES_ESPEJO`, en `ALIAS_DE_FUENTE` y `DESTINO_DE_FUENTE` (alias `direccion:contactos`, `contactos`, «Contactos y difusión»), en `idProvisionalDeFuente`, en `FUENTES_ESPEJO_POR_CANAL.contactos` y en la pestaña Genesis de Astraura (`hilo-puente.tsx`), para que el canal se lea y se escriba desde cualquier aparato sin la Mac. Pruebas como las de CHT1206A/B para la fuente nueva.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (usa carpetas temporales e inyecta dependencias). No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres pruebas. Datos de personas reales NUNCA en el repositorio: solo en el almacén privado del alcance. Nada se envía a nadie sin aprobación humana. No instales nada en el A1 ni apliques migraciones: eso lo hace la dirección.",
+   "dependencias_ya_en_main": [
+    "CON1206A",
+    "CHT1206B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "CON1206H",
+   "CAN1130G"
+  ]
+ }
+}
