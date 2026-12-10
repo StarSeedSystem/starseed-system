@@ -6173,10 +6173,20 @@ def _ordenes_puerta_python(wt, py_tocados, python_bin):
     """
 
     def carpetas_enteras():
+        """Fallback cuando no se puede importar alcance_pruebas.
+        DIR1205B: si la carpeta tiene >150 archivos de prueba, NO corremos la carpeta entera
+        con 600s (ya no cabe); devolvemos lista vacía para esa carpeta → sin falso TIMEOUT."""
         dirs = ["scripts/puente"]
         if any(r.startswith("scripts/enjambre/") for r in py_tocados):
             dirs.append("scripts/enjambre")
-        return [(orden_de_pruebas(d, python_bin), PLAZO_PUERTA_PY_COMPLETA_S) for d in dirs]
+        ordenes = []
+        for d in dirs:
+            n_pruebas = sum(1 for n in listar(d) if n.endswith(".py") and (n.startswith("test_") or n.endswith("_test.py")))
+            if n_pruebas <= TOPE_CARPETA_ENTERA_ARCHIVOS:
+                ordenes.append((orden_de_pruebas(d, python_bin), PLAZO_PUERTA_PY_COMPLETA_S))
+            else:
+                evento("aviso", "", f"fallback python: {d} tiene {n_pruebas} pruebas (> {TOPE_CARPETA_ENTERA_ARCHIVOS}), se salta carpeta entera para evitar TIMEOUT")
+        return ordenes
 
     def listar(carpeta):
         try:

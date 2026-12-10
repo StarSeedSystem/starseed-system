@@ -304,6 +304,52 @@ class TestPuertaPorAlcance(unittest.TestCase):
         self.assertIn("discover", cmd)
         self.assertEqual(mock_sh.call_args[1]["timeout"], enjambre.PLAZO_PUERTA_PY_COMPLETA_S)
 
+    def test_fallback_carpeta_grande_usa_plazo_proporcional_no_600s(self):
+        """DIR1205B: si la carpeta tiene >150 archivos de prueba, el fallback NO usa 600s fijos
+        (que ya no caben), sino que calcula un plazo proporcional o salta la carpeta entera."""
+        with mock.patch.dict(sys.modules, {"alcance_pruebas": None}):
+            # Simular una carpeta con 200 archivos de prueba (más de TOPE_CARPETA_ENTERA_ARCHIVOS=150)
+            archivos = {"scripts/puente/modulo.py": ""}
+            for i in range(200):
+                archivos[f"scripts/puente/test_{i}.py"] = "import unittest\n"
+            with _arbol(archivos) as wt:
+                with mock.patch.object(enjambre, "_tocados_por_la_tarea", return_value=["scripts/puente/modulo.py"]):
+                    with mock.patch.object(enjambre, "sh") as mock_sh:
+                        mock_sh.return_value = (0, "OK")
+                        rc, out = enjambre._puerta_python(wt, tid="t")
+        # El fallback debería detectar que la carpeta es grande y NO usar PLAZO_PUERTA_PY_COMPLETA_S (600s)
+        # sino un plazo proporcional o saltar la carpeta entera
+        self.assertEqual(rc, 0)
+        # Verificar que no se usó el timeout fijo de 600s para discover
+        for call in mock_sh.call_args_list:
+            timeout = call[1].get("timeout", 0)
+            cmd = call[0][0]
+            if "discover" in " ".join(str(a) for a in cmd):
+                self.assertNotEqual(timeout, enjambre.PLAZO_PUERTA_PY_COMPLETA_S,
+                    "Fallback no debe usar 600s fijos para carpeta grande")
+
+    def test_fallback_carpeta_pequena_sigue_usando_600s(self):
+        """Carpetas con <=150 pruebas (como scripts/enjambre) siguen usando 600s en el fallback."""
+        with mock.patch.dict(sys.modules, {"alcance_pruebas": None}):
+            # Simular scripts/enjambre con 100 archivos de prueba (<= 150)
+            archivos = {"scripts/enjambre/modulo.py": ""}
+            for i in range(100):
+                archivos[f"scripts/enjambre/test_{i}.py"] = "import unittest\n"
+            with _arbol(archivos) as wt:
+                with mock.patch.object(enjambre, "_tocados_por_la_tarea", return_value=["scripts/enjambre/modulo.py"]):
+                    with mock.patch.object(enjambre, "sh") as mock_sh:
+                        mock_sh.return_value = (0, "OK")
+                        rc, out = enjambre._puerta_python(wt, tid="t")
+        self.assertEqual(rc, 0)
+        # Verificar que SÍ se usó el timeout fijo de 600s para discover en carpeta pequeña
+        discover_calls = [call for call in mock_sh.call_args_list
+                          if "discover" in " ".join(str(a) for a in call[0][0])]
+        self.assertTrue(discover_calls, "Debe haber llamada a discover para carpeta pequeña")
+        for call in discover_calls:
+            timeout = call[1].get("timeout", 0)
+            self.assertEqual(timeout, enjambre.PLAZO_PUERTA_PY_COMPLETA_S,
+                "Fallback debe usar 600s para carpeta pequeña")
+
     def test_una_prueba_en_rojo_de_la_tarea_tumba_la_puerta(self):
         (rc, out), _ = self._puerta(
             {"scripts/protomolecula/v.py": "", "scripts/protomolecula/test_v.py": ""},
