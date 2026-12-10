@@ -145,6 +145,55 @@ ENV = leer_env()
 TOKEN = ENV.get("TELEGRAM_SINTESIS_BOT_TOKEN", "")
 CHAT = str(ENV.get("TELEGRAM_SINTESIS_CHAT_ID", ""))
 
+# CON1206I · Canal «Contactos y difusión» (bot propio, igual que audiovisual).
+# Sin clave el canal queda «pendiente de bot» y nada se cae; con clave funciona
+# sin tocar código. Nunca se imprimen token ni chat.
+ENLACE_CONTACTOS_ESTADO = os.path.join(CASA, ".starseed", "contactos-tg-enlace.json")
+
+
+def estado_canal_contactos(env_ruta: str | None = None) -> dict[str, Any]:
+    """¿Está configurado el bot de contactos? Sin imprimir token ni chat."""
+    datos = leer_env(env_ruta) if env_ruta else ENV
+    configurado = bool(datos.get("TELEGRAM_CONTACTOS_BOT_TOKEN")
+                       and datos.get("TELEGRAM_CONTACTOS_CHAT_ID"))
+    return {
+        "canal": "contactos",
+        "configurado": configurado,
+        "pendiente_de_bot": not configurado,
+        "motivo": ("bot propio configurado" if configurado
+                   else "pendiente de bot (faltan TELEGRAM_CONTACTOS_BOT_TOKEN/CHAT_ID en ~/.starseed/env)"),
+    }
+
+
+def linea_contactos(env_ruta: str | None = None,
+                    estado_ruta: str | None = None) -> str:
+    """Una línea para informes: estado del bot y cursor del enlace provisional."""
+    est = estado_canal_contactos(env_ruta=env_ruta)
+    parte = "Contactos y difusión: " + ("configurado" if est["configurado"] else "pendiente de bot")
+    if estado_ruta or os.path.exists(ENLACE_CONTACTOS_ESTADO):
+        parte += " · enlace provisional en offset %d" % offset_contactos(estado_ruta=estado_ruta)
+    return parte
+
+
+def _leer_enlace_contactos(estado_ruta: str | None = None) -> dict[str, Any]:
+    """Estado del enlace provisional (~/.starseed/contactos-tg-enlace.json) o {}."""
+    datos = leer_json(estado_ruta or ENLACE_CONTACTOS_ESTADO, {})
+    return datos if isinstance(datos, dict) else {}
+
+
+def offset_contactos(estado_ruta: str | None = None) -> int:
+    """Siguiente update_id tras el enlace provisional; 0 si aún no existe."""
+    try:
+        return int(_leer_enlace_contactos(estado_ruta).get("offset") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def es_enviado_contactos(update_id: Any, estado_ruta: str | None = None) -> bool:
+    """¿Ya lo envió el enlace provisional? No se reenvía al bot."""
+    enviados = _leer_enlace_contactos(estado_ruta).get("enviados") or []
+    return update_id in enviados
+
 
 def log(*partes: Any) -> None:
     texto = " ".join(str(p) for p in partes)
@@ -1633,7 +1682,7 @@ def _formato_salud_sesiones(salud: dict[str, Any]) -> str:
 def texto_estado(cola: list[Any], notebooklm: dict[str, Any]) -> str:  # noqa: F811
     base = linea_chat() + "\n" + _texto_estado_gen1113(cola, notebooklm)
     salud = _leer_salud_sesiones()
-    return base + "\n" + _formato_salud_sesiones(salud)
+    return base + "\n" + _formato_salud_sesiones(salud) + "\n• " + linea_contactos()
 
 
 def texto_ayuda() -> str:
