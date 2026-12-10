@@ -927,6 +927,18 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         if fallidos:
             fila["modelos_rechazados"] = fallidos
         _registrar(lambda reg, fila=fila: reg.append(fila))
+        try:
+            import enrutador_directores as _ENR  # noqa: PLC0415
+            if run is subprocess.run:
+                _ENR.anunciar_cambio_ruta(
+                    "cloudroom",
+                    maquina_elegida if es_local else "cloudroom-nube",
+                    f"{harness}/{modelo}",
+                    256_000,
+                    f"asignado a tarea {tid} ({'sin gasto nube' if es_local else 'cuota nube'})",
+                )
+        except Exception:
+            pass
         res["lanzadas"].append(tid)
     if not es_local:
         res["quedan"] = max(0, r["quedan"] - len(res["lanzadas"]))

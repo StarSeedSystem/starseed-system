@@ -47,6 +47,26 @@ export interface EstadoProveedorPresidente {
     estado: "listo" | "ocupado" | "agotado" | "pausado" | "apagado" | "desconocido";
     detalle: string;
     latenciaMs?: number | null;
+    modeloActivo?: string;
+    ventanaContextoTokens?: number;
+    usadoPct?: number | null;
+    reiniciaEn?: string | null;
+    preventivo?: boolean;
+}
+
+export interface ModeloActivoPresidente {
+    proveedor: string;
+    modelo: string;
+    ventanaContextoTokens: number;
+    motivo: string;
+}
+
+export interface ProximaRestauracionCredito {
+    proveedor: string;
+    ventana: string;
+    usadoPct: number;
+    reiniciaEn: string;
+    revisionProgramada: boolean;
 }
 
 export interface EstadoPasarelaGratis {
@@ -90,6 +110,8 @@ export interface EstadoPresidenteRespuesta {
     generadoEn: string;
     config: ConfigPresidente;
     proveedores: EstadoProveedorPresidente[];
+    modeloPresidenteActivo?: ModeloActivoPresidente | null;
+    proximasRestauraciones?: ProximaRestauracionCredito[];
     flotaGratis: {
         vivos: number;
         total: number;

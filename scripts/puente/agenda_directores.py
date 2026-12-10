@@ -134,7 +134,7 @@ def _cargar_agenda(ruta: str | None = None) -> dict[str, Any]:
 TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
     "presidente": {
         "ritmo_s": 10 * 60,  # cada 10 min
-        "disparadores": ["encargo_integrado", "cola_bloqueada", "error_critico"],
+        "disparadores": ["encargo_integrado", "credito_restaurado", "cola_bloqueada", "error_critico"],
         "enfriamiento_s": 5 * 60,
         "descripcion": "Director presidente: coordina toda la dirección, decide escaladas",
     },
@@ -170,13 +170,13 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
     },
     "capacidad": {
         "ritmo_s": 30 * 60,  # cada 30 min (igual que buscar_capacidad)
-        "disparadores": ["cola_pendiente_sin_en_curso", "trabajadores_parados", "proveedores_sin_cupo"],
+        "disparadores": ["credito_restaurado", "cola_pendiente_sin_en_curso", "trabajadores_parados", "proveedores_sin_cupo"],
         "enfriamiento_s": 10 * 60,
         "descripcion": "Director de capacidad: más agentes, medios, nube",
     },
     "supervisores": {
         "ritmo_s": 2 * 60,  # cada 2 min
-        "disparadores": ["latido_viejo", "servicio_caido", "orquestador_parado"],
+        "disparadores": ["credito_restaurado", "latido_viejo", "servicio_caido", "orquestador_parado"],
         "enfriamiento_s": 60,
         "descripcion": "Supervisores: vigilan latidos, servicios, salud del sistema",
     },
@@ -197,12 +197,6 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "disparadores": ["ataque_detectado", "acceso_invalido", "credenciales_expuestas"],
         "enfriamiento_s": 30,
         "descripcion": "Protectores: seguridad, claves, accesos, integridad",
-    },
-    "resultados": {
-        "ritmo_s": 30 * 60,  # (SIS1205A) ¿el trabajo llega a main?
-        "disparadores": ["resultados_sin_medir"],
-        "enfriamiento_s": 25 * 60,
-        "descripcion": "Director de resultados: mide lo que llega a main, aparta lo que falla igual y avisa",
     },
     "resultados": {
         "ritmo_s": 30 * 60,  # (SIS1205A) ¿el trabajo llega a main?
@@ -356,6 +350,20 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
     if nombre == "proveedores_sin_cupo":
         # Se comprobaría en salud-proveedores.json; simplificado
         return False, "proveedores con cupo"
+
+    if nombre == "credito_restaurado":
+        vencidas = estado.get("restauraciones_vencidas")
+        if vencidas is None:
+            try:
+                import enrutador_directores as _ENR
+                rev = _leer_json(str(_ENR.RESTAURACIONES_REVISADAS), {}) or {}
+                vencidas = _ENR.restauraciones_vencidas_sin_revisar(_ENR.leer_fuentes_locales(), rev, ahora=ahora)
+            except Exception:
+                vencidas = []
+        if vencidas:
+            nombres = ", ".join(f"{v.get('proveedor')}:{v.get('ventana')}" for v in vencidas[:3])
+            return True, f"restauración de créditos lista para revisión de supervisores ({nombres})"
+        return False, "sin restauraciones de créditos vencidas"
 
     if nombre == "latido_viejo":
         for director, t in latidos.items():

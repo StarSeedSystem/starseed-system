@@ -17,6 +17,8 @@ import {
     type EstadoPresidenteRespuesta,
     type EstadoProveedorPresidente,
     type FuenteRegistroHeadless,
+    type ModeloActivoPresidente,
+    type ProximaRestauracionCredito,
 } from "@/lib/mando/presidente-config";
 
 const ejecutarArchivo = promisify(execFile);
@@ -135,20 +137,130 @@ function contarEnColaChat(): number {
     return Math.max(pendientesChat, colaPres);
 }
 
+function parsearFechaMs(valor: unknown): number | null {
+    if (typeof valor !== "string" || !valor.trim()) return null;
+    let norm = valor.trim();
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(norm)) {
+        norm = norm.replace(" ", "T");
+    }
+    const ms = Date.parse(norm);
+    return Number.isFinite(ms) ? ms : null;
+}
+
+function formatoFechaCortaEs(iso: string | null | undefined): string {
+    if (!iso) return "";
+    const ms = parsearFechaMs(iso);
+    if (ms === null) return "";
+    return new Intl.DateTimeFormat("es-MX", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+    }).format(new Date(ms));
+}
+
 export async function obtenerEstadoPresidenteServidor(
     registro?: FuenteRegistroHeadless,
     lineas = 40,
 ): Promise<EstadoPresidenteRespuesta> {
     const config = cargarConfigPresidenteServidor();
     const home = hogar();
+    const ahoraMs = Date.now();
 
-    const limitesClaude = leerJsonSeguro<Record<string, unknown>>(
-        path.join(home, ".starseed", "limites-claude.json"),
+    const limitesClaude = leerJsonSeguro<{
+        semana_pct?: number;
+        semanal_pct?: number;
+        semana?: number;
+        lecturas?: Array<{
+            t?: string;
+            sesion_pct?: number;
+            sesion_reinicio?: string;
+            semana_pct?: number;
+            semana_reinicio?: string;
+            modelo_nombre?: string | null;
+            modelo_pct?: number | null;
+            modelo_reinicio?: string | null;
+        }>;
+    }>(path.join(home, ".starseed", "limites-claude.json"), {});
+
+    const medidoresDoc = leerJsonSeguro<{
+        medidores?: Record<string, {
+            ok?: boolean;
+            obsoleto?: boolean;
+            error?: string | null;
+            extras?: Record<string, unknown>;
+            ventanas?: Array<{ id?: string; etiqueta?: string; usado_pct?: number; reinicia?: string | null }>;
+        }>;
+    }>(path.join(home, ".starseed", "medidores-credito.json"), {});
+
+    const creditoNube = leerJsonSeguro<{
+        restante_usd?: number;
+        semanal?: { todos?: number; fable?: number; reinicio?: string };
+    }>(path.join(home, ".starseed", "credito-claude-nube.json"), {});
+
+    const saludProv = leerJsonSeguro<Record<string, { sin_cupo_hasta?: string; estado?: string }>>(
+        path.join(home, ".starseed", "salud-proveedores.json"),
         {},
     );
-    const semanalRaw = limitesClaude.semana_pct ?? limitesClaude.semanal_pct ?? limitesClaude.semana;
-    const semanalNum = typeof semanalRaw === "number" ? semanalRaw : Number(semanalRaw);
-    const claudeAgotado = Number.isFinite(semanalNum) && semanalNum >= 99;
+
+    const ultLim = Array.isArray(limitesClaude.lecturas) && limitesClaude.lecturas.length > 0
+        ? limitesClaude.lecturas[limitesClaude.lecturas.length - 1]
+        : undefined;
+    const medClaude = medidoresDoc.medidores?.claude;
+    const claudeVentanas: Array<{ id: string; pct: number; reinicia: string | null; vigente: boolean }> = [];
+    for (const w of medClaude?.ventanas ?? []) {
+        if (typeof w.usado_pct !== "number") continue;
+        const rMs = parsearFechaMs(w.reinicia);
+        claudeVentanas.push({ id: w.id ?? "semana", pct: w.usado_pct, reinicia: w.reinicia ?? null, vigente: rMs !== null && rMs > ahoraMs });
+    }
+    if (typeof ultLim?.semana_pct === "number") {
+        const rMs = parsearFechaMs(ultLim.semana_reinicio);
+        claudeVentanas.push({ id: "semana", pct: ultLim.semana_pct, reinicia: ultLim.semana_reinicio ?? null, vigente: rMs !== null && rMs > ahoraMs });
+    }
+    if (typeof ultLim?.sesion_pct === "number") {
+        const rMs = parsearFechaMs(ultLim.sesion_reinicio);
+        claudeVentanas.push({ id: "sesion", pct: ultLim.sesion_pct, reinicia: ultLim.sesion_reinicio ?? null, vigente: rMs !== null && rMs > ahoraMs });
+    }
+    const legSemRaw = limitesClaude.semana_pct ?? limitesClaude.semanal_pct ?? limitesClaude.semana;
+    if (typeof legSemRaw === "number" && Number.isFinite(legSemRaw)) {
+        claudeVentanas.push({ id: "semana", pct: legSemRaw, reinicia: null, vigente: true });
+    }
+
+    const claudeVigentes = claudeVentanas.filter((v) => v.vigente);
+    const peorClaude = (claudeVigentes.length ? claudeVigentes : claudeVentanas).sort((a, b) => b.pct - a.pct)[0];
+    const nubeReinicio = creditoNube.semanal?.reinicio ?? null;
+    const nubeReinicioMs = parsearFechaMs(nubeReinicio);
+    const claudeNubeAgotado =
+        typeof creditoNube.restante_usd === "number" &&
+        creditoNube.restante_usd <= 0 &&
+        (creditoNube.semanal?.fable ?? 0) >= 9 &&
+        nubeReinicioMs !== null &&
+        nubeReinicioMs > ahoraMs;
+    const ultLimMs = parsearFechaMs(ultLim?.t);
+    const lecturaClaudeFresca = ultLimMs !== null && ahoraMs - ultLimMs <= 120 * 60_000;
+    const claudeReinicia = peorClaude?.vigente && peorClaude.reinicia ? peorClaude.reinicia : nubeReinicioMs && nubeReinicioMs > ahoraMs ? nubeReinicio : null;
+    const claudePct = peorClaude ? peorClaude.pct : claudeNubeAgotado ? 100 : null;
+    const claudeAgotado =
+        claudeNubeAgotado ||
+        Boolean(peorClaude?.vigente && peorClaude.pct >= 99) ||
+        (medClaude?.ok === false && !lecturaClaudeFresca && !claudeVigentes.some((v) => v.pct < 90));
+    const claudePreventivo = !claudeAgotado && Boolean(peorClaude?.vigente && peorClaude.pct >= 90);
+
+    const medCodex = medidoresDoc.medidores?.codex;
+    const codexVentana = (medCodex?.ventanas ?? []).find((w) => {
+        if (typeof w.usado_pct !== "number") return false;
+        const rMs = parsearFechaMs(w.reinicia);
+        return rMs === null || rMs > ahoraMs;
+    });
+    const saludCodexMs = parsearFechaMs(saludProv.codex?.sin_cupo_hasta);
+    const codexReinicia = codexVentana?.reinicia ?? (saludCodexMs && saludCodexMs > ahoraMs ? saludProv.codex?.sin_cupo_hasta ?? null : null);
+    const codexPct = typeof codexVentana?.usado_pct === "number" ? codexVentana.usado_pct : saludCodexMs && saludCodexMs > ahoraMs ? 100 : 0;
+    const codexAgotado =
+        medCodex?.extras?.bloqueado === "rate_limit_reached" ||
+        codexPct >= 99 ||
+        Boolean(saludCodexMs && saludCodexMs > ahoraMs);
+    const codexPreventivo = !codexAgotado && codexPct >= 90;
 
     const gwState = leerJsonSeguro<{
         gateway_state?: string;
@@ -181,18 +293,34 @@ export async function obtenerEstadoPresidenteServidor(
     const estadoAgyExiste = existsSync("/opt/homebrew/bin/agy") || existsSync("/usr/local/bin/agy") || existsSync(path.join(home, ".local", "bin", "agy"));
     const estadoCodexExiste = existsSync(path.join(home, ".local", "bin", "codex")) || existsSync("/opt/homebrew/bin/codex") || existsSync("/usr/local/bin/codex");
 
+    const claudeTextoReinicio = formatoFechaCortaEs(claudeReinicia);
+    const codexTextoReinicio = formatoFechaCortaEs(codexReinicia);
+
     const mapaProveedores: Record<string, EstadoProveedorPresidente> = {
         claude: {
             id: "claude",
             nombre: "Claude (Mac / Cowork)",
             activo: config.proveedores_activos.claude,
-            disponible: config.proveedores_activos.claude && !claudeAgotado,
-            estado: !config.proveedores_activos.claude ? "apagado" : claudeAgotado ? "agotado" : "listo",
+            disponible: config.proveedores_activos.claude && !claudeAgotado && !claudePreventivo,
+            estado: !config.proveedores_activos.claude
+                ? "apagado"
+                : claudeAgotado
+                  ? "agotado"
+                  : claudePreventivo
+                    ? "ocupado"
+                    : "listo",
+            modeloActivo: "claude-mac/claude-opus-5-5",
+            ventanaContextoTokens: 200_000,
+            usadoPct: claudePct,
+            reiniciaEn: claudeReinicia,
+            preventivo: claudePreventivo,
             detalle: claudeAgotado
-                ? `Límite semanal al ${semanalNum} %`
-                : Number.isFinite(semanalNum)
-                  ? `Semana al ${semanalNum} %`
-                  : "Listo cuando tenga cupo",
+                ? `Agotado (${peorClaude?.id ?? "semana"} al ${claudePct ?? 100} %${claudeTextoReinicio ? ` · restaura ${claudeTextoReinicio}` : ""})`
+                : claudePreventivo
+                  ? `Autoenrutamiento preventivo (${claudePct} % ≥ 90 %${claudeTextoReinicio ? ` · restaura ${claudeTextoReinicio}` : ""})`
+                  : claudePct !== null
+                    ? `Semana al ${claudePct} % · 200K ctx`
+                    : "Listo cuando tenga cupo",
         },
         hermes: {
             id: "hermes",
@@ -200,7 +328,11 @@ export async function obtenerEstadoPresidenteServidor(
             activo: config.proveedores_activos.hermes,
             disponible: config.proveedores_activos.hermes,
             estado: !config.proveedores_activos.hermes ? "apagado" : hermesVivo ? "listo" : "pausado",
-            detalle: hermesVivo ? "Gateway en línea y enrutado a modelo vivo" : "CLI directa disponible · gateway en espera",
+            modeloActivo: "hermes/minimax-m3.1-flash",
+            ventanaContextoTokens: 256_000,
+            usadoPct: 0,
+            reiniciaEn: null,
+            detalle: hermesVivo ? "Gateway en línea (256K ctx · gratis)" : "CLI directa disponible · gateway en espera",
         },
         agy: {
             id: "agy",
@@ -208,15 +340,38 @@ export async function obtenerEstadoPresidenteServidor(
             activo: config.proveedores_activos.agy,
             disponible: config.proveedores_activos.agy && estadoAgyExiste,
             estado: !config.proveedores_activos.agy ? "apagado" : estadoAgyExiste ? "listo" : "desconocido",
-            detalle: estadoAgyExiste ? "Operable desde terminal sin abrir la app" : "Binario agy no detectado en PATH estándar",
+            modeloActivo: "agy/gemini-4",
+            ventanaContextoTokens: 1_000_000,
+            usadoPct: null,
+            reiniciaEn: null,
+            detalle: estadoAgyExiste ? "Gemini 4 · 1M ctx · operable headless" : "Binario agy no detectado en PATH estándar",
         },
         chatgpt: {
             id: "chatgpt",
             nombre: "ChatGPT / Codex CLI",
             activo: config.proveedores_activos.chatgpt,
-            disponible: config.proveedores_activos.chatgpt && estadoCodexExiste,
-            estado: !config.proveedores_activos.chatgpt ? "apagado" : estadoCodexExiste ? "listo" : "desconocido",
-            detalle: estadoCodexExiste ? "Codex headless disponible" : "CLI codex no detectada",
+            disponible: config.proveedores_activos.chatgpt && estadoCodexExiste && !codexAgotado && !codexPreventivo,
+            estado: !config.proveedores_activos.chatgpt
+                ? "apagado"
+                : !estadoCodexExiste
+                  ? "desconocido"
+                  : codexAgotado
+                    ? "agotado"
+                    : codexPreventivo
+                      ? "ocupado"
+                      : "listo",
+            modeloActivo: "codex/gpt-5-codex",
+            ventanaContextoTokens: 272_000,
+            usadoPct: codexPct,
+            reiniciaEn: codexReinicia,
+            preventivo: codexPreventivo,
+            detalle: !estadoCodexExiste
+                ? "CLI codex no detectada"
+                : codexAgotado
+                  ? `Agotado (${codexPct} %${codexTextoReinicio ? ` · restaura ${codexTextoReinicio}` : ""})`
+                  : codexPreventivo
+                    ? `Autoenrutamiento preventivo (${codexPct} % ≥ 90 %)`
+                    : `Codex disponible (${codexPct} % · 272K ctx)`,
         },
     };
 
@@ -346,10 +501,56 @@ export async function obtenerEstadoPresidenteServidor(
             .join(" · ");
     }
 
+    const pesoCap: Record<string, number> = { agy: 10, claude: 10, chatgpt: 9, hermes: 8 };
+    const elegibles = proveedores
+        .filter((p) => p.disponible && p.estado === "listo")
+        .sort((a, b) => {
+            const capDiff = (pesoCap[b.id] ?? 0) - (pesoCap[a.id] ?? 0);
+            if (capDiff !== 0) return capDiff;
+            return (b.ventanaContextoTokens ?? 0) - (a.ventanaContextoTokens ?? 0);
+        });
+    const mejorFlota = pasarelasVivas.find((p) => p.clave === "google") ?? pasarelasVivas[0];
+    const modeloPresidenteActivo: ModeloActivoPresidente | null = elegibles[0]
+        ? {
+              proveedor: elegibles[0].id,
+              modelo: elegibles[0].modeloActivo ?? elegibles[0].id,
+              ventanaContextoTokens: elegibles[0].ventanaContextoTokens ?? 256_000,
+              motivo: claudeAgotado
+                  ? "Claude agotado · autoenrutado al modelo más capaz con mayor contexto disponible"
+                  : "Mayor capacidad y ventana de contexto disponible",
+          }
+        : mejorFlota
+          ? {
+                proveedor: "flota-gratis",
+                modelo: `${mejorFlota.clave}/${mejorFlota.modelo}`,
+                ventanaContextoTokens: mejorFlota.clave === "google" ? 1_000_000 : 256_000,
+                motivo: "Respaldo por flota HTTP gratuita",
+            }
+          : null;
+
+    const proximasRestauraciones: ProximaRestauracionCredito[] = [];
+    for (const p of proveedores) {
+        if ((p.estado === "agotado" || p.preventivo) && p.reiniciaEn) {
+            const ms = parsearFechaMs(p.reiniciaEn);
+            if (ms !== null && ms > ahoraMs) {
+                proximasRestauraciones.push({
+                    proveedor: p.id,
+                    ventana: p.id === "claude" ? "semana-fable" : "cuota",
+                    usadoPct: p.usadoPct ?? 100,
+                    reiniciaEn: p.reiniciaEn,
+                    revisionProgramada: true,
+                });
+            }
+        }
+    }
+    proximasRestauraciones.sort((a, b) => (parsearFechaMs(a.reiniciaEn) ?? 0) - (parsearFechaMs(b.reiniciaEn) ?? 0));
+
     return {
         generadoEn: new Date().toISOString(),
         config,
         proveedores,
+        modeloPresidenteActivo,
+        proximasRestauraciones,
         flotaGratis: {
             vivos: pasarelasVivas.length,
             total: pasarelas.length,

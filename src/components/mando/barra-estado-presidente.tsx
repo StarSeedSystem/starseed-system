@@ -114,6 +114,29 @@ export function BarraEstadoPresidente({ alAbrirAjustes, alRecargarChat }: BarraE
                                 <Zap className="h-2.5 w-2.5" aria-hidden />
                                 Flota gratis {estado.flotaGratis.vivos}/{estado.flotaGratis.total}
                             </span>
+                            {estado.modeloPresidenteActivo ? (
+                                <span
+                                    title={estado.modeloPresidenteActivo.motivo}
+                                    className="inline-flex items-center gap-1 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] text-indigo-100"
+                                >
+                                    <span>Modelo activo:</span>
+                                    <span className="font-semibold">{estado.modeloPresidenteActivo.modelo}</span>
+                                    <span className="opacity-75">
+                                        · {estado.modeloPresidenteActivo.ventanaContextoTokens >= 1_000_000
+                                            ? `${Math.round(estado.modeloPresidenteActivo.ventanaContextoTokens / 1_000_000)}M`
+                                            : `${Math.round(estado.modeloPresidenteActivo.ventanaContextoTokens / 1000)}K`} ctx
+                                    </span>
+                                </span>
+                            ) : null}
+                            {(estado.proximasRestauraciones ?? []).slice(0, 2).map((r) => (
+                                <span
+                                    key={`${r.proveedor}-${r.ventana}`}
+                                    title={`Revisión automática de supervisores programada al restaurar ${r.reiniciaEn}`}
+                                    className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] text-cyan-100"
+                                >
+                                    Restaura {r.proveedor}: {new Date(r.reiniciaEn).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · rev. programada
+                                </span>
+                            ))}
                             {estado.enCola > 0 ? (
                                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-100">
                                     {estado.enCola} en cola

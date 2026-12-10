@@ -45,6 +45,7 @@ from typing import Any, Dict, List, Optional, Tuple
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import director_chat
+import enrutador_directores
 import hermes_job
 import motores_director
 import presidente_config
@@ -962,18 +963,40 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
     if estado.get("opus_fecha") != _hoy(ahora):
         estado["opus_fecha"] = _hoy(ahora)
         estado["opus_hoy"] = 0
-    disponibilidad = {
-        "claude": disponibilidad_claude(datos_limites, ahora, int(estado.get("opus_hoy") or 0), tope_opus_real)
-        if existe("claude") else (False, "la orden claude no está instalada"),
-        "hermes": (True, "") if existe("hermes") else (False, "la orden hermes no está instalada"),
-        "agy": (True, "") if existe("agy") else (False, "la orden agy no está instalada"),
-        "chatgpt": (True, "") if existe("codex") else (False, "la orden codex no está instalada"),
-    }
+    en_vivo = limites is None and config is None and not director_chat.en_pruebas()
+    ev_vivo = None
+    if en_vivo:
+        ev_vivo = enrutador_directores.evaluar_proveedores(
+            enrutador_directores.leer_fuentes_locales(),
+            cli_flags={"claude": existe("claude"), "codex": existe("codex"),
+                       "agy": existe("agy"), "hermes": existe("hermes")},
+            ahora=ahora,
+        )
+        provs_ev = ev_vivo["proveedores"]
+        disponibilidad = {
+            p: (bool(provs_ev[p]["disponible"]), "" if provs_ev[p]["disponible"] else provs_ev[p]["motivo"])
+            for p in PROVEEDORES
+        }
+        # Mantener tope diario local de Opus si Claude aún tuviera cupo semanal
+        if disponibilidad["claude"][0] and int(estado.get("opus_hoy") or 0) >= tope_opus_real:
+            disponibilidad["claude"] = (False, "tope de Opus del día alcanzado (%d de %d)" % (
+                int(estado.get("opus_hoy") or 0), tope_opus_real))
+    else:
+        disponibilidad = {
+            "claude": disponibilidad_claude(datos_limites, ahora, int(estado.get("opus_hoy") or 0), tope_opus_real)
+            if existe("claude") else (False, "la orden claude no está instalada"),
+            "hermes": (True, "") if existe("hermes") else (False, "la orden hermes no está instalada"),
+            "agy": (True, "") if existe("agy") else (False, "la orden agy no está instalada"),
+            "chatgpt": (True, "") if existe("codex") else (False, "la orden codex no está instalada"),
+        }
     candidatos, descartes = _ordenar_con_config(
         disponibilidad, enfriados, ahora,
         orden_cfg=cfg.get("orden_proveedores"),
         activos_cfg=cfg.get("proveedores_activos"),
     )
+    if ev_vivo and candidatos:
+        ranking, _ = enrutador_directores.elegir_candidatos_presidente(ev_vivo, orden_base=tuple(candidatos))
+        candidatos = [p for p in ranking if p in candidatos]
 
     if registros is None:
         registros = director_chat.leer(limite=200, raiz=raiz)
@@ -987,11 +1010,16 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
     if es_encargo and datos_encargo:
         # Mensaje de nuevo encargo: revisar plan y devolver plan mejorado (JSON)
         prompt = prompt_revisar_plan(datos_encargo, hilo, contexto)
-        # Solo Claude puede responder a esto (necesita razonamiento complejo y JSON válido)
-        candidatos = [p for p in candidatos if p == "claude"]
-        if not candidatos:
-            # Si no hay Claude, dejar en cola con detalle específico
-            descartes.append(("claude", "requerido para revisar planes (JSON)"))
+        if en_vivo:
+            # En ejecución real, autoenruta al siguiente modelo capaz si Claude no está disponible
+            if "claude" in candidatos:
+                candidatos = ["claude"] + [p for p in candidatos if p != "claude"]
+            if not candidatos:
+                descartes.append(("claude", "requerido para revisar planes (JSON)"))
+        else:
+            candidatos = [p for p in candidatos if p == "claude"]
+            if not candidatos:
+                descartes.append(("claude", "requerido para revisar planes (JSON)"))
     elif es_2d3d:
         # Entregable 2D/3D para la Mac: confirmar que se atiende
         prompt = prompt_entregable_2d3d(mensaje, hilo, contexto)
@@ -1065,6 +1093,10 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
             texto, de=CANAL, rol="director", tipo="respuesta", canal=CANAL, modelo=modelo_publicado,
             responde_a=idm, uso=uso, raiz=raiz, sintesis=True, eleccion=eleccion,
         )
+        if not director_chat.en_pruebas() and raiz is None:
+            ctx_tok = enrutador_directores.PERFILES_PROVEEDOR.get(p, (8, 256_000, p, modelo_publicado))[1]
+            motivo_ruta = descartes[0][1] if descartes else "mayor capacidad y ventana de contexto disponible"
+            enrutador_directores.anunciar_cambio_ruta("director-presidente", p, modelo_publicado, ctx_tok, motivo_ruta)
         director_chat.entrega(idm, CANAL, "respondido", raiz=raiz)
         cola.pop(idm, None)
         respondidos[idm] = ahora  # DIR1124A: marcar como respondido para cerrojo
