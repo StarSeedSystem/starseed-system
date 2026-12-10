@@ -514,6 +514,22 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
         uso = leer_uso()
         uso["ultimo_ok"] = time.time()
         guardar_uso(uso)
+    # (CLR1201Rs) Con la orden por defecto (la sonda de verdad, sin `run` inyectado),
+    # anotar qué claves hay REALMENTE en la nube (solo nombres): sin
+    # GEMINI_API_KEY/GROQ_API_KEY/AIHUBMIX_API_KEY/TOKENROUTER_API_KEY, los modelos
+    # de esos proveedores no caben (HTTP 400 o Pi «No API key found»). Es
+    # informativo y nunca tumba la sonda; con un `run` inyectado no se ejecuta
+    # ninguna orden más de las suyas (las pruebas cuentan las llamadas).
+    if run is subprocess.run and env is None:
+        try:
+            nombres = claves_nube()
+        except Exception:  # noqa: BLE001 — anotar las claves nunca tumba la sonda
+            nombres = None
+        if nombres is not None:
+            uso = leer_uso()
+            uso["claves_nube"] = nombres
+            uso["claves_reales_nube"] = [n for n in nombres if n in CLAVES_REALES_NUBE]
+            guardar_uso(uso)
     return m
 
 if __name__ == "__main__":
@@ -522,7 +538,7 @@ if __name__ == "__main__":
 
 def clasificar_error_cloudroom(error):
     """PURA: clasifica errores de Cloudroom en tipo y motivo.
-    Tipos: 'retirado' | 'cupo' | 'clave' | 'otro'
+    Tipos: 'retirado' | 'cupo' | 'clave' | 'transitorio' | 'otro'
     Devuelve dict con: tipo, motivo, reintentar (bool)
     """
     if not error:
@@ -542,4 +558,66 @@ def clasificar_error_cloudroom(error):
     if "no api key" in err_str or "missing or malformed api key" in err_str:
         return {"tipo": "clave", "motivo": "clave de API no encontrada", "reintentar": False}
     
+    # (CLR1201Rs) HTTP 500 transitorio de `thread update`: se reintenta una vez a los 5 s.
+    if "500" in err_str or "502" in err_str or "503" in err_str:
+        return {"tipo": "transitorio", "motivo": "error transitorio del servidor (5xx)",
+                "reintentar": True}
     return {"tipo": "otro", "motivo": str(error), "reintentar": False}
+
+
+#: (CLR1201Rs) Las claves que REALMENTE están en la nube (medido el 01-12 con
+#: `room-cli cloud env list`, solo nombres). GEMINI/GROQ/AIHUBMIX/TOKENROUTER
+#: solo aparecían en el texto del script de setup: sin su clave, Pi dice
+#: «No API key found for gemini». Nunca se suben claves sin que las añada Maggasukha.
+CLAVES_REALES_NUBE = ("NVIDIA_API_KEY", "XKIRO_API_KEY", "DEEPAPI_API_KEY")
+
+
+def nombres_claves_nube(lista_env):
+    """PURA: los NOMBRES de `cloud env list --json` ({"variables": [{"name"}]}); None si no se pudo leer."""
+    d = lista_env.get("data", lista_env) if isinstance(lista_env, dict) else None
+    if not isinstance(d, dict) or not isinstance(d.get("variables"), list):
+        return None
+    return sorted({str(v.get("name")) for v in d["variables"] if isinstance(v, dict) and v.get("name")})
+
+
+def claves_nube(run=subprocess.run, cli=None, timeout=TOPE_CLI_S):
+    """(CLR1201Rs) Los NOMBRES de las claves que la cuenta tiene en la nube
+    (`cloud env list --json`, solo nombres); None si no se pudo leer. Nunca imprime
+    valores: la nube solo devuelve nombres. La llama la sonda de verdad (sin `run`
+    inyectado); con un doble pasaría a ser una orden más que las pruebas no esperan."""
+    try:
+        p = run([cli or cli_path(), "cloud", "env", "list", "--json"],
+                capture_output=True, text=True, timeout=timeout)
+        if p.returncode != 0:
+            return None
+        return nombres_claves_nube(json.loads(p.stdout or "null"))
+    except (OSError, subprocess.TimeoutExpired, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def actualizar_hilo(run=subprocess.run, cli=None, hilo="", harness="pi", modelo="",
+                    esperar=time.sleep, timeout=TOPE_CLI_S):
+    """(CLR1201Rs) `room-cli thread update HILO --provider H --model M`: cambia el modelo de un
+    hilo reutilizado. Un HTTP 500 es transitorio (medido el 01-12): se reintenta UNA vez a los 5 s.
+    Devuelve {"ok": bool, "error": str, "intentos": n}. Nunca lanza."""
+    orden = [cli or cli_path(), "thread", "update", str(hilo),
+             "--provider", harness, "--model", modelo, "--json"]
+    ultimo_error = ""
+    for intento in (1, 2):
+        try:
+            p = run(orden, capture_output=True, text=True, timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired, subprocess.SubprocessError) as e:
+            ultimo_error = type(e).__name__
+            if intento == 1 and clasificar_error_cloudroom(ultimo_error)["tipo"] == "transitorio":
+                esperar(5)
+                continue
+            return {"ok": False, "error": ultimo_error, "intentos": intento}
+        if p.returncode == 0:
+            return {"ok": True, "error": "", "intentos": intento}
+        ultimo_error = ((p.stderr or p.stdout or "").strip().splitlines() or ["salió con %s" % p.returncode])[-1]
+        if intento == 1 and clasificar_error_cloudroom(ultimo_error)["reintentar"] \
+                and clasificar_error_cloudroom(ultimo_error)["tipo"] == "transitorio":
+            esperar(5)
+            continue
+        return {"ok": False, "error": ultimo_error, "intentos": intento}
+    return {"ok": False, "error": ultimo_error, "intentos": 2}

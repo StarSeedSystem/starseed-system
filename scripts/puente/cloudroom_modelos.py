@@ -79,10 +79,13 @@ def _config_pi(ruta=None):
 
 
 def pi_declarados(ruta=None):
-    """Los modelos de Pi declarados en config/cloudroom-pi-modelos.json ([] si no se puede leer)."""
+    """Los modelos de Pi declarados en config/cloudroom-pi-modelos.json ([] si no se puede leer),
+    sin los retirados (`_retirados`, CLR1201Rs): un id retirado en la config nunca vuelve a la rueda."""
     datos = _config_pi(ruta)
     lista = datos.get("modelos") if isinstance(datos, dict) else datos
-    return [str(m).strip() for m in lista or [] if isinstance(m, str) and m.strip()]
+    retirados = retirados_declarados(ruta) if ruta else retirados_declarados()
+    return [str(m).strip() for m in lista or []
+            if isinstance(m, str) and m.strip() and not es_retirado(str(m).strip(), retirados)]
 
 
 #: (2026-10-24, CRM1024K) Los 15 hilos de Pi abiertos A LA VEZ contra NIM se quedaron quietos con
@@ -222,11 +225,33 @@ def _hasta(valor):
 #: Proveedores propios de Pi en la nube con otro nombre en la salud compartida (la clave es la misma).
 SALUD_PI = {"gemini": "google"}
 
-#: Modelos retirados / fin de vida por proveedor (se mueven a _retirados automáticamente).
+#: Modelos retirados: id completo (`prov/modelo`) → motivo medido. Los de la config
+#: (`_retirados`, CLR1201Rs) y estos de respaldo salen de los candidatos: un modelo
+#: retirado no se vuelve a probar. Antes era un mapa por proveedor («nvidia»/«xkiro»),
+#: que apartaba a TODOS los modelos de ese proveedor, también a los vivos.
 MODELOS_RETIRADOS = {
-    "nvidia": "NIM 410 fin de vida (modelo retired)",
-    "xkiro": "xKiro 404 model_retired (ya no es gratis)",
+    "nvidia/nvidia/nemotron-3-super-120b-a12b": "NIM 404 «Function not found for account» (2026-10-24)",
+    "nvidia/moonshotai/kimi-k3": "NIM 410, fin de vida el 2026-10-15",
+    "xkiro/minimax/minimax-m3:free": "xKiro 404 model_retired «ya no es gratis» (2026-12-01)",
+    "nvidia/z-ai/glm-5.3": "NIM 410 fin de vida 2026-10-28 (visto 2026-12-01)",
 }
+
+
+def retirados_declarados(ruta=None):
+    """(CLR1201Rs) {id: motivo} de la config (`_retirados`); {} si no lo dice."""
+    datos = _config_pi(ruta)
+    d = datos.get("_retirados") if isinstance(datos, dict) else None
+    if not isinstance(d, dict):
+        return {}
+    return {str(k): str(v) for k, v in d.items() if isinstance(k, str) and k and isinstance(v, str) and v}
+
+
+def es_retirado(modelo, retirados=None):
+    """PURA (CLR1201Rs): ¿este id está retirado? Casa el id completo («nvidia/z-ai/glm-5.3»),
+    nunca por prefijo: «glm-5.3-flash» (vivo) no es «glm-5.3» (410)."""
+    retirados = MODELOS_RETIRADOS if retirados is None else (retirados or {})
+    m = str(modelo or "").strip()
+    return bool(m) and m in retirados
 
 
 def estado_proveedor(salud, prov, ahora_txt):
@@ -337,15 +362,22 @@ def modelo_en_la_nube(modelo, claves, nombres, harness=""):
     return clave_de(prov, claves) in nombres
 
 
-def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None):
+def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None, retirados=None):
     """PURA. {"candidatos": [(harness, modelo, motivo)], "descartes": [(harness, motivo)]}: los
     modelos de la nube que pueden abrir un hilo ahora, en el orden de las reglas del módulo, y por
     qué se quedan fuera los demás (un motivo por harness y causa, para decirlo en el parte).
 
     (CLR1201H) `nombres` son los NOMBRES de `cloud env list` y `claves` el mapa proveedor → NOMBRE
     de la config: un modelo de otro proveedor solo entra si su clave está en la nube. Los gratis
-    del propio harness van PRIMERO (la rueda no gasta un hilo en uno de pago si hay uno gratis)."""
+    del propio harness van PRIMERO (la rueda no gasta un hilo en uno de pago si hay uno gratis).
+    (CLR1201Rs) `retirados` es el mapa id → motivo que aparta candidatos (por defecto, el de la
+    config `_retirados`); inyectable para probar sin leer la config real."""
     claves = claves_declaradas() if claves is None else claves
+    # (CLR1201Rs) Los retirados que apartan CANDIDATOS son los de la config (`_retirados`):
+    # es la lista medida y versionada. El respaldo `MODELOS_RETIRADOS` solo limpia el
+    # models.json de un hilo reutilizado y la lista de Pi sin config; no aparta modelos
+    # que el catálogo sigue listando para opencode (kimi-k3, glm-5.3 como reanudación).
+    retirados = retirados_declarados() if retirados is None else (retirados or {})
     ahora_txt = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora))
     gratis, codex, otros, claude, descartes = {}, [], [], [], []
 
@@ -360,6 +392,10 @@ def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=N
                 apartado = estado_proveedor(salud, prov, ahora_txt)
                 if not es_modelo_de_texto(m):
                     descartar(h, "modelos de imagen/audio no escriben código (p. ej. %s)" % str(m).split("/")[-1])
+                elif es_retirado(m, retirados):
+                    # (CLR1201Rs) Un id retirado (config `_retirados` o respaldo) nunca es candidato,
+                    # aunque el catálogo lo siga listando: «nvidia/z-ai/glm-5.3» dio 410 el 01-12.
+                    descartar(h, "%s retirado: %s" % (m, retirados.get(str(m).strip(), "modelo retirado")))
                 elif prov in B.DE_PAGO:
                     descartar(h, "%s es de pago" % prov)
                 elif prov in B.NO_ESCRITORES:
@@ -369,7 +405,10 @@ def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=N
                 elif apartado:
                     descartar(h, apartado)
                 elif not modelo_en_la_nube(m, claves, nombres, h):
-                    descartar(h, "%s necesita su clave en la nube (room-cli cloud env set)" % (prov or m))
+                    # (CLR1201Rs) El motivo nombra la clave que falta en la nube: sin ella Pi
+                    # dice «No API key found for gemini» y se pierde el hilo del ciclo.
+                    descartar(h, "%s necesita su clave en la nube (%s: room-cli cloud env set)"
+                              % (prov or m, clave_de(prov, claves)))
                 else:
                     motivo = "%s · %s, gratis y sin cuota de suscripción" % (h, prov or "proveedor sin nombre")
                     gratis.setdefault((h, prov), []).append((h, m, motivo))
@@ -457,7 +496,7 @@ def fallo_de_modelo(error):
 
 def clasificar_error(error):
     """PURA: clasifica el error del CLI en tipo y motivo. Devuelve dict con:
-    - tipo: 'retirado' | 'cupo' | 'clave' | 'otro'
+    - tipo: 'retirado' | 'cupo' | 'clave' | 'transitorio' | 'otro'
     - motivo: descripción corta del problema
     - reintentar: bool (se puede intentar con otro modelo del mismo harness)
     - proximo_modelo: str o None (modelo alternativo sugerido)
@@ -479,4 +518,46 @@ def clasificar_error(error):
     if "no api key" in err_str or "missing or malformed api key" in err_str:
         return {"tipo": "clave", "motivo": "clave de API no encontrada", "reintentar": False, "proximo_modelo": None}
     
+    # (CLR1201Rs) `thread update` a veces devuelve HTTP 500 transitorio: se reintenta
+    # una vez a los 5 s (medido el 01-12 en thr_54ze9ttazb). 502/503 igual.
+    if "500" in err_str or "502" in err_str or "503" in err_str:
+        return {"tipo": "transitorio", "motivo": "error transitorio del servidor (5xx)",
+                "reintentar": True, "proximo_modelo": None}
     return {"tipo": "otro", "motivo": str(error), "reintentar": False, "proximo_modelo": None}
+
+
+#: (CLR1201Rs) Los hilos YA creados guardan en su sandbox un `~/.pi/agent/models.json` viejo:
+#: el setup de Cloudroom solo corre al crear el sandbox. Antes de reutilizar un hilo hay que
+#: reescribir `providers.nvidia.models` (y quitar los retirados) con `vm run`, sin imprimir claves.
+def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
+    """PURA: `room-cli vm run --thread HILO '<python que reescribe models.json>'`.
+
+    Reescribe solo el proveedor «nvidia» de `~/.pi/agent/models.json` con los `modelos` dados
+    («nvidia/<id>» → «<id>») y quita los `retirados` de cualquier proveedor presente. Nunca
+    imprime ni lleva claves: la clave sigue siendo `$NVIDIA_API_KEY` en el fichero del sandbox."""
+    retirados = MODELOS_RETIRADOS if retirados is None else (retirados or {})
+    vivos = [str(m).strip() for m in (modelos or []) if str(m).strip() and not es_retirado(str(m).strip(), retirados)]
+    retirados_ids = sorted({str(k).strip() for k in retirados if isinstance(k, str) and k.strip()})
+    # El id que va en el models.json de Pi es el modelo sin el prefijo de proveedor:
+    # «nvidia/minimaxai/minimax-m3.1-flash» → «minimaxai/minimax-m3.1-flash».
+    ids = [m.split("/", 1)[1] if "/" in m else m for m in vivos if m.split("/", 1)[0].lower() == "nvidia"]
+    lineas = [
+        "import json, os",
+        "p = os.path.expanduser('~/.pi/agent/models.json')",
+        "try:",
+        "    d = json.load(open(p, encoding='utf-8'))",
+        "except Exception:",
+        "    d = {}",
+        "prov = d.setdefault('providers', {})",
+        "nv = prov.setdefault('nvidia', {})",
+        "nv['models'] = [{'id': _id} for _id in %r]" % (ids,),
+        "retirados = %r" % (retirados_ids,),
+        "for bloque in list(prov.values()):",
+        "    if isinstance(bloque, dict) and isinstance(bloque.get('models'), list):",
+        "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados)]",
+        "os.makedirs(os.path.dirname(p), exist_ok=True)",
+        "json.dump(d, open(p, 'w', encoding='utf-8'), indent=2)",
+        "print('models.json actualizado:', len(nv.get('models') or []), 'modelo(s) nvidia')",
+    ]
+    script = "python3 -c \"" + "\\n".join(lineas).replace('"', '\\"') + "\""
+    return [cli, "vm", "run", "--thread", str(hilo), script]
