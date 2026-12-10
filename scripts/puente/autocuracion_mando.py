@@ -61,6 +61,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from typing import Any
 import limpieza_worktrees
 import guardia_config_raiz
 
@@ -1038,6 +1039,191 @@ def _ultimo_pulso_optimizador() -> str:
         return ""
 
 
+# ── (EFI1205B) directores: comprobación real, en segundo plano y con su pulso ──
+# Cada tipo con comprobación propia apunta al guion que YA existe para hacerla. Se lanza
+# sin bloquear al gobernador y se enseña el pulso de la pasada anterior. Un tipo que no
+# esté aquí no finge una revisión: la agenda dice «sin acción propia todavía» y no lo
+# cuenta como hecho.
+ACCIONES_DIRECTOR_EN_FONDO: dict[str, list[tuple[str, list[str]]]] = {
+    "presidente": [("cartero_director.py", ["--una-vez"])],
+    "produccion": [("director-produccion.py", ["--una-vez", "--seco"])],
+    "pruebas": [("director_pruebas.py", ["pasada"])],
+    "verificacion": [("revisor_bloqueadas.py", ["--seco"])],
+    "diseno": [("director-diseno.py", ["--una-vez", "--seco"])],
+    "protectores": [("guardia_config_raiz.py", ["revisar"]), ("verificar_accesos.py", [])],
+    "supervisores": [("sanador_sesiones.py", ["comprobar"])],
+}
+
+#: De dónde se lee el pulso (y sus claves preferidas) de la pasada anterior.
+PULSOS_DIRECTOR: dict[str, tuple[str, tuple[str, ...]]] = {
+    "presidente": (os.path.join(RAIZ, "starseed_memory_root", "mando", "director", "cartero-estado.json"),
+                   ("t", "ultimo_informe")),
+    "produccion": (os.path.join(RAIZ, "starseed_memory_root", "mando", "produccion-estado.json"),
+                   ("t", "estado")),
+    "pruebas": ("~/.starseed/produccion/pruebas-director-estado.json", ("t", "pasada")),
+    "verificacion": (os.path.join(RAIZ, "starseed_memory_root", "olas", "revisor-bloqueadas.json"),
+                     ("t", "resumen")),
+    "diseno": ("~/.starseed/diseno/estado.json", ("ultimo_informe", "ultima_tendencia")),
+    "protectores": (os.path.join(RAIZ, "starseed_memory_root", "mando", "director",
+                                 "verificacion-accesos.json"), ("resumen",)),
+    "supervisores": (os.path.join(RAIZ, "starseed_memory_root", "salud", "estado.json"),
+                     ("ts", "vivas", "caidas")),
+}
+
+
+def _pulso_texto(tipo: str) -> str:
+    """El pulso de la pasada anterior del director, en una línea corta; "" si no hay."""
+    ruta, claves = PULSOS_DIRECTOR.get(tipo, ("", ()))
+    if not ruta:
+        return ""
+    try:
+        with open(os.path.expanduser(ruta), encoding="utf-8") as f:
+            datos = json.load(f)
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(datos, dict):
+        return ""
+    ahora = time.time()
+    for clave in claves:
+        if clave not in datos:
+            continue
+        valor = datos[clave]
+        if isinstance(valor, bool):
+            return "%s=%s" % (clave, valor)
+        if isinstance(valor, (int, float)) and valor > 1_000_000:
+            return "%s: hace %d min" % (clave, max(0, int((ahora - valor) // 60)))
+        if isinstance(valor, dict):
+            return ", ".join("%s=%s" % (k, valor[k]) for k in list(valor)[:3])
+        texto = str(valor).strip()
+        if texto:
+            return texto[:120]
+    return ""
+
+
+def _lanzar_comprobacion_en_fondo(tipo: str) -> bool:
+    """Lanza en segundo plano la comprobación real que ya existe para `tipo`.
+
+    En una prueba automática nunca se lanza: la acción llega como doble inyectado.
+    """
+    try:
+        import director_chat
+        if director_chat.en_pruebas():
+            return False
+    except (ImportError, AttributeError):
+        pass
+    ordenes = ACCIONES_DIRECTOR_EN_FONDO.get(tipo) or []
+    if not ordenes:
+        return False
+    try:
+        with open("/tmp/starseed-agenda-%s.log" % tipo, "a", encoding="utf-8") as log:
+            for guion, argumentos in ordenes:
+                subprocess.Popen(
+                    [sys.executable, os.path.join(DIRECTORIO, guion)] + list(argumentos),
+                    cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT,
+                    stdin=subprocess.DEVNULL, start_new_session=True)
+        return True
+    except OSError:
+        return False
+
+
+def _llamar_lanzador(lanzar_fn, tipo: str, est: dict[str, Any]) -> bool:
+    """Llama al doble inyectado admitiendo la firma de uno o dos argumentos."""
+    try:
+        return bool(lanzar_fn(tipo, est))
+    except TypeError:
+        return bool(lanzar_fn(tipo))
+
+
+def _hecho_comprobacion(tipo: str, lanzado: bool, pulso_fn=None) -> dict[str, Any]:
+    """Arma el resultado de una comprobación sin afirmar nada que no haya pasado."""
+    if not lanzado:
+        return {"ok": True, "lanzado": False,
+                "hecho": "%s: comprobación no lanzada (en pruebas o no pude arrancarla)" % tipo}
+    pulso = ""
+    if pulso_fn is not None:
+        try:
+            pulso = str(pulso_fn(tipo) or "")
+        except Exception:
+            pulso = ""
+    hecho = "%s: comprobación lanzada" % tipo
+    if pulso:
+        hecho += " · pulso anterior: " + pulso
+    return {"ok": True, "lanzado": True, "pulso": pulso, "hecho": hecho}
+
+
+def accion_director(tipo: str, est: dict[str, Any], *, real: bool = True,
+                    avisar_fn=None, lanzar_fn=None, pulso_fn=None) -> dict[str, Any]:
+    """Ejecuta la comprobación propia de un director. NUNCA inventa una revisión.
+
+    - Con `lanzar_fn` (pruebas), manda el doble inyectado y devuelve su resultado.
+    - Con comprobación real ya existente, la lanza en segundo plano y enseña su pulso.
+    - Si el director no tiene comprobación propia, lo declara con `sin_accion` para que
+      la agenda no lo cuente como trabajo hecho.
+    """
+    if lanzar_fn is not None:
+        return _hecho_comprobacion(tipo, _llamar_lanzador(lanzar_fn, tipo, est), pulso_fn)
+
+    if tipo == "capacidad":
+        return {"ok": True, "hecho": "capacidad: _buscar()"} if _buscar() else {"ok": False}
+    if tipo == "resultados":
+        extra: list[str] = []
+        lanzado = False
+        if real:
+            import vigia_resultados as VR
+            lanzado = _vigia_resultados_en_fondo()
+            linea = VR.ultimo_pulso()
+            if linea:
+                extra.append(linea)
+        return {"ok": True, "lanzado": lanzado, "extra": extra,
+                "hecho": "resultados: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
+    if tipo == "restauradores":
+        return {"ok": True, "hecho": "_servicios()"} if _servicios() else {"ok": False}
+    if tipo == "optimizador":
+        extra = []
+        lanzado = False
+        if real:
+            lanzado = _pasada_optimizador_en_fondo()
+            linea = _ultimo_pulso_optimizador()
+            if linea:
+                extra.append(linea)
+        return {"ok": True, "lanzado": lanzado, "extra": extra,
+                "hecho": "optimizador: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
+    if tipo == "almacenamiento":
+        try:
+            import revisor_almacenamiento as RA
+            guardia = RA.guardia_cargo(est.get("cargo_target") or [])
+            if guardia.get("frenar") and avisar_fn:
+                avisar_fn("Almacenamiento: " + str(guardia.get("aviso")))
+            lanzado = _revisor_almacenamiento_en_fondo() if real else False
+            libre = est.get("disco_libre_gb")
+            crec = est.get("crecimiento_gb_dia")
+            detalle = "%.1f GB libres, %.1f GB/día" % (float(libre or 0), float(crec or 0))
+            return {"ok": True, "lanzado": lanzado,
+                    "hecho": "almacenamiento: %s%s" % (
+                        detalle, "; pasada lanzada" if lanzado else "; no pude lanzar la pasada")}
+        except Exception as e:
+            return {"ok": False, "hecho": "almacenamiento: %s" % e}
+
+    if tipo in ACCIONES_DIRECTOR_EN_FONDO:
+        lanzado = _lanzar_comprobacion_en_fondo(tipo) if real else False
+        return _hecho_comprobacion(tipo, lanzado, pulso_fn or _pulso_texto)
+
+    return {"ok": True, "sin_accion": True, "lanzado": False,
+            "hecho": "%s: sin acción propia todavía" % tipo}
+
+
+def linea_de_hecho(tipo: str, disparador: str | None, resultado: dict[str, Any] | None) -> list[str]:
+    """PURA. Lo que la agenda deja en `hechos`: nunca presenta como hecho algo que no pasó."""
+    resultado = resultado or {}
+    if resultado.get("sin_accion"):
+        return ["agenda: %s: sin acción propia todavía" % tipo]
+    lineas = ["agenda: %s disparado por %s" % (tipo, disparador or "periodico")]
+    hecho = resultado.get("hecho")
+    if hecho:
+        lineas.append("agenda: %s" % hecho)
+    return lineas
+
+
 #: (DIR1206A) Un parte «en marcha» más viejo que esto es de un reactivador que murió a medias: no frena al siguiente.
 REACTIVADOR_EN_MARCHA_MAX_S = 15 * 60
 
@@ -1203,6 +1389,7 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
 
     # Mapeo de director → función de acción
     def _accion_director(tipo: str, est: dict[str, Any]) -> dict[str, Any]:
+<<<<<<< HEAD
         """Ejecuta la acción correspondiente al tipo de director."""
         if tipo == "capacidad":
             return {"ok": True, "hecho": "_buscar()"} if _buscar() else {"ok": False}
@@ -1266,6 +1453,18 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                 return {"ok": False, "hecho": "almacenamiento: %s" % e}
         else:
             return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
+=======
+        """Ejecuta la comprobación propia del director; ninguna finge una revisión."""
+        if tipo == "lista":
+            # La higiene de lista ya tiene su propia pasada; no es un texto genérico.
+            if not real:
+                return {"ok": True, "hecho": "lista: higiene no ejecutada en pruebas"}
+            return sched.ejecutar_higiene_lista(est)
+        resultado = accion_director(tipo, est, real=real, avisar_fn=avisar_fn)
+        for linea in resultado.get("extra") or []:
+            hechos_agenda.append(linea)
+        return resultado
+>>>>>>> 03744e0e9 (salvavidas · EFI1205B: trabajo del agente antes de las puertas (tsc / vitest))
 
     # Consultar cada tipo de director desde la agenda cargada (excepto reactivador_completo)
     for tipo in sched._tipos_director:
@@ -1276,7 +1475,7 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
             try:
                 tr = sched.trigger(tipo, estado_agenda, _accion_director)
                 if tr.get("ok"):
-                    hechos_agenda.append(f"agenda: {tipo} disparado por {r.get('disparador', 'periodico')}")
+                    hechos_agenda.extend(linea_de_hecho(tipo, r.get("disparador"), tr.get("resultado")))
                 else:
                     hechos_agenda.append(f"agenda: {tipo} no disparado (trigger: {tr.get('motivo')})")
             except Exception as e:
