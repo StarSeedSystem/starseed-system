@@ -6131,7 +6131,9 @@ def orden_de_pruebas(directorio, python_bin="python3", archivos=None, raiz=None,
 #: (medido). El plazo de 120 s sobre la carpeta entera era lo que dejaba sin salida a toda tarea
 #: de Python (rc=124 «TIMEOUT 120s» con un cambio de una línea).
 PLAZO_PUERTA_PY_S = 120
-PLAZO_PUERTA_PY_COMPLETA_S = 600
+#: (VGR-120919-9c3301) Subido de 600 a 900: scripts/puente con 616 archivos no acaba en 600s en Mac
+#: cargada (8 GB, swap llena). 43 de 59 tareas murieron en TIMEOUT 600s sin culpa.
+PLAZO_PUERTA_PY_COMPLETA_S = 900
 
 #: (2026-12-05, DIR1205B) Una carpeta ENTERA solo se corre si CABE en su plazo. scripts/puente pasó de
 #: 208 a 616 archivos de prueba y ya no acaba en 600 s en la Mac (8 GB, swap llena). Medido del 01 al
@@ -6141,9 +6143,11 @@ PLAZO_PUERTA_PY_COMPLETA_S = 600
 #: de este tope de archivos corren las pruebas hermanas y las importadoras DIRECTAS de lo tocado (ya
 #: calculadas por `alcance_pruebas`), con un plazo proporcional a cuántas son.
 TOPE_CARPETA_ENTERA_ARCHIVOS = 150
-#: Medido el 05-12 con la Mac cargada: 9 archivos (167 pruebas) tardaron 169 s → ~19 s por archivo. 40 da margen.
-SEGUNDOS_POR_PRUEBA_PY = 40
-PLAZO_PUERTA_PY_MAX_S = 900
+#: (VGR-120919-9c3301) Subido de 40 a 60: medido 9 archivos → 169s (~19s/arch) en Mac cargada;
+#: 40 da margen teórico pero la paralelización no escala linealmente con carga. 60 da margen real.
+SEGUNDOS_POR_PRUEBA_PY = 60
+#: (VGR-120919-9c3301) Subido de 900 a 1200: tope proporcional para muchas importadoras directas.
+PLAZO_PUERTA_PY_MAX_S = 1200
 
 
 def plazo_por_alcance(n_archivos):

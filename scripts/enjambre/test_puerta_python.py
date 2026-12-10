@@ -278,7 +278,9 @@ class TestPuertaPorAlcance(unittest.TestCase):
 
     def test_plazo_por_alcance_crece_con_los_archivos_y_tiene_tope(self):
         self.assertEqual(enjambre.plazo_por_alcance(1), enjambre.PLAZO_PUERTA_PY_S)
-        self.assertEqual(enjambre.plazo_por_alcance(3), enjambre.PLAZO_PUERTA_PY_S)
+        self.assertEqual(enjambre.plazo_por_alcance(2), enjambre.PLAZO_PUERTA_PY_S)
+        # Con SEGUNDOS_POR_PRUEBA_PY=60: 3*60=180 > 120, así que ya crece
+        self.assertEqual(enjambre.plazo_por_alcance(3), 180)
         self.assertEqual(enjambre.plazo_por_alcance(15), 15 * enjambre.SEGUNDOS_POR_PRUEBA_PY)
         self.assertEqual(enjambre.plazo_por_alcance(500), enjambre.PLAZO_PUERTA_PY_MAX_S)
         self.assertEqual(enjambre.plazo_por_alcance(None), enjambre.PLAZO_PUERTA_PY_S)
@@ -487,6 +489,34 @@ class TestUnTimeoutDeLaTareaNoEsDelMedio(unittest.TestCase):
     def test_el_timeout_de_la_tarea_manda_sobre_el_de_la_carpeta(self):
         salida = "TIMEOUT 600s\nruido\nTIMEOUT-TAREA 120s scripts/puente/test_a.py\n"
         self.assertIn("de la tarea", enjambre._primera_linea_error(salida))
+
+
+class TestTimeoutsSuficientesParaMacCargada(unittest.TestCase):
+    """(VGR-120919-9c3301) Los timeouts actuales (600s carpeta entera, 900s máximo proporcional)
+    son insuficientes en la Mac de 8 GB con swap llena. Medido: scripts/puente con 616 archivos
+    no acaba en 600s; 43 de 59 tareas murieron en TIMEOUT 600s sin culpa del cambio."""
+
+    def test_plazo_carpeta_entera_supera_lo_medido_en_mac_cargada(self):
+        """El timeout de carpeta entera debe cubrir el caso real medido (>600s en Mac cargada)."""
+        # DIR1205B: 616 archivos de prueba en scripts/puente, no acaba en 600s
+        # El timeout debe ser al menos 900s para dar margen
+        self.assertGreaterEqual(enjambre.PLAZO_PUERTA_PY_COMPLETA_S, 900,
+            "PLAZO_PUERTA_PY_COMPLETA_S debe ser >= 900s para cubrir Mac cargada con 616 archivos")
+
+    def test_plazo_maximo_proporcional_supera_lo_medido(self):
+        """El timeout máximo proporcional debe cubrir muchas importadoras directas en Mac cargada."""
+        # Con 15 importadoras: 15*40=600s (igual que el timeout de carpeta entera, insuficiente)
+        # Con 20 importadoras: 20*40=800s (tampoco llega al tope de 900s pero puede ser poco)
+        # El tope máximo debe dar margen real
+        self.assertGreaterEqual(enjambre.PLAZO_PUERTA_PY_MAX_S, 1200,
+            "PLAZO_PUERTA_PY_MAX_S debe ser >= 1200s para dar margen en Mac cargada")
+
+    def test_segundos_por_prueba_da_margen_real(self):
+        """SEGUNDOS_POR_PRUEBA_PY debe reflejar lo medido en Mac cargada (~19s/archivo) con margen."""
+        # Medido: 9 archivos -> 169s = ~19s/archivo. 40 da margen teórico pero en práctica
+        # la paralelización no escala linealmente con carga. 60 da margen real.
+        self.assertGreaterEqual(enjambre.SEGUNDOS_POR_PRUEBA_PY, 60,
+            "SEGUNDOS_POR_PRUEBA_PY debe ser >= 60 para margen real en Mac cargada")
 
 
 class TestLoRealDeUnaPasadaNoLoTapaElTimeoutDeOtra(unittest.TestCase):
