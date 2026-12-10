@@ -92,6 +92,7 @@ for _d in (DIRECTORIO, os.path.join(RAIZ, "scripts", "puente")):
         sys.path.append(_d)
 import espejo_estado
 import colibri_nodo
+import canal_mensajes
 
 HOME = os.path.expanduser("~")
 ORACLE_JSON = os.path.join(HOME, ".starseed", "oracle.json")
@@ -577,9 +578,8 @@ class _Cerrojo:
 
 def _avisar(texto):
     try:
-        import director_chat
-
-        director_chat.publicar(texto, de="director-nube", rol="director", tipo="informe")
+        tarjeta = canal_mensajes.aviso_tecnico(texto)
+        canal_mensajes.enviar(tarjeta)
     except Exception:  # noqa: BLE001
         pass
 

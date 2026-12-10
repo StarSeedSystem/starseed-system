@@ -306,6 +306,11 @@ def respuesta(pregunta: str, respuesta_texto: str) -> Tarjeta:
     return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO))
 
 
+def aviso_tecnico(texto: str) -> Tarjeta:
+    """Crea una tarjeta para avisos técnicos del sistema (va al Mando, no al chat de diseño)."""
+    return Tarjeta(texto=_cortar(_para_html(texto), LIMITE_TEXTO))
+
+
 def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
     _limpiar_antiguos(_leer_estado())
     estado = _leer_estado()
@@ -321,7 +326,7 @@ def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str
     _guardar_estado(estado)
 
     destino = chat_id or CHAT
-    if _es_tecnico(tarjeta.texto):
+    if _es_tecnico(tarjeta.texto) and _es_no_solicitado(tarjeta):
         destino = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CHAT)
 
     payload: dict[str, Any] = {
@@ -405,6 +410,7 @@ __all__ = [
     "no_pude",
     "resumen_dia",
     "respuesta",
+    "aviso_tecnico",
     "enviar",
     "editar",
     "foto",

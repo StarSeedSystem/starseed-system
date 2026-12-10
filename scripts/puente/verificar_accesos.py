@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ACC1121D · tabla canal × medio de accesos del director (sin enviar nada ni tocar el enjambre)."""
+"""ACC1121D · tabla canal × medio de accesos del director. Los avisos de accesos van al Mando por canal_mensajes."""
 from __future__ import annotations
 
 import json
@@ -8,6 +8,8 @@ import os
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+
+import canal_mensajes
 
 CANALES = ("principal", "general", "audiovisual", "contactos")
 MEDIOS = ("telegram", "bot-a1", "astraura", "metagenesis", "antigravity", "codex", "mac")
@@ -110,6 +112,20 @@ def resumir(tabla: List[Dict[str, str]]) -> Dict[str, int]:
         cuenta[fila["estado"]] = cuenta.get(fila["estado"], 0) + 1
     return cuenta
 
+def _avisar_accesos(tabla: List[Dict[str, str]]) -> None:
+    """Envía avisos técnicos al Mando para accesos que fallan o no son comprobables."""
+    problemas = [f for f in tabla if f["estado"] in ("no puede", "no comprobable")]
+    if not problemas:
+        return
+    lineas = ["Accesos: %d problema(s) detectado(s)" % len(problemas)]
+    for p in problemas[:5]:
+        lineas.append("  • %s × %s: %s (%s)" % (p["canal"], p["medio"], p["estado"], p["motivo"][:80]))
+    if len(problemas) > 5:
+        lineas.append("  … y %d más" % (len(problemas) - 5))
+    tarjeta = canal_mensajes.aviso_tecnico("\n".join(lineas))
+    canal_mensajes.enviar(tarjeta)
+
+
 def main() -> int:
     tabla = evaluar(sondear())
     destino = ruta_salida()
@@ -117,6 +133,7 @@ def main() -> int:
     destino.write_text(json.dumps(
         {"canales": list(CANALES), "medios": list(MEDIOS), "tabla": tabla,
          "resumen": resumir(tabla)}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _avisar_accesos(tabla)
     print("Tabla canal × medio → %s" % destino)
     for f in tabla:
         print("%-12s %-12s %-15s %s" % (f["canal"], f["medio"], f["estado"], f["motivo"]))
