@@ -1,8 +1,12 @@
 """Pruebas para la puerta condicional de Python (p321Jc)."""
 
+import contextlib
+import importlib
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -10,9 +14,6 @@ from unittest import mock
 ENJAMBRE_DIR = os.path.dirname(os.path.abspath(__file__))
 if ENJAMBRE_DIR not in sys.path:
     sys.path.insert(0, ENJAMBRE_DIR)
-
-import contextlib
-import importlib
 
 enjambre = importlib.import_module("starseed-enjambre")
 
@@ -615,6 +616,46 @@ class TestSinPytestEsUnFalloDelMedio(unittest.TestCase):
         self.assertTrue(enjambre._usa_pytest(["python3", "-m", "pytest", "scripts/enjambre", "-q"]))
         self.assertFalse(enjambre._usa_pytest(["python3", "-m", "unittest", "-q", "a.py"]))
         self.assertFalse(enjambre._usa_pytest(["python3", "-c", "print(1)", "-m"]))
+
+
+class TestLaPuertaPythonEsperaSuTurnoPesado(unittest.TestCase):
+    """(VGR120919) La puerta de Python corría SUS pruebas sin el turno pesado.
+
+    El 09-12 cuatro tareas (BIB1201Bb-d2, CAN1130G, EFI1205B, VGR-120712-4d000b) murieron con
+    «TIMEOUT 600s» en la Mac. tsc y vitest comparten `SEM_PESADO`/`cerrojo("pesado")`, pero
+    `_puerta_python` nació después (DIR1205B) y se quedó fuera del turno: sus pytest corrían a la
+    vez que otro tsc/vitest. Con 8 GB, dos puertas pesadas a la vez no caben y la que llega
+    después agota su plazo. Aquí se ve el contrato: dos puertas de Python no solapan su orden.
+    """
+
+    def test_dos_puertas_python_no_corren_sus_pruebas_a_la_vez(self):
+        with _arbol({"scripts/puente/x.py": "", "scripts/puente/test_x.py": ""}) as wt:
+            candado = threading.Lock()
+            dentro = {"ahora": 0, "maximo": 0}
+
+            def sh_falso(orden, cwd=None, timeout=120, env=None, log=None):
+                with candado:
+                    dentro["ahora"] += 1
+                    dentro["maximo"] = max(dentro["maximo"], dentro["ahora"])
+                time.sleep(0.4)
+                with candado:
+                    dentro["ahora"] -= 1
+                return 0, "Ran 1 test in 0.001s\nOK"
+
+            def correr():
+                enjambre._puerta_python(wt, tid="t")
+
+            with mock.patch.object(enjambre, "_tocados_por_la_tarea", return_value=["scripts/puente/x.py"]), \
+                    mock.patch.object(enjambre, "sh", side_effect=sh_falso), \
+                    mock.patch.object(enjambre, "_hay_pytest", return_value=True), \
+                    mock.patch.object(enjambre, "cerrojo", lambda *a, **k: contextlib.nullcontext()):
+                hilos = [threading.Thread(target=correr) for _ in range(2)]
+                for hilo in hilos:
+                    hilo.start()
+                for hilo in hilos:
+                    hilo.join(20)
+
+        self.assertEqual(dentro["maximo"], 1, "las dos puertas de Python corrieron sus pruebas a la vez")
 
 
 if __name__ == "__main__":
