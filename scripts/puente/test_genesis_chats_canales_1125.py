@@ -1,4 +1,4 @@
-"""DIR1125W: los canales General y Audiovisual llegan al espejo de Astraura › Genesis."""
+"""DIR1125W: los canales General, Audiovisual y Contactos llegan al espejo de Astraura › Genesis."""
 import json
 import os
 import sys
@@ -9,8 +9,12 @@ import genesis_chats_logica as L  # noqa: E402
 
 def test_cada_canal_va_a_una_fuente_que_la_mac_puede_escribir():
     destinos = {n: f for n, _p, f in L.CANALES_ESPEJO}
-    assert destinos == {"general": "puente:hermes-avisos", "audiovisual": "direccion:audiovisual"}
-    assert all(f in L.FUENTES or f == "direccion:audiovisual" for f in destinos.values())
+    assert destinos == {
+        "general": "puente:hermes-avisos",
+        "audiovisual": "direccion:audiovisual",
+        "contactos": "direccion:contactos",
+    }
+    assert all(f in L.FUENTES for f in destinos.values())
     assert "puente:peticiones" not in destinos.values()
 
 
