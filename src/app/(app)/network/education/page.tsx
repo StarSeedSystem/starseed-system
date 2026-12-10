@@ -42,7 +42,7 @@ import { TopicGraph } from "@/components/education/topic-graph";
 import { StudyHub } from "@/components/education/study/study-hub";
 import { builtinTree, type EduTreeNode } from "@/lib/education/curriculum";
 import { MentorMatchWidget } from "@/components/dashboard/widgets/gen4/mentor-match-widget";
-import { BadgesPanel } from "@/components/badges/badges-panel";
+import BadgesPanel from "@/components/badges/badges-panel";
 
 
 function CourseCard({ course, className }: { course: (typeof courses)[0], className?: string }) {
