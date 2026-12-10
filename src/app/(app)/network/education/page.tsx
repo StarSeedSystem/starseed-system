@@ -22,6 +22,11 @@ import {
     GraduationCap,
     LibraryBig,
     ArrowUpRight,
+    Award,
+    Cpu,
+    Globe,
+    Languages,
+    Sparkles,
 } from "lucide-react";
 import { SectionHeader } from "@/components/network/section-header";
 import { SectionPostsFeed } from "@/components/network/section-posts-feed";
@@ -36,6 +41,8 @@ import { SystemShowcase } from "@/components/showcase/SystemShowcase";
 import { TopicGraph } from "@/components/education/topic-graph";
 import { StudyHub } from "@/components/education/study/study-hub";
 import { builtinTree, type EduTreeNode } from "@/lib/education/curriculum";
+import { MentorMatchWidget } from "@/components/dashboard/widgets/gen4/mentor-match-widget";
+import { BadgesPanel } from "@/components/badges/badges-panel";
 
 
 function CourseCard({ course, className }: { course: (typeof courses)[0], className?: string }) {
@@ -433,6 +440,70 @@ export default function EducationPage() {
         <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
     </Link>
 
+    {/* Enlaces rápidos a las herramientas de Educación */}
+    <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+            href="/wiki"
+            className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-br from-cyan-500/[0.06] to-transparent p-4 backdrop-blur transition-all hover:border-cyan-400/40"
+        >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
+                <BookOpen className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Wiki neuronal</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                    Base de conocimiento viva con wikilinks, mantenida por Astraura.
+                </span>
+            </span>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+        <Link
+            href="/laboratorio"
+            className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-br from-purple-500/[0.06] to-transparent p-4 backdrop-blur transition-all hover:border-purple-400/40"
+        >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-500/40 bg-purple-500/10 text-purple-300">
+                <Cpu className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Laboratorio</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                    Banco de pruebas de la IA fásica de Astraura (genoma 9 capas).
+                </span>
+            </span>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+        <Link
+            href="/habilidades"
+            className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-br from-fuchsia-500/[0.06] to-transparent p-4 backdrop-blur transition-all hover:border-fuchsia-400/40"
+        >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300">
+                <Sparkles className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Habilidades</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                    Skills, Tools, MCP y conexiones unificadas en un hub.
+                </span>
+            </span>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+        <Link
+            href="/traductor"
+            className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-br from-emerald-500/[0.06] to-transparent p-4 backdrop-blur transition-all hover:border-emerald-400/40"
+        >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+                <Languages className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Traductor</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                    Texto, conversación y paquetes offline con motores locales.
+                </span>
+            </span>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+    </div>
+
     {/* Red de Conocimiento (Módulo 3) — enlace + explicación de cómo se conecta con cursos/temas */}
     <div className="mb-6 space-y-6">
       <ConocimientoCard />
@@ -440,11 +511,13 @@ export default function EducationPage() {
     </div>
 
     <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-8 h-auto">
             <TabsTrigger value="network" className="px-2 sm:px-5 text-[clamp(0.7rem,2.2vw,0.875rem)] whitespace-normal sm:whitespace-nowrap leading-tight py-2">Red de Categorías</TabsTrigger>
             <TabsTrigger value="themes" className="px-2 sm:px-5 text-[clamp(0.7rem,2.2vw,0.875rem)] whitespace-normal sm:whitespace-nowrap leading-tight py-2">Red de Temas</TabsTrigger>
             <TabsTrigger value="conocimiento" className="px-2 sm:px-5 text-[clamp(0.7rem,2.2vw,0.875rem)] whitespace-normal sm:whitespace-nowrap leading-tight py-2">Mapa del Conocimiento</TabsTrigger>
             <TabsTrigger value="estudio" className="px-2 sm:px-5 text-[clamp(0.7rem,2.2vw,0.875rem)] whitespace-normal sm:whitespace-nowrap leading-tight py-2">Estudio con Aurora</TabsTrigger>
+            <TabsTrigger value="mentoria" className="px-2 sm:px-5 text-[clamp(0.7rem,2.2vw,0.875rem)] whitespace-normal sm:whitespace-nowrap leading-tight py-2">Mentoría</TabsTrigger>
+            <TabsTrigger value="insignias" className="px-2 sm:px-5 text-[clamp(0.7rem,2.2vw,0.875rem)] whitespace-normal sm:whitespace-nowrap leading-tight py-2">Insignias</TabsTrigger>
             <TabsTrigger value="featured" className="px-2 sm:px-5 text-[clamp(0.7rem,2.2vw,0.875rem)] whitespace-normal sm:whitespace-nowrap leading-tight py-2">Contenido Destacado</TabsTrigger>
             <TabsTrigger value="posts" className="px-2 sm:px-5 text-[clamp(0.7rem,2.2vw,0.875rem)] whitespace-normal sm:whitespace-nowrap leading-tight py-2">Publicaciones</TabsTrigger>
         </TabsList>
@@ -475,6 +548,36 @@ export default function EducationPage() {
 
         <TabsContent value="estudio" className="mt-6 animate-in fade-in-50 duration-500">
             <StudyHub />
+        </TabsContent>
+
+        <TabsContent value="mentoria" className="mt-6 animate-in fade-in-50 duration-500">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline text-2xl flex items-center gap-2"><GraduationCap className="text-amber-400" /> Mentoría Híbrida</CardTitle>
+                    <CardDescription>
+                        Mentoría humana + IA: tus contactos con relación «Mentoría» y Aurora como Mentora Sabia en Educación.
+                        Marca contactos como mentores en Contactos y actívalos aquí. La mentora IA siempre está disponible.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <MentorMatchWidget />
+                </CardContent>
+            </Card>
+        </TabsContent>
+
+        <TabsContent value="insignias" className="mt-6 animate-in fade-in-50 duration-500">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline text-2xl flex items-center gap-2"><Award className="text-yellow-400" /> Árbol del Mérito · Insignias</CardTitle>
+                    <CardDescription>
+                        El mérito en StarSeed se reconoce con insignias. Cada insignia acredita una forma de participación
+                        —crear, construir, enseñar, gobernar, mediar, verificar— y desbloquea capacidades y reputación.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <BadgesPanel />
+                </CardContent>
+            </Card>
         </TabsContent>
 
         <TabsContent value="featured" className="mt-6">
