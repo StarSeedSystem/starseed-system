@@ -123,6 +123,7 @@ import { articles, courses, files } from "@/lib/data";
 import { samplePages } from "@/data/sample-entities";
 import { ReferenciasPanel } from '@/components/library/referencias/referencias-panel';
 import { CapaProduccionView } from '@/components/library/capa-produccion-view';
+import { CapasCuentaPanel } from '@/components/library/capas-cuenta-panel';
 
 // ── Interconexión aditiva (Módulo 8) ──
 import { useSavedLibrary, type SavedResource } from "@/lib/library-store";
@@ -1856,6 +1857,7 @@ function LibraryContent() {
 
         {/* MI BIBLIOTECA — personal */}
         <TabsContent value="personal" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
+          <CapasCuentaPanel />
           <CapaProduccionView initialRuta={rutaParam} initialArchivo={archivoParam} />
           {capaParam !== "produccion-starseed" && (
             <>
