@@ -538,6 +538,8 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
     retirados = MODELOS_RETIRADOS if retirados is None else (retirados or {})
     vivos = [str(m).strip() for m in (modelos or []) if str(m).strip() and not es_retirado(str(m).strip(), retirados)]
     retirados_ids = sorted({str(k).strip() for k in retirados if isinstance(k, str) and k.strip()})
+    # En models.json los ids NO llevan prefijo de proveedor (ej: «z-ai/glm-5.3», no «nvidia/z-ai/glm-5.3»).
+    retirados_ids_sin_prefijo = [rid.split("/", 1)[1] if "/" in rid else rid for rid in retirados_ids]
     # El id que va en el models.json de Pi es el modelo sin el prefijo de proveedor:
     # «nvidia/minimaxai/minimax-m3.1-flash» → «minimaxai/minimax-m3.1-flash».
     ids = [m.split("/", 1)[1] if "/" in m else m for m in vivos if m.split("/", 1)[0].lower() == "nvidia"]
@@ -551,7 +553,7 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
         "prov = d.setdefault('providers', {})",
         "nv = prov.setdefault('nvidia', {})",
         "nv['models'] = [{'id': _id} for _id in %r]" % (ids,),
-        "retirados = %r" % (retirados_ids,),
+        "retirados = %r" % (retirados_ids_sin_prefijo,),
         "for bloque in list(prov.values()):",
         "    if isinstance(bloque, dict) and isinstance(bloque.get('models'), list):",
         "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados)]",
@@ -559,5 +561,5 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
         "json.dump(d, open(p, 'w', encoding='utf-8'), indent=2)",
         "print('models.json actualizado:', len(nv.get('models') or []), 'modelo(s) nvidia')",
     ]
-    script = "python3 -c \"" + "\\n".join(lineas).replace('"', '\\"') + "\""
+    script = "python3 -c \"" + "\n".join(lineas).replace('"', '\\"') + "\""
     return [cli, "vm", "run", "--thread", str(hilo), script]
