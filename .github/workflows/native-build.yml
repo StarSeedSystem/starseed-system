@@ -688,17 +688,27 @@ jobs:
           fi
           echo "✓ AppImage es ELF válido"
 
-          # 2. Extraer y validar AppRun.wrapped
+          # 2. Extraer y validar AppRun.wrapped dentro de TMPDIR (--appimage-extract siempre extrae en CWD)
           TMPDIR=$(mktemp -d)
           trap 'rm -rf "$TMPDIR"' EXIT
-          if ! "$APPIMAGE" --appimage-extract usr/bin/AppRun.wrapped >"$TMPDIR/extract.log" 2>&1; then
-            echo "::error::Falló la extracción de AppRun.wrapped del AppImage"
-            cat "$TMPDIR/extract.log"
-            exit 1
+          APPIMAGE_ABS="$(realpath "$APPIMAGE")"
+          if ! (cd "$TMPDIR" && "$APPIMAGE_ABS" --appimage-extract usr/bin/AppRun.wrapped >extract.log 2>&1); then
+            (cd "$TMPDIR" && "$APPIMAGE_ABS" --appimage-extract >>extract.log 2>&1) || {
+              echo "::error::Falló la extracción de AppRun.wrapped del AppImage"
+              cat "$TMPDIR/extract.log"
+              exit 1
+            }
           fi
-          APPrun="$TMPDIR/squashfs-root/usr/bin/AppRun.wrapped"
-          if [ ! -f "$APPrun" ]; then
+          APPrun=""
+          for cand in "$TMPDIR/squashfs-root/usr/bin/AppRun.wrapped" "$TMPDIR/squashfs-root/AppRun.wrapped" "$TMPDIR/squashfs-root/AppRun"; do
+            if [ -f "$cand" ]; then
+              APPrun="$cand"
+              break
+            fi
+          done
+          if [ -z "$APPrun" ]; then
             echo "::error::AppRun.wrapped no encontrado tras extracción"
+            find "$TMPDIR/squashfs-root" -maxdepth 3 2>/dev/null || true
             exit 1
           fi
           if ! head -c4 "$APPrun" | od -An -tx1 | grep -q "7f 45 4c 46"; then
@@ -881,7 +891,38 @@ jobs:
         run: echo "version=$(node -p "require('./tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
       - name: Inicializar Android
         working-directory: native
-        run: cargo tauri android init ${{ steps.cfg.outputs.flag }}
+        shell: bash
+        run: |
+          if [ -d src-tauri/gen/android ] && [ ! -f src-tauri/gen/android/gradlew ]; then
+            rm -rf "$RUNNER_TEMP/gen-android-nfc"
+            mkdir -p "$RUNNER_TEMP/gen-android-nfc"
+            cp -R src-tauri/gen/android/. "$RUNNER_TEMP/gen-android-nfc/"
+            rm -rf src-tauri/gen/android
+          fi
+          cargo tauri android init ${{ steps.cfg.outputs.flag }}
+          if [ -d "$RUNNER_TEMP/gen-android-nfc/app/src/main/java/app/starseed/nativa" ]; then
+            mkdir -p src-tauri/gen/android/app/src/main/java/app/starseed/nativa
+            cp -R "$RUNNER_TEMP/gen-android-nfc/app/src/main/java/app/starseed/nativa/." src-tauri/gen/android/app/src/main/java/app/starseed/nativa/
+          fi
+          if [ -f "$RUNNER_TEMP/gen-android-nfc/app/src/main/res/xml/starseed_apdu_service.xml" ]; then
+            mkdir -p src-tauri/gen/android/app/src/main/res/xml
+            cp "$RUNNER_TEMP/gen-android-nfc/app/src/main/res/xml/starseed_apdu_service.xml" src-tauri/gen/android/app/src/main/res/xml/starseed_apdu_service.xml
+          fi
+          if [ "${{ matrix.system }}" = "os" ] && [ -f src-tauri/gen/android/app/src/main/AndroidManifest.xml ]; then
+            node -e '
+              const fs = require("fs");
+              const p = "src-tauri/gen/android/app/src/main/AndroidManifest.xml";
+              let m = fs.readFileSync(p, "utf8");
+              if (!m.includes("android.permission.NFC")) {
+                m = m.replace("<application", "    <uses-permission android:name=\"android.permission.NFC\" />\n\n    <application");
+              }
+              if (!m.includes("app.starseed.nativa.HceStarSeed")) {
+                const nfc = `\n        <provider\n            android:name="app.starseed.nativa.ArranqueNfc"\n            android:authorities="\${applicationId}.starseed-nfc"\n            android:exported="false"\n            android:initOrder="60" />\n        <service\n            android:name="app.starseed.nativa.HceStarSeed"\n            android:exported="true"\n            android:permission="android.permission.BIND_NFC_SERVICE">\n            <intent-filter>\n                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />\n            </intent-filter>\n            <meta-data\n                android:name="android.nfc.cardemulation.host_apdu_service"\n                android:resource="@xml/starseed_apdu_service" />\n        </service>\n`;
+                m = m.replace("</application>", nfc + "    </application>");
+              }
+              fs.writeFileSync(p, m);
+            '
+          fi
       # (2026-09-25) Los iconos van DESPUÉS de `android init`: `tauri icon` escribe los de
       # Android dentro de gen/android, y antes de init esa carpeta no existe. Por eso los APK
       # de v0.2.0 salieron con el icono por defecto de Tauri en vez del logo de StarSeed.
@@ -1180,8 +1221,8 @@ jobs:
         run: |
           # Obtener los jobs de build-desktop para este run
           JOBS=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" --jq '.jobs[] | select(.name | startswith("os · ")) | {name: .name, conclusion: .conclusion}')
-          echo "$JOBS" | jq -s 'map(select(.conclusion == "success") | .name | sub("os · "; "")) | unique' > plataformas_ok.json
-          PLATS=$(cat plataformas_ok.json)
+          PLATS=$(echo "$JOBS" | jq -sc 'map(select(.conclusion == "success") | .name | sub("os · "; "")) | unique')
+          printf '%s\n' "$PLATS" > plataformas_ok.json
           echo "plataformas=$PLATS" >> "$GITHUB_OUTPUT"
           echo "Plataformas que compilaron OK: $PLATS"
       - name: Publicar latest-prueba.json y quitar lo de pruebas anteriores

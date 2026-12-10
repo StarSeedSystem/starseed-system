@@ -307,18 +307,18 @@ PROTOCOLO_COMPACTO = (
 )
 
 ORDEN = {
-    "escritor": ("estilo", "reglas", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "revisor": ("estilo", "reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
-    "analista": ("estilo", "reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
-    "supervisor": ("estilo", "reglas", "protocolo", "herramientas", "nube", "area", "relevo", "archivos", "manifiesto", "recuerdos"),
-    "subagente": ("estilo", "reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "manifiesto", "recuerdos"),
-    "investigador-diseno": ("estilo", "reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "investigador-alcance": ("estilo", "reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
-    "sintesis-produccion": ("estilo", "reglas", "salida", "identidad", "protocolo", "herramientas", "produccion", "area", "manifiesto", "recuerdos"),
-    "director-audiovisual": ("estilo", "reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "manifiesto", "recuerdos"),
-    "disenador": ("estilo", "reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "manifiesto", "recuerdos"),
-    "produccion": ("estilo", "reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "manifiesto", "recuerdos"),
-    "diseno": ("estilo", "reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "manifiesto", "recuerdos"),
+    "escritor": ("reglas", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "revisor": ("reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
+    "analista": ("reglas", "area", "protocolo", "herramientas", "archivos", "manifiesto", "recuerdos"),
+    "supervisor": ("reglas", "protocolo", "herramientas", "nube", "area", "relevo", "archivos", "manifiesto", "recuerdos"),
+    "subagente": ("reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "manifiesto", "recuerdos"),
+    "investigador-diseno": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "investigador-alcance": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "manifiesto", "recuerdos"),
+    "sintesis-produccion": ("reglas", "salida", "identidad", "protocolo", "herramientas", "estilo", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "director-audiovisual": ("reglas", "identidad", "protocolo", "herramientas", "estilo", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "disenador": ("reglas", "identidad", "protocolo", "herramientas", "estilo", "produccion", "area", "archivos", "manifiesto", "recuerdos"),
+    "produccion": ("reglas", "identidad", "protocolo", "herramientas", "estilo", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
+    "diseno": ("reglas", "identidad", "protocolo", "herramientas", "estilo", "produccion-starseed", "area", "archivos", "manifiesto", "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -915,15 +915,14 @@ def _recortar(texto, n):
     return (texto[:corte] if corte > n // 2 else texto[:max(0, n - 2)]) + "\n…"
 
 
-def _seccion_estilo():
-    """Sección de la instrucción de sistema común (canal_estilo.py · CAN1130E §8).
-
-    Incluye las reglas que todo texto generado para el chat de diseño debe cumplir:
-      - Corrección de nombre (Alex → Maggasukha)
-      - Filtrado de jerga prohibida
-      - Formato Telegram (markdown→HTML, longitud ≤ 600 chars)
-      - Ejemplo antes/después
-    """
+def _seccion_estilo(compacto=False):
+    """Sección de la instrucción de sistema común (canal_estilo.py · CAN1130E §8)."""
+    if compacto:
+        return (
+            "## Estilo de canal (canal_estilo.py · CAN1130E)\n"
+            "- Llama siempre «Maggasukha» (sustituye «Alex»), evita jerga técnica interna "
+            "(" + ", ".join(canal_estilo.PROHIBIDAS[:5]) + "…) y aplica `canal_estilo.para_telegram()` (≤ 600 chars)."
+        )
     lineas = [
         "## Instrucción de sistema común (canal_estilo.py · CAN1130E §8)",
         "",
@@ -947,7 +946,7 @@ def _seccion_estilo():
         "### 5. Uso desde otros módulos",
         "- `scripts/puente/peticiones_telegram.py` usa `canal_estilo.filtrar_nombre`, `canal_estilo.quitar_prohibidas`, `canal_estilo.para_telegram`.",
         "- `scripts/puente/sincronizador_direccion.py` usa los nombres canónicos del registro.",
-        "- `scripts/puente/contexto_agente.py` ahora incluye esta sección en el contexto común de todos los agentes.",
+        "- `scripts/puente/contexto_agente.py` incluye esta sección en los roles de canal, diseño y producción.",
     ]
     return "\n".join(lineas)
 
@@ -982,7 +981,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
     piezas = {
         "reglas": lambda: seccion_reglas(rol, compacto, es_interfaz),
         "protocolo": lambda: seccion_protocolo(rol, compacto),
-        "estilo": lambda: _seccion_estilo(),
+        "estilo": lambda: _seccion_estilo(compacto),
         "herramientas": lambda: seccion_herramientas(rol, existe, compacto),
         "area": lambda: seccion_area(area, areas, raices, existe),
         "relevo": lambda: seccion_relevo(leer(RELEVO)),
