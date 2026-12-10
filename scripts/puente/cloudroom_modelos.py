@@ -225,10 +225,13 @@ def _hasta(valor):
 #: Proveedores propios de Pi en la nube con otro nombre en la salud compartida (la clave es la misma).
 SALUD_PI = {"gemini": "google"}
 
-#: Modelos retirados: id completo (`prov/modelo`) → motivo medido. Los de la config
-#: (`_retirados`, CLR1201Rs) y estos de respaldo salen de los candidatos: un modelo
-#: retirado no se vuelve a probar. Antes era un mapa por proveedor («nvidia»/«xkiro»),
-#: que apartaba a TODOS los modelos de ese proveedor, también a los vivos.
+#: Modelos retirados: id completo del catálogo (`prov/org/modelo`) → motivo medido.
+#: Los de la config (`_retirados`, CLR1201Rs) y estos de respaldo salen de los
+#: candidatos: un modelo retirado no se vuelve a probar. Antes era un mapa por proveedor
+#: («nvidia»/«xkiro»), que apartaba a TODOS los modelos de ese proveedor, también a los vivos.
+#: Formato: "proveedor/org/modelo" (ej: "nvidia/z-ai/glm-5.3"). Para modelos de NIM donde la
+#: organización es "nvidia", el id es "nvidia/nvidia/nemotron-..."; al quitar el prefijo de
+#: proveedor queda "nvidia/nemotron-...", que es el id que usa models.json.
 MODELOS_RETIRADOS = {
     "nvidia/nvidia/nemotron-3-super-120b-a12b": "NIM 404 «Function not found for account» (2026-10-24)",
     "nvidia/moonshotai/kimi-k3": "NIM 410, fin de vida el 2026-10-15",
@@ -290,14 +293,16 @@ def uso_codex(medidores, ahora):
     if isinstance(m.get("extras"), dict) and m["extras"].get("bloqueado"):
         return 100.0
     usos = []
-    for v in m.get("ventanas") if isinstance(m.get("ventanas"), list) else []:
-        pct = v.get("usado_pct") if isinstance(v, dict) else None
-        if isinstance(pct, bool) or not isinstance(pct, (int, float)):
-            continue
-        reinicia = _epoch(v.get("reinicia"))
-        if reinicia is not None and reinicia <= ahora:
-            continue
-        usos.append(float(pct))
+    ventanas = m.get("ventanas")
+    if isinstance(ventanas, list):
+        for v in ventanas:
+            pct = v.get("usado_pct") if isinstance(v, dict) else None
+            if isinstance(pct, bool) or not isinstance(pct, (int, float)):
+                continue
+            reinicia = _epoch(v.get("reinicia"))
+            if reinicia is not None and reinicia <= ahora:
+                continue
+            usos.append(float(pct))
     return max(usos) if usos else None
 
 
@@ -533,16 +538,24 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
     """PURA: `room-cli vm run --thread HILO '<python que reescribe models.json>'`.
 
     Reescribe solo el proveedor «nvidia» de `~/.pi/agent/models.json` con los `modelos` dados
-    («nvidia/<id>» → «<id>») y quita los `retirados` de cualquier proveedor presente. Nunca
-    imprime ni lleva claves: la clave sigue siendo `$NVIDIA_API_KEY` en el fichero del sandbox."""
+    («nvidia/org/modelo» → «org/modelo») y quita los `retirados` de cualquier proveedor presente.
+    Nunca imprime ni lleva claves: la clave sigue siendo `$NVIDIA_API_KEY` en el fichero del sandbox.
+
+    Los ids en models.json NO llevan el prefijo de proveedor (ej: «z-ai/glm-5.3», no «nvidia/z-ai/glm-5.3»).
+    Los retirados vienen como ids completos del catálogo («nvidia/z-ai/glm-5.3»); se les quita el
+    primer componente (el proveedor) para comparar contra models.json."""
     retirados = MODELOS_RETIRADOS if retirados is None else (retirados or {})
     vivos = [str(m).strip() for m in (modelos or []) if str(m).strip() and not es_retirado(str(m).strip(), retirados)]
     retirados_ids = sorted({str(k).strip() for k in retirados if isinstance(k, str) and k.strip()})
-    # En models.json los ids NO llevan prefijo de proveedor (ej: «z-ai/glm-5.3», no «nvidia/z-ai/glm-5.3»).
-    retirados_ids_sin_prefijo = [rid.split("/", 1)[1] if "/" in rid else rid for rid in retirados_ids]
-    # El id que va en el models.json de Pi es el modelo sin el prefijo de proveedor:
-    # «nvidia/minimaxai/minimax-m3.1-flash» → «minimaxai/minimax-m3.1-flash».
-    ids = [m.split("/", 1)[1] if "/" in m else m for m in vivos if m.split("/", 1)[0].lower() == "nvidia"]
+
+    def _sin_prefijo_proveedor(catalogo_id: str) -> str:
+        """Quita el prefijo de proveedor (primer componente) de un id de catálogo.
+        Ej: «nvidia/z-ai/glm-5.3» → «z-ai/glm-5.3»; «nvidia/nvidia/nemotron...» → «nvidia/nemotron...»."""
+        return catalogo_id.split("/", 1)[1] if "/" in catalogo_id else catalogo_id
+
+    retirados_sin_prefijo = [_sin_prefijo_proveedor(rid) for rid in retirados_ids]
+    ids_nvidia = [_sin_prefijo_proveedor(m) for m in vivos if m.split("/", 1)[0].lower() == "nvidia"]
+
     lineas = [
         "import json, os",
         "p = os.path.expanduser('~/.pi/agent/models.json')",
@@ -552,8 +565,8 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
         "    d = {}",
         "prov = d.setdefault('providers', {})",
         "nv = prov.setdefault('nvidia', {})",
-        "nv['models'] = [{'id': _id} for _id in %r]" % (ids,),
-        "retirados = %r" % (retirados_ids_sin_prefijo,),
+        "nv['models'] = [{'id': _id} for _id in %r]" % (ids_nvidia,),
+        "retirados = %r" % (retirados_sin_prefijo,),
         "for bloque in list(prov.values()):",
         "    if isinstance(bloque, dict) and isinstance(bloque.get('models'), list):",
         "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados)]",
@@ -561,5 +574,9 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
         "json.dump(d, open(p, 'w', encoding='utf-8'), indent=2)",
         "print('models.json actualizado:', len(nv.get('models') or []), 'modelo(s) nvidia')",
     ]
+    # "\n".join(...) produce saltos de línea REALES (ASCII 10), no la secuencia literal
+    # de dos caracteres "\n". El .replace('"', '\\"') escapa comillas dobles para que el
+    # script pueda pasarse entre comillas dobles a python3 -c. Al invocarse via
+    # subprocess.run(lista) (sin shell), los saltos de línea se conservan intactos.
     script = "python3 -c \"" + "\n".join(lineas).replace('"', '\\"') + "\""
     return [cli, "vm", "run", "--thread", str(hilo), script]
