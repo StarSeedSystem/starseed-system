@@ -1,0 +1,39 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "EJM1207F",
+   "ola": "EJM1207",
+   "prioridad": "80",
+   "capacidad": "alta",
+   "titulo": "Arreglos para grabar: Política (Ecosistema Político, propuestas y sus estados, Decisiones y Delegación, Programas en vivo, Tabla de datos)",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Lee primero architecture/ejemplos-sistema-1207.md (reglas de la §2, obligatorias). Como EJM1207D, para las funciones de Política de la §1: propuestas en cada estado y en el mapa, una decisión que se ejecuta solo si cumple tiempo, participación y umbral, la delegación líquida, una reunión con su acta y el contador de votos, y la tabla de presupuesto editándose entre dos perfiles. Verifica en localhost con capturas en docs/ejemplos/capturas/. Sin push.",
+   "dependencias_ya_en_main": [
+    "EJM1207C"
+   ]
+  },
+  {
+   "id": "CRD1209F",
+   "ola": "creditos-cloudroom-1209",
+   "titulo": "Cloudroom: aprovechar el agente local gratis antes que gastar cupo",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py",
+    "scripts/puente/test_cloudroom_lanzar.py"
+   ],
+   "depende": [],
+   "prompt": "Cloudroom tiene agentes LOCALES gratis (sin gastar los 100 hilos de la nube del ciclo) además de los de nube. MetaGenesis hoy solo lanza hilos de nube (`cloudroom_lanzar.lanzar`): los locales no se usan nunca. Maggasukha pidió aprovechar todas las capacidades sin gastar crédito de más.\n\nAntes de tocar código, verifica en la app/CLI si `room-cli thread spawn` admite el destino local y con qué flag exacto (no lo inventes: usa `room-cli thread spawn --help` o la documentación de la app; si no hay forma verificable, deja la función desactivada y escribe el motivo en el doc de CRD1209E; no cambies el comportamiento por defecto).\n\nSi existe:\n1) Añade a `cloudroom_lanzar.lanzar` un modo `local` para tareas pequeñas (≤3 archivos, no urgentes) cuando (a) el gobernador de la Mac tenga un trabajador libre y la guardia de disco/memoria no esté en rojo, (b) la tarea no necesite sobrevivir al cierre del portátil, y (c) la app ya esté abierta. Los hilos locales cuentan 0 del cupo de nube; anótalo en la fila (`medio: \"cloudroom-local\"`, `gasto: 0`) y en `progreso.json` (`medio` distinto para que el medidor lo separe).\n2) El reparto debe preferir local solo para esas tareas; las urgentes, grandes o que deban seguir con la Mac apagada siguen yendo a la nube o a la Mac. No subas topes, no saltes la guardia, no lances un segundo orquestador.\n3) El medidor (CRD1209A/B) debe poder distinguir `nube` de `local` en `extras.resumen`; si no lo hiciste allí, añade el campo aquí.\n4) Pruebas en `test_cloudroom_lanzar.py` con dobles: tarea pequeña con hueco → `local`; urgente → no local; guardia roja → no local; sin flag verificado → no local y motivo. Sin red, sin `room-cli` real, sin claves.\n\nArchivos: `scripts/puente/cloudroom_lanzar.py`, `scripts/puente/cloudroom_modelos.py`, `scripts/puente/test_cloudroom_lanzar.py` (máximo 3). Si el flag no existe, toca solo el doc `architecture/cloudroom-aprovechamiento-1209.md` y no cambies código.",
+   "dependencias_ya_en_main": [
+    "CRD1209E"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "EJM1207F",
+   "CRD1209F"
+  ]
+ }
+}
