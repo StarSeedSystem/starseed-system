@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "VGR-120919-9c3301",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: TIMEOUT de una puerta en 4 tareas distintas",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: TIMEOUT de una puerta en 4 tareas distintas.\nTareas afectadas: BIB1201Bb-d2, CAN1130G, EFI1205B, VGR-120712-4d000b.\nEvidencia:\n2026-12-09 15:27:52 EFI1205B reabierta por el director: director: fallo del medio (TIMEOUT 600s: las pruebas de Python no terminaron a tiempo (): reintento sin gastar intento 5/6\n2026-12-09 15:40:48 VGR-120712-4d000b tests python fallan: TIMEOUT 600s: las pruebas de Python no terminaron a tiempo (tiempo agotado, no es un fallo de la tarea); rama ola/VGR-120712-4d000b conservada\n2026-12-09 18:37:20 BIB1201Bb-d2 vitest no terminó (TIMEOUT 600s): la Mac no da abasto, no es un fallo de la tarea; rama ola/BIB1201Bb-d2 conservada\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "VGR-120919-9c3301"
+  ]
+ }
+}
