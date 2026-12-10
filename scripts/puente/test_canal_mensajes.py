@@ -233,6 +233,24 @@ class TestEnrutadoTecnico:
         assert _es_tecnico("Reintento en 5 min")
         assert not _es_tecnico("Guion aprobado, siguiente paso storyboard")
 
+    def test_es_tecnico_detecta_sesiones(self):
+        assert _es_tecnico("Sesión caducada")
+        assert _es_tecnico("Sesiones caídas")
+        assert _es_tecnico("La sesión no responde")
+
+    def test_es_tecnico_detecta_reinicios(self):
+        assert _es_tecnico("Reinicio del sistema")
+        assert _es_tecnico("Reinicios programados")
+
+    def test_es_tecnico_detecta_accesos(self):
+        assert _es_tecnico("Acceso denegado")
+        assert _es_tecnico("Accesos fallidos")
+
+    def test_es_tecnico_detecta_401_y_sin_respuesta(self):
+        assert _es_tecnico("Error 401")
+        assert _es_tecnico("Mac sin respuesta")
+        assert _es_tecnico("Timeout de conexión")
+
     def test_enviar_tecnico_va_a_mando(self):
         t = caso_nuevo(1, "Técnico", "La Mac no responde (puerta 401)", "Idea", "Sig")
         with patch("canal_mensajes.tg") as mock_tg:

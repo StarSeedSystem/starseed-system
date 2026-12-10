@@ -117,6 +117,16 @@ PALABRAS_PROHIBIDAS = {
     "canal3",
     "reintento",
     "reintent",
+    "sesión",
+    "sesion",
+    "sesiones",
+    "reinicio",
+    "reinicios",
+    "acceso",
+    "accesos",
+    "401",
+    "sin respuesta",
+    "timeout",
 }
 
 FORMATOS_NB = {
