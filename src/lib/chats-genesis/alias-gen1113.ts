@@ -26,6 +26,8 @@ export const ALIAS_GEN1113: Readonly<Record<string, { fuente: FuenteEspejo; etiq
     "puente:hermes-avisos": { fuente: "puente:hermes-avisos", etiqueta: "Hermes y avisos" },
     "puente:peticiones": { fuente: "puente:peticiones", etiqueta: "Peticiones y encargos" },
     "puente:avisos-directores": { fuente: "puente:avisos-directores", etiqueta: "Avisos de los directores" },
+    "direccion:audiovisual": { fuente: "direccion:audiovisual", etiqueta: "Producción audiovisual y diseño" },
+    "direccion:contactos": { fuente: "direccion:contactos", etiqueta: "Contactos y difusión" },
 });
 
 /** El id del chat de la dirección: fijo en el código (§2.1, decisión D1). */
@@ -39,10 +41,12 @@ export const PREFIJO_TELEGRAM = "telegram.";
  * GEN1114INT · un solo esquema de ids en la Mac (B, C), el A1 (D) y la web (E, F): el id de un chat mientras la
  * Mac no ha publicado su catálogo. La dirección es `genesis`; un puente, `telegram.<clave de GEN1113>`, el mismo
  * que siembra el registro de la Mac antes de descubrir el bot (al descubrirlo, este id pasa a alias del chat y la
- * Mac lo sigue aceptando como id de ESE chat).
+ * Mac lo sigue aceptando como id de ESE chat). Canales especializados de dirección: `genesis.canal.<canal>`.
  */
 export function idProvisionalDeFuente(f: FuenteEspejo): string {
-    return f === "direccion" ? ID_DIRECCION : `${PREFIJO_TELEGRAM}${f.slice("puente:".length)}`;
+    if (f === "direccion") return ID_DIRECCION;
+    if (f.startsWith("direccion:")) return `${PREFIJO_CANAL}${f.slice("direccion:".length)}`;
+    return `${PREFIJO_TELEGRAM}${f.slice("puente:".length)}`;
 }
 
 /** Todos los nombres con que GEN1113 llamó a cada fuente: van al `alias[]` del chat (§2.3). */
@@ -51,6 +55,8 @@ export const ALIAS_DE_FUENTE: Readonly<Record<FuenteEspejo, readonly string[]>> 
     "puente:hermes-avisos": Object.freeze(["puente:hermes-avisos", "hermes-avisos", "Hermes y avisos"]),
     "puente:peticiones": Object.freeze(["puente:peticiones", "peticiones", "Peticiones y encargos"]),
     "puente:avisos-directores": Object.freeze(["puente:avisos-directores", "avisos-directores", "Avisos de los directores"]),
+    "direccion:audiovisual": Object.freeze(["direccion:audiovisual", "audiovisual", "Producción audiovisual y diseño"]),
+    "direccion:contactos": Object.freeze(["direccion:contactos", "contactos", "Contactos y difusión"]),
 });
 
 /**
@@ -62,6 +68,8 @@ export const DESTINO_DE_FUENTE: Readonly<Record<FuenteEspejo, string>> = Object.
     "puente:hermes-avisos": "Hermes, que puede usar herramientas en tu Mac",
     "puente:peticiones": "las peticiones del A1, que trabajan agentes",
     "puente:avisos-directores": "los avisos de los directores (solo lectura)",
+    "direccion:audiovisual": "el canal de producción audiovisual y diseño en tu Mac",
+    "direccion:contactos": "el canal de contactos y difusión en tu Mac",
 });
 
 /** La fuente de una clave de GEN1113 («hermes-avisos», «puente:hermes-avisos», «Hermes y avisos», «direccion», «mando»…). */

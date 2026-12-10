@@ -285,6 +285,17 @@ describe("fuentes especializadas de la dirección (DIR1125W)", () => {
         expect(fetch).toHaveBeenCalledTimes(1);
     });
 
+    it("acepta 'direccion:contactos' como fuente válida y la pasa a la puerta", async () => {
+        const fetch = vi.fn<FetchLike>(async (url) => {
+            expect(url).toContain("fuente=direccion%3Acontactos");
+            return respuesta(200, { registros: [], cursor: 0, latido: null });
+        });
+        const { c } = cliente(fetch);
+        const r = await c.feed({ fuente: "direccion:contactos" });
+        expect(r.ok).toBe(true);
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
     it("rechaza fuentes desconocidas aunque empiecen por 'direccion:'", async () => {
         const fetch = vi.fn<FetchLike>(async () => respuesta(200, {}));
         const { c } = cliente(fetch);

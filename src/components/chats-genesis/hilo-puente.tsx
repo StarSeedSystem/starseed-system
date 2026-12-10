@@ -199,28 +199,31 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     const chatVisto: ChatVisto | null = firmable ? { id: firmable.id, nombre: firmable.nombre } : null;
     const [info, setInfo] = useState(false);
     const feed = useFeedEspejo(cliente, fuente);
-    // (DIR1125X) El canal Audiovisual (@StarSeed_Design_bot) vive en la Mac (`director/audiovisual.jsonl`); la Mac lo
-    // sube a «direccion» marcado (DIR1125W) porque `puente:peticiones` solo lo escribe el A1. Aquí se juntan las dos.
-    const canalMac = puente === "peticiones" ? "audiovisual" : null;
-    const feedMac = useFeedEspejo(cliente, canalMac ? "direccion" : null);
+    // (DIR1125X) Los canales Audiovisual y Contactos viven en la Mac (`director/audiovisual.jsonl`,
+    // `director/contactos.jsonl`); la Mac los sube a «direccion» marcados (DIR1125W) porque
+    // `puente:peticiones` solo lo escribe el A1. Aquí se juntan las dos (o tres) fuentes.
+    const canalesMac = puente === "peticiones" ? ["audiovisual", "contactos"] : [];
+    const feedMac = useFeedEspejo(cliente, canalesMac.length ? "direccion" : null);
     const registros = useMemo(
         () =>
-            canalMac
+            canalesMac.length
                 ? fusionarFeed(
                       feed.registros,
-                      feedMac.registros.filter((r) => (r as { canalEspecializado?: string }).canalEspecializado === canalMac),
+                      feedMac.registros.filter((r) =>
+                          canalesMac.includes((r as { canalEspecializado?: string }).canalEspecializado ?? ""),
+                      ),
                   ) as RegistroEspejo[]
                 : feed.registros,
-        [canalMac, feed.registros, feedMac.registros],
+        [canalesMac, feed.registros, feedMac.registros],
     );
-    const latido = feed.latido ?? (canalMac ? feedMac.latido : null);
+    const latido = feed.latido ?? (canalesMac.length && feedMac.latido ? feedMac.latido : null);
     const emparejado = aparato?.estado === "emparejado" ? aparato : null;
     const { envios, enviar, quitar } = useEnvios(cliente, emparejado ? emparejado.codigo.split("-")[0] : null);
     const ahora = useAhora(1000);
     const { logRef, compositorRef, pegadoRef, pegado, bajar, alDesplazar } = useTecladoVisible();
     const origen = puente === "peticiones" ? "a1" : "mac";
     // (DIR1125X) Si el A1 no late pero la copia de la Mac sí, la cabecera dice la verdad: «desde la Mac».
-    const origenLatido = canalMac && !feed.latido && feedMac.latido ? "mac" : origen;
+    const origenLatido = canalesMac.length && !feed.latido && feedMac.latido ? "mac" : origen;
     const soloLectura = puente === "avisos-directores";
     const perfilCanal = canalPorPuenteAstraura(puente);
     const ultimo = registros[registros.length - 1];
