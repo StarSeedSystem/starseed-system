@@ -139,6 +139,7 @@ class Tarjeta:
     reply_to_message_id: Optional[int] = None
     inline_keyboard: Optional[list[list[dict[str, str]]]] = None
     disable_web_page_preview: bool = True
+    destino: Optional[str] = None
 
 
 @dataclass
@@ -306,23 +307,36 @@ def respuesta(pregunta: str, respuesta_texto: str) -> Tarjeta:
     return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO))
 
 
+def tecnico(texto: str) -> Tarjeta:
+    """Crea una tarjeta para avisos técnicos que van al canal Mando (no al chat de diseño)."""
+    return Tarjeta(texto=_cortar(_para_html(texto), LIMITE_TEXTO), destino="tecnico")
+
+
 def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
     _limpiar_antiguos(_leer_estado())
     estado = _leer_estado()
     h = _hash_texto(tarjeta.texto)
     if h in estado.hash_enviados:
         return None
-    if _es_no_solicitado(tarjeta):
+
+    if tarjeta.destino == "tecnico":
+        destino = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CHAT)
+    elif chat_id:
+        destino = chat_id
+    elif _es_tecnico(tarjeta.texto):
+        destino = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CHAT)
+    else:
+        destino = CHAT
+
+    # Rate limiting solo para el chat de diseño (no para técnico/Mando)
+    if destino == CHAT and _es_no_solicitado(tarjeta):
         if estado.no_solicitados_hoy >= MAX_NO_SOLICITADOS_DIA:
             _registrar_tecnico(f"Techo de {MAX_NO_SOLICITADOS_DIA} mensajes no solicitados: {tarjeta.texto[:100]}")
             return None
         estado.no_solicitados_hoy += 1
+
     estado.hash_enviados[h] = time.time()
     _guardar_estado(estado)
-
-    destino = chat_id or CHAT
-    if _es_tecnico(tarjeta.texto):
-        destino = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CHAT)
 
     payload: dict[str, Any] = {
         "chat_id": destino,
@@ -405,6 +419,7 @@ __all__ = [
     "no_pude",
     "resumen_dia",
     "respuesta",
+    "tecnico",
     "enviar",
     "editar",
     "foto",

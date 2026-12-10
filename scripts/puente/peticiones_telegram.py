@@ -81,6 +81,7 @@ from canal_mensajes import (
     no_pude,
     resumen_dia,
     respuesta,
+    tecnico,
     Tarjeta,
     _es_tecnico,
 )
@@ -585,6 +586,14 @@ def decir(texto: str, modelo: str = "") -> None:
         enviar(tarjeta)
 
 
+def decir_tecnico(texto: str) -> None:
+    """Envía un aviso técnico al canal Mando (no al chat de diseño).
+    Para: Mac 401, sesiones, reintentos, colas, reinicios, accesos."""
+    texto = _para_telegram(texto)
+    tarjeta = tecnico(texto)
+    enviar(tarjeta)
+
+
 def subir(ruta: str, nombre: str) -> str:
     """Sube notificación al espejo de Genesis (para sintesis_multiformato)."""
     global _puente_instancia
@@ -811,7 +820,7 @@ def _convertir_en_encargo(p: dict[str, Any], motivo: Any = "") -> None:
         texto_encargo=texto,
         motivo_encargo=str(motivo)[:300],
     )
-    decir("No pude con «%s», lo reintento como encargo." % _resumen_peticion(p.get("texto")))
+    decir_tecnico("No pude con «%s», lo reintento como encargo." % _resumen_peticion(p.get("texto")))
 
 
 def reencolar_fallidas() -> int:
@@ -864,9 +873,11 @@ def atender(p: dict[str, Any]) -> None:
     except SesionCaducada:
         # Sin mensaje de caducidad por petición: esperan en silencio y /estado lo explica
         actualizar(p["id"], estado="esperando_sesion", avisada_sesion=True)
+        decir_tecnico("Sesión de NotebookLM caducada para petición %s. Esperando renovación." % p["id"])
     except SesionTransitoria:
         # Error transitorio: reintento silencioso
         actualizar(p["id"], estado="reintentar")
+        decir_tecnico("Error transitorio en petición %s. Reintentando automáticamente." % p["id"])
     except Exception as e:
         log("falló", p["id"], traceback.format_exc()[-1500:])
         if not p.get("convertida_a_encargo"):
@@ -877,18 +888,18 @@ def atender(p: dict[str, Any]) -> None:
                 # Ni siquiera convertir puede perderla: queda en «reintentar» y se avisa igual.
                 log("no pude convertir en encargo:", traceback.format_exc()[-1500:])
                 actualizar(p["id"], estado="reintentar", error=str(e)[:500])
-                decir("Un paso falló y no pude convertir «%s» en encargo; lo reintento en 5 min."
+                decir_tecnico("Un paso falló y no pude convertir «%s» en encargo; lo reintento en 5 min."
                       % _resumen_peticion(p.get("texto")))
             return
         n = int(p.get("reintentos_encargo", 0)) + 1
         resumen = _resumen_peticion(p.get("texto"))
         if n < MAX_REINTENTOS_ENCARGO:
             actualizar(p["id"], estado="reintentar", reintentos_encargo=n, error=str(e)[:500])
-            decir("Sigo sin poder con «%s» (encargo %d/%d). Lo reintento en 5 min."
+            decir_tecnico("Sigo sin poder con «%s» (encargo %d/%d). Lo reintento en 5 min."
                   % (resumen, n, MAX_REINTENTOS_ENCARGO))
         else:
             actualizar(p["id"], estado="fallida", reintentos_encargo=n, error=str(e)[:500])
-            decir("No pude completar «%s» tras %d intentos como encargo: %s"
+            decir_tecnico("No pude completar «%s» tras %d intentos como encargo: %s"
                   % (resumen, MAX_REINTENTOS_ENCARGO, str(e)[:400]))
             # PET1116C: Reportar a salud_directores para autorreparación
             plan = p.get("plan")
@@ -1120,8 +1131,7 @@ def atender_alcance(p: dict[str, Any], plan: dict[str, Any]) -> None:
              f"Usa /alcance para ver pendientes y /approve <id> para aprobar.")
     except Exception as e:
         log("investigación alcance falló", str(e))
-        decir(f"⚠️ Alcance registrado (ID: {hash_id}) pero la investigación falló: {e}\n"
-             f"Se reintentará automáticamente.")
+        decir_tecnico(f"Alcance {hash_id}: investigación falló ({e}). Reintentando automáticamente.")
 
 
 def atender_descartar(p: dict[str, Any], plan: dict[str, Any]) -> None:
@@ -1261,8 +1271,7 @@ def trabajar() -> None:
                 reg = CD.al_buzon(p.get("texto_encargo") or p["texto"], "telegram", p.get("id"),
                                   motivo="24 h sin poder hacerla aquí: %s" % str(p.get("error") or p.get("estado"))[:200])
                 actualizar(p["id"], estado="en_direccion", buzon=reg["id"])
-                decir("No pude con «%s» en 24 h: lo pasé a la dirección de MetaGenesis, que lo hará con sus agentes."
-                      % p["texto"][:120])
+                decir_tecnico("Petición %s: 24 h sin completarse, pasada a dirección de MetaGenesis." % p["id"])
                 continue
             if p.get("estado") == "esperando_sesion" and not sesion_viva():
                 continue
@@ -1328,7 +1337,7 @@ def mantener_sesion() -> None:
                 # Si estaba declarada caducada y ahora vuelve, avisar una sola vez
                 if sesion_declarada_caducada:
                     receta = receta_usada or "refresh"
-                    decir(f"NotebookLM vuelve a estar viva ✓ (reparada por {receta})")
+                    decir_tecnico(f"NotebookLM vuelve a estar viva ✓ (reparada por {receta})")
                     sesion_declarada_caducada = False
                     receta_usada = None
                     hay_trabajo.set()
@@ -1405,7 +1414,7 @@ def _procesar_multiformato_con_degradacion(fecha: str) -> dict[str, Any]:
     
     if not sesion_viva():
         log("NotebookLM caído: aplicando degradación SES1113A")
-        decir("⚠️ NotebookLM no disponible. Generando formatos de texto con modelos gratuitos; audio/vídeo/infografía en cola.")
+        decir_tecnico("NotebookLM no disponible. Generando formatos de texto con modelos gratuitos; audio/vídeo/infografía en cola.")
         return _procesar_multiformato_texto_solo(fecha)
     
     return procesar_sintesis_diaria(fecha=fecha)
@@ -2486,9 +2495,9 @@ def _comando_alcance() -> None:
     try:
         import sys
         sys.path.insert(0, os.path.dirname(__file__))
-        from alcance_aprobacion import _leer_registros
+        import agente_sintesis as AS
     except ImportError:
-        decir("Alcance no disponible.")
+        decir_tecnico("Agente de síntesis no disponible.")
         return
 
     registros = _leer_registros()
@@ -2646,7 +2655,7 @@ def _comando_renovar(sesion: str) -> None:
         sys.path.insert(0, os.path.dirname(__file__))
         import sanador_sesiones as SS
     except ImportError:
-        decir("Sanador de sesiones no disponible.")
+        decir_tecnico("Sanador de sesiones no disponible.")
         return
 
     sanador = SS._crear_sanador_defecto()
@@ -2667,33 +2676,33 @@ def _comando_renovar(sesion: str) -> None:
             "python3 scripts/puente/oracle_nodo.py claves && "
             "python3 scripts/puente/acciones-de-alex.py --verificar google-oauth-alex"
         )
-        decir("\n".join(lineas))
+        decir_tecnico("\n".join(lineas))
         return
 
-    decir(f"🔧 Reparando sesión «{sesion}»...")
+    decir_tecnico(f"Reparando sesión «{sesion}»...")
     resultado = sanador.reparar(sesion)
 
     if resultado.get("ok"):
-        decir(f"✅ Sesión «{sesion}» reparada: {resultado.get('detalle', 'ok')}")
+        decir_tecnico(f"Sesión «{sesion}» reparada: {resultado.get('detalle', 'ok')}")
         return
 
     # Si falló y no es por red, sugerir autoservicio
     if resultado.get("es_red"):
-        decir(f"⏳ Sesión «{sesion}» caída por red. Se reintentará en el próximo ciclo.")
+        decir_tecnico(f"Sesión «{sesion}» caída por red. Se reintentará en el próximo ciclo.")
         return
 
     # Escalado: sugerir navegador_alta para google-alex o Mac
     if sesion == "notebooklm":
-        decir(
-            f"⚠️ No se pudo reparar «{sesion}» automáticamente.\n"
+        decir_tecnico(
+            f"No se pudo reparar «{sesion}» automáticamente.\n"
             f"Intentado: {', '.join(resultado.get('recetas', [])) or 'recetas del sanador'}\n"
             f"Próximo paso: ejecuta en la Mac o desde el bot:\n"
             f"  python3 -m scripts.puente.navegador_alta alta google-alex\n"
             f"  (abre MetaGenesis › Apps Linux e inicia sesión en Google)"
         )
     else:
-        decir(
-            f"⚠️ No se pudo reparar «{sesion}» automáticamente.\n"
+        decir_tecnico(
+            f"No se pudo reparar «{sesion}» automáticamente.\n"
             f"Intentado: {', '.join(resultado.get('recetas', [])) or 'recetas del sanador'}\n"
             f"Revisa los logs en starseed_memory_root/salud/sesiones.jsonl"
         )
@@ -2740,10 +2749,10 @@ def _sintesis_lanzar() -> None:
             else:
                 decir("✅ Ciclo de síntesis completado (sin entrega, puede ser fase de recolección/redacción).")
         else:
-            decir(f"⚠️ Síntesis no entregada: {resultado.get('accion', 'motivo desconocido')}")
+            decir_tecnico(f"Síntesis no entregada: {resultado.get('accion', 'motivo desconocido')}")
     except Exception as e:
         log("Error lanzando síntesis:", traceback.format_exc()[-800:])
-        decir(f"❌ Error lanzando síntesis: {str(e)[:300]}")
+        decir_tecnico(f"Error lanzando síntesis: {str(e)[:300]}")
 
 
 def _sintesis_estado() -> None:
@@ -2836,7 +2845,7 @@ def _sintesis_estado() -> None:
         
     except Exception as e:
         log("Error obteniendo estado de síntesis:", traceback.format_exc()[-800:])
-        decir(f"❌ Error obteniendo estado: {str(e)[:300]}")
+        decir_tecnico(f"Error obteniendo estado de síntesis: {str(e)[:300]}")
 
 
 def _sintesis_contexto() -> None:
@@ -2846,7 +2855,7 @@ def _sintesis_contexto() -> None:
         sys.path.insert(0, os.path.dirname(__file__))
         import contexto_sintesis as CS
     except ImportError:
-        decir("❌ Módulo de contexto de síntesis no disponible.")
+        decir_tecnico("Módulo de contexto de síntesis no disponible.")
         return
     
     raiz = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -2892,7 +2901,7 @@ def _sintesis_contexto() -> None:
         
     except Exception as e:
         log("Error generando contexto de síntesis:", traceback.format_exc()[-800:])
-        decir(f"❌ Error generando contexto: {str(e)[:300]}")
+        decir_tecnico(f"Error generando contexto de síntesis: {str(e)[:300]}")
 
 
 # SIN1116F: Comandos de recomendaciones

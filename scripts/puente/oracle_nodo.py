@@ -576,10 +576,10 @@ class _Cerrojo:
 
 
 def _avisar(texto):
+    """Envía aviso técnico al canal Mando vía canal_mensajes (no al chat de diseño)."""
     try:
-        import director_chat
-
-        director_chat.publicar(texto, de="director-nube", rol="director", tipo="informe")
+        from canal_mensajes import tecnico, enviar
+        enviar(tecnico(texto))
     except Exception:  # noqa: BLE001
         pass
 

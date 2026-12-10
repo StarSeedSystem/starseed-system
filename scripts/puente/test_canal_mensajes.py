@@ -23,6 +23,7 @@ from canal_mensajes import (
     no_pude,
     resumen_dia,
     respuesta,
+    tecnico,
     enviar,
     editar,
     foto,
@@ -243,6 +244,53 @@ class TestEnrutadoTecnico:
             # tg se llama con (metodo, payload) donde payload es el segundo argumento posicional
             payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
             assert payload["chat_id"] == "654321"
+
+    def test_tecnico_plantilla_crea_tarjeta_con_destino_tecnico(self):
+        t = tecnico("La Mac no responde (puerta 401)")
+        assert isinstance(t, Tarjeta)
+        assert t.destino == "tecnico"
+        assert "La Mac no responde" in t.texto
+        assert t.inline_keyboard is None
+
+    def test_enviar_con_destino_tecnico_explicito(self):
+        """Mensaje con destino='tecnico' va a TELEGRAM_MANDO_CHAT_ID aunque no tenga palabras prohibidas."""
+        t = tecnico("Aviso técnico sin palabras prohibidas")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            enviar(t)
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert payload["chat_id"] == "654321"
+
+    def test_enviar_tecnico_no_cuenta_en_limite_no_solicitados(self):
+        """Los mensajes técnicos no cuentan en el límite de 8 no solicitados del chat de diseño."""
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+            # Enviar 10 mensajes técnicos (más del límite de 8)
+            for i in range(10):
+                t = tecnico(f"Técnico {i}")
+                r = enviar(t)
+                assert r is not None, f"Mensaje técnico {i+1} debería enviarse"
+            # Ahora enviar 8 normales al chat de diseño
+            for i in range(8):
+                t = caso_nuevo(1, f"Test{i}", f"Contenido{i}", "Idea", "Sig")
+                r = enviar(t)
+                assert r is not None, f"Mensaje normal {i+1} debería enviarse"
+            # El 9no normal debería bloquearse
+            t = caso_nuevo(1, "Test9", "Contenido9", "Idea", "Sig")
+            r = enviar(t)
+            assert r is None, "El 9no mensaje normal no solicitado debería bloquearse"
+
+    def test_tecnico_corta_a_limite_600(self):
+        texto_largo = "a" * 700
+        t = tecnico(texto_largo)
+        assert len(t.texto) == 600
+        assert t.texto.endswith("…")
+
+    def test_tecnico_escapa_html(self):
+        t = tecnico("<script>alert('xss')</script>")
+        assert "&lt;script&gt;" in t.texto
+        assert "<script>" not in t.texto
 
 
 class TestEditarYFoto:

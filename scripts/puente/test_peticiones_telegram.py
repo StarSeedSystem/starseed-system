@@ -1625,11 +1625,12 @@ def test_uno_o_dos_fallos_de_autenticacion_no_avisan(tmp_path, monkeypatch):
     """1 o 2 fallos de autenticación seguidos no avisan ni llaman al sanador."""
     sanador = MagicMock()
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        llamadas, avisos, esperas = _correr_keepalive(
+        llamadas, avisos, avisos_tecnicos, esperas = _correr_keepalive(
             tmp_path, monkeypatch, [mod.SesionCaducada("expired"), mod.SesionCaducada("expired")]
         )
     assert len(llamadas) == 2
     assert avisos == []
+    assert avisos_tecnicos == []
     assert not sanador.reparar.called
     estado = mod.leer_json(str(tmp_path / "estado.json"), {})
     assert estado["notebooklm"]["fallos_consecutivos"] == 2
@@ -1641,23 +1642,25 @@ def test_tres_fallos_seguidos_llaman_al_sanador_sin_avisar(tmp_path, monkeypatch
     sanador = MagicMock()
     sanador.reparar = MagicMock(return_value="auth refresh")
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        llamadas, avisos, _ = _correr_keepalive(
+        llamadas, avisos, avisos_tecnicos, _ = _correr_keepalive(
             tmp_path, monkeypatch,
             [mod.SesionCaducada("expired")] * 3,
         )
     assert len(llamadas) == 3
     sanador.reparar.assert_called_once_with("notebooklm")
     assert avisos == []
+    assert avisos_tecnicos == []
 
 
 def test_error_transitorio_no_cuenta_como_fallo_ni_avisa(tmp_path, monkeypatch):
     """Un error de red en el keepalive no incrementa fallos ni avisa."""
     sanador = MagicMock()
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        _, avisos, _ = _correr_keepalive(
+        _, avisos, avisos_tecnicos, _ = _correr_keepalive(
             tmp_path, monkeypatch, [mod.SesionTransitoria("sin red")]
         )
     assert avisos == []
+    assert avisos_tecnicos == []
     assert not sanador.reparar.called
     estado = mod.leer_json(str(tmp_path / "estado.json"), {})
     assert estado["notebooklm"]["transitorio"] is True
@@ -1686,13 +1689,13 @@ def test_al_volver_avisa_una_sola_linea_con_la_receta(tmp_path, monkeypatch):
     sanador = MagicMock()
     sanador.reparar = MagicMock(return_value="restaurar storage_state.buena-3")
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        _, avisos, _ = _correr_keepalive(
+        _, avisos, avisos_tecnicos, _ = _correr_keepalive(
             tmp_path, monkeypatch,
             [mod.SesionCaducada("expired")] * 3 + [(0, "ok", "")],
         )
-    assert len(avisos) == 1
-    assert avisos[0].startswith("NotebookLM vuelve a estar viva ✓")
-    assert "restaurar storage_state.buena-3" in avisos[0]
+    assert len(avisos_tecnicos) == 1
+    assert avisos_tecnicos[0].startswith("NotebookLM vuelve a estar viva ✓")
+    assert "restaurar storage_state.buena-3" in avisos_tecnicos[0]
 
 
 def test_estado_explica_que_las_peticiones_esperan_en_silencio(tmp_path, monkeypatch):
@@ -2011,7 +2014,9 @@ def _correr_keepalive(tmp_path, monkeypatch, nb_resultados):
 
     monkeypatch.setattr(mod, "nb", nb_falso)
     avisos = []
+    avisos_tecnicos = []
     monkeypatch.setattr(mod, "decir", avisos.append)
+    monkeypatch.setattr(mod, "decir_tecnico", avisos_tecnicos.append)
     esperas = []
 
     def dormir(segundos):
@@ -2024,18 +2029,18 @@ def _correr_keepalive(tmp_path, monkeypatch, nb_resultados):
         mod.mantener_sesion()
     except KeyboardInterrupt:
         pass
-    return llamadas, avisos, esperas
-
+    return llamadas, avisos, avisos_tecnicos, esperas
 
 def test_uno_o_dos_fallos_de_autenticacion_no_avisan(tmp_path, monkeypatch):
     """1 o 2 fallos de autenticación seguidos no avisan ni llaman al sanador."""
     sanador = MagicMock()
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        llamadas, avisos, esperas = _correr_keepalive(
+        llamadas, avisos, avisos_tecnicos, esperas = _correr_keepalive(
             tmp_path, monkeypatch, [mod.SesionCaducada("expired"), mod.SesionCaducada("expired")]
         )
     assert len(llamadas) == 2
     assert avisos == []
+    assert avisos_tecnicos == []
     assert not sanador.reparar.called
     estado = mod.leer_json(str(tmp_path / "estado.json"), {})
     assert estado["notebooklm"]["fallos_consecutivos"] == 2
@@ -2047,23 +2052,25 @@ def test_tres_fallos_seguidos_llaman_al_sanador_sin_avisar(tmp_path, monkeypatch
     sanador = MagicMock()
     sanador.reparar = MagicMock(return_value="auth refresh")
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        llamadas, avisos, _ = _correr_keepalive(
+        llamadas, avisos, avisos_tecnicos, _ = _correr_keepalive(
             tmp_path, monkeypatch,
             [mod.SesionCaducada("expired")] * 3,
         )
     assert len(llamadas) == 3
     sanador.reparar.assert_called_once_with("notebooklm")
     assert avisos == []
+    assert avisos_tecnicos == []
 
 
 def test_error_transitorio_no_cuenta_como_fallo_ni_avisa(tmp_path, monkeypatch):
     """Un error de red en el keepalive no incrementa fallos ni avisa."""
     sanador = MagicMock()
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        _, avisos, _ = _correr_keepalive(
+        _, avisos, avisos_tecnicos, _ = _correr_keepalive(
             tmp_path, monkeypatch, [mod.SesionTransitoria("sin red")]
         )
     assert avisos == []
+    assert avisos_tecnicos == []
     assert not sanador.reparar.called
     estado = mod.leer_json(str(tmp_path / "estado.json"), {})
     assert estado["notebooklm"]["transitorio"] is True
@@ -2092,13 +2099,13 @@ def test_al_volver_avisa_una_sola_linea_con_la_receta(tmp_path, monkeypatch):
     sanador = MagicMock()
     sanador.reparar = MagicMock(return_value="restaurar storage_state.buena-3")
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        _, avisos, _ = _correr_keepalive(
+        _, avisos, avisos_tecnicos, _ = _correr_keepalive(
             tmp_path, monkeypatch,
             [mod.SesionCaducada("expired")] * 3 + [(0, "ok", "")],
         )
-    assert len(avisos) == 1
-    assert avisos[0].startswith("NotebookLM vuelve a estar viva ✓")
-    assert "restaurar storage_state.buena-3" in avisos[0]
+    assert len(avisos_tecnicos) == 1
+    assert avisos_tecnicos[0].startswith("NotebookLM vuelve a estar viva ✓")
+    assert "restaurar storage_state.buena-3" in avisos_tecnicos[0]
 
 
 def test_estado_explica_que_las_peticiones_esperan_en_silencio(tmp_path, monkeypatch):
@@ -2497,9 +2504,11 @@ def test_fallo_respuesta_se_convierte_en_encargo_y_avisa(tmp_path, monkeypatch):
     p = {"id": 501, "texto": "explica los proyectos", "recibida": time.time(), "estado": "nueva", "intentos": 0}
     _cola_temporal(tmp_path, monkeypatch, [p])
     avisos = []
+    avisos_tecnicos = []
     monkeypatch.setattr(mod, "decir", avisos.append)
+    monkeypatch.setattr(mod, "decir_tecnico", avisos_tecnicos.append)
     monkeypatch.setattr(mod, "interpretar", lambda *a, **k: {"tipo": "respuesta", "fuente": "cuaderno",
-                                                             "drive_id": "", "artefactos": [], "resumen": ""})
+                                                              "drive_id": "", "artefactos": [], "resumen": ""})
 
     def falla(_p):
         raise RuntimeError("modelo caído")
@@ -2511,7 +2520,7 @@ def test_fallo_respuesta_se_convierte_en_encargo_y_avisa(tmp_path, monkeypatch):
     assert cola[0]["convertida_a_encargo"] is True
     assert cola[0]["plan"]["tipo"] == "encargo"
     assert cola[0]["plan"]["frentes"]
-    assert any("lo reintento como encargo" in a for a in avisos)
+    assert any("lo reintento como encargo" in a for a in avisos_tecnicos)
 
 
 def test_planificador_roto_no_pierde_la_peticion(tmp_path, monkeypatch):
@@ -2519,9 +2528,11 @@ def test_planificador_roto_no_pierde_la_peticion(tmp_path, monkeypatch):
     p = {"id": 504, "texto": "desarrolla algo", "recibida": time.time(), "estado": "nueva", "intentos": 0}
     _cola_temporal(tmp_path, monkeypatch, [p])
     avisos = []
+    avisos_tecnicos = []
     monkeypatch.setattr(mod, "decir", avisos.append)
+    monkeypatch.setattr(mod, "decir_tecnico", avisos_tecnicos.append)
     monkeypatch.setattr(mod, "interpretar", lambda *a, **k: {"tipo": "respuesta", "fuente": "cuaderno",
-                                                             "drive_id": "", "artefactos": [], "resumen": ""})
+                                                              "drive_id": "", "artefactos": [], "resumen": ""})
 
     def falla(_p):
         raise RuntimeError("modelo caído")
@@ -2536,7 +2547,7 @@ def test_planificador_roto_no_pierde_la_peticion(tmp_path, monkeypatch):
     assert cola[0]["estado"] == "reintentar"
     assert cola[0]["convertida_a_encargo"] is True
     assert cola[0]["plan"]["frentes"]
-    assert any("lo reintento como encargo" in a for a in avisos)
+    assert any("lo reintento como encargo" in a for a in avisos_tecnicos)
 
 
 def test_convertir_en_encargo_conserva_drive_id_previo(tmp_path, monkeypatch):
@@ -2577,7 +2588,9 @@ def test_reencolar_fallidas_del_director_como_encargos(tmp_path, monkeypatch):
     hecha = {"id": 568779599, "texto": "otra cosa", "recibida": time.time(), "estado": "hecha", "intentos": 1}
     _cola_temporal(tmp_path, monkeypatch, [p1, p2, hecha])
     avisos = []
+    avisos_tecnicos = []
     monkeypatch.setattr(mod, "decir", avisos.append)
+    monkeypatch.setattr(mod, "decir_tecnico", avisos_tecnicos.append)
 
     n = mod.reencolar_fallidas()
     cola = leer_json(mod.COLA, [])
@@ -2592,7 +2605,7 @@ def test_reencolar_fallidas_del_director_como_encargos(tmp_path, monkeypatch):
     assert "Mensajes de difusión y promoción" in texto2
     assert "No envíes nada" in texto2
     assert all(p["plan"]["tipo"] == "encargo" and p["plan"]["frentes"] for p in cola[:2])
-    assert sum("lo reintento como encargo" in a for a in avisos) == 2
+    assert sum("lo reintento como encargo" in a for a in avisos_tecnicos) == 2
 
 
 def test_encargo_convertido_no_se_degrada_a_respuesta_si_faltan_clientes(tmp_path, monkeypatch):
