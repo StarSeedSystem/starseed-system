@@ -134,6 +134,8 @@ def _construir_libro_hilos(nube, registro, progreso, ahora):
             estado = "vivo"
 
         entrego = final in ("traida", "parche")
+        es_local = _es_local(h)
+        gasto = 0 if es_local else 1
 
         libro.append({
             "hilo": hilo_id,
@@ -145,28 +147,56 @@ def _construir_libro_hilos(nube, registro, progreso, ahora):
             "final": final,
             "de_metagenesis": de_metagenesis,
             "entrego": entrego,
-            "gasto": 1,
+            "gasto": gasto,
             "sin_registro": sin_registro,
+            "es_local": es_local,
         })
 
     libro.sort(key=lambda x: x["creado"], reverse=True)
     return libro[:50]
 
 
+def _es_local(hilo):
+    """PURA: ¿el hilo es local (máquina propia, no nube)?"""
+    maquina = hilo.get("machine", hilo.get("machineType", hilo.get("machine_type")))
+    if isinstance(maquina, dict):
+        maquina = maquina.get("type", maquina.get("name"))
+    # Local si no es cloud: executionTarget != "cloud" o machine != "cloud"
+    return not (hilo.get("cloud") is True or str(maquina or "").lower() == "cloud"
+                or str(hilo.get("executionTarget") or "").lower() == "cloud")
+
+
 def _construir_resumen(nube, libro, total_cupo):
-    usados = len(nube)
-    quedan = max(0, (total_cupo or CUPO_GRATIS) - usados)
+    # Separar hilos de nube y locales
+    nube_hilos = [f for f in libro if not f.get("es_local", False)]
+    local_hilos = [f for f in libro if f.get("es_local", False)]
+
+    usados_nube = len(nube_hilos)
+    usados_local = len(local_hilos)
+    usados = usados_nube  # Solo los de nube consumen cupo
+    quedan = max(0, (total_cupo or CUPO_GRATIS) - usados_nube)
+
     entregados = sum(1 for f in libro if f.get("entrego"))
     olvidados = sum(1 for f in libro if f.get("estado") == "olvidado")
     sin_registro = sum(1 for f in libro if f.get("sin_registro"))
 
     por_harness = {}
     por_modelo = {}
+    por_harness_nube = {}
+    por_modelo_nube = {}
+    por_harness_local = {}
+    por_modelo_local = {}
     for f in libro:
         h = f.get("harness", "desconocido")
         m = f.get("modelo", "sin modelo")
         por_harness[h] = por_harness.get(h, 0) + 1
         por_modelo[m] = por_modelo.get(m, 0) + 1
+        if f.get("es_local", False):
+            por_harness_local[h] = por_harness_local.get(h, 0) + 1
+            por_modelo_local[m] = por_modelo_local.get(m, 0) + 1
+        else:
+            por_harness_nube[h] = por_harness_nube.get(h, 0) + 1
+            por_modelo_nube[m] = por_modelo_nube.get(m, 0) + 1
 
     return {
         "usados": usados,
@@ -174,8 +204,14 @@ def _construir_resumen(nube, libro, total_cupo):
         "entregados": entregados,
         "olvidados": olvidados,
         "sin_registro": sin_registro,
+        "usados_nube": usados_nube,
+        "usados_local": usados_local,
         "por_harness": por_harness,
         "por_modelo": por_modelo,
+        "por_harness_nube": por_harness_nube,
+        "por_modelo_nube": por_modelo_nube,
+        "por_harness_local": por_harness_local,
+        "por_modelo_local": por_modelo_local,
     }
 
 
@@ -190,11 +226,16 @@ def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progres
     hilos = lista_hilos if isinstance(lista_hilos, list) else lista_hilos.get("threads", []) if isinstance(lista_hilos, dict) else []
     hilos = [h for h in hilos if isinstance(h, dict)] if isinstance(hilos, list) else []
     ciclo = ahora.astimezone(timezone.utc) - timedelta(days=30)
-    nube = [h for h in hilos if _en_nube(h) and
-            (_fecha(h.get("createdAt", h.get("created_at", h.get("created")))) or
-             _fecha(h.get("startedAt", h.get("started_at")))) and
-            (_fecha(h.get("createdAt", h.get("created_at", h.get("created")))) or
-             _fecha(h.get("startedAt", h.get("started_at")))) >= ciclo]
+
+    def _en_ciclo(h):
+        creado = _fecha(h.get("createdAt", h.get("created_at", h.get("created"))))
+        if creado is None:
+            creado = _fecha(h.get("startedAt", h.get("started_at")))
+        return creado is not None and creado >= ciclo
+
+    nube = [h for h in hilos if _en_nube(h) and _en_ciclo(h)]
+    local = [h for h in hilos if not _en_nube(h) and _en_ciclo(h)]
+    todos_en_ciclo = nube + local  # Para el libro de hilos (ambos tipos)
     uso = estado.get("planUsage") or estado.get("plan_usage") or {}
     uso = uso if isinstance(uso, dict) else {}
     plan_obj = estado.get("plan")
@@ -279,11 +320,11 @@ def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progres
         if clave not in vistos:
             vistos.add(clave)
             agentes.append({"harness": clave[0], "modelo": clave[1]})
-    libro = _construir_libro_hilos(nube, registro or [], progreso or {}, ahora)
+    libro = _construir_libro_hilos(todos_en_ciclo, registro or [], progreso or {}, ahora)
     resumen = _construir_resumen(nube, libro, total)
     extras = {"cuenta": bool(estado.get("account") or estado.get("connected")),
-              "agentes": agentes, "agentes_nube_ciclo": len(nube), "hilos_total": total_hilos,
-              "libro_hilos": libro, "resumen": resumen}
+              "agentes": agentes, "agentes_nube_ciclo": len(nube), "agentes_local_ciclo": len(local),
+              "hilos_total": total_hilos, "libro_hilos": libro, "resumen": resumen}
     if creditos_dict:
         extras["creditos"] = creditos_dict
     return {"id": "cloudroom", "proveedor": "cloudroom", "nombre": "Cloudroom", "tipo": "plan",
