@@ -555,7 +555,7 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
         "retirados = %r" % (retirados_ids,),
         "for bloque in list(prov.values()):",
         "    if isinstance(bloque, dict) and isinstance(bloque.get('models'), list):",
-        "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados)]",
+        "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados_ids)]",
         "os.makedirs(os.path.dirname(p), exist_ok=True)",
         "json.dump(d, open(p, 'w', encoding='utf-8'), indent=2)",
         "print('models.json actualizado:', len(nv.get('models') or []), 'modelo(s) nvidia')",
