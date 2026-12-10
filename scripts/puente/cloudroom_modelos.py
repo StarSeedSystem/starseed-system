@@ -537,7 +537,8 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
     imprime ni lleva claves: la clave sigue siendo `$NVIDIA_API_KEY` en el fichero del sandbox."""
     retirados = MODELOS_RETIRADOS if retirados is None else (retirados or {})
     vivos = [str(m).strip() for m in (modelos or []) if str(m).strip() and not es_retirado(str(m).strip(), retirados)]
-    retirados_ids = sorted({str(k).strip() for k in retirados if isinstance(k, str) and k.strip()})
+    # Los ids en models.json no llevan el prefijo de proveedor: "nvidia/z-ai/glm-5.3" → "z-ai/glm-5.3"
+    retirados_ids = sorted({k.split("/", 1)[1] if "/" in k else k for k in retirados if isinstance(k, str) and k.strip()})
     # El id que va en el models.json de Pi es el modelo sin el prefijo de proveedor:
     # «nvidia/minimaxai/minimax-m3.1-flash» → «minimaxai/minimax-m3.1-flash».
     ids = [m.split("/", 1)[1] if "/" in m else m for m in vivos if m.split("/", 1)[0].lower() == "nvidia"]
@@ -559,5 +560,5 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
         "json.dump(d, open(p, 'w', encoding='utf-8'), indent=2)",
         "print('models.json actualizado:', len(nv.get('models') or []), 'modelo(s) nvidia')",
     ]
-    script = "python3 -c \"" + "\\n".join(lineas).replace('"', '\\"') + "\""
+    script = "python3 -c \"" + "\n".join(lineas).replace('"', '\\"') + "\""
     return [cli, "vm", "run", "--thread", str(hilo), script]
