@@ -110,6 +110,23 @@ def resumir(tabla: List[Dict[str, str]]) -> Dict[str, int]:
         cuenta[fila["estado"]] = cuenta.get(fila["estado"], 0) + 1
     return cuenta
 
+def avisar_fallos(tabla: List[Dict[str, str]]) -> Optional[dict]:
+    """CAN1130G: los accesos que no están «puede» se avisan al Mando, nunca al chat de diseño."""
+    fallos = [f for f in tabla if f.get("estado") != "puede"]
+    if not fallos:
+        return None
+    lineas = ["Accesos del director: %d de %d no están en verde." % (len(fallos), len(tabla))]
+    for f in fallos[:20]:
+        lineas.append("- %s/%s: %s (%s)" % (f.get("canal"), f.get("medio"), f.get("estado"), f.get("motivo")))
+    if len(fallos) > 20:
+        lineas.append("- … y %d más." % (len(fallos) - 20))
+    try:
+        import canal_mensajes as CM
+
+        return CM.aviso_tecnico("\n".join(lineas))
+    except Exception:  # noqa: BLE001
+        return None
+
 def main() -> int:
     tabla = evaluar(sondear())
     destino = ruta_salida()
@@ -117,6 +134,7 @@ def main() -> int:
     destino.write_text(json.dumps(
         {"canales": list(CANALES), "medios": list(MEDIOS), "tabla": tabla,
          "resumen": resumir(tabla)}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    avisar_fallos(tabla)
     print("Tabla canal × medio → %s" % destino)
     for f in tabla:
         print("%-12s %-12s %-15s %s" % (f["canal"], f["medio"], f["estado"], f["motivo"]))

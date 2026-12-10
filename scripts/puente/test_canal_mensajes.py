@@ -23,9 +23,15 @@ from canal_mensajes import (
     no_pude,
     resumen_dia,
     respuesta,
+    aviso_tecnico,
+    aviso_diseno,
     enviar,
     editar,
     foto,
+    DESTINO_DISENO,
+    DESTINO_TECNICO,
+    _chat_mando,
+    _resolver_destino,
     _para_html,
     _cortar,
     _hash_texto,
@@ -243,6 +249,110 @@ class TestEnrutadoTecnico:
             # tg se llama con (metodo, payload) donde payload es el segundo argumento posicional
             payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
             assert payload["chat_id"] == "654321"
+
+    def test_palabras_completas_no_confunden_hola_ni_colaboramos(self):
+        # Antes «hola» contenía «ola» y «colaboramos» contenía «cola».
+        assert not _es_tecnico("Hola, ¿cómo va el guion?")
+        assert not _es_tecnico("Colaboramos en el storyboard del caso #4")
+        assert not _es_tecnico("El vídeo quedó muy bonito")
+        assert _es_tecnico("La cola de tareas se atascó")
+        assert _es_tecnico("La Mac pide 401 otra vez")
+        assert _es_tecnico("La sesión caducó, hay que reiniciar")
+
+    def test_aviso_tecnico_siempre_va_al_mando(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 7}}
+            aviso_tecnico("La Mac no responde")
+            payload = mock_tg.call_args[0][1]
+            assert payload["chat_id"] == "654321"
+
+    def test_aviso_tecnico_sin_mando_no_cae_en_diseno(self, monkeypatch):
+        monkeypatch.delenv("TELEGRAM_MANDO_CHAT_ID", raising=False)
+        monkeypatch.setattr("canal_mensajes.ENV", {})
+        with patch("canal_mensajes.tg") as mock_tg:
+            assert aviso_tecnico("La Mac no responde") is None
+            mock_tg.assert_not_called()
+
+    def test_aviso_diseno_se_queda_aunque_hable_de_tecnico(self, monkeypatch):
+        monkeypatch.setattr("canal_mensajes.CHAT", "123456")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 8}}
+            aviso_diseno("Caso #2: la Mac ya está, sin reiniciar")
+            payload = mock_tg.call_args[0][1]
+            assert payload["chat_id"] == "123456"
+
+    def test_editar_no_autoenruta_tecnico(self, monkeypatch):
+        monkeypatch.setattr("canal_mensajes.CHAT", "123456")
+        t = respuesta("", "La Mac responde 401")
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": True}
+            editar(99, t)
+            payload = mock_tg.call_args[0][1]
+            assert payload["chat_id"] == "123456"
+
+    def test_resolver_destino_respeta_chat_explicito(self):
+        t = respuesta("", "La Mac responde 401")
+        assert _resolver_destino(t, chat_id="999") == "999"
+        assert _chat_mando() == "654321"
+
+
+class TestCasosBloqueadosYPreferencias:
+    """CAN1130G §5: aviso único de caso bloqueado y limpieza de preferencias."""
+
+    def test_avisa_una_sola_vez_y_en_diseno(self, tmp_path, monkeypatch):
+        import datetime
+
+        import peticiones_telegram as PT
+
+        viejo = (datetime.datetime.now() - datetime.timedelta(hours=30)).strftime("%Y-%m-%dT%H:%M:%S")
+        casos = [{"id": "2", "nombre": "Aves", "estado": "trabajo", "actualizado": viejo,
+                  "historial": [{"fecha": viejo, "que": "empezado"}]}]
+        monkeypatch.setattr(PT, "DIR", str(tmp_path))
+        monkeypatch.setattr(PT.CC, "cargar", lambda: casos)
+        dichos = []
+        monkeypatch.setattr(PT, "decir", lambda texto, **kw: dichos.append((texto, kw)))
+        assert PT.avisar_casos_bloqueados(ahora=time.time(), horas=24) == 1
+        assert PT.avisar_casos_bloqueados(ahora=time.time(), horas=24) == 0
+        assert len(dichos) == 1
+        assert "#2" in dichos[0][0] and "⚠️" in dichos[0][0]
+        assert dichos[0][1].get("destino") == DESTINO_DISENO
+
+    def test_caso_reciente_no_avisa(self, tmp_path, monkeypatch):
+        import peticiones_telegram as PT
+
+        ahora = time.time()
+        casos = [{"id": "3", "nombre": "Nuevo", "estado": "trabajo", "actualizado": ahora}]
+        monkeypatch.setattr(PT, "DIR", str(tmp_path))
+        monkeypatch.setattr(PT.CC, "cargar", lambda: casos)
+        dichos = []
+        monkeypatch.setattr(PT, "decir", lambda texto, **kw: dichos.append(texto))
+        assert PT.avisar_casos_bloqueados(ahora=ahora, horas=24) == 0
+        assert dichos == []
+
+    def test_limpia_pedidos_guardados_como_preferencias(self, tmp_path, monkeypatch):
+        import peticiones_telegram as PT
+
+        ruta = tmp_path / "preferencias.json"
+        ruta.write_text(json.dumps(["nombre: Maggasukha", "Crea un vídeo del caso 4 con Blender"]), encoding="utf-8")
+        monkeypatch.setattr(PT, "PREFERENCIAS", str(ruta))
+        assert PT.limpiar_preferencias_mal_guardadas() == 1
+        quedan = json.loads(ruta.read_text(encoding="utf-8"))
+        assert quedan == ["nombre: Maggasukha"]
+
+    def test_limpia_claves_preferencia_n_con_pedidos(self, tmp_path, monkeypatch):
+        import peticiones_telegram as PT
+
+        ruta = tmp_path / "preferencias.json"
+        ruta.write_text(json.dumps({
+            "nombre": "Maggasukha",
+            "preferencia_1": "haz un vídeo del caso 4 con Blender",
+            "tono": "cercano",
+        }), encoding="utf-8")
+        monkeypatch.setattr(PT, "PREFERENCIAS", str(ruta))
+        assert PT.limpiar_preferencias_mal_guardadas() == 1
+        quedan = json.loads(ruta.read_text(encoding="utf-8"))
+        assert "preferencia_1" not in quedan
+        assert quedan["nombre"] == "Maggasukha" and quedan["tono"] == "cercano"
 
 
 class TestEditarYFoto:

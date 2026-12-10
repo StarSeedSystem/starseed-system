@@ -83,6 +83,8 @@ from canal_mensajes import (
     respuesta,
     Tarjeta,
     _es_tecnico,
+    DESTINO_DISENO,
+    DESTINO_TECNICO,
 )
 
 CASA = NB_CASA
@@ -317,6 +319,108 @@ def _guardar_preferencia(clave: str, valor: str) -> None:
     prefs = _leer_preferencias()
     prefs[clave] = valor
     escribir_json(PREFERENCIAS, prefs)
+
+
+def limpiar_preferencias_mal_guardadas() -> int:
+    """CAN1130G: quita de preferencias los pedidos de trabajo que guardó la herramienta
+    provisional (lista o claves `preferencia_n`). Una regla permanente de verdad no se toca:
+    `es_pedido_de_trabajo` devuelve False para ellas."""
+    datos = leer_json(PREFERENCIAS, {})
+    quitados = 0
+    if isinstance(datos, list):
+        nuevas = []
+        for valor in datos:
+            if isinstance(valor, str) and CD.es_pedido_de_trabajo(valor):
+                quitados += 1
+                continue
+            nuevas.append(valor)
+        if quitados:
+            escribir_json(PREFERENCIAS, nuevas)
+    elif isinstance(datos, dict):
+        for clave, valor in list(datos.items()):
+            if (re.fullmatch(r"preferencia_\d+", str(clave))
+                    and isinstance(valor, str) and CD.es_pedido_de_trabajo(valor)):
+                del datos[clave]
+                quitados += 1
+        if quitados:
+            escribir_json(PREFERENCIAS, datos)
+    if quitados:
+        log(f"CAN1130G: quité {quitados} pedido(s) de preferencias mal guardadas")
+    return quitados
+
+
+def _fecha_epoch(valor: Any) -> float:
+    if isinstance(valor, (int, float)):
+        return float(valor)
+    try:
+        return datetime.datetime.strptime(str(valor or "")[:19], "%Y-%m-%dT%H:%M:%S").timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _ultima_actividad(caso: dict[str, Any]) -> float:
+    fechas = [_fecha_epoch(caso.get("actualizado"))]
+    for evento in caso.get("historial") or []:
+        if isinstance(evento, dict):
+            fechas.append(_fecha_epoch(evento.get("fecha")))
+    return max(fechas or [0.0])
+
+
+def avisar_casos_bloqueados(ahora: Optional[float] = None, horas: int = 24) -> int:
+    """CAN1130G §5: si un caso lleva >24 h sin avanzar, avisa UNA vez en el chat de diseño
+    con palabras simples (plantilla ⚠️). No manda nada técnico ni repite el aviso."""
+    ahora = time.time() if ahora is None else float(ahora)
+    ruta = os.path.join(DIR, "casos_bloqueados_avisados.json")
+    avisados = leer_json(ruta, {})
+    if not isinstance(avisados, dict):
+        avisados = {}
+    enviados = 0
+    try:
+        casos = CC.cargar()
+    except Exception as e:  # noqa: BLE001
+        log("CAN1130G: no pude leer los casos:", e)
+        return 0
+    for caso in casos:
+        if not isinstance(caso, dict):
+            continue
+        if str(caso.get("estado") or "") not in ("decides", "trabajo", "espera"):
+            continue
+        numero = str(caso.get("id") or "")
+        if not numero or numero in avisados:
+            continue
+        if ahora - _ultima_actividad(caso) < horas * 3600:
+            continue
+        nombre = str(caso.get("nombre") or "").strip() or "sin nombre"
+        aviso = (
+            f"⚠️ El caso #{numero} «{nombre}» lleva más de {horas} h esperando y sigue vivo. "
+            f"No hace falta nada técnico: cuando puedas, contéstame «#{numero} sí» para seguir "
+            f"o «#{numero} pausa» para dejarlo. No se ha perdido nada."
+        )
+        try:
+            decir(aviso, destino=DESTINO_DISENO)
+        except Exception as e:  # noqa: BLE001
+            log("CAN1130G: no pude avisar del caso bloqueado:", e)
+            continue
+        avisados[numero] = ahora
+        enviados += 1
+    if enviados:
+        escribir_json(ruta, avisados)
+    return enviados
+
+
+_ULTIMO_AVISO_BLOQUEADOS = 0.0
+
+
+def _quizas_avisar_casos_bloqueados() -> None:
+    global _ULTIMO_AVISO_BLOQUEADOS
+    ahora = time.time()
+    if ahora - _ULTIMO_AVISO_BLOQUEADOS < 3600:
+        return
+    _ULTIMO_AVISO_BLOQUEADOS = ahora
+    try:
+        avisar_casos_bloqueados(ahora=ahora)
+    except Exception as e:  # noqa: BLE001
+        log("CAN1130G: aviso de casos bloqueados falló:", e)
 
 
 def _preferencias_para_sistema() -> str:
@@ -571,18 +675,37 @@ def _reflejar_en_mac(direccion: str, texto: str) -> None:
         pass
 
 
-def decir(texto: str, modelo: str = "") -> None:
-    """Envía un mensaje simple usando el nuevo mensajero del canal (plantilla respuesta).
-    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje)."""
-    texto = _para_telegram(texto)
+_RESPUESTA_DISENO = threading.local()
+
+
+def decir(texto: str, modelo: str = "", destino: Optional[str] = None) -> None:
+    """Envía un mensaje simple con el mensajero del canal (plantilla respuesta).
+
+    CAN1130G §10.5: lo técnico (Mac 401, sesiones, reintentos, colas, reinicios, accesos)
+    va al Mando, nunca al chat de diseño. Se decide por el texto ORIGINAL, antes del filtro
+    de voz (que es justo el que quita esas palabras). Una respuesta a un comando pedido se
+    queda en el chat de diseño porque `recibir` marca `_RESPUESTA_DISENO` (hilo local).
+    Divide en envíos de 600 caracteres."""
+    original = str(texto or "")
+    texto = _para_telegram(original)
     if modelo and "— Audiovisual y diseño" not in texto:
         texto = "%s\n\n— Audiovisual y diseño · %s" % (texto, modelo)
+    if destino is None:
+        if getattr(_RESPUESTA_DISENO, "activo", False):
+            destino = DESTINO_DISENO
+        else:
+            destino = DESTINO_TECNICO if _es_tecnico(original) else DESTINO_DISENO
     # Dividir en chunks de 600 caracteres (límite del canal)
     LIMITE = 600
     for i in range(0, max(len(texto), 1), LIMITE):
         chunk = texto[i:i + LIMITE]
         tarjeta = respuesta("", chunk)
-        enviar(tarjeta)
+        # Los dobles de prueba de `enviar` aceptan la tarjeta sola; solo se pide destino
+        # cuando hace falta (técnico al Mando o diseño forzado con palabras técnicas).
+        if destino == DESTINO_TECNICO or (destino == DESTINO_DISENO and _es_tecnico(original)):
+            enviar(tarjeta, destino=destino)
+        else:
+            enviar(tarjeta)
 
 
 def subir(ruta: str, nombre: str) -> str:
@@ -2054,6 +2177,13 @@ def recibir(upd: dict[str, Any]) -> None:
         return
 
     update_id = upd["update_id"]
+    _quizas_avisar_casos_bloqueados()
+
+    # CAN1130G: la respuesta a un comando pedido se queda en el chat donde se pidió,
+    # aunque su texto contenga palabras técnicas (p. ej. /estado habla de sesiones).
+    _RESPUESTA_DISENO.activo = bool(
+        texto.startswith("/") or texto.startswith(("aprobar ", "rechazar ", "ya existe ", "encarga "))
+    )
 
     # Comandos directos: responden inmediatamente, SIN encolar.
     if texto.startswith("/estado"):
@@ -2149,6 +2279,8 @@ def recibir(upd: dict[str, Any]) -> None:
     if respuesta_orden:
         decir(respuesta_orden)
         return
+
+    _RESPUESTA_DISENO.activo = False
 
     # DIS1126A: lo que escribe Maggasukha se refleja en la Mac; luego respuesta corta, condición y modo conjunto
     _registrar_mensaje_audiovisual("entrante", upd, texto)
@@ -3004,6 +3136,11 @@ def main() -> None:
     if not TOKEN or not CHAT:
         raise SystemExit("faltan TELEGRAM_SINTESIS_BOT_TOKEN o TELEGRAM_SINTESIS_CHAT_ID en ~/.starseed/env")
     os.makedirs(SALIDAS, exist_ok=True)
+    # CAN1130G: limpia pedidos que la herramienta provisional guardó como preferencias.
+    try:
+        limpiar_preferencias_mal_guardadas()
+    except Exception as e:  # noqa: BLE001
+        log("CAN1130G: no pude limpiar preferencias:", e)
     # CAN1130B: el registro de casos y el banco de ideas viven en ~/.starseed/peticiones/.
     try:
         if os.path.exists(CC.EXPEDIENTES) or os.path.exists(CC.EXPEDIENTES_VIEJO):

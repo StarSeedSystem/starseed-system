@@ -576,6 +576,14 @@ class _Cerrojo:
 
 
 def _avisar(texto):
+    """CAN1130G: los avisos técnicos del A1 van al Mando (canal general), nunca al de diseño."""
+    try:
+        import canal_mensajes as CM
+
+        if CM.aviso_tecnico(texto):
+            return
+    except Exception:  # noqa: BLE001
+        pass
     try:
         import director_chat
 
