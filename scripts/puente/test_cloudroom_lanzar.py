@@ -730,6 +730,246 @@ class Maquina(unittest.TestCase):
         self.assertTrue(C._prestada(prog, "A"))
 
 
+class ModoLocal(unittest.TestCase):
+    """Pruebas del modo local: tareas pequeñas → máquinas locales (A1, Maggabox, Mac registrada)."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.ordenes = []
+        parches = [mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+                   mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+                   mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+                   mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+                   mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+                   mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+                   mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                       "A": ("cola-x.json", {"id": "A", "titulo": "pequena", "archivos": ["a.py"], "ola": "1024C", "prompt": "haz A"}),
+                       "B": ("cola-x.json", {"id": "B", "titulo": "grande", "archivos": ["a", "b", "c", "d"], "prompt": "haz B"}),
+                       "C": ("cola-x.json", {"id": "C", "titulo": "urgente", "archivos": ["a.py"], "urgente": True, "prompt": "haz C"}),
+                       "D": ("cola-x.json", {"id": "D", "titulo": "persistente", "archivos": ["a.py"], "sobrevive_apagado": True, "prompt": "haz D"}),
+                       "E": ("cola-x.json", {"id": "E", "titulo": "normal", "archivos": ["a.py", "b.py"], "prompt": "haz E"})})]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_es_tarea_pequena_detecta_correctamente(self):
+        # Tarea pequeña (≤3 archivos, no urgente)
+        t = {"id": "A", "archivos": ["a.py", "b.py"], "prompt": "haz algo"}
+        self.assertTrue(C.es_tarea_pequena(t))
+        # Exactamente 3 archivos
+        t = {"id": "B", "archivos": ["a.py", "b.py", "c.py"], "prompt": "haz algo"}
+        self.assertTrue(C.es_tarea_pequena(t))
+        # 4 archivos → no es pequeña
+        t = {"id": "C", "archivos": ["a.py", "b.py", "c.py", "d.py"], "prompt": "haz algo"}
+        self.assertFalse(C.es_tarea_pequena(t))
+        # Urgente → no es pequeña
+        t = {"id": "D", "archivos": ["a.py"], "urgente": True, "prompt": "haz algo"}
+        self.assertFalse(C.es_tarea_pequena(t))
+        t = {"id": "E", "archivos": ["a.py"], "importancia": "critica", "prompt": "haz algo"}
+        self.assertFalse(C.es_tarea_pequena(t))
+        t = {"id": "F", "archivos": ["a.py"], "prioridad": "alta", "prompt": "haz algo"}
+        self.assertFalse(C.es_tarea_pequena(t))
+        # Sobrevive al apagado → es_tarea_pequena no lo verifica (eso lo hace tarea_sobrevive_apagado)
+        t = {"id": "G", "archivos": ["a.py"], "sobrevive_apagado": True, "prompt": "haz algo"}
+        self.assertTrue(C.es_tarea_pequena(t))
+        # Sin archivos → no es pequeña
+        t = {"id": "H", "archivos": [], "prompt": "haz algo"}
+        self.assertFalse(C.es_tarea_pequena(t))
+        t = {"id": "I", "prompt": "haz algo"}
+        self.assertFalse(C.es_tarea_pequena(t))
+
+    def test_tarea_sobrevive_apagado(self):
+        self.assertTrue(C.tarea_sobrevive_apagado({"sobrevive_apagado": True}))
+        self.assertTrue(C.tarea_sobrevive_apagado({"persistente": True}))
+        self.assertFalse(C.tarea_sobrevive_apagado({}))
+        self.assertFalse(C.tarea_sobrevive_apagado({"archivos": ["a.py"]}))
+
+    def test_maquinas_conectadas_prioriza_correctamente(self):
+        datos = [
+            {"name": "maggasukha", "status": "connected", "machineProviderId": None, "platform": "darwin"},
+            {"name": "starseed-a1", "status": "connected", "machineProviderId": "ssh", "platform": "linux"},
+            {"name": "starseed-maggabox", "status": "connected", "machineProviderId": "ssh", "platform": "linux"},
+            {"name": "otra-off", "status": "disconnected", "machineProviderId": "ssh", "platform": "linux"},
+        ]
+        # Sin permitir_mac: solo starseed-maggabox y starseed-a1
+        self.assertEqual(C.maquinas_conectadas(datos), ["starseed-maggabox", "starseed-a1"])
+        # Con permitir_mac: incluye la Mac (darwin)
+        self.assertEqual(C.maquinas_conectadas(datos, permitir_mac=True), ["starseed-maggabox", "starseed-a1", "maggasukha"])
+
+    def test_lanzar_prefiere_local_para_tareas_pequenas(self):
+        """Tarea pequeña con hueco local → se lanza en local (sin gasto nube)."""
+        # Setup: cupo nube > 0, máquina local disponible, app abierta, gobernador OK
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}]}))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps([{"name": "starseed-maggabox", "status": "connected",
+                                              "machineProviderId": "ssh", "platform": "linux"}]))
+            if orden[1:3] == ["thread", "spawn"]:
+                # Verificar que usa --machine starseed-maggabox
+                self.assertIn("--machine", orden)
+                idx = orden.index("--machine")
+                self.assertEqual(orden[idx + 1], "starseed-maggabox")
+                return Hecho(out=json.dumps({"thread": {"id": "h-local-A"}, "environmentId": "e1"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+
+        # Mock app_abierta y mac_tiene_hueco_y_guardia_ok
+        with mock.patch.object(C, "app_cloudroom_abierta", return_value=True), \
+             mock.patch.object(C, "mac_tiene_hueco_y_guardia_ok", return_value=(True, "")):
+            r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli",
+                         priorizar=True)
+        self.assertEqual(r["lanzadas"], ["A"])
+        self.assertEqual(r.get("maquina"), "starseed-maggabox")
+        self.assertEqual(r.get("medio"), C.MEDIO_LOCAL)
+        self.assertEqual(r["modelos"]["A"], "codex/gpt-6-luna")
+        # Verificar que el registro tiene medio=cloudroom-local y gasto=0
+        reg = C.leer_registro()
+        self.assertEqual(reg[0]["medio"], C.MEDIO_LOCAL)
+        self.assertEqual(reg[0]["gasto"], 0)
+
+    def test_lanzar_no_local_si_tarea_urgente(self):
+        """Tarea urgente → no se usa local aunque haya hueco."""
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}]}))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps([{"name": "starseed-maggabox", "status": "connected",
+                                              "machineProviderId": "ssh", "platform": "linux"}]))
+            if orden[1:3] == ["thread", "spawn"]:
+                # Debe usar --machine cloud
+                self.assertIn("--machine", orden)
+                idx = orden.index("--machine")
+                self.assertEqual(orden[idx + 1], "cloud")
+                return Hecho(out=json.dumps({"thread": {"id": "h-cloud-A"}, "environmentId": "e1"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+
+        with mock.patch.object(C, "app_cloudroom_abierta", return_value=True), \
+             mock.patch.object(C, "mac_tiene_hueco_y_guardia_ok", return_value=(True, "")):
+            r = C.lanzar(["C"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli",
+                         priorizar=True)
+        self.assertEqual(r["lanzadas"], ["C"])
+        self.assertEqual(r.get("maquina"), "cloud")
+        self.assertNotEqual(r.get("medio"), C.MEDIO_LOCAL)
+
+    def test_lanzar_no_local_si_guardia_roja(self):
+        """Guardia de disco/memoria en rojo → no se usa local."""
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}]}))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps([{"name": "starseed-maggabox", "status": "connected",
+                                              "machineProviderId": "ssh", "platform": "linux"}]))
+            if orden[1:3] == ["thread", "spawn"]:
+                self.assertIn("--machine", orden)
+                idx = orden.index("--machine")
+                self.assertEqual(orden[idx + 1], "cloud")
+                return Hecho(out=json.dumps({"thread": {"id": "h-cloud-A"}, "environmentId": "e1"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+
+        with mock.patch.object(C, "app_cloudroom_abierta", return_value=True), \
+             mock.patch.object(C, "mac_tiene_hueco_y_guardia_ok", return_value=(False, "guardia de disco activa")):
+            r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli",
+                         priorizar=True)
+        self.assertEqual(r["lanzadas"], ["A"])
+        self.assertEqual(r.get("maquina"), "cloud")
+
+    def test_lanzar_no_local_si_app_cerrada(self):
+        """App Cloudroom cerrada → no se usa local."""
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}]}))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps([{"name": "starseed-maggabox", "status": "connected",
+                                              "machineProviderId": "ssh", "platform": "linux"}]))
+            if orden[1:3] == ["thread", "spawn"]:
+                self.assertIn("--machine", orden)
+                idx = orden.index("--machine")
+                self.assertEqual(orden[idx + 1], "cloud")
+                return Hecho(out=json.dumps({"thread": {"id": "h-cloud-A"}, "environmentId": "e1"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+
+        with mock.patch.object(C, "app_cloudroom_abierta", return_value=False), \
+             mock.patch.object(C, "mac_tiene_hueco_y_guardia_ok", return_value=(True, "")):
+            r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli",
+                         priorizar=True)
+        self.assertEqual(r["lanzadas"], ["A"])
+        self.assertEqual(r.get("maquina"), "cloud")
+
+    def test_lanzar_no_local_si_sin_maquina_conectada(self):
+        """Sin máquinas locales conectadas → usa nube."""
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}]}))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps([]))  # Sin máquinas
+            if orden[1:3] == ["thread", "spawn"]:
+                self.assertIn("--machine", orden)
+                idx = orden.index("--machine")
+                self.assertEqual(orden[idx + 1], "cloud")
+                return Hecho(out=json.dumps({"thread": {"id": "h-cloud-A"}, "environmentId": "e1"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+
+        with mock.patch.object(C, "app_cloudroom_abierta", return_value=True), \
+             mock.patch.object(C, "mac_tiene_hueco_y_guardia_ok", return_value=(True, "")):
+            r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli",
+                         priorizar=True)
+        self.assertEqual(r["lanzadas"], ["A"])
+        self.assertEqual(r.get("maquina"), "cloud")
+
+    def test_lanzar_tarea_grande_va_a_nube(self):
+        """Tarea con >3 archivos → va a nube aunque haya hueco local."""
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}]}))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps([{"name": "starseed-maggabox", "status": "connected",
+                                              "machineProviderId": "ssh", "platform": "linux"}]))
+            if orden[1:3] == ["thread", "spawn"]:
+                self.assertIn("--machine", orden)
+                idx = orden.index("--machine")
+                self.assertEqual(orden[idx + 1], "cloud")
+                return Hecho(out=json.dumps({"thread": {"id": "h-cloud-A"}, "environmentId": "e1"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+
+        # Tarea con 4 archivos
+        tareas_patch = {"A": ("cola-x.json", {"id": "A", "titulo": "grande", "archivos": ["a", "b", "c", "d"],
+                                              "prompt": "haz A", "ola": "1024C"})}
+        with mock.patch.object(C.traer_nube, "_colas_por_id", lambda: tareas_patch), \
+             mock.patch.object(C, "app_cloudroom_abierta", return_value=True), \
+             mock.patch.object(C, "mac_tiene_hueco_y_guardia_ok", return_value=(True, "")):
+            r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli",
+                         priorizar=True)
+        self.assertEqual(r["lanzadas"], ["A"])
+        self.assertEqual(r.get("maquina"), "cloud")
+
+
 class IdPeticion(unittest.TestCase):
     """(1106I) room-cli exige /^[a-zA-Z0-9_-]{1,64}$/ en `--request-id`."""
 
