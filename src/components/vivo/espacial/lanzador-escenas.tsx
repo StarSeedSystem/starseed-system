@@ -34,11 +34,21 @@ export function LanzadorEscenas({ destino }: { destino: "escena" | "xr" }) {
 
     useEffect(() => {
         let vivo = true;
-        void Promise.all([listarEscenasPropias(), listarEscenasCompartidas()]).then(([p, c]) => {
-            if (!vivo) return;
-            setPropias(p);
-            setCompartidas(c);
-        });
+        // Cada lista por su cuenta: si las compartidas tardan o fallan, «Mis salas» no se queda en «Cargando…».
+        void listarEscenasPropias()
+            .then((p) => {
+                if (vivo) setPropias(p);
+            })
+            .catch(() => {
+                if (vivo) setPropias([]);
+            });
+        void listarEscenasCompartidas()
+            .then((c) => {
+                if (vivo) setCompartidas(c);
+            })
+            .catch(() => {
+                if (vivo) setCompartidas([]);
+            });
         return () => {
             vivo = false;
         };
