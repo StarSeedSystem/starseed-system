@@ -965,7 +965,8 @@ def _lanzar_automaticos(
 ) -> list[dict[str, Any]]:
     """PRU1128B: lanza SIN manos las órdenes `prueba-control` de la prueba (el buzón es único: una cada vez).
 
-    No espera el resultado. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), motivo}.
+    No espera el resultado. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), motivo,
+    origen_ap, destino_ap, duracion_ms}.
     """
     salida: list[dict[str, Any]] = []
     for i, o in enumerate(ordenes_direccion(prueba)):
@@ -988,10 +989,17 @@ def _lanzar_automaticos(
         if not (_RE_NOMBRE.match(orden_id) and MIN_DURACION_MS <= dur <= MAX_DURACION_MS and fuente in FUENTES_VALIDAS):
             salida.append({"estado": "omitida", "motivo": "orden no válida (id, duración o fuente)"})
             continue
+        # Esperar a que el buzón esté libre antes de lanzar esta orden
+        if not _esperar_buzon_libre(10.0):
+            salida.append({"estado": "omitida", "motivo": "buzón ocupado: orden anterior no recogida por la app (10 s)"})
+            continue
         caduca = int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None
         resultado = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
-        salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
-                       "texto": f"{o.get('origen')}→{o.get('destino')}"})
+        salida.append({
+            "estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
+            "texto": f"{o.get('origen')}→{o.get('destino')}",
+            "origen_ap": o.get("origen"), "destino_ap": o.get("destino"),
+        })
     return salida
 
 
@@ -1297,6 +1305,22 @@ def _escribir_orden(
     })
 
 
+def _buzon_libre() -> bool:
+    """True si no hay orden.json en el buzón (la app ya recogió la anterior)."""
+    return not (BANCO_DIR / "orden.json").exists()
+
+
+def _esperar_buzon_libre(limite_s: float) -> bool:
+    """Espera a que el buzón esté libre (orden.json recogido por la app)."""
+    fin = time.monotonic() + max(0.0, limite_s)
+    while True:
+        if _buzon_libre():
+            return True
+        if time.monotonic() >= fin:
+            return False
+        time.sleep(0.2)
+
+
 def _dejar_en_buzon(orden: dict[str, Any]) -> Path:
     """Escribe `orden.json` de forma atómica y borra un resultado viejo con el mismo id."""
     BANCO_DIR.mkdir(parents=True, exist_ok=True)
@@ -1343,7 +1367,8 @@ def _esperar_cierre(inicio: datetime, limite_s: float) -> bool:
         time.sleep(min(2.0, max(0.05, resto)))
 
 
-def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | None:
+def _esperar_resultado(resultado: Path, espera_s: float, orden_id: str | None = None) -> dict[str, Any] | None:
+    """Espera el .resultado.json y verifica que pertenece a la orden actual (por id en el contenido)."""
     limite = time.monotonic() + espera_s
     while True:
         if resultado.exists():
@@ -1352,7 +1377,9 @@ def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | Non
             except (OSError, ValueError):
                 datos = None
             if isinstance(datos, dict):
-                return datos
+                if orden_id is None or datos.get("id") == orden_id:
+                    return datos
+                # Resultado de otra orden: esperar al nuestro
         if time.monotonic() >= limite:
             return None
         time.sleep(min(0.5, max(espera_s, 0.1) / 10))
@@ -1373,17 +1400,38 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
     if args.fuente not in FUENTES_VALIDAS:
         print(f"fuente no válida: {', '.join(FUENTES_VALIDAS)}.")
         return 1
+    # Esperar a que el buzón esté libre antes de lanzar
+    if not _esperar_buzon_libre(10.0):
+        print("buzón ocupado: la orden anterior no ha sido recogida por la app (10 s)")
+        return 2
     resultado = _escribir_orden(
         args.id, args.origen, args.destino, args.duracion, args.fuente,
         caduca_ms=int((ESPERA_RESULTADO_S + MARGEN_CADUCIDAD_S) * 1000),
     )
-    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S)
+    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S, args.id)
     if datos is None:
         retirada = _retirar_orden(args.id)
         print("sin respuesta de la app de dirección" + (" (orden retirada del buzón)" if retirada else ""))
         return 2
     print(f"{'ok' if datos.get('ok') else 'fallo'}: {datos.get('motivo', '')}")
     return 0 if datos.get("ok") else 1
+
+def _esperar_linea_fin_controlador(
+    inicio: datetime, orden_id: str, controlador_ap: str, limite_s: float
+) -> tuple[str | None, dict[str, dict[str, list[str]]]]:
+    """Espera la línea `prueba-fin` del aparato controlador (propio o espejo en la Mac)."""
+    from catalogo_malla import linea_fin as cm_linea_fin
+    fin = time.monotonic() + max(0.0, limite_s)
+    while True:
+        logs = _recoger_aparatos(inicio, _ahora_utc() + timedelta(seconds=5), [controlador_ap])[0]
+        lineas = [ln for v in logs.get(controlador_ap, {}).values() for ln in v]
+        linea = cm_linea_fin(lineas, ORDEN_PRUEBA_CONTROL, orden_id, "")
+        if linea:
+            return linea, logs
+        if time.monotonic() >= fin:
+            return None, logs
+        time.sleep(min(PASO_LINEA_S, max(0.05, fin - time.monotonic())))
+
 
 def cmd_correr(args: argparse.Namespace) -> int:
     """PRU1128B: empezar + lanzar lo automático + esperar + recoger + evaluar + cerrar, de una vez (< 90 s por defecto)."""
@@ -1401,34 +1449,54 @@ def cmd_correr(args: argparse.Namespace) -> int:
     lanzadas = _empezar(prueba, lanzar=True, duracion=args.duracion, espera_s=args.espera)
     notas: list[str] = []
     sin_ejecutar: list[str] = []
-    hay_que_esperar_cierre = False
-    dur_s = 0.0
+    veredictos_ordenes: list[dict[str, Any]] = []
     for l in lanzadas:
         if l["estado"] != "lanzada":
             notas.append(f"automático no lanzado: {l['motivo']}")
             continue
-        datos = _esperar_resultado(l["resultado"], args.espera)
+        # Esperar .resultado.json (aceptación de la orden)
+        datos = _esperar_resultado(l["resultado"], args.espera, l["orden_id"])
         if datos is None:
             retirada = _retirar_orden(l["orden_id"])
             print(f"  {l['orden_id']}: sin respuesta de la app de dirección en {args.espera:.0f} s"
                   + (" · orden retirada del buzón" if retirada else ""))
             notas.append(f"{l['orden_id']} sin respuesta" + (" (retirada)" if retirada else ""))
             sin_ejecutar.append(l["orden_id"])
-        else:
-            ok = bool(datos.get("ok"))
-            print(f"  {l['orden_id']}: {'ok' if ok else 'fallo'} {datos.get('motivo', '')}")
-            notas.append(f"{l['orden_id']} {'ok' if ok else 'fallo'}")
-            if ok:  # el .resultado.json sale al ACEPTAR la orden: la prueba dura aún `duracion` y su espejo llega tarde
-                hay_que_esperar_cierre = True
-                dur_s = max(dur_s, float(l.get("duracion_ms", 0)) / 1000.0)
-    if args.margen > 0 and hay_que_esperar_cierre:
+            veredictos_ordenes.append({"orden_id": l["orden_id"], "resultado": "sin-dato", "motivo": "la app no recogió la orden"})
+            continue
+        ok = bool(datos.get("ok"))
+        motivo_aceptada = datos.get("motivo", "")
+        print(f"  {l['orden_id']}: {'ok' if ok else 'fallo'} {motivo_aceptada}")
+        notas.append(f"{l['orden_id']} {'ok' if ok else 'fallo'}")
+        if not ok:
+            veredictos_ordenes.append({"orden_id": l["orden_id"], "resultado": "fallo", "motivo": motivo_aceptada})
+            continue
+        # Orden aceptada: esperar el veredicto real del aparato controlador (prueba-fin)
+        controlador = l.get("origen_ap")
+        if not controlador:
+            veredictos_ordenes.append({"orden_id": l["orden_id"], "resultado": "sin-dato", "motivo": "sin controlador identificado"})
+            continue
+        dur_s = float(l.get("duracion_ms", 0)) / 1000.0
         limite = min(dur_s + args.margen, max(0.0, args.presupuesto - (time.monotonic() - t0) - 15.0))
-        if _esperar_cierre(inicio, limite):
-            time.sleep(min(3.0, args.margen))  # lo que el espejo trae junto al cierre
-            print("  cierre de la prueba visto en el registro de la Mac")
+        if limite <= 0:
+            veredictos_ordenes.append({"orden_id": l["orden_id"], "resultado": "sin-dato", "motivo": "presupuesto agotado"})
+            continue
+        linea_fin, _ = _esperar_linea_fin_controlador(inicio, l["orden_id"], controlador, limite)
+        if linea_fin:
+            # Extraer resultado y motivo de la línea
+            import re
+            m = re.search(r"prueba-fin id=\S+ resultado=(\S+) motivo=(\S+)", linea_fin, re.IGNORECASE)
+            if m:
+                resultado_real = m.group(1)
+                motivo_real = m.group(2).removeprefix("fallo:")
+                print(f"  {l['orden_id']}: veredicto final {resultado_real} ({motivo_real})")
+                veredictos_ordenes.append({"orden_id": l["orden_id"], "resultado": resultado_real, "motivo": motivo_real})
+            else:
+                veredictos_ordenes.append({"orden_id": l["orden_id"], "resultado": "sin-dato", "motivo": "línea prueba-fin sin formato esperado"})
         else:
-            print(f"  sin línea «prueba-fin» en {limite:.0f} s: se recoge lo que haya (el espejo puede ir con más retraso)")
-            notas.append(f"sin prueba-fin en {limite:.0f} s")
+            print(f"  {l['orden_id']}: sin línea «prueba-fin» en {limite:.0f} s (espejo puede ir con más retraso)")
+            notas.append(f"{l['orden_id']} sin prueba-fin en {limite:.0f} s")
+            veredictos_ordenes.append({"orden_id": l["orden_id"], "resultado": "sin-dato", "motivo": "sin línea final del controlador"})
     rc = cmd_recoger(argparse.Namespace(id=args.id, captura=False))
     if rc:
         return rc
@@ -1437,9 +1505,12 @@ def cmd_correr(args: argparse.Namespace) -> int:
         print("No quedaron evidencias.")
         return 1
     ev = evaluar_directorio(prueba, dir_ev)
-    if sin_ejecutar:  # la orden no llegó a ejecutarse: sin dato, no fallo (no se probó nada)
+    if sin_ejecutar:
         marcar_sin_ejecutar(ev, sin_ejecutar)
         (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Incorporar veredictos de las órdenes automáticas en la nota final
+    for v in veredictos_ordenes:
+        notas.append(f"{v['orden_id']}: {v['resultado']} ({v['motivo']})")
     cfg = cargar_aparatos()
     nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
     _imprimir_evaluacion(ev, nombres)
@@ -1460,6 +1531,67 @@ def cmd_cerrar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _leer_control_logs_mac() -> list[str]:
+    """Lee control-neuronas.log de la Mac."""
+    return _leer_archivo_log(MAC_LOGS / "control-neuronas.log")
+
+
+def _leer_control_logs_maggabox() -> list[str]:
+    """Lee control-neuronas.log de la Maggabox por SSH."""
+    lineas = _ejecutar_ssh(f"cat {MAGGABOX_RUTA_LOGS}/control-neuronas.log 2>/dev/null")
+    if lineas and lineas[0].startswith(_ERRORES_FUENTE):
+        return []
+    return lineas
+
+
+def _pareja_aceptada_en_logs(origen: str, destino: str, nombres: dict[str, str]) -> tuple[bool, str]:
+    """Comprueba si el aparato 'destino' ya aceptó a 'origen' como controlador, leyendo los logs de control.
+
+    Busca en los logs de la Mac y de la Maggabox evidencia de que se abrió una sesión de control
+    desde 'origen' hacia 'destino' con resultado ok/parcial.
+    Retorna (aceptada, motivo).
+    """
+    cfg = cargar_aparatos()
+    neurona_origen = str(cfg.get(origen, {}).get("neurona") or "").lower()
+    neurona_destino = str(cfg.get(destino, {}).get("neurona") or "").lower()
+    nombre_origen = nombres.get(origen, origen)
+    nombre_destino = nombres.get(destino, destino)
+    # Buscar en logs de la Mac (control local y espejos)
+    logs_mac = _leer_control_logs_mac()
+    # Buscar en logs de la Maggabox
+    logs_maggabox = _leer_control_logs_maggabox()
+    todos_logs = logs_mac + logs_maggabox
+    # Patrones que indican aceptación de control:
+    # - sesion-abierta con nivel=controlar de la neurona origen
+    # - prueba-fin de prueba-control con resultado=ok/parcial
+    for ln in todos_logs:
+        ln_lower = ln.lower()
+        # Control desde la neurona origen (sesion-abierta de=neurona_origen nivel=controlar)
+        if "sesion-abierta" in ln_lower and f"de={neurona_origen}" in ln_lower and "nivel=controlar" in ln_lower:
+            return True, f"{nombre_destino} ya aceptó a {nombre_origen} (sesión de control abierta)"
+        # prueba-control fin ok/parcial
+        if "prueba-fin" in ln_lower and "prueba-control" in ln_lower:
+            if "resultado=ok" in ln_lower or "resultado=parcial" in ln_lower:
+                return True, f"{nombre_destino} ya aceptó a {nombre_origen} (prueba de control ok)"
+    return False, f"{nombre_destino} NO ha aceptado a {nombre_origen} aún"
+
+
+def _estado_pareja_para_informe(prueba: dict[str, Any], nombres: dict[str, str]) -> tuple[str, str]:
+    """Determina el estado de la pareja para el informe: 'aceptada' o 'pendiente-persona' con mensaje."""
+    aparatos = prueba.get("aparatos", [])
+    if len(aparatos) != 2:
+        return "pendiente", "pareja no definida (se esperan 2 aparatos)"
+    origen, destino = aparatos[0], aparatos[1]
+    # Para pruebas de control (F4), el origen es el controlador
+    familia = prueba.get("familia", "")
+    if familia == "F4" and "origen" in prueba and "destino" in prueba:
+        origen, destino = prueba["origen"], prueba["destino"]
+    aceptada, motivo = _pareja_aceptada_en_logs(origen, destino, nombres)
+    if aceptada:
+        return "aceptada", motivo
+    return "pendiente-persona", f"pendiente de la persona: acepta {nombres.get(origen, origen)} en {nombres.get(destino, destino)} con su código"
+
+
 def cmd_informe(args: argparse.Namespace) -> int:
     try:
         bateria = cargar_bateria()
@@ -1473,17 +1605,31 @@ def cmd_informe(args: argparse.Namespace) -> int:
         for k, o in _fines_canonicos().items()
     }
 
+    cfg = cargar_aparatos()
+    nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
+
     filas = []
     for p in pruebas:
         rid = p["id"]
         res_info = resultados_map.get(_canon(rid), {"resultado": "pendiente", "nota": None})
+        # Determinar estado de la pareja para pruebas de control
+        estado_pareja, nota_pareja = _estado_pareja_para_informe(p, nombres)
+        resultado_final = res_info["resultado"]
+        nota_final = res_info["nota"]
+        if resultado_final == "fallo" and estado_pareja == "pendiente-persona":
+            # No marcar como fallo si la pareja no se ha aceptado aún
+            resultado_final = "pendiente-persona"
+            nota_final = nota_pareja
+        elif estado_pareja == "aceptada" and resultado_final == "pendiente":
+            # La pareja ya se aceptó, pero la prueba no se ha corrido
+            nota_final = (nota_final + " | " if nota_final else "") + nota_pareja
         filas.append(
             {
                 "id": rid,
                 "titulo": p.get("titulo", ""),
-                "resultado": res_info["resultado"],
+                "resultado": resultado_final,
                 "aparatos": p.get("aparatos", []),
-                "nota": res_info["nota"],
+                "nota": nota_final,
                 "par": p.get("par") or "↔".join(p.get("aparatos", [])),
                 "antena": p.get("antena", "?"),
             }

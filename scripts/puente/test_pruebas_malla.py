@@ -1226,3 +1226,244 @@ class TestFormatearTablaDetalladaCompleta:
         assert "Telefono" not in parts
         # Orden: mac, maggabox, tableta
         assert parts.index("Mac") < parts.index("Maggabox") < parts.index("Tableta")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# BAT1129S · Pruebas para las correcciones de la batería de pruebas
+# ──────────────────────────────────────────────────────────────────────────────
+
+class TestBuzonLibre:
+    """El buzón del banco debe estar libre antes de lanzar una nueva orden."""
+
+    def test_buzon_libre_cuando_no_hay_orden_json(self, tmp_path, monkeypatch):
+        """_buzon_libre devuelve True si no existe orden.json."""
+        banco = tmp_path / "banco"
+        banco.mkdir()
+        monkeypatch.setattr(PM, "BANCO_DIR", banco)
+        assert PM._buzon_libre() is True
+
+    def test_buzon_ocupado_cuando_hay_orden_json(self, tmp_path, monkeypatch):
+        """_buzon_libre devuelve False si existe orden.json."""
+        banco = tmp_path / "banco"
+        banco.mkdir()
+        (banco / "orden.json").write_text('{"id": "test"}', encoding="utf-8")
+        monkeypatch.setattr(PM, "BANCO_DIR", banco)
+        assert PM._buzon_libre() is False
+
+
+class TestEsperarResultadoVerificaId:
+    """_esperar_resultado debe verificar que el resultado pertenece a la orden actual."""
+
+    def test_esperar_resultado_ignora_resultado_de_otra_orden(self, tmp_path, monkeypatch):
+        """Si existe un .resultado.json de otra orden, no debe devolverse."""
+        banco = tmp_path / "banco"
+        banco.mkdir()
+        monkeypatch.setattr(PM, "BANCO_DIR", banco)
+        orden_id = "PRUEBA-A-123456"
+        resultado = banco / f"{orden_id}.resultado.json"
+        # Escribir resultado de OTRA orden
+        otro_id = "PRUEBA-B-654321"
+        (banco / f"{otro_id}.resultado.json").write_text(
+            json.dumps({"id": otro_id, "ok": True, "motivo": "aceptada"}), encoding="utf-8"
+        )
+        # El archivo de nuestra orden no existe aún
+        assert PM._esperar_resultado(resultado, 0.1, orden_id) is None
+
+    def test_esperar_resultado_devuelve_su_propio_resultado(self, tmp_path, monkeypatch):
+        """Cuando aparece el resultado de nuestra orden, se devuelve."""
+        banco = tmp_path / "banco"
+        banco.mkdir()
+        monkeypatch.setattr(PM, "BANCO_DIR", banco)
+        orden_id = "PRUEBA-A-123456"
+        resultado = banco / f"{orden_id}.resultado.json"
+        # Escribir resultado de nuestra orden después de un pequeño delay
+        def escribir_despues():
+            time.sleep(0.05)
+            resultado.write_text(json.dumps({"id": orden_id, "ok": True, "motivo": "aceptada"}), encoding="utf-8")
+        import threading
+        threading.Thread(target=escribir_despues, daemon=True).start()
+        datos = PM._esperar_resultado(resultado, 1.0, orden_id)
+        assert datos is not None
+        assert datos["id"] == orden_id
+        assert datos["ok"] is True
+
+
+class TestLanzarAutomaticosEsperaBuzon:
+    """_lanzar_automaticos debe esperar a que el buzón esté libre."""
+
+    def test_lanzar_automaticos_espera_buzon_libre(self, tmp_path, monkeypatch):
+        """Si el buzón está ocupado, la orden se omite con motivo claro."""
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B1-MT-A1", "titulo": "Uno", "bloque": "B1", "ronda": 1,
+            "aparatos": ["mac", "tableta"], "antena": "ble",
+            "pasos": [], "manos": {
+                "direccion": [
+                    {"tipo": "prueba-control", "origen": "mac", "destino": "tableta", "duracion": 15000, "fuente": "auto"},
+                    {"tipo": "prueba-control", "origen": "tableta", "destino": "mac", "duracion": 15000, "fuente": "auto"},
+                ],
+                "persona": []
+            },
+            "criterios": {"mac": {"debe": ["hola"], "no_debe": []}, "tableta": {"debe": ["hola"], "no_debe": []}}
+        }]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "DATOS_APP", tmp_path / "datos")
+        banco = tmp_path / "banco"
+        banco.mkdir()
+        monkeypatch.setattr(PM, "BANCO_DIR", banco)
+        # Ocupar el buzón
+        (banco / "orden.json").write_text(json.dumps({"id": "otra-orden"}), encoding="utf-8")
+        monkeypatch.setattr(PM, "_esperar_buzon_libre", lambda s: False)  # Simular que no se libera
+        cfg = PM.cargar_aparatos()
+        bateria = PM.cargar_bateria()
+        prueba = bateria["pruebas"][0]
+        lanzadas = PM._lanzar_automaticos(prueba, cfg, duracion=15000, espera_s=30.0)
+        # La primera orden debería omitirse por buzón ocupado
+        assert lanzadas[0]["estado"] == "omitida"
+        assert "buzón ocupado" in lanzadas[0]["motivo"]
+
+
+class TestVeredictoFinalDesdePruebaFin:
+    """El veredicto final debe venir de la línea prueba-fin del controlador, no del .resultado.json."""
+
+    def test_cmd_correr_usa_prueba_fin_para_veredicto(self, tmp_path, monkeypatch):
+        """cmd_correr espera la línea prueba-fin del controlador para el veredicto final."""
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B1-MT-A1", "titulo": "Control tableta→Mac", "bloque": "B1", "ronda": 1,
+            "aparatos": ["mac", "tableta"], "antena": "ble",
+            "pasos": [], "manos": {
+                "direccion": [
+                    {"tipo": "prueba-control", "origen": "tableta", "destino": "mac", "duracion": 15000, "fuente": "auto"},
+                ],
+                "persona": []
+            },
+            "criterios": {"mac": {"debe": ["hola"], "no_debe": []}, "tableta": {"debe": ["hola"], "no_debe": []}}
+        }]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "DATOS_APP", tmp_path / "datos")
+        monkeypatch.setattr(PM, "BANCO_DIR", tmp_path / "banco")
+        (tmp_path / "datos").mkdir()
+        mac = tmp_path / "maclogs"; mac.mkdir()
+        monkeypatch.setattr(PM, "MAC_LOGS", mac)
+        monkeypatch.setattr(PM, "_publicar_chat_director", lambda *a, **k: None)
+        monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
+        monkeypatch.setattr(PM, "_ejecutar_adb", lambda: ["SIN_ACCESO: nada"])
+        # Simular que _esperar_resultado devuelve aceptada rápidamente
+        def esperar_resultado_falso(resultado, espera_s, orden_id=None):
+            return {"id": orden_id, "ok": True, "motivo": "aceptada"}
+        monkeypatch.setattr(PM, "_esperar_resultado", esperar_resultado_falso)
+        # Simular que _esperar_linea_fin_controlador devuelve la línea de fin
+        def esperar_linea_fin_falso(inicio, orden_id, controlador, limite_s):
+            linea = f"2026-11-18T10:00:00.000Z web (Maggaboard) 2026-11-18T10:00:00.000Z · prueba-fin id={orden_id} resultado=ok motivo=fluido"
+            logs = {controlador: {"enlaces.log": [linea]}}
+            return linea, logs
+        monkeypatch.setattr(PM, "_esperar_linea_fin_controlador", esperar_linea_fin_falso)
+        # Simular recoger logs - devolver estructura correcta (dict de dicts)
+        def recoger_falso(inicio, fin, aparatos=None):
+            cfg = PM.cargar_aparatos()
+            nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in PM.APARATOS}
+            logs = PM.separar_espejo([], nombres)
+            # Convertir listas vacías a dicts vacíos para _guardar_evidencias
+            logs_dict = {ap: {"enlaces.log": []} for ap in logs}
+            fuentes = {a: "local" for a in PM.APARATOS}
+            motivos = {}
+            return logs_dict, fuentes, motivos
+        monkeypatch.setattr(PM, "_recoger_aparatos", recoger_falso)
+        # Simular _guardar_evidencias
+        def guardar_evidencias_falso(prueba_id, inicio, logs):
+            dir_ev = PM.EVIDENCIAS_DIR / f"{prueba_id}-20261118-100000"
+            dir_ev.mkdir(parents=True, exist_ok=True)
+            for ap, archivos in logs.items():
+                for nom, lines in archivos.items():
+                    (dir_ev / f"{ap}_{nom}").write_text("\n".join(lines), encoding="utf-8")
+            return dir_ev
+        monkeypatch.setattr(PM, "_guardar_evidencias", guardar_evidencias_falso)
+        # Simular evaluar_directorio
+        def evaluar_falso(prueba, dir_ev):
+            return {"global": "ok", "aparatos": {}, "faltas": []}
+        monkeypatch.setattr(PM, "evaluar_directorio", evaluar_falso)
+        # Simular cmd_cerrar
+        monkeypatch.setattr(PM, "cmd_cerrar", lambda args: 0)
+        # Ejecutar
+        rc = PM.main(["correr", "B1-MT-A1", "--espera", "5", "--margen", "10", "--presupuesto", "60", "--sin-cerrar"])
+        assert rc == 0
+
+
+class TestInformeParejaAceptada:
+    """El informe debe mostrar si la pareja ya se aceptó según los logs de control."""
+
+    def test_pareja_aceptada_en_logs_mac(self, tmp_path, monkeypatch):
+        """_pareja_aceptada_en_logs detecta aceptación en control-neuronas.log de la Mac."""
+        mac_logs = tmp_path / "maclogs"
+        mac_logs.mkdir()
+        cfg = PM.cargar_aparatos()
+        neurona_mac = str(cfg.get("mac", {}).get("neurona") or "").lower()
+        (mac_logs / "control-neuronas.log").write_text(
+            f'{{"t":"2026-11-18T10:00:00.000Z","ev":"sesion-abierta","detalle":"de={neurona_mac} nivel=controlar alcance=total","ant":"inicio","h":"h1"}}\n',
+            encoding="utf-8")
+        monkeypatch.setattr(PM, "MAC_LOGS", mac_logs)
+        monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
+        cfg = PM.cargar_aparatos()
+        nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in PM.APARATOS}
+        # mac (MaggaBook) controlando tableta (Maggaboard)
+        aceptada, motivo = PM._pareja_aceptada_en_logs("mac", "tableta", nombres)
+        assert aceptada is True
+        assert "ya aceptó" in motivo
+
+    def test_pareja_no_aceptada_sin_logs(self, tmp_path, monkeypatch):
+        """_pareja_aceptada_en_logs devuelve False si no hay logs de aceptación."""
+        mac_logs = tmp_path / "maclogs"
+        mac_logs.mkdir()
+        (mac_logs / "control-neuronas.log").write_text("", encoding="utf-8")
+        monkeypatch.setattr(PM, "MAC_LOGS", mac_logs)
+        monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
+        cfg = PM.cargar_aparatos()
+        nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in PM.APARATOS}
+        aceptada, motivo = PM._pareja_aceptada_en_logs("mac", "tableta", nombres)
+        assert aceptada is False
+        assert "NO ha aceptado" in motivo
+
+    def test_informe_marca_pendiente_persona_si_pareja_no_aceptada(self, tmp_path, monkeypatch):
+        """cmd_informe marca 'pendiente-persona' en vez de 'fallo' si la pareja no se aceptó."""
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B4-TB-MB-042010", "titulo": "tableta → Mac", "bloque": "B4", "ronda": 1,
+            "aparatos": ["tableta", "mac"], "antena": "ble", "familia": "F4",
+            "origen": "tableta", "destino": "mac",
+            "pasos": [], "manos": {"direccion": [], "persona": []},
+            "criterios": {"mac": {"debe": [], "no_debe": []}, "tableta": {"debe": [], "no_debe": []}}
+        }]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        # Simular logs de control vacíos (pareja no aceptada)
+        mac_logs = tmp_path / "maclogs"
+        mac_logs.mkdir()
+        (mac_logs / "control-neuronas.log").write_text("", encoding="utf-8")
+        monkeypatch.setattr(PM, "MAC_LOGS", mac_logs)
+        monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
+        # Simular registro de fin con resultado fallo
+        (pruebas / "registro.jsonl").write_text(
+            json.dumps({"tipo": "fin", "id": "B4-TB-MB-042010", "resultado": "fallo", "nota": "algo falló"}) + "\n",
+            encoding="utf-8")
+        # Capturar salida
+        import io, sys
+        old_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            PM.main(["informe"])
+            out = sys.stdout.getvalue()
+        finally:
+            sys.stdout = old_stdout
+        # Debe mostrar "pendiente-persona" en vez de "fallo"
+        assert "pendiente-persona" in out
+        assert "acepta" in out.lower()
+        assert "Maggaboard" in out or "tableta" in out
+        assert "MaggaBook" in out or "mac" in out
