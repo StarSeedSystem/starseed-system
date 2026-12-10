@@ -5763,6 +5763,8 @@ def _orden_de_vitest(cwd, tocados):
 
 #: (SUP0411C) Un vitest que se pasa de su plazo no es un vitest en rojo: es la Mac sin aire. La nota lleva
 #: «no terminó» y `revisor_bloqueadas_logica.clase_de_fallo` la lee como «medio:tiempo» (no gasta intento).
+#: (VGR-120919) Configurable por variable de entorno para Mac de 8 GB que no da abasto.
+VITEST_TIMEOUT_S = int(os.environ.get("STARSEED_VITEST_TIMEOUT_S", "600"))
 VITEST_SIN_TERMINAR = "vitest no terminó"
 
 
@@ -5907,13 +5909,13 @@ def _vitest_con_github(cwd, tocados, log):
     except Exception:
         extras = [g for g in ("src/lib/genesis/__tests__/sin-node-en-cliente.test.ts",
                               "src/lib/mando/__tests__/sin-node-en-cliente.test.ts")
-                  if os.path.isfile(os.path.join(cwd, g))]
+                          if os.path.isfile(os.path.join(cwd, g))]
     if extras:
-        rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=600, env=env_tsc(), log=log)
+        rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=VITEST_TIMEOUT_S, env=env_tsc(), log=log)
         if rc != 0:
             return rc, out
-    evento("aviso", tid, "puerta vitest: la Mac no terminó src/lib/__tests__ en 600 s; GitHub pasó tsc y vitest "
-           "related de este mismo árbol (%s) y aquí pasan %d más → vale" % (detalle[:100], len(extras)))
+    evento("aviso", tid, "puerta vitest: la Mac no terminó src/lib/__tests__ en %d s; GitHub pasó tsc y vitest "
+           "related de este mismo árbol (%s) y aquí pasan %d más → vale" % (VITEST_TIMEOUT_S, detalle[:100], len(extras)))
     return 0, "vitest: GitHub en verde para este árbol (%s); aquí %d en verde" % (detalle[:100], len(extras))
 
 
@@ -5956,9 +5958,9 @@ def vitest(cwd, log):
             except Exception:
                 extras = [g for g in ("src/lib/genesis/__tests__/sin-node-en-cliente.test.ts",
                                       "src/lib/mando/__tests__/sin-node-en-cliente.test.ts")
-                          if os.path.isfile(os.path.join(cwd, g))]
+                                if os.path.isfile(os.path.join(cwd, g))]
             if extras:
-                rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=600, env=env_tsc(), log=log)
+                rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=VITEST_TIMEOUT_S, env=env_tsc(), log=log)
                 if rc != 0:
                     return rc, out
             evento("aviso", tid, "puerta vitest: GitHub (%.0f s) en verde → solo guardas locales (%d)" % (0, len(extras)))
@@ -5982,7 +5984,7 @@ def vitest(cwd, log):
         rc, out = sh(
             orden,
             cwd=cwd,
-            timeout=600,
+            timeout=VITEST_TIMEOUT_S,
             env=env_tsc(),
             log=log,
         )
@@ -6130,8 +6132,9 @@ def orden_de_pruebas(directorio, python_bin="python3", archivos=None, raiz=None,
 #: sobra en 120 s; una carpeta ENTERA no: scripts/puente son 2813 pruebas y tardan ~370 s
 #: (medido). El plazo de 120 s sobre la carpeta entera era lo que dejaba sin salida a toda tarea
 #: de Python (rc=124 «TIMEOUT 120s» con un cambio de una línea).
-PLAZO_PUERTA_PY_S = 120
-PLAZO_PUERTA_PY_COMPLETA_S = 600
+#: (VGR-120919) Configurables por variable de entorno para Mac de 8 GB que no da abasto.
+PLAZO_PUERTA_PY_S = int(os.environ.get("STARSEED_PLAZO_PUERTA_PY_S", "120"))
+PLAZO_PUERTA_PY_COMPLETA_S = int(os.environ.get("STARSEED_PLAZO_PUERTA_PY_COMPLETA_S", "600"))
 
 #: (2026-12-05, DIR1205B) Una carpeta ENTERA solo se corre si CABE en su plazo. scripts/puente pasó de
 #: 208 a 616 archivos de prueba y ya no acaba en 600 s en la Mac (8 GB, swap llena). Medido del 01 al
@@ -6143,7 +6146,7 @@ PLAZO_PUERTA_PY_COMPLETA_S = 600
 TOPE_CARPETA_ENTERA_ARCHIVOS = 150
 #: Medido el 05-12 con la Mac cargada: 9 archivos (167 pruebas) tardaron 169 s → ~19 s por archivo. 40 da margen.
 SEGUNDOS_POR_PRUEBA_PY = 40
-PLAZO_PUERTA_PY_MAX_S = 900
+PLAZO_PUERTA_PY_MAX_S = int(os.environ.get("STARSEED_PLAZO_PUERTA_PY_MAX_S", "900"))
 
 
 def plazo_por_alcance(n_archivos):
