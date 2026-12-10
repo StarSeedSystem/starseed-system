@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -95,9 +96,19 @@ def test_lanzar_sin_respuesta_retira_la_orden_del_buzon(tmp_path, monkeypatch, c
 
 
 def test_lanzar_lee_el_resultado(tmp_path, monkeypatch, capsys):
+    # BAT1129S: el resultado debe llegar DESPUÉS de lanzar (uno previo, de otra
+    # orden, ya no se cuelga a esta). Aquí lo deja la app al recoger la orden.
     _preparar(tmp_path, monkeypatch)
     (tmp_path / "banco").mkdir()
     monkeypatch.setattr(PM.Path, "unlink", lambda self, missing_ok=False: None)
-    (tmp_path / "banco" / "p1.resultado.json").write_text(json.dumps({"ok": True, "motivo": "hecho"}), encoding="utf-8")
+    _dormir_real = time.sleep
+
+    def actor(segundos):
+        ruta = tmp_path / "banco" / "p1.resultado.json"
+        if not ruta.exists():
+            ruta.write_text(json.dumps({"ok": True, "motivo": "hecho"}), encoding="utf-8")
+        _dormir_real(min(segundos, 0.05))
+
+    monkeypatch.setattr(PM.time, "sleep", actor)
     assert PM.main(["lanzar", "p1", "--origen", "neu", "--destino", HUELLA]) == 0
     assert "ok: hecho" in capsys.readouterr().out

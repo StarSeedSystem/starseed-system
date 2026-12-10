@@ -62,8 +62,11 @@ def test_id_de_orden_es_unico_por_ejecucion_y_valido(monkeypatch):
 def test_dos_rondas_de_la_misma_prueba_lanzan_ordenes_con_ids_distintos(tmp_path, monkeypatch):
     _preparar(tmp_path, monkeypatch, {"pruebas": [PRUEBA_B4]})
     monkeypatch.setattr(PM, "_IDS_USADOS", set())
+    monkeypatch.setattr(PM, "ESPERA_BUZON_LIBRE_S", 0.2)  # BAT1129S: tope corto en ensayo
     assert PM.main(["empezar", "B4-MB-MX"]) == 0
     primera = _orden_escrita()["id"]
+    # la app de mentira recoge la primera (deja su resultado): buzón libre
+    (PM.BANCO_DIR / f"{primera}.resultado.json").write_text(json.dumps({"ok": True, "motivo": "aceptada"}), encoding="utf-8")
     assert PM.main(["empezar", "B4-MB-MX"]) == 0
     segunda = _orden_escrita()["id"]
     assert primera != segunda  # el actor de la app no repite un id ya visto: con el mismo la 2.ª ronda no se ejecutaba
