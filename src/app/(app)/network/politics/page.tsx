@@ -22,6 +22,7 @@ import { listFederativeEntities, listPartidos } from "@/data/sample-governance";
 
 import { ExecutiveProjectsBoard, JudicialCaseList } from "./components";
 import { OntocraciaDecisionesCard } from "./ontocracia-decisiones";
+import { OrganizacionGrabacion } from "./ejemplo-grabacion";
 import { SystemShowcase } from "@/components/showcase/SystemShowcase";
 // (Adenda 67 · P4-4) «Aurora política»: el Consejo de Aurora — patrón
 // llm-council ejecutado con el router gratis-primero del OS. Cinco consejeros,
@@ -232,6 +233,8 @@ export default function PoliticsPage() {
                         </>
                     }
                 />
+
+                <OrganizacionGrabacion />
 
                 <Tabs defaultValue="legislativo" className="w-full">
                     <TabsList className="grid w-full grid-cols-3 h-auto">
