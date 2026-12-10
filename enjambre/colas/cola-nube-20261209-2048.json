@@ -1,0 +1,19 @@
+{
+ "ola": "oracle-20261209",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "EJM1207E",
+   "ola": "EJM1207",
+   "prioridad": "80",
+   "capacidad": "alta",
+   "titulo": "Arreglos para grabar: Educación (Ecosistema Educativo, Ruta y «Crear mi itinerario», Wiki neuronal, Laboratorio, Habilidades, Insignias, Mentoría, Traductor)",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Lee primero architecture/ejemplos-sistema-1207.md (reglas de la §2, obligatorias). Como EJM1207D, para las funciones de Educación de la §1. Que la Ruta permita «Crear mi itinerario» con los cursos reales sembrados, que la Wiki muestre las entradas con su fuente y que el Árbol del mérito, las Insignias y la Mentoría se vean con los datos de ejemplo. Verifica en localhost con capturas en docs/ejemplos/capturas/. Sin push.",
+   "dependencias_ya_en_main": [
+    "EJM1207C"
+   ]
+  }
+ ]
+}
