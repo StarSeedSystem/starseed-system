@@ -47,6 +47,22 @@ class EspejoDrive1206(unittest.TestCase):
                             publicar_fn=lambda *a, **k: {"ok": True, "id": "1"}, libro=os.path.join(d, "l.jsonl"))
         self.assertNotIn("Google Drive", r["texto"])
 
+    def test_manifiesto_unificado_fusiona_drive_y_maggabox_con_gdoc(self):
+        import json as _json
+        with tempfile.TemporaryDirectory() as tmp:
+            drv = os.path.join(tmp, "drive")
+            os.makedirs(os.path.join(drv, "1 · Películas/#03 Paz"))
+            with open(os.path.join(drv, "1 · Películas/#03 Paz/indice.gdoc"), "w", encoding="utf-8") as f:
+                _json.dump({"doc_id": "DOC123"}, f)
+            dest = os.path.join(tmp, "manifiesto.json")
+            capas = os.path.join(tmp, "capas.json")
+            m = E.generar_manifiesto_unificado(sincronizar_maggabox=False, raiz_drv=drv, destino=dest, capas_ruta=capas, consultar_maggabox=False)
+            self.assertEqual(m["total_carpetas"], 2)
+            self.assertEqual(m["total_archivos"], 1)
+            gdoc = next(x for x in m["items"] if x["nombre"] == "indice.gdoc")
+            self.assertEqual(gdoc["driveLink"], "https://docs.google.com/document/d/DOC123/edit")
+            self.assertTrue(os.path.exists(capas))
+
 
 if __name__ == "__main__":
     unittest.main()

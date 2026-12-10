@@ -1856,9 +1856,8 @@ function LibraryContent() {
 
         {/* MI BIBLIOTECA — personal */}
         <TabsContent value="personal" className="mt-6 flex flex-col gap-[clamp(1.5rem,3vw,2.5rem)]">
-          {capaParam === "produccion-starseed" ? (
-            <CapaProduccionView initialRuta={rutaParam} initialArchivo={archivoParam} />
-          ) : (
+          <CapaProduccionView initialRuta={rutaParam} initialArchivo={archivoParam} />
+          {capaParam !== "produccion-starseed" && (
             <>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Lock className="w-4 h-4 text-emerald-300" />

@@ -3,6 +3,7 @@
  * A) ?url=https://... → valida, cache 10 min (máx 100), descarga ≤256 KB (4 s), parsea OG, JSON no-store
  * B) ?archivo=<ruta> → valida, busca en capas privadas, verifica path.resolve, devuelve con mime seguro
  */
+import { existsSync, readdirSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { homedir } from "node:os";
@@ -83,10 +84,26 @@ async function handleUrlMode(url: string): Promise<Response> {
 
 function raicesPermitidas(): string[] {
     const home = homedir();
-    return [
+    const lista = [
         path.join(home, "StarSeed-almacen", "capas_privadas", "maggasukha", "produccion-starseed"),
         path.join(home, ".starseed", "produccion", "taller"),
+        path.join(process.env.STARSEED_ROOT ?? process.cwd(), "starseed_memory_root", "produccion", "produccion-starseed"),
     ];
+    const cloud = path.join(home, "Library", "CloudStorage");
+    if (existsSync(cloud)) {
+        try {
+            for (const d of readdirSync(cloud)) {
+                if (!d.startsWith("GoogleDrive-")) continue;
+                for (const sub of ["My Drive", "Mi unidad"]) {
+                    const p = path.join(cloud, d, sub, "Pláticas y videos", "Producción StarSeed");
+                    if (existsSync(p)) lista.push(p);
+                }
+            }
+        } catch {
+            // Ignora carpetas sin acceso
+        }
+    }
+    return lista;
 }
 
 async function handleArchivoMode(rel: string): Promise<Response> {

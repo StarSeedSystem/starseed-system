@@ -1,0 +1,527 @@
+/**
+ * Lector real de servidor para la capa «Producción StarSeed» y otras capas de la cuenta.
+ * Fusiona árbol local / Maggabox / Google Drive montado + manifiesto unificado sin depender de :8765.
+ */
+import { execFile } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import { validarRutaSegura } from "@/lib/library/capas-personales";
+
+const execFileAsync = promisify(execFile);
+
+export interface UbicacionSincronia {
+    medio: "Maggabox" | "Google Drive" | "Mac" | "Oracle A1" | "Servidor StarSeed";
+    estado: "sincronizado" | "montado" | "indice" | "solo-pesado" | "pendiente";
+    enlace?: string | null;
+    detalle?: string;
+}
+
+export interface MedioEnlaceCapa {
+    id: "p2p-multiantena" | "malla-mesh" | "internet";
+    etiqueta: string;
+    estado: "activo" | "latente";
+    detalle: string;
+}
+
+export interface MetadatosCapaProduccion {
+    capaId: string;
+    capaNombre: string;
+    visibilidad: "privada" | "publica";
+    permisos: string;
+    propietario: string;
+    versionEtiqueta: string;
+    ubicaciones: UbicacionSincronia[];
+    mediosEnlace: MedioEnlaceCapa[];
+}
+
+export interface CapaProduccionItemEnriquecido {
+    nombre: string;
+    tipo: "folder" | "file";
+    ruta: string;
+    extension?: string;
+    tamaño?: number;
+    modificado?: string;
+    driveLink?: string;
+    driveFolderId?: string;
+    conteoHijos?: number;
+    metadatos: MetadatosCapaProduccion;
+}
+
+export interface CapaProduccionContenidoReal {
+    items: CapaProduccionItemEnriquecido[];
+    ruta: string;
+    capa: string;
+    actualizado: string;
+    driveFolderId?: string;
+    driveLink?: string;
+    metadatos: MetadatosCapaProduccion;
+}
+
+export interface ArchivoCapaProduccionReal {
+    contenido: string;
+    tipo: "text" | "image" | "video" | "audio" | "markdown" | "json" | "gdoc" | "binary";
+    nombre: string;
+    ruta: string;
+    mime: string;
+    rawUrl: string;
+    driveLink?: string;
+    tamaño?: number;
+    modificado?: string;
+    metadatos: MetadatosCapaProduccion;
+}
+
+interface EntradaManifiesto {
+    nombre: string;
+    tipo: "folder" | "file";
+    ruta: string;
+    extension?: string | null;
+    bytes?: number;
+    driveId?: string | null;
+    driveLink?: string | null;
+    modificado?: string | null;
+    en_drive?: boolean;
+    en_maggabox?: boolean;
+    en_mac?: boolean;
+}
+
+interface ManifiestoCapa {
+    actualizado?: string;
+    nodos?: { drive?: boolean; maggabox?: boolean; mac?: boolean; a1?: boolean };
+    items?: EntradaManifiesto[];
+}
+
+const MIME_MAP: Record<string, string> = {
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+    gif: "image/gif",
+    svg: "image/svg+xml",
+    avif: "image/avif",
+    mp4: "video/mp4",
+    webm: "video/webm",
+    mov: "video/quicktime",
+    mp3: "audio/mpeg",
+    wav: "audio/wav",
+    ogg: "audio/ogg",
+    flac: "audio/flac",
+    pdf: "application/pdf",
+    md: "text/markdown; charset=utf-8",
+    markdown: "text/markdown; charset=utf-8",
+    txt: "text/plain; charset=utf-8",
+    json: "application/json; charset=utf-8",
+    gdoc: "application/json; charset=utf-8",
+    html: "text/html; charset=utf-8",
+    csv: "text/csv; charset=utf-8",
+    py: "text/plain; charset=utf-8",
+    ts: "text/plain; charset=utf-8",
+    tsx: "text/plain; charset=utf-8",
+    js: "text/plain; charset=utf-8",
+    yaml: "text/plain; charset=utf-8",
+    yml: "text/plain; charset=utf-8",
+};
+
+const PESADAS_EXT = new Set(["blend", "exr", "hdr", "wav", "flac", "aiff", "mp4", "mov", "avi", "mkv", "obj", "fbx", "glb", "gltf"]);
+
+function hogar(): string {
+    return os.homedir();
+}
+
+export function resolverRaicesLocales(raizExplicita?: string): string[] {
+    if (raizExplicita && existsSync(raizExplicita)) return [path.resolve(raizExplicita)];
+    const candidatas: string[] = [];
+    if (process.env.STARSEED_CAPA_PRODUCCION_DIR) {
+        candidatas.push(process.env.STARSEED_CAPA_PRODUCCION_DIR);
+    }
+    const home = hogar();
+    candidatas.push(path.join(home, "StarSeed-almacen", "capas_privadas", "maggasukha", "produccion-starseed"));
+    const cloudDir = path.join(home, "Library", "CloudStorage");
+    if (existsSync(cloudDir)) {
+        try {
+            for (const d of readdirSync(cloudDir).sort()) {
+                if (!d.startsWith("GoogleDrive-")) continue;
+                for (const sub of ["My Drive", "Mi unidad"]) {
+                    candidatas.push(path.join(cloudDir, d, sub, "Pláticas y videos", "Producción StarSeed"));
+                }
+            }
+        } catch {
+            // Ignora errores de permisos en CloudStorage
+        }
+    }
+    const raizRepo = process.env.STARSEED_ROOT ?? process.cwd();
+    candidatas.push(path.join(raizRepo, "starseed_memory_root", "produccion", "produccion-starseed"));
+    return candidatas.filter((c) => existsSync(c)).map((c) => path.resolve(c));
+}
+
+function leerManifiesto(): ManifiestoCapa | null {
+    const ruta = path.join(hogar(), ".starseed", "produccion", "manifiesto-produccion-starseed.json");
+    try {
+        if (!existsSync(ruta)) return null;
+        return JSON.parse(readFileSync(ruta, "utf-8")) as ManifiestoCapa;
+    } catch {
+        return null;
+    }
+}
+
+function construirMediosEnlace(): MedioEnlaceCapa[] {
+    let nodosTxt = "mac-5a1bb4 ↔ neurona-392ff7 (Maggabox) ↔ oracle-a1-cd000b (A1)";
+    try {
+        const capPath = path.join(hogar(), ".starseed", "capacidades-nodos.json");
+        if (existsSync(capPath)) {
+            const raw = JSON.parse(readFileSync(capPath, "utf-8")) as { nodos?: Array<{ nodoId?: string; libreGb?: number }> };
+            const ids = (raw.nodos ?? []).map((n) => n.nodoId).filter(Boolean);
+            if (ids.length > 0) nodosTxt = ids.join(" · ");
+        }
+    } catch {
+        // Respaldo estándar
+    }
+    return [
+        {
+            id: "p2p-multiantena",
+            etiqueta: "P2P Multiantena",
+            estado: "activo",
+            detalle: "LAN directa · WebRTC · Bluetooth/Wi-Fi Direct entre dispositivos",
+        },
+        {
+            id: "malla-mesh",
+            etiqueta: "Malla Mesh",
+            estado: "activo",
+            detalle: `Neuronas: ${nodosTxt}`,
+        },
+        {
+            id: "internet",
+            etiqueta: "Internet · Servidor StarSeed",
+            estado: "activo",
+            detalle: "HTTPS autenticado + espejo Google Drive + Túnel MetaGenesis",
+        },
+    ];
+}
+
+function leerGdocLinkSync(absPath: string): string | null {
+    try {
+        const raw = JSON.parse(readFileSync(absPath, "utf-8")) as { url?: string; doc_id?: string };
+        if (raw.url && raw.url.startsWith("https://")) return raw.url;
+        if (raw.doc_id) return `https://docs.google.com/document/d/${raw.doc_id}/edit`;
+    } catch {
+        // No es JSON válido
+    }
+    return null;
+}
+
+async function leerXattrDrive(absPath: string): Promise<string | null> {
+    if (process.platform !== "darwin") return null;
+    try {
+        const { stdout } = await execFileAsync("xattr", ["-p", "com.google.drivefs.item-id#S", absPath], { timeout: 600 });
+        const id = stdout.trim();
+        return id && !id.startsWith("local") ? id : null;
+    } catch {
+        return null;
+    }
+}
+
+function construirMetadatos(
+    ext: string | undefined,
+    driveLink: string | undefined,
+    modificado: string | undefined,
+    enMaggabox: boolean,
+    enDrive: boolean,
+    enMac: boolean,
+    mediosEnlace: MedioEnlaceCapa[],
+): MetadatosCapaProduccion {
+    const esPesado = ext ? PESADAS_EXT.has(ext.toLowerCase()) : false;
+    return {
+        capaId: "produccion-starseed",
+        capaNombre: "Producción StarSeed",
+        visibilidad: "privada",
+        permisos: "Privada · @maggasukha (lectura y escritura)",
+        propietario: "@maggasukha",
+        versionEtiqueta: modificado ? "Última versión sincronizada" : "Registrada",
+        ubicaciones: [
+            {
+                medio: "Maggabox",
+                estado: enMaggabox ? "sincronizado" : esPesado ? "solo-pesado" : "pendiente",
+                detalle: "StarSeed-almacen/capas_privadas/maggasukha/produccion-starseed (neurona-392ff7)",
+            },
+            {
+                medio: "Google Drive",
+                estado: enDrive || Boolean(driveLink) ? "sincronizado" : esPesado ? "solo-pesado" : "pendiente",
+                enlace: driveLink ?? null,
+                detalle: "Pláticas y videos/Producción StarSeed",
+            },
+            {
+                medio: "Mac",
+                estado: enMac ? "montado" : "pendiente",
+                detalle: "mac-5a1bb4 (caché y montaje local)",
+            },
+            {
+                medio: "Oracle A1",
+                estado: "indice",
+                detalle: "oracle-a1-cd000b (índice y fichas de respaldo)",
+            },
+            {
+                medio: "Servidor StarSeed",
+                estado: "sincronizado",
+                detalle: "Capa privada vinculada a la cuenta",
+            },
+        ],
+        mediosEnlace,
+    };
+}
+
+function determinarTipo(nombre: string, ext?: string): ArchivoCapaProduccionReal["tipo"] {
+    const e = (ext ?? path.extname(nombre).slice(1)).toLowerCase();
+    if (e === "gdoc") return "gdoc";
+    if (["png", "jpg", "jpeg", "webp", "gif", "svg", "avif"].includes(e)) return "image";
+    if (["mp4", "webm", "mov", "mkv", "avi"].includes(e)) return "video";
+    if (["mp3", "wav", "ogg", "flac", "aac"].includes(e)) return "audio";
+    if (["md", "markdown", "txt"].includes(e)) return "markdown";
+    if (e === "json") return "json";
+    if (["py", "ts", "tsx", "js", "jsx", "html", "css", "csv", "yaml", "yml", "toml", "sh"].includes(e)) return "text";
+    return "binary";
+}
+
+export function esRutaSeguraCapa(ruta: string): boolean {
+    if (!validarRutaSegura(ruta)) return false;
+    if (ruta.includes("\0")) return false;
+    return true;
+}
+
+export async function listarCarpetaCapaReal(
+    ruta: string,
+    opciones?: { raizLocal?: string; sinManifiesto?: boolean },
+): Promise<CapaProduccionContenidoReal> {
+    if (!esRutaSeguraCapa(ruta)) {
+        throw new Error("Ruta no válida");
+    }
+    const rutaNorm = ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const raices = resolverRaicesLocales(opciones?.raizLocal);
+    const manifiesto = opciones?.sinManifiesto ? null : leerManifiesto();
+    const mapaMan = new Map<string, EntradaManifiesto>();
+    for (const m of manifiesto?.items ?? []) {
+        mapaMan.set(m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, ""), m);
+    }
+    const mediosEnlace = construirMediosEnlace();
+    const fusionados = new Map<string, CapaProduccionItemEnriquecido>();
+    let dirDriveId: string | undefined;
+    let dirModificado: string | undefined;
+
+    for (const raiz of raices) {
+        const objetivo = rutaNorm ? path.resolve(raiz, rutaNorm) : raiz;
+        if (!objetivo.startsWith(raiz)) continue;
+        if (!existsSync(objetivo)) continue;
+        const stDir = statSync(objetivo);
+        if (!stDir.isDirectory()) continue;
+        dirModificado = dirModificado ?? stDir.mtime.toISOString();
+        if (!dirDriveId) {
+            dirDriveId = (await leerXattrDrive(objetivo)) ?? undefined;
+        }
+        const entries = readdirSync(objetivo, { withFileTypes: true });
+        for (const ent of entries) {
+            if (ent.name.startsWith(".") || ent.name === "capa.json") continue;
+            const relItem = rutaNorm ? `${rutaNorm}/${ent.name}` : ent.name;
+            if (fusionados.has(relItem)) continue;
+            const absItem = path.join(objetivo, ent.name);
+            let st;
+            try {
+                st = statSync(absItem);
+            } catch {
+                continue;
+            }
+            const man = mapaMan.get(relItem);
+            const esDir = ent.isDirectory();
+            const ext = esDir ? undefined : path.extname(ent.name).slice(1).toLowerCase() || undefined;
+            const gdocUrl = !esDir && ext === "gdoc" ? leerGdocLinkSync(absItem) : null;
+            let driveId = man?.driveId ?? undefined;
+            if (!driveId && !gdocUrl) {
+                driveId = (await leerXattrDrive(absItem)) ?? undefined;
+            }
+            const driveLink =
+                gdocUrl ??
+                man?.driveLink ??
+                (driveId
+                    ? esDir
+                        ? `https://drive.google.com/drive/folders/${driveId}`
+                        : `https://drive.google.com/file/d/${driveId}/view`
+                    : undefined);
+            const modIso = st.mtime.toISOString();
+            let conteoHijos: number | undefined;
+            if (esDir) {
+                try {
+                    conteoHijos = readdirSync(absItem).filter((n) => !n.startsWith(".")).length;
+                } catch {
+                    conteoHijos = undefined;
+                }
+            }
+            const enMaggabox = Boolean(man?.en_maggabox) || raiz.includes("StarSeed-almacen");
+            const enDrive = Boolean(driveLink) || Boolean(man?.en_drive) || raiz.includes("GoogleDrive");
+            fusionados.set(relItem, {
+                nombre: ent.name,
+                tipo: esDir ? "folder" : "file",
+                ruta: relItem,
+                extension: ext,
+                tamaño: esDir ? undefined : st.size,
+                modificado: modIso,
+                driveLink,
+                driveFolderId: esDir ? driveId : undefined,
+                conteoHijos,
+                metadatos: construirMetadatos(ext, driveLink, modIso, enMaggabox, enDrive, true, mediosEnlace),
+            });
+        }
+    }
+
+    // Completar con ítems del manifiesto (p. ej. si algún archivo vive solo en Maggabox)
+    const prefijo = rutaNorm ? `${rutaNorm}/` : "";
+    for (const m of manifiesto?.items ?? []) {
+        const mr = m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+        if (!mr.startsWith(prefijo)) continue;
+        const resto = mr.slice(prefijo.length);
+        if (!resto || resto.includes("/") || fusionados.has(mr)) continue;
+        const esDir = m.tipo === "folder";
+        const ext = m.extension ?? undefined;
+        const driveLink = m.driveLink ?? undefined;
+        fusionados.set(mr, {
+            nombre: m.nombre,
+            tipo: esDir ? "folder" : "file",
+            ruta: mr,
+            extension: ext,
+            tamaño: esDir ? undefined : m.bytes,
+            modificado: m.modificado ?? undefined,
+            driveLink,
+            driveFolderId: esDir ? (m.driveId ?? undefined) : undefined,
+            metadatos: construirMetadatos(
+                ext,
+                driveLink,
+                m.modificado ?? undefined,
+                Boolean(m.en_maggabox),
+                Boolean(m.en_drive || driveLink),
+                Boolean(m.en_mac),
+                mediosEnlace,
+            ),
+        });
+    }
+
+    const items = Array.from(fusionados.values()).sort((a, b) => {
+        if (a.tipo !== b.tipo) return a.tipo === "folder" ? -1 : 1;
+        return a.nombre.localeCompare(b.nombre, "es", { numeric: true });
+    });
+
+    const manDir = rutaNorm ? mapaMan.get(rutaNorm) : undefined;
+    const driveIdFinal = dirDriveId ?? (manDir?.driveId ?? (rutaNorm === "" ? "1VdO_wGAMjJM4bGoIRIF_WovlZyYMuwqY" : undefined));
+    const driveLinkDir =
+        manDir?.driveLink ?? (driveIdFinal ? `https://drive.google.com/drive/folders/${driveIdFinal}` : undefined);
+
+    return {
+        items,
+        ruta: rutaNorm,
+        capa: "produccion-starseed",
+        actualizado: dirModificado ?? manifiesto?.actualizado ?? new Date().toISOString(),
+        driveFolderId: driveIdFinal,
+        driveLink: driveLinkDir,
+        metadatos: construirMetadatos(
+            undefined,
+            driveLinkDir,
+            dirModificado,
+            raices.some((r) => r.includes("StarSeed-almacen")) || Boolean(manifiesto?.nodos?.maggabox),
+            Boolean(driveLinkDir || manifiesto?.nodos?.drive),
+            raices.length > 0,
+            mediosEnlace,
+        ),
+    };
+}
+
+function resolverArchivoAbsoluto(rutaArchivo: string, raizLocal?: string): string | null {
+    if (!esRutaSeguraCapa(rutaArchivo)) return null;
+    const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    if (!rutaNorm) return null;
+    for (const raiz of resolverRaicesLocales(raizLocal)) {
+        const abs = path.resolve(raiz, rutaNorm);
+        if (!abs.startsWith(raiz + path.sep)) continue;
+        if (existsSync(abs) && statSync(abs).isFile()) return abs;
+    }
+    return null;
+}
+
+export async function leerArchivoCapaReal(
+    rutaArchivo: string,
+    opciones?: { raizLocal?: string },
+): Promise<ArchivoCapaProduccionReal> {
+    if (!esRutaSeguraCapa(rutaArchivo)) {
+        throw new Error("Ruta de archivo no válida");
+    }
+    const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const abs = resolverArchivoAbsoluto(rutaNorm, opciones?.raizLocal);
+    const nombre = path.basename(rutaNorm);
+    const ext = path.extname(nombre).slice(1).toLowerCase() || undefined;
+    const mime = (ext && MIME_MAP[ext]) || "application/octet-stream";
+    const tipo = determinarTipo(nombre, ext);
+    const rawUrl = `/api/library/produccion?accion=raw&ruta=${encodeURIComponent(rutaNorm)}`;
+    const mediosEnlace = construirMediosEnlace();
+
+    if (!abs) {
+        const man = leerManifiesto()?.items?.find((m) => m.ruta === rutaNorm);
+        if (!man) throw new Error(`Archivo no encontrado: ${rutaArchivo}`);
+        return {
+            contenido: man.driveLink
+                ? `Archivo sincronizado en nube/Maggabox.\nEnlace directo: ${man.driveLink}`
+                : "Archivo registrado en Maggabox.",
+            tipo: man.driveLink ? "gdoc" : "binary",
+            nombre: man.nombre,
+            ruta: rutaNorm,
+            mime,
+            rawUrl,
+            driveLink: man.driveLink ?? undefined,
+            tamaño: man.bytes,
+            modificado: man.modificado ?? undefined,
+            metadatos: construirMetadatos(ext, man.driveLink ?? undefined, man.modificado ?? undefined, Boolean(man.en_maggabox), Boolean(man.en_drive), false, mediosEnlace),
+        };
+    }
+
+    const st = statSync(abs);
+    const modIso = st.mtime.toISOString();
+    const gdocUrl = ext === "gdoc" ? leerGdocLinkSync(abs) : null;
+    const driveId = !gdocUrl ? await leerXattrDrive(abs) : null;
+    const driveLink = gdocUrl ?? (driveId ? `https://drive.google.com/file/d/${driveId}/view` : undefined);
+    const meta = construirMetadatos(ext, driveLink, modIso, abs.includes("StarSeed-almacen"), Boolean(driveLink), true, mediosEnlace);
+
+    if (tipo === "gdoc") {
+        const crudo = readFileSync(abs, "utf-8");
+        return {
+            contenido: driveLink ? `Documento de Google Docs vinculado:\n${driveLink}\n\n${crudo}` : crudo,
+            tipo: "gdoc",
+            nombre,
+            ruta: rutaNorm,
+            mime: "application/json; charset=utf-8",
+            rawUrl,
+            driveLink,
+            tamaño: st.size,
+            modificado: modIso,
+            metadatos: meta,
+        };
+    }
+
+    if (tipo === "markdown" || tipo === "text" || tipo === "json") {
+        const contenido = st.size <= 2 * 1024 * 1024 ? readFileSync(abs, "utf-8") : readFileSync(abs).subarray(0, 512 * 1024).toString("utf-8");
+        return { contenido, tipo, nombre, ruta: rutaNorm, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
+    }
+
+    if (tipo === "image" && st.size <= 3 * 1024 * 1024) {
+        const b64 = readFileSync(abs).toString("base64");
+        return { contenido: b64, tipo, nombre, ruta: rutaNorm, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
+    }
+
+    return { contenido: "", tipo, nombre, ruta: rutaNorm, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
+}
+
+export async function leerRawArchivoCapaReal(
+    rutaArchivo: string,
+    opciones?: { raizLocal?: string },
+): Promise<{ buffer: Buffer; mime: string; nombre: string } | null> {
+    const abs = resolverArchivoAbsoluto(rutaArchivo, opciones?.raizLocal);
+    if (!abs) return null;
+    const nombre = path.basename(abs);
+    const ext = path.extname(nombre).slice(1).toLowerCase();
+    const mime = MIME_MAP[ext] ?? "application/octet-stream";
+    return { buffer: readFileSync(abs), mime, nombre };
+}
