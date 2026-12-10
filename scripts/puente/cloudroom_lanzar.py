@@ -303,6 +303,88 @@ def maquinas_conectadas(datos, permitir_mac=False):
     return remotas + sorted(otras_ssh) + locales
 
 
+def es_tarea_pequena(tarea, max_archivos=3):
+    """PURA: ¿la tarea es pequeña (≤ `max_archivos` archivos) y no urgente?"""
+    if not isinstance(tarea, dict):
+        return False
+    archivos = tarea.get("archivos") or []
+    if not isinstance(archivos, list) or len(archivos) == 0 or len(archivos) > max_archivos:
+        return False
+    # No urgente: sin marca de urgencia ni importancia "critica"/"urgente"
+    urgente = tarea.get("urgente") or tarea.get("prioridad") in ("critica", "urgente", "alta")
+    if urgente:
+        return False
+    importancia = str(tarea.get("importancia") or "").lower()
+    if importancia in ("critica", "urgente", "alta"):
+        return False
+    return True
+
+
+def mac_tiene_hueco_y_guardia_ok(ahora=None):
+    """PURA (salvo lectura de archivo): ¿el gobernador de la Mac tiene trabajador libre y la guardia de disco/memoria no está en rojo?
+    Lee `~/.starseed/gobernador.json` y `scripts/enjambre/guardia_disco.py` si existe."""
+    import os
+    try:
+        with open(os.path.expanduser("~/.starseed/gobernador.json"), encoding="utf-8") as f:
+            gob = json.load(f)
+    except (OSError, ValueError):
+        return False, "sin gobernador.json"
+    if not isinstance(gob, dict):
+        return False, "gobernador inválido"
+    # Gobernador vivo (escribe en los últimos 15 min)
+    mtime = gob.get("_mtime")
+    if mtime is not None:
+        try:
+            if ahora is None:
+                ahora = time.time()
+            if ahora - float(mtime) > 900:  # 15 min
+                return False, "gobernador muerto (>15 min)"
+        except (TypeError, ValueError):
+            pass
+    # Trabajadores libres
+    tope = int(gob.get("trabajadores") or gob.get("maximo_hardware") or 3)
+    vivos = int(gob.get("vivos") or 0)
+    if vivos >= tope:
+        return False, f"sin trabajadores libres ({vivos}/{tope})"
+    # Guardia de disco (si existe el módulo)
+    try:
+        import importlib.util
+        ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "enjambre", "guardia_disco.py")
+        spec = importlib.util.spec_from_file_location("guardia_disco_local", ruta)
+        if spec is not None and spec.loader is not None:
+            modulo = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(modulo)
+            estado = modulo.estado("/") or {}
+            if estado.get("retiene_arranques"):
+                return False, "guardia de disco activa (retiene arranques)"
+    except Exception:
+        pass  # Si no se puede leer, no se bloquea
+    return True, ""
+
+
+def app_cloudroom_abierta(run=subprocess.run):
+    """¿Está abierta la app Cloudroom? (usa medio_cloudroom.app_abierta si disponible)."""
+    try:
+        import medio_cloudroom
+        return medio_cloudroom.app_abierta(run)
+    except Exception:
+        # Fallback simple
+        if sys.platform != "darwin":
+            return True
+        try:
+            p = run(["osascript", "-e", 'application "Cloudroom" is running'], capture_output=True, text=True, timeout=10)
+            return (p.stdout or "").strip().lower() != "false" if p.returncode == 0 else True
+        except Exception:
+            return True
+
+
+def tarea_sobrevive_apagado(tarea):
+    """PURA: ¿la tarea necesita sobrevivir al cierre del portátil? (marca `sobrevive_apagado` o `persistente`)."""
+    if not isinstance(tarea, dict):
+        return False
+    return bool(tarea.get("sobrevive_apagado") or tarea.get("persistente"))
+
+
 def motivo_medio(medio):
     """PURA: por qué no se puede usar el medio (vacío si se puede), en las palabras del parte."""
     medio = medio if isinstance(medio, dict) else {}
@@ -824,59 +906,78 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
 
+    # ── decisión de máquina: nube por defecto, local para tareas pequeñas si cabe ────────────────
     maquina_elegida = "cloud"
-    cupo = r["hoy"]
+    cupo_nube = r["hoy"]
+    cupo_local = 0
+    maquina_local = ""
+    es_local = False
+    # Condiciones para modo local (se evalúan solo si hay cupo de nube y máquinas disponibles)
+    app_abierta = False
+    gov_ok = False
+
+    # Verificar máquinas locales conectadas (A1, Maggabox, Mac si registrada)
+    maqs_raw, _ = _json_cli(run, [cli, "machine", "list", "--json"])
+    disponibles = maquinas_conectadas(maqs_raw, permitir_mac=True)
     if maquina and maquina != "cloud":
-        maqs_raw, _ = _json_cli(run, [cli, "machine", "list", "--json"])
-        disponibles = maquinas_conectadas(maqs_raw, permitir_mac=True)
-        maquina_elegida = maquina if (not disponibles or maquina in disponibles) else disponibles[0]
+        # Máquina explícita pedida por el llamador
+        maquina_elegida = maquina if (not disponibles or maquina in disponibles) else (disponibles[0] if disponibles else "cloud")
+        es_local = maquina_elegida != "cloud"
     elif r["hoy"] <= 0:
-        maqs_raw, _ = _json_cli(run, [cli, "machine", "list", "--json"])
-        disponibles = maquinas_conectadas(maqs_raw)
+        # Sin cupo de nube: caer a máquinas locales si hay
         if disponibles:
             maquina_elegida = disponibles[0]
+            es_local = True
         elif not _reutilizar_hilos_existentes(cli, registro, ahora, res):
             res["motivo"] = r["motivo"]
             return res
+    else:
+        # Hay cupo de nube: evaluar si algunas tareas prefieren local
+        # Condiciones para modo local: app abierta, gobernador con hueco, guardia OK
+        app_abierta = app_cloudroom_abierta(run)
+        gov_ok, gov_motivo = mac_tiene_hueco_y_guardia_ok(ahora)
+        if disponibles and app_abierta and gov_ok:
+            vivos_local = sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL)
+            cupo_local = max(0, MAX_VIVOS - vivos_local)
+            if cupo_local > 0:
+                maquina_local = disponibles[0]
+                res["maquina_local"] = maquina_local
+                res["cupo_local"] = cupo_local
+                res["motivo_local"] = "disponible para tareas pequeñas"
 
-    es_local = maquina_elegida != "cloud"
-    if es_local:
-        vivos_local = sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL)
-        cupo = max(0, MAX_VIVOS - vivos_local)
-        res["maquina"] = maquina_elegida
-        res["medio"] = MEDIO_LOCAL
-        if cupo <= 0:
-            res["motivo"] = "sin cupo ahora en %s (%d hilos abiertos, tope %d)" % (maquina_elegida, vivos_local, MAX_VIVOS)
-            return res
+    # Para máquinas explícitas o fallback sin cupo de nube, evaluar condiciones locales si hay máquinas
+    if not es_local and disponibles:
+        if not app_abierta:
+            app_abierta = app_cloudroom_abierta(run)
+        if not gov_ok:
+            gov_ok, _ = mac_tiene_hueco_y_guardia_ok(ahora)
 
+    # ── seleccionar y lanzar: separar tareas locales y de nube ──────────────────────────────────
     tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
     with RN.CerrojoReparto():
         progreso = traer_nube._progreso()
         orden = por_prioridad(ids, tareas, progreso, ahora) if priorizar else ids
-        elegidas = seleccionar(orden, tareas, progreso, registro, ahora, cupo)
-        if not elegidas:
-            res["motivo"] = ("0 lanzadas: ninguna de las %d cedible(s) cabe (privadas, dependencias o ya "
-                             "lanzadas)" % len(ids) if ids else "0 lanzadas: no hay tareas cedibles para la nube")
-            return res
-        # La rueda: cada tarea empieza en el candidato siguiente al anterior (también entre pasadas).
-        ordenes = CM.orden_por_tarea(len(elegidas), candidatos, CM.inicio_rueda(candidatos, registro), fijo)
-        # (CRM1024K) Y ningún proveedor gratuito por encima de su tope de hilos a la vez: lo que no cabe
-        # espera a la próxima pasada (no se marca ni gasta cupo).
-        ordenes = CM.repartir_por_tope(ordenes, CM.vivos_por_proveedor(abiertos(registro)), CM.simultaneos_declarados())
-        pares = [(t, o) for t, o in zip(elegidas, ordenes) if o]
-        if not pares:
-            res["motivo"] = ("0 lanzadas: los proveedores gratuitos están en su tope de hilos a la vez (%s) y "
-                             "no queda otro modelo" % ", ".join("%s %d" % x for x in sorted(CM.vivos_por_proveedor(abiertos(registro)).items())))
-            return res
-        elegidas, ordenes = [t for t, _ in pares], [o for _, o in pares]
-        plan = {str(t["id"]): o[0] for t, o in zip(elegidas, ordenes)}
-        res["modelos"] = {tid: "%s/%s" % (c[0], c[1]) for tid, c in plan.items()}
-        if seco:
-            res.update(lanzadas=list(plan), motivo="en seco (%s) · %s" % (maquina_elegida, ", ".join("%s→%s" % x for x in res["modelos"].items()))
-                       if es_local else "en seco · %s" % ", ".join("%s→%s" % x for x in res["modelos"].items()))
-            return res
-        traer_nube._actualizar_progreso({tid: marca(c[1], ahora, c[0], maquina=maquina_elegida if es_local else "")
-                                          for tid, c in plan.items()})
+        # Dividir tareas:
+        # - Si es_local=True (máquina explícita o fallback sin cupo nube): TODAS van a esa máquina local
+        # - Si hay cupo nube y maquina_local: separar por tamaño/urgencia
+        locales_ids, nube_ids = [], []
+        if es_local:
+            # Máquina local explícita o fallback: todas las tareas van allí
+            locales_ids = [tid for tid in orden if isinstance(tareas.get(tid), dict)]
+            nube_ids = []
+        else:
+            # Hay cupo nube: evaluar tareas pequeñas para local
+            for tid in orden:
+                t = tareas.get(tid)
+                if not isinstance(t, dict):
+                    continue
+                if (maquina_local and cupo_local > 0 and es_tarea_pequena(t)
+                        and not tarea_sobrevive_apagado(t) and app_abierta and gov_ok):
+                    locales_ids.append(tid)
+                else:
+                    nube_ids.append(tid)
+
+    # Preparar variables para el lanzamiento (fuera del cerrojo)
     try:
         base = _git(run, ["rev-parse", "--verify", "-q", "origin/main^{commit}"])
     except (OSError, subprocess.SubprocessError, RuntimeError):
@@ -886,62 +987,144 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if not proyecto:
         lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
         proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
-    rechazados = set()  # (harness, modelo) que la nube rechazó en esta pasada: no se prueban más
-    for t, intentos in zip(elegidas, ordenes):
-        tid = str(t["id"])
-        n = sum(1 for x in _filas(registro) if str(x["tarea"]) == tid) + 1
-        texto = brief(t, fecha)
-        probar = [c for c in intentos if (c[0], c[1]) not in rechazados][:CM.MAX_MODELOS_POR_TAREA]
-        datos, err, hilo, usado, fallidos = None, "" if probar else "la nube rechazó todos los modelos probados", "", None, []
-        for k, (h, m, _por) in enumerate(probar):
-            # Cada modelo con su `--request-id`: el mismo id sigue siendo idempotente para un reintento.
-            peticion = id_peticion(tid, n, k)
-            # (CLR1201H) El mensaje del CLI se guarda COMPLETO: el 400 de la nube dice qué modelos
-            # acepta y por qué se rechazó este, y en 200 caracteres se perdía.
-            datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion, proyecto, maquina=maquina_elegida),
-                                   timeout=180, maximo=0)
-            hilo = id_hilo(datos)
-            if hilo:
-                usado = (h, m)
-                break
-            if not CM.fallo_de_modelo(err):
-                break  # un fallo que no es del modelo (o un tiempo agotado: quizá se abrió) no se reintenta
-            rechazados.add((h, m))
-            fallidos.append("%s/%s" % (h, m))
-        if not hilo:
-            probados = " (probados: %s)" % ", ".join(fallidos) if fallidos else ""
-            _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "Cloudroom no abrió el hilo: %s%s" % (err or "sin id", probados)}})
-            res["errores"].append("%s: %s%s" % (tid, err or "spawn sin id de hilo", probados))
-            res["modelos"].pop(tid, None)
-            continue
-        harness, modelo = usado
-        if usado != tuple(plan[tid][:2]):
-            _devolver({tid: {"nota": marca(modelo, ahora, harness, maquina=maquina_elegida if es_local else "")["nota"]}})
-        res["modelos"][tid] = "%s/%s" % usado
-        fila = {"tarea": tid, "hilo": hilo, "entorno": entorno_de(datos), "t": ahora, "rama_pedida": rama_pedida(tid, fecha),
-                "base": base, "harness": harness, "modelo": modelo, "titulo": t.get("titulo") or "", "ola": t.get("ola") or fecha}
-        if es_local:
-            fila["medio"] = MEDIO_LOCAL
-            fila["maquina"] = maquina_elegida
-            fila["gasto"] = 0
-        if fallidos:
-            fila["modelos_rechazados"] = fallidos
-        _registrar(lambda reg, fila=fila: reg.append(fila))
-        try:
-            import enrutador_directores as _ENR  # noqa: PLC0415
-            if run is subprocess.run:
-                _ENR.anunciar_cambio_ruta(
-                    "cloudroom",
-                    maquina_elegida if es_local else "cloudroom-nube",
-                    f"{harness}/{modelo}",
-                    256_000,
-                    f"asignado a tarea {tid} ({'sin gasto nube' if es_local else 'cuota nube'})",
-                )
-        except Exception:
-            pass
-        res["lanzadas"].append(tid)
-    if not es_local:
-        res["quedan"] = max(0, r["quedan"] - len(res["lanzadas"]))
+    rechazados = set()
+
+    res["lanzadas"] = []
+    res["modelos"] = {}
+    res["errores"] = []
+
+    # Función auxiliar para lanzar un grupo de tareas
+    def _lanzar_grupo(ids_grupo, maquina_grupo, es_local_grupo, cupo_grupo, etiqueta_medio):
+        if not ids_grupo or not maquina_grupo or cupo_grupo <= 0:
+            return None
+        with RN.CerrojoReparto():
+            progreso = traer_nube._progreso()
+            elegidas = seleccionar(ids_grupo, tareas, progreso, registro, ahora, cupo_grupo)
+            if not elegidas:
+                return None
+            ordenes = CM.orden_por_tarea(len(elegidas), candidatos, CM.inicio_rueda(candidatos, registro), fijo)
+            ordenes = CM.repartir_por_tope(ordenes, CM.vivos_por_proveedor(abiertos(registro)), CM.simultaneos_declarados())
+            pares = [(t, o) for t, o in zip(elegidas, ordenes) if o]
+            if not pares:
+                # Proveedores en su tope: devolver motivo
+                vivos_prov = CM.vivos_por_proveedor(abiertos(registro))
+                topes = CM.simultaneos_declarados()
+                for prov, count in vivos_prov.items():
+                    if count >= topes.get(prov, CM.SIMULTANEOS_DEFECTO):
+                        return ("0 lanzadas: los proveedores gratuitos están en su tope de hilos a la vez (%s) y "
+                                "no queda otro modelo" % ", ".join("%s %d" % x for x in sorted(vivos_prov.items())))
+                return "0 lanzadas: sin candidatos con capacidad"
+            elegidas, ordenes = [t for t, _ in pares], [o for _, o in pares]
+            plan = {str(t["id"]): o[0] for t, o in zip(elegidas, ordenes)}
+            res["modelos"].update({tid: "%s/%s" % (c[0], c[1]) for tid, c in plan.items()})
+            if seco:
+                res["lanzadas"].extend(list(plan))
+                return None
+            traer_nube._actualizar_progreso({tid: marca(c[1], ahora, c[0], maquina=maquina_grupo if es_local_grupo else "")
+                                              for tid, c in plan.items()})
+
+        # Lanzar realmente (fuera del cerrojo)
+        for t, intentos in zip(elegidas, ordenes):
+            tid = str(t["id"])
+            n = sum(1 for x in _filas(registro) if str(x["tarea"]) == tid) + 1
+            texto = brief(t, fecha)
+            probar = [c for c in intentos if (c[0], c[1]) not in rechazados][:CM.MAX_MODELOS_POR_TAREA]
+            datos, err, hilo, usado, fallidos = None, "" if probar else "la nube rechazó todos los modelos probados", "", None, []
+            for k, (h, m, _por) in enumerate(probar):
+                peticion = id_peticion(tid, n, k)
+                datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion, proyecto, maquina=maquina_grupo),
+                                       timeout=180, maximo=0)
+                hilo = id_hilo(datos)
+                if hilo:
+                    usado = (h, m)
+                    break
+                if not CM.fallo_de_modelo(err):
+                    break
+                rechazados.add((h, m))
+                fallidos.append("%s/%s" % (h, m))
+            if not hilo:
+                probados = " (probados: %s)" % ", ".join(fallidos) if fallidos else ""
+                _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "Cloudroom no abrió el hilo: %s%s" % (err or "sin id", probados)}})
+                res["errores"].append("%s: %s%s" % (tid, err or "spawn sin id de hilo", probados))
+                res["modelos"].pop(tid, None)
+                continue
+            # usado está garantizado no-None aquí porque hilo es truthy
+            assert usado is not None
+            harness, modelo = usado
+            if usado != tuple(plan[tid][:2]):
+                _devolver({tid: {"nota": marca(modelo, ahora, harness, maquina=maquina_grupo if es_local_grupo else "")["nota"]}})
+            res["modelos"][tid] = "%s/%s" % usado
+            fila = {"tarea": tid, "hilo": hilo, "entorno": entorno_de(datos), "t": ahora, "rama_pedida": rama_pedida(tid, fecha),
+                    "base": base, "harness": harness, "modelo": modelo, "titulo": t.get("titulo") or "", "ola": t.get("ola") or fecha}
+            if es_local_grupo:
+                fila["medio"] = MEDIO_LOCAL
+                fila["maquina"] = maquina_grupo
+                fila["gasto"] = 0
+            if fallidos:
+                fila["modelos_rechazados"] = fallidos
+            _registrar(lambda reg, fila=fila: reg.append(fila))
+            try:
+                import enrutador_directores as _ENR  # noqa: PLC0415
+                if run is subprocess.run:
+                    _ENR.anunciar_cambio_ruta(
+                        "cloudroom",
+                        maquina_grupo if es_local_grupo else "cloudroom-nube",
+                        f"{harness}/{modelo}",
+                        256_000,
+                        f"asignado a tarea {tid} ({etiqueta_medio})",
+                    )
+            except Exception:
+                pass
+            res["lanzadas"].append(tid)
+
+    # Determinar cupo y máquina para cada grupo
+    motivo_grupo = None
+    if es_local:
+        # Modo local explícito o fallback: todas las tareas van a maquina_elegida
+        cupo_local_grupo = max(0, MAX_VIVOS - sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL))
+        motivo_grupo = _lanzar_grupo(locales_ids, maquina_elegida, True, cupo_local_grupo, "sin gasto nube")
+    else:
+        # Modo mixto: locales en maquina_local, nube en cloud
+        if maquina_local and cupo_local > 0:
+            motivo_grupo = _lanzar_grupo(locales_ids, maquina_local, True, cupo_local, "sin gasto nube")
+        # Lanzar tareas de nube con el cupo restante
+        cupo_nube_restante = max(0, cupo_nube - len([x for x in res["lanzadas"] if x in nube_ids]))
+        motivo_nube = _lanzar_grupo(nube_ids, "cloud", False, cupo_nube_restante, "cuota nube")
+        if motivo_nube and not motivo_grupo:
+            motivo_grupo = motivo_nube
+
+    # Aplicar motivo de proveedor si hay error de capacidad (tiene prioridad sobre mensaje genérico)
+    if motivo_grupo and not res["motivo"]:
+        res["motivo"] = motivo_grupo
+
+    if not res["lanzadas"]:
+        # Si ya hay motivo de proveedor, no sobrescribir
+        if not res["motivo"] or not res["motivo"].startswith("0 lanzadas: los proveedores"):
+            res["motivo"] = ("0 lanzadas: ninguna de las %d cedible(s) cabe (privadas, dependencias o ya "
+                             "lanzadas)" % len(ids) if ids else "0 lanzadas: no hay tareas cedibles para la nube")
+        return res
+
+    if seco:
+        # Formato compatible con tests existentes: "en seco · A→modelo, B→modelo"
+        if res["modelos"]:
+            res["motivo"] = "en seco · %s" % ", ".join("%s→%s" % x for x in res["modelos"].items())
+        else:
+            res["motivo"] = "en seco (sin lanzamientos)"
+        return res
+
+    # Actualizar cupo restante de nube en el resultado
+    if res["lanzadas"]:
+        # Contar cuántas lanzadas fueron a nube (no local)
+        nube_lanzadas = [tid for tid in res["lanzadas"] if tid in nube_ids]
+        local_lanzadas = [tid for tid in res["lanzadas"] if tid in locales_ids]
+        res["quedan"] = max(0, r["quedan"] - len(nube_lanzadas))
+        # Para compatibilidad: maquina = local si hubo lanzadas locales, sino cloud
+        if local_lanzadas:
+            res["maquina"] = maquina_elegida if es_local else (maquina_local or "cloud")
+            res["medio"] = MEDIO_LOCAL
+        elif nube_lanzadas:
+            res["maquina"] = "cloud"
+            res["medio"] = MEDIO
     return res
 
 

@@ -46,6 +46,17 @@
 
 ---
 
+## 5. Verificación CRD1209F: flag `--machine local` sin registrar
+
+**Resultado:** No hay forma verificable de que `room-cli thread spawn` acepte `--machine local` como destino que ejecute en la Mac actual **sin registrarla antes**.
+
+- La tabla de riesgos de `cloudroom-integracion.md` (fila 158) lista `thread spawn --machine local` con "APROBAR (tras register)": requiere `machine register` previo de la Mac (daemon SSH + linger) y luego usar su ID registrado (ej. `starseed-mac`).
+- El código actual (`cloudroom_lanzar.py`, `maquinas_conectadas`) ya soporta máquinas propias registradas (`starseed-a1`, `starseed-maggabox`) vía `--machine <id>`.
+- No hay documentación oficial de Cloudroom ni salida de `room-cli thread spawn --help` accesible que confirme un flag `local` implícito sin registro.
+- Por tanto, la función de "modo local directo" (sin máquina registrada, solo app abierta) **queda desactivada**. Los hilos locales gratis siguen disponibles registrando la Mac como máquina propia (Fase 1 de `cloudroom-integracion.md`).
+
+---
+
 ## 4. Lo que NO se debe hacer
 
 - **No abrir la app si no hay trabajo** (DIR1129F, 29-11): «no tiene caso que MetaGenesis abra Cloudroom si no lo va a usar o si ya no tiene créditos y lo deje en segundo plano encendido gastando capacidad y memoria; no se debe abrir lo que no se usa». La sonda `medio_cloudroom.sondear()` devuelve «en reposo» con la app cerrada y sin tareas que darle.

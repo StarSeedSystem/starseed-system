@@ -290,14 +290,16 @@ def uso_codex(medidores, ahora):
     if isinstance(m.get("extras"), dict) and m["extras"].get("bloqueado"):
         return 100.0
     usos = []
-    for v in m.get("ventanas") if isinstance(m.get("ventanas"), list) else []:
-        pct = v.get("usado_pct") if isinstance(v, dict) else None
-        if isinstance(pct, bool) or not isinstance(pct, (int, float)):
-            continue
-        reinicia = _epoch(v.get("reinicia"))
-        if reinicia is not None and reinicia <= ahora:
-            continue
-        usos.append(float(pct))
+    ventanas = m.get("ventanas")
+    if isinstance(ventanas, list):
+        for v in ventanas:
+            pct = v.get("usado_pct") if isinstance(v, dict) else None
+            if isinstance(pct, bool) or not isinstance(pct, (int, float)):
+                continue
+            reinicia = _epoch(v.get("reinicia"))
+            if reinicia is not None and reinicia <= ahora:
+                continue
+            usos.append(float(pct))
     return max(usos) if usos else None
 
 
@@ -526,6 +528,7 @@ def clasificar_error(error):
     return {"tipo": "otro", "motivo": str(error), "reintentar": False, "proximo_modelo": None}
 
 
+<<<<<<< HEAD
 #: (CLR1201Rs) Los hilos YA creados guardan en su sandbox un `~/.pi/agent/models.json` viejo:
 #: el setup de Cloudroom solo corre al crear el sandbox. Antes de reutilizar un hilo hay que
 #: reescribir `providers.nvidia.models` (y quitar los retirados) con `vm run`, sin imprimir claves.
@@ -561,3 +564,38 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
     ]
     script = "python3 -c \"" + "\\n".join(lineas).replace('"', '\\"') + "\""
     return [cli, "vm", "run", "--thread", str(hilo), script]
+=======
+def proveedores_maquina(maquina_json):
+    """PURA: lista de proveedores disponibles en una máquina (de `machine providers --json` o `machine show --json`).
+    Devuelve lista de strings en minúsculas (ej: ['opencode', 'acp-opencode'])."""
+    if not isinstance(maquina_json, dict):
+        return []
+    # machine providers --json devuelve {"providers": [...]} o lista directa
+    provs = maquina_json.get("providers") or maquina_json.get("data") or maquina_json
+    if isinstance(provs, dict):
+        provs = provs.get("providers", [])
+    if not isinstance(provs, list):
+        return []
+    return [str(p).strip().lower() for p in provs if isinstance(p, str) and p.strip()]
+
+
+def filtrar_por_maquina(candidatos, maquina_proveedores):
+    """PURA: filtra candidatos dejando solo los cuyo proveedor está disponible en la máquina.
+    `maquina_proveedores`: lista de strings (ej: ['opencode', 'acp-opencode']) en minúsculas.
+    Para harness 'pi', el proveedor viene en el modelo (ej: 'nvidia/...' -> 'nvidia').
+    Para 'opencode', el proveedor viene en el modelo (ej: 'opencode/nvidia/...' -> 'nvidia').
+    Si la máquina no declara proveedores, no se filtra (mejor probar que bloquear todo)."""
+    if not maquina_proveedores:
+        return list(candidatos or [])
+    provs = set(maquina_proveedores)
+    salida = []
+    for h, m, motivo in candidatos or []:
+        prov = proveedor_de({"id": h, "provider": h}, m)
+        # Normalizar nombres de proveedores conocidos
+        prov_norm = prov.lower()
+        if prov_norm in ("acp-opencode", "opencode-cli"):
+            prov_norm = "opencode"
+        if prov_norm in provs or prov_norm.replace("acp-", "") in provs:
+            salida.append((h, m, motivo))
+    return salida
+>>>>>>> 591f0f71a (creditos-cloudroom-1209 · CRD1209F: Cloudroom: aprovechar el agente local gratis antes que gastar cupo)
