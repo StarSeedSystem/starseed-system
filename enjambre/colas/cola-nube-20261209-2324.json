@@ -1,0 +1,30 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CAN1130G",
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "media",
+   "titulo": "Avisos técnicos fuera del chat de diseño",
+   "archivos": [
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/verificar_accesos.py",
+    "scripts/puente/genesis_canon_logica.py",
+    "scripts/puente/test_canal_mensajes.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Todo aviso sin decisión para Maggasukha ni avance de un caso (Mac 401/sin respuesta, sesiones, reintentos, colas, reinicios, accesos) va al Mando por canal_mensajes con destino «tecnico». Al chat de diseño solo llega, una vez, si un caso queda bloqueado más de 24 h, con la plantilla ⚠️ en palabras simples. Prueba §10.5.",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d3"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "CAN1130G"
+  ]
+ }
+}
