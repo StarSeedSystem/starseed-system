@@ -1,0 +1,98 @@
+{
+ "ola": "nube-20261210",
+ "tareas": [
+  {
+   "id": "VGR-120919-9c3301",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: TIMEOUT de una puerta en 4 tareas distintas",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: TIMEOUT de una puerta en 4 tareas distintas.\nTareas afectadas: BIB1201Bb-d2, CAN1130G, EFI1205B, VGR-120712-4d000b.\nEvidencia:\n2026-12-09 15:27:52 EFI1205B reabierta por el director: director: fallo del medio (TIMEOUT 600s: las pruebas de Python no terminaron a tiempo (): reintento sin gastar intento 5/6\n2026-12-09 15:40:48 VGR-120712-4d000b tests python fallan: TIMEOUT 600s: las pruebas de Python no terminaron a tiempo (tiempo agotado, no es un fallo de la tarea); rama ola/VGR-120712-4d000b conservada\n2026-12-09 18:37:20 BIB1201Bb-d2 vitest no terminó (TIMEOUT 600s): la Mac no da abasto, no es un fallo de la tarea; rama ola/BIB1201Bb-d2 conservada\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "_cola_origen": "cola-direccion-audiovisual.json"
+  },
+  {
+   "id": "CLR1201Rsobj",
+   "ola": "direccion-1201w",
+   "prioridad": 97,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Cloudroom sin pagar: correcciones medidas para CLR1201Q (claves reales en la nube y NIM que sí funciona) · lo que faltó: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_modelos.py · objeción del revisor",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/cloudroom_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de CLR1201Rs, ya integrada (sha bd638cd46bd1) tras 19 intentos con tsc y pruebas en verde. El revisor puso esta objeción y no se resolvió en la cadena:\n\nEl código genera separadores literales `\\n` en vez de saltos de línea y compara ids retirados con prefijo de proveedor contra ids de `models.json` sin ese pr\n\nTu encargo es SOLO resolver esa objeción sobre el código que ya está en main (léelo primero), con su prueba. Tarea original: Cloudroom sin pagar: correcciones medidas para CLR1201Q (claves reales en la nube y NIM que sí funciona) · lo que faltó: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_modelos.py\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de CLR1201R, que ya está integrada. Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_modelos.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Cloudroom sin pagar: correcciones medidas para CLR1201Q (claves reales en la nube y NIM que sí funciona)\n\n--- encargo original, como contexto ---\nCorrige y completa CLR1201Q con lo medido el 01-12 a las 19:55:\n1) Claves que REALMENTE están en la nube de Cloudroom (`room-cli cloud env list`, solo nombres): NVIDIA_API_KEY, XKIRO_API_KEY y DEEPAPI_API_KEY. GEMINI, GROQ, AIHUBMIX y TOKENROUTER NO están (solo aparecen en el texto del script de setup). Por eso Pi dice «No API key found for gemini». No subas claves tú: si hace falta una, publica en el canal principal el aviso para que Maggasukha la añada él.\n2) RUTA GRATIS QUE FUNCIONA HOY: NVIDIA NIM con minimaxai/minimax-m3.1-flash (también existen z-ai/glm-5.3-flash y moonshotai/kimi-k3.1-pro; lista pública sin clave: GET https://integrate.api.nvidia.com/v1/models). Probado: hilo de nube reutilizado thr_54ze9ttazb con `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` + `room-cli thread tell HILO \"...\"` → trabaja. Ya puse esos modelos primero en config/cloudroom-pi-modelos.json.\n3) Los hilos YA creados tienen su ~/.pi/agent/models.json viejo (el se",
+   "dependencias_ya_en_main": [
+    "CLR1201Q-d2"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de objeción (aprobador automático)",
+   "_cola_origen": "cola-direccion-audiovisual.json"
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "id": "BON1201B-d2",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 2 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 2 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BON1201B-d1"
+   ],
+   "_cola_origen": "cola-direccion-audiovisual.json"
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "PRU1129B-d3"
+   ],
+   "segundos": 19,
+   "t": "2026-12-01 15:04:16",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796173171.061895,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:57:40",
+   "id": "BAT1129S-d1c",
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 1 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/pruebas_malla.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "_cola_origen": "cola-direccion-audiovisual.json"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "CLR1201Rsobj",
+   "BON1201B-d2",
+   "BAT1129S-d1c",
+   "VGR-120919-9c3301"
+  ]
+ }
+}
