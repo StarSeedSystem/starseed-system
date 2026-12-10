@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { leerCatalogo, candidatosDe, usable } from "../catalogo";
+import { leerCatalogo, candidatosDe, usable, type EntradaCapa } from "../catalogo";
+
+interface EntradaCapaExtendida extends EntradaCapa {
+  nota?: string;
+  sustituida_por?: string;
+}
 import { planificar, type EntradaPlanificador, type PerfilPlanificador } from "../planificador";
 import { leerPreferenciaCapas } from "../../capas-conciencia";
 
@@ -51,7 +56,7 @@ describe("Bonsai como modelo local principal", () => {
         ],
       };
       const catalogo = leerCatalogo(crudo);
-      const entrada = catalogo.capas.find((e) => e.id === "ternary-bonsai2.5-27b");
+      const entrada = catalogo.capas.find((e) => e.id === "ternary-bonsai2.5-27b") as EntradaCapaExtendida | undefined;
       expect(entrada).toBeDefined();
       expect(entrada?.estado).toBe("sugerido");
       expect(entrada?.capa).toBe("profunda");
@@ -178,7 +183,7 @@ describe("Bonsai como modelo local principal", () => {
         ],
       };
       const catalogo = leerCatalogo(crudo);
-      const entrada = catalogo.capas.find((e) => e.id === "ternary-bonsai2-27b");
+      const entrada = catalogo.capas.find((e) => e.id === "ternary-bonsai2-27b") as EntradaCapaExtendida | undefined;
       expect(entrada).toBeDefined();
       expect(entrada?.estado).toBe("sustituida");
       expect(entrada?.sustituida_por).toBe("ternary-bonsai2.5-27b");
@@ -361,7 +366,7 @@ describe("Bonsai como modelo local principal", () => {
         ],
       };
       const catalogo = leerCatalogo(crudo);
-      const entrada = catalogo.capas.find((e) => e.id === "ternary-bonsai2.5-27b");
+      const entrada = catalogo.capas.find((e) => e.id === "ternary-bonsai2.5-27b") as EntradaCapaExtendida | undefined;
       expect(entrada?.estado).toBe("sugerido");
       expect(entrada?.nota).toContain("Maggasukha");
     });
