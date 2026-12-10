@@ -1,0 +1,64 @@
+{
+ "ola": "nube-20261210",
+ "tareas": [
+  {
+   "id": "EFI1205Bb",
+   "prioridad": 94,
+   "capacidad": "media",
+   "depende": [],
+   "titulo": "Ningún director de la agenda dice «revisado» sin haber hecho nada",
+   "archivos": [
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py",
+    "scripts/puente/test_agenda_directores_verdad_1205.py"
+   ],
+   "prompt": "DIAGNÓSTICO MEDIDO (dirección, 05-12): en `autocuracion_mando.py::_accion_director`, los tipos «presidente», «produccion», «pruebas», «verificacion», «diseno», «protectores» y «supervisores» devuelven un texto fijo («presidente: coordinación revisada», «pruebas: vitest/tsc revisados»…) sin hacer nada, y el panel lo enseña como trabajo hecho. Solo actúan «capacidad», «restauradores», «almacenamiento» y «resultados». Además, en el estado real solo constan disparos de «almacenamiento» y «restauradores»: el resto nunca se disparó.\n\nQUÉ HACER: para cada tipo sin acción, una de dos: (a) conectarlo a la comprobación real que YA existe en el repositorio (busca: el director presidente y sus motores, `director_pruebas.py`, los revisores, la guardia de seguridad) lanzada en segundo plano y con su pulso; o (b) si no existe todavía, que la agenda lo diga tal cual («sin acción propia todavía») y NO lo cuente como hecho. Nunca un texto que afirme una revisión que no ocurrió. Arregla también por qué no se disparan (mira `DirectorSchedule.schedule`: «esperando primer disparo (sin último disparo registrado)» los deja sin arrancar nunca). Pruebas: cada tipo o ejecuta su acción inyectada o declara que no tiene; ninguno devuelve un texto de «revisado» sin acción; todos se disparan la primera vez.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/48427218157`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/agenda_directores.py\nAuto-merging scripts/puente/autocuracion_mando.py\nCONFLICT (content): Merge conflict in scripts/puente/autocuracion_mando.py\nerror: could not apply 03744e0e9e... salvavidas · EFI1205B: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/48427218157:refs/remotes/origin/nube/48427218157\"` y `git cherry-pick --no-commit 03744e0e9ee2`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/agenda_directores.py, scripts/puente/autocuracion_mando.py, scripts/puente/test_agenda_directores_verdad_1205.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "direccion-1205b",
+   "dependencias_ya_en_main": [
+    "EFI1205A-d2"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/48427218157",
+   "_cola_origen": "cola-direccion-audiovisual.json"
+  },
+  {
+   "id": "ENC1205REF",
+   "ola": "ENC1205",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "Referencia de estilo: análisis del vídeo youtu.be/MLj9Rna0Wuc para la producción de StarSeed (pedido del 02-12, relanzado)",
+   "archivos": [
+    "starseed_memory_root/produccion/referencias/MLj9Rna0Wuc-analisis.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-02 21:10 y 21:29 · Maggasukha (ENC12022107 y ENC12022129, quedaron huérfanos): analizar el vídeo como referencia de estilo profesional; el mensaje al creador queda en la lista de pendientes para revisarlo juntos, sin enviarlo",
+   "prompt": "SOLO DOCUMENTO. Con yt-dlp en la Mac baja SOLO metadatos y subtítulos (--skip-download --write-auto-subs --write-info-json) de https://youtu.be/MLj9Rna0Wuc y analízalo como referencia de estilo para los vídeos de StarSeed: estructura y ritmo, tipos de plano, uso de B-roll, grafismo, color, sonido y música, ganchos, cómo plantea problemas y soluciones, y qué herramientas del arsenal 1205 reproducirían cada recurso (architecture/arsenal-audiovisual-1205.md). Cita literal con marca de tiempo de los subtítulos; nada inventado. Al final, sección «Pendiente con Maggasukha»: borrador de mensaje empático al creador ofreciendo participar en StarSeed OS, basado en las propuestas de síntesis anteriores (busca en starseed_memory_root/sintesis y en la red de resonancia), marcado BORRADOR · NO ENVIAR.",
+   "_cola_origen": "cola-direccion-audiovisual.json"
+  },
+  {
+   "id": "CRD1209Fb",
+   "ola": "creditos-cloudroom-1209",
+   "titulo": "Cloudroom: aprovechar el agente local gratis antes que gastar cupo",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py",
+    "scripts/puente/test_cloudroom_lanzar.py"
+   ],
+   "depende": [],
+   "prompt": "Cloudroom tiene agentes LOCALES gratis (sin gastar los 100 hilos de la nube del ciclo) además de los de nube. MetaGenesis hoy solo lanza hilos de nube (`cloudroom_lanzar.lanzar`): los locales no se usan nunca. Maggasukha pidió aprovechar todas las capacidades sin gastar crédito de más.\n\nAntes de tocar código, verifica en la app/CLI si `room-cli thread spawn` admite el destino local y con qué flag exacto (no lo inventes: usa `room-cli thread spawn --help` o la documentación de la app; si no hay forma verificable, deja la función desactivada y escribe el motivo en el doc de CRD1209E; no cambies el comportamiento por defecto).\n\nSi existe:\n1) Añade a `cloudroom_lanzar.lanzar` un modo `local` para tareas pequeñas (≤3 archivos, no urgentes) cuando (a) el gobernador de la Mac tenga un trabajador libre y la guardia de disco/memoria no esté en rojo, (b) la tarea no necesite sobrevivir al cierre del portátil, y (c) la app ya esté abierta. Los hilos locales cuentan 0 del cupo de nube; anótalo en la fila (`medio: \"cloudroom-local\"`, `gasto: 0`) y en `progreso.json` (`medio` distinto para que el medidor lo separe).\n2) El reparto debe preferir local solo para esas tareas; las urgentes, grandes o que deban seguir con la Mac apagada siguen yendo a la nube o a la Mac. No subas topes, no saltes la guardia, no lances un segundo orquestador.\n3) El medidor (CRD1209A/B) debe poder distinguir `nube` de `local` en `extras.resumen`; si no lo hiciste allí, añade el campo aquí.\n4) Pruebas en `test_cloudroom_lanzar.py` con dobles: tarea pequeña con hueco → `local`; urgente → no local; guardia roja → no local; sin flag verificado → no local y motivo. Sin red, sin `room-cli` real, sin claves.\n\nArchivos: `scripts/puente/cloudroom_lanzar.py`, `scripts/puente/cloudroom_modelos.py`, `scripts/puente/test_cloudroom_lanzar.py` (máximo 3). Si el flag no existe, toca solo el doc `architecture/cloudroom-aprovechamiento-1209.md` y no cambies código.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/48468384716`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: 000\n 1 file changed, 11 insertions(+)\nAuto-merging scripts/puente/cloudroom_modelos.py\nCONFLICT (content): Merge conflict in scripts/puente/cloudroom_modelos.py\nerror: could not apply 591f0f71ad... creditos-cloudroom-1209 · CRD1209F: Cloudroom: aprovechar el agente local gratis antes que gastar cupo). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/48468384716:refs/remotes/origin/nube/48468384716\"` y `git cherry-pick --no-commit 9d81c20a2f45 591f0f71ade3`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: architecture/cloudroom-aprovechamiento-1209.md, scripts/puente/cloudroom_lanzar.py, scripts/puente/cloudroom_modelos.py, scripts/puente/medidor_cloudroom.py, scripts/puente/test_cloudroom_lanzar.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "dependencias_ya_en_main": [
+    "CRD1209E"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/48468384716",
+   "_cola_origen": "cola-direccion-audiovisual.json"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "CRD1209Fb",
+   "EFI1205Bb",
+   "ENC1205REF"
+  ]
+ }
+}
