@@ -1,0 +1,29 @@
+{
+ "ola": "nube-20261209",
+ "tareas": [
+  {
+   "id": "CLR1201Rsobj",
+   "ola": "direccion-1201w",
+   "prioridad": 97,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Cloudroom sin pagar: correcciones medidas para CLR1201Q (claves reales en la nube y NIM que sí funciona) · lo que faltó: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_modelos.py · objeción del revisor",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/cloudroom_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de CLR1201Rs, ya integrada (sha bd638cd46bd1) tras 19 intentos con tsc y pruebas en verde. El revisor puso esta objeción y no se resolvió en la cadena:\n\nEl código genera separadores literales `\\n` en vez de saltos de línea y compara ids retirados con prefijo de proveedor contra ids de `models.json` sin ese pr\n\nTu encargo es SOLO resolver esa objeción sobre el código que ya está en main (léelo primero), con su prueba. Tarea original: Cloudroom sin pagar: correcciones medidas para CLR1201Q (claves reales en la nube y NIM que sí funciona) · lo que faltó: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_modelos.py\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de CLR1201R, que ya está integrada. Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_modelos.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Cloudroom sin pagar: correcciones medidas para CLR1201Q (claves reales en la nube y NIM que sí funciona)\n\n--- encargo original, como contexto ---\nCorrige y completa CLR1201Q con lo medido el 01-12 a las 19:55:\n1) Claves que REALMENTE están en la nube de Cloudroom (`room-cli cloud env list`, solo nombres): NVIDIA_API_KEY, XKIRO_API_KEY y DEEPAPI_API_KEY. GEMINI, GROQ, AIHUBMIX y TOKENROUTER NO están (solo aparecen en el texto del script de setup). Por eso Pi dice «No API key found for gemini». No subas claves tú: si hace falta una, publica en el canal principal el aviso para que Maggasukha la añada él.\n2) RUTA GRATIS QUE FUNCIONA HOY: NVIDIA NIM con minimaxai/minimax-m3.1-flash (también existen z-ai/glm-5.3-flash y moonshotai/kimi-k3.1-pro; lista pública sin clave: GET https://integrate.api.nvidia.com/v1/models). Probado: hilo de nube reutilizado thr_54ze9ttazb con `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` + `room-cli thread tell HILO \"...\"` → trabaja. Ya puse esos modelos primero en config/cloudroom-pi-modelos.json.\n3) Los hilos YA creados tienen su ~/.pi/agent/models.json viejo (el se",
+   "dependencias_ya_en_main": [
+    "CLR1201Q-d2"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de objeción (aprobador automático)"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "CLR1201Rsobj"
+  ]
+ }
+}
