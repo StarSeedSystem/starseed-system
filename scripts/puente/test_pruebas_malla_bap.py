@@ -98,6 +98,7 @@ def test_lanzar_lee_el_resultado(tmp_path, monkeypatch, capsys):
     _preparar(tmp_path, monkeypatch)
     (tmp_path / "banco").mkdir()
     monkeypatch.setattr(PM.Path, "unlink", lambda self, missing_ok=False: None)
+    monkeypatch.setattr(PM, "_mtime_o_ahora", lambda ruta: 0.0)  # aísla la regla de frescura
     (tmp_path / "banco" / "p1.resultado.json").write_text(json.dumps({"ok": True, "motivo": "hecho"}), encoding="utf-8")
     assert PM.main(["lanzar", "p1", "--origen", "neu", "--destino", HUELLA]) == 0
     assert "ok: hecho" in capsys.readouterr().out

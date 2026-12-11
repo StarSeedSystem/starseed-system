@@ -64,6 +64,10 @@ def test_dos_rondas_de_la_misma_prueba_lanzan_ordenes_con_ids_distintos(tmp_path
     monkeypatch.setattr(PM, "_IDS_USADOS", set())
     assert PM.main(["empezar", "B4-MB-MX"]) == 0
     primera = _orden_escrita()["id"]
+    # con la orden todavía en el buzón la 2.ª ronda NO la pisa (BAT1129S); la app la recoge y sigue
+    assert PM.main(["empezar", "B4-MB-MX"]) == 0
+    assert _orden_escrita()["id"] == primera
+    (PM.BANCO_DIR / "orden.json").unlink()
     assert PM.main(["empezar", "B4-MB-MX"]) == 0
     segunda = _orden_escrita()["id"]
     assert primera != segunda  # el actor de la app no repite un id ya visto: con el mismo la 2.ª ronda no se ejecutaba
