@@ -1,69 +1,109 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Pruebas del mensajero único del canal de diseño (CAN1130A §10.1 y §10.5)."""
-import json
+"""Pruebas del mensajero único del canal de diseño (CAN1130A §10.1, §10.5 y §10.6).
+
+Sin red ni Telegram real: `canal_mensajes.tg` se sustituye por `ClienteFalso`,
+que registra cada envío. El estado (dedup, contador, registro técnico) vive en
+un temporal por prueba: nada toca `~/.starseed` real.
+
+§10.5: todo aviso sin decisión para Maggasukha ni avance de un caso (Mac
+401/sin respuesta, sesiones, reintentos, colas, reinicios, accesos) va al
+Mando con destino «tecnico»; al chat de diseño solo llega, una vez, el aviso
+⚠️ de un caso bloqueado más de 24 h, en palabras simples.
+"""
 import os
-import tempfile
+import re
+import sys
 import time
-from unittest.mock import MagicMock, patch
 
-import pytest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-os.environ["TELEGRAM_SINTESIS_BOT_TOKEN"] = "test_token"
-os.environ["TELEGRAM_SINTESIS_CHAT_ID"] = "123456"
-os.environ["TELEGRAM_MANDO_CHAT_ID"] = "654321"
+import pytest  # noqa: E402
 
-from canal_mensajes import (
-    Tarjeta,
-    caso_nuevo,
-    avance,
-    decision,
-    peticion_recibida,
-    peticion_resultado,
-    no_pude,
-    resumen_dia,
-    respuesta,
-    enviar,
-    editar,
-    foto,
-    _para_html,
-    _cortar,
-    _hash_texto,
-    _es_tecnico,
-    _es_no_solicitado,
-    _limpiar_antiguos,
-    _leer_estado,
-    _guardar_estado,
-    EstadoCanal,
-    LIMITE_TEXTO,
+import canal_enrutador as CE  # noqa: E402
+import canal_mensajes as CM  # noqa: E402
+import canal_tecnico as CT  # noqa: E402
+from canal_mensajes import (  # noqa: E402
     LIMITE_PIE,
+    LIMITE_TEXTO,
     MAX_NO_SOLICITADOS_DIA,
     PALABRAS_PROHIBIDAS,
-    MENSAJES_ENVIADOS,
-    CANAL_DIR,
+    EstadoCanal,
+    Tarjeta,
+    _cortar,
+    _es_tecnico,
+    _guardar_estado,
+    _hash_texto,
+    _leer_estado,
+    _limpiar_antiguos,
+    _para_html,
+    aviso_bloqueado_24h,
+    aviso_tecnico,
+    avance,
+    caso_nuevo,
+    chat_mando,
+    chat_tecnico,
+    decision,
+    editar,
+    enviar,
+    foto,
+    no_pude,
+    peticion_recibida,
+    peticion_resultado,
+    respuesta,
+    resumen_dia,
 )
+
+CHAT_DISENO = "123456"
+CHAT_MANDO = "654321"
+
+
+class ClienteFalso:
+    """Sustituye a `canal_mensajes.tg`: registra cada llamada sin red."""
+
+    def __init__(self):
+        self.llamadas = []
+
+    def __call__(self, metodo, datos=None, timeout=70):
+        self.llamadas.append((metodo, dict(datos or {})))
+        return {"ok": True, "result": {"message_id": 1000 + len(self.llamadas)}}
+
+    def textos(self, chat_id):
+        return [d["text"] for _m, d in self.llamadas if d.get("chat_id") == str(chat_id)]
+
+    def total(self):
+        return len(self.llamadas)
 
 
 @pytest.fixture(autouse=True)
-def limpiar_estado():
-    """Limpia el estado antes y después de cada test."""
-    if os.path.exists(MENSAJES_ENVIADOS):
-        os.unlink(MENSAJES_ENVIADOS)
-    if os.path.exists(CANAL_DIR):
-        for f in os.listdir(CANAL_DIR):
-            os.unlink(os.path.join(CANAL_DIR, f))
-        os.rmdir(CANAL_DIR)
-    yield
-    if os.path.exists(MENSAJES_ENVIADOS):
-        os.unlink(MENSAJES_ENVIADOS)
-    if os.path.exists(CANAL_DIR):
-        for f in os.listdir(CANAL_DIR):
-            os.unlink(os.path.join(CANAL_DIR, f))
-        os.rmdir(CANAL_DIR)
+def cliente(monkeypatch, tmp_path):
+    """Estado del mensajero en un temporal y cliente falso puesto (§10 sin red)."""
+    falso = ClienteFalso()
+    monkeypatch.setattr(CM, "DIR", str(tmp_path))
+    monkeypatch.setattr(CM, "CANAL_DIR", str(tmp_path / "canal"))
+    monkeypatch.setattr(CM, "MENSAJES_ENVIADOS", str(tmp_path / "canal" / "mensajes_enviados.json"))
+    monkeypatch.setattr(CM, "TECNICOS_LOG", str(tmp_path / "tecnicos.log"))
+    monkeypatch.setattr(CM, "tg", falso)
+    monkeypatch.setattr(CM, "_registrar_mensaje_audiovisual", lambda *a, **k: None)
+    monkeypatch.setattr(CM, "_reflejar_en_mac", lambda *a, **k: None)
+    monkeypatch.setattr(CM, "CHAT", CHAT_DISENO)
+    monkeypatch.setattr(CM, "ENV", {})
+    monkeypatch.setenv("TELEGRAM_MANDO_CHAT_ID", CHAT_MANDO)
+    return falso
+
+
+def _palabras(texto):
+    return set(re.findall(r"[a-záéíóúñ]+", str(texto or "").lower()))
+
+
+def _sin_jerga(texto):
+    """Sin `**`, sin «Alex» y sin palabras prohibidas como palabra completa (§10.1)."""
+    return "**" not in texto and "alex" not in _palabras(texto) \
+        and not (_palabras(texto) & PALABRAS_PROHIBIDAS)
 
 
 class TestPlantillas:
-    """Pruebas de las 7 plantillas del §4."""
+    """Pruebas de las plantillas del §4."""
 
     def test_caso_nuevo(self):
         t = caso_nuevo(1, "Prueba", "Qué es esto", "Idea", "Siguiente paso")
@@ -76,6 +116,8 @@ class TestPlantillas:
         assert len(t.inline_keyboard[0]) == 4
         assert t.inline_keyboard[0][0]["callback_data"] == "caso:1:ver"
         assert t.inline_keyboard[0][1]["callback_data"] == "caso:1:si"
+        assert t.inline_keyboard[0][2]["callback_data"] == "caso:1:cambios"
+        assert t.inline_keyboard[0][3]["callback_data"] == "caso:1:pausa"
 
     def test_avance(self):
         t = avance(2, "Avance", "Idea", "Guion", "Se escribió el guion", "Aprobar el guion")
@@ -85,6 +127,11 @@ class TestPlantillas:
         assert "<b>Te toca:</b> Aprobar el guion" in t.texto
         assert t.inline_keyboard is not None
 
+    def test_avance_sin_decision_dice_que_no_hace_falta_nada(self):
+        t = avance(2, "Avance", "Idea", "Guion", "Se escribió el guion",
+                   "No necesito nada de ti.")
+        assert "<b>Te toca:</b> No necesito nada de ti." in t.texto
+
     def test_decision(self):
         t = decision(3, "Decisión", "¿Qué prefieres?", "Opción A", "Opción B")
         assert "#3 · Decisión" in t.texto
@@ -93,6 +140,7 @@ class TestPlantillas:
         assert t.inline_keyboard is not None
         assert t.inline_keyboard[0][0]["callback_data"] == "caso:3:a"
         assert t.inline_keyboard[0][1]["callback_data"] == "caso:3:b"
+        assert t.inline_keyboard[0][2]["callback_data"] == "caso:3:cambios"
 
     def test_peticion_recibida(self):
         t = peticion_recibida("quiero un vídeo", "lo hago con Higgsfield", 5)
@@ -106,32 +154,42 @@ class TestPlantillas:
         assert "caso #" not in t.texto
 
     def test_peticion_resultado(self):
-        t = peticion_resultado("Vídeo listo", "Se generó el vídeo correctamente", [("documento", "http://doc"), ("video", "http://vid")])
+        t = peticion_resultado(
+            "Vídeo listo", "Se generó el vídeo correctamente",
+            [("documento", "http://doc"), ("imagen", "http://img"), ("audio", "http://aud")])
         assert "✅ <b>Vídeo listo</b>" in t.texto
         assert "Se generó el vídeo correctamente" in t.texto
         assert t.inline_keyboard is not None
-        assert any(b["text"] == "📄 Documento" for b in t.inline_keyboard[0])
-        assert any(b["text"] == "🖼 Imagen" for b in t.inline_keyboard[0])  # video usa imagen
+        botones = {b["text"] for b in t.inline_keyboard[0]}
+        assert botones == {"📄 Documento", "🖼 Imagen", "🎧 Audio"}
+
+    def test_peticion_resultado_sin_enlaces_sin_botones(self):
+        t = peticion_resultado("Título", "Resultado", [])
+        assert t.inline_keyboard is None
 
     def test_no_pude(self):
-        t = no_pude("generar vídeo", "créditos agotados", "reintento a las 14:00")
+        t = no_pude("generar vídeo", "créditos agotados", "lo dejo en pausa")
         assert "⚠️ <b>generar vídeo</b>" in t.texto
         assert "créditos agotados" in t.texto
-        assert "reintento a las 14:00" in t.texto
+        assert "lo dejo en pausa" in t.texto
         assert t.inline_keyboard is not None
         assert t.inline_keyboard[0][0]["callback_data"] == "reintentar"
+        assert t.inline_keyboard[0][1]["callback_data"] == "pausar"
 
     def test_resumen_dia(self):
-        t = resumen_dia("30 nov", "#1 guion aprobado, #2 en producción", "#1, #2", ["idea 1", "idea 2"])
+        t = resumen_dia("30 nov", "#1 guion aprobado, #2 en producción", "#1, #2",
+                        ["idea 1", "idea 2"])
         assert "Resumen del día · 30 nov" in t.texto
         assert "<b>Avanzó:</b> #1 guion aprobado, #2 en producción" in t.texto
         assert "<b>Te toca decidir:</b> #1, #2" in t.texto
         assert "<b>Ideas nuevas:</b> idea 1 | idea 2" in t.texto
         assert t.inline_keyboard is not None
 
-    def test_resumen_dia_sin_ideas(self):
-        t = resumen_dia("30 nov", "nada nuevo", "nada", [])
-        assert "<b>Ideas nuevas:</b> ninguna" in t.texto
+    def test_resumen_dia_sin_ideas_y_maximo_tres(self):
+        assert "<b>Ideas nuevas:</b> ninguna" in resumen_dia("30 nov", "nada nuevo", "nada", []).texto
+        t = resumen_dia("30 nov", "avanzó", "nada", ["a", "b", "c", "d", "e"])
+        assert "<b>Ideas nuevas:</b> a | b | c" in t.texto
+        assert "| d" not in t.texto
 
     def test_respuesta(self):
         t = respuesta("¿Cómo va?", "Va bien, el guion está listo.")
@@ -140,8 +198,8 @@ class TestPlantillas:
         assert t.inline_keyboard is None
 
 
-class TestFormatoHTML:
-    """Pruebas de escape HTML y límites (§10.1)."""
+class TestFormatoYLimites:
+    """Escape HTML, límites de longitud y recorrido de salidas «malas» (§10.1)."""
 
     def test_para_html_escapado(self):
         assert _para_html("<script>") == '&lt;script&gt;'
@@ -160,17 +218,78 @@ class TestFormatoHTML:
         assert _cortar(texto, 600).endswith("…")
         assert _cortar("corto", 600) == "corto"
 
-    def test_limite_texto_600(self):
+    def test_plantilla_larga_no_supera_600(self):
         t = caso_nuevo(1, "x" * 200, "y" * 500, "Idea", "sig")
         assert len(t.texto) <= LIMITE_TEXTO
 
-    def test_limite_pie_1024(self):
-        # foto usa LIMITE_PIE para el pie
+    def test_respuesta_larga_se_corta_a_600_sin_markdown(self):
+        t = respuesta("**Hola Alex**", "z" * 2000)
+        assert len(t.texto) <= LIMITE_TEXTO
+        assert "**" not in t.texto
+
+    def test_recorrido_plantillas_limpias_llega_a_diseno_sin_jerga(self, cliente):
+        """§10.1: lo que sale por las plantillas al chat de diseño va limpio."""
+        tarjetas = [
+            caso_nuevo(1, "Vídeo intro", "Crear la pieza de presentación", "Idea",
+                       "Escribir el guion"),
+            avance(1, "Vídeo intro", "Idea", "Guion", "Guion escrito", "Validar el guion"),
+            decision(1, "Vídeo intro", "¿Seguimos con este guion?", "Seguir", "Cambiarlo"),
+            peticion_recibida("quiero el vídeo", "lo preparo y te aviso", 2),
+            peticion_resultado("Vídeo listo", "La pieza está subida y se puede ver",
+                               [("documento", "http://doc")]),
+            resumen_dia("30 nov", "#1 guion aprobado", "#1", ["idea nueva"]),
+            respuesta("¿Cómo va?", "El guion está listo para ver."),
+        ]
+        for t in tarjetas:
+            # Las de caso llevan hilo; el resto son respuestas que cuentan como tales
+            # solo si no son no solicitadas: se responde en el hilo del caso.
+            t.reply_to_message_id = 42
+            assert enviar(t) is not None
+        textos = cliente.textos(CHAT_DISENO)
+        assert len(textos) == len(tarjetas)
+        assert cliente.textos(CHAT_MANDO) == []
+        for texto in textos:
+            assert len(texto) <= LIMITE_TEXTO, texto
+            assert _sin_jerga(texto), texto
+
+    def test_recorrido_texto_con_jerga_no_llega_a_diseno(self, cliente):
+        """§10.1/§10.5: con jerga interna el mensajero desvía al Mando, no a diseño."""
+        malo = Tarjeta(texto="Hola Alex, la Mac no responde (puerta 401); lo dejo en cola.")
+        assert enviar(malo) is not None
+        assert cliente.textos(CHAT_DISENO) == []
+        assert len(cliente.textos(CHAT_MANDO)) == 1
+
+    def test_foto_pie_maximo_1024_y_destino_diseno(self, monkeypatch, tmp_path, cliente):
+        ruta = tmp_path / "tablero.png"
+        ruta.write_bytes(b"\x89PNG\r\n\x1a\n")
+        capturado = {}
+
+        class _Resp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return b'{"ok": true, "result": {"message_id": 5}}'
+
+        def urlopen_falsa(req, timeout=None):
+            capturado["cuerpo"] = req.data.decode("utf-8", "ignore")
+            return _Resp()
+
+        monkeypatch.setattr("urllib.request.urlopen", urlopen_falsa)
+        r = foto(str(ruta), "x" * 2000)
+        assert r == {"message_id": 5}
+        cuerpo = capturado["cuerpo"]
+        assert CHAT_DISENO in cuerpo
+        assert "x" * 1023 + "…" in cuerpo  # pie cortado a 1.024 (§3.1)
+        assert "x" * 1024 not in cuerpo
         assert LIMITE_PIE == 1024
 
 
-class TestDeduplicacion:
-    """Pruebas de deduplicación 24h por hash."""
+class TestDeduplicacionYRitmo:
+    """Sin duplicados en 24 h (§3.8) y techo de mensajes no solicitados al día."""
 
     def test_hash_consistente(self):
         h1 = _hash_texto("mensaje de prueba")
@@ -178,15 +297,11 @@ class TestDeduplicacion:
         assert h1 == h2
         assert len(h1) == 12
 
-    def test_no_duplicado_en_mismo_dia(self):
+    def test_no_duplicado_en_24h(self, cliente):
         t = caso_nuevo(1, "Test", "Contenido", "Idea", "Sig")
-        with patch("canal_mensajes.tg") as mock_tg:
-            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
-            r1 = enviar(t)
-            r2 = enviar(t)
-            assert r1 is not None
-            assert r2 is None  # duplicado bloqueado
-            assert mock_tg.call_count == 1
+        assert enviar(t) is not None
+        assert enviar(t) is None  # mismo texto: se bloquea antes de llamar a Telegram
+        assert cliente.total() == 1
 
     def test_limpieza_antiguos(self):
         estado = EstadoCanal()
@@ -195,34 +310,41 @@ class TestDeduplicacion:
         assert "hash1" not in estado.hash_enviados
         assert "hash2" in estado.hash_enviados
 
+    def test_contador_no_solicitados(self, cliente):
+        for i in range(MAX_NO_SOLICITADOS_DIA):
+            t = caso_nuevo(1, f"Test{i}", f"Contenido{i}", "Idea", "Sig")
+            assert enviar(t) is not None, f"Mensaje {i + 1} debería enviarse"
+        t = caso_nuevo(1, "Test9", "Contenido9", "Idea", "Sig")
+        assert enviar(t) is None, "El 9.º mensaje no solicitado debería bloquearse"
+        assert cliente.total() == MAX_NO_SOLICITADOS_DIA
 
-class TestRateLimiting:
-    """Pruebas de techo de 8 mensajes no solicitados al día."""
+    def test_solicitados_no_cuentan(self, cliente):
+        for i in range(15):
+            t = caso_nuevo(1, f"Test{i}", f"Contenido{i}", "Idea", "Sig")
+            t.reply_to_message_id = 100  # respuesta en un hilo: no es no solicitado
+            assert enviar(t) is not None, f"Respuesta {i + 1} debería enviarse"
+        assert cliente.total() == 15
 
-    def test_contador_no_solicitados(self):
-        with patch("canal_mensajes.tg") as mock_tg:
-            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
-            for i in range(MAX_NO_SOLICITADOS_DIA):
-                t = caso_nuevo(1, f"Test{i}", f"Contenido{i}", "Idea", "Sig")
-                r = enviar(t)
-                assert r is not None, f"Mensaje {i+1} debería enviarse"
-            # El 9no debería bloquearse
-            t = caso_nuevo(1, "Test9", "Contenido9", "Idea", "Sig")
-            r = enviar(t)
-            assert r is None, "El 9no mensaje no solicitado debería bloquearse"
+    def test_enviar_fallo_de_telegram_devuelve_none(self, monkeypatch, cliente):
+        monkeypatch.setattr(CM, "tg", lambda *a, **k: {"ok": False, "description": "sin red"})
+        assert enviar(respuesta("¿Cómo va?", "Va bien.")) is None
 
-    def test_solicitados_no_cuentan(self):
-        with patch("canal_mensajes.tg") as mock_tg:
-            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
-            for i in range(15):
-                t = caso_nuevo(1, f"Test{i}", f"Contenido{i}", "Idea", "Sig")
-                t.reply_to_message_id = 100  # es una respuesta, no no solicitado
-                r = enviar(t)
-                assert r is not None, f"Respuesta {i+1} debería enviarse (no cuenta en límite)"
+
+# ── §10.5: avisos técnicos al Mando, nunca al chat de diseño ──────────────────
+
+TEXTOS_TECNICOS = [
+    "La Mac no responde (la puerta contestó 401). Dejo la orden en cola",
+    "La Mac sigue sin respuesta tras el reinicio",
+    "Tu sesión caducó; vuelve a entrar",
+    "Sigo sin poder con tu petición; lo reintento como encargo",
+    "Retiro de la cola tras 24 h: lo pasé a la dirección",
+    "El orquestador no late; el enjambre se reinicia en 5 min",
+    "Acceso denegado en la puerta; credencial caducada",
+]
 
 
 class TestEnrutadoTecnico:
-    """Pruebas de enrutado de mensajes técnicos al Mando (§10.5)."""
+    """§10.5: lo técnico va al Mando con destino «tecnico»; el resto, a diseño."""
 
     def test_es_tecnico_detecta_palabras_prohibidas(self):
         assert _es_tecnico("La Mac no responde")
@@ -231,44 +353,150 @@ class TestEnrutadoTecnico:
         assert _es_tecnico("Cola de tareas vacía")
         assert _es_tecnico("Puerta contestó 401")
         assert _es_tecnico("Reintento en 5 min")
+        assert _es_tecnico("SHA-256 del entregable")
         assert not _es_tecnico("Guion aprobado, siguiente paso storyboard")
 
-    def test_enviar_tecnico_va_a_mando(self):
+    def test_es_tecnico_no_confunde_subcadenas(self):
+        # «ola» dentro de «Hola» y «cola» dentro de «escolar» no son jerga:
+        # un saludo o un mensaje normal no puede desviarse al Mando (§3.7).
+        assert not _es_tecnico("Hola Maggasukha, ¿cómo va el guion?")
+        assert not _es_tecnico("El material escolar está listo para ver")
+        assert not _es_tecnico("Guion aprobado, siguiente paso: storyboard")
+
+    def test_enviar_tecnico_automatico_va_a_mando(self, cliente):
         t = caso_nuevo(1, "Técnico", "La Mac no responde (puerta 401)", "Idea", "Sig")
-        with patch("canal_mensajes.tg") as mock_tg:
-            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
-            enviar(t)
-            # Verificar que se llamó con TELEGRAM_MANDO_CHAT_ID
-            call_args = mock_tg.call_args
-            # tg se llama con (metodo, payload) donde payload es el segundo argumento posicional
-            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
-            assert payload["chat_id"] == "654321"
+        assert enviar(t) is not None
+        assert cliente.textos(CHAT_DISENO) == []
+        assert len(cliente.textos(CHAT_MANDO)) == 1
+        assert cliente.llamadas[0][0] == "sendMessage"
+        assert cliente.llamadas[0][1]["chat_id"] == CHAT_MANDO
+
+    def test_destino_tecnico_explicito_va_a_mando_aunque_el_texto_sea_simple(self, cliente):
+        """«sesión caducó» no lleva palabra prohibida: sin el destino explícito
+        caería al chat de diseño. Con destino «tecnico» va al Mando (§3.7)."""
+        tarjeta = Tarjeta(texto="Tu sesión caducó; vuelve a entrar", destino="tecnico")
+        assert not _es_tecnico(tarjeta.texto)
+        assert enviar(tarjeta) is not None
+        assert cliente.textos(CHAT_DISENO) == []
+        assert len(cliente.textos(CHAT_MANDO)) == 1
+
+    def test_enviar_normal_va_a_diseno(self, cliente):
+        t = respuesta("¿Cómo va el guion?", "Está listo para ver.")
+        assert enviar(t) is not None
+        assert cliente.textos(CHAT_MANDO) == []
+        assert len(cliente.textos(CHAT_DISENO)) == 1
+
+    def test_chat_tecnico_es_siempre_el_mando(self, monkeypatch, cliente):
+        """Aunque exista otro chat técnico configurado, lo técnico va al Mando:
+        mientras no haya bot técnico propio, no se inventa otro destino."""
+        monkeypatch.setenv("TELEGRAM_TECNICO_CHAT_ID", "999999")
+        assert chat_tecnico() == CHAT_MANDO == chat_mando()
+        assert aviso_tecnico("La Mac no responde (401); orden en cola") is not None
+        assert cliente.textos("999999") == []
+        assert cliente.textos(CHAT_DISENO) == []
+        assert len(cliente.textos(CHAT_MANDO)) == 1
+
+    def test_chat_mando_sin_variable_cae_al_chat_principal(self, monkeypatch):
+        monkeypatch.delenv("TELEGRAM_MANDO_CHAT_ID", raising=False)
+        assert chat_mando() == CHAT_DISENO
+
+    @pytest.mark.parametrize("texto", TEXTOS_TECNICOS)
+    def test_aviso_tecnico_va_al_mando_no_a_diseno(self, texto, cliente):
+        assert aviso_tecnico(texto) is not None
+        assert cliente.textos(CHAT_DISENO) == [], texto
+        assert len(cliente.textos(CHAT_MANDO)) == 1, texto
+
+    def test_aviso_tecnico_sin_red_no_lanza_y_queda_registrado(self, monkeypatch, tmp_path):
+        def sin_red(*a, **k):
+            raise RuntimeError("sin red")
+
+        monkeypatch.setattr(CM, "tg", sin_red)
+        assert aviso_tecnico("La Mac no responde (401); orden en cola") is None
+        registro = (tmp_path / "tecnicos.log").read_text(encoding="utf-8")
+        assert "401" in registro
+
+    def test_canal_tecnico_avisar_va_al_mando(self, cliente):
+        assert CT.destino_de("La Mac no responde (401); orden en cola") == "tecnico"
+        assert CT.destino_de("Tu sesión caducó; vuelve a entrar") == "tecnico"
+        assert CT.destino_de("Tu guion está listo para ver") == "diseno"
+        assert CT.avisar("Sesión", "La sesión caducó; se reintenta en 5 min") is True
+        assert cliente.textos(CHAT_DISENO) == []
+        assert len(cliente.textos(CHAT_MANDO)) == 1
+
+    def test_peticion_telegram_decir_tecnico_va_al_mando(self, cliente):
+        """La superficie pública que usan los remitentes (`decir` con destino
+        técnico en peticiones_telegram) pasa por este mismo mensajero."""
+        import peticiones_telegram as PT
+
+        PT.decir("La Mac no responde (401); la orden queda en cola.", destino="tecnico")
+        PT.decir("Tu guion está listo para ver.", destino="diseno")
+        assert len(cliente.textos(CHAT_MANDO)) == 1
+        assert len(cliente.textos(CHAT_DISENO)) == 1
+
+
+class TestCasoBloqueado24h:
+    """La excepción de §10.5: un caso bloqueado > 24 h avisa UNA vez en diseño."""
+
+    def test_plantilla_en_palabras_simples(self):
+        t = aviso_bloqueado_24h("Vídeo intro", "Falta tu aprobación del guion.")
+        assert t.texto.startswith("⚠️ <b>Vídeo intro</b>")
+        assert "más de 24 horas" in t.texto
+        assert "Falta tu aprobación del guion." in t.texto
+        assert t.destino is None  # no es técnico: por eso puede llegar a diseño
+        assert len(t.texto) <= LIMITE_TEXTO
+        assert _sin_jerga(t.texto)
+
+    def test_va_a_diseno_una_sola_vez_y_no_repite(self, cliente):
+        t = aviso_bloqueado_24h("Vídeo intro", "Falta tu aprobación del guion.")
+        assert enviar(t) is not None
+        assert cliente.textos(CHAT_MANDO) == []
+        diseno = cliente.textos(CHAT_DISENO)
+        assert len(diseno) == 1 and diseno[0].count("⚠️") == 1
+        # El mismo aviso repetido lo frena la deduplicación de 24 h: ni un
+        # segundo envío ni una contradicción («reintento» + «retiro», §2).
+        assert enviar(aviso_bloqueado_24h("Vídeo intro", "Falta tu aprobación del guion.")) is None
+        assert cliente.textos(CHAT_DISENO) == diseno
+        assert cliente.total() == 1
+
+
+class TestComandosExistentes:
+    """Los comandos de siempre siguen siendo comandos: no caen a petición (§10.2)."""
+
+    @pytest.mark.parametrize("comando", [
+        "/estado", "/sintesis", "/sintesis estado", "/alcance", "/ver 12",
+        "/approve 12", "/edit 12 texto nuevo", "/reject 12", "/sent 12",
+        "/higgsfield", "/higgsfield aprobar 1", "/ayuda", "/start",
+    ])
+    def test_comando_clasifica_como_comando(self, comando):
+        assert CE.es_comando(comando)
+        assert CE.clasificar(comando) == "comando"
+
+    def test_el_comando_manda_sobre_el_caso(self):
+        assert CE.clasificar("/estado", es_caso=True) == "comando"
 
 
 class TestEditarYFoto:
-    """Pruebas de editar() y foto()."""
+    """`editar` reutiliza la misma tarjeta (una petición = un mensaje, §10.2)."""
 
-    def test_editar_llama_editMessageText(self):
+    def test_editar_llama_editMessageText(self, cliente):
         t = peticion_resultado("Título", "Resultado actualizado", [])
-        with patch("canal_mensajes.tg") as mock_tg:
-            mock_tg.return_value = {"ok": True, "result": True}
-            r = editar(123, t)
-            assert r is not None
-            call_args = mock_tg.call_args
-            assert call_args[0][0] == "editMessageText"
-            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
-            assert payload["message_id"] == 123
+        r = editar(123, t)
+        assert r is not None
+        metodo, payload = cliente.llamadas[0]
+        assert metodo == "editMessageText"
+        assert payload["message_id"] == 123
+        assert payload["chat_id"] == CHAT_DISENO
 
     def test_foto_archivo_no_existe(self):
-        r = foto("/no/existe.png", "Pie de foto")
-        assert r is None
+        assert foto("/no/existe.png", "Pie de foto") is None
 
 
 class TestPersistenciaEstado:
-    """Pruebas de guardado y lectura de estado."""
+    """Guardado y lectura del estado de deduplicación y ritmo."""
 
     def test_guardar_y_leer_estado(self):
-        estado = EstadoCanal(hash_enviados={"abc": 1.0}, no_solicitados_hoy=3, fecha_actual="2026-11-30")
+        estado = EstadoCanal(hash_enviados={"abc": 1.0}, no_solicitados_hoy=3,
+                             fecha_actual="2026-11-30")
         _guardar_estado(estado)
         leido = _leer_estado()
         assert leido.hash_enviados == {"abc": 1.0}
@@ -277,32 +505,28 @@ class TestPersistenciaEstado:
 
 
 class TestIntegracion:
-    """Pruebas de integración simulando flujo completo."""
+    """Flujo completo: caso nuevo → avance → resultado, todo a diseño (§10.2)."""
 
-    def test_flujo_caso_nuevo_a_resultado(self):
-        with patch("canal_mensajes.tg") as mock_tg:
-            mock_tg.return_value = {"ok": True, "result": {"message_id": 10}}
-            # 1. Caso nuevo
-            t1 = caso_nuevo(1, "Vídeo intro", "Crear vídeo de presentación", "Idea", "Guion")
-            r1 = enviar(t1)
-            assert r1 is not None
-            msg_id = r1["message_id"]
+    def test_flujo_caso_nuevo_a_resultado(self, cliente):
+        t1 = caso_nuevo(1, "Vídeo intro", "Crear vídeo de presentación", "Idea", "Guion")
+        r1 = enviar(t1)
+        assert r1 is not None
+        msg_id = r1["message_id"]
 
-            # 2. Avance
-            mock_tg.return_value = {"ok": True, "result": {"message_id": 11}}
-            t2 = avance(1, "Vídeo intro", "Idea", "Guion", "Guion escrito y aprobado", "Validar storyboard")
-            t2.reply_to_message_id = msg_id
-            r2 = enviar(t2)
-            assert r2 is not None
+        t2 = avance(1, "Vídeo intro", "Idea", "Guion", "Guion escrito y aprobado",
+                    "Validar storyboard")
+        t2.reply_to_message_id = msg_id
+        assert enviar(t2) is not None
 
-            # 3. Resultado final
-            mock_tg.return_value = {"ok": True, "result": {"message_id": 12}}
-            t3 = peticion_resultado("Vídeo intro completado", "Vídeo generado y subido", [("video", "http://drive.com/vid")])
-            t3.reply_to_message_id = msg_id
-            r3 = enviar(t3)
-            assert r3 is not None
-            assert mock_tg.call_count == 3
+        t3 = peticion_resultado("Vídeo intro completado", "Vídeo generado y subido",
+                                [("video", "http://drive.com/vid")])
+        t3.reply_to_message_id = msg_id
+        assert enviar(t3) is not None
+
+        assert cliente.total() == 3
+        assert len(cliente.textos(CHAT_DISENO)) == 3
+        assert cliente.textos(CHAT_MANDO) == []
 
 
 if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
+    raise SystemExit(pytest.main([__file__, "-v"]))

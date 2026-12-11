@@ -57,11 +57,11 @@ PUENTES = {
         "medios": ("telegram", "genesis-web"),
         "env": ("~/.starseed/env",), "token": "TELEGRAM_BOT_TOKEN", "chat": "TELEGRAM_CHAT_ID",
     },
-    # CAN1130G: avisos técnicos (sin decisión ni avance de caso) → Mando, nunca
+    # CAN1130G: avisos técnicos (sin decisión ni avance de caso) → Genesis, nunca
     # al chat de diseño. Sin bot propio configurado, el mensajero usa el chat
-    # del Mando (TELEGRAM_MANDO_CHAT_ID) y aquí queda «pendiente de bot».
+    # de Genesis (TELEGRAM_MANDO_CHAT_ID) y aquí queda «pendiente de bot».
     "canal-tecnico": {
-        "fuente": "puente:canal-tecnico", "etiqueta": "Canal técnico y Mando", "letra": "D",
+        "fuente": "puente:canal-tecnico", "etiqueta": "Canal técnico y Genesis", "letra": "D",
         "medios": ("telegram", "genesis-web"),
         "env": ("~/.starseed/env",), "token": "TELEGRAM_TECNICO_BOT_TOKEN",
         "chat": "TELEGRAM_TECNICO_CHAT_ID",
