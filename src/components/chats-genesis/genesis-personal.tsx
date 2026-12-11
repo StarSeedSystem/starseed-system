@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Bot, MessageSquare, Plus, ExternalLink, Settings, HelpCircle } from "lucide-react";
+import { Bot, MessageSquare, ExternalLink, Settings } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Hoja } from "./hoja";
+import { estadoAgenteGenesis } from "@/components/messaging/conexiones-genesis";
 
 interface EnlaceProps {
     href: string;
@@ -34,8 +35,9 @@ export function GenesisPersonal({ conexion, leida, onAbrirGenesis, onActivarAgen
         );
     }
 
-    const activo = conexion?.activo ?? false;
-    const memoria = conexion?.memoria ?? false;
+    const historia = estadoAgenteGenesis(conexion);
+    const activo = historia.activo;
+    const memoria = historia.memoria;
 
     return (
         <section aria-label="Agente de Mi Genesis" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2 sm:p-4">
@@ -59,9 +61,7 @@ export function GenesisPersonal({ conexion, leida, onAbrirGenesis, onActivarAgen
                     "rounded-lg border px-3 py-3 text-[12px] leading-relaxed",
                     activo ? "border-emerald-400/25 bg-emerald-500/[0.07] text-emerald-100" : "border-white/10 bg-white/[0.03] text-white/70"
                 )}>
-                    {activo
-                        ? `Conectado${memoria ? " · con memoria" : ""}. El agente puede proponer cambios en tu nombre, configuración y preferencias.`
-                        : "Desconectado. Actívalo en Conexiones de chat para que el agente pueda ayudarte."}
+                    {historia.texto}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
@@ -75,22 +75,14 @@ export function GenesisPersonal({ conexion, leida, onAbrirGenesis, onActivarAgen
                     >
                         <MessageSquare className="size-3.5 mr-1.5" aria-hidden /> Abrir Mi Genesis
                     </button>
-                    <button
-                        type="button"
-                        onClick={onActivarAgente}
-                        className={cn(
-                            "cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-                            activo ? "border-white/10 text-white/70 hover:bg-white/5 hover:text-white" : "border-violet-400/30 bg-violet-500/10 text-violet-100 hover:bg-violet-500/20"
-                        )}
-                    >
+                    <Enlace href="/agent?tab=conexiones-chat&foco=genesis">
                         {activo ? <Settings className="size-3.5 mr-1.5" /> : <Bot className="size-3.5 mr-1.5" />}
-                        {activo ? "Configurar en Conexiones de chat" : "Activar el agente"}
-                    </button>
+                        {activo ? "Cambiarla en Conexiones de chat" : "Activarlo en Conexiones de chat"}
+                    </Enlace>
                 </div>
 
                 <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
                     <Enlace href="/genesis?nivel=mi">Ver en Genesis</Enlace>
-                    <Enlace href="/agent?tab=conexiones-chat&foco=genesis">Conexiones de chat</Enlace>
                 </div>
             </div>
 

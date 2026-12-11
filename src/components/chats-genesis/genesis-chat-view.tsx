@@ -26,6 +26,8 @@ import {
 } from "./genesis-chat-adapter";
 import { canalPorPuenteAstraura, type PerfilCanalEspecializado, type AccionRapidaCanal } from "@/lib/mando/canales-especializados";
 import { riesgoDeEntrada, lineaVaA } from "./hilo-puente";
+import { VISTAS, type FiltroFeed, opcionesDeFiltro, FILTRO_TODOS } from "./hilo-direccion";
+import { filtrarFeed } from "@/lib/mando/chat-director-feed";
 import { chatDeFuente, chatParaFirmar, nombreDeChat } from "@/lib/chats-genesis/canon";
 import { DESTINO_DE_FUENTE } from "@/lib/chats-genesis/alias-gen1113";
 import { Textarea } from "@/components/ui/textarea";
@@ -262,15 +264,19 @@ export function GenesisChatView({
     const [panelRef, setPanelRef] = useState<HTMLDivElement | null>(null);
     const reserva = useReservaFlotantes(panelRef);
 
+    const esDireccion = fuente === "direccion";
+    const [vista, setVista] = useState<FiltroFeed>(esDireccion ? "todo" : "todo");
+    const [chip, setChip] = useState<string>(FILTRO_TODOS);
+
     const feed = useFeedEspejo(cliente, fuente as FuenteEspejo);
     const canalesMac = fuente === "puente:peticiones" ? ["audiovisual", "contactos"] : [];
     const feedMac = useFeedEspejo(cliente, canalesMac.length ? "direccion" : null);
-    const registros = useMemo(
+    const registrosBase = useMemo(
         () =>
             canalesMac.length
                 ? (feed.registros.concat(
                       feedMac.registros.filter((r) =>
-                          canalesMac.includes((r as { canalEspecializado?: string }).canalEspecializado ?? ""),
+                            canalesMac.includes((r as { canalEspecializado?: string }).canalEspecializado ?? ""),
                       ),
                   ) as RegistroEspejo[])
                 : feed.registros,
@@ -295,21 +301,40 @@ export function GenesisChatView({
         await enviar({ fuente: fuente as FuenteEspejo, accion: "orden", orden: { nombre: orden, args } }, `/${orden} ${args.join(" ")}`, chatVisto!);
     }, [enviar, fuente, chatVisto]);
 
+    const registrosFiltradosPorVista = useMemo(() => {
+        if (!esDireccion) return registrosBase;
+        return filtrarFeed(registrosBase, vista);
+    }, [esDireccion, registrosBase, vista]);
+
     const mensajesFiltrados = useMemo(() => {
-        let resultado = registros;
+        let resultado = registrosFiltradosPorVista;
         if (filtroAutor !== "todos") {
             resultado = filtrarPorAutor(resultado, filtroAutor);
         }
         if (query.trim()) {
             resultado = buscarEnRegistros(resultado, query);
         }
+        if (esDireccion && chip !== FILTRO_TODOS) {
+            const ahoraFiltro = Date.now();
+            resultado = resultado.filter((m) => {
+                const opts = opcionesDeFiltro(vista, registrosFiltradosPorVista, ahoraFiltro, chip);
+                const opt = opts.find((o) => o.id === chip);
+                return opt ? opt.filtro(m, ahoraFiltro) : false;
+            });
+        }
         return resultado;
-    }, [registros, filtroAutor, query]);
+    }, [registrosFiltradosPorVista, filtroAutor, query, esDireccion, vista, chip]);
 
     const liveMessages = useMemo(() => registrosToLiveMessages(mensajesFiltrados, catalogo, emparejado?.nombre ?? null), [mensajesFiltrados, catalogo, emparejado?.nombre]);
     const actionLog = useMemo(() => crearActionLog(envios), [envios]);
 
     const tree = useMemo(() => createEmptyTree(), []);
+
+    const vistasVisibles = esDireccion ? VISTAS : [];
+    const etiquetaVista = vistasVisibles.find((v) => v.id === vista)?.etiqueta ?? vista;
+    const opcionesChip = esDireccion && chip !== FILTRO_TODOS
+        ? opcionesDeFiltro(vista, registrosFiltradosPorVista, Date.now(), chip)
+        : [];
 
     return (
         <section aria-label={nombre} data-testid="genesis-chat-view" className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
@@ -320,6 +345,60 @@ export function GenesisChatView({
             )}
             {perfilCanal && (
                 <AccionesRapidasCanal perfil={perfilCanal} onAccion={(plantilla) => handleEnviar(plantilla)} />
+            )}
+            {esDireccion && vistasVisibles.length > 0 && (
+                <div role="tablist" aria-label="Vistas de dirección" className="flex flex-wrap gap-1.5">
+                    {vistasVisibles.map((v) => (
+                        <button
+                            key={v.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={vista === v.id}
+                            onClick={() => { setVista(v.id); setChip(FILTRO_TODOS); }}
+                            className={cn(
+                                "cursor-pointer rounded-full border px-3 py-1 text-xs transition-colors",
+                                vista === v.id
+                                    ? "border-violet-400/60 bg-violet-600/25 text-violet-100"
+                                    : "border-white/10 text-white/55 hover:text-white/85",
+                            )}
+                        >
+                            {v.etiqueta}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {esDireccion && opcionesChip.length > 0 && (
+                <div role="group" aria-label={`Filtros de ${etiquetaVista}`} className="flex flex-wrap gap-1">
+                    <button
+                        type="button"
+                        aria-pressed={chip === FILTRO_TODOS}
+                        onClick={() => setChip(FILTRO_TODOS)}
+                        className={cn(
+                            "cursor-pointer rounded-md border px-2 py-1 text-[11px] transition-colors",
+                            chip === FILTRO_TODOS
+                                ? "border-amber-400/60 bg-amber-500/15 text-amber-100"
+                                : "border-white/10 text-white/50 hover:text-white/85",
+                        )}
+                    >
+                        Todos
+                    </button>
+                    {opcionesChip.map((o) => (
+                        <button
+                            key={o.id}
+                            type="button"
+                            aria-pressed={chip === o.id}
+                            onClick={() => setChip(o.id)}
+                            className={cn(
+                                "cursor-pointer rounded-md border px-2 py-1 text-[11px] transition-colors",
+                                chip === o.id
+                                    ? "border-amber-400/60 bg-amber-500/15 text-amber-100"
+                                    : "border-white/10 text-white/50 hover:text-white/85",
+                            )}
+                        >
+                            {o.etiqueta} <span className="text-white/35">{o.cuenta}</span>
+                        </button>
+                    ))}
+                </div>
             )}
             <div className="relative flex min-h-0 flex-1 flex-col">
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">

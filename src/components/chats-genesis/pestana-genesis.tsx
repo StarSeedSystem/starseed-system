@@ -45,6 +45,7 @@ import { HiloPuente } from "./hilo-puente";
 import { GenesisChatView } from "./genesis-chat-view";
 import { GenesisPersonal } from "./genesis-personal";
 import { PoliGenesisPanel } from "./poligenesis-panel";
+import { tipoDeFuente } from "@/lib/chats-genesis/tipos";
 import {
     ID_AGENTE_GENESIS,
     ID_DIRECCION,
@@ -359,36 +360,27 @@ function Panel({ valor, cliente, acceso, comprobando, prefs, prefsLeidas, entida
     if (valor === ID_DIRECCION && acceso?.miembro) {
         const perfilCanal = canalPorPuenteAstraura("genesis");
         return (
-            <GenesisChatView
+            <HiloDireccion
                 key="direccion"
                 cliente={cliente}
-                fuente="direccion"
-                nombre="Dirección"
-                provisional={false}
                 esDueno={acceso.dueno}
                 aparato={aparato}
                 catalogo={catalogo}
                 onAparato={onAparato}
-                perfilCanal={perfilCanal ?? null}
             />
         );
     }
     if (valor.startsWith("puente:") && acceso?.miembro) {
         const puente = valor.slice(7) as PuenteTelegram;
-        const perfilCanal = canalPorPuenteAstraura(puente);
         return (
-            <GenesisChatView
+            <HiloPuente
                 key={valor}
                 cliente={cliente}
-                fuente={`puente:${puente}`}
-                nombre={nombreDeChat(catalogo, `puente:${puente}` as const).nombre}
-                provisional={nombreDeChat(catalogo, `puente:${puente}` as const).provisional}
+                puente={puente}
                 esDueno={acceso.dueno}
                 aparato={aparato}
                 catalogo={catalogo}
                 onAparato={onAparato}
-                soloLectura={puente === "avisos-directores"}
-                perfilCanal={perfilCanal ?? null}
             />
         );
     }
