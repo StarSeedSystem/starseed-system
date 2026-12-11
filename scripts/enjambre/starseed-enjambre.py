@@ -3208,7 +3208,7 @@ class Cupo:
 FACTOR_CUPO = float(os.environ.get("STARSEED_CUPO_FACTOR", "1"))
 CUPOS = {k: Cupo(max(2, int(v * FACTOR_CUPO))) for k, v in CUPOS_RPM.items()}
 SEM_OPENCODE = threading.Semaphore(CONCURRENCIA_OPENCODE)
-SEM_PESADO = threading.Semaphore(1)  # tsc / vitest: uno a la vez (RAM)
+SEM_PESADO = threading.Semaphore(1)  # tsc / vitest / pytest: uno a la vez (RAM)
 LOCK_INTEGRAR = threading.Lock()  # integración en main serializada
 # (2026-09-29) RLock y no Lock: `set_estado` toca PROG DENTRO del cerrojo y luego llama a
 # `guardar_prog`, que vuelve a tomarlo. Con cinco sueños en paralelo, tocar PROG fuera del
@@ -6370,26 +6370,32 @@ def _puerta_python(wt, tid=None, log=None):
     ordenes = _ordenes_puerta_python(wt, py_tocados, python_bin)
     sin_pytest = any(_usa_pytest(o) for o, _ in ordenes) and not _hay_pytest(python_bin)
 
-    for orden, plazo in ordenes:
-        if sin_pytest and _usa_pytest(orden):
-            resultados.append((1, _nota_sin_pytest(orden)))
-            continue
-        try:
-            rc, out = sh(orden, cwd=wt, timeout=plazo, log=log)
-            rc, out = _juzgar_pasada_python(orden, plazo, rc, out or "")
-            resultados.append((rc, out or ""))
-        except Exception as e:
-            msg = "puerta python no se pudo lanzar (%s): %s" % (" ".join(map(str, orden))[:80], e)
+    # (VGR-120919) Las pruebas de Python son una puerta PESADA (importan el orquestador entero y
+    # levantan procesos): van bajo el MISMO turno que tsc y vitest. Antes corrían sin `SEM_PESADO`
+    # ni `cerrojo("pesado")`, así que N agentes las lanzaban a la vez (y junto a un tsc/vitest de
+    # otra tarea); la Mac de 8 GB se quedaba sin aire y EFI1205B, VGR-120712-4d000b y BIB1201Bb-d2
+    # agotaban su plazo de 600 s sin que su cambio tuviera culpa.
+    with SEM_PESADO, cerrojo("pesado"):
+        for orden, plazo in ordenes:
+            if sin_pytest and _usa_pytest(orden):
+                resultados.append((1, _nota_sin_pytest(orden)))
+                continue
             try:
-                evento("aviso", tid or "", msg)
-            except Exception:
-                pass
-            if log:
+                rc, out = sh(orden, cwd=wt, timeout=plazo, log=log)
+                rc, out = _juzgar_pasada_python(orden, plazo, rc, out or "")
+                resultados.append((rc, out or ""))
+            except Exception as e:
+                msg = "puerta python no se pudo lanzar (%s): %s" % (" ".join(map(str, orden))[:80], e)
                 try:
-                    log(msg)
+                    evento("aviso", tid or "", msg)
                 except Exception:
                     pass
-            return 0, msg
+                if log:
+                    try:
+                        log(msg)
+                    except Exception:
+                        pass
+                return 0, msg
 
     rc_total = next((rc for rc, _ in resultados if rc != 0), 0)
     return rc_total, "\n".join(_orden_de_salidas(resultados))
