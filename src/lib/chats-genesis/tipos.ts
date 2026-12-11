@@ -69,8 +69,23 @@ export function prefsVacias(): PrefsChatsGenesis {
 
 // ── §7.1 · lo que viaja por la puerta del A1 ─────────────────────────────────────────────────
 
-export type FuenteEspejo = "direccion" | "puente:hermes-avisos" | "puente:peticiones" | "puente:avisos-directores" | "puente:canal-tecnico" | "direccion:audiovisual" | "direccion:contactos";
-export const FUENTES_ESPEJO: readonly FuenteEspejo[] = ["direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "puente:canal-tecnico", "direccion:audiovisual", "direccion:contactos"];
+export type FuenteEspejo =
+    | "direccion"
+    | "puente:hermes-avisos"
+    | "puente:peticiones"
+    | "puente:avisos-directores"
+    | "puente:canal-tecnico"
+    | "direccion:audiovisual"
+    | "direccion:contactos";
+export const FUENTES_ESPEJO: readonly FuenteEspejo[] = [
+    "direccion",
+    "puente:hermes-avisos",
+    "puente:peticiones",
+    "puente:avisos-directores",
+    "puente:canal-tecnico",
+    "direccion:audiovisual",
+    "direccion:contactos",
+] as const;
 
 /** Fuentes en las que se puede escribir (el puente C es solo lectura). */
 export type FuenteEntrada = "direccion" | "puente:hermes-avisos" | "puente:peticiones";

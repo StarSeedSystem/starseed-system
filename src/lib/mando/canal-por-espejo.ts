@@ -52,6 +52,8 @@ export function archivoJsonlDeCanal(
     return `${raizMemoria}/${entrada.archivo.join("/")}`;
 }
 
+export const MAX_VISTOS_CANAL = 600;
+
 // ── Nueva estructura para el espejo del A1 (CHT1205A) ──────────────────────────
 
 /** Mapa canónico: canal de MetaGenesis → fuente(s) del espejo en el A1. */
@@ -121,6 +123,97 @@ export function espejoAMensajes(
 }
 
 /**
+ * Convierte RegistroEspejo[] a MensajeDirector[] para el hilo de dirección (chat-director).
+ * Elimina duplicados por id y por t|de|texto. Ordena por tiempo ascendente.
+ * Devuelve objetos RegistroEspejo (compatibles con MensajeDirector) manteniendo campos espejo.
+ */
+export function registrosEspejoAMensajesDirector(
+    registros: readonly RegistroEspejo[],
+): MensajeDirector[] {
+    const vistosId = new Set<string>();
+    const vistosClave = new Set<string>();
+    const salida: MensajeDirector[] = [];
+
+    for (const r of registros) {
+        if (!r || typeof r.id !== "string") continue;
+        if (vistosId.has(r.id)) continue;
+        
+        // Clave de duplicado por tiempo+de+texto (siempre, independientemente del id)
+        const epochMs = Date.parse(r.t);
+        const tNormalizado = Number.isFinite(epochMs) ? epochMs : 0;
+        const claveDup = `${tNormalizado}|${r.de}|${r.texto}`;
+        if (vistosClave.has(claveDup)) continue;
+
+        vistosId.add(r.id);
+        vistosClave.add(claveDup);
+        // Mantenemos todos los campos (RegistroEspejo extiende MensajeDirector)
+        salida.push(r);
+    }
+
+    return salida.sort((a, b) => {
+        const ta = Date.parse(a.t);
+        const tb = Date.parse(b.t);
+        const aValido = Number.isFinite(ta);
+        const bValido = Number.isFinite(tb);
+        if (aValido && bValido) return ta - tb;
+        if (aValido) return -1;
+        if (bValido) return 1;
+        return 0;
+    });
+}
+
+export interface MensajeHilo {
+    id: string;
+    t?: number;
+    de: string;
+    rol: string;
+    tipo?: string;
+    canal?: string;
+    texto: string;
+}
+
+/**
+ * Convierte RegistroEspejo[] a MensajeHilo[] para panel-chat-especializado.
+ * t en segundos (epoch). Elimina duplicados por id y por t|de|texto. Ordena por tiempo.
+ */
+export function registrosEspejoAMensajesHilo(
+    registros: readonly RegistroEspejo[],
+): MensajeHilo[] {
+    const vistosId = new Set<string>();
+    const vistosClave = new Set<string>();
+    const salida: MensajeHilo[] = [];
+
+    for (const r of registros) {
+        if (!r || typeof r.id !== "string") continue;
+        if (vistosId.has(r.id)) continue;
+
+        // Clave de duplicado por tiempo+de+texto (siempre, independientemente del id)
+        const epochMs = Date.parse(r.t);
+        const tNormalizado = Number.isFinite(epochMs) ? epochMs : 0;
+        const claveDup = `${tNormalizado}|${r.de}|${r.texto}`;
+        if (vistosClave.has(claveDup)) continue;
+
+        vistosId.add(r.id);
+        vistosClave.add(claveDup);
+
+        const tSegundos = Number.isFinite(epochMs) ? Math.floor(epochMs / 1000) : undefined;
+
+        const m: MensajeHilo = {
+            id: r.id,
+            t: tSegundos,
+            de: r.de,
+            rol: r.rol,
+            tipo: r.tipo,
+            canal: r.canal,
+            texto: r.texto,
+        };
+        salida.push(m);
+    }
+
+    return salida.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+}
+
+/**
  * Texto de aviso cuando se muestran mensajes del espejo porque la Mac no responde.
  * `ultimoLatido` es ISO string del último latido conocido de la Mac (o del A1).
  */
@@ -157,5 +250,3 @@ export function avisoDosMedios(ultimoMac: string | null, ultimoA1: string | null
     } else partes.push("A1");
     return `Ni la Mac ni el A1 responden. Medios probados: ${partes.join(" y ")}.`;
 }
-
-export const MAX_VISTOS_CANAL = 600;

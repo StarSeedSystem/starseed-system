@@ -205,11 +205,23 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
 
     const perfil = datos?.perfil;
     const nombre = perfil?.nombre ?? nombreDeCanal(canal);
-    // Mensajes combinados: Mac + espejo (ordenados por tiempo)
+    // Combinamos mensajes de la Mac y del espejo (cuando la Mac falla).
     const todosLosMensajes = useMemo(() => {
-        const todos = [...(datos?.mensajes ?? []), ...espejoMensajes];
-        todos.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
-        return todos;
+        if (espejoMensajes.length > 0 && (!datos || datos.mensajes.length === 0)) {
+            return espejoMensajes;
+        }
+        if (espejoMensajes.length > 0 && datos?.mensajes.length) {
+            // Convertir MensajeDirector a MensajeHilo para fusión
+            const macMensajes = datos.mensajes;
+            // espejoAMensajes ya devuelve MensajeDirector, pero aquí necesitamos MensajeHilo
+            // Como MensajeDirector es compatible con MensajeHilo (tiene todos los campos), hacemos cast
+            return [...macMensajes, ...espejoMensajes].sort((a, b) => {
+                const ta = typeof a.t === "number" ? a.t * 1000 : Date.parse(a.t as unknown as string);
+                const tb = typeof b.t === "number" ? b.t * 1000 : Date.parse(b.t as unknown as string);
+                return ta - tb;
+            });
+        }
+        return datos?.mensajes ?? [];
     }, [datos?.mensajes, espejoMensajes]);
 
     return (
@@ -326,7 +338,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             ) : null}
 
             <div className="max-h-72 overflow-y-auto rounded-lg border border-white/10 bg-black/40 p-2.5 space-y-2">
-                {cargando && !datos ? (
+                {cargando && !datos && espejoMensajes.length === 0 ? (
                     <p className="text-[11px] text-white/55">Cargando historial sincronizado…</p>
                 ) : todosLosMensajes.length ? (
                     todosLosMensajes.map((m) => (
@@ -419,7 +431,9 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     ))
                 ) : (
                     <p className="text-[11px] text-white/55">
-                        Canal listo y enlazado. Escribe aquí o usa un atajo para iniciar una orden en este hilo sincronizado.
+                        {espejoMensajes.length > 0
+                            ? "Mensajes del espejo (la Mac no responde)."
+                            : "Canal listo y enlazado. Escribe aquí o usa un atajo para iniciar una orden en este hilo sincronizado."}
                     </p>
                 )}
 

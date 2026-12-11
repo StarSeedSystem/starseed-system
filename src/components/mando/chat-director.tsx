@@ -340,23 +340,53 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             if (!res.ok) throw new Error("envío rechazado");
             setAviso(null);
         } catch {
+            // Mac falló: intentamos enviar por el espejo del A1 (solo canal principal).
+            const esPrincipal = canalActivo === "principal";
+            if (esPrincipal) {
+                try {
+                    const chatVisto = { id: "direccion", nombre: "Dirección principal" };
+                    const resp = await clienteEspejoRef.current!.enviar(
+                        { fuente: "direccion", accion: "decir", texto: datos.texto, modelo: datos.modelo, canales: datos.canales },
+                        chatVisto,
+                    );
+                    if (resp.ok) {
+                        setAviso(null);
+                        setEnviando(false);
+                        void cargar(true);
+                        return;
+                    }
+                    // Si el espejo también falla, mostramos el texto correspondiente.
+                    if (resp.codigo && resp.codigo in TEXTOS_SIN_RED) {
+                        setAviso(TEXTOS_SIN_RED[resp.codigo as keyof typeof TEXTOS_SIN_RED]);
+                    } else {
+                        setAviso(resp.error || "No se pudo enviar por el espejo.");
+                    }
+                } catch {
+                    setAviso("Ni la Mac ni el A1 responden; el borrador se conserva.");
+                }
+            } else {
+                setAviso("El mensaje no se envió; puedes reintentarlo.");
+            }
             setEnvioLocal((actual) => actual?.mensaje.id === local.mensaje.id
                 ? { ...actual, estado: "fallo" }
                 : actual);
-            setAviso("El mensaje no se envió; puedes reintentarlo.");
         } finally {
-            setEnviando(false);
-            void cargar(true);
+            if (!esPrincipal || !clienteEspejoRef.current) {
+                setEnviando(false);
+                void cargar(true);
+            }
         }
-    }, [cargar]);
+    }, [cargar, canalActivo]);
 
     // Mensajes combinados para la pestaña principal: Mac + espejo
+    // espejoAMensajes ya elimina duplicados contra `mensajes`.
     const todosLosMensajes = useMemo(() => {
         if (canalActivo !== "principal") return mensajes;
-        const todos = [...mensajes, ...espejoMensajes];
-        todos.sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
-        return todos;
-    }, [canalActivo, mensajes, espejoMensajes]);
+        if (espejoMensajes.length > 0 && !cargado) {
+            return fusionarFeed(mensajes, espejoMensajes);
+        }
+        return mensajes;
+    }, [canalActivo, mensajes, espejoMensajes, cargado]);
 
     const dePestana = useMemo(() => filtrarFeed(todosLosMensajes, filtro), [todosLosMensajes, filtro]);
     const chipActivo = chips[filtro] ?? FILTRO_TODOS;
@@ -559,99 +589,99 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                                     </button>
                                 ))}
                             </div>
-                    {opciones.length > 1 ? (
-                        <div className="flex flex-wrap gap-1" role="group" aria-label={`Filtros de ${FILTROS.find((f) => f.id === filtro)?.etiqueta ?? filtro}`}>
-                            {opciones.map((o) => (
-                                <button
-                                    key={o.id}
-                                    type="button"
-                                    aria-pressed={chipActivo === o.id}
-                                    onClick={() => elegirChip(o.id)}
-                                    className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] transition-colors duration-150 ${chipActivo === o.id
-                                        ? "border-amber-400/60 bg-amber-500/15 text-amber-100"
-                                        : "border-white/10 text-white/45 hover:text-white/80"}`}
-                                >
-                                    {o.etiqueta} <span className="text-white/35">{o.cuenta}</span>
-                                </button>
-                            ))}
-                        </div>
-                    ) : null}
-                    {aviso ? (
-                        <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
-                            {aviso}
-                        </p>
-                    ) : null}
-                    <div className="relative">
-                        <div
-                            ref={listaRef}
-                            role="log"
-                            aria-label="Mensajes del director"
-                            onScroll={alDesplazar}
-                            className="flex max-h-[min(340px,40vh)] flex-col overflow-y-auto"
-                        >
-                            <div ref={contenidoRef} className="flex flex-col gap-2">
-                                {visibles.length === 0 && chipActivo !== FILTRO_TODOS ? (
-                                    <p data-testid="filtro-vacio" className="flex flex-wrap items-center gap-2 text-[11px] text-white/50">
-                                        Nada con «{etiquetaDeFiltro(chipActivo)}» en {FILTROS.find((f) => f.id === filtro)?.etiqueta ?? filtro}
-                                        {dePestana.length > 0 ? ` (hay ${dePestana.length} sin el filtro)` : ""}.
-                                        <button
-                                            type="button"
-                                            onClick={() => elegirChip(FILTRO_TODOS)}
-                                            className="cursor-pointer rounded-md border border-amber-400/50 px-2 py-0.5 text-amber-100 hover:bg-amber-500/15"
-                                        >
-                                            Quitar el filtro
-                                        </button>
-                                    </p>
-                                ) : visibles.length === 0 ? (
-                                    <p className="text-[11px] text-white/40">
-                                        {todosLosMensajes.length === 0
-                                            ? "Nadie ha hablado todavía; empieza abajo."
-                                            : filtro === "direccion"
-                                                ? `Ningún director ha hablado en los últimos ${todosLosMensajes.length} mensajes del chat; escribe abajo al Director presidente.`
-                                                : `Nada en esta pestaña entre los últimos ${todosLosMensajes.length} mensajes.`}
-                                    </p>
-                                ) : (
-                                    visibles.map((m) => (
-                                        <MensajeDelDirector
-                                            key={m.id}
-                                            mensaje={m}
-                                            entregas={entregas[m.id]}
-                                            detalles={detalles[m.id]}
-                                            modelos={modelosConMotores}
-                                            modeloPorDefecto={modeloPreferido}
-                                            onResponder={(id, modelo) => void publicar({ accion: "responder", respondeA: id, modelo })}
-                                            onReenviar={(id, canales) => void publicar({ accion: "reenviar", reenviar: id, canales })}
-                                        />
-                                    ))
-                                )}
+                        {opciones.length > 1 ? (
+                            <div className="flex flex-wrap gap-1" role="group" aria-label={`Filtros de ${FILTROS.find((f) => f.id === filtro)?.etiqueta ?? filtro}`}>
+                                {opciones.map((o) => (
+                                    <button
+                                        key={o.id}
+                                        type="button"
+                                        aria-pressed={chipActivo === o.id}
+                                        onClick={() => elegirChip(o.id)}
+                                        className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] transition-colors duration-150 ${chipActivo === o.id
+                                            ? "border-amber-400/60 bg-amber-500/15 text-amber-100"
+                                            : "border-white/10 text-white/45 hover:text-white/80"}`}
+                                    >
+                                        {o.etiqueta} <span className="text-white/35">{o.cuenta}</span>
+                                    </button>
+                                ))}
                             </div>
-                        </div>
-                        {nuevos > 0 ? (
-                            <button
-                                type="button"
-                                onClick={bajarAlFinal}
-                                aria-label={`Bajar al último mensaje (${nuevos} nuevos)`}
-                                className="absolute bottom-2 right-2 cursor-pointer rounded-full border border-violet-400/60 bg-violet-600/90 px-2.5 py-1 text-[11px] font-medium text-white shadow-lg"
-                            >
-                                ↓ {nuevos} nuevos
-                            </button>
                         ) : null}
-                    </div>
-                    {cargado ? (
-                        <CompositorDirector
-                            modelos={modelos}
-                            ultimoModelo={ultimoModelo}
-                            enviando={enviando}
-                            borradorExterno={borradorAtajo}
-                            onEnviar={({ texto, modelo, canales }) => {
-                                bajarAlFinal();
-                                void publicar({ accion: "decir", texto, modelo, canales });
-                            }}
-                        />
-                    ) : (
-                        <p className="text-[11px] text-white/40">Leyendo el chat…</p>
-                    )}
-                        </>
+                        {aviso ? (
+                            <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                                {aviso}
+                            </p>
+                        ) : null}
+                        <div className="relative">
+                            <div
+                                ref={listaRef}
+                                role="log"
+                                aria-label="Mensajes del director"
+                                onScroll={alDesplazar}
+                                className="flex max-h-[min(340px,40vh)] flex-col overflow-y-auto"
+                            >
+                                <div ref={contenidoRef} className="flex flex-col gap-2">
+                                    {visibles.length === 0 && chipActivo !== FILTRO_TODOS ? (
+                                        <p data-testid="filtro-vacio" className="flex flex-wrap items-center gap-2 text-[11px] text-white/50">
+                                            Nada con «{etiquetaDeFiltro(chipActivo)}» en {FILTROS.find((f) => f.id === filtro)?.etiqueta ?? filtro}
+                                            {dePestana.length > 0 ? ` (hay ${dePestana.length} sin el filtro)` : ""}.
+                                            <button
+                                                type="button"
+                                                onClick={() => elegirChip(FILTRO_TODOS)}
+                                                className="cursor-pointer rounded-md border border-amber-400/50 px-2 py-0.5 text-amber-100 hover:bg-amber-500/15"
+                                            >
+                                                Quitar el filtro
+                                            </button>
+                                        </p>
+                                    ) : visibles.length === 0 ? (
+                                        <p className="text-[11px] text-white/40">
+                                            {todosLosMensajes.length === 0
+                                                ? "Nadie ha hablado todavía; empieza abajo."
+                                                : filtro === "direccion"
+                                                    ? `Ningún director ha hablado en los últimos ${todosLosMensajes.length} mensajes del chat; escribe abajo al Director presidente.`
+                                                    : `Nada en esta pestaña entre los últimos ${todosLosMensajes.length} mensajes.`}
+                                        </p>
+                                    ) : (
+                                        visibles.map((m) => (
+                                            <MensajeDelDirector
+                                                key={m.id}
+                                                mensaje={m}
+                                                entregas={entregas[m.id]}
+                                                detalles={detalles[m.id]}
+                                                modelos={modelosConMotores}
+                                                modeloPorDefecto={modeloPreferido}
+                                                onResponder={(id, modelo) => void publicar({ accion: "responder", respondeA: id, modelo })}
+                                                onReenviar={(id, canales) => void publicar({ accion: "reenviar", reenviar: id, canales })}
+                                            />
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                            {nuevos > 0 ? (
+                                <button
+                                    type="button"
+                                    onClick={bajarAlFinal}
+                                    aria-label={`Bajar al último mensaje (${nuevos} nuevos)`}
+                                    className="absolute bottom-2 right-2 cursor-pointer rounded-full border border-violet-400/60 bg-violet-600/90 px-2.5 py-1 text-[11px] font-medium text-white shadow-lg"
+                                >
+                                    ↓ {nuevos} nuevos
+                                </button>
+                            ) : null}
+                        </div>
+                        {cargado ? (
+                            <CompositorDirector
+                                modelos={modelos}
+                                ultimoModelo={ultimoModelo}
+                                enviando={enviando}
+                                borradorExterno={borradorAtajo}
+                                onEnviar={({ texto, modelo, canales }) => {
+                                    bajarAlFinal();
+                                    void publicar({ accion: "decir", texto, modelo, canales });
+                                }}
+                            />
+                        ) : (
+                            <p className="text-[11px] text-white/40">Leyendo el chat…</p>
+                        )}
+                            </>
                     ) : (
                         <PanelChatEspecializado canal={canalActivo} modo="integrado" />
                     )}
