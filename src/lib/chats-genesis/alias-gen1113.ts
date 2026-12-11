@@ -26,6 +26,7 @@ export const ALIAS_GEN1113: Readonly<Record<string, { fuente: FuenteEspejo; etiq
     "puente:hermes-avisos": { fuente: "puente:hermes-avisos", etiqueta: "Hermes y avisos" },
     "puente:peticiones": { fuente: "puente:peticiones", etiqueta: "Peticiones y encargos" },
     "puente:avisos-directores": { fuente: "puente:avisos-directores", etiqueta: "Avisos de los directores" },
+    "puente:canal-tecnico": { fuente: "puente:canal-tecnico", etiqueta: "Canal técnico y Mando" },
     "direccion:audiovisual": { fuente: "direccion:audiovisual", etiqueta: "Producción audiovisual y diseño" },
     "direccion:contactos": { fuente: "direccion:contactos", etiqueta: "Contactos y difusión" },
 });
@@ -55,6 +56,7 @@ export const ALIAS_DE_FUENTE: Readonly<Record<FuenteEspejo, readonly string[]>> 
     "puente:hermes-avisos": Object.freeze(["puente:hermes-avisos", "hermes-avisos", "Hermes y avisos"]),
     "puente:peticiones": Object.freeze(["puente:peticiones", "peticiones", "Peticiones y encargos"]),
     "puente:avisos-directores": Object.freeze(["puente:avisos-directores", "avisos-directores", "Avisos de los directores"]),
+    "puente:canal-tecnico": Object.freeze(["puente:canal-tecnico", "canal-tecnico", "Canal técnico y Mando"]),
     "direccion:audiovisual": Object.freeze(["direccion:audiovisual", "audiovisual", "Producción audiovisual y diseño"]),
     "direccion:contactos": Object.freeze(["direccion:contactos", "contactos", "Contactos y difusión"]),
 });
@@ -68,6 +70,7 @@ export const DESTINO_DE_FUENTE: Readonly<Record<FuenteEspejo, string>> = Object.
     "puente:hermes-avisos": "Hermes, que puede usar herramientas en tu Mac",
     "puente:peticiones": "las peticiones del A1, que trabajan agentes",
     "puente:avisos-directores": "los avisos de los directores (solo lectura)",
+    "puente:canal-tecnico": "el Mando: avisos técnicos que no piden nada ni adelantan un caso",
     "direccion:audiovisual": "el canal de producción audiovisual y diseño en tu Mac",
     "direccion:contactos": "el canal de contactos y difusión en tu Mac",
 });

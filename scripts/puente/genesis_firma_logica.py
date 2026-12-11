@@ -74,7 +74,8 @@ RE_CODIGO = re.compile(r"^[A-Z2-7]{12}$")
 #: Controles y marcas de dirección (bidi) que pueden disfrazar un nombre (§8.3 `limpiar_nombre`).
 RE_INVISIBLES = re.compile("[‎‏‪-‮⁦-⁩؜﻿]")
 
-FUENTES_PUENTE = ("puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores")
+FUENTES_PUENTE = ("puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores",
+                  "puente:canal-tecnico")
 CANALES = ("mando", "director-presidente", "claude-cowork", "claude-mac", "hermes", "telegram",
            "chatgpt", "antigravity", "ide", "terminal")
 LECTURA_A = frozenset(("estado", "olas", "cola", "puertas", "agentes", "ayuda"))
@@ -93,6 +94,8 @@ ALIAS_GEN1113 = {
                           "nombres": ("puente:peticiones", "peticiones", "Peticiones y encargos")},
     "puente:avisos-directores": {"chat": "telegram.avisos-directores",
                                  "nombres": ("puente:avisos-directores", "avisos-directores", "Avisos de los directores")},
+    "puente:canal-tecnico": {"chat": "telegram.canal-tecnico",
+                             "nombres": ("puente:canal-tecnico", "canal-tecnico", "Canal técnico y Mando")},
 }
 
 #: (GEN1114INT) Los nombres de los nueve canales tal como los pinta la web sin catálogo (`CANALES` de

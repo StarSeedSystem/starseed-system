@@ -57,6 +57,15 @@ PUENTES = {
         "medios": ("telegram", "genesis-web"),
         "env": ("~/.starseed/env",), "token": "TELEGRAM_BOT_TOKEN", "chat": "TELEGRAM_CHAT_ID",
     },
+    # CAN1130G: avisos técnicos (sin decisión ni avance de caso) → Mando, nunca
+    # al chat de diseño. Sin bot propio configurado, el mensajero usa el chat
+    # del Mando (TELEGRAM_MANDO_CHAT_ID) y aquí queda «pendiente de bot».
+    "canal-tecnico": {
+        "fuente": "puente:canal-tecnico", "etiqueta": "Canal técnico y Mando", "letra": "D",
+        "medios": ("telegram", "genesis-web"),
+        "env": ("~/.starseed/env",), "token": "TELEGRAM_TECNICO_BOT_TOKEN",
+        "chat": "TELEGRAM_TECNICO_CHAT_ID",
+    },
 }
 
 # Canal del chat de dirección → medio donde vive su motor o su bandeja (además de la Mac y la web).
@@ -190,7 +199,7 @@ def id_provisional_de_puente(puente: str) -> str:
 
 
 def semilla(chats_json: dict, canales: tuple, nombres_canal: dict, ahora: str = "1970-01-01T00:00:00Z") -> dict:
-    """CanonChats v2 con los 13 chats de la fase 1: la dirección, sus nueve canales y los tres puentes sin
+    """CanonChats v2 con los 14 chats de la fase 1: la dirección, sus nueve canales y los cuatro puentes sin
     descubrir (nombre provisional = la etiqueta de GEN1113). Solo usa NOMBRES de `chats.json`, nunca sus ids."""
     cj = chats_json if isinstance(chats_json, dict) else {}
     entornos = cj.get("entornos") if isinstance(cj.get("entornos"), dict) else {}

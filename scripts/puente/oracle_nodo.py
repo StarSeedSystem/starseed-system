@@ -575,13 +575,22 @@ class _Cerrojo:
             self.f.close()
 
 
-def _avisar(texto):
+def _avisar(texto, canal="mando"):
     try:
         import director_chat
 
-        director_chat.publicar(texto, de="director-nube", rol="director", tipo="informe")
+        director_chat.publicar(texto, de="director-nube", rol="director", tipo="informe", canal=canal)
     except Exception:  # noqa: BLE001
         pass
+
+
+def _avisar_tecnico(texto):
+    """CAN1130G: avisos técnicos (nodo, colas, reintentos) van al Mando.
+
+    Nunca al chat de diseño: lo que no le pide nada a Maggasukha ni le informa
+    de un caso no entra en ese chat (§3.7). El canal es siempre «mando».
+    """
+    _avisar(texto, canal="mando")
 
 
 # ── instalar ──
@@ -2206,7 +2215,9 @@ REPO_A1 = "/home/starseed/starseed-system"
 SERVICIO_PETICIONES = "starseed-peticiones-telegram"
 ARCHIVOS_PETICIONES = ("peticiones_telegram.py", "peticiones_reglas.py", "peticiones_encargos.py",
                        "peticiones_productor.py", "peticiones_notebooklm.py", "peticiones_llm.py",
-                       "peticiones_clientes.py", "peticiones_alcance.py", "peticiones_sintesis_respaldo.py")
+                       "peticiones_clientes.py", "peticiones_alcance.py", "peticiones_sintesis_respaldo.py",
+                       # CAN1130G: el bot importa el mensajero y el canal técnico; al cambiar, reiniciar.
+                       "canal_mensajes.py", "canal_tecnico.py")
 
 
 def plan_desplegar_bots():

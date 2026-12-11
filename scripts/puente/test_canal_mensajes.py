@@ -31,6 +31,10 @@ from canal_mensajes import (
     _hash_texto,
     _es_tecnico,
     _es_no_solicitado,
+    aviso_tecnico,
+    aviso_diseno,
+    DESTINO_DISENO,
+    DESTINO_TECNICO,
     _limpiar_antiguos,
     _leer_estado,
     _guardar_estado,
@@ -243,6 +247,45 @@ class TestEnrutadoTecnico:
             # tg se llama con (metodo, payload) donde payload es el segundo argumento posicional
             payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
             assert payload["chat_id"] == "654321"
+
+
+class TestCanalTecnicoCAN1130G:
+    """CAN1130G §10.5: lo técnico va al Mando; el diseño solo ve casos y decisiones."""
+
+    def _chat(self, mock_tg):
+        mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+        payload = mock_tg.call_args[0][1]
+        return payload["chat_id"]
+
+    def test_destino_explicito_tecnico_aunque_el_texto_no_lo_parezca(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            enviar(Tarjeta(texto="Todo listo"), destino=DESTINO_TECNICO)
+            assert self._chat(mock_tg) == "654321"
+
+    def test_destino_explicito_diseno_aunque_el_texto_sea_tecnico(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            enviar(Tarjeta(texto="La Mac no responde (401)"), destino=DESTINO_DISENO)
+            assert self._chat(mock_tg) == "123456"
+
+    def test_aviso_tecnico_va_al_mando(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            aviso_tecnico("Sesión caducada, reintento en 5 min")
+            assert self._chat(mock_tg) == "654321"
+
+    def test_sin_mando_no_cae_en_diseno(self, monkeypatch):
+        monkeypatch.delenv("TELEGRAM_MANDO_CHAT_ID", raising=False)
+        with patch("canal_mensajes.tg") as mock_tg:
+            assert aviso_tecnico("La Mac no responde") is None
+            mock_tg.assert_not_called()
+
+    def test_hola_no_es_ola(self):
+        assert not _es_tecnico("hola, ¿cómo va el guion?")
+        assert _es_tecnico("la cola está vacía")
+
+    def test_aviso_diseno_respeta_el_chat_de_diseno(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            aviso_diseno("Pausa breve en el canal")
+            assert self._chat(mock_tg) == "123456"
 
 
 class TestEditarYFoto:

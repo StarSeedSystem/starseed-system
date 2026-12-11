@@ -427,7 +427,7 @@ def test_registro_sembrado_y_descubierto_viaja_a_la_web_y_lo_firmado_cuadra_en_l
         canon = registro_de_la_mac(mac, puerta, descubrir=False)
         assert {c["id"] for c in canon["chats"]} >= {"genesis", "telegram.hermes-avisos", "telegram.peticiones"}
         r = web.pedir("canon", quien="dueno", claves=claves, fuentes=fuentes)
-        assert r["valido"] and len(r["catalogo"]["chats"]) == 13
+        assert r["valido"] and len(r["catalogo"]["chats"]) == 14
         assert r["paraFirmar"]["puente:hermes-avisos"] == {"id": "telegram.hermes-avisos", "nombre": "Hermes y avisos",
                                                           "provisional": True}
         e1 = web.pedir("enviar", aparato="movil3", quien="dueno", catalogoDe="dueno",

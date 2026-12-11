@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-CANALES = ("principal", "general", "audiovisual", "contactos")
+CANALES = ("principal", "general", "audiovisual", "contactos", "tecnico")
 MEDIOS = ("telegram", "bot-a1", "astraura", "metagenesis", "antigravity", "codex", "mac")
 ESTADOS = ("puede", "no puede", "no comprobable", "pendiente de bot")
 Sonda = Tuple[str, str]
@@ -62,6 +62,8 @@ def sondear(env: Optional[Dict[str, str]] = None,
         "general": ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"),
         "audiovisual": ("TELEGRAM_SINTESIS_BOT_TOKEN", "TELEGRAM_SINTESIS_CHAT_ID"),
         "contactos": ("TELEGRAM_CONTACTOS_BOT_TOKEN", "TELEGRAM_CONTACTOS_CHAT_ID"),
+        # CAN1130G: destino «tecnico» de los avisos sin decisión ni caso (si falta, va al Mando).
+        "tecnico": ("TELEGRAM_TECNICO_BOT_TOKEN", "TELEGRAM_TECNICO_CHAT_ID"),
     }
     codex = Path.home() / ".codex" / "config.toml"
     codex_ok = mcp and codex.exists() and "starseed-director" in codex.read_text(errors="ignore")
@@ -78,7 +80,7 @@ def sondear(env: Optional[Dict[str, str]] = None,
                 else ("no puede", "la puerta local no respondió a la orden inocua")),
     }
     for canal, (tok, chat) in tg.items():
-        if canal == "contactos" and not (env.get(tok) and env.get(chat)):
+        if canal in ("contactos", "tecnico") and not (env.get(tok) and env.get(chat)):
             # CON1206I: sin bot el canal no es un fallo; queda pendiente y sigue en los demás medios.
             s[(canal, "telegram")] = ("pendiente de bot",
                                       "faltan %s/%s en ~/.starseed/env" % (tok, chat))
@@ -110,6 +112,23 @@ def resumir(tabla: List[Dict[str, str]]) -> Dict[str, int]:
         cuenta[fila["estado"]] = cuenta.get(fila["estado"], 0) + 1
     return cuenta
 
+def avisar_fallos(tabla: List[Dict[str, str]]) -> Optional[dict]:
+    """CAN1130G: los accesos que no están «puede» se avisan al Mando, nunca al chat de diseño."""
+    fallos = [f for f in tabla if f.get("estado") != "puede"]
+    if not fallos:
+        return None
+    lineas = ["Accesos del director: %d de %d no están en verde." % (len(fallos), len(tabla))]
+    for f in fallos[:20]:
+        lineas.append("- %s/%s: %s (%s)" % (f.get("canal"), f.get("medio"), f.get("estado"), f.get("motivo")))
+    if len(fallos) > 20:
+        lineas.append("- … y %d más." % (len(fallos) - 20))
+    try:
+        import canal_mensajes as CM
+        return CM.aviso_tecnico("\n".join(lineas))
+    except Exception:  # noqa: BLE001 — un aviso no tumba la tabla
+        return None
+
+
 def main() -> int:
     tabla = evaluar(sondear())
     destino = ruta_salida()
@@ -117,6 +136,7 @@ def main() -> int:
     destino.write_text(json.dumps(
         {"canales": list(CANALES), "medios": list(MEDIOS), "tabla": tabla,
          "resumen": resumir(tabla)}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    avisar_fallos(tabla)
     print("Tabla canal × medio → %s" % destino)
     for f in tabla:
         print("%-12s %-12s %-15s %s" % (f["canal"], f["medio"], f["estado"], f["motivo"]))
