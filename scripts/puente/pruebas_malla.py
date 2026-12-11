@@ -989,9 +989,10 @@ def _lanzar_automaticos(
             salida.append({"estado": "omitida", "motivo": "orden no válida (id, duración o fuente)"})
             continue
         caduca = int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None
+        launch_time = time.monotonic()
         resultado = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
         salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
-                       "texto": f"{o.get('origen')}→{o.get('destino')}"})
+                       "texto": f"{o.get('origen')}→{o.get('destino')}", "launch_time": launch_time})
     return salida
 
 
@@ -1290,21 +1291,46 @@ def _escribir_orden(
     """Deja la orden `prueba-control` en el buzón del banco (atómico). Devuelve la ruta del .resultado.json."""
     if anotar_inicio:
         _anotar_inicio_si_falta(prueba_id)  # PRU1128A: así `recoger` y `evaluar` encuentran la ventana
-    return _dejar_en_buzon({
-        "v": 1, "tipo": ORDEN_PRUEBA_CONTROL, "id": prueba_id, "origen": origen, "destino": destino,
-        "duracion_ms": duracion, "fuente": fuente,
-        "caduca_ms": int(time.time() * 1000) + (CADUCA_ORDEN_MS if caduca_ms is None else int(caduca_ms)),
-    })
+    try:
+        return _dejar_en_buzon({
+            "v": 1, "tipo": ORDEN_PRUEBA_CONTROL, "id": prueba_id, "origen": origen, "destino": destino,
+            "duracion_ms": duracion, "fuente": fuente,
+            "caduca_ms": int(time.time() * 1000) + (CADUCA_ORDEN_MS if caduca_ms is None else int(caduca_ms)),
+        })
+    except TimeoutError as e:
+        print(f"Buzón ocupado: {e}")
+        raise
 
 
-def _dejar_en_buzon(orden: dict[str, Any]) -> Path:
-    """Escribe `orden.json` de forma atómica y borra un resultado viejo con el mismo id."""
+def _dejar_en_buzon(orden: dict[str, Any], timeout_s: float = 10.0) -> Path:
+    """Escribe `orden.json` de forma atómica y borra un resultado viejo con el mismo id.
+
+    Espera a que el buzón (orden.json) esté libre (no exista o contenga nuestra orden)
+    antes de escribir. Si no se libera en `timeout_s`, lanza TimeoutError.
+    """
     BANCO_DIR.mkdir(parents=True, exist_ok=True)
     resultado = BANCO_DIR / f"{orden['id']}.resultado.json"
     resultado.unlink(missing_ok=True)
+
+    orden_path = BANCO_DIR / "orden.json"
+    fin = time.monotonic() + max(0.0, timeout_s)
+    while True:
+        if not orden_path.exists():
+            break
+        try:
+            datos = json.loads(orden_path.read_text(encoding="utf-8"))
+            if isinstance(datos, dict) and datos.get("id") == orden["id"]:
+                # Ya es nuestra orden (reintento), salimos
+                break
+        except (OSError, ValueError):
+            pass
+        if time.monotonic() >= fin:
+            raise TimeoutError(f"Buzón ocupado por otra orden más de {timeout_s:.0f}s")
+        time.sleep(0.1)
+
     tmp = BANCO_DIR / f"orden.json.tmp-{os.getpid()}"
     tmp.write_text(json.dumps(orden), encoding="utf-8")
-    os.replace(tmp, BANCO_DIR / "orden.json")
+    os.replace(tmp, orden_path)
     return resultado
 
 
@@ -1343,16 +1369,56 @@ def _esperar_cierre(inicio: datetime, limite_s: float) -> bool:
         time.sleep(min(2.0, max(0.05, resto)))
 
 
-def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | None:
+def _extraer_linea_prueba_fin(dir_ev: Path, orden_id: str) -> str | None:
+    """Busca la línea 'prueba-fin id=<orden_id> ...' en las evidencias recogidas."""
+    for arch in sorted(dir_ev.glob("*_*")):
+        lineas = _leer_archivo_log(arch)
+        for ln in lineas:
+            if f"prueba-fin id={orden_id}" in ln and "resultado=" in ln:
+                return ln
+    return None
+
+
+def _veredicto_desde_prueba_fin(linea: str | None) -> tuple[str, str]:
+    """Extrae (resultado, motivo) de la línea 'prueba-fin'.
+    
+    Retorna ("sin-dato", "sin línea de fin") si no hay línea.
+    """
+    if not linea:
+        return "sin-dato", "sin línea de fin del aparato"
+    m = re.search(r"resultado=(\S+)\s+motivo=(\S+)", linea)
+    if not m:
+        return "sin-dato", "línea de fin sin formato esperado"
+    resultado, motivo = m.group(1), m.group(2)
+    # Normalizar: "fallo:sin-respuesta" -> ("fallo", "sin-respuesta")
+    if resultado == "fallo" and motivo.startswith("fallo:"):
+        motivo = motivo[6:]
+    return resultado, motivo
+
+
+def _esperar_resultado(
+    resultado: Path, espera_s: float, launch_time: float | None = None
+) -> dict[str, Any] | None:
+    """Espera a que aparezca el archivo de resultado ESCRITO DESPUÉS del lanzamiento.
+
+    Si `launch_time` se proporciona (como `time.monotonic()` en el momento de lanzar),
+    se ignoran los archivos cuyo mtime sea anterior a ese instante.
+    """
+    if launch_time is None:
+        launch_time = time.monotonic()
+    # Convertir launch_time (monotonic) a epoch real para comparar con mtime
+    launch_epoch = time.time() - (time.monotonic() - launch_time)
     limite = time.monotonic() + espera_s
     while True:
         if resultado.exists():
             try:
-                datos = json.loads(resultado.read_text(encoding="utf-8"))
+                mtime = resultado.stat().st_mtime
+                if mtime >= launch_epoch - 0.01:  # tolerancia 10 ms
+                    datos = json.loads(resultado.read_text(encoding="utf-8"))
+                    if isinstance(datos, dict):
+                        return datos
             except (OSError, ValueError):
-                datos = None
-            if isinstance(datos, dict):
-                return datos
+                pass
         if time.monotonic() >= limite:
             return None
         time.sleep(min(0.5, max(espera_s, 0.1) / 10))
@@ -1373,11 +1439,12 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
     if args.fuente not in FUENTES_VALIDAS:
         print(f"fuente no válida: {', '.join(FUENTES_VALIDAS)}.")
         return 1
+    launch_time = time.monotonic()
     resultado = _escribir_orden(
         args.id, args.origen, args.destino, args.duracion, args.fuente,
         caduca_ms=int((ESPERA_RESULTADO_S + MARGEN_CADUCIDAD_S) * 1000),
     )
-    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S)
+    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S, launch_time)
     if datos is None:
         retirada = _retirar_orden(args.id)
         print("sin respuesta de la app de dirección" + (" (orden retirada del buzón)" if retirada else ""))
@@ -1407,7 +1474,8 @@ def cmd_correr(args: argparse.Namespace) -> int:
         if l["estado"] != "lanzada":
             notas.append(f"automático no lanzado: {l['motivo']}")
             continue
-        datos = _esperar_resultado(l["resultado"], args.espera)
+        launch_time = l.get("launch_time")
+        datos = _esperar_resultado(l["resultado"], args.espera, launch_time)
         if datos is None:
             retirada = _retirar_orden(l["orden_id"])
             print(f"  {l['orden_id']}: sin respuesta de la app de dirección en {args.espera:.0f} s"
@@ -1436,7 +1504,46 @@ def cmd_correr(args: argparse.Namespace) -> int:
     if dir_ev is None:
         print("No quedaron evidencias.")
         return 1
+    
+    # Para órdenes de control, el veredicto final sale de la línea "prueba-fin" del aparato
+    # "aceptada" del buzón solo significa que la orden se entregó
+    veredictos_control: dict[str, tuple[str, str]] = {}  # orden_id -> (resultado, motivo)
+    for l in lanzadas:
+        if l["estado"] != "lanzada":
+            continue
+        orden_tipo = None
+        # Buscar el tipo de orden en la definición de la prueba
+        for o in ordenes_direccion(prueba):
+            if o.get("tipo") == ORDEN_PRUEBA_CONTROL:
+                orden_tipo = ORDEN_PRUEBA_CONTROL
+                break
+        if orden_tipo == ORDEN_PRUEBA_CONTROL:
+            linea_fin = _extraer_linea_prueba_fin(dir_ev, l["orden_id"])
+            resultado_fin, motivo_fin = _veredicto_desde_prueba_fin(linea_fin)
+            veredictos_control[l["orden_id"]] = (resultado_fin, motivo_fin)
+            print(f"  {l['orden_id']}: veredicto final {resultado_fin} ({motivo_fin})" + 
+                  (" ← desde prueba-fin" if linea_fin else " ← sin línea de fin"))
+    
+    # Evaluación por criterios (para tests no-control y como respaldo)
     ev = evaluar_directorio(prueba, dir_ev)
+    
+    # Si hay veredictos de control, usarlos para sobrescribir el global
+    if veredictos_control:
+        # Para cada orden de control, su veredicto determina el resultado
+        # Si alguna es fallo, el global es fallo; si todas ok, global ok; si mixto, parcial
+        resultados = [r for r, _ in veredictos_control.values()]
+        if all(r == "ok" for r in resultados):
+            ev["global"] = "ok"
+        elif all(r == "fallo" for r in resultados):
+            ev["global"] = "fallo"
+        elif any(r == "fallo" for r in resultados):
+            ev["global"] = "parcial"
+        else:
+            ev["global"] = "sin-dato"
+        # Añadir motivos a las notas
+        for orden_id, (res, mot) in veredictos_control.items():
+            notas.append(f"{orden_id}: {res} ({mot})")
+    
     if sin_ejecutar:  # la orden no llegó a ejecutarse: sin dato, no fallo (no se probó nada)
         marcar_sin_ejecutar(ev, sin_ejecutar)
         (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -1458,6 +1565,67 @@ def cmd_cerrar(args: argparse.Namespace) -> int:
     _publicar_chat_director(msg, "hecho")
     print(f"Cerrada {args.id} con resultado {args.resultado}")
     return 0
+
+
+def _generar_informe_parejas(pruebas: list[dict[str, Any]], catalogo_path: Path | None = None) -> str:
+    """Genera informe de aceptación de pares: qué pares ya aceptaron y cuáles están pendientes.
+    
+    Lee el catálogo de la malla (CATALOGO_JSON) para ver qué pares de control (F4) y llamada (F5)
+    ya tienen estado 'ok' o 'parcial' (aceptados). Para los que no, indica que está
+    'pendiente de la persona: acepta <controlador> en <controlado> con su código'.
+    """
+    from scripts.puente import catalogo_malla as CM
+    
+    # Cargar catálogo para ver parejas aceptadas
+    aceptadas: set[tuple[str, str]] = set()
+    if catalogo_path and catalogo_path.exists():
+        try:
+            cat = CM.cargar(catalogo_path)
+            aceptadas = CM.parejas_aceptadas(cat)
+        except Exception:
+            pass
+    
+    # También buscar en la batería actual pruebas de control/llamada con resultado ok/parcial
+    for p in pruebas:
+        if p.get("antena") == "control" or p.get("familia") in ("F4", "F5"):
+            origen = p.get("origen") or (p.get("aparatos", [None])[0] if p.get("aparatos") else None)
+            destino = p.get("destino") or (p.get("aparatos", [None])[1] if len(p.get("aparatos", [])) > 1 else None)
+            if origen and destino and p.get("resultado") in ("ok", "parcial", "aceptada"):
+                aceptadas.add((origen, destino))
+    
+    # Recopilar todos los pares únicos de la batería
+    pares_vistos: set[tuple[str, str]] = set()
+    cfg = cargar_aparatos()
+    nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
+    
+    for p in pruebas:
+        aparatos = p.get("aparatos", [])
+        for i, a in enumerate(aparatos):
+            for b in aparatos[i+1:]:
+                # Ordenar para consistencia (origen -> destino no importa para el par)
+                pares_vistos.add((a, b))
+                pares_vistos.add((b, a))
+    
+    if not pares_vistos:
+        return ""
+    
+    lineas = ["", "### Estado de aceptación de pares", ""]
+    lineas.append("| Par | Estado |")
+    lineas.append("|-----|--------|")
+    
+    for a, b in sorted(pares_vistos):
+        nombre_a = nombres.get(a, a)
+        nombre_b = nombres.get(b, b)
+        par_str = f"{nombre_a} → {nombre_b}"
+        
+        if (a, b) in aceptadas:
+            estado = f"✅ {nombre_b} ya aceptó a {nombre_a}"
+        else:
+            estado = f"⏳ pendiente de la persona: acepta {nombre_a} en {nombre_b} con su código"
+        
+        lineas.append(f"| {par_str} | {estado} |")
+    
+    return "\n".join(lineas)
 
 
 def cmd_informe(args: argparse.Namespace) -> int:
@@ -1493,6 +1661,8 @@ def cmd_informe(args: argparse.Namespace) -> int:
     if filas:
         md += "\n" + formatear_tabla_pares(filas)
         md += "\n" + formatear_tabla_detallada(filas)
+        # Añadir informe de aceptación de pares
+        md += _generar_informe_parejas(pruebas, CATALOGO_JSON)
     print(md)
     if not getattr(args, "sin_publicar", False):
         _publicar_chat_director(md, "hecho")
@@ -1601,7 +1771,12 @@ def cmd_catalogo_correr(args: argparse.Namespace) -> int:
         "caduca_ms": int((time.time() + espera + MARGEN_CADUCIDAD_S) * 1000),
     })
     inicio = _ahora_utc() - timedelta(seconds=1)
-    datos = _esperar_resultado(_dejar_en_buzon(orden), espera)
+    launch_time = time.monotonic()
+    try:
+        datos = _esperar_resultado(_dejar_en_buzon(orden), espera, launch_time)
+    except TimeoutError as e:
+        print(f"Buzón ocupado: {e}")
+        return 2
     if datos is None:
         _retirar_orden(orden["id"])
         print("Sin respuesta de la app de la Mac: no se probó nada y el catálogo no cambia.")
