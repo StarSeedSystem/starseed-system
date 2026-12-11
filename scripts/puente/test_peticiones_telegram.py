@@ -1354,8 +1354,10 @@ def test_recibir_procesa_regla_permanente_y_continua(tmp_path, monkeypatch):
         monkeypatch.setattr(mod, k, v)
     
     respuestas = []
-    monkeypatch.setattr(mod, "decir", respuestas.append)
-    
+    monkeypatch.setattr(
+        mod, "decir",
+        lambda t, *a, **k: None if k.get("destino") == "tecnico" else respuestas.append(t))
+
     # Mock para que no intente procesar como encargo real
     monkeypatch.setattr(mod, "por_reglas", lambda x: {"tipo": "respuesta", "fuente": "cuaderno", "drive_id": "", "artefactos": [], "resumen": ""})
     monkeypatch.setattr(mod, "llm", lambda *a, **k: ("", ""))
@@ -1363,8 +1365,8 @@ def test_recibir_procesa_regla_permanente_y_continua(tmp_path, monkeypatch):
     # Enviar mensaje con regla permanente
     recibir({"update_id": 1, "message": {"chat": {"id": "123456"}, "text": "Recuerda cada día: genera todos los formatos"}})
     
-    # Debe haber respondido con confirmación de regla
-    assert any("Rutina registrada" in r or "Preferencia guardada" in r for r in respuestas)
+    # CAN1130G: la confirmación de guardado va al Mando, nunca al chat de diseño
+    assert not any("Rutina registrada" in r or "Preferencia guardada" in r for r in respuestas)
     
     # Y debe haber añadido a la cola (procesamiento normal)
     cola = mod.leer_json(mod.COLA, [])
@@ -1409,7 +1411,7 @@ def test_recibir_preferencias_lista_regla_permanente_no_excepcion(tmp_path, monk
     assert cola[0]["estado"] == "nueva"
     
     # Debe haber procesado la regla y confirmado
-    assert any("Preferencia guardada" in r or "Rutina registrada" in r for r in respuestas)
+    assert not any("Preferencia guardada" in r or "Rutina registrada" in r for r in respuestas)  # CAN1130G: va al Mando
     
     # Verificar que preferencias.json ahora es dict (convertido de lista)
     prefs = mod.leer_json(mod.PREFERENCIAS, {})
@@ -1445,7 +1447,7 @@ def test_recibir_preferencias_lista_con_siempre_no_excepcion(tmp_path, monkeypat
     cola = mod.leer_json(mod.COLA, [])
     assert len(cola) == 1
     assert cola[0]["estado"] == "nueva"
-    assert any("Preferencia guardada" in r for r in respuestas)
+    assert not any("Preferencia guardada" in r for r in respuestas)  # CAN1130G: va al Mando
     
     prefs = mod.leer_json(mod.PREFERENCIAS, {})
     assert isinstance(prefs, dict)
@@ -1749,7 +1751,13 @@ def _setup_sintesis_test(tmp_path, monkeypatch):
                  ("RUTINAS", str(tmp_path / "rutinas.json"))):
         monkeypatch.setattr(mod, k, v)
     respuestas = []
-    monkeypatch.setattr(mod, "decir", respuestas.append)
+
+    def _decir_captura(texto, *a, **k):
+        if k.get("destino") == "tecnico":
+            return
+        respuestas.append(texto)
+
+    monkeypatch.setattr(mod, "decir", _decir_captura)
     return respuestas
 
 
@@ -2155,7 +2163,13 @@ def _setup_sintesis_test(tmp_path, monkeypatch):
                  ("RUTINAS", str(tmp_path / "rutinas.json"))):
         monkeypatch.setattr(mod, k, v)
     respuestas = []
-    monkeypatch.setattr(mod, "decir", respuestas.append)
+
+    def _decir_captura(texto, *a, **k):
+        if k.get("destino") == "tecnico":
+            return
+        respuestas.append(texto)
+
+    monkeypatch.setattr(mod, "decir", _decir_captura)
     return respuestas
 
 
@@ -2397,7 +2411,7 @@ def test_recuerda_sintesis_se_guarda_como_regla(tmp_path, monkeypatch):
     assert cola[0]["texto"] == "Recuerda: en la síntesis siempre incluye la sección de alcance"
     
     # Debe haber procesado la regla y confirmado
-    assert any("Preferencia guardada" in r or "Rutina registrada" in r for r in respuestas)
+    assert not any("Preferencia guardada" in r or "Rutina registrada" in r for r in respuestas)  # CAN1130G: va al Mando
 
 
 def test_recuerda_sintesis_con_cada_dia_se_guarda_como_rutina(tmp_path, monkeypatch):
@@ -2412,8 +2426,8 @@ def test_recuerda_sintesis_con_cada_dia_se_guarda_como_rutina(tmp_path, monkeypa
 
     assert tarjetas and "Entendí" in tarjetas[0].texto
     assert not any("Recibido" in r for r in respuestas)
-    assert any("Rutina registrada" in r for r in respuestas)
-    assert any("cada día" in r.lower() for r in respuestas)
+    # CAN1130G: la confirmación de la rutina va al Mando
+    assert not any("Rutina registrada" in r for r in respuestas)
 
 
 # ── PET1130 · el bot llama Maggasukha, no «Alex», en todo lo que envía a un modelo ──

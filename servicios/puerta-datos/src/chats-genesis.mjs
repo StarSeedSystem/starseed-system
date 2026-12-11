@@ -20,7 +20,7 @@ import { CUERPO_MAX_V2, validarEntradaFirmada } from "./chats-genesis-firma.mjs"
 import { crearAparatos } from "./chats-genesis-aparatos.mjs";
 import { crearCanon } from "./chats-genesis-canon.mjs";
 
-export const FUENTES = Object.freeze(["direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores"]);
+export const FUENTES = Object.freeze(["direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "puente:canal-tecnico"]);
 export const CANALES = Object.freeze(["mando", "director-presidente", "claude-cowork", "claude-mac", "hermes", "telegram", "chatgpt", "antigravity", "ide", "terminal"]);
 export const ORDENES = Object.freeze({
   "puente:hermes-avisos": Object.freeze(["estado", "olas", "cola", "puertas", "agentes", "ayuda", "aprobar", "rechazar", "soltar", "reasignar", "decir", "a"]),

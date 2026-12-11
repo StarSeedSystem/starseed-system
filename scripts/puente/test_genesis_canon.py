@@ -146,10 +146,10 @@ class TestDescubrir(Base):
             codigo = f.read()
         self.assertNotIn('"getUpdates"', codigo)
 
-    def test_aplicar_siembra_13_chats_en_600_con_nombres_reales(self):
+    def test_aplicar_siembra_14_chats_en_600_con_nombres_reales(self):
         self.descubrir()
         c = self.canon()
-        self.assertEqual(len(c["chats"]), 13)
+        self.assertEqual(len(c["chats"]), 14)
         ids = [x["id"] for x in c["chats"]]
         self.assertIn("telegram.hermes_casa_bot", ids)
         self.assertIn("telegram.starseed_design_bot", ids)
@@ -161,7 +161,7 @@ class TestDescubrir(Base):
             self.sin_secretos(f.read())
         salida = io.StringIO()
         self.assertEqual(G.orden_estado(base=self.base, salida=lambda t: salida.write(t + "\n")), 0)
-        self.assertIn("13 chats", salida.getvalue())
+        self.assertIn("14 chats", salida.getvalue())
         self.assertIn("permisos 600", salida.getvalue())
         self.sin_secretos(salida.getvalue())
 
@@ -171,7 +171,7 @@ class TestDescubrir(Base):
         self.assertIn("sin red hacia Telegram", texto)
         self.assertIn("nombre provisional", texto)
         c = self.canon()
-        for fuente in ("puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores"):
+        for fuente in ("puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "puente:canal-tecnico"):
             ch = L.chat_de_fuente(c, fuente)
             self.assertTrue(ch["nombreProvisional"])
             tg = [m for m in ch["medios"] if m["medio"] == "telegram"][0]
@@ -226,7 +226,7 @@ class TestDescubrir(Base):
         self.assertEqual(h["nombre"], "Hermes (casa)")
         self.assertIn("hermes-casa", h["alias"])
         self.assertIn("astraura.mi-chat", [x["id"] for x in c2["chats"]])
-        self.assertEqual(len(c2["chats"]), 14)
+        self.assertEqual(len(c2["chats"]), 15)
 
     def test_registro_ilegible_se_guarda_aparte_antes_de_resembrar(self):
         os.makedirs(self.base)
@@ -237,7 +237,7 @@ class TestDescubrir(Base):
         self.assertEqual(len(apartados), 1)
         with open(os.path.join(self.base, apartados[0])) as f:
             self.assertEqual(f.read(), "{esto no es json")
-        self.assertEqual(len(self.canon()["chats"]), 13)
+        self.assertEqual(len(self.canon()["chats"]), 14)
 
 
 class TestSubir(Base):
@@ -262,7 +262,7 @@ class TestSubir(Base):
             self.assertNotIn(prohibido, texto)
         self.assertTrue(L.sin_ids(cuerpo))
         cat = cuerpo["catalogo"]
-        self.assertEqual(len(cat["chats"]), 13)
+        self.assertEqual(len(cat["chats"]), 14)
         a = L.chat_de_fuente(cat, "puente:hermes-avisos")
         tg = [m for m in a["medios"] if m["medio"] == "telegram"][0]
         self.assertRegex(tg["huella"], r"^[0-9a-f]{8}$")
@@ -334,7 +334,7 @@ class TestPunteros(Base):
         self.assertEqual(secciones[0], secciones[1])
         self.assertEqual(secciones[1], secciones[2])
         self.assertEqual(secciones[0], L.seccion_punteros(self.canon()))
-        self.assertEqual(len([l for l in secciones[0].splitlines() if l.startswith("| ") and "`" in l]), 13)
+        self.assertEqual(len([l for l in secciones[0].splitlines() if l.startswith("| ") and "`" in l]), 14)
         self.assertIn("`telegram.hermes_casa_bot`", secciones[0])
         self.sin_secretos(secciones[0])
 

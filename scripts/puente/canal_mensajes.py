@@ -139,6 +139,7 @@ class Tarjeta:
     reply_to_message_id: Optional[int] = None
     inline_keyboard: Optional[list[list[dict[str, str]]]] = None
     disable_web_page_preview: bool = True
+    destino: Optional[str] = None  # «tecnico» → Mando, nunca el chat de diseño
 
 
 @dataclass
@@ -169,8 +170,25 @@ def _hash_texto(texto: str) -> str:
 
 
 def _es_tecnico(texto: str) -> bool:
-    t = texto.lower()
-    return any(p in t for p in PALABRAS_PROHIBIDAS)
+    """Palabra prohibida como palabra completa (no dentro de otra).
+
+    Sin esto, «ola» casa dentro de «Hola» y todo saludo se desvía al Mando.
+    """
+    t = (texto or "").lower()
+    palabras = set(re.findall(r"[a-záéíóúñ]+", t))
+    return bool(palabras & PALABRAS_PROHIBIDAS) or "canal 3" in t or "canal3" in t
+
+
+def chat_mando() -> str:
+    """Chat del Mando (canal general): destino de lo técnico (§3.7, §10.5)."""
+    return os.environ.get("TELEGRAM_MANDO_CHAT_ID") or ENV.get("TELEGRAM_MANDO_CHAT_ID") or CHAT
+
+
+def chat_tecnico() -> str:
+    """Destino «tecnico»: siempre el Mando (§3.7). El bot técnico propio
+    (`TELEGRAM_TECNICO_CHAT_ID`) queda registrado en canon/verificación, pero
+    mientras no exista, lo técnico no se inventa otro chat: va al Mando."""
+    return chat_mando()
 
 
 def _es_no_solicitado(tarjeta: Tarjeta) -> bool:
@@ -321,8 +339,10 @@ def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str
     _guardar_estado(estado)
 
     destino = chat_id or CHAT
-    if _es_tecnico(tarjeta.texto):
-        destino = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CHAT)
+    if getattr(tarjeta, "destino", None) == "tecnico":
+        destino = chat_tecnico()
+    elif _es_tecnico(tarjeta.texto):
+        destino = chat_mando()
 
     payload: dict[str, Any] = {
         "chat_id": destino,
@@ -337,9 +357,10 @@ def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str
 
     r = tg("sendMessage", payload)
     if r.get("ok"):
-        msg_id = r.get("result", {}).get("message_id")
-        _registrar_mensaje_audiovisual("saliente", {"texto": tarjeta.texto, "message_id": msg_id}, tarjeta.texto)
-        _reflejar_en_mac("saliente", tarjeta.texto)
+        if getattr(tarjeta, "destino", None) != "tecnico":
+            msg_id = r.get("result", {}).get("message_id")
+            _registrar_mensaje_audiovisual("saliente", {"texto": tarjeta.texto, "message_id": msg_id}, tarjeta.texto)
+            _reflejar_en_mac("saliente", tarjeta.texto)
         return r.get("result")
     return None
 
@@ -393,6 +414,33 @@ def _registrar_tecnico(texto: str) -> None:
     os.makedirs(DIR, exist_ok=True)
     with open(TECNICOS_LOG, "a", encoding="utf-8") as f:
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {texto}\n")
+
+
+def aviso_tecnico(texto: str, titulo: str = "Aviso técnico") -> Optional[dict[str, Any]]:
+    """Un aviso técnico va al Mando (destino «tecnico»), nunca al chat de diseño.
+
+    Se registra en `tecnicos.log` aunque no haya chat configurado: el aviso no
+    se pierde en silencio (§3.7). Devuelve el resultado de Telegram o None.
+    """
+    limpio = html.escape(" ".join(str(texto or "").split()))
+    tarjeta = Tarjeta(
+        texto=f"🔧 <b>{html.escape(titulo)}</b>\n{limpio}"[: LIMITE_TEXTO],
+        destino="tecnico",
+    )
+    try:
+        return enviar(tarjeta)
+    except Exception:  # noqa: BLE001 — el aviso técnico nunca tumba al emisor
+        _registrar_tecnico(tarjeta.texto)
+        return None
+
+
+def aviso_bloqueado_24h(nombre: str, que_falta: str) -> Tarjeta:
+    """Plantilla ⚠️ en palabras simples para un caso bloqueado más de 24 h."""
+    texto = (
+        f"⚠️ <b>{_para_html(nombre)}</b>\n"
+        f"Lleva más de 24 horas esperando. {_para_html(que_falta)}"
+    )
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO))
 
 
 __all__ = [

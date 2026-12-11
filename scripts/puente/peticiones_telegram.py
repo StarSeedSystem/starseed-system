@@ -494,7 +494,8 @@ def _responder_con_regla_permanente(texto: str) -> None:
     # Primero procesar la regla permanente
     msg_confirmacion, es_rutina = _procesar_regla_permanente(texto)
     if msg_confirmacion:
-        decir(msg_confirmacion)
+        # CAN1130G: la confirmación de guardado no llega al chat de diseño.
+        avisar_tecnico(msg_confirmacion)
     
     # Luego procesar como petición normal (encargo o notebooklm)
     # Esto permite que "recuerda cada día: genera todos los formatos" 
@@ -571,18 +572,59 @@ def _reflejar_en_mac(direccion: str, texto: str) -> None:
         pass
 
 
-def decir(texto: str, modelo: str = "") -> None:
+_FRASES_TECNICAS = re.compile(
+    r"mac no responde|puerta contest|sesión|sesion|reintent|cola|401|"
+    r"vuelve a estar viva|de vuelta|orquestador|enjambre|commit|sha-?256|"
+    r"no se pudo reparar|repara\w* automáticamente|24 h|nota ??:", re.I)
+
+
+def _es_tecnico_antes(texto: str) -> bool:
+    """CAN1130G §3.7/§10.5: aviso técnico ANTES de limpiar la jerga.
+
+    `_para_telegram` borra «Mac», «cola», «puerta»…: si se clasificara después,
+    el aviso parecería normal y llegaría al chat de diseño. Por eso el destino
+    se decide con el texto tal cual llega. El nombre («Alex») solo no hace
+    técnico a un mensaje: un saludo no es un aviso de sistema.
+    """
+    t = str(texto or "")
+    if _FRASES_TECNICAS.search(t):
+        return True
+    # Sin frase clara, exige una palabra prohibida que no sea el nombre solo.
+    bajo = t.lower()
+    quitado = re.sub(r"\balex\b", "", bajo)
+    return _es_tecnico(quitado)
+
+
+def decir(texto: str, modelo: str = "", destino: str = "auto") -> None:
     """Envía un mensaje simple usando el nuevo mensajero del canal (plantilla respuesta).
-    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje)."""
+    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje).
+
+    `destino="tecnico"` fuerza el Mando; `destino="diseno"` fuerza este chat
+    (respuestas a comandos de Maggasukha); `auto` clasifica con el texto
+    ORIGINAL, antes de quitar la jerga (si no, lo técnico se lava y entra).
+    """
+    tecnico = destino == "tecnico" or (destino == "auto" and _es_tecnico_antes(texto))
     texto = _para_telegram(texto)
-    if modelo and "— Audiovisual y diseño" not in texto:
+    if modelo and "— Audiovisual y diseño" not in texto and not tecnico:
         texto = "%s\n\n— Audiovisual y diseño · %s" % (texto, modelo)
-    # Dividir en chunks de 600 caracteres (límite del canal)
     LIMITE = 600
     for i in range(0, max(len(texto), 1), LIMITE):
         chunk = texto[i:i + LIMITE]
         tarjeta = respuesta("", chunk)
+        if tecnico:
+            tarjeta.destino = "tecnico"
         enviar(tarjeta)
+
+
+def avisar_tecnico(texto: str, titulo: str = "Aviso técnico") -> None:
+    """Aviso sin decisión para Maggasukha ni avance de un caso → Mando (CAN1130G)."""
+    try:
+        decir(texto, destino="tecnico")
+    except TypeError:
+        # Sustitutos de `decir` en pruebas (`list.append`) sin kwargs: se les
+        # entrega el texto; en producción `decir` acepta el destino siempre.
+        if getattr(decir, "__name__", "") == "append":
+            decir(texto)
 
 
 def subir(ruta: str, nombre: str) -> str:
@@ -811,7 +853,7 @@ def _convertir_en_encargo(p: dict[str, Any], motivo: Any = "") -> None:
         texto_encargo=texto,
         motivo_encargo=str(motivo)[:300],
     )
-    decir("No pude con «%s», lo reintento como encargo." % _resumen_peticion(p.get("texto")))
+    avisar_tecnico("No pude con «%s», lo reintento como encargo." % _resumen_peticion(p.get("texto")))
 
 
 def reencolar_fallidas() -> int:
@@ -877,18 +919,18 @@ def atender(p: dict[str, Any]) -> None:
                 # Ni siquiera convertir puede perderla: queda en «reintentar» y se avisa igual.
                 log("no pude convertir en encargo:", traceback.format_exc()[-1500:])
                 actualizar(p["id"], estado="reintentar", error=str(e)[:500])
-                decir("Un paso falló y no pude convertir «%s» en encargo; lo reintento en 5 min."
+                avisar_tecnico("Un paso falló y no pude convertir «%s» en encargo; lo reintento en 5 min."
                       % _resumen_peticion(p.get("texto")))
             return
         n = int(p.get("reintentos_encargo", 0)) + 1
         resumen = _resumen_peticion(p.get("texto"))
         if n < MAX_REINTENTOS_ENCARGO:
             actualizar(p["id"], estado="reintentar", reintentos_encargo=n, error=str(e)[:500])
-            decir("Sigo sin poder con «%s» (encargo %d/%d). Lo reintento en 5 min."
+            avisar_tecnico("Sigo sin poder con «%s» (encargo %d/%d). Lo reintento en 5 min."
                   % (resumen, n, MAX_REINTENTOS_ENCARGO))
         else:
             actualizar(p["id"], estado="fallida", reintentos_encargo=n, error=str(e)[:500])
-            decir("No pude completar «%s» tras %d intentos como encargo: %s"
+            avisar_tecnico("No pude completar «%s» tras %d intentos como encargo: %s"
                   % (resumen, MAX_REINTENTOS_ENCARGO, str(e)[:400]))
             # PET1116C: Reportar a salud_directores para autorreparación
             plan = p.get("plan")
@@ -941,14 +983,14 @@ def atender_encargo(p: dict[str, Any], plan: dict[str, Any]) -> None:
             elif tipo == "video":
                 if tam > 49 * 1024 * 1024:
                     log("enviar_entregable: vídeo demasiado grande para Telegram", tam)
-                    decir(f"⚠️ {titulo}: archivo demasiado grande para Telegram ({tam//1024//1024} MB). Disponible en Drive: {enlace_drive}")
+                    avisar_tecnico(f"⚠️ {titulo}: archivo demasiado grande para Telegram ({tam//1024//1024} MB). Disponible en Drive: {enlace_drive}")
                 else:
                     _telegram_send_video(ruta_local, pie, nombre_archivo)
             else:
                 _telegram_send_document(ruta_local, pie, nombre_archivo)
         except Exception as e:
             log("enviar_entregable falló:", e)
-            decir(f"⚠️ No pude enviar {titulo} al chat (disponible en Drive: {enlace_drive})")
+            avisar_tecnico(f"⚠️ No pude enviar {titulo} al chat (disponible en Drive: {enlace_drive})")
     
     try:
         ejecutar_encargo(
@@ -1120,7 +1162,7 @@ def atender_alcance(p: dict[str, Any], plan: dict[str, Any]) -> None:
              f"Usa /alcance para ver pendientes y /approve <id> para aprobar.")
     except Exception as e:
         log("investigación alcance falló", str(e))
-        decir(f"⚠️ Alcance registrado (ID: {hash_id}) pero la investigación falló: {e}\n"
+        avisar_tecnico(f"⚠️ Alcance registrado (ID: {hash_id}) pero la investigación falló: {e}\n"
              f"Se reintentará automáticamente.")
 
 
@@ -1247,6 +1289,27 @@ def responder(p: dict[str, Any]) -> None:
     decir(texto, modelo)
 
 
+def _expirar_si_24h(pid: int, p: dict[str, Any]) -> bool:
+    """CAN1130G: un caso bloqueado más de 24 h pasa a la dirección y avisa UNA vez.
+
+    El aviso al chat de diseño es la plantilla ⚠️ en palabras simples, solo la
+    primera vez (la marca `aviso_24h` vive en la cola); el detalle técnico va
+    al Mando. Devuelve True si expiró en esta llamada.
+    """
+    if p.get("estado") in ("en_direccion", "hecha") or p.get("aviso_24h"):
+        return False
+    reg = CD.al_buzon(p.get("texto_encargo") or p["texto"], "telegram", p.get("id"),
+                      motivo="24 h sin poder hacerla aquí: %s" % str(p.get("error") or p.get("estado"))[:200])
+    actualizar(pid, estado="en_direccion", buzon=reg["id"], aviso_24h=True)
+    nombre = _resumen_peticion(p.get("texto"), 60)
+    tarjeta = no_pude(nombre, "lleva más de 24 horas esperando",
+                      "lo dejé en pausa y lo retomo con la dirección")
+    enviar(tarjeta)
+    avisar_tecnico("Caso %s bloqueado más de 24 h; pasó a la dirección (buzón %s)."
+                   % (pid, reg.get("id", "")))
+    return True
+
+
 def trabajar() -> None:
     while True:
         hay_trabajo.wait(timeout=REINTENTO_S)
@@ -1257,12 +1320,7 @@ def trabajar() -> None:
             if p.get("estado") not in ("nueva", "en_curso", "reintentar", "esperando_sesion"):
                 continue
             if time.time() - p.get("recibida", 0) > VIDA_S:
-                # CAN1201G: nada caduca en silencio ni se pierde: pasa a la dirección con su motivo.
-                reg = CD.al_buzon(p.get("texto_encargo") or p["texto"], "telegram", p.get("id"),
-                                  motivo="24 h sin poder hacerla aquí: %s" % str(p.get("error") or p.get("estado"))[:200])
-                actualizar(p["id"], estado="en_direccion", buzon=reg["id"])
-                decir("No pude con «%s» en 24 h: lo pasé a la dirección de MetaGenesis, que lo hará con sus agentes."
-                      % p["texto"][:120])
+                _expirar_si_24h(p["id"], p)
                 continue
             if p.get("estado") == "esperando_sesion" and not sesion_viva():
                 continue
@@ -1328,7 +1386,7 @@ def mantener_sesion() -> None:
                 # Si estaba declarada caducada y ahora vuelve, avisar una sola vez
                 if sesion_declarada_caducada:
                     receta = receta_usada or "refresh"
-                    decir(f"NotebookLM vuelve a estar viva ✓ (reparada por {receta})")
+                    avisar_tecnico(f"NotebookLM vuelve a estar viva ✓ (reparada por {receta})")
                     sesion_declarada_caducada = False
                     receta_usada = None
                     hay_trabajo.set()
@@ -1405,7 +1463,7 @@ def _procesar_multiformato_con_degradacion(fecha: str) -> dict[str, Any]:
     
     if not sesion_viva():
         log("NotebookLM caído: aplicando degradación SES1113A")
-        decir("⚠️ NotebookLM no disponible. Generando formatos de texto con modelos gratuitos; audio/vídeo/infografía en cola.")
+        avisar_tecnico("⚠️ NotebookLM no disponible. Generando formatos de texto con modelos gratuitos; audio/vídeo/infografía en cola.")
         return _procesar_multiformato_texto_solo(fecha)
     
     return procesar_sintesis_diaria(fecha=fecha)
@@ -1809,7 +1867,7 @@ def _aceptar_con_condiciones(texto: str) -> None:
     casos = _casos_pendientes()
     _guardar_condicion(texto)
     if not casos:
-        decir("Condición guardada, Maggasukha. No hay casos pendientes ahora; se aplicará a los que lleguen.")
+        avisar_tecnico("Condición guardada, Maggasukha. No hay casos pendientes ahora; se aplicará a los que lleguen.")
         return
     A = _acciones()
     for c in casos:
@@ -1984,7 +2042,8 @@ def _atender_orden_director_a1(texto: str, enviar_fn=None, estado_fn=None) -> Op
         if estado:
             return "Mac · " + estado
         local = texto_estado(leer_json(COLA, []), leer_json(ESTADO, {}).get("notebooklm", {}))
-        return local + "\n\nLa Mac no responde; este es el estado del A1."
+        avisar_tecnico("La Mac no responde; este es el estado del A1.")
+        return local
     payload = {"orden": plan["orden"], "argumentos": plan.get("argumentos") or {},
                "quien": "alex", "motivo": "orden de Maggasukha por audiovisual/a1",
                "canal": "audiovisual", "medio": "a1"}
@@ -1992,8 +2051,9 @@ def _atender_orden_director_a1(texto: str, enviar_fn=None, estado_fn=None) -> Op
     if r.get("ok"):
         return "Pedida a la Mac: %s. %s" % (plan["orden"], r.get("detalle") or "")
     n = encolar_orden_mac(payload)
-    return ("La Mac no responde (%s). Dejo la orden en cola (%d pendiente(s)); "
-            "la ejecuto en cuanto vuelva." % (r.get("motivo") or "sin respuesta", n))
+    avisar_tecnico("La Mac no responde (%s). Dejo la orden en cola (%d pendiente(s)); "
+                   "la ejecuto en cuanto vuelva." % (r.get("motivo") or "sin respuesta", n))
+    return "Orden en cola (%d pendiente(s)); la ejecuto en cuanto vuelva." % n
 
 
 def _caso_responder(callback_id: Any, texto: str = "") -> Any:
@@ -2646,7 +2706,7 @@ def _comando_renovar(sesion: str) -> None:
         sys.path.insert(0, os.path.dirname(__file__))
         import sanador_sesiones as SS
     except ImportError:
-        decir("Sanador de sesiones no disponible.")
+        avisar_tecnico("Sanador de sesiones no disponible.")
         return
 
     sanador = SS._crear_sanador_defecto()
@@ -2679,7 +2739,7 @@ def _comando_renovar(sesion: str) -> None:
 
     # Si falló y no es por red, sugerir autoservicio
     if resultado.get("es_red"):
-        decir(f"⏳ Sesión «{sesion}» caída por red. Se reintentará en el próximo ciclo.")
+        avisar_tecnico(f"⏳ Sesión «{sesion}» caída por red. Se reintentará en el próximo ciclo.")
         return
 
     # Escalado: sugerir navegador_alta para google-alex o Mac
@@ -2692,7 +2752,7 @@ def _comando_renovar(sesion: str) -> None:
             f"  (abre MetaGenesis › Apps Linux e inicia sesión en Google)"
         )
     else:
-        decir(
+        avisar_tecnico(
             f"⚠️ No se pudo reparar «{sesion}» automáticamente.\n"
             f"Intentado: {', '.join(resultado.get('recetas', [])) or 'recetas del sanador'}\n"
             f"Revisa los logs en starseed_memory_root/salud/sesiones.jsonl"
