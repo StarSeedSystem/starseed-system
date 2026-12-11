@@ -89,6 +89,9 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
     const [espejoFallo, setEspejoFallo] = useState<string | null>(null);
     const [ultimoLatidoMac, setUltimoLatidoMac] = useState<string | null>(null);
     const [ultimoLatidoA1, setUltimoLatidoA1] = useState<string | null>(null);
+    // Refs para leer latidos sincrónicamente en cargar sin crear dependencias cíclicas
+    const ultimoLatidoMacRef = useRef<string | null>(null);
+    const ultimoLatidoA1Ref = useRef<string | null>(null);
     const clienteEspejoRef = useRef<ClienteChatsGenesis | null>(null);
     if (!clienteEspejoRef.current) clienteEspejoRef.current = crearClienteChatsGenesis();
 
@@ -107,6 +110,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             setEspejoMensajes([]);
             setEspejoFallo(null);
             setUltimoLatidoMac(json.generadoEn);
+            ultimoLatidoMacRef.current = json.generadoEn;
         } catch (err) {
             // Mac no responde: intentamos el espejo del A1
             setError(err instanceof Error ? err.message : "No se pudo leer el canal");
@@ -118,20 +122,23 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     setEspejoMensajes(convertidos);
                     setEspejoCargado(true);
                     setEspejoFallo(null);
-                    if (resp.latido?.t) setUltimoLatidoA1(resp.latido.t);
-                    setAviso(avisoEspejo(ultimoLatidoMac));
+                    if (resp.latido?.t) {
+                        setUltimoLatidoA1(resp.latido.t);
+                        ultimoLatidoA1Ref.current = resp.latido.t;
+                    }
+                    setAviso(avisoEspejo(ultimoLatidoMacRef.current));
                 } else {
                     setEspejoFallo(resp.error);
-                    setAviso(avisoDosMedios(ultimoLatidoMac, ultimoLatidoA1));
+                    setAviso(avisoDosMedios(ultimoLatidoMacRef.current, ultimoLatidoA1Ref.current));
                 }
             } catch {
                 setEspejoFallo("Error de red con el A1");
-                setAviso(avisoDosMedios(ultimoLatidoMac, ultimoLatidoA1));
+                setAviso(avisoDosMedios(ultimoLatidoMacRef.current, ultimoLatidoA1Ref.current));
             }
         } finally {
             setCargando(false);
         }
-    }, [canal, datos?.mensajes, ultimoLatidoMac, ultimoLatidoA1]);
+    }, [canal]);
 
     useEffect(() => {
         setCargando(true);
