@@ -4,18 +4,10 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { BarraHerramientasDisenoAbierto } from "../barra-herramientas-diseno-abierto";
 
-const ETAPAS = [
-    "04 Bocetos",
-    "05 Referencias",
-    "06 Assets",
-    "07 Higgsfield",
-    "08 Montaje",
-    "09 Difusión",
-] as const;
+const ETAPAS = ["04 Bocetos", "05 Referencias", "06 Assets", "07 Higgsfield", "08 Montaje", "09 Difusión"] as const;
 
-function pintar() {
-    return render(<BarraHerramientasDisenoAbierto />);
-}
+function pintar() { return render(<BarraHerramientasDisenoAbierto />); }
+async function seleccionar(etapa: string) { await userEvent.setup().click(screen.getByRole("button", { name: etapa })); }
 
 describe("BarraHerramientasDisenoAbierto", () => {
     afterEach(() => cleanup());
@@ -72,16 +64,51 @@ describe("BarraHerramientasDisenoAbierto", () => {
         expect(screen.getByText("Blender")).toBeInTheDocument();
     });
 
-    it("los enlaces a la Biblioteca y a la carpeta de producción tienen cursor-pointer", () => {
+    it("los enlaces a la Biblioteca tienen cursor-pointer", () => { pintar(); expect(screen.getByTestId("link-biblioteca-inkscape")).toHaveClass("cursor-pointer"); });
+
+    it("botones de etapa tienen cursor-pointer", () => { pintar(); ETAPAS.forEach((e) => expect(screen.getByRole("button", { name: e })).toHaveClass("cursor-pointer")); });
+
+    it("cada herramienta enlaza también a la carpeta de producción con cursor-pointer", () => {
         pintar();
-        const enlaceBiblioteca = screen.getByTestId("link-biblioteca-inkscape");
-        expect(enlaceBiblioteca).toHaveClass("cursor-pointer");
+        const enlaceProduccion = screen.getByTestId("link-produccion-inkscape");
+        expect(enlaceProduccion).toHaveAttribute("href", "/produccion/inkscape");
+        expect(enlaceProduccion).toHaveClass("cursor-pointer");
     });
 
-    it("botones de etapa tienen cursor-pointer", () => {
+    it("etapa 05 Referencias deja vacío: ninguna herramienta de metagenesis es pizarra", async () => {
         pintar();
-        ETAPAS.forEach((etapa) => {
-            expect(screen.getByRole("button", { name: etapa })).toHaveClass("cursor-pointer");
-        });
+        await seleccionar("05 Referencias");
+        expect(screen.getByText("Sin herramientas open source para esta etapa en la superficie MetaGenesis.")).toBeInTheDocument();
+    });
+
+    it("muestra herramientas para la etapa 07 Higgsfield (3d + video: Blender)", async () => {
+        pintar();
+        await seleccionar("07 Higgsfield");
+        expect(screen.getByText("Blender")).toBeInTheDocument();
+        expect(screen.getByTestId("link-biblioteca-blender")).toHaveAttribute("href", "/library?q=Blender");
+    });
+
+    it("muestra herramientas para la etapa 09 Difusión (video/audio/color-lut: FFmpeg, Audacity)", async () => {
+        pintar();
+        await seleccionar("09 Difusión");
+        expect(screen.getByText("FFmpeg")).toBeInTheDocument();
+        expect(screen.getByText("Audacity")).toBeInTheDocument();
+        expect(screen.getByTestId("link-produccion-ffmpeg")).toHaveAttribute("href", "/produccion/ffmpeg");
+    });
+
+    it("no muestra herramientas que no pertenecen a la superficie metaGenesis", async () => {
+        pintar();
+        await seleccionar("09 Difusión");
+        // Penpot/Tldraw/Excalidraw son de pizarras/genesis, no de metagenesis
+        expect(screen.queryByText("Penpot")).not.toBeInTheDocument();
+        expect(screen.queryByText("tldraw")).not.toBeInTheDocument();
+        expect(screen.queryByText("Excalidraw")).not.toBeInTheDocument();
+    });
+
+    it("al cambiar de etapa oculta las herramientas de la etapa anterior", async () => {
+        pintar();
+        expect(screen.getByText("Inkscape")).toBeInTheDocument();
+        await seleccionar("09 Difusión");
+        expect(screen.queryByText("Inkscape")).not.toBeInTheDocument();
     });
 });
