@@ -8114,3 +8114,18 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-11 08:41 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** No API key found for gemini
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — no escribió nada (CAN1130A-d2-d2c, CLR1201Rsobj-d1, ENC1205REF). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CAN1130A-d2-d2c` — no escribió nada
+- `CLR1201Rsobj-d1` — no escribió nada
+- `ENC1205REF` — no escribió nada
