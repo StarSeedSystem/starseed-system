@@ -1,80 +1,69 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Módulo de créditos Cloudroom (CLR1208A): parsea usage y usage --threads."""
-from __future__ import annotations
+"""Módulo puro para interpretar la salida de `room-cli usage` (CLR1208A).
 
-import json
-from datetime import datetime, timezone
+Sin red, sin disco, sin reloj, sin subprocess.
+"""
+from __future__ import annotations
 from typing import Any
 
 
-def _fecha(valor: Any) -> datetime | None:
-    if isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor > 0:
-        try:
-            return datetime.fromtimestamp(valor / 1000 if valor > 1e11 else valor, timezone.utc)
-        except (OverflowError, OSError, ValueError):
-            return None
-    if isinstance(valor, str):
-        try:
-            f = datetime.fromisoformat(valor.replace("Z", "+00:00"))
-            return f if f.tzinfo else f.replace(tzinfo=timezone.utc)
-        except ValueError:
-            return None
-    return None
+def _num(v: Any) -> int | None:
+    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
-def _numero(d: dict, claves: tuple[str, ...]) -> int | None:
-    for clave in claves:
-        n = d.get(clave)
-        if isinstance(n, (int, float)) and not isinstance(n, bool) and n >= 0:
-            return int(n)
-    return None
+def _str(v: Any) -> str:
+    return v if isinstance(v, str) else ""
 
 
-def leer_creditos(usage: dict, por_hilos: dict, registro: list[dict], ahora: datetime) -> dict:
-    """
-    Devuelve dict completo de créditos con:
-    - total, usado, reset (ISO)
-    - ultimos7, antes7, dias, por_hilo
-    """
-    total = _numero(usage, ("total", "limit", "creditsTotal", "credits_total"))
-    usado = _numero(usage, ("used", "usage", "creditsUsed", "credits_used"))
-    reset_raw = usage.get("reset") or usage.get("resetAt") or usage.get("reset_at")
-    reset = _fecha(reset_raw)
-
-    # Si no hay reset en usage, calcular: primer día del mes siguiente a 30 días
-    if reset is None:
-        # Por defecto: 30 días desde ahora, al inicio del día
-        from datetime import timedelta
-        reset = (ahora + timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=timezone.utc)
-
-    # ultimos7 / antes7 / dias / por_hilo
-    ultimos7 = _numero(usage, ("ultimos7", "last7", "last_7", "creditsLast7")) or 0
-    antes7 = _numero(usage, ("antes7", "before7", "before_7", "creditsBefore7")) or 0
-    dias = usage.get("dias") or usage.get("days") or []
-    if not isinstance(dias, list):
-        dias = []
-
-    por_hilo = {}
-    if isinstance(por_hilos, dict):
-        threads = por_hilos.get("threads") or por_hilos.get("data") or []
-        if isinstance(threads, list):
-            for t in threads:
-                if isinstance(t, dict):
-                    tid = t.get("id") or t.get("threadId") or t.get("thread_id")
-                    creditos = _numero(t, ("credits", "credit", "used", "usage"))
-                    if tid and creditos is not None:
-                        por_hilo[str(tid)] = creditos
-
-    reset_iso = reset.astimezone(timezone.utc).isoformat()
-    if reset_iso.endswith("+00:00"):
-        reset_iso = reset_iso[:-6] + ".000Z"
+def _vacío(error: str) -> dict[str, Any]:
     return {
-        "total": total or 1000,
-        "usado": usado or 0,
-        "reset": reset_iso,
-        "ultimos7": ultimos7,
-        "antes7": antes7,
-        "dias": dias,
-        "por_hilo": por_hilo,
+        "plan": "", "usado": None, "limite": None, "restante": None, "pct": None,
+        "reinicia": None, "extra": None, "dias": [], "ultimos7": None, "antes7": None,
+        "por_hilo": [], "fuente": "CLI Cloudroom · usage", "ok": False, "error": error,
+    }
+
+
+def leer_creditos(
+    usage: dict[str, Any], por_hilos: bool, registro: list[dict[str, Any]], ahora: float
+) -> dict[str, Any]:
+    if not isinstance(usage, dict) or not isinstance(usage.get("credits"), (int, float)) or isinstance(usage.get("credits"), bool):
+        return _vacío("usage sin créditos")
+
+    if not isinstance(registro, list):
+        registro = []
+
+    used = int(usage["credits"])
+    limit = _num(usage.get("credits_limit"))
+    extra = _num(usage.get("extra_credits"))
+    history = usage.get("history") if isinstance(usage.get("history"), dict) else {}
+
+    dias = []
+    for d in (history.get("days") or [])[:7]:
+        if isinstance(d, dict):
+            dia = _str(d.get("day"))
+            if dia:
+                dias.append({"dia": dia, "creditos": _num(d.get("credits")) or 0})
+
+    por_hilo = []
+    if por_hilos:
+        reg_idx = {f["hilo"]: f for f in registro if isinstance(f, dict) and _str(f.get("hilo"))}
+        for item in history.get("top") or []:
+            if not isinstance(item, dict):
+                continue
+            hilo = _str(item.get("threadId") or item.get("thread_id") or item.get("id"))
+            creditos = _num(item.get("credits") or item.get("creditos")) or 0
+            reg = reg_idx.get(hilo, {})
+            por_hilo.append({
+                "hilo": hilo, "tarea": _str(reg.get("tarea")), "ola": _str(reg.get("ola")),
+                "harness": _str(reg.get("harness")), "modelo": _str(reg.get("modelo")),
+                "creditos": creditos, "resultado": _str(reg.get("resultado")),
+            })
+
+    return {
+        "plan": _str(usage.get("plan")), "usado": used, "limite": limit,
+        "restante": max(0, limit - used) if limit is not None else None,
+        "pct": round(used * 100.0 / limit, 1) if limit and limit > 0 else None,
+        "reinicia": _str(usage.get("resets_at")) or None, "extra": extra,
+        "dias": dias, "ultimos7": _num(history.get("last7")), "antes7": _num(history.get("before7")),
+        "por_hilo": por_hilo, "fuente": "CLI Cloudroom · usage", "ok": True, "error": None,
     }
