@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw, Send, ShieldAlert, Sparkles, Reply } from "lucide-react";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
 import { nombreDeCanal } from "@/lib/mando/canales-nombres";
@@ -9,6 +9,9 @@ import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
 import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
 import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
+import { fuentePrincipal, espejoAMensajes, avisoEspejo, avisoDosMedios } from "@/lib/mando/canal-por-espejo";
+import type { FuenteEntrada } from "@/lib/chats-genesis/tipos";
+import { crearClienteChatsGenesis, type ClienteChatsGenesis, type RespuestaFeed, TEXTOS_SIN_RED } from "@/lib/chats-genesis/puerta-chats";
 
 interface MensajeHilo {
     id: string;
@@ -80,6 +83,14 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
     const [enviando, setEnviando] = useState(false);
     const [aviso, setAviso] = useState<string | null>(null);
     const [respuestaA, setRespuestaA] = useState<{ mensaje_id: string; archivo: string; version: string } | null>(null);
+    // Espejo del A1
+    const [espejoMensajes, setEspejoMensajes] = useState<MensajeHilo[]>([]);
+    const [espejoCargado, setEspejoCargado] = useState(false);
+    const [espejoFallo, setEspejoFallo] = useState<string | null>(null);
+    const [ultimoLatidoMac, setUltimoLatidoMac] = useState<string | null>(null);
+    const [ultimoLatidoA1, setUltimoLatidoA1] = useState<string | null>(null);
+    const clienteEspejoRef = useRef<ClienteChatsGenesis | null>(null);
+    if (!clienteEspejoRef.current) clienteEspejoRef.current = crearClienteChatsGenesis();
 
     const cargar = useCallback(async () => {
         try {
@@ -92,12 +103,35 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             const json = (await resp.json()) as EstadoCanalRespuesta;
             setDatos(json);
             setError(null);
+            // Mac respondió: limpiamos espejo y guardamos latido
+            setEspejoMensajes([]);
+            setEspejoFallo(null);
+            setUltimoLatidoMac(json.generadoEn);
         } catch (err) {
+            // Mac no responde: intentamos el espejo del A1
             setError(err instanceof Error ? err.message : "No se pudo leer el canal");
+            try {
+                const fuente = fuentePrincipal(canal);
+                const resp = await clienteEspejoRef.current!.feed({ fuente, limite: 100 });
+                if (resp.ok) {
+                    const convertidos = espejoAMensajes(resp.registros, datos?.mensajes ?? []);
+                    setEspejoMensajes(convertidos);
+                    setEspejoCargado(true);
+                    setEspejoFallo(null);
+                    if (resp.latido?.t) setUltimoLatidoA1(resp.latido.t);
+                    setAviso(avisoEspejo(ultimoLatidoMac));
+                } else {
+                    setEspejoFallo(resp.error);
+                    setAviso(avisoDosMedios(ultimoLatidoMac, ultimoLatidoA1));
+                }
+            } catch {
+                setEspejoFallo("Error de red con el A1");
+                setAviso(avisoDosMedios(ultimoLatidoMac, ultimoLatidoA1));
+            }
         } finally {
             setCargando(false);
         }
-    }, [canal]);
+    }, [canal, datos?.mensajes, ultimoLatidoMac, ultimoLatidoA1]);
 
     useEffect(() => {
         setCargando(true);
@@ -140,8 +174,30 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     : `Guardado en hilo local (${json.detalle || "Telegram pendiente"}).`,
             );
             await cargar();
-        } catch (err) {
-            setAviso(err instanceof Error ? err.message : "No se pudo enviar el mensaje.");
+        } catch {
+            // Mac falló: intentamos enviar por el espejo del A1
+            try {
+                const fuente = fuentePrincipal(canal) as FuenteEntrada;
+                const accion = canal === "audiovisual" ? "orden" : "decir";
+                const resp = await clienteEspejoRef.current!.enviar(
+                    { fuente, accion, texto: limpio },
+                    { id: canal, nombre: nombreDeCanal(canal) },
+                );
+                if (resp.ok) {
+                    setTexto("");
+                    setRespuestaA(null);
+                    setAviso("Enviado por el A1 (espejo). La Mac lo recogerá al volver.");
+                    await cargar();
+                    return;
+                }
+                if (resp.codigo && resp.codigo in TEXTOS_SIN_RED) {
+                    setAviso(TEXTOS_SIN_RED[resp.codigo as keyof typeof TEXTOS_SIN_RED]);
+                } else {
+                    setAviso(resp.error || "No se pudo enviar por el espejo.");
+                }
+            } catch {
+                setAviso("Ni la Mac ni el A1 responden; el borrador se conserva.");
+            }
         } finally {
             setEnviando(false);
         }
@@ -149,6 +205,12 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
 
     const perfil = datos?.perfil;
     const nombre = perfil?.nombre ?? nombreDeCanal(canal);
+    // Mensajes combinados: Mac + espejo (ordenados por tiempo)
+    const todosLosMensajes = useMemo(() => {
+        const todos = [...(datos?.mensajes ?? []), ...espejoMensajes];
+        todos.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+        return todos;
+    }, [datos?.mensajes, espejoMensajes]);
 
     return (
         <div
@@ -266,8 +328,8 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             <div className="max-h-72 overflow-y-auto rounded-lg border border-white/10 bg-black/40 p-2.5 space-y-2">
                 {cargando && !datos ? (
                     <p className="text-[11px] text-white/55">Cargando historial sincronizado…</p>
-                ) : datos?.mensajes.length ? (
-                    datos.mensajes.map((m) => (
+                ) : todosLosMensajes.length ? (
+                    todosLosMensajes.map((m) => (
                         <div
                             key={m.id}
                             className={`rounded-lg border px-2.5 py-2 text-[11px] ${
