@@ -9,7 +9,7 @@ import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
 import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
 import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
-import { fuentePrincipal, espejoAMensajes, avisoEspejo, avisoDosMedios } from "@/lib/mando/canal-por-espejo";
+import { fuentePrincipal, registrosEspejoAMensajesHilo, avisoEspejo, avisoDosMedios } from "@/lib/mando/canal-por-espejo";
 import type { FuenteEntrada } from "@/lib/chats-genesis/tipos";
 import { crearClienteChatsGenesis, type ClienteChatsGenesis, type RespuestaFeed, TEXTOS_SIN_RED } from "@/lib/chats-genesis/puerta-chats";
 
@@ -114,7 +114,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                 const fuente = fuentePrincipal(canal);
                 const resp = await clienteEspejoRef.current!.feed({ fuente, limite: 100 });
                 if (resp.ok) {
-                    const convertidos = espejoAMensajes(resp.registros, datos?.mensajes ?? []);
+                    const convertidos = registrosEspejoAMensajesHilo(resp.registros);
                     setEspejoMensajes(convertidos);
                     setEspejoCargado(true);
                     setEspejoFallo(null);
@@ -326,7 +326,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             ) : null}
 
             <div className="max-h-72 overflow-y-auto rounded-lg border border-white/10 bg-black/40 p-2.5 space-y-2">
-                {cargando && !datos ? (
+                {cargando && !datos && espejoMensajes.length === 0 ? (
                     <p className="text-[11px] text-white/55">Cargando historial sincronizado…</p>
                 ) : todosLosMensajes.length ? (
                     todosLosMensajes.map((m) => (
@@ -419,7 +419,9 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     ))
                 ) : (
                     <p className="text-[11px] text-white/55">
-                        Canal listo y enlazado. Escribe aquí o usa un atajo para iniciar una orden en este hilo sincronizado.
+                        {espejoMensajes.length > 0
+                            ? "Mensajes del espejo (la Mac no responde)."
+                            : "Canal listo y enlazado. Escribe aquí o usa un atajo para iniciar una orden en este hilo sincronizado."}
                     </p>
                 )}
 
