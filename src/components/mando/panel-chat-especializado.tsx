@@ -126,7 +126,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                         setUltimoLatidoA1(resp.latido.t);
                         ultimoLatidoA1Ref.current = resp.latido.t;
                     }
-                    setAviso(avisoEspejo(ultimoLatidoMacRef.current));
+                    setAviso(avisoEspejo(ultimoLatidoMacRef.current ?? ultimoLatidoA1Ref.current));
                 } else {
                     setEspejoFallo(resp.error);
                     setAviso(avisoDosMedios(ultimoLatidoMacRef.current, ultimoLatidoA1Ref.current));

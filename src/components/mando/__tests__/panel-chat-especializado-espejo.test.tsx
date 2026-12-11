@@ -94,13 +94,12 @@ const nativoFetch = globalThis.fetch;
 describe("PanelChatEspecializado - fallback a espejo A1", () => {
     beforeEach(() => {
         cleanup();
-        vi.useFakeTimers();
+        vi.resetModules();
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
     });
 
     afterEach(() => {
-        vi.useRealTimers();
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
     });
@@ -132,8 +131,7 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
         expect(aviso).toHaveTextContent(/3 min/);
 
         expect(mockEspejo.feed).toHaveBeenCalledWith(
-            expect.objectContaining({ fuente: "puente:hermes-avisos" }),
-            undefined,
+            expect.objectContaining({ fuente: "puente:hermes-avisos", limite: 100 }),
         );
     });
 
@@ -159,8 +157,7 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
 
         // Debe haber intentado con la primera fuente (puente:peticiones)
         expect(mockEspejo.feed).toHaveBeenCalledWith(
-            expect.objectContaining({ fuente: "puente:peticiones" }),
-            undefined,
+            expect.objectContaining({ fuente: "puente:peticiones", limite: 100 }),
         );
     });
 

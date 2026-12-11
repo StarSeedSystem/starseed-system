@@ -224,9 +224,6 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             // Si la Mac responde, limpiamos espejo y guardamos latido.
             setEspejoMensajes([]);
             setEspejoFallo(null);
-<<<<<<< HEAD
-            const latido = datos.latido?.t;
-=======
             const latido = datos.latido?.t;
             if (latido) setUltimoLatidoMac(latido);
         } catch (err) {
@@ -242,7 +239,8 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                         setEspejoCargado(true);
                         setEspejoFallo(null);
                         if (resp.latido?.t) setUltimoLatidoA1(resp.latido.t);
-                        setAviso(avisoEspejo(ultimoLatidoMac));
+                        setAviso(avisoEspejo(ultimoLatidoMac ?? ultimoLatidoA1));
+                        setCargado(true);
                     } else {
                         setEspejoFallo(resp.error);
                         setAviso(avisoDosMedios(ultimoLatidoMac, ultimoLatidoA1));

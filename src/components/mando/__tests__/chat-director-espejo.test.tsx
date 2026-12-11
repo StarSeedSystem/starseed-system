@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { ChatDirector } from "../chat-director";
 
 /** Mock del cliente del espejo. */
 function crearMockClienteEspejo(overrides: {
@@ -90,13 +89,14 @@ const nativoFetch = globalThis.fetch;
 describe("ChatDirector - fallback a espejo A1", () => {
     beforeEach(() => {
         cleanup();
-        vi.useFakeTimers();
+        vi.resetModules();
+        // vi.useFakeTimers(); // Desactivado: causa timeout en tests async
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
     });
 
     afterEach(() => {
-        vi.useRealTimers();
+        // vi.useRealTimers();
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
     });
@@ -119,7 +119,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: { "sin-emparejar": "Sin emparejar" },
         }));
 
-        const { default: ChatDirectorMod } = await import("../chat-director");
+        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
         render(<ChatDirectorMod />);
 
         await waitFor(() => expect(screen.getByText("Desde espejo")).toBeInTheDocument());
@@ -133,8 +133,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
         // Verifica que NO se llamó a fetch de la Mac para leer (solo falló una vez)
         // y SÍ se llamó al espejo
         expect(mockEspejo.feed).toHaveBeenCalledWith(
-            expect.objectContaining({ fuente: "direccion" }),
-            undefined,
+            expect.objectContaining({ fuente: "direccion", limite: 150 }),
         );
     });
 
@@ -149,7 +148,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: {},
         }));
 
-        const { default: ChatDirectorMod } = await import("../chat-director");
+        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
         render(<ChatDirectorMod />);
 
         await waitFor(() => expect(screen.getByText("Desde Mac")).toBeInTheDocument());
@@ -170,7 +169,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: {},
         }));
 
-        const { default: ChatDirectorMod } = await import("../chat-director");
+        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
         render(<ChatDirectorMod />);
 
         const aviso = await screen.findByRole("status");
@@ -196,7 +195,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
             if (url.includes("/api/mando/director-chat")) {
                 return { ok: true, json: async () => ({ mensajes: [], entregas: {}, ultimoModelo: "", latido: { t: new Date().toISOString(), de: "mac" } }) } as Response;
             }
-            return { ok: true, json: async () => ({}) } as Response;
+            return { ok: 1, json: async () => ({}) } as Response;
         });
 
         const mockEspejo = crearMockClienteEspejo({ enviarOk: true });
@@ -205,13 +204,17 @@ describe("ChatDirector - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: { "sin-emparejar": "Sin emparejar" },
         }));
 
-        const { default: ChatDirectorMod } = await import("../chat-director");
+        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
         render(<ChatDirectorMod />);
 
         await waitFor(() => expect(screen.getByLabelText("Mensaje a la dirección")).toBeInTheDocument());
 
-        fireEvent.change(screen.getByLabelText("Mensaje a la dirección"), { target: { value: "Test espejo" } });
-        fireEvent.click(screen.getByText("Enviar", { selector: ".bg-violet-600" }));
+        const textarea = screen.getByLabelText("Mensaje a la dirección");
+        fireEvent.change(textarea, { target: { value: "Test espejo" } });
+        // Find and submit the form - CompositorDirector uses form onSubmit
+        const form = document.querySelector("form");
+        expect(form).toBeInTheDocument();
+        fireEvent.submit(form!);
 
         // Espera a que se procese el envío
         await waitFor(() => expect(mockEspejo.enviar).toHaveBeenCalled());
