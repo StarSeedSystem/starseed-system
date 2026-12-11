@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const BASE_URL = 'http://localhost:9002';
 const VIEWPORT = { width: 1280, height: 720 };
@@ -45,7 +45,7 @@ const captures = [
   { id: '34', name: 'agenda-eventos', url: '/recordatorios?tab=calendario', waitFor: '[data-testid="calendar-view"], .calendar-view, main' },
 ];
 
-async function login(page) {
+async function login(page: Page) {
   await page.goto(`${BASE_URL}/auth/login`);
   await page.waitForSelector('input[type="email"], input[name="email"]', { timeout: 10000 });
   await page.fill('input[type="email"], input[name="email"]', 'estudio@starseed.local');
@@ -55,7 +55,7 @@ async function login(page) {
 }
 
 for (const capture of captures) {
-  test(`Capture ${capture.id}-${capture.name}`, async ({ page }) => {
+  test(`Capture ${capture.id}-${capture.name}`, async ({ page }: { page: Page }) => {
     await page.setViewportSize(VIEWPORT);
     await page.emulateMedia({ deviceScaleFactor: DEVICE_SCALE_FACTOR });
     
