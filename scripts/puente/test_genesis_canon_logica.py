@@ -50,15 +50,15 @@ def descubierto(usuario, nombre, tipo="private"):
 
 
 class TestSemilla(unittest.TestCase):
-    def test_trece_chats_con_los_ids_de_2_1(self):
+    def test_catorce_chats_con_los_ids_de_2_1(self):
         s = semilla()
         ids = [c["id"] for c in s["chats"]]
-        self.assertEqual(len(ids), 13)
+        self.assertEqual(len(ids), 14)
         self.assertEqual(ids[0], "genesis")
         self.assertEqual(ids[1:10], ["genesis.canal.%s" % c for c in CANALES if c != "mando"])
         self.assertEqual({c["tipo"] for c in s["chats"][10:]}, {"puente-telegram"})
         self.assertEqual([c["fuente"] for c in s["chats"][10:]],
-                         ["puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores"])
+                         ["puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "puente:canal-tecnico"])
         self.assertTrue(all(c["nombreProvisional"] for c in s["chats"][10:]))
         self.assertEqual(s["chats"][0]["nombre"], "GENESIS · StarSeed OS")
         self.assertEqual(s["chats"][4]["nombre"], "Hermes")

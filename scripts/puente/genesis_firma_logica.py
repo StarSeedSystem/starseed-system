@@ -74,7 +74,7 @@ RE_CODIGO = re.compile(r"^[A-Z2-7]{12}$")
 #: Controles y marcas de dirección (bidi) que pueden disfrazar un nombre (§8.3 `limpiar_nombre`).
 RE_INVISIBLES = re.compile("[‎‏‪-‮⁦-⁩؜﻿]")
 
-FUENTES_PUENTE = ("puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores")
+FUENTES_PUENTE = ("puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "puente:canal-tecnico")
 CANALES = ("mando", "director-presidente", "claude-cowork", "claude-mac", "hermes", "telegram",
            "chatgpt", "antigravity", "ide", "terminal")
 LECTURA_A = frozenset(("estado", "olas", "cola", "puertas", "agentes", "ayuda"))

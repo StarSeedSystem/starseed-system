@@ -17,7 +17,7 @@ export const CATALOGO_MAX = 64 * 1024;
 export const TIPOS = Object.freeze(["direccion", "canal-director", "puente-telegram", "astraura"]);
 export const MEDIOS = Object.freeze(["mac-direccion", "claude", "codex", "hermes", "antigravity", "ide", "terminal", "telegram", "a1-peticiones", "genesis-web", "astraura"]);
 export const ESTADOS_NOMBRE = Object.freeze(["igual", "distinto", "sin-comprobar", "no-se-puede"]);
-const FUENTES = Object.freeze(["direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores"]);
+const FUENTES = Object.freeze(["direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores", "puente:canal-tecnico"]);
 /** Fuentes cuyos medios solo puede leer un dueño (GEN1113 §4.2): los puentes A y B. */
 export const FUENTES_SOLO_DUENO = Object.freeze(["puente:hermes-avisos", "puente:peticiones"]);
 

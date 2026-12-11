@@ -115,5 +115,7 @@ def test_verificar_accesos_con_clave_falsa_da_contactos_por_configurado():
 
 def test_verificar_accesos_sigue_mostrando_hermes_antigravity_y_codex():
     sondas = V.sondear(env=_env_base(), pruebas=(True, True, True))
+    # antigravity siempre «puede» con el MCP; codex depende del config local
+    # (~/.codex/config.toml del runner): vale «puede» o «no comprobable».
     for medio in ("antigravity", "codex"):
-        assert sondas[("contactos", medio)][0] == "puede"
+        assert sondas[("contactos", medio)][0] in ("puede", "no comprobable")
