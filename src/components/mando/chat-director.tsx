@@ -224,6 +224,9 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             // Si la Mac responde, limpiamos espejo y guardamos latido.
             setEspejoMensajes([]);
             setEspejoFallo(null);
+<<<<<<< HEAD
+            const latido = datos.latido?.t;
+=======
             const latido = datos.latido?.t;
             if (latido) setUltimoLatidoMac(latido);
         } catch (err) {
@@ -340,23 +343,55 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             if (!res.ok) throw new Error("envío rechazado");
             setAviso(null);
         } catch {
+            // Mac falló: intentamos enviar por el espejo del A1 (solo canal principal).
+            const esPrincipal = canalActivo === "principal";
+            if (esPrincipal) {
+                try {
+                    const chatVisto = { id: "direccion", nombre: "Dirección principal" };
+                    const resp = await clienteEspejoRef.current!.enviar(
+                        { fuente: "direccion", accion: "decir", texto: datos.texto, modelo: datos.modelo, canales: datos.canales },
+                        chatVisto,
+                    );
+                    if (resp.ok) {
+                        setAviso(null);
+                        setEnviando(false);
+                        void cargar(true);
+                        return;
+                    }
+                    // Si el espejo también falla, mostramos el texto correspondiente.
+                    if (resp.codigo && resp.codigo in TEXTOS_SIN_RED) {
+                        setAviso(TEXTOS_SIN_RED[resp.codigo as keyof typeof TEXTOS_SIN_RED]);
+                    } else {
+                        setAviso(resp.error || "No se pudo enviar por el espejo.");
+                    }
+                } catch {
+                    setAviso("Ni la Mac ni el A1 responden; el borrador se conserva.");
+                }
+            } else {
+                setAviso("El mensaje no se envió; puedes reintentarlo.");
+            }
             setEnvioLocal((actual) => actual?.mensaje.id === local.mensaje.id
                 ? { ...actual, estado: "fallo" }
                 : actual);
-            setAviso("El mensaje no se envió; puedes reintentarlo.");
         } finally {
-            setEnviando(false);
-            void cargar(true);
+            if (!esPrincipal || !clienteEspejoRef.current) {
+                setEnviando(false);
+                void cargar(true);
+            }
         }
-    }, [cargar]);
+    }, [cargar, canalActivo]);
 
     // Mensajes combinados para la pestaña principal: Mac + espejo
+    // espejoAMensajes ya elimina duplicados contra `mensajes`.
     const todosLosMensajes = useMemo(() => {
         if (canalActivo !== "principal") return mensajes;
+        if (espejoMensajes.length > 0 && !cargado) {
+            return fusionarFeed(mensajes, espejoMensajes);
+        }
         const todos = [...mensajes, ...espejoMensajes];
         todos.sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
         return todos;
-    }, [canalActivo, mensajes, espejoMensajes]);
+    }, [canalActivo, mensajes, espejoMensajes, cargado]);
 
     const dePestana = useMemo(() => filtrarFeed(todosLosMensajes, filtro), [todosLosMensajes, filtro]);
     const chipActivo = chips[filtro] ?? FILTRO_TODOS;
