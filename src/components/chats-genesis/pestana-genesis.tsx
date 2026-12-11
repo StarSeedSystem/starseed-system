@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Bot, ExternalLink, MessageSquare, Users } from "lucide-react";
+import { ExternalLink, MessageSquare } from "lucide-react";
 
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { misEntidades } from "@/lib/genesis/entidades";
@@ -28,7 +28,6 @@ import { consultarEmparejamiento, crearClienteAparatos, type ClienteAparatos } f
 import { aparatoLocal, type AparatoLocal } from "@/lib/chats-genesis/firma-aparato";
 import type { PrefsChatsGenesis, PuenteTelegram, VinculoChat } from "@/lib/chats-genesis/tipos";
 import { conMetaGenesisInicial, guardarPrefsChatsGenesis, leerCopiaLocalChatsGenesis, leerPrefsChatsGenesis } from "@/lib/chats-genesis/vinculos";
-import { estadoAgenteGenesis } from "@/components/messaging/conexiones-genesis";
 import {
     claveDeFuente,
     fuentesLegibles,
@@ -36,17 +35,20 @@ import {
     type FuenteCrossMedia,
     type MensajeUnificado,
 } from "@/lib/chats-genesis/hilo-unificado";
-import { canalesEspecializadosOrdenados } from "@/lib/mando/canales-especializados";
+import { canalesEspecializadosOrdenados, canalPorPuenteAstraura } from "@/lib/mando/canales-especializados";
 import { cn } from "@/lib/utils";
+import { nombreDeChat } from "@/lib/chats-genesis/canon";
 
 import { momentoTexto } from "./cabecera-espejo";
 import { HiloDireccion } from "./hilo-direccion";
 import { HiloPuente } from "./hilo-puente";
+import { GenesisChatView } from "./genesis-chat-view";
+import { GenesisPersonal } from "./genesis-personal";
+import { PoliGenesisPanel } from "./poligenesis-panel";
 import {
     ID_AGENTE_GENESIS,
     ID_DIRECCION,
     ListaChatsGenesis,
-    TEXTO_FASE_2,
     entradasDeLista,
     idDeEntradaVinculo,
     type AccesoMeta,
@@ -355,11 +357,40 @@ function Panel({ valor, cliente, acceso, comprobando, prefs, prefsLeidas, entida
         return <p role="status" className="p-3 text-[12px] text-white/50">Comprobando tu acceso a MetaGenesis…</p>;
     }
     if (valor === ID_DIRECCION && acceso?.miembro) {
-        return <HiloDireccion key="direccion" cliente={cliente} esDueno={acceso.dueno} aparato={aparato} catalogo={catalogo} onAparato={onAparato} />;
+        const perfilCanal = canalPorPuenteAstraura("genesis");
+        return (
+            <GenesisChatView
+                key="direccion"
+                cliente={cliente}
+                fuente="direccion"
+                nombre="Dirección"
+                provisional={false}
+                esDueno={acceso.dueno}
+                aparato={aparato}
+                catalogo={catalogo}
+                onAparato={onAparato}
+                perfilCanal={perfilCanal ?? null}
+            />
+        );
     }
     if (valor.startsWith("puente:") && acceso?.miembro) {
         const puente = valor.slice(7) as PuenteTelegram;
-        return <HiloPuente key={valor} cliente={cliente} puente={puente} esDueno={acceso.dueno} aparato={aparato} catalogo={catalogo} onAparato={onAparato} />;
+        const perfilCanal = canalPorPuenteAstraura(puente);
+        return (
+            <GenesisChatView
+                key={valor}
+                cliente={cliente}
+                fuente={`puente:${puente}`}
+                nombre={nombreDeChat(catalogo, `puente:${puente}` as const).nombre}
+                provisional={nombreDeChat(catalogo, `puente:${puente}` as const).provisional}
+                esDueno={acceso.dueno}
+                aparato={aparato}
+                catalogo={catalogo}
+                onAparato={onAparato}
+                soloLectura={puente === "avisos-directores"}
+                perfilCanal={perfilCanal ?? null}
+            />
+        );
     }
     if (valor.startsWith("v:")) {
         const v = prefs.vinculos.find((x) => idDeEntradaVinculo(x) === valor);
@@ -367,9 +398,9 @@ function Panel({ valor, cliente, acceso, comprobando, prefs, prefsLeidas, entida
     }
     if (valor.startsWith("poli:")) {
         const e = entidades.find((x) => `poli:${x.id}` === valor);
-        if (e) return <PanelEntidad entidad={e} vinculos={prefs.vinculos.filter((x) => x.nivel === "poligenesis" && x.entidad === e.id && x.en.includes("genesis"))} onElegir={onElegir} />;
+        if (e) return <PoliGenesisPanel entidad={e} vinculos={prefs.vinculos.filter((x) => x.nivel === "poligenesis" && x.entidad === e.id && x.en.includes("genesis"))} onElegir={onElegir} onCrearChat={() => {}} />;
     }
-    return <PanelAgente conexion={prefs.conexiones.genesis} leida={prefsLeidas} />;
+    return <GenesisPersonal conexion={prefs.conexiones.genesis} leida={prefsLeidas} />;
 }
 
 // ── Paneles sin hilo propio en la fase 1 ─────────────────────────────────────
@@ -434,30 +465,6 @@ function PanelVinculo({ vinculo: v }: { vinculo: VinculoChat }) {
             </p>
             <p className="text-[12px] text-white/45">Su conversación se lee y se escribe en el chat de origen.</p>
             <Enlace href={href}>{v.fuente.tipo === "astraura" ? "Abrir el chat" : "Ver la opción Telegram"}</Enlace>
-        </Tarjeta>
-    );
-}
-
-function PanelEntidad({ entidad: e, vinculos, onElegir }: { entidad: EntidadLista; vinculos: VinculoChat[]; onElegir: (id: string) => void }) {
-    return (
-        <Tarjeta icono={Users} acento="text-fuchsia-300" titulo={e.nombre}>
-            {vinculos.length === 0 ? (
-                <p className="max-w-prose text-[13px] leading-relaxed text-white/60">
-                    {e.tipo === "grupo" ? "Este grupo" : "Esta página"} aún no tiene chats de Genesis. Desde Chats: menú del chat › Llevar a Genesis, eligiendo PoliGenesis.
-                </p>
-            ) : (
-                <ul className="flex flex-col gap-1">
-                    {vinculos.map((v) => (
-                        <li key={v.id}>
-                            <button type="button" onClick={() => onElegir(idDeEntradaVinculo(v))} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-white/80 hover:bg-white/[0.05]">
-                                <MessageSquare className="size-4 shrink-0 text-fuchsia-200" aria-hidden />
-                                <span className="min-w-0 flex-1 break-words">{v.titulo || "Chat de Astraura"}</span>
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <Enlace href={`/poligenesis?entidad=${encodeURIComponent(e.id)}`}>Abrir en PoliGenesis</Enlace>
         </Tarjeta>
     );
 }

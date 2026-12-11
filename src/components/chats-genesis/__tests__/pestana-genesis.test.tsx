@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { FILTRO_TODOS, filtrarFeed, opcionesDeFiltro, type FiltroFeed } from "@/lib/mando/chat-director-feed";
 import type { PrefsChatsGenesis } from "@/lib/chats-genesis/tipos";
+import { AppearanceProvider } from "@/context/appearance-context";
 
 import { clienteFalso, feedDeEjemplo, ponerAncho, respuestaFeed } from "./ayudas";
 
@@ -39,6 +40,52 @@ vi.mock("@/lib/chats-genesis/emparejar", async (original) => {
     return { ...real, consultarEmparejamiento: vi.fn(async () => a), crearClienteAparatos: vi.fn(() => ({ solicitar: vi.fn(), estado: vi.fn(async () => null) })) };
 });
 
+vi.mock("@/components/chats-genesis/reserva-flotantes", () => ({
+    useReservaFlotantes: vi.fn(() => 0),
+}));
+
+vi.mock("@/components/aurora/chat-attach-button", () => ({
+    ChatAttachButton: () => null,
+    PendingAttachmentChips: () => null,
+    MessageAttachmentChips: () => null,
+}));
+
+vi.mock("@/components/aurora/chat-voice-buttons", () => ({
+    ChatVoiceButtons: () => null,
+}));
+
+vi.mock("@/components/aurora/message-action-bar", () => ({
+    MessageActionBar: () => null,
+}));
+
+vi.mock("@/components/aurora/message-renderer", () => ({
+    MessageRenderer: ({ text }: { text: string }) => <div>{text}</div>,
+}));
+
+vi.mock("@/components/aurora/process-line", () => ({
+    ProcessLine: () => null,
+}));
+
+vi.mock("@/components/astraura/valorar-respuesta", () => ({
+    ValorarRespuesta: () => null,
+}));
+
+vi.mock("@/components/aurora/config-change-notice", () => ({
+    ConfigChangeNotice: ({ text }: { text: string }) => <div>{text}</div>,
+    isConfigChangeMessage: () => false,
+}));
+
+vi.mock("@/lib/aurora/conversations", () => ({
+    useAiConversations: () => ({ conversations: [], activeId: null, create: vi.fn(), remove: vi.fn() }),
+    useAiMessages: () => [],
+    setActiveChatLogEnabled: vi.fn(),
+}));
+
+vi.mock("@/lib/aurora/personalities", () => ({
+    listPersonalityProfiles: () => [],
+    registerActiveAuroraChat: vi.fn(),
+}));
+
 import { PestanaGenesis } from "../pestana-genesis";
 import { VISTAS } from "../hilo-direccion";
 import { TEXTO_SIN_META } from "../lista-chats-genesis";
@@ -51,7 +98,7 @@ async function montar(opciones: { ancho: number; registros?: ReturnType<typeof f
     const falso = clienteFalso({ feeds: { direccion: respuestaFeed(registros, opciones.latidoS === undefined ? 20 : opciones.latidoS) } });
     // Sin catálogo (la Mac aún no lo publicó): los nombres son los provisionales de GEN1113.
     const clienteCanon = { leer: vi.fn(async () => ({ ok: true as const, catalogo: null })) };
-    render(<PestanaGenesis cliente={falso.cliente} clienteCanon={clienteCanon} />);
+    render(<AppearanceProvider><PestanaGenesis cliente={falso.cliente} clienteCanon={clienteCanon} /></AppearanceProvider>);
     await act(async () => { await Promise.resolve(); });
     return { ...falso, registros };
 }
