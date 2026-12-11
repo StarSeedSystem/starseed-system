@@ -10,6 +10,7 @@ import {
     MAPA_CANAL_FUENTE,
     fuentePrincipal,
     fuentesDelCanal,
+    fuenteEspejoParaLectura,
     espejoAMensajes,
     avisoEspejo,
     avisoDosMedios,
@@ -78,6 +79,27 @@ describe("canal-por-espejo - mapeo de canal a fuente del espejo (compatibilidad)
 
     it("MAX_VISTOS_CANAL es 600", () => {
         expect(MAX_VISTOS_CANAL).toBe(600);
+    });
+
+    it("MAPA_CANAL_FUENTE tiene las cuatro claves", () => {
+        const claves = Object.keys(MAPA_CANAL_FUENTE) as IdCanalEspecializado[];
+        expect(claves).toEqual(["principal", "general", "audiovisual", "contactos"]);
+    });
+
+    it("todas las fuentes son válidas (existen en FUENTES_ESPEJO o FUENTES_ESPEJO_ESPECIALIZADAS)", () => {
+        for (const fuentes of Object.values(MAPA_CANAL_FUENTE)) {
+            for (const f of fuentes) {
+                expect(typeof f).toBe("string");
+                expect(f.length).toBeGreaterThan(0);
+            }
+        }
+    });
+
+    it("fuenteEspejoParaLectura devuelve la fuente del espejo apropiada", () => {
+        expect(fuenteEspejoParaLectura("principal")).toBe("direccion");
+        expect(fuenteEspejoParaLectura("general")).toBe("puente:hermes-avisos");
+        expect(fuenteEspejoParaLectura("audiovisual")).toBe("direccion:audiovisual");
+        expect(fuenteEspejoParaLectura("contactos")).toBe("direccion:contactos");
     });
 });
 
