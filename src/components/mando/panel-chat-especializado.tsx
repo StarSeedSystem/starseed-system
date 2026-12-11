@@ -206,10 +206,20 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
     const perfil = datos?.perfil;
     const nombre = perfil?.nombre ?? nombreDeCanal(canal);
     // Mensajes combinados: Mac + espejo (ordenados por tiempo)
+    // Combinamos mensajes de la Mac y del espejo (cuando la Mac falla).
+    // Los mensajes ya están en formato MensajeHilo (datos.mensajes viene del API, espejoMensajes del espejo).
     const todosLosMensajes = useMemo(() => {
-        const todos = [...(datos?.mensajes ?? []), ...espejoMensajes];
-        todos.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
-        return todos;
+        if (espejoMensajes.length > 0 && (!datos || (datos.mensajes?.length ?? 0) === 0)) {
+            return espejoMensajes;
+        }
+        if (espejoMensajes.length > 0 && (datos?.mensajes?.length ?? 0) > 0) {
+            return [...datos.mensajes, ...espejoMensajes].sort((a, b) => {
+                const ta = typeof a.t === "number" ? a.t * 1000 : Date.parse(a.t as unknown as string);
+                const tb = typeof b.t === "number" ? b.t * 1000 : Date.parse(b.t as unknown as string);
+                return ta - tb;
+            });
+        }
+        return datos?.mensajes ?? [];
     }, [datos?.mensajes, espejoMensajes]);
 
     return (

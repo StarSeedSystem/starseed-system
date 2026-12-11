@@ -45,6 +45,7 @@ import {
     espejoAMensajes,
     avisoEspejo,
     avisoDosMedios,
+    type IdCanalEspecializado as IdCanalEspejo,
 } from "@/lib/mando/canal-por-espejo";
 import { crearClienteChatsGenesis, type ClienteChatsGenesis, type RespuestaFeed, TEXTOS_SIN_RED } from "@/lib/chats-genesis/puerta-chats";
 
@@ -224,9 +225,6 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             // Si la Mac responde, limpiamos espejo y guardamos latido.
             setEspejoMensajes([]);
             setEspejoFallo(null);
-<<<<<<< HEAD
-            const latido = datos.latido?.t;
-=======
             const latido = datos.latido?.t;
             if (latido) setUltimoLatidoMac(latido);
         } catch (err) {

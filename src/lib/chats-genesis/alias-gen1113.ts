@@ -42,11 +42,11 @@ export const PREFIJO_TELEGRAM = "telegram.";
  * GEN1114INT · un solo esquema de ids en la Mac (B, C), el A1 (D) y la web (E, F): el id de un chat mientras la
  * Mac no ha publicado su catálogo. La dirección es `genesis`; un puente, `telegram.<clave de GEN1113>`, el mismo
  * que siembra el registro de la Mac antes de descubrir el bot (al descubrirlo, este id pasa a alias del chat y la
- * Mac lo sigue aceptando como id de ESE chat). Canales especializados de dirección: `genesis.canal.<canal>`.
+ * Mac lo sigue aceptando como id de ESE chat). Canales especializados de dirección: `genesis:<canal>`.
  */
 export function idProvisionalDeFuente(f: FuenteEspejo): string {
     if (f === "direccion") return ID_DIRECCION;
-    if (f.startsWith("direccion:")) return `${PREFIJO_CANAL}${f.slice("direccion:".length)}`;
+    if (f.startsWith("direccion:")) return `${ID_DIRECCION}:${f.slice("direccion:".length)}`;
     return `${PREFIJO_TELEGRAM}${f.slice("puente:".length)}`;
 }
 
@@ -57,7 +57,7 @@ export const ALIAS_DE_FUENTE: Readonly<Record<FuenteEspejo, readonly string[]>> 
     "puente:peticiones": Object.freeze(["puente:peticiones", "peticiones", "Peticiones y encargos"]),
     "puente:avisos-directores": Object.freeze(["puente:avisos-directores", "avisos-directores", "Avisos de los directores"]),
     "puente:canal-tecnico": Object.freeze(["puente:canal-tecnico", "canal-tecnico", "Canal técnico y Genesis"]),
-    "direccion:audiovisual": Object.freeze(["direccion:audiovisual", "audiovisual", "Producción audiovisual y diseño"]),
+    "direccion:audiovisual": Object.freeze(["direccion:audiovisual", "audiovisual", "Diseño y audiovisual"]),
     "direccion:contactos": Object.freeze(["direccion:contactos", "contactos", "Contactos y difusión"]),
 });
 
@@ -71,7 +71,7 @@ export const DESTINO_DE_FUENTE: Readonly<Record<FuenteEspejo, string>> = Object.
     "puente:peticiones": "las peticiones del A1, que trabajan agentes",
     "puente:avisos-directores": "los avisos de los directores (solo lectura)",
     "puente:canal-tecnico": "el canal técnico de Genesis (avisos de sistema, sin decisiones)",
-    "direccion:audiovisual": "el canal de producción audiovisual y diseño en tu Mac",
+    "direccion:audiovisual": "el canal de diseño y audiovisual de la dirección de Genesis en tu Mac",
     "direccion:contactos": "el canal de contactos y difusión en tu Mac",
 });
 
