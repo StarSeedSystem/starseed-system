@@ -98,10 +98,14 @@ def test_no_hay_ips_ni_credenciales(bateria_1118):
 
 
 def test_listar_y_siguiente_no_fallan(capsys):
+    original = PM.BATERIA_JSON
     PM.BATERIA_JSON = PM.PRUEBAS_DIR / "bateria-1118.json"
-    assert PM.main(["listar"]) == 0
-    salida = capsys.readouterr().out
-    for prueba in PM.cargar_bateria()["pruebas"]:
-        assert prueba["id"] in salida
-    assert PM.cargar_bateria()["pruebas"]
-    assert PM.main(["siguiente"]) in (0, 1)
+    try:
+        assert PM.main(["listar"]) == 0
+        salida = capsys.readouterr().out
+        for prueba in PM.cargar_bateria()["pruebas"]:
+            assert prueba["id"] in salida
+        assert PM.cargar_bateria()["pruebas"]
+        assert PM.main(["siguiente"]) in (0, 1)
+    finally:
+        PM.BATERIA_JSON = original
