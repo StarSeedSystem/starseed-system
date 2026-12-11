@@ -72,6 +72,12 @@ export function fuentesDelCanal(canal: IdCanalEspecializado): readonly FuenteEsp
     return MAPA_CANAL_FUENTE[canal];
 }
 
+/** Fuente del espejo para leer mensajes del canal (la última en la lista, que es de espejo). */
+export function fuenteEspejoParaLectura(canal: IdCanalEspecializado): FuenteEspejo {
+    const fuentes = MAPA_CANAL_FUENTE[canal];
+    return fuentes[fuentes.length - 1];
+}
+
 /** Clave de deduplicación: id si existe, si no t|de|texto. */
 function claveDeduplicacion(m: Pick<MensajeDirector, "id" | "t" | "de" | "texto">): string {
     if (m.id && m.id.trim() !== "") return m.id;
