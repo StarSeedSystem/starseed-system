@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { PanelChatEspecializado } from "../panel-chat-especializado";
 
 /** Mock del cliente del espejo. */
 function crearMockClienteEspejo(overrides: {
@@ -118,10 +118,10 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
 
         vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
             crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: { "sin-emparejar": "Sin emparejar" },
+            TEXTOS_SIN_RED: {},
         }));
 
-        const { default: PanelMod } = await import("../panel-chat-especializado");
+        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
         render(<PanelMod canal="general" modo="completo" />);
 
         await waitFor(() => expect(screen.getByText("Orden general")).toBeInTheDocument());
@@ -152,7 +152,7 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: {},
         }));
 
-        const { default: PanelMod } = await import("../panel-chat-especializado");
+        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
         render(<PanelMod canal="audiovisual" modo="completo" />);
 
         await waitFor(() => expect(screen.getByText("Encargo video")).toBeInTheDocument());
@@ -175,7 +175,7 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: {},
         }));
 
-        const { default: PanelMod } = await import("../panel-chat-especializado");
+        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
         render(<PanelMod canal="general" modo="completo" />);
 
         await waitFor(() => expect(screen.getByText("Desde Mac")).toBeInTheDocument());
@@ -193,7 +193,7 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: {},
         }));
 
-        const { default: PanelMod } = await import("../panel-chat-especializado");
+        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
         render(<PanelMod canal="general" modo="completo" />);
 
         const aviso = await screen.findByRole("status");
@@ -235,7 +235,7 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: {},
         }));
 
-        const { default: PanelMod } = await import("../panel-chat-especializado");
+        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
         render(<PanelMod canal="general" modo="completo" />);
 
         await waitFor(() => expect(screen.getByPlaceholderText(/orden operativa/i)).toBeInTheDocument());
@@ -250,5 +250,3 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
         expect(aviso).toHaveTextContent(/Enviado por el A1 \(espejo\)/);
     });
 });
-
-import { fireEvent } from "@testing-library/react";
