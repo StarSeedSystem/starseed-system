@@ -157,7 +157,7 @@ def _preparar(tmp_path, monkeypatch, cat, responde, linea=None):
     monkeypatch.setattr(PM, "_publicar_chat_director", lambda *a, **k: pytest.fail("no se publica"))
     (tmp_path / "logs").mkdir()
 
-    def app(resultado, espera_s):
+    def app(resultado, espera_s, start_time=None):
         orden = json.loads((tmp_path / "banco" / "orden.json").read_text(encoding="utf-8"))
         ordenes.append(orden)
         if linea:

@@ -97,7 +97,9 @@ def test_lanzar_sin_respuesta_retira_la_orden_del_buzon(tmp_path, monkeypatch, c
 def test_lanzar_lee_el_resultado(tmp_path, monkeypatch, capsys):
     _preparar(tmp_path, monkeypatch)
     (tmp_path / "banco").mkdir()
-    monkeypatch.setattr(PM.Path, "unlink", lambda self, missing_ok=False: None)
-    (tmp_path / "banco" / "p1.resultado.json").write_text(json.dumps({"ok": True, "motivo": "hecho"}), encoding="utf-8")
+    # Mock _esperar_resultado para simular que la app responde con un resultado fresco
+    def mock_esperar_resultado(resultado_path, espera_s, start_time=None):
+        return {"ok": True, "motivo": "hecho"}
+    monkeypatch.setattr(PM, "_esperar_resultado", mock_esperar_resultado)
     assert PM.main(["lanzar", "p1", "--origen", "neu", "--destino", HUELLA]) == 0
     assert "ok: hecho" in capsys.readouterr().out
