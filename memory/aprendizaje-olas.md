@@ -8114,3 +8114,255 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-11 08:41 · direccion-audiovisual
+
+**Lo que se pidió.** salvavidas
+
+**Resultado.** 48 de 276 integradas. 228 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 205 tareas se fueron por lo mismo — otra cosa (REAPLICAR-20261206-033702-d1, REAPLICAR-20261206-011207, REAPLICAR-20261202-061916, ENT-agentes-referencias-diseno-agentes-re-28535c-v1, ENT-agentes-estratega-difusion-agentes-es-53ebd5-v1, ENT-agentes-referencias-diseno-agentes-re-d2f1d8-v1). Es 74 % de la ola.
+- 13 tareas se fueron por lo mismo — no escribió nada (REAPLICAR-20261205-184822, REAPLICAR-20261202-031603, REAPLICAR-20261209-212137, VER311-001, REAPLICAR-20261202-181000-d1-d1b, EJM1207G). Es 5 % de la ola.
+- 6 tareas se fueron por lo mismo — la revisión lo rechazó (CHT1206Ab, GEN1201Vc, EDI1205B, BON1201B-d2, CLR1201R, BIB1201Bb-d2). Es 2 % de la ola.
+- 4 tareas se fueron por lo mismo — pruebas en rojo (CLR1208A, VGR-120919-9c3301, REAPLICAR-20261206-001153-d1b, CLR1205Cb). Es 1 % de la ola.
+- nim/minimaxai/minimax-m3.1-flash no integró ninguna de sus 41 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 18 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 15 tareas.
+- explabs/gpt-6-luna no integró ninguna de sus 10 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 7 tareas.
+- openrouter/nvidia/nemotron-3-ultra-550b-a55b:free no integró ninguna de sus 4 tareas.
+- agy/gemini-4-neon-medium no integró ninguna de sus 3 tareas.
+- explabs/deepseek-v4.1-flash no integró ninguna de sus 3 tareas.
+- groq/openai/gpt-oss-20b no integró ninguna de sus 2 tareas.
+- openrouter/meta/muse-ember-1.1:free integró 4 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `CHT1206Ab` — la revisión lo rechazó: director: escalada agotada tras 10 intentos (libre×8): requiere una persona
+- `GEN1201Vc` — la revisión lo rechazó: director: escalada agotada tras 10 intentos (libre×8): requiere una persona
+- `REAPLICAR-20261206-033702-d1` — otra cosa: director: reintento gratuito 2/8
+- `REAPLICAR-20261205-184822` — no escribió nada: revisor: falló (sin_cambios) a las 01:30, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+- `REAPLICAR-20261202-031603` — no escribió nada: revisor: falló (sin_cambios) a las 01:39, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+- `EDI1205B` — la revisión lo rechazó: director: escalada agotada tras 10 intentos (libre×8): requiere una persona
+- `CLR1208A` — pruebas en rojo: devuelta de la nube: su run terminó · la nube dijo «fallo_tests»
+- `REAPLICAR-20261206-011207` — otra cosa: director: reintento gratuito 3/8
+- `REAPLICAR-20261202-061916` — otra cosa: director: reintento gratuito 3/8
+- `ENT-agentes-referencias-diseno-agentes-re-28535c-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-estratega-difusion-agentes-es-53ebd5-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-referencias-diseno-agentes-re-d2f1d8-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-reimaginada-agentes-referenci-ba5c7a-v2` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-referencias-diseno-agentes-re-3605dd-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-e0837f-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-f4ad46-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-8ce51d-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `IMG-agentes-director-creativo-notas-de-direc` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `IMG-agentes-director-creativo-parte-1-sistem` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-dee06c-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-08110e-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-0557f8-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-1690dc-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-e17d51-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-916108-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-175447-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-d04ee4-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-aba60b-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-2067f7-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-d66f38-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-investigador-audiovisual-agen-d98b68-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-f53c91-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-ceb723-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `REAPLICAR-20261209-212137` — no escribió nada: revisor: tarea:sin_cambios: vuelve con el contexto de hoy y el error exacto
+- `IRD12111` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `IRD12112` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `IRD12113` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-creativo-agentes-dir-68ab22-v1` — otra cosa: reasignada a la nube 20261211
+- `ENT-agentes-director-creativo-agentes-dir-28fcdb-v1` — otra cosa: reasignada a la nube 20261211
+- `VER311-001` — no escribió nada
+- `IMG-agentes-critico-direccion-sobria-sistema` — otra cosa: reasignada a la nube 20261211
+- `SA121151` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/biblioteca--ux-accesibilidad-diseno.md
+- `SA121152` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/biblioteca--rendimiento-consumo.md
+- `SA121153` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/biblioteca--seguridad-privacidad.md
+- `SA121154` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/biblioteca--pruebas-fiabilidad.md
+- `SA121155` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/biblioteca--coherencia-triada.md
+- `IMG-agentes-critico-direccion-recomendada-so` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-critico-direccion-recomendada-so.json
+- `VGR-120919-9c3301` — pruebas en rojo: sin pytest instalado: no se pudieron correr 1 pruebas (enjambre): falta pytest en este medio, no es un fallo de la tarea
+- `SA121144` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/creacion--ux-accesibilidad-diseno.md
+- `SA121145` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/creacion--rendimiento-consumo.md
+- `SA121146` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/creacion--seguridad-privacidad.md
+- `SA121147` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/creacion--pruebas-fiabilidad.md
+- `SA121148` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/creacion--coherencia-triada.md
+- `SA121149` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/creacion--funcional-caracteristicas.md
+- `SA121150` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/biblioteca--arquitectura-deuda.md
+- `REAPLICAR-20261206-001153-d1b` — pruebas en rojo: sin pytest instalado: no se pudieron correr 9 pruebas (test_analisis_libre_json_mode.py, test_analisis_libre_sin_json_mo
+- `REAPLICAR-20261206-223240` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `SA121137` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/social--ux-accesibilidad-diseno.md
+- `SA121138` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/social--rendimiento-consumo.md
+- `SA121139` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/social--seguridad-privacidad.md
+- `SA121140` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/social--pruebas-fiabilidad.md
+- `SA121141` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/social--coherencia-triada.md
+- `SA121142` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/social--funcional-caracteristicas.md
+- `SA121143` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/creacion--arquitectura-deuda.md
+- `SA121136` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/social--arquitectura-deuda.md
+- `SA121135` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/astraura--funcional-caracteristicas.md
+- `SA121132` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/astraura--seguridad-privacidad.md
+- `SA121133` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/astraura--pruebas-fiabilidad.md
+- `SA121134` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/astraura--coherencia-triada.md
+- `SA121131` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/astraura--rendimiento-consumo.md
+- `REAPLICAR-20261202-181000-d1-d1b` — no escribió nada
+- `SA121130` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/astraura--ux-accesibilidad-diseno.md
+- `REAPLICAR-20261206-001153-d1` — otra cosa: sin pytest instalado: no se pudieron correr 2 pruebas (test_mcp_director_dir1125v.py, test_revisor_capacidades.py): falt
+- `SA121127` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/laboratorio--coherencia-triada.md
+- `SA121128` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/laboratorio--funcional-caracteristicas.md
+- `SA121129` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/astraura--arquitectura-deuda.md
+- `SA121123` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/laboratorio--ux-accesibilidad-diseno.md
+- `SA121124` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/laboratorio--rendimiento-consumo.md
+- `SA121125` — otra cosa: 3 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/laboratorio--seguridad-privacidad.md
+- `SA121126` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/laboratorio--pruebas-fiabilidad.md
+- `EJM1207G-d1` — otra cosa
+- `SA121120` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/avatares--coherencia-triada.md
+- `SA121121` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/avatares--funcional-caracteristicas.md
+- `SA121122` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/laboratorio--arquitectura-deuda.md
+- `SA121117` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/avatares--rendimiento-consumo.md
+- `SA121118` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/avatares--seguridad-privacidad.md
+- `SA121119` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/avatares--pruebas-fiabilidad.md
+- `SA121116` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-11/avatares--ux-accesibilidad-diseno.md
+- `ENC1205REF` — otra cosa: intento 1
+- `EJM1207G` — no escribió nada: revisor: dividida en EJM1207G-d1, EJM1207G-d2 (tarea:sin_cambios con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261202-181000-d1-d1` — otra cosa
+- `IMG-agentes-critico-direccion-elevacion-de-v` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-critico-direccion-elevacion-de-v.json
+- `IMG-agentes-critico-direccion-experimental-n` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-critico-direccion-experimental-n.json
+- `IMG-agentes-critico-direccion-expresiva-alia` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-critico-direccion-expresiva-alia.json
+- `IMG-agentes-critico-direccion-expresiva-cuad` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-critico-direccion-expresiva-cuad.json
+- `IMG-agentes-director-creativo-parte-2-bitaco` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-director-creativo-parte-2-bitaco.json
+- `IMG-agentes-director-creativo-parte-2-mensaj` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-director-creativo-parte-2-mensaj.json
+- `IMG-agentes-director-creativo-parte-3-arquit` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-director-creativo-parte-3-arquit.json
+- `IMG-agentes-director-creativo-parte-3-metodo` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-director-creativo-parte-3-metodo.json
+- `ENT-agentes-director-creativo-agentes-dir-2599fc-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-creativo-agentes-director-creativo-e-2599fc-v1.json
+- `REAPLICAR-20261206-033702` — no escribió nada: revisor: dividida en REAPLICAR-20261206-033702-d1, REAPLICAR-20261206-033702-d2 (tarea:sin_cambios con 5 archivos: se divide en 2 partes enc
+- `EFI1205Bc` — otra cosa: continúa como EFI1205Bd desde la rama nube/48689846110 (traer_nube)
+- `BON1201B-d2` — la revisión lo rechazó: la nube la integró en su rama nube/48667476929 (30b08d4da · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `CLR1201Rsobj-d1` — otra cosa: intento 1
+- `EFI1205Bb` — otra cosa: continúa como EFI1205Bc desde la rama nube/48579775297 (traer_nube)
+- `CLR1201Rsobj` — otra cosa: revisor: dividida en CLR1201Rsobj-d1, CLR1201Rsobj-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `CLR1205Cb` — pruebas en rojo: SyntaxError: invalid character '·' (U+00B7)
+- `ENC12100210-00-pe-FIN2-e47` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12100210-00-pe-fin2.json
+- `ENC12100210-00-pe-CRI2-e46` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12100210-00-pe-cri2.json
+- `ENC12100210-00-pe-FIN-e45` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12100210-00-pe-fin.json
+- `ENC12100210-00-pe-CRI-e44` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12100210-00-pe-cri.json
+- `ENC12100210-00-pe-VAR-e43` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12100210-00-pe-var.json
+- `CRD1209F` — otra cosa: continúa como CRD1209Fb desde la rama nube/48468384716 (traer_nube)
+- `REAPLICAR-20261202-181000-d1` — otra cosa: revisor: dividida en REAPLICAR-20261202-181000-d1-d1, REAPLICAR-20261202-181000-d1-d2, REAPLICAR-20261202-181000-d1-d3 (tarea:otro con 3 arc
+- `MGP1209-B1ABA5` — otra cosa: NO APLICA: la puerta de publicación volvió a verde (publicado 619e75df8b3b)
+- `CLR1201R` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/CLR1201R conservada
+- `BIB1201Bb-d2` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/BIB1201Bb-d2 conservada
+- `EFI1205B` — otra cosa: continúa como EFI1205Bb desde la rama nube/48427218157 (traer_nube)
+- `ENC12091438-00-pe-FIN2-e33` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091438-00-pe-fin2.json
+- `CAN1130A-d2-d2c` — otra cosa: intento 1
+- `MAL1201A-d1-d1c` — otra cosa: DIR1205F: sustituida por MAL1205B (trabajo retomado desde su rama el 05-12)
+- `AGY1201C` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `TRM1129Wc` — otra cosa: copia exacta de TRM1129W-d3 (mismo título y mismos archivos): sigue esa
+- `BIB1201C` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `CLR1201N` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `PRD1201-09-01-FIN2-r1` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-01-fin2-r1.json
+- `CI1201R` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `PRD1201-13-ps-INV-r1` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-inv-r1.json
+- `PRD1201-05-09-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-05-09-cri.json (ya estaba, de PRD1201-05-09-CRI-r1)
+- `PRD1201-06-09-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-cri.json (ya estaba, de PRD1201-06-09-CRI-r1)
+- `PRD1201-03-ps-CRI-e3` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-03-ps-cri-e3.json
+- `TPR1201C` — otra cosa: continúa como TPR1201Cs; rama ola/TPR1201C conservada (aprobador)
+- `TPR1201D` — otra cosa: superada: el mismo encargo entró en main con TPR1201Db; esta copia ya no hace falta (rama ola/TPR1201D conservada)
+- `TPR1201E` — no escribió nada: revisor: dividida en TPR1201E-d1, TPR1201E-d2 (tarea:sin_cambios con 2 archivos: se divide en 2 partes encadenadas)
+- `PAZ1202-03-04-CRI-r1` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-04-cri-r1.json
+- `PRD1201-08-09-FIN2-r1` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2.json (ya estaba, de PRD1201-08-09-FIN2-r2)
+- `GOB1201L` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `MAT1201A` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `PRD1201-10-ps-FIN` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-10-ps-fin.json (ya estaba, de PRD1201-10-ps-FIN-r1)
+- `TPR1201A` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `TPR1201B` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `PRD1201-09-01-FIN2` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-01-fin2.json (ya estaba, de PRD1201-09-01-FIN2-r2)
+- `PAZ1201-03-01-CRI2` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1201-03-01-cri2.json
+- `GEN1201W-d1b` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `PRD1201-08-09-FIN2` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2.json (ya estaba, de PRD1201-08-09-FIN2-r2)
+- `PAZ1201-03-01-VAR` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1201-03-01-var.json
+- `PRD1201-04-09-FIN2` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-04-09-fin2.json (ya estaba, de PRD1201-04-09-FIN2-r1)
+- `PRD1201-07-09-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-07-09-fin.json (ya estaba, de PRD1201-07-09-FIN-r1)
+- `PAZ1202-03-04-INV-e11` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-04-inv-e11.json
+- `IDA1201-14-01-CRI2` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/ida1201-14-01-cri2.json (ya estaba)
+- `PAZ1201-03-00-VAR-r1` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1201-03-00-var.json
+- `PRD1201-09-03-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-03-cri.json (ya estaba)
+- `PRD1201-11-09-CRI2-e9` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-cri2-e9.json
+- `PRD1201-11-09-CRI2-r1` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-cri2-r1.json
+- `PRD1201-06-ps-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-ps-cri.json (ya estaba)
+- `IDA1201-14-00-VAR-e2` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/ida1201-14-00-var-e2.json
+- `IDA1201-14-01-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/ida1201-14-01-cri.json (ya estaba)
+- `PAZ1202-03-07-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-07-cri.json (ya estaba)
+- `CLR1201Q` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `BIB1201B` — otra cosa
+- `PRD1201-06-09-FIN2-e8` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-fin2-e8.json
+- `PRD1201-06-09-FIN2-r1` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-fin2.json
+- `PRD1201-09-02-FIN2-e10` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-02-fin2.json
+- `PAZ1202-03-04-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-04-cri.json (ya estaba, de PAZ1202-03-04-CRI-r1)
+- `A200F0A74` — otra cosa: revisor: la publicación 5269ec645 ya salió: no queda nada que desbloquear
+- `PRD1201-08-ps-VAR-e6` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-ps-var.json
+- `PRD1201-11-09-CRI-e7` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-cri-e7.json
+- `PRD1201-13-ps-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-cri.json (ya estaba)
+- `PRD1201-09-02-CRI` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-02-cri.json (ya estaba)
+- `PRD1201-04-ps-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-04-ps-cri.json (ya estaba)
+- `PRD1201-06-09-FIN-e4` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-fin-e4.json
+- `PRD1201-07-ps-VAR-e5` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-07-ps-var.json
+- `PRD1201-05-09-CRI2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-05-09-cri2.json (ya estaba)
+- `PRD1201-10-ps-FIN-r1` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-10-ps-fin.json
+- `PRD1201-11-09-VAR-e1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-var-e1.json
+- `PRD1201-13-ps-INV-r2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-inv-r2.json
+- `PRD1201-03-ps-CRI` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-03-ps-cri.json (ya estaba)
+- `PRD1201-05-09-CRI-r1` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-05-09-cri-r1.json
+- `PRD1201-06-09-CRI-r1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-cri-r1.json
+- `PRD1201-07-09-FIN-r1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-07-09-fin-r1.json
+- `IDA1201-14-00-VAR` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/ida1201-14-00-var.json (ya estaba)
+- `GEN1201Vb` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `MGP1201-2DBC9D` — otra cosa: NO APLICA: la puerta de publicación volvió a verde (publicado f47bdadb1ca6)
+- `PRD1201-05-ps-CRI` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-05-ps-cri.json (ya estaba)
+- `PRD1201-08-ps-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-ps-cri.json (ya estaba)
+- `PRD1201-11-09-FIN` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-fin.json (ya estaba)
+- `PRD1201-09-02-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-02-fin.json (ya estaba)
+- `PRD1201-13-ps-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-fin.json (ya estaba)
+- `PAZ1202-03-06-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-06-cri.json (ya estaba)
+- `PAZ1202-03-05-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-05-cri.json (ya estaba)
+- `GEN1201W` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `GEN1201W-d1` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `PRD1201-11-ps-INV-e12` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-ps-inv-e12.json
+- `PRD1201-09-03-FIN-e13` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-03-fin-e13.json
+- `PRD1201-11-ps-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-ps-cri.json (ya estaba)
+- `PAZ1202-03-ps-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-ps-cri.json (ya estaba)
+- `PRD1201-09-09-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-09-cri.json (ya estaba)
+- `PRD1201-09-09-CRI2` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-09-cri2.json (ya estaba)
+- `IDA1201-14-02-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/ida1201-14-02-cri.json (ya estaba)
+- `ARS1205B2` — otra cosa
+- `ARS1205C2` — no escribió nada: revisor: dividida en ARS1205C2-d1, ARS1205C2-d2, ARS1205C2-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `ARS1205D2` — no escribió nada: revisor: dividida en ARS1205D2-d1, ARS1205D2-d2 (tarea:sin_cambios con 4 archivos: se divide en 2 partes encadenadas)
+- `ARS1205F2` — no escribió nada: revisor: dividida en ARS1205F2-d1, ARS1205F2-d2, ARS1205F2-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PAV1205A` — no escribió nada: revisor: dividida en PAV1205A-d1, PAV1205A-d2 (tarea:sin_cambios con 5 archivos: se divide en 2 partes encadenadas)
+- `PAV1205B` — otra cosa: superada: el mismo encargo entró en main con PAV1205Bb; esta copia ya no hace falta (rama ola/PAV1205B conservada)
+- `NOD1206B` — otra cosa: revisor: dividida en NOD1206B-d1, NOD1206B-d2 (tarea:otro con 4 archivos: se divide en 2 partes encadenadas)
+- `RRM1206A` — no escribió nada: revisor: dividida en RRM1206A-d1, RRM1206A-d2, RRM1206A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `ENC12082252-00-pe-INV-e23` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12082252-00-pe-inv.json
+- `ENC12082252-00-pe-VAR-e24` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12082252-00-pe-var.json
+- `ENC12082252-00-pe-CRI-e25` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12082252-00-pe-cri.json
+- `ENC12082252-00-pe-FIN-e26` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12082252-00-pe-fin.json
+- `ENC12082252-00-pe-CRI2-e27` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12082252-00-pe-cri2.json
+- `ENC12082252-00-pe-FIN2-e28` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12082252-00-pe-fin2.json
+- `ENC12091438-00-pe-INV-e29` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091438-00-pe-inv.json
+- `ENC12091438-00-pe-CRI-e30` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091438-00-pe-cri.json
+- `ENC12091438-00-pe-FIN-e31` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091438-00-pe-fin.json
+- `ENC12091438-00-pe-CRI2-e32` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091438-00-pe-cri2.json
+- `REAPLICAR-20261209-165443` — otra cosa: revisor: su gemela REAPLICAR-20261205-043313 (mismo título y archivos) ya está en main
+- `ENC12091638-00-pe-CRI-e34` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091638-00-pe-cri.json
+- `ENC12091638-00-pe-FIN-e35` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091638-00-pe-fin.json
+- `ENC12091638-00-pe-CRI2-e36` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091638-00-pe-cri2.json
+- `REAPLICAR-20261209-172024` — otra cosa: revisor: su gemela REAPLICAR-20261205-043313 (mismo título y archivos) ya está en main
+- `ENC12091638-00-pe-FIN2-e37` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091638-00-pe-fin2.json
+- `ENC12091759-00-pe-VAR-e38` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-var.json
+- `ENC12091759-00-pe-CRI-e39` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-cri.json
+- `ENC12091759-00-pe-FIN-e40` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin.json
+- `ENC12091759-00-pe-CRI2-e41` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-cri2.json
+- `ENC12091759-00-pe-FIN2-e42` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin2.json
