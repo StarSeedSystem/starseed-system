@@ -93,6 +93,8 @@ ALIAS_GEN1113 = {
                           "nombres": ("puente:peticiones", "peticiones", "Peticiones y encargos")},
     "puente:avisos-directores": {"chat": "telegram.avisos-directores",
                                  "nombres": ("puente:avisos-directores", "avisos-directores", "Avisos de los directores")},
+    "puente:canal-tecnico": {"chat": "telegram.canal-tecnico",
+                             "nombres": ("puente:canal-tecnico", "canal-tecnico", "Canal técnico y Genesis")},
 }
 
 #: (GEN1114INT) Los nombres de los nueve canales tal como los pinta la web sin catálogo (`CANALES` de
