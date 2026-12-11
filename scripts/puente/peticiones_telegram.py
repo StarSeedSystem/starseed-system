@@ -81,6 +81,7 @@ from canal_mensajes import (
     no_pude,
     resumen_dia,
     respuesta,
+    tecnico,
     Tarjeta,
     _es_tecnico,
 )
@@ -877,9 +878,8 @@ def atender(p: dict[str, Any]) -> None:
                 # Ni siquiera convertir puede perderla: queda en «reintentar» y se avisa igual.
                 log("no pude convertir en encargo:", traceback.format_exc()[-1500:])
                 actualizar(p["id"], estado="reintentar", error=str(e)[:500])
-                decir("Un paso falló y no pude convertir «%s» en encargo; lo reintento en 5 min."
-                      % _resumen_peticion(p.get("texto")))
-            return
+                tecnico("Conversión a encargo falló", "No pude convertir la petición; reintentando en 5 min.")
+                return
         n = int(p.get("reintentos_encargo", 0)) + 1
         resumen = _resumen_peticion(p.get("texto"))
         if n < MAX_REINTENTOS_ENCARGO:
@@ -1261,8 +1261,13 @@ def trabajar() -> None:
                 reg = CD.al_buzon(p.get("texto_encargo") or p["texto"], "telegram", p.get("id"),
                                   motivo="24 h sin poder hacerla aquí: %s" % str(p.get("error") or p.get("estado"))[:200])
                 actualizar(p["id"], estado="en_direccion", buzon=reg["id"])
-                decir("No pude con «%s» en 24 h: lo pasé a la dirección de MetaGenesis, que lo hará con sus agentes."
-                      % p["texto"][:120])
+                # Bloqueado > 24h: aviso único en chat de diseño con plantilla ⚠️
+                tarjeta = no_pude(
+                    "Petición bloqueada 24 h",
+                    "Se pasó a la dirección de MetaGenesis para que la haga con sus agentes",
+                    "No necesitas hacer nada; te aviso cuando haya avance"
+                )
+                enviar(tarjeta)
                 continue
             if p.get("estado") == "esperando_sesion" and not sesion_viva():
                 continue
@@ -1325,10 +1330,10 @@ def mantener_sesion() -> None:
                 fallos_consecutivos = 0
                 marca = {"viva": True, "comprobada": datetime.datetime.now().isoformat(timespec="minutes")}
                 
-                # Si estaba declarada caducada y ahora vuelve, avisar una sola vez
+                # Si estaba declarada caducada y ahora vuelve, avisar una sola vez (al Mando, técnico)
                 if sesion_declarada_caducada:
                     receta = receta_usada or "refresh"
-                    decir(f"NotebookLM vuelve a estar viva ✓ (reparada por {receta})")
+                    tecnico("Sesión restaurada", f"NotebookLM vuelve a estar viva (reparada por {receta})")
                     sesion_declarada_caducada = False
                     receta_usada = None
                     hay_trabajo.set()

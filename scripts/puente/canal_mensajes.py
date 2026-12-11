@@ -395,6 +395,20 @@ def _registrar_tecnico(texto: str) -> None:
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {texto}\n")
 
 
+def tecnico(titulo: str, detalle: str, accion: str = "") -> Optional[dict[str, Any]]:
+    """Envía un aviso técnico al canal Mando (no al chat de diseño).
+    
+    Para: Mac 401/sin respuesta, sesiones caducadas, reintentos, colas, reinicios, accesos.
+    No llega al chat de diseño salvo bloqueo > 24h (eso usa no_pude).
+    """
+    lineas = [f"⚙️ <b>{_para_html(titulo)}</b>", _para_html(detalle)]
+    if accion:
+        lineas.append(_para_html(accion))
+    tarjeta = Tarjeta(texto=_cortar("\n".join(lineas), LIMITE_TEXTO))
+    mando_chat = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CHAT)
+    return enviar(tarjeta, chat_id=mando_chat)
+
+
 __all__ = [
     "Tarjeta",
     "caso_nuevo",
@@ -405,6 +419,7 @@ __all__ = [
     "no_pude",
     "resumen_dia",
     "respuesta",
+    "tecnico",
     "enviar",
     "editar",
     "foto",

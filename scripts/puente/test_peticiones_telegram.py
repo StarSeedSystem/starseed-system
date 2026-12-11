@@ -1681,19 +1681,24 @@ def test_refresco_verificado_guarda_solo_tres_copias_buenas(tmp_path, monkeypatc
 
 
 def test_al_volver_avisa_una_sola_linea_con_la_receta(tmp_path, monkeypatch):
-    """Tras 3 fallos y la reparación, al volver se avisa una sola línea con la receta."""
+    """Tras 3 fallos y la reparación, al volver se avisa una sola línea con la receta (al Mando, técnico)."""
     _crear_storage_state(tmp_path)
     sanador = MagicMock()
     sanador.reparar = MagicMock(return_value="restaurar storage_state.buena-3")
+    avisos_tecnico = []
+    def capture_tecnico(titulo, detalle, accion=""):
+        avisos_tecnico.append((titulo, detalle, accion))
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        _, avisos, _ = _correr_keepalive(
+        monkeypatch.setattr(mod, "tecnico", capture_tecnico)
+        _correr_keepalive(
             tmp_path, monkeypatch,
             [mod.SesionCaducada("expired")] * 3 + [(0, "ok", "")],
         )
-    assert len(avisos) == 1
-    assert avisos[0].startswith("NotebookLM vuelve a estar viva ✓")
-    assert "restaurar storage_state.buena-3" in avisos[0]
-
+    assert len(avisos_tecnico) == 1
+    # tecnico recibe (titulo, detalle, accion)
+    assert avisos_tecnico[0][0] == "Sesión restaurada"
+    assert "NotebookLM vuelve a estar viva" in avisos_tecnico[0][1]
+    assert "restaurar storage_state.buena-3" in avisos_tecnico[0][1]
 
 def test_estado_explica_que_las_peticiones_esperan_en_silencio(tmp_path, monkeypatch):
     """«/estado» explica por qué esperan las peticiones, sin avisar una por una."""
@@ -2086,19 +2091,25 @@ def test_refresco_verificado_guarda_solo_tres_copias_buenas(tmp_path, monkeypatc
                       "storage_state.buena-4.json"]
 
 
-def test_al_volver_avisa_una_sola_linea_con_la_receta(tmp_path, monkeypatch):
-    """Tras 3 fallos y la reparación, al volver se avisa una sola línea con la receta."""
+def test_al_volver_avisa_una_sola_linea_con_la_receta_2(tmp_path, monkeypatch):
+    """Tras 3 fallos y la reparación, al volver se avisa una sola línea con la receta (al Mando, técnico)."""
     _crear_storage_state(tmp_path)
     sanador = MagicMock()
     sanador.reparar = MagicMock(return_value="restaurar storage_state.buena-3")
+    avisos_tecnico = []
+    def capture_tecnico(titulo, detalle, accion=""):
+        avisos_tecnico.append((titulo, detalle, accion))
     with patch.dict("sys.modules", {"sanador_sesiones": sanador}):
-        _, avisos, _ = _correr_keepalive(
+        monkeypatch.setattr(mod, "tecnico", capture_tecnico)
+        _correr_keepalive(
             tmp_path, monkeypatch,
             [mod.SesionCaducada("expired")] * 3 + [(0, "ok", "")],
         )
-    assert len(avisos) == 1
-    assert avisos[0].startswith("NotebookLM vuelve a estar viva ✓")
-    assert "restaurar storage_state.buena-3" in avisos[0]
+    assert len(avisos_tecnico) == 1
+    # tecnico recibe (titulo, detalle, accion)
+    assert avisos_tecnico[0][0] == "Sesión restaurada"
+    assert "NotebookLM vuelve a estar viva" in avisos_tecnico[0][1]
+    assert "restaurar storage_state.buena-3" in avisos_tecnico[0][1]
 
 
 def test_estado_explica_que_las_peticiones_esperan_en_silencio(tmp_path, monkeypatch):

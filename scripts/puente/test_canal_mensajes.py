@@ -23,6 +23,7 @@ from canal_mensajes import (
     no_pude,
     resumen_dia,
     respuesta,
+    tecnico,
     enviar,
     editar,
     foto,
@@ -243,6 +244,99 @@ class TestEnrutadoTecnico:
             # tg se llama con (metodo, payload) donde payload es el segundo argumento posicional
             payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
             assert payload["chat_id"] == "654321"
+
+
+class TestTecnicoAlertas:
+    """Pruebas de la función tecnico() para avisos técnicos explícitos al Mando (CAN1130G)."""
+
+    def test_tecnico_crea_tarjeta_correcta(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 40}}
+            t = tecnico("Mac 401", "La puerta contestó 401", "Reintentando en 5 min")
+            assert isinstance(t, dict)
+            assert "message_id" in t
+
+    def test_tecnico_va_a_mando_chat(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 42}}
+            r = tecnico("Sesión caducada", "NotebookLM sesión expirada", "Sanador activado")
+            assert r is not None
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert payload["chat_id"] == "654321"  # TELEGRAM_MANDO_CHAT_ID
+            assert "⚙️ <b>Sesión caducada</b>" in payload["text"]
+            assert "NotebookLM sesión expirada" in payload["text"]
+            assert "Sanador activado" in payload["text"]
+
+    def test_tecnico_sin_accion(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 43}}
+            r = tecnico("Cola vacía", "No hay tareas pendientes")
+            assert r is not None
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert payload["chat_id"] == "654321"
+            assert "⚙️ <b>Cola vacía</b>" in payload["text"]
+            assert "No hay tareas pendientes" in payload["text"]
+            # No debe tener línea de acción
+            assert "Sanador" not in payload["text"]
+
+    def test_tecnico_limite_600_chars(self):
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 44}}
+            detalle = "x" * 1000
+            r = tecnico("Título largo", detalle)
+            assert r is not None
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert len(payload["text"]) <= 600
+            assert payload["text"].endswith("…")
+
+    def test_tecnico_no_va_a_chat_diseno(self):
+        """Los avisos técnicos NO deben ir al chat de diseño (TELEGRAM_SINTESIS_CHAT_ID)."""
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 45}}
+            tecnico("Reinicio Mac", "Mac reiniciada por Oracle")
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            assert payload["chat_id"] == "654321"  # Mando
+            assert payload["chat_id"] != "123456"  # NO diseño
+
+
+class TestBloqueo24h:
+    """Pruebas de aviso único de caso bloqueado > 24h en chat de diseño (CAN1130G §10.5)."""
+
+    def test_no_pude_plantilla_bloqueo(self):
+        """El aviso de bloqueo > 24h usa plantilla ⚠️ no_pude en chat de diseño."""
+        t = no_pude(
+            "Petición bloqueada 24 h",
+            "Se pasó a la dirección de MetaGenesis para que la haga con sus agentes",
+            "No necesitas hacer nada; te aviso cuando haya avance"
+        )
+        assert "⚠️ <b>Petición bloqueada 24 h</b>" in t.texto
+        assert "Se pasó a la dirección de MetaGenesis" in t.texto
+        assert "No necesitas hacer nada" in t.texto
+        assert t.inline_keyboard is not None
+        assert t.inline_keyboard[0][0]["callback_data"] == "reintentar"
+        assert t.inline_keyboard[0][1]["callback_data"] == "pausar"
+
+    def test_bloqueo_24h_va_a_chat_diseno_no_mando(self):
+        """El aviso de bloqueo > 24h va al chat de diseño (no a Mando)."""
+        with patch("canal_mensajes.tg") as mock_tg, \
+             patch("canal_mensajes.CHAT", "123456"), \
+             patch("canal_mensajes.TOKEN", "test_token"):
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 50}}
+            t = no_pude(
+                "Petición bloqueada 24 h",
+                "Se pasó a la dirección",
+                "No necesitas hacer nada"
+            )
+            enviar(t)
+            call_args = mock_tg.call_args
+            payload = call_args[0][1] if len(call_args[0]) > 1 else call_args[1]
+            # Debe ir al chat de diseño (SINTESIS), no a Mando
+            assert payload["chat_id"] == "123456"  # TELEGRAM_SINTESIS_CHAT_ID
+            assert payload["chat_id"] != "654321"  # NO Mando
 
 
 class TestEditarYFoto:
