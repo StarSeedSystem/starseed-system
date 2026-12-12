@@ -119,7 +119,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: { "sin-emparejar": "Sin emparejar" },
         }));
 
-        const { default: ChatDirectorMod } = await import("../chat-director");
+        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
         render(<ChatDirectorMod />);
 
         await waitFor(() => expect(screen.getByText("Desde espejo")).toBeInTheDocument());
@@ -149,7 +149,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: {},
         }));
 
-        const { default: ChatDirectorMod } = await import("../chat-director");
+        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
         render(<ChatDirectorMod />);
 
         await waitFor(() => expect(screen.getByText("Desde Mac")).toBeInTheDocument());
@@ -170,7 +170,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: {},
         }));
 
-        const { default: ChatDirectorMod } = await import("../chat-director");
+        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
         render(<ChatDirectorMod />);
 
         const aviso = await screen.findByRole("status");
@@ -205,7 +205,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
             TEXTOS_SIN_RED: { "sin-emparejar": "Sin emparejar" },
         }));
 
-        const { default: ChatDirectorMod } = await import("../chat-director");
+        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
         render(<ChatDirectorMod />);
 
         await waitFor(() => expect(screen.getByLabelText("Mensaje a la dirección")).toBeInTheDocument());

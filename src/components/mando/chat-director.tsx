@@ -224,9 +224,6 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             // Si la Mac responde, limpiamos espejo y guardamos latido.
             setEspejoMensajes([]);
             setEspejoFallo(null);
-<<<<<<< HEAD
-            const latido = datos.latido?.t;
-=======
             const latido = datos.latido?.t;
             if (latido) setUltimoLatidoMac(latido);
         } catch (err) {
