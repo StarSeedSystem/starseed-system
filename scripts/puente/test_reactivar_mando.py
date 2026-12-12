@@ -151,6 +151,42 @@ class NoInsistir(unittest.TestCase):
                 self.assertEqual(R._leer_relanzos(), {"a": [99_990.0]})  # solo lo reciente
 
 
+class KickstartColgado(unittest.TestCase):
+    """(auto-d356897f) El 12-12 `launchctl kickstart -k gui/501/com.starseed.genesis-chats` se colgó 30 s y
+    `subprocess.TimeoutExpired` abortó la pasada entera: la pieza 'servicios' falló dos veces seguidas."""
+
+    LISTA = "PID\tStatus\tLabel\n-\t-15\tcom.starseed.genesis-chats\n-\t-15\tcom.starseed.mando\n"
+
+    def test_correr_absorbe_el_tiempo_agotado(self):
+        from unittest import mock
+        with mock.patch.object(R.subprocess, "run",
+                               side_effect=subprocess.TimeoutExpired(["launchctl", "kickstart"], 30)):
+            r = R._correr(["launchctl", "kickstart", "-k", "gui/501/com.starseed.genesis-chats"])
+        self.assertEqual(r.returncode, 124)
+        self.assertIn("tiempo agotado", r.stderr)
+
+    def test_un_kickstart_colgado_no_para_a_los_demas_servicios(self):
+        plists = {"com.starseed.genesis-chats": {"KeepAlive": True, "RunAtLoad": True},
+                  "com.starseed.mando": {"KeepAlive": True, "RunAtLoad": True}}
+        ordenes = []
+
+        def correr(orden, tope_s=30):
+            ordenes.append(orden)
+            if orden[:2] == ["launchctl", "list"]:
+                return Hecho(out=self.LISTA)
+            if orden[-1].endswith("/com.starseed.genesis-chats"):
+                raise subprocess.TimeoutExpired(orden, 30)
+            return Hecho()
+
+        r = R.paso_servicios(correr=correr, plists_fn=lambda: plists, historial={}, ahora=1_000_000.0)
+        kicks = [o[-1].rsplit("/", 1)[-1] for o in ordenes if o[:2] == ["launchctl", "kickstart"]]
+        self.assertEqual(kicks, ["com.starseed.genesis-chats", "com.starseed.mando"])
+        self.assertIn("genesis-chats", r["detalle"])
+        self.assertIn("tiempo agotado", r["detalle"])
+        self.assertIn("relanzados: mando", r["detalle"])
+        self.assertEqual(r["estado"], "fallo")
+
+
 class Reactivar(unittest.TestCase):
     def test_un_paso_que_lanza_no_para_a_los_demas_y_se_publica(self):
         guardados, publicados = [], []

@@ -154,7 +154,24 @@ def parsear_launchctl(texto):
 # ── la máquina ──────────────────────────────────────────────────────────────────
 
 def _correr(orden, tope_s=30):
-    return subprocess.run(orden, capture_output=True, text=True, timeout=tope_s)
+    """Nunca lanza. `launchctl kickstart -k` puede quedarse esperando a un proceso que no muere (un agente
+    colgado); si se agota el tiempo se devuelve el fallo como resultado para que el paso siga con los demás
+    servicios en vez de abortar la pasada entera (el 12-12 `genesis-chats` tumbó la vigilancia de servicios)."""
+    try:
+        return subprocess.run(orden, capture_output=True, text=True, timeout=tope_s)
+    except subprocess.TimeoutExpired:
+        detalle = "tiempo agotado (%ds): %s" % (tope_s, " ".join(str(x) for x in orden))
+        return subprocess.CompletedProcess(orden, 124, "", detalle)
+
+
+def _relanzar(correr, orden):
+    """Un `kickstart` que se cuelga no puede tumbar el paso: se devuelve como fallo y se sigue con el resto."""
+    try:
+        return correr(orden)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(orden, 124, "", "tiempo agotado: el kickstart no volvió")
+    except OSError as e:
+        return subprocess.CompletedProcess(orden, 1, "", "%s: %s" % (type(e).__name__, e))
 
 
 def _leer_plist(ruta):
@@ -236,7 +253,7 @@ def paso_servicios(correr=_correr, plists_fn=_plists, historial=None, ahora=None
                               % (corto, len(relanzos_recientes(historial, etiqueta, ahora)),
                                  VENTANA_RELANZOS_S // 3600, salida))
                 continue
-            r = correr(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
+            r = _relanzar(correr, ["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
             historial[etiqueta] = relanzos_recientes(historial, etiqueta, ahora) + [ahora]
             (relanzados if r.returncode == 0 else mal).append(
                 corto if r.returncode == 0 else "%s (%s)" % (corto, (r.stderr or "").strip()[:80]))
