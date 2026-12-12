@@ -248,6 +248,7 @@ class TestTurno(_Aislado, unittest.TestCase):
     def test_fantasma_reabre(self):
         foto = foto_base(
             fantasmas=1,
+            fantasmas_ids=["T1"],
             en_curso=["T1"],
             en_curso_con_latido=0,
             listas=[],
