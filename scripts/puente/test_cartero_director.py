@@ -493,6 +493,22 @@ class TestMismosPermisosEnTodosLosMotores(unittest.TestCase):
         self.assertLessEqual(set(permitidas), servidor)
         self.assertNotIn("produccion_reanudar", permitidas)
 
+    def test_faltas_de_permisos_detecta_la_cuarentena_1206(self):
+        """DIR1121C · la guardia vive en el código: `faltas_de_permisos` dice qué rompe una lista recortada."""
+        import mcp_director as M
+
+        md = C.motores_director
+        servidor = M.nombres_herramientas()
+        self.assertEqual(md.faltas_de_permisos(md.MCP_DIRECTOR_PERMITIDAS, servidor), [])
+        recortada = tuple(n for n in md.MCP_DIRECTOR_PERMITIDAS if n not in md.PERMISOS_IRRENUNCIABLES)
+        faltas = md.faltas_de_permisos(recortada, servidor)
+        self.assertEqual(len(faltas), 2)
+        self.assertTrue(any("produccion_pausar" in f for f in faltas))
+        self.assertTrue(any("metagenesis_orden" in f for f in faltas))
+        # Abrir `produccion_reanudar` o un permiso que el servidor no tiene también es falta.
+        self.assertTrue(md.faltas_de_permisos(md.MCP_DIRECTOR_PERMITIDAS + ("produccion_reanudar",), servidor))
+        self.assertTrue(md.faltas_de_permisos(md.MCP_DIRECTOR_PERMITIDAS + ("inventada",), servidor))
+
     def test_hermes_lleva_la_ficha_en_el_prompt(self):
         orden = C.motores_director.orden_hermes("hola", con_permisos=True)
         prompt = orden[orden.index("-z") + 1]

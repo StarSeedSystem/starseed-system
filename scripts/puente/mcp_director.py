@@ -278,6 +278,12 @@ HERRAMIENTAS = [
 ]
 
 
+def nombres_herramientas() -> frozenset:
+    """PURA (DIR1121C). Nombres de las herramientas que expone el servidor. Con
+    `motores_director.faltas_de_permisos` comprueba que los permisos de la dirección existen aquí."""
+    return frozenset(h["name"] for h in HERRAMIENTAS)
+
+
 def _error(ident, codigo, mensaje):
     err = {"code": codigo, "message": mensaje}
     return {"jsonrpc": "2.0", "id": ident, "error": err}

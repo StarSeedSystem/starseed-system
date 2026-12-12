@@ -107,6 +107,32 @@ MCP_DIRECTOR_PERMITIDAS = (
     "produccion_vetar", "produccion_pausar", "metagenesis_orden",
 )
 
+#: (DIR1121C, 2026-12-12) Permisos que ninguna limpieza puede quitar. La cuarentena 20261206-033651 los
+#: quitaba («solo 8 permisos») y se descartó: `metagenesis_orden` es la puerta común de los tres canales
+#: (ACC1121D) y frenar la publicación (`produccion_pausar`) es de la dirección.
+PERMISOS_IRRENUNCIABLES = ("produccion_pausar", "metagenesis_orden")
+
+#: Permisos que la dirección nunca recibe: quitar un freno de publicación es de Alex.
+PERMISOS_VETADOS = ("produccion_reanudar",)
+
+
+def faltas_de_permisos(permitidas, servidor) -> list:
+    """PURA (DIR1121C). Lista legible de lo que rompe `permitidas` frente a las herramientas del
+    servidor MCP (`servidor`: nombres). Vacía = coherente. Sirve de guardia antes de recortar permisos."""
+    permitidas = tuple(permitidas)
+    servidor = set(servidor)
+    faltas = []
+    for nombre in PERMISOS_IRRENUNCIABLES:
+        if nombre not in permitidas:
+            faltas.append("falta el permiso irrenunciable %s" % nombre)
+    for nombre in PERMISOS_VETADOS:
+        if nombre in permitidas:
+            faltas.append("permiso vetado a la dirección: %s" % nombre)
+    for nombre in permitidas:
+        if nombre not in servidor:
+            faltas.append("el servidor MCP no tiene la herramienta %s" % nombre)
+    return faltas
+
 #: Órdenes de MetaGenesis que la dirección puede ejecutar (prefijos exactos; lista CERRADA). Son las herramientas
 #: propias del proyecto, con sus puertas y cerrojos dentro: canales, capacidad, nube, pruebas, relevo y lectura de git.
 ORDENES_METAGENESIS = (
