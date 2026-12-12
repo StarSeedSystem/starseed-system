@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261212",
+ "tareas": [
+  {
+   "id": "MGX1212G",
+   "ola": "MGX1212",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "src/app/api/mando/latido/route.ts",
+    "src/components/mando/metagenesis-remoto.tsx",
+    "src/components/mando/__tests__/metagenesis-remoto-relevo.test.tsx"
+   ],
+   "titulo": "«La Mac está apagada o sin túnel»: el latido responde en menos de un segundo y, sin la Mac, contesta el A1",
+   "prompt": "CONTEXTO (Maggasukha, 12-12): «MetaGenesis debería facilitar el trabajo de los canales de producción, no todo el trabajo debería ser para arreglar MetaGenesis». Cada canal (Principal, General, Audiovisual y diseño, Contactos y difusión) es un espacio de trabajo completo: su chat, sus carpetas y archivos abribles y editables ahí mismo con las mismas funciones de la Biblioteca de StarSeed OS, la información de cada carpeta y archivo (en qué medios, cerebros y capas está sincronizado, como en la Maggabox), las memorias y recuerdos de sus directores y agentes por niveles de prioridad, las carpetas que usa cada parte y el propio código del programa, como un IDE profesional. Contrato: architecture/canales-carpetas-ide-1212.md (lo escribe MGX1212A; si aún no existe, sigue este texto).\nMedido el 12-12: /api/mando/latido tardó 31 s (17 KB) con la Mac encendida, la sonda remota se rinde y la web dice «la Mac está apagada o sin túnel». El latido debe ser constante y mínimo (sin leer chats ni medidores: solo hora, build y quién dirige, desde caché). Y `MetaGenesisRemoto`, si la Mac no contesta, debe probar el servidor siempre encendido (el espejo del A1 que ya sirve los chats de dirección) y decir «la Mac no contesta; sigues con el servidor siempre encendido» en vez de un callejón sin salida. Pruebas con fetch inyectado: Mac lenta, Mac caída con A1 vivo, los dos caídos.\nREGLAS: ≤3 archivos y ≤120 líneas por archivo nuevo; textos en español llano, «Genesis/MetaGenesis», nunca «Mando»; nada de `node:*` en código de cliente (lo de servidor en rutas /api o archivos solo de servidor); las pruebas no tocan red, disco real del hogar, Telegram, Hermes ni Supabase; no escribas fuera de tu worktree; no debilites pruebas."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1212-133224.json": [
+   "MGX1212G"
+  ]
+ }
+}
