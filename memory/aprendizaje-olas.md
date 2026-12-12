@@ -8366,3 +8366,23 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENC12091759-00-pe-FIN-e40` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin.json
 - `ENC12091759-00-pe-CRI2-e41` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-cri2.json
 - `ENC12091759-00-pe-FIN2-e42` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin2.json
+
+## 2026-12-12 22:40 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** Cloudroom es una parte importante para los contenedores de los agentes de MetaGenesis… no se está aprovechando como debería y los directores lo están ignorando y no lo están usando correctamente, integrando, conectando y sincronizando todas sus funciones y herramientas con MetaGenesis
+
+**Resultado.** 0 de 8 integradas. 8 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 8 tareas se fueron por lo mismo — no escribió nada (CLR1205Cb, EDI1205Bss, DIR1212K, DIR1212M, DIR1212N, DIR1212G). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 8 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CLR1205Cb` — no escribió nada
+- `EDI1205Bss` — no escribió nada
+- `DIR1212K` — no escribió nada
+- `DIR1212M` — no escribió nada
+- `DIR1212N` — no escribió nada
+- `DIR1212G` — no escribió nada
+- `DIR1212F` — no escribió nada
+- `DIR1212I` — no escribió nada
