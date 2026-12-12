@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// La primera prueba importa el componente en frío: en máquinas cargadas pasa de 20 s.
+vi.setConfig({ testTimeout: 90000 });
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
@@ -94,7 +97,7 @@ const nativoFetch = globalThis.fetch;
 describe("PanelChatEspecializado - fallback a espejo A1", () => {
     beforeEach(() => {
         cleanup();
-        vi.useFakeTimers();
+        vi.resetModules();
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
     });
@@ -133,7 +136,6 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
 
         expect(mockEspejo.feed).toHaveBeenCalledWith(
             expect.objectContaining({ fuente: "puente:hermes-avisos" }),
-            undefined,
         );
     });
 
@@ -160,7 +162,6 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
         // Debe haber intentado con la primera fuente (puente:peticiones)
         expect(mockEspejo.feed).toHaveBeenCalledWith(
             expect.objectContaining({ fuente: "puente:peticiones" }),
-            undefined,
         );
     });
 

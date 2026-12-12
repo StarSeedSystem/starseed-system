@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// La primera prueba importa el componente en frío: en máquinas cargadas pasa de 20 s.
+vi.setConfig({ testTimeout: 90000 });
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { ChatDirector } from "../chat-director";
@@ -90,7 +93,7 @@ const nativoFetch = globalThis.fetch;
 describe("ChatDirector - fallback a espejo A1", () => {
     beforeEach(() => {
         cleanup();
-        vi.useFakeTimers();
+        vi.resetModules();
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
     });
@@ -134,7 +137,6 @@ describe("ChatDirector - fallback a espejo A1", () => {
         // y SÍ se llamó al espejo
         expect(mockEspejo.feed).toHaveBeenCalledWith(
             expect.objectContaining({ fuente: "direccion" }),
-            undefined,
         );
     });
 

@@ -9,7 +9,7 @@ import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
 import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
 import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
-import { fuentePrincipal, registrosEspejoAMensajesHilo, avisoEspejo, avisoDosMedios } from "@/lib/mando/canal-por-espejo";
+import { fuentePrincipal, fuentesDelCanal, MAX_VISTOS_CANAL, registrosEspejoAMensajesHilo, avisoEspejo, avisoDosMedios } from "@/lib/mando/canal-por-espejo";
 import type { FuenteEntrada } from "@/lib/chats-genesis/tipos";
 import { crearClienteChatsGenesis, type ClienteChatsGenesis, type RespuestaFeed, TEXTOS_SIN_RED } from "@/lib/chats-genesis/puerta-chats";
 
@@ -115,10 +115,18 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             // Mac no responde: intentamos el espejo del A1
             setError(err instanceof Error ? err.message : "No se pudo leer el canal");
             try {
-                const fuente = fuentePrincipal(canal);
-                const resp = await clienteEspejoRef.current!.feed({ fuente, limite: 100 });
+                // Se leen todas las fuentes del canal; si alguna responde, se funden sus mensajes.
+                const lecturas = await Promise.all(
+                    fuentesDelCanal(canal).map((fuente) =>
+                        clienteEspejoRef.current!.feed({ fuente, limite: 100 }),
+                    ),
+                );
+                const buenas = lecturas.filter((r) => r.ok);
+                const resp = buenas.length > 0
+                    ? { ...buenas[0], registros: buenas.flatMap((r) => (r.ok ? r.registros : [])) }
+                    : lecturas[lecturas.length - 1];
                 if (resp.ok) {
-                    const convertidos = registrosEspejoAMensajesHilo(resp.registros);
+                    const convertidos = registrosEspejoAMensajesHilo(resp.registros).slice(-MAX_VISTOS_CANAL);
                     setEspejoMensajes(convertidos);
                     setEspejoCargado(true);
                     setEspejoFallo(null);
@@ -126,7 +134,8 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                         setUltimoLatidoA1(resp.latido.t);
                         ultimoLatidoA1Ref.current = resp.latido.t;
                     }
-                    setAviso(avisoEspejo(ultimoLatidoMacRef.current));
+                    // Sin latido de la Mac, vale el último que el espejo del A1 trae.
+                    setAviso(avisoEspejo(ultimoLatidoMacRef.current ?? resp.latido?.t ?? null));
                 } else {
                     setEspejoFallo(resp.error);
                     setAviso(avisoDosMedios(ultimoLatidoMacRef.current, ultimoLatidoA1Ref.current));
@@ -243,12 +252,12 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                         ) : null}
                         <span
                             className={`rounded-full border px-2 py-0.5 text-[10px] ${
-                                datos?.vinculo.sincronizado
+                                datos?.vinculo?.sincronizado
                                     ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-200"
                                     : "border-amber-400/30 bg-amber-500/15 text-amber-200"
                             }`}
                         >
-                            {datos?.vinculo.sincronizado
+                            {datos?.vinculo?.sincronizado
                                 ? `Hermes sincronizado (${datos.vinculo.hermesSesion?.slice(0, 12)}…)`
                                 : "Sesión Hermes enlazándose"}
                         </span>

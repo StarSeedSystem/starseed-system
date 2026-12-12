@@ -42,6 +42,9 @@ import {
 } from "@/lib/mando/canales-especializados";
 import {
     fuentePrincipal,
+    fuenteEspejoParaLectura,
+    registrosEspejoAMensajesDirector,
+    MAX_VISTOS_CANAL,
     espejoAMensajes,
     avisoEspejo,
     avisoDosMedios,
@@ -196,6 +199,14 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
     // Cliente del espejo (se crea una vez).
     const clienteEspejoRef = useRef<ClienteChatsGenesis | null>(null);
     if (!clienteEspejoRef.current) clienteEspejoRef.current = crearClienteChatsGenesis();
+    // Lo que `cargar` lee del estado va en referencias: si fueran dependencias, cada lectura
+    // crearía un `cargar` nuevo y relanzaría la lectura completa en bucle.
+    const mensajesRef = useRef<MensajeDirector[]>([]);
+    const latidoMacRef = useRef<string | null>(null);
+    const latidoA1Ref = useRef<string | null>(null);
+    mensajesRef.current = mensajes;
+    latidoMacRef.current = ultimoLatidoMac;
+    latidoA1Ref.current = ultimoLatidoA1;
 
     /** Baja al último mensaje sin animación y da la lista por «pegada al final». */
     const bajarAlFinal = useCallback(() => {
@@ -231,28 +242,35 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             const esPrincipal = canalActivo === "principal";
             if (esPrincipal) {
                 try {
-                    const fuente = fuentePrincipal("principal");
+                    const fuente = fuenteEspejoParaLectura("principal");
                     const resp = await clienteEspejoRef.current!.feed({ fuente, limite: 150 });
                     if (resp.ok) {
-                        const convertidos = espejoAMensajes(resp.registros, mensajes);
+                        const convertidos = espejoAMensajes(
+                            registrosEspejoAMensajesDirector(resp.registros),
+                            mensajesRef.current,
+                        ).slice(-MAX_VISTOS_CANAL);
                         setEspejoMensajes(convertidos);
                         setEspejoCargado(true);
                         setEspejoFallo(null);
-                        if (resp.latido?.t) setUltimoLatidoA1(resp.latido.t);
-                        setAviso(avisoEspejo(ultimoLatidoMac));
+                        if (resp.latido?.t) {
+                            latidoA1Ref.current = resp.latido.t;
+                            setUltimoLatidoA1(resp.latido.t);
+                        }
+                        // Sin latido de la Mac, vale el último que el espejo del A1 trae.
+                        setAviso(avisoEspejo(latidoMacRef.current ?? resp.latido?.t ?? null));
                     } else {
                         setEspejoFallo(resp.error);
-                        setAviso(avisoDosMedios(ultimoLatidoMac, ultimoLatidoA1));
+                        setAviso(avisoDosMedios(latidoMacRef.current, latidoA1Ref.current));
                     }
                 } catch {
                     setEspejoFallo("Error de red con el A1");
-                    setAviso(avisoDosMedios(ultimoLatidoMac, ultimoLatidoA1));
+                    setAviso(avisoDosMedios(latidoMacRef.current, latidoA1Ref.current));
                 }
             } else {
                 setAviso("No se pudo leer el chat; se reintenta en unos segundos.");
             }
         }
-    }, [canalActivo, mensajes, ultimoLatidoMac, ultimoLatidoA1]);
+    }, [canalActivo]);
 
     useEffect(() => {
         const todos = [...mensajes, ...espejoMensajes];
@@ -314,6 +332,7 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
         previo?: EnvioLocal,
     ) => {
         const iniciadoEnMs = Date.now();
+        const esPrincipal = canalActivo === "principal";
         const local: EnvioLocal = {
             mensaje: previo?.mensaje ?? {
                 id: `local-${iniciadoEnMs}`,
@@ -341,7 +360,6 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             setAviso(null);
         } catch {
             // Mac falló: intentamos enviar por el espejo del A1 (solo canal principal).
-            const esPrincipal = canalActivo === "principal";
             if (esPrincipal) {
                 try {
                     const chatVisto = { id: "direccion", nombre: "Dirección principal" };
@@ -367,6 +385,8 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             } else {
                 setAviso("El mensaje no se envió; puedes reintentarlo.");
             }
+            // Nunca se pierde lo escrito: el texto vuelve al compositor.
+            setBorradorAtajo({ id: Date.now(), texto: datos.texto });
             setEnvioLocal((actual) => actual?.mensaje.id === local.mensaje.id
                 ? { ...actual, estado: "fallo" }
                 : actual);
@@ -677,7 +697,7 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                             borradorExterno={borradorAtajo}
                             onEnviar={({ texto, modelo, canales }) => {
                                 bajarAlFinal();
-                                void publicar({ accion: "decir", texto, modelo, canales });
+                                void enviarMensaje({ texto, modelo, canales });
                             }}
                         />
                     ) : (

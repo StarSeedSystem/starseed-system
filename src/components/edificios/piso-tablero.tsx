@@ -342,12 +342,13 @@ function BloqueFuente({
   const formatoInfo = FORMATOS_DISPONIBLES.find((f) => f.id === formato) || FORMATOS_DISPONIBLES[0];
   const IconoFormato = formatoInfo.icono;
 
+  const IconoMedio = ICONOS_MEDIO[definicion.medio];
   return (
     <Card className="border-white/10 bg-white/5">
       <CardHeader className="flex flex-row items-center justify-between py-3 px-4 border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/20">
-            <ICONOS_MEDIO[definicion.medio] className="h-5 w-5 text-cyan-400" />
+            <IconoMedio className="h-5 w-5 text-cyan-400" />
           </div>
           <div>
             <CardTitle className="text-sm font-semibold text-white">{definicion.nombre}</CardTitle>
