@@ -650,6 +650,15 @@ def reconstruir(huella_actual) -> dict:
     return datos
 
 
+def copia_ajena(raiz=None, propia=None) -> bool:
+    """True si RAIZ es OTRA copia de trabajo de git que la que contiene este archivo (p. ej. este código
+    corre desde el worktree de una tarea y RAIZ cae en el repo principal). Una carpeta temporal de pruebas
+    (sin `.git`) no cuenta como ajena."""
+    raiz = os.path.realpath(raiz or RAIZ)
+    propia = os.path.realpath(propia or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    return raiz != propia and os.path.exists(os.path.join(raiz, ".git"))
+
+
 def intercambiar_build() -> bool:
     """Pone el build recién hecho en el sitio del servido. Solo si hay uno nuevo.
 
@@ -659,6 +668,12 @@ def intercambiar_build() -> bool:
     quitar. La carpeta vieja se guarda como `.next-anterior` hasta el siguiente cambio:
     si el build nuevo estuviera roto, ahí está el que funcionaba.
     """
+    if copia_ajena():
+        # (DIR1212T) El 12-12 una prueba corrida desde el worktree de una tarea llamó a esto con RAIZ
+        # apuntando al repo principal y dejó a MetaGenesis sin build servido. Solo el código que corre
+        # desde la misma copia que RAIZ puede mover su `.next`.
+        print("no cambio el build: este código corre desde otra copia del repo y RAIZ es %s" % RAIZ, flush=True)
+        return False
     nuevo = os.path.join(RAIZ, DIST_BUILD)
     servido = os.path.join(RAIZ, DIST_SERVIDO)
     anterior = os.path.join(RAIZ, ".next-anterior")
