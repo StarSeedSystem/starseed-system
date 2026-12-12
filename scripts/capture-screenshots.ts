@@ -54,10 +54,13 @@ async function login(page: Page) {
   await page.waitForURL(`${BASE_URL}/dashboard`, { timeout: 15000 });
 }
 
+// La densidad de píxeles es una opción del contexto del navegador (`test.use`), no de `emulateMedia`:
+// con los tipos reales de Playwright instalados, `emulateMedia({ deviceScaleFactor })` no compila.
+test.use({ viewport: VIEWPORT, deviceScaleFactor: DEVICE_SCALE_FACTOR });
+
 for (const capture of captures) {
   test(`Capture ${capture.id}-${capture.name}`, async ({ page }: { page: Page }) => {
     await page.setViewportSize(VIEWPORT);
-    await page.emulateMedia({ deviceScaleFactor: DEVICE_SCALE_FACTOR });
     
     await login(page);
     
