@@ -85,6 +85,72 @@ class Servicios(unittest.TestCase):
         self.assertIn("astraura: no está cargado", r["detalle"])
 
 
+class NoInsistir(unittest.TestCase):
+    """(DIR1212X) El 12-12: `flujo` (periódico) salía como caído y se relanzaba en cada revisión, y un agente
+    de una sola ejecución que moría a los 4 s se relanzaba cada 3-5 min reiniciando el gateway de Hermes."""
+    FLUJO = {"KeepAlive": {"SuccessfulExit": False}, "RunAtLoad": True, "StartInterval": 300}
+    DE_UNA_VEZ = {"RunAtLoad": True}
+    LISTA = "PID\tStatus\tLabel\n-\t0\tcom.starseed.flujo\n-\t1\tcom.starseed.reparacion-canal-hermes\n"
+
+    def correr(self, ordenes):
+        def _c(orden, tope_s=30):
+            ordenes.append(orden)
+            return Hecho(out=self.LISTA) if orden[:2] == ["launchctl", "list"] else Hecho()
+        return _c
+
+    def test_periodico_con_keepalive_solo_si_falla_no_es_siempre_vivo(self):
+        self.assertTrue(R.solo_si_falla(self.FLUJO))
+        self.assertFalse(R.solo_si_falla({"KeepAlive": True}))
+        self.assertFalse(R.es_persistente(self.FLUJO))
+        self.assertEqual(R.decidir_servicio("com.starseed.flujo", True, None, 0, self.FLUJO)[0], "ok")
+        self.assertEqual(R.decidir_servicio("com.starseed.flujo", True, None, 1, self.FLUJO)[0], "avisar")
+        # Sin intervalo sigue siendo un servicio de larga vida (com.starseed.nube): si no corre, se relanza.
+        self.assertTrue(R.es_persistente({"KeepAlive": {"SuccessfulExit": False}, "RunAtLoad": True}))
+        # Con intervalo y KeepAlive pleno, siempre vivo como antes.
+        self.assertTrue(R.es_persistente({"KeepAlive": True, "StartInterval": 300}))
+
+    def test_insistir_cuenta_solo_lo_reciente(self):
+        ahora = 1_000_000.0
+        self.assertTrue(R.insistir({}, "x", ahora))
+        self.assertTrue(R.insistir({"x": [ahora - 60, ahora - 120]}, "x", ahora))
+        self.assertFalse(R.insistir({"x": [ahora - 60, ahora - 120, ahora - 180]}, "x", ahora))
+        viejo = ahora - R.VENTANA_RELANZOS_S - 1
+        self.assertTrue(R.insistir({"x": [viejo, viejo, viejo, ahora - 60]}, "x", ahora))
+        self.assertTrue(R.insistir({"x": "basura", "y": [ahora] * 9}, "x", ahora))
+        self.assertEqual(R.relanzos_recientes({"x": [True, None, "a", ahora - 5]}, "x", ahora), [ahora - 5])
+
+    def test_flujo_no_se_relanza_y_el_que_se_cae_al_arrancar_solo_tres_veces(self):
+        plists = {"com.starseed.flujo": self.FLUJO, "com.starseed.reparacion-canal-hermes": self.DE_UNA_VEZ}
+        historial, ahora, kicks = {}, 1_000_000.0, []
+        for vuelta in range(6):  # seis revisiones seguidas, una cada 5 min
+            ordenes = []
+            r = R.paso_servicios(correr=self.correr(ordenes), plists_fn=lambda: plists,
+                                 historial=historial, ahora=ahora + vuelta * 300)
+            kicks.append([o[-1].rsplit("/", 1)[-1] for o in ordenes if o[:2] == ["launchctl", "kickstart"]])
+        self.assertEqual(kicks[:3], [["com.starseed.reparacion-canal-hermes"]] * 3)
+        self.assertEqual(kicks[3:], [[], [], []])  # a la cuarta ya no insiste
+        self.assertNotIn("com.starseed.flujo", [k for vuelta in kicks for k in vuelta])
+        self.assertEqual(r["estado"], "aviso")
+        self.assertIn("reparacion-canal-hermes: se cae nada más arrancar (3 relanzamientos en 6 h", r["detalle"])
+        # pasada la ventana vuelve a probar
+        ordenes = []
+        R.paso_servicios(correr=self.correr(ordenes), plists_fn=lambda: plists, historial=historial,
+                         ahora=ahora + R.VENTANA_RELANZOS_S + 900)
+        self.assertEqual(len([o for o in ordenes if o[:2] == ["launchctl", "kickstart"]]), 1)
+
+    def test_las_pruebas_no_tocan_el_archivo_real(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "relanzos.json")
+            with mock.patch.object(R, "RELANZOS", ruta):
+                R.paso_servicios(correr=self.correr([]), plists_fn=lambda: {
+                    "com.starseed.reparacion-canal-hermes": self.DE_UNA_VEZ})
+                self.assertFalse(os.path.exists(ruta))  # con un `correr` de prueba no se escribe nada
+                R._guardar_relanzos({"a": [10.0, 99_990.0], "b": [5.0]}, 100_000.0)
+                self.assertEqual(R._leer_relanzos(), {"a": [99_990.0]})  # solo lo reciente
+
+
 class Reactivar(unittest.TestCase):
     def test_un_paso_que_lanza_no_para_a_los_demas_y_se_publica(self):
         guardados, publicados = [], []

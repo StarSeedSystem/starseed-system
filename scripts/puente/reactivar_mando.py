@@ -49,12 +49,40 @@ PREFIJO = "com.starseed."
 
 # ── decisiones (puras) ──────────────────────────────────────────────────────────
 
+def solo_si_falla(plist):
+    """PURA (DIR1212X). ¿`KeepAlive` es «solo si sale mal» (`{SuccessfulExit: false}`)? launchd no lo
+    relanza cuando sale con 0: con intervalo o calendario es un servicio PERIÓDICO, no uno siempre vivo."""
+    keep = plist.get("KeepAlive") if isinstance(plist, dict) else None
+    return isinstance(keep, dict) and keep == {"SuccessfulExit": False}
+
+
+#: (DIR1212X) Un servicio que se cae nada más arrancar no se relanza sin fin. El 12-12 un agente de UNA
+#: ejecución (`reparacion-canal-hermes`: RunAtLoad, sale con 1 a los 4 s) se relanzaba cada 3-5 min, y su
+#: primer paso era reiniciar el gateway de Hermes: 30 cortes del gateway en una tarde.
+RELANZOS = os.path.expanduser("~/.starseed/reactivador-relanzos.json")
+MAX_RELANZOS, VENTANA_RELANZOS_S = 3, 6 * 3600
+
+
+def relanzos_recientes(historial, etiqueta, ahora, ventana_s=VENTANA_RELANZOS_S):
+    """PURA. Los instantes en que se relanzó `etiqueta` dentro de la ventana."""
+    lista = (historial or {}).get(etiqueta) if isinstance(historial, dict) else None
+    return [t for t in (lista if isinstance(lista, list) else [])
+            if isinstance(t, (int, float)) and not isinstance(t, bool) and 0 <= ahora - t < ventana_s]
+
+
+def insistir(historial, etiqueta, ahora, maximo=MAX_RELANZOS, ventana_s=VENTANA_RELANZOS_S):
+    """PURA. ¿Se relanza otra vez? No si ya se relanzó `maximo` veces en la ventana y sigue sin correr."""
+    return len(relanzos_recientes(historial, etiqueta, ahora, ventana_s)) < maximo
+
+
 def es_persistente(plist):
     """PURA. ¿El servicio debe estar SIEMPRE vivo? (KeepAlive, o RunAtLoad sin calendario)."""
     if not isinstance(plist, dict):
         return False
     if plist.get("StartInterval") or plist.get("StartCalendarInterval"):
-        return bool(plist.get("KeepAlive"))
+        # (DIR1212X) Con intervalo y `KeepAlive: {SuccessfulExit: false}` (com.starseed.flujo) es periódico:
+        # entre pasadas no corre y eso está bien. Se relanzaba en cada revisión y salía como «caído».
+        return bool(plist.get("KeepAlive")) and not solo_si_falla(plist)
     keep = plist.get("KeepAlive")
     if keep:
         return True
@@ -162,7 +190,37 @@ def _plists():
     return datos
 
 
-def paso_servicios(correr=_correr, plists_fn=_plists):
+def _leer_relanzos(ruta=None):
+    try:
+        with open(ruta or RELANZOS, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _guardar_relanzos(historial, ahora, ruta=None):
+    """Solo lo reciente; escritura atómica. Un fallo aquí nunca tumba al reactivador."""
+    ruta = ruta or RELANZOS
+    limpio = {e: relanzos_recientes(historial, e, ahora) for e in historial}
+    limpio = {e: v for e, v in limpio.items() if v}
+    try:
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        tmp = "%s.tmp-%d" % (ruta, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(limpio, f)
+        os.replace(tmp, ruta)
+    except OSError:
+        pass
+
+
+def paso_servicios(correr=_correr, plists_fn=_plists, historial=None, ahora=None):
+    """`historial` ({etiqueta: [instantes]}) y `ahora` se inyectan en las pruebas; en la pasada real el
+    historial vive en `RELANZOS`. Con otro `correr` (pruebas) nunca se lee ni se escribe ese archivo."""
+    real = correr is _correr
+    ahora = time.time() if ahora is None else ahora
+    if historial is None:
+        historial = _leer_relanzos() if real else {}
     vivos = parsear_launchctl(correr(["launchctl", "list"]).stdout)
     uid = os.getuid()
     relanzados, avisos, mal = [], [], []
@@ -172,11 +230,20 @@ def paso_servicios(correr=_correr, plists_fn=_plists):
         accion, porque = decidir_servicio(etiqueta, cargado, pid, salida, plist)
         corto = etiqueta[len(PREFIJO):]
         if accion == "relanzar":
+            if not insistir(historial, etiqueta, ahora):
+                # (DIR1212X) Se cae nada más arrancar: relanzarlo otra vez repite el daño y no arregla nada.
+                avisos.append("%s: se cae nada más arrancar (%d relanzamientos en %d h, última salida %s): no insisto"
+                              % (corto, len(relanzos_recientes(historial, etiqueta, ahora)),
+                                 VENTANA_RELANZOS_S // 3600, salida))
+                continue
             r = correr(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
+            historial[etiqueta] = relanzos_recientes(historial, etiqueta, ahora) + [ahora]
             (relanzados if r.returncode == 0 else mal).append(
                 corto if r.returncode == 0 else "%s (%s)" % (corto, (r.stderr or "").strip()[:80]))
         elif accion == "avisar":
             avisos.append("%s: %s" % (corto, porque))
+    if real:
+        _guardar_relanzos(historial, ahora)
     if mal:
         estado = "fallo"
     elif relanzados:
