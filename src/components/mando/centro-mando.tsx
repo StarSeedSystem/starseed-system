@@ -769,6 +769,10 @@ export function CentroMando() {
     const [soloLocalMedido, setSoloLocal] = useState(false);
     // Si MetaGenesisRemoto ya comprobó que la consola responde, el aviso «no conectada» sobra.
     const consolaConectada = useConsolaConectada();
+    const consolaConectadaRef = useRef(consolaConectada);
+    useEffect(() => {
+        consolaConectadaRef.current = consolaConectada;
+    }, [consolaConectada]);
     const soloLocal = avisarSinConsola(soloLocalMedido, consolaConectada);
     // Modo lite: se activa cuando el swap supera 8 GB; oculta pestañas pesadas (Procesos, Director)
     // pero permite acceso directo vía ?pestana=.
@@ -1124,7 +1128,7 @@ export function CentroMando() {
                     resEstado.status === "fulfilled" ? resEstado.value.status : null,
                 );
                 if (decision === "sin-consola") {
-                    setSoloLocal(true);
+                    if (!consolaConectadaRef.current) setSoloLocal(true);
                     return;
                 }
                 if (decision === "sin-respuesta" || resEstado.status !== "fulfilled") {

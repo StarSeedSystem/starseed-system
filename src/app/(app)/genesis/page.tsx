@@ -13,9 +13,17 @@
  * SOP: architecture/genesis-personas-poligenesis.md
  */
 
+import { useEffect } from "react";
+import { urlConsolaMetaGenesis } from "@/components/genesis/selector-nivel";
 import { SelectorNivelGenesis } from "@/components/genesis/selector-nivel";
 
 export default function GenesisPage() {
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("pestana") || params.get("ambito")) {
+            window.location.replace(urlConsolaMetaGenesis(window.location.search));
+        }
+    }, []);
     return (
         <main className="min-h-screen px-4 py-8 md:px-8">
             <SelectorNivelGenesis />
