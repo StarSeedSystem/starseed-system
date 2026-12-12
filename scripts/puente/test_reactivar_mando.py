@@ -85,6 +85,38 @@ class Servicios(unittest.TestCase):
         self.assertIn("astraura: no está cargado", r["detalle"])
 
 
+class ServiciosQueSeCuelgan(unittest.TestCase):
+    """El cuelgue de UN `launchctl` (TimeoutExpired) no puede tumbar la pasada ni los demás servicios."""
+
+    def test_un_kickstart_que_se_cuelga_no_aborta_la_pasada(self):
+        lista = "PID\tStatus\tLabel\n82229\t0\tcom.starseed.mando\n-\t1\tcom.starseed.genesis-chats\n-\t0\tcom.starseed.vigilante\n"
+
+        def correr(orden, tope_s=30):
+            if orden[:2] == ["launchctl", "list"]:
+                return Hecho(out=lista)
+            if orden[-1].endswith("/com.starseed.genesis-chats"):
+                raise subprocess.TimeoutExpired(orden, tope_s)
+            return Hecho()
+
+        plists = {"com.starseed.mando": {"KeepAlive": True, "RunAtLoad": True},
+                  "com.starseed.genesis-chats": {"KeepAlive": True, "RunAtLoad": True},
+                  "com.starseed.vigilante": {"KeepAlive": True, "RunAtLoad": True}}
+        r = R.paso_servicios(correr=correr, plists_fn=lambda: plists)
+        self.assertEqual(r["estado"], "fallo")
+        self.assertIn("no pude relanzar", r["detalle"])
+        self.assertIn("genesis-chats", r["detalle"])
+        self.assertIn("relanzados: vigilante", r["detalle"])
+
+    def test_correr_convierte_el_tiempo_agotado_en_fallo_124(self):
+        from unittest import mock
+        with mock.patch.object(R.subprocess, "run",
+                               side_effect=subprocess.TimeoutExpired(["launchctl"], 5)):
+            r = R._correr(["launchctl", "kickstart", "-k", "gui/501/x"], tope_s=5)
+        self.assertEqual(r.returncode, 124)
+        self.assertEqual(r.stdout, "")
+        self.assertIn("5", r.stderr)
+
+
 class Reactivar(unittest.TestCase):
     def test_un_paso_que_lanza_no_para_a_los_demas_y_se_publica(self):
         guardados, publicados = [], []

@@ -1560,9 +1560,17 @@ def _reiniciar_orquestador():
 
 
 def _servicios():
-    """Los servicios com.starseed.* que deben estar siempre vivos (paso 1 del reactivador)."""
+    """Los servicios com.starseed.* que deben estar siempre vivos (paso 1 del reactivador).
+
+    `paso_servicios` ya convierte cada `TimeoutExpired` en un servicio que no se pudo relanzar, pero
+    se deja aquí otra red: un `launchctl` colgado no debe contar como fallo de la pieza «servicios»
+    ni, a la segunda pasada, encolar una reparación que se repite sola."""
     import reactivar_mando
-    return reactivar_mando.paso_servicios()
+    try:
+        return reactivar_mando.paso_servicios()
+    except subprocess.TimeoutExpired as e:
+        return {"paso": "Servicios de Genesis", "estado": "fallo",
+                "detalle": "un `launchctl` no terminó a tiempo (%s); la pasada sigue" % e}
 
 
 def _curar_parado(ahora):

@@ -126,7 +126,16 @@ def parsear_launchctl(texto):
 # ── la máquina ──────────────────────────────────────────────────────────────────
 
 def _correr(orden, tope_s=30):
-    return subprocess.run(orden, capture_output=True, text=True, timeout=tope_s)
+    """Corre una orden con tope. Si se cuelga NO se propaga: se devuelve como fallo (código 124).
+
+    `launchctl kickstart -k` puede tardar más que el tope aunque acabe funcionando (un servicio con
+    `ExitTimeOut` o `ThrottleInterval` altos, un launchd cargado). Antes, `TimeoutExpired` tumbaba el
+    paso entero de servicios y, a la segunda pasada, se encolaba una reparación por el mismo fallo
+    una y otra vez. Un cuelgue se trata como un servicio que no se pudo relanzar, y la pasada sigue."""
+    try:
+        return subprocess.run(orden, capture_output=True, text=True, timeout=tope_s)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(orden, 124, "", "no terminó en %d s" % tope_s)
 
 
 def _leer_plist(ruta):
@@ -163,7 +172,10 @@ def _plists():
 
 
 def paso_servicios(correr=_correr, plists_fn=_plists):
-    vivos = parsear_launchctl(correr(["launchctl", "list"]).stdout)
+    try:
+        vivos = parsear_launchctl(correr(["launchctl", "list"]).stdout)
+    except Exception:
+        vivos = {}
     uid = os.getuid()
     relanzados, avisos, mal = [], [], []
     for etiqueta, plist in plists_fn().items():
@@ -172,7 +184,12 @@ def paso_servicios(correr=_correr, plists_fn=_plists):
         accion, porque = decidir_servicio(etiqueta, cargado, pid, salida, plist)
         corto = etiqueta[len(PREFIJO):]
         if accion == "relanzar":
-            r = correr(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
+            try:
+                r = correr(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
+            except Exception as e:
+                # Un servicio que se cuelga (o cualquier fallo al lanzarlo) NO tumba a los demás.
+                mal.append("%s (%s: %s)" % (corto, type(e).__name__, str(e)[:60]))
+                continue
             (relanzados if r.returncode == 0 else mal).append(
                 corto if r.returncode == 0 else "%s (%s)" % (corto, (r.stderr or "").strip()[:80]))
         elif accion == "avisar":
