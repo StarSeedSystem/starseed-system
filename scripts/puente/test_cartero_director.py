@@ -477,6 +477,22 @@ class TestMismosPermisosEnTodosLosMotores(unittest.TestCase):
         self.assertIn("produccion_reanudar", ficha)
         self.assertIn("Vetado", ficha)
 
+    def test_cuarentena_1206_no_quita_frenar_ni_la_puerta_comun(self):
+        """DIR1121C · la cuarentena 20261206-033651 quitaba `produccion_pausar` y `metagenesis_orden`
+        («solo 8 permisos»). Se descartó: `metagenesis_orden` es la puerta común de los tres canales
+        (ACC1121D) y frenar la publicación es de la dirección. Esta guardia impide reaplicarlo."""
+        import mcp_director as M
+
+        permitidas = C.motores_director.MCP_DIRECTOR_PERMITIDAS
+        servidor = {h["name"] for h in M.HERRAMIENTAS}
+        for nombre in ("produccion_pausar", "metagenesis_orden"):
+            with self.subTest(herramienta=nombre):
+                self.assertIn(nombre, permitidas)
+                self.assertIn(nombre, servidor)
+        # Todo permiso de la dirección existe en el servidor y quitar el freno sigue siendo de Alex.
+        self.assertLessEqual(set(permitidas), servidor)
+        self.assertNotIn("produccion_reanudar", permitidas)
+
     def test_hermes_lleva_la_ficha_en_el_prompt(self):
         orden = C.motores_director.orden_hermes("hola", con_permisos=True)
         prompt = orden[orden.index("-z") + 1]
