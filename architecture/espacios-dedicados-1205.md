@@ -13,6 +13,44 @@ El gobernador de recursos (launchd, cada 60 s) da una vuelta:
 4. Cuando el nodo cumple, lanza; mientras dura, sigue reteniendo; al acabar suelta y el enjambre se reanuda solo.
 5. Si tras `ceder_max_min` no hubo hueco, suelta, aplaza una hora y reintenta; nunca retiene para siempre. La retención caduca sola a los 4 minutos si el gobernador muere.
 
+Estados: `pendiente` → `cediendo` → `en_curso` → `hecho` | `fallido` | `caducado` | `cancelado`.
+
+### Valores por defecto (`REQUISITOS` y `pedir` en `espacios_dedicados.py`)
+| Campo | Por defecto | Para qué |
+|---|---|---|
+| `requisitos.carga_max` | 8 | Carga de 1 minuto, en equivalente a 8 núcleos (4 en una máquina de 2 núcleos cuenta 16) |
+| `requisitos.presion_max` | 2 | Presión de memoria de macOS (1 normal, 2 aviso, 4 crítica); en Linux no se exige |
+| `requisitos.swap_max_pct` | 90 | Swap usada |
+| `requisitos.ram_libre_min_mb` | 1500 | RAM libre |
+| `requisitos.sin_procesos` | Blender | Procesos que no pueden estar abiertos |
+| `espera_min` | 15 | Minutos esperando un hueco natural antes de pedir al nodo que ceda |
+| `ceder_max_min` | 90 | Minutos que el nodo cede como máximo sin conseguir el hueco |
+| `duracion_max_min` | 90 | Minutos máximos del trabajo; al pasarse se cierra solo su grupo de procesos |
+| `reintentos` | 3 | Veces que se aplaza una hora antes de retirarse |
+
+### Por qué no se congela nada
+Congelar con SIGSTOP no libera swap, que es lo que falta, y el desatascador mata como colgado a un trabajador
+congelado. Por eso el reparto es cooperativo: solo decide qué se LANZA (`retener_arranques` en `~/.starseed/gobernador.json`).
+
+### Seguros
+- Un gobernador muerto no frena nada: el orquestador ignora un `gobernador.json` de más de 15 minutos.
+- La retención lleva caducidad (`retener_hasta`, 4 minutos) que el gobernador renueva en cada pasada. El 06-12 a las
+  00:11 la cuarentena del árbol apartó el módulo sin commit y la marca se quedó puesta: desde entonces caduca sola.
+- Un espacio a la vez por nodo; primero el más urgente, después el más antiguo.
+- Pedir dos veces el mismo trabajo da un solo espacio; con `reposo_min` no se insiste en uno que acaba de fallar.
+- El aviso al canal de diseño nunca frena el reparto.
+- **El árbol principal no admite trabajo sin commit:** la cuarentena lo aparta a `~/.starseed/cuarentena/` en unos
+  25 minutos. Todo cambio se confirma en cuanto pasa sus pruebas (este mismo documento pasó por ahí el 06-12).
+- Regla para todos: **ningún director ni agente lanza un trabajo pesado directamente; lo pide aquí.**
+
+### Lo medido el 05-12 (por qué hizo falta)
+La mesa de bocetos de #03 llevaba seis horas sin poder arrancar: 270 tareas en cola y los trabajadores siempre ocupados.
+| Nodo | Núcleos | RAM | Estado esa noche | Blender |
+|---|---|---|---|---|
+| Mac | 8 | 8 GB | Carga 6 a 22, swap 87 a 95 % | Sí |
+| Maggabox | 4 | 3,9 GB | Carga 0,1, 1,7 GB libres | Sí desde NOD1206 (ver abajo) |
+| A1 (Oracle) | 2 | 12 GB | Carga 4,8 (saturado), 2,7 GB libres | No instalado |
+
 ## Límite de uso del plan de Claude (LIM1206)
 - `equipo_claude.llamar` reconoce el aviso «You've hit your … limit · resets H:MMam», guarda la hora de reinicio en `~/.starseed/produccion/equipo-claude/limite.json` y no vuelve a llamar hasta entonces: el paso espera o va a otro motor.
 - Un espacio con requisito `"claude": true` no arranca mientras Claude descansa y NO hace ceder a su nodo por eso.
@@ -26,7 +64,9 @@ El gobernador de recursos (launchd, cada 60 s) da una vuelta:
 
 ## Pendiente
 - Que la mesa de bocetos pase a Gemini o a la flota cuando Claude descansa, en vez de esperar.
-- Panel en el Mando.
+- Panel de «Espacios» en Genesis: peticiones, estado, medida de cada nodo, pedir y cancelar.
+- Que `director-produccion.py`, `blender_trabajo.py` y `taller_multiformato_paz.py` pidan espacio antes de cada render.
+- Un orquestador arrancado antes del commit `fdf297380f` no conoce la retención y sigue lanzando un agente a la vez.
 
 Código: `scripts/puente/espacios_dedicados.py`, `gobernador-recursos.py`, `equipo_claude.py`, `mesa_previz.py`. Pruebas: `test_espacios_dedicados.py`, `test_equipo_claude.py`.
 
