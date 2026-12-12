@@ -545,21 +545,27 @@ def clasificar_error_cloudroom(error):
         return {"tipo": "otro", "motivo": "", "reintentar": False}
     
     err_str = str(error).lower()
-    
-    if "404" in err_str or "model_retired" in err_str or "not found" in err_str:
-        return {"tipo": "retirado", "motivo": "modelo retirado", "reintentar": True}
-    
-    if "410" in err_str or "end of life" in err_str or "fin de vida" in err_str:
-        return {"tipo": "retirado", "motivo": "modelo de fin de vida (410)", "reintentar": True}
-    
-    if "429" in err_str or "too many requests" in err_str or "rate limit" in err_str:
-        return {"tipo": "cupo", "motivo": "cupo agotado (429)", "reintentar": True}
-    
+
+    def http(*codigos):
+        # (CLR1201Rs) Código HTTP como palabra entera: «1500 tokens» o un id «x-4040» no son un 500 ni un 404.
+        return any(re.search(r"(?<![\w.])%s(?![\w.])" % c, err_str) for c in codigos)
+
+    # Sin clave primero: «No API key found» nunca es un modelo retirado.
     if "no api key" in err_str or "missing or malformed api key" in err_str:
         return {"tipo": "clave", "motivo": "clave de API no encontrada", "reintentar": False}
-    
+
+    if http("404") or "model_retired" in err_str or "not found" in err_str:
+        return {"tipo": "retirado", "motivo": "modelo retirado", "reintentar": True}
+
+    if http("410") or "end of life" in err_str or "fin de vida" in err_str:
+        return {"tipo": "retirado", "motivo": "modelo de fin de vida (410)", "reintentar": True}
+
+    if http("429") or "too many requests" in err_str or "rate limit" in err_str:
+        return {"tipo": "cupo", "motivo": "cupo agotado (429)", "reintentar": True}
+
     # (CLR1201Rs) HTTP 500 transitorio de `thread update`: se reintenta una vez a los 5 s.
-    if "500" in err_str or "502" in err_str or "503" in err_str:
+    # Un timeout de la CLI es del medio, no del modelo.
+    if http("500", "502", "503") or "timeoutexpired" in err_str:
         return {"tipo": "transitorio", "motivo": "error transitorio del servidor (5xx)",
                 "reintentar": True}
     return {"tipo": "otro", "motivo": str(error), "reintentar": False}
