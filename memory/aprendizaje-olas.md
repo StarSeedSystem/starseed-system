@@ -8366,3 +8366,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENC12091759-00-pe-FIN-e40` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin.json
 - `ENC12091759-00-pe-CRI2-e41` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-cri2.json
 - `ENC12091759-00-pe-FIN2-e42` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin2.json
+
+## 2026-12-12 10:26 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** No API key found for gemini
+
+**Resultado.** 0 de 4 integradas. 4 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — no escribió nada (CLR1201Rsobj-d1b, EDI1205Bss, REAPLICAR-20261206-033702-d1b, REAPLICAR-20261206-001153-d2). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 4 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CLR1201Rsobj-d1b` — no escribió nada
+- `EDI1205Bss` — no escribió nada
+- `REAPLICAR-20261206-033702-d1b` — no escribió nada
+- `REAPLICAR-20261206-001153-d2` — no escribió nada
