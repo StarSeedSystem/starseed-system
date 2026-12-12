@@ -106,13 +106,19 @@ function NodoPiso({
   const IconoFuncion = ICONOS_FUNCION[piso.funcion] || Circle;
   const colorFuncion = COLORES_FUNCION[piso.funcion] || COLORES_FUNCION.libre;
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
+    <div
       className={cn(
         "relative flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-all duration-200 motion-reduce:transition-none",
         "focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:ring-offset-2 focus:ring-offset-black",
+        "cursor-pointer",
         esSeleccionado
           ? "border-cyan-400 bg-cyan-500/10 shadow-[0_0_12px_rgba(6,182,212,0.3)]"
           : esVecino
@@ -120,6 +126,10 @@ function NodoPiso({
           : "border-white/10 bg-white/5 hover:border-white/30 hover:bg-white/10"
       )}
       style={{ minWidth: 140, maxWidth: 180 }}
+      role="button"
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={handleKeyDown}
       aria-pressed={esSeleccionado}
       aria-label={esSeleccionado ? `Piso ${piso.nombre} seleccionado` : `Seleccionar piso ${piso.nombre}`}
     >
@@ -190,7 +200,7 @@ function NodoPiso({
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
-    </button>
+    </div>
   );
 }
 
