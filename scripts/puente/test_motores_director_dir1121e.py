@@ -14,9 +14,11 @@ def _trozos(orden):
 
 
 def test_puede_usar_el_chat_director_y_frenar_la_publicacion():
+    # DIR1121C · la cuarentena 20261206-033651 quitaba `produccion_pausar` y `metagenesis_orden` («solo 8
+    # permisos»). Se descartó: frenar es de la dirección y `metagenesis_orden` es la puerta común (ACC1121D).
     permitidas, vetadas = _trozos(M.orden_claude("hola"))
     for n in ("director_leer", "director_decir", "director_bandeja", "director_responder", "produccion_estado",
-              "produccion_vetar", "produccion_pausar"):
+              "produccion_vetar", "produccion_pausar", "metagenesis_orden"):
         assert "mcp__starseed-director__" + n in permitidas
     assert "mcp__starseed-director__produccion_reanudar" not in permitidas
     assert "mcp__starseed-director__produccion_reanudar" in vetadas
