@@ -1,5 +1,7 @@
-"use server";
-
+// (DIR1212Q) Sin «use server»: este módulo exporta tipos, constantes y funciones síncronas, y un archivo de
+// Server Actions solo puede exportar funciones async: con la directiva, next build fallaba desde el 11-12
+// («Server Actions must be async functions») y MetaGenesis no se podía reconstruir. El límite de servidor es la
+// ruta /api/library/produccion.
 import type { EntityRef } from "@/lib/sync/entity-state";
 import { currentUserRef } from "@/lib/sync/entity-state";
 import { listLibrary, readLibrarySnapshot } from "./entity-library";
