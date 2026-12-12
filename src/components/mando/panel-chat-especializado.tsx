@@ -138,7 +138,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
         } finally {
             setCargando(false);
         }
-    }, [canal]);
+    }, [canal, datos?.mensajes, ultimoLatidoMac, ultimoLatidoA1]);
 
     useEffect(() => {
         setCargando(true);

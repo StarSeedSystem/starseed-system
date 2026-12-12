@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { ChatDirector } from "../chat-director";
+
+let mockEspejo: ReturnType<typeof crearMockClienteEspejo> | null = null;
+
+vi.mock("@/lib/chats-genesis/puerta-chats", () => ({
+    get crearClienteChatsGenesis() {
+        return () => mockEspejo;
+    },
+    TEXTOS_SIN_RED: { "sin-emparejar": "Sin emparejar" },
+}));
 
 /** Mock del cliente del espejo. */
 function crearMockClienteEspejo(overrides: {
@@ -90,13 +99,13 @@ const nativoFetch = globalThis.fetch;
 describe("ChatDirector - fallback a espejo A1", () => {
     beforeEach(() => {
         cleanup();
-        vi.useFakeTimers();
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
+        mockEspejo = null;
+        vi.resetModules();
     });
 
     afterEach(() => {
-        vi.useRealTimers();
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
     });
@@ -104,7 +113,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
     it("Mac caída + A1 ok → muestra mensajes del espejo y aviso", async () => {
         globalThis.fetch = mockFetchMacFalla();
 
-        const mockEspejo = crearMockClienteEspejo({
+        mockEspejo = crearMockClienteEspejo({
             feedOk: true,
             registros: [
                 { id: "md-e1", t: "2026-10-04T10:00:00Z", de: "alex", rol: "alex", tipo: "mensaje", texto: "Desde espejo", canal: "mando" },
@@ -113,14 +122,8 @@ describe("ChatDirector - fallback a espejo A1", () => {
             latidoT: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
         });
 
-        // Inyectamos el mock reemplazando el módulo (patrón de inyección manual para test)
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: { "sin-emparejar": "Sin emparejar" },
-        }));
-
-        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
-        render(<ChatDirectorMod />);
+        const { ChatDirector } = await import("../chat-director");
+        render(<ChatDirector />);
 
         await waitFor(() => expect(screen.getByText("Desde espejo")).toBeInTheDocument());
         await waitFor(() => expect(screen.getByText("Recibido")).toBeInTheDocument());
@@ -130,8 +133,6 @@ describe("ChatDirector - fallback a espejo A1", () => {
         expect(aviso).toHaveTextContent(/La Mac no responde/);
         expect(aviso).toHaveTextContent(/2 min/);
 
-        // Verifica que NO se llamó a fetch de la Mac para leer (solo falló una vez)
-        // y SÍ se llamó al espejo
         expect(mockEspejo.feed).toHaveBeenCalledWith(
             expect.objectContaining({ fuente: "direccion" }),
             undefined,
@@ -143,35 +144,25 @@ describe("ChatDirector - fallback a espejo A1", () => {
             { id: "md-1", t: "2026-10-04T10:00:00Z", de: "alex", rol: "alex", tipo: "mensaje", texto: "Desde Mac", canal: "mando" },
         ]);
 
-        const mockEspejo = crearMockClienteEspejo({ feedOk: true });
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: {},
-        }));
+        mockEspejo = crearMockClienteEspejo({ feedOk: true });
 
-        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
-        render(<ChatDirectorMod />);
+        const { ChatDirector } = await import("../chat-director");
+        render(<ChatDirector />);
 
         await waitFor(() => expect(screen.getByText("Desde Mac")).toBeInTheDocument());
 
-        // El espejo NO debe haberse llamado porque la Mac respondió ok
         expect(mockEspejo.feed).not.toHaveBeenCalled();
 
-        // No debe haber aviso de espejo
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
     it("Mac caída + A1 caída → aviso nombra ambos medios", async () => {
         globalThis.fetch = mockFetchMacFalla();
 
-        const mockEspejo = crearMockClienteEspejo({ feedOk: false });
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: {},
-        }));
+        mockEspejo = crearMockClienteEspejo({ feedOk: false });
 
-        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
-        render(<ChatDirectorMod />);
+        const { ChatDirector } = await import("../chat-director");
+        render(<ChatDirector />);
 
         const aviso = await screen.findByRole("status");
         expect(aviso).toHaveTextContent(/Ni la Mac ni el A1 responden/);
@@ -179,7 +170,7 @@ describe("ChatDirector - fallback a espejo A1", () => {
         expect(aviso).toHaveTextContent(/A1/);
     });
 
-    it("envío por Mac falla → intenta espejo y si ok no muestra error", async () => {
+it("envío por Mac falla → intenta espejo y si ok no muestra error", async () => {
         let llamadaMac = 0;
         globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = String(input);
@@ -199,30 +190,21 @@ describe("ChatDirector - fallback a espejo A1", () => {
             return { ok: true, json: async () => ({}) } as Response;
         });
 
-        const mockEspejo = crearMockClienteEspejo({ enviarOk: true });
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: { "sin-emparejar": "Sin emparejar" },
-        }));
+        mockEspejo = crearMockClienteEspejo({ enviarOk: true });
 
-        const { ChatDirector: ChatDirectorMod } = await import("../chat-director");
-        render(<ChatDirectorMod />);
+        const { ChatDirector } = await import("../chat-director");
+        render(<ChatDirector />);
 
         await waitFor(() => expect(screen.getByLabelText("Mensaje a la dirección")).toBeInTheDocument());
 
         fireEvent.change(screen.getByLabelText("Mensaje a la dirección"), { target: { value: "Test espejo" } });
         fireEvent.click(screen.getByText("Enviar", { selector: ".bg-violet-600" }));
 
-        // Espera a que se procese el envío
         await waitFor(() => expect(mockEspejo.enviar).toHaveBeenCalled());
 
-        // No debe haber aviso de error
         const aviso = screen.queryByRole("status");
         if (aviso) {
             expect(aviso).not.toHaveTextContent(/no se envió/i);
         }
     });
 });
-
-// Import fireEvent after vi.doMock setup
-import { fireEvent } from "@testing-library/react";

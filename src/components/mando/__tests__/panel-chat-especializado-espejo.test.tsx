@@ -3,6 +3,15 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
+let mockEspejo: ReturnType<typeof crearMockClienteEspejo> | null = null;
+
+vi.mock("@/lib/chats-genesis/puerta-chats", () => ({
+    get crearClienteChatsGenesis() {
+        return () => mockEspejo;
+    },
+    TEXTOS_SIN_RED: {},
+}));
+
 /** Mock del cliente del espejo. */
 function crearMockClienteEspejo(overrides: {
     feedOk?: boolean;
@@ -97,6 +106,8 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
         vi.useFakeTimers();
         globalThis.fetch = nativoFetch;
         window.localStorage.clear();
+        mockEspejo = null;
+        vi.resetModules();
     });
 
     afterEach(() => {
@@ -108,7 +119,7 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
     it("canal general: Mac caída + A1 ok → muestra mensajes del espejo y aviso", async () => {
         globalThis.fetch = mockFetchMacFalla("general");
 
-        const mockEspejo = crearMockClienteEspejo({
+        mockEspejo = crearMockClienteEspejo({
             feedOk: true,
             registros: [
                 { id: "md-e1", t: "2026-10-04T10:00:00Z", de: "alex", rol: "alex", tipo: "mensaje", texto: "Orden general", canal: "mando" },
@@ -116,13 +127,8 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
             latidoT: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
         });
 
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: {},
-        }));
-
-        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
-        render(<PanelMod canal="general" modo="completo" />);
+        const { PanelChatEspecializado } = await import("../panel-chat-especializado");
+        render(<PanelChatEspecializado canal="general" modo="completo" />);
 
         await waitFor(() => expect(screen.getByText("Orden general")).toBeInTheDocument());
 
@@ -140,24 +146,18 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
     it("canal audiovisual: Mac caída + A1 ok → usa fuente puente:peticiones", async () => {
         globalThis.fetch = mockFetchMacFalla("audiovisual");
 
-        const mockEspejo = crearMockClienteEspejo({
+        mockEspejo = crearMockClienteEspejo({
             feedOk: true,
             registros: [
                 { id: "md-e1", t: "2026-10-04T10:00:00Z", de: "alex", rol: "alex", tipo: "mensaje", texto: "Encargo video", canal: "mando" },
             ],
         });
 
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: {},
-        }));
-
-        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
-        render(<PanelMod canal="audiovisual" modo="completo" />);
+        const { PanelChatEspecializado } = await import("../panel-chat-especializado");
+        render(<PanelChatEspecializado canal="audiovisual" modo="completo" />);
 
         await waitFor(() => expect(screen.getByText("Encargo video")).toBeInTheDocument());
 
-        // Debe haber intentado con la primera fuente (puente:peticiones)
         expect(mockEspejo.feed).toHaveBeenCalledWith(
             expect.objectContaining({ fuente: "puente:peticiones" }),
             undefined,
@@ -169,14 +169,10 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
             { id: "md-1", t: 1700000000, de: "alex", rol: "alex", tipo: "mensaje", texto: "Desde Mac", canal: "mando" },
         ]);
 
-        const mockEspejo = crearMockClienteEspejo({ feedOk: true });
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: {},
-        }));
+        mockEspejo = crearMockClienteEspejo({ feedOk: true });
 
-        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
-        render(<PanelMod canal="general" modo="completo" />);
+        const { PanelChatEspecializado } = await import("../panel-chat-especializado");
+        render(<PanelChatEspecializado canal="general" modo="completo" />);
 
         await waitFor(() => expect(screen.getByText("Desde Mac")).toBeInTheDocument());
 
@@ -187,14 +183,10 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
     it("Mac caída + A1 caída → aviso nombra ambos medios", async () => {
         globalThis.fetch = mockFetchMacFalla("general");
 
-        const mockEspejo = crearMockClienteEspejo({ feedOk: false });
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: {},
-        }));
+        mockEspejo = crearMockClienteEspejo({ feedOk: false });
 
-        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
-        render(<PanelMod canal="general" modo="completo" />);
+        const { PanelChatEspecializado } = await import("../panel-chat-especializado");
+        render(<PanelChatEspecializado canal="general" modo="completo" />);
 
         const aviso = await screen.findByRole("status");
         expect(aviso).toHaveTextContent(/Ni la Mac ni el A1 responden/);
@@ -224,19 +216,15 @@ describe("PanelChatEspecializado - fallback a espejo A1", () => {
                 if (llamadaMac === 1) {
                     return { ok: false, status: 503 } as Response;
                 }
-                return { ok: true, json: async () => ({ ok: true, telegram_ok: true }) } as Response;
+                return { ok: true, json: async () => ({ ok: 1, telegram_ok: true }) } as Response;
             }
             return { ok: true, json: async () => ({}) } as Response;
         });
 
-        const mockEspejo = crearMockClienteEspejo({ enviarOk: true });
-        vi.doMock("@/lib/chats-genesis/puerta-chats", () => ({
-            crearClienteChatsGenesis: () => mockEspejo,
-            TEXTOS_SIN_RED: {},
-        }));
+        mockEspejo = crearMockClienteEspejo({ enviarOk: true });
 
-        const { PanelChatEspecializado: PanelMod } = await import("../panel-chat-especializado");
-        render(<PanelMod canal="general" modo="completo" />);
+        const { PanelChatEspecializado } = await import("../panel-chat-especializado");
+        render(<PanelChatEspecializado canal="general" modo="completo" />);
 
         await waitFor(() => expect(screen.getByPlaceholderText(/orden operativa/i)).toBeInTheDocument());
 
