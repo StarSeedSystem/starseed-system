@@ -42,6 +42,9 @@ export default defineConfig({
     // ayudantes compartidos (`ayudas-prueba.ts`) viven allí pero no son suites.
     // `pruebas/` es una carpeta de pruebas de primer nivel pedida por algunas tareas del
     // enjambre (p. ej. CAP1001); sin este patrón `vitest` no las descubre aunque se nombren.
+    // (2026-12-12, DIR1121C) Descartada la cuarentena 20261202-061904, que cambiaba este patrón
+    // por `starseed_memory_root/pruebas/**`: esa carpeta no se versiona ni tiene pruebas, y
+    // reaplicarla dejaba sin descubrir `pruebas/layer-detector.test.ts`. No la reintroduzcas.
     include: ["src/**/*.{test,spec}.ts", "src/**/*.{test,spec}.tsx", "pruebas/**/*.{test,spec}.ts"],
     exclude: ["node_modules", ".next", "dist"],
     globals: false,
