@@ -353,3 +353,20 @@ class TestBriefRise(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TestImportaComoHermano(unittest.TestCase):
+    def test_se_importa_como_modulo_hermano_sin_el_paquete_scripts(self):
+        """(2026-12-12, SUP1212C) `director-diseno.py` corre como guion: solo scripts/puente en sys.path y sin
+        `scripts` importable. Antes moría al importar diseno_brief («No module named 'scripts'»)."""
+        import subprocess
+        import sys
+        carpeta = os.path.dirname(os.path.abspath(__file__))
+        codigo = ("import sys; sys.path[:] = [p for p in sys.path if p not in ('', '.')]; "
+                  "sys.path.insert(0, %r); import diseno_brief; print(diseno_brief.division_de.__name__)" % carpeta)
+        with tempfile.TemporaryDirectory() as fuera:
+            r = subprocess.run([sys.executable, "-c", codigo], cwd=fuera, capture_output=True, text=True, timeout=60,
+                               env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"})
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        self.assertIn("division_de", r.stdout)

@@ -10,7 +10,13 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
-from scripts.puente.roles_agente import division_de
+# (2026-12-12, SUP1212C) Como paquete (las pruebas, desde la raíz del repo) y como módulo hermano: `director-diseno.py`
+# corre como guion con scripts/puente en sys.path y sin `scripts` importable, y moría al importar en cada pasada
+# de la agenda («No module named 'scripts'», desde el 30-10); `contexto_agente._es_interfaz` caía callado a su regla.
+try:
+    from scripts.puente.roles_agente import division_de
+except ModuleNotFoundError:
+    from roles_agente import division_de
 
 EXTENSIONES_INTERFAZ = (".tsx", ".css", ".module.css", ".mdx")
 
