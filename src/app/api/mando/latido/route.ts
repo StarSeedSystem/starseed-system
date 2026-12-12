@@ -1,9 +1,9 @@
 /**
  * GET/POST /api/mando/latido (Ola 298 · LT2 · 2026-09-08)
  * ─────────────────────────────────────────────────────────────────────────────
- * GET  → { saludes, resumen, autocuracion }: la salud de cada cola (viva /
- *        huérfana / terminada / sin_latido), el titular para la cabecera del
- *        Genesis y el estado del interruptor de autocuración.
+ * GET  → { ok, hora, build, direccion }: el latido mínimo de Genesis. No lee chats ni
+ *        medidores: responde siempre al instante con la hora, el build y quién dirige
+ *        (desde caché de 30 s). Es la sonda del túnel y de la autocuración de la página.
  * POST → { accion: "revivir", cola, trabajadores? }  — relanza una cola huérfana
  *        (rechaza si está viva: dos orquestadores se pisarían).
  *        { accion: "autocuracion", activa } — enciende/apaga el interruptor
@@ -18,35 +18,59 @@
  * claves ni rutas absolutas del disco.
  */
 
+import { readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { guardianMando } from "@/lib/mando/guardian";
-import { crearLatidoLigero, cuerpoLatido } from "@/lib/mando/latido-ligero";
-import { resumen, saludDeLasColas } from "@/lib/mando/latido-orquestador";
-import { barridoAutocuracion, estadoAutocuracion, guardarAutocuracion, revivir } from "@/lib/mando/latido-servidor";
+import { barridoAutocuracion, guardarAutocuracion, revivir } from "@/lib/mando/latido-servidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIN_ALMACEN = { "Cache-Control": "no-store" };
+const VIGENCIA_DIRECCION_MS = 30_000;
 
 /**
  * (2026-12-12, medido) Con la Mac cargada esta ruta llegó a tardar 31 s y devolver 17 KB, y la
  * página de otros aparatos decía «la Mac está apagada o sin túnel» con la Mac viva. Ahora el GET
- * es de tiempo constante: responde al instante con la última foto en caché (la salud se refresca
- * por detrás, una vez cada 10 s) y recorta la lista de colas para que pese menos de 2 KB. Los
- * consumidores (sondas del túnel, autocuración de la página) solo miran el código de estado.
+ * es de tiempo constante: solo hora, build y quién dirige, sin leer chats ni medidores. La
+ * dirección se recuerda 30 s; con la sonda del túnel y la autocuración basta el código de estado.
  */
-const saludCompartida = crearLatidoLigero(
-    async () => {
-        const saludes = await saludDeLasColas();
-        return { saludes, resumen: resumen(saludes), autocuracion: await estadoAutocuracion() };
-    },
-    10_000,
-);
+let direccionGuardada: { at: number; valor: string } = { at: 0, valor: "claude" };
+
+/** Quién dirige, desde caché: `STARSEED_DIRECCION_MOTOR` manda; luego el archivo; «claude». */
+function quienDirige(ahora: number): string {
+    if (ahora - direccionGuardada.at < VIGENCIA_DIRECCION_MS) return direccionGuardada.valor;
+    let valor = process.env.STARSEED_DIRECCION_MOTOR?.trim() ?? "";
+    if (!valor) {
+        try {
+            const crudo = readFileSync(path.join(os.homedir(), ".starseed", "direccion-motor.json"), "utf8");
+            const guardado = JSON.parse(crudo) as { motor?: unknown };
+            if (typeof guardado.motor === "string") valor = guardado.motor.trim();
+        } catch {
+            // Sin archivo se mantiene la dirección de siempre.
+        }
+    }
+    // Solo un nombre corto («hermes», «claude»…): nada de rutas ni contenido raro del archivo.
+    const limpio = valor.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32);
+    direccionGuardada = { at: ahora, valor: limpio || "claude" };
+    return direccionGuardada.valor;
+}
 
 export async function GET(peticion: Request): Promise<Response> {
     const veto = await guardianMando(peticion);
     if (veto) return veto;
-    return Response.json(cuerpoLatido(saludCompartida(), process.env.NEXT_PUBLIC_BUILD), { headers: SIN_ALMACEN });
+    const ahora = Date.now();
+    return Response.json(
+        {
+            ok: true,
+            hora: new Date(ahora).toISOString(),
+            build: process.env.NEXT_PUBLIC_BUILD ?? null,
+            direccion: quienDirige(ahora),
+        },
+        { headers: SIN_ALMACEN },
+    );
 }
 
 export async function POST(peticion: Request): Promise<Response> {
