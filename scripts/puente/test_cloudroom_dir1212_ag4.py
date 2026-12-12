@@ -108,6 +108,42 @@ class RepoVinculado(unittest.TestCase):
         self.assertIsNone(C.repo_vinculado(None, r))
 
 
+# ── (DIR1212V) qué hilos se pueden reutilizar ──────────────────────────────────────────────────────
+class HilosReutilizables(unittest.TestCase):
+    REG = [{"tarea": "T1", "hilo": "n1", "t": 1, "final": "traida"},
+           {"tarea": "T2", "hilo": "n2", "t": 2},  # sigue abierta
+           {"tarea": "T3", "hilo": "m1", "t": 3, "final": "traida", "medio": C.MEDIO_LOCAL},
+           {"tarea": "T4", "hilo": "n4", "t": 4, "final": "parche"},
+           {"tarea": "T5", "hilo": "n5", "t": 5, "final": "parche"},
+           {"tarea": "T6", "hilo": "n6", "t": 6, "final": "parche"}]
+
+    def test_solo_los_que_abrio_el_lanzador_y_siguen_en_la_nube(self):
+        hilos = [{"id": "n1", "status": "idle"},  # nuestro, de nube y ocioso: el único que vale
+                 {"id": "n2", "status": "idle"},  # nuestro, pero con su tarea aún abierta
+                 {"id": "m1", "status": "idle"},  # nuestro, pero de una máquina propia
+                 {"id": "n4", "status": "idle", "environmentHostId": "host_x"},  # ya no está en la nube
+                 {"id": "n5", "status": "idle", "archivedAt": 123},  # archivado
+                 {"id": "n6", "status": "running"},  # trabajando
+                 {"id": "ajeno", "status": "idle"},  # no lo abrimos nosotros
+                 {"id": "hermes", "status": "idle", "providerId": "acp-hermes-agent",
+                  "environmentHostId": "host_mac", "environmentProviderId": "project-checkout"}]
+        self.assertEqual(C.hilos_idle({"threads": hilos}, self.REG), ["n1"])
+
+    def test_la_lista_medida_el_12_12_no_da_ninguno(self):
+        # 91 conversaciones de Hermes en la Mac, ociosas: antes salían las 91 como «reutilizables».
+        hilos = [{"id": "thr_%d" % i, "status": "idle", "providerId": "acp-hermes-agent", "model": None,
+                  "environmentHostId": "host_mac", "environmentProviderId": "project-checkout"} for i in range(91)]
+        self.assertEqual(C.hilos_idle(hilos, [{"tarea": "X", "hilo": "thr_otro", "t": 1, "final": "traida"}]), [])
+        self.assertEqual(C.hilos_idle(hilos, []), [])
+
+    def test_es_hilo_de_nube(self):
+        self.assertTrue(C.es_hilo_de_nube({"id": "a", "providerId": "pi", "environmentHostId": None}))
+        self.assertFalse(C.es_hilo_de_nube({"id": "a", "environmentHostId": "host_mac"}))
+        self.assertFalse(C.es_hilo_de_nube({"id": "a", "environmentProviderId": "project-checkout"}))
+        self.assertFalse(C.es_hilo_de_nube({"id": "a", "machine": "starseed-a1"}))
+        self.assertFalse(C.es_hilo_de_nube(None))
+
+
 # ── 3 y 4. lanzar de punta a punta ─────────────────────────────────────────────────────────────────
 class Lanzar(unittest.TestCase):
     def setUp(self):
@@ -161,11 +197,23 @@ class Lanzar(unittest.TestCase):
     def lanzar(self, ids, uso=None, **kw):
         return C.lanzar(ids, medio={"estado": "usable"}, ahora=AHORA, cli="room-cli", uso={} if uso is None else uso, **kw)
 
+    def nuestros(self, *hilos):
+        """(DIR1212V) Deja en el registro, ya cerrados y de un ciclo anterior, los hilos de nube que abrió el
+        lanzador: solo esos se reutilizan."""
+        with open(C.REGISTRO, "w", encoding="utf-8") as f:
+            json.dump([{"tarea": "VIEJA-%s" % h, "hilo": h, "t": AHORA - 45 * 86400, "final": "traida",
+                        "harness": "codex", "modelo": "gpt-6-luna"} for h in hilos], f)
+
+    @staticmethod
+    def de_hoy():
+        return [x for x in C.leer_registro() if not str(x["tarea"]).startswith("VIEJA-")]
+
     # tope mensual agotado -------------------------------------------------------------------------
     def test_tope_mensual_usa_primero_los_hilos_ociosos_y_no_abre_hilos_de_nube(self):
         hilos = [{"id": "i1", "status": "idle"}, {"id": "i2", "status": "completed"},
                  {"id": "e1", "status": "error"}, {"id": "w1", "status": "running"},
                  {"id": "a1", "status": "idle", "archived": True}]
+        self.nuestros("i1", "i2", "e1", "w1", "a1")
         r = self.lanzar(["A", "B"], uso={"tope_mensual_hasta": "2027-01-24"}, run=self.cli(hilos))
         self.assertEqual(r["lanzadas"], ["A", "B"])
         self.assertEqual(self.spawns(), [])  # ni un hilo de nube nuevo (ni local: bastan los ociosos)
@@ -173,7 +221,7 @@ class Lanzar(unittest.TestCase):
         self.assertEqual([o[3] for o in self.de("thread", "update")], ["i1", "i2"])
         self.assertEqual([o[3] for o in self.de("thread", "tell")], ["i1", "i2"])
         self.assertIn("TAREA NUEVA", self.de("thread", "tell")[0][4])
-        reg = C.leer_registro()
+        reg = self.de_hoy()
         self.assertEqual([(x["tarea"], x["hilo"], x["gasto"], x["reusado"]) for x in reg],
                          [("A", "i1", 0, True), ("B", "i2", 0, True)])
         self.assertEqual(r["reutilizadas"], ["A", "B"])
@@ -190,8 +238,23 @@ class Lanzar(unittest.TestCase):
         self.assertTrue(all(x["medio"] == C.MEDIO_LOCAL and x["gasto"] == 0 for x in C.leer_registro()))
         self.assertEqual(r["medio"], C.MEDIO_LOCAL)
 
+    def test_los_hilos_de_la_persona_no_se_tocan_nunca(self):
+        # (DIR1212V) Ociosos, sí, pero no los abrió el lanzador: son sus conversaciones con Hermes, Claude Code
+        # y Codex. Ni `thread update` (les cambiaría el agente) ni `thread tell` (les escribiría un encargo).
+        hilos = [{"id": "p1", "status": "idle", "providerId": "acp-hermes-agent", "environmentHostId": "host_mac",
+                  "environmentProviderId": "project-checkout"},
+                 {"id": "p2", "status": "idle", "providerId": "claude-code"},
+                 {"id": "p3", "status": "idle", "providerId": "codex", "environmentProviderId": "project-checkout"}]
+        r = self.lanzar(["A"], uso={"tope_mensual_hasta": "2027-01-24"}, run=self.cli(hilos))
+        self.assertEqual(self.de("thread", "update"), [])
+        self.assertEqual(self.de("thread", "tell"), [])
+        self.assertEqual(r["lanzadas"], ["A"])  # el trabajo sale por una máquina propia
+        self.assertEqual([self.maquina(o) for o in self.spawns()], ["starseed-maggabox"])
+        self.assertFalse(r.get("reutilizadas"))
+
     def test_tope_mensual_con_ociosos_y_propias_reparte_ociosos_primero(self):
         hilos = [{"id": "i1", "status": "idle"}]
+        self.nuestros("i1")
         r = self.lanzar(["A", "B"], uso={"tope_mensual_hasta": "2027-01-24"}, run=self.cli(hilos))
         self.assertEqual(r["lanzadas"], ["A", "B"])
         self.assertEqual(r["reutilizadas"], ["A"])
@@ -214,6 +277,7 @@ class Lanzar(unittest.TestCase):
                 return Hecho(rc=1, err="HTTP 429: You started 10 new cloud threads this month (resets 2027-02-01)")
             return Hecho(out=json.dumps({"thread": {"id": "h-%s" % o[o.index("--title") + 1][0]}}))
         hilos = [{"id": "i1", "status": "idle"}]
+        self.nuestros("i1")
         r = self.lanzar(["A", "B", "C"], run=self.cli(hilos, spawn=spawn))
         self.assertEqual(r["tope_mensual_detectado"], "2027-02-01")
         self.assertEqual(len([o for o in self.spawns() if self.maquina(o) == "cloud"]), 1)  # no insiste con la nube

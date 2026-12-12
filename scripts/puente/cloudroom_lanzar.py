@@ -361,15 +361,33 @@ def tope_mensual_vigente(uso, ahora):
     return hasta if hasta and hasta > time.strftime("%Y-%m-%d", time.localtime(ahora)) else ""
 
 
+def es_hilo_de_nube(hilo):
+    """PURA (DIR1212V): ¿el hilo vive en la nube de Cloudroom, y no en un equipo ni en la carpeta de un
+    proyecto de un equipo? Los hilos de un equipo traen `environmentHostId` (o `machine`) y los que la
+    persona abre sobre una carpeta suya, `environmentProviderId: project-checkout`."""
+    if not isinstance(hilo, dict):
+        return False
+    if str(hilo.get("machine") or hilo.get("machineId") or "cloud").lower() not in ("", "cloud"):
+        return False
+    return not hilo.get("environmentHostId") and str(hilo.get("environmentProviderId") or "") != "project-checkout"
+
+
 def hilos_idle(datos, registro):
     """PURA (AG4): ids de los hilos de la nube que se pueden reutilizar para otra tarea: ociosos
-    (`REUTILIZABLE`), sin archivar y sin tarea abierta en el registro. Orden de la lista del CLI."""
+    (`REUTILIZABLE`), sin archivar y sin tarea abierta en el registro. Orden de la lista del CLI.
+
+    (DIR1212V) SOLO los que abrió este lanzador (están en su registro, como hilo de nube) y siguen en la
+    nube. El 12-12 devolvía 95 hilos ociosos y ninguno era nuestro: eran las conversaciones de la persona
+    con Hermes, Claude Code y Codex en su Mac, y reutilizar uno es cambiarle el agente (`thread update`)
+    y escribirle un encargo (`thread tell`). Un hilo que no abrimos nosotros no se toca nunca."""
     ocupados = {str(x["hilo"]) for x in abiertos(registro)}
+    propios = {str(x["hilo"]) for x in _filas(registro) if x.get("medio") != MEDIO_LOCAL}
     salida = []
     for hid, h in hilos_por_id(datos).items():
         estado = str(h.get("status") or h.get("state") or "").strip().lower().replace("-", "_")
-        if (estado in REUTILIZABLE and h.get("archived") is not True and hid not in ocupados
-                and str(h.get("machine") or h.get("machineId") or "cloud").lower() in ("", "cloud")):
+        if (hid in propios and hid not in ocupados and estado in REUTILIZABLE
+                and h.get("archived") is not True and not h.get("archivedAt") and not h.get("deletedAt")
+                and es_hilo_de_nube(h)):
             salida.append(hid)
     return salida
 
