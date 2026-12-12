@@ -21,7 +21,7 @@ import type {
   AmbitoEdificio,
 } from "./tipos";
 
-export type { Edificio, Piso, Vinculo, PermisoPiso, AsignacionPiso, CarpetaDinamica, ArchivoDinamico, PiezaEjecutable, OrigenDestino };
+export type { Edificio, Piso, Vinculo, TipoVinculo, PermisoPiso, AsignacionPiso, CarpetaDinamica, ArchivoDinamico, PiezaEjecutable, OrigenDestino };
 
 function nuevoIdEdificio(ahora: number): string {
   try {
@@ -153,6 +153,9 @@ export interface ParchePiso {
   vista?: VistaPiso;
   permisos?: Partial<PermisoPiso>;
   asignacion?: Partial<AsignacionPiso>;
+  /** Lo que cambia el tablero 2D del piso (`PisoTablero.onActualizarPiso`): `actualizarPiso` ya lo extiende. */
+  carpetas?: CarpetaDinamica[];
+  archivos?: ArchivoDinamico[];
 }
 
 export function actualizarPiso(edificio: Edificio, pisoId: string, parche: ParchePiso, ahora: number = Date.now()): Edificio {

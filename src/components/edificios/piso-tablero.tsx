@@ -30,6 +30,8 @@ import {
   CheckCircle,
   XCircle,
   HelpCircle,
+  Globe,
+  CreditCard,
   Database,
   Zap,
   Wifi,
@@ -44,13 +46,14 @@ import {
   Edit2,
   X,
 } from "lucide-react";
-import type { Piso, CarpetaDinamica, ArchivoDinamico, DefinicionFuente, RespuestaFuente, MetadatosFuente, FormatoFuente } from "@/lib/edificios/tipos";
+import type { Piso, CarpetaDinamica, ArchivoDinamico } from "@/lib/edificios/tipos";
+import type { DefinicionFuente, RespuestaFuente, MetadatosFuente, FormatoFuente } from "@/lib/edificios/fuentes";
 import { obtenerFuente, formatearMetadatos } from "@/lib/edificios/fuentes";
 
 interface PisoTableroProps {
   piso: Piso;
   fuentesDisponibles: DefinicionFuente<unknown>[];
-  onActualizarPiso: (parche: { carpetas?: CarpetaDinamica[]; archivos?: ArchivoDinamica[] }) => void;
+  onActualizarPiso: (parche: { carpetas?: CarpetaDinamica[]; archivos?: ArchivoDinamico[] }) => void;
   modoEco: boolean;
 }
 
@@ -75,14 +78,14 @@ const ICONOS_MEDIO: Record<string, React.ComponentType<{ className?: string }>> 
 };
 
 function IndicadorEstado({ metadatos }: { metadatos: MetadatosFuente }) {
-  const iconoMedio = ICONOS_MEDIO[metadatos.medio] || HelpCircle;
+  const IconoMedio = ICONOS_MEDIO[metadatos.medio] || HelpCircle;
 
   if (metadatos.error) {
     return (
       <div className="flex items-center gap-1.5 text-amber-400" title={formatearMetadatos(metadatos)}>
         <AlertCircle className="h-4 w-4" />
         <span className="text-sm">Error: {metadatos.error}</span>
-        <iconoMedio className="h-3.5 w-3.5" aria-hidden="true" />
+        <IconoMedio className="h-3.5 w-3.5" aria-hidden="true" />
       </div>
     );
   }
@@ -91,7 +94,7 @@ function IndicadorEstado({ metadatos }: { metadatos: MetadatosFuente }) {
       <div className="flex items-center gap-1.5 text-white/50" title={formatearMetadatos(metadatos)}>
         <XCircle className="h-4 w-4" />
         <span className="text-sm">Sin datos</span>
-        <iconoMedio className="h-3.5 w-3.5" aria-hidden="true" />
+        <IconoMedio className="h-3.5 w-3.5" aria-hidden="true" />
       </div>
     );
   }
@@ -99,7 +102,7 @@ function IndicadorEstado({ metadatos }: { metadatos: MetadatosFuente }) {
     <div className="flex items-center gap-1.5 text-emerald-400" title={formatearMetadatos(metadatos)}>
       <CheckCircle className="h-4 w-4" />
       <span className="text-sm">Datos actuales</span>
-      <iconoMedio className="h-3.5 w-3.5" aria-hidden="true" />
+      <IconoMedio className="h-3.5 w-3.5" aria-hidden="true" />
     </div>
   );
 }
@@ -341,13 +344,14 @@ function BloqueFuente({
 
   const formatoInfo = FORMATOS_DISPONIBLES.find((f) => f.id === formato) || FORMATOS_DISPONIBLES[0];
   const IconoFormato = formatoInfo.icono;
+  const IconoMedioFuente = ICONOS_MEDIO[definicion.medio] || HelpCircle;
 
   return (
     <Card className="border-white/10 bg-white/5">
       <CardHeader className="flex flex-row items-center justify-between py-3 px-4 border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/20">
-            <ICONOS_MEDIO[definicion.medio] className="h-5 w-5 text-cyan-400" />
+            <IconoMedioFuente className="h-5 w-5 text-cyan-400" aria-hidden="true" />
           </div>
           <div>
             <CardTitle className="text-sm font-semibold text-white">{definicion.nombre}</CardTitle>
@@ -415,7 +419,10 @@ export default function PisoTablero({
       iniciales[f.id] = f.formatoPorDefecto;
     });
     piso.carpetas.forEach((c) => {
-      if (c.formato) iniciales[c.fuente] = c.formato;
+      // El modelo guarda el formato como texto libre: solo cuenta si es uno de los que hay.
+      if (c.formato && FORMATOS_DISPONIBLES.some((f) => f.id === c.formato)) {
+        iniciales[c.fuente] = c.formato as FormatoFuente;
+      }
     });
     setFormatosPorFuente(iniciales);
     setCarpetasLocales(piso.carpetas);
