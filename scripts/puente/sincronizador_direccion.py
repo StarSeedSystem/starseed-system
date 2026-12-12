@@ -493,7 +493,7 @@ _RESERVADAS_LLANO = (
 
 
 def _obtener_chat_mando() -> str:
-    """Obtiene el chat_id del Mando desde las variables de entorno, o vacío."""
+    """Obtiene el chat_id de Genesis desde las variables de entorno, o vacío."""
     return os.environ.get("TELEGRAM_MANDO_CHAT_ID", "").strip()
 
 
@@ -2027,12 +2027,14 @@ def publicar_en_canal_especializado(
     tg_ok = False
     tg_det = "envío a Telegram desactivado"
     if enviar_telegram:
-        if _es_tecnico(limpio):
-            # Contenido técnico: enviar al Mando en lugar de canales de diseño
+        chat_genesis = _obtener_chat_mando()
+        if chat_genesis and _es_tecnico(limpio):
+            # Contenido técnico: enviar a Genesis en lugar de canales de diseño.
+            # Sin chat configurado no se envía a un chat vacío: sigue el canal normal.
             tg_ok, tg_det = enviar_telegram_canal(
-                "mando", limpio, prefijo=_obtener_chat_mando() and f"[Maggasukha · Mando]" or "",
+                "mando", limpio, prefijo="[Maggasukha · Genesis]",
                 token=None,
-                chat_id=_obtener_chat_mando(),
+                chat_id=chat_genesis,
                 enviar_fn=enviar_fn,
             )
         elif canal_clave == "audiovisual":
