@@ -425,11 +425,20 @@ class TestAliviar(unittest.TestCase):
         self.assertIn(go_cache, rutas)
 
     def test_aliviar_nunca_toca_datos_cuenta_ni_claves_ni_proyecto_en_uso(self):
-        with patch.object(R, "_libre_gb", return_value=5.0):
-            self.ssh.archivos_remotos[os.path.expanduser("~/.starseed/env")] = {"size_kb": 100}
-            self.ssh.archivos_remotos[os.path.join(MAC_ROOT, ".env.local")] = {"size_kb": 100}
-            self.ssh.archivos_remotos[os.path.join(WT_ROOT, "starseed-wt-ola2")] = {"size_kb": 5_000_000}
-
+        # (2026-12-12, SUP1212G) Hermética. Antes corría `aliviar` de verdad (seco=False) sobre el repo vivo,
+        # ~/Documents/starseed-wt y ~/Downloads, con el rsync falso pero el borrado real si la copia «verificaba», y en la
+        # Mac fallaba: allí existe ~/Documents/starseed-wt/.env.local (carpeta con un enlace a las claves), que `aliviar`
+        # tomaba por un worktree terminado. Ahora todo lo de disco es de mentira y nada se puede borrar.
+        ahora = time.time()
+        env_wt = os.path.join(WT_ROOT, ".env.local")
+        wt_ola2 = os.path.join(WT_ROOT, "starseed-wt-ola2")
+        wt_ola1 = os.path.join(WT_ROOT, "starseed-wt-ola1")
+        carpetas = {WT_ROOT, env_wt, wt_ola2, wt_ola1}
+        self.ssh.archivos_remotos[os.path.expanduser("~/.starseed/env")] = {"size_kb": 100}
+        self.ssh.archivos_remotos[os.path.join(MAC_ROOT, ".env.local")] = {"size_kb": 100}
+        self.ssh.archivos_remotos[wt_ola2] = {"size_kb": 5_000_000}
+        with patch.object(R, "_libre_gb", return_value=5.0), \
+                patch.object(R.shutil, "rmtree") as rmtree, patch.object(R.os, "remove") as remove:
             resultado = R.aliviar(
                 ssh_fn=self.ssh,
                 mac_root=MAC_ROOT,
@@ -440,11 +449,20 @@ class TestAliviar(unittest.TestCase):
                 seco=False,
                 guardar_log=self.guardados.append,
                 cola_activa_ids={"ola2"},
+                existe_fn=lambda ruta: ruta in carpetas,
+                es_directorio_fn=lambda ruta: ruta in carpetas,
+                listar_fn=lambda ruta: [".env.local", "starseed-wt-ola2", "starseed-wt-ola1"] if ruta == WT_ROOT else [],
+                mtime_fn=lambda ruta: ahora - 2 * 86400,
+                tamano_fn=lambda ruta: 5_000_000 if ruta in carpetas else 0,
+                contar_fn=lambda ruta: 10,
             )
-        for movido in resultado.get("movidos", []):
-            self.assertNotIn(".starseed/env", movido["origen"])
-            self.assertNotIn(".env.local", movido["origen"])
-            self.assertNotIn("starseed-wt-ola2", movido["origen"])
+        origenes = [movido["origen"] for movido in resultado.get("movidos", [])]
+        for origen in origenes:
+            self.assertNotIn(".starseed/env", origen)
+            self.assertNotIn(".env.local", origen)
+            self.assertNotIn("starseed-wt-ola2", origen)
+        for llamada in rmtree.call_args_list + remove.call_args_list:
+            self.assertNotIn(".env", str(llamada.args[0]))
 
     def test_aliviar_copia_verificada_antes_de_borrar(self):
         import tempfile

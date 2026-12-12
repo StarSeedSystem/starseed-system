@@ -1,5 +1,5 @@
 """Pruebas del equipo Claude de producción (EQC1205). Sin red: `claude` nunca se ejecuta."""
-import json, os, sys, tempfile, unittest
+import json, os, sys, tempfile, time, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import equipo_claude as Q
@@ -351,7 +351,7 @@ class LimiteModelo(unittest.TestCase):
 
     def test_llamar_con_relevo_prueba_otro_modelo_claude_si_descansa(self):
         """LIM1206B: si fable descansa, releva a opus antes de ir a Gemini (clase test sin red)."""
-        fin = 1797069600.0 + 3600  # en el futuro
+        fin = time.time() + 3600  # en el futuro (SUP1212G: era una hora fija y caducó el 12-12 a las 05:00)
         with tempfile.TemporaryDirectory() as casa:
             json.dump({"fable": fin}, open(os.path.join(casa, "limite.json"), "w"))
 

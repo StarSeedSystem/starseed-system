@@ -726,6 +726,10 @@ def escanear_candidatos(
     # 5. Worktrees terminados (vía archivar_worktrees, no los de cola activa)
     if es_directorio_fn(wt_root):
         for entry in listar_fn(wt_root):
+            # (2026-12-12, SUP1212G) Un nombre oculto no es un worktree: en la Mac hay un `.env.local` (carpeta con un
+            # enlace a las claves del repo) que se tomaba por «worktree terminado» y se mandaba a mover.
+            if entry.startswith("."):
+                continue
             ruta = os.path.join(wt_root, entry)
             wt_id = _obtener_id_worktree(ruta)
             if (
