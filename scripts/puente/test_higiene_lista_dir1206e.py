@@ -35,6 +35,9 @@ GENERADORES_AUTO = {
     "revisor": "revisor (divide en -d1/-d2...)",
 }
 
+# (SUP1212B) El día para el que se escribieron las pruebas de edad: con el reloj de verdad caducan.
+_AHORA_1209 = datetime(2026, 12, 9, 12, 0, 0)
+
 # Colas de dirección conocidas
 COLAS_DIRECCION = {"cola-direccion-audiovisual", "cola-direccion-1201", "cola-direccion-1130"}
 
@@ -52,15 +55,16 @@ class CalcularEdadTareaTest(unittest.TestCase):
     def test_edad_desde_campo_ola(self):
         """Edad calculada desde el campo 'ola' si no hay 't'."""
         # Ola con formato de fecha implícita (fecha reciente para que la prueba no caduque)
-        tarea = {"ola": "2026-11-22"}  # hace ~17 días desde 09-12-2026
-        edad = calcular_edad_tarea(tarea)
+        tarea = {"ola": "2026-11-22"}  # 17 días antes del 09-12-2026
+        # (SUP1212B) Con su «ahora» fijo: con el reloj de verdad caducó el 12-12 (daba 20).
+        edad = calcular_edad_tarea(tarea, ahora=_AHORA_1209)
         self.assertGreaterEqual(edad, 16)
         self.assertLessEqual(edad, 18)
 
     def test_edad_desde_id_con_fecha(self):
         """Edad calculada desde el id si contiene fecha (ej: CAN1130A)."""
         tarea = {"id": "CAN1130A-d1"}  # 30 de noviembre
-        edad = calcular_edad_tarea(tarea)
+        edad = calcular_edad_tarea(tarea, ahora=_AHORA_1209)
         self.assertGreaterEqual(edad, 7)
         self.assertLessEqual(edad, 9)
 
@@ -509,3 +513,30 @@ class GenerarResumenTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrioridadEnTextoTest(unittest.TestCase):
+    """(2026-12-12, SUP1212B) «prioridad»: "80" (texto) tiraba la higiene entera en cada pasada de la agenda."""
+
+    def _cola(self, olas, nombre, tareas):
+        import json
+        with open(os.path.join(olas, nombre), "w", encoding="utf-8") as f:
+            json.dump({"tareas": tareas}, f)
+
+    def test_prioridad_en_texto_no_tira_la_higiene(self):
+        hace_30 = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+        with tempfile.TemporaryDirectory() as raiz:
+            olas = os.path.join(raiz, "starseed_memory_root", "olas")
+            os.makedirs(olas)
+            self._cola(olas, "cola-revisor-20261211.json", [
+                {"id": "PRI1111A", "titulo": "x", "prioridad": "80", "t": hace_30},
+                {"id": "BAJ1111A", "titulo": "y", "prioridad": "10", "t": hace_30},
+            ])
+            cerradas, resumen = higiene_lista(raiz, simular=True)
+        ids = {c.get("id") for c in cerradas}
+        self.assertNotIn("PRI1111A", ids)  # 80 no es prioridad baja
+        self.assertIn("BAJ1111A", ids)  # «10» sí, y lleva más de 21 días
+
+    def test_prioridad_en_texto_alta_cuenta_como_direccion(self):
+        self.assertTrue(es_tarea_direccion({"id": "X", "prioridad": "95"}))
+        self.assertFalse(es_tarea_direccion({"id": "X", "prioridad": "alta"}))

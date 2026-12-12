@@ -101,6 +101,22 @@ def calcular_edad_tarea(tarea: dict[str, Any], ahora: datetime | None = None) ->
     return 0
 
 
+def _prioridad(tarea: dict[str, Any], defecto: float | None = 100) -> float | None:
+    """La prioridad como número. (2026-12-12, SUP1212B) Hay colas que la escriben como texto («80»,
+    EJM1207G en cola-direccion-audiovisual.json y su copia del revisor): compararla con un número tiraba
+    la higiene entera en cada pasada de la agenda («'<' not supported between instances of 'str' and 'int'»).
+    Un texto con número cuenta como ese número; lo que no se entiende, como `defecto`."""
+    p = tarea.get("prioridad", defecto)
+    if isinstance(p, bool):
+        return defecto
+    if isinstance(p, (int, float)):
+        return p
+    try:
+        return float(str(p).strip())
+    except ValueError:
+        return defecto
+
+
 def es_generador_automatico(tarea: dict[str, Any]) -> bool:
     """Detecta si una tarea viene de un generador automático."""
     ola = str(tarea.get("ola", "")).lower()
@@ -125,8 +141,8 @@ def es_tarea_direccion(
 ) -> bool:
     """Detecta si una tarea es de la dirección (no se cierra nunca)."""
     # 1. Prioridad >= 90
-    prioridad = tarea.get("prioridad")
-    if isinstance(prioridad, (int, float)) and prioridad >= PRIORIDAD_DIRECCION:
+    prioridad = _prioridad(tarea, None)
+    if prioridad is not None and prioridad >= PRIORIDAD_DIRECCION:
         return True
 
     # 2. Cola de dirección conocida
@@ -379,7 +395,7 @@ def higiene_lista(
 
             edad = calcular_edad_tarea(tarea, ahora)
             generador_auto = es_generador_automatico(tarea)
-            prioridad = tarea.get("prioridad", 100)
+            prioridad = _prioridad(tarea)
 
             debe_cerrar = False
             motivo = ""
