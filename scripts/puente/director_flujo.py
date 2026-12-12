@@ -641,10 +641,15 @@ def proponer_tarea_diaria():
 
 # ── Aplicación de remedios (los remedios YA EXISTEN; aquí solo se invocan) ────
 def aplicar_alivio(foto, ahora, correr):
-    """Alivio de temporales: borra cachés regenerables y builds viejos de la Mac."""
+    """Alivio de temporales: borra cachés regenerables de la Mac. NUNCA el build servido.
+
+    (DIR1212P) `RAIZ/.next` es lo que `next start` está sirviendo, no un temporal: el 12-12, al pasar
+    este director del worktree viejo a la copia principal (DIR1212B), su primera pasada con «memoria»
+    vació `.next` y MetaGenesis se quedó en la Mac como una página sin guiones («abierto y sin
+    reaccionar») hasta que llegó un build nuevo. Los builds viejos (`.next-anterior`, `.next-build`)
+    los retira `reconstruir_mando.py`, que sabe cuál se está sirviendo."""
     liberados = 0
     candidatos = [
-        os.path.join(RAIZ, ".next"),
         os.path.join(RAIZ, "node_modules", ".cache"),
         os.path.join(DOT, "cache"),
     ]
