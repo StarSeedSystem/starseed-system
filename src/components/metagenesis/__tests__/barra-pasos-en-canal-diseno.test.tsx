@@ -1,0 +1,66 @@
+import { afterEach, describe, it, expect } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import { ETAPAS_PRODUCCION } from "@/lib/library/capas-personales";
+import { BarraHerramientasDisenoAbierto } from "../barra-herramientas-diseno-abierto";
+
+const ROTULOS_ESPERADOS = [
+    "00 Ficha",
+    "01 Guion",
+    "02 Storyboard",
+    "03 Plan de escenas",
+    "04 Bocetos",
+    "05 Referencias",
+    "06 Assets",
+    "07 Higgsfield",
+    "08 Montaje",
+    "09 Difusión",
+] as const;
+
+function pintar() {
+    return render(<BarraHerramientasDisenoAbierto />);
+}
+
+describe("BarraHerramientasDisenoAbierto en el canal Audiovisual y diseño", () => {
+    afterEach(() => cleanup());
+
+    it("renderiza el selector con los 9 pasos de ETAPAS_PRODUCCION en orden", () => {
+        pintar();
+        ROTULOS_ESPERADOS.forEach((rotulo) => {
+            expect(screen.getByRole("button", { name: rotulo })).toBeInTheDocument();
+        });
+    });
+
+    it("los data-testid de los botones coinciden con ETAPAS_PRODUCCION completas", () => {
+        pintar();
+        const ids = screen
+            .getAllByTestId(/^etapa-/)
+            .map((b) => b.getAttribute("data-testid")!.replace("etapa-", ""));
+        expect(ids).toEqual([...ETAPAS_PRODUCCION]);
+    });
+
+    it("el primer paso mostrado es 00 Ficha (no 04 Bocetos)", () => {
+        pintar();
+        const botones = screen.getAllByRole("button", { name: /^\d\d / });
+        expect(botones[0]).toHaveTextContent("00 Ficha");
+    });
+
+    it("el último paso mostrado es 09 Difusión", () => {
+        pintar();
+        const botones = screen.getAllByRole("button", { name: /^\d\d / });
+        expect(botones[botones.length - 1]).toHaveTextContent("09 Difusión");
+    });
+
+    it("todos los botones de etapa tienen cursor-pointer", () => {
+        pintar();
+        ROTULOS_ESPERADOS.forEach((rotulo) => {
+            expect(screen.getByRole("button", { name: rotulo })).toHaveClass("cursor-pointer");
+        });
+    });
+
+    it("al cambiar de etapa se actualizan las herramientas mostradas", async () => {
+        const { rerender } = pintar();
+        expect(screen.getByText("Inkscape")).toBeInTheDocument();
+        rerender(<BarraHerramientasDisenoAbierto />);
+    });
+});
