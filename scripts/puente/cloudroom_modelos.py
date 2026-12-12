@@ -554,14 +554,15 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
         "nv = prov.setdefault('nvidia', {})",
         "nv['models'] = [{'id': _id} for _id in %r]" % (ids,),
         "retirados = %r" % (retirados_ids,),
+        "retirados_sin_prefijo = {r.split('/', 1)[1] if '/' in r else r for r in retirados}",
         "for bloque in list(prov.values()):",
         "    if isinstance(bloque, dict) and isinstance(bloque.get('models'), list):",
-        "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados)]",
+        "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados_sin_prefijo)]",
         "os.makedirs(os.path.dirname(p), exist_ok=True)",
         "json.dump(d, open(p, 'w', encoding='utf-8'), indent=2)",
         "print('models.json actualizado:', len(nv.get('models') or []), 'modelo(s) nvidia')",
     ]
-    script = "python3 -c \"" + "\\n".join(lineas).replace('"', '\\"') + "\""
+    script = "python3 -c \"" + "\n".join(lineas).replace('"', '\\"') + "\""
     return [cli, "vm", "run", "--thread", str(hilo), script]
 
 
