@@ -1,0 +1,21 @@
+{
+ "ola": "nube-20261212",
+ "tareas": [
+  {
+   "id": "auto-d356897f",
+   "ola": "autorreparacion",
+   "titulo": "Reparar fallos repetidos en servicios (TimeoutExpired)",
+   "archivos": [
+    "autocuracion_mando.py"
+   ],
+   "depende": [],
+   "prompt": "Fallos repetidos en la pieza 'servicios': TimeoutExpired: Command '['launchctl', 'kickstart', '-k', 'gui/501/com.starseed.genesis-chats']' timed out after 30 seconds\n\nTraceback:\nTraceback (most recent call last):\n  File \"/Users/alex/Documents/starseed-os-main/scripts/puente/autocuracion_mando.py\", line 2078, in revisar\n    r = servicios_fn() or {}\n        ^^^^^^^^^^^^^^\n  File \"/Users/alex/Documents/starseed-os-main/scripts/puente/autocuracion_mando.py\", line 1565, in _servicios\n    return reactivar_mando.paso_servicios()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/alex/Documents/starseed-os-main/scripts/puente/reactivar_mando.py\", line 175, in paso_servicios\n    r = correr([\"launchctl\", \"kickstart\", \"-k\", \"gui/%d/%s\" % (uid, etiqueta)])\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/alex/Documents/starseed-os-main/scripts/puente/reactivar_mando.py\", line 129, in _correr\n    return subprocess.run(orden, capture_output=True, text=True, timeout=tope_s)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/alex/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/python3.11/subprocess.py\", line 550, in run\n    stdout, stderr = process.communicate(input, timeout=timeout)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/alex/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/python3.11/subprocess.py\", line 1209, in communicate\n    stdout, stderr = self._communicate(input, endtime, timeout)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/alex/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/python3.11/subprocess.py\", line 2116, in _communicate\n    self._check_timeout(endtime, orig_timeout, stdout, stderr)\n  File \"/Users/alex/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/python3.11/subprocess.py\", line 1253, in _check_timeout\n    raise TimeoutExpired(\nsubprocess.TimeoutExpired: Command '['launchctl', 'kickstart', '-k', 'gui/501/com.starseed.genesis-chats']' timed out after 30 seconds\n\n\nArregla la causa raíz para que no vuelva a fallar. La pieza se vigila cada pasada; al 2.º fallo seguido del mismo tipo se avisa y se encola esta tarea. Cuando la pieza vuelva a funcionar, se avisará de recuperación.",
+   "modelo": "agy/gemini-4-neon-medium"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1212-133224.json": [
+   "auto-d356897f"
+  ]
+ }
+}
