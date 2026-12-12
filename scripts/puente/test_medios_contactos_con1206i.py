@@ -100,8 +100,8 @@ def test_verificar_accesos_sin_bot_deja_contactos_pendiente_y_otros_iguales():
 
 
 def test_verificar_accesos_con_clave_falsa_da_contactos_por_configurado():
-    env = dict(_env_base(), TELEGRAM_CONTACTOS_BOT_TOKEN=CLAVE_FALSA,
-               TELEGRAM_CONTACTOS_CHAT_ID=CHAT_FALSO)
+    env = dict(_env_base(), **{"TELEGRAM_CONTACTOS_BOT_TOKEN": CLAVE_FALSA,
+                                "TELEGRAM_CONTACTOS_CHAT_ID": CHAT_FALSO})
     sondas = V.sondear(env=env, pruebas=(True, True, True))
     fila = sondas[("contactos", "telegram")]
     assert fila[0] == "puede"

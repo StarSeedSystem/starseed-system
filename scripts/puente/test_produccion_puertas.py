@@ -381,3 +381,20 @@ def test_una_clave_aleatoria_sigue_frenando_tambien_en_pruebas():
     assert len(pp.escanear_secretos(diff)) == 2
     diff = _diff("scripts/puente/servicio.py", ["DB_PASSWORD='otro=con=iguales'"])
     assert len(pp.escanear_secretos(diff)) == 1
+
+
+# (2026-12-12, SUP1212A) La línea EXACTA de test_medios_contactos_con1206i.py que frenó la autopublicación de
+# 98 commits desde el 09-12: el valor es el NOMBRE de una constante de prueba en femenino («CLAVE_FALSA»).
+# Se arma al correr: escrita entera, el detector de una autopublicación sin este arreglo frenaría este archivo.
+_LINEA_CON1206I = "    env = dict(_env_base(), TELEGRAM_CONTACTOS_BOT_TOKEN=" + "CLAVE_" + "FALSA,"
+
+
+def test_una_clave_falsa_en_femenino_no_frena_en_pruebas():
+    for ruta in ("scripts/puente/test_medios_contactos_con1206i.py", "src/lib/x/__tests__/a.test.ts"):
+        assert pp.escanear_secretos(_diff(ruta, [_LINEA_CON1206I])) == [], ruta
+    # Fuera de pruebas, el marcador no libra (como «falso»).
+    assert [h["tipo"] for h in pp.escanear_secretos(
+        _diff("scripts/puente/servicio.py", [_LINEA_CON1206I]))] == ["variable-entorno"]
+    # Y un valor aleatorio sigue frenando también en pruebas.
+    assert [h["tipo"] for h in pp.escanear_secretos(
+        _diff("scripts/puente/test_y.py", ["BOT_TOKEN=" + _ALEATORIA]))] == ["variable-entorno"]

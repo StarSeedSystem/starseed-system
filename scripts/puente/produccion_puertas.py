@@ -44,8 +44,11 @@ _ENV_PLANTILLA = re.compile(r"(^|/)\.env\.(example|sample|template|dist)$")
 # con forma de marcador no cuenta; un valor aleatorio de verdad sigue frenando.
 _ARCHIVO_DE_PRUEBA = re.compile(
     r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|__tests__/.*|[^/]*\.(test|spec)\.[cm]?[jt]sx?)$")
+# (2026-12-12, SUP1212A) «falsa» también: el nombre de una constante de prueba en femenino («CLAVE_FALSA»,
+# pasado como valor de un «…_BOT_TOKEN») frenó la autopublicación de 98 commits desde el 09-12 en
+# test_medios_contactos_con1206i.py. Solo cuenta en pruebas y plantillas, como el resto de marcadores.
 _MARCADOR = re.compile(
-    r"test|prueba|fake|falso|ejemplo|example|dummy|sample|placeholder|changeme|cambia|your|"
+    r"test|prueba|fake|fals[oa]|ejemplo|example|dummy|sample|placeholder|changeme|cambia|your|"
     r"tu[-_]?clave|aqu[ií]|here|abcdef|123456|456789|987654|654321|xxxx|0000|\.\.\.|…", re.I)
 
 
