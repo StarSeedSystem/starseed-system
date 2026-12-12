@@ -327,11 +327,67 @@ PLANTILLA = """<?xml version="1.0" encoding="UTF-8"?>
 esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+# (DIR1212R) macOS avisa «“python3” can run in the background» CADA VEZ que un servicio se vuelve a
+# registrar (unload + load). Este instalador reescribía y recargaba el plist aunque no hubiera cambiado,
+# y los directores lo llaman para revivir servicios: el 12-12 salieron decenas de avisos en una tarde.
+# Ahora un plist que no cambió y cuyo servicio sigue cargado se reinicia con `kickstart -k`, que no lo
+# vuelve a registrar; solo se hace unload + load si el plist cambió o el servicio no está cargado.
+HUELLAS_SERVICIOS = os.path.join(os.path.expanduser("~"), ".starseed", "servicios-huellas.json")
+
+
+def _huella_plist(ruta):
+    import hashlib
+    try:
+        with open(ruta, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+def _huellas_guardadas():
+    import json
+    try:
+        with open(HUELLAS_SERVICIOS, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _guardar_huella(etiqueta, huella):
+    import json
+    d = _huellas_guardadas()
+    d[etiqueta] = huella
+    try:
+        os.makedirs(os.path.dirname(HUELLAS_SERVICIOS), exist_ok=True)
+        tmp = "%s.%d.tmp" % (HUELLAS_SERVICIOS, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, HUELLAS_SERVICIOS)
+    except OSError:
+        pass
+
+
+def hay_que_registrar(huella, guardada, cargado):
+    """PURA. True si toca unload + load (plist nuevo o cambiado, o servicio sin cargar)."""
+    return not (cargado and huella and huella == guardada)
+
+
 def _cargar(etiqueta, ruta):
-    """plutil + unload/load de un plist ya escrito, con su línea de estado."""
+    """plutil + carga de un plist ya escrito, con su línea de estado. Sin registrar de nuevo si no cambió."""
     ok = subprocess.run(["plutil", "-lint", ruta], capture_output=True).returncode == 0
+    huella = _huella_plist(ruta)
+    destino = "gui/%d/%s" % (os.getuid(), etiqueta)
+    cargado = subprocess.run(["launchctl", "print", destino], capture_output=True).returncode == 0
+    if not hay_que_registrar(huella, _huellas_guardadas().get(etiqueta), cargado):
+        r = subprocess.run(["launchctl", "kickstart", "-k", destino], capture_output=True, text=True)
+        print("  %-10s plist %s · %s" % (etiqueta.split(".")[-1], "ok" if ok else "INVÁLIDO",
+              "reiniciado sin registrar de nuevo" if r.returncode == 0 else (r.stderr.strip()[:50] or "error")))
+        return
     subprocess.run(["launchctl", "unload", ruta], capture_output=True)
     r = subprocess.run(["launchctl", "load", ruta], capture_output=True, text=True)
+    if r.returncode == 0:
+        _guardar_huella(etiqueta, huella)
     print(
         "  %-10s plist %s · %s"
         % (
@@ -344,20 +400,24 @@ def _cargar(etiqueta, ruta):
 
 def instalar(etiqueta, orden, log, siempre):
     ruta = os.path.join(AG, etiqueta + ".plist")
-    with open(ruta, "w") as f:
-        f.write(
-            PLANTILLA
-            % {
-                "etiqueta": etiqueta,
-                "raiz": RAIZ,
-                "log": log,
-                "home": HOME,
-                "args": "\n".join("    <string>%s</string>" % esc(a) for a in orden),
-                "vivo": "<key>KeepAlive</key><true/>"
-                if siempre
-                else "<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>",
-            }
-        )
+    texto = PLANTILLA % {
+        "etiqueta": etiqueta,
+        "raiz": RAIZ,
+        "log": log,
+        "home": HOME,
+        "args": "\n".join("    <string>%s</string>" % esc(a) for a in orden),
+        "vivo": "<key>KeepAlive</key><true/>"
+        if siempre
+        else "<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>",
+    }
+    try:
+        with open(ruta) as f:
+            igual = f.read() == texto
+    except OSError:
+        igual = False
+    if not igual:  # (DIR1212R) no se reescribe un plist idéntico: macOS lo tomaría por un servicio nuevo
+        with open(ruta, "w") as f:
+            f.write(texto)
     _cargar(etiqueta, ruta)
 
 
