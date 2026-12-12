@@ -245,12 +245,20 @@ class TestMCPDirectorContactos(unittest.TestCase):
             "method": "tools/call",
             "params": {"name": "canal_decir", "arguments": {"canal": "contactos", "texto": "Hola contactos", "de": "test"}},
         }
-        try:
-            resp = MCP.atender(peticion)
-            self.assertIsNotNone(resp)
-        except ValueError as e:
-            if "canal no válido" in str(e):
-                self.fail(f"canal_decir rechazó 'contactos': {e}")
+        # DIR1212E: sin el doble, esta prueba escribía «Hola contactos» en el contactos.jsonl REAL
+        # (70 veces entre el 11 y el 12-12) y el relé de Telegram podía mandarlo al chat de Maggasukha.
+        from unittest import mock
+        with mock.patch(
+            "scripts.puente.sincronizador_direccion.publicar_en_canal_especializado",
+            return_value={"ok": True, "id": "con-prueba"},
+        ) as publicar:
+            try:
+                resp = MCP.atender(peticion)
+                self.assertIsNotNone(resp)
+            except ValueError as e:
+                if "canal no válido" in str(e):
+                    self.fail(f"canal_decir rechazó 'contactos': {e}")
+        publicar.assert_called_once_with("contactos", "Hola contactos", de="test")
 
     def test_canal_leer_rechaza_inventado(self):
         """canal_leer rechaza un canal inventado."""

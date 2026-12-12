@@ -145,6 +145,48 @@ def que_hacer(registros, estado):
     return pendientes
 
 
+# DIR1212E ── Ningún mensaje de Maggasukha se queda sin respuesta porque el medio que eligió falla.
+# Desde el 11-12 los mensajes del canal principal iban solo a «hermes» o a «claude-cowork»: la pasarela
+# de Hermes contestaba «Gateway connection failed» y claude-cowork (que va por Hermes) se daba por
+# atendido sin respuesta. El Director presidente (Hermes → Claude → agy → ChatGPT → ruta gratuita)
+# nunca se enteraba. Ahora, si un mensaje no tiene respuesta y sus medios fallaron o pasan de
+# RESCATE_ESPERA_S sin contestar, el presidente lo atiende con lo que haya disponible.
+RESCATE_ESPERA_S = 10 * 60
+RESCATE_VENTANA_S = 24 * 3600
+
+
+def rescates_presidente(registros, estado, ahora=None, espera_s=RESCATE_ESPERA_S,
+                        ventana_s=RESCATE_VENTANA_S):
+    """[(id_mensaje, CANAL_PRESIDENTE)] de los mensajes de Maggasukha sin respuesta (pura)."""
+    ahora = time.time() if ahora is None else ahora
+    canal_pres = director_presidente.CANAL
+    respondidos = {r.get("responde_a") for r in registros if r.get("responde_a")}
+    ultimas = {}
+    for r in registros:
+        if r.get("tipo") == "entrega":
+            ultimas[(r.get("de_id"), r.get("canal"))] = r.get("estado")
+    atendidos = set(estado.get("atendidos") or [])
+    rescates = []
+    for r in registros:
+        canales = r.get("canales")
+        if r.get("rol") != "alex" or r.get("tipo") not in (None, "mensaje") or not canales:
+            continue
+        if not isinstance(canales, list) or canal_pres in canales or not r.get("id"):
+            continue
+        if r["id"] in respondidos or "%s|%s" % (r["id"], canal_pres) in atendidos:
+            continue
+        if ultimas.get((r["id"], canal_pres)) not in (None, "pendiente"):
+            continue
+        edad = ahora - director_chat._epoch_de(r) / 1000.0
+        if edad > ventana_s:
+            continue
+        estados = [ultimas.get((r["id"], c)) for c in canales]
+        todos_fallaron = bool(estados) and all(e == "fallo" for e in estados)
+        if todos_fallaron or edad >= espera_s:
+            rescates.append((r["id"], canal_pres))
+    return rescates
+
+
 def _hoy():
     return datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
 
@@ -924,7 +966,9 @@ def pasada(estado, raiz=None, despachador=None):
             sincronizador_direccion.espejar_a_telegram_direccion(registros, estado, cfg_pres)
         por_id = {r["id"]: r for r in registros if r.get("id")}
         trabajos = []
-        for id_mensaje, canal in que_hacer(registros, estado):
+        claves = que_hacer(registros, estado)
+        claves += [c for c in rescates_presidente(registros, estado) if c not in claves]  # DIR1212E
+        for id_mensaje, canal in claves:
             mensaje = por_id.get(id_mensaje)
             if mensaje:
                 trabajos.append((mensaje, canal))
