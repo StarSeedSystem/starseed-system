@@ -7,13 +7,16 @@ import type { RegistroEspejo, ChatVisto, EnvioLocal, Origen } from "./cabecera-e
 import type { CatalogoCanon } from "@/lib/chats-genesis/canon";
 import type { AparatoLocal } from "@/lib/chats-genesis/firma-aparato";
 import type { ClienteChatsGenesis } from "@/lib/chats-genesis/puerta-chats";
-import type { FuenteEspejo } from "@/lib/chats-genesis/tipos";
-import { useFeedEspejo, useEnvios, useAhora, CabeceraChat, CabeceraEspejo, LineaVaA, horaMensaje, estadoEspejo, haceTexto, AvisoReloj, DESFASE_AVISA_MIN, textoDesfaseReloj } from "./cabecera-espejo";
+import type { FuenteEspejo, FuenteEntrada } from "@/lib/chats-genesis/tipos";
+import { useFeedEspejo, useEnvios, useAhora, CabeceraChat, CabeceraEspejo, haceTexto, AvisoReloj, DESFASE_AVISA_MIN, textoDesfaseReloj } from "./cabecera-espejo";
+import { LineaVaA, horaMensaje } from "./hilo-direccion";
+import { estadoEspejo } from "@/lib/chats-genesis/estado-espejo";
 import { EmparejarAparato } from "./emparejar-aparato";
 import { Hoja } from "./hoja";
 import { InfoChat } from "./info-chat";
 import { MenuListaHoja } from "./menu-lista-hoja";
-import { AuroraChatView, type LiveMessage, type LoadedSession, type ActionItem, type UseChatTree } from "@/components/exocortex/aurora-chat-view";
+import { AuroraChatView, type LiveMessage, type LoadedSession, type ActionItem } from "@/components/exocortex/aurora-chat-view";
+import type { UseChatTree } from "@/lib/aurora/chat-tree";
 import {
     registrosToLiveMessages,
     crearLoadedSession,
@@ -25,9 +28,11 @@ import {
     obtenerAutoresUnicos,
 } from "./genesis-chat-adapter";
 import { canalPorPuenteAstraura, type PerfilCanalEspecializado, type AccionRapidaCanal } from "@/lib/mando/canales-especializados";
-import { riesgoDeEntrada, lineaVaA } from "./hilo-puente";
-import { VISTAS, type FiltroFeed, opcionesDeFiltro, FILTRO_TODOS } from "./hilo-direccion";
-import { filtrarFeed } from "@/lib/mando/chat-director-feed";
+import { lineaVaA } from "./hilo-puente";
+import { riesgoDeEntrada } from "@/lib/chats-genesis/firma-aparato";
+import { VISTAS } from "./hilo-direccion";
+import { filtrarFeed, aplicarFiltro, type FiltroFeed, opcionesDeFiltro, FILTRO_TODOS } from "@/lib/mando/chat-director-feed";
+import type { MensajeDirector } from "@/lib/mando/chat-director-tipos";
 import { chatDeFuente, chatParaFirmar, nombreDeChat } from "@/lib/chats-genesis/canon";
 import { DESTINO_DE_FUENTE } from "@/lib/chats-genesis/alias-gen1113";
 import { Textarea } from "@/components/ui/textarea";
@@ -262,7 +267,9 @@ export function GenesisChatView({
     const [query, setQuery] = useState("");
     const [filtroAutor, setFiltroAutor] = useState<FiltroAutor>("todos");
     const [panelRef, setPanelRef] = useState<HTMLDivElement | null>(null);
-    const reserva = useReservaFlotantes(panelRef);
+    // (SUP1212F) La reserva pide un RefObject; el panel se guarda en estado (ref de llamada).
+    const panelRefObj = useMemo(() => ({ current: panelRef }), [panelRef]);
+    const reserva = useReservaFlotantes(panelRefObj);
 
     const esDireccion = fuente === "direccion";
     const [vista, setVista] = useState<FiltroFeed>(esDireccion ? "todo" : "todo");
@@ -294,16 +301,17 @@ export function GenesisChatView({
     const chatVisto: ChatVisto | null = firmable ? { id: firmable.id, nombre: firmable.nombre } : null;
 
     const handleEnviar = useCallback(async (texto: string) => {
-        await enviar({ fuente: fuente as FuenteEspejo, accion: "texto", texto }, texto, chatVisto!);
+        await enviar({ fuente: fuente as FuenteEntrada, accion: "texto", texto }, texto, chatVisto!);
     }, [enviar, fuente, chatVisto]);
 
     const handleEnviarOrden = useCallback(async (orden: string, args: string[]) => {
-        await enviar({ fuente: fuente as FuenteEspejo, accion: "orden", orden: { nombre: orden, args } }, `/${orden} ${args.join(" ")}`, chatVisto!);
+        await enviar({ fuente: fuente as FuenteEntrada, accion: "orden", orden: { nombre: orden, args } }, `/${orden} ${args.join(" ")}`, chatVisto!);
     }, [enviar, fuente, chatVisto]);
 
     const registrosFiltradosPorVista = useMemo(() => {
         if (!esDireccion) return registrosBase;
-        return filtrarFeed(registrosBase, vista);
+        // (SUP1212F) filtrarFeed devuelve un subconjunto de los mismos objetos: siguen siendo RegistroEspejo.
+        return filtrarFeed(registrosBase, vista) as unknown as RegistroEspejo[];
     }, [esDireccion, registrosBase, vista]);
 
     const mensajesFiltrados = useMemo(() => {
@@ -315,12 +323,9 @@ export function GenesisChatView({
             resultado = buscarEnRegistros(resultado, query);
         }
         if (esDireccion && chip !== FILTRO_TODOS) {
-            const ahoraFiltro = Date.now();
-            resultado = resultado.filter((m) => {
-                const opts = opcionesDeFiltro(vista, registrosFiltradosPorVista, ahoraFiltro, chip);
-                const opt = opts.find((o) => o.id === chip);
-                return opt ? opt.filtro(m, ahoraFiltro) : false;
-            });
+            // (SUP1212F) OpcionFiltro no trae función de filtro (id, etiqueta y cuenta): el filtro de un chip es
+            // aplicarFiltro, que también devuelve los mismos objetos.
+            resultado = aplicarFiltro(resultado as unknown as MensajeDirector[], chip, Date.now()) as unknown as RegistroEspejo[];
         }
         return resultado;
     }, [registrosFiltradosPorVista, filtroAutor, query, esDireccion, vista, chip]);
@@ -333,7 +338,7 @@ export function GenesisChatView({
     const vistasVisibles = esDireccion ? VISTAS : [];
     const etiquetaVista = vistasVisibles.find((v) => v.id === vista)?.etiqueta ?? vista;
     const opcionesChip = esDireccion && chip !== FILTRO_TODOS
-        ? opcionesDeFiltro(vista, registrosFiltradosPorVista, Date.now(), chip)
+        ? opcionesDeFiltro(vista, registrosFiltradosPorVista as unknown as MensajeDirector[], Date.now(), chip)
         : [];
 
     return (

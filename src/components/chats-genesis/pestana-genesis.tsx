@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ExternalLink, MessageSquare } from "lucide-react";
+import { Bot, ExternalLink, MessageSquare } from "lucide-react";
 
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { misEntidades } from "@/lib/genesis/entidades";
@@ -36,6 +36,7 @@ import {
     type MensajeUnificado,
 } from "@/lib/chats-genesis/hilo-unificado";
 import { canalesEspecializadosOrdenados, canalPorPuenteAstraura } from "@/lib/mando/canales-especializados";
+import { estadoAgenteGenesis } from "@/components/messaging/conexiones-genesis";
 import { cn } from "@/lib/utils";
 import { nombreDeChat } from "@/lib/chats-genesis/canon";
 
@@ -45,11 +46,11 @@ import { HiloPuente } from "./hilo-puente";
 import { GenesisChatView } from "./genesis-chat-view";
 import { GenesisPersonal } from "./genesis-personal";
 import { PoliGenesisPanel } from "./poligenesis-panel";
-import { tipoDeFuente } from "@/lib/chats-genesis/tipos";
 import {
     ID_AGENTE_GENESIS,
     ID_DIRECCION,
     ListaChatsGenesis,
+    TEXTO_FASE_2,
     entradasDeLista,
     idDeEntradaVinculo,
     type AccesoMeta,

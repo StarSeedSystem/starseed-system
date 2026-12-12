@@ -26,7 +26,7 @@ function autorDeRegistro(m: RegistroEspejo, catalogo: CatalogoCanon | null, apar
 }
 
 function esConfigChange(m: RegistroEspejo): boolean {
-    return m.tipo === "actualizacion" && (m.evento === "config" || m.canal === "config");
+    return m.tipo === "actualizacion" && (m.evento === "config" || (m.canal as string) === "config");
 }
 
 export function registrosToLiveMessages(
@@ -41,8 +41,8 @@ export function registrosToLiveMessages(
             role: isConfig ? "system" : role,
             text: m.texto,
             at: Date.parse(m.t),
-            meta: m.tipo !== "mensaje" ? { kind: m.tipo, canal: m.canal, modelo: (m as Record<string, unknown>).modelo as string | undefined } : undefined,
-            attachments: (m as Record<string, unknown>).attachments as unknown[] | null,
+            meta: m.tipo !== "mensaje" ? { kind: m.tipo, canal: m.canal, modelo: (m as unknown as Record<string, unknown>).modelo as string | undefined } : undefined,
+            attachments: (m as unknown as Record<string, unknown>).attachments as unknown[] | null,
         };
     });
 }
