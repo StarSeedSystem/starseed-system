@@ -4,10 +4,10 @@
   <key>Label</key><string>com.starseed.flujo</string>
   <key>ProgramArguments</key><array>
     <string>/opt/homebrew/bin/python3</string>
-    <string>/Users/alex/Documents/starseed-wt/AUT1121B/scripts/puente/director_flujo.py</string>
+    <string>/Users/alex/Documents/starseed-os-main/scripts/puente/director_flujo.py</string>
     <string>--aplicar</string>
   </array>
-  <key>WorkingDirectory</key><string>/Users/alex/Documents/starseed-wt/AUT1121B</string>
+  <key>WorkingDirectory</key><string>/Users/alex/Documents/starseed-os-main</string>
   <key>RunAtLoad</key><true/>
   <key>StartInterval</key><integer>300</integer>
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
@@ -15,5 +15,6 @@
   <key>StandardErrorPath</key><string>/tmp/starseed-flujo.launchd.log</string>
   <key>EnvironmentVariables</key><dict>
     <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>STARSEED_ROOT</key><string>/Users/alex/Documents/starseed-os-main</string>
   </dict>
 </dict></plist>
