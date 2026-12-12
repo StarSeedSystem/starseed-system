@@ -80,3 +80,46 @@ Para que el arreglo 2.2 llegue a la Mac, tras integrar:
 3. **Guardia genérica de JSON compartidos**: el mismo patrón de `guardia_progreso` para `colas.json` y
    `salud-proveedores.json` (cerrojo por archivo + `cambiar_si_siguen_igual`).
 4. Añadir `com.starseed.flujo` a `instalar-servicios.sh` para que el gobernador lo reviva como a los demás.
+
+## 5. «No hay agentes trabajando» (revisión de medidores del 12-12, 04:10 UTC)
+
+Medios que se pudieron mirar desde fuera de la Mac: GitHub (Actions y ramas), Supabase y Vercel.
+
+- **GitHub Actions — la causa.** El commit `b116305d7` (EJM1207G-d2, 11-12 12:32 UTC) añadió
+  `"@playwright/test": "^1.66.0"` a `package.json` **sin** actualizar `package-lock.json`. Desde entonces
+  `npm ci` falla en todo lo que corre en la nube: `comprobar-nube` lleva **97 de 98** ejecuciones en rojo
+  (la última verde, 11-12 11:25 UTC) y `enjambre-nube` falla igual y termina en «cero commits». La Mac sigue
+  empujando una rama `comprobar/e481424…` cada 1–2 min y todas mueren en el paso «Dependencias».
+  Resultado: el `main` de la Mac (`e481424`) va **69 commits por delante** del `main` de GitHub (`5add743`,
+  09-12), los medios de la nube no reciben trabajo nuevo y los agentes de la nube no escriben.
+- **Arreglo:** `claude/arreglo-lock-playwright-1212` (sobre `e481424`, el main de la Mac) solo añade
+  `@playwright/test@1.66.0` al lock; `npm ci --dry-run` pasa. En la Mac basta también con
+  `npm install --package-lock-only --ignore-scripts` y un commit del lock.
+- **Supabase (`pqzdpmedcsgcedkvndzl`, «StarSeed OS»):** no tiene tablas `mando_*`; los medidores de Genesis
+  viven en archivos de la Mac (`~/.starseed`, `starseed_memory_root`) y no se pueden leer desde aquí.
+  `astraura_state`: 14 filas, analizada por última vez el 22-09.
+- **Vercel:** el proyecto del OS no está en el equipo conectado («alexbordongarrigos' projects»), así que sus
+  errores de ejecución no se pudieron ver.
+- **Guardia propuesta (para el enjambre):** una prueba que falle si `package.json` declara una dependencia
+  que no está en `package-lock.json`, antes de la puerta de publicar.
+
+## 6. Cloudroom: por qué apenas se aprovecha
+
+Según `architecture/cloudroom-aprovechamiento-1209.md` (CRD1209Eb, generado en la Mac el 09-12):
+- Plan gratis: **100 hilos** por ciclo de 30 días; usados **20**, quedan **~80**. El medidor no pudo leer
+  `room-cli usage --json` y estima por hilos; el registro marca `tope_mensual_hasta: 2026-12-24`.
+- **Los 13 hilos registrados terminaron «olvidada»: el sandbox de la nube no tenía el repo.** Cada hilo
+  gasta un crédito y no entrega nada. `cloudroom_lanzar.py` busca el proyecto por su carpeta LOCAL
+  (`project list` → `sources.path`), pero ningún guion vincula el repo de GitHub al proyecto de la nube
+  (`room-cli cloud repo` / `cloud github` solo aparecen en la lista de capacidades, nunca se llaman).
+  Inferido del código y del registro; hay que confirmarlo en la Mac.
+- Además, la regla DIR1129F deja la app cerrada cuando no hay tareas: con el enjambre parado por el lock,
+  Cloudroom tampoco recibe trabajo.
+
+Pasos en la Mac (los puede lanzar un director con la terminal):
+1. `room-cli cloud status --json` y `room-cli cloud repo --help`: ver si el proyecto tiene repo en la nube.
+2. Vincular `StarSeedSystem/starseed-system` al proyecto con `room-cli cloud github` / `cloud repo`
+   (lo que pida su ayuda), y comprobar con un solo `thread spawn` de prueba que el sandbox ve el repo.
+3. `room-cli usage --json` para el saldo real; anotarlo en el medidor.
+4. Hasta que el paso 2 esté hecho, `cloudroom_lanzar.py lanzar` no debería abrir hilos: cada uno gasta un
+   crédito para nada. Tarea propuesta: comprobar el repo de la nube antes del primer `thread spawn` del día.
