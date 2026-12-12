@@ -8366,3 +8366,15 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENC12091759-00-pe-FIN-e40` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin.json
 - `ENC12091759-00-pe-CRI2-e41` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-cri2.json
 - `ENC12091759-00-pe-FIN2-e42` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin2.json
+
+## 2026-12-12 23:56 · mg-oracle-1212-1642
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — no escribió nada (REAPLICAR-20261206-001153-d1b, REAPLICAR-20261206-001153-d2-d1b). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261206-001153-d1b` — no escribió nada
+- `REAPLICAR-20261206-001153-d2-d1b` — no escribió nada
