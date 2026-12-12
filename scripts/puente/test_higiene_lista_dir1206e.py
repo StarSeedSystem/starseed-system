@@ -540,3 +540,47 @@ class PrioridadEnTextoTest(unittest.TestCase):
     def test_prioridad_en_texto_alta_cuenta_como_direccion(self):
         self.assertTrue(es_tarea_direccion({"id": "X", "prioridad": "95"}))
         self.assertFalse(es_tarea_direccion({"id": "X", "prioridad": "alta"}))
+
+
+class DireccionPorArchivoYFormaTest(unittest.TestCase):
+    """(2026-12-12, SUP1212E) La primera pasada que no se cayó descartó tareas de colas de la dirección (sin campo
+    «cola») y una cola {ola, tareas} se habría escrito como lista suelta."""
+
+    def _escribir(self, olas, nombre, contenido):
+        import json
+        with open(os.path.join(olas, nombre), "w", encoding="utf-8") as f:
+            json.dump(contenido, f)
+
+    def _leer(self, olas, nombre):
+        import json
+        with open(os.path.join(olas, nombre), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_una_tarea_de_cola_de_direccion_sin_campo_cola_no_se_cierra(self):
+        hace_30 = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+        with tempfile.TemporaryDirectory() as raiz:
+            olas = os.path.join(raiz, "starseed_memory_root", "olas")
+            os.makedirs(olas)
+            self._escribir(olas, "cola-direccion-audiovisual.json", [
+                {"id": "ALC1125B-d2s-d2", "titulo": "parte 2 de 3", "t": hace_30}])
+            self._escribir(olas, "cola-revisor-20261105.json", [
+                {"id": "REV1105A-d2", "titulo": "parte 2", "t": hace_30}])
+            cerradas, _ = higiene_lista(raiz, simular=False)
+            ids = {c.get("id") for c in cerradas}
+            self.assertNotIn("ALC1125B-d2s-d2", ids)
+            self.assertIn("REV1105A-d2", ids)  # la del revisor, fuera de la dirección, sí
+            self.assertNotEqual(self._leer(olas, "cola-direccion-audiovisual.json")[0].get("estado"), "descartada")
+
+    def test_una_cola_con_ola_y_tareas_conserva_su_forma(self):
+        hace_30 = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+        with tempfile.TemporaryDirectory() as raiz:
+            olas = os.path.join(raiz, "starseed_memory_root", "olas")
+            os.makedirs(olas)
+            self._escribir(olas, "cola-capacidad-20261002.json", {"ola": "capacidad-1002", "tareas": [
+                {"id": "CAP1002A-d1", "titulo": "relleno", "t": hace_30}]})
+            cerradas, _ = higiene_lista(raiz, simular=False)
+            self.assertEqual({c.get("id") for c in cerradas}, {"CAP1002A-d1"})
+            d = self._leer(olas, "cola-capacidad-20261002.json")
+            self.assertIsInstance(d, dict)
+            self.assertEqual(d.get("ola"), "capacidad-1002")
+            self.assertEqual(d["tareas"][0].get("estado"), "descartada")

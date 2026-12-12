@@ -145,8 +145,10 @@ def es_tarea_direccion(
     if prioridad is not None and prioridad >= PRIORIDAD_DIRECCION:
         return True
 
-    # 2. Cola de dirección conocida
-    cola = str(tarea.get("cola", ""))
+    # 2. Cola de dirección conocida. (2026-12-12, SUP1212E) También por el ARCHIVO en que está (`_cola_origen`, que
+    #    pone la lectura): las tareas de cola-direccion-*.json no llevan «cola» y la primera pasada que no se cayó
+    #    (12-12, 14:16) descartó tres de la dirección (ALC1125B-d2s-d2 y dos de cola-direccion-prioridad-1201).
+    cola = str(tarea.get("cola") or tarea.get("_cola_origen") or "")
     if colas_direccion_conocidas and cola in colas_direccion_conocidas:
         return True
     for patron in COLAS_DIRECCION_PATRONES:
@@ -332,6 +334,7 @@ def higiene_lista(
     # Leer todas las colas
     todas_tareas: list[dict[str, Any]] = []
     colas_por_archivo: dict[str, list[dict[str, Any]]] = {}
+    originales: dict[str, Any] = {}  # (SUP1212E) para escribir cada cola con la forma que tenía
 
     for archivo in sorted(olas_dir.glob("cola-*.json")):
         if archivo.name.startswith("cola-auto-") or archivo.name == "progreso.json":
@@ -345,6 +348,7 @@ def higiene_lista(
                     if isinstance(t, dict):
                         t["_cola_origen"] = archivo.name
                 colas_por_archivo[archivo.name] = tareas
+                originales[archivo.name] = data
                 todas_tareas.extend(tareas)
         except Exception:
             continue
@@ -373,7 +377,7 @@ def higiene_lista(
 
         if en_espera and not simular:
             # Escribir cola principal actualizada
-            _escribir_cola_atomica(olas_dir / archivo_nombre, en_lista)
+            _escribir_cola_atomica(olas_dir / archivo_nombre, en_lista, originales.get(archivo_nombre))
             # Escribir/en-espera cola adicional
             en_espera_nombre = archivo_nombre.replace(".json", "-en-espera.json")
             _escribir_cola_atomica(en_espera_dir / en_espera_nombre, en_espera)
@@ -420,7 +424,7 @@ def higiene_lista(
                 tareas_actualizadas.append(tarea)
 
         if not simular and tareas_actualizadas != tareas:
-            _escribir_cola_atomica(olas_dir / archivo_nombre, tareas_actualizadas)
+            _escribir_cola_atomica(olas_dir / archivo_nombre, tareas_actualizadas, originales.get(archivo_nombre))
 
     resumen = {
         "total_pendientes": total_pendientes,
@@ -443,8 +447,11 @@ def _obtener_colas_direccion(olas_dir: Path) -> set[str]:
     return colas
 
 
-def _escribir_cola_atomica(ruta: Path, tareas: list[dict[str, Any]]) -> None:
-    """Escribe una cola JSON de forma atómica."""
+def _escribir_cola_atomica(ruta: Path, tareas: list[dict[str, Any]], original: Any = None) -> None:
+    """Escribe una cola JSON de forma atómica. (SUP1212E) Si la cola era `{"ola": …, "tareas": […]}`, lo sigue
+    siendo: antes se escribía la lista sola y se perdía el resto (`ola`, …)."""
+    if isinstance(original, dict):
+        tareas = {**original, "tareas": tareas}
     ruta.parent.mkdir(parents=True, exist_ok=True)
     tmp = ruta.with_suffix(".tmp")
     with open(tmp, "w", encoding="utf-8") as f:
