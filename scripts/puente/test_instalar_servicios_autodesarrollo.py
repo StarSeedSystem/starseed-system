@@ -95,8 +95,11 @@ class ServicioAutodesarrollo(unittest.TestCase):
         ag = os.path.join(self.tmp.name, "Library", "LaunchAgents")
         self.assertEqual(sorted(os.listdir(ag)), ["com.starseed.autodesarrollo.plist"])
         self.assertIn(["plutil", "-lint", self.ruta], self.ordenes)
+        # (DIR1212R) Antes de cargar se CONSULTA si el servicio ya está cargado (`print`, solo lee): un plist
+        # nuevo, como este, se registra con unload + load; uno igual y ya cargado se reinicia con kickstart.
         self.assertEqual([o for o in self.ordenes if o[0] == "launchctl"],
-                         [["launchctl", "unload", self.ruta], ["launchctl", "load", self.ruta]])
+                         [["launchctl", "print", "gui/%d/com.starseed.autodesarrollo" % os.getuid()],
+                          ["launchctl", "unload", self.ruta], ["launchctl", "load", self.ruta]])
 
     def test_el_director_entiende_la_orden(self):
         with open(os.path.join(AQUI, "director_autodesarrollo.py"), encoding="utf-8") as f:
