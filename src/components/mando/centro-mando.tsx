@@ -17,6 +17,7 @@
 
 import { marcarRitoActivo } from "@/lib/ui/rito-activo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { avisarSinConsola, useConsolaConectada } from "@/components/mando/consola-conectada";
 import type { ReactNode } from "react";
 import { AlertTriangle, BrainCircuit, CircleDashed, CircleDollarSign, Clock3, RefreshCw, ShieldAlert } from "lucide-react";
 
@@ -765,7 +766,10 @@ export function CentroMando() {
     const [neurona, setNeurona] = useState<SaludNeurona | null>(null);
     const [almacenamiento, setAlmacenamiento] = useState<EstadoAlmacenamiento | null>(null);
     const [jev, setJev] = useState<RespuestaJev | null>(null);
-    const [soloLocal, setSoloLocal] = useState(false);
+    const [soloLocalMedido, setSoloLocal] = useState(false);
+    // Si MetaGenesisRemoto ya comprobó que la consola responde, el aviso «no conectada» sobra.
+    const consolaConectada = useConsolaConectada();
+    const soloLocal = avisarSinConsola(soloLocalMedido, consolaConectada);
     // Modo lite: se activa cuando el swap supera 8 GB; oculta pestañas pesadas (Procesos, Director)
     // pero permite acceso directo vía ?pestana=.
     const [modoLite, setModoLite] = useState(false);
@@ -1580,7 +1584,7 @@ export function CentroMando() {
                         </a>
                     </div>
                 </div>
-            ) : sinRespuesta > 0 && !pulso ? (
+            ) : (sinRespuesta > 0 || soloLocalMedido) && !pulso ? (
                 <p role="status" className="flex items-center gap-2 text-sm text-white/70">
                     <CircleDashed className="h-4 w-4 animate-spin" aria-hidden />
                     Genesis tarda en responder (la máquina va cargada): vuelvo a intentarlo cada 20 s.

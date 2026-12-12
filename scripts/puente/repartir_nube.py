@@ -355,8 +355,16 @@ def cedibles_y_lote(tanda, estado_mac, colas, progreso, ajenas=()):
     # Reserva dinámica (AUT1121C): 1 ronda si tope ≤ 2 o disco < 2 GB; 0 si disco < 1 GB.
     # (SUP1124E) 0 también si el freno de disco del orquestador retiene los arranques (`asignar_huecos.reunir`).
     rondas = calcular_rondas_reserva(tope_mac, disco_gb, bool(estado_mac.get("retiene_arranques")))
+    # (AG4 · 12-12) Con la Mac EN su tope (todos sus trabajadores ocupados) lo único que va a empezar es UNA
+    # ronda (`tope_mac` listas) cuando alguien termine: el resto de lo listo no lo toca en horas y no debe
+    # esperar a ser «lo que sobra tras dos rondas» ni a que nadie lo espere (casi todo el atraso cuelga de
+    # alguien, y Cloudroom se quedaba sin nada que coger con la Mac parada en su tope). Lo que de verdad
+    # impide duplicar sigue aguas abajo: en vuelo, privadas y dependencias sin cerrar de la propia tarea.
+    al_tope = int(tope_mac or 0) > 0 and len(estado_mac.get("ocupados") or []) >= int(tope_mac or 0)
+    if al_tope:
+        rondas = min(rondas, 1)
     # Solo frena lo que espera una tarea que SE QUEDA en la tanda de la Mac (2026-10-13).
-    esperadas = esperadas_por_otras(colas, progreso, solo_de=tanda)
+    esperadas = set() if al_tope else esperadas_por_otras(colas, progreso, solo_de=tanda)
     sueltas = [t for t in cedibles_de_la_tanda(tanda, listas_mac, tope_mac, esperadas, rondas=rondas)
                if t not in ajenas]
     # Tareas de la tanda con su dict (de las colas) y quién espera a quién DENTRO de la

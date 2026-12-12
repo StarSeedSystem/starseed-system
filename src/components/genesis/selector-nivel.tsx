@@ -46,6 +46,21 @@ export function nivelDeLaUrl(params: URLSearchParams): NivelGenesis | null {
     return null;
 }
 
+/** Dirección de la consola nueva conservando solo `?pestana=` y `?ambito=` de la URL de /genesis. */
+export function urlConsolaMetaGenesis(search: string): string {
+    const origen = new URLSearchParams(search);
+    const destino = new URLSearchParams();
+    for (const clave of ["pestana", "ambito"]) {
+        const v = origen.get(clave);
+        if (v) destino.set(clave, v);
+    }
+    const q = destino.toString();
+    return q ? `/metagenesis?${q}` : "/metagenesis";
+}
+
+/** Costura para las pruebas: la navegación al cambiar a la consola nueva. */
+export const navegacion = { ir: (url: string) => window.location.replace(url) };
+
 export function SelectorNivelGenesis() {
     const [meta, setMeta] = useState<boolean | null>(null);
     const [nivel, setNivel] = useState<NivelGenesis | null>(null);
@@ -69,6 +84,9 @@ export function SelectorNivelGenesis() {
             if (quiere === "meta" && !acceso) {
                 if (pedido === "meta") setAviso("MetaGenesis es el Genesis de los desarrolladores del OS y tu cuenta no tiene acceso. Aquí tienes tu Genesis.");
                 setNivel("mi");
+            } else if (quiere === "meta") {
+                // La consola de MetaGenesis es una sola: /metagenesis (la versión nueva).
+                navegacion.ir(urlConsolaMetaGenesis(window.location.search));
             } else setNivel(quiere);
         };
         if (abiertoEnLaMac(window.location.hostname, window.location.port)) return decidir(true);

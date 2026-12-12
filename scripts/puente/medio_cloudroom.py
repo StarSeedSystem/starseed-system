@@ -389,7 +389,7 @@ def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
             hasta = 0.0
         if ahora < hasta:
             return {"abrir": False, "motivo": "%s · se vuelve a mirar a las %s" % (
-                str(uso.get("enfriar_motivo") or "la última vez no cupo nada")[:140],
+                str(uso.get("enfriar_motivo") or "la última vez no cupo nada")[:320],
                 time.strftime("%H:%M", time.localtime(hasta)))}
         return {"abrir": True, "motivo": "hay %d tarea(s) que darle" % n}
     except Exception as e:  # noqa: BLE001 — ante la duda, no se abre nada
@@ -408,7 +408,7 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
             uso.pop("enfriar_motivo", None)
         elif motivo:
             uso["enfriar_hasta"] = ahora + (ENFRIAR_SESION_S if motivo.startswith("sin sesión") else ENFRIAR_S)
-            uso["enfriar_motivo"] = motivo[:160]
+            uso["enfriar_motivo"] = motivo[:320]
         hecho = ""
         if uso.get("abierta_por_direccion"):
             if cr.abiertos(cr.leer_registro()) or lanzadas:

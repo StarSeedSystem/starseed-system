@@ -15,7 +15,7 @@ vi.mock("../mi-genesis", () => ({ MiGenesis: () => <div data-testid="nivel-mi" /
 vi.mock("@/lib/metagenesis/accesos", () => ({ miAccesoMetaGenesis: async () => ({ miembro: acceso.miembro, dueno: false }) }));
 vi.mock("@/lib/metagenesis/remoto", () => ({ abiertoEnLaMac: () => enLaMac.valor }));
 
-import { nivelDeLaUrl, SelectorNivelGenesis } from "../selector-nivel";
+import { navegacion, nivelDeLaUrl, SelectorNivelGenesis } from "../selector-nivel";
 
 function irA(busqueda: string) {
     window.history.replaceState(null, "", `/genesis${busqueda}`);
@@ -56,18 +56,21 @@ describe("selector de niveles de /genesis", () => {
         expect(screen.queryByTestId("nivel-meta")).toBeNull();
     });
 
-    it("una cuenta miembro abre MetaGenesis con los enlaces viejos", async () => {
+    it("una cuenta miembro con un enlace viejo pasa a /metagenesis conservando ?pestana=", async () => {
+        const ir = vi.spyOn(navegacion, "ir").mockImplementation(() => undefined);
         acceso.miembro = true;
-        irA("?pestana=procesos");
+        irA("?pestana=procesos&ambito=os");
         render(<SelectorNivelGenesis />);
-        expect(await screen.findByTestId("nivel-meta")).toBeInTheDocument();
-        expect(screen.getByTestId("genesis-nivel-meta")).toHaveAttribute("aria-selected", "true");
+        await waitFor(() => expect(ir).toHaveBeenCalledWith("/metagenesis?pestana=procesos&ambito=os"));
+        ir.mockRestore();
     });
 
     it("en esta máquina MetaGenesis está disponible sin preguntar a la base", async () => {
+        const ir = vi.spyOn(navegacion, "ir").mockImplementation(() => undefined);
         enLaMac.valor = true;
         render(<SelectorNivelGenesis />);
-        await waitFor(() => expect(screen.getByTestId("genesis-nivel-meta")).toBeInTheDocument());
-        expect(await screen.findByTestId("nivel-meta")).toBeInTheDocument();
+        // La app nativa abre /genesis y debe ver directamente la consola nueva.
+        await waitFor(() => expect(ir).toHaveBeenCalledWith("/metagenesis"));
+        ir.mockRestore();
     });
 });

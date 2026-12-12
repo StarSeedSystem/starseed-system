@@ -22,6 +22,7 @@ import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { leerMotor, leerMotores, proveedorTokenDeLaSesion, sondearMotor } from "@/lib/metagenesis/motor";
 import { hostsExtraDeEntorno, textoHace } from "@/lib/metagenesis/remoto";
 import { comprobarConexion, motivoSinConsola, type FaseConexion } from "@/lib/metagenesis/conexion";
+import { ConsolaConectadaProvider } from "@/components/mando/consola-conectada";
 import { fetchSinGuardia, ponerModoRemoto } from "@/lib/mando/guardia-fetch";
 
 const CADA_MS = 60_000;
@@ -305,7 +306,7 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                             {botonComprobar}
                         </div>
                     )}
-                    {children}
+                    <ConsolaConectadaProvider value>{children}</ConsolaConectadaProvider>
                 </>
             );
         }

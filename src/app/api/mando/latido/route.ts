@@ -18,8 +18,8 @@
  * claves ni rutas absolutas del disco.
  */
 
-import { compartirCalculo } from "@/lib/mando/calculo-compartido";
 import { guardianMando } from "@/lib/mando/guardian";
+import { crearLatidoLigero, cuerpoLatido } from "@/lib/mando/latido-ligero";
 import { resumen, saludDeLasColas } from "@/lib/mando/latido-orquestador";
 import { barridoAutocuracion, estadoAutocuracion, guardarAutocuracion, revivir } from "@/lib/mando/latido-servidor";
 
@@ -29,25 +29,24 @@ export const dynamic = "force-dynamic";
 const SIN_ALMACEN = { "Cache-Control": "no-store" };
 
 /**
- * (2026-10-13, medido) Con la Mac en presión de memoria esta lectura tardaba 8-12,5 s y la página de
- * MetaGenesis en otro aparato la usa como SONDA del túnel con un tope de 8 s: decía «la Mac está
- * apagada o sin túnel» con la Mac viva. Ahora se calcula una vez cada 10 s para todos y nadie
- * espera más de 1,5 s si ya hay un resultado anterior (que dice de cuándo es con `generadoEn`).
+ * (2026-12-12, medido) Con la Mac cargada esta ruta llegó a tardar 31 s y devolver 17 KB, y la
+ * página de otros aparatos decía «la Mac está apagada o sin túnel» con la Mac viva. Ahora el GET
+ * es de tiempo constante: responde al instante con la última foto en caché (la salud se refresca
+ * por detrás, una vez cada 10 s) y recorta la lista de colas para que pese menos de 2 KB. Los
+ * consumidores (sondas del túnel, autocuración de la página) solo miran el código de estado.
  */
-const saludCompartida = compartirCalculo(
+const saludCompartida = crearLatidoLigero(
     async () => {
         const saludes = await saludDeLasColas();
-        return { saludes, resumen: resumen(saludes), autocuracion: await estadoAutocuracion(), generadoEn: new Date().toISOString() };
+        return { saludes, resumen: resumen(saludes), autocuracion: await estadoAutocuracion() };
     },
     10_000,
-    undefined,
-    1_500,
 );
 
 export async function GET(peticion: Request): Promise<Response> {
     const veto = await guardianMando(peticion);
     if (veto) return veto;
-    return Response.json(await saludCompartida(), { headers: SIN_ALMACEN });
+    return Response.json(cuerpoLatido(saludCompartida(), process.env.NEXT_PUBLIC_BUILD), { headers: SIN_ALMACEN });
 }
 
 export async function POST(peticion: Request): Promise<Response> {

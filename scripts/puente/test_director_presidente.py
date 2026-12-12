@@ -22,9 +22,28 @@ import cartero_director as C
 import director_chat as dc
 import director_presidente as P
 import escalada_motores as EM
+import presidente_config
 
 RAIZ_REPO = Path(__file__).resolve().parent.parent.parent
 AHORA = datetime(2026, 11, 11, 12, tzinfo=timezone.utc).timestamp()
+
+
+_TMP_HOGAR = None
+_RUTA_CFG_ORIGINAL = presidente_config.RUTA_DEFECTO
+
+
+def setUpModule():
+    """Hermética: ni el config del hogar (~/.starseed/director-presidente-config.json) ni el orden que
+    haya puesto Maggasukha cambian lo que comprueban estas pruebas (con STARSEED_CHAT_EN_PRUEBAS=1
+    `atender` lee el real y el orden de intento, los proveedores activos y la ruta gratuita se movían)."""
+    global _TMP_HOGAR
+    _TMP_HOGAR = tempfile.TemporaryDirectory()
+    presidente_config.RUTA_DEFECTO = os.path.join(_TMP_HOGAR.name, "sin-config.json")
+
+
+def tearDownModule():
+    presidente_config.RUTA_DEFECTO = _RUTA_CFG_ORIGINAL
+    _TMP_HOGAR.cleanup()
 
 
 def limites(pct_sesion=20, pct_semana=30, hace_min=10):
@@ -410,8 +429,13 @@ class TestHermesPausado(Base):
         # Un d\u00eda despu\u00e9s y sigue en pausa: otra vez.
         otro2 = dc.publicar("Y otra", de="alex", rol="alex", tipo="mensaje",
                             canales=["director-presidente"], raiz=self.raiz)
-        P.atender(otro2, self.estado, raiz=self.raiz, correr=falso, existe=lambda n: n == "hermes",
-                  limites={}, ahora=AHORA + P.REAVISO_PAUSA_S + 1, tope_opus=40, sesion_hermes=SESION)
+        # (DIR1212 AG3) El aviso idéntico de menos de 30 min ya no añade línea en el chat: el día que
+        # pasa se simula también en el reloj de `director_chat`.
+        import time as _t
+        _real = _t.time
+        with __import__("unittest.mock").mock.patch.object(_t, "time", lambda: _real() + P.REAVISO_PAUSA_S + 1):
+            P.atender(otro2, self.estado, raiz=self.raiz, correr=falso, existe=lambda n: n == "hermes",
+                      limites={}, ahora=AHORA + P.REAVISO_PAUSA_S + 1, tope_opus=40, sesion_hermes=SESION)
         self.assertEqual(2, len(self.avisos()))
 
     def test_al_reabrirse_vuelve_sola_y_lo_dice_una_vez(self):
@@ -725,6 +749,113 @@ class TestRespaldoFlotaYConfig(Base):
         resp = self.respuestas()[-1]
         self.assertEqual("flota-gratis", resp["eleccion"]["proveedor"])
         self.assertEqual("google/gemini-3.5-flash-lite", resp["modelo"])
+
+
+class _Resp:
+    def __init__(self, cuerpo):
+        self.cuerpo = cuerpo
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return json.dumps(self.cuerpo).encode("utf-8")
+
+
+class TestUltimoEscalonRutaGratuita(Base):
+    """Maggasukha: el canal funciona sin depender de un modelo concreto. Si TODOS los motores con sesión
+    fallan, contesta la ruta gratuita y dice con qué modelo; si ella también cae, queda en cola y se reintenta."""
+
+    TODOS_CAIDOS = dict(claude=(1, "Credit balance is too low"),
+                        hermes=(1, "Gateway connection failed; no local fallback"),
+                        agy=(1, "Individual quota reached"), codex=(1, "rate limit"))
+
+    def flota(self, respuestas):
+        llamadas = []
+
+        def f(prompt):
+            llamadas.append(prompt)
+            return respuestas[min(len(llamadas), len(respuestas)) - 1]
+        f.llamadas = llamadas
+        return f
+
+    def atender_f(self, flota, ahora=AHORA):
+        return P.atender(self.alex, self.estado, raiz=self.raiz, correr=Falso(**self.TODOS_CAIDOS),
+                         existe=lambda n: True, limites=limites(), ahora=ahora, tope_opus=40,
+                         llamar_flota=flota)
+
+    def test_todos_los_motores_caidos_contesta_la_ruta_gratuita_y_nombra_el_modelo(self):
+        flota = self.flota([("Contesta la ruta gratuita.", "", {"provider": "freellmapi", "model": "auto"})])
+        self.assertEqual("respondido", self.atender_f(flota))
+        r = self.respuestas()[-1]
+        self.assertEqual("freellmapi/auto", r["modelo"])
+        self.assertEqual("flota-gratis", r["eleccion"]["proveedor"])
+        self.assertEqual(["claude", "hermes", "agy", "chatgpt"], [d["proveedor"] for d in r["eleccion"]["descartes"]])
+        self.assertEqual(1, len(flota.llamadas))
+        # Lleva el mismo contexto que a los demás motores: la pregunta y quién sirve.
+        self.assertIn("¿Qué dijeron los directores?", flota.llamadas[0])
+        self.assertIn("ruta gratuita", flota.llamadas[0])
+        self.assertEqual("respondido", self.entregas()[-1]["estado"])
+
+    def test_ruta_gratuita_caida_queda_en_cola_visible_y_se_reintenta(self):
+        flota = self.flota([(None, "ninguna pasarela HTTP gratuita respondió", {}),
+                            ("Ya vuelvo.", "", {"provider": "nvidia", "model": "kimi"})])
+        self.assertEqual("cola", self.atender_f(flota))
+        self.assertEqual([], self.respuestas())
+        e = self.entregas()[-1]
+        self.assertEqual("pendiente", e["estado"])
+        self.assertIn("Ruta gratuita", e["detalle"])
+        self.assertIn(self.alex["id"], self.estado["presidente"]["cola"])
+        self.assertEqual("espera", self.atender_f(flota, ahora=AHORA + 30))
+        self.assertEqual("respondido", self.atender_f(flota, ahora=AHORA + P.INTERVALOS_COLA_S[0] + 1))
+        self.assertEqual("nvidia/kimi", self.respuestas()[-1]["modelo"])
+        self.assertNotIn(self.alex["id"], self.estado["presidente"]["cola"])
+
+    def test_si_la_ruta_gratuita_lanza_queda_en_cola_sin_perder_el_mensaje(self):
+        def rota(_p):
+            raise RuntimeError("sin red")
+        self.assertEqual("cola", self.atender_f(rota))
+        self.assertIn(self.alex["id"], self.estado["presidente"]["cola"])
+
+    def test_enfriado_caducado_vuelve_a_probarse(self):
+        self.estado.setdefault("presidente", {})["enfriados"] = {
+            "hermes": {"hasta": AHORA - 1, "motivo": "falló antes"}}
+        falso = Falso(hermes=(0, "Hermes ya contesta"))
+        self.assertEqual("respondido", self.atender(falso, lim=limites(pct_sesion=96)))
+        self.assertEqual(["hermes"], falso.llamadas)
+
+    def test_enfriado_vigente_no_se_prueba_y_cae_a_la_ruta_gratuita(self):
+        self.estado.setdefault("presidente", {})["enfriados"] = {
+            "hermes": {"hasta": AHORA + 300, "motivo": "falló antes"}}
+        flota = self.flota([("Gratis.", "", {"provider": "groq", "model": "gpt-oss"})])
+        falso = Falso(**{k: v for k, v in self.TODOS_CAIDOS.items() if k != "hermes"})
+        r = P.atender(self.alex, self.estado, raiz=self.raiz, correr=falso, existe=lambda n: True,
+                      limites=limites(), ahora=AHORA, llamar_flota=flota)
+        self.assertEqual("respondido", r)
+        self.assertNotIn("hermes", falso.llamadas)
+
+    def test_http_de_la_ruta_gratuita_es_inyectable_y_usa_freellmapi_local(self):
+        vistas = []
+
+        def abrir(req, timeout=None):
+            vistas.append(req.full_url)
+            return _Resp({"choices": [{"message": {"content": "Hola desde FreeLLMAPI"}}]})
+        txt, motivo, uso = P._llamar_flota_gratis(
+            "hola", informe_ruta=os.path.join(self.raiz, "no-existe.json"), abrir=abrir, entorno={})
+        self.assertEqual("Hola desde FreeLLMAPI", txt)
+        self.assertEqual(["http://127.0.0.1:3001/v1/chat/completions"], vistas)
+        self.assertEqual(("freellmapi", "auto"), (uso["provider"], uso["model"]))
+
+    def test_http_caido_devuelve_motivo_sin_lanzar(self):
+        def abrir(req, timeout=None):
+            raise OSError("sin red")
+        txt, motivo, uso = P._llamar_flota_gratis(
+            "hola", informe_ruta=os.path.join(self.raiz, "no-existe.json"), abrir=abrir, entorno={})
+        self.assertIsNone(txt)
+        self.assertIn("ninguna pasarela", motivo)
 
 
 class TestNombreMaggasukhaEnLaDireccion(unittest.TestCase):

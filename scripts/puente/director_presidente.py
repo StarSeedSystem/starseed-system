@@ -59,7 +59,8 @@ except Exception:
 
 #: Mismo orden e ids que `PROVEEDORES_PRESIDENTE` de `src/lib/mando/chat-director-tipos.ts`.
 PROVEEDORES = ("claude", "hermes", "agy", "chatgpt")
-NOMBRES = {"claude": "Claude", "hermes": "Hermes", "agy": "Antigravity", "chatgpt": "ChatGPT"}
+NOMBRES = {"claude": "Claude", "hermes": "Hermes", "agy": "Antigravity", "chatgpt": "ChatGPT",
+           "flota-gratis": "Ruta gratuita"}
 MODELOS = {
     "claude": "claude-mac/" + motores_director.MODELO_DIRECTOR,
     "hermes": "hermes/predeterminado",
@@ -154,7 +155,8 @@ PUEDES_ACTUAR = (
 
 #: (DIR1125R) Nombre del motor que de verdad contesta, para que el presidente no se confunda con las notas del hilo.
 NOMBRES_MOTOR = {"claude": "Claude en la Mac (claude -p)", "hermes": "Hermes", "agy": "Antigravity (Gemini)",
-                 "chatgpt": "ChatGPT por Codex"}
+                 "chatgpt": "ChatGPT por Codex",
+                 "flota": "una ruta gratuita (FreeLLMAPI, Google, Groq, NIM u OpenRouter)"}
 
 
 def marcar_motor(prompt, motor):
@@ -535,9 +537,13 @@ def _cargar_entorno_flota():
     return ent
 
 
-def _llamar_flota_gratis(prompt, timeout=45, informe_ruta=None):
-    """Respaldo HTTP rápido usando solo pasarelas gratuitas vivas de `~/.starseed/pasarelas-informe.json`."""
+def _llamar_flota_gratis(prompt, timeout=45, informe_ruta=None, abrir=None, entorno=None):
+    """Respaldo HTTP rápido usando solo pasarelas gratuitas vivas de `~/.starseed/pasarelas-informe.json`.
+
+    `abrir` (por defecto `urllib.request.urlopen`) y `entorno` (por defecto, el del hogar) se inyectan en pruebas."""
     import urllib.request
+
+    abrir = abrir or urllib.request.urlopen
 
     ruta_inf = Path(informe_ruta or os.path.expanduser("~/.starseed/pasarelas-informe.json"))
     candidatos = []
@@ -553,7 +559,7 @@ def _llamar_flota_gratis(prompt, timeout=45, informe_ruta=None):
 
     prioridad = {"google": 0, "groq": 1, "nvidia": 2, "freellmapi": 3, "openrouter": 4, "neurona": 9}
     candidatos.sort(key=lambda c: prioridad.get(c[0], 5))
-    ent = _cargar_entorno_flota()
+    ent = dict(entorno) if entorno is not None else _cargar_entorno_flota()
     tope_por_intento = max(8, min(15, int(timeout)))
 
     for clave, modelo in candidatos:
@@ -568,7 +574,7 @@ def _llamar_flota_gratis(prompt, timeout=45, informe_ruta=None):
                 cuerpo = json.dumps({"contents": [{"role": "user", "parts": [{"text": prompt[:24000]}]}],
                                      "generationConfig": {"temperature": 0.3, "maxOutputTokens": 1200}}).encode("utf-8")
                 req = urllib.request.Request(url, data=cuerpo, headers={"Content-Type": "application/json"}, method="POST")
-                with urllib.request.urlopen(req, timeout=tope_por_intento) as resp:
+                with abrir(req, timeout=tope_por_intento) as resp:
                     d = json.loads(resp.read().decode("utf-8"))
                 partes = (((d.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
                 txt = "".join(str(x.get("text") or "") for x in partes).strip()
@@ -613,7 +619,7 @@ def _llamar_flota_gratis(prompt, timeout=45, informe_ruta=None):
                 headers={"Content-Type": "application/json", "Authorization": "Bearer %s" % api_key},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=tope_por_intento) as resp:
+            with abrir(req, timeout=tope_por_intento) as resp:
                 d = json.loads(resp.read().decode("utf-8"))
             txt = ((((d.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
             if txt and not (len(txt) < 400 and "free resources" in txt.lower()):
@@ -1104,12 +1110,23 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
         _sincronizar_respuesta_unificada(texto, modelo_publicado, cfg)
         return "respondido"
 
-    # Respaldo automático con Flota Gratuita HTTP (solo en ejecución real o si se inyecta `llamar_flota`, y nunca para JSON de encargo)
-    puede_flota = bool(cfg.get("respaldo_flota_gratis")) and not (es_encargo and datos_encargo)
+    # Último escalón: la ruta gratuita (FreeLLMAPI local, Google, Groq, NIM, OpenRouter :free) contesta cuando
+    # ningún motor con sesión pudo. Sirve también para los encargos (se exige el JSON del plan, como a los demás).
+    puede_flota = bool(cfg.get("respaldo_flota_gratis"))
     if puede_flota and (llamar_flota is not None or (not director_chat.en_pruebas() and raiz is None)):
         inicio_f = time.time()
         fn_flota = llamar_flota or (lambda pr: _llamar_flota_gratis(pr, timeout=min(timeout_actual, 45)))
-        txt_f, mot_f, uso_f = fn_flota(prompt)
+        try:
+            txt_f, mot_f, uso_f = fn_flota(marcar_motor(prompt, "flota"))
+        except Exception as e:  # noqa: BLE001 — la ruta gratuita nunca tira la atención: queda en cola
+            txt_f, mot_f, uso_f = None, "falló (%s)" % type(e).__name__, {}
+        if txt_f and es_encargo and datos_encargo:
+            plan_f = parsear_plan_mejorado(txt_f)
+            if plan_f:
+                txt_f = "Plan mejorado para %s: %d frentes actualizados" % (
+                    datos_encargo["encargo_id"], len(plan_f.get("frentes", [])))
+            else:
+                txt_f, mot_f = None, "respuesta no es JSON válido"
         if txt_f:
             prov_f = str((uso_f or {}).get("provider") or "flota")
             mod_f = str((uso_f or {}).get("model") or "auto")
@@ -1117,6 +1134,9 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
             uso_f = dict(uso_f or {})
             uso_f.setdefault("segundos", round(time.time() - inicio_f, 1))
             eleccion = {"proveedor": "flota-gratis", "modelo": modelo_pub}
+            if es_encargo and datos_encargo:
+                eleccion["plan_mejorado"] = True
+                eleccion["plan"] = plan_f
             if descartes:
                 eleccion["descartes"] = [{"proveedor": d, "motivo": m} for d, m in descartes]
             director_chat.publicar(

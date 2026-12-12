@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { leerLineasFinalesSync } from "@/lib/mando/cola-archivo-servidor";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -226,7 +227,7 @@ export function parsearRegistroJson(records: Record<string, unknown>[]): Mensaje
 export function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado[] {
     if (!existsSync(ruta)) return [];
     try {
-        const lineas = readFileSync(ruta, "utf-8").split("\n").filter((l) => l.trim().length > 0);
+        const lineas = leerLineasFinalesSync(ruta, 1_048_576);
         const records: Record<string, unknown>[] = [];
         for (const linea of lineas.slice(-limite * 2)) {
             try {
@@ -316,8 +317,7 @@ function leerResumenProduccion(raiz: string): EstadoCanalEspecializadoRespuesta[
     const rutaLog = path.join(basePeticiones, "mensajes_recibidos.log");
     if (existsSync(rutaLog)) {
         try {
-            ultimasPeticiones = readFileSync(rutaLog, "utf-8")
-                .split("\n")
+            ultimasPeticiones = leerLineasFinalesSync(rutaLog)
                 .map((l) => l.trim())
                 .filter(Boolean)
                 .slice(-12)

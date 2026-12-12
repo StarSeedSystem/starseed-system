@@ -184,10 +184,29 @@ async function leerBitacora(): Promise<EventoRelevo[]> {
     return eventos;
 }
 
-/** Progreso de olas: `olas/progreso.json`. */
+/**
+ * Progreso de olas: `olas/progreso.json`. (2026-12-12) Pesa ~3 MB y lo piden a la vez estado,
+ * medidores, latido, grafo, oficina…: cada una lo leía y parseaba entero. Ahora se recuerda por
+ * mtime + tamaño (como las colas) y se devuelve una copia superficial.
+ */
+let CACHE_PROGRESO: { ruta: string; mtimeMs: number; size: number; datos: Record<string, unknown> } | null = null;
+
 export async function leerProgreso(): Promise<Record<string, unknown>> {
-    const datos = await leerJson(`${await directorioOlas()}/progreso.json`);
-    return typeof datos === "object" && datos !== null ? (datos as Record<string, unknown>) : {};
+    const ruta = `${await directorioOlas()}/progreso.json`;
+    try {
+        const s = await stat(path.join(RAÍZ, ruta));
+        const c = CACHE_PROGRESO;
+        if (c && c.ruta === ruta && c.mtimeMs === s.mtimeMs && c.size === s.size) return { ...c.datos };
+        const datos = await leerJson(ruta);
+        if (typeof datos === "object" && datos !== null) {
+            CACHE_PROGRESO = { ruta, mtimeMs: s.mtimeMs, size: s.size, datos: datos as Record<string, unknown> };
+            return { ...(datos as Record<string, unknown>) };
+        }
+        return {};
+    } catch {
+        CACHE_PROGRESO = null;
+        return {};
+    }
 }
 
 /** Colas de olas: todos los `olas/cola-*.json` → `TareaOla[]`. */

@@ -2,29 +2,46 @@
 
 import { useState } from "react";
 import { FolderOpen, ExternalLink } from "lucide-react";
+import { ETAPAS_PRODUCCION } from "@/lib/library/capas-personales";
+import type { EtapaProduccion } from "@/lib/library/store";
 import { herramientasParaSuperficie, type HerramientaCreativa, type FormatoCreativo } from "@/lib/library/puente-herramientas-creativas";
 
-const ETAPAS = ["04 Bocetos", "05 Referencias", "06 Assets", "07 Higgsfield", "08 Montaje", "09 Difusión"] as const;
-type Etapa = (typeof ETAPAS)[number];
+// Pasos canónicos de producción (00–09), en su orden; las etiquetas de 04–09 son las de siempre.
+const ETAPAS = ETAPAS_PRODUCCION;
+type Etapa = EtapaProduccion;
 
-const FORMATOS_POR_ETAPA: Record<Etapa, readonly FormatoCreativo[]> = {
-    "04 Bocetos": ["vector"],
-    "05 Referencias": ["pizarra"],
-    "06 Assets": ["raster", "vector"],
-    "07 Higgsfield": ["3d", "video"],
-    "08 Montaje": ["video", "timeline"],
-    "09 Difusión": ["video", "audio", "color-lut"],
-} as const;
+const ROTULO: Record<Etapa, string> = {
+    "00-ficha": "00 Ficha",
+    "01-guion": "01 Guion",
+    "02-storyboard": "02 Storyboard",
+    "03-plan-escenas": "03 Plan de escenas",
+    "04-bocetos-3d": "04 Bocetos",
+    "05-referencias": "05 Referencias",
+    "06-assets": "06 Assets",
+    "07-higgsfield": "07 Higgsfield",
+    "08-montaje": "08 Montaje",
+    "09-publicacion": "09 Difusión",
+};
+
+// Los pasos sin entrada aquí (00–03) no usan herramientas de diseño abierto: se enseñan igual.
+const FORMATOS_POR_ETAPA: Partial<Record<Etapa, readonly FormatoCreativo[]>> = {
+    "04-bocetos-3d": ["vector"],
+    "05-referencias": ["pizarra"],
+    "06-assets": ["raster", "vector"],
+    "07-higgsfield": ["3d", "video"],
+    "08-montaje": ["video", "timeline"],
+    "09-publicacion": ["video", "audio", "color-lut"],
+};
 
 const HERRAMIENTAS = herramientasParaSuperficie("metagenesis");
 
 function filtrarHerramientas(etapa: Etapa): readonly HerramientaCreativa[] {
-    const formatos = FORMATOS_POR_ETAPA[etapa];
+    const formatos = FORMATOS_POR_ETAPA[etapa] ?? [];
     return HERRAMIENTAS.filter((h) => formatos.some((f) => h.formatos.includes(f)));
 }
 
 export function BarraHerramientasDisenoAbierto() {
-    const [etapaActiva, setEtapaActiva] = useState<Etapa>("04 Bocetos");
+    const [etapaActiva, setEtapaActiva] = useState<Etapa>("04-bocetos-3d");
     const herramientas = filtrarHerramientas(etapaActiva);
 
     return (
@@ -41,9 +58,9 @@ export function BarraHerramientasDisenoAbierto() {
                                 ? "bg-trinity-violet/20 border border-trinity-violet/40 text-trinity-violet"
                                 : "bg-white/5 border border-white/10 text-white/70 hover:bg-white/10"
                         }`}
-                        data-testid={`etapa-${etapa.replace(/\s+/g, "-")}`}
+                        data-testid={`etapa-${etapa}`}
                     >
-                        {etapa}
+                        {ROTULO[etapa]}
                     </button>
                 ))}
             </div>
@@ -86,7 +103,12 @@ export function BarraHerramientasDisenoAbierto() {
                         </div>
                     </article>
                 ))}
-                {herramientas.length === 0 && (
+                {herramientas.length === 0 && !FORMATOS_POR_ETAPA[etapaActiva] && (
+                    <div className="col-span-full rounded-xl border border-dashed border-white/15 p-6 text-center text-white/50">
+                        Este paso se trabaja en la carpeta del caso; no usa herramientas de diseño abierto.
+                    </div>
+                )}
+                {herramientas.length === 0 && FORMATOS_POR_ETAPA[etapaActiva] && (
                     <div className="col-span-full rounded-xl border border-dashed border-white/15 p-6 text-center text-white/50">
                         Sin herramientas open source para esta etapa en la superficie MetaGenesis.
                     </div>

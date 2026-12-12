@@ -248,20 +248,138 @@ def por_prioridad(ids, tareas, progreso, ahora):
     return [str(t["id"]) for t, _p, _r in listas]
 
 
+def motivo_descarte(tid, tareas, progreso, fuera):
+    """PURA (AG4). Por qué `seleccionar` deja fuera la tarea `tid` ("" si cabe): «ya lanzada» · «privada» ·
+    «espera a X» (la primera dependencia sin cerrar) · «sin cola» (no está en ninguna cola) ·
+    «estado <e>» (el reparto no la daría). `fuera` = `no_relanzar(registro, ahora)`."""
+    progreso = progreso if isinstance(progreso, dict) else {}
+    t = (tareas or {}).get(tid)
+    e = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
+    if tid in fuera:
+        return "ya lanzada"
+    if not isinstance(t, dict):
+        return "sin cola"
+    if t.get("privada") or RN.es_privada(t):
+        return "privada"
+    for d in _lista(t.get("depende") or t.get("depende_de")):
+        if not P.dependencia_cerrada(d, progreso):
+            return "espera a %s" % d
+    if e.get("estado") not in RN.ESTADOS_REPARTIBLES:
+        return "estado %s" % (e.get("estado") or "sin estado")
+    return ""
+
+
+def descartes(ids, tareas, progreso, registro, ahora):
+    """PURA (AG4): [(tid, razón)] de las tareas de `ids` que `seleccionar` descarta, en su orden."""
+    fuera = no_relanzar(registro, ahora)
+    salida = []
+    for tid in dict.fromkeys(str(i) for i in ids or ()):
+        razon = motivo_descarte(tid, tareas, progreso, fuera)
+        if razon:
+            salida.append((tid, razon))
+    return salida
+
+
+def texto_descartes(lista, maximo=4):
+    """PURA (AG4): «A privada; B espera a X; C ya lanzada (y 2 más)» para el motivo de «0 lanzadas»."""
+    partes = ["%s %s" % x for x in (lista or [])[:maximo]]
+    if len(lista or []) > maximo:
+        partes.append("y %d más" % (len(lista) - maximo))
+    return "; ".join(partes)
+
+
 def seleccionar(ids, tareas, progreso, registro, ahora, cupo):
     """PURA. Las tareas de `ids` (en su orden, hasta `cupo`) que se lanzan: el reparto las daría
     (estado repartible), no son privadas, sus dependencias están cerradas y no se relanzan."""
     progreso = progreso if isinstance(progreso, dict) else {}
     fuera, salida = no_relanzar(registro, ahora), []
     for tid in dict.fromkeys(str(i) for i in ids or ()):
-        t = tareas.get(tid)
-        e = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
-        if (len(salida) >= cupo or not isinstance(t, dict) or tid in fuera or t.get("privada") or RN.es_privada(t)
-                or e.get("estado") not in RN.ESTADOS_REPARTIBLES
-                or not all(P.dependencia_cerrada(d, progreso) for d in _lista(t.get("depende") or t.get("depende_de")))):
+        if len(salida) >= cupo or motivo_descarte(tid, tareas, progreso, fuera):
             continue
-        salida.append(t)
+        salida.append(tareas[tid])
     return salida
+
+
+# ── (AG4) tope mensual de hilos nuevos, hilos reutilizables y repo vinculado ────────────────────
+
+#: Repo que el proyecto de la nube debe tener vinculado (hoy `StarSeedSystem/starseed-system`).
+REPO_NUBE = "StarSeedSystem/starseed-system"
+_CLAVES_REPOS = ("repos", "repositories", "repo", "repository", "fullname", "full_name", "slug", "url", "name")
+#: Estados de un hilo que sí se puede reutilizar para una tarea nueva (no «error»: ese necesita mirarse).
+REUTILIZABLE = frozenset({"idle", "completed", "complete", "done", "finished", "stopped", "succeeded", "success"})
+TOPE_MENSUAL_429 = re.compile(r"\b429\b[^\n]{0,160}\bmonth|new cloud threads this month|resets?\s+\d{4}-\d{2}-\d{2}", re.I)
+
+
+def repo_nube(env=None):
+    return str((env or os.environ).get("STARSEED_CLOUDROOM_REPO") or REPO_NUBE).strip()
+
+
+def _norma_repo(texto):
+    t = str(texto or "").strip().lower()
+    t = re.sub(r"^(https?://|git@)?(www\.)?github\.com[/:]", "", t)
+    return re.sub(r"(\.git)?/*$", "", t)
+
+
+def repos_de(datos):
+    """PURA (AG4): (repos, lista_vista) de `datos` (salida JSON de `cloud repo add/list` o de `cloud status`):
+    los textos bajo claves de repo (`repos`, `repositories`, `repo`, `fullName`, `url`…, a cualquier profundidad
+    ≤ 5) y si había una lista `repos`/`repositories` (solo entonces su ausencia prueba que falta)."""
+    hallados, visto = [], [False]
+
+    def anda(v, dentro, prof):
+        if prof > 5:
+            return
+        if isinstance(v, str):
+            if dentro:
+                hallados.append(_norma_repo(v))
+        elif isinstance(v, list):
+            for x in v:
+                anda(x, dentro, prof + 1)
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                clave = str(k).lower()
+                if clave in ("repos", "repositories") and isinstance(x, list):
+                    visto[0] = True
+                anda(x, dentro or clave in _CLAVES_REPOS, prof + 1)
+    anda(datos, False, 0)
+    return hallados, visto[0]
+
+
+def repo_vinculado(datos, repo=None):
+    """PURA (AG4): True si `datos` nombra el repo; False si trae la lista `repos` y no está; None si no se sabe.
+    Una lista de repos vacía (`[]` suelta) también prueba que falta."""
+    hallados, lista = repos_de(datos)
+    if _norma_repo(repo or repo_nube()) in hallados:
+        return True
+    return False if (lista or datos == []) else None
+
+
+def tope_mensual_vigente(uso, ahora):
+    """PURA (AG4): la fecha «AAAA-MM-DD» hasta la que dura el tope mensual de hilos NUEVOS de la nube
+    (`tope_mensual_hasta` de cloudroom-uso.json) si aún no llegó; "" si no hay o ya pasó."""
+    hasta = str((uso or {}).get("tope_mensual_hasta") or "").strip()[:10]
+    return hasta if hasta and hasta > time.strftime("%Y-%m-%d", time.localtime(ahora)) else ""
+
+
+def hilos_idle(datos, registro):
+    """PURA (AG4): ids de los hilos de la nube que se pueden reutilizar para otra tarea: ociosos
+    (`REUTILIZABLE`), sin archivar y sin tarea abierta en el registro. Orden de la lista del CLI."""
+    ocupados = {str(x["hilo"]) for x in abiertos(registro)}
+    salida = []
+    for hid, h in hilos_por_id(datos).items():
+        estado = str(h.get("status") or h.get("state") or "").strip().lower().replace("-", "_")
+        if (estado in REUTILIZABLE and h.get("archived") is not True and hid not in ocupados
+                and str(h.get("machine") or h.get("machineId") or "cloud").lower() in ("", "cloud")):
+            salida.append(hid)
+    return salida
+
+
+def mensaje_reuso(tarea, fecha):
+    """PURA (AG4): el `thread tell` de un hilo reutilizado: tarea NUEVA, árbol limpio desde main, y el brief."""
+    rama = rama_pedida(str(tarea.get("id")), fecha)
+    return ("TAREA NUEVA en un hilo reutilizado: olvida lo que hacías antes. Empieza desde main actualizado "
+            "(`git fetch origin && git checkout -B %s origin/main`, sin arrastrar cambios de la tarea anterior) "
+            "y sigue las reglas de este encargo.\n\n%s" % (rama, brief(tarea, fecha)))
 
 
 def sin_ola(valor):
@@ -869,7 +987,48 @@ def _git(run, args, timeout=120, **kw):
     return (p.stdout or "").strip()
 
 
-def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subprocess.run, cli=None, maquina=None):
+def motivo_cero(ids, tareas, progreso, registro, ahora, res, r):
+    """PURA (AG4): el motivo de «0 lanzadas». Si el reparto dejó fuera tareas, dice POR CADA UNA cuál de las razones
+    fue (privada · espera a X · ya lanzada · …) para que el medidor lo enseñe; si no, lo que de verdad pasó."""
+    if not ids:
+        return "0 lanzadas: no hay tareas cedibles para la nube"
+    fuera = descartes(ids, tareas, progreso, registro, ahora)
+    if fuera and len(fuera) >= len(set(str(i) for i in ids)):
+        return "0 lanzadas: ninguna de las %d cedible(s) cabe (%s)" % (len(fuera), texto_descartes(fuera))
+    if res.get("errores"):
+        return "0 lanzadas: Cloudroom no abrió ningún hilo (%s)" % str(res["errores"][0])[:160]
+    if fuera:
+        return "0 lanzadas: %d de %d cedible(s) no caben (%s) y no hay hueco para el resto (%s)" % (
+            len(fuera), len(set(str(i) for i in ids)), texto_descartes(fuera, 3), (r or {}).get("motivo") or "sin hueco")
+    return "0 lanzadas: hay %d cedible(s) que caben pero no hay hueco ahora (%s)" % (
+        len(set(str(i) for i in ids)), (r or {}).get("motivo") or "sin cupo")
+
+
+def repo_de_la_nube_ok(run, cli, estado, uso, ahora, persistir=False, repo=None):
+    """(AG4) Antes del PRIMER lanzamiento del día: ¿el proyecto de la nube tiene vinculado el repo? Mira primero lo que
+    ya dice `cloud status` (la lista `repos`) y si no, `cloud repo list --json`; no cambia ningún ajuste de
+    Cloudroom (nunca `repo add`). (True, "") si está o si no se pudo saber (no se bloquea por la duda);
+    (False, motivo) si se sabe que falta: entonces no se abren hilos de nube nuevos y se dice."""
+    repo = repo or repo_nube()
+    hoy = time.strftime("%Y-%m-%d", time.localtime(ahora))
+    if (uso or {}).get("repo_nube_ok") == hoy:
+        return True, ""
+    vinculado = repo_vinculado(estado, repo)
+    if vinculado is None:
+        datos, _e = _json_cli(run, [cli, "cloud", "repo", "list", "--json"], timeout=45)
+        vinculado = repo_vinculado(datos, repo) if datos is not None else None
+    if vinculado is False:
+        return False, ("el proyecto de la nube no tiene vinculado el repo %s: vincúlalo en Cloudroom "
+                       "(`room-cli cloud repo add %s`) y no se abren hilos de nube hasta entonces" % (repo, repo))
+    if vinculado and persistir:
+        import medio_cloudroom as MCR
+        u = MCR.leer_uso()
+        u["repo_nube_ok"] = hoy
+        MCR.guardar_uso(u)
+    return True, ""
+
+
+def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subprocess.run, cli=None, maquina=None, uso=None):
     """Abre hilos de la nube (o en una máquina persistente conectada si el cupo mensual de nube es 0 o se
     indica `maquina`) para las tareas de `ids` que caben, cada una con su modelo de la rueda (`cloudroom_modelos`)."""
     ahora = time.time() if ahora is None else ahora
@@ -919,20 +1078,41 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     # Verificar máquinas locales conectadas (A1, Maggabox, Mac si registrada)
     maqs_raw, _ = _json_cli(run, [cli, "machine", "list", "--json"])
     disponibles = maquinas_conectadas(maqs_raw, permitir_mac=True)
+    # (AG4) Sin hilos NUEVOS de nube (cupo del día a 0, tope mensual de la cuenta o repo sin vincular) se
+    # trabaja con lo que ya está abierto: hilos ociosos reutilizables y las máquinas PROPIAS (no la Mac, que
+    # está en su tope). Antes: con `hoy == 0` todo iba a UNA máquina y sin ninguna no pasaba nada, y con
+    # `hoy > 0` pero el tope mensual agotado cada `thread spawn` de la nube moría con HTTP 429.
+    real = run is subprocess.run
+    if uso is None:
+        import medio_cloudroom as _MC
+        uso = _MC.leer_uso()
+    tope_mes = tope_mensual_vigente(uso, ahora)
+    repo_ok, repo_motivo = True, ""
+    if r["hoy"] > 0 and not tope_mes and not (maquina and maquina != "cloud"):
+        repo_ok, repo_motivo = repo_de_la_nube_ok(run, cli, estado, uso, ahora, persistir=real and not seco)
+    sin_nube_nueva = r["hoy"] <= 0 or bool(tope_mes) or not repo_ok
+    if tope_mes:
+        res["tope_mensual_hasta"] = tope_mes
+    if repo_motivo:
+        res["repo_nube"] = repo_motivo
+    propias = maquinas_conectadas(maqs_raw, permitir_mac=False)
+    hilos_libres = []
     if maquina and maquina != "cloud":
         # Máquina explícita pedida por el llamador
         maquina_elegida = maquina if (not disponibles or maquina in disponibles) else (disponibles[0] if disponibles else "cloud")
         es_local = maquina_elegida != "cloud"
-    elif r["hoy"] <= 0:
-        # Sin cupo de nube: caer a máquinas locales si hay
-        if disponibles:
-            maquina_elegida = disponibles[0]
-            es_local = True
-        elif not _reutilizar_hilos_existentes(cli, registro, ahora, res):
-            res["motivo"] = r["motivo"]
+    elif sin_nube_nueva:
+        datos_hilos, _e = _json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
+        hilos_libres = hilos_idle(datos_hilos, registro)
+        if hilos_libres:
+            res["hilos_reutilizables"] = len(hilos_libres)
+        if not propias and not hilos_libres:
+            res["motivo"] = (("sin hilos nuevos de nube (%s) y ni hilos ociosos ni máquinas propias conectadas"
+                              % (repo_motivo or "tope mensual hasta %s" % tope_mes)) if (repo_motivo or tope_mes)
+                             else r["motivo"])
             return res
     else:
-        # Hay cupo de nube: evaluar si algunas tareas prefieren local
+        # Hay cupo nube: evaluar si algunas tareas prefieren local
         # Condiciones para modo local: app abierta, gobernador con hueco, guardia OK
         app_abierta = app_cloudroom_abierta(run)
         gov_ok, gov_motivo = mac_tiene_hueco_y_guardia_ok(ahora)
@@ -946,7 +1126,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                 res["motivo_local"] = "disponible para tareas pequeñas"
 
     # Para máquinas explícitas o fallback sin cupo de nube, evaluar condiciones locales si hay máquinas
-    if not es_local and disponibles:
+    if not es_local and disponibles and not sin_nube_nueva:
         if not app_abierta:
             app_abierta = app_cloudroom_abierta(run)
         if not gov_ok:
@@ -961,7 +1141,10 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         # - Si es_local=True (máquina explícita o fallback sin cupo nube): TODAS van a esa máquina local
         # - Si hay cupo nube y maquina_local: separar por tamaño/urgencia
         locales_ids, nube_ids = [], []
-        if es_local:
+        if sin_nube_nueva and not es_local:
+            # (AG4) Sin hilos nuevos de nube: primero hilos ociosos, luego máquinas propias (ver el despacho).
+            nube_ids = [tid for tid in orden if isinstance(tareas.get(tid), dict)]
+        elif es_local:
             # Máquina local explícita o fallback: todas las tareas van allí
             locales_ids = [tid for tid in orden if isinstance(tareas.get(tid), dict)]
             nube_ids = []
@@ -993,8 +1176,38 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     res["modelos"] = {}
     res["errores"] = []
 
+    destino = {}  # tid -> "nube" | "local" | "reuso": por dónde salió cada tarea lanzada
+
+    def _reusar(t, intentos, hilos, plan_t):
+        """(AG4) Reutiliza un hilo ocioso para la tarea `t`: `thread update` (modelo) + `vm run` (solo Pi) +
+        `thread tell` (el encargo). No gasta un hilo nuevo del ciclo. (hilo, (harness, modelo)) o ("", None)."""
+        import medio_cloudroom as MCR
+        tid = str(t["id"])
+        for _ in range(2):  # un hilo roto no tumba la tarea: se prueba con otro
+            if not hilos:
+                break
+            hilo, hecho = hilos.pop(0), None
+            for h, m, _por in [c for c in intentos if (c[0], c[1]) not in rechazados][:CM.MAX_MODELOS_POR_TAREA]:
+                ok = MCR.actualizar_hilo(run=run, cli=cli, hilo=hilo, harness=h, modelo=m)
+                if ok["ok"]:
+                    hecho = (h, m)
+                    break
+                res["errores"].append("%s: no pude cambiar el modelo de %s (%s)" % (tid, hilo, ok["error"]))
+                if not CM.fallo_de_modelo(ok["error"]):
+                    break  # el hilo falla, no el modelo
+                rechazados.add((h, m))
+            if not hecho:
+                continue
+            if hecho[0] == "pi" and hecho[1] in CM.pi_declarados():
+                _json_cli(run, CM.orden_actualizar_models(hilo, CM.pi_declarados(), cli=cli), timeout=60, maximo=0)
+            datos, err = _json_cli(run, orden_tell(cli, hilo, mensaje_reuso(t, fecha)), timeout=90, maximo=0)
+            if datos is not None:
+                return hilo, hecho
+            res["errores"].append("%s: no pude escribir al hilo %s (%s)" % (tid, hilo, err or "sin respuesta"))
+        return "", None
+
     # Función auxiliar para lanzar un grupo de tareas
-    def _lanzar_grupo(ids_grupo, maquina_grupo, es_local_grupo, cupo_grupo, etiqueta_medio):
+    def _lanzar_grupo(ids_grupo, maquina_grupo, es_local_grupo, cupo_grupo, etiqueta_medio, reuso=None):
         if not ids_grupo or not maquina_grupo or cupo_grupo <= 0:
             return None
         with RN.CerrojoReparto():
@@ -1015,10 +1228,14 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                                 "no queda otro modelo" % ", ".join("%s %d" % x for x in sorted(vivos_prov.items())))
                 return "0 lanzadas: sin candidatos con capacidad"
             elegidas, ordenes = [t for t, _ in pares], [o for _, o in pares]
+            if reuso is not None:
+                elegidas, ordenes = elegidas[:len(reuso)], ordenes[:len(reuso)]  # un hilo ocioso por tarea
             plan = {str(t["id"]): o[0] for t, o in zip(elegidas, ordenes)}
             res["modelos"].update({tid: "%s/%s" % (c[0], c[1]) for tid, c in plan.items()})
             if seco:
                 res["lanzadas"].extend(list(plan))
+                for tid in plan:
+                    destino[tid] = "reuso" if reuso is not None else ("local" if es_local_grupo else "nube")
                 return None
             traer_nube._actualizar_progreso({tid: marca(c[1], ahora, c[0], maquina=maquina_grupo if es_local_grupo else "")
                                               for tid, c in plan.items()})
@@ -1026,10 +1243,23 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         # Lanzar realmente (fuera del cerrojo)
         for t, intentos in zip(elegidas, ordenes):
             tid = str(t["id"])
+            if res.get("tope_mensual_detectado") and reuso is None and not es_local_grupo:
+                # (AG4) Tope mensual agotado hace un momento: esta ya no abre hilo nuevo; vuelve y sale por reuso/propias.
+                _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "tope mensual de hilos nuevos de la nube"}})
+                res["modelos"].pop(tid, None)
+                continue
             n = sum(1 for x in _filas(registro) if str(x["tarea"]) == tid) + 1
             texto = brief(t, fecha)
             probar = [c for c in intentos if (c[0], c[1]) not in rechazados][:CM.MAX_MODELOS_POR_TAREA]
             datos, err, hilo, usado, fallidos = None, "" if probar else "la nube rechazó todos los modelos probados", "", None, []
+            if reuso is not None:
+                hilo, usado = _reusar(t, intentos, reuso, plan[tid])
+                if not hilo:
+                    _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "Cloudroom no pudo reutilizar un hilo ocioso"}})
+                    res["modelos"].pop(tid, None)
+                    continue
+                probar = []
+                datos = {}
             for k, (h, m, _por) in enumerate(probar):
                 peticion = id_peticion(tid, n, k)
                 datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion, proyecto, maquina=maquina_grupo),
@@ -1037,6 +1267,16 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                 hilo = id_hilo(datos)
                 if hilo:
                     usado = (h, m)
+                    break
+                if TOPE_MENSUAL_429.search(err or "") and not es_local_grupo:
+                    # (AG4) El tope mensual de hilos nuevos se agotó: se anota y no se insiste con la nube.
+                    fecha_reset = (re.search(r"resets?\s+(\d{4}-\d{2}-\d{2})", err or "", re.I) or [None, ""])[1]
+                    res["tope_mensual_detectado"] = fecha_reset or "?"
+                    if real and not seco and fecha_reset:
+                        import medio_cloudroom as MCR
+                        u = MCR.leer_uso()
+                        u["tope_mensual_hasta"] = fecha_reset
+                        MCR.guardar_uso(u)
                     break
                 if not CM.fallo_de_modelo(err):
                     break
@@ -1060,9 +1300,13 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                 fila["medio"] = MEDIO_LOCAL
                 fila["maquina"] = maquina_grupo
                 fila["gasto"] = 0
+            elif reuso is not None:
+                fila["gasto"] = 0  # no abre un hilo nuevo: no cuenta contra el ciclo
+                fila["reusado"] = True
             if fallidos:
                 fila["modelos_rechazados"] = fallidos
             _registrar(lambda reg, fila=fila: reg.append(fila))
+            registro.append(fila)  # (AG4) lo que ya lleva un hilo no se reparte otra vez en la misma pasada
             try:
                 import enrutador_directores as _ENR  # noqa: PLC0415
                 if run is subprocess.run:
@@ -1076,13 +1320,32 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             except Exception:
                 pass
             res["lanzadas"].append(tid)
+            destino[tid] = "reuso" if reuso is not None else ("local" if es_local_grupo else "nube")
+
+    def _sin_hilos_nuevos(pendientes, motivo_previo=None):
+        """(AG4) Sin hilos nuevos de nube: 1.º los hilos ociosos reutilizables (`thread update` + `thread tell`),
+        2.º las máquinas propias (starseed-a1, starseed-maggabox…) con hilos locales sin gasto. Nunca la Mac."""
+        motivo = motivo_previo
+        if hilos_libres and pendientes:
+            vivos_nube = sum(1 for x in abiertos(registro) if x.get("medio") != MEDIO_LOCAL)
+            motivo = _lanzar_grupo(pendientes, "cloud", False, max(0, MAX_VIVOS - vivos_nube),
+                                   "hilo reutilizado, sin gasto", reuso=hilos_libres) or motivo
+        for nombre in propias:
+            pendientes = [t for t in pendientes if t not in res["lanzadas"]]
+            vivos_m = sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL and x.get("maquina") == nombre)
+            motivo = _lanzar_grupo(pendientes, nombre, True, max(0, MAX_VIVOS - vivos_m), "sin gasto nube") or motivo
+        return motivo
 
     # Determinar cupo y máquina para cada grupo
     motivo_grupo = None
     if es_local:
-        # Modo local explícito o fallback: todas las tareas van a maquina_elegida
+        # Máquina local pedida por el llamador: todas las tareas van a maquina_elegida
         cupo_local_grupo = max(0, MAX_VIVOS - sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL))
         motivo_grupo = _lanzar_grupo(locales_ids, maquina_elegida, True, cupo_local_grupo, "sin gasto nube")
+        for tid in res["lanzadas"]:
+            destino.setdefault(tid, "local")
+    elif sin_nube_nueva:
+        motivo_grupo = _sin_hilos_nuevos(list(nube_ids))
     else:
         # Modo mixto: locales en maquina_local, nube en cloud
         if maquina_local and cupo_local > 0:
@@ -1092,6 +1355,12 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         motivo_nube = _lanzar_grupo(nube_ids, "cloud", False, cupo_nube_restante, "cuota nube")
         if motivo_nube and not motivo_grupo:
             motivo_grupo = motivo_nube
+        if res.get("tope_mensual_detectado"):
+            # El 429 mensual llegó con la nube: lo que falta sale por hilos ociosos y máquinas propias.
+            datos_hilos, _e = _json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
+            hilos_libres[:] = hilos_idle(datos_hilos, registro)
+            resto = [t for t in nube_ids if t not in res["lanzadas"]]
+            motivo_grupo = _sin_hilos_nuevos(resto, motivo_grupo)
 
     # Aplicar motivo de proveedor si hay error de capacidad (tiene prioridad sobre mensaje genérico)
     if motivo_grupo and not res["motivo"]:
@@ -1100,8 +1369,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if not res["lanzadas"]:
         # Si ya hay motivo de proveedor, no sobrescribir
         if not res["motivo"] or not res["motivo"].startswith("0 lanzadas: los proveedores"):
-            res["motivo"] = ("0 lanzadas: ninguna de las %d cedible(s) cabe (privadas, dependencias o ya "
-                             "lanzadas)" % len(ids) if ids else "0 lanzadas: no hay tareas cedibles para la nube")
+            res["motivo"] = motivo_cero(ids, tareas, traer_nube._progreso(), registro, ahora, res, r)
         return res
 
     if seco:
@@ -1114,15 +1382,20 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
 
     # Actualizar cupo restante de nube en el resultado
     if res["lanzadas"]:
-        # Contar cuántas lanzadas fueron a nube (no local)
-        nube_lanzadas = [tid for tid in res["lanzadas"] if tid in nube_ids]
-        local_lanzadas = [tid for tid in res["lanzadas"] if tid in locales_ids]
+        # Contar cuántas lanzadas fueron a nube NUEVA (los hilos reutilizados no gastan ciclo) y cuántas a máquinas propias
+        nube_lanzadas = [tid for tid in res["lanzadas"] if destino.get(tid) == "nube"]
+        local_lanzadas = [tid for tid in res["lanzadas"] if destino.get(tid) == "local"]
+        reuso_lanzadas = [tid for tid in res["lanzadas"] if destino.get(tid) == "reuso"]
         res["quedan"] = max(0, r["quedan"] - len(nube_lanzadas))
+        if reuso_lanzadas:
+            res["reutilizadas"] = reuso_lanzadas
         # Para compatibilidad: maquina = local si hubo lanzadas locales, sino cloud
         if local_lanzadas:
-            res["maquina"] = maquina_elegida if es_local else (maquina_local or "cloud")
+            filas_locales = [x for x in registro if str(x.get("tarea")) in local_lanzadas and x.get("maquina")]
+            res["maquina"] = (filas_locales[0]["maquina"] if filas_locales
+                              else (maquina_elegida if es_local else (maquina_local or "cloud")))
             res["medio"] = MEDIO_LOCAL
-        elif nube_lanzadas:
+        elif nube_lanzadas or reuso_lanzadas:
             res["maquina"] = "cloud"
             res["medio"] = MEDIO
     return res

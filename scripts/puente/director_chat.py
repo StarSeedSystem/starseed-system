@@ -2,12 +2,14 @@
 """Chat Director de Genesis: biblioteca y línea de órdenes (solo estándar)."""
 
 import argparse
+import contextlib
 import fcntl
 import json
 import os
 import re
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -133,19 +135,124 @@ def _nuevo_id():
     return "md-%d-%s" % (int(time.time() * 1000), uuid.uuid4().hex[:4])
 
 
-def _anadir(ruta, registros):
+_CERROJOS_LOCAL = threading.local()
+
+
+@contextlib.contextmanager
+def _cerrojo(ruta):
+    """Cerrojo exclusivo entre procesos y hilos sobre `<archivo>.lock` (reentrante en el mismo hilo).
+
+    Lo usan `publicar`/`entrega` (vía `_anadir`) y `rotar`: mientras rota nadie añade, y una
+    línea añadida mientras tanto no se pierde.
+    """
+    ruta = Path(ruta)
+    candado = ruta.with_name(ruta.name + ".lock")
+    abiertos = getattr(_CERROJOS_LOCAL, "abiertos", None)
+    if abiertos is None:
+        abiertos = _CERROJOS_LOCAL.abiertos = {}
+    clave = str(candado)
+    if clave in abiertos:
+        abiertos[clave][1] += 1
+        try:
+            yield
+        finally:
+            abiertos[clave][1] -= 1
+        return
+    candado.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(candado), os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        abiertos[clave] = [fd, 1]
+        try:
+            yield
+        finally:
+            abiertos.pop(clave, None)
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def _anadir(ruta, registros, con_cerrojo=True):
     # (2026-10-08) Único punto por el que `publicar`, `entrega` y las bandejas escriben: una
     # prueba nunca añade nada al chat real de Alex (ver `_DIRECTORIOS_REALES`).
     if en_pruebas() and _es_chat_real(ruta):
         return
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    with open(ruta, "a", encoding="utf-8") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+    with (_cerrojo(ruta) if con_cerrojo else contextlib.nullcontext()):
+        with open(ruta, "a", encoding="utf-8") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            try:
+                for r in registros:
+                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            finally:
+                fcntl.flock(f, fcntl.LOCK_UN)
+
+
+#: (DIR1212 AG3) Un aviso automático (rol sistema/director, tipo «aviso») con el mismo `de` y el
+#: mismo comienzo de texto que otro de los últimos 30 min no añade línea: se cuenta aparte.
+AVISO_REPETIDO_S = 30 * 60
+AVISO_COMIENZO = 80
+_TOPE_AVISOS_REPETIDOS = 300
+
+
+def _es_automatico_sin_entrega(rol, tipo):
+    """Lo que publica el sistema solo (rol «sistema», o un aviso de director/agente) no se entrega a
+    ningún canal: solo el mensaje de una persona gasta llamadas a Hermes/Claude."""
+    return rol == "sistema" or (rol in ("director", "agente") and tipo == "aviso")
+
+
+def _es_aviso_automatico(rol, tipo):
+    return tipo == "aviso" and rol in ("sistema", "director")
+
+
+def _ruta_avisos_repetidos(raiz=None):
+    return _directorio(raiz) / "avisos-repetidos.json"
+
+
+def _registrar_repetido(raiz, mensaje, ahora=None):
+    """Si es repetido, suma al contador y devuelve el mensaje agrupado; si no, lo anota y da None.
+
+    Se llama con el cerrojo del chat tomado. Nunca lanza: ante un archivo ilegible se publica.
+    """
+    ahora = time.time() if ahora is None else ahora
+    ruta = _ruta_avisos_repetidos(raiz)
+    try:
         try:
-            for r in registros:
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
+            datos = json.loads(ruta.read_text(encoding="utf-8"))
+            if not isinstance(datos, dict):
+                datos = {}
+        except (OSError, ValueError):
+            datos = {}
+        clave = "%s|%s" % (mensaje["de"], mensaje["texto"][:AVISO_COMIENZO])
+        previo = datos.get(clave)
+        hora = datetime.fromtimestamp(ahora).strftime("%H:%M")
+        if isinstance(previo, dict) and ahora - float(previo.get("t", 0)) < AVISO_REPETIDO_S:
+            previo["n"] = int(previo.get("n", 1)) + 1
+            previo["ultimo"] = _ahora_iso()
+            repetido = {
+                "id": previo["id"],
+                "t": previo["ultimo"],
+                "de": mensaje["de"],
+                "rol": mensaje["rol"],
+                "tipo": mensaje["tipo"],
+                "texto": "×%d, último a las %s" % (previo["n"], hora),
+                "canal": mensaje["canal"],
+                "agrupado": previo["n"],
+                "texto_original": mensaje["texto"],
+            }
+        else:
+            datos[clave] = {"id": mensaje["id"], "t": ahora, "n": 1, "ultimo": mensaje["t"]}
+            repetido = None
+        if len(datos) > _TOPE_AVISOS_REPETIDOS:
+            for k in sorted(datos, key=lambda c: float(datos[c].get("t", 0)))[: len(datos) - _TOPE_AVISOS_REPETIDOS]:
+                datos.pop(k, None)
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        tmp = ruta.with_name(ruta.name + ".tmp")
+        tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(str(tmp), str(ruta))
+        return repetido
+    except Exception:  # noqa: BLE001 — contar repetidos nunca impide publicar
+        return None
 
 
 def publicar(
@@ -163,6 +270,7 @@ def publicar(
     sintesis=False,
     eleccion=None,
     solo_historial=False,
+    canales_explicitos=False,
 ):
     """Publica un mensaje y deja copia en las bandejas que corresponda.
 
@@ -173,11 +281,18 @@ def publicar(
     (DIR1124A) Avisos de director idénticos (mismo `de`, `rol=director`, `tipo=informe`,
     `canal`, `texto`) no se vuelven a publicar: se agrupan devolviendo el mismo `id` con
     contador `agrupado` y texto «×N, último a las HH:MM».
+
+    (DIR1212 AG3) Los avisos automáticos (rol «sistema», o tipo «aviso» de un director/agente) no
+    llevan `canales` de entrega —solo el mensaje de una persona los lleva—, salvo
+    `canales_explicitos=True` (la orden `publicar --a …` de la línea de órdenes). Un aviso (rol sistema/director, tipo «aviso»)
+    repetido en 30 min no añade línea: ver `_registrar_repetido`.
     """
     if rol not in ("alex", "director", "agente", "sistema"):
         raise ValueError("rol no válido: %s" % rol)
     if canal not in CANALES:
         raise ValueError("canal no válido: %s" % canal)
+    if not canales_explicitos and _es_automatico_sin_entrega(rol, tipo):
+        canales = None
 
     # DIR1124A: Agrupación de avisos de directores idénticos
     texto_limpio = tachar(texto or "")[:MAX_TEXTO]
@@ -264,21 +379,28 @@ def publicar(
         mensaje["eleccion"] = eleccion
     if solo_historial:
         mensaje["solo_historial"] = True
-    entregas = []
-    for destino in canales or []:
-        if destino not in CANALES_BANDEJA:
-            continue
-        _anadir(_bandejas(raiz) / ("%s.jsonl" % destino), [mensaje])
-        entregas.append(
-            {
-                "tipo": "entrega",
-                "de_id": mensaje["id"],
-                "canal": destino,
-                "estado": "pendiente",
-                "t": _ahora_iso(),
-            }
-        )
-    _anadir(_chat(raiz), [mensaje] + entregas)
+    ruta_chat = _chat(raiz)
+    vetado = en_pruebas() and _es_chat_real(ruta_chat)  # una prueba no toca la carpeta real (ni su cerrojo)
+    with (contextlib.nullcontext() if vetado else _cerrojo(ruta_chat)):
+        if _es_aviso_automatico(rol, tipo) and not vetado:
+            repetido = _registrar_repetido(raiz, mensaje)
+            if repetido is not None:
+                return repetido
+        entregas = []
+        for destino in canales or []:
+            if destino not in CANALES_BANDEJA:
+                continue
+            _anadir(_bandejas(raiz) / ("%s.jsonl" % destino), [mensaje], con_cerrojo=False)
+            entregas.append(
+                {
+                    "tipo": "entrega",
+                    "de_id": mensaje["id"],
+                    "canal": destino,
+                    "estado": "pendiente",
+                    "t": _ahora_iso(),
+                }
+            )
+        _anadir(ruta_chat, [mensaje] + entregas)
     if toca_la_puerta(raiz):
         # (IND1029H) Copia del feed al chat compartido; el archivo local manda y nunca lanza.
         publicar_en_puerta(mensaje)
@@ -361,6 +483,266 @@ def leer(desde=None, limite=200, raiz=None):
         registros = [r for r in registros if _epoch_de(r) > corte]
     registros.sort(key=_epoch_de)
     return registros[-limite:]
+
+
+# ── Mensajes de persona de las últimas 24 h (DIR1212 AG3) ───────────────────────
+# El chat principal se llena de avisos de directores (94 % de las últimas 3000 líneas): los
+# 200 últimos registros ya no incluyen un mensaje de Maggasukha de hace un par de horas, y el
+# rescate del Director presidente (ventana de 24 h) no lo ve. Esta lectura recorre el archivo
+# DESDE EL FINAL, por bloques, hasta cubrir la ventana, y devuelve solo lo que importa para
+# contestar: mensajes de rol «alex», sus `entrega` y los registros que los contestan.
+
+VENTANA_PERSONA_S = 24 * 3600
+TOPE_PERSONA_BYTES = 32 * 1024 * 1024
+_BLOQUE_ATRAS = 1024 * 1024
+_CACHE_PERSONA = {}
+
+
+def _id_respondido(r):
+    return r.get("responde_a") or r.get("respondeA")
+
+
+def _escanear_atras(ruta, corte_ms, tope_bytes):
+    """Registros del archivo con tiempo >= `corte_ms`, leyendo del final por bloques.
+
+    Devuelve (registros, tamaño leído hasta el final). Para al ver un bloque entero más viejo
+    que el corte, al llegar al principio o al gastar `tope_bytes`.
+    """
+    registros = []
+    with open(ruta, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        tamano = f.tell()
+        pos = tamano
+        resto = b""  # inicio (posible línea cortada) del bloque ya leído
+        leidos = 0
+        while pos > 0 and leidos < tope_bytes:
+            n = min(_BLOQUE_ATRAS, pos)
+            pos -= n
+            f.seek(pos)
+            datos = f.read(n) + resto
+            leidos += n
+            if pos > 0:
+                corte_linea = datos.find(b"\n")
+                if corte_linea < 0:
+                    resto = datos
+                    continue
+                resto, datos = datos[:corte_linea], datos[corte_linea + 1:]
+            else:
+                resto = b""
+            todos_viejos = True
+            hubo = False
+            for linea in datos.split(b"\n"):
+                linea = linea.strip()
+                if not linea:
+                    continue
+                try:
+                    r = json.loads(linea.decode("utf-8", "replace"))
+                except ValueError:
+                    continue
+                if not isinstance(r, dict):
+                    continue
+                hubo = True
+                if _epoch_de(r) >= corte_ms:
+                    todos_viejos = False
+                    registros.append(r)
+            if hubo and todos_viejos:
+                break
+    return registros, tamano
+
+
+def _filtrar_persona(registros, corte_ms):
+    ids = {
+        r["id"]
+        for r in registros
+        if r.get("rol") == "alex" and r.get("tipo") != "entrega" and r.get("id") and _epoch_de(r) >= corte_ms
+    }
+    sel = []
+    for r in registros:
+        if r.get("tipo") == "entrega":
+            if r.get("de_id") in ids:
+                sel.append(r)
+        elif r.get("id") in ids or _id_respondido(r) in ids:
+            sel.append(r)
+    return sel
+
+
+def mensajes_persona_recientes(raiz=None, ventana_s=VENTANA_PERSONA_S, tope_bytes=TOPE_PERSONA_BYTES, ahora=None):
+    """Mensajes de persona (rol «alex») de las últimas `ventana_s`, con sus entregas y respuestas.
+
+    Del más viejo al más nuevo. Cacheado por (archivo, tamaño, mtime): sin cambios no relee, y
+    si el archivo solo creció lee únicamente lo añadido. Nunca lanza.
+    """
+    ruta = _chat(raiz)
+    try:
+        st = ruta.stat()
+    except OSError:
+        return []
+    ahora = time.time() if ahora is None else ahora
+    corte_ms = (ahora - ventana_s) * 1000.0
+    clave = str(ruta)
+    previo = _CACHE_PERSONA.get(clave)
+    firma = (st.st_ino, st.st_size, st.st_mtime_ns)
+    try:
+        if previo and previo["firma"] == firma and previo["ventana"] == ventana_s:
+            registros = previo["registros"]
+        elif (previo and previo["ventana"] == ventana_s and previo["firma"][0] == st.st_ino
+              and st.st_size > previo["firma"][1] and previo["fin_ok"]):
+            # Solo creció: leer lo añadido desde el último salto de línea completo.
+            with open(ruta, "rb") as f:
+                f.seek(previo["fin_ok"])
+                nuevo = f.read(st.st_size - previo["fin_ok"])
+            ultimo_nl = nuevo.rfind(b"\n")
+            completo = nuevo[: ultimo_nl + 1] if ultimo_nl >= 0 else b""
+            registros = list(previo["registros"])
+            for linea in completo.split(b"\n"):
+                linea = linea.strip()
+                if not linea:
+                    continue
+                try:
+                    r = json.loads(linea.decode("utf-8", "replace"))
+                except ValueError:
+                    continue
+                if isinstance(r, dict):
+                    registros.append(r)
+            _CACHE_PERSONA[clave] = {"firma": firma, "ventana": ventana_s, "registros": registros,
+                                     "fin_ok": previo["fin_ok"] + len(completo)}
+        else:
+            registros, tamano = _escanear_atras(ruta, corte_ms, tope_bytes)
+            registros.reverse()
+            fin_ok = tamano
+            with open(ruta, "rb") as f:  # ¿termina el archivo en salto de línea?
+                if tamano:
+                    f.seek(tamano - 1)
+                    if f.read(1) != b"\n":
+                        fin_ok = 0  # línea a medio escribir: sin lectura incremental, se relee entera
+            _CACHE_PERSONA[clave] = {"firma": firma, "ventana": ventana_s, "registros": registros,
+                                     "fin_ok": fin_ok}
+        registros = [r for r in registros if _epoch_de(r) >= corte_ms]
+        _CACHE_PERSONA[clave]["registros"] = registros
+        sel = _filtrar_persona(registros, corte_ms)
+        sel.sort(key=_epoch_de)
+        return sel
+    except Exception:  # noqa: BLE001 — la lectura extra nunca tumba la pasada del cartero
+        _CACHE_PERSONA.pop(clave, None)
+        return []
+
+
+def fusionar_registros(base, extra):
+    """`base` + lo de `extra` que no esté ya (por id, o por de_id/canal/estado/t en las entregas)."""
+    vistos = set()
+    for r in base:
+        if r.get("tipo") == "entrega":
+            vistos.add(("e", r.get("de_id"), r.get("canal"), r.get("estado"), r.get("t")))
+        elif r.get("id"):
+            vistos.add(("m", r["id"]))
+    salida = list(base)
+    for r in extra:
+        if r.get("tipo") == "entrega":
+            k = ("e", r.get("de_id"), r.get("canal"), r.get("estado"), r.get("t"))
+        elif r.get("id"):
+            k = ("m", r["id"])
+        else:
+            salida.append(r)
+            continue
+        if k not in vistos:
+            vistos.add(k)
+            salida.append(r)
+    salida.sort(key=_epoch_de)
+    return salida
+
+
+# ── Rotación (DIR1212 AG3) ─────────────────────────────────────────────────────
+
+def _ruta_de_canal(raiz, archivo):
+    nombre = str(archivo or "chat")
+    if nombre.endswith(".jsonl"):
+        nombre = nombre[: -len(".jsonl")]
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+", nombre):
+        raise ValueError("archivo no válido: %s" % archivo)
+    return _directorio(raiz) / (nombre + ".jsonl"), nombre
+
+
+def rotar(raiz=None, conservar=3000, archivo="chat", ahora=None, ventana_s=VENTANA_PERSONA_S):
+    """Mueve todo menos las últimas `conservar` líneas a `archivo/<nombre>-AAAAMMDD-HHMMSS.jsonl`.
+
+    Bajo el cerrojo de `publicar`. No pierde ni duplica líneas: cada línea (no vacía) queda en el
+    archivo vivo o en el archivado. Se conservan además los mensajes de persona (rol «alex») de las
+    últimas 24 h con sus entregas y respuestas, aunque queden fuera de las `conservar`. Sirve igual
+    para `general`, `audiovisual` y `contactos`. Devuelve un dict, o None si no había nada que mover.
+    """
+    ruta, nombre = _ruta_de_canal(raiz, archivo)
+    if en_pruebas() and _es_chat_real(ruta):
+        return None
+    conservar = max(0, int(conservar))
+    ahora = time.time() if ahora is None else ahora
+    corte_ms = (ahora - ventana_s) * 1000.0
+    with _cerrojo(ruta):
+        for _intento in range(5):
+            if not ruta.exists():
+                return None
+            tam0 = ruta.stat().st_size
+            crudo = ruta.read_bytes()
+            lineas = [l for l in crudo.split(b"\n") if l.strip()]
+            if len(lineas) <= conservar:
+                return None
+            corte = len(lineas) - conservar
+            antiguas = lineas[:corte]
+            parseadas = []
+            for l in antiguas:
+                try:
+                    r = json.loads(l.decode("utf-8", "replace"))
+                except ValueError:
+                    r = None
+                parseadas.append(r if isinstance(r, dict) else None)
+            # Con la ventana completa: también cuentan las líneas conservadas (sus entregas/respuestas).
+            ids = {
+                r["id"] for r in parseadas
+                if r and r.get("rol") == "alex" and r.get("tipo") != "entrega" and r.get("id")
+                and _epoch_de(r) >= corte_ms
+            }
+            quedan_viejas, van = [], []
+            for l, r in zip(antiguas, parseadas):
+                guardar = False
+                if r:
+                    if r.get("tipo") == "entrega":
+                        guardar = r.get("de_id") in ids
+                    else:
+                        guardar = r.get("id") in ids or _id_respondido(r) in ids
+                (quedan_viejas if guardar else van).append(l)
+            if not van:
+                return None
+            sello = datetime.fromtimestamp(ahora).strftime("%Y%m%d-%H%M%S")
+            carpeta = ruta.parent / "archivo"
+            carpeta.mkdir(parents=True, exist_ok=True)
+            destino = carpeta / ("%s-%s.jsonl" % (nombre, sello))
+            n = 1
+            while destino.exists():
+                n += 1
+                destino = carpeta / ("%s-%s-%d.jsonl" % (nombre, sello, n))
+            nuevo = b"\n".join(quedan_viejas + lineas[corte:]) + b"\n"
+            tmp_arch = destino.with_name(destino.name + ".tmp")
+            tmp_vivo = ruta.with_name(ruta.name + ".rot")
+            with open(tmp_arch, "wb") as f:
+                f.write(b"\n".join(van) + b"\n")
+                f.flush()
+                os.fsync(f.fileno())
+            with open(tmp_vivo, "wb") as f:
+                f.write(nuevo)
+                f.flush()
+                os.fsync(f.fileno())
+            if ruta.stat().st_size != tam0:  # alguien añadió sin cerrojo (otro lenguaje): reintentar
+                tmp_arch.unlink()
+                tmp_vivo.unlink()
+                continue
+            os.replace(str(tmp_arch), str(destino))
+            os.replace(str(tmp_vivo), str(ruta))
+            _CACHE_PERSONA.pop(str(ruta), None)
+            return {
+                "archivo": str(destino),
+                "archivadas": len(van),
+                "conservadas": len(quedan_viejas) + conservar,
+            }
+    return None
 
 
 def _ultimas_entregas(raiz=None):
@@ -568,6 +950,9 @@ def _principal(argv=None):
                    help="marca la respuesta principal: destaca en la pestaña Dirección")
     s.add_argument("--responde-a", dest="responde_a", default=None,
                    help="id del mensaje al que contesta (md-…)")
+    s = sub.add_parser("rotar", help="archivar lo antiguo del chat (conserva lo reciente y lo de la persona)")
+    s.add_argument("--archivo", default="chat", help="chat, general, audiovisual o contactos")
+    s.add_argument("--conservar", type=int, default=3000, metavar="N")
     s = sub.add_parser("bandeja", help="ver la bandeja de un canal")
     s.add_argument("canal", choices=CANALES_BANDEJA)
     s.add_argument("--todas", action="store_true")
@@ -609,8 +994,15 @@ def _principal(argv=None):
             canales=destinos,
             responde_a=args.responde_a,
             sintesis=args.sintesis,
+            canales_explicitos=bool(destinos),
         )
         print("Publicado como %s" % m["id"])
+    elif args.orden == "rotar":
+        r = rotar(conservar=args.conservar, archivo=args.archivo)
+        if r is None:
+            print("Nada que archivar")
+        else:
+            print("Archivadas %d líneas en %s (quedan %d)" % (r["archivadas"], r["archivo"], r["conservadas"]))
     elif args.orden == "bandeja":
         for m in bandeja(args.canal, solo_pendientes=not args.todas):
             print(_formatear(m))

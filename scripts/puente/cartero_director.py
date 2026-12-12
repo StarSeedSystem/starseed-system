@@ -160,7 +160,9 @@ def rescates_presidente(registros, estado, ahora=None, espera_s=RESCATE_ESPERA_S
     """[(id_mensaje, CANAL_PRESIDENTE)] de los mensajes de Maggasukha sin respuesta (pura)."""
     ahora = time.time() if ahora is None else ahora
     canal_pres = director_presidente.CANAL
-    respondidos = {r.get("responde_a") for r in registros if r.get("responde_a")}
+    # `publicar` escribe la respuesta con `respondeA`; las pruebas viejas usan `responde_a`.
+    respondidos = {r.get("responde_a") or r.get("respondeA") for r in registros
+                   if r.get("responde_a") or r.get("respondeA")}
     ultimas = {}
     for r in registros:
         if r.get("tipo") == "entrega":
@@ -945,6 +947,15 @@ def _consumir_bandera_reintento():
     return True
 
 
+def registros_de_la_pasada(raiz=None):
+    """Los 200 últimos registros del chat + los mensajes de persona de las últimas 24 h con sus
+    entregas y respuestas (DIR1212 AG3): un mensaje de Maggasukha no sale de la vista aunque los
+    avisos de directores lo empujen fuera de los 200 últimos."""
+    return director_chat.fusionar_registros(
+        director_chat.leer(limite=200, raiz=raiz),
+        director_chat.mensajes_persona_recientes(raiz=raiz))
+
+
 def pasada(estado, raiz=None, despachador=None):
     """Una pasada. Sin `despachador` todo corre aquí (en orden: rápidas antes que lentas); con él, las
     lentas salen a sus carriles y la pasada no espera a ningún proveedor."""
@@ -961,7 +972,7 @@ def pasada(estado, raiz=None, despachador=None):
             sincronizador_direccion.sincronizar_todos_los_canales(
                 estado, cfg_pres, raiz=raiz
             )
-        registros = director_chat.leer(limite=200, raiz=raiz)
+        registros = registros_de_la_pasada(raiz=raiz)  # DIR1212 AG3: persona 24 h siempre a la vista
         if sincronizado_local:
             sincronizador_direccion.espejar_a_telegram_direccion(registros, estado, cfg_pres)
         por_id = {r["id"]: r for r in registros if r.get("id")}

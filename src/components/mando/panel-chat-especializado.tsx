@@ -7,6 +7,7 @@ import { nombreDeCanal } from "@/lib/mando/canales-nombres";
 import type { AdjuntoRicoCanal, ContextoEntregaCanal, EstadoNodoSincronia, PermisosCapaCanal } from "@/lib/mando/mensajes-ricos-canal";
 import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
+import { BarraHerramientasDisenoAbierto } from "@/components/metagenesis/barra-herramientas-diseno-abierto";
 import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
 import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
 
@@ -157,6 +158,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                 modo === "completo" ? "min-h-[540px]" : ""
             }`}
         >
+            {canal === "audiovisual" ? <BarraHerramientasDisenoAbierto /> : null}
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-2.5">
                 <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">

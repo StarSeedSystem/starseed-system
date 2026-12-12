@@ -4,6 +4,7 @@
  */
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { leerLineasFinalesSync } from "@/lib/mando/cola-archivo-servidor";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -109,7 +110,7 @@ function contarEnColaChat(): number {
     for (const ruta of rutasChat) {
         if (!existsSync(ruta)) continue;
         try {
-            const lineas = readFileSync(ruta, "utf-8").split("\n").filter(Boolean).slice(-160);
+            const lineas = leerLineasFinalesSync(ruta).slice(-160);
             const ultimas = new Map<string, string>();
             for (const l of lineas) {
                 try {

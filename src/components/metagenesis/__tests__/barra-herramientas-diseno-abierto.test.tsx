@@ -2,9 +2,10 @@ import { afterEach, describe, it, expect } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
+import { ETAPAS_PRODUCCION } from "@/lib/library/capas-personales";
 import { BarraHerramientasDisenoAbierto } from "../barra-herramientas-diseno-abierto";
 
-const ETAPAS = ["04 Bocetos", "05 Referencias", "06 Assets", "07 Higgsfield", "08 Montaje", "09 Difusión"] as const;
+const ETAPAS = ["00 Ficha", "01 Guion", "02 Storyboard", "03 Plan de escenas", "04 Bocetos", "05 Referencias", "06 Assets", "07 Higgsfield", "08 Montaje", "09 Difusión"] as const;
 
 function pintar() { return render(<BarraHerramientasDisenoAbierto />); }
 async function seleccionar(etapa: string) { await userEvent.setup().click(screen.getByRole("button", { name: etapa })); }
@@ -12,11 +13,24 @@ async function seleccionar(etapa: string) { await userEvent.setup().click(screen
 describe("BarraHerramientasDisenoAbierto", () => {
     afterEach(() => cleanup());
 
-    it("renderiza el selector de etapas con las seis opciones", () => {
+    it("renderiza el selector con todos los pasos, en orden", () => {
         pintar();
         ETAPAS.forEach((etapa) => {
             expect(screen.getByRole("button", { name: etapa })).toBeInTheDocument();
         });
+    });
+
+    it("lista los pasos canónicos (ETAPAS_PRODUCCION) en su orden", () => {
+        pintar();
+        const ids = screen.getAllByTestId(/^etapa-/).map((b) => b.getAttribute("data-testid")!.replace("etapa-", ""));
+        expect(ids).toEqual([...ETAPAS_PRODUCCION]);
+        expect(ids.slice(0, 4)).toEqual(["00-ficha", "01-guion", "02-storyboard", "03-plan-escenas"]);
+    });
+
+    it("un paso sin herramientas de diseño abierto (01 Guion) se enseña y lo dice", async () => {
+        pintar();
+        await seleccionar("01 Guion");
+        expect(screen.getByText(/se trabaja en la carpeta del caso/)).toBeInTheDocument();
     });
 
     it("la primera etapa (04 Bocetos) está seleccionada por defecto", () => {
