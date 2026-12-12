@@ -7,7 +7,7 @@ los títulos de sus fuentes y de sus notas. Fichas privado: true.
 No crea, edita ni borra nada. Extractor puro.
 """
 import os, time
-from typing import Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 try:
     import navegador_cliente as NC
