@@ -249,6 +249,8 @@ def leer_foto(ahora=None, leer=None):
         latidos = ld if isinstance(ld, dict) else {}
     en_curso_con_latido = 0
     fantasmas = 0
+    # (DIR1212A) Los ids, no solo la cuenta: el remedio reabre SOLO estos, nunca todo lo que está en curso.
+    fantasmas_ids = []
     for tid in en_curso:
         vivo = False
         for _cola, d in latidos.items():
@@ -264,9 +266,11 @@ def leer_foto(ahora=None, leer=None):
                     vivo = True
                     if isinstance(quieto, (int, float)) and quieto > FANTASMA_QUIETO_S:
                         fantasmas += 1
+                        fantasmas_ids.append(tid)
                     break
         if not vivo:
             fantasmas += 1
+            fantasmas_ids.append(tid)
 
     # Agentes libres por medio.
     agentes_libres = {"mac": 0, "a1": 0, "actions": 0, "cloudroom": 0, "agy": 0}
@@ -397,6 +401,7 @@ def leer_foto(ahora=None, leer=None):
         "en_curso": en_curso,
         "en_curso_con_latido": en_curso_con_latido,
         "fantasmas": fantasmas,
+        "fantasmas_ids": fantasmas_ids,
         "inicios_30": inicios_30,
         "inicios_120": inicios_120,
         "commits_30": commits_30 + commits_recientes,
@@ -784,34 +789,47 @@ def aplicar_nube_ceder(foto, ahora, correr):
     return {"ok": r.returncode == 0, "runs": runs, "salida": (r.stdout or "")[-200:]}
 
 
-def aplicar_reabrir_fantasma(foto, ahora):
-    """Reabre los fantasmas: marca en_curso sin latido como pendiente en progreso.json."""
+def aplicar_reabrir_fantasma(foto, ahora, ruta=None):
+    """Reabre los fantasmas: marca como pendiente SOLO las tareas en curso sin latido vivo.
+
+    (DIR1212A) Antes recorría `foto["en_curso"]` entero, así que bastaba UN fantasma para devolver a
+    «pendiente» también las tareas que sí tenían latido: otro agente las cogía y la misma tarea se
+    escribía dos veces. Además leía progreso.json con «si falla, {}» y volvía a escribirlo ENTERO a un
+    `.tmp` compartido y sin cerrojo, el patrón que el 06-12 dejó progreso.json en 3 tareas (SUP1207A).
+    Ahora solo toca los ids de `foto["fantasmas_ids"]`, y en disco escribe con
+    `guardia_progreso.cambiar_si_siguen_igual`: bajo el cerrojo y solo si siguen como se vieron."""
+    ids = [str(t) for t in (foto.get("fantasmas_ids") or [])]
+    marca = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora))
+
+    def reabrir(e):
+        return dict(e, estado="pendiente", nota="reabierto por director-flujo (fantasma de latido)", fin=marca)
+
     progreso = foto.get("progreso")
-    if not isinstance(progreso, dict):
-        ruta = os.path.join(OLAS, "progreso.json")
-        progreso = _leer_json(ruta, {})
-    reabiertos = []
-    for tid in foto.get("en_curso") or []:
-        e = progreso.get(tid)
-        if not isinstance(e, dict):
-            continue
-        if str(e.get("estado") or "") != "en_curso":
-            continue
-        reabiertos.append(tid)
-        e["estado"] = "pendiente"
-        e["nota"] = "reabierto por director-flujo (fantasma de latido)"
-        e["fin"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora))
-        progreso[tid] = e
-    if reabiertos and not isinstance(foto.get("progreso"), dict):
-        ruta = os.path.join(OLAS, "progreso.json")
-        try:
-            tmp = ruta + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(progreso, f, ensure_ascii=False, indent=1)
-            os.replace(tmp, ruta)
-        except OSError:
-            pass
-    return {"reabiertos": len(reabiertos), "ids": reabiertos}
+    if isinstance(progreso, dict):  # foto inyectada (pruebas o un llamador que escribe él): solo en memoria
+        reabiertos = []
+        for tid in ids:
+            e = progreso.get(tid)
+            if isinstance(e, dict) and str(e.get("estado") or "") == "en_curso":
+                progreso[tid] = reabrir(e)
+                reabiertos.append(tid)
+        return {"reabiertos": len(reabiertos), "ids": reabiertos}
+
+    if not ids:
+        return {"reabiertos": 0, "ids": []}
+    ruta = ruta or os.path.join(OLAS, "progreso.json")
+    try:
+        import guardia_progreso
+        leido = guardia_progreso.leer_para_escribir(ruta, intentos=4)
+        tareas = leido["tareas"] if isinstance(leido.get("tareas"), dict) else leido
+        visto = {tid: tareas[tid] for tid in ids
+                 if isinstance(tareas.get(tid), dict) and str(tareas[tid].get("estado") or "") == "en_curso"}
+        cambiado = {tid: reabrir(e) for tid, e in visto.items()}
+        if not cambiado:
+            return {"reabiertos": 0, "ids": []}
+        hechos = guardia_progreso.cambiar_si_siguen_igual(ruta, visto, cambiado, list(cambiado))
+    except (OSError, ValueError) as err:  # ProgresoIlegible y el cerrojo ocupado son OSError: no se pisa nada
+        return {"reabiertos": 0, "ids": [], "error": str(err)[:200]}
+    return {"reabiertos": len(hechos), "ids": hechos}
 
 
 def aplicar_cuarentena(foto, ahora):
