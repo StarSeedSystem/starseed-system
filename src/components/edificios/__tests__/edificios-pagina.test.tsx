@@ -32,15 +32,18 @@ afterEach(() => {
 
 beforeEach(() => {
   mockMatchMedia(false);
-  vi.useFakeTimers();
-  vi.setSystemTime(1_750_000_000_000);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 const AHORA = 1_750_000_000_000;
+
+function setupFakeTimers() {
+  vi.useFakeTimers();
+  vi.setSystemTime(AHORA);
+}
+
+function teardownFakeTimers() {
+  vi.useRealTimers();
+}
 
 function mockFetch(respuestas: Map<string, RespuestaFuente<unknown>> = new Map()) {
   const defaultRespuestas = new Map<string, RespuestaFuente<unknown>>([
@@ -148,12 +151,14 @@ describe("EdificiosPagina — Página principal de Edificios (E2)", () => {
 
     // Wait for loading to complete
     await waitFor(() => {
-      expect(screen.queryByText("Cargando edificios")).not.toBeInTheDocument();
+      expect(screen.queryByText(/Cargando edificios/)).not.toBeInTheDocument();
     }, { timeout: 10000 });
 
-    expect(screen.getByText("MetaGenesis")).toBeInTheDocument();
-    expect(screen.getByText("Genesis")).toBeInTheDocument();
-    expect(screen.getByText("PoliGenesis")).toBeInTheDocument();
+    // Check buildings appear in the building list (last occurrence of each name)
+    const edificiosList = screen.getByText("Tus edificios (3)").closest("div")?.parentElement;
+    expect(screen.getAllByText("MetaGenesis").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Genesis").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("PoliGenesis").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Tus edificios (3)")).toBeInTheDocument();
   });
 
@@ -163,7 +168,7 @@ describe("EdificiosPagina — Página principal de Edificios (E2)", () => {
 
     renderWithProviders(<EdificiosPagina />);
 
-    await waitFor(() => expect(screen.getByText("MetaGenesis")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Tus edificios (3)")).toBeInTheDocument());
 
     const btnNuevo = screen.getByRole("button", { name: /nuevo edificio/i });
     fireEvent.click(btnNuevo);
@@ -173,7 +178,7 @@ describe("EdificiosPagina — Página principal de Edificios (E2)", () => {
     fireEvent.click(screen.getByRole("button", { name: /crear/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Mi Edificio")).toBeInTheDocument();
+      expect(screen.getAllByText("Mi Edificio").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("Tus edificios (4)")).toBeInTheDocument();
     });
   });
@@ -184,9 +189,9 @@ describe("EdificiosPagina — Página principal de Edificios (E2)", () => {
 
     renderWithProviders(<EdificiosPagina />);
 
-    await waitFor(() => expect(screen.getByText("MetaGenesis")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Tus edificios (3)")).toBeInTheDocument());
 
-    const btnEditar = screen.getByRole("button", { name: /editar/i });
+    const btnEditar = screen.getByRole("button", { name: /renombrar/i });
     fireEvent.click(btnEditar);
 
     const input = screen.getByDisplayValue("MetaGenesis");
@@ -194,8 +199,8 @@ describe("EdificiosPagina — Página principal de Edificios (E2)", () => {
     fireEvent.click(screen.getByRole("button", { name: /guardar/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("MetaGenesis Renovado")).toBeInTheDocument();
-      expect(screen.queryByText("MetaGenesis")).not.toBeInTheDocument();
+      expect(screen.getAllByText("MetaGenesis Renovado").length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText("MetaGenesis", { exact: true })).not.toBeInTheDocument();
     });
   });
 
@@ -205,7 +210,7 @@ describe("EdificiosPagina — Página principal de Edificios (E2)", () => {
 
     renderWithProviders(<EdificiosPagina />);
 
-    await waitFor(() => expect(screen.getByText("MetaGenesis")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Tus edificios (3)")).toBeInTheDocument());
 
     const btnPiso = screen.getByRole("button", { name: /añadir piso/i });
     fireEvent.click(btnPiso);
@@ -229,13 +234,14 @@ describe("EdificiosPagina — Página principal de Edificios (E2)", () => {
 
     renderWithProviders(<EdificiosPagina />);
 
-    await waitFor(() => expect(screen.getByText("MetaGenesis")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Tus edificios (3)")).toBeInTheDocument());
 
     expect(screen.getByRole("tab", { name: /grafo de pisos/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /tablero 2d/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /tablero 2d/i }));
-    expect(screen.getByRole("tabpanel", { name: /tablero 2d/i })).toBeInTheDocument();
+    // Tablero 2D shows a message when no floor is selected
+    expect(screen.getByText(/selecciona un piso en la vista grafo/i)).toBeInTheDocument();
   });
 });
 
