@@ -5,11 +5,11 @@
  * En la propia Mac (localhost) no hace nada: pinta la consola tal cual. Fuera de la Mac:
  *   · sin sesión → invita a entrar; cuenta no miembro → explica qué es MetaGenesis y le lleva a
  *     su Genesis;
- *   · miembro → busca el motor (la propia página o el túnel publicado en `metagenesis_motor`),
- *     lo SONDEA con el token y pone `guardia-fetch` en modo remoto: toda `/api/mando/*` va a la
- *     Mac con `Authorization: Bearer`. Aviso siempre a la vista: conectado, o «la Mac está
- *     apagada o sin túnel (último latido hace X)». Vuelve a comprobar cada minuto (cada 5 tras
- *     cinco fallos seguidos).
+ *   · miembro → busca el motor (la propia página, el túnel publicado o el A1), lo SONDEA con el
+ *     token y pone `guardia-fetch` en modo remoto: toda `/api/mando/*` va al motor con
+ *     `Authorization: Bearer`. Si la Mac no contesta, sigue con el servidor siempre encendido
+ *     (el A1) y lo dice. Aviso siempre a la vista: conectado, o «la Mac está apagada o sin túnel
+ *     (último latido hace X)». Vuelve a comprobar cada minuto (cada 5 tras cinco fallos seguidos).
  * Al salir de la página quita el modo remoto. La URL del túnel nunca se pinta ni se guarda.
  * Lógica pura: `src/lib/metagenesis/conexion.ts`. SOP: architecture/metagenesis-remoto-tunel.md
  */
@@ -243,7 +243,11 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
             );
         case "sin-motor":
             return (
-                <Tarjeta tono="ambar" icono={<ServerOff className="h-5 w-5" />} titulo="Ningún motor de MetaGenesis responde.">
+                <Tarjeta
+                    tono="ambar"
+                    icono={<ServerOff className="h-5 w-5" />}
+                    titulo="La Mac no contesta y el servidor siempre encendido tampoco."
+                >
                     <p className="text-xs leading-relaxed text-amber-100/80">
                         {estado.probados
                             .map((p) => `${p.maquina} (${p.motivo}${p.latidoHaceMs !== null ? `, último latido ${textoHace(p.latidoHaceMs)}` : ""})`)
@@ -261,6 +265,8 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
             const c = estado.fase === "conectado" ? estado : estado.anterior;
             /** Por la Mac o por otro motor (el A1, un entorno alterno): el aviso dice cuál contesta. */
             const porOtroMotor = c.desde === "a1" || c.desde === "entorno-alterno";
+            /** El A1 es el servidor siempre encendido que releva a la Mac cuando esta no contesta. */
+            const porElA1 = c.desde === "a1" || /a1/i.test(c.maquina ?? "");
             const textoDesde =
                 c.desde === "tunel"
                     ? "por túnel cifrado"
@@ -286,6 +292,11 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                             <span className="text-xs text-emerald-100/70">
                                 {textoDesde} · respuesta comprobada {textoHace(ahora - c.comprobadoEn)}
                             </span>
+                            {porElA1 ? (
+                                <span className="text-xs text-emerald-100/85" data-testid="metagenesis-remoto-relevo">
+                                    La Mac no contesta; sigues con el servidor siempre encendido.
+                                </span>
+                            ) : null}
                         </div>
                     ) : (
                         <div
