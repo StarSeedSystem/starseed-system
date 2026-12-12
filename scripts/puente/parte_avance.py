@@ -161,7 +161,8 @@ def detectar_tipo_mensaje(texto):
     
     # Patrón: "#proyecto #paso: elijo X" o "#proyecto paso: elijo X"
     # Permite proyecto con #, paso con o sin #, y espacios flexibles
-    patron_eleccion = re.match(r'^#?\w+(?:\s+\w+)*\s+#?\d+:\s*elijo\s+(.+)$', texto_limpio, re.IGNORECASE)
+    # El proyecto va con almohadilla (#03, #paz) o es un número; así «hola 04: elijo…» no cuenta.
+    patron_eleccion = re.match(r'^(?:#\w+|\d+)\s+#?\d+:\s*elijo\s+(.+)$', texto_limpio, re.IGNORECASE)
     if patron_eleccion:
         return "eleccion", patron_eleccion.group(1).strip()
     

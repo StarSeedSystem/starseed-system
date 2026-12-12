@@ -79,6 +79,15 @@ class DetectarMensaje(unittest.TestCase):
         self.assertIsNone(tipo)
         self.assertIsNone(detalle)
 
+    def test_charla_con_numero_no_es_eleccion(self):
+        # Un saludo con «NN: elijo» no es una elección de proyecto.
+        tipo, _ = PA.detectar_tipo_mensaje("hola 04: elijo saludar")
+        self.assertIsNone(tipo)
+
+    def test_eleccion_con_proyecto_numerico_sin_almohadilla(self):
+        tipo, detalle = PA.detectar_tipo_mensaje("03 04: elijo B")
+        self.assertEqual((tipo, detalle), ("eleccion", "B"))
+
     def test_anotar_desde_mensaje_eleccion(self):
         with tempfile.TemporaryDirectory() as d:
             libro = os.path.join(d, "n.jsonl")
