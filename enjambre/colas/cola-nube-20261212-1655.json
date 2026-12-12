@@ -1,0 +1,29 @@
+{
+ "ola": "nube-20261212",
+ "tareas": [
+  {
+   "id": "EDI1205Bss",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "depende": [],
+   "titulo": "Edificios · fase E2: la página en 2D (edificios, pisos como grafo y como tablero, carpetas dinámicas) · lo que faltó: src/components/edificios/piso-tablero.tsx, src/components/edificios/__tests__/edificios-pagina.test.tsx · lo que faltó: src/components/edificios/__tests__/edificios-pagina.test.tsx",
+   "archivos": [
+    "src/components/edificios/__tests__/edificios-pagina.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de EDI1205Bs, que ya está integrada (sha ecfe15f49833). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/edificios/__tests__/edificios-pagina.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Edificios · fase E2: la página en 2D (edificios, pisos como grafo y como tablero, carpetas dinámicas) · lo que faltó: src/components/edificios/piso-tablero.tsx, src/components/edificios/__tests__/edificios-pagina.test.tsx\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de EDI1205B, que ya está integrada. Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/edificios/piso-tablero.tsx, src/components/edificios/__tests__/edificios-pagina.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Edificios · fase E2: la página en 2D (edificios, pisos como grafo y como tablero, carpetas dinámicas)\n\n--- encargo original, como contexto ---\nLee ENTERO `architecture/contrato-edificios-1205.md` y cumple su fase E2 sobre el modelo de `src/lib/edificios/` (fase E1, de la que dependes).\n\nQUÉ HACER:\n1) Página `/edificios`: lista de los edificios de la persona (con los de por defecto de MetaGenesis, Genesis y PoliGenesis), crear y renombrar edificios y pisos, y dos maneras de ver los pisos: como GRAFO (los pisos y sus vínculos, sin orden jerárquico) y como TABLERO del piso elegido.\n2) Tablero 2D de un piso: sus carpetas y archivos dinámicos como tablas, gráficas o pizarra, con datos reales en tiempo real. `src/lib/edificios/fuentes.ts` define las fuentes disponibles (inyectables y probadas): para el edificio de MetaGenesis leen del mando (`/api/mando/*`: colas, agentes, medios, canales, nodos) y cada bloque dice de qué medio viene y de cuándo es. Si una fuente no contesta o no hay datos, se dice; nunca se pinta un dato inventado.\n3) Permisos básicos en la interfaz (ver, editar, ejecutar; privado por defecto) y entradas a la página desde Cerebros y desde MetaGenesis, Genesis y PoliGenesis.\n4) Identidad Trinity Liquid Crystal del resto del OS (mira páginas vecinas como `src/app/(app)/cerebros`), accesible con teclado y lector de pantalla, usable en móvil, y sin animación continua en modo eficiente.\n5) Pruebas del componente con fuentes inyectadas: se ven los edificios por defecto, se crea un piso, el grafo enseña los vínculos, un tablero pinta datos de la fuente y, sin datos, lo dice. Las vist",
+   "ola": "direccion-1205b",
+   "modelo": "agy/gemini-4-neon-medium",
+   "dependencias_ya_en_main": [
+    "EDI1205A-d3"
+   ],
+   "_cola_origen": "cola-direccion-audiovisual.json",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1212-133224.json": [
+   "EDI1205Bss"
+  ]
+ }
+}
