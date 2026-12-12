@@ -1,0 +1,76 @@
+{
+ "groq": {
+  "ultimo_429": "2026-12-11 15:28:53",
+  "estado": "vivo",
+  "t": "2026-12-11 20:57:20",
+  "desde": "2026-12-11 01:29:15"
+ },
+ "codex": {
+  "sin_cupo_hasta": "2026-12-22 20:12:30",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "xkiro": {
+  "estado": "vivo",
+  "t": "2026-12-11 20:57:17",
+  "desde": "2026-12-11 08:45:58",
+  "sin_cupo_hasta": "2026-12-12 09:24:15",
+  "motivo": "sonda de escritura: sin crédito (403)",
+  "ultimo_429": "2026-12-06 18:39:48"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2026-12-11 20:57:18",
+  "desde": "2026-12-11 07:04:45",
+  "ultimo_429": "2026-12-11 10:46:44"
+ },
+ "aihubmix": {
+  "estado": "vivo",
+  "t": "2026-12-11 04:54:37",
+  "desde": "2026-12-06 03:23:50",
+  "sin_cupo_hasta": "2026-12-12 04:54:40",
+  "motivo": "contenido: Sorry, to prevent abuse of free resources, accounts that have not been recharged"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2026-12-11 20:57:19",
+  "desde": "2026-12-11 08:43:49",
+  "sin_cupo_hasta": "2026-12-11 21:02:49",
+  "motivo": "$ opencode run --model openrouter/nvidia/nemotron-3.5-super-vl:free · 2026-12-10 20:59:40 \u001b[0m > build · nvidia/nemotron-3.5-super-vl:free \u001b",
+  "ultimo_429": "2026-12-09 23:26:41"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2026-12-11 20:57:20",
+  "desde": "2026-12-11 01:31:44",
+  "sin_cupo_hasta": "2026-12-12 04:54:50",
+  "motivo": "http error 402: payment required"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2026-12-11 20:57:22",
+  "desde": "2026-12-09 18:40:05",
+  "ultimo_429": "2026-12-07 23:54:49",
+  "sin_cupo_hasta": "2026-12-12 01:43:38",
+  "motivo": "$ opencode run --model freellmapi/auto · 2026-12-11 01:29:57 \u001b[0m \u001b[0m > build · auto \u001b[0m→ \u001b[0mRead metagenesis.mdLet me explore the releva"
+ },
+ "explabs": {
+  "estado": "vivo",
+  "t": "2026-12-11 20:57:23",
+  "desde": "2026-12-11 01:29:15",
+  "ultimo_429": "2026-12-11 13:59:22"
+ },
+ "opencode": {
+  "sin_cupo_hasta": "2026-12-12 18:00:01",
+  "motivo": "sonda de escritura: cupo del día agotado (429)"
+ },
+ "google": {
+  "sin_cupo_hasta": "2026-12-12 02:00:20",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "llm7": {
+  "estado": "caido",
+  "t": "2026-12-06 03:38:23",
+  "desde": "2026-12-06 03:38:23"
+ },
+ "ultimo_revisor_ok": "groq/qwen/qwen3.8-27b"
+}
