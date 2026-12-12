@@ -9,28 +9,29 @@ import cloudroom_modelos as C
 class ScriptModelsJson(unittest.TestCase):
     def _correr(self, modelos, retirados, previo):
         orden = C.orden_actualizar_models("h", modelos, retirados)
-        script = orden[-1]
-        self.assertTrue(script.startswith('python3 -c "') and script.endswith('"'))
-        cuerpo = script[len('python3 -c "'):-1].replace('\\"', '"')
+        # Nuevo formato: [..., "python3", "-c", code]
+        self.assertEqual(orden[-3], "python3")
+        self.assertEqual(orden[-2], "-c")
+        code = orden[-1]
         casa = tempfile.mkdtemp()
         os.makedirs(os.path.join(casa, ".pi", "agent"))
         ruta = os.path.join(casa, ".pi", "agent", "models.json")
         with open(ruta, "w", encoding="utf-8") as f:
             json.dump(previo, f)
-        r = subprocess.run([sys.executable, "-c", cuerpo], env={**os.environ, "HOME": casa},
+        r = subprocess.run([sys.executable, "-c", code], env={**os.environ, "HOME": casa},
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         with open(ruta, encoding="utf-8") as f:
-            return script, json.load(f)
+            return code, json.load(f)
 
     def test_saltos_reales_y_retirados_con_prefijo(self):
         previo = {"providers": {"nvidia": {"models": [{"id": "z-ai/viejo"}]},
                                 "xkiro": {"models": [{"id": "z-ai/viejo"}, {"id": "otro"}]}}}
-        script, d = self._correr(
+        code, d = self._correr(
             ["nvidia/minimaxai/minimax-m3.1-flash", "nvidia/z-ai/viejo"],
             {"nvidia/z-ai/viejo": "retirado"}, previo)
-        self.assertGreater(script.count("\n"), 5)
-        self.assertNotIn("\\n", script)
+        self.assertGreater(code.count("\n"), 5)
+        self.assertNotIn("\\n", code)
         self.assertEqual([m["id"] for m in d["providers"]["nvidia"]["models"]],
                          ["minimaxai/minimax-m3.1-flash"])
         self.assertEqual([m["id"] for m in d["providers"]["xkiro"]["models"]], ["otro"])

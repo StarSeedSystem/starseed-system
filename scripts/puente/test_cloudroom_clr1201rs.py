@@ -122,12 +122,77 @@ class SnippetActualizacion(unittest.TestCase):
                                            retirados={"nvidia/z-ai/glm-5.3"})
         self.assertEqual(orden[:4], ["room-cli", "vm", "run", "--thread"])
         self.assertEqual(orden[4], "thr_x")
-        script = orden[5]
-        self.assertIn("models.json", script)
-        self.assertIn("minimaxai/minimax-m3.1-flash", script)
-        self.assertIn("z-ai/glm-5.3", script)  # lo retira al ejecutar, no lo lista como vivo
+        # Nuevo formato: python3, -c, código como argumentos separados
+        self.assertEqual(orden[5], "python3")
+        self.assertEqual(orden[6], "-c")
+        code = orden[7]
+        self.assertIn("models.json", code)
+        self.assertIn("minimaxai/minimax-m3.1-flash", code)
+        self.assertIn("z-ai/glm-5.3", code)  # lo retira al ejecutar, no lo lista como vivo
         # Nunca imprime claves: el script no lleva ninguna clave en claro.
-        self.assertNotIn("NVIDIA_API_KEY=", script.replace("$NVIDIA_API_KEY", ""))
+        self.assertNotIn("NVIDIA_API_KEY=", code.replace("$NVIDIA_API_KEY", ""))
+
+    def test_el_codigo_generado_ejecuta_sin_error_de_sintaxis(self):
+        """El código Python generado debe ser sintácticamente válido."""
+        orden = CM.orden_actualizar_models("thr_x", ["nvidia/minimaxai/minimax-m3.1-flash"],
+                                           retirados={"nvidia/z-ai/glm-5.3"})
+        self.assertEqual(orden[5], "python3")
+        self.assertEqual(orden[6], "-c")
+        code = orden[7]
+        # Verificar que el código compila sin error de sintaxis
+        try:
+            compile(code, "<string>", "exec")
+        except SyntaxError as e:
+            self.fail(f"Código generado tiene error de sintaxis: {e}\nCódigo:\n{code}")
+
+    def test_el_codigo_ejecuta_y_actualiza_models_json(self):
+        """El código generado ejecuta correctamente y actualiza models.json (simulado)."""
+        import tempfile
+        import json
+        import os
+
+        orden = CM.orden_actualizar_models("thr_x", ["nvidia/minimaxai/minimax-m3.1-flash"],
+                                           retirados={"nvidia/z-ai/glm-5.3", "xkiro/minimax/minimax-m3:free"})
+        self.assertEqual(orden[5], "python3")
+        self.assertEqual(orden[6], "-c")
+        code = orden[7]
+
+        # Crear un models.json temporal simulado
+        with tempfile.TemporaryDirectory() as tmpdir:
+            models_path = os.path.join(tmpdir, "models.json")
+            os.makedirs(os.path.dirname(models_path), exist_ok=True)
+            # Simular models.json existente con modelos nvidia y xkiro
+            initial = {
+                "providers": {
+                    "nvidia": {"models": [{"id": "z-ai/glm-5.3"}, {"id": "old-model"}]},
+                    "xkiro": {"models": [{"id": "minimax/minimax-m3:free"}, {"id": "qwen/qwen3-coder-plus:free"}]}
+                }
+            }
+            with open(models_path, "w", encoding="utf-8") as f:
+                json.dump(initial, f)
+
+            # Modificar el código para usar la ruta temporal
+            test_code = code.replace(
+                "os.path.expanduser('~/.pi/agent/models.json')",
+                f"'{models_path}'"
+            )
+
+            # Ejecutar el código
+            exec_globals = {}
+            exec(test_code, exec_globals)
+
+            # Verificar resultado
+            with open(models_path, encoding="utf-8") as f:
+                result = json.load(f)
+
+            # nvidia: solo debe quedar el modelo nuevo (minimaxai/minimax-m3.1-flash)
+            nvidia_models = [m["id"] for m in result["providers"]["nvidia"]["models"]]
+            self.assertEqual(nvidia_models, ["minimaxai/minimax-m3.1-flash"])
+
+            # xkiro: debe haberse quitado minimax/minimax-m3:free (retirado)
+            xkiro_models = [m["id"] for m in result["providers"]["xkiro"]["models"]]
+            self.assertNotIn("minimax/minimax-m3:free", xkiro_models)
+            self.assertIn("qwen/qwen3-coder-plus:free", xkiro_models)
 
 
 class Reintento500(unittest.TestCase):

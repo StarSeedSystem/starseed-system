@@ -530,19 +530,32 @@ def clasificar_error(error):
 
 #: (CLR1201Rs) Los hilos YA creados guardan en su sandbox un `~/.pi/agent/models.json` viejo:
 #: el setup de Cloudroom solo corre al crear el sandbox. Antes de reutilizar un hilo hay que
-#: reescribir `providers.nvidia.models` (y quitar los retirados) con `vm run`, sin imprimir claves.
+#: reescribir `providers.nvidia.models` (y quitar los retirados de cualquier proveedor) con `vm run`, sin imprimir claves.
 def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
-    """PURA: `room-cli vm run --thread HILO '<python que reescribe models.json>'`.
+    """PURA: `room-cli vm run --thread HILO python3 -c '<código python>'`.
 
-    Reescribe solo el proveedor «nvidia» de `~/.pi/agent/models.json` con los `modelos` dados
-    («nvidia/<id>» → «<id>») y quita los `retirados` de cualquier proveedor presente. Nunca
-    imprime ni lleva claves: la clave sigue siendo `$NVIDIA_API_KEY` en el fichero del sandbox."""
+    Reescribe el proveedor «nvidia» de `~/.pi/agent/models.json` con los `modelos` dados
+    («nvidia/<id>» → «<id>») y quita los `retirados` de cualquier proveedor presente.
+    Para cada id retirado, se prueba tanto el id completo como el id sin el primer
+    componente de prefijo (p.ej. «xkiro/minimax/m3:free» y «minimax/m3:free»).
+    Nunca imprime ni lleva claves: la clave sigue siendo `$NVIDIA_API_KEY` en el fichero.
+    Devuelve la orden como lista de argumentos (sin comillas de shell)."""
     retirados = MODELOS_RETIRADOS if retirados is None else (retirados or {})
     vivos = [str(m).strip() for m in (modelos or []) if str(m).strip() and not es_retirado(str(m).strip(), retirados)]
-    retirados_ids = sorted({str(k).strip() for k in retirados if isinstance(k, str) and k.strip()})
-    # El id que va en el models.json de Pi es el modelo sin el prefijo de proveedor:
+    # El id que va en el models.json de Pi para nvidia es el modelo sin el prefijo:
     # «nvidia/minimaxai/minimax-m3.1-flash» → «minimaxai/minimax-m3.1-flash».
     ids = [m.split("/", 1)[1] if "/" in m else m for m in vivos if m.split("/", 1)[0].lower() == "nvidia"]
+    # Para los retirados: generar ambos formatos (con y sin prefijo de proveedor)
+    # para cubrir cómo los almacena cada proveedor en models.json.
+    retirados_ids = set()
+    for m in (retirados or {}):
+        if not isinstance(m, str) or not m.strip():
+            continue
+        m = m.strip()
+        retirados_ids.add(m)  # id completo: «xkiro/minimax/m3:free»
+        if "/" in m:
+            retirados_ids.add(m.split("/", 1)[1])  # sin prefijo: «minimax/m3:free»
+    retirados_ids = sorted(retirados_ids)
     lineas = [
         "import json, os",
         "p = os.path.expanduser('~/.pi/agent/models.json')",
@@ -553,17 +566,16 @@ def orden_actualizar_models(hilo, modelos, retirados=None, cli="room-cli"):
         "prov = d.setdefault('providers', {})",
         "nv = prov.setdefault('nvidia', {})",
         "nv['models'] = [{'id': _id} for _id in %r]" % (ids,),
-        "retirados = %r" % (retirados_ids,),
-        "retirados_sin_prefijo = {r.split('/', 1)[1] if '/' in r else r for r in retirados}",
+        "retirados_ids = %r" % (retirados_ids,),
         "for bloque in list(prov.values()):",
         "    if isinstance(bloque, dict) and isinstance(bloque.get('models'), list):",
-        "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados_sin_prefijo)]",
+        "        bloque['models'] = [mm for mm in bloque['models'] if not (isinstance(mm, dict) and mm.get('id') in retirados_ids)]",
         "os.makedirs(os.path.dirname(p), exist_ok=True)",
         "json.dump(d, open(p, 'w', encoding='utf-8'), indent=2)",
         "print('models.json actualizado:', len(nv.get('models') or []), 'modelo(s) nvidia')",
     ]
-    script = "python3 -c \"" + "\n".join(lineas).replace('"', '\\"') + "\""
-    return [cli, "vm", "run", "--thread", str(hilo), script]
+    code = "\n".join(lineas)
+    return [cli, "vm", "run", "--thread", str(hilo), "python3", "-c", code]
 
 
 def proveedores_maquina(maquina_json):
