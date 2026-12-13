@@ -9,7 +9,6 @@ import { CentroMando } from "@/components/mando/centro-mando";
 import { CrearEnjambre } from "@/components/mando/crear-enjambre";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
-import { BarraHerramientasDisenoAbierto } from "@/components/metagenesis/barra-herramientas-diseno-abierto";
 
 export default function MetaGenesisPage() {
   return (
@@ -39,17 +38,13 @@ export default function MetaGenesisPage() {
 		  </a>
 		</div>
 	  </header>
-	  <MetaGenesisAutonoma />
-	  <MetaGenesisRemoto>
-		<CentroMando />
-		<div className="mx-auto mt-8 max-w-xl">
-		  <CrearEnjambre />
-		</div>
-	  </MetaGenesisRemoto>
-	  <section className="mt-10">
-		<h2 className="mb-4 text-lg font-semibold text-white">Audiovisual y diseño</h2>
-		<BarraHerramientasDisenoAbierto />
-	  </section>
-	</main>
+      <MetaGenesisAutonoma />
+      <MetaGenesisRemoto>
+        <CentroMando />
+        <div className="mx-auto mt-8 max-w-xl">
+          <CrearEnjambre />
+        </div>
+      </MetaGenesisRemoto>
+    </main>
   );
 }
