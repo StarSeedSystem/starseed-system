@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261212",
+ "tareas": [
+  {
+   "id": "CLR1212As",
+   "ola": "MGX1212",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py"
+   ],
+   "titulo": "Cloudroom recibe trabajo de verdad: hilos reutilizables y máquinas propias, aunque haya pocas tareas listas · lo que faltó: scripts/puente/medio_cloudroom.py",
+   "prompt": "SEGUIMIENTO de CLR1212A, que ya está integrada (sha f17556137141). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/medio_cloudroom.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Cloudroom recibe trabajo de verdad: hilos reutilizables y máquinas propias, aunque haya pocas tareas listas\n\n--- encargo original, como contexto ---\nCONTEXTO (Maggasukha, 12-12): «MetaGenesis debería facilitar el trabajo de los canales de producción, no todo el trabajo debería ser para arreglar MetaGenesis». Cada canal (Principal, General, Audiovisual y diseño, Contactos y difusión) es un espacio de trabajo completo: su chat, sus carpetas y archivos abribles y editables ahí mismo con las mismas funciones de la Biblioteca de StarSeed OS, la información de cada carpeta y archivo (en qué medios, cerebros y capas está sincronizado, como en la Maggabox), las memorias y recuerdos de sus directores y agentes por niveles de prioridad, las carpetas que usa cada parte y el propio código del programa, como un IDE profesional. Contrato: architecture/canales-carpetas-ide-1212.md (lo escribe MGX1212A; si aún no existe, sigue este texto).\nMedido el 12-12: 95 hilos «idle» reutilizables, 3 máquinas conectadas (Mac, A1, Maggabox), 849 de 1000 créditos sin usar, y el medio se enfría con «0 lanzadas: ninguna de las 2 cedible(s) cabe (privadas, dependencias o ya lanzadas)»; no lanza nada desde el 06-12. Con la Mac en su tope (2 trabajadores) Cloudroom debe tomar tareas listas que la Mac no va a empezar en su próxima ronda (no solo las «cedibles» tras dos rondas), reutilizando hilos idle (receta CLR1205C) y abriendo hilos locales en starseed-a1 y starseed-maggabox (sin tope mensual). El medidor dice cuántos créditos gastó cada tarea. room-cli inyectado en pruebas; nada de pago.\nREGLAS: ≤3 archivos y ≤120 líneas por archivo nuevo; textos en español llano, «Genesis/MetaGenesis», nunca «Mando»; nada de `node:*` en código de cliente (lo de servidor en rutas /api o archivos solo de servidor); las pruebas no tocan red, disco real del hogar, Telegram, Hermes ni Supabase; no escribas fuera de tu worktree; no debilites pruebas.",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1212-133224.json": [
+   "CLR1212As"
+  ]
+ }
+}
