@@ -747,7 +747,41 @@ def _escribir(ruta, datos):
 
 
 _RUIDO = ("salvavidas ·", "chore(memoria)")
-_TAREA = re.compile(r"· ([A-Z]{1,6}\d{3,5}[A-Za-z]*): (.+)$")
+# El asunto de un commit de tarea lleva su ID de tres maneras en la casa:
+#   "LIB1213 · LIB1213G3: título"      (ID · ID: título)
+#   "fix(pruebas): título (SUP1213F)"  (título (ID))
+#   "config(skills): título (DIR1213A)"
+# El patrón viejo ("· ID: título" al final) NO reconocía ninguno, así que
+# `tareas_integradas` llegaba siempre VACÍO a Jev: el juez valoraba un lote sin
+# saber qué tareas contenía y frenaba la autopublicación sin motivo.
+# Un ID de tarea: letras + dígitos, con letras DESPUÉS también ("LIB1213G3",
+# "SUP1213F", "DIR1213A"). El patrón viejo (dígitos al final) no cogía los que
+# llevan sufijo de letra.
+_ID = r"[A-Z]{1,8}\d{2,6}[A-Za-z0-9]*"
+_RE_TAREA = re.compile(r"^(?:(" + _ID + r")\s*·\s*)?(" + _ID + r"):\s*(.+)$")
+# Puede haber palabras entre el ID de la ola y el de la tarea
+# ("Ola 1007C · capas · CPA1007A: título"), así que se busca el ÚLTIMO "ID:" del
+# asunto: el de la tarea.
+_RE_OLA = re.compile(r"(?:^|\s|\()(" + _ID + r"):\s*(.+)$")
+_RE_TAREA_COL = re.compile(r"^(.+?)\s*\((" + _ID + r")\)\s*$")
+
+
+def _id_de_tarea(asunto):
+    """(ID, título) del asunto de un commit de tarea, o None si no lo es."""
+    a = (asunto or "").strip()
+    m = _RE_OLA.search(a)
+    if m:
+        # El ÚLTIMO "ID:" del asunto es el de la tarea: en "LIB1213 · LIB1213G3:"
+        # es LIB1213G3 y en "Ola 1007C · capas · CPA1007A:" es CPA1007A.
+        return m.group(1), m.group(2)
+    m = _RE_TAREA.match(a)
+    if m:
+        # "SUP1213E: título" → solo hay un ID.
+        return m.group(2), m.group(3)
+    m = _RE_TAREA_COL.match(a)
+    if m:
+        return m.group(2), m.group(1)
+    return None
 
 
 def resumen_para_jev(asuntos, archivos):
@@ -758,9 +792,9 @@ def resumen_para_jev(asuntos, archivos):
         if a.startswith(_RUIDO):
             ruido += 1
             continue
-        mt = _TAREA.search(a)
-        if mt:
-            tareas.append("%s: %s" % (mt.group(1), mt.group(2)[:110]))
+        par = _id_de_tarea(a)
+        if par:
+            tareas.append("%s: %s" % (par[0], par[1][:110]))
         else:
             direccion.append(a[:110])
     return {"tareas_integradas": tareas[:30], "commits_de_la_direccion": direccion[:10],
@@ -1324,9 +1358,9 @@ def _seguir_vercel(m, est, ahora):
         asuntos = est.get("asuntos") or []
         tareas_ids = []
         for a in asuntos:
-            mt = _TAREA.search(a)
-            if mt:
-                tareas_ids.append(mt.group(1))
+            par = _id_de_tarea(a)
+            if par:
+                tareas_ids.append(par[0])
         medios = ["web"]
         res = pw.emitir("produccion.publicada", {"sha": sha, "medios": medios, "tareas": tareas_ids})
         aviso_flujos = bool(res.get("enviado"))

@@ -201,6 +201,30 @@ class Puertas(unittest.TestCase):
         self.assertEqual(r["commits_de_respaldo_omitidos"], 2)
         self.assertEqual(r["commits_de_la_direccion"], ["Arreglo de la dirección"])
 
+    def test_jev_ve_las_tareas_con_los_formatos_reales(self):
+        """Los asuntos de la casa llevan el ID de tres maneras; Jev debe verlas.
+
+        Con el patrón viejo, `tareas_integradas` llegaba VACÍO a Jev: el juez
+        valoraba un lote sin saber qué tareas contenía y frenaba la
+        autopublicación sin motivo.
+        """
+        r = A.resumen_para_jev([
+            "LIB1213 · LIB1213G3: IDE de cada canal · skills 1213",
+            "fix(pruebas): el catálogo de skills (SUP1213F)",
+            "config(skills): fuera del enlace automático (DIR1213A)",
+            "SUP1213E: los webhooks leen ~/.starseed/env",
+            "chore(memoria): aprendizaje de la ola",
+            "salvavidas · LIB1213G3: trabajo del agente",
+        ], 3)
+        ids = [t.split(":", 1)[0] for t in r["tareas_integradas"]]
+        self.assertIn("LIB1213G3", ids)
+        self.assertIn("SUP1213F", ids)
+        self.assertIn("DIR1213A", ids)
+        self.assertIn("SUP1213E", ids)
+        # El ruido sigue fuera y el título va con su tarea.
+        self.assertEqual(r["commits_de_respaldo_omitidos"], 2)
+        self.assertTrue(any(t.startswith("SUP1213E: ") for t in r["tareas_integradas"]))
+
     def test_publicar_sin_jev_levanta_solo_un_veto_de_jev(self):
         m = Falso(jev=True, peticion={"accion": "saltar-jev", "sha": SHA})
         e = A.pasada(m, {"vetados": {SHA: "Jev frenó el lote (seguro al 0,97)"}, "fase": "bloqueado"}, T0)
