@@ -67,7 +67,7 @@ import {
   type RGB,
 } from "@/lib/aurora/quantum-orb-theme";
 import type { QuantumOrbVoiceState } from "@/lib/aurora/quantum-orb-bus";
-import { onQuantumOrbParams } from "@/lib/aurora/quantum-orb-bus";
+import { emitQuantumOrbParams, onQuantumOrbParams } from "@/lib/aurora/quantum-orb-bus";
 import { isReducedMotion, subscribePRM } from "@/lib/avatares/movimiento/prm";
 
 /** Mismo vocabulario que `quantum-orb-bus.ts` (re-exportado para comodidad). */
@@ -832,9 +832,51 @@ export function QuantumOrb({
   })();
 
   useEffect(() => {
-    const unsub = onQuantumOrbParams((p) => setBusParams(p));
+    const unsub = onQuantumOrbParams((p) => {
+      busOriginRef.current = true; // Marcar que el siguiente cambio viene del bus.
+      setBusParams(p);
+    });
     return unsub;
   }, []);
+
+  // Rastrea el último vector emitido para evitar re-emisiones idénticas (previene bucles).
+  const lastEmittedRef = useRef<QuantumOrbParams | null>(null);
+  // Bandera para saber si el último cambio vino del bus (evita re-emitir params del bus).
+  const busOriginRef = useRef(false);
+  // Guardia de montaje: no emitir en el primer render para evitar race condition con params del bus.
+  const mountedRef = useRef(false);
+
+  // Comparación profunda de params (solo claves relevantes).
+  function paramsEqual(a: QuantumOrbParams, b: QuantumOrbParams): boolean {
+    return (
+      a.turbulence === b.turbulence &&
+      a.spikiness === b.spikiness &&
+      a.symmetry === b.symmetry &&
+      a.hueShift === b.hueShift &&
+      a.breath === b.breath
+    );
+  }
+
+  // Emisión inicial en montaje (tras tener listo el listener del bus).
+  useEffect(() => {
+    lastEmittedRef.current = mergedParams;
+    emitQuantumOrbParams(mergedParams);
+  }, []);
+
+  // Publica los parámetros en el bus `params` solo si cambiaron localmente (onda 1.58b).
+  useEffect(() => {
+    // Si el cambio vino del bus, no re-emitir: cortar posible bucle.
+    if (busOriginRef.current) {
+      busOriginRef.current = false;
+      return;
+    }
+    // Evitar emitir el mismo vector dos veces seguidas.
+    if (lastEmittedRef.current && paramsEqual(lastEmittedRef.current, mergedParams)) {
+      return;
+    }
+    lastEmittedRef.current = mergedParams;
+    emitQuantumOrbParams(mergedParams);
+  }, [mergedParams]);
 
   // Actualizar liveRef con los params fusionados en cada render
   liveRef.current.params = mergedParams;
