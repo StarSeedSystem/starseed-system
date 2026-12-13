@@ -13,7 +13,7 @@
   ],
   "limites": {
     "max_skills_por_coleccion_grande": 4,
-    "max_skills_nuevas_por_ide": 60,
+    "max_skills_nuevas_por_ide": 80,
     "max_skills_repo_pequeno": 15
   },
   "repos_pequenos_enteros": [],
@@ -190,19 +190,19 @@
           "ffmpeg",
           "elevenlabs",
           "music-to-video",
-          "hyperframes-core"
+          "framer-motion"
         ],
         "investigacion": [
-          "hyperframes-core",
           "d3-viz",
           "web-design-guidelines",
-          "website-to-video"
+          "website-to-video",
+          "bfl-api"
         ],
         "diseno": [
           "tailwind-design-system",
-          "hyperframes-core",
           "hyperframes-creative",
-          "gsap-performance"
+          "gsap-performance",
+          "flux-best-practices"
         ],
         "hermes-por-canal": [
           "agents",
@@ -386,34 +386,34 @@
           "github-actions-templates"
         ],
         "revisor": [
-          "find-bugs",
-          "web-security-testing",
-          "accessibility",
-          "api-security-testing"
+          "accessibility-compliance",
+          "sast-configuration",
+          "shellcheck-configuration",
+          "wcag-audit-patterns"
         ],
         "director-audiovisual": [
-          "video-toolkit",
-          "comfyui",
-          "ffmpeg",
-          "hyperframes-core"
+          "checkpoint-promotion",
+          "file-conversion",
+          "interaction-design",
+          "pptx-visual-assets"
         ],
         "investigacion": [
-          "deep-research",
-          "multi-source-search",
-          "data-analysis",
-          "chart-visualization"
+          "data-quality-frameworks",
+          "data-storytelling",
+          "dataset-curation",
+          "embedding-strategies"
         ],
         "diseno": [
-          "design-system",
-          "frontend-design",
+          "design-system-patterns",
+          "responsive-design",
           "tailwind-design-system",
-          "accessibility"
+          "accessibility-compliance"
         ],
         "hermes-por-canal": [
-          "agent-team-coordination",
-          "agent-communication-facilitation",
-          "agent-meeting-summarization",
-          "agent-action-tracking"
+          "github-actions-templates",
+          "git-advanced-workflows",
+          "deployment-pipeline-design",
+          "workflow-orchestration-patterns"
         ]
       }
     }
