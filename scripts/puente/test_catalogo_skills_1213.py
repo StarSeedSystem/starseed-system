@@ -113,6 +113,154 @@ class IndiceCatalogo(unittest.TestCase):
                 self.assertEqual(e["etiquetas"], [])
 
 
+class DeduplicacionCatalogo(unittest.TestCase):
+    """Pruebas de desduplicación durante el indexado."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+        self.catalogo = self.base / "catalogo.jsonl"
+        self.colecciones = {
+            "test/coleccion-grande": {
+                "total_skills": 100,
+                "lista_blanca": {}
+            }
+        }
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _crear_skills_duplicadas(self):
+        """Crea la misma skill en múltiples rutas (duplicados reales)."""
+        repo_dir = self.base / "test__coleccion-grande"
+        repo_dir.mkdir()
+
+        # Skill principal (ruta más corta, no traducción)
+        skill_dir = repo_dir / "mi-skill"
+        skill_dir.mkdir()
+        (skill_dir / "SKILL.md").write_text(
+            "---\nname: mi-skill\ndescription: Skill principal\n---\n\nContenido",
+            encoding="utf-8"
+        )
+
+        # Duplicado en plugins/... (ruta más larga)
+        skill_dir2 = repo_dir / "plugins" / "agentic-awesome-skills" / "mi-skill"
+        skill_dir2.mkdir(parents=True)
+        (skill_dir2 / "SKILL.md").write_text(
+            "---\nname: mi-skill\ndescription: Skill duplicada en plugins\n---\n\nContenido",
+            encoding="utf-8"
+        )
+
+        # Duplicado en carpeta de traducción (docs/ja-JP/)
+        skill_dir3 = repo_dir / "docs" / "ja-JP" / "mi-skill"
+        skill_dir3.mkdir(parents=True)
+        (skill_dir3 / "SKILL.md").write_text(
+            "---\nname: mi-skill\ndescription: Skill en japonés\n---\n\nContenido",
+            encoding="utf-8"
+        )
+
+        # Duplicado en carpeta i18n
+        skill_dir4 = repo_dir / "i18n" / "mi-skill"
+        skill_dir4.mkdir(parents=True)
+        (skill_dir4 / "SKILL.md").write_text(
+            "---\nname: mi-skill\ndescription: Skill i18n\n---\n\nContenido",
+            encoding="utf-8"
+        )
+
+        # Duplicado en locales
+        skill_dir5 = repo_dir / "locales" / "es" / "mi-skill"
+        skill_dir5.mkdir(parents=True)
+        (skill_dir5 / "SKILL.md").write_text(
+            "---\nname: mi-skill\ndescription: Skill en español\n---\n\nContenido",
+            encoding="utf-8"
+        )
+
+        # Duplicado en translations
+        skill_dir6 = repo_dir / "translations" / "fr" / "mi-skill"
+        skill_dir6.mkdir(parents=True)
+        (skill_dir6 / "SKILL.md").write_text(
+            "---\nname: mi-skill\ndescription: Skill en francés\n---\n\nContenido",
+            encoding="utf-8"
+        )
+
+    def test_deduplicacion_una_entrada_por_repo_nombre(self):
+        """Solo UNA entrada por (repo, nombre): la de ruta más corta no-traducción."""
+        self._crear_skills_duplicadas()
+
+        CAT.indexar_coleccion(
+            repo="test/coleccion-grande",
+            base=str(self.base),
+            colecciones=self.colecciones,
+            salida=str(self.catalogo)
+        )
+
+        lineas = self.catalogo.read_text(encoding="utf-8").strip().splitlines()
+        self.assertEqual(len(lineas), 1, "Debería haber solo una entrada para mi-skill")
+
+        entrada = json.loads(lineas[0])
+        self.assertEqual(entrada["nombre"], "mi-skill")
+        # La ruta elegida debe ser la más corta que NO esté en carpeta de traducción
+        self.assertTrue(entrada["ruta"].endswith("test__coleccion-grande/mi-skill"),
+                       f"Ruta elegida incorrecta: {entrada['ruta']}")
+
+    def test_deduplicacion_guarda_alternativas(self):
+        """Las rutas duplicadas se guardan en campo 'alternativas'."""
+        self._crear_skills_duplicadas()
+
+        CAT.indexar_coleccion(
+            repo="test/coleccion-grande",
+            base=str(self.base),
+            colecciones=self.colecciones,
+            salida=str(self.catalogo)
+        )
+
+        entrada = json.loads(self.catalogo.read_text(encoding="utf-8").splitlines()[0])
+        self.assertIn("alternativas", entrada)
+        alternativas = entrada["alternativas"]
+        self.assertIsInstance(alternativas, list)
+        # Debería haber 4 alternativas (las 4 rutas duplicadas)
+        self.assertEqual(len(alternativas), 4)
+        # Verificar que las alternativas incluyen las rutas de traducción
+        rutas_alt = [a["ruta"] for a in alternativas]
+        self.assertTrue(any("docs/ja-JP" in r for r in rutas_alt))
+        self.assertTrue(any("i18n" in r for r in rutas_alt))
+        self.assertTrue(any("locales" in r for r in rutas_alt))
+        self.assertTrue(any("translations" in r for r in rutas_alt))
+        self.assertTrue(any("plugins/agentic-awesome-skills" in r for r in rutas_alt))
+
+    def test_deduplicacion_prefiere_no_traduccion_aunque_mas_larga(self):
+        """Si la única ruta no-traducción es más larga que una de traducción, se prefiere la no-traducción."""
+        repo_dir = self.base / "test__coleccion-grande"
+        repo_dir.mkdir()
+
+        # Solo existe en carpeta de traducción y en plugins (no en raíz)
+        skill_dir1 = repo_dir / "plugins" / "mi-skill"
+        skill_dir1.mkdir(parents=True)
+        (skill_dir1 / "SKILL.md").write_text(
+            "---\nname: mi-skill\ndescription: En plugins\n---\n\nContenido",
+            encoding="utf-8"
+        )
+
+        skill_dir2 = repo_dir / "docs" / "es-ES" / "mi-skill"
+        skill_dir2.mkdir(parents=True)
+        (skill_dir2 / "SKILL.md").write_text(
+            "---\nname: mi-skill\ndescription: En español\n---\n\nContenido",
+            encoding="utf-8"
+        )
+
+        CAT.indexar_coleccion(
+            repo="test/coleccion-grande",
+            base=str(self.base),
+            colecciones=self.colecciones,
+            salida=str(self.catalogo)
+        )
+
+        entrada = json.loads(self.catalogo.read_text(encoding="utf-8").splitlines()[0])
+        # Debe elegir plugins (no traducción) sobre docs/es-ES (traducción)
+        self.assertIn("plugins", entrada["ruta"])
+        self.assertNotIn("docs/es-ES", entrada["ruta"])
+
+
 class BuscarCatalogo(unittest.TestCase):
     """Pruebas de búsqueda en el catálogo."""
 
@@ -139,6 +287,10 @@ class BuscarCatalogo(unittest.TestCase):
             {"nombre": "async-patterns", "descripcion": "Patrones asíncronos en JavaScript", "repo": "test/coleccion-grande", "ruta": "/tmp/test__coleccion-grande/async-patterns", "etiquetas": ["async", "javascript"]},
             {"nombre": "video-editing-workflow", "descripcion": "Flujo de trabajo de edición de vídeo", "repo": "test/coleccion-grande", "ruta": "/tmp/test__coleccion-grande/video-editing-workflow", "etiquetas": ["video", "editing"]},
             {"nombre": "design-system-foundations", "descripcion": "Fundamentos de sistemas de diseño", "repo": "test/coleccion-grande", "ruta": "/tmp/test__coleccion-grande/design-system-foundations", "etiquetas": ["design", "system"]},
+            # Skills para pruebas multi-palabra
+            {"nombre": "ffmpeg-video-subtitles", "descripcion": "Procesar vídeo con ffmpeg y añadir subtítulos", "repo": "test/coleccion-grande", "ruta": "/tmp/test__coleccion-grande/ffmpeg-video-subtitles", "etiquetas": ["ffmpeg", "video", "subtitles"]},
+            {"nombre": "ffmpeg-audio-extract", "descripcion": "Extraer audio con ffmpeg", "repo": "test/coleccion-grande", "ruta": "/tmp/test__coleccion-grande/ffmpeg-audio-extract", "etiquetas": ["ffmpeg", "audio"]},
+            {"nombre": "video-subtitles-generator", "descripcion": "Generar subtítulos para vídeo", "repo": "test/coleccion-grande", "ruta": "/tmp/test__coleccion-grande/video-subtitles-generator", "etiquetas": ["video", "subtitles"]},
         ]
         with open(self.catalogo, "w", encoding="utf-8") as f:
             for e in entradas:
@@ -169,6 +321,32 @@ class BuscarCatalogo(unittest.TestCase):
         # orden_traer debe ser un comando rsync + enlace
         self.assertIn("rsync", r["orden_traer"])
         self.assertIn("ln -s", r["orden_traer"])
+
+    def test_buscar_multi_palabra_puntaje_por_palabras(self):
+        """Consulta multi-palabra puntúa por palabras: cada palabra suma si está en nombre (más) o descripción (menos)."""
+        # "ffmpeg video subtitles" debería encontrar ffmpeg-video-subtitles (tiene las 3 palabras en nombre)
+        resultados = CAT.buscar_capacidad("ffmpeg video subtitles", str(self.catalogo), max_resultados=5)
+        self.assertTrue(resultados, "Debería encontrar resultados para consulta multi-palabra")
+        # El mejor resultado debería ser el que cubre más palabras de la consulta
+        nombres = [r["nombre"] for r in resultados]
+        self.assertIn("ffmpeg-video-subtitles", nombres, "Debería encontrar la skill que tiene las 3 palabras")
+
+    def test_buscar_multi_palabra_gana_quien_cubre_mas_palabras(self):
+        """Entre varios resultados, gana quien cubre más palabras de la consulta."""
+        resultados = CAT.buscar_capacidad("ffmpeg video subtitles", str(self.catalogo), max_resultados=5)
+        self.assertTrue(resultados)
+        # ffmpeg-video-subtitles tiene las 3 palabras (ffmpeg, video, subtitles) en nombre
+        # ffmpeg-audio-extract solo tiene ffmpeg
+        # video-subtitles-generator tiene video y subtitles
+        # El primero debería ser ffmpeg-video-subtitles
+        self.assertEqual(resultados[0]["nombre"], "ffmpeg-video-subtitles")
+
+    def test_buscar_palabra_en_descripcion_tambien_puntua(self):
+        """Palabras en descripción también puntúan (menos que en nombre)."""
+        resultados = CAT.buscar_capacidad("procesar vídeo", str(self.catalogo), max_resultados=5)
+        # ffmpeg-video-subtitles tiene "procesar vídeo" en descripción
+        nombres = [r["nombre"] for r in resultados]
+        self.assertIn("ffmpeg-video-subtitles", nombres)
 
 
 class UtilidadesCatalogo(unittest.TestCase):

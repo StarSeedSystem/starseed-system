@@ -136,31 +136,61 @@ def indexar_todas(base: str | None = None, salida: str = CATALOGO_SALIDA) -> int
 
 
 def _puntaje_busqueda(entrada: dict[str, Any], consulta: str) -> int:
-    """Calcula puntaje de relevancia (mayor = mejor)."""
+    """Calcula puntaje de relevancia (mayor = mejor).
+    Para consultas multi-palabra: cada palabra suma puntos si está en nombre (más)
+    o descripción (menos); gana quien cubre más palabras."""
     consulta = consulta.lower()
+    palabras = [p for p in consulta.split() if p]
+    if not palabras:
+        return 0
+
     score = 0
     nombre = entrada.get("nombre", "").lower()
     desc = entrada.get("descripcion", "").lower()
     etiquetas = [e.lower() for e in entrada.get("etiquetas", [])]
 
-    # Coincidencia exacta en nombre
+    # Si la consulta completa coincide exactamente (compatibilidad hacia atrás)
     if consulta == nombre:
         score += 100
-    # Consulta al inicio del nombre
     elif nombre.startswith(consulta):
         score += 50
-    # Consulta en nombre
     elif consulta in nombre:
         score += 30
-    # Consulta en descripción
     if consulta in desc:
         score += 10
-    # Consulta en etiquetas
     for et in etiquetas:
         if consulta == et:
             score += 40
         elif consulta in et:
             score += 20
+
+    # Puntuación por palabras individuales (nueva lógica multi-palabra)
+    palabras_en_nombre = 0
+    palabras_en_desc = 0
+    palabras_en_etiquetas = 0
+
+    for palabra in palabras:
+        en_nombre = palabra in nombre
+        en_desc = palabra in desc
+        en_et = any(palabra in et for et in etiquetas)
+
+        if en_nombre:
+            score += 25
+            palabras_en_nombre += 1
+        if en_desc:
+            score += 8
+            palabras_en_desc += 1
+        if en_et:
+            score += 15
+            palabras_en_etiquetas += 1
+
+    # Bonus por cobertura: más palabras de la consulta cubiertas = mejor
+    total_palabras = len(palabras)
+    cubiertas = sum(1 for p in palabras if p in nombre or p in desc or any(p in et for et in etiquetas))
+    if cubiertas > 0:
+        # Bonus proporcional a la fracción de palabras cubiertas
+        score += int(30 * cubiertas / total_palabras)
+
     return score
 
 
