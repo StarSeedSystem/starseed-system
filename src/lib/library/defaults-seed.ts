@@ -66,6 +66,7 @@ import { IDS_SIEMBRA_1028 } from "./repos-1028";
 import { IDS_SIEMBRA_1101 } from "./repos-1101";
 import { IDS_SIEMBRA_1104 } from "./repos-1104";
 import { IDS_SIEMBRA_1205 } from "./repos-1205";
+import { IDS_SIEMBRA_1213 } from "./repos-1213";
 import { IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 
 /** Marca de estado de la siembra (viaja con la cuenta vía SYNCED_KEYS). */
@@ -76,7 +77,7 @@ export const SEED_KEY = "starseed.library.seed.v1";
  * TODAS las cuentas (incluidas las existentes): al arrancar, si la versión
  * sembrada del dispositivo/cuenta es menor, se aplicará el delta de novedades.
  */
-export const SEED_VERSION = 28;
+export const SEED_VERSION = 29;
 
 /* ─────────────────────── Conjunto RECOMENDADO ───────────────────────
  * Ids REALES definidos en packages.ts (repos builtin starseed-core/labs).
@@ -455,9 +456,18 @@ const IDS_SIEMBRA_1020D: string[] = [
  * NO se siembran (`preinstalar: "nunca"`): sin licencia / no activable (gaze-correction) y
  * pesos CC BY-NC 4.0 (MMAudio · solo previz no comercial). Licencias NC y avisos de "no
  * activable" visibles en `payload.aviso`. Contrato: architecture/arsenal-audiovisual-1205.md.
+ *
+ * (SEED_VERSION 29 · Ola LIB1213 · 63 skills/catálogos de la colección «programación» de Instagram)
+ * La tanda del 2026-12-13 (Maggasukha): 354 repos únicos (445 en 318 posts) de su colección
+ * «programación» de Instagram, verificados en GitHub (429 existen, 23 renombrados, 14 sin repo,
+ * 24 excluidos por malware/elusión/piratería, 14 en revisar por seguridad de doble uso, 46 ya
+ * en la Librería). De los 354 nuevos, 63 tienen `preinstalar: "siempre"` (skills, catálogos
+ * ligeros, referencias OSS): instalar SOLO registra su enlace (`payload.externalUrl` sin
+ * `route` ni `skillId`), cero descarga, cero ejecución, cero clave. Contrato:
+ * architecture/repos-libreria-1213.md.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
-  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_TRADUCTOR]),
+  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_1213, ...IDS_SIEMBRA_TRADUCTOR]),
 );
 
 /**
