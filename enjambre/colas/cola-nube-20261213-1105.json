@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "LIB1213G2",
+   "ola": "LIB1213",
+   "titulo": "IDE de cada canal · selección de skills con nombres REALES (corrige LIB1213G)",
+   "archivos": [
+    "config/skills-seleccion-1213.json",
+    "scripts/puente/skills_1213.py",
+    "scripts/puente/test_skills_1213.py"
+   ],
+   "depende": [],
+   "prompt": "Corrección de LIB1213G. Medido por la dirección en la Maggabox el 13-12: la lista blanca de config/skills-seleccion-1213.json no contiene NI UN nombre de skill que exista (0 de ~600: eran nombres imaginados) y dos claves de colección no son los nombres canónicos que usan las fichas: deben ser sickn33/agentic-awesome-skills y affaan-m/ECC. Por eso esos dos repos caían en «no clasificados», que skills_1213.py incluye enteros, y el tope de 60 por IDE se llenaba por orden alfabético: el plan en seco metía 56 skills de una sola colección en cada IDE. NO inventes nombres: la ÚNICA fuente es config/skills-candidatas-1213.json (ya en main, sacado de los SKILL.md reales; por colección y rol trae nombre, ruta relativa y descripción). Haz: (1) Reescribe colecciones_grandes en config/skills-seleccion-1213.json con las claves exactas de candidatas y, por rol, entre 0 y 4 nombres elegidos de candidatas_por_rol de ESE rol en ESA colección, pensando en StarSeed OS (Next.js 15 + TypeScript + Supabase + Tauri, scripts Python, enjambre de agentes, Telegram/Hermes, producción audiovisual 2D/3D con Blender y ffmpeg, investigación). Evita skills de Azure, Django, Spring, .NET u otras pilas que StarSeed no usa. Guarda «ruta» de cada elegida. Total de nuevas por IDE (repos pequeños + colecciones) <= 60. Deja shubhamsaboo y openwork (14 skills) como repos pequeños enteros solo si tienen 15 o menos. (2) En scripts/puente/skills_1213.py: un repo con más de 15 skills que no esté en colecciones_grandes NO aporta nada (nunca «incluir todos»); los repos de 15 o menos entran enteros; el tope por IDE se llena por prioridad (repos pequeños primero, luego colecciones en el orden de roles), nunca por orden alfabético; en las colecciones se enlaza la carpeta de «ruta» (hay nombres repetidos en subcarpetas); añade --espejo-mac: lista por rsync solo de las carpetas elegidas a ~/.starseed/skills-1213/<dueño>__<repo>/<skill> (en seco imprime las órdenes; con --aplicar las ejecuta) y enlaza desde ahí; al final imprime un informe con cuántas entran por IDE y por repo. (3) Pruebas en scripts/puente/test_skills_1213.py, sin red ni ssh y con carpetas temporales: TODO nombre de la lista blanca existe en candidatas_por_rol del mismo repo y rol (lee el JSON real de config/); toda clave de colecciones_grandes existe en candidatas; un repo grande no listado aporta 0; los repos pequeños entran antes que las colecciones cuando el tope aprieta; el tope de 60 se cumple; mattpocock nunca; excluidas/revisar nunca; choque de nombre se salta. Reglas del repo: español neutro; las pruebas no tocan red, ssh ni carpetas personales reales; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\".",
+   "prioridad": 90,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1213-110447.json": [
+   "LIB1213G2"
+  ]
+ }
+}
