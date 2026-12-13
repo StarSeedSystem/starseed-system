@@ -116,7 +116,7 @@ describe("memorias-canal", () => {
     describe("ordenarPorPrioridad", () => {
         it("ordena archivos por nivel de prioridad primero", () => {
             const ordenados = ordenarPorPrioridad(archivosEjemplo, "principal");
-            const nivelesEnOrden = ordenados.map(clasificarPorNivel);
+            const nivelesEnOrden = ordenados.map((a) => clasificarPorNivel(a, "principal"));
             const indicesAlma = nivelesEnOrden.map((n, i) => (n === "alma" ? i : -1)).filter((i) => i >= 0);
             const indicesEgo = nivelesEnOrden.map((n, i) => (n === "ego" ? i : -1)).filter((i) => i >= 0);
             const indicesMemoria = nivelesEnOrden.map((n, i) => (n === "memoria" ? i : -1)).filter((i) => i >= 0);
