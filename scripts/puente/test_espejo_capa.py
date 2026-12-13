@@ -1,4 +1,8 @@
-import os, sys, tempfile, unittest
+import os
+import sys
+import tempfile
+import unittest
+import json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import espejo_capa as E
 import director_audiovisual as D
@@ -62,6 +66,263 @@ class EspejoDrive1206(unittest.TestCase):
             gdoc = next(x for x in m["items"] if x["nombre"] == "indice.gdoc")
             self.assertEqual(gdoc["driveLink"], "https://docs.google.com/document/d/DOC123/edit")
             self.assertTrue(os.path.exists(capas))
+
+    # ─── Nuevas pruebas BIB1213-B ────────────────────────────────────────────────
+
+    def test_generar_manifiesto_unificado_capas_dict_formato(self):
+        """capas-cuenta.json con 'capas' como dict: actualiza solo 'produccion-starseed', conserva el resto."""
+        import json as _json
+        with tempfile.TemporaryDirectory() as tmp:
+            drv = os.path.join(tmp, "drive")
+            os.makedirs(os.path.join(drv, "1 · Películas/#03 Paz"))
+            dest = os.path.join(tmp, "manifiesto.json")
+            capas = os.path.join(tmp, "capas-cuenta.json")
+
+            # capas-cuenta.json con formato dict (id -> ficha)
+            capas_inicial = {
+                "version": 1,
+                "capas": {
+                    "produccion-starseed": {
+                        "id": "produccion-starseed",
+                        "nombre": "Producción StarSeed",
+                        "maggabox_ruta": "capas_privadas/maggasukha/produccion-starseed",
+                        "drive_ruta": "Pláticas y videos/Producción StarSeed",
+                        "estado": "activa",
+                        "visibilidad": "privada",
+                        "permisos": "lectura/escritura · @maggasukha",
+                        "medios_enlace": ["P2P Multiantena", "Malla Mesh", "Internet · Servidor StarSeed"],
+                        "drive_id_raiz": "1VdO_wGAMjJM4bGoIRIF_WovlZyYMuwqY",
+                        "canal_metagenesis": "Producción audiovisual · diseño",
+                        "total_carpetas": 5,
+                        "total_archivos": 10,
+                        "actualizado": "2026-01-01T00:00:00+00:00",
+                    },
+                    "otra-capa": {
+                        "id": "otra-capa",
+                        "nombre": "Otra Capa",
+                        "maggabox_ruta": "capas_privadas/maggasukha/otra-capa",
+                        "drive_ruta": "Otra Capa",
+                        "estado": "propuesta",
+                        "visibilidad": "privada",
+                        "permisos": "lectura · @maggasukha",
+                        "medios_enlace": ["Internet"],
+                        "drive_id_raiz": "DRIVE_ID_OTRA",
+                        "canal_metagenesis": "General",
+                        "total_carpetas": 3,
+                        "total_archivos": 7,
+                        "actualizado": "2026-01-01T00:00:00+00:00",
+                    },
+                }
+            }
+            with open(capas, "w", encoding="utf-8") as f:
+                _json.dump(capas_inicial, f, ensure_ascii=False, indent=2)
+
+            m = E.generar_manifiesto_unificado(sincronizar_maggabox=False, raiz_drv=drv, destino=dest, capas_ruta=capas, consultar_maggabox=False)
+
+            # Verificar que el manifiesto se generó
+            self.assertTrue(os.path.exists(dest))
+            self.assertIn("items", m)
+
+            # Verificar capas-cuenta.json: sigue siendo dict, otra-capa intacta, produccion-starseed actualizada
+            with open(capas, encoding="utf-8") as f:
+                capas_final = _json.load(f)
+
+            self.assertIsInstance(capas_final.get("capas"), dict, "capas debe seguir siendo dict")
+            self.assertIn("otra-capa", capas_final["capas"], "otra-capa debe conservarse")
+            self.assertEqual(capas_final["capas"]["otra-capa"]["nombre"], "Otra Capa")
+            self.assertEqual(capas_final["capas"]["otra-capa"]["total_carpetas"], 3)
+            self.assertEqual(capas_final["capas"]["otra-capa"]["total_archivos"], 7)
+
+            self.assertIn("produccion-starseed", capas_final["capas"], "produccion-starseed debe estar")
+            prod = capas_final["capas"]["produccion-starseed"]
+            self.assertEqual(prod["id"], "produccion-starseed")
+            self.assertEqual(prod["nombre"], "Producción StarSeed")
+            # total_carpetas y total_archivos deben actualizarse según el manifiesto
+            self.assertEqual(prod["total_carpetas"], m["total_carpetas"])
+            self.assertEqual(prod["total_archivos"], m["total_archivos"])
+            # actualizado debe ser nuevo (diferente del original)
+            self.assertNotEqual(prod["actualizado"], "2026-01-01T00:00:00+00:00")
+            # version debe conservarse
+            self.assertEqual(capas_final["version"], 1)
+
+    def test_generar_manifiesto_unificado_capas_lista_formato(self):
+        """capas-cuenta.json con 'capas' como lista: comportamiento actual conservado."""
+        import json as _json
+        with tempfile.TemporaryDirectory() as tmp:
+            drv = os.path.join(tmp, "drive")
+            os.makedirs(os.path.join(drv, "1 · Películas/#03 Paz"))
+            dest = os.path.join(tmp, "manifiesto.json")
+            capas = os.path.join(tmp, "capas-cuenta.json")
+
+            # capas-cuenta.json con formato lista (comportamiento actual)
+            capas_inicial = {
+                "version": 1,
+                "capas": [
+                    {
+                        "id": "produccion-starseed",
+                        "nombre": "Producción StarSeed",
+                        "maggabox_ruta": "capas_privadas/maggasukha/produccion-starseed",
+                        "drive_ruta": "Pláticas y videos/Producción StarSeed",
+                        "estado": "activa",
+                        "visibilidad": "privada",
+                        "permisos": "lectura/escritura · @maggasukha",
+                        "medios_enlace": ["P2P Multiantena", "Malla Mesh", "Internet · Servidor StarSeed"],
+                        "drive_id_raiz": "1VdO_wGAMjJM4bGoIRIF_WovlZyYMuwqY",
+                        "canal_metagenesis": "Producción audiovisual · diseño",
+                        "total_carpetas": 5,
+                        "total_archivos": 10,
+                        "actualizado": "2026-01-01T00:00:00+00:00",
+                    },
+                    {
+                        "id": "otra-capa",
+                        "nombre": "Otra Capa",
+                        "maggabox_ruta": "capas_privadas/maggasukha/otra-capa",
+                        "drive_ruta": "Otra Capa",
+                        "estado": "propuesta",
+                        "visibilidad": "privada",
+                        "permisos": "lectura · @maggasukha",
+                        "medios_enlace": ["Internet"],
+                        "drive_id_raiz": "DRIVE_ID_OTRA",
+                        "canal_metagenesis": "General",
+                        "total_carpetas": 3,
+                        "total_archivos": 7,
+                        "actualizado": "2026-01-01T00:00:00+00:00",
+                    },
+                ]
+            }
+            with open(capas, "w", encoding="utf-8") as f:
+                _json.dump(capas_inicial, f, ensure_ascii=False, indent=2)
+
+            m = E.generar_manifiesto_unificado(sincronizar_maggabox=False, raiz_drv=drv, destino=dest, capas_ruta=capas, consultar_maggabox=False)
+
+            with open(capas, encoding="utf-8") as f:
+                capas_final = _json.load(f)
+
+            self.assertIsInstance(capas_final.get("capas"), list, "capas debe seguir siendo lista")
+            self.assertEqual(len(capas_final["capas"]), 2)
+            # produccion-starseed debe estar primero (insertado al inicio)
+            self.assertEqual(capas_final["capas"][0]["id"], "produccion-starseed")
+            self.assertEqual(capas_final["capas"][0]["total_carpetas"], m["total_carpetas"])
+            self.assertEqual(capas_final["capas"][0]["total_archivos"], m["total_archivos"])
+            self.assertNotEqual(capas_final["capas"][0]["actualizado"], "2026-01-01T00:00:00+00:00")
+            # otra-capa debe conservarse
+            self.assertEqual(capas_final["capas"][1]["id"], "otra-capa")
+            self.assertEqual(capas_final["capas"][1]["nombre"], "Otra Capa")
+
+
+class PublicarManifiestoAlmacen(unittest.TestCase):
+    """Pruebas para publicar_manifiesto_almacen (sin red real)."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.manifiesto_path = os.path.join(self.tmpdir.name, "manifiesto.json")
+        with open(self.manifiesto_path, "w", encoding="utf-8") as f:
+            _json = __import__("json")
+            _json.dump({"version": 2, "capa": "produccion-starseed", "items": []}, f)
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+
+    def _pedir_falso(self, responses):
+        """Crea una función pedir que devuelve respuestas predefinidas."""
+        class PedirFalso:
+            def __init__(self, responses):
+                self.responses = list(responses)
+                self.calls = []
+            def __call__(self, metodo, url, cabeceras, cuerpo_bytes):
+                self.calls.append((metodo, url, cabeceras, cuerpo_bytes))
+                if self.responses:
+                    return self.responses.pop(0)
+                return (404, b"{}")
+        return PedirFalso(responses)
+
+    def test_publicar_manifiesto_bucket_inexistente_crea_privado_y_sube(self):
+        """Bucket no existe (404) → POST crea bucket privado → POST sube objeto con x-upsert."""
+        # Respuestas: GET bucket 404, POST bucket 200, POST object 200
+        pedir = self._pedir_falso([
+            (404, b'{"error": "not found"}'),
+            (200, b'{"id": "capas-privadas", "name": "capas-privadas", "public": false}'),
+            (200, b'{"key": "maggasukha/produccion-starseed/manifiesto.json"}'),
+        ])
+
+        env = {
+            "NEXT_PUBLIC_SUPABASE_URL": "https://test.supabase.co",
+            "SUPABASE_SERVICE_ROLE_KEY": "test-key",
+            "STARSEED_CAPA_PRODUCCION_BUCKET": "capas-privadas",
+            "STARSEED_CAPA_PRODUCCION_OBJETO": "maggasukha/produccion-starseed/manifiesto.json",
+        }
+
+        resultado = E.publicar_manifiesto_almacen(ruta=self.manifiesto_path, pedir=pedir, env=env)
+
+        self.assertTrue(resultado["ok"])
+        self.assertEqual(resultado["bucket"], "capas-privadas")
+        self.assertEqual(resultado["objeto"], "maggasukha/produccion-starseed/manifiesto.json")
+        self.assertGreater(resultado["bytes"], 0)
+
+        # Verificar llamadas
+        calls = pedir.calls
+        self.assertEqual(len(calls), 3)
+        # 1. GET bucket
+        self.assertEqual(calls[0][0], "GET")
+        self.assertIn("/storage/v1/bucket/capas-privadas", calls[0][1])
+        # 2. POST bucket (crear privado)
+        self.assertEqual(calls[1][0], "POST")
+        self.assertEqual(calls[1][1], "https://test.supabase.co/storage/v1/bucket")
+        self.assertIn("public", calls[1][3].decode())
+        self.assertIn("false", calls[1][3].decode())
+        # 3. POST object (subir con x-upsert)
+        self.assertEqual(calls[2][0], "POST")
+        self.assertIn("/storage/v1/object/capas-privadas/", calls[2][1])
+        self.assertEqual(calls[2][2].get("x-upsert"), "true")
+        self.assertEqual(calls[2][2].get("Content-Type"), "application/json")
+
+    def test_publicar_manifiesto_bucket_publico_no_sube(self):
+        """Bucket existe y es público → no sube, devuelve ok=False, motivo='bucket público'."""
+        pedir = self._pedir_falso([
+            (200, b'{"id": "capas-privadas", "name": "capas-privadas", "public": true}'),
+        ])
+
+        env = {
+            "NEXT_PUBLIC_SUPABASE_URL": "https://test.supabase.co",
+            "SUPABASE_SERVICE_ROLE_KEY": "test-key",
+        }
+
+        resultado = E.publicar_manifiesto_almacen(ruta=self.manifiesto_path, pedir=pedir, env=env)
+
+        self.assertFalse(resultado["ok"])
+        self.assertEqual(resultado["motivo"], "bucket público")
+        # Solo una llamada (GET bucket)
+        self.assertEqual(len(pedir.calls), 1)
+
+    def test_publicar_manifiesto_sin_credenciales(self):
+        """Sin credenciales → ok=False, motivo indica falta de credenciales."""
+        pedir = self._pedir_falso([])
+
+        env = {}  # Sin credenciales
+
+        resultado = E.publicar_manifiesto_almacen(ruta=self.manifiesto_path, pedir=pedir, env=env)
+
+        self.assertFalse(resultado["ok"])
+        self.assertIn("credenciales", resultado["motivo"].lower())
+        # No debe hacer llamadas de red
+        self.assertEqual(len(pedir.calls), 0)
+
+    def test_publicar_manifiesto_error_http_al_crear_bucket(self):
+        """Error HTTP al crear bucket → ok=False con código de error."""
+        pedir = self._pedir_falso([
+            (404, b'{"error": "not found"}'),
+            (403, b'{"error": "forbidden"}'),
+        ])
+
+        env = {
+            "NEXT_PUBLIC_SUPABASE_URL": "https://test.supabase.co",
+            "SUPABASE_SERVICE_ROLE_KEY": "test-key",
+        }
+
+        resultado = E.publicar_manifiesto_almacen(ruta=self.manifiesto_path, pedir=pedir, env=env)
+
+        self.assertFalse(resultado["ok"])
+        self.assertIn("403", resultado["motivo"])
 
 
 if __name__ == "__main__":

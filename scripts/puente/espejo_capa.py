@@ -20,8 +20,10 @@ import os
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, quote
 
 H = os.path.expanduser("~")
 MB = H + "/.starseed/herramientas/mb.sh"
@@ -58,8 +60,11 @@ def traer(rel, destino, run=subprocess.run):
 
 
 def _xattr(ruta):
-    r = subprocess.run(["xattr", "-p", XATTR_ID, ruta], capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    try:
+        r = subprocess.run(["xattr", "-p", XATTR_ID, ruta], capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else None
+    except FileNotFoundError:
+        return None
 
 
 def id_drive(ruta, espera=120, paso=5, leer=None):
@@ -288,8 +293,9 @@ def generar_manifiesto_unificado(sincronizar_maggabox=False, raiz_drv=None, dest
                 cap_reg = {"version": 1, "capas": []}
         except Exception:
             cap_reg = {"version": 1, "capas": []}
-        capas_list = [c for c in (cap_reg.get("capas") or []) if c.get("id") != "produccion-starseed"]
-        capas_list.insert(0, {
+
+        capas = cap_reg.get("capas")
+        nueva_ficha = {
             "id": "produccion-starseed",
             "nombre": "Producción StarSeed",
             "maggabox_ruta": CAPA,
@@ -303,15 +309,146 @@ def generar_manifiesto_unificado(sincronizar_maggabox=False, raiz_drv=None, dest
             "total_carpetas": manifiesto["total_carpetas"],
             "total_archivos": manifiesto["total_archivos"],
             "actualizado": manifiesto["actualizado"],
-        })
+        }
+
+        if isinstance(capas, dict):
+            # Formato dict: id -> ficha. Actualiza solo "produccion-starseed", conserva el resto.
+            capas["produccion-starseed"] = nueva_ficha
+        else:
+            # Formato lista: comportamiento actual.
+            capas_list = [c for c in (capas or []) if c.get("id") != "produccion-starseed"]
+            capas_list.insert(0, nueva_ficha)
+            cap_reg["capas"] = capas_list
+
         os.makedirs(os.path.dirname(capas_ruta), exist_ok=True)
         tmp_c = capas_ruta + ".tmp"
         with open(tmp_c, "w", encoding="utf-8") as fh:
-            json.dump({"version": 1, "capas": capas_list}, fh, ensure_ascii=False, indent=2)
+            json.dump(cap_reg, fh, ensure_ascii=False, indent=2)
             fh.write("\n")
         os.replace(tmp_c, capas_ruta)
 
     return manifiesto
+
+
+def _leer_env_archivo() -> dict[str, str]:
+    """Lee ~/.starseed/env y variables de entorno relevantes (como buzon_telegram.py)."""
+    datos = {}
+    ruta = os.path.expanduser("~/.starseed/env")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            for linea in f:
+                linea = linea.strip()
+                if not linea or linea.startswith("#") or "=" not in linea:
+                    continue
+                if linea.startswith("export "):
+                    linea = linea[7:]
+                k, v = linea.split("=", 1)
+                datos[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    datos.update({k: v for k, v in os.environ.items() if k.startswith(("NEXT_PUBLIC_", "SUPABASE_", "STARSEED_"))})
+    return datos
+
+
+def _pedir_defecto(metodo: str, url: str, cabeceras: dict, cuerpo_bytes: bytes | None, timeout: int = 60) -> tuple[int, bytes]:
+    """Función pedir por defecto usando urllib."""
+    req = urllib.request.Request(url, data=cuerpo_bytes, method=metodo, headers=cabeceras)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read() if e.fp else b""
+    except Exception:
+        return 0, b""
+
+
+def publicar_manifiesto_almacen(
+    ruta: str = MANIFIESTO_PATH,
+    pedir=None,
+    env: dict[str, str] | None = None,
+) -> dict:
+    """Sube el manifiesto a un bucket PRIVADO de Supabase Storage.
+
+    - Credenciales: NEXT_PUBLIC_SUPABASE_URL (o SUPABASE_URL) y SUPABASE_SERVICE_ROLE_KEY
+      desde `env` si viene; si no, de ~/.starseed/env + os.environ.
+    - bucket = env STARSEED_CAPA_PRODUCCION_BUCKET o "capas-privadas".
+    - objeto = env STARSEED_CAPA_PRODUCCION_OBJETO o "maggasukha/produccion-starseed/manifiesto.json".
+    - `pedir(metodo, url, cabeceras, cuerpo_bytes) -> (status:int, cuerpo:bytes)`; por defecto urllib con timeout 60s.
+    - GET /storage/v1/bucket/<bucket>: si 200 y public=true → NO sube, devuelve {"ok": False, "motivo": "bucket público"}.
+      Si no existe (400/404) → POST /storage/v1/bucket con {"id": bucket, "name": bucket, "public": false}.
+    - Sube con POST /storage/v1/object/<bucket>/<objeto codificado> y cabeceras apikey, Authorization: Bearer,
+      Content-Type: application/json, x-upsert: true.
+    - Devuelve {"ok": True, "bytes": n, "bucket": b, "objeto": o} o {"ok": False, "motivo": ...}.
+    - Nunca imprime la clave. Nunca lanza.
+    """
+    if pedir is None:
+        def _pedir_wrap(metodo, url, cabeceras, cuerpo_bytes):
+            return _pedir_defecto(metodo, url, cabeceras, cuerpo_bytes)
+        pedir_fn = _pedir_wrap
+    else:
+        pedir_fn = pedir
+
+    # Leer credenciales
+    env_combinado = _leer_env_archivo()
+    if env:
+        env_combinado.update(env)
+
+    url_base = env_combinado.get("NEXT_PUBLIC_SUPABASE_URL") or env_combinado.get("SUPABASE_URL")
+    clave = env_combinado.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not url_base or not clave:
+        return {"ok": False, "motivo": "faltan credenciales (NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY)"}
+
+    url_base = url_base.rstrip("/")
+    bucket = env_combinado.get("STARSEED_CAPA_PRODUCCION_BUCKET", "capas-privadas")
+    objeto = env_combinado.get("STARSEED_CAPA_PRODUCCION_OBJETO", "maggasukha/produccion-starseed/manifiesto.json")
+
+    # Leer archivo del manifiesto
+    try:
+        with open(ruta, "rb") as f:
+            cuerpo = f.read()
+    except OSError as e:
+        return {"ok": False, "motivo": f"no se pudo leer manifiesto: {e}"}
+
+    cabeceras_base = {
+        "apikey": clave,
+        "Authorization": f"Bearer {clave}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+
+    # 1. Verificar bucket (GET /storage/v1/bucket/<bucket>)
+    url_bucket = f"{url_base}/storage/v1/bucket/{bucket}"
+    status, resp_body = pedir_fn("GET", url_bucket, cabeceras_base, None)
+    if status == 200:
+        try:
+            info = json.loads(resp_body.decode("utf-8", "replace") or "{}")
+            if info.get("public") is True:
+                return {"ok": False, "motivo": "bucket público"}
+        except Exception:
+            pass
+    elif status not in (400, 404):
+        return {"ok": False, "motivo": f"error consultando bucket: HTTP {status}"}
+
+    # 2. Si no existe (400/404), crear bucket privado
+    if status in (400, 404):
+        url_crear_bucket = f"{url_base}/storage/v1/bucket"
+        cuerpo_bucket = json.dumps({"id": bucket, "name": bucket, "public": False}, ensure_ascii=False).encode("utf-8")
+        status, resp_body = pedir_fn("POST", url_crear_bucket, cabeceras_base, cuerpo_bucket)
+        if not (200 <= status < 300):
+            return {"ok": False, "motivo": f"error creando bucket: HTTP {status}"}
+
+    # 3. Subir objeto (POST /storage/v1/object/<bucket>/<objeto_codificado>)
+    # Codificar cada segmento de la ruta del objeto
+    objeto_codificado = "/".join(quote(seg, safe="") for seg in objeto.split("/"))
+    url_objeto = f"{url_base}/storage/v1/object/{bucket}/{objeto_codificado}"
+    cabeceras_subida = dict(cabeceras_base)
+    cabeceras_subida["x-upsert"] = "true"
+
+    status, resp_body = pedir_fn("POST", url_objeto, cabeceras_subida, cuerpo)
+    if not (200 <= status < 300):
+        return {"ok": False, "motivo": f"error subiendo objeto: HTTP {status}"}
+
+    return {"ok": True, "bytes": len(cuerpo), "bucket": bucket, "objeto": objeto}
 
 
 if __name__ == "__main__":
@@ -319,17 +456,29 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Espejo y manifiesto unificado de Producción StarSeed")
     ap.add_argument("--manifiesto", action="store_true", help="Genera el manifiesto unificado local")
     ap.add_argument("--sincronizar", action="store_true", help="Copia faltantes ligeros Drive ↔ Maggabox sin borrar")
+    ap.add_argument("--publicar", action="store_true", help="Tras --manifiesto, sube el resultado a Supabase Storage")
+    ap.add_argument("--solo-publicar", action="store_true", help="Sube el manifiesto existente sin regenerar")
     args = ap.parse_args()
+
+    if args.solo_publicar:
+        res = publicar_manifiesto_almacen()
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        sys.exit(0 if res.get("ok") else 1)
+
     if args.manifiesto:
         m = generar_manifiesto_unificado(sincronizar_maggabox=args.sincronizar)
-        print(json.dumps({
+        resultado = {
             "ok": True,
             "carpetas": m["total_carpetas"],
             "archivos": m["total_archivos"],
             "subidos_maggabox": m["subidos_maggabox"],
             "nodos": m["nodos"],
             "destino": MANIFIESTO_PATH,
-        }, ensure_ascii=False, indent=2))
+        }
+        if args.publicar:
+            pub = publicar_manifiesto_almacen()
+            resultado["publicar"] = pub
+        print(json.dumps(resultado, ensure_ascii=False, indent=2))
         sys.exit(0)
     ap.print_help()
     sys.exit(0)
