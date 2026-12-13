@@ -156,7 +156,7 @@ export async function GET(peticion: Request): Promise<Response> {
         const ordenados = ordenarPorPrioridad(filtrados, canal);
         const informe: InformeCanal = {
             canal,
-            entradas: agruparPorNivelYPrioridad(ordenados),
+            entradas: agruparPorNivelYPrioridad(ordenados, canal),
             archivos: ordenados,
             totalArchivos: ordenados.length,
             tamanoTotal: ordenados.reduce((s, a) => s + a.tamano, 0),

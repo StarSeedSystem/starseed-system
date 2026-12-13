@@ -91,13 +91,13 @@ export interface DetalleMemoriaCanal {
     textoCompleto: string;
 }
 
-export function agruparPorNivelYPrioridad(archivos: ArchivoConRuta[]): EntradaMemoriaCanal[] {
+export function agruparPorNivelYPrioridad(archivos: ArchivoConRuta[], canal: IdCanal = "principal"): EntradaMemoriaCanal[] {
     const mapa = new Map<NivelPrioridad, ArchivoConRuta[]>();
     for (const nivel of NIVELES_PRIORIDAD) {
         mapa.set(nivel, []);
     }
     for (const a of archivos) {
-        const nivel = clasificarPorNivel(a, "principal");
+        const nivel = clasificarPorNivel(a, canal);
         const bucket = mapa.get(nivel) ?? [];
         bucket.push(a);
         mapa.set(nivel, bucket);
