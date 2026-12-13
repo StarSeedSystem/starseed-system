@@ -81,11 +81,18 @@ function gitReal(args: string[], cwd: string): Promise<string> {
     });
 }
 
+/**
+ * La capa «Producción StarSeed» se lee con la MISMA fuente que la Biblioteca (`produccion-capa-servidor`: copia local de
+ * la Maggabox, manifiesto y notas de MetaGenesis). Antes se leía con `capas-personales`, que pide `capa.json` a una
+ * neurona en `NEURONA_URL` (localhost:8765, que no corre) y, si falla, devuelve un índice vacío sin decirlo: el canal
+ * enseñaba «Esta carpeta está vacía» con la capa llena (visto el 13-12 en /metagenesis, DIR1212AG).
+ */
 async function capaReal(): Promise<CapaLectura> {
-    const m = await import("@/lib/library/capas-personales");
+    const m = await import("@/lib/library/produccion-capa-servidor");
+    const raizNotas = m.raizNotasMetaGenesis();
     return {
-        listar: (ruta) => m.listarCarpetaCapa(ruta),
-        leer: (ruta) => m.leerArchivoCapa(ruta),
+        listar: (ruta) => m.listarCarpetaCapaReal(ruta, { raizNotas }),
+        leer: (ruta) => m.leerArchivoCapaReal(ruta, { raizNotas }),
     };
 }
 
