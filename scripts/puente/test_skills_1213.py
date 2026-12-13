@@ -3,6 +3,8 @@
 ni ssh, ni la casa real. Se prueba la planificación en seco, que --aplicar
 crea los cuatro enlaces sin pisar, que nunca se enlazan excluidas ni
 revisar, la derivación de la ruta del clon y la colisión de nombres.
+Prueba también la política de selección: repos pequeños enteros, colecciones
+grandes solo lista blanca por rol, límites por IDE.
 """
 import contextlib, io, json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,16 +27,28 @@ def _repo(base, carpeta, skills):
     return raiz
 
 
+def _seleccion_minima():
+    """Política mínima para tests: repo pequeño entra entero, sin colecciones grandes."""
+    return {
+        "repos_pequenos_enteros": ["bueno/buenas", "dueno/vacio", "bueno/skill", "otro/pipe", "otro/tool", "google/skills", "mattpocock/skills"],
+        "colecciones_grandes": {},
+        "excluidos_duplicados": [],
+        "limites": {"max_skills_por_coleccion_grande": 12, "max_skills_nuevas_por_ide": 60}
+    }
+
+
 class Skills1213(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory(); self.addCleanup(self.td.cleanup)
         self.tmp = self.td.name; self.casa = os.path.join(self.tmp, "casa")
         self.base = os.path.join(self.tmp, "arsenal", "repos-1213")
         os.makedirs(self.casa); os.makedirs(self.base)
+        self.seleccion = _seleccion_minima()
 
     def _plan(self, paquetes, registro, excluidas=None, revisar=None):
         skills, bloq = S.cargar_fichas(_fichas(self.tmp, paquetes, excluidas, revisar))
-        return S.planificar(skills, bloq, registro, self.casa, self.base)
+        skills_filtrados = S.filtrar_por_politica(skills, self.seleccion)
+        return S.planificar(skills_filtrados, bloq, registro, self.casa, self.base, self.seleccion)
 
     def test_localiza_raiz_y_subcarpetas(self):
         r = _repo(self.base, "dueno__bueno", ["skills/uno", "skills/dos", "skills/sin-skill"])
@@ -101,7 +115,7 @@ class Skills1213(unittest.TestCase):
         _repo(self.base, "bueno__buenas", ["mi-skill"])
         fichas = _fichas(self.tmp, [{"repo": "bueno/buenas", "claude": "skill"}])
         registro = os.path.join(self.tmp, "_clonado.jsonl")
-        with open(registro, "w", encoding="utf-8") as f: f.write('{"repo": "bueno/buenas"}\n')  # se deriva owner__repo
+        with open(registro, "w", encoding="utf-8") as f: f.write('{"repo": "bueno/buenas"}\n')
         args = ["--fichas", fichas, "--registro", registro, "--base", self.base, "--casa", self.casa]
         with contextlib.redirect_stdout(io.StringIO()) as sal: self.assertEqual(S.main(args), 0)
         self.assertIn("EN SECO", sal.getvalue())
@@ -109,6 +123,65 @@ class Skills1213(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as sal: self.assertEqual(S.main(args + ["--aplicar"]), 0)
         self.assertIn("creados 4", sal.getvalue())
         self.assertTrue(os.path.islink(os.path.join(self.casa, ".claude", "skills", "mi-skill")))
+
+    def test_filtrar_por_politica_repo_pequeno_entra_entero(self):
+        """Repo en repos_pequenos_enteros pasa sin filtrar skills."""
+        skills = [{"repo": "bueno/buenas", "claude": "skill"}]
+        filtrados = S.filtrar_por_politica(skills, self.seleccion)
+        self.assertEqual(len(filtrados), 1)
+        self.assertEqual(filtrados[0]["repo"], "bueno/buenas")
+
+    def test_filtrar_por_politica_excluidos_duplicados_se_saltan(self):
+        """mattpocock/skills está en excluidos_duplicados y no se enlaza."""
+        seleccion = {**self.seleccion, "excluidos_duplicados": ["mattpocock/skills"]}
+        skills = [{"repo": "mattpocock/skills", "claude": "skill"}]
+        filtrados = S.filtrar_por_politica(skills, seleccion)
+        self.assertEqual(len(filtrados), 0)
+
+    def test_planificar_coleccion_grande_solo_lista_blanca(self):
+        """Colección grande solo permite skills en lista blanca del rol."""
+        seleccion = {
+            "repos_pequenos_enteros": [],
+            "colecciones_grandes": {
+                "grande/coleccion": {
+                    "total_skills": 1000,
+                    "lista_blanca": {
+                        "escritor-codigo": ["skill-permitido", "otro-permitido"],
+                        "revisor": ["skill-revisor"]
+                    }
+                }
+            },
+            "excluidos_duplicados": [],
+            "limites": {"max_skills_por_coleccion_grande": 12, "max_skills_nuevas_por_ide": 60}
+        }
+        _repo(self.base, "grande__coleccion", ["skill-permitido", "otro-permitido", "skill-no-permitido"])
+        skills = [{"repo": "grande/coleccion", "claude": "skill"}]
+        skills_filtrados = S.filtrar_por_politica(skills, seleccion)
+        plan = S.planificar(skills_filtrados, set(), {}, self.casa, self.base, seleccion, rol="escritor-codigo")
+        nombres = {a["nombre"] for a in plan}
+        self.assertIn("skill-permitido", nombres)
+        self.assertIn("otro-permitido", nombres)
+        self.assertNotIn("skill-no-permitido", nombres)
+
+    def test_planificar_limite_por_ide(self):
+        """No se superan 60 skills por IDE."""
+        seleccion = {
+            "repos_pequenos_enteros": [],
+            "colecciones_grandes": {},
+            "excluidos_duplicados": [],
+            "limites": {"max_skills_por_coleccion_grande": 12, "max_skills_nuevas_por_ide": 5}
+        }
+        # 10 skills en un repo pequeño
+        _repo(self.base, "muchos__skills", [f"skill-{i}" for i in range(10)])
+        skills = [{"repo": "muchos/skills", "claude": "skill"}]
+        skills_filtrados = S.filtrar_por_politica(skills, seleccion)
+        plan = S.planificar(skills_filtrados, set(), {}, self.casa, self.base, seleccion)
+        # 4 IDEs × 5 max = 20 enlaces totales, 5 por IDE
+        por_ide = {}
+        for a in plan:
+            por_ide[a["ide"]] = por_ide.get(a["ide"], 0) + 1
+        for ide in S.IDES:
+            self.assertLessEqual(por_ide.get(ide, 0), 5)
 
 
 if __name__ == "__main__": unittest.main()
