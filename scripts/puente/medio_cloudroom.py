@@ -57,8 +57,33 @@ def _extraer_fecha_reset_429(error):
     return m.group(1) if m else None
 
 
-def interpretar(local, nube, hilos=None, errores=()):
-    """PURA: interpreta respuestas JSON y errores de `room-cli`."""
+def _nombres_maquinas_propias(maquinas):
+    """PURA (CLR1212As): los NOMBRES de las máquinas propias conectadas (A1, Maggabox…): las remotas por
+    `ssh` y `starseed-maggabox`. La Mac local (`darwin`/`local`) no cuenta: está en su tope y no se le da
+    trabajo desde la nube. Acepta la lista de `room-cli machine list` o su envoltorio `{machines|data}`."""
+    lista = (maquinas if isinstance(maquinas, list)
+             else (maquinas or {}).get("machines", (maquinas or {}).get("data")) if isinstance(maquinas, dict) else [])
+    propias = []
+    for m in lista or []:
+        if not isinstance(m, dict) or str(m.get("status") or "").lower() != "connected":
+            continue
+        nombre = str(m.get("name") or m.get("id") or "").strip()
+        if not nombre:
+            continue
+        proveedor = str(m.get("machineProviderId") or "").lower()
+        plataforma = str(m.get("platform") or "").lower()
+        if nombre == "starseed-maggabox" or (proveedor == "ssh" and plataforma != "darwin"):
+            if nombre not in propias:
+                propias.append(nombre)
+    return sorted(propias)
+
+
+def interpretar(local, nube, hilos=None, errores=(), maquinas=None):
+    """PURA: interpreta respuestas JSON y errores de `room-cli`.
+
+    (CLR1212As) Los hilos ociosos reutilizables y las máquinas propias cuentan como capacidad: con el tope
+    mensual de hilos nuevos agotado (429) o un fallo pasajero de `cloud status`, el medio sigue usable
+    mientras haya dónde dar trabajo. La Mac local nunca se cuenta como propia."""
     capacidad = "100 agentes en la nube / 30 días (plan gratis)"
     motivo = next((str(e) for e in errores if e), "")
     if local is None and isinstance(nube, dict) and (nube.get("ready") or nube.get("account")):
@@ -68,14 +93,14 @@ def interpretar(local, nube, hilos=None, errores=()):
     if not isinstance(local, dict):
         return medio("no_disponible", "respuesta inválida de room-cli status", capacidad)
     
-    # (CLR1205C) Si nube es None pero hay 429 mensual y hilos reutilizables, el medio sigue usable
-    hay_429_mensual = any(e and "429" in str(e) and "month" in str(e).lower() for e in errores)
+    # (CLR1205C) Si nube es None pero hay hilos reutilizables o máquinas propias, el medio sigue usable
     reutilizables, ocupados = _contar_hilos_reutilizables(hilos)
     activos = int((hilos or {}).get("count", 0)) if isinstance(hilos, dict) else 0
+    propias = _nombres_maquinas_propias(maquinas)
     
     if nube is None:
-        if hay_429_mensual and reutilizables > 0:
-            # Tope mensual agotado pero hay hilos idle reutilizables: el medio sirve
+        if reutilizables > 0 or propias:
+            # (CLR1212As) Sin nube nueva, pero hay hilos ociosos o máquinas propias: el medio sirve.
             creditos_str = ""
             tope_mensual_str = ""
             for e in errores:
@@ -133,6 +158,8 @@ def interpretar(local, nube, hilos=None, errores=()):
     detalle = "cuenta conectada · %d hilo(s) abierto(s)" % activos
     if reutilizables:
         detalle += " · %d reutilizable(s)" % reutilizables
+    if propias:
+        detalle += " · %d máquina(s) propia(s)" % len(propias)
     detalle += creditos_str + tope_mensual_str + tareas_str
     
     return medio("usable", detalle, capacidad)
@@ -379,10 +406,15 @@ def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
         pausa = cr.pausa_por_medio(registro, ahora)
         if pausa:
             return {"abrir": False, "motivo": pausa}
+        uso = leer_uso() if uso is None else uso
+        if not isinstance(uso, dict):
+            uso = {}
         r = cr.ritmo(registro, ahora, potenciado=cr._potenciado())
         if int(r.get("hoy") or 0) <= 0:
-            return {"abrir": False, "motivo": str(r.get("motivo") or "sin cupo")}
-        uso = leer_uso() if uso is None else uso
+            # (CLR1212As) Aunque el ritmo diario diga «sin cupo», si la última sonda dejó hilos ociosos
+            # reutilizables o máquinas propias conectadas, hay dónde darle trabajo: se abre igual.
+            if not (int(uso.get("reutilizables") or 0) > 0 or int(uso.get("maquinas_propias") or 0) > 0):
+                return {"abrir": False, "motivo": str(r.get("motivo") or "sin cupo")}
         try:
             hasta = float(uso.get("enfriar_hasta") or 0)
         except (TypeError, ValueError):
@@ -396,6 +428,13 @@ def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
         return {"abrir": False, "motivo": "no pude decidir (%s)" % type(e).__name__}
 
 
+def _cero_por_las_tareas(motivo):
+    """PURA (CLR1212As): ¿el «0 lanzadas» fue porque las tareas no caben (privadas, dependencias o ya
+    lanzadas) y no por el medio? Entonces no se enfría: en la próxima pasada puede haber otras que sí."""
+    m = str(motivo or "").strip().lower()
+    return m.startswith("no hay tareas cedibles") or ("ninguna de las" in m and "cedible(s) cabe" in m)
+
+
 def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
     """Después de usarla: si no cupo nada, no se vuelve a abrir en un rato; y si la abrió la dirección
     y no queda ningún hilo que seguir, se cierra. Devuelve lo que hizo ("cerrada", "abierta", "")."""
@@ -407,8 +446,13 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
             uso.pop("enfriar_hasta", None)
             uso.pop("enfriar_motivo", None)
         elif motivo:
-            uso["enfriar_hasta"] = ahora + (ENFRIAR_SESION_S if motivo.startswith("sin sesión") else ENFRIAR_S)
-            uso["enfriar_motivo"] = motivo[:320]
+            # (CLR1212As) «0 lanzadas» porque las tareas no caben no es culpa del medio: no se enfría.
+            if _cero_por_las_tareas(motivo):
+                uso.pop("enfriar_hasta", None)
+                uso.pop("enfriar_motivo", None)
+            else:
+                uso["enfriar_hasta"] = ahora + (ENFRIAR_SESION_S if motivo.startswith("sin sesión") else ENFRIAR_S)
+                uso["enfriar_motivo"] = motivo[:320]
         hecho = ""
         if uso.get("abierta_por_direccion"):
             if cr.abiertos(cr.leer_registro()) or lanzadas:
@@ -489,7 +533,14 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
         timeout_ocurrio = any("TimeoutExpired" in str(e) for e in (e1, e2) if e)
     
     hilos, _ = pedir(["thread", "count"])
-    m = interpretar(local, nube, hilos, (e1, e2))
+    # (CLR1212As) Con el tope mensual agotado y sin hilos ociosos, mirar si hay máquinas propias
+    # (starseed-a1, starseed-maggabox): con ellas el medio sigue usable aunque la nube no dé hilos.
+    reutilizables, _ocupados = _contar_hilos_reutilizables(hilos)
+    hay_429 = any(e and "429" in str(e) and "month" in str(e).lower() for e in (e1, e2))
+    maquinas = None
+    if hay_429 and reutilizables == 0:
+        maquinas, _em = pedir(["machine", "list"])
+    m = interpretar(local, nube, hilos, (e1, e2), maquinas)
     
     # (CLR1205C) Si persiste timeout tras reintento, enfriar 5 min con motivo "la Mac tardó"
     if timeout_ocurrio and real:
@@ -513,6 +564,10 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
     if real and m.get("estado") == "usable":
         uso = leer_uso()
         uso["ultimo_ok"] = time.time()
+        # (CLR1212As) Lo que la sonda acaba de ver: `decidir_uso` lo usa para abrir aunque el ritmo dé 0.
+        uso["reutilizables"] = reutilizables
+        if maquinas is not None:
+            uso["maquinas_propias"] = len(_nombres_maquinas_propias(maquinas))
         guardar_uso(uso)
     # (CLR1201Rs) Con la orden por defecto (la sonda de verdad, sin `run` inyectado),
     # anotar qué claves hay REALMENTE en la nube (solo nombres): sin
