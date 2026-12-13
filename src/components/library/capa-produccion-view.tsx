@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Folder,
@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { VisorArchivoCapa } from "./visor-archivo-capa";
 
 export type CapaProduccionItemType = "folder" | "file";
 
@@ -170,13 +171,12 @@ export function CapaProduccionView({
   initialArchivo?: string;
 }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [currentRuta, setCurrentRuta] = useState<string>(initialRuta);
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([{ id: null, name: "Producción StarSeed" }]);
   const [contenido, setContenido] = useState<CapaProduccionContenido | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [previewArchivo, setPreviewArchivo] = useState<ArchivoCapaProduccion | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
 
   const rutaParam = searchParams.get("ruta") || "";
   const archivoParam = searchParams.get("archivo") || "";
@@ -194,26 +194,6 @@ export function CapaProduccionView({
       setBreadcrumbs(newBreadcrumbs);
     }
   }, [rutaParam, currentRuta]);
-
-  const cargarArchivo = useCallback(async (rutaArchivo: string) => {
-    try {
-      const respuesta = await fetch(`/api/library/produccion?accion=archivo&ruta=${encodeURIComponent(rutaArchivo)}`, {
-        cache: "no-store",
-      });
-      if (!respuesta.ok) throw new Error("Error al cargar el archivo");
-      const datos = (await respuesta.json()) as ArchivoCapaProduccion;
-      setPreviewArchivo(datos);
-      setPreviewOpen(true);
-    } catch (err) {
-      console.error("Error cargando archivo:", err);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (archivoParam && !previewOpen) {
-      void cargarArchivo(archivoParam);
-    }
-  }, [archivoParam, previewOpen, cargarArchivo]);
 
   const cargarCarpeta = useCallback(async (ruta: string) => {
     setLoading(true);
@@ -253,7 +233,9 @@ export function CapaProduccionView({
 
   const handleFileClick = (item: CapaProduccionItem) => {
     if (item.tipo === "file") {
-      void cargarArchivo(item.ruta);
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("archivo", item.ruta);
+      router.push(`?${params.toString()}`, { scroll: false });
     }
   };
 
@@ -261,11 +243,6 @@ export function CapaProduccionView({
     const target = breadcrumbs[index];
     setCurrentRuta(target.id || "");
     setBreadcrumbs(breadcrumbs.slice(0, index + 1));
-  };
-
-  const handlePreviewClose = () => {
-    setPreviewOpen(false);
-    setPreviewArchivo(null);
   };
 
   const metaActiva = contenido?.metadatos;
@@ -315,91 +292,6 @@ export function CapaProduccionView({
       )}
     </div>
   );
-
-  const renderPreview = () => {
-    if (!previewArchivo || !previewOpen) return null;
-    const { contenido: textoContenido, tipo, nombre, mime, rawUrl, metadatos, ruta } = previewArchivo;
-    const srcRaw = rawUrl || `/api/library/produccion?accion=raw&ruta=${encodeURIComponent(ruta)}`;
-
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={handlePreviewClose}>
-        <div
-          className="w-full max-w-5xl max-h-[90vh] bg-[#070B16]/95 border border-white/15 rounded-2xl overflow-hidden flex flex-col"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b border-white/10">
-            <div className="min-w-0">
-              <h3 className="font-semibold text-white truncate">{nombre}</h3>
-              <p className="text-xs text-muted-foreground">
-                {ruta} · {humanFileSize(previewArchivo.tamaño)} · {shortDate(previewArchivo.modificado)}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {renderHerramientasStarSeed(ruta, previewArchivo.driveLink)}
-              <Button variant="ghost" size="icon" className="cursor-pointer" onClick={handlePreviewClose}>
-                <X className="w-5 h-5" />
-              </Button>
-            </div>
-          </div>
-
-          {metadatos && (
-            <div className="px-4 py-2 bg-white/5 border-b border-white/10 flex flex-wrap items-center gap-2 text-[11px]">
-              <Badge variant="outline" className="border-emerald-400/35 text-emerald-200 gap-1">
-                <Lock className="w-3 h-3" /> {metadatos.permisos}
-              </Badge>
-              {metadatos.ubicaciones.map((u) => (
-                <Badge key={u.medio} variant="outline" className="border-white/15 text-slate-200">
-                  {u.medio}: {u.estado}
-                </Badge>
-              ))}
-              {metadatos.mediosEnlace.map((m) => (
-                <Badge key={m.id} variant="outline" className="border-sky-400/30 text-sky-200">
-                  {m.etiqueta}
-                </Badge>
-              ))}
-            </div>
-          )}
-
-          <div className="flex-1 overflow-auto p-4">
-            {tipo === "image" && (
-              <img
-                src={textoContenido ? `data:${mime};base64,${textoContenido}` : srcRaw}
-                alt={nombre}
-                className="max-w-full max-h-[65vh] object-contain mx-auto rounded-lg"
-              />
-            )}
-            {tipo === "video" && (
-              <video src={srcRaw} controls className="max-w-full max-h-[65vh] mx-auto rounded-lg" />
-            )}
-            {tipo === "audio" && (
-              <div className="flex flex-col items-center justify-center p-8 gap-4">
-                <audio src={srcRaw} controls className="w-full max-w-lg" />
-              </div>
-            )}
-            {(tipo === "markdown" || tipo === "text" || tipo === "json" || tipo === "gdoc") && (
-              <pre className="whitespace-pre-wrap text-sm text-gray-200 font-mono max-h-[65vh] overflow-auto">
-                {textoContenido}
-              </pre>
-            )}
-            {tipo === "binary" && (
-              <div className="flex flex-col items-center justify-center p-8 text-muted-foreground gap-3">
-                <File className="w-12 h-12 opacity-50" />
-                <p>Archivo registrado en tu capa ({nombre})</p>
-                <a
-                  href={srcRaw}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg border border-sky-400/40 bg-sky-500/15 text-xs text-sky-100 cursor-pointer"
-                >
-                  Descargar / abrir archivo directo
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   if (loading && !contenido) {
     return (
@@ -587,7 +479,16 @@ export function CapaProduccionView({
           )}
         </div>
       </GlassCard>
-      {renderPreview()}
+      {archivoParam && (
+        <VisorArchivoCapa
+          ruta={archivoParam}
+          onCerrar={() => {
+            const params = new URLSearchParams(searchParams.toString());
+            params.delete("archivo");
+            router.push(`?${params.toString()}`, { scroll: false });
+          }}
+        />
+      )}
     </>
   );
 }
