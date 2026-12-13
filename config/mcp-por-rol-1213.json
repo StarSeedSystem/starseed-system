@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "tanda": "LIB1213",
+  "fuente": "config/repos-libreria-1213.json (fichas con claude=\"mcp\")",
+  "papeles": {
+    "escritor": {
+      "descripcion": "Agentes del enjambre que escriben código (≤3 archivos, ≤120 líneas).",
+      "mcp": [
+        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Documentación vigente y por versión al escribir: evita APIs inventadas en Next.js, React o Supabase."},
+        {"nombre": "codebase-memory-mcp", "repo": "DeusData/codebase-memory-mcp", "motivo": "Grafo del repo para encontrar dónde va cada pieza nueva sin releer el codebase entero en cada turno."},
+        {"nombre": "supabase", "repo": "supabase/mcp", "motivo": "Esquema real del proyecto pqzdpmedcsgcedkvndzl antes de proponer migraciones o consultas."}
+      ]
+    },
+    "revisor": {
+      "descripcion": "Revisión de precisión (una vez por hora y cuando algo se rompe).",
+      "mcp": [
+        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Contrastar firmas y patrones actuales sin escribir código nuevo."},
+        {"nombre": "code-review-graph", "repo": "tirth8205/code-review-graph", "motivo": "Mapa estructural local del código para auditar solo lo relevante y gastar menos contexto."},
+        {"nombre": "supabase", "repo": "supabase/mcp", "motivo": "Comprobar el esquema real contra lo que dice una tarea antes de aprobarla."}
+      ]
+    },
+    "director_audiovisual": {
+      "descripcion": "Dirección del centro de creación audiovisual y la Protomolécula por paso (00–09).",
+      "mcp": [
+        {"nombre": "code-graph-rag", "repo": "vitali87/code-graph-rag", "motivo": "Consultar y editar el codebase multi-lenguaje del estudio con parches AST como servidor MCP."},
+        {"nombre": "playwright-mcp", "repo": "microsoft/playwright-mcp", "motivo": "Inspeccionar en vivo las superficies del estudio audiovisual publicado y extraer datos de referencia."},
+        {"nombre": "chrome-devtools-mcp", "repo": "ChromeDevTools/chrome-devtools-mcp", "motivo": "Depurar esas mismas superficies en vivo (consola, red y rendimiento) cuando una entrega audiovisual falla en el navegador."}
+      ]
+    },
+    "investigacion": {
+      "descripcion": "Investigación y síntesis: busca referencias y repos nuevos en la colección «programación».",
+      "mcp": [
+        {"nombre": "playwright-mcp", "repo": "microsoft/playwright-mcp", "motivo": "Navegar webs y rellenar formularios para verificar que cada enlace es el repo mencionado."},
+        {"nombre": "claude-context", "repo": "zilliztech/claude-context", "motivo": "Búsqueda semántica en este repo para contrastar si una herramienta nueva ya está cableada o duplica a otra."}
+      ]
+    },
+    "alcance": {
+      "descripcion": "Alcance previo a una tanda: redacta el alcance y espera aprobación de Maggasukha.",
+      "mcp": [
+        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Anclar el alcance en versiones reales de las librerías que la tanda va a tocar."},
+        {"nombre": "servers", "repo": "modelcontextprotocol/servers", "motivo": "Sequential Thinking para descomponer el encargo antes de pedir aprobación (sin gastar créditos de modelo)."}
+      ]
+    },
+    "hermes": {
+      "descripcion": "Hermes por canal: Telegram, Chat Director y delegación de subagentes.",
+      "mcp": [
+        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Documentación vigente cuando un canal pide una respuesta técnica sin abrir una sesión de código completa."},
+        {"nombre": "n8n-mcp", "repo": "czlonkowski/n8n-mcp", "motivo": "Operar flujos de n8n desde el chat (depurar, validar y construir) sin salir del canal."},
+        {"nombre": "chrome-devtools-mcp", "repo": "ChromeDevTools/chrome-devtools-mcp", "motivo": "Mirar en vivo por qué una página del OS se ve rota en el móvil de un canal, con consola y red reales."}
+      ]
+    }
+  },
+  "bloqueados": [
+    {"repo": "stripe/ai", "motivo": "Mueve dinero (productos, clientes, facturas y pagos): no se da a ningún rol sin la palabra de Maggasukha."}
+  ]
+}
