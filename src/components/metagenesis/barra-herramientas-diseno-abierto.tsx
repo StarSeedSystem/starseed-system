@@ -50,13 +50,14 @@ export function BarraHerramientasDisenoAbierto() {
                 {ETAPAS.map((etapa) => (
                     <button
                         key={etapa}
-                        role="button"
+                        type="button"
                         aria-pressed={etapaActiva === etapa}
+                        aria-label={ROTULO[etapa]}
                         onClick={() => setEtapaActiva(etapa)}
-                        className={`cursor-pointer px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                        className={`cursor-pointer min-h-[44px] px-3 py-1.5 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-trinity-violet/60 ${
                             etapaActiva === etapa
-                                ? "bg-trinity-violet/20 border border-trinity-violet/40 text-trinity-violet"
-                                : "bg-white/5 border border-white/10 text-white/70 hover:bg-white/10"
+                                ? "bg-trinity-violet/20 border border-trinity-violet/50 text-trinity-violet"
+                                : "bg-white/5 border border-white/10 text-white/80 hover:bg-white/10"
                         }`}
                         data-testid={`etapa-${etapa}`}
                     >

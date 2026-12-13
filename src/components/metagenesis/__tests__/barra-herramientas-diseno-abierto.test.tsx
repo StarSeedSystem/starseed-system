@@ -33,6 +33,15 @@ describe("BarraHerramientasDisenoAbierto", () => {
         expect(screen.getByText(/se trabaja en la carpeta del caso/)).toBeInTheDocument();
     });
 
+    it("cada botón de paso es reconocible por su rótulo y lleva diana suficiente en móvil", () => {
+        pintar();
+        const guion = screen.getByRole("button", { name: "01 Guion" });
+        expect(guion).toHaveAttribute("aria-label", "01 Guion");
+        expect(guion.className).toContain("min-h-[44px]");
+        const plan = screen.getByRole("button", { name: "03 Plan de escenas" });
+        expect(plan).toHaveAttribute("aria-label", "03 Plan de escenas");
+    });
+
     it("la primera etapa (04 Bocetos) está seleccionada por defecto", () => {
         pintar();
         const botonBocetos = screen.getByRole("button", { name: "04 Bocetos" });
