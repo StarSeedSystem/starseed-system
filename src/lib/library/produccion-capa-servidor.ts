@@ -9,6 +9,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { validarRutaSegura } from "@/lib/library/capas-personales";
 import {
+    __reiniciarCacheAlmacen,
     leerManifiestoAlmacen,
     type EntradaManifiesto,
     type ManifiestoCapa,
@@ -149,6 +150,15 @@ function leerManifiestoLocal(): ManifiestoCapa | null {
     } catch {
         return null;
     }
+}
+
+/**
+ * Reinicia la caché del manifiesto del almacén (pensado para las pruebas).
+ * Conecta aquí el gancho definido en el módulo del almacén para que cualquier
+ * consumidor del lector de servidor pueda forzarlo sin importar el almacén.
+ */
+export function reiniciarCacheAlmacenCapa(): void {
+    __reiniciarCacheAlmacen();
 }
 
 /** Manifiesto de la capa: primero el archivo local; si no hay raíces (o se fuerza), el almacén privado. */
