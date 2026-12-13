@@ -68,6 +68,12 @@ if DIRECTORIO not in sys.path:
 import urgencia_tarea  # noqa: E402  AUT1116A
 from freno_mismo_motivo import frenar_por_mismo_motivo
 
+# Catálogo de skills 1213 (LIB1213H): import opcional, se usa solo si existe
+try:
+    import catalogo_skills_1213 as CATALOGO_1213
+except Exception:  # noqa: BLE001
+    CATALOGO_1213 = None
+
 ESTADO = os.path.expanduser("~/.starseed/buscar-capacidad.json")
 CANDADO = os.path.expanduser("~/.starseed/buscar-capacidad.lock")
 # DIR1201E: se usaba sin definir (NameError en cada búsqueda con --aplicar y candado ocupado). Una búsqueda
@@ -2290,6 +2296,50 @@ def desplegar(runs, trabajadores):
     return hechos
 
 
+def _buscar_skill(consulta: str, catalogo: str | None = None, max_res: int = 5) -> list[dict[str, Any]]:
+    """Busca en el catálogo de skills 1213 (LIB1213H).
+    Returns: lista de hasta max_res resultados con nombre, descripcion, repo, motivo, orden_traer."""
+    if CATALOGO_1213 is None:
+        return [{"error": "catalogo_skills_1213 no disponible"}]
+    if catalogo is None:
+        catalogo = CATALOGO_1213.CATALOGO_SALIDA
+    if not os.path.isfile(catalogo):
+        return [{"error": f"catálogo no encontrado en {catalogo}. Ejecuta 'catalogo_skills_1213.py indexar' primero."}]
+    return CATALOGO_1213.buscar_capacidad(consulta, catalogo, max_res)
+
+
+def _cmd_skill(argv: list[str]) -> int:
+    """Comando 'skill': busca en el catálogo de skills 1213."""
+    if len(argv) < 2:
+        print("Uso: buscar_capacidad.py skill <consulta> [--catalogo ARCHIVO] [--max N] [--json]")
+        return 1
+    consulta = argv[1]
+    catalogo = None
+    max_res = 5
+    as_json = False
+    for i, arg in enumerate(argv[2:], 2):
+        if arg == "--catalogo" and i < len(argv) - 1:
+            catalogo = argv[i + 1]
+        elif arg == "--max" and i < len(argv) - 1:
+            max_res = int(argv[i + 1])
+        elif arg == "--json":
+            as_json = True
+    resultados = _buscar_skill(consulta, catalogo, max_res)
+    if as_json:
+        print(json.dumps(resultados, ensure_ascii=False))
+    else:
+        for r in resultados:
+            if "error" in r:
+                print(f"Error: {r['error']}")
+                continue
+            print(f"- {r['nombre']} ({r['repo']}): {r['descripcion'][:80]}")
+            print(f"  Motivo: {r['motivo']}")
+            print(f"  Traer: {r['orden_traer']}")
+        if not resultados:
+            print("Sin resultados")
+    return 0
+
+
 def main(argv):
     orden = argv[1] if len(argv) > 1 else "buscar"
     if orden == "desplegar":
@@ -2297,6 +2347,8 @@ def main(argv):
         trab = int(argv[argv.index("--trabajadores") + 1]) if "--trabajadores" in argv else TRABAJADORES_JOB
         desplegar(runs, trab)
         return 0
+    if orden == "skill":
+        return _cmd_skill(argv)
     origen = argv[argv.index("--origen") + 1] if "--origen" in argv else "boton"
     r = buscar(aplicar="--aplicar" in argv, sondear_medios="--sin-medios" not in argv,
                mac="--sin-mac" not in argv, origen=origen)
