@@ -8442,3 +8442,22 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `REAPLICAR-20261206-001153-d1` — otra cosa: sin pytest instalado: no se pudieron correr 2 pruebas (test_mcp_director_dir1125v.py, test_revisor_capacidades.py): falt
 - `REAPLICAR-20261206-001153-d2-d3` — no escribió nada
+
+## 2026-12-13 05:46 · auto-1213-041156
+
+**Lo que se pidió.** Producción StarSeed
+
+**Resultado.** 4 de 9 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — otra cosa (LIB1213G, BIB1213-D, RIM-diaria-arreglar-el-lector-637b19-v2). Es 33 % de la ola.
+- 2 tareas se fueron por lo mismo — la revisión lo rechazó (REAPLICAR-20261206-001153-d2-d2, REAPLICAR-20261202-031603-d2). Es 22 % de la ola.
+- sin modelo anotado no integró ninguna de sus 3 tareas.
+- nvidia/nvidia/nemotron-3-ultra-550b-a55b integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261206-001153-d2-d2` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261206-001153-d2-d2 conservada)
+- `LIB1213G` — otra cosa: reasignada a la nube 20261213
+- `BIB1213-D` — otra cosa: reasignada a la nube 20261213
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `REAPLICAR-20261202-031603-d2` — la revisión lo rechazó: director: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona
