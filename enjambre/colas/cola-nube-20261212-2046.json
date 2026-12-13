@@ -1,0 +1,71 @@
+{
+ "ola": "nube-20261212",
+ "tareas": [
+  {
+   "id": "MGX1212Bss",
+   "ola": "MGX1212",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "src/app/(app)/metagenesis/page.tsx"
+   ],
+   "titulo": "La barra de pasos de producción sale de la cabecera de MetaGenesis y vive, completa (01–09), en el canal de diseño · lo que faltó: src/app/(app)/metagenesis/page.tsx, src/components/metagenesis/barra-herramientas-diseno-abierto.tsx · lo que faltó: src/app/(app)/metagenesis/page.tsx",
+   "prompt": "SEGUIMIENTO de MGX1212Bs, que ya está integrada (sha 68a42cdd2292). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/app/(app)/metagenesis/page.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: La barra de pasos de producción sale de la cabecera de MetaGenesis y vive, completa (01–09), en el canal de diseño · lo que faltó: src/app/(app)/metagenesis/page.tsx, src/components/metagenesis/barra-herramientas-diseno-abierto.tsx\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de MGX1212B, que ya está integrada (sha 717a3a54510a). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/app/(app)/metagenesis/page.tsx, src/components/metagenesis/barra-herramientas-diseno-abierto.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: La barra de pasos de producción sale de la cabecera de MetaGenesis y vive, completa (01–09), en el canal de diseño\n\n--- encargo original, como contexto ---\nCONTEXTO (Maggasukha, 12-12): «MetaGenesis debería facilitar el trabajo de los canales de producción, no todo el trabajo debería ser para arreglar MetaGenesis». Cada canal (Principal, General, Audiovisual y diseño, Contactos y difusión) es un espacio de trabajo completo: su chat, sus carpetas y archivos abribles y editables ahí mismo con las mismas funciones de la Biblioteca de StarSeed OS, la información de cada carpeta y archivo (en qué medios, cerebros y capas está sincronizado, como en la Maggabox), las memorias y recuerdos de sus directores y agentes por niveles de prioridad, las carpetas que usa cada parte y el propio código del programa, como un IDE profesional. Contrato: architecture/canales-carpetas-ide-1212.md (lo escribe MGX1212A; si aún no existe, sigue este texto).\nHoy `BarraHerramientasDisenoAbierto` se pinta arriba de /metagenesis y solo enseña 04–09 (faltan los tres primeros pasos). Maggasukha: «no deben estar ahí en la parte superior; deben estar en el canal de diseño» y «faltan los primeros 3». Quítala de la cabecera de la página y móntala dentro del canal «Audiovisual y diseño» (donde se pinta su chat especializado), con TODOS los pasos de `ETAPAS_PRODUCCION` en orden. Prueba: la página no la monta en la cabecera y la barra lista los 9 pasos.\nREGLAS: ≤3 archivos y ≤120 líneas por archivo nuevo; textos en español llano, «Genesis/MetaGenesis», nunca «Mando»; nada de `node:*` en código de cliente (lo de ",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "CLR1212As",
+   "ola": "MGX1212",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py"
+   ],
+   "titulo": "Cloudroom recibe trabajo de verdad: hilos reutilizables y máquinas propias, aunque haya pocas tareas listas · lo que faltó: scripts/puente/medio_cloudroom.py",
+   "prompt": "SEGUIMIENTO de CLR1212A, que ya está integrada (sha f17556137141). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/medio_cloudroom.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Cloudroom recibe trabajo de verdad: hilos reutilizables y máquinas propias, aunque haya pocas tareas listas\n\n--- encargo original, como contexto ---\nCONTEXTO (Maggasukha, 12-12): «MetaGenesis debería facilitar el trabajo de los canales de producción, no todo el trabajo debería ser para arreglar MetaGenesis». Cada canal (Principal, General, Audiovisual y diseño, Contactos y difusión) es un espacio de trabajo completo: su chat, sus carpetas y archivos abribles y editables ahí mismo con las mismas funciones de la Biblioteca de StarSeed OS, la información de cada carpeta y archivo (en qué medios, cerebros y capas está sincronizado, como en la Maggabox), las memorias y recuerdos de sus directores y agentes por niveles de prioridad, las carpetas que usa cada parte y el propio código del programa, como un IDE profesional. Contrato: architecture/canales-carpetas-ide-1212.md (lo escribe MGX1212A; si aún no existe, sigue este texto).\nMedido el 12-12: 95 hilos «idle» reutilizables, 3 máquinas conectadas (Mac, A1, Maggabox), 849 de 1000 créditos sin usar, y el medio se enfría con «0 lanzadas: ninguna de las 2 cedible(s) cabe (privadas, dependencias o ya lanzadas)»; no lanza nada desde el 06-12. Con la Mac en su tope (2 trabajadores) Cloudroom debe tomar tareas listas que la Mac no va a empezar en su próxima ronda (no solo las «cedibles» tras dos rondas), reutilizando hilos idle (receta CLR1205C) y abriendo hilos locales en starseed-a1 y starseed-maggabox (sin tope mensual). El medidor dice cuántos créditos gastó cada tarea. room-cli inyectado en pruebas; nada de pago.\nREGLAS: ≤3 archivos y ≤120 líneas por archivo nuevo; textos en español llano, «Genesis/MetaGenesis», nunca «Mando»; nada de `node:*` en código de cliente (lo de servidor en rutas /api o archivos solo de servidor); las pruebas no tocan red, disco real del hogar, Telegram, Hermes ni Supabase; no escribas fuera de tu worktree; no debilites pruebas.",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "DIR1212H",
+   "ola": "DIR1212",
+   "prioridad": 92,
+   "capacidad": "media",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/guardia_json.py",
+    "scripts/puente/test_guardia_json_1212.py"
+   ],
+   "titulo": "Guardia de JSON compartidos: colas.json y salud-proveedores.json con cerrojo como progreso.json",
+   "prompt": "Generaliza el patrón de scripts/puente/guardia_progreso.py (cerrojo por archivo en ~/.starseed/cerrojos/<nombre>.lock y cambiar_si_siguen_igual) a cualquier JSON compartido, usando puente_io de DIR1212G. Pruebas con dos escritores simulados: ninguno pisa al otro y un archivo ilegible no se sobrescribe.\nREGLAS: módulo puro y probado; ≤3 archivos y ≤120 líneas por archivo; las pruebas nunca tocan la red, Telegram, Hermes, Supabase, Cloudroom, el A1 ni carpetas reales del hogar (todo en tmp o inyectado); no imprimas claves; no escribas fuera de tu worktree; no debilites pruebas existentes.",
+   "dependencias_ya_en_main": [
+    "DIR1212G"
+   ]
+  },
+  {
+   "id": "DIR1212Osobj",
+   "ola": "DIR1212",
+   "prioridad": 91,
+   "capacidad": "media",
+   "depende": [],
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py"
+   ],
+   "titulo": "Cloudroom: no abrir hilos de nube si el proyecto no tiene el repo · lo que faltó: scripts/puente/cloudroom_lanzar.py · objeción del revisor",
+   "prompt": "SEGUIMIENTO de DIR1212Os, ya integrada (sha 5dd34ae0fdd3) tras 19 intentos con tsc y pruebas en verde. El revisor puso esta objeción y no se resolvió en la cadena:\n\nEn el bloque `elif sin_nube_nueva:` la variable `hilos_libres` solo se crea dentro de `if repo_ok: …`. Después, fuera de esa condición, el código evalúa `i\n\nTu encargo es SOLO resolver esa objeción sobre el código que ya está en main (léelo primero), con su prueba. Tarea original: Cloudroom: no abrir hilos de nube si el proyecto no tiene el repo · lo que faltó: scripts/puente/cloudroom_lanzar.py\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de DIR1212O, que ya está integrada (sha c64a8a242879). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/cloudroom_lanzar.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Cloudroom: no abrir hilos de nube si el proyecto no tiene el repo\n\n--- encargo original, como contexto ---\nLos 13 hilos del ciclo acabaron «olvidada» porque el sandbox no tenía el repo. El 12-12 se añadió StarSeedSystem/starseed-system con `room-cli cloud repo add`. Antes del primer thread spawn del día, cloudroom_lanzar comprueba que la configuración de nube lista ese repo en `repos`; si no, no abre hilos y lo dice en el medidor. room-cli inyectado en pruebas.\nREGLAS: módulo puro y probado; ≤3 archivos y ≤120 líneas por archivo; las pruebas nunca tocan la red, Telegram, Hermes, Supabase, Cloudroom, el A1 ni carpetas reales del hogar (todo en tmp o inyectado); no imprimas claves; no escribas fuera de tu worktree; no debilites pruebas existentes.",
+   "depende_de": [],
+   "origen": "seguimiento de objeción (aprobador automático)"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1212-192452.json": [
+   "CLR1212As",
+   "DIR1212Osobj",
+   "DIR1212H",
+   "MGX1212Bss"
+  ]
+ }
+}
