@@ -154,6 +154,39 @@ def disco_gb():
         return 999
 
 
+#: (2026-12-13, SUP1213B) «DISCO al límite» salía en cada pasada del director: 52 veces el 13-12
+#: hasta las 11:44 y 60 en Telegram, donde suena por ser «error». Se repite como mucho cada hora,
+#: o antes si el disco bajó al menos 1 GB más desde el último aviso (de 4 a 3, de 3 a 2…).
+AVISO_DISCO_CADA_S = 3600
+_AVISO_DISCO = {"t": 0.0, "gb": None}
+
+
+def toca_aviso_disco(gb, previo, ahora, cada_s=AVISO_DISCO_CADA_S):
+    """PURA: ¿se avisa ahora del disco con `gb` libres? `previo` = {"t", "gb"} del último aviso."""
+    t = (previo or {}).get("t") or 0.0
+    gb_prev = (previo or {}).get("gb")
+    if not t or gb_prev is None or ahora < t or ahora - t >= cada_s:
+        return True
+    return gb <= gb_prev - 1
+
+
+def avisar_disco(gb, ahora=None, decir=None, estado=None):
+    """Avisa de disco bajo (por debajo de DISCO_MIN_GB) respetando `toca_aviso_disco`.
+    Devuelve True si avisó."""
+    ahora = ahora or time.time()
+    estado = _AVISO_DISCO if estado is None else estado
+    if gb >= DISCO_MIN_GB or not toca_aviso_disco(gb, estado, ahora):
+        return False
+    estado.update(t=ahora, gb=gb)
+    (decir or _p.decir)(
+        "DISCO al límite: quedan %d GB. Con el disco lleno SQLite se corrompe y los "
+        "procesos mueren; ya pasó una vez y se llevó por delante la base de Hermes." % gb,
+        "director",
+        "error",
+    )
+    return True
+
+
 def orquestador_vivo():
     try:
         s = subprocess.run(
@@ -809,15 +842,7 @@ def revisar():
             "aviso",
         )
 
-    gb = disco_gb()
-    if gb < DISCO_MIN_GB:
-        _p.decir(
-            "DISCO al límite: quedan %d GB. Con el disco lleno SQLite se corrompe y los "
-            "procesos mueren; ya pasó una vez y se llevó por delante la base de Hermes."
-            % gb,
-            "director",
-            "error",
-        )
+    if avisar_disco(disco_gb()):
         hecho.append("aviso de disco")
     return hecho
 
