@@ -1,0 +1,67 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "LIB1213D",
+   "ola": "LIB1213",
+   "titulo": "IDE de cada canal · skills de la tanda 1213 enlazadas en todos los IDE",
+   "archivos": [
+    "scripts/puente/skills_1213.py",
+    "scripts/puente/test_skills_1213.py"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/repos-libreria-1213.md (contrato de la tanda) y config/repos-libreria-1213.json (datos, ~500 KB: no lo copies en ningún prompt ni archivo). Reglas del repo: español neutro; nunca «Mando» a secas en textos de src/; módulos puros sin node:* si los importa el cliente; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\"; las pruebas no tocan red, GitHub ni carpetas personales reales (carpetas temporales). Script que lee el registro de copias de la Maggabox (~/StarSeed-almacen/arsenal/repos-1213/_clonado.jsonl, por ssh starseed-maggabox o una ruta dada) y las fichas con claude \"skill\" del JSON, localiza cada carpeta con SKILL.md y propone los enlaces en ~/.claude/skills, ~/.agents/skills, ~/.codex/skills y ~/.hermes/skills (Mac, A1 y Maggabox), siguiendo el patrón de scripts/puente/arsenal_audiovisual.py. Por defecto en seco (solo dice qué haría); con --aplicar lo hace sin pisar skills existentes con el mismo nombre (avisa y salta). Nunca enlaza un repo de excluidas ni de revisar. Pruebas con carpetas temporales.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "SIN1213",
+   "ola": "LIB1213",
+   "titulo": "Síntesis · los guardados de Instagram proponen repos y herramientas nuevas",
+   "archivos": [
+    "scripts/puente/repos_desde_instagram.py",
+    "scripts/puente/test_repos_desde_instagram.py"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/repos-libreria-1213.md (contrato de la tanda) y config/repos-libreria-1213.json (datos, ~500 KB: no lo copies en ningún prompt ni archivo). Reglas del repo: español neutro; nunca «Mando» a secas en textos de src/; módulos puros sin node:* si los importa el cliente; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\"; las pruebas no tocan red, GitHub ni carpetas personales reales (carpetas temporales). Módulo que toma las fichas de actividad de Instagram (scripts/puente/actividad_instagram.py y actividad_instagram_web.py; sobre todo la colección «programación»), extrae menciones de repos de GitHub (owner/repo y enlaces github.com) y nombres de proyectos del texto que haya, verifica cada una con gh api (existe, nombre canónico, archivado, licencia; un 404 se busca por nombre y solo se acepta con dueño y descripción coherentes), descarta las excluidas y las de revisar de config/repos-libreria-1213.json y lo que ya está en la Librería, y crea recomendaciones en libro_recomendaciones.py (estado propuesta, origen instagram, enlace y post). Llamable desde la síntesis diaria. Pruebas sin red: gh simulado.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "LIB1213A",
+   "ola": "LIB1213",
+   "titulo": "Librería · módulo de la tanda 1213 con carga perezosa",
+   "archivos": [
+    "src/lib/library/repos-1213.ts",
+    "src/lib/library/repos-1213-ids.ts",
+    "src/lib/library/__tests__/repos-1213.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/repos-libreria-1213.md (contrato de la tanda) y config/repos-libreria-1213.json (datos, ~500 KB: no lo copies en ningún prompt ni archivo). Reglas del repo: español neutro; nunca «Mando» a secas en textos de src/; módulos puros sin node:* si los importa el cliente; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\"; las pruebas no tocan red, GitHub ni carpetas personales reales (carpetas temporales). Crea src/lib/library/repos-1213.ts con el mismo contrato de fichas que src/lib/library/repos-1104.ts (mismo payload: upstream, externalUrl, canal, licencia, estado, efecto, preinstalar, claude, grupo, versionPublicada, fechaVersion, actividad, gratis, gratisMotivo) PERO sin importar el JSON de forma estática: exporta `async function cargarFichas1213(): Promise<LibraryPackage[]>` que hace `await import(\"../../../config/repos-libreria-1213.json\")` y la misma función para DECISIONES, EXCLUIDAS, REVISAR, SIN_REPO y DUPLICADAS. Crea src/lib/library/repos-1213-ids.ts, pequeño y estático, con IDS_SIEMBRA_1213 (los id con preinstalar \"siempre\", cópialos del JSON) y CONTRATO_1213. Pruebas: ids únicos y sin chocar con los de packages.ts, ningún repo de excluidas/revisar/sin_repo entre las fichas, toda ficha con licencia, version_actual y URL https://github.com/<repo>, IDS_SIEMBRA_1213 coincide con el JSON y repos-1213.ts no tiene import estático del JSON.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "LIB1213E",
+   "ola": "LIB1213",
+   "titulo": "IDE de cada canal · MCP de la tanda 1213 por rol, no todos en todos",
+   "archivos": [
+    "config/mcp-por-rol-1213.json",
+    "scripts/puente/mcp_por_rol.py",
+    "scripts/puente/test_mcp_por_rol.py"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/repos-libreria-1213.md (contrato de la tanda) y config/repos-libreria-1213.json (datos, ~500 KB: no lo copies en ningún prompt ni archivo). Reglas del repo: español neutro; nunca «Mando» a secas en textos de src/; módulos puros sin node:* si los importa el cliente; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\"; las pruebas no tocan red, GitHub ni carpetas personales reales (carpetas temporales). Decide qué MCP de la tanda (fichas con claude \"mcp\": chrome-devtools-mcp, playwright-mcp, context7, supabase/mcp, n8n-mcp, codebase-memory-mcp, code-graph-rag, claude-context, modelcontextprotocol/servers…) necesita cada rol (escritor, revisor, director audiovisual, investigación, alcance, Hermes por canal) y escríbelo en config/mcp-por-rol-1213.json con el motivo de cada uno: cada MCP cuesta contexto en cada turno. stripe/ai no se da a ningún rol sin la palabra de Maggasukha (mueve dinero). El script genera el fragmento de configuración por IDE (en seco por defecto, --aplicar para escribirlo) sin borrar lo que ya hay. Pruebas con carpetas temporales.",
+   "prioridad": 80,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1213-010520.json": [
+   "LIB1213A",
+   "LIB1213D",
+   "LIB1213E",
+   "SIN1213"
+  ]
+ }
+}
