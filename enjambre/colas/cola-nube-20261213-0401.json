@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "VGR-121222-42b384",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «ningún modelo tocó archivos» 7 veces en 2 h",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «ningún modelo tocó archivos» 7 veces en 2 h.\nTareas afectadas: REAPLICAR-20261202-031603-d2, REAPLICAR-20261206-001153-d2-d1b.\nEvidencia:\n2026-12-12 22:06:04 REAPLICAR-20261206-001153-d2-d1b ningún modelo tocó archivos\n2026-12-12 22:07:13 REAPLICAR-20261202-031603-d2 ningún modelo tocó archivos\n2026-12-12 22:08:48 REAPLICAR-20261206-001153-d2-d1b ningún modelo tocó archivos\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1213-010520.json": [
+   "VGR-121222-42b384"
+  ]
+ }
+}
