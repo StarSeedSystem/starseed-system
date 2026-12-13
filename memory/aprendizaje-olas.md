@@ -8549,3 +8549,18 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `REAPLICAR-20261213-141623` — otra cosa: revisor: es la misma tarea que REAPLICAR-20261209-212137 (mismo título y archivos): se queda REAPLICAR-20261209-212137
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-13 15:43 · auto-1213-151224
+
+**Lo que se pidió.** ffmpeg video subtitles
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — otra cosa (LIB1213H2, REAPLICAR-20261213-151244, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `LIB1213H2` — otra cosa: reasignada a la nube 20261213
+- `REAPLICAR-20261213-151244` — otra cosa: revisor: es la misma tarea que REAPLICAR-20261209-212137 (mismo título y archivos): se queda REAPLICAR-20261209-212137
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
