@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -255,29 +256,51 @@ def _generar_orden_traer(
     host: str = "starseed-maggabox",
     ide: str = "claude"
 ) -> str:
-    """Genera el comando para traer una skill: rsync + enlace (sin pisar)."""
+    """Genera el comando para traer una skill: rsync + enlace (sin pisar).
+    Usa $HOME SIN comillas (para que se expanda), shlex.quote para rutas remotas y nombres con espacios,
+    y solo crea el enlace si rsync tiene éxito."""
     repo_norm = normalizar_repo(repo)
-    destino_base = f"~/.starseed/skills-bajo-demanda/{repo_norm}/{nombre}"
+    home = "$HOME"
+    destino_base = f"{home}/.starseed/skills-bajo-demanda/{repo_norm}/{nombre}"
     ide_destinos = {
-        "claude": "~/.claude/skills",
-        "agents": "~/.agents/skills",
-        "codex": "~/.codex/skills",
-        "hermes": "~/.hermes/skills",
+        "claude": f"{home}/.claude/skills",
+        "agents": f"{home}/.agents/skills",
+        "codex": f"{home}/.codex/skills",
+        "hermes": f"{home}/.hermes/skills",
     }
-    destino_ide = ide_destinos.get(ide, "~/.claude/skills")
+    destino_ide = ide_destinos.get(ide, f"{home}/.claude/skills")
     enlace_destino = f"{destino_ide}/{nombre}"
 
+    # Para ruta remota: usar shlex.quote
+    # Para nombre en echo: usar shlex.quote
+    # Para rutas locales con $HOME: NO usar shlex.quote (rompe la expansión de $HOME)
+    # Pero para rsync local, tanto origen como destino pueden tener espacios -> usar comillas dobles
+    ruta_q = shlex.quote(ruta) if host and host != "localhost" else ruta
+    nombre_q = shlex.quote(nombre)
+    destino_base_q = f'"{destino_base}"'
+    enlace_destino_q = f'"{enlace_destino}"'
+    destino_ide_q = f'"{destino_ide}"'
+    ruta_local_q = f'"{ruta}"' if not (host and host != "localhost") else shlex.quote(ruta)
+
     if host and host != "localhost":
-        # Desde fuera de la Maggabox: rsync con host
-        rsync_cmd = f"rsync -a {host}:'{ruta}/' {destino_base}/"
+        # Desde fuera de la Maggabox: rsync con host, ruta remota quoted
+        rsync_cmd = f"rsync -a {host}:{ruta_q}/ {destino_base_q}/"
     else:
-        # En la propia Maggabox: copia local
-        rsync_cmd = f"rsync -a '{ruta}/' {destino_base}/"
+        # En la propia Maggabox: copia local, origen y destino quoted para espacios
+        rsync_cmd = f"rsync -a {ruta_local_q}/ {destino_base_q}/"
 
-    # Enlace sin pisar: test -e ... || ln -s ...
-    ln_cmd = f"test -e '{enlace_destino}' || ln -s '{destino_base}' '{enlace_destino}'"
+    # Crear directorio destino, rsync, y SOLO si rsync OK: verificar SKILL.md y crear enlace sin pisar
+    # Usar -L para detectar symlinks rotos también
+    mkdir_cmd = f'mkdir -p {destino_base_q}'
+    test_skill = f'test -f {destino_base_q}/SKILL.md'
+    check_link = f'[ -L {enlace_destino_q} ] || [ -e {enlace_destino_q} ]'
+    link_cmd = f'mkdir -p {destino_ide_q} && ln -s {destino_base_q} {enlace_destino_q}'
+    echo_exists = f'echo "ya existe, no se pisa: {nombre_q}"'
 
-    return f"{rsync_cmd} && {ln_cmd}"
+    # Si el enlace ya existe -> mensaje; si no -> crear enlace
+    ln_block = f"if {check_link}; then {echo_exists}; else {link_cmd}; fi"
+
+    return f"{mkdir_cmd} && {rsync_cmd} && {test_skill} && {ln_block}"
 
 
 def buscar_capacidad(

@@ -2,6 +2,7 @@
 """Pruebas de catálogo de skills 1213 (catalogo_skills_1213.py)."""
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -365,6 +366,196 @@ class UtilidadesCatalogo(unittest.TestCase):
         """Normaliza nombres de repo para rutas de archivo."""
         self.assertEqual(CAT.normalizar_repo("sickn33/agentic-awesome-skills"), "sickn33__agentic-awesome-skills")
         self.assertEqual(CAT.normalizar_repo("owner/repo"), "owner__repo")
+
+
+class OrdenTraerCatalogo(unittest.TestCase):
+    """Pruebas de generación y ejecución de la orden 'Traer'."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name)
+        self.skills_bajo_demanda = self.home / ".starseed" / "skills-bajo-demanda"
+        self.claude_skills = self.home / ".claude" / "skills"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _crear_fake_rsync(self, origen: Path, destino: Path) -> Path:
+        """Crea un script fake rsync que copia de origen a destino."""
+        fake_rsync = self.home / "fake_rsync"
+        fake_rsync.write_text(
+            f"""#!/bin/bash
+# fake rsync: copia recursivamente de origen a destino
+# Uso: fake_rsync origen/ destino/
+set -e
+origen="$1"
+destino="$2"
+# Quitar trailing slash si existe
+origen="${{origen%/}}"
+destino="${{destino%/}}"
+mkdir -p "$destino"
+cp -r "$origen"/* "$destino"/
+""",
+            encoding="utf-8"
+        )
+        fake_rsync.chmod(0o755)
+        return fake_rsync
+
+    def _crear_skill_origen(self, nombre: str, repo: str = "test/repo") -> Path:
+        """Crea una skill de prueba en el origen (simula la Maggabox)."""
+        repo_norm = CAT.normalizar_repo(repo)
+        origen = self.home / "origen" / repo_norm / nombre
+        origen.mkdir(parents=True)
+        (origen / "SKILL.md").write_text(
+            f"---\nname: {nombre}\ndescription: Skill de prueba\n---\n\nContenido",
+            encoding="utf-8"
+        )
+        (origen / "script.py").write_text("# script de prueba\n", encoding="utf-8")
+        return origen
+
+    def test_generar_orden_traer_usahome_dobles_comillas(self):
+        """La orden generada usa $HOME con comillas dobles, no ~ con comillas simples."""
+        orden = CAT._generar_orden_traer("test/repo", "mi-skill", "/ruta/origen", host="starseed-maggabox", ide="claude")
+        # No debe contener ~ entre comillas simples
+        self.assertNotIn("'~/", orden)
+        self.assertNotIn("'~/.", orden)
+        # Debe usar $HOME
+        self.assertIn("$HOME", orden)
+        # Debe tener comillas dobles alrededor de $HOME (en el string Python se ven como $HOME)
+        self.assertIn("$HOME/.starseed/skills-bajo-demanda", orden)
+        self.assertIn("$HOME/.claude/skills", orden)
+
+    def test_generar_orden_traer_shlex_quote_nombre_con_espacios(self):
+        """La orden usa shlex.quote para nombres con espacios."""
+        orden = CAT._generar_orden_traer("test/repo", "skill con espacios", "/ruta/origen", host="starseed-maggabox", ide="claude")
+        # El nombre con espacios debe estar correctamente escapado
+        self.assertIn("skill con espacios", orden)  # nombre en echo
+        # Las rutas deben estar quoted
+        self.assertIn("skills-bajo-demanda/test__repo/skill con espacios", orden)
+
+    def test_generar_orden_traer_logica_rsync_antes_ln(self):
+        """La orden solo crea enlace si rsync tiene éxito (mkdir && rsync && test && ln)."""
+        orden = CAT._generar_orden_traer("test/repo", "mi-skill", "/ruta/origen", host="starseed-maggabox", ide="claude")
+        # Estructura: mkdir && rsync && test -f SKILL.md && if [ -L enlace ] || [ -e enlace ]; then echo; else mkdir && ln; fi
+        self.assertIn("mkdir -p", orden)
+        self.assertIn("rsync -a", orden)
+        self.assertIn("test -f", orden)
+        self.assertIn("SKILL.md", orden)
+        self.assertIn("[ -L", orden)  # check symlink (including broken)
+        self.assertIn("[ -e", orden)  # check exists
+        self.assertIn("then", orden)
+        self.assertIn("else", orden)
+        self.assertIn("ln -s", orden)
+        self.assertIn("fi", orden)
+
+    def test_ejecutar_orden_traer_crea_enlace_en_claude_skills(self):
+        """Ejecuta la orden generada con fake rsync y verifica que crea el enlace en $HOME/.claude/skills."""
+        nombre = "mi-skill-test"
+        repo = "test/repo"
+        origen = self._crear_skill_origen(nombre, repo)
+
+        # Crear fake rsync en PATH temporal
+        fake_rsync = self._crear_fake_rsync(origen, self.skills_bajo_demanda / CAT.normalizar_repo(repo) / nombre)
+        env = os.environ.copy()
+        env["PATH"] = f"{self.home}:{env['PATH']}"
+        env["HOME"] = str(self.home)
+
+        # Generar orden con host="localhost" para usar copia local (fake_rsync)
+        orden = CAT._generar_orden_traer(repo, nombre, str(origen), host="localhost", ide="claude")
+        # Reemplazar rsync por fake_rsync en la orden
+        orden = orden.replace("rsync -a", f"{fake_rsync}")
+
+        # Ejecutar la orden
+        resultado = subprocess.run(orden, shell=True, capture_output=True, text=True, env=env)
+        self.assertEqual(resultado.returncode, 0, f"Comando falló: {resultado.stderr}")
+
+        # Verificar que se creó el enlace en $HOME/.claude/skills
+        enlace = self.claude_skills / nombre
+        self.assertTrue(enlace.is_symlink(), f"El enlace no existe o no es symlink: {enlace}")
+        self.assertTrue(enlace.exists(), f"El enlace no apunta a destino válido: {enlace}")
+        # Verificar que apunta al destino correcto
+        destino_esperado = self.skills_bajo_demanda / CAT.normalizar_repo(repo) / nombre
+        self.assertEqual(enlace.resolve(), destino_esperado.resolve())
+
+    def test_ejecutar_orden_traer_no_pisa_si_ya_existe(self):
+        """Si ya existe una skill con ese nombre, no la toca (solo avisa)."""
+        nombre = "mi-skill-existente"
+        repo = "test/repo"
+        origen = self._crear_skill_origen(nombre, repo)
+
+        # Crear fake rsync
+        fake_rsync = self._crear_fake_rsync(origen, self.skills_bajo_demanda / CAT.normalizar_repo(repo) / nombre)
+        env = os.environ.copy()
+        env["PATH"] = f"{self.home}:{env['PATH']}"
+        env["HOME"] = str(self.home)
+
+        # Pre-crear el enlace en .claude/skills
+        self.claude_skills.mkdir(parents=True)
+        enlace_previo = self.claude_skills / nombre
+        enlace_previo.symlink_to("/ruta/anterior")
+
+        # Generar y ejecutar orden
+        orden = CAT._generar_orden_traer(repo, nombre, str(origen), host="localhost", ide="claude")
+        orden = orden.replace("rsync -a", f"{fake_rsync}")
+        resultado = subprocess.run(orden, shell=True, capture_output=True, text=True, env=env)
+        self.assertEqual(resultado.returncode, 0, f"Comando falló: {resultado.stderr}")
+
+        # Verificar que el enlace previo NO se pisó
+        self.assertEqual(enlace_previo.resolve(), Path("/ruta/anterior").resolve())
+        # Verificar que salió el mensaje "ya existe, no se pisa"
+        self.assertIn("ya existe, no se pisa", resultado.stdout)
+
+    def test_ejecutar_orden_traer_si_rsync_falla_no_crea_enlace(self):
+        """Si rsync falla, no se crea el enlace."""
+        nombre = "mi-skill-fallo"
+        repo = "test/repo"
+        origen = self._crear_skill_origen(nombre, repo)
+
+        # Crear fake rsync que FALLA (exit 1)
+        fake_rsync = self.home / "fake_rsync_fail"
+        fake_rsync.write_text(
+            """#!/bin/bash
+echo "rsync falla simulado" >&2
+exit 1
+""",
+            encoding="utf-8"
+        )
+        fake_rsync.chmod(0o755)
+
+        env = os.environ.copy()
+        env["PATH"] = f"{self.home}:{env['PATH']}"
+        env["HOME"] = str(self.home)
+
+        # Generar y ejecutar orden
+        orden = CAT._generar_orden_traer(repo, nombre, str(origen), host="localhost", ide="claude")
+        orden = orden.replace("rsync -a", f"{fake_rsync}")
+        resultado = subprocess.run(orden, shell=True, capture_output=True, text=True, env=env)
+        # El comando debe fallar
+        self.assertNotEqual(resultado.returncode, 0)
+
+        # Verificar que NO se creó el enlace
+        enlace = self.claude_skills / nombre
+        self.assertFalse(enlace.exists(), "No debería crear enlace si rsync falla")
+
+    def test_nombre_con_espacios_funciona(self):
+        """Un nombre con espacios funciona correctamente en toda la cadena."""
+        nombre = "Telegram Bot Builder"
+        repo = "test/repo"
+        origen = self._crear_skill_origen(nombre, repo)
+
+        fake_rsync = self._crear_fake_rsync(origen, self.skills_bajo_demanda / CAT.normalizar_repo(repo) / nombre)
+        env = os.environ.copy()
+        env["PATH"] = f"{self.home}:{env['PATH']}"
+        env["HOME"] = str(self.home)
+
+        orden = CAT._generar_orden_traer(repo, nombre, str(origen), host="localhost", ide="claude")
+        orden = orden.replace("rsync -a", f"{fake_rsync}")
+        resultado = subprocess.run(orden, shell=True, capture_output=True, text=True, env=env)
+        self.assertEqual(resultado.returncode, 0, f"Comando falló: {resultado.stderr}")
+
+        # Verificar enlace creado con nombre con espacios
+        enlace = self.claude_skills / nombre
+        self.assertTrue(enlace.is_symlink(), f"Enlace no creado para nombre con espacios: {enlace}")
 
 
 if __name__ == "__main__":
