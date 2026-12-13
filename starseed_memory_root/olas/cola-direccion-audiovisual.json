@@ -7531,5 +7531,38 @@
   ],
   "depende": [],
   "prompt": "Crea `src/components/library/visor-archivo-capa.tsx` y úsalo en `capa-produccion-view.tsx` para que TODO archivo de la capa «Producción StarSeed» se abra DENTRO de la app:\n- `export function VisorArchivoCapa({ ruta, onCerrar }: { ruta: string; onCerrar?: () => void })`: pide `/api/library/produccion?accion=archivo&ruta=…` y muestra según `tipo`: imagen (`<img>` con el base64 o `rawUrl`), vídeo y audio (`<video controls>`/`<audio controls>` con `rawUrl`), PDF (`<iframe>` con `rawUrl`), markdown (render seguro con el renderizador de markdown que ya use el repo), json (formateado), texto (pre).\n- Si no hay copia local (respuesta sin contenido o `rawUrl` da 404, como en Vercel) y hay `driveLink`, incrusta la vista previa de Drive en un `<iframe>`: archivo `https://drive.google.com/file/d/<id>/preview`, Google Doc `https://docs.google.com/document/d/<id>/preview` (saca el id del driveLink con una función pura exportada `vistaPreviaDrive(enlace): string | null`).\n- Botón secundario «Abrir en Drive» (nueva pestaña) solo como alternativa; el principal es ver en la app.\n- En `capa-produccion-view.tsx`: las carpetas SIEMPRE navegan dentro de la vista (nunca enlace externo) y los archivos abren el visor (panel o diálogo) en vez de enlaces; el deep link `?ruta=&archivo=` sigue funcionando.\nTests: `vistaPreviaDrive` con enlaces de archivo, de carpeta (null), de Docs y basura (null); el visor elige `<video>` para mp4, `<iframe>` de Drive cuando no hay copia local y markdown renderizado para .md (mock de fetch).\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost (todo relativo a /api/…); accesible (dianas de 44 px, teclado, aria); estilo del OS (cristal, noche). Deja en verde `npx tsc --noEmit` y `npx vitest run src/components/library src/components/metagenesis src/components/mando src/lib/library`. No toques archivos fuera de la lista."
+ },
+ {
+  "id": "BIB1213-F",
+  "ola": "BIB1213",
+  "tipo": "codigo",
+  "prioridad": 94,
+  "titulo": "La capa «Producción StarSeed» aparece en el área Biblioteca (no escondida en Librería › Mi Biblioteca)",
+  "archivos": [
+   "src/app/(app)/library/page.tsx",
+   "src/components/library/__tests__/biblioteca-capa-produccion.test.tsx",
+   "src/lib/canales/espacio-canal.ts"
+  ],
+  "depende": [
+   "BIB1213-G"
+  ],
+  "prompt": "En `src/app/(app)/library/page.tsx`, el área «Biblioteca» (`EntityLibraryArea`) solo lista bibliotecas de entidades y la capa privada «Producción StarSeed» (`CapasCuentaPanel` + `CapaProduccionView`) está escondida en el área Librería › pestaña «Mi Biblioteca». Haz que:\n1) En el selector «Biblioteca de» aparezca PRIMERO la entrada «Producción StarSeed · capa privada» cuando `/api/library/produccion?accion=carpeta&ruta=` responda 200 (el dueño, o la Mac en modo local); al elegirla se muestra `CapaProduccionView` (con el visor de BIB1213-G). Si responde 401/403 no aparece.\n2) En modo local (la API responde 200 aunque no haya sesión de Supabase) la capa se ve sin pasar por `PuertaSesion`; las demás bibliotecas siguen pidiendo sesión.\n3) Deep link: `/library?area=biblioteca&capa=produccion-starseed&ruta=…&archivo=…` abre el área Biblioteca con la capa elegida, la carpeta y el archivo. En `src/lib/canales/espacio-canal.ts`, `ENLACE_BIBLIOTECA_CAPA` (hoy `/library?tab=personal&capa=…`) apunta a ese deep link relativo.\n4) Se mantiene también en Librería › Mi Biblioteca.\nTest nuevo `biblioteca-capa-produccion.test.tsx`: con fetch simulado 200 la entrada aparece primera y muestra la vista; con 401 no aparece; el deep link elige la capa.\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost (todo relativo a /api/…); accesible (dianas de 44 px, teclado, aria); estilo del OS (cristal, noche). Deja en verde `npx tsc --noEmit` y `npx vitest run src/components/library src/components/metagenesis src/components/mando src/lib/library`. No toques archivos fuera de la lista."
+ },
+ {
+  "id": "MGX1213-H",
+  "ola": "BIB1213",
+  "tipo": "codigo",
+  "prioridad": 93,
+  "titulo": "MetaGenesis: cada paso (00–09) muestra las carpetas y archivos del proyecto, abiertos en la app",
+  "archivos": [
+   "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx",
+   "src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx",
+   "src/components/metagenesis/archivos-paso-proyecto.tsx",
+   "src/components/metagenesis/__tests__/archivos-paso-proyecto.test.tsx"
+  ],
+  "depende": [
+   "BIB1213-G"
+  ],
+  "prompt": "En el canal «Audiovisual y diseño» de MetaGenesis, la barra de pasos (`barra-herramientas-diseno-abierto.tsx`, pestañas 00 Ficha … 09 Difusión) solo enseña tarjetas de herramientas (Blender, Kdenlive…) con un enlace a la Librería. Maggasukha quiere ver en cada paso los ARCHIVOS del proyecto.\n1) Nuevo `archivos-paso-proyecto.tsx`: arriba, un selector de proyecto con los proyectos de la capa (las carpetas «#NN · …» de cada categoría, leídas de `/api/library/produccion?accion=carpeta&ruta=<categoría>`), ordenados por su `modificado` más reciente y con el más reciente elegido por defecto (recuerda la elección en localStorage, con try/catch).\n2) Para el paso activo, busca dentro del proyecto la carpeta cuyo nombre empieza por el número del paso (\"00\"…\"09\"; si hay varias, todas, p. ej. «03 Plan de escenas» y «03 Storyboard») y lista su contenido: subcarpetas navegables DENTRO del panel (con migas para volver) y archivos que se abren con `VisorArchivoCapa` (de BIB1213-G), sin enlaces externos. Ordena con lo más reciente primero y marca «nuevo» lo de los últimos 3 días. Incluye también la carpeta virtual «Notas de MetaGenesis» si el proyecto la tiene.\n3) En la barra, debajo de las pestañas: primero «Archivos del paso» (este componente) y después las herramientas como fila secundaria «Herramientas del paso».\n4) Estados claros: cargando, carpeta vacía («Este paso aún no tiene archivos») y 401/403 («Inicia sesión como dueño de la capa»).\nTests: con fetch simulado, el paso 07 del proyecto más reciente lista sus subcarpetas; entrar en una subcarpeta y volver con las migas; abrir un archivo monta el visor; el 03 junta las dos carpetas «03 …».\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost (todo relativo a /api/…); accesible (dianas de 44 px, teclado, aria); estilo del OS (cristal, noche). Deja en verde `npx tsc --noEmit` y `npx vitest run src/components/library src/components/metagenesis src/components/mando src/lib/library`. No toques archivos fuera de la lista."
  }
 ]
