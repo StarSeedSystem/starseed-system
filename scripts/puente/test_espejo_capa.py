@@ -363,7 +363,16 @@ class PublicarManifiestoAlmacen(unittest.TestCase):
 
         env = {}  # Sin credenciales
 
-        resultado = E.publicar_manifiesto_almacen(ruta=self.manifiesto_path, pedir=pedir, env=env)
+        # Las rutas se aíslan: sin esto, una casa con ~/.starseed/env o .env.local
+        # APORTA sus credenciales, la función hace una llamada de red de verdad y el
+        # test falla con «error creando bucket: http 404» en vez de comprobar lo que
+        # dice comprobar. (Las pruebas no pueden depender de lo que tenga la casa.)
+        casa = self.tmpdir.name
+        script = os.path.join(casa, "scripts", "puente", "espejo_capa.py")
+        with unittest.mock.patch("os.path.expanduser", lambda p: p.replace("~", "/nonexistent")), \
+             unittest.mock.patch("os.path.abspath", lambda p: script if "espejo_capa" in p else p), \
+             unittest.mock.patch.dict(os.environ, {}, clear=True):
+            resultado = E.publicar_manifiesto_almacen(ruta=self.manifiesto_path, pedir=pedir, env=env)
 
         self.assertFalse(resultado["ok"])
         self.assertIn("credenciales", resultado["motivo"].lower())
