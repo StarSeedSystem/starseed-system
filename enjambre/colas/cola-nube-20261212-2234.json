@@ -1,0 +1,27 @@
+{
+ "ola": "nube-20261212",
+ "tareas": [
+  {
+   "id": "MGX1212E",
+   "ola": "MGX1212",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "src/lib/mando/memorias-canal.ts",
+    "src/app/api/mando/memorias-canal/route.ts",
+    "src/lib/mando/__tests__/memorias-canal.test.ts"
+   ],
+   "titulo": "Memorias y recuerdos de directores y agentes por nivel de prioridad, dentro de cada canal",
+   "prompt": "CONTEXTO (Maggasukha, 12-12): «MetaGenesis debería facilitar el trabajo de los canales de producción, no todo el trabajo debería ser para arreglar MetaGenesis». Cada canal (Principal, General, Audiovisual y diseño, Contactos y difusión) es un espacio de trabajo completo: su chat, sus carpetas y archivos abribles y editables ahí mismo con las mismas funciones de la Biblioteca de StarSeed OS, la información de cada carpeta y archivo (en qué medios, cerebros y capas está sincronizado, como en la Maggabox), las memorias y recuerdos de sus directores y agentes por niveles de prioridad, las carpetas que usa cada parte y el propio código del programa, como un IDE profesional. Contrato: architecture/canales-carpetas-ide-1212.md (lo escribe MGX1212A; si aún no existe, sigue este texto).\nRuta solo local que lista, por canal, las memorias del memory root (`starseed_memory_root/{soul,ego,memory,skills,tasks,logs}` y lo de `mando/director`) ordenadas por nivel de prioridad (alma › ego › memoria › tareas › registros), con título, fecha y tamaño; lectura de un archivo por ruta validada (sin «..», sin .env ni claves). Lógica pura probada con un árbol inyectado. Usa `raizDelProyecto()`.\nREGLAS: ≤3 archivos y ≤120 líneas por archivo nuevo; textos en español llano, «Genesis/MetaGenesis», nunca «Mando»; nada de `node:*` en código de cliente (lo de servidor en rutas /api o archivos solo de servidor); las pruebas no tocan red, disco real del hogar, Telegram, Hermes ni Supabase; no escribas fuera de tu worktree; no debilites pruebas.",
+   "dependencias_ya_en_main": [
+    "MGX1212A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1212-205916.json": [
+   "MGX1212E"
+  ]
+ }
+}
