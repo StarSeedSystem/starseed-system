@@ -10252,6 +10252,25 @@ def ejecutar(t, intento=1):
                     (difstat.strip().splitlines() or ["?"])[-1].strip()[:80],
                 ),
             )
+    # Verificación adicional: si git status no detecta cambios pero _tocados_por_la_tarea
+    # detecta archivos declarados, el modelo SÍ tocó archivos (caso edge: contenido idéntico a main
+    # o reintento donde el trabajo ya está en commits previos sin que el salvavidas cuente).
+    if not cambios and t.get("archivos"):
+        tocados = _tocados_por_la_tarea(wt, log)
+        declarados = set(str(a).strip().lstrip("./") for a in (t.get("archivos") or []))
+        if declarados & set(tocados):
+            # El modelo tocó al menos un archivo declarado: no es "sin_cambios"
+            cambios = True
+            if not modelo_ok:
+                modelo_ok = PROG.get(tid, {}).get("modelo") or (
+                    modelos[0] if modelos else "-"
+                )
+            evento(
+                "aviso",
+                tid,
+                "git status no detecta cambios pero _tocados_por_la_tarea ve archivos declarados (%s): continuo a puertas"
+                % ", ".join(sorted(declarados & set(tocados)))[:100],
+            )
     if not cambios:
         set_estado(
             tid,
