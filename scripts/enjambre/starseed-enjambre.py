@@ -8971,7 +8971,7 @@ def no_disponible(rc, salida, segundos):
     """PURA: ¿el escritor no estaba (sin sesión, sin cupo, apagado, 401/402/429, rc 126 o salida
     vacía en < 20 s)? Entonces no gasta intento ni entra en `modelos_fallidos`."""
     texto = str(salida or "").strip()
-    if rc == 126 or (not texto and segundos < 20):
+    if rc in (126, 124) or (not texto and segundos < 20) or "TIMEOUT" in texto:
         return True
     if segundos >= 120:
         return False
