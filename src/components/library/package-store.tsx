@@ -470,6 +470,106 @@ function relatedPackagesOf(pkg: LibraryPackage, all: LibraryPackage[]): LibraryP
     .map((x) => x.p);
 }
 
+/* ───────────────────────── Tanda 1213 · datos para decidir ───────────────────────── */
+
+/**
+ * Secciones de la tanda 1213 que la Librería enseña (LIB1213B): decisiones,
+ * excluidos (nunca fichas), «revisar», sin repo, duplicadas y licencias
+ * verificadas. Se cargan perezosas con la misma promesa que las fichas: el
+ * JSON (~500 KB) nunca entra estático en esta pantalla ni en el layout raíz.
+ */
+interface DatosTanda1213 {
+  decisiones: readonly string[];
+  excluidas: Readonly<Record<string, string>>;
+  revisar: Readonly<Record<string, string>>;
+  sinRepo: Readonly<Record<string, string>>;
+  duplicadas: Readonly<Record<string, string>>;
+  licencias: Readonly<Record<string, string>>;
+}
+
+let promesaDatos1213: Promise<DatosTanda1213 | null> | null = null;
+function cargarDatos1213Perezosos(): Promise<DatosTanda1213 | null> {
+  if (!promesaDatos1213) {
+    promesaDatos1213 = import("@/lib/library/repos-1213")
+      .then(async (m) => {
+        const [decisiones, excluidas, revisar, sinRepo, duplicadas, licencias] = await Promise.all([
+          m.cargarDecisiones1213(),
+          m.cargarExcluidas1213(),
+          m.cargarRevisar1213(),
+          m.cargarSinRepo1213(),
+          m.cargarDuplicadas1213(),
+          m.cargarLicenciasVerificadas1213(),
+        ]);
+        return { decisiones, excluidas, revisar, sinRepo, duplicadas, licencias };
+      })
+      .catch(() => {
+        promesaDatos1213 = null;
+        return null;
+      });
+  }
+  return promesaDatos1213;
+}
+
+/** Bloque «Tanda 1213 · lo que hay que decidir» dentro de la ficha de un paquete de la tanda. */
+function BloqueTanda1213() {
+  const [datos, setDatos] = useState<DatosTanda1213 | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    cargarDatos1213Perezosos().then((d) => {
+      if (vivo) setDatos(d);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  if (!datos) return null;
+  const filas: Array<{ titulo: string; lista: Readonly<Record<string, string>> }> = [
+    { titulo: "Excluidos (nunca se instalan)", lista: datos.excluidas },
+    { titulo: "Por revisar (doble uso: decides tú)", lista: datos.revisar },
+    { titulo: "Sin repo fiable en GitHub", lista: datos.sinRepo },
+    { titulo: "Duplicadas o ya presentes", lista: datos.duplicadas },
+  ];
+  return (
+    <div className="space-y-3" data-testid="tanda-1213-decisiones">
+      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 space-y-2">
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
+          <Shield className="h-3.5 w-3.5" /> Tanda 1213 · lo que decide Maggasukha
+        </p>
+        {datos.decisiones.map((texto) => (
+          <p key={texto.slice(0, 60)} className="text-xs leading-relaxed text-amber-100/90">{texto}</p>
+        ))}
+      </div>
+      {filas.map(({ titulo, lista }) => (
+        <details key={titulo} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {titulo} ({Object.keys(lista).length})
+          </summary>
+          <ul className="mt-2 space-y-1.5">
+            {Object.entries(lista).map(([repo, motivo]) => (
+              <li key={repo} className="text-xs leading-relaxed text-gray-300">
+                <span className="font-semibold text-gray-100">{repo}</span> — {motivo}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+      <details className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Licencias verificadas el 2026-12-13 ({Object.keys(datos.licencias).length} repos)
+        </summary>
+        <ul className="mt-2 space-y-1.5">
+          {Object.entries(datos.licencias).map(([repo, texto]) => (
+            <li key={repo} className="text-xs leading-relaxed text-gray-300">
+              <span className="font-semibold text-gray-100">{repo}</span> — {texto}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
 /* ───────────────────────── Estado compartido ───────────────────────── */
 
 export interface StoreData {
@@ -480,9 +580,30 @@ export interface StoreData {
 
 const EMPTY_DATA: StoreData = { packages: [], repos: [], installed: {} };
 
+/**
+ * Tanda 1213 perezosa (LIB1213B): las 354 fichas de la colección «programación»
+ * viven en `repos-1213.ts` con `await import()` dinámico (el JSON pesa ~500 KB
+ * y no entra estático en `packages.ts`). Se cargan UNA vez, solo en cliente y
+ * solo cuando la Librería está montada; si fallan, la Librería sigue con el
+ * catálogo estático. Contrato: architecture/repos-libreria-1213.md.
+ */
+let promesa1213: Promise<LibraryPackage[]> | null = null;
+function cargarFichas1213Perezosas(): Promise<LibraryPackage[]> {
+  if (!promesa1213) {
+    promesa1213 = import("@/lib/library/repos-1213")
+      .then((m) => m.cargarFichas1213())
+      .catch(() => {
+        promesa1213 = null;
+        return [] as LibraryPackage[];
+      });
+  }
+  return promesa1213;
+}
+
 function useStoreData(): { data: StoreData; mounted: boolean; refresh: () => void } {
   const [mounted, setMounted] = useState(false);
   const [tick, setTick] = useState(0);
+  const [fichas1213, setFichas1213] = useState<LibraryPackage[] | null>(null);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
   useEffect(() => {
@@ -490,15 +611,30 @@ function useStoreData(): { data: StoreData; mounted: boolean; refresh: () => voi
     return subscribeLibrary(refresh);
   }, [refresh]);
 
+  useEffect(() => {
+    if (!mounted || fichas1213) return;
+    let vivo = true;
+    cargarFichas1213Perezosas().then((fichas) => {
+      if (vivo) setFichas1213(fichas);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [mounted, fichas1213]);
+
   const data = useMemo<StoreData>(() => {
     if (!mounted) return EMPTY_DATA; // SSR/primer render: sin localStorage
     void tick; // dependencia real: recalcular tras cada evento de Biblioteca
     try {
-      return { packages: allPackages(), repos: listRepos(), installed: getInstalledMap() };
+      const base = allPackages();
+      // Sin duplicar ids con el catálogo estático (builtin manda).
+      const vistos = new Set(base.map((p) => p.id));
+      const extra = (fichas1213 ?? []).filter((p) => !vistos.has(p.id));
+      return { packages: [...base, ...extra], repos: listRepos(), installed: getInstalledMap() };
     } catch {
       return EMPTY_DATA;
     }
-  }, [mounted, tick]);
+  }, [mounted, tick, fichas1213]);
 
   return { data, mounted, refresh };
 }
@@ -1141,6 +1277,9 @@ function PackageDetailSheet({
               </p>
             )}
           </div>
+
+          {/* Tanda 1213: decisiones, excluidos, «revisar», sin repo, duplicadas y licencias (LIB1213B) */}
+          {pkg.tags.includes("ola-1213") && <BloqueTanda1213 />}
 
           {/* Etiquetas */}
           {pkg.tags.length > 0 && (

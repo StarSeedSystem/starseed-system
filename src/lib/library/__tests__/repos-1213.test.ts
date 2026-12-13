@@ -175,3 +175,49 @@ describe("tanda 1213 · siembra y carga perezosa", () => {
         expect(fuente).toMatch(/IDS_SIEMBRA_1213/);
     });
 });
+
+describe("tanda 1213 · cableado en la Librería, las actualizaciones y la siembra (LIB1213B/C)", () => {
+    it("la tienda carga las fichas 1213 con import() dinámico (sin import estático del JSON) y muestra el bloque de decisiones", () => {
+        const tienda = readFileSync(path.join(RAIZ, "src/components/library/package-store.tsx"), "utf8");
+        expect(tienda).not.toMatch(/^\s*import[^;]*from\s+["'][^"']*repos-libreria-1213\.json["']/m);
+        expect(tienda).toMatch(/import\(["']@\/lib\/library\/repos-1213["']\)/);
+        expect(tienda).toMatch(/cargarFichas1213Perezosas/);
+        expect(tienda).toMatch(/tanda-1213-decisiones/);
+        for (const fn of [
+            "cargarDecisiones1213",
+            "cargarExcluidas1213",
+            "cargarRevisar1213",
+            "cargarSinRepo1213",
+            "cargarDuplicadas1213",
+            "cargarLicenciasVerificadas1213",
+        ]) {
+            expect(tienda, fn).toContain(fn);
+        }
+    });
+
+    it("la ruta de actualizaciones pide las fichas 1213 y las sigue por commits contra GitHub", () => {
+        const ruta = readFileSync(path.join(RAIZ, "src/app/api/library/actualizaciones/route.ts"), "utf8");
+        expect(ruta).toMatch(/import \{ cargarFichas1213 \} from "@\/lib\/library\/repos-1213"/);
+        expect(ruta).toMatch(/await cargarFichas1213\(\)/);
+        expect(ruta).toMatch(/\.\.\.fichas1213/);
+    });
+
+    it("la siembra ofrece las 63 «siempre» (SEED_VERSION 29) sin repetir ids", async () => {
+        const { RECOMMENDED_PACKAGE_IDS, SEED_VERSION } = await import("../defaults-seed");
+        expect(SEED_VERSION).toBe(29);
+        for (const id of IDS_SIEMBRA_1213) {
+            expect(RECOMMENDED_PACKAGE_IDS, id).toContain(id);
+        }
+        expect(new Set(RECOMMENDED_PACKAGE_IDS).size).toBe(RECOMMENDED_PACKAGE_IDS.length);
+        const siembra = readFileSync(path.join(RAIZ, "src/lib/library/defaults-seed.ts"), "utf8");
+        expect(siembra).toMatch(/IDS_SIEMBRA_1213/);
+        expect(siembra).toMatch(/import\("\.\/repos-1213"\)/);
+        expect(siembra).toMatch(/cargarFichas1213\(\)/);
+    });
+
+    it("ninguna ficha 1213 entra estática en packages.ts (el JSON no cuelga del layout raíz)", () => {
+        const paquetes = readFileSync(path.join(RAIZ, "src/lib/library/packages.ts"), "utf8");
+        expect(paquetes).not.toMatch(/repos-1213/);
+        expect(paquetes).not.toMatch(/repos-libreria-1213/);
+    });
+});
