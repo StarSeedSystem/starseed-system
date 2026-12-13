@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-13 07:20:08 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-13 10:49:25 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,20 +16,9 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `87c5e198a7 chore(memoria): aprendizaje de la ola auto-1213-065128` |
-| Sin publicar | 10 commits |
-| Árbol | 1 archivos sin commitear |
-
-## Quién escribe ahora (latido de `cola-auto-1213-065128.json`, hace 12s)
-
-| tarea | fase | modelo | lleva | quieto | bytes |
-|---|---|---|---|---|---|
-| `LIB1213H` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 1 min | 64 s | 66384 |
-| `BIB1213-E` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 157 s | 75562 |
-| `LIB1213G` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 17 min | 1016 s | 61333 |
-
-**Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
-Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
+| HEAD | `70d494870a chore(memoria): aprendizaje de la ola auto-1213-083401` |
+| Sin publicar | 1 commits |
+| Árbol | limpio |
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
 
