@@ -511,6 +511,12 @@ def tarea_ya_integrada(tid, raiz=None, progreso=None):
     """
     raiz = raiz or RAIZ
     progreso = progreso if progreso is not None else {}
+    # (2026-12-13, SUP1213A) La sucesora de objeción del aprobador automático (`<tid>obj`) ya
+    # integrada resolvió la objeción en main con otro sha: la tarea no se repara ni se escala
+    # más. DIR1212Os escaló 237 veces con DIR1212Osobj ya en main (eb67334d54).
+    suc = progreso.get(tid + "obj")
+    if isinstance(suc, dict) and suc.get("estado") in ("commit", "integrada"):
+        return True
     e = progreso.get(tid) or {}
     candidatos = []
     sha = str(e.get("sha") or "").strip()
@@ -626,6 +632,39 @@ def intentos_reparacion(raiz, tid, incrementar=False):
         datos[tid] = n
         _guardar_estado(ruta, datos)
     return n
+
+
+#: (2026-12-13, SUP1213A) Una tarea escalada se recuerda como mucho una vez al día. Antes,
+#: pasado el tercer intento, cada pasada del director (≈3,5 min) volvía a escalarla: DIR1212Os
+#: salió 235 veces en el canal y en Telegram en 16 h.
+ESCALAR_CADA_S = 24 * 3600
+
+
+def _ruta_escalados(raiz):
+    return os.path.join(raiz, "starseed_memory_root", "mando", "desatascar-escalados.json")
+
+
+def toca_escalar(raiz, tid, ahora=None, cada_s=ESCALAR_CADA_S):
+    """¿Toca avisar del escalado de `tid`? Sí la primera vez y cuando pasó `cada_s` desde el
+    último aviso; si toca, apunta la hora. Un archivo ilegible cuenta como vacío."""
+    ahora = ahora or time.time()
+    ruta = _ruta_escalados(raiz)
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            datos = json.load(fh)
+        if not isinstance(datos, dict):
+            datos = {}
+    except Exception:
+        datos = {}
+    try:
+        ultimo = float(datos.get(tid) or 0)
+    except (TypeError, ValueError):
+        ultimo = 0.0
+    if ultimo and 0 <= ahora - ultimo < cada_s:
+        return False
+    datos[tid] = ahora
+    _guardar_estado(ruta, datos)
+    return True
 
 
 def registrar_reparacion_pendiente(raiz, tid, objecion, ahora=None):
@@ -932,6 +971,8 @@ def reparar_bloqueantes(
         intentos = intentos_reparacion(raiz, tid, incrementar=True)
         accion = accion_bloqueante(intentos)
         if accion == "escalar":
+            if not toca_escalar(raiz, tid, ahora):
+                continue  # ya se escaló hace menos de un día: ni frase ni aviso
             frases.append(
                 "escalo %s al director: tercer intento con objeción de la misma cadena"
                 % tid
