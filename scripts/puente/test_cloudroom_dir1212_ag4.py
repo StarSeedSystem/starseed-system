@@ -299,6 +299,19 @@ class Lanzar(unittest.TestCase):
         self.assertEqual([self.maquina(o) for o in self.spawns()], ["starseed-maggabox"])
         self.assertIn("repo_nube", r)
 
+    def test_repo_sin_vincular_no_reutiliza_hilos_de_nube(self):
+        # (DIR1212Os) Un hilo ocioso de nube volvería al MISMO sandbox que ya falló sin repo:
+        # con el repo sin vincular ni el reuso abre camino; la tarea sale por una máquina propia.
+        nube = dict(NUBE, repos=[])
+        self.nuestros("i1")
+        r = self.lanzar(["A"], run=self.cli([{"id": "i1", "status": "idle"}], nube=nube))
+        self.assertEqual(self.de("thread", "update"), [])
+        self.assertEqual(self.de("thread", "tell"), [])
+        self.assertEqual([self.maquina(o) for o in self.spawns()], ["starseed-maggabox"])
+        self.assertEqual(r["lanzadas"], ["A"])
+        self.assertFalse(r.get("reutilizadas"))
+        self.assertIn("repo_nube", r)
+
     def test_repo_vinculado_abre_hilos_de_nube_como_siempre(self):
         nube = dict(NUBE, repos=["StarSeedSystem/starseed-system"])
         r = self.lanzar(["A"], run=self.cli([], maquinas=[], nube=nube))

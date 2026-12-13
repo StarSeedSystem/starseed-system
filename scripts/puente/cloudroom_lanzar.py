@@ -1120,10 +1120,17 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         maquina_elegida = maquina if (not disponibles or maquina in disponibles) else (disponibles[0] if disponibles else "cloud")
         es_local = maquina_elegida != "cloud"
     elif sin_nube_nueva:
-        datos_hilos, _e = _json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
-        hilos_libres = hilos_idle(datos_hilos, registro)
-        if hilos_libres:
-            res["hilos_reutilizables"] = len(hilos_libres)
+        # (DIR1212Osobj) Con el repo SIN vincular, un hilo reutilizado volvería al mismo sandbox sin
+        # repo (la causa raíz del 12-12: 13 hilos «olvidada»): no se reutilizan; solo máquinas propias.
+        # `hilos_libres` ya nace antes del if/elif (línea superior): si `repo_ok` es False no se crea
+        # aquí dentro, pero el `if not propias and not hilos_libres` de abajo y `_sin_hilos_nuevos`
+        # lo leen fuera de la condición — sin esa inicialización sería UnboundLocalError (objeción
+        # del revisor de DIR1212Os).
+        if repo_ok:
+            datos_hilos, _e = _json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
+            hilos_libres = hilos_idle(datos_hilos, registro)
+            if hilos_libres:
+                res["hilos_reutilizables"] = len(hilos_libres)
         if not propias and not hilos_libres:
             res["motivo"] = (("sin hilos nuevos de nube (%s) y ni hilos ociosos ni máquinas propias conectadas"
                               % (repo_motivo or "tope mensual hasta %s" % tope_mes)) if (repo_motivo or tope_mes)
@@ -1377,8 +1384,10 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             motivo_grupo = motivo_nube
         if res.get("tope_mensual_detectado"):
             # El 429 mensual llegó con la nube: lo que falta sale por hilos ociosos y máquinas propias.
-            datos_hilos, _e = _json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
-            hilos_libres[:] = hilos_idle(datos_hilos, registro)
+            # (DIR1212Osobj) Ni reabrir la duda del repo tras el 429 con la causa ya conocida sin repo.
+            if repo_ok:
+                datos_hilos, _e = _json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
+                hilos_libres[:] = hilos_idle(datos_hilos, registro)
             resto = [t for t in nube_ids if t not in res["lanzadas"]]
             motivo_grupo = _sin_hilos_nuevos(resto, motivo_grupo)
 
