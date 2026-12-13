@@ -20,7 +20,9 @@
  * `?q=` en la API existe para quien consuma la ruta directamente.
  *
  * Lee `GET /api/mando/memorias` (solo local; 404 en producción; sin claves ni
- * rutas absolutas del disco — ver `memorias-servidor.ts`).
+ * rutas absolutas del disco — ver `memorias-servidor.ts`), y la lista por canal
+ * y nivel de prioridad de `GET /api/mando/memorias-canal` (MGX1212E), que el
+ * modelo puro `memorias-canal.ts` ordena con árbol inyectado.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -38,6 +40,13 @@ import {
     type IdCapa,
     type VinculoResuelto,
 } from "@/lib/mando/memorias";
+import {
+    NIVELES_POR_ORDEN,
+    canalValido,
+    ordenDeNivel,
+    type IdCanalMemoria,
+    type NivelPrioridadCanal,
+} from "@/lib/mando/memorias-canal";
 import { haceCuanto } from "@/lib/mando/contextos-panel";
 
 interface RespuestaMemoriasApi {
@@ -58,6 +67,40 @@ interface DetalleMemoriaApi {
     vinculosResueltos: VinculoResuelto[];
     mencionadoPor: string[];
 }
+
+/** Respuesta de `GET /api/mando/memorias-canal` (MGX1212E): memorias por canal y nivel. */
+interface MemoriaCanalApi {
+    ruta: string;
+    titulo: string;
+    nivel: string;
+    ordenNivel: number;
+    modificado?: string;
+    tamano: number;
+}
+
+interface GrupoCanalApi {
+    canal: string;
+    nombre: string;
+    memorias: MemoriaCanalApi[];
+}
+
+interface RespuestaMemoriasCanalApi {
+    canales: GrupoCanalApi[];
+    total: number;
+}
+
+interface DetalleMemoriaCanalApi extends MemoriaCanalApi {
+    texto: string;
+}
+
+/** Etiqueta visible de cada nivel de prioridad por carpeta (`soul › ego › …`). */
+const ETIQUETA_NIVEL: Record<NivelPrioridadCanal, string> = {
+    alma: "Alma",
+    ego: "Ego",
+    memoria: "Memoria",
+    tareas: "Tareas",
+    registros: "Registros",
+};
 
 /** Estilo markdown compacto, en la misma línea que `informe-ola.tsx`. */
 const MD_COMPONENTES: Components = {
@@ -138,6 +181,10 @@ export function PanelMemorias() {
     const [seleccion, setSeleccion] = useState<string | null>(null);
     const [detalle, setDetalle] = useState<DetalleMemoriaApi | null>(null);
     const [cargandoDetalle, setCargandoDetalle] = useState(false);
+    const [canalesMemoria, setCanalesMemoria] = useState<GrupoCanalApi[] | null>(null);
+    const [canalElegido, setCanalElegido] = useState<IdCanalMemoria | null>(null);
+    const [detalleCanal, setDetalleCanal] = useState<DetalleMemoriaCanalApi | null>(null);
+    const [cargandoDetalleCanal, setCargandoDetalleCanal] = useState(false);
 
     const recargar = useCallback(async (forzar = false) => {
         setCargando(true);
@@ -183,6 +230,38 @@ export function PanelMemorias() {
             setCargandoDetalle(false);
         }
     }, []);
+
+    /** MGX1212E: memorias ordenadas por canal y por nivel de prioridad (ruta solo local). */
+    const cargarMemoriasCanal = useCallback(async () => {
+        try {
+            const r = await fetch("/api/mando/memorias-canal", { cache: "no-store" });
+            if (!r.ok) {
+                setCanalesMemoria(null);
+                return;
+            }
+            const d = (await r.json()) as RespuestaMemoriasCanalApi;
+            setCanalesMemoria(Array.isArray(d.canales) ? d.canales : null);
+        } catch {
+            setCanalesMemoria(null);
+        }
+    }, []);
+
+    const abrirMemoriaCanal = useCallback(async (ruta: string) => {
+        setCargandoDetalleCanal(true);
+        try {
+            const r = await fetch(`/api/mando/memorias-canal?archivo=${encodeURIComponent(ruta)}`, { cache: "no-store" });
+            const d = (await r.json().catch(() => null)) as (DetalleMemoriaCanalApi & { error?: string }) | null;
+            setDetalleCanal(d && !d.error ? d : null);
+        } catch {
+            setDetalleCanal(null);
+        } finally {
+            setCargandoDetalleCanal(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        void cargarMemoriasCanal();
+    }, [cargarMemoriasCanal]);
 
     const capasFiltradas = useMemo<CapaMemoria[]>(
         () => (datos ? filtrarCapasPorBusqueda(datos.capas, busqueda) : []),
@@ -247,13 +326,107 @@ export function PanelMemorias() {
                 </div>
                 <button
                     type="button"
-                    onClick={() => void recargar(true)}
+                    onClick={() => {
+                        void recargar(true);
+                        void cargarMemoriasCanal();
+                    }}
                     className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-xs text-white/70 hover:bg-white/5"
                 >
                     <RefreshCw className={`h-3 w-3 ${cargando ? "animate-spin" : ""}`} aria-hidden />
                     Actualizar
                 </button>
             </header>
+
+            {canalesMemoria ? (
+                <section aria-label="Memorias por canal y nivel de prioridad" className="rounded-xl border border-white/10 bg-black/30 p-3">
+                    <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/50">
+                        Por canal y nivel de prioridad
+                    </h4>
+                    <p className="mb-2 text-[11px] text-white/45">
+                        Alma › ego › memoria › tareas › registros. Toca un canal para ver sus memorias en ese orden.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Canales">
+                        {canalesMemoria.map((g) => {
+                            const id = canalValido(g.canal);
+                            const activo = canalElegido !== null && id === canalElegido;
+                            return (
+                                <button
+                                    key={g.canal}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activo}
+                                    onClick={() => {
+                                        setCanalElegido(activo ? null : id);
+                                        setDetalleCanal(null);
+                                    }}
+                                    className={`min-h-[36px] cursor-pointer rounded-full border px-2.5 py-1 text-[11px] transition-colors duration-150 ${
+                                        activo ? "border-violet-300/60 bg-violet-500/20 text-white" : "border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
+                                    }`}
+                                >
+                                    {g.nombre} <span className="text-white/40">· {g.memorias.length}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {canalElegido ? (
+                        <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                            <ul className="space-y-1">
+                                {(canalesMemoria.find((g) => canalValido(g.canal) === canalElegido)?.memorias ?? [])
+                                    .slice()
+                                    .sort((a, b) => a.ordenNivel - b.ordenNivel)
+                                    .map((m) => (
+                                        <li key={m.ruta}>
+                                            <button
+                                                type="button"
+                                                onClick={() => void abrirMemoriaCanal(m.ruta)}
+                                                aria-current={detalleCanal?.ruta === m.ruta}
+                                                className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-lg px-2 py-1.5 text-left hover:bg-white/5 ${
+                                                    detalleCanal?.ruta === m.ruta ? "bg-trinity-azure/10 ring-1 ring-inset ring-trinity-azure/30" : ""
+                                                }`}
+                                            >
+                                                <span className="truncate text-xs font-medium text-white/90">{m.titulo || m.ruta}</span>
+                                                <span className="flex flex-wrap items-center gap-x-1.5 text-[10px] text-white/40">
+                                                    <span>
+                                                        {ETIQUETA_NIVEL[m.nivel as NivelPrioridadCanal] ?? m.nivel} · {ordenDeNivel(m.nivel as NivelPrioridadCanal) + 1} de {NIVELES_POR_ORDEN.length}
+                                                    </span>
+                                                    {m.modificado ? <span>· {haceCuanto(m.modificado)}</span> : null}
+                                                    <span>· {formatoTamano(m.tamano)}</span>
+                                                </span>
+                                                <span className="truncate font-mono text-[10px] text-white/40">{m.ruta}</span>
+                                            </button>
+                                        </li>
+                                    ))}
+                            </ul>
+                            <article className="min-h-32 rounded-xl border border-white/10 bg-black/30 p-3">
+                                {!detalleCanal && !cargandoDetalleCanal ? (
+                                    <p className="text-sm text-white/40">Elige una memoria para ver su contenido.</p>
+                                ) : cargandoDetalleCanal ? (
+                                    <p className="flex items-center gap-2 text-sm text-white/60">
+                                        <RefreshCw className="h-4 w-4 animate-spin" aria-hidden /> Leyendo…
+                                    </p>
+                                ) : !detalleCanal ? (
+                                    <p className="text-sm text-white/40">no encontrado</p>
+                                ) : (
+                                    <div>
+                                        <h5 className="truncate text-sm font-semibold text-white">{detalleCanal.titulo}</h5>
+                                        <p className="truncate font-mono text-[11px] text-white/40">
+                                            {detalleCanal.ruta} · {ETIQUETA_NIVEL[detalleCanal.nivel as NivelPrioridadCanal] ?? detalleCanal.nivel}
+                                            {detalleCanal.modificado ? ` · ${haceCuanto(detalleCanal.modificado)}` : ""} · {formatoTamano(detalleCanal.tamano)}
+                                        </p>
+                                        {detalleCanal.ruta.toLowerCase().endsWith(".md") ? (
+                                            <ReactMarkdown components={MD_COMPONENTES}>{detalleCanal.texto || "*(vacío)*"}</ReactMarkdown>
+                                        ) : (
+                                            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-black/40 p-3 text-xs text-white/75">
+                                                {detalleCanal.texto || "(vacío)"}
+                                            </pre>
+                                        )}
+                                    </div>
+                                )}
+                            </article>
+                        </div>
+                    ) : null}
+                </section>
+            ) : null}
 
             <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-2">
                 <Search className="h-4 w-4 shrink-0 text-white/40" aria-hidden />
