@@ -100,9 +100,12 @@ class Ejecucion(unittest.TestCase):
 
 class Flota(unittest.TestCase):
     def test_zen_y_agy_entran_en_la_flota(self):
+        # El gratuito de Zen sale de la lista viva (ZEN-RETIRAR, 12-12, quitó glm-5.3-flash-free del catálogo):
+        # la prueba sigue a la lista y no a un nombre de modelo que puede retirarse.
+        gratis = E.MODELOS_ZEN_GRATIS[0]
         pares = E.escritores_para_analisis(
-            ["opencode/glm-5.3-flash-free", "opencode/claude-de-pago", "agy/gemini-x", "nvidia/z-ai/glm-5.3"])
-        self.assertEqual(pares, ["opencode/glm-5.3-flash-free", "antigravity/gemini-x", "nvidia/z-ai/glm-5.3"])
+            [gratis, "opencode/claude-de-pago", "agy/gemini-x", "nvidia/z-ai/glm-5.3"])
+        self.assertEqual(pares, [gratis, "antigravity/gemini-x", "nvidia/z-ai/glm-5.3"])
 
     def test_zen_se_llama_por_opencode_y_el_resto_por_http(self):
         with mock.patch.object(E, "_texto_por_opencode", return_value="Z") as z, \
