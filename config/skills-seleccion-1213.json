@@ -419,11 +419,16 @@
     }
   },
   "excluidos_duplicados": [
-    "mattpocock/skills"
+    "different-ai/openwork",
+    "librechat-ai/librechat",
+    "mattpocock/skills",
+    "microsoft/skillopt",
+    "wasp-lang/open-saas"
   ],
   "notas": {
     "mattpocock_skills": "Ya existe como plugin en los IDE (se instaló en tanda 1205). No se duplica aquí.",
     "totales_por_ide": "Cada IDE recibirá máximo 60 skills nuevas. Prioridad: repos pequeños (ninguno en esta tanda) → colecciones en orden de roles. La lista blanca usa nombres REALES de config/skills-candidatas-1213.json.",
-    "aplicacion": "El script skills_1213.py debe leer este JSON, filtrar las skills según el rol objetivo y los límites, y solo proponer enlaces para las skills en lista blanca. Con --espejo-mac lista (seco) o ejecuta (--aplicar) rsync de las carpetas elegidas a ~/.starseed/skills-1213/<dueño>__<repo>/<skill> y enlaza desde ahí."
+    "aplicacion": "El script skills_1213.py debe leer este JSON, filtrar las skills según el rol objetivo y los límites, y solo proponer enlaces para las skills en lista blanca. Con --espejo-mac lista (seco) o ejecuta (--aplicar) rsync de las carpetas elegidas a ~/.starseed/skills-1213/<dueño>__<repo>/<skill> y enlaza desde ahí.",
+    "fuera_del_enlace_automatico_1213": "Dirección 13-12: openwork (14 skills internas de su app: pruebas, Slack, instalación), LibreChat (2 fixtures e2e y 2 copias de skills que ya da el plugin mattpocock), open-saas (solo Wasp, que StarSeed no usa) y SkillOpt (4 variantes por agente con la misma carpeta skillopt-sleep + openclaw de referencia) no se enlazan en todos los IDE. Siguen en la Librería y se traen bajo demanda."
   }
 }
