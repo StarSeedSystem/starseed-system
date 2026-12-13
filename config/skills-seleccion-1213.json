@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2027/schema",
   "version": "1.0",
   "fecha": "2026-12-13",
-  "descripcion": "Política de selección de skills para LIB1213D. El script skills_1213.py la lee y la obedece. Reglas: repos pequeños (≤15 skills) entran enteros; colecciones grandes solo lista blanca explícita por rol (máx 12 por colección, 60 nuevas por IDE total); excluidas/revisar nunca; choque de nombre se salta; mattpocock/skills ya es plugin, no duplicar.",
+  "descripcion": "Política de selección de skills para LIB1213D. El script skills_1213.py la lee y la obedece. Reglas: repos pequeños (≤15 skills) entran enteros; colecciones grandes solo lista blanca explícita por rol (máx 4 por colección y rol, 60 nuevas por IDE total); excluidas/revisar nunca; choque de nombre se salta; mattpocock/skills ya es plugin, no duplicar.",
   "roles": [
     "escritor-codigo",
     "revisor",
@@ -12,11 +12,12 @@
     "hermes-por-canal"
   ],
   "limites": {
-    "max_skills_por_coleccion_grande": 12,
+    "max_skills_por_coleccion_grande": 4,
     "max_skills_nuevas_por_ide": 60,
     "max_skills_repo_pequeno": 15
   },
   "repos_pequenos_enteros": [
+    "different-ai/openwork",
     "obra/superpowers",
     "Imbad0202/academic-research-skills",
     "microsoft/SkillOpt",
@@ -30,448 +31,85 @@
     "cathrynlavery/diagram-design"
   ],
   "colecciones_grandes": {
-    "sickn33/antigravity-awesome-skills": {
-      "total_skills": 11048,
-      "lista_blanca": {
-        "escritor-codigo": [
-          "typescript-strict-mode",
-          "react-hooks-best-practices",
-          "async-patterns",
-          "error-handling-patterns",
-          "testing-strategies",
-          "code-review-checklist",
-          "refactoring-patterns",
-          "api-design-principles",
-          "database-migration-patterns",
-          "security-best-practices",
-          "performance-optimization",
-          "git-workflow"
-        ],
-        "revisor": [
-          "code-review-checklist",
-          "security-audit-patterns",
-          "performance-review-guide",
-          "accessibility-checklist",
-          "dependency-vulnerability-scan",
-          "code-smells-detection",
-          "architectural-review",
-          "test-coverage-analysis",
-          "documentation-standards",
-          "ci-cd-pipeline-review",
-          "api-contract-testing",
-          "release-readiness"
-        ],
-        "director-audiovisual": [
-          "video-editing-workflow",
-          "animation-principles",
-          "sound-design-basics",
-          "color-grading-guide",
-          "motion-graphics-templates",
-          "render-pipeline-optimization",
-          "asset-management",
-          "storyboard-template",
-          "voice-over-recording",
-          "subtitle-workflow",
-          "platform-export-settings",
-          "collaborative-review"
-        ],
-        "investigacion": [
-          "literature-review-process",
-          "data-collection-methods",
-          "statistical-analysis-guide",
-          "citation-management",
-          "research-paper-structure",
-          "hypothesis-testing",
-          "experiment-design",
-          "peer-review-process",
-          "grant-writing-template",
-          "academic-writing-style",
-          "reproducibility-checklist",
-          "ethics-compliance"
-        ],
-        "diseno": [
-          "design-system-foundations",
-          "component-library-patterns",
-          "color-theory-application",
-          "typography-scale",
-          "spacing-system",
-          "iconography-guidelines",
-          "responsive-breakpoints",
-          "accessibility-standards",
-          "design-tokens",
-          "prototyping-workflow",
-          "design-handoff-checklist",
-          "usability-testing"
-        ],
-        "hermes-por-canal": [
-          "communication-protocols",
-          "channel-coordination",
-          "message-formatting",
-          "notification-rules",
-          "escalation-paths",
-          "status-reporting",
-          "meeting-facilitation",
-          "decision-logging",
-          "action-item-tracking",
-          "retrospective-format",
-          "knowledge-sharing",
-          "onboarding-guide"
-        ]
-      }
-    },
-    "affaan-m/everything-claude-code": {
+    "affaan-m/ECC": {
       "total_skills": 1089,
       "lista_blanca": {
         "escritor-codigo": [
-          "claude-code-tdd",
-          "claude-code-refactor",
-          "claude-code-test-generation",
-          "claude-code-api-design",
-          "claude-code-debugging",
-          "claude-code-database",
-          "claude-code-authentication",
-          "claude-code-deployment",
-          "claude-code-monitoring",
-          "claude-code-security",
-          "claude-code-performance",
-          "claude-code-documentation"
+          "frontend-patterns",
+          "python-testing",
+          "react-testing",
+          "backend-patterns"
         ],
         "revisor": [
-          "claude-code-review",
-          "claude-code-security-audit",
-          "claude-code-performance-review",
-          "claude-code-architecture-review",
-          "claude-code-test-review",
-          "claude-code-dependency-review",
-          "claude-code-accessibility-review",
-          "claude-code-docs-review",
-          "claude-code-migration-review",
-          "claude-code-release-review",
-          "claude-code-api-review",
-          "claude-code-config-review"
+          "security-review",
+          "accessibility",
+          "codehealth-mcp",
+          "coding-standards"
         ],
         "director-audiovisual": [
-          "claude-code-video-script",
-          "claude-code-animation-code",
-          "claude-code-audio-processing",
-          "claude-code-subtitle-gen",
-          "claude-code-render-config",
-          "claude-code-asset-pipeline",
-          "claude-code-storyboard",
-          "claude-code-color-grade",
-          "claude-code-export-presets",
-          "claude-code-collab-review",
-          "claude-code-version-control",
-          "claude-code-project-template"
+          "remotion-video-creation",
+          "motion-patterns",
+          "video-editing",
+          "frontend-slides"
         ],
         "investigacion": [
-          "claude-code-literature-review",
-          "claude-code-data-analysis",
-          "claude-code-hypothesis-test",
-          "claude-code-experiment-design",
-          "claude-code-citation-format",
-          "claude-code-paper-structure",
-          "claude-code-grant-writing",
-          "claude-code-peer-review",
-          "claude-code-reproducibility",
-          "claude-code-ethics-check",
-          "claude-code-statistical-methods",
-          "claude-code-visualization"
+          "deep-research",
+          "market-research",
+          "research-ops",
+          "exa-search"
         ],
         "diseno": [
-          "claude-code-design-system",
-          "claude-code-component-design",
-          "claude-code-ui-patterns",
-          "claude-code-ux-flows",
-          "claude-code-accessibility",
-          "claude-code-responsive-design",
-          "claude-code-design-tokens",
-          "claude-code-prototyping",
-          "claude-code-handoff",
-          "claude-code-usability-test",
-          "claude-code-design-review",
-          "claude-code-style-guide"
+          "design-system",
+          "frontend-design-direction",
+          "accessibility",
+          "liquid-glass-design"
         ],
         "hermes-por-canal": [
-          "claude-code-channel-setup",
-          "claude-code-message-templates",
-          "claude-code-notification-config",
-          "claude-code-escalation-rules",
-          "claude-code-status-format",
-          "claude-code-meeting-notes",
-          "claude-code-decision-log",
-          "claude-code-action-tracker",
-          "claude-code-retro-format",
-          "claude-code-knowledge-base",
-          "claude-code-onboarding-flow",
-          "claude-code-team-sync"
+          "autonomous-agent-harness",
+          "dmux-workflows",
+          "operator-approval-loop",
+          "team-agent-orchestration"
         ]
       }
     },
-    "davila7/claude-code-templates": {
-      "total_skills": 934,
+    "sickn33/agentic-awesome-skills": {
+      "total_skills": 11048,
       "lista_blanca": {
         "escritor-codigo": [
-          "template-nextjs-app-router",
-          "template-react-hooks",
-          "template-api-routes",
-          "template-database-prisma",
-          "template-auth-nextauth",
-          "template-testing-vitest",
-          "template-storybook",
-          "template-tailwind-config",
-          "template-typescript-config",
-          "template-eslint-prettier",
-          "template-github-actions",
-          "template-docker"
+          "react-nextjs-development",
+          "tauri-development",
+          "vitest-skill",
+          "vibe-security-guard"
         ],
         "revisor": [
-          "template-code-review",
-          "template-pr-checklist",
-          "template-security-scan",
-          "template-performance-budget",
-          "template-accessibility-audit",
-          "template-dependency-audit",
-          "template-bundle-analysis",
-          "template-test-coverage",
-          "template-docs-standard",
-          "template-changelog",
-          "template-release-notes",
-          "template-migration-guide"
+          "find-bugs",
+          "five-axis-code-review",
+          "accesslint-audit",
+          "code-audit"
         ],
         "director-audiovisual": [
-          "template-remotion-project",
-          "template-video-component",
-          "template-animation-sequence",
-          "template-audio-track",
-          "template-subtitle-track",
-          "template-render-settings",
-          "template-composition",
-          "template-transition",
-          "template-effect-preset",
-          "template-asset-loader",
-          "template-timeline",
-          "template-export-pipeline"
+          "cinetic",
+          "pro-motion",
+          "remotion-render",
+          "md2video-audio"
         ],
         "investigacion": [
-          "template-research-paper",
-          "template-literature-review",
-          "template-data-notebook",
-          "template-experiment-log",
-          "template-hypothesis-tracker",
-          "template-citation-manager",
-          "template-grant-proposal",
-          "template-ethics-form",
-          "template-peer-review",
-          "template-reproducibility",
-          "template-visualization",
-          "template-presentation"
+          "deep-research-framework",
+          "multi-source-search",
+          "papers-skill",
+          "search-specialist"
         ],
         "diseno": [
-          "template-design-system",
-          "template-component-library",
-          "template-design-tokens",
-          "template-figma-sync",
-          "template-storybook-design",
-          "template-accessibility",
-          "template-responsive",
-          "template-dark-mode",
-          "template-theme-switcher",
-          "template-icon-system",
-          "template-spacing-scale",
-          "template-typography-scale"
+          "design-taste-frontend",
+          "better-interface",
+          "tailwind-design-system",
+          "antigravity-design-expert"
         ],
         "hermes-por-canal": [
-          "template-channel-config",
-          "template-message-format",
-          "template-notification-rules",
-          "template-escalation-matrix",
-          "template-status-dashboard",
-          "template-meeting-agenda",
-          "template-decision-record",
-          "template-action-register",
-          "template-retro-board",
-          "template-wiki-structure",
-          "template-onboarding-checklist",
-          "template-team-radar"
-        ]
-      }
-    },
-    "ComposioHQ/awesome-claude-skills": {
-      "total_skills": 864,
-      "lista_blanca": {
-        "escritor-codigo": [
-          "composio-github-integration",
-          "composio-slack-integration",
-          "composio-notion-integration",
-          "composio-linear-integration",
-          "composio-jira-integration",
-          "composio-gmail-integration",
-          "composio-calendar-integration",
-          "composio-file-operations",
-          "composio-web-search",
-          "composio-code-execution",
-          "composio-data-processing",
-          "composio-workflow-automation"
-        ],
-        "revisor": [
-          "composio-pr-review",
-          "composio-security-scan",
-          "composio-compliance-check",
-          "composio-audit-trail",
-          "composio-access-review",
-          "composio-data-quality",
-          "composio-performance-monitor",
-          "composio-error-tracking",
-          "composio-dependency-check",
-          "composio-license-compliance",
-          "composio-backup-verification",
-          "composio-disaster-recovery"
-        ],
-        "director-audiovisual": [
-          "composio-video-upload",
-          "composio-asset-management",
-          "composio-transcription",
-          "composio-translation",
-          "composio-subtitle-generation",
-          "composio-thumbnail-generation",
-          "composio-metadata-extraction",
-          "composio-content-moderation",
-          "composio-platform-publishing",
-          "composio-analytics-tracking",
-          "composio-audience-insights",
-          "composio-scheduling"
-        ],
-        "investigacion": [
-          "composio-web-research",
-          "composio-academic-search",
-          "composio-paper-download",
-          "composio-citation-extraction",
-          "composio-data-collection",
-          "composio-survey-distribution",
-          "composio-participant-recruitment",
-          "composio-experiment-tracking",
-          "composio-result-analysis",
-          "composio-report-generation",
-          "composio-collaboration-tools",
-          "composio-version-control"
-        ],
-        "diseno": [
-          "composio-figma-integration",
-          "composio-design-tokens-sync",
-          "composio-component-export",
-          "composio-prototype-sharing",
-          "composio-feedback-collection",
-          "composio-usability-testing",
-          "composio-accessibility-check",
-          "composio-design-handoff",
-          "composio-style-guide-enforcement",
-          "composio-brand-compliance",
-          "composio-asset-optimization",
-          "composio-cross-platform-preview"
-        ],
-        "hermes-por-canal": [
-          "composio-team-communication",
-          "composio-meeting-scheduling",
-          "composio-task-assignment",
-          "composio-progress-tracking",
-          "composio-deadline-management",
-          "composio-resource-allocation",
-          "composio-conflict-resolution",
-          "composio-knowledge-capture",
-          "composio-decision-documentation",
-          "composio-stakeholder-updates",
-          "composio-feedback-loops",
-          "composio-continuous-improvement"
-        ]
-      }
-    },
-    "google/skills": {
-      "total_skills": 241,
-      "lista_blanca": {
-        "escritor-codigo": [
-          "google-code-style",
-          "google-testing-philosophy",
-          "google-api-design",
-          "google-security-review",
-          "google-performance-patterns",
-          "google-microservices-patterns",
-          "google-data-modeling",
-          "google-configuration-management",
-          "google-deployment-strategies",
-          "google-monitoring-alerting",
-          "google-incident-response",
-          "google-technical-writing"
-        ],
-        "revisor": [
-          "google-code-review-practices",
-          "google-readability-standards",
-          "google-security-review-process",
-          "google-performance-review",
-          "google-privacy-review",
-          "google-accessibility-review",
-          "google-internationalization-review",
-          "google-dependency-management",
-          "google-release-process",
-          "google-rollback-procedures",
-          "google-postmortem-culture",
-          "google-mentoring-reviews"
-        ],
-        "director-audiovisual": [
-          "google-media-pipeline",
-          "google-video-processing",
-          "google-streaming-infrastructure",
-          "google-content-delivery",
-          "google-media-analytics",
-          "google-encoding-optimization",
-          "google-drm-strategies",
-          "google-player-technology",
-          "google-ad-insertion",
-          "google-qoe-measurement",
-          "google-live-streaming",
-          "google-media-archival"
-        ],
-        "investigacion": [
-          "google-research-methodology",
-          "google-experiment-framework",
-          "google-data-science-practices",
-          "google-ml-model-development",
-          "google-evaluation-metrics",
-          "google-responsible-ai",
-          "google-privacy-research",
-          "google-collaborative-research",
-          "google-open-source-contribution",
-          "google-patent-strategy",
-          "google-technology-transfer",
-          "google-research-ethics"
-        ],
-        "diseno": [
-          "google-material-design",
-          "google-design-sprint",
-          "google-user-research",
-          "google-accessibility-design",
-          "google-internationalization-design",
-          "google-design-systems",
-          "google-motion-design",
-          "google-brand-guidelines",
-          "google-design-review-process",
-          "google-prototyping-tools",
-          "google-design-metrics",
-          "google-inclusive-design"
-        ],
-        "hermes-por-canal": [
-          "google-communication-culture",
-          "google-meeting-effectiveness",
-          "google-decision-making",
-          "google-okr-setting",
-          "google-blame-free-culture",
-          "google-knowledge-sharing",
-          "google-technical-writing",
-          "google-documentation-standards",
-          "google-onboarding-practices",
-          "google-mentorship-programs",
-          "google-feedback-mechanisms",
-          "google-psychological-safety"
+          "telegram-automation",
+          "git-pr-workflows-git-workflow",
+          "review-multi-agent-orchestration",
+          "tdd-orchestrator"
         ]
       }
     },
@@ -479,307 +117,33 @@
       "total_skills": 190,
       "lista_blanca": {
         "escritor-codigo": [
-          "blender-python-api-basics",
-          "blender-addon-development",
-          "blender-scripting-automation",
-          "blender-geometry-nodes",
-          "blender-render-pipeline",
-          "blender-asset-management"
+          "geometry-nodes",
+          "materials",
+          "vfx-fx",
+          "hair-groom"
         ],
         "revisor": [
-          "blender-code-quality",
-          "blender-performance-profiling",
-          "blender-addon-review",
-          "blender-compatibility-check"
+          "qa-review"
         ],
         "director-audiovisual": [
-          "blender-modeling-workflow",
-          "blender-rigging-techniques",
-          "blender-animation-principles",
-          "blender-lighting-setups",
-          "blender-compositing",
-          "blender-video-editing",
-          "blender-motion-tracking",
-          "blender-vfx-pipeline",
-          "blender-realtime-rendering",
-          "blender-virtual-production",
-          "blender-pipeline-integration",
-          "blender-asset-optimization"
+          "animation",
+          "camera-cinematography",
+          "compositing",
+          "rendering"
         ],
         "investigacion": [
-          "blender-procedural-generation",
-          "blender-simulation-research",
-          "blender-scientific-visualization",
-          "blender-data-visualization"
+          "genre-survival"
         ],
         "diseno": [
-          "blender-concept-art",
-          "blender-product-visualization",
-          "blender-architectural-viz",
-          "blender-ui-design-3d",
-          "blender-typography-3d",
-          "blender-brand-assets-3d"
+          "geometry-nodes",
+          "archviz",
+          "environment-artist",
+          "compositing"
         ],
         "hermes-por-canal": [
-          "blender-collaboration-tools",
-          "blender-version-control",
-          "blender-pipeline-communication",
-          "blender-review-workflow",
-          "blender-asset-sharing",
-          "blender-project-management"
-        ]
-      }
-    },
-    "wshobson/agents": {
-      "total_skills": 186,
-      "lista_blanca": {
-        "escritor-codigo": [
-          "agent-code-generation",
-          "agent-refactoring",
-          "agent-test-writing",
-          "agent-documentation",
-          "agent-code-review",
-          "agent-debugging-assistant",
-          "agent-architecture-design",
-          "agent-api-design",
-          "agent-database-design",
-          "agent-security-audit",
-          "agent-performance-tuning",
-          "agent-legacy-modernization"
-        ],
-        "revisor": [
-          "agent-pr-review",
-          "agent-security-scan",
-          "agent-quality-gates",
-          "agent-compliance-check",
-          "agent-dependency-audit",
-          "agent-test-coverage",
-          "agent-docs-review",
-          "agent-architecture-review",
-          "agent-performance-review",
-          "agent-accessibility-review",
-          "agent-release-validation",
-          "agent-migration-assessment"
-        ],
-        "director-audiovisual": [
-          "agent-video-scripting",
-          "agent-animation-coding",
-          "agent-asset-generation",
-          "agent-render-optimization",
-          "agent-pipeline-automation",
-          "agent-quality-control",
-          "agent-version-management",
-          "agent-collaboration-tools",
-          "agent-feedback-integration",
-          "agent-delivery-tracking",
-          "agent-schedule-coordination",
-          "agent-resource-planning"
-        ],
-        "investigacion": [
-          "agent-literature-survey",
-          "agent-data-collection",
-          "agent-hypothesis-generation",
-          "agent-experiment-design",
-          "agent-result-analysis",
-          "agent-paper-drafting",
-          "agent-citation-management",
-          "agent-peer-review-simulation",
-          "agent-reproducibility-check",
-          "agent-ethics-review",
-          "agent-grant-preparation",
-          "agent-presentation-creation"
-        ],
-        "diseno": [
-          "agent-design-system",
-          "agent-component-generation",
-          "agent-ui-pattern-library",
-          "agent-accessibility-audit",
-          "agent-responsive-design",
-          "agent-design-token-management",
-          "agent-prototyping-assistance",
-          "agent-usability-testing",
-          "agent-design-handoff",
-          "agent-brand-consistency",
-          "agent-design-review",
-          "agent-style-guide-enforcement"
-        ],
-        "hermes-por-canal": [
-          "agent-team-coordination",
-          "agent-communication-facilitation",
-          "agent-meeting-summarization",
-          "agent-action-tracking",
-          "agent-decision-logging",
-          "agent-knowledge-management",
-          "agent-onboarding-assistance",
-          "agent-retrospective-facilitation",
-          "agent-status-reporting",
-          "agent-escalation-management",
-          "agent-conflict-mediation",
-          "agent-continuous-improvement"
-        ]
-      }
-    },
-    "OpenMontageInc/OpenMontage": {
-      "total_skills": 141,
-      "lista_blanca": {
-        "escritor-codigo": [
-          "openmontage-video-api",
-          "openmontage-timeline-engine",
-          "openmontage-composition",
-          "openmontage-render-pipeline"
-        ],
-        "revisor": [
-          "openmontage-quality-check",
-          "openmontage-performance-monitor",
-          "openmontage-compliance-verify"
-        ],
-        "director-audiovisual": [
-          "openmontage-editing-workflow",
-          "openmontage-transition-library",
-          "openmontage-effect-presets",
-          "openmontage-color-grading",
-          "openmontage-audio-mixing",
-          "openmontage-motion-graphics",
-          "openmontage-subtitle-workflow",
-          "openmontage-multi-cam-edit",
-          "openmontage-proxy-workflow",
-          "openmontage-collaborative-edit",
-          "openmontage-version-control",
-          "openmontage-export-presets"
-        ],
-        "investigacion": [
-          "openmontage-video-analysis",
-          "openmontage-content-indexing",
-          "openmontage-metadata-extraction",
-          "openmontage-search-retrieval"
-        ],
-        "diseno": [
-          "openmontage-title-design",
-          "openmontage-graphics-templates",
-          "openmontage-brand-kit",
-          "openmontage-style-consistency",
-          "openmontage-responsive-video",
-          "openmontage-accessibility-captions"
-        ],
-        "hermes-por-canal": [
-          "openmontage-review-workflow",
-          "openmontage-feedback-system",
-          "openmontage-approval-chain",
-          "openmontage-delivery-tracking",
-          "openmontage-asset-sharing",
-          "openmontage-project-coordination"
-        ]
-      }
-    },
-    "phuryn/pm-skills": {
-      "total_skills": 72,
-      "lista_blanca": {
-        "escritor-codigo": [
-          "pm-technical-planning",
-          "pm-sprint-planning",
-          "pm-backlog-grooming",
-          "pm-release-planning"
-        ],
-        "revisor": [
-          "pm-sprint-review",
-          "pm-release-readiness",
-          "pm-quality-gates",
-          "pm-retrospective-facilitation"
-        ],
-        "director-audiovisual": [
-          "pm-video-production-planning",
-          "pm-creative-project-management",
-          "pm-asset-pipeline-management",
-          "pm-post-production-scheduling",
-          "pm-budget-tracking",
-          "pm-vendor-coordination",
-          "pm-deliverable-tracking",
-          "pm-stakeholder-communication",
-          "pm-risk-management",
-          "pm-timeline-optimization",
-          "pm-resource-allocation",
-          "pm-quality-assurance"
-        ],
-        "investigacion": [
-          "pm-research-project-management",
-          "pm-grant-management",
-          "pm-compliance-tracking",
-          "pm-data-governance"
-        ],
-        "diseno": [
-          "pm-design-project-management",
-          "pm-design-system-governance",
-          "pm-design-review-process",
-          "pm-design-handoff-coordination",
-          "pm-user-research-coordination",
-          "pm-accessibility-compliance"
-        ],
-        "hermes-por-canal": [
-          "pm-team-communication",
-          "pm-meeting-facilitation",
-          "pm-decision-documentation",
-          "pm-action-item-tracking",
-          "pm-status-reporting",
-          "pm-escalation-management",
-          "pm-knowledge-management",
-          "pm-onboarding-coordination",
-          "pm-retrospective-leadership",
-          "pm-continuous-improvement",
-          "pm-stakeholder-alignment",
-          "pm-conflict-resolution"
-        ]
-      }
-    },
-    "volcengine/OpenViking": {
-      "total_skills": 42,
-      "lista_blanca": {
-        "escritor-codigo": [
-          "openviking-microservices",
-          "openviking-api-gateway",
-          "openviking-service-mesh",
-          "openviking-observability"
-        ],
-        "revisor": [
-          "openviking-architecture-review",
-          "openviking-security-audit",
-          "openviking-performance-review",
-          "openviking-reliability-review"
-        ],
-        "director-audiovisual": [
-          "openviking-media-streaming",
-          "openviking-cdn-optimization",
-          "openviking-video-transcoding",
-          "openviking-live-streaming",
-          "openviking-player-sdk",
-          "openviking-analytics",
-          "openviking-drm-integration",
-          "openviking-ad-insertion",
-          "openviking-qoe-monitoring",
-          "openviking-content-protection",
-          "openviking-multi-region",
-          "openviking-cost-optimization"
-        ],
-        "investigacion": [
-          "openviking-streaming-research",
-          "openviking-compression-research",
-          "openviking-qoe-research",
-          "openviking-network-research"
-        ],
-        "diseno": [
-          "openviking-player-ui",
-          "openviking-dashboard-design",
-          "openviking-admin-interface",
-          "openviking-monitoring-ui",
-          "openviking-user-experience",
-          "openviking-accessibility"
-        ],
-        "hermes-por-canal": [
-          "openviking-incident-response",
-          "openviking-oncall-management",
-          "openviking-deployment-coordination",
-          "openviking-capacity-planning",
-          "openviking-team-communication",
-          "openviking-postmortem-process"
+          "texture-workflow",
+          "compositing",
+          "uv-workflow"
         ]
       }
     },
@@ -787,54 +151,286 @@
       "total_skills": 33,
       "lista_blanca": {
         "escritor-codigo": [
-          "deerflow-workflow-engine",
-          "deerflow-agent-orchestration",
-          "deerflow-tool-integration",
-          "deerflow-state-management"
+          "claude-to-deerflow",
+          "code-documentation",
+          "frontend-design",
+          "github-deep-research"
         ],
         "revisor": [
-          "deerflow-workflow-review",
-          "deerflow-agent-audit",
-          "deerflow-security-check",
-          "deerflow-compliance-verify"
+          "skill-reviewer",
+          "frontend-design",
+          "web-design-guidelines",
+          "academic-paper-review"
         ],
         "director-audiovisual": [
-          "deerflow-video-pipeline",
-          "deerflow-content-generation",
-          "deerflow-asset-processing",
-          "deerflow-render-coordination",
-          "deerflow-quality-gates",
-          "deerflow-delivery-automation",
-          "deerflow-version-control",
-          "deerflow-collaboration",
-          "deerflow-monitoring",
-          "deerflow-optimization",
-          "deerflow-scheduling",
-          "deerflow-reporting"
+          "video-generation",
+          "image-generation",
+          "music-generation"
         ],
         "investigacion": [
-          "deerflow-research-workflow",
-          "deerflow-data-pipeline",
-          "deerflow-experiment-tracking",
-          "deerflow-result-analysis",
-          "deerflow-reproducibility",
-          "deerflow-collaboration"
+          "deep-research",
+          "github-deep-research",
+          "data-analysis",
+          "systematic-literature-review"
         ],
         "diseno": [
-          "deerflow-design-workflow",
-          "deerflow-component-generation",
-          "deerflow-design-review",
-          "deerflow-handoff-automation",
-          "deerflow-consistency-check",
-          "deerflow-accessibility"
+          "frontend-design",
+          "chart-visualization",
+          "web-design-guidelines",
+          "ppt-generation"
         ],
         "hermes-por-canal": [
-          "deerflow-team-orchestration",
-          "deerflow-communication",
-          "deerflow-task-management",
-          "deerflow-progress-tracking",
-          "deerflow-decision-support",
-          "deerflow-knowledge-capture"
+          "claude-to-deerflow",
+          "deerflow-maintainer-orchestrator",
+          "find-skills"
+        ]
+      }
+    },
+    "OpenMontageInc/OpenMontage": {
+      "total_skills": 141,
+      "lista_blanca": {
+        "escritor-codigo": [
+          "vercel-react-best-practices",
+          "framer-motion",
+          "gsap-core",
+          "remotion"
+        ],
+        "revisor": [
+          "web-design-guidelines",
+          "character-animation-qa",
+          "hyperframes-cli"
+        ],
+        "director-audiovisual": [
+          "ffmpeg",
+          "elevenlabs",
+          "framer-motion",
+          "video-toolkit"
+        ],
+        "investigacion": [
+          "bfl-api",
+          "character-rigging",
+          "d3-viz",
+          "hyperframes-core"
+        ],
+        "diseno": [
+          "tailwind-design-system",
+          "flux-best-practices",
+          "threejs-postprocessing",
+          "gsap-scrolltrigger"
+        ],
+        "hermes-por-canal": [
+          "agents",
+          "media-use",
+          "website-to-video",
+          "comfyui"
+        ]
+      }
+    },
+    "ComposioHQ/awesome-claude-skills": {
+      "total_skills": 864,
+      "lista_blanca": {
+        "escritor-codigo": [
+          "artifacts-builder",
+          "webapp-testing"
+        ],
+        "revisor": [
+          "webapp-testing",
+          "mcp-builder",
+          "image-enhancer"
+        ],
+        "director-audiovisual": [
+          "elevenlabs-automation",
+          "heygen-automation",
+          "image-enhancer",
+          "html-to-image-automation"
+        ],
+        "investigacion": [
+          "firecrawl-automation",
+          "content-research-writer",
+          "apify-automation",
+          "artifacts-builder"
+        ],
+        "diseno": [
+          "artifacts-builder",
+          "brand-guidelines",
+          "mcp-builder"
+        ],
+        "hermes-por-canal": []
+      }
+    },
+    "davila7/claude-code-templates": {
+      "total_skills": 934,
+      "lista_blanca": {
+        "escritor-codigo": [
+          "nextjs-app-router-patterns",
+          "react-dev",
+          "nextjs-supabase-auth",
+          "frontend-dev-guidelines"
+        ],
+        "revisor": [
+          "find-bugs",
+          "web-security-testing",
+          "accessibility",
+          "cc-skill-security-review"
+        ],
+        "director-audiovisual": [
+          "remotion",
+          "speech",
+          "video-downloader",
+          "3d-web-experience"
+        ],
+        "investigacion": [
+          "deep-research",
+          "citation-management",
+          "tavily-web",
+          "firecrawl-scraper"
+        ],
+        "diseno": [
+          "tailwind-design-system",
+          "figma-implement-design",
+          "tailwind-patterns",
+          "ui-ux-pro-max"
+        ],
+        "hermes-por-canal": [
+          "tdd-orchestrator",
+          "telegram-bot-builder",
+          "workflow-automation",
+          "github-workflow-automation"
+        ]
+      }
+    },
+    "google/skills": {
+      "total_skills": 241,
+      "lista_blanca": {
+        "escritor-codigo": [
+          "gemini-api",
+          "gemini-agents-api"
+        ],
+        "revisor": [
+          "gke-productionize",
+          "google-cloud-waf-security"
+        ],
+        "director-audiovisual": [],
+        "investigacion": [
+          "gemini-agents-api",
+          "bigquery-migration-data-exporter"
+        ],
+        "diseno": [
+          "google-cloud-solution-build-deploy-agents",
+          "google-cicd-pipeline-design"
+        ],
+        "hermes-por-canal": [
+          "agent-platform-deploy",
+          "agent-platform-architecture"
+        ]
+      }
+    },
+    "phuryn/pm-skills": {
+      "total_skills": 72,
+      "lista_blanca": {
+        "escritor-codigo": [
+          "sql-queries",
+          "ab-test-analysis",
+          "wwas",
+          "test-scenarios"
+        ],
+        "revisor": [
+          "ab-test-analysis",
+          "sprint-plan",
+          "test-scenarios",
+          "wwas"
+        ],
+        "director-audiovisual": [
+          "customer-journey-map",
+          "product-vision"
+        ],
+        "investigacion": [
+          "ideal-customer-profile",
+          "competitor-analysis",
+          "user-personas",
+          "pre-mortem"
+        ],
+        "diseno": [
+          "metrics-dashboard",
+          "opportunity-solution-tree",
+          "prioritization-frameworks",
+          "create-prd"
+        ],
+        "hermes-por-canal": [
+          "gtm-motions",
+          "pestle-analysis",
+          "market-sizing"
+        ]
+      }
+    },
+    "volcengine/OpenViking": {
+      "total_skills": 42,
+      "lista_blanca": {
+        "escritor-codigo": [
+          "github",
+          "tmux",
+          "ov-live-context-arranger"
+        ],
+        "revisor": [
+          "ov-session-report"
+        ],
+        "director-audiovisual": [],
+        "investigacion": [
+          "knowledge-graph",
+          "ov-add-paper",
+          "daily-report",
+          "llm-wiki"
+        ],
+        "diseno": [
+          "ov-live-context-arranger",
+          "skill-creator",
+          "tmux"
+        ],
+        "hermes-por-canal": [
+          "daily-report",
+          "ov-experience-memory",
+          "cron",
+          "ov-kanban"
+        ]
+      }
+    },
+    "wshobson/agents": {
+      "total_skills": 186,
+      "lista_blanca": {
+        "escritor-codigo": [
+          "nextjs-app-router-patterns",
+          "python-testing-patterns",
+          "postgresql-table-design",
+          "github-actions-templates"
+        ],
+        "revisor": [
+          "sast-configuration",
+          "wcag-audit-patterns",
+          "multi-reviewer-patterns",
+          "dependency-upgrade"
+        ],
+        "director-audiovisual": [
+          "file-conversion",
+          "shot-sheet-qc",
+          "interaction-design"
+        ],
+        "investigacion": [
+          "rag-implementation",
+          "hybrid-search-implementation",
+          "embedding-strategies",
+          "sql-optimization-patterns"
+        ],
+        "diseno": [
+          "tailwind-design-system",
+          "design-system-patterns",
+          "responsive-design",
+          "visual-design-foundations"
+        ],
+        "hermes-por-canal": [
+          "team-communication-protocols",
+          "workflow-orchestration-patterns",
+          "github-actions-templates",
+          "git-advanced-workflows"
         ]
       }
     }
@@ -844,7 +440,7 @@
   ],
   "notas": {
     "mattpocock_skills": "Ya existe como plugin en los IDE (se instaló en tanda 1205). No se duplica aquí.",
-    "totales_por_ide": "Cada IDE recibirá máximo 60 skills nuevas: 11 repos pequeños × 1 skill c/u (promedio) + 9 colecciones × ~5-6 skills por rol ≈ 55-60 skills.",
+    "totales_por_ide": "Cada IDE recibirá máximo 60 skills nuevas: repos pequeños (12 × promedio ~1-2) + 10 colecciones × ~4 skills por rol ≈ 55-60 skills.",
     "aplicacion": "El script skills_1213.py debe leer este JSON, filtrar las skills según el rol objetivo y los límites, y solo proponer enlaces para las skills en lista blanca."
   }
 }
