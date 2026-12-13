@@ -20,16 +20,21 @@ from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
 ruta = snapshot_download(MODELO)
 dispositivo = "cuda" if torch.cuda.is_available() else "cpu"
 tok = AutoTokenizer.from_pretrained(ruta)
-modelo = AutoModelForCausalLM.from_pretrained(
-    ruta, torch_dtype=torch.float16 if dispositivo == "cuda" else torch.float32
-).to(dispositivo)
+tipo = torch.float16 if dispositivo == "cuda" else torch.float32
+try:  # las versiones nuevas de transformers piden `dtype`; las anteriores, `torch_dtype`
+    modelo = AutoModelForCausalLM.from_pretrained(ruta, dtype=tipo)
+except TypeError:
+    modelo = AutoModelForCausalLM.from_pretrained(ruta, torch_dtype=tipo)
+modelo = modelo.to(dispositivo)
 
 respuestas = []
 for texto in PETICIONES:
+    # (12-12, medido en Colab con una T4) `apply_chat_template` devuelve ya un diccionario, no un tensor:
+    # se pide así a propósito y se pasa entero a `generate`; el largo de la entrada sale de `input_ids`.
     entrada = tok.apply_chat_template([{"role": "user", "content": texto}], add_generation_prompt=True,
-                                      return_tensors="pt").to(dispositivo)
+                                      return_tensors="pt", return_dict=True).to(dispositivo)
     with torch.no_grad():
-        salida = modelo.generate(entrada, max_new_tokens=MAX_TOKENS, do_sample=False)
-    respuestas.append(tok.decode(salida[0][entrada.shape[1]:], skip_special_tokens=True).strip())
+        salida = modelo.generate(**entrada, max_new_tokens=MAX_TOKENS, do_sample=False)
+    respuestas.append(tok.decode(salida[0][entrada["input_ids"].shape[1]:], skip_special_tokens=True).strip())
 
 print(json.dumps({"modelo": MODELO, "dispositivo": dispositivo, "respuestas": respuestas}, ensure_ascii=False))
