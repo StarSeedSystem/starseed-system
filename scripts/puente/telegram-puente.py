@@ -305,6 +305,31 @@ def es_repetido(linea, ultimo, umbral_secuencias=SECUENCIA_REPITO,
     return False
 
 
+#: (2026-12-13, SUP1213A) Un aviso propio de la vigilancia (mismo tipo, quién, tarea y texto) no se
+#: repite antes de este plazo aunque entre medias salgan mensajes del canal. `es_repetido` solo lo
+#: compara con el ÚLTIMO enviado: con un «escalo …» del canal cada 3,5 min, «Ola LIB1213 integrada ·
+#: 9 tareas cruzadas a main» sonó 39 veces (y la vigilancia suena con notificación).
+VIGILANCIA_REPITE_S = 6 * 3600
+
+
+def _clave_vigilancia(c):
+    return "|".join(str(c.get(k) or "") for k in ("tipo", "quien", "tarea", "texto"))
+
+
+def vigilancia_reciente(c, enviados, ahora, ventana=VIGILANCIA_REPITE_S):
+    """PURA: ¿este aviso de la vigilancia ya salió hace menos de `ventana` segundos?"""
+    t = (enviados or {}).get(_clave_vigilancia(c))
+    return isinstance(t, (int, float)) and 0 <= ahora - t < ventana
+
+
+def anotar_vigilancia(c, enviados, ahora, ventana=VIGILANCIA_REPITE_S):
+    """Apunta el envío en `enviados` y olvida lo caducado (la memoria no crece sin fin)."""
+    for k in [k for k, t in enviados.items()
+              if not isinstance(t, (int, float)) or ahora - t >= ventana]:
+        del enviados[k]
+    enviados[_clave_vigilancia(c)] = ahora
+
+
 def _importa(linea):
     """¿Esta línea del canal merece sonar en el móvil?
 
@@ -353,18 +378,41 @@ def _pinta_json(linea):
     return "%s *%s* _%s_%s %s" % (marca, quien, ts, tarea, msj)
 
 
-def mensajes_canal_desde(nombre_archivo=None, desde_epoch=None, max_lineas=2000):
+#: (2026-12-13, SUP1213A) Del canal solo se lee la cola: leerlo entero (26 MB, 118 000 líneas)
+#: cada ~6 s para quedarse con las últimas 2 000 le costaba al puente ~25 % de CPU.
+CANAL_COLA_BYTES = 1 << 20
+
+
+def _lineas_finales(ruta, max_bytes=CANAL_COLA_BYTES):
+    """Las líneas completas de los últimos `max_bytes` del archivo (todas si es más corto)."""
+    with open(ruta, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        tamano = f.tell()
+        if tamano > max_bytes:
+            # Un byte de más delante: si es «\n», la primera línea de la cola está entera.
+            f.seek(tamano - max_bytes - 1)
+            datos = f.read()
+            corte = datos.find(b"\n")
+            datos = datos[corte + 1:] if corte >= 0 else b""
+        else:
+            f.seek(0)
+            datos = f.read()
+    return datos.decode("utf-8", "replace").splitlines()
+
+
+def mensajes_canal_desde(nombre_archivo=None, desde_epoch=None, max_lineas=2000,
+                         max_bytes=CANAL_COLA_BYTES):
     """Lee el canal CANAL y devuelve las líneas (json) que no se han enviado.
 
-    Es una función utilitaria, no pura: lee del disco. Se usa desde el ciclo del
-    bot; los tests usan las funciones puras parsear_orden / es_repetido / _pinta.
+    Es una función utilitaria, no pura: lee del disco (solo su cola). Se usa desde el
+    ciclo del bot; los tests usan las funciones puras parsear_orden / es_repetido / _pinta.
     """
     if nombre_archivo is None:
         nombre_archivo = os.path.join(
             os.environ.get("STARSEED_ROOT") or "/Users/alex/Documents/starseed-os-main",
             "starseed_memory_root", "mando", "canal.jsonl")
     try:
-        lineas = open(nombre_archivo, encoding="utf-8").read().splitlines()
+        lineas = _lineas_finales(nombre_archivo, max_bytes)
     except Exception:
         return []
     resultado = []
@@ -623,7 +671,7 @@ def _ejecutar_puente():
     # arrancar el bot.
     try:
         if os.path.exists(canal):
-            lineas = open(canal, encoding="utf-8").read().splitlines()
+            lineas = _lineas_finales(canal)
             if lineas:
                 last = json.loads(lineas[-1])
                 desde = last.get("epoch", 0)
@@ -638,6 +686,7 @@ def _ejecutar_puente():
     # (2026-09-16) Contador de lo que se calla, para decirlo de vez en cuando en una frase.
     _callados_vistos = 0
     _ultimo_resumen = time.time()
+    _vigilancia_enviados = {}  # (SUP1213A) clave del aviso → hora del último envío
     # (2026-09-19) SOLO ENVÍO por defecto. Hermes y este puente usaban el MISMO bot y
     # los dos hacían getUpdates: Telegram solo permite un lector, y el log de Hermes
     # registró 22 «polling conflict» en una hora — mensajes perdidos a ambos lados.
@@ -821,9 +870,12 @@ def _ejecutar_puente():
                 c["epoch"] = time.time()
                 if es_repetido(c, ultimo_enviado):
                     continue
+                if vigilancia_reciente(c, _vigilancia_enviados, c["epoch"]):
+                    continue
                 txt = _pinta_json(c)
                 if not txt:
                     continue
+                anotar_vigilancia(c, _vigilancia_enviados, c["epoch"])
                 ids = c.get("ids_referencia")
                 reply = None
                 if ids:
