@@ -218,8 +218,8 @@ class DeduplicacionCatalogo(unittest.TestCase):
         self.assertIn("alternativas", entrada)
         alternativas = entrada["alternativas"]
         self.assertIsInstance(alternativas, list)
-        # Debería haber 4 alternativas (las 4 rutas duplicadas)
-        self.assertEqual(len(alternativas), 4)
+        # Debería haber 5 alternativas (las 5 rutas duplicadas: plugins, docs/ja-JP, i18n, locales/es, translations/fr)
+        self.assertEqual(len(alternativas), 5)
         # Verificar que las alternativas incluyen las rutas de traducción
         rutas_alt = [a["ruta"] for a in alternativas]
         self.assertTrue(any("docs/ja-JP" in r for r in rutas_alt))

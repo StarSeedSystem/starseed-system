@@ -17,6 +17,9 @@ CATALOGO_DIR = os.path.expanduser("~/.starseed/catalogos")
 CATALOGO_SALIDA = os.path.join(CATALOGO_DIR, "skills-1213.jsonl")
 _IGN = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
 
+# Carpetas de traducción que se evitan al elegir la ruta principal
+_CARPETAS_TRADUCCION = {"docs", "i18n", "locales", "translations"}
+
 
 def cargar_seleccion(ruta: str | None = None) -> dict[str, Any]:
     """Carga la política de selección desde config/skills-seleccion-1213.json."""
@@ -52,6 +55,29 @@ def extraer_frontmatter(contenido: str) -> dict[str, Any]:
             valor = valor.strip('"\'')
         datos[clave] = valor
     return datos
+
+
+def _es_ruta_traduccion(ruta: Path, raiz_repo: Path) -> bool:
+    """True si la ruta está bajo una carpeta de traducción (docs/<idioma>/, i18n/, locales/, translations/)."""
+    try:
+        relativa = ruta.relative_to(raiz_repo)
+    except ValueError:
+        return False
+    partes = relativa.parts
+    if not partes:
+        return False
+    # Primera parte es carpeta de traducción conocida
+    if partes[0] in _CARPETAS_TRADUCCION:
+        return True
+    # docs/<idioma>/ (p.ej. docs/ja-JP/, docs/es-ES/)
+    if partes[0] == "docs" and len(partes) > 1:
+        return True
+    return False
+
+
+def _clave_skill(repo: str, nombre: str) -> tuple[str, str]:
+    """Clave única para desduplicar: (repo, nombre)."""
+    return (repo, nombre)
 
 
 def listar_skills_repo(raiz_repo: Path) -> list[tuple[str, Path, dict[str, Any]]]:
@@ -91,6 +117,7 @@ def indexar_coleccion(
     salida: str = CATALOGO_SALIDA
 ) -> int:
     """Indexa UNA colección grande: escribe en JSONL las skills NO en lista blanca.
+    Desduplica: una entrada por (repo, nombre), ruta más corta no-traducción.
     Returns: número de skills indexadas."""
     coleccion = colecciones.get(repo)
     if not coleccion:
@@ -100,18 +127,45 @@ def indexar_coleccion(
     repo_dir = Path(base) / normalizar_repo(repo)
     skills = listar_skills_repo(repo_dir)
 
+    # Agrupar por (repo, nombre) para desduplicar
+    por_clave: dict[tuple[str, str], list[tuple[str, Path, dict[str, Any]]]] = {}
+    for nombre, ruta, fm in skills:
+        if nombre in blancos:
+            continue
+        clave = _clave_skill(repo, nombre)
+        por_clave.setdefault(clave, []).append((nombre, ruta, fm))
+
     Path(salida).parent.mkdir(parents=True, exist_ok=True)
     indexadas = 0
     with open(salida, "a", encoding="utf-8") as f:
-        for nombre, ruta, fm in skills:
-            if nombre in blancos:
-                continue
+        for clave, variantes in por_clave.items():
+            # Elegir la mejor variante: ruta más corta que NO sea traducción
+            no_trad = [(n, r, fm) for n, r, fm in variantes if not _es_ruta_traduccion(r, repo_dir)]
+            if no_trad:
+                # La de ruta más corta (menos componentes)
+                principal = min(no_trad, key=lambda x: len(x[1].parts))
+            else:
+                # Todas son traducción: coger la más corta
+                principal = min(variantes, key=lambda x: len(x[1].parts))
+
+            nombre_p, ruta_p, fm_p = principal
+            alternativas = []
+            for n, r, fm in variantes:
+                if r == ruta_p:
+                    continue
+                alternativas.append({
+                    "ruta": str(r),
+                    "descripcion": fm.get("description", ""),
+                    "etiquetas": fm.get("tags", []) if isinstance(fm.get("tags"), list) else [],
+                })
+
             entrada = {
-                "nombre": nombre,
-                "descripcion": fm.get("description", ""),
+                "nombre": nombre_p,
+                "descripcion": fm_p.get("description", ""),
                 "repo": repo,
-                "ruta": str(ruta),
-                "etiquetas": fm.get("tags", []) if isinstance(fm.get("tags"), list) else [],
+                "ruta": str(ruta_p),
+                "etiquetas": fm_p.get("tags", []) if isinstance(fm_p.get("tags"), list) else [],
+                "alternativas": alternativas,
             }
             f.write(json.dumps(entrada, ensure_ascii=False) + "\n")
             indexadas += 1
@@ -194,12 +248,48 @@ def _puntaje_busqueda(entrada: dict[str, Any], consulta: str) -> int:
     return score
 
 
+def _generar_orden_traer(
+    repo: str,
+    nombre: str,
+    ruta: str,
+    host: str = "starseed-maggabox",
+    ide: str = "claude"
+) -> str:
+    """Genera el comando para traer una skill: rsync + enlace (sin pisar)."""
+    repo_norm = normalizar_repo(repo)
+    destino_base = f"~/.starseed/skills-bajo-demanda/{repo_norm}/{nombre}"
+    ide_destinos = {
+        "claude": "~/.claude/skills",
+        "agents": "~/.agents/skills",
+        "codex": "~/.codex/skills",
+        "hermes": "~/.hermes/skills",
+    }
+    destino_ide = ide_destinos.get(ide, "~/.claude/skills")
+    enlace_destino = f"{destino_ide}/{nombre}"
+
+    if host and host != "localhost":
+        # Desde fuera de la Maggabox: rsync con host
+        rsync_cmd = f"rsync -a {host}:'{ruta}/' {destino_base}/"
+    else:
+        # En la propia Maggabox: copia local
+        rsync_cmd = f"rsync -a '{ruta}/' {destino_base}/"
+
+    # Enlace sin pisar: test -e ... || ln -s ...
+    ln_cmd = f"test -e '{enlace_destino}' || ln -s '{destino_base}' '{enlace_destino}'"
+
+    return f"{rsync_cmd} && {ln_cmd}"
+
+
 def buscar_capacidad(
     consulta: str,
     catalogo: str = CATALOGO_SALIDA,
-    max_resultados: int = 5
+    max_resultados: int = 5,
+    host: str = "starseed-maggabox",
+    ide: str = "claude"
 ) -> list[dict[str, Any]]:
-    """Busca en el catálogo y devuelve top N con motivo y orden para traer UNA skill."""
+    """Busca en el catálogo y devuelve top N con motivo y orden para traer UNA skill.
+    host: host remoto para rsync (default starseed-maggabox, vacío para local)
+    ide: IDE destino para el enlace (claude, agents, codex, hermes)"""
     if not os.path.isfile(catalogo):
         return []
 
@@ -223,18 +313,14 @@ def buscar_capacidad(
         nombre = entrada["nombre"]
         repo = entrada["repo"]
         ruta = entrada["ruta"]
-        # Comando para traer: rsync de la carpeta + enlace en el IDE del canal
-        orden = (
-            f"rsync -av '{ruta}/' ~/.starseed/skills-bajo-demanda/{normalizar_repo(repo)}/{nombre}/ && "
-            f"ln -sfn ~/.starseed/skills-bajo-demanda/{normalizar_repo(repo)}/{nombre} "
-            f"~/.claude/skills/{nombre}"
-        )
+        orden = _generar_orden_traer(repo, nombre, ruta, host, ide)
         salida.append({
             "nombre": nombre,
             "descripcion": entrada["descripcion"],
             "repo": repo,
             "ruta": ruta,
             "etiquetas": entrada["etiquetas"],
+            "alternativas": entrada.get("alternativas", []),
             "motivo": f"Coincide con '{consulta}' (puntaje {score})",
             "orden_traer": orden,
         })
@@ -246,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = argv or sys.argv[1:]
     if not argv:
         print("Uso: catalogo_skills_1213.py indexar [--base DIR] [--salida ARCHIVO]")
-        print("       catalogo_skills_1213.py buscar <consulta> [--catalogo ARCHIVO] [--max N]")
+        print("       catalogo_skills_1213.py buscar <consulta> [--catalogo ARCHIVO] [--max N] [--host HOST] [--ide IDE]")
         return 1
 
     if argv[0] == "indexar":
@@ -268,12 +354,18 @@ def main(argv: list[str] | None = None) -> int:
         consulta = argv[1]
         catalogo = CATALOGO_SALIDA
         max_res = 5
+        host = "starseed-maggabox"
+        ide = "claude"
         for i, arg in enumerate(argv[2:], 2):
             if arg == "--catalogo" and i < len(argv) - 1:
                 catalogo = argv[i + 1]
             elif arg == "--max" and i < len(argv) - 1:
                 max_res = int(argv[i + 1])
-        resultados = buscar_capacidad(consulta, catalogo, max_res)
+            elif arg == "--host" and i < len(argv) - 1:
+                host = argv[i + 1]
+            elif arg == "--ide" and i < len(argv) - 1:
+                ide = argv[i + 1]
+        resultados = buscar_capacidad(consulta, catalogo, max_res, host, ide)
         for r in resultados:
             print(f"- {r['nombre']} ({r['repo']}): {r['descripcion'][:80]}")
             print(f"  Motivo: {r['motivo']}")

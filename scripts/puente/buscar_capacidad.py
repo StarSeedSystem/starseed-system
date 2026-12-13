@@ -2296,35 +2296,49 @@ def desplegar(runs, trabajadores):
     return hechos
 
 
-def _buscar_skill(consulta: str, catalogo: str | None = None, max_res: int = 5) -> list[dict[str, Any]]:
+def _buscar_skill(
+    consulta: str,
+    catalogo: str | None = None,
+    max_res: int = 5,
+    host: str = "starseed-maggabox",
+    ide: str = "claude"
+) -> list[dict[str, Any]]:
     """Busca en el catálogo de skills 1213 (LIB1213H).
-    Returns: lista de hasta max_res resultados con nombre, descripcion, repo, motivo, orden_traer."""
+    Returns: lista de hasta max_res resultados con nombre, descripcion, repo, motivo, orden_traer.
+    host: host remoto para rsync (default starseed-maggabox, vacío para local)
+    ide: IDE destino para el enlace (claude, agents, codex, hermes)"""
     if CATALOGO_1213 is None:
         return [{"error": "catalogo_skills_1213 no disponible"}]
     if catalogo is None:
         catalogo = CATALOGO_1213.CATALOGO_SALIDA
     if not os.path.isfile(catalogo):
         return [{"error": f"catálogo no encontrado en {catalogo}. Ejecuta 'catalogo_skills_1213.py indexar' primero."}]
-    return CATALOGO_1213.buscar_capacidad(consulta, catalogo, max_res)
+    return CATALOGO_1213.buscar_capacidad(consulta, catalogo, max_res, host, ide)
 
 
 def _cmd_skill(argv: list[str]) -> int:
     """Comando 'skill': busca en el catálogo de skills 1213."""
     if len(argv) < 2:
-        print("Uso: buscar_capacidad.py skill <consulta> [--catalogo ARCHIVO] [--max N] [--json]")
+        print("Uso: buscar_capacidad.py skill <consulta> [--catalogo ARCHIVO] [--max N] [--host HOST] [--ide IDE] [--json]")
         return 1
     consulta = argv[1]
     catalogo = None
     max_res = 5
+    host = "starseed-maggabox"
+    ide = "claude"
     as_json = False
     for i, arg in enumerate(argv[2:], 2):
         if arg == "--catalogo" and i < len(argv) - 1:
             catalogo = argv[i + 1]
         elif arg == "--max" and i < len(argv) - 1:
             max_res = int(argv[i + 1])
+        elif arg == "--host" and i < len(argv) - 1:
+            host = argv[i + 1]
+        elif arg == "--ide" and i < len(argv) - 1:
+            ide = argv[i + 1]
         elif arg == "--json":
             as_json = True
-    resultados = _buscar_skill(consulta, catalogo, max_res)
+    resultados = _buscar_skill(consulta, catalogo, max_res, host, ide)
     if as_json:
         print(json.dumps(resultados, ensure_ascii=False))
     else:
