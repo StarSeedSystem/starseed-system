@@ -4,7 +4,6 @@
  * /metagenesis — la consola de MetaGenesis (el Genesis de los desarrolladores de StarSeed OS).
  * Usable desde cualquier neurona autorizada: red local (:9002), túnel cifrado y contenedores en la nube.
  */
-
 import { CentroMando } from "@/components/mando/centro-mando";
 import { CrearEnjambre } from "@/components/mando/crear-enjambre";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";

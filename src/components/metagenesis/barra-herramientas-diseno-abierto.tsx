@@ -35,7 +35,7 @@ function filtrarHerramientas(etapa: Etapa): readonly HerramientaCreativa[] {
 
 export function BarraHerramientasDisenoAbierto() {
     const [etapaActiva, setEtapaActiva] = useState<Etapa>("00-ficha");
-    const herramientas = filtrarHerramientas(etapaActiva);
+    const herramientas = filtrarHerramientas(etapaActiva ?? "04-bocetos-3d");
 
     return (
         <section aria-label="Barra de herramientas de diseño abierto" className="space-y-4">
