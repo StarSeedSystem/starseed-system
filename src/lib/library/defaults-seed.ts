@@ -66,7 +66,7 @@ import { IDS_SIEMBRA_1028 } from "./repos-1028";
 import { IDS_SIEMBRA_1101 } from "./repos-1101";
 import { IDS_SIEMBRA_1104 } from "./repos-1104";
 import { IDS_SIEMBRA_1205 } from "./repos-1205";
-import { IDS_SIEMBRA_1213 } from "./repos-1213";
+import { IDS_SIEMBRA_1213 } from "./repos-1213-ids";
 import { IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 
 /** Marca de estado de la siembra (viaja con la cuenta vía SYNCED_KEYS). */

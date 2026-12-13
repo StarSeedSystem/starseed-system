@@ -5,7 +5,7 @@ import {
   selectSeedIds,
   type SeedCatalogEntry,
 } from "../defaults-seed";
-import { IDS_SIEMBRA_1213 } from "../repos-1213";
+import { IDS_SIEMBRA_1213 } from "../repos-1213-ids";
 
 // Las 63 «siempre» de la tanda 1213 (config/repos-libreria-1213.json): instalar
 // cada una SOLO registra su ficha/enlace; nada se descarga, se ejecuta ni se
