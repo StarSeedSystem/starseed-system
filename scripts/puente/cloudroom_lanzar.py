@@ -1321,6 +1321,8 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             elif reuso is not None:
                 fila["gasto"] = 0  # no abre un hilo nuevo: no cuenta contra el ciclo
                 fila["reusado"] = True
+            else:
+                fila["gasto"] = 1  # hilo nuevo de nube: gasta 1 del ciclo mensual
             if fallidos:
                 fila["modelos_rechazados"] = fallidos
             _registrar(lambda reg, fila=fila: reg.append(fila))
