@@ -139,6 +139,30 @@ class PruebasAtender(unittest.TestCase):
                 self.assertEqual(esquema.get("additionalProperties"), False)
                 self.assertEqual(esquema["type"], "object")
 
+    def test_espacio_dedicado_pide_y_consulta_sin_tocar_la_carpeta_real(self):
+        import espacios_dedicados as espacios
+
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(espacios, "DIR", d):
+                pedido = json.loads(
+                    self._call(
+                        "espacio_dedicado",
+                        {
+                            "accion": "pedir",
+                            "titulo": "Mesa de pruebas",
+                            "orden": "true",
+                            "nodos": "mac",
+                        },
+                    )
+                )
+                self.assertTrue(pedido["ok"])
+                self.assertEqual(pedido["estado"], "pendiente")
+                self.assertEqual(pedido["nodos"], ["mac"])
+                estado = json.loads(self._call("espacio_dedicado", {"accion": "estado"}))
+                self.assertEqual(len(estado), 1)
+                self.assertEqual(estado[0]["id"], pedido["id"])
+                self.assertEqual(estado[0]["titulo"], "Mesa de pruebas")
+
     def test_bandeja_canal_invalido_es_isError(self):
         r = mcp_director.atender(
             self._p(
