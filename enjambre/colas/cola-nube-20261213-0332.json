@@ -1,0 +1,26 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "LIB1213Ab",
+   "ola": "LIB1213",
+   "titulo": "Librería · módulo de la tanda 1213 con carga perezosa",
+   "archivos": [
+    "src/lib/library/repos-1213.ts",
+    "src/lib/library/repos-1213-ids.ts",
+    "src/lib/library/__tests__/repos-1213.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee primero architecture/repos-libreria-1213.md (contrato de la tanda) y config/repos-libreria-1213.json (datos, ~500 KB: no lo copies en ningún prompt ni archivo). Reglas del repo: español neutro; nunca «Mando» a secas en textos de src/; módulos puros sin node:* si los importa el cliente; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\"; las pruebas no tocan red, GitHub ni carpetas personales reales (carpetas temporales). Crea src/lib/library/repos-1213.ts con el mismo contrato de fichas que src/lib/library/repos-1104.ts (mismo payload: upstream, externalUrl, canal, licencia, estado, efecto, preinstalar, claude, grupo, versionPublicada, fechaVersion, actividad, gratis, gratisMotivo) PERO sin importar el JSON de forma estática: exporta `async function cargarFichas1213(): Promise<LibraryPackage[]>` que hace `await import(\"../../../config/repos-libreria-1213.json\")` y la misma función para DECISIONES, EXCLUIDAS, REVISAR, SIN_REPO y DUPLICADAS. Crea src/lib/library/repos-1213-ids.ts, pequeño y estático, con IDS_SIEMBRA_1213 (los id con preinstalar \"siempre\", cópialos del JSON) y CONTRATO_1213. Pruebas: ids únicos y sin chocar con los de packages.ts, ningún repo de excluidas/revisar/sin_repo entre las fichas, toda ficha con licencia, version_actual y URL https://github.com/<repo>, IDS_SIEMBRA_1213 coincide con el JSON y repos-1213.ts no tiene import estático del JSON.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/49080455695`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging src/lib/library/repos-1213.ts\nCONFLICT (add/add): Merge conflict in src/lib/library/repos-1213.ts\nerror: could not apply 36ec480cdc... salvavidas · LIB1213A: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/49080455695:refs/remotes/origin/nube/49080455695\"` y `git cherry-pick --no-commit 36ec480cdc79 a61624576fe7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/library/actualizaciones/route.ts, src/components/library/package-store.tsx, src/lib/library/__tests__/defaults-seed-1020c.test.ts, src/lib/library/__tests__/defaults-seed-1020d.test.ts, src/lib/library/__tests__/defaults-seed.test.ts, src/lib/library/__tests__/repos-1213.test.ts, src/lib/library/__tests__/traductor-siembra.test.ts, src/lib/library/defaults-seed.ts, src/lib/library/repos-1213-ids.ts, src/lib/library/repos-1213.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "prioridad": 80,
+   "capacidad": "media",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/49080455695"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1213-010520.json": [
+   "LIB1213Ab"
+  ]
+ }
+}
