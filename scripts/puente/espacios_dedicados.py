@@ -247,7 +247,7 @@ def decidir(t, solicitudes, medidas, vida=None):
             s["estado"], s["nodo"], s["inicio"] = "en_curso", elegido, t
             ocupados.add(elegido)
             aviso(s, "arranca en %s" % elegido, que="lanzar", nodo=elegido)
-        elif libres and not espera_claude and t - float(s.get("espera_desde") or s["creado"]) >= s["espera_min"] * 60:
+        elif libres and t - float(s.get("espera_desde") or s["creado"]) >= s["espera_min"] * 60:
             casa = libres[0]
             s["estado"], s["nodo"], s["cede_desde"] = "cediendo", casa, t
             ocupados.add(casa)
