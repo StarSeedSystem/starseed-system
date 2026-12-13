@@ -8366,3 +8366,31 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENC12091759-00-pe-FIN-e40` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin.json
 - `ENC12091759-00-pe-CRI2-e41` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-cri2.json
 - `ENC12091759-00-pe-FIN2-e42` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin2.json
+
+## 2026-12-12 23:03 · auto-1212-205916
+
+**Lo que se pidió.** MetaGenesis debería facilitar el trabajo de los canales de producción, no todo el trabajo debería ser para arreglar MetaGenesis
+
+**Resultado.** 4 de 17 integradas. 13 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 8 tareas se fueron por lo mismo — otra cosa (MGX1212E, ENT-agentes-referencias-diseno-agentes-re-ebab7a-v1, ENT-agentes-referencias-diseno-agentes-re-515ccd-v1, MGX1212F, VGR-121222-42b384, REAPLICAR-20261206-223240). Es 47 % de la ola.
+- 3 tareas se fueron por lo mismo — no escribió nada (REAPLICAR-20261206-001153-d2-d1b, REAPLICAR-20261209-212137, REAPLICAR-20261202-031603-d2). Es 18 % de la ola.
+- 2 tareas se fueron por lo mismo — la revisión lo rechazó (REAPLICAR-20261206-001153-d1b, auto-d356897f). Es 12 % de la ola.
+- sin modelo anotado no integró ninguna de sus 9 tareas.
+- claude/sonnet no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MGX1212E` — otra cosa: director: reintento gratuito 2/8
+- `ENT-agentes-referencias-diseno-agentes-re-ebab7a-v1` — otra cosa: sin proveedores tras 6 vueltas: queda para otra tanda
+- `ENT-agentes-referencias-diseno-agentes-re-515ccd-v1` — otra cosa: sin proveedores tras 6 vueltas: queda para otra tanda
+- `REAPLICAR-20261206-001153-d2-d1b` — no escribió nada
+- `REAPLICAR-20261209-212137` — no escribió nada
+- `REAPLICAR-20261202-031603-d2` — no escribió nada
+- `MGX1212F` — otra cosa: intento 1
+- `VGR-121222-42b384` — otra cosa: intento 1
+- `REAPLICAR-20261206-223240` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `REAPLICAR-20261206-001153-d1b` — la revisión lo rechazó: no toco NINGUNO de los 3 archivos que declaraba (rama ola/REAPLICAR-20261206-001153-d1b conservada)
+- `auto-d356897f` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/auto-d356897f conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `MGX1212Bssb` — otra cosa: intento 1
