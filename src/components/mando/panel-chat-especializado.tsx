@@ -1,11 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RefreshCw, Send, ShieldAlert, Sparkles, Reply } from "lucide-react";
+import { RefreshCw, Send, ShieldAlert, Sparkles, Reply, Layers } from "lucide-react";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
 import { nombreDeCanal } from "@/lib/mando/canales-nombres";
 import type { AdjuntoRicoCanal, ContextoEntregaCanal, EstadoNodoSincronia, PermisosCapaCanal } from "@/lib/mando/mensajes-ricos-canal";
 import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
+import {
+    NIVELES_PRIORIDAD,
+    RUTAS_NIVEL,
+    type EntradaMemoriaCanal,
+    type ArchivoMemoriaRecibo,
+} from "@/lib/mando/memorias-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
 import { ArchivosCanal } from "@/components/mando/archivos-canal";
 import { BarraHerramientasDisenoAbierto } from "@/components/metagenesis/barra-herramientas-diseno-abierto";
@@ -59,6 +65,100 @@ interface EstadoCanalRespuesta {
 interface Props {
     canal: Exclude<IdCanalEspecializado, "principal">;
     modo?: "integrado" | "completo";
+}
+
+interface MemoriasCanalApi {
+    canal: IdCanalEspecializado;
+    entradas: EntradaMemoriaCanal[];
+    archivos: ArchivoMemoriaRecibo[];
+    totalArchivos: number;
+    tamanoTotal: number;
+}
+
+function formatoTamano(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    const kb = bytes / 1024;
+    if (kb < 1024) return `${kb.toFixed(1)} KB`;
+    return `${(kb / 1024).toFixed(1)} MB`;
+}
+
+function FilaMemoria({ archivo, onAbrir }: { archivo: ArchivoMemoriaRecibo; onAbrir: () => void }) {
+    const fecha = new Date(archivo.actualizado);
+    const hace = Math.floor((Date.now() - fecha.getTime()) / (1000 * 60 * 60 * 24));
+    return (
+        <button
+            type="button"
+            onClick={onAbrir}
+            className="flex w-full cursor-pointer items-start gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-left text-xs hover:bg-white/[0.05] text-white/85"
+        >
+            <div className="min-w-0 flex-1">
+                <span className="font-medium text-white/90">{archivo.titulo || archivo.ruta}</span>
+                <p className="text-[10px] text-white/45 font-mono">{archivo.ruta}</p>
+            </div>
+            <span className="shrink-0 text-[10px] text-white/40">{formatoTamano(archivo.tamano)}</span>
+        </button>
+    );
+}
+
+function SeccionMemoriasCanal({ canal }: { canal: IdCanalEspecializado }) {
+    const [memorias, setMemorias] = useState<MemoriasCanalApi | null>(null);
+    const [cargandoMemorias, setCargandoMemorias] = useState(false);
+
+    useEffect(() => {
+        const cargar = async () => {
+            setCargandoMemorias(true);
+            try {
+                const r = await fetch(`/api/mando/memorias-canal?canal=${encodeURIComponent(canal)}`, {
+                    cache: "no-store",
+                });
+                if (r.ok) {
+                    setMemorias((await r.json()) as MemoriasCanalApi);
+                }
+            } catch {
+                // Ignore errors silently
+            } finally {
+                setCargandoMemorias(false);
+            }
+        };
+        void cargar();
+    }, [canal]);
+
+    if (cargandoMemorias || !memorias) return null;
+
+    const tieneArchivos = memorias.archivos.length > 0;
+    if (!tieneArchivos) return null;
+
+    return (
+        <section className="mt-3 rounded-lg border border-white/10 bg-black/30 p-2.5">
+            <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/50">
+                <Layers className="h-3.5 w-3.5" />
+                Memorias por prioridad
+            </h4>
+            {memorias.entradas.map((entrada) => (
+                entrada.archivos.length > 0 ? (
+                    <div key={entrada.nivel} className="mb-2">
+                        <div className="flex items-center gap-2 mb-1">
+                            <span className="text-[10px] font-medium uppercase tracking-wider text-white/60">
+                                {RUTAS_NIVEL[entrada.nivel]}
+                            </span>
+                            <span className="text-[10px] text-white/40">({entrada.total})</span>
+                        </div>
+                        <div className="space-y-0.5">
+                            {entrada.archivos.map((a) => (
+                                <FilaMemoria
+                                    key={a.ruta}
+                                    archivo={a}
+                                    onAbrir={() => {
+                                        // Future: abrir archivo en visor
+                                    }}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                ) : null
+            ))}
+        </section>
+    );
 }
 
 function claseAcento(tono: PerfilCanalEspecializado["tono"]): string {
@@ -432,6 +532,8 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     {enviando ? "Enviando…" : "Enviar"}
                 </button>
             </form>
+
+            <SeccionMemoriasCanal canal={canal} />
         </div>
     );
 }

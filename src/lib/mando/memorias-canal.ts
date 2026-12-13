@@ -130,7 +130,11 @@ export function agruparPorNivelYPrioridad(archivos: ArchivoConRuta[]): EntradaMe
 
 export function filtrarPorCanal(archivos: ArchivoConRuta[], canal: IdCanal): ArchivoConRuta[] {
     if (canal === "principal") return archivos;
-    return archivos.filter((a) => a.ruta.includes(`/mando/${canal}/`) || a.ruta.includes(`/canales/${canal}`));
+    return archivos.filter((a) =>
+        a.ruta.includes(`/mando/${canal}/`) ||
+        a.ruta.includes(`/canales/${canal}`) ||
+        a.ruta.includes(`starseed_memory_root/${canal}/`)
+    );
 }
 
 export function esRutaSegura(ruta: string): boolean {
