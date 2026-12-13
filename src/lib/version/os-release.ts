@@ -3,16 +3,16 @@
 // Cualquier medio que muestre la versión debe leer de aquí y jamás escribir
 // su propia fecha (ver el test medios-version-coherentes y el checkpoint).
 
-export const OS_VERSION = "2026.11.06";
+export const OS_VERSION = "2026.12.13";
 
-export const OS_FECHA = "2026-11-06";
+export const OS_FECHA = "2026-12-13";
 
 export type CanalRelease = "alpha" | "beta" | "estable";
 
 export const OS_CANAL: CanalRelease = "alpha";
 
 export const OS_NOTAS =
-  "StarSeed OS 0.5.0: las rechazadas por una regla de política fija se cierran como descartadas, las preferencias de «Medio de transmisión» viajan con la cuenta, la basura de Astraura se descarta antes de pedir decisión a Alex, cada servidor del registro muestra su neurona vinculada, el estado del servidor local de la app nativa se ve en Ajustes › Neurona y en las señales del medio y panel del vínculo entre neuronas y clave de faro de la cuenta a la app nativa.";
+  "StarSeed OS 0.6.0: multiverso-1125, capacidad-1002, direccion-1205b, nfc-1126, nombre-maggasukha-1125 y almacenes-cerebros-1125.";
 
 /**
  * Versión del PAQUETE NATIVO (Tauri 2, proyecto `native/`): el shell de
@@ -21,7 +21,7 @@ export const OS_NOTAS =
  * `package.json` en cada release nativa — los cuatro sitios deben coincidir
  * (ver native/README.md §11 «Cómo publicar una release»).
  */
-export const NATIVE_VERSION = "0.5.0";
+export const NATIVE_VERSION = "0.6.0";
 
 /** Etiqueta de tag/Release de GitHub para el paquete nativo (`v<NATIVE_VERSION>`). */
 export const NATIVE_TAG = `v${NATIVE_VERSION}`;
