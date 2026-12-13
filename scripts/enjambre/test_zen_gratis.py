@@ -22,7 +22,7 @@ class ZenGratis(unittest.TestCase):
         r = enjambre.con_zen(["google/a", "opencode/big-pickle", "nvidia/b"], True)
         self.assertEqual(r[0], "google/a")
         self.assertEqual(r.count("opencode/big-pickle"), 1)
-        self.assertEqual(r[1], "opencode/glm-5.3-flash-free")
+        self.assertEqual(r[1], "opencode/deepseek-v4.1-flash-free")
         self.assertEqual(r[-1], "nvidia/b")
 
     def test_solo_gratuitos(self):

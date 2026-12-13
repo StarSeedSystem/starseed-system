@@ -377,16 +377,24 @@ MODELOS = [
 ]
 
 # (2026-10-21) OpenCode Zen: modelos GRATIS del propio opencode (Maggasukha cargó su clave con
-# `opencode auth login`). Verificados con una EDICIÓN REAL en la Mac (metagenesis.md de 70 KB leído con
-# la herramienta y un archivo nuevo con el dato exacto): glm-5.3-flash-free 39 s,
-# deepseek-v4.1-flash-free 30 s, minimax-m3.1-flash-free 61 s y big-pickle 128 s. Solo los gratuitos
-# («-free» y big-pickle): los demás modelos de Zen (claude-*, gpt-*, gemini-*…) son de pago y NUNCA
-# entran aquí. Y solo donde hay clave de Zen: sin ella opencode falla y la tarea gastaría el intento.
+# `opencode auth login`). Solo los gratuitos («-free» y big-pickle): los demás modelos de Zen
+# (claude-*, gpt-*, gemini-*) son de pago y NUNCA entran aquí. Y solo donde hay clave de Zen: sin
+# ella opencode falla y la tarea gastaría el intento.
+#
+# (2026-12-12, HERMES-ZEN-1212) glm-5.3-flash-free y minimax-m3.1-flash-free SE RETIRARON: opencode
+# ya no los tiene en su catálogo y contestan «Model not found: opencode/…» al instante. Como la lista
+# es estática, cada tarea que llegaba a Zen gastaba 2 intentos y ~2-3 min en ellos antes de llegar a
+# uno vivo (medido en vivo el 12-12: «ProviderModelNotFoundError» en el log de DIR1212N). La lista se
+# comprobó contra el catálogo REAL de la máquina (`opencode models`): de los 4 antiguos solo siguen
+# vivos deepseek-v4.1-flash-free y big-pickle; se añaden los gratuitos que sí lista hoy el catálogo
+# (nemotron-3.5-lightning-free es el verificado en starseed_memory_root/metodologia-ia.md).
+# Para volver a comprobar: `opencode models | grep '^opencode/' | grep -E 'free|big-pickle'`.
 MODELOS_ZEN_GRATIS = [
-    "opencode/glm-5.3-flash-free",
     "opencode/deepseek-v4.1-flash-free",
-    "opencode/minimax-m3.1-flash-free",
+    "opencode/nemotron-3.5-lightning-free",
     "opencode/big-pickle",
+    "opencode/flint-v1.1-free",
+    "opencode/muse-ember-1.1-free",
 ]
 
 
