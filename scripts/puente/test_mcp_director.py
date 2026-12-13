@@ -177,6 +177,7 @@ class PruebasAtender(unittest.TestCase):
             tipo="mensaje",
             canal="mando",
             canales=["ide"],
+            canales_explicitos=True,
         )
         self.assertIn(
             "Mensaje para ide", self._call("director_bandeja", {"canal": "ide"})

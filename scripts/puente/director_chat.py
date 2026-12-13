@@ -196,9 +196,9 @@ _TOPE_AVISOS_REPETIDOS = 300
 
 
 def _es_automatico_sin_entrega(rol, tipo):
-    """Lo que publica el sistema solo (rol «sistema», o un aviso de director/agente) no se entrega a
-    ningún canal: solo el mensaje de una persona gasta llamadas a Hermes/Claude."""
-    return rol == "sistema" or (rol in ("director", "agente") and tipo == "aviso")
+    """Lo que publica el sistema (rol «sistema», «director», «agente») no se entrega a
+    ningún canal: solo el mensaje de una persona (rol «alex») gasta llamadas a Hermes/Claude."""
+    return rol != "alex"
 
 
 def _es_aviso_automatico(rol, tipo):

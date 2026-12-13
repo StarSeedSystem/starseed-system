@@ -53,7 +53,9 @@ class PruebasConCarpeta(unittest.TestCase):
     def test_publicar_y_leer(self):
         m = dc.publicar(
             "hola **equipo**",
-            de="claude-cowork",
+            de="alex",
+            rol="alex",
+            tipo="mensaje",
             canales=["claude-cowork"],
             raiz=self.raiz,
         )
@@ -78,9 +80,9 @@ class PruebasConCarpeta(unittest.TestCase):
 
     def test_bandeja_y_entrega_respondida(self):
         m1 = dc.publicar(
-            "primero", de="hermes", canales=["antigravity"], raiz=self.raiz
+            "primero", de="alex", rol="alex", tipo="mensaje", canales=["antigravity"], raiz=self.raiz
         )
-        dc.publicar("segundo", de="hermes", canales=["antigravity"], raiz=self.raiz)
+        dc.publicar("segundo", de="alex", rol="alex", tipo="mensaje", canales=["antigravity"], raiz=self.raiz)
         pendientes = dc.bandeja("antigravity", raiz=self.raiz)
         self.assertEqual(len(pendientes), 2)
         dc.entrega(m1["id"], "antigravity", "respondido", raiz=self.raiz)
