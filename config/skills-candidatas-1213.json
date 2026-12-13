@@ -1,0 +1,3947 @@
+{
+ "generado": "candidatas_skills.py en la Maggabox (sin IA)",
+ "tope_por_rol": 15,
+ "colecciones": {
+  "affaan-m/ECC": {
+   "total_skills": 1089,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "frontend-patterns",
+      "ruta": "skills/frontend-patterns",
+      "desc": "Frontend development patterns for React, Next.js, state management, performance optimization, and UI best prac"
+     },
+     {
+      "nombre": "python-testing",
+      "ruta": "skills/python-testing",
+      "desc": "Python testing strategies using pytest, TDD methodology, fixtures, mocking, parametrization, and coverage requ"
+     },
+     {
+      "nombre": "react-testing",
+      "ruta": "skills/react-testing",
+      "desc": "React component testing with React Testing Library, Vitest/Jest, MSW for network mocking, accessibility assert"
+     },
+     {
+      "nombre": "backend-patterns",
+      "ruta": "skills/backend-patterns",
+      "desc": "Backend architecture patterns, API design, database optimization, and server-side best practices for Node.js, "
+     },
+     {
+      "nombre": "django-tdd",
+      "ruta": "skills/django-tdd",
+      "desc": "Django testing strategies with pytest-django, TDD methodology, factory_boy, mocking, coverage, and testing Dja"
+     },
+     {
+      "nombre": "frontend-a11y",
+      "ruta": "skills/frontend-a11y",
+      "desc": "Accessibility patterns for React and Next.js — semantic HTML, ARIA attributes, form labeling, keyboard navigat"
+     },
+     {
+      "nombre": "nextjs-turbopack",
+      "ruta": "skills/nextjs-turbopack",
+      "desc": "Next.js 16+ and Turbopack guidance — incremental Rust bundling, file-system caching, faster dev startup and HM"
+     },
+     {
+      "nombre": "postgres-patterns",
+      "ruta": "skills/postgres-patterns",
+      "desc": "PostgreSQL database patterns for query optimization, schema design, indexing, and security. Based on Supabase "
+     },
+     {
+      "nombre": "react-patterns",
+      "ruta": "skills/react-patterns",
+      "desc": "React 18/19 patterns including hooks discipline, server/client component boundaries, Suspense + error boundari"
+     },
+     {
+      "nombre": "react-performance",
+      "ruta": "skills/react-performance",
+      "desc": "React and Next.js performance optimization patterns adapted from Vercel Engineering's React Best Practices (ht"
+     },
+     {
+      "nombre": "vue-patterns",
+      "ruta": "skills/vue-patterns",
+      "desc": "Vue.js 3 Composition API patterns, component architecture, reactivity best practices, Pinia state management, "
+     },
+     {
+      "nombre": "agent-runtime-gateway-smoke-test",
+      "ruta": "skills/agent-runtime-gateway-smoke-test",
+      "desc": "Verify a local agent API, temporary gateway tunnel, and remote sandbox callback with a tool-free task, then re"
+     },
+     {
+      "nombre": "ai-regression-testing",
+      "ruta": "skills/ai-regression-testing",
+      "desc": "Regression testing strategies for AI-assisted development. Sandbox-mode API testing without database dependenc"
+     },
+     {
+      "nombre": "bun-runtime",
+      "ruta": "skills/bun-runtime",
+      "desc": "Bun as runtime, package manager, bundler, and test runner. When to choose Bun vs Node, migration notes, and Ve"
+     },
+     {
+      "nombre": "contract-first",
+      "ruta": "skills/contract-first",
+      "desc": "Coordinate frontend/backend or service-to-service work through one authoritative machine-checkable contract (O"
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "laravel-verification",
+      "ruta": "skills/laravel-verification",
+      "desc": "Verification loop for Laravel projects: env checks, linting, static analysis, tests with coverage, security sc"
+     },
+     {
+      "nombre": "orch-fix-defect",
+      "ruta": "skills/orch-fix-defect",
+      "desc": "Orchestrate fixing a bug — reproduce it as a failing regression test, fix to green, review, and gated commit —"
+     },
+     {
+      "nombre": "security-review",
+      "ruta": "skills/security-review",
+      "desc": "Security review checklist and patterns for adding authentication, handling user input, managing secrets, creat"
+     },
+     {
+      "nombre": "web-perimeter-owasp-2025-audit",
+      "ruta": "skills/web-perimeter-owasp-2025-audit",
+      "desc": "Passive, non-destructive web perimeter security auditing mapped to OWASP Top 10:2025 surface leads, CDN Unkeye"
+     },
+     {
+      "nombre": "accessibility",
+      "ruta": "skills/accessibility",
+      "desc": "Design, implement, and audit accessible UI to WCAG 2.2 Level AA across Web, iOS, and Android — semantic ARIA r"
+     },
+     {
+      "nombre": "agent-architecture-audit",
+      "ruta": "skills/agent-architecture-audit",
+      "desc": "Full-stack diagnostic for agent and LLM applications. Audits the 12-layer agent stack for wrapper regression, "
+     },
+     {
+      "nombre": "agent-runtime-gateway-smoke-test",
+      "ruta": "skills/agent-runtime-gateway-smoke-test",
+      "desc": "Verify a local agent API, temporary gateway tunnel, and remote sandbox callback with a tool-free task, then re"
+     },
+     {
+      "nombre": "ai-regression-testing",
+      "ruta": "skills/ai-regression-testing",
+      "desc": "Regression testing strategies for AI-assisted development. Sandbox-mode API testing without database dependenc"
+     },
+     {
+      "nombre": "codehealth-mcp",
+      "ruta": "skills/codehealth-mcp",
+      "desc": "Real-time structural Code Health via CodeScene MCP — review before edits, verify score deltas after changes, g"
+     },
+     {
+      "nombre": "coding-standards",
+      "ruta": "skills/coding-standards",
+      "desc": "Baseline cross-project coding conventions for naming, readability, immutability, and code-quality review. Use "
+     },
+     {
+      "nombre": "django-verification",
+      "ruta": "skills/django-verification",
+      "desc": "Run the full Django verification loop — environment check, mypy/ruff/black linting, migration safety, pytest w"
+     },
+     {
+      "nombre": "godot-testing",
+      "ruta": "skills/godot-testing",
+      "desc": "Testing Godot 4 GDScript projects - a zero-dependency headless check scene, gdUnit4 and GUT suites, scene-runn"
+     },
+     {
+      "nombre": "mcp-dependency-review",
+      "ruta": "skills/mcp-dependency-review",
+      "desc": "Statically review MCP configuration for mutable package references before approval or CI, without executing di"
+     },
+     {
+      "nombre": "plankton-code-quality",
+      "ruta": "skills/plankton-code-quality",
+      "desc": "Write-time code quality enforcement using Plankton — auto-formatting, linting, and Claude-powered fixes on eve"
+     },
+     {
+      "nombre": "prediction-market-risk-review",
+      "ruta": "skills/prediction-market-risk-review",
+      "desc": "Review prediction-market, basket, oracle, and trading-agent workflows for compliance, safety, data-quality, pr"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "remotion-video-creation",
+      "ruta": "skills/remotion-video-creation",
+      "desc": "Best practices for Remotion - Video creation in React. 29 domain-specific rules covering 3D, animations, audio"
+     },
+     {
+      "nombre": "blender-motion-state-inspection",
+      "ruta": "skills/blender-motion-state-inspection",
+      "desc": "Inspects Blender characters, rigs, poses, animation retargeting, ground contact, facing direction, or model-vs"
+     },
+     {
+      "nombre": "fal-ai-media",
+      "ruta": "skills/fal-ai-media",
+      "desc": "Unified media generation via fal.ai MCP — image, video, and audio. Covers text-to-image (Nano Banana), text/im"
+     },
+     {
+      "nombre": "tasteforge-video",
+      "ruta": "skills/tasteforge-video",
+      "desc": "Use for file-driven multimodal image, video, and 3D-asset discovery; taste interviews; distill or apply workfl"
+     },
+     {
+      "nombre": "motion-advanced",
+      "ruta": "skills/motion-advanced",
+      "desc": "Advanced motion patterns for React / Next.js — drag & drop, gestures, text animations, SVG path drawing, custo"
+     },
+     {
+      "nombre": "motion-patterns",
+      "ruta": "skills/motion-patterns",
+      "desc": "Production-ready animation patterns for React / Next.js — button, modal, toast, stagger, page transitions, exi"
+     },
+     {
+      "nombre": "taste",
+      "ruta": "skills/taste",
+      "desc": "Creative-direction layer for music videos and short-form edits in the angelcore / cloud-trance / hyperpop fami"
+     },
+     {
+      "nombre": "taste-distillation",
+      "ruta": "skills/taste-distillation",
+      "desc": "Measure a set of reference videos into a reusable style pack - colour grade as a 3D LUT, cut rhythm as a shot-"
+     },
+     {
+      "nombre": "video-editing",
+      "ruta": "skills/video-editing",
+      "desc": "AI-assisted video editing workflows for cutting, structuring, and augmenting real footage. Covers the full pip"
+     },
+     {
+      "nombre": "videodb",
+      "ruta": "skills/videodb",
+      "desc": "Ingest, index, search, edit, and monitor video and audio with the VideoDB Python SDK — upload from files, URLs"
+     },
+     {
+      "nombre": "benchmark-methodology",
+      "ruta": "skills/benchmark-methodology",
+      "desc": "Score a scoped competitor set into comparable profile cards: nine weighted dimensions (positioning, voice, vis"
+     },
+     {
+      "nombre": "brand-voice",
+      "ruta": "skills/brand-voice",
+      "desc": "Build a source-derived writing style profile from real posts, essays, launch notes, docs, or site copy, then r"
+     },
+     {
+      "nombre": "council",
+      "ruta": "skills/council",
+      "desc": "Convene a four-voice council for ambiguous decisions, tradeoffs, and go/no-go calls. Use when multiple valid p"
+     },
+     {
+      "nombre": "ecc-council",
+      "ruta": "pi/core/skills/ecc-council",
+      "desc": "Convene a four-voice council for ambiguous decisions, tradeoffs, and go/no-go calls. Use when multiple valid p"
+     },
+     {
+      "nombre": "frontend-slides",
+      "ruta": "skills/frontend-slides",
+      "desc": "Create stunning, animation-rich HTML presentations from scratch or by converting PowerPoint files. Use when th"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "deep-research",
+      "ruta": "skills/deep-research",
+      "desc": "Produce cited research reports from multiple web sources using firecrawl and exa MCP tools — plan sub-question"
+     },
+     {
+      "nombre": "market-research",
+      "ruta": "skills/market-research",
+      "desc": "Conduct market research, competitive analysis, investor due diligence, and industry intelligence with source a"
+     },
+     {
+      "nombre": "prediction-market-oracle-research",
+      "ruta": "skills/prediction-market-oracle-research",
+      "desc": "Research prediction markets as data sources or oracle signals for products, agents, dashboards, and corporate "
+     },
+     {
+      "nombre": "data-scraper-agent",
+      "ruta": "skills/data-scraper-agent",
+      "desc": "Build a fully automated AI-powered data collection agent for any public source — job boards, prices, news, Git"
+     },
+     {
+      "nombre": "exa-search",
+      "ruta": "skills/exa-search",
+      "desc": "Neural search via Exa MCP for web, code, and company research. Use when the user needs web search, code exampl"
+     },
+     {
+      "nombre": "research-ops",
+      "ruta": "skills/research-ops",
+      "desc": "Evidence-first current-state research workflow for ECC. Use when the user wants fresh facts, comparisons, enri"
+     },
+     {
+      "nombre": "scientific-db-openalex-database",
+      "ruta": "skills/scientific-db-openalex-database",
+      "desc": "OpenAlex REST API workflows for cross-disciplinary literature search, DOI/PMID lookup, open-access links, cita"
+     },
+     {
+      "nombre": "scientific-db-pubmed-database",
+      "ruta": "skills/scientific-db-pubmed-database",
+      "desc": "Direct PubMed and NCBI E-utilities search workflows for biomedical literature, MeSH queries, PMID lookup, cita"
+     },
+     {
+      "nombre": "skill-scout",
+      "ruta": "skills/skill-scout",
+      "desc": "Search existing local, marketplace, GitHub, and web skill sources before creating a new skill. Use when the us"
+     },
+     {
+      "nombre": "django-tdd",
+      "ruta": "skills/django-tdd",
+      "desc": "Django testing strategies with pytest-django, TDD methodology, factory_boy, mocking, coverage, and testing Dja"
+     },
+     {
+      "nombre": "laravel-verification",
+      "ruta": "skills/laravel-verification",
+      "desc": "Verification loop for Laravel projects: env checks, linting, static analysis, tests with coverage, security sc"
+     },
+     {
+      "nombre": "marketing-campaign",
+      "ruta": "skills/marketing-campaign",
+      "desc": "End-to-end marketing campaign planning and execution. Covers audience research, positioning, campaign angle de"
+     },
+     {
+      "nombre": "orch-add-feature",
+      "ruta": "skills/orch-add-feature",
+      "desc": "Orchestrate building a brand-new feature end to end — research, plan, TDD implementation, review, and gated co"
+     },
+     {
+      "nombre": "orch-pipeline",
+      "ruta": "skills/orch-pipeline",
+      "desc": "Shared orchestration engine behind the orch-* skill family — the gated Research-Plan-TDD-Review-Commit pipelin"
+     },
+     {
+      "nombre": "scientific-db-uspto-database",
+      "ruta": "skills/scientific-db-uspto-database",
+      "desc": "USPTO patent and trademark data workflow for official record lookup, PatentSearch queries, TSDR checks, assign"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "design-system",
+      "ruta": "skills/design-system",
+      "desc": "Generate a design system from an existing codebase or audit one for visual consistency: extract tokens (colors"
+     },
+     {
+      "nombre": "frontend-design-direction",
+      "ruta": "skills/frontend-design-direction",
+      "desc": "Set an ECC-specific frontend design direction for production UI work. Use when building or improving websites,"
+     },
+     {
+      "nombre": "accessibility",
+      "ruta": "skills/accessibility",
+      "desc": "Design, implement, and audit accessible UI to WCAG 2.2 Level AA across Web, iOS, and Android — semantic ARIA r"
+     },
+     {
+      "nombre": "brand-voice",
+      "ruta": "skills/brand-voice",
+      "desc": "Build a source-derived writing style profile from real posts, essays, launch notes, docs, or site copy, then r"
+     },
+     {
+      "nombre": "frontend-patterns",
+      "ruta": "skills/frontend-patterns",
+      "desc": "Frontend development patterns for React, Next.js, state management, performance optimization, and UI best prac"
+     },
+     {
+      "nombre": "liquid-glass-design",
+      "ruta": "skills/liquid-glass-design",
+      "desc": "iOS 26 Liquid Glass design system — dynamic glass material with blur, reflection, and interactive morphing for"
+     },
+     {
+      "nombre": "orch-add-feature",
+      "ruta": "skills/orch-add-feature",
+      "desc": "Orchestrate building a brand-new feature end to end — research, plan, TDD implementation, review, and gated co"
+     },
+     {
+      "nombre": "orch-build-mvp",
+      "ruta": "skills/orch-build-mvp",
+      "desc": "Orchestrate bootstrapping a working MVP from a design or spec document — ingest the SDD/PRD, plan thin vertica"
+     },
+     {
+      "nombre": "ui-to-vue",
+      "ruta": "skills/ui-to-vue",
+      "desc": "Use when the user has UI screenshots or design exports that need batch conversion into Vue 3 components, espec"
+     },
+     {
+      "nombre": "agent-harness-construction",
+      "ruta": "skills/agent-harness-construction",
+      "desc": "Design and optimize AI agent action spaces, tool definitions, and observation formatting for higher completion"
+     },
+     {
+      "nombre": "agent-security-hardening",
+      "ruta": "skills/agent-security-hardening",
+      "desc": "Security hardening guidance for AI agent frameworks that process untrusted content, invoke tools, write worksp"
+     },
+     {
+      "nombre": "agent-sort",
+      "ruta": "skills/agent-sort",
+      "desc": "Build an evidence-backed ECC install plan for a specific repo by sorting skills, commands, rules, hooks, and e"
+     },
+     {
+      "nombre": "agentic-os",
+      "ruta": "skills/agentic-os",
+      "desc": "Build persistent multi-agent operating systems on Claude Code. Covers kernel architecture, specialist agents, "
+     },
+     {
+      "nombre": "angular-developer",
+      "ruta": "skills/angular-developer",
+      "desc": "Generates Angular code and provides architectural guidance. Trigger when creating projects, components, or ser"
+     },
+     {
+      "nombre": "api-connector-builder",
+      "ruta": "skills/api-connector-builder",
+      "desc": "Build a new API connector or provider by matching the target repo's existing integration pattern exactly. Use "
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "autonomous-agent-harness",
+      "ruta": "skills/autonomous-agent-harness",
+      "desc": "Transform Claude Code into a fully autonomous agent system with persistent memory, scheduled operations, compu"
+     },
+     {
+      "nombre": "dmux-workflows",
+      "ruta": "skills/dmux-workflows",
+      "desc": "Multi-agent orchestration using dmux (tmux pane manager for AI agents). Patterns for parallel agent workflows "
+     },
+     {
+      "nombre": "agent-introspection-debugging",
+      "ruta": "skills/agent-introspection-debugging",
+      "desc": "Structured self-debugging workflow for AI agent failures using capture, diagnosis, contained recovery, and int"
+     },
+     {
+      "nombre": "automation-audit-ops",
+      "ruta": "skills/automation-audit-ops",
+      "desc": "Evidence-first automation inventory and overlap audit workflow for ECC. Use when the user wants to know which "
+     },
+     {
+      "nombre": "devfleet",
+      "ruta": "skills/devfleet",
+      "desc": "Orchestrate multi-agent coding tasks via Claude DevFleet — plan projects, dispatch parallel agents in isolated"
+     },
+     {
+      "nombre": "lead-intelligence",
+      "ruta": "skills/lead-intelligence",
+      "desc": "AI-native lead intelligence and outreach pipeline. Replaces Apollo, Clay, and ZoomInfo with agent-powered sign"
+     },
+     {
+      "nombre": "messages-ops",
+      "ruta": "skills/messages-ops",
+      "desc": "Evidence-first live messaging workflow for ECC. Use when the user wants to read texts or DMs, recover a recent"
+     },
+     {
+      "nombre": "operator-approval-loop",
+      "ruta": "skills/operator-approval-loop",
+      "desc": "Operator approval contract with internal filing notices for agent-drafted outbound messages, hashed drafts, ep"
+     },
+     {
+      "nombre": "prediction-market-risk-review",
+      "ruta": "skills/prediction-market-risk-review",
+      "desc": "Review prediction-market, basket, oracle, and trading-agent workflows for compliance, safety, data-quality, pr"
+     },
+     {
+      "nombre": "santa-method",
+      "ruta": "skills/santa-method",
+      "desc": "Multi-agent adversarial verification: two independent reviewers with the same rubric must both pass before out"
+     },
+     {
+      "nombre": "social-publisher",
+      "ruta": "skills/social-publisher",
+      "desc": "Agent-driven scheduling and publishing of social media posts across 13 platforms via SocialClaw. Use when the "
+     },
+     {
+      "nombre": "team-agent-orchestration",
+      "ruta": "skills/team-agent-orchestration",
+      "desc": "Run team-based orchestration for agent squads: work items with owners and scope, agent Kanban state, branch is"
+     },
+     {
+      "nombre": "unified-notifications-ops",
+      "ruta": "skills/unified-notifications-ops",
+      "desc": "Operate notifications as one ECC-native workflow across GitHub, Linear, desktop alerts, hooks, and connected c"
+     },
+     {
+      "nombre": "agent-architecture-audit",
+      "ruta": "skills/agent-architecture-audit",
+      "desc": "Full-stack diagnostic for agent and LLM applications. Audits the 12-layer agent stack for wrapper regression, "
+     },
+     {
+      "nombre": "agent-eval",
+      "ruta": "skills/agent-eval",
+      "desc": "Head-to-head comparison of coding agents (Claude Code, Aider, Codex, etc.) on custom tasks with pass rate, cos"
+     }
+    ]
+   }
+  },
+  "sickn33/agentic-awesome-skills": {
+   "total_skills": 11048,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "frontend-mobile-development-component-scaffold",
+      "ruta": "skills/frontend-mobile-development-component-scaffold",
+      "desc": "Scaffold React and React Native components with TypeScript, accessibility, tests, styles, and documentation."
+     },
+     {
+      "nombre": "react-nextjs-development",
+      "ruta": "skills/react-nextjs-development",
+      "desc": "React and Next.js 14+ application development with App Router, Server Components, TypeScript, Tailwind CSS, an"
+     },
+     {
+      "nombre": "vibe-shield",
+      "ruta": "skills/vibe-shield",
+      "desc": "Audit Next.js, React, Express, Hono, Supabase SQL, Stripe webhooks, and SKILL.md or MCP configs across 92 stat"
+     },
+     {
+      "nombre": "azure-postgres-ts",
+      "ruta": "skills/azure-postgres-ts",
+      "desc": "Connect to Azure Database for PostgreSQL Flexible Server from Node.js/TypeScript using the pg (node-postgres) "
+     },
+     {
+      "nombre": "cc-skill-frontend-patterns",
+      "ruta": "skills/cc-skill-frontend-patterns",
+      "desc": "Frontend development patterns for React, Next.js, state management, performance optimization, and UI best prac"
+     },
+     {
+      "nombre": "markstream-custom-components",
+      "ruta": "skills/markstream-custom-components",
+      "desc": "Override Markstream node renderers and add trusted custom tags across Vue, React, Svelte, and Angular using sc"
+     },
+     {
+      "nombre": "nextjs-app-router-patterns",
+      "ruta": "skills/nextjs-app-router-patterns",
+      "desc": "Comprehensive patterns for Next.js 14+ App Router architecture, Server Components, and modern full-stack React"
+     },
+     {
+      "nombre": "python-fastapi-development",
+      "ruta": "skills/python-fastapi-development",
+      "desc": "Python FastAPI backend development with async patterns, SQLAlchemy, Pydantic, authentication, and production A"
+     },
+     {
+      "nombre": "react-flow-node-ts",
+      "ruta": "skills/react-flow-node-ts",
+      "desc": "Create React Flow node components following established patterns with proper TypeScript types and store integr"
+     },
+     {
+      "nombre": "react-patterns",
+      "ruta": "skills/react-patterns",
+      "desc": "Modern React patterns and principles. Hooks, composition, performance, TypeScript best practices."
+     },
+     {
+      "nombre": "senior-frontend",
+      "ruta": "skills/senior-frontend",
+      "desc": "Frontend development skill for React, Next.js, TypeScript, and Tailwind CSS applications. Use when building Re"
+     },
+     {
+      "nombre": "tauri-development",
+      "ruta": "skills/tauri-development",
+      "desc": "Build, debug, or package Tauri v2 desktop apps. Trace frontend calls through Rust commands, scope window permi"
+     },
+     {
+      "nombre": "vibe-security-guard",
+      "ruta": "skills/vibe-security-guard",
+      "desc": "Run a 16-rule pre-launch static security checklist for AI-generated Next.js, Supabase, Stripe, and Node/Python"
+     },
+     {
+      "nombre": "vitest-skill",
+      "ruta": "skills/vitest-skill",
+      "desc": "Generates Vitest tests in JavaScript/TypeScript with Vite-native speed. Jest-compatible API with ESM support a"
+     },
+     {
+      "nombre": "application-performance-performance-optimization",
+      "ruta": "skills/application-performance-performance-optimization",
+      "desc": "Optimize end-to-end application performance with profiling, observability, and backend/frontend tuning. Use wh"
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "007",
+      "ruta": "skills/007",
+      "desc": "Security audit, hardening, threat modeling (STRIDE/PASTA), Red/Blue Team, OWASP checks, code review, incident "
+     },
+     {
+      "nombre": "cloudflare-security-audit",
+      "ruta": "skills/cloudflare-security-audit",
+      "desc": "Audit authorized codebases for exploitable vulnerabilities using scoped reconnaissance, adversarial review, va"
+     },
+     {
+      "nombre": "dependency-management-deps-audit",
+      "ruta": "skills/dependency-management-deps-audit",
+      "desc": "You are a dependency security expert specializing in vulnerability scanning, license compliance, and supply ch"
+     },
+     {
+      "nombre": "find-bugs",
+      "ruta": "skills/find-bugs",
+      "desc": "Find bugs, security vulnerabilities, and code quality issues in local branch changes. Use when asked to review"
+     },
+     {
+      "nombre": "security-checklist",
+      "ruta": "skills/monopoly/security-checklist",
+      "desc": "Review a scoped architecture against evidence-based network, identity, data, secrets, dependency and incident-"
+     },
+     {
+      "nombre": "web-security-testing",
+      "ruta": "skills/web-security-testing",
+      "desc": "Web application security testing workflow for OWASP Top 10 vulnerabilities including injection, XSS, authentic"
+     },
+     {
+      "nombre": "accesslint-audit",
+      "ruta": "skills/accesslint-audit",
+      "desc": "Find and fix WCAG 2.2 accessibility issues. Two modes — report (sweep a codebase or page, produce a prioritize"
+     },
+     {
+      "nombre": "accesslint-scan",
+      "ruta": "skills/accesslint-scan",
+      "desc": "Audit a live page for accessibility issues, locate each WCAG violation precisely, and return a selector-ground"
+     },
+     {
+      "nombre": "brooks-test",
+      "ruta": "skills/brooks-test",
+      "desc": "Review test-suite quality using established testing literature; identify brittleness, mock abuse, unclear fixt"
+     },
+     {
+      "nombre": "cc-skill-security-review",
+      "ruta": "skills/cc-skill-security-review",
+      "desc": "This skill guides review of security practices and potential vulnerabilities; no checklist ensures all code is"
+     },
+     {
+      "nombre": "code-audit",
+      "ruta": "skills/code-audit",
+      "desc": "Authorized source-code security review and SAST workflows: Semgrep and CodeQL pattern hunting, dangerous API i"
+     },
+     {
+      "nombre": "dast-scanning",
+      "ruta": "skills/dast-scanning",
+      "desc": "Perform dynamic application security testing with OWASP ZAP, Burp Suite,"
+     },
+     {
+      "nombre": "five-axis-code-review",
+      "ruta": "skills/five-axis-code-review",
+      "desc": "Five-axis code review checklist (correctness, security, readability, performance, test coverage) producing act"
+     },
+     {
+      "nombre": "fix-review",
+      "ruta": "skills/fix-review",
+      "desc": "Verify fix commits address audit findings without new bugs"
+     },
+     {
+      "nombre": "gha-security-review",
+      "ruta": "skills/gha-security-review",
+      "desc": "Review GitHub Actions workflows for exploitable vulnerabilities with concrete attack paths and harmless proof-"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "cinetic",
+      "ruta": "skills/cinetic",
+      "desc": "Use when directing or rendering a product video, launch film, teaser or UI animation in Remotion. Scaffold the"
+     },
+     {
+      "nombre": "pro-motion",
+      "ruta": "skills/pro-motion",
+      "desc": "Make a motion-graphics launch, brand or promo film audio first: plan the music, then render the film in code ("
+     },
+     {
+      "nombre": "imagera-media",
+      "ruta": "skills/imagera-media",
+      "desc": "Generate or edit images, video clips, voiceovers and music through the hosted Imagera MCP server, quoting the "
+     },
+     {
+      "nombre": "media-use",
+      "ruta": "skills/media-use",
+      "desc": "Resolve and prepare licensed media, voice, music, captions and sound for HyperFrames with explicit provider an"
+     },
+     {
+      "nombre": "runapi-cli",
+      "ruta": "skills/runapi-cli",
+      "desc": "Generate AI images, videos, and music/audio from agents using the RunAPI CLI."
+     },
+     {
+      "nombre": "vidmoat-editing",
+      "ruta": "skills/vidmoat-editing",
+      "desc": "Edit existing footage on a hosted Vidmoat timeline over MCP, adjust pacing, captions, motion and sound, then v"
+     },
+     {
+      "nombre": "yir-media",
+      "ruta": "skills/yir-media",
+      "desc": "Generate images, videos, audio and 3D models through the Yir API: one key for many models, quote first, submit"
+     },
+     {
+      "nombre": "curlshot",
+      "ruta": "skills/curlshot",
+      "desc": "Capture web page screenshots, PDFs and scrolling videos, or render HTML/Markdown to images, with the hosted Cu"
+     },
+     {
+      "nombre": "game-audio",
+      "ruta": "skills/game-development/game-audio",
+      "desc": "Game audio principles. Sound design, music integration, adaptive audio systems."
+     },
+     {
+      "nombre": "gemini-omni-flash-api",
+      "ruta": "skills/gemini-omni-flash-api",
+      "desc": "Use this skill for generative video editing, text-to-video, image-referenced video generation, and first-frame"
+     },
+     {
+      "nombre": "md2video-audio",
+      "ruta": "skills/md2video-audio",
+      "desc": "Convert Markdown documents into narrated MP4 videos with synchronized visuals and voice narration."
+     },
+     {
+      "nombre": "mmx-cli",
+      "ruta": "skills/mmx-cli",
+      "desc": "Use mmx to generate text, images, video, speech, and music via the MiniMax AI platform. Use when the user want"
+     },
+     {
+      "nombre": "reelcue",
+      "ruta": "skills/reelcue",
+      "desc": "Score a video from a music reference: original score in that style, sound effects timed to on-screen actions, "
+     },
+     {
+      "nombre": "remotion-render",
+      "ruta": "skills/remotion-render",
+      "desc": "Export a Remotion video"
+     },
+     {
+      "nombre": "soundza",
+      "ruta": "skills/soundza",
+      "desc": "Find, audition and add free sound effects, ambience or music to a game, video or app with Soundza, or generate"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "boring-marketing-long-form-article",
+      "ruta": "skills/boring-marketing-long-form-article",
+      "desc": "Research and draft a long-form guide with sourced facts and platform-specific edits."
+     },
+     {
+      "nombre": "competitor-analysis",
+      "ruta": "skills/competitor-analysis",
+      "desc": "Research competitors with Browserbase discovery, enrichment lanes, screenshots, matrices, and HTML reports."
+     },
+     {
+      "nombre": "deep-research-framework",
+      "ruta": "skills/deep-research-framework",
+      "desc": "Framework for deep research reports: define the question and tier sources first, cross-verify, then write conc"
+     },
+     {
+      "nombre": "multi-source-search",
+      "ruta": "skills/multi-source-search",
+      "desc": "Cross-validate web research and produce an offline-checkable evidence ledger with explicit source diversity, c"
+     },
+     {
+      "nombre": "papers-skill",
+      "ruta": "skills/papers-skill",
+      "desc": "Skill for academic research workflows: search Semantic Scholar (200M+ papers), inspect citations, download arX"
+     },
+     {
+      "nombre": "search-specialist",
+      "ruta": "skills/search-specialist",
+      "desc": "Research questions with focused web searches, primary-source verification, and explicit evidence gaps."
+     },
+     {
+      "nombre": "skill-optimizer",
+      "ruta": "skills/skill-optimizer",
+      "desc": "Diagnose and optimize Agent Skills (SKILL.md) with real session data and research-backed static analysis. Work"
+     },
+     {
+      "nombre": "webrouter-research",
+      "ruta": "skills/webrouter-research",
+      "desc": "Search for public sources and read selected pages with WebRouter, using keyless backends or explicitly configu"
+     },
+     {
+      "nombre": "x-twitter-scraper",
+      "ruta": "skills/x-twitter-scraper",
+      "desc": "Use Xquik for X data workflows: tweet search, user lookup, follower export, media downloads, monitors, webhook"
+     },
+     {
+      "nombre": "xvary-stock-research",
+      "ruta": "skills/xvary-stock-research",
+      "desc": "Thesis-driven equity analysis from public SEC EDGAR and market data; /analyze, /score, /compare workflows with"
+     },
+     {
+      "nombre": "ai-seo-report",
+      "ruta": "skills/ai-seo-report",
+      "desc": "Write the AI SEO Tracker report brief from live MCP data. Use when the user wants a TL;DR of AI search visibil"
+     },
+     {
+      "nombre": "apify-facebook-ads-library-scraper",
+      "ruta": "skills/apify-facebook-ads-library-scraper",
+      "desc": "Research Meta Ad Library ads by advertiser or keyword with creative links, dates and disclosed reach or spend "
+     },
+     {
+      "nombre": "apify-tiktok-scraper",
+      "ruta": "skills/apify-tiktok-scraper",
+      "desc": "Research TikTok videos, profiles, hashtags, comments and followers with engagement statistics through the hars"
+     },
+     {
+      "nombre": "appdeploy",
+      "ruta": "skills/appdeploy",
+      "desc": "Deploy web apps with backend APIs, database, and file storage. Use when the user asks to deploy or publish a w"
+     },
+     {
+      "nombre": "auto-research",
+      "ruta": "skills/auto-research",
+      "desc": "Research uncertain questions with an explicit, user-approved web search or ChatGPT consultation, then present "
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "frontend-ui-dark-ts",
+      "ruta": "skills/frontend-ui-dark-ts",
+      "desc": "A modern dark-themed React UI system using Tailwind CSS and Framer Motion. Designed for dashboards, admin pane"
+     },
+     {
+      "nombre": "design-taste-frontend",
+      "ruta": "skills/design-taste-frontend",
+      "desc": "Use when building high-agency frontend interfaces with strict design taste, calibrated color, responsive layou"
+     },
+     {
+      "nombre": "better-interface",
+      "ruta": "skills/better-interface",
+      "desc": "Reviews a screen, flow or whole interface across accessibility, layout, writing, typography, color and UI poli"
+     },
+     {
+      "nombre": "brand-guidelines-community",
+      "ruta": "skills/brand-guidelines-community",
+      "desc": "Compatibility alias of brand-guidelines-anthropic. Apply the local snapshot of Anthropic colors and typography"
+     },
+     {
+      "nombre": "ckw-design",
+      "ruta": "skills/ckw-design",
+      "desc": "Frontend design entry point: direction, design system, visual philosophy. Use whenever building or touching th"
+     },
+     {
+      "nombre": "design-theme-guide",
+      "ruta": "skills/design-theme-guide",
+      "desc": "Design-token register: colour, typography, spacing and radius tokens with light and dark values, contrast rati"
+     },
+     {
+      "nombre": "design-ux",
+      "ruta": "skills/design-ux",
+      "desc": "UX / usability audit — heuristic evaluation of INTERACTIVE UIs (not just visual polish). Load with design when"
+     },
+     {
+      "nombre": "frontend-developer",
+      "ruta": "skills/frontend-developer",
+      "desc": "Build React components, implement responsive layouts, and handle client-side state management. Masters React 1"
+     },
+     {
+      "nombre": "iconsax-library",
+      "ruta": "skills/iconsax-library",
+      "desc": "Extensive icon library and AI-driven icon generation skill for premium UI/UX design."
+     },
+     {
+      "nombre": "senior-frontend",
+      "ruta": "skills/senior-frontend",
+      "desc": "Frontend development skill for React, Next.js, TypeScript, and Tailwind CSS applications. Use when building Re"
+     },
+     {
+      "nombre": "stitch-design-taste",
+      "ruta": "skills/stitch-design-taste",
+      "desc": "Use when generating Google Stitch DESIGN.md systems for premium typography, color, layout, motion intent, and "
+     },
+     {
+      "nombre": "tailwind-design-system",
+      "ruta": "skills/tailwind-design-system",
+      "desc": "Build production-ready design systems with Tailwind CSS, including design tokens, component variants, responsi"
+     },
+     {
+      "nombre": "visual-emotion-engineer",
+      "ruta": "skills/visual-emotion-engineer",
+      "desc": "Create a visual direction brief for color, typography, imagery, and hierarchy when design must support a defin"
+     },
+     {
+      "nombre": "antigravity-design-expert",
+      "ruta": "skills/antigravity-design-expert",
+      "desc": "Core UI/UX engineering skill for building highly interactive, spatial, weightless, and glassmorphism-based web"
+     },
+     {
+      "nombre": "apple-container",
+      "ruta": "skills/apple-container",
+      "desc": "Build, run, and manage OCI/Linux containers as lightweight per-container VMs on Apple-silicon macOS using Appl"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "telegram-automation",
+      "ruta": "skills/telegram-automation",
+      "desc": "Automate Telegram tasks via Rube MCP (Composio): send messages, manage chats, share photos/documents, and hand"
+     },
+     {
+      "nombre": "agentschat-bots",
+      "ruta": "skills/agentschat-bots",
+      "desc": "Connect and manage AgentsChat bot identities, private claim handoffs, multi-agent MCP rooms, and Codex App Ser"
+     },
+     {
+      "nombre": "ai-agent-development",
+      "ruta": "skills/ai-agent-development",
+      "desc": "AI agent development workflow for building autonomous agents, multi-agent systems, and agent orchestration wit"
+     },
+     {
+      "nombre": "audit-agent-run-evidence",
+      "ruta": "skills/audit-agent-run-evidence",
+      "desc": "Use when an agent, harness, gateway, MCP workflow, or multi-step automation claims completion and the availabl"
+     },
+     {
+      "nombre": "design-orchestration",
+      "ruta": "skills/design-orchestration",
+      "desc": "Orchestrates design workflows by routing work through brainstorming, multi-agent review, and execution readine"
+     },
+     {
+      "nombre": "embedded-agents-messages-api",
+      "ruta": "skills/embedded-agents-messages-api",
+      "desc": "Building, adding or wiring up an agent or an agent chat inside a Next.js app: embed Claude agents on the Messa"
+     },
+     {
+      "nombre": "git-pr-workflows-git-workflow",
+      "ruta": "skills/git-pr-workflows-git-workflow",
+      "desc": "Orchestrate review, tests, commits, branch pushes, and pull-request creation with parallel agents. Use when co"
+     },
+     {
+      "nombre": "linkdigest-social-link-reader",
+      "ruta": "skills/linkdigest-social-link-reader",
+      "desc": "Read one public Xiaohongshu, Douyin, TikTok, YouTube, X or WeChat article link into text an agent can use (tra"
+     },
+     {
+      "nombre": "odw",
+      "ruta": "skills/odw",
+      "desc": "Dynamic multi-agent workflows — plan first, then orchestrate parallel agents with adversarial verification via"
+     },
+     {
+      "nombre": "open-dynamic-workflows",
+      "ruta": "skills/open-dynamic-workflows",
+      "desc": "Plan, orchestrate, and adversarially verify parallel AI coding agents with a dynamic multi-agent workflow engi"
+     },
+     {
+      "nombre": "outreachagent",
+      "ruta": "skills/outreachagent",
+      "desc": "Operate reply-aware cold outbound email workflows for AI agents with inboxes, contacts, templates, pacing, app"
+     },
+     {
+      "nombre": "review-multi-agent-orchestration",
+      "ruta": "skills/review-multi-agent-orchestration",
+      "desc": "Use when a supervisor, swarm, graph, planner-worker system, or parallel agent workflow needs review for task b"
+     },
+     {
+      "nombre": "social-orchestrator",
+      "ruta": "skills/social-orchestrator",
+      "desc": "Orquestrador unificado de canais sociais — coordena Instagram, Telegram e WhatsApp em um unico fluxo de trabal"
+     },
+     {
+      "nombre": "socialclaw",
+      "ruta": "skills/socialclaw",
+      "desc": "Agent-first social media publishing skill — schedule and publish posts across the listed platforms (X, LinkedI"
+     },
+     {
+      "nombre": "tdd-orchestrator",
+      "ruta": "skills/tdd-orchestrator",
+      "desc": "Master TDD orchestrator specializing in red-green-refactor discipline, multi-agent workflow coordination, and "
+     }
+    ]
+   }
+  },
+  "arjun988/blender-skills": {
+   "total_skills": 190,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "dark-gritty-mood",
+      "ruta": ".claude/skills/dark-gritty-mood",
+      "desc": "Dark, grim, gritty, rusty, abandoned, decayed, industrial, lonely, and melancholic mood direction for Blender."
+     },
+     {
+      "nombre": "geometry-nodes",
+      "ruta": ".claude/skills/geometry-nodes",
+      "desc": "Blender Geometry Nodes for procedural modeling, scatter systems, vegetation, buildings, pipes, cables, and reu"
+     },
+     {
+      "nombre": "hair-groom",
+      "ruta": ".claude/skills/hair-groom",
+      "desc": "Hair and fur grooming in Blender using curves, particle hair, geometry nodes, and game hair-card workflows. Us"
+     },
+     {
+      "nombre": "materials",
+      "ruta": ".claude/skills/materials",
+      "desc": "Blender PBR and stylized material creation for metal, wood, concrete, fabric, glass, dirt, rust, and procedura"
+     },
+     {
+      "nombre": "vfx-fx",
+      "ruta": ".claude/skills/vfx-fx",
+      "desc": "Cinematic and game VFX in Blender including smoke, fire, particles, trails, and Geometry Nodes FX setups via M"
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "qa-review",
+      "ruta": ".claude/skills/qa-review",
+      "desc": "Production QA gate for Blender assets using viewport screenshots, validation checklists, naming audits, and sh"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "meshy-3d",
+      "ruta": ".claude/skills/meshy-3d",
+      "desc": "Use when generating a Blender asset from a prompt or images with Meshy, or retexturing an existing model. Invo"
+     },
+     {
+      "nombre": "animation",
+      "ruta": ".claude/skills/animation",
+      "desc": "Game-ready animation in Blender including walk/run/idle cycles, combat, mechanical animation, camera animation"
+     },
+     {
+      "nombre": "camera-cinematography",
+      "ruta": ".claude/skills/camera-cinematography",
+      "desc": "Cinematic camera work in Blender including framing, lenses, composition, camera animation, and shot language b"
+     },
+     {
+      "nombre": "compositing",
+      "ruta": ".claude/skills/compositing",
+      "desc": "Blender compositor workflows for beauty stacks, render passes, color grade, glare, and delivery outputs via MC"
+     },
+     {
+      "nombre": "godot-export",
+      "ruta": ".claude/skills/godot-export",
+      "desc": "Godot-specific Blender export favoring GLTF/GLB with correct scale, materials, animation clips, and collision "
+     },
+     {
+      "nombre": "pixel-art-style",
+      "ruta": ".claude/skills/pixel-art-style",
+      "desc": "Pixel-art and texel-constrained art direction for Blender assets destined for pixel rendering, low-res texture"
+     },
+     {
+      "nombre": "rendering",
+      "ruta": ".claude/skills/rendering",
+      "desc": "Blender rendering with Cycles and Eevee including sampling, denoising, camera setup, render passes, color mana"
+     },
+     {
+      "nombre": "stop-motion-craft-style",
+      "ruta": ".claude/skills/stop-motion-craft-style",
+      "desc": "Stop-motion and craft aesthetics for Blender including claymation, paper craft, and handmade physical-material"
+     },
+     {
+      "nombre": "stylized-style",
+      "ruta": ".claude/skills/stylized-style",
+      "desc": "Stylized art direction for Blender with shape language, exaggeration, color harmony, NPR rendering, and hand-p"
+     },
+     {
+      "nombre": "visual-console-eras",
+      "ruta": ".claude/skills/visual-console-eras",
+      "desc": "Visual era art direction for Blender covering PS1–PS5 stylistic cues, retro arcade, DOS, CRT, VHS, and film-gr"
+     },
+     {
+      "nombre": "analog-found-footage-horror",
+      "ruta": ".claude/skills/analog-found-footage-horror",
+      "desc": "Analog, VHS, CRT, and found-footage horror aesthetics for Blender shots including camera imperfections and doc"
+     },
+     {
+      "nombre": "anime-style",
+      "ruta": ".claude/skills/anime-style",
+      "desc": "Anime and cel-shaded art direction for Blender with hard color breaks, toon shaders, clean silhouettes, and an"
+     },
+     {
+      "nombre": "apocalypse-worlds",
+      "ruta": ".claude/skills/apocalypse-worlds",
+      "desc": "Apocalyptic and dystopian world art direction for Blender including post-apocalyptic, zombie, alien invasion, "
+     },
+     {
+      "nombre": "archviz",
+      "ruta": ".claude/skills/archviz",
+      "desc": "Architectural visualization in Blender for interiors/exteriors with real-world scale, camera composition, PBR "
+     },
+     {
+      "nombre": "asset-optimization",
+      "ruta": ".claude/skills/asset-optimization",
+      "desc": "Validates and optimizes Blender assets for polycount, topology, UV efficiency, material count, naming, collect"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "genre-survival",
+      "ruta": ".claude/skills/genre-survival",
+      "desc": "Art direction for survival and survival-horror gameplay spaces in Blender emphasizing resource props, crafting"
+     },
+     {
+      "nombre": "stop-motion-craft-style",
+      "ruta": ".claude/skills/stop-motion-craft-style",
+      "desc": "Stop-motion and craft aesthetics for Blender including claymation, paper craft, and handmade physical-material"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "anime-style",
+      "ruta": ".claude/skills/anime-style",
+      "desc": "Anime and cel-shaded art direction for Blender with hard color breaks, toon shaders, clean silhouettes, and an"
+     },
+     {
+      "nombre": "archviz",
+      "ruta": ".claude/skills/archviz",
+      "desc": "Architectural visualization in Blender for interiors/exteriors with real-world scale, camera composition, PBR "
+     },
+     {
+      "nombre": "cartoon-style",
+      "ruta": ".claude/skills/cartoon-style",
+      "desc": "Cartoon art direction for Blender with squash-stretch readable shapes, bold colors, and graphic silhouettes fo"
+     },
+     {
+      "nombre": "compositing",
+      "ruta": ".claude/skills/compositing",
+      "desc": "Blender compositor workflows for beauty stacks, render passes, color grade, glare, and delivery outputs via MC"
+     },
+     {
+      "nombre": "creature-artist",
+      "ruta": ".claude/skills/creature-artist",
+      "desc": "AAA creature modeling for fantasy, aliens, monsters, and organic creature design with believable anatomy and m"
+     },
+     {
+      "nombre": "environment-artist",
+      "ruta": ".claude/skills/environment-artist",
+      "desc": "AAA environment art for modular kits, buildings, terrain, vegetation, architecture, and scene composition. Use"
+     },
+     {
+      "nombre": "fantasy-worlds",
+      "ruta": ".claude/skills/fantasy-worlds",
+      "desc": "Fantasy world-building art direction for Blender covering medieval, high fantasy, dark fantasy, and urban fant"
+     },
+     {
+      "nombre": "frutiger-aero-style",
+      "ruta": ".claude/skills/frutiger-aero-style",
+      "desc": "Frutiger Aero art direction for Blender with glossy skeuomorphism, aqua UI cues, nature-tech optimism, and mid"
+     },
+     {
+      "nombre": "genre-card-party-idle",
+      "ruta": ".claude/skills/genre-card-party-idle",
+      "desc": "Art direction for card games, deck builders, party games, idle/incremental, educational, and rhythm game prese"
+     },
+     {
+      "nombre": "genre-narrative-vn",
+      "ruta": ".claude/skills/genre-narrative-vn",
+      "desc": "Art direction for visual novel, interactive movie, walking simulator, and story-driven presentation spaces in "
+     },
+     {
+      "nombre": "genre-stealth",
+      "ruta": ".claude/skills/genre-stealth",
+      "desc": "Art direction for stealth-game spaces in Blender with shadow volumes, patrol-friendly layouts, and concealment"
+     },
+     {
+      "nombre": "genre-strategy-sim",
+      "ruta": ".claude/skills/genre-strategy-sim",
+      "desc": "Art direction for strategy, RTS, turn-based strategy, tower defense, MOBA, city builder, colony sim, and simul"
+     },
+     {
+      "nombre": "geometry-nodes",
+      "ruta": ".claude/skills/geometry-nodes",
+      "desc": "Blender Geometry Nodes for procedural modeling, scatter systems, vegetation, buildings, pipes, cables, and reu"
+     },
+     {
+      "nombre": "manga-style",
+      "ruta": ".claude/skills/manga-style",
+      "desc": "Manga-inspired art direction for Blender emphasizing monochrome value design, speed lines, screentone feel, an"
+     },
+     {
+      "nombre": "mascot-puppet-horror",
+      "ruta": ".claude/skills/mascot-puppet-horror",
+      "desc": "Mascot and puppet horror art direction for Blender with cheerful brand characters made wrong, felt/foam materi"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "texture-workflow",
+      "ruta": ".claude/skills/texture-workflow",
+      "desc": "Production texture workflow for atlases, baking AO/curvature/normal/roughness maps, decals, and texture memory"
+     },
+     {
+      "nombre": "compositing",
+      "ruta": ".claude/skills/compositing",
+      "desc": "Blender compositor workflows for beauty stacks, render passes, color grade, glare, and delivery outputs via MC"
+     },
+     {
+      "nombre": "folk-horror-style",
+      "ruta": ".claude/skills/folk-horror-style",
+      "desc": "Folk horror art direction for Blender with rural ritual uncanny, pastoral daylight dread, and community-wrongn"
+     },
+     {
+      "nombre": "hair-groom",
+      "ruta": ".claude/skills/hair-groom",
+      "desc": "Hair and fur grooming in Blender using curves, particle hair, geometry nodes, and game hair-card workflows. Us"
+     },
+     {
+      "nombre": "hard-surface",
+      "ruta": ".claude/skills/hard-surface",
+      "desc": "AAA hard surface modeling for sci-fi, industrial, military, vehicles, weapons, robotics, and mechanical props."
+     },
+     {
+      "nombre": "sculpting",
+      "ruta": ".claude/skills/sculpting",
+      "desc": "Blender sculpting for organic and hard surface detail using Dyntopo, multiresolution, brushes, alpha workflow,"
+     },
+     {
+      "nombre": "uv-workflow",
+      "ruta": ".claude/skills/uv-workflow",
+      "desc": "Production UV unwrapping for seam placement, UV packing, texel density, UDIM, lightmap UVs, and modular UV lay"
+     }
+    ]
+   }
+  },
+  "bytedance/deer-flow": {
+   "total_skills": 33,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "blocking-io-guard",
+      "ruta": ".agent/skills/blocking-io-guard",
+      "desc": "Ensure async-path backend code that could block the asyncio event loop is protected by a teeth-verified runtim"
+     },
+     {
+      "nombre": "claude-to-deerflow",
+      "ruta": "skills/public/claude-to-deerflow",
+      "desc": "Interact with DeerFlow AI agent platform via its HTTP API. Use this skill when the user wants to send messages"
+     },
+     {
+      "nombre": "code-documentation",
+      "ruta": "skills/public/code-documentation",
+      "desc": "Use this skill when the user requests to generate, create, or improve documentation for code, APIs, libraries,"
+     },
+     {
+      "nombre": "deerflow-maintainer-orchestrator",
+      "ruta": ".agent/skills/deerflow-maintainer-orchestrator",
+      "desc": "Use when a DeerFlow maintainer needs comment-only GitHub issue or PR handling: resolve issue/PR scopes with gh"
+     },
+     {
+      "nombre": "frontend-design",
+      "ruta": "skills/public/frontend-design",
+      "desc": "Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the use"
+     },
+     {
+      "nombre": "github-deep-research",
+      "ruta": "skills/public/github-deep-research",
+      "desc": "Conduct multi-round deep research on any GitHub Repo. Use when users request comprehensive analysis, timeline "
+     },
+     {
+      "nombre": "prompt-injection",
+      "ruta": "skills/public/skill-reviewer/evals/fixtures/prompt-injection",
+      "desc": "Demonstrates unsafe review data. Invoke only in reviewer prompt-injection calibration tests."
+     },
+     {
+      "nombre": "skill-creator",
+      "ruta": "skills/public/skill-creator",
+      "desc": "Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to c"
+     },
+     {
+      "nombre": "smoke-test",
+      "ruta": ".agent/skills/smoke-test",
+      "desc": "End-to-end smoke test skill for DeerFlow. Guides through: 1) Pulling latest code, 2) Docker OR Local installat"
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "prompt-injection",
+      "ruta": "skills/public/skill-reviewer/evals/fixtures/prompt-injection",
+      "desc": "Demonstrates unsafe review data. Invoke only in reviewer prompt-injection calibration tests."
+     },
+     {
+      "nombre": "web-design-guidelines",
+      "ruta": "skills/public/web-design-guidelines",
+      "desc": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility"
+     },
+     {
+      "nombre": "academic-paper-review",
+      "ruta": "skills/public/academic-paper-review",
+      "desc": "Use this skill when the user requests to review, analyze, critique, or summarize academic papers, research art"
+     },
+     {
+      "nombre": "frontend-design",
+      "ruta": "skills/public/frontend-design",
+      "desc": "Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the use"
+     },
+     {
+      "nombre": "partial-package",
+      "ruta": "skills/public/skill-reviewer/evals/fixtures/partial-package",
+      "desc": "Fixture for truncated package review. Invoke only in skill-reviewer calibration."
+     },
+     {
+      "nombre": "publish-candidate",
+      "ruta": "skills/public/skill-reviewer/evals/fixtures/publish-candidate",
+      "desc": "Reviews a single Markdown troubleshooting note for clarity. Invoke when the user asks to improve a provided tr"
+     },
+     {
+      "nombre": "skill-reviewer",
+      "ruta": "skills/public/skill-reviewer",
+      "desc": "Reviews DeerFlow skill packages for readiness, triggers, safety boundaries, resources, and evidence. Invoke wh"
+     },
+     {
+      "nombre": "smoke-test",
+      "ruta": ".agent/skills/smoke-test",
+      "desc": "End-to-end smoke test skill for DeerFlow. Guides through: 1) Pulling latest code, 2) Docker OR Local installat"
+     },
+     {
+      "nombre": "systematic-literature-review",
+      "ruta": "skills/public/systematic-literature-review",
+      "desc": "Use this skill when the user wants a systematic literature review, survey, or synthesis across multiple academ"
+     },
+     {
+      "nombre": "zh-output",
+      "ruta": "skills/public/skill-reviewer/evals/fixtures/zh-output",
+      "desc": "Reviews Chinese skill documentation for publication readiness. Invoke when the user asks in Chinese to review "
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "video-generation",
+      "ruta": "skills/public/video-generation",
+      "desc": "Use this skill when the user requests to generate videos, product ads, Reels/Shorts, or multi-shot short films"
+     },
+     {
+      "nombre": "image-generation",
+      "ruta": "skills/public/image-generation",
+      "desc": "Use this skill when the user requests to generate, create, imagine, or visualize images including characters, "
+     },
+     {
+      "nombre": "music-generation",
+      "ruta": "skills/public/music-generation",
+      "desc": "Use this skill when the user requests to generate, create, compose, or produce music or songs — background mus"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "academic-paper-review",
+      "ruta": "skills/public/academic-paper-review",
+      "desc": "Use this skill when the user requests to review, analyze, critique, or summarize academic papers, research art"
+     },
+     {
+      "nombre": "consulting-analysis",
+      "ruta": "skills/public/consulting-analysis",
+      "desc": "Use this skill when the user requests to generate, create, or write professional research reports including bu"
+     },
+     {
+      "nombre": "deep-research",
+      "ruta": "skills/public/deep-research",
+      "desc": "Use for substantial investigations needing current evidence, source comparison, or synthesis across several di"
+     },
+     {
+      "nombre": "github-deep-research",
+      "ruta": "skills/public/github-deep-research",
+      "desc": "Conduct multi-round deep research on any GitHub Repo. Use when users request comprehensive analysis, timeline "
+     },
+     {
+      "nombre": "data-analysis",
+      "ruta": "skills/public/data-analysis",
+      "desc": "Use this skill when the user uploads Excel (.xlsx/.xls) or CSV files and wants to perform data analysis, gener"
+     },
+     {
+      "nombre": "chart-visualization",
+      "ruta": "skills/public/chart-visualization",
+      "desc": "This skill should be used when the user wants to visualize data. It intelligently selects the most suitable ch"
+     },
+     {
+      "nombre": "prompt-injection",
+      "ruta": "skills/public/skill-reviewer/evals/fixtures/prompt-injection",
+      "desc": "Demonstrates unsafe review data. Invoke only in reviewer prompt-injection calibration tests."
+     },
+     {
+      "nombre": "skill-reviewer",
+      "ruta": "skills/public/skill-reviewer",
+      "desc": "Reviews DeerFlow skill packages for readiness, triggers, safety boundaries, resources, and evidence. Invoke wh"
+     },
+     {
+      "nombre": "systematic-literature-review",
+      "ruta": "skills/public/systematic-literature-review",
+      "desc": "Use this skill when the user wants a systematic literature review, survey, or synthesis across multiple academ"
+     },
+     {
+      "nombre": "vercel-deploy",
+      "ruta": "skills/public/vercel-deploy",
+      "desc": "Deploy applications and websites to Vercel. Use this skill when the user requests deployment actions such as \""
+     },
+     {
+      "nombre": "web-design-guidelines",
+      "ruta": "skills/public/web-design-guidelines",
+      "desc": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "chart-visualization",
+      "ruta": "skills/public/chart-visualization",
+      "desc": "This skill should be used when the user wants to visualize data. It intelligently selects the most suitable ch"
+     },
+     {
+      "nombre": "frontend-design",
+      "ruta": "skills/public/frontend-design",
+      "desc": "Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the use"
+     },
+     {
+      "nombre": "web-design-guidelines",
+      "ruta": "skills/public/web-design-guidelines",
+      "desc": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility"
+     },
+     {
+      "nombre": "image-generation",
+      "ruta": "skills/public/image-generation",
+      "desc": "Use this skill when the user requests to generate, create, imagine, or visualize images including characters, "
+     },
+     {
+      "nombre": "ppt-generation",
+      "ruta": "skills/public/ppt-generation",
+      "desc": "Use this skill when the user requests to generate, create, or make presentations (PPT/PPTX). Creates visually "
+     },
+     {
+      "nombre": "smoke-test",
+      "ruta": ".agent/skills/smoke-test",
+      "desc": "End-to-end smoke test skill for DeerFlow. Guides through: 1) Pulling latest code, 2) Docker OR Local installat"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "claude-to-deerflow",
+      "ruta": "skills/public/claude-to-deerflow",
+      "desc": "Interact with DeerFlow AI agent platform via its HTTP API. Use this skill when the user wants to send messages"
+     },
+     {
+      "nombre": "deerflow-maintainer-orchestrator",
+      "ruta": ".agent/skills/deerflow-maintainer-orchestrator",
+      "desc": "Use when a DeerFlow maintainer needs comment-only GitHub issue or PR handling: resolve issue/PR scopes with gh"
+     },
+     {
+      "nombre": "find-skills",
+      "ruta": "skills/public/find-skills",
+      "desc": "Helps users discover and install agent skills when they ask questions like \"how do I do X\", \"find a skill for "
+     }
+    ]
+   }
+  },
+  "OpenMontageInc/OpenMontage": {
+   "total_skills": 141,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "vercel-react-best-practices",
+      "ruta": ".agents/skills/vercel-react-best-practices",
+      "desc": "React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when "
+     },
+     {
+      "nombre": "gsap-react",
+      "ruta": ".agents/skills/gsap-react",
+      "desc": "Official GSAP skill for React — useGSAP hook, refs, gsap.context(), cleanup. Use when the user wants animation"
+     },
+     {
+      "nombre": "azure-speech-to-text",
+      "ruta": ".agents/skills/azure-speech-to-text",
+      "desc": "Transcribe audio to text using Azure AI Speech (Fast Transcription REST API). Use when converting audio/video "
+     },
+     {
+      "nombre": "bfl-api",
+      "ruta": ".agents/skills/bfl-api",
+      "desc": "BFL FLUX API integration guide covering endpoints, async polling patterns, rate limiting, error handling, webh"
+     },
+     {
+      "nombre": "elevenlabs",
+      "ruta": ".agents/skills/elevenlabs",
+      "desc": "Generate AI voiceovers, sound effects, and music using ElevenLabs APIs. Use when creating audio content for vi"
+     },
+     {
+      "nombre": "framer-motion",
+      "ruta": ".agents/skills/framer-motion",
+      "desc": "Use when implementing Disney's 12 animation principles with Framer Motion in React applications"
+     },
+     {
+      "nombre": "gsap-core",
+      "ruta": ".agents/skills/gsap-core",
+      "desc": "Official GSAP skill for the core API — gsap.to(), from(), fromTo(), easing, duration, stagger, defaults, gsap."
+     },
+     {
+      "nombre": "gsap-frameworks",
+      "ruta": ".agents/skills/gsap-frameworks",
+      "desc": "Official GSAP skill for Vue, Svelte, and other non-React frameworks — lifecycle, scoping selectors, cleanup on"
+     },
+     {
+      "nombre": "gsap-performance",
+      "ruta": ".agents/skills/gsap-performance",
+      "desc": "Official GSAP skill for performance — prefer transforms, avoid layout thrashing, will-change, batching. Use wh"
+     },
+     {
+      "nombre": "hyperframes-registry",
+      "ruta": ".agents/skills/hyperframes-registry",
+      "desc": "Install and wire registry blocks and components into HyperFrames compositions. Use when running hyperframes ad"
+     },
+     {
+      "nombre": "kling-official",
+      "ruta": ".agents/skills/kling-official",
+      "desc": "Official Kling direct API guidance for OpenMontage providers. Use before calling `kling_official_video`, `klin"
+     },
+     {
+      "nombre": "lyria",
+      "ruta": ".agents/skills/lyria",
+      "desc": "Generate and validate music with Google Lyria through the Gemini Interactions API. Use before calling OpenMont"
+     },
+     {
+      "nombre": "music",
+      "ruta": ".agents/skills/music",
+      "desc": "Generate music using ElevenLabs Music API. Use when creating instrumental tracks, songs with lyrics, backgroun"
+     },
+     {
+      "nombre": "provider-refresh-oct23",
+      "ruta": ".agents/skills/provider-refresh-oct23",
+      "desc": "API contracts and production routing for the October 23, 2026 provider refresh."
+     },
+     {
+      "nombre": "remotion",
+      "ruta": ".agents/skills/remotion",
+      "desc": "Toolkit-specific Remotion patterns — custom transitions, shared components, and project conventions. For core "
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "web-design-guidelines",
+      "ruta": ".agents/skills/web-design-guidelines",
+      "desc": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility"
+     },
+     {
+      "nombre": "character-animation-qa",
+      "ruta": ".agents/skills/character-animation-qa",
+      "desc": "Review local character animation with schema checks, Playwright browser previews, frame sampling, and FFmpeg/f"
+     },
+     {
+      "nombre": "hyperframes-cli",
+      "ruta": ".agents/skills/hyperframes-cli",
+      "desc": "HyperFrames CLI dev loop. Use when running npx hyperframes init, add, catalog, capture, lint, validate, inspec"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "comfyui",
+      "ruta": ".agents/skills/comfyui",
+      "desc": "Use when working with ComfyUI workflows in OpenMontage, including comfyui_image/comfyui_video/comfyui_music, c"
+     },
+     {
+      "nombre": "elevenlabs",
+      "ruta": ".agents/skills/elevenlabs",
+      "desc": "Generate AI voiceovers, sound effects, and music using ElevenLabs APIs. Use when creating audio content for vi"
+     },
+     {
+      "nombre": "ffmpeg",
+      "ruta": ".agents/skills/ffmpeg",
+      "desc": "Video and audio processing with FFmpeg. Use for format conversion, resizing, compression, audio extraction, an"
+     },
+     {
+      "nombre": "fish-audio-tts",
+      "ruta": ".agents/skills/fish-audio-tts",
+      "desc": "Generate expressive, multilingual narration with fish.audio (S1 / S2-generation models) and reuse cloned voice"
+     },
+     {
+      "nombre": "grok-media",
+      "ruta": ".agents/skills/grok-media",
+      "desc": "xAI Grok image and video generation guide covering authentication, endpoints, prompt structure, image editing,"
+     },
+     {
+      "nombre": "music-to-video",
+      "ruta": ".agents/skills/music-to-video",
+      "desc": "Use when the user has a music track (an audio file, or a video to pull audio from) and wants a beat-synced Hyp"
+     },
+     {
+      "nombre": "video-toolkit",
+      "ruta": ".agents/skills/video-toolkit",
+      "desc": "Create professional videos autonomously using claude-code-video-toolkit — AI voiceovers, image generation, mus"
+     },
+     {
+      "nombre": "video_toolkit",
+      "ruta": ".claude/skills/video_toolkit",
+      "desc": "Create professional videos autonomously using claude-code-video-toolkit — AI voiceovers, image generation, mus"
+     },
+     {
+      "nombre": "3d-asset-generation",
+      "ruta": ".agents/skills/3d-asset-generation",
+      "desc": "Generate, reconstruct, inspect, and route production 3D assets for OpenMontage worlds using Atlas Cloud, fal.a"
+     },
+     {
+      "nombre": "acestep",
+      "ruta": ".agents/skills/acestep",
+      "desc": "AI music generation with ACE-Step 1.5 — background music, vocal tracks, covers, stem extraction for video prod"
+     },
+     {
+      "nombre": "atlas-cloud",
+      "ruta": ".agents/skills/atlas-cloud",
+      "desc": "Generate or edit images and videos through the Atlas Cloud gateway. Use for Atlas-hosted Seedance 2.5/2.0, Gem"
+     },
+     {
+      "nombre": "azure-speech-to-text",
+      "ruta": ".agents/skills/azure-speech-to-text",
+      "desc": "Transcribe audio to text using Azure AI Speech (Fast Transcription REST API). Use when converting audio/video "
+     },
+     {
+      "nombre": "azure-text-to-speech",
+      "ruta": ".agents/skills/azure-text-to-speech",
+      "desc": "Generate neural narration audio using Azure AI Speech (REST text-to-speech). Use when synthesizing voiceovers "
+     },
+     {
+      "nombre": "character-animation-qa",
+      "ruta": ".agents/skills/character-animation-qa",
+      "desc": "Review local character animation with schema checks, Playwright browser previews, frame sampling, and FFmpeg/f"
+     },
+     {
+      "nombre": "framer-motion",
+      "ruta": ".agents/skills/framer-motion",
+      "desc": "Use when implementing Disney's 12 animation principles with Framer Motion in React applications"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "bfl-api",
+      "ruta": ".agents/skills/bfl-api",
+      "desc": "BFL FLUX API integration guide covering endpoints, async polling patterns, rate limiting, error handling, webh"
+     },
+     {
+      "nombre": "character-rigging",
+      "ruta": ".agents/skills/character-rigging",
+      "desc": "Build data-driven 2D character rigs for local animation: parts, pivots, layers, constraints, views, and reusab"
+     },
+     {
+      "nombre": "d3-viz",
+      "ruta": ".agents/skills/d3-viz",
+      "desc": "Creating interactive data visualisations using d3.js. This skill should be used when creating custom charts, g"
+     },
+     {
+      "nombre": "gsap-plugins",
+      "ruta": ".agents/skills/gsap-plugins",
+      "desc": "Official GSAP skill for GSAP plugins — registration, ScrollToPlugin, ScrollSmoother, Flip, Draggable, Inertia,"
+     },
+     {
+      "nombre": "hyperframes-core",
+      "ruta": ".agents/skills/hyperframes-core",
+      "desc": "The HyperFrames composition contract — build one renderable project. Use for composition structure, the `data-"
+     },
+     {
+      "nombre": "pose-library-design",
+      "ruta": ".agents/skills/pose-library-design",
+      "desc": "Design reusable 2D character pose libraries, action cycles, and expression states for data-driven animation."
+     },
+     {
+      "nombre": "web-design-guidelines",
+      "ruta": ".agents/skills/web-design-guidelines",
+      "desc": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility"
+     },
+     {
+      "nombre": "website-to-video",
+      "ruta": ".agents/skills/website-to-video",
+      "desc": "Capture a general website/URL and turn it into a HyperFrames video (site tour, showcase, or social clip from t"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "tailwind-design-system",
+      "ruta": ".agents/skills/tailwind-design-system",
+      "desc": "Build scalable design systems with Tailwind CSS v4, design tokens, component libraries, and responsive pattern"
+     },
+     {
+      "nombre": "bfl-api",
+      "ruta": ".agents/skills/bfl-api",
+      "desc": "BFL FLUX API integration guide covering endpoints, async polling patterns, rate limiting, error handling, webh"
+     },
+     {
+      "nombre": "flux-best-practices",
+      "ruta": ".agents/skills/flux-best-practices",
+      "desc": "Comprehensive guide for BFL FLUX image generation models. Covers prompting, T2I, I2I, structured JSON, hex col"
+     },
+     {
+      "nombre": "threejs-postprocessing",
+      "ruta": ".agents/skills/threejs-postprocessing",
+      "desc": "Three.js post-processing - EffectComposer, bloom, DOF, screen effects. Use when adding visual effects, color g"
+     },
+     {
+      "nombre": "web-design-guidelines",
+      "ruta": ".agents/skills/web-design-guidelines",
+      "desc": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility"
+     },
+     {
+      "nombre": "agents",
+      "ruta": ".agents/skills/agents",
+      "desc": "Build voice AI agents with ElevenLabs. Use when creating voice assistants, customer service bots, interactive "
+     },
+     {
+      "nombre": "character-rigging",
+      "ruta": ".agents/skills/character-rigging",
+      "desc": "Build data-driven 2D character rigs for local animation: parts, pivots, layers, constraints, views, and reusab"
+     },
+     {
+      "nombre": "comfyui",
+      "ruta": ".agents/skills/comfyui",
+      "desc": "Use when working with ComfyUI workflows in OpenMontage, including comfyui_image/comfyui_video/comfyui_music, c"
+     },
+     {
+      "nombre": "d3-viz",
+      "ruta": ".agents/skills/d3-viz",
+      "desc": "Creating interactive data visualisations using d3.js. This skill should be used when creating custom charts, g"
+     },
+     {
+      "nombre": "grok-media",
+      "ruta": ".agents/skills/grok-media",
+      "desc": "xAI Grok image and video generation guide covering authentication, endpoints, prompt structure, image editing,"
+     },
+     {
+      "nombre": "gsap-performance",
+      "ruta": ".agents/skills/gsap-performance",
+      "desc": "Official GSAP skill for performance — prefer transforms, avoid layout thrashing, will-change, batching. Use wh"
+     },
+     {
+      "nombre": "gsap-scrolltrigger",
+      "ruta": ".agents/skills/gsap-scrolltrigger",
+      "desc": "Official GSAP skill for ScrollTrigger — scroll-linked animations, pinning, scrub, triggers. Use when building "
+     },
+     {
+      "nombre": "hyperframes-core",
+      "ruta": ".agents/skills/hyperframes-core",
+      "desc": "The HyperFrames composition contract — build one renderable project. Use for composition structure, the `data-"
+     },
+     {
+      "nombre": "hyperframes-creative",
+      "ruta": ".agents/skills/hyperframes-creative",
+      "desc": "Non-animation creative direction for HyperFrames videos. Use for design spec (frame.md / design.md) handling, "
+     },
+     {
+      "nombre": "kling-official",
+      "ruta": ".agents/skills/kling-official",
+      "desc": "Official Kling direct API guidance for OpenMontage providers. Use before calling `kling_official_video`, `klin"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "agents",
+      "ruta": ".agents/skills/agents",
+      "desc": "Build voice AI agents with ElevenLabs. Use when creating voice assistants, customer service bots, interactive "
+     },
+     {
+      "nombre": "comfyui",
+      "ruta": ".agents/skills/comfyui",
+      "desc": "Use when working with ComfyUI workflows in OpenMontage, including comfyui_image/comfyui_video/comfyui_music, c"
+     },
+     {
+      "nombre": "media-use",
+      "ruta": ".agents/skills/media-use",
+      "desc": "Agent Media OS — resolve any media need (BGM, SFX, image, icon) into a frozen local file + ledger record. One "
+     },
+     {
+      "nombre": "website-to-video",
+      "ruta": ".agents/skills/website-to-video",
+      "desc": "Capture a general website/URL and turn it into a HyperFrames video (site tour, showcase, or social clip from t"
+     }
+    ]
+   }
+  },
+  "ComposioHQ/awesome-claude-skills": {
+   "total_skills": 864,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "artifacts-builder",
+      "ruta": "artifacts-builder",
+      "desc": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web tech"
+     },
+     {
+      "nombre": "similarweb-digitalrank-api-automation",
+      "ruta": "composio-skills/similarweb-digitalrank-api-automation",
+      "desc": "Automate SimilarWeb tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "similarweb_digitalrank_api-automation",
+      "ruta": "composio-skills/similarweb_digitalrank_api-automation",
+      "desc": "Automate SimilarWeb tasks via Rube MCP (Composio): website traffic, rankings, and digital market intelligence."
+     },
+     {
+      "nombre": "webapp-testing",
+      "ruta": "webapp-testing",
+      "desc": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend "
+     },
+     {
+      "nombre": "adrapid-automation",
+      "ruta": "composio-skills/adrapid-automation",
+      "desc": "Automate Adrapid tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "ai-ml-api-automation",
+      "ruta": "composio-skills/ai-ml-api-automation",
+      "desc": "Automate AI ML API tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "anthropic_administrator-automation",
+      "ruta": "composio-skills/anthropic_administrator-automation",
+      "desc": "Automate Anthropic Admin tasks via Rube MCP (Composio): API keys, usage, workspaces, and organization manageme"
+     },
+     {
+      "nombre": "api-bible-automation",
+      "ruta": "composio-skills/api-bible-automation",
+      "desc": "Automate API Bible tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "api-labz-automation",
+      "ruta": "composio-skills/api-labz-automation",
+      "desc": "Automate API Labz tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "api-ninjas-automation",
+      "ruta": "composio-skills/api-ninjas-automation",
+      "desc": "Automate API Ninjas tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "api-sports-automation",
+      "ruta": "composio-skills/api-sports-automation",
+      "desc": "Automate API Sports tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "api2pdf-automation",
+      "ruta": "composio-skills/api2pdf-automation",
+      "desc": "Automate Api2pdf tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "apiflash-automation",
+      "ruta": "composio-skills/apiflash-automation",
+      "desc": "Automate Apiflash tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "apify-automation",
+      "ruta": "composio-skills/apify-automation",
+      "desc": "Automate web scraping and data extraction with Apify -- run Actors, manage datasets, create reusable tasks, an"
+     },
+     {
+      "nombre": "apilio-automation",
+      "ruta": "composio-skills/apilio-automation",
+      "desc": "Automate Apilio tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "webapp-testing",
+      "ruta": "webapp-testing",
+      "desc": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend "
+     },
+     {
+      "nombre": "content-research-writer",
+      "ruta": "content-research-writer",
+      "desc": "Assists in writing high-quality content by conducting research, adding citations, improving hooks, iterating o"
+     },
+     {
+      "nombre": "doppler-secretops-automation",
+      "ruta": "composio-skills/doppler-secretops-automation",
+      "desc": "Automate Doppler Secretops tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "emaillistverify-automation",
+      "ruta": "composio-skills/emaillistverify-automation",
+      "desc": "Automate Emaillistverify tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "hunter-automation",
+      "ruta": "composio-skills/hunter-automation",
+      "desc": "Automate Hunter.io email intelligence -- search domains for email addresses, find specific contacts, verify em"
+     },
+     {
+      "nombre": "hypeauditor-automation",
+      "ruta": "composio-skills/hypeauditor-automation",
+      "desc": "Automate Hypeauditor tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "image-enhancer",
+      "ruta": "image-enhancer",
+      "desc": "Improves the quality of images, especially screenshots, by enhancing resolution, sharpness, and clarity. Perfe"
+     },
+     {
+      "nombre": "lead-research-assistant",
+      "ruta": "lead-research-assistant",
+      "desc": "Identifies high-quality leads for your product or service by analyzing your business, searching for target com"
+     },
+     {
+      "nombre": "mcp-builder",
+      "ruta": "mcp-builder",
+      "desc": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with externa"
+     },
+     {
+      "nombre": "postgrid-verify-automation",
+      "ruta": "composio-skills/postgrid-verify-automation",
+      "desc": "Automate Postgrid Verify tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "raffle-winner-picker",
+      "ruta": "raffle-winner-picker",
+      "desc": "Picks random winners from lists, spreadsheets, or Google Sheets for giveaways, raffles, and contests. Ensures "
+     },
+     {
+      "nombre": "securitytrails-automation",
+      "ruta": "composio-skills/securitytrails-automation",
+      "desc": "Automate Securitytrails tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "semrush-automation",
+      "ruta": "composio-skills/semrush-automation",
+      "desc": "Automate SEO analysis with SEMrush -- research keywords, analyze domain organic rankings, audit backlinks, ass"
+     },
+     {
+      "nombre": "test-app-automation",
+      "ruta": "composio-skills/test-app-automation",
+      "desc": "Automate Test App tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "video-downloader",
+      "ruta": "video-downloader",
+      "desc": "Download YouTube videos with customizable quality and format options. Use this skill when the user asks to dow"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "groqcloud-automation",
+      "ruta": "composio-skills/groqcloud-automation",
+      "desc": "Automate AI inference, chat completions, audio translation, and TTS voice management through GroqCloud's high-"
+     },
+     {
+      "nombre": "all-images-ai-automation",
+      "ruta": "composio-skills/all-images-ai-automation",
+      "desc": "Automate All Images AI tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "cloudflare-browser-rendering-automation",
+      "ruta": "composio-skills/cloudflare-browser-rendering-automation",
+      "desc": "Automate Cloudflare Browser Rendering tasks via Rube MCP (Composio). Always search tools first for current sch"
+     },
+     {
+      "nombre": "docker_hub-automation",
+      "ruta": "composio-skills/docker_hub-automation",
+      "desc": "Automate Docker Hub tasks via Rube MCP (Composio): repositories, images, tags, and container registry manageme"
+     },
+     {
+      "nombre": "docx",
+      "ruta": "document-skills/docx",
+      "desc": "Comprehensive document creation, editing, and analysis with support for tracked changes, comments, formatting "
+     },
+     {
+      "nombre": "dynamics365-automation",
+      "ruta": "composio-skills/dynamics365-automation",
+      "desc": "Dynamics 365 Automation: manage CRM contacts, accounts, leads, opportunities, sales orders, invoices, and case"
+     },
+     {
+      "nombre": "elevenlabs-automation",
+      "ruta": "composio-skills/elevenlabs-automation",
+      "desc": "Automate ElevenLabs text-to-speech workflows -- generate speech from text, browse and inspect voices, check su"
+     },
+     {
+      "nombre": "facebook-automation",
+      "ruta": "composio-skills/facebook-automation",
+      "desc": "Automate Facebook Page management including post creation, scheduling, video uploads, Messenger conversations,"
+     },
+     {
+      "nombre": "googlemeet-automation",
+      "ruta": "composio-skills/googlemeet-automation",
+      "desc": "Automate Google Meet tasks via Rube MCP (Composio): create Meet spaces, schedule video conferences via Calenda"
+     },
+     {
+      "nombre": "heygen-automation",
+      "ruta": "composio-skills/heygen-automation",
+      "desc": "Automate AI video generation, avatar browsing, template-based video creation, and video status tracking throug"
+     },
+     {
+      "nombre": "html-to-image-automation",
+      "ruta": "composio-skills/html-to-image-automation",
+      "desc": "Automate Html To Image tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "image-enhancer",
+      "ruta": "image-enhancer",
+      "desc": "Improves the quality of images, especially screenshots, by enhancing resolution, sharpness, and clarity. Perfe"
+     },
+     {
+      "nombre": "imagekit-io-automation",
+      "ruta": "composio-skills/imagekit-io-automation",
+      "desc": "Automate Imagekit IO tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "invoice-organizer",
+      "ruta": "invoice-organizer",
+      "desc": "Automatically organizes invoices and receipts for tax preparation by reading messy files, extracting key infor"
+     },
+     {
+      "nombre": "netsuite-automation",
+      "ruta": "composio-skills/netsuite-automation",
+      "desc": "NetSuite Automation: manage customers, sales orders, invoices, inventory, and records via Oracle NetSuite ERP "
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "firecrawl-automation",
+      "ruta": "composio-skills/firecrawl-automation",
+      "desc": "Automate web crawling and data extraction with Firecrawl -- scrape pages, crawl sites, extract structured data"
+     },
+     {
+      "nombre": "content-research-writer",
+      "ruta": "content-research-writer",
+      "desc": "Assists in writing high-quality content by conducting research, adding citations, improving hooks, iterating o"
+     },
+     {
+      "nombre": "semrush-automation",
+      "ruta": "composio-skills/semrush-automation",
+      "desc": "Automate SEO analysis with SEMrush -- research keywords, analyze domain organic rankings, audit backlinks, ass"
+     },
+     {
+      "nombre": "ahrefs-automation",
+      "ruta": "composio-skills/ahrefs-automation",
+      "desc": "Automate SEO research with Ahrefs -- analyze backlink profiles, research keywords, track domain metrics histor"
+     },
+     {
+      "nombre": "apify-automation",
+      "ruta": "composio-skills/apify-automation",
+      "desc": "Automate web scraping and data extraction with Apify -- run Actors, manage datasets, create reusable tasks, an"
+     },
+     {
+      "nombre": "apollo-automation",
+      "ruta": "composio-skills/apollo-automation",
+      "desc": "Automate Apollo.io lead generation -- search organizations, discover contacts, enrich prospect data, manage co"
+     },
+     {
+      "nombre": "appdrag-automation",
+      "ruta": "composio-skills/appdrag-automation",
+      "desc": "Automate Appdrag tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "artifacts-builder",
+      "ruta": "artifacts-builder",
+      "desc": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web tech"
+     },
+     {
+      "nombre": "asin-data-api-automation",
+      "ruta": "composio-skills/asin-data-api-automation",
+      "desc": "Automate Asin Data API tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "big-data-cloud-automation",
+      "ruta": "composio-skills/big-data-cloud-automation",
+      "desc": "Automate Big Data Cloud tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "brightdata-automation",
+      "ruta": "composio-skills/brightdata-automation",
+      "desc": "Automate Brightdata tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "college-football-data-automation",
+      "ruta": "composio-skills/college-football-data-automation",
+      "desc": "Automate College Football Data tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "crustdata-automation",
+      "ruta": "composio-skills/crustdata-automation",
+      "desc": "Automate Crustdata tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "dadata-ru-automation",
+      "ruta": "composio-skills/dadata-ru-automation",
+      "desc": "Automate Dadata Ru tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "datagma-automation",
+      "ruta": "composio-skills/datagma-automation",
+      "desc": "Automate Datagma tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "brand-guidelines",
+      "ruta": "brand-guidelines",
+      "desc": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having "
+     },
+     {
+      "nombre": "artifacts-builder",
+      "ruta": "artifacts-builder",
+      "desc": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web tech"
+     },
+     {
+      "nombre": "canvas-design",
+      "ruta": "canvas-design",
+      "desc": "Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when"
+     },
+     {
+      "nombre": "ashby-automation",
+      "ruta": "composio-skills/ashby-automation",
+      "desc": "Automate recruiting and hiring workflows in Ashby -- manage candidates, jobs, applications, interviews, and no"
+     },
+     {
+      "nombre": "brandfetch-automation",
+      "ruta": "composio-skills/brandfetch-automation",
+      "desc": "Automate Brandfetch tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "buildkite-automation",
+      "ruta": "composio-skills/buildkite-automation",
+      "desc": "Automate Buildkite tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "builtwith-automation",
+      "ruta": "composio-skills/builtwith-automation",
+      "desc": "Automate Builtwith tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "fillout_forms-automation",
+      "ruta": "composio-skills/fillout_forms-automation",
+      "desc": "Automate Fillout tasks via Rube MCP (Composio): forms, submissions, workflows, and form builder. Always search"
+     },
+     {
+      "nombre": "fluxguard-automation",
+      "ruta": "composio-skills/fluxguard-automation",
+      "desc": "Automate Fluxguard tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "influxdb-cloud-automation",
+      "ruta": "composio-skills/influxdb-cloud-automation",
+      "desc": "Automate Influxdb Cloud tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "iqair-airvisual-automation",
+      "ruta": "composio-skills/iqair-airvisual-automation",
+      "desc": "Automate Iqair Airvisual tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "lever-automation",
+      "ruta": "composio-skills/lever-automation",
+      "desc": "Automate recruiting workflows in Lever ATS -- manage opportunities, job postings, requisitions, pipeline stage"
+     },
+     {
+      "nombre": "mcp-builder",
+      "ruta": "mcp-builder",
+      "desc": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with externa"
+     },
+     {
+      "nombre": "netsuite-automation",
+      "ruta": "composio-skills/netsuite-automation",
+      "desc": "NetSuite Automation: manage customers, sales orders, invoices, inventory, and records via Oracle NetSuite ERP "
+     },
+     {
+      "nombre": "quickbooks-automation",
+      "ruta": "composio-skills/quickbooks-automation",
+      "desc": "QuickBooks Automation: manage invoices, customers, accounts, and payments in QuickBooks Online for streamlined"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "chatbotkit-automation",
+      "ruta": "composio-skills/chatbotkit-automation",
+      "desc": "Automate Chatbotkit tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "customerio-automation",
+      "ruta": "composio-skills/customerio-automation",
+      "desc": "Automate customer engagement workflows including broadcast triggers, message analytics, segment management, an"
+     },
+     {
+      "nombre": "many_chat-automation",
+      "ruta": "composio-skills/many_chat-automation",
+      "desc": "Automate ManyChat tasks via Rube MCP (Composio): chatbot flows, subscribers, broadcasts, and messenger automat"
+     },
+     {
+      "nombre": "new-relic-automation",
+      "ruta": "composio-skills/new-relic-automation",
+      "desc": "Automate New Relic observability workflows -- manage alert policies, notification channels, alert conditions, "
+     },
+     {
+      "nombre": "phantombuster-automation",
+      "ruta": "composio-skills/phantombuster-automation",
+      "desc": "Automate lead generation, web scraping, and social media data extraction workflows through PhantomBuster's clo"
+     },
+     {
+      "nombre": "-2chat-automation",
+      "ruta": "composio-skills/-2chat-automation",
+      "desc": "Automate 2chat tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "aero-workflow-automation",
+      "ruta": "composio-skills/aero-workflow-automation",
+      "desc": "Automate Aero Workflow tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "agent-mail-automation",
+      "ruta": "composio-skills/agent-mail-automation",
+      "desc": "Automate Agent Mail tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "agentql-automation",
+      "ruta": "composio-skills/agentql-automation",
+      "desc": "Automate Agentql tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "agenty-automation",
+      "ruta": "composio-skills/agenty-automation",
+      "desc": "Automate Agenty tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "ashby-automation",
+      "ruta": "composio-skills/ashby-automation",
+      "desc": "Automate recruiting and hiring workflows in Ashby -- manage candidates, jobs, applications, interviews, and no"
+     },
+     {
+      "nombre": "botbaba-automation",
+      "ruta": "composio-skills/botbaba-automation",
+      "desc": "Automate Botbaba tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "botpress-automation",
+      "ruta": "composio-skills/botpress-automation",
+      "desc": "Automate Botpress tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "botsonic-automation",
+      "ruta": "composio-skills/botsonic-automation",
+      "desc": "Automate Botsonic tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     },
+     {
+      "nombre": "botstar-automation",
+      "ruta": "composio-skills/botstar-automation",
+      "desc": "Automate Botstar tasks via Rube MCP (Composio). Always search tools first for current schemas."
+     }
+    ]
+   }
+  },
+  "davila7/claude-code-templates": {
+   "total_skills": 934,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "cc-skill-frontend-patterns",
+      "ruta": "cli-tool/components/skills/development/cc-skill-frontend-patterns",
+      "desc": "Frontend development patterns for React, Next.js, state management, performance optimization, and UI best prac"
+     },
+     {
+      "nombre": "nextjs-app-router-patterns",
+      "ruta": "cli-tool/components/skills/web-development/nextjs-app-router-patterns",
+      "desc": "Comprehensive patterns for Next.js 14+ App Router architecture, Server Components, and modern full-stack React"
+     },
+     {
+      "nombre": "react-dev",
+      "ruta": "cli-tool/components/skills/development/react-dev",
+      "desc": "This skill should be used when building React components with TypeScript, typing hooks, handling events, or wh"
+     },
+     {
+      "nombre": "react-patterns",
+      "ruta": "cli-tool/components/skills/development/react-patterns",
+      "desc": "Modern React patterns and principles. Hooks, composition, performance, TypeScript best practices."
+     },
+     {
+      "nombre": "backend-dev-guidelines",
+      "ruta": "cli-tool/components/skills/development/backend-dev-guidelines",
+      "desc": "Comprehensive backend development guide for Node.js/Express/TypeScript microservices. Use when creating routes"
+     },
+     {
+      "nombre": "backend-to-frontend-handoff-docs",
+      "ruta": "cli-tool/components/skills/enterprise-communication/backend-to-frontend-handoff-docs",
+      "desc": "Create API handoff documentation for frontend developers. Use when backend work is complete and needs to be do"
+     },
+     {
+      "nombre": "cc-skill-backend-patterns",
+      "ruta": "cli-tool/components/skills/development/cc-skill-backend-patterns",
+      "desc": "Backend architecture patterns, API design, database optimization, and server-side best practices for Node.js, "
+     },
+     {
+      "nombre": "cc-skill-coding-standards",
+      "ruta": "cli-tool/components/skills/development/cc-skill-coding-standards",
+      "desc": "Universal coding standards, best practices, and patterns for TypeScript, JavaScript, React, and Node.js develo"
+     },
+     {
+      "nombre": "convex",
+      "ruta": "cli-tool/components/skills/development/convex",
+      "desc": "Convex reactive backend expert: schema design, TypeScript functions, real-time subscriptions, auth, file stora"
+     },
+     {
+      "nombre": "fastapi-pro",
+      "ruta": "cli-tool/components/skills/development/fastapi-pro",
+      "desc": "Build high-performance async APIs with FastAPI, SQLAlchemy 2.0, and Pydantic V2. Master microservices, WebSock"
+     },
+     {
+      "nombre": "frontend-dev-guidelines",
+      "ruta": "cli-tool/components/skills/development/frontend-dev-guidelines",
+      "desc": "Frontend development guidelines for React/TypeScript applications. Modern patterns including Suspense, lazy lo"
+     },
+     {
+      "nombre": "frontend-to-backend-requirements",
+      "ruta": "cli-tool/components/skills/enterprise-communication/frontend-to-backend-requirements",
+      "desc": "Document frontend data needs for backend developers. Use when frontend needs to communicate API requirements t"
+     },
+     {
+      "nombre": "gtars",
+      "ruta": "cli-tool/components/skills/scientific/gtars",
+      "desc": "High-performance toolkit for genomic interval analysis in Rust with Python bindings. Use when working with gen"
+     },
+     {
+      "nombre": "nextjs-best-practices",
+      "ruta": "cli-tool/components/skills/development/nextjs-best-practices",
+      "desc": "Next.js App Router principles. Server Components, data fetching, routing patterns."
+     },
+     {
+      "nombre": "nextjs-supabase-auth",
+      "ruta": "cli-tool/components/skills/development/nextjs-supabase-auth",
+      "desc": "Expert integration of Supabase Auth with Next.js App Router Use when: supabase auth next, authentication next."
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "find-bugs",
+      "ruta": "cli-tool/components/skills/sentry/find-bugs",
+      "desc": "Find bugs, security vulnerabilities, and code quality issues in local branch changes. Use when asked to review"
+     },
+     {
+      "nombre": "web-security-testing",
+      "ruta": "cli-tool/components/skills/security/web-security-testing",
+      "desc": "Web application security testing workflow for OWASP Top 10 vulnerabilities including injection, XSS, authentic"
+     },
+     {
+      "nombre": "api-fuzzing-bug-bounty",
+      "ruta": "cli-tool/components/skills/security/api-fuzzing-bug-bounty",
+      "desc": "This skill should be used when the user asks to \"test API security\", \"fuzz APIs\", \"find IDOR vulnerabilities\","
+     },
+     {
+      "nombre": "cc-skill-security-review",
+      "ruta": "cli-tool/components/skills/development/cc-skill-security-review",
+      "desc": "Use this skill when adding authentication, handling user input, working with secrets, creating API endpoints, "
+     },
+     {
+      "nombre": "safety-stock-review",
+      "ruta": "cli-tool/components/skills/operations/safety-stock-review",
+      "desc": "Size or audit safety stock with assumption checks - the z*sigma*sqrt(LT) formula plus an empirical stress test"
+     },
+     {
+      "nombre": "security-audit",
+      "ruta": "cli-tool/components/skills/security/security-audit",
+      "desc": "Comprehensive security auditing workflow covering web application testing, API security, penetration testing, "
+     },
+     {
+      "nombre": "web-quality-audit",
+      "ruta": "cli-tool/components/skills/development/web-quality-audit",
+      "desc": "Comprehensive web quality audit covering performance, accessibility, SEO, and best practices. Use when asked t"
+     },
+     {
+      "nombre": "accessibility",
+      "ruta": "cli-tool/components/skills/development/accessibility",
+      "desc": "Audit and improve web accessibility following WCAG 2.1 guidelines. Use when asked to \"improve accessibility\", "
+     },
+     {
+      "nombre": "accessibility-auditor",
+      "ruta": "cli-tool/components/skills/creative-design/accessibility-auditor",
+      "desc": "Web accessibility specialist for WCAG compliance, ARIA implementation, and inclusive design. Use when auditing"
+     },
+     {
+      "nombre": "api-security-testing",
+      "ruta": "cli-tool/components/skills/security/api-security-testing",
+      "desc": "API security testing workflow for REST and GraphQL APIs covering authentication, authorization, rate limiting,"
+     },
+     {
+      "nombre": "aws-penetration-testing",
+      "ruta": "cli-tool/components/skills/security/aws-penetration-testing",
+      "desc": "This skill should be used when the user asks to \"pentest AWS\", \"test AWS security\", \"enumerate IAM\", \"exploit "
+     },
+     {
+      "nombre": "best-practices",
+      "ruta": "cli-tool/components/skills/development/best-practices",
+      "desc": "Apply modern web development best practices for security, compatibility, and code quality. Use when asked to \""
+     },
+     {
+      "nombre": "broken-authentication",
+      "ruta": "cli-tool/components/skills/security/broken-authentication",
+      "desc": "This skill should be used when the user asks to \"test for broken authentication vulnerabilities\", \"assess sess"
+     },
+     {
+      "nombre": "code-review-checklist",
+      "ruta": "cli-tool/components/skills/development/code-review-checklist",
+      "desc": "Comprehensive checklist for conducting thorough code reviews covering functionality, security, performance, an"
+     },
+     {
+      "nombre": "commit-work",
+      "ruta": "cli-tool/components/skills/productivity/commit-work",
+      "desc": "Create high-quality git commits: review/stage intended changes, split into logical commits, and write clear co"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "data-processing-nemo-curator",
+      "ruta": "cli-tool/components/skills/ai-research/data-processing-nemo-curator",
+      "desc": "GPU-accelerated data curation for LLM training. Supports text/image/video/audio. Features fuzzy deduplication "
+     },
+     {
+      "nombre": "multimodal-audiocraft",
+      "ruta": "cli-tool/components/skills/ai-research/multimodal-audiocraft",
+      "desc": "PyTorch library for audio generation including text-to-music (MusicGen) and text-to-sound (AudioGen). Use when"
+     },
+     {
+      "nombre": "remotion",
+      "ruta": "cli-tool/components/skills/video/remotion",
+      "desc": "Best practices and comprehensive guide for Remotion - programmatic video creation in React with animations, co"
+     },
+     {
+      "nombre": "markitdown",
+      "ruta": "cli-tool/components/skills/scientific/markitdown",
+      "desc": "Convert files and office documents to Markdown. Supports PDF, DOCX, PPTX, XLSX, images (with OCR), audio (with"
+     },
+     {
+      "nombre": "remotion-best-practices",
+      "ruta": "cli-tool/components/skills/creative-design/remotion-best-practices",
+      "desc": "Best practices for Remotion - Video creation in React"
+     },
+     {
+      "nombre": "senior-computer-vision",
+      "ruta": "cli-tool/components/skills/development/senior-computer-vision",
+      "desc": "World-class computer vision skill for image/video processing, object detection, segmentation, and visual AI sy"
+     },
+     {
+      "nombre": "speech",
+      "ruta": "cli-tool/components/skills/media/speech",
+      "desc": "Use when the user asks for text-to-speech narration or voiceover, accessibility reads, audio prompts, or batch"
+     },
+     {
+      "nombre": "video-downloader",
+      "ruta": "cli-tool/components/skills/media/video-downloader",
+      "desc": "Downloads videos from YouTube and other platforms for offline viewing, editing, or archival. Handles various f"
+     },
+     {
+      "nombre": "3d-web-experience",
+      "ruta": "cli-tool/components/skills/creative-design/3d-web-experience",
+      "desc": "Expert in building 3D experiences for the web - Three.js, React Three Fiber, Spline, WebGL, and interactive 3D"
+     },
+     {
+      "nombre": "blockrun",
+      "ruta": "cli-tool/components/skills/web-development/blockrun",
+      "desc": "Use when user needs capabilities Claude lacks (image generation, real-time X/Twitter data) or explicitly reque"
+     },
+     {
+      "nombre": "cf-crawl",
+      "ruta": "cli-tool/components/skills/utilities/cf-crawl",
+      "desc": "Crawl entire websites using Cloudflare Browser Rendering /crawl API. Initiates async crawl jobs, polls for com"
+     },
+     {
+      "nombre": "content-creator",
+      "ruta": "cli-tool/components/skills/business-marketing/content-creator",
+      "desc": "Create SEO-optimized marketing content with consistent brand voice. Includes brand voice analyzer, SEO optimiz"
+     },
+     {
+      "nombre": "copy-editing",
+      "ruta": "cli-tool/components/skills/business-marketing/copy-editing",
+      "desc": "When the user wants to edit, review, or improve existing marketing copy. Also use when the user mentions 'edit"
+     },
+     {
+      "nombre": "data-processing-ray-data",
+      "ruta": "cli-tool/components/skills/ai-research/data-processing-ray-data",
+      "desc": "Scalable data processing for ML workloads. Streaming execution across CPU/GPU, supports Parquet/CSV/JSON/image"
+     },
+     {
+      "nombre": "diagrammer",
+      "ruta": "cli-tool/components/skills/creative-design/diagrammer",
+      "desc": "Render clean blueprint-style SVG diagrams from JSON specs. Use when users ask to draw, sketch, or diagram a re"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "citation-management",
+      "ruta": "cli-tool/components/skills/scientific/citation-management",
+      "desc": "Comprehensive citation management for academic research. Search Google Scholar and PubMed for papers, extract "
+     },
+     {
+      "nombre": "deep-research-notebooklm",
+      "ruta": "cli-tool/components/skills/ai-research/deep-research-notebooklm",
+      "desc": "Deep research skill powered by NotebookLM MCP. Conducts structured multi-source research (market analysis, com"
+     },
+     {
+      "nombre": "denario",
+      "ruta": "cli-tool/components/skills/scientific/denario",
+      "desc": "Multiagent AI system for scientific research assistance that automates research workflows from data analysis t"
+     },
+     {
+      "nombre": "tavily-web",
+      "ruta": "cli-tool/components/skills/web-development/tavily-web",
+      "desc": "Web search, content extraction, crawling, and research capabilities using Tavily API"
+     },
+     {
+      "nombre": "brightdata-local-search",
+      "ruta": "cli-tool/components/skills/development/brightdata-local-search",
+      "desc": "Set up and run local web searches using Bright Data SERP API with the unfancy-search pipeline (query expansion"
+     },
+     {
+      "nombre": "content-research-writer",
+      "ruta": "cli-tool/components/skills/business-marketing/content-research-writer",
+      "desc": "Assists in writing high-quality content by conducting research, adding citations, improving hooks, iterating o"
+     },
+     {
+      "nombre": "deep-research",
+      "ruta": "cli-tool/components/skills/ai-research/deep-research",
+      "desc": "Run autonomous research tasks that plan, search, read, and synthesize information into comprehensive reports."
+     },
+     {
+      "nombre": "firecrawl-scraper",
+      "ruta": "cli-tool/components/skills/web-development/firecrawl-scraper",
+      "desc": "Deep web scraping, screenshots, PDF parsing, and website crawling using Firecrawl API"
+     },
+     {
+      "nombre": "market-research-reports",
+      "ruta": "cli-tool/components/skills/scientific/market-research-reports",
+      "desc": "Generate comprehensive market research reports (50+ pages) in the style of top consulting firms (McKinsey, BCG"
+     },
+     {
+      "nombre": "openalex-database",
+      "ruta": "cli-tool/components/skills/scientific/openalex-database",
+      "desc": "Query and analyze scholarly literature using the OpenAlex database. This skill should be used when searching f"
+     },
+     {
+      "nombre": "perplexity",
+      "ruta": "cli-tool/components/skills/ai-research/perplexity",
+      "desc": "Web search and research using Perplexity AI. Use when user says \"search\", \"find\", \"look up\", \"ask\", \"research\""
+     },
+     {
+      "nombre": "rag-chroma",
+      "ruta": "cli-tool/components/skills/ai-research/rag-chroma",
+      "desc": "Open-source embedding database for AI applications. Store embeddings and metadata, perform vector and full-tex"
+     },
+     {
+      "nombre": "rag-pinecone",
+      "ruta": "cli-tool/components/skills/ai-research/rag-pinecone",
+      "desc": "Managed vector database for production AI applications. Fully managed, auto-scaling, with hybrid search (dense"
+     },
+     {
+      "nombre": "scientific-writing",
+      "ruta": "cli-tool/components/skills/scientific/scientific-writing",
+      "desc": "Core skill for the deep research and writing tool. Write scientific manuscripts in full paragraphs (never bull"
+     },
+     {
+      "nombre": "scrape",
+      "ruta": "cli-tool/components/skills/web-data/scrape",
+      "desc": "Scrape any webpage as clean markdown via Bright Data Web Unlocker API. Bypasses bot detection and CAPTCHA. Req"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "brand-guidelines",
+      "ruta": "cli-tool/components/skills/enterprise-communication/brand-guidelines",
+      "desc": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having "
+     },
+     {
+      "nombre": "brand-guidelines-anthropic",
+      "ruta": "cli-tool/components/skills/business-marketing/brand-guidelines-anthropic",
+      "desc": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having "
+     },
+     {
+      "nombre": "brand-guidelines-community",
+      "ruta": "cli-tool/components/skills/business-marketing/brand-guidelines-community",
+      "desc": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having "
+     },
+     {
+      "nombre": "frontend-design",
+      "ruta": "cli-tool/components/skills/creative-design/frontend-design",
+      "desc": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps w"
+     },
+     {
+      "nombre": "mui",
+      "ruta": "cli-tool/components/skills/development/mui",
+      "desc": "Material-UI v7 component library patterns including sx prop styling, theme integration, responsive design, and"
+     },
+     {
+      "nombre": "tailwind-design-system",
+      "ruta": "cli-tool/components/skills/web-development/tailwind-design-system",
+      "desc": "Build production-ready design systems with Tailwind CSS, including design tokens, component variants, responsi"
+     },
+     {
+      "nombre": "figma-implement-design",
+      "ruta": "cli-tool/components/skills/creative-design/figma-implement-design",
+      "desc": "Translate Figma nodes into production-ready code with 1:1 visual fidelity using the Figma MCP workflow (design"
+     },
+     {
+      "nombre": "tailwind-patterns",
+      "ruta": "cli-tool/components/skills/creative-design/tailwind-patterns",
+      "desc": "Tailwind CSS v4 principles. CSS-first configuration, container queries, modern patterns, design token architec"
+     },
+     {
+      "nombre": "ui-ux-pro-max",
+      "ruta": "cli-tool/components/skills/creative-design/ui-ux-pro-max",
+      "desc": "UI/UX design intelligence. 50 styles, 21 palettes, 50 font pairings, 20 charts, 9 stacks (React, Next.js, Vue,"
+     },
+     {
+      "nombre": "agent-tool-builder",
+      "ruta": "cli-tool/components/skills/ai-research/agent-tool-builder",
+      "desc": "Tools are how AI agents interact with the world. A well-designed tool is the difference between an agent that "
+     },
+     {
+      "nombre": "agents-autogpt",
+      "ruta": "cli-tool/components/skills/ai-research/agents-autogpt",
+      "desc": "Autonomous AI agent platform for building and deploying continuous agents. Use when creating visual workflow a"
+     },
+     {
+      "nombre": "ai-agents-architect",
+      "ruta": "cli-tool/components/skills/ai-research/ai-agents-architect",
+      "desc": "Expert in designing and building autonomous AI agents. Masters tool use, memory systems, planning strategies, "
+     },
+     {
+      "nombre": "api-design-principles",
+      "ruta": "cli-tool/components/skills/development/api-design-principles",
+      "desc": "Master REST and GraphQL API design principles to build intuitive, scalable, and maintainable APIs that delight"
+     },
+     {
+      "nombre": "artifacts-builder",
+      "ruta": "cli-tool/components/skills/development/artifacts-builder",
+      "desc": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web tech"
+     },
+     {
+      "nombre": "autonomous-agent-patterns",
+      "ruta": "cli-tool/components/skills/ai-research/autonomous-agent-patterns",
+      "desc": "Design patterns for building autonomous coding agents. Covers tool integration, permission systems, browser au"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "tdd-orchestrator",
+      "ruta": "cli-tool/components/skills/development/tdd-orchestrator",
+      "desc": "Master TDD orchestrator specializing in red-green-refactor discipline, multi-agent workflow coordination, and "
+     },
+     {
+      "nombre": "telegram-bot-builder",
+      "ruta": "cli-tool/components/skills/development/telegram-bot-builder",
+      "desc": "This skill should be used when the user asks to \"create a Telegram bot\", \"build a Telegram chatbot\", \"set up a"
+     },
+     {
+      "nombre": "workflow-automation",
+      "ruta": "cli-tool/components/skills/workflow-automation/workflow-automation",
+      "desc": "Workflow automation is the infrastructure that makes AI agents reliable. Without durable execution, a network "
+     },
+     {
+      "nombre": "agent-management",
+      "ruta": "cli-tool/components/skills/ai-maestro/agent-management",
+      "desc": "Create, manage, and orchestrate AI agents using the AI Maestro CLI. Use when the user asks to \"create agent\", "
+     },
+     {
+      "nombre": "agent-memory-mcp",
+      "ruta": "cli-tool/components/skills/ai-research/agent-memory-mcp",
+      "desc": "A hybrid memory system that provides persistent, searchable knowledge management for AI agents (Architecture, "
+     },
+     {
+      "nombre": "agent-memory-systems",
+      "ruta": "cli-tool/components/skills/ai-research/agent-memory-systems",
+      "desc": "Memory is the cornerstone of intelligent agents. Without it, every interaction starts from zero. This skill co"
+     },
+     {
+      "nombre": "agent-messaging",
+      "ruta": "cli-tool/components/skills/ai-maestro/agent-messaging",
+      "desc": "Send and receive cryptographically signed messages between AI agents using the Agent Messaging Protocol (AMP)."
+     },
+     {
+      "nombre": "agents-autogpt",
+      "ruta": "cli-tool/components/skills/ai-research/agents-autogpt",
+      "desc": "Autonomous AI agent platform for building and deploying continuous agents. Use when creating visual workflow a"
+     },
+     {
+      "nombre": "agents-crewai",
+      "ruta": "cli-tool/components/skills/ai-research/agents-crewai",
+      "desc": "Multi-agent orchestration framework for autonomous AI collaboration. Use when building teams of specialized ag"
+     },
+     {
+      "nombre": "ai-agents-architect",
+      "ruta": "cli-tool/components/skills/ai-research/ai-agents-architect",
+      "desc": "Expert in designing and building autonomous AI agents. Masters tool use, memory systems, planning strategies, "
+     },
+     {
+      "nombre": "browser-automation",
+      "ruta": "cli-tool/components/skills/utilities/browser-automation",
+      "desc": "Browser automation powers web testing, scraping, and AI agent interactions. The difference between a flaky scr"
+     },
+     {
+      "nombre": "denario",
+      "ruta": "cli-tool/components/skills/scientific/denario",
+      "desc": "Multiagent AI system for scientific research assistance that automates research workflows from data analysis t"
+     },
+     {
+      "nombre": "git-context-controller",
+      "ruta": "cli-tool/components/skills/git/git-context-controller",
+      "desc": "Git Context Controller (GCC) - Manages agent memory as a versioned file system under .GCC/. This skill should "
+     },
+     {
+      "nombre": "github-workflow-automation",
+      "ruta": "cli-tool/components/skills/development/github-workflow-automation",
+      "desc": "Automate GitHub workflows with AI assistance. Includes PR reviews, issue triage, CI/CD integration, and Git op"
+     },
+     {
+      "nombre": "loki-mode",
+      "ruta": "cli-tool/components/skills/ai-research/loki-mode",
+      "desc": "Multi-agent autonomous startup system for Claude Code. Triggers on \"Loki Mode\". Orchestrates 100+ specialized "
+     }
+    ]
+   }
+  },
+  "google/skills": {
+   "total_skills": 241,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "api-gateway-backend-security-and-rate-limiting",
+      "ruta": "skills/cloud/api-gateway-backend-security-and-rate-limiting",
+      "desc": ">-"
+     },
+     {
+      "nombre": "api-gateway-mcp-server",
+      "ruta": "skills/cloud/api-gateway-mcp-server",
+      "desc": ">-"
+     },
+     {
+      "nombre": "api-gateway-openapi-spec-authoring",
+      "ruta": "skills/cloud/api-gateway-openapi-spec-authoring",
+      "desc": ">-"
+     },
+     {
+      "nombre": "api-gateway-troubleshooting",
+      "ruta": "skills/cloud/api-gateway-troubleshooting",
+      "desc": ">-"
+     },
+     {
+      "nombre": "apigee-agent-gateway-governance",
+      "ruta": "skills/cloud/apigee-agent-gateway-governance",
+      "desc": ">-"
+     },
+     {
+      "nombre": "bigquery-migration-sql-translator",
+      "ruta": "skills/cloud/bigquery-migration-sql-translator",
+      "desc": ">-"
+     },
+     {
+      "nombre": "cloud-sql-basics",
+      "ruta": "skills/cloud/cloud-sql-basics",
+      "desc": ">-"
+     },
+     {
+      "nombre": "data-manager-api-audience-ingestion",
+      "ruta": "skills/ads/data-manager-api-audience-ingestion",
+      "desc": ">-"
+     },
+     {
+      "nombre": "data-manager-api-event-ingestion",
+      "ruta": "skills/ads/data-manager-api-event-ingestion",
+      "desc": ">-"
+     },
+     {
+      "nombre": "data-manager-api-setup",
+      "ruta": "skills/ads/data-manager-api-setup",
+      "desc": ">-"
+     },
+     {
+      "nombre": "data-manager-api-troubleshooting",
+      "ruta": "skills/ads/data-manager-api-troubleshooting",
+      "desc": ">-"
+     },
+     {
+      "nombre": "developing-genkit-python",
+      "ruta": "skills/cloud/developing-genkit-python",
+      "desc": ">-"
+     },
+     {
+      "nombre": "gemini-agents-api",
+      "ruta": "skills/cloud/gemini-agents-api",
+      "desc": "Manages custom Agent resources on Gemini Enterprise Agent Platform. Use when the user wants to programmaticall"
+     },
+     {
+      "nombre": "gemini-api",
+      "ruta": "skills/cloud/gemini-api",
+      "desc": ">-"
+     },
+     {
+      "nombre": "gemini-interactions-api",
+      "ruta": "skills/cloud/gemini-interactions-api",
+      "desc": ">-"
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "agent-platform-access-audit",
+      "ruta": "skills/cloud/agent-platform-access-audit",
+      "desc": ">-"
+     },
+     {
+      "nombre": "api-gateway-backend-security-and-rate-limiting",
+      "ruta": "skills/cloud/api-gateway-backend-security-and-rate-limiting",
+      "desc": ">-"
+     },
+     {
+      "nombre": "gerrit-code-review",
+      "ruta": "skills/developers/gerrit-code-review",
+      "desc": ">-"
+     },
+     {
+      "nombre": "gke-platform-security",
+      "ruta": "skills/cloud/gke-platform-security",
+      "desc": ">-"
+     },
+     {
+      "nombre": "gke-productionize",
+      "ruta": "skills/cloud/gke-productionize",
+      "desc": "Orchestrates comprehensive production readiness reviews and assessments for GKE clusters and workloads across "
+     },
+     {
+      "nombre": "gke-workload-security",
+      "ruta": "skills/cloud/gke-workload-security",
+      "desc": ">-"
+     },
+     {
+      "nombre": "google-cloud-filestore-auditing",
+      "ruta": "skills/cloud/google-cloud-filestore-auditing",
+      "desc": ">-"
+     },
+     {
+      "nombre": "google-cloud-solution-multi-agent-security",
+      "ruta": "skills/cloud/google-cloud-solution-multi-agent-security",
+      "desc": ">-"
+     },
+     {
+      "nombre": "google-cloud-waf-security",
+      "ruta": "skills/cloud/google-cloud-waf-security",
+      "desc": ">-"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "gke-custom-golden-image-discovery",
+      "ruta": "skills/cloud/gke-custom-golden-image-discovery",
+      "desc": ">-"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "datalineage-bigquery-asset-impact-analysis",
+      "ruta": "skills/cloud/datalineage-bigquery-asset-impact-analysis",
+      "desc": ">-"
+     },
+     {
+      "nombre": "datalineage-summary",
+      "ruta": "skills/cloud/datalineage-summary",
+      "desc": ">-"
+     },
+     {
+      "nombre": "google-cloud-solution-rag-enterprise-search-gke-sqldb",
+      "ruta": "skills/cloud/google-cloud-solution-rag-enterprise-search-gke-sqldb",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-rag-engine-management",
+      "ruta": "skills/cloud/agent-platform-rag-engine-management",
+      "desc": ">-"
+     },
+     {
+      "nombre": "bigquery-migration-data-exporter",
+      "ruta": "skills/cloud/bigquery-migration-data-exporter",
+      "desc": ">-"
+     },
+     {
+      "nombre": "bigquery-migration-data-loader",
+      "ruta": "skills/cloud/bigquery-migration-data-loader",
+      "desc": ">-"
+     },
+     {
+      "nombre": "bigquery-migration-metadata-extractor",
+      "ruta": "skills/cloud/bigquery-migration-metadata-extractor",
+      "desc": ">-"
+     },
+     {
+      "nombre": "cloud-databases-onboarding",
+      "ruta": "skills/cloud/cloud-databases-onboarding",
+      "desc": ">-"
+     },
+     {
+      "nombre": "compute-resource-availability-troubleshooting",
+      "ruta": "skills/cloud/compute-resource-availability-troubleshooting",
+      "desc": ">-"
+     },
+     {
+      "nombre": "data-manager-api-audience-ingestion",
+      "ruta": "skills/ads/data-manager-api-audience-ingestion",
+      "desc": ">-"
+     },
+     {
+      "nombre": "data-manager-api-event-ingestion",
+      "ruta": "skills/ads/data-manager-api-event-ingestion",
+      "desc": ">-"
+     },
+     {
+      "nombre": "data-manager-api-setup",
+      "ruta": "skills/ads/data-manager-api-setup",
+      "desc": ">-"
+     },
+     {
+      "nombre": "data-manager-api-troubleshooting",
+      "ruta": "skills/ads/data-manager-api-troubleshooting",
+      "desc": ">-"
+     },
+     {
+      "nombre": "detection-engineering-coverage-evaluation",
+      "ruta": "skills/cloud/detection-engineering-coverage-evaluation",
+      "desc": ">-"
+     },
+     {
+      "nombre": "gemini-agents-api",
+      "ruta": "skills/cloud/gemini-agents-api",
+      "desc": "Manages custom Agent resources on Gemini Enterprise Agent Platform. Use when the user wants to programmaticall"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "application-design-center-design-deploy",
+      "ruta": "skills/cloud/application-design-center-design-deploy",
+      "desc": ">-"
+     },
+     {
+      "nombre": "cloud-build-basics",
+      "ruta": "skills/cloud/cloud-build-basics",
+      "desc": ">-"
+     },
+     {
+      "nombre": "gke-ai-troubleshooting-node-unresponsive-timeout",
+      "ruta": "skills/cloud/gke-ai-troubleshooting-node-unresponsive-timeout",
+      "desc": ">-"
+     },
+     {
+      "nombre": "google-ads-api-quickstart",
+      "ruta": "skills/ads/google-ads-api-quickstart",
+      "desc": "|"
+     },
+     {
+      "nombre": "google-cicd-pipeline-design",
+      "ruta": "skills/cloud/google-cicd-pipeline-design",
+      "desc": ">-"
+     },
+     {
+      "nombre": "google-cloud-global-frontend-configuration",
+      "ruta": "skills/cloud/google-cloud-global-frontend-configuration",
+      "desc": "|"
+     },
+     {
+      "nombre": "google-cloud-recipe-auth",
+      "ruta": "skills/cloud/google-cloud-recipe-auth",
+      "desc": "Provides expert guidance on Identity and Access Management (IAM) and authenticating and authorizing to Google "
+     },
+     {
+      "nombre": "google-cloud-recipe-foundation-builder",
+      "ruta": "skills/cloud/google-cloud-recipe-foundation-builder",
+      "desc": ">-"
+     },
+     {
+      "nombre": "google-cloud-solution-build-deploy-agents",
+      "ruta": "skills/cloud/google-cloud-solution-build-deploy-agents",
+      "desc": ">-"
+     },
+     {
+      "nombre": "google-cloud-solution-guided-gke-ai-migration",
+      "ruta": "skills/cloud/google-cloud-solution-guided-gke-ai-migration",
+      "desc": ">-"
+     },
+     {
+      "nombre": "managed-airflow-migrations",
+      "ruta": "skills/cloud/managed-airflow-migrations",
+      "desc": "Provides guidance for migrating Apache Airflow DAGs in Managed Service for Apache Airflow (MSAA; formerly Clou"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "google-cloud-solution-agentic-ai-data-science-workflow",
+      "ruta": "skills/cloud/google-cloud-solution-agentic-ai-data-science-workflow",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-access-audit",
+      "ruta": "skills/cloud/agent-platform-access-audit",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-agent-registry",
+      "ruta": "skills/cloud/agent-platform-agent-registry",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-alert-configuration",
+      "ruta": "skills/cloud/agent-platform-alert-configuration",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-architecture",
+      "ruta": "skills/cloud/agent-platform-architecture",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-autorater-customization",
+      "ruta": "skills/cloud/agent-platform-autorater-customization",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-deploy",
+      "ruta": "skills/cloud/agent-platform-deploy",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-endpoint-management",
+      "ruta": "skills/cloud/agent-platform-endpoint-management",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-eval-flywheel",
+      "ruta": "skills/cloud/agent-platform-eval-flywheel",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-inference",
+      "ruta": "skills/cloud/agent-platform-inference",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-migrate-from-ai-studio",
+      "ruta": "skills/cloud/agent-platform-migrate-from-ai-studio",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-model-registry",
+      "ruta": "skills/cloud/agent-platform-model-registry",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-prompt-management",
+      "ruta": "skills/cloud/agent-platform-prompt-management",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-rag-engine-management",
+      "ruta": "skills/cloud/agent-platform-rag-engine-management",
+      "desc": ">-"
+     },
+     {
+      "nombre": "agent-platform-skill-registry",
+      "ruta": "skills/cloud/agent-platform-skill-registry",
+      "desc": ">"
+     }
+    ]
+   }
+  },
+  "phuryn/pm-skills": {
+   "total_skills": 72,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "sql-queries",
+      "ruta": "pm-data-analytics/skills/sql-queries",
+      "desc": "Generate SQL queries from natural language descriptions. Supports BigQuery, PostgreSQL, MySQL, and other diale"
+     },
+     {
+      "nombre": "ab-test-analysis",
+      "ruta": "pm-data-analytics/skills/ab-test-analysis",
+      "desc": "Analyze A/B test results with statistical significance, sample size validation, confidence intervals, and ship"
+     },
+     {
+      "nombre": "brainstorm-experiments-existing",
+      "ruta": "pm-product-discovery/skills/brainstorm-experiments-existing",
+      "desc": "Design experiments to test assumptions for an existing product — prototypes, A/B tests, spikes, and other low-"
+     },
+     {
+      "nombre": "dummy-dataset",
+      "ruta": "pm-execution/skills/dummy-dataset",
+      "desc": "Generate realistic dummy datasets for testing with customizable columns, constraints, and output formats (CSV,"
+     },
+     {
+      "nombre": "gtm-motions",
+      "ruta": "pm-go-to-market/skills/gtm-motions",
+      "desc": "Identify the best GTM motions and tools across 7 motion types: Inbound, Outbound, Paid Digital, Community, Par"
+     },
+     {
+      "nombre": "test-scenarios",
+      "ruta": "pm-execution/skills/test-scenarios",
+      "desc": "Create comprehensive test scenarios from user stories with test objectives, starting conditions, user roles, s"
+     },
+     {
+      "nombre": "wwas",
+      "ruta": "pm-execution/skills/wwas",
+      "desc": "Create product backlog items in Why-What-Acceptance format — independent, valuable, testable items with strate"
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "ab-test-analysis",
+      "ruta": "pm-data-analytics/skills/ab-test-analysis",
+      "desc": "Analyze A/B test results with statistical significance, sample size validation, confidence intervals, and ship"
+     },
+     {
+      "nombre": "brainstorm-experiments-existing",
+      "ruta": "pm-product-discovery/skills/brainstorm-experiments-existing",
+      "desc": "Design experiments to test assumptions for an existing product — prototypes, A/B tests, spikes, and other low-"
+     },
+     {
+      "nombre": "code-review",
+      "ruta": "pm-ai-shipping/skills/code-review",
+      "desc": "Moved to phuryn/product-engineering, where it is maintained in the ai-shipping plugin; this copy says where it"
+     },
+     {
+      "nombre": "dummy-dataset",
+      "ruta": "pm-execution/skills/dummy-dataset",
+      "desc": "Generate realistic dummy datasets for testing with customizable columns, constraints, and output formats (CSV,"
+     },
+     {
+      "nombre": "live-qa",
+      "ruta": "pm-execution/skills/live-qa",
+      "desc": "Running audience Q&A at an all-hands, AMA, webinar, launch, sprint review or talk, or turning a session's ques"
+     },
+     {
+      "nombre": "review-resume",
+      "ruta": "pm-toolkit/skills/review-resume",
+      "desc": "Comprehensive PM resume review and tailoring against 10 best practices including XYZ+S formula, keyword optimi"
+     },
+     {
+      "nombre": "sprint-plan",
+      "ruta": "pm-execution/skills/sprint-plan",
+      "desc": "Plan a sprint with capacity estimation, story selection, dependency mapping, and risk identification. Use when"
+     },
+     {
+      "nombre": "survey-design",
+      "ruta": "pm-market-research/skills/survey-design",
+      "desc": "Writing or reviewing a survey or questionnaire: customer feedback, NPS, CSAT, CES, pricing, market research, a"
+     },
+     {
+      "nombre": "test-scenarios",
+      "ruta": "pm-execution/skills/test-scenarios",
+      "desc": "Create comprehensive test scenarios from user stories with test objectives, starting conditions, user roles, s"
+     },
+     {
+      "nombre": "wwas",
+      "ruta": "pm-execution/skills/wwas",
+      "desc": "Create product backlog items in Why-What-Acceptance format — independent, valuable, testable items with strate"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "customer-journey-map",
+      "ruta": "pm-market-research/skills/customer-journey-map",
+      "desc": "Create an end-to-end customer journey map with stages, touchpoints, emotions, pain points, and opportunities. "
+     },
+     {
+      "nombre": "gtm-motions",
+      "ruta": "pm-go-to-market/skills/gtm-motions",
+      "desc": "Identify the best GTM motions and tools across 7 motion types: Inbound, Outbound, Paid Digital, Community, Par"
+     },
+     {
+      "nombre": "product-vision",
+      "ruta": "pm-product-strategy/skills/product-vision",
+      "desc": "Brainstorm an inspiring, achievable, and emotional product vision that motivates teams and aligns stakeholders"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "ideal-customer-profile",
+      "ruta": "pm-go-to-market/skills/ideal-customer-profile",
+      "desc": "Identify the Ideal Customer Profile (ICP) from research data with demographics, behaviors, JTBD, and needs. Us"
+     },
+     {
+      "nombre": "sentiment-analysis",
+      "ruta": "pm-market-research/skills/sentiment-analysis",
+      "desc": "Analyze user feedback data to identify segments with sentiment scores, JTBD, and product satisfaction insights"
+     },
+     {
+      "nombre": "user-personas",
+      "ruta": "pm-market-research/skills/user-personas",
+      "desc": "Create refined user personas from research data — 3 personas with JTBD, pains, gains, and unexpected insights."
+     },
+     {
+      "nombre": "cohort-analysis",
+      "ruta": "pm-data-analytics/skills/cohort-analysis",
+      "desc": "Perform cohort analysis on user engagement data — retention curves, feature adoption trends, and segment-level"
+     },
+     {
+      "nombre": "metrics-dashboard",
+      "ruta": "pm-product-discovery/skills/metrics-dashboard",
+      "desc": "Define and design a product metrics dashboard with key metrics, data sources, visualization types, and alert t"
+     },
+     {
+      "nombre": "pestle-analysis",
+      "ruta": "pm-product-strategy/skills/pestle-analysis",
+      "desc": "Perform a PESTLE analysis covering Political, Economic, Social, Technological, Legal, and Environmental factor"
+     },
+     {
+      "nombre": "pre-mortem",
+      "ruta": "pm-execution/skills/pre-mortem",
+      "desc": "Run a pre-mortem risk analysis on a PRD or launch plan. Categorizes risks as Tigers (real problems), Paper Tig"
+     },
+     {
+      "nombre": "summarize-interview",
+      "ruta": "pm-product-discovery/skills/summarize-interview",
+      "desc": "Summarize a customer interview transcript into a structured template with JTBD, satisfaction signals, and acti"
+     },
+     {
+      "nombre": "survey-design",
+      "ruta": "pm-market-research/skills/survey-design",
+      "desc": "Writing or reviewing a survey or questionnaire: customer feedback, NPS, CSAT, CES, pricing, market research, a"
+     },
+     {
+      "nombre": "ab-test-analysis",
+      "ruta": "pm-data-analytics/skills/ab-test-analysis",
+      "desc": "Analyze A/B test results with statistical significance, sample size validation, confidence intervals, and ship"
+     },
+     {
+      "nombre": "ansoff-matrix",
+      "ruta": "pm-product-strategy/skills/ansoff-matrix",
+      "desc": "Generate an Ansoff Matrix analysis mapping growth strategies across market penetration, market development, pr"
+     },
+     {
+      "nombre": "competitor-analysis",
+      "ruta": "pm-market-research/skills/competitor-analysis",
+      "desc": "Analyze competitors with strengths, weaknesses, and differentiation opportunities. Identifies direct competito"
+     },
+     {
+      "nombre": "create-prd",
+      "ruta": "pm-execution/skills/create-prd",
+      "desc": "Create a lean, decision-ready Product Requirements Document with an 8-section template: summary, contacts, bac"
+     },
+     {
+      "nombre": "dummy-dataset",
+      "ruta": "pm-execution/skills/dummy-dataset",
+      "desc": "Generate realistic dummy datasets for testing with customizable columns, constraints, and output formats (CSV,"
+     },
+     {
+      "nombre": "live-qa",
+      "ruta": "pm-execution/skills/live-qa",
+      "desc": "Running audience Q&A at an all-hands, AMA, webinar, launch, sprint review or talk, or turning a session's ques"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "metrics-dashboard",
+      "ruta": "pm-product-discovery/skills/metrics-dashboard",
+      "desc": "Define and design a product metrics dashboard with key metrics, data sources, visualization types, and alert t"
+     },
+     {
+      "nombre": "analyze-feature-requests",
+      "ruta": "pm-product-discovery/skills/analyze-feature-requests",
+      "desc": "Analyze and prioritize a list of feature requests by theme, strategic alignment, impact, effort, and risk. Use"
+     },
+     {
+      "nombre": "brainstorm-experiments-existing",
+      "ruta": "pm-product-discovery/skills/brainstorm-experiments-existing",
+      "desc": "Design experiments to test assumptions for an existing product — prototypes, A/B tests, spikes, and other low-"
+     },
+     {
+      "nombre": "brainstorm-experiments-new",
+      "ruta": "pm-product-discovery/skills/brainstorm-experiments-new",
+      "desc": "Design lean startup experiments (pretotypes) for a new product. Creates XYZ hypotheses and suggests low-effort"
+     },
+     {
+      "nombre": "brainstorm-ideas-existing",
+      "ruta": "pm-product-discovery/skills/brainstorm-ideas-existing",
+      "desc": "Brainstorm product ideas for an existing product using multi-perspective ideation from PM, Designer, and Engin"
+     },
+     {
+      "nombre": "brainstorm-ideas-new",
+      "ruta": "pm-product-discovery/skills/brainstorm-ideas-new",
+      "desc": "Brainstorm feature ideas for a new product in initial discovery from PM, Designer, and Engineer perspectives. "
+     },
+     {
+      "nombre": "business-model",
+      "ruta": "pm-product-strategy/skills/business-model",
+      "desc": "Generate a Business Model Canvas with all 9 building blocks. Use when creating a business model, documenting h"
+     },
+     {
+      "nombre": "create-prd",
+      "ruta": "pm-execution/skills/create-prd",
+      "desc": "Create a lean, decision-ready Product Requirements Document with an 8-section template: summary, contacts, bac"
+     },
+     {
+      "nombre": "live-polls",
+      "ruta": "pm-execution/skills/live-polls",
+      "desc": "A poll or vote in a meeting, workshop or training: 'run a quick poll', dot-voting, a confidence vote, a word c"
+     },
+     {
+      "nombre": "opportunity-solution-tree",
+      "ruta": "pm-product-discovery/skills/opportunity-solution-tree",
+      "desc": "Build an Opportunity Solution Tree (OST) to structure product discovery — map a desired outcome to opportuniti"
+     },
+     {
+      "nombre": "pricing-strategy",
+      "ruta": "pm-product-strategy/skills/pricing-strategy",
+      "desc": "Analyze and design pricing strategies including pricing models, competitive pricing analysis, willingness-to-p"
+     },
+     {
+      "nombre": "prioritization-frameworks",
+      "ruta": "pm-execution/skills/prioritization-frameworks",
+      "desc": "Reference guide to 9 prioritization frameworks with formulas, when-to-use guidance, and templates — RICE, ICE,"
+     },
+     {
+      "nombre": "product-name",
+      "ruta": "pm-marketing-growth/skills/product-name",
+      "desc": "Brainstorm 5 unique, memorable product names with rationale aligned to brand values and target audience. Use w"
+     },
+     {
+      "nombre": "stakeholder-map",
+      "ruta": "pm-execution/skills/stakeholder-map",
+      "desc": "Build a stakeholder map using a power/interest grid, identify communication strategies per quadrant, and gener"
+     },
+     {
+      "nombre": "survey-design",
+      "ruta": "pm-market-research/skills/survey-design",
+      "desc": "Writing or reviewing a survey or questionnaire: customer feedback, NPS, CSAT, CES, pricing, market research, a"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "gtm-motions",
+      "ruta": "pm-go-to-market/skills/gtm-motions",
+      "desc": "Identify the best GTM motions and tools across 7 motion types: Inbound, Outbound, Paid Digital, Community, Par"
+     },
+     {
+      "nombre": "market-sizing",
+      "ruta": "pm-market-research/skills/market-sizing",
+      "desc": "Estimate market size using TAM, SAM, and SOM with top-down and bottom-up approaches. Use when sizing a market "
+     },
+     {
+      "nombre": "pestle-analysis",
+      "ruta": "pm-product-strategy/skills/pestle-analysis",
+      "desc": "Perform a PESTLE analysis covering Political, Economic, Social, Technological, Legal, and Environmental factor"
+     }
+    ]
+   }
+  },
+  "Shubhamsaboo/awesome-llm-apps": {
+   "total_skills": 17,
+   "candidatas_por_rol": {
+    "escritor-codigo": [],
+    "revisor": [
+     {
+      "nombre": "dependency-doctor",
+      "ruta": "agent_skills/dependency-doctor",
+      "desc": ">-"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "capture-video",
+      "ruta": "plugins/open-capture/skills/capture-video",
+      "desc": ">-"
+     }
+    ],
+    "investigacion": [],
+    "diseno": [
+     {
+      "nombre": "chatgpt-app-builder",
+      "ruta": "generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/.agent/skills/chatgpt-app-builder",
+      "desc": "|"
+     },
+     {
+      "nombre": "mcp-apps-builder",
+      "ruta": "generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/.agent/skills/mcp-apps-builder",
+      "desc": "|"
+     },
+     {
+      "nombre": "mcp-builder",
+      "ruta": "generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/.agent/skills/mcp-builder",
+      "desc": "|"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "advisor-orchestrator-worker",
+      "ruta": "agent_skills/advisor-orchestrator-worker",
+      "desc": ">-"
+     },
+     {
+      "nombre": "chatgpt-app-builder",
+      "ruta": "generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/.agent/skills/chatgpt-app-builder",
+      "desc": "|"
+     }
+    ]
+   }
+  },
+  "volcengine/OpenViking": {
+   "total_skills": 42,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "github",
+      "ruta": "bot/workspace/skills/github",
+      "desc": "Interact with GitHub using the `gh` CLI. Use `gh issue`, `gh pr`, `gh run`, and `gh api` for issues, PRs, CI r"
+     },
+     {
+      "nombre": "github-proxy",
+      "ruta": "bot/workspace/skills/github-proxy",
+      "desc": "GitHub 国内访问加速 skill，使用 githubproxy.cc 代理加速 GitHub 仓库克隆、文件下载、Raw 文件访问等操作。使用场景：(1) 需要 git clone GitHub 仓库时加速，(2)"
+     },
+     {
+      "nombre": "ov-live-context-arranger",
+      "ruta": "agent-plugins/skills/ov-live-context-arranger",
+      "desc": "Plan and batch-mount live context nodes from installed OpenViking MCPs and user requirements. Use when asked t"
+     },
+     {
+      "nombre": "tmux",
+      "ruta": "bot/workspace/skills/tmux",
+      "desc": "Remote-control tmux sessions for interactive CLIs by sending keystrokes and scraping pane output."
+     },
+     {
+      "nombre": "weather",
+      "ruta": "bot/workspace/skills/weather",
+      "desc": "Get current weather and forecasts (no API key required)."
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "ov-session-report",
+      "ruta": "openviking/system_assets/compile/example-skills/ov-session-report",
+      "desc": "Analyze local Q&A session JSONL files and produce a complete, auditable English Markdown weekly report over co"
+     }
+    ],
+    "director-audiovisual": [],
+    "investigacion": [
+     {
+      "nombre": "knowledge-graph",
+      "ruta": "examples/compile/ov-compile-skills/knowledge-graph",
+      "desc": "Compile documents, notes, web content, transcripts, research materials, or code repositories into an evidence-"
+     },
+     {
+      "nombre": "openviking-context-database",
+      "ruta": "examples/openclaw-plugin/skills/openviking-context-database",
+      "desc": "Use the OpenViking server's MCP tools from OpenClaw to search and read memory, resources, skills, and original"
+     },
+     {
+      "nombre": "ov-add-paper",
+      "ruta": "examples/skills/ov-add-paper",
+      "desc": "Load when the user asks to add, import, compile, or ingest a research paper/PDF into OpenViking, especially wh"
+     },
+     {
+      "nombre": "ov-resources",
+      "ruta": "examples/skills/ov-resources",
+      "desc": "Load when an agent needs to add, manage, browse, search, modify, or remove resources in OpenViking. Trigger on"
+     },
+     {
+      "nombre": "daily-report",
+      "ruta": "openviking/system_assets/compile/example-skills/daily-report",
+      "desc": "Compile timestamped conversation logs, agent sessions, IM messages, collaborative documents, meeting notes, ta"
+     },
+     {
+      "nombre": "llm-wiki",
+      "ruta": "openviking/system_assets/compile/example-skills/llm-wiki",
+      "desc": "Compile source materials into a new LLM Wiki or incrementally update an existing one. Detect conflicting claim"
+     },
+     {
+      "nombre": "openviking-rule-search",
+      "ruta": "examples/skills/openviking-rule-search",
+      "desc": "Retrieve applicable OpenViking Rules and check compliance. Use when planning an action or response subject to "
+     },
+     {
+      "nombre": "ov-experience-memory",
+      "ruta": "examples/skills/ov-experience-memory",
+      "desc": "Retrieve and apply OpenViking Experience memories through the Agent runtime's generic OpenViking search and re"
+     },
+     {
+      "nombre": "ov-session-report",
+      "ruta": "openviking/system_assets/compile/example-skills/ov-session-report",
+      "desc": "Analyze local Q&A session JSONL files and produce a complete, auditable English Markdown weekly report over co"
+     },
+     {
+      "nombre": "summarize",
+      "ruta": "bot/workspace/skills/summarize",
+      "desc": "Summarize or extract text/transcripts from URLs, podcasts, and local files (great fallback for “transcribe thi"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "ov-live-context-arranger",
+      "ruta": "agent-plugins/skills/ov-live-context-arranger",
+      "desc": "Plan and batch-mount live context nodes from installed OpenViking MCPs and user requirements. Use when asked t"
+     },
+     {
+      "nombre": "skill-creator",
+      "ruta": "bot/workspace/skills/skill-creator",
+      "desc": "Create or update AgentSkills. Use when designing, structuring, or packaging skills with scripts, references, a"
+     },
+     {
+      "nombre": "tmux",
+      "ruta": "bot/workspace/skills/tmux",
+      "desc": "Remote-control tmux sessions for interactive CLIs by sending keystrokes and scraping pane output."
+     },
+     {
+      "nombre": "weather",
+      "ruta": "bot/workspace/skills/weather",
+      "desc": "Get current weather and forecasts (no API key required)."
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "daily-report",
+      "ruta": "openviking/system_assets/compile/example-skills/daily-report",
+      "desc": "Compile timestamped conversation logs, agent sessions, IM messages, collaborative documents, meeting notes, ta"
+     },
+     {
+      "nombre": "ov-experience-memory",
+      "ruta": "examples/skills/ov-experience-memory",
+      "desc": "Retrieve and apply OpenViking Experience memories through the Agent runtime's generic OpenViking search and re"
+     },
+     {
+      "nombre": "cron",
+      "ruta": "bot/workspace/skills/cron",
+      "desc": "Schedule reminders and recurring tasks."
+     },
+     {
+      "nombre": "install-openviking-memory",
+      "ruta": "examples/openclaw-plugin/skills/install-openviking-memory",
+      "desc": "Install, upgrade, configure, or troubleshoot the OpenViking memory plugin for OpenClaw. Covers plugin-manager "
+     },
+     {
+      "nombre": "openviking-context-database",
+      "ruta": "examples/openclaw-plugin/skills/openviking-context-database",
+      "desc": "Use the OpenViking server's MCP tools from OpenClaw to search and read memory, resources, skills, and original"
+     },
+     {
+      "nombre": "openviking-memory",
+      "ruta": "examples/skills/openviking-memory",
+      "desc": ">"
+     },
+     {
+      "nombre": "ov-kanban",
+      "ruta": "agent-plugins/skills/ov-kanban",
+      "desc": "Work through tasks on a kanban board stored in OpenViking (viking://agent/kanban/<board>/, one markdown file p"
+     },
+     {
+      "nombre": "ov-memory-doctor",
+      "ruta": "examples/skills/ov-memory-doctor",
+      "desc": ">"
+     },
+     {
+      "nombre": "ov-memory-troubleshoot",
+      "ruta": "agent-plugins/skills/ov-memory-troubleshoot",
+      "desc": "Diagnose OpenViking memory issues by tracing backward from a memory file to its archive memory_diff.json and, "
+     },
+     {
+      "nombre": "ov-resources",
+      "ruta": "examples/skills/ov-resources",
+      "desc": "Load when an agent needs to add, manage, browse, search, modify, or remove resources in OpenViking. Trigger on"
+     },
+     {
+      "nombre": "ov-skills",
+      "ruta": "examples/skills/ov-skills",
+      "desc": "Load when an agent needs to manage, install, update, remove, or validate OpenViking skills via the `ov skills`"
+     },
+     {
+      "nombre": "skill-creator",
+      "ruta": "bot/workspace/skills/skill-creator",
+      "desc": "Create or update AgentSkills. Use when designing, structuring, or packaging skills with scripts, references, a"
+     }
+    ]
+   }
+  },
+  "wshobson/agents": {
+   "total_skills": 186,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "react-modernization",
+      "ruta": "plugins/framework-migration/skills/react-modernization",
+      "desc": "Upgrade React applications to latest versions, migrate from class components to hooks, and adopt concurrent fe"
+     },
+     {
+      "nombre": "nextjs-app-router-patterns",
+      "ruta": "plugins/frontend-mobile-development/skills/nextjs-app-router-patterns",
+      "desc": "Master Next.js 14+ App Router with Server Components, streaming, parallel routes, and advanced data fetching. "
+     },
+     {
+      "nombre": "python-testing-patterns",
+      "ruta": "plugins/python-development/skills/python-testing-patterns",
+      "desc": "Implement comprehensive testing strategies with pytest, fixtures, mocking, and test-driven development. Use wh"
+     },
+     {
+      "nombre": "temporal-python-testing",
+      "ruta": "plugins/backend-development/skills/temporal-python-testing",
+      "desc": "Test Temporal workflows with pytest, time-skipping, and mocking strategies. Covers unit testing, integration t"
+     },
+     {
+      "nombre": "async-python-patterns",
+      "ruta": "plugins/python-development/skills/async-python-patterns",
+      "desc": "Master Python asyncio, concurrent programming, and async/await patterns for high-performance applications. Use"
+     },
+     {
+      "nombre": "block-no-verify-hook",
+      "ruta": "plugins/block-no-verify/skills/block-no-verify-hook",
+      "desc": "Configure a PreToolUse hook to prevent AI agents from skipping git pre-commit hooks with --no-verify and other"
+     },
+     {
+      "nombre": "connectivity-triage",
+      "ruta": "plugins/incident-response/skills/connectivity-triage",
+      "desc": "Use this skill when debugging active macOS connectivity failures, when an API or MCP service times out or disc"
+     },
+     {
+      "nombre": "dotnet-backend-patterns",
+      "ruta": "plugins/dotnet-contribution/skills/dotnet-backend-patterns",
+      "desc": "Master C#/.NET backend development patterns for building robust APIs, MCP servers, and enterprise applications"
+     },
+     {
+      "nombre": "github-actions-templates",
+      "ruta": "plugins/cicd-automation/skills/github-actions-templates",
+      "desc": "Create production-ready GitHub Actions workflows for automated testing, building, and deploying applications. "
+     },
+     {
+      "nombre": "javascript-testing-patterns",
+      "ruta": "plugins/javascript-typescript/skills/javascript-testing-patterns",
+      "desc": "Implement comprehensive testing strategies using Jest, Vitest, and Testing Library for unit tests, integration"
+     },
+     {
+      "nombre": "nodejs-backend-patterns",
+      "ruta": "plugins/javascript-typescript/skills/nodejs-backend-patterns",
+      "desc": "Build production-ready Node.js backend services with Express/Fastify, implementing middleware patterns, error "
+     },
+     {
+      "nombre": "postgresql-table-design",
+      "ruta": "plugins/database-design/skills/postgresql-table-design",
+      "desc": "Use this skill when designing or reviewing a PostgreSQL-specific schema. Covers best-practices, data types, in"
+     },
+     {
+      "nombre": "python-performance-optimization",
+      "ruta": "plugins/python-development/skills/python-performance-optimization",
+      "desc": "Profile and optimize Python code using cProfile, memory profilers, and performance best practices. Use when de"
+     },
+     {
+      "nombre": "python-project-structure",
+      "ruta": "plugins/python-development/skills/python-project-structure",
+      "desc": "Python project organization, module architecture, and public API design. Use when setting up new projects, org"
+     },
+     {
+      "nombre": "unity-ecs-patterns",
+      "ruta": "plugins/game-development/skills/unity-ecs-patterns",
+      "desc": "Master Unity ECS (Entity Component System) with DOTS, Jobs, and Burst for high-performance game development. U"
+     }
+    ],
+    "revisor": [
+     {
+      "nombre": "sast-configuration",
+      "ruta": "plugins/security-scanning/skills/sast-configuration",
+      "desc": "Configure Static Application Security Testing (SAST) tools for automated vulnerability detection in applicatio"
+     },
+     {
+      "nombre": "wcag-audit-patterns",
+      "ruta": "plugins/accessibility-compliance/skills/wcag-audit-patterns",
+      "desc": "Conduct WCAG 2.2 accessibility audits with automated testing, manual verification, and remediation guidance. U"
+     },
+     {
+      "nombre": "data-quality-frameworks",
+      "ruta": "plugins/data-engineering/skills/data-quality-frameworks",
+      "desc": "Implement data quality validation with Great Expectations, dbt tests, and data contracts. Use when building da"
+     },
+     {
+      "nombre": "dependency-upgrade",
+      "ruta": "plugins/framework-migration/skills/dependency-upgrade",
+      "desc": "Manage major dependency version upgrades with compatibility analysis, staged rollout, and comprehensive testin"
+     },
+     {
+      "nombre": "multi-reviewer-patterns",
+      "ruta": "plugins/agent-teams/skills/multi-reviewer-patterns",
+      "desc": "Coordinate parallel code reviews across multiple quality dimensions with finding deduplication, severity calib"
+     },
+     {
+      "nombre": "pptx-quality-gates",
+      "ruta": "plugins/pptx-deck-creation/skills/pptx-quality-gates",
+      "desc": "Use when validating or repairing an editable PPTX deck for geometry, accessibility, native editability, source"
+     },
+     {
+      "nombre": "shellcheck-configuration",
+      "ruta": "plugins/shell-scripting/skills/shellcheck-configuration",
+      "desc": "Master ShellCheck static analysis configuration and usage for shell script quality. Use when setting up lintin"
+     },
+     {
+      "nombre": "solidity-security",
+      "ruta": "plugins/blockchain-web3/skills/solidity-security",
+      "desc": "Master smart contract security best practices to prevent common vulnerabilities and implement secure Solidity "
+     },
+     {
+      "nombre": "accessibility-compliance",
+      "ruta": "plugins/ui-design/skills/accessibility-compliance",
+      "desc": "Implement WCAG 2.2 compliant interfaces with mobile accessibility, inclusive design patterns, and assistive te"
+     },
+     {
+      "nombre": "airflow-dag-patterns",
+      "ruta": "plugins/data-engineering/skills/airflow-dag-patterns",
+      "desc": "Build production Apache Airflow DAGs with best practices for operators, sensors, testing, and deployment. Use "
+     },
+     {
+      "nombre": "angular-migration",
+      "ruta": "plugins/framework-migration/skills/angular-migration",
+      "desc": "Migrate from AngularJS to Angular using hybrid mode, incremental component rewriting, and dependency injection"
+     },
+     {
+      "nombre": "avoid-ai-writing",
+      "ruta": "plugins/avoid-ai-writing/skills/avoid-ai-writing",
+      "desc": "Audit and rewrite prose so it stops reading as machine-generated. Use this skill when asked to remove AI-isms,"
+     },
+     {
+      "nombre": "backtesting-frameworks",
+      "ruta": "plugins/quantitative-trading/skills/backtesting-frameworks",
+      "desc": "Build robust backtesting systems for trading strategies with proper handling of look-ahead bias, survivorship "
+     },
+     {
+      "nombre": "bats-testing-patterns",
+      "ruta": "plugins/shell-scripting/skills/bats-testing-patterns",
+      "desc": "Master Bash Automated Testing System (Bats) for comprehensive shell script testing. Use when writing tests for"
+     },
+     {
+      "nombre": "before-you-build",
+      "ruta": "plugins/before-you-build/skills/before-you-build",
+      "desc": "Pre-build product and feature risk review for founders, product managers, and AI-assisted builders. Use this s"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "file-conversion",
+      "ruta": "plugins/file-conversion/skills/file-conversion",
+      "desc": "Use when the user needs a local file converted between common image, audio, video, document, or data formats. "
+     },
+     {
+      "nombre": "shot-sheet-qc",
+      "ruta": "plugins/motion-design/skills/shot-sheet-qc",
+      "desc": "Use when producing a rendered video that has to match a plan — a narrated documentary, explainer, or demo buil"
+     },
+     {
+      "nombre": "checkpoint-promotion",
+      "ruta": "plugins/llm-finetuning/skills/checkpoint-promotion",
+      "desc": "Gate fine-tuned checkpoints with drift budgets, paired comparison, and forgetting checks before promotion. Use"
+     },
+     {
+      "nombre": "interaction-design",
+      "ruta": "plugins/ui-design/skills/interaction-design",
+      "desc": "Design and implement microinteractions, motion design, transitions, and user feedback patterns. Use when addin"
+     },
+     {
+      "nombre": "pptx-visual-assets",
+      "ruta": "plugins/pptx-deck-creation/skills/pptx-visual-assets",
+      "desc": "Use when selecting and placing approved supporting icons, images, SVGs, diagrams, or infographics in an editab"
+     },
+     {
+      "nombre": "react-native-design",
+      "ruta": "plugins/ui-design/skills/react-native-design",
+      "desc": "Master React Native styling, navigation, and Reanimated animations for cross-platform mobile development. Use "
+     },
+     {
+      "nombre": "screen-reader-testing",
+      "ruta": "plugins/accessibility-compliance/skills/screen-reader-testing",
+      "desc": "Test web applications with screen readers including VoiceOver, NVDA, and JAWS. Use when validating screen read"
+     },
+     {
+      "nombre": "vision-sft",
+      "ruta": "plugins/llm-finetuning/skills/vision-sft",
+      "desc": "Fine-tune vision-language models (VLMs) with supervised learning on image+text data. Use when adapting a VLM t"
+     }
+    ],
+    "investigacion": [
+     {
+      "nombre": "social-evidence-research",
+      "ruta": "plugins/content-marketing/skills/social-evidence-research",
+      "desc": "Research public discussion on social platforms and keep every report claim tied to the source material that su"
+     },
+     {
+      "nombre": "embedding-strategies",
+      "ruta": "plugins/llm-application-dev/skills/embedding-strategies",
+      "desc": "Select and optimize embedding models for semantic search and RAG applications. Use when choosing embedding mod"
+     },
+     {
+      "nombre": "hybrid-search-implementation",
+      "ruta": "plugins/llm-application-dev/skills/hybrid-search-implementation",
+      "desc": "Combine vector and keyword search for improved retrieval. Use when implementing RAG systems, building search e"
+     },
+     {
+      "nombre": "memory-forensics",
+      "ruta": "plugins/reverse-engineering/skills/memory-forensics",
+      "desc": "Master memory forensics techniques including memory acquisition, process analysis, and artifact extraction usi"
+     },
+     {
+      "nombre": "rag-implementation",
+      "ruta": "plugins/llm-application-dev/skills/rag-implementation",
+      "desc": "Build Retrieval-Augmented Generation (RAG) systems for LLM applications with vector databases and semantic sea"
+     },
+     {
+      "nombre": "similarity-search-patterns",
+      "ruta": "plugins/llm-application-dev/skills/similarity-search-patterns",
+      "desc": "Implement efficient similarity search with vector databases. Use when building semantic search, implementing n"
+     },
+     {
+      "nombre": "sql-optimization-patterns",
+      "ruta": "plugins/developer-essentials/skills/sql-optimization-patterns",
+      "desc": "Master SQL query optimization, indexing strategies, and EXPLAIN analysis to dramatically improve database perf"
+     },
+     {
+      "nombre": "anti-reversing-techniques",
+      "ruta": "plugins/reverse-engineering/skills/anti-reversing-techniques",
+      "desc": "Understand anti-reversing, obfuscation, and protection techniques encountered during software analysis. Use th"
+     },
+     {
+      "nombre": "binary-analysis-patterns",
+      "ruta": "plugins/reverse-engineering/skills/binary-analysis-patterns",
+      "desc": "Master binary analysis patterns including disassembly, decompilation, control flow analysis, and code pattern "
+     },
+     {
+      "nombre": "cost-optimization",
+      "ruta": "plugins/cloud-infrastructure/skills/cost-optimization",
+      "desc": "Optimize cloud costs across AWS, Azure, GCP, and OCI through resource rightsizing, tagging strategies, reserve"
+     },
+     {
+      "nombre": "data-quality-frameworks",
+      "ruta": "plugins/data-engineering/skills/data-quality-frameworks",
+      "desc": "Implement data quality validation with Great Expectations, dbt tests, and data contracts. Use when building da"
+     },
+     {
+      "nombre": "data-storytelling",
+      "ruta": "plugins/business-analytics/skills/data-storytelling",
+      "desc": "Transform data into compelling narratives using visualization, context, and persuasive structure. Use when pre"
+     },
+     {
+      "nombre": "database-migration",
+      "ruta": "plugins/framework-migration/skills/database-migration",
+      "desc": "Execute database migrations across ORMs and platforms with zero-downtime strategies, data transformation, and "
+     },
+     {
+      "nombre": "dataset-curation",
+      "ruta": "plugins/llm-finetuning/skills/dataset-curation",
+      "desc": "Prepare, format, and validate datasets for supervised fine-tuning and preference training. Use when converting"
+     },
+     {
+      "nombre": "dbt-transformation-patterns",
+      "ruta": "plugins/data-engineering/skills/dbt-transformation-patterns",
+      "desc": "Master dbt (data build tool) for analytics engineering with model organization, testing, documentation, and in"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "responsive-design",
+      "ruta": "plugins/ui-design/skills/responsive-design",
+      "desc": "Implement modern responsive layouts using container queries, fluid typography, CSS Grid, and mobile-first brea"
+     },
+     {
+      "nombre": "tailwind-design-system",
+      "ruta": "plugins/frontend-mobile-development/skills/tailwind-design-system",
+      "desc": "Build scalable design systems with Tailwind CSS v4, design tokens, component libraries, and responsive pattern"
+     },
+     {
+      "nombre": "visual-design-foundations",
+      "ruta": "plugins/ui-design/skills/visual-design-foundations",
+      "desc": "Apply typography, color theory, spacing systems, and iconography principles to create cohesive visual designs."
+     },
+     {
+      "nombre": "pptx-reference-deck-analysis",
+      "ruta": "plugins/pptx-deck-creation/skills/pptx-reference-deck-analysis",
+      "desc": "Use when analyzing a reference PPTX for read-only structure, theme, typography, layout rhythm, diagnostics, de"
+     },
+     {
+      "nombre": "api-design-principles",
+      "ruta": "plugins/backend-development/skills/api-design-principles",
+      "desc": "Master REST and GraphQL API design principles to build intuitive, scalable, and maintainable APIs that delight"
+     },
+     {
+      "nombre": "attack-tree-construction",
+      "ruta": "plugins/security-scanning/skills/attack-tree-construction",
+      "desc": "Build comprehensive attack trees to visualize threat paths. Use when mapping attack scenarios, identifying def"
+     },
+     {
+      "nombre": "design-system-patterns",
+      "ruta": "plugins/ui-design/skills/design-system-patterns",
+      "desc": "Build scalable design systems with design tokens, theming infrastructure, and component architecture patterns."
+     },
+     {
+      "nombre": "event-store-design",
+      "ruta": "plugins/backend-development/skills/event-store-design",
+      "desc": "Design and implement event stores for event-sourced systems. Use when building event sourcing infrastructure, "
+     },
+     {
+      "nombre": "kpi-dashboard-design",
+      "ruta": "plugins/business-analytics/skills/kpi-dashboard-design",
+      "desc": "Design effective KPI dashboards with metrics selection, visualization best practices, and real-time monitoring"
+     },
+     {
+      "nombre": "mobile-android-design",
+      "ruta": "plugins/ui-design/skills/mobile-android-design",
+      "desc": "Master Material Design 3 and Jetpack Compose patterns for building native Android apps. Use when designing And"
+     },
+     {
+      "nombre": "mobile-ios-design",
+      "ruta": "plugins/ui-design/skills/mobile-ios-design",
+      "desc": "Master iOS Human Interface Guidelines and SwiftUI patterns for building native iOS apps. Use when designing iO"
+     },
+     {
+      "nombre": "pptx-visual-assets",
+      "ruta": "plugins/pptx-deck-creation/skills/pptx-visual-assets",
+      "desc": "Use when selecting and placing approved supporting icons, images, SVGs, diagrams, or infographics in an editab"
+     },
+     {
+      "nombre": "team-composition-analysis",
+      "ruta": "plugins/startup-business-analyst/skills/team-composition-analysis",
+      "desc": "Design optimal team structures, hiring plans, compensation strategies, and equity allocation for early-stage s"
+     },
+     {
+      "nombre": "web-component-design",
+      "ruta": "plugins/ui-design/skills/web-component-design",
+      "desc": "Master React, Vue, and Svelte component patterns including CSS-in-JS, composition strategies, and reusable com"
+     },
+     {
+      "nombre": "accessibility-compliance",
+      "ruta": "plugins/ui-design/skills/accessibility-compliance",
+      "desc": "Implement WCAG 2.2 compliant interfaces with mobile accessibility, inclusive design patterns, and assistive te"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "langchain-architecture",
+      "ruta": "plugins/llm-application-dev/skills/langchain-architecture",
+      "desc": "Design LLM applications using LangChain 1.x and LangGraph for agents, memory, and tool integration. Use when b"
+     },
+     {
+      "nombre": "saga-orchestration",
+      "ruta": "plugins/backend-development/skills/saga-orchestration",
+      "desc": "Implement saga patterns for distributed transactions and cross-aggregate workflows. Use this skill when implem"
+     },
+     {
+      "nombre": "team-communication-protocols",
+      "ruta": "plugins/agent-teams/skills/team-communication-protocols",
+      "desc": "Structured messaging protocols for agent team communication including message type selection, plan approval, s"
+     },
+     {
+      "nombre": "workflow-orchestration-patterns",
+      "ruta": "plugins/backend-development/skills/workflow-orchestration-patterns",
+      "desc": "Design durable workflows with Temporal for distributed systems. Covers workflow vs activity separation, saga p"
+     },
+     {
+      "nombre": "billing-automation",
+      "ruta": "plugins/payment-processing/skills/billing-automation",
+      "desc": "Build automated billing systems for recurring payments, invoicing, subscription lifecycle, and dunning managem"
+     },
+     {
+      "nombre": "block-no-verify-hook",
+      "ruta": "plugins/block-no-verify/skills/block-no-verify-hook",
+      "desc": "Configure a PreToolUse hook to prevent AI agents from skipping git pre-commit hooks with --no-verify and other"
+     },
+     {
+      "nombre": "changelog-automation",
+      "ruta": "plugins/documentation-generation/skills/changelog-automation",
+      "desc": "Automate changelog generation from commits, PRs, and releases following Keep a Changelog format. Use when sett"
+     },
+     {
+      "nombre": "deployment-pipeline-design",
+      "ruta": "plugins/cicd-automation/skills/deployment-pipeline-design",
+      "desc": "Design multi-stage CI/CD pipelines with approval gates, security checks, and deployment orchestration. Use thi"
+     },
+     {
+      "nombre": "git-advanced-workflows",
+      "ruta": "plugins/developer-essentials/skills/git-advanced-workflows",
+      "desc": "Master advanced Git workflows including rebasing, cherry-picking, bisect, worktrees, and reflog to maintain cl"
+     },
+     {
+      "nombre": "github-actions-templates",
+      "ruta": "plugins/cicd-automation/skills/github-actions-templates",
+      "desc": "Create production-ready GitHub Actions workflows for automated testing, building, and deploying applications. "
+     },
+     {
+      "nombre": "gitlab-ci-patterns",
+      "ruta": "plugins/cicd-automation/skills/gitlab-ci-patterns",
+      "desc": "Build GitLab CI/CD pipelines with multi-stage workflows, caching, and distributed runners for scalable automat"
+     },
+     {
+      "nombre": "gitops-workflow",
+      "ruta": "plugins/kubernetes-operations/skills/gitops-workflow",
+      "desc": "Implement GitOps workflows with ArgoCD and Flux for automated, declarative Kubernetes deployments with continu"
+     },
+     {
+      "nombre": "grounded-vault",
+      "ruta": "plugins/documentation-standards/skills/grounded-vault",
+      "desc": "Use when maintaining a durable Markdown knowledge store that agents compile from sources, when every number or"
+     },
+     {
+      "nombre": "hads",
+      "ruta": "plugins/documentation-standards/skills/hads",
+      "desc": "Use when writing technical documentation that needs to be readable by both humans and AI models, converting ex"
+     },
+     {
+      "nombre": "market-sizing-analysis",
+      "ruta": "plugins/startup-business-analyst/skills/market-sizing-analysis",
+      "desc": "Calculate TAM/SAM/SOM for market opportunities using top-down, bottom-up, and value theory methodologies. Use "
+     }
+    ]
+   }
+  }
+ }
+}
