@@ -240,6 +240,63 @@ class SinRepo(unittest.TestCase):
         self.assertEqual(C.pausa_por_medio(dos + [fila("D", AHORA - 60)], AHORA)[:5], "pausa")  # uno abierto no cuenta
 
 
+class SinRepoNube(unittest.TestCase):
+    """DIR1212: si el proyecto no tiene el repo vinculado en la nube, `sin_nube_nueva` es cierto y no
+    se abren hilos de nube nuevos. `hilos_libres` se inicializa incondicionalmente (línea 1117), así que
+    no hay NameError aunque `repo_ok` sea False y se salte el bloque que la reasigna."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.ordenes = []
+        parches = [
+            mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+            mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+            mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+            mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+            mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+            mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+            mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+            mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+            mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                "A": ("cola-x.json", {"id": "A", "titulo": "uno", "ola": "1024C", "prompt": "haz A"})}),
+        ]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def falso(self, respuestas):
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            for clave, salida in respuestas:
+                if clave(orden):
+                    return salida
+            return Hecho()
+        return correr
+
+    def test_repo_no_vinculado_no_abre_hilos_nuevos(self):
+        """Cupo de nube disponible (registro vacío) pero el repo no está vinculado: no hay `thread spawn`."""
+        estado = {"authenticated": True, "harnesses": [{"id": "codex", "models": [{"model": "gpt-6-luna"}]}]}
+        uso = {"repo_nube_ok": "1999-01-01"}  # ≠ hoy → se vuelve a comprobar el repo
+        repo_list = {"repos": ["otro/otro"]}  # sin StarSeedSystem/starseed-system
+        def es_repo_list(orden):
+            return orden[1:4] == ["cloud", "repo", "list"]
+        correr = self.falso([
+            (lambda o: o[1:3] == ["cloud", "status"], Hecho(out=json.dumps(estado))),
+            (es_repo_list, Hecho(out=json.dumps(repo_list))),
+            (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps({"threads": []}))),
+            (lambda o: o[1:3] == ["machine", "list"], Hecho(out=json.dumps([]))),
+            (lambda o: o[:2] == ["git", "rev-parse"], Hecho(out="base123\n")),
+        ])
+        r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli", uso=uso)
+        self.assertEqual(r["lanzadas"], [])
+        self.assertFalse(any(o[1:3] == ["thread", "spawn"] for o in self.ordenes),
+                         "no debe abrir hilos de nube cuando falta el repo")
+        self.assertTrue(r["motivo"].startswith("sin hilos nuevos de nube"), r["motivo"])
+        self.assertIn("StarSeedSystem/starseed-system", r["motivo"])
+        self.assertIn("repo_nube", r)
+
+
 class Seguir(unittest.TestCase):
     def setUp(self):
         self.p = {"A": {"estado": "reasignada", "medio": "cloudroom"}}
