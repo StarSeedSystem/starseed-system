@@ -1,0 +1,28 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "BIB1213-D",
+   "ola": "BIB1213",
+   "tipo": "codigo",
+   "prioridad": 90,
+   "titulo": "Biblioteca: quitar duplicados por acentos (NFC/NFD), ocultar capa.json y leer credenciales del repo en espejo_capa",
+   "archivos": [
+    "src/lib/library/produccion-capa-servidor.ts",
+    "src/lib/library/__tests__/produccion-capa-servidor.test.ts",
+    "scripts/puente/espejo_capa.py",
+    "scripts/puente/test_espejo_capa.py"
+   ],
+   "depende": [],
+   "prompt": "Tres fallos medidos en localhost sobre la capa «Producción StarSeed» (13-12):\n\n1) DUPLICADOS POR ACENTOS. En la raíz salen dos veces «0 · Índice y tablero» y «1 · Películas y ensayos», y dentro de «2 · Explicativos…» dos veces «#02 · «Así es StarSeed OS hoy»» y «#12 · Explicador del símbolo…». Causa: macOS y el Drive montado dan los nombres en NFD y el manifiesto los trae en NFC, así que en `listarCarpetaCapaReal` (`src/lib/library/produccion-capa-servidor.ts`) el bucle que completa con el manifiesto no encuentra la clave local y añade otra entrada. Arreglo: normaliza a NFC (`.normalize(\"NFC\")`) la ruta y el nombre de TODA clave de `fusionados` y del mapa del manifiesto, y la `ruta` que se devuelve; al leer del disco usa el nombre real del sistema de archivos (resuelve la ruta pedida en NFC buscando la entrada cuyo nombre normalizado coincida, segmento a segmento, para que una ruta NFC abra una carpeta NFD). Aplica lo mismo en `leerArchivoCapaReal`/`leerRawArchivoCapaReal` y en las rutas virtuales de «Notas de MetaGenesis». Cuando una carpeta aparece en disco y en el manifiesto, conserva una sola con `conteoHijos` del disco y el `driveLink` que haya.\n2) `capa.json` aparece en la raíz porque el bucle del manifiesto no lo filtra (el del disco sí). Fíltralo también ahí, y cualquier nombre que empiece por «.».\n3) `scripts/puente/espejo_capa.py`: `_leer_env_archivo()` solo lee `~/.starseed/env` y el entorno, y `--publicar` falla con «faltan credenciales» en la Mac. Añade también la lectura de `<repo>/.env.local` (repo = dos niveles sobre este script), con prioridad: entorno > ~/.starseed/env > .env.local. Nunca imprimas la clave.\n\nTests: en `produccion-capa-servidor.test.ts` un caso con una carpeta en disco creada con nombre NFD (`\"0 · Índice\".normalize(\"NFD\")`) y un manifiesto (vía la opción de fuente de manifiesto o el archivo, lo que exista en main) con la misma carpeta en NFC y un `driveLink`: la raíz lista UNA sola carpeta con ese driveLink; listar su ruta NFC devuelve sus hijos; y un manifiesto con `capa.json` no lo muestra. En `test_espejo_capa.py`: con un repo temporal que tiene `.env.local` con las dos variables y sin entorno, `publicar_manifiesto_almacen` con `pedir` falso llega a subir (ok True). Deja en verde `npx tsc --noEmit`, `npx vitest run src/lib/library` y `python3 -m unittest discover -s scripts/puente -p 'test_espejo_capa.py'`. No toques otros archivos.",
+   "dependencias_ya_en_main": [
+    "BIB1213-A2b"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1213-041156.json": [
+   "BIB1213-D"
+  ]
+ }
+}
