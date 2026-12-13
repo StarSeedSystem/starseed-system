@@ -96,6 +96,46 @@ class TestUrls(unittest.TestCase):
         self.assertIn("secreto", r["motivo"].lower())
         self.assertEqual(cliente.llamadas, [])
 
+    def test_sin_entorno_inyectado_toma_el_archivo_de_entorno(self):
+        """Sin entorno inyectado, la clave se lee de ~/.starseed/env.
+
+        El daemon lo arranca launchd sin heredar ese archivo: sin esta lectura los
+        webhooks salían apagados aunque la clave sí estuviera puesta.
+        """
+        cliente = ClienteFalso(status=200)
+        self.assertIsNotNone(pw._entorno, "produccion_webhooks debe poder leer ~/.starseed/env")
+        original = pw._entorno.leer_clave
+
+        def leer_falso(nombre, ruta=None):
+            return {
+                "PRODUCCION_WEBHOOK_SECRETO": SECRETO,
+                "N8N_WEBHOOK_URL": URL_A,
+            }.get(nombre, "")
+
+        pw._entorno.leer_clave = leer_falso
+        try:
+            r = pw.emitir("produccion.publicada", {"sha": "abc"}, http=cliente)
+        finally:
+            pw._entorno.leer_clave = original
+        self.assertTrue(r["enviado"])
+        self.assertEqual(len(cliente.llamadas), 1)
+
+    def test_entorno_inyectado_manda_sobre_el_archivo(self):
+        """Un entorno inyectado manda: con la clave vacía no se busca el archivo."""
+        cliente = ClienteFalso()
+        env = entorno(PRODUCCION_WEBHOOK_SECRETO="")
+        original = pw._entorno.leer_clave if pw._entorno else None
+        if original is not None:
+            pw._entorno.leer_clave = lambda nombre, ruta=None: SECRETO
+        try:
+            r = pw.emitir("produccion.publicada", {"sha": "abc"}, entorno=env, http=cliente)
+        finally:
+            if original is not None:
+                pw._entorno.leer_clave = original
+        self.assertFalse(r["enviado"])
+        self.assertIn("secreto", r["motivo"].lower())
+        self.assertEqual(cliente.llamadas, [])
+
     def test_sin_urls_no_envia(self):
         cliente = ClienteFalso()
         env = {"PRODUCCION_WEBHOOK_SECRETO": SECRETO}

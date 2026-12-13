@@ -9,8 +9,9 @@ de instancias externas y, hasta que existan en el entorno, el emisor no envía n
 
 Reglas de la casa:
 - El cliente HTTP es INYECTABLE (`http=...`): pruebas sin red ni archivos reales.
-- La clave solo sale de `os.environ` (`PRODUCCION_WEBHOOK_SECRETO`) y nunca se
-  imprime; en el resultado solo aparece el HOST de cada URL, nunca la URL completa.
+- La clave sale de `os.environ` (`PRODUCCION_WEBHOOK_SECRETO`) y, si el proceso no
+  lo trae, de `~/.starseed/env` (vía `entorno.leer_clave`, que nunca imprime el
+  valor); en el resultado solo aparece el HOST de cada URL, nunca la URL completa.
 - Timeout de 5 s por URL y UN reintento; este módulo NUNCA lanza: un webhook caído
   no frena el ciclo de producción.
 """
@@ -23,6 +24,21 @@ import sys
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import entorno as _entorno
+except Exception:  # pragma: no cover - si falta el helper, sigue solo con os.environ
+    _entorno = None
+
+#: Claves que el emisor puede tomar del archivo de entorno de la casa.
+CLAVES_ENTORNO = (
+    "PRODUCCION_WEBHOOK_SECRETO",
+    "N8N_WEBHOOK_URL",
+    "DIFY_WEBHOOK_URL",
+    "PRODUCCION_WEBHOOKS",
+    "FLUJOS_GANCHO_BASE",
+)
 
 TIMEOUT_S = 5
 REINTENTOS = 2  # un intento + un reintento
@@ -76,6 +92,30 @@ def _host(url):
         return urllib.parse.urlsplit(url).netloc or "(url inválida)"
     except Exception:
         return "(url inválida)"
+
+
+def _entorno_efectivo(entorno):
+    """El entorno dado, con los huecos rellenos desde `~/.starseed/env`.
+
+    El daemon lo arranca launchd SIN heredar ese archivo, así que sin esta lectura
+    los webhooks salían apagados aunque la clave sí estuviera puesta. Un entorno
+    INYECTADO (los tests) manda: si trae la clave vacía, no se busca en el archivo.
+    """
+    if entorno is not None:
+        return entorno
+    real = dict(os.environ)
+    if _entorno is None:
+        return real
+    for nombre in CLAVES_ENTORNO:
+        if real.get(nombre):
+            continue
+        try:
+            valor = (_entorno.leer_clave(nombre) or "").strip()
+        except Exception:
+            valor = ""
+        if valor:
+            real[nombre] = valor
+    return real
 
 
 def _urls_configuradas(entorno):
@@ -141,8 +181,7 @@ def emitir(evento, datos=None, entorno=None, http=None):
     Devuelve `{"evento", "enviado", "urls": [resultados], "motivo"}`: si no hay
     secreto o no hay URL configurada no se envía nada y el motivo lo dice.
     """
-    if entorno is None:
-        entorno = os.environ
+    entorno = _entorno_efectivo(entorno)
     secreto = (entorno.get("PRODUCCION_WEBHOOK_SECRETO") or "").strip()
     if not secreto:
         return {
