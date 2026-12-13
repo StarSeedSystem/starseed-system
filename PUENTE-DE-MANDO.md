@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-13 01:04:58 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-13 04:11:32 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,23 +16,27 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `a9af6cdf9d chore(memoria): aprendizaje de la ola auto-1212-230458` |
-| Sin publicar | 2 commits |
+| HEAD | `200e776774 chore(memoria): aprendizaje de la ola auto-1213-010520` |
+| Sin publicar | 23 commits |
 | Árbol | 1 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-auto-1212-230458.json`, hace 9s)
+## Quién escribe ahora (latido de `cola-auto-1213-010520.json`, hace 24s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `CHT1206Ab` | hecho | openrouter/liquid/lfm-3-1.7b:free | 1 min | 52 s | 4297212 |
-| `ENT-agentes-referencias-diseno-agentes-re-ebab7a-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 8 min | 451 s | 30912 |
-| `MGX1212E` | hecho | freellmapi/auto | 48 min | 2858 s | 387679 |
-| `REAPLICAR-20261202-031603-d2` | hecho | freellmapi/auto | 59 min | 3533 s | 94299 |
-| `ENT-agentes-referencias-diseno-agentes-re-515ccd-v1` | hecho | groq/openai/gpt-oss-120b | 59 min | 3537 s | 28378 |
-| `REAPLICAR-20261209-212137` | hecho | freellmapi/auto | 65 min | 3922 s | 154875 |
-| `MGX1212Bssb` | hecho | openrouter/liquid/lfm-3-1.7b:free | 82 min | 4935 s | 108070 |
-| `REAPLICAR-20261206-001153-d2-d1b` | hecho | freellmapi/auto | 89 min | 5334 s | 246448 |
-| `VGR-121222-42b384` | hecho | openrouter/thinkingmachines/inklin | 113 min | 6752 s | 43345 |
+| `REAPLICAR-20261206-001153-d2-d3` | hecho | freellmapi/auto | 2 min | 99 s | 16756 |
+| `LIB1213C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 14 min | 848 s | 231121 |
+| `BIB1213-C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 15 min | 895 s | 139009 |
+| `REAPLICAR-20261206-001153-d2-d2` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 17 min | 1018 s | 45437 |
+| `LIB1213B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 52 min | 3123 s | 99429 |
+| `REAPLICAR-20261206-001153-d2-d1c` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 58 min | 3467 s | 211062 |
+| `LIB1213F` | hecho | openrouter/meta/muse-ember-1.1:fre | 81 min | 4837 s | 258219 |
+| `BIB1213-A1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 88 min | 5282 s | 30886 |
+| `MGX1212E` | hecho | openrouter/meta/muse-ember-1.1:fre | 119 min | 7139 s | 629535 |
+| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 156 min | 9379 s | 4318172 |
+| `REAPLICAR-20261206-001153-d2-d1` | hecho | freellmapi/auto | 168 min | 10094 s | 23341 |
+| `ENT-agentes-referencias-diseno-agentes-re-515ccd-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 179 min | 10717 s | 30013 |
+| `VGR-121222-42b384` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 179 min | 10758 s | 71579 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
