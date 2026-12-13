@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MessageSquarePlus, X } from "lucide-react";
+import { Bot, MessageSquarePlus, X } from "lucide-react";
 import type { IdCanalEspacio } from "@/lib/canales/espacio-canal";
 import {
     contarCambios, diffLineas, sha256Texto, TOPE_BYTES_EDITAR, TOPE_NOTA, type ResumenPropuesta,
@@ -34,6 +34,9 @@ export function EditorCanal({ canal, raizId, ruta, original, recortado, onCerrar
     const [hecho, setHecho] = useState<{ id: string; texto: string } | null>(null);
     const [propuestas, setPropuestas] = useState<ResumenPropuesta[] | null>(null);
     const numeros = useRef<HTMLDivElement>(null);
+    const [paso, setPaso] = useState<"inicio" | "confirmar" | "encargando">("inicio");
+    const [encargo, setEncargo] = useState<{ cola: string; tarea: string; yaEncargada: boolean } | null>(null);
+    const [errorEncargo, setErrorEncargo] = useState<string | null>(null);
 
     const diff = useMemo(() => (recortado ? [] : diffLineas(original, nuevo)), [original, nuevo, recortado]);
     const cambios = useMemo(() => contarCambios(diff), [diff]);
@@ -68,7 +71,35 @@ export function EditorCanal({ canal, raizId, ruta, original, recortado, onCerrar
 
     const demasiado = new TextEncoder().encode(nuevo).length > TOPE_BYTES_EDITAR;
 
+    const encargar = async () => {
+        if (!hecho) return;
+        setPaso("encargando");
+        setErrorEncargo(null);
+        try {
+            const resp = await fetch("/api/mando/canales/propuesta", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ accion: "encargar", id: hecho.id }),
+            });
+            const j = (await resp.json().catch(() => ({}))) as { ok?: boolean; cola?: string; tarea?: string; yaEncargada?: boolean; error?: string };
+            if (!resp.ok || j.ok === false || !j.cola || !j.tarea) {
+                setErrorEncargo(j.error || "No se pudo encargar a los agentes. Prueba otra vez.");
+                setPaso("inicio");
+                return;
+            }
+            setEncargo({ cola: j.cola, tarea: j.tarea, yaEncargada: j.yaEncargada === true });
+            setPaso("inicio");
+            void cargarPropuestas();
+        } catch {
+            setErrorEncargo("No se pudo encargar a los agentes. Prueba otra vez.");
+            setPaso("inicio");
+        }
+    };
+
     const proponer = async () => {
+        setEncargo(null);
+        setErrorEncargo(null);
+        setPaso("inicio");
         setEnviando(true);
         setError(null);
         setEnlaceBiblioteca(null);
@@ -160,6 +191,50 @@ export function EditorCanal({ canal, raizId, ruta, original, recortado, onCerrar
                 <p role="status" className="rounded border border-emerald-400/30 bg-emerald-500/10 px-2 py-1.5 text-[11px] text-emerald-100" data-testid="propuesta-hecha">
                     Propuesta {hecho.id} guardada. Ya está escrita en el cuadro del canal: envíala para que el director la encargue.
                 </p>
+            ) : null}
+            {hecho ? (
+                <div className="flex flex-col gap-1.5 rounded border border-white/10 bg-white/5 p-2" data-testid="encargar-agentes">
+                    <p className="text-[11px] text-white/70">
+                        Los agentes lo aplican por la cola, con las puertas de siempre; nada se escribe desde el navegador.
+                    </p>
+                    {encargo ? (
+                        <p role="status" className="text-[11px] text-emerald-100" data-testid="encargo-hecho">
+                            {encargo.yaEncargada ? "Ya estaba encargada. " : ""}Encargo en cola: {encargo.cola} · tarea {encargo.tarea}
+                        </p>
+                    ) : paso === "inicio" ? (
+                        <button
+                            type="button"
+                            onClick={() => setPaso("confirmar")}
+                            className="inline-flex min-h-[40px] w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-violet-400/40 px-3 py-2 text-xs text-violet-100 hover:bg-violet-500/20"
+                        >
+                            <Bot className="h-3.5 w-3.5" aria-hidden />
+                            Encargar a los agentes
+                        </button>
+                    ) : (
+                        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Confirmar el encargo">
+                            <span className="text-[11px] text-white/80">Se creará una cola con esta única tarea. ¿Seguro?</span>
+                            <button
+                                type="button"
+                                onClick={() => void encargar()}
+                                disabled={paso === "encargando"}
+                                className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg bg-violet-600 px-3 py-2 text-xs font-medium text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {paso === "encargando" ? "Encargando…" : "Sí, encargar"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setPaso("inicio")}
+                                disabled={paso === "encargando"}
+                                className="min-h-[40px] cursor-pointer rounded-lg border border-white/20 px-3 py-2 text-xs text-white/80 hover:bg-white/10 disabled:opacity-50"
+                            >
+                                Cancelar
+                            </button>
+                        </div>
+                    )}
+                    {errorEncargo ? (
+                        <p role="alert" className="rounded border border-rose-400/30 bg-rose-500/10 px-2 py-1.5 text-[11px] text-rose-100">{errorEncargo}</p>
+                    ) : null}
+                </div>
             ) : null}
 
             <button

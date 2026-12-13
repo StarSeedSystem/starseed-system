@@ -23,6 +23,7 @@ import {
     type MedioArchivo,
     type TipoArchivo,
 } from "./espacio-canal";
+import { tipoImagenBytes } from "./archivo-en-herramienta";
 
 export const TOPE_ENTRADAS = 500;
 export const TOPE_BYTES_ARCHIVO = 200 * 1024;
@@ -245,6 +246,43 @@ export async function leerArchivoEspacio(canal: string, ruta: string, deps: Deps
         }
     } catch {
         return falla(500, "No pude abrir ese archivo.");
+    }
+}
+
+/* ───────────────────────────── Bytes de imagen ───────────────────────────── */
+
+export const TOPE_BYTES_IMAGEN = 8 * 1024 * 1024;
+
+export type RespuestaBytes =
+    | { status: 200; tipo: string; bytes: Buffer }
+    | { status: number; cuerpo: { ok: false; error: string } };
+
+const falloBytes = (status: number, error: string): RespuestaBytes => ({ status, cuerpo: { ok: false, error } });
+
+/** Bytes de una imagen del repo (png, jpg, webp, gif, avif; hasta 8 MB). Misma validación de ruta que `leerArchivoEspacio`. */
+export async function leerBytesEspacio(canal: string, ruta: string, deps: DepsEspacio): Promise<RespuestaBytes> {
+    const a = analizarRuta(canal, ruta);
+    if (!a.ok || a.relativa === "") return falloBytes(403, "Esa ruta no está disponible en este canal.");
+    const nombre = a.ruta.split("/").pop() ?? a.ruta;
+    const tipo = tipoImagenBytes(nombre);
+    if (!tipo) return falloBytes(415, "Solo se sirven imágenes png, jpg, webp, gif o avif.");
+    if (a.raiz.fuente === "capa") return falloBytes(415, "Las imágenes de la capa se ven en la Biblioteca.");
+    const real = await resolverEnRepo(deps, a);
+    if (!real) return falloBytes(404, "Ese archivo no existe.");
+    try {
+        const s = await stat(real);
+        if (!s.isFile()) return falloBytes(400, "Eso no es un archivo.");
+        if (s.size > TOPE_BYTES_IMAGEN) return falloBytes(413, "La imagen pesa más de 8 MB: no se abre aquí.");
+        const fh = await open(real, "r");
+        try {
+            const buf = Buffer.alloc(s.size);
+            const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
+            return { status: 200, tipo, bytes: buf.subarray(0, bytesRead) };
+        } finally {
+            await fh.close();
+        }
+    } catch {
+        return falloBytes(500, "No pude abrir esa imagen.");
     }
 }
 

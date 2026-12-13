@@ -58,4 +58,15 @@ describe("textoParaElCanal y herramientas", () => {
         expect(enRepo.find((h) => h.id === "protomolecula")!.href).toBe("/protomolecula");
         expect(enRepo.every((h) => !h.href.includes("ruta="))).toBe(true);
     });
+    it("Abrir con… con canal: los enlaces llevan el archivo y la nota dice la verdad", () => {
+        const capa = raicesDe("audiovisual").find((r) => r.fuente === "capa")!;
+        const lista = herramientasParaArchivo(capa, "produccion-starseed/03/a b.png", "imagen", "audiovisual");
+        const ruta = encodeURIComponent("produccion-starseed/03/a b.png");
+        expect(lista.find((h) => h.id === "protomolecula")!.href).toBe(`/protomolecula?canal=audiovisual&ruta=${ruta}`);
+        expect(lista.find((h) => h.id === "design-canvas")!.href).toBe(`/design-canvas?canal=audiovisual&ruta=${ruta}`);
+        expect(lista.find((h) => h.id === "pizarras")!.href).toBe(`/pizarras?canal=audiovisual&ruta=${ruta}`);
+        expect(lista.find((h) => h.id === "habilidades")!.href).toBe(`/habilidades?tipo=imagen&canal=audiovisual&ruta=${ruta}`);
+        expect(lista.find((h) => h.id === "protomolecula")!.nota).toMatch(/hay que copiarlo a la molécula/);
+        expect(lista.every((h) => !/hay que cargar el archivo allí/.test(h.texto))).toBe(true);
+    });
 });

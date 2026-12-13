@@ -10,8 +10,9 @@ import { mkdir, open, readFile, readdir, realpath, rename, stat, writeFile } fro
 import path from "node:path";
 import { analizarRuta, ENLACE_BIBLIOTECA_CAPA, esCanalEspacio, seAbreComoTexto, tipoDeArchivo } from "./espacio-canal";
 import {
-    contarCambios, diffLineas, diffUnificado, PATRON_ID_PROPUESTA, textoParaElCanal, TOPE_BYTES_EDITAR, TOPE_NOTA,
-    type PropuestaGuardada, type ResumenPropuesta,
+    contarCambios, diffLineas, diffUnificado, nombreColaDePropuesta, PATRON_ID_PROPUESTA, tareaDePropuesta, textoParaElCanal,
+    TOPE_BYTES_EDITAR, TOPE_NOTA,
+    type PropuestaGuardada, type ResumenPropuesta, type TareaDePropuesta,
 } from "./propuesta-cambio";
 
 export interface DepsPropuesta {
@@ -23,6 +24,10 @@ export interface DepsPropuesta {
     /** Parte aleatoria del id (6 letras o cifras), inyectable en pruebas. */
     azar?: () => string;
     quien?: string;
+    /** Validador de colas (por defecto el de `src/lib/mando/colas.ts`); inyectable en pruebas. */
+    validarCola?: (nombre: string, bruto: unknown) => { errores: string[] };
+    /** Guardado de colas (por defecto `guardarCola` de `colas.ts`, que escribe en `starseed_memory_root/olas`). */
+    guardarCola?: (nombre: string, tareas: TareaDePropuesta[], sobrescribir: boolean) => Promise<{ ok: boolean; archivo: string; error?: string }>;
 }
 
 export interface Respuesta {
@@ -160,4 +165,51 @@ function contarDeDiff(diff: string): number {
         if ((l.startsWith("+") && !l.startsWith("+++")) || (l.startsWith("-") && !l.startsWith("---"))) n++;
     }
     return n;
+}
+
+/**
+ * Convierte una propuesta guardada en trabajo real: una cola nueva del enjambre con UNA tarea.
+ * Usa el validador y el guardado de `src/lib/mando/colas.ts` (el mismo formato, sin lanzar el orquestador) y anota
+ * en la propuesta `{encargada: {cola, tarea, t}}`. Una propuesta ya encargada devuelve la cola que ya tenía.
+ * Nunca escribe el archivo destino: los agentes lo aplican por la cola, con las puertas de siempre.
+ */
+export async function encargarPropuesta(id: unknown, deps: DepsPropuesta): Promise<Respuesta> {
+    if (typeof id !== "string" || !PATRON_ID_PROPUESTA.test(id)) return falla(400, "El número de la propuesta no es válido.");
+    const destino = path.join(dirPropuestas(deps), `${id}.json`);
+    let propuesta: PropuestaGuardada;
+    try {
+        propuesta = JSON.parse(await readFile(destino, "utf8")) as PropuestaGuardada;
+    } catch {
+        return falla(404, "Esa propuesta no existe.");
+    }
+    if (!propuesta || propuesta.id !== id) return falla(404, "Esa propuesta no existe.");
+    if (propuesta.encargada?.cola && propuesta.encargada.tarea) {
+        return { status: 200, cuerpo: { ok: true, yaEncargada: true, cola: propuesta.encargada.cola, tarea: propuesta.encargada.tarea } };
+    }
+    const r = tareaDePropuesta(propuesta);
+    if (!r.ok) return falla(422, r.error);
+    const nombre = nombreColaDePropuesta(id);
+
+    let validar = deps.validarCola;
+    let guardar = deps.guardarCola;
+    if (!validar || !guardar) {
+        const colas = await import("@/lib/mando/colas");
+        validar = validar ?? colas.validarCola;
+        guardar = guardar ?? colas.guardarCola;
+    }
+    const v = validar(nombre, [r.tarea]);
+    if (v.errores.length > 0) return falla(422, `La tarea no pasa el validador de colas: ${v.errores.join(" ")}`);
+    const g = await guardar(nombre, [r.tarea], false);
+    if (!g.ok) return falla(409, g.error || "No pude guardar la cola.");
+
+    const ahora = (deps.ahora ?? (() => new Date()))();
+    const anotada: PropuestaGuardada = { ...propuesta, encargada: { cola: nombre, tarea: r.tarea.id, t: ahora.toISOString() } };
+    try {
+        const temporal = `${destino}.${process.pid}.tmp`;
+        await writeFile(temporal, JSON.stringify(anotada, null, 2), { encoding: "utf8", flag: "w" });
+        await rename(temporal, destino);
+    } catch {
+        return falla(500, `La cola ${nombre} quedó guardada, pero no pude anotarlo en la propuesta.`, { cola: nombre, tarea: r.tarea.id });
+    }
+    return { status: 200, cuerpo: { ok: true, yaEncargada: false, cola: nombre, tarea: r.tarea.id } };
 }

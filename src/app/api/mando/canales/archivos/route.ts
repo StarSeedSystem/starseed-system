@@ -1,13 +1,13 @@
 /**
  * /api/mando/canales/archivos · «Carpetas y archivos» de cada canal de dirección (solo lectura)
- * GET ?canal=principal|general|audiovisual|contactos &ruta=<ruta> &ver=lista|archivo|historial|arbol (arbol: [&raiz=<id>][&profundidad=1..4], sin ruta)
+ * GET ?canal=principal|general|audiovisual|contactos &ruta=<ruta> &ver=lista|archivo|bytes|historial|arbol (arbol: [&raiz=<id>][&profundidad=1..4], sin ruta)
  * Misma puerta que el resto de `/api/mando/*` (`guardianMando`). Contrato:
  * `architecture/canales-espacios-de-trabajo-1212.md`. La lógica está en `espacio-canal-servidor.ts`.
  */
 import { guardianMando } from "@/lib/mando/guardian";
 import { raizDelProyecto } from "@/lib/mando/raiz";
 import { esCanalEspacio } from "@/lib/canales/espacio-canal";
-import { arbolEspacio, historialEspacio, leerArchivoEspacio, listarEspacio } from "@/lib/canales/espacio-canal-servidor";
+import { arbolEspacio, historialEspacio, leerArchivoEspacio, leerBytesEspacio, listarEspacio } from "@/lib/canales/espacio-canal-servidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +34,22 @@ export async function GET(peticion: Request): Promise<Response> {
     }
     if (!ruta) return Response.json({ ok: false, error: "Falta la ruta." }, { status: 400, headers: cabeceras });
     const deps = { raizRepo: raizDelProyecto() };
+    if (ver === "bytes") {
+        const b = await leerBytesEspacio(canal, ruta, deps);
+        if (b.status === 200 && "bytes" in b) {
+            return new Response(new Uint8Array(b.bytes), {
+                status: 200,
+                headers: {
+                    "Content-Type": b.tipo,
+                    "Cache-Control": "no-store",
+                    "X-Content-Type-Options": "nosniff",
+                    "Content-Disposition": "inline",
+                },
+            });
+        }
+        const cuerpo = "cuerpo" in b ? b.cuerpo : { ok: false, error: "No pude abrir esa imagen." };
+        return Response.json(cuerpo, { status: b.status, headers: cabeceras });
+    }
     const r =
         ver === "archivo" ? await leerArchivoEspacio(canal, ruta, deps)
         : ver === "historial" ? await historialEspacio(canal, ruta, deps)

@@ -44,6 +44,9 @@ import {
   type TargetScope,
 } from "@/lib/abilities/abilities";
 import IntegrationsSkills from "@/components/abilities/integrations-skills";
+import { FranjaHabilidadesTipo } from "@/components/abilities/franja-habilidades-tipo";
+import { habilidadesPorTipo } from "@/lib/canales/habilidades-por-tipo";
+import type { TipoArchivo } from "@/lib/canales/espacio-canal";
 
 const KIND_ORDER: AbilityKind[] = ["skill", "tool", "mcp", "connection", "server", "api", "plugin"];
 
@@ -74,7 +77,15 @@ const SCOPE_ICON: Record<TargetScope, React.ReactNode> = {
   cuenta: <Globe className="h-3.5 w-3.5" />,
 };
 
-export default function AbilitiesHub() {
+/** Llega de `/habilidades?tipo=…&canal=&ruta=`: pone arriba la franja y filtra por la clase del archivo. */
+export interface FiltroTipoArchivo {
+  clase: TipoArchivo;
+  nombre?: string;
+  hrefCanal?: string;
+}
+
+export default function AbilitiesHub({ tipo }: { tipo?: FiltroTipoArchivo } = {}) {
+  const [verTodasLasHabilidades, setVerTodas] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [abilities, setAbilities] = useState<Ability[]>([]);
@@ -142,9 +153,13 @@ export default function AbilitiesHub() {
   // con Escape (no gestionado antes) y devolución de foco al cerrar.
   useModalA11y({ open: !!attachFor, onClose: () => setAttachFor(null), containerRef: attachDialogRef });
 
+  const porTipo = useMemo(() => (tipo ? habilidadesPorTipo(tipo.clase, abilities) : null), [tipo, abilities]);
+  const filtroTipoActivo = !!porTipo && porTipo.filtrado && !verTodasLasHabilidades;
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return abilities.filter((a) => {
+    const base = filtroTipoActivo && porTipo ? porTipo.habilidades : abilities;
+    return base.filter((a) => {
       if (kindFilter !== "all" && a.kind !== kindFilter) return false;
       if (!q) return true;
       return (
@@ -154,7 +169,7 @@ export default function AbilitiesHub() {
         a.source.toLowerCase().includes(q)
       );
     });
-  }, [abilities, query, kindFilter]);
+  }, [abilities, query, kindFilter, filtroTipoActivo, porTipo]);
 
   const grouped = useMemo(() => {
     const map = new Map<AbilityKind, Ability[]>();
@@ -239,6 +254,20 @@ export default function AbilitiesHub() {
 
   return (
     <div className="space-y-6 p-1">
+      {tipo && porTipo ? (
+        <FranjaHabilidadesTipo
+          clase={tipo.clase}
+          nombre={tipo.nombre}
+          mostradas={filtered.length}
+          total={abilities.length}
+          filtroAplicado={filtroTipoActivo}
+          motivo={verTodasLasHabilidades ? undefined : porTipo.motivo}
+          cargando={loading && abilities.length === 0}
+          hrefCanal={tipo.hrefCanal}
+          onVerTodas={() => setVerTodas(true)}
+          onFiltrar={() => setVerTodas(false)}
+        />
+      ) : null}
       {/* Header */}
       <div className="rounded-xl border border-violet-500/20 bg-violet-950/20 p-4">
         <div className="flex flex-wrap items-center gap-3">

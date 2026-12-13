@@ -126,6 +126,9 @@ describe("ArchivosCanal como anfitrión con pestañas", () => {
         expect(await screen.findByTestId("archivo-texto")).toBeInTheDocument();
         // «Abrir con…» dice la verdad de cada herramienta
         const abrirCon = screen.getByText("Abrir con…").closest("details")!;
-        expect(within(abrirCon).getByRole("link", { name: /Protomolécula \(hay que cargar el archivo allí\)/ })).toHaveAttribute("href", "/protomolecula");
+        expect(within(abrirCon).getByRole("link", { name: /Protomolécula con este archivo a la vista/ })).toHaveAttribute(
+            "href",
+            "/protomolecula?canal=principal&ruta=" + encodeURIComponent("memory/state.md"),
+        );
     });
 });

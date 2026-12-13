@@ -420,7 +420,7 @@ function PestanaArchivos({ canal, onPedirCambio, abierto, objetivo, onArchivo }:
                                 <details className="rounded border border-white/10 px-2 py-1">
                                     <summary className="min-h-[32px] cursor-pointer py-1 font-semibold text-white/85">Abrir con…</summary>
                                     <ul className="mt-1 flex flex-col gap-1 pb-1">
-                                        {herramientasParaArchivo(raiz, archivo.ruta, archivo.clase).map((h) => (
+                                        {herramientasParaArchivo(raiz, archivo.ruta, archivo.clase, canal).map((h) => (
                                             <li key={h.id}>
                                                 <a href={h.href} className="inline-flex min-h-[32px] items-center text-sky-200 underline-offset-2 hover:underline">{h.texto}</a>
                                                 <span className="block text-[10px] text-white/45">{h.nota}</span>

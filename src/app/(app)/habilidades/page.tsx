@@ -1,6 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
-import AbilitiesHub from "@/components/abilities/abilities-hub";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import AbilitiesHub, { type FiltroTipoArchivo } from "@/components/abilities/abilities-hub";
+import { enlaceCanal, nombreDe, refDesdeParametros } from "@/lib/canales/archivo-en-herramienta";
+import { esClaseArchivo } from "@/lib/canales/habilidades-por-tipo";
 import MediaGenPanel from "@/components/media/media-gen-panel";
 import SugerenciasInstalacion from "@/components/imagenes/sugerencias-instalacion";
 import { isCapabilityDisabled, setCapabilityDisabled } from "@/ai/astraura/skills";
@@ -47,6 +50,22 @@ function AudiovisualAbilitySection() {
   );
 }
 
+/** Lee `?tipo=&canal=&ruta=` (dentro de Suspense). Sin `?tipo=` válido el hub es el de siempre. */
+function HubConParametros() {
+  const q = useSearchParams();
+  const tipoParam = q?.get("tipo") ?? null;
+  const ref = refDesdeParametros(q);
+  const refCanal = ref?.canal;
+  const refRuta = ref?.ruta;
+  const filtro = useMemo<FiltroTipoArchivo | undefined>(() => {
+    if (!esClaseArchivo(tipoParam)) return undefined;
+    return refCanal && refRuta
+      ? { clase: tipoParam, nombre: nombreDe({ canal: refCanal, ruta: refRuta }), hrefCanal: enlaceCanal({ canal: refCanal, ruta: refRuta }) }
+      : { clase: tipoParam };
+  }, [tipoParam, refCanal, refRuta]);
+  return <AbilitiesHub tipo={filtro} />;
+}
+
 export default function HabilidadesPage() {
   return (
     <main className="min-h-screen px-4 py-8 md:px-8">
@@ -55,7 +74,9 @@ export default function HabilidadesPage() {
         <p className="text-sm text-white/50 mt-1 mb-6">
           Unifica todas las capacidades de StarSeed en un solo hub y átalas a tus cerebros, lienzos, apps o tu cuenta.
         </p>
-        <AbilitiesHub />
+        <Suspense fallback={null}>
+          <HubConParametros />
+        </Suspense>
         <AudiovisualAbilitySection />
       </div>
     </main>
