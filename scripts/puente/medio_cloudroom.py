@@ -31,17 +31,25 @@ TOPE_CLI_REINTENTO_S = TOPE_CLI_S * 2
 ENFRIAR_MAC_TARDO_S = 5 * 60
 
 
+def _hilos_de(datos):
+    """PURA: la lista de hilos de `thread count` ({"threads": [...]}) o de `thread list`
+    (lista suelta o {"threads"|"data": lista}); [] si no trae hilos."""
+    if isinstance(datos, list):
+        return [h for h in datos if isinstance(h, dict)]
+    if isinstance(datos, dict):
+        datos = datos.get("data", datos)
+    if isinstance(datos, dict):
+        lista = datos.get("threads") or []
+        return [h for h in lista if isinstance(h, dict)] if isinstance(lista, list) else []
+    return []
+
+
 def _contar_hilos_reutilizables(hilos):
     """PURA: cuenta hilos 'idle', 'completed', 'error' que se pueden reutilizar."""
-    if not isinstance(hilos, dict):
-        return 0, 0
-    threads = hilos.get("threads") or []
     reutilizables = 0
     ocupados = 0
-    for h in threads:
-        if not isinstance(h, dict):
-            continue
-        status = str(h.get("status") or "").strip().lower()
+    for h in _hilos_de(hilos):
+        status = str(h.get("status") or h.get("state") or "").strip().lower().replace("-", "_")
         if status in ("idle", "completed", "complete", "done", "finished", "error", "failed"):
             reutilizables += 1
         elif status in ("running", "working", "busy", "queued", "starting", "pending", "in_progress", "active"):
@@ -61,15 +69,18 @@ def interpretar(local, nube, hilos=None, errores=()):
     """PURA: interpreta respuestas JSON y errores de `room-cli`."""
     capacidad = "100 agentes en la nube / 30 días (plan gratis)"
     motivo = next((str(e) for e in errores if e), "")
+    hay_429_mensual = any(e and "429" in str(e) and "month" in str(e).lower() for e in errores)
+    reutilizables_429, _ocupados_429 = _contar_hilos_reutilizables(hilos)
     if local is None and isinstance(nube, dict) and (nube.get("ready") or nube.get("account")):
         local = {}  # (1103) el estado local tardó, pero la cuenta en la nube contesta: el medio sirve
+    if local is None and hay_429_mensual and reutilizables_429 and isinstance(nube, dict) and nube.get("account"):
+        local = {}  # (CLR1212As) tope de hilos nuevos agotado: el medio sirve reutilizando hilos ociosos
     if local is None:
         return medio("no_disponible", motivo or "app sin instalar", capacidad, "instala Cloudroom y vuelve a sondear")
     if not isinstance(local, dict):
         return medio("no_disponible", "respuesta inválida de room-cli status", capacidad)
     
     # (CLR1205C) Si nube es None pero hay 429 mensual y hilos reutilizables, el medio sigue usable
-    hay_429_mensual = any(e and "429" in str(e) and "month" in str(e).lower() for e in errores)
     reutilizables, ocupados = _contar_hilos_reutilizables(hilos)
     activos = int((hilos or {}).get("count", 0)) if isinstance(hilos, dict) else 0
     
@@ -92,7 +103,8 @@ def interpretar(local, nube, hilos=None, errores=()):
             return medio("no_disponible", "respuesta inválida de room-cli cloud status", capacidad)
         login = nube.get("authenticated", nube.get("logged_in", nube.get("signed_in")))
         login = bool(login or nube.get("user") or nube.get("account"))
-        if not login:
+        if not login and not (hay_429_mensual and reutilizables and nube.get("account")):
+            # (CLR1212As) Sin `authenticated` pero con cuenta y 429 mensual, el medio sirve por reuso.
             return medio("requiere_alex", "sin iniciar sesión en Cloudroom", capacidad, "inicia sesión en la app Cloudroom")
         
         # Créditos
@@ -366,7 +378,11 @@ def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
     """¿Hay AHORA algo que darle o que seguirle? → {"abrir": bool, "motivo": str}. Nunca falla.
 
     Se abre solo si hay hilos abiertos que seguir, o si hay tareas que darle Y caben (sin pausa del
-    medio, con cupo según el registro local, y sin que la última vez dijera que no cabía nada)."""
+    medio, con cupo según el registro local, y sin que la última vez dijera que no cabía nada).
+
+    (CLR1212As) Con el tope mensual de hilos NUEVOS agotado (`tope_mensual_hasta` vigente) el ritmo
+    diario puede decir «hoy 0» y aun así hay trabajo: `lanzar` lo reparte en hilos ociosos y en las
+    máquinas propias (A1, Maggabox) sin gastar cupo. En ese caso se abre y lo decide `lanzar`."""
     try:
         registro = cr.leer_registro()
         if cr.abiertos(registro):
@@ -380,9 +396,11 @@ def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
         if pausa:
             return {"abrir": False, "motivo": pausa}
         r = cr.ritmo(registro, ahora, potenciado=cr._potenciado())
-        if int(r.get("hoy") or 0) <= 0:
-            return {"abrir": False, "motivo": str(r.get("motivo") or "sin cupo")}
         uso = leer_uso() if uso is None else uso
+        tope_hasta = str((uso or {}).get("tope_mensual_hasta") or "").strip()[:10]
+        tope_vigente = bool(tope_hasta) and tope_hasta > time.strftime("%Y-%m-%d", time.localtime(ahora))
+        if int(r.get("hoy") or 0) <= 0 and not tope_vigente:
+            return {"abrir": False, "motivo": str(r.get("motivo") or "sin cupo")}
         try:
             hasta = float(uso.get("enfriar_hasta") or 0)
         except (TypeError, ValueError):
@@ -489,6 +507,19 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
         timeout_ocurrio = any("TimeoutExpired" in str(e) for e in (e1, e2) if e)
     
     hilos, _ = pedir(["thread", "count"])
+    if hay_trabajo and not (isinstance(hilos, dict) and "threads" in hilos):
+        # (CLR1212As) `thread count` solo da el número: sin la lista la sonda nunca veía los hilos
+        # ociosos reutilizables (95 idle el 12-12 y el detalle decía 0). Con trabajo que darle —y
+        # solo si el conteo no trajo el detalle— se pide la lista; la sonda de rutina (sin trabajo)
+        # sigue ligera con el count. La lista jamás tumba la sonda: si no viene, manda el conteo.
+        try:
+            lista, _e_lista = pedir(["thread", "list"])
+        except Exception:  # noqa: BLE001 — pedir la lista nunca tumba la sonda
+            lista = None
+        detalle_lista = _hilos_de(lista)
+        if detalle_lista:
+            hilos = {"count": ((hilos or {}).get("count") if isinstance(hilos, dict) else len(detalle_lista)) or len(detalle_lista),
+                     "threads": detalle_lista}
     m = interpretar(local, nube, hilos, (e1, e2))
     
     # (CLR1205C) Si persiste timeout tras reintento, enfriar 5 min con motivo "la Mac tardó"
