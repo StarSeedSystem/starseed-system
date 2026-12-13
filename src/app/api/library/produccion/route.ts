@@ -11,6 +11,7 @@ import {
     leerArchivoCapaReal,
     leerRawArchivoCapaReal,
     listarCarpetaCapaReal,
+    raizNotasMetaGenesis,
 } from "@/lib/library/produccion-capa-servidor";
 import { exigirDuenoCapaProduccion } from "@/lib/library/puerta-capa-produccion";
 
@@ -33,9 +34,11 @@ export async function GET(request: NextRequest): Promise<Response> {
         );
     }
 
+    const raizNotas = raizNotasMetaGenesis();
+
     try {
         if (accion === "raw") {
-            const raw = await leerRawArchivoCapaReal(ruta);
+            const raw = await leerRawArchivoCapaReal(ruta, { raizNotas });
             if (!raw) {
                 return NextResponse.json(
                     { error: "Archivo no encontrado" },
@@ -52,14 +55,14 @@ export async function GET(request: NextRequest): Promise<Response> {
         }
 
         if (accion === "archivo") {
-            const archivo = await leerArchivoCapaReal(ruta);
+            const archivo = await leerArchivoCapaReal(ruta, { raizNotas });
             return NextResponse.json(archivo, {
                 headers: { "Cache-Control": "no-store" },
             });
         }
 
         if (accion === "indice") {
-            const raiz = await listarCarpetaCapaReal("");
+            const raiz = await listarCarpetaCapaReal("", { raizNotas });
             const casos = raiz.items
                 .filter((i) => i.tipo === "folder")
                 .map((i) => ({
@@ -85,7 +88,7 @@ export async function GET(request: NextRequest): Promise<Response> {
             );
         }
 
-        const contenido = await listarCarpetaCapaReal(ruta);
+        const contenido = await listarCarpetaCapaReal(ruta, { raizNotas });
         return NextResponse.json(contenido, {
             headers: { "Cache-Control": "no-store" },
         });
