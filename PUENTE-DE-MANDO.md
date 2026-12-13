@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-12 20:39:54 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-12 23:03:28 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,31 +12,34 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | MGX1212 |
-| Agentes escribiendo | **4** |
-| En esta ola | integradas 3 · en curso 2 · esperando aprobación 1 · pendientes 1 |
-| Últimas 5 olas | en curso 2 · pendientes 1 · integradas 6 |
-| HEAD | `84cf348a4b fix(colab): dos constantes con nombre de clave frenaban la autopublicación (DIR` |
-| Sin publicar | 19 commits |
-| Árbol | 3 archivos sin commitear |
+| Ola arriba | Ola A-desbloqueo · publicacion-991401763 |
+| Agentes escribiendo | **0** |
+| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
+| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
+| HEAD | `ec263c203e chore(memoria): aprendizaje de la ola auto-1212-205916` |
+| Sin publicar | 6 commits |
+| Árbol | 1 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-auto-1212-192452.json`, hace 2s)
+## Quién escribe ahora (latido de `cola-auto-1212-205916.json`, hace 32s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `ENT-agentes-referencias-diseno-agentes-re-515ccd-v1` | analizando | groq/openai/gpt-oss-120b | 51 min | 3 s | 4682 |
-| `MGX1212F` | escribiendo | freellmapi/auto | 1 min | 67 s | 735 |
-| `MGX1212Bs` | esperando aprobación | freellmapi/auto | 3 min | 184 s | 268851 |
-| `MGX1212E` | escribiendo | freellmapi/auto | 8 min | 244 s | 13172 |
-| `REAPLICAR-20261206-001153-d1b` | hecho | claude/sonnet | 9 min | 529 s | 467254 |
-| `ENT-agentes-referencias-diseno-agentes-re-ebab7a-v1` | hecho | groq/openai/gpt-oss-120b | 10 min | 608 s | 12274 |
-| `REAPLICAR-20261202-031603-d2` | hecho | freellmapi/auto | 14 min | 810 s | 10633 |
-| `MGX1212D` | hecho | openrouter/meta/muse-ember-1.1:fre | 18 min | 1099 s | 136926 |
-| `REAPLICAR-20261206-001153-d2-d1b` | hecho | freellmapi/auto | 35 min | 2083 s | 7214 |
-| `CLR1212As` | hecho | freellmapi/auto | 37 min | 2191 s | 112768 |
-| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 65 min | 3878 s | 4163880 |
-| `CLR1205Cb` | hecho | claude/sonnet | 69 min | 4115 s | 3022611 |
-| `MGX1212A` | hecho | claude/sonnet | 71 min | 4262 s | 27331 |
+| `REAPLICAR-20261206-001153-d2-d1b` | hecho | freellmapi/auto | 2 min | 112 s | 243012 |
+| `REAPLICAR-20261202-031603-d2` | hecho | freellmapi/auto | 2 min | 150 s | 27669 |
+| `REAPLICAR-20261209-212137` | hecho | freellmapi/auto | 4 min | 218 s | 144573 |
+| `MGX1212Bssb` | hecho | freellmapi/auto | 4 min | 243 s | 19448 |
+| `ENT-agentes-referencias-diseno-agentes-re-515ccd-v1` | hecho | groq/openai/gpt-oss-120b | 9 min | 546 s | 18746 |
+| `MGX1212F` | hecho | freellmapi/auto | 22 min | 1348 s | 698282 |
+| `auto-d356897f` | hecho | agy/gemini-4-neon-medium | 28 min | 1675 s | 165133 |
+| `VGR-121222-42b384` | hecho | freellmapi/auto | 37 min | 2236 s | 14694 |
+| `REAPLICAR-20261206-033702-d2` | hecho | claude/opus | 62 min | 3702 s | 76328 |
+| `REAPLICAR-20261206-223240` | hecho |  | 67 min | 4000 s | 11922 |
+| `REAPLICAR-20261206-001153-d1b` | hecho | claude/sonnet | 67 min | 4049 s | 482325 |
+| `ENT-agentes-referencias-diseno-agentes-re-ebab7a-v1` | hecho | groq/openai/gpt-oss-120b | 71 min | 4262 s | 21898 |
+| `DIR1212Osobj` | hecho | openrouter/meta/muse-ember-1.1:fre | 77 min | 4624 s | 173049 |
+| `DIR1212H` | hecho | freellmapi/auto | 89 min | 5318 s | 71123 |
+| `MGX1212E` | hecho | claude/sonnet | 104 min | 6264 s | 214382 |
+| `CLR1212As` | hecho | openrouter/google/gemma-4-26b-a4b- | 109 min | 6550 s | 165889 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
