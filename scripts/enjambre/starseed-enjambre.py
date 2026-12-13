@@ -8814,7 +8814,7 @@ def vigilante():
             # margen basta para distinguir «verificando» de «colgado».
             log_fresco = (t - d.get("avance_log", 0)) < max(60, COLGADO_S / 2)
             tope_silencio = tope_de_silencio(
-                d.get("bytes_trabajo", 0), COLGADO_S, ORIENTACION_S, log_fresco
+                d.get("bytes_trabajo", 0), COLGADO_S, ORIENTACION_S, log_fresco, 600
             )
             if fase in ("escribiendo", "completando") and quieto > tope_silencio:
                 with PROCESOS_LOCK:

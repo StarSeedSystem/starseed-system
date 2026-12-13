@@ -138,15 +138,17 @@ class TopeDeSilencioTest(unittest.TestCase):
     p324A, 16:35:45 → 16:41:02, cinco minutos y diecisiete segundos de lecturas y fuera."""
 
     def test_orientarse_se_consiente_porque_deja_rastro(self):
-        """Leer, listar y buscar hace crecer el registro: eso es orientarse, y se respeta."""
-        self.assertEqual(tope_de_silencio(0, log_creciendo=True), 900)
+        """Leer, listar y buscar hace crecer el registro: eso es orientarse, y se respeta.
+        Ahora con tope intermedio de 600s (10 min) en lugar de 900s (15 min)."""
+        self.assertEqual(tope_de_silencio(0, log_creciendo=True), 600)
 
     def test_en_cuanto_ha_escrito_algo_y_se_calla_vuelve_el_tope_corto(self):
         self.assertEqual(tope_de_silencio(1), 300)
         self.assertEqual(tope_de_silencio(50000), 300)
 
     def test_el_caso_de_kimi_ya_no_se_corta(self):
-        """317 s leyendo, sin una sola escritura: antes moría, ahora sigue (hablaba)."""
+        """317 s leyendo, sin una sola escritura: antes moría, ahora sigue (hablaba).
+        Con el nuevo tope de 600s, 317s < 600s, así que no se corta."""
         self.assertGreater(tope_de_silencio(0, log_creciendo=True), 317)
 
     def test_pero_un_agente_que_escribio_y_se_colgo_si_se_corta(self):
@@ -157,15 +159,16 @@ class TopeDeSilencioTest(unittest.TestCase):
         self.assertEqual(tope_de_silencio(0, log_creciendo=False), 300)
 
     def test_los_topes_son_configurables(self):
+        # Para bytes_trabajo=0, se usa orientacion_inicial_s (default 600), no orientacion_s
         self.assertEqual(
-            tope_de_silencio(0, colgado_s=60, orientacion_s=120, log_creciendo=True), 120
+            tope_de_silencio(0, colgado_s=60, orientacion_s=120, log_creciendo=True, orientacion_inicial_s=120), 120
         )
         self.assertEqual(tope_de_silencio(9, colgado_s=60, orientacion_s=120), 60)
 
     def test_valores_raros_no_revientan(self):
         """La entrada rara ya no decide nada: manda el registro."""
-        self.assertEqual(tope_de_silencio(None, log_creciendo=True), 900)
-        self.assertEqual(tope_de_silencio("x", log_creciendo=True), 900)
+        self.assertEqual(tope_de_silencio(None, log_creciendo=True), 600)
+        self.assertEqual(tope_de_silencio("x", log_creciendo=True), 600)
         self.assertEqual(tope_de_silencio(-5, log_creciendo=False), 300)
 
 class PruebaSilencioConRegistroVivo(unittest.TestCase):
@@ -184,8 +187,9 @@ class PruebaSilencioConRegistroVivo(unittest.TestCase):
     def test_antes_de_escribir_tambien_manda_el_registro(self):
         # (16/09) Antes ambos daban 900: no haber escrito bastaba para el tope largo, y
         # un modelo que no contesta se llevaba quince minutos por cada intento.
+        # CORRECCIÓN (2026-12-13): Ahora bytes_trabajo=0 con log_creciendo=True da 600s (10 min)
         self.assertEqual(tope_de_silencio(0, 300, 900, log_creciendo=False), 300)
-        self.assertEqual(tope_de_silencio(0, 300, 900, log_creciendo=True), 900)
+        self.assertEqual(tope_de_silencio(0, 300, 900, log_creciendo=True), 600)
 
     def test_sin_el_parametro_se_asume_registro_parado(self):
         self.assertEqual(tope_de_silencio(0), 300)

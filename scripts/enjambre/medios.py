@@ -281,7 +281,7 @@ def registrar_resultado(historial, medio_id, area, exito, segundos):
     return nuevo
 
 
-def tope_de_silencio(bytes_trabajo, colgado_s=300, orientacion_s=900, log_creciendo=False):
+def tope_de_silencio(bytes_trabajo, colgado_s=300, orientacion_s=900, log_creciendo=False, orientacion_inicial_s=600):
     """Cuántos segundos sin tocar el worktree se le consienten a un agente.
 
     POR QUÉ (2026-09-14, medido en el log de p324A). El vigilante mataba a cualquier agente
@@ -321,8 +321,16 @@ def tope_de_silencio(bytes_trabajo, colgado_s=300, orientacion_s=900, log_crecie
     Orientarse deja rastro: cada lectura, cada listado, cada búsqueda escribe en el registro.
     Un registro plano no es un agente orientándose, es un modelo que no ha contestado. Así
     que la regla queda en una sola línea, y es la misma para todos: manda el registro.
+
+    CORRECCIÓN (2026-12-13): Un modelo que NUNCA ha escrito (bytes_trabajo=0) no debe tener
+    15 min de gracia aunque el log crezca. El tope largo solo aplica si YA escribió algo.
+    Para la orientación inicial se da un tope intermedio (orientacion_inicial_s=600s = 10 min).
     """
-    _entero_no_negativo(bytes_trabajo)  # valida la entrada aunque ya no ramifique por ella
+    bt = _entero_no_negativo(bytes_trabajo)
+    if bt == 0:
+        # Nunca ha escrito: tope intermedio para orientación inicial, no el tope largo completo
+        return orientacion_inicial_s if log_creciendo else colgado_s
+    # Ya escribió antes: tope largo si log crece, corto si no
     return orientacion_s if log_creciendo else colgado_s
 
 
