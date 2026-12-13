@@ -768,9 +768,6 @@ export async function leerArchivoCapaReal(
         fuenteManifiesto?: () => Promise<ManifiestoCapa | null>;
     },
 ): Promise<ArchivoCapaProduccionReal> {
-    if (!esRutaSeguraCapa(rutaArchivo)) {
-        throw new Error("Ruta de archivo no válida");
-    }
     const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
     const raizNotas = opciones?.raizNotas ?? null;
     const mediosEnlace = construirMediosEnlace();
@@ -778,15 +775,6 @@ export async function leerArchivoCapaReal(
     // Detectar si es ruta virtual de notas (directa o desde proyecto)
     const esRutaNotasVirtualDirecta = esRutaVirtualNotas(rutaNorm);
     const esRutaNotasVirtualDesdeProyecto = raizNotas && (rutaNorm.includes(`/${CARPETA_NOTAS}/`) || rutaNorm.endsWith(`/${CARPETA_NOTAS}`));
-
-    // Para rutas virtuales directas, validar con esRutaSeguraCapa
-    // Para rutas desde proyecto, permitir y validar después en resolverRutaVirtualNotas
-    if (esRutaNotasVirtualDirecta && !esRutaSeguraCapa(rutaArchivo)) {
-        throw new Error("Ruta de archivo no válida");
-    }
-    if (!esRutaNotasVirtualDirecta && !esRutaNotasVirtualDesdeProyecto && !esRutaSeguraCapa(rutaArchivo)) {
-        throw new Error("Ruta de archivo no válida");
-    }
 
     // Resolver ruta virtual de notas (incluye rutas de proyecto con "/Notas de MetaGenesis/")
     const esRutaNotasVirtual = raizNotas && (esRutaVirtualNotas(rutaNorm) || rutaNorm.includes(`/${CARPETA_NOTAS}/`) || rutaNorm.endsWith(`/${CARPETA_NOTAS}`));
@@ -806,6 +794,11 @@ export async function leerArchivoCapaReal(
             throw new Error(`Archivo no encontrado: ${rutaArchivo}`);
         }
         return leerArchivoRealDesdeRuta(rutaReal, rutaNorm, mediosEnlace);
+    }
+
+    // Validar rutas no virtuales
+    if (!esRutaSeguraCapa(rutaArchivo)) {
+        throw new Error("Ruta de archivo no válida");
     }
 
     const raices = opciones?.raices ?? resolverRaicesLocales(opciones?.raizLocal);
