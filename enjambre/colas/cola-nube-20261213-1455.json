@@ -1,0 +1,19 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "BIB1213-G",
+   "ola": "BIB1213",
+   "tipo": "codigo",
+   "prioridad": 95,
+   "titulo": "Visor de archivos de la capa dentro de la app (sin enlaces externos ni localhost)",
+   "archivos": [
+    "src/components/library/visor-archivo-capa.tsx",
+    "src/components/library/__tests__/visor-archivo-capa.test.tsx",
+    "src/components/library/capa-produccion-view.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea `src/components/library/visor-archivo-capa.tsx` y úsalo en `capa-produccion-view.tsx` para que TODO archivo de la capa «Producción StarSeed» se abra DENTRO de la app:\n- `export function VisorArchivoCapa({ ruta, onCerrar }: { ruta: string; onCerrar?: () => void })`: pide `/api/library/produccion?accion=archivo&ruta=…` y muestra según `tipo`: imagen (`<img>` con el base64 o `rawUrl`), vídeo y audio (`<video controls>`/`<audio controls>` con `rawUrl`), PDF (`<iframe>` con `rawUrl`), markdown (render seguro con el renderizador de markdown que ya use el repo), json (formateado), texto (pre).\n- Si no hay copia local (respuesta sin contenido o `rawUrl` da 404, como en Vercel) y hay `driveLink`, incrusta la vista previa de Drive en un `<iframe>`: archivo `https://drive.google.com/file/d/<id>/preview`, Google Doc `https://docs.google.com/document/d/<id>/preview` (saca el id del driveLink con una función pura exportada `vistaPreviaDrive(enlace): string | null`).\n- Botón secundario «Abrir en Drive» (nueva pestaña) solo como alternativa; el principal es ver en la app.\n- En `capa-produccion-view.tsx`: las carpetas SIEMPRE navegan dentro de la vista (nunca enlace externo) y los archivos abren el visor (panel o diálogo) en vez de enlaces; el deep link `?ruta=&archivo=` sigue funcionando.\nTests: `vistaPreviaDrive` con enlaces de archivo, de carpeta (null), de Docs y basura (null); el visor elige `<video>` para mp4, `<iframe>` de Drive cuando no hay copia local y markdown renderizado para .md (mock de fetch).\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost (todo relativo a /api/…); accesible (dianas de 44 px, teclado, aria); estilo del OS (cristal, noche). Deja en verde `npx tsc --noEmit` y `npx vitest run src/components/library src/components/metagenesis src/components/mando src/lib/library`. No toques archivos fuera de la lista."
+  }
+ ]
+}
