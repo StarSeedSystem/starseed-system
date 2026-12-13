@@ -178,11 +178,14 @@ class UtilidadesCatalogo(unittest.TestCase):
         """Carga la política de selección real."""
         seleccion = CAT.cargar_seleccion()
         self.assertIn("colecciones_grandes", seleccion)
-        self.assertIn("sickn33/antigravity-awesome-skills", seleccion["colecciones_grandes"])
+        # El repo se renombró: ahora es sickn33/agentic-awesome-skills (verificado
+        # en GitHub el 2026-12-13). Con el nombre viejo la puerta del puente se
+        # ponía en rojo.
+        self.assertIn("sickn33/agentic-awesome-skills", seleccion["colecciones_grandes"])
 
     def test_normalizar_nombre_repo(self):
         """Normaliza nombres de repo para rutas de archivo."""
-        self.assertEqual(CAT.normalizar_repo("sickn33/antigravity-awesome-skills"), "sickn33__antigravity-awesome-skills")
+        self.assertEqual(CAT.normalizar_repo("sickn33/agentic-awesome-skills"), "sickn33__agentic-awesome-skills")
         self.assertEqual(CAT.normalizar_repo("owner/repo"), "owner__repo")
 
 
