@@ -153,6 +153,27 @@ def parsear_launchctl(texto):
 
 # ── la máquina ──────────────────────────────────────────────────────────────────
 
+#: Código que se usa cuando un comando no responde dentro del tope (como `timeout(1)`).
+CODIGO_TIEMPO_AGOTADO = 124
+
+
+def correr_con_tope(correr, orden):
+    """Ejecuta `orden` sin dejar que un `launchctl` atascado tumbe la pasada entera.
+
+    `launchctl kickstart -k` espera a que muera el proceso viejo; si el servicio no atiende el
+    SIGTERM (pasó con `genesis-chats`, 13-12) se pasa de 30 s y `TimeoutExpired` subía hasta la
+    autocuración, que lo contaba como un fallo de TODA la pieza y encolaba una reparación. Aquí se
+    convierte en un resultado con código 124 para ese servicio: el resto sigue revisándose y el
+    parte lo dice, en vez de perderse la pasada completa.
+    """
+    try:
+        return correr(orden)
+    except subprocess.TimeoutExpired as e:
+        tope = e.timeout if e.timeout is not None else "?"
+        return subprocess.CompletedProcess(orden, CODIGO_TIEMPO_AGOTADO, "",
+                                           "no respondió en %s s" % (tope,))
+
+
 def _correr(orden, tope_s=30):
     return subprocess.run(orden, capture_output=True, text=True, timeout=tope_s)
 
@@ -221,7 +242,7 @@ def paso_servicios(correr=_correr, plists_fn=_plists, historial=None, ahora=None
     ahora = time.time() if ahora is None else ahora
     if historial is None:
         historial = _leer_relanzos() if real else {}
-    vivos = parsear_launchctl(correr(["launchctl", "list"]).stdout)
+    vivos = parsear_launchctl(correr_con_tope(correr, ["launchctl", "list"]).stdout)
     uid = os.getuid()
     relanzados, avisos, mal = [], [], []
     for etiqueta, plist in plists_fn().items():
@@ -236,7 +257,7 @@ def paso_servicios(correr=_correr, plists_fn=_plists, historial=None, ahora=None
                               % (corto, len(relanzos_recientes(historial, etiqueta, ahora)),
                                  VENTANA_RELANZOS_S // 3600, salida))
                 continue
-            r = correr(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
+            r = correr_con_tope(correr, ["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
             historial[etiqueta] = relanzos_recientes(historial, etiqueta, ahora) + [ahora]
             (relanzados if r.returncode == 0 else mal).append(
                 corto if r.returncode == 0 else "%s (%s)" % (corto, (r.stderr or "").strip()[:80]))

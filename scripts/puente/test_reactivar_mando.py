@@ -151,6 +151,45 @@ class NoInsistir(unittest.TestCase):
                 self.assertEqual(R._leer_relanzos(), {"a": [99_990.0]})  # solo lo reciente
 
 
+class TiempoAgotado(unittest.TestCase):
+    """(AUTO d356897f) 13-12: `launchctl kickstart -k .../genesis-chats` se pasó de 30 s; el
+    TimeoutExpired subía hasta la autocuración y tumbaba TODA la pieza 'servicios'."""
+
+    def test_correr_con_tope_convierte_el_timeout_en_codigo_124(self):
+        def correr(orden, tope_s=30):
+            raise subprocess.TimeoutExpired(orden, 30)
+
+        r = R.correr_con_tope(correr, ["launchctl", "list"])
+        self.assertEqual(r.returncode, R.CODIGO_TIEMPO_AGOTADO)
+        self.assertIn("30", r.stderr)
+
+    def test_un_kickstart_atascado_no_tumba_la_pasada_ni_a_los_demas(self):
+        lista = ("PID\tStatus\tLabel\n-\t-15\tcom.starseed.genesis-chats\n"
+                 "-\t-15\tcom.starseed.vigilante\n")
+
+        def correr(orden, tope_s=30):
+            if orden[:2] == ["launchctl", "list"]:
+                return Hecho(out=lista)
+            if orden[-1].endswith("/com.starseed.genesis-chats"):
+                raise subprocess.TimeoutExpired(orden, 30)
+            return Hecho()
+
+        plists = {"com.starseed.genesis-chats": {"KeepAlive": True, "RunAtLoad": True},
+                  "com.starseed.vigilante": {"KeepAlive": True, "RunAtLoad": True}}
+        r = R.paso_servicios(correr=correr, plists_fn=lambda: plists)
+        self.assertEqual(r["estado"], "fallo")
+        self.assertIn("genesis-chats", r["detalle"])
+        self.assertIn("no respondió", r["detalle"])
+        self.assertIn("vigilante", r["detalle"])  # el otro servicio sí se relanzó
+
+    def test_un_listado_atascado_tampoco_lanza(self):
+        def correr(orden, tope_s=30):
+            raise subprocess.TimeoutExpired(orden, 30)
+
+        r = R.paso_servicios(correr=correr, plists_fn=lambda: {})
+        self.assertEqual(r["paso"], "Servicios de Genesis")
+
+
 class Reactivar(unittest.TestCase):
     def test_un_paso_que_lanza_no_para_a_los_demas_y_se_publica(self):
         guardados, publicados = [], []
