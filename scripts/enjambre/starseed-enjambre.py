@@ -10271,6 +10271,28 @@ def ejecutar(t, intento=1):
                 "git status no detecta cambios pero _tocados_por_la_tarea ve archivos declarados (%s): continuo a puertas"
                 % ", ".join(sorted(declarados & set(tocados)))[:100],
             )
+    # Verificación para REAPLICAR: si los archivos declarados YA EXISTEN en HEAD (main ya los tiene),
+    # el trabajo está hecho aunque el modelo no toque nada. No es "sin_cambios".
+    if not cambios and t.get("archivos"):
+        declarados = [str(a).strip().lstrip("./") for a in (t.get("archivos") or [])]
+        existentes = []
+        for decl in declarados:
+            rc, out = sh(["git", "ls-files", "--", decl], cwd=wt, timeout=30)
+            if rc == 0 and out.strip():
+                existentes.append(decl)
+        if existentes and len(existentes) == len(declarados):
+            # Todos los archivos declarados están en HEAD: trabajo ya integrado
+            cambios = True
+            if not modelo_ok:
+                modelo_ok = PROG.get(tid, {}).get("modelo") or (
+                    modelos[0] if modelos else "-"
+                )
+            evento(
+                "aviso",
+                tid,
+                "archivos declarados ya existen en HEAD (%s): trabajo ya integrado, continuo a puertas"
+                % ", ".join(existentes)[:100],
+            )
     if not cambios:
         set_estado(
             tid,

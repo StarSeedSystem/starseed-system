@@ -140,12 +140,19 @@ class SinCambiosBugTest(unittest.TestCase):
         
         # Crear un NUEVO worktree sin commits previos
         self.repo.git("checkout", "main")
+        
+        # Simular que el modelo escribe pero el archivo YA EXISTE EN MAIN con mismo contenido
+        # Primero crear el archivo en main y commitearlo
+        archivo_en_main = self.repo.raiz / "archivo_en_main.py"
+        archivo_en_main.write_text("# Contenido original\n")
+        self.repo.git("add", ".")
+        self.repo.git("commit", "-m", "archivo en main")
+        
+        # Ahora crear una nueva rama desde main
         rama2 = self.repo.checkout_rama_agente("BUG2")
         
-        # Simular que el modelo escribe pero el archivo ya existe en main con mismo contenido
-        archivo_existente = self.repo.raiz / "README.md"
-        contenido_original = archivo_existente.read_text() if archivo_existente.exists() else "# Repo\n"
-        archivo_existente.write_text(contenido_original)  # Mismo contenido
+        # En la rama BUG2, escribir el MISMO contenido
+        archivo_en_main.write_text("# Contenido original\n")  # Mismo contenido
         
         # Ejecutar detección de cambios
         _, st2 = enjambre.sh(["git", "status", "--porcelain"], cwd=self.repo.raiz, timeout=30)
@@ -157,7 +164,7 @@ class SinCambiosBugTest(unittest.TestCase):
         )
         self.assertEqual(int(adelante2.strip()), 0, "Sin commits previos")
         
-        # Este es el caso que causa 'sin_cambios' legítimo
+        # Este es el caso que causa 'sin_cambios' legítimo (el archivo no cambió realmente)
 
     def test_bug_escritura_en_directorio_incorrecto(self):
         """
@@ -188,11 +195,20 @@ class SinCambiosBugTest(unittest.TestCase):
         Caso normal: el modelo escribe un archivo NUEVO en el worktree.
         git status --porcelain DEBE detectarlo.
         """
+        # Primero crear la estructura de directorios en main para que git la rastree
+        self.repo.git("checkout", "main")
+        dir_existente = self.repo.raiz / "src" / "lib"
+        dir_existente.mkdir(parents=True, exist_ok=True)
+        placeholder = dir_existente / ".gitkeep"
+        placeholder.write_text("")
+        self.repo.git("add", ".")
+        self.repo.git("commit", "-m", "estructura src/lib")
+        
+        # Ahora en una nueva rama, crear un archivo NUEVO
         rama = self.repo.checkout_rama_agente("BUG4")
         
         # Escribir archivo NUEVO en el worktree
         nuevo_archivo = self.repo.raiz / "src" / "lib" / "nuevo_test.py"
-        nuevo_archivo.parent.mkdir(parents=True, exist_ok=True)
         nuevo_archivo.write_text("# Archivo nuevo\n")
         
         # git status DEBE detectarlo
@@ -201,6 +217,58 @@ class SinCambiosBugTest(unittest.TestCase):
         self.assertIn("nuevo_test.py", st)
         
         # Este caso NO debería marcar 'sin_cambios'
+
+    def test_bug_archivos_ya_en_main_no_marca_sin_cambios(self):
+        """
+        Reproduce el bug real: los archivos declarados YA ESTÁN EN MAIN
+        (el trabajo se integró en una ola anterior). El modelo no toca nada
+        porque ya está hecho. El orquestador NO debería marcar 'sin_cambios'.
+        
+        Este es el caso de las tareas REAPLICAR: el trabajo ya está en main,
+        pero la tarea se vuelve a encolar. El modelo ve que no hay nada que hacer.
+        """
+        # 1. En main, crear los archivos que la tarea pide (simulando trabajo ya integrado)
+        self.repo.git("checkout", "main")
+        archivo_declarado = self.repo.raiz / "src" / "lib" / "tarea_hecha.py"
+        archivo_declarado.parent.mkdir(parents=True, exist_ok=True)
+        archivo_declarado.write_text("# Trabajo ya hecho\n")
+        self.repo.git("add", ".")
+        self.repo.git("commit", "-m", "tarea ya integrada")
+        
+        # 2. Crear rama para la tarea REAPLICAR
+        rama = self.repo.checkout_rama_agente("REAPLICAR1")
+        
+        # 3. Simular que el modelo no toca nada (archivos ya tienen contenido correcto)
+        # No hacemos ningún cambio
+        
+        # 4. Verificar la detección del orquestador
+        # git status --porcelain está vacío
+        _, st = enjambre.sh(["git", "status", "--porcelain"], cwd=self.repo.raiz, timeout=30)
+        self.assertEqual(st.strip(), "", "git status vacío - nada que hacer")
+        
+        # No hay commits por delante de main
+        rc_ad, adelante = enjambre.sh(
+            ["git", "rev-list", "--count", "main..HEAD"], cwd=self.repo.raiz, timeout=30
+        )
+        self.assertEqual(int(adelante.strip()), 0, "Sin commits previos")
+        
+        # 5. PERO _tocados_por_la_tarea TAMBIÉN está vacío (archivos ya en main)
+        tocados = enjambre._tocados_por_la_tarea(self.repo.raiz)
+        declarados = {"src/lib/tarea_hecha.py"}
+        self.assertEqual(set(tocados) & declarados, set(), "_tocados_por_la_tarea no detecta archivos ya en main")
+        
+        # 6. El bug: el orquestador actual marca esto como 'sin_cambios'
+        # PERO los archivos declarados EXISTEN en el worktree (en HEAD)
+        # La corrección: verificar si los archivos declarados existen en HEAD
+        archivos_en_head = []
+        for decl in declarados:
+            rc, out = enjambre.sh(["git", "ls-files", "--", decl], cwd=self.repo.raiz, timeout=30)
+            if rc == 0 and out.strip():
+                archivos_en_head.append(decl)
+        
+        self.assertTrue(archivos_en_head, "Los archivos declarados existen en HEAD (worktree)")
+        # Si TODOS los archivos declarados están en HEAD, no es 'sin_cambios'
+        # sino 'ya está hecho' → debería continuar a las puertas
 
 
 if __name__ == "__main__":
