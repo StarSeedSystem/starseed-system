@@ -514,6 +514,49 @@ def _entregar_hermes(mensaje, modelo_pedido, raiz=None, estado=None):
     inicio = time.time()
     ultimo = {"reinicio": False, "intentos": 0}
 
+    # DIR1212M: rastrear fallos consecutivos de pasarela con sesión en pausa > 1 h
+    FALLOS_PASARELA_UMBRAL = 2
+    PAUSA_UMBRAL_S = 3600  # 1 hora
+    fallos_pasarela = int(estado.get("hermes_fallos_pasarela_consecutivos") or 0)
+    pausa_info = estado.get("hermes_pausas", {}).get(sesion) if sesion else None
+    pausa_desde = float(pausa_info.get("desde")) if pausa_info else 0
+    pausa_larga = sesion and pausa_desde and (time.time() - pausa_desde) > PAUSA_UMBRAL_S
+
+    def _es_fallo_pasarela(salida_texto, rc_val):
+        """Detecta fallo de pasarela: 'Gateway connection failed' + 'an earlier delivery is still running'."""
+        if not salida_texto:
+            return False
+        bajo = salida_texto.lower()
+        return ("gateway connection failed" in bajo and "earlier delivery is still running" in bajo) \
+            or rc_val == 75  # código de salida de gateway reiniciándose
+
+    def _guardar_nueva_sesion(nueva_sesion):
+        """Guarda la nueva sesión de dirección en motores_director (direccion-motor.json)."""
+        try:
+            ruta = motores_director.DIRECCION
+            Path(ruta).parent.mkdir(parents=True, exist_ok=True)
+            datos = {"motor": "hermes", "sesion": nueva_sesion}
+            Path(ruta).write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:  # noqa: BLE001 — el guardado nunca rompe la entrega
+            pass
+
+    def _avisar_sesion_nueva_chat_director(sesion_pausada, nueva_sesion):
+        """Avisa UNA vez en el Chat Director (canal mando) sobre la sesión nueva."""
+        clave_aviso = f"hermes_sesion_nueva_{sesion_pausada}"
+        if estado.get(clave_aviso):
+            return  # ya avisado para esta sesión pausada
+        director_chat.publicar(
+            "Sesión de dirección de Hermes renovada: la sesión pausada %s (en pausa > 1 h) "
+            "acumuló 2 fallos de pasarela seguidos. Genesis abre la nueva sesión %s y sigue "
+            "contestando desde ella." % (sesion_pausada, nueva_sesion),
+            de="cartero",
+            rol="sistema",
+            tipo="aviso",
+            canal="mando",
+            raiz=raiz,
+        )
+        estado[clave_aviso] = time.time()
+
     def ejecutar_crudo(prompt, ses):
         with tempfile.NamedTemporaryFile(
             mode="r", suffix=".json", delete=False, encoding="utf-8"
@@ -566,11 +609,52 @@ def _entregar_hermes(mensaje, modelo_pedido, raiz=None, estado=None):
             return False
         return motores_director.descartar_sesion_hermes(pausa.get("sesion"))
 
+    # DIR1212M: si hay 2 fallos consecutivos de pasarela + sesión en pausa > 1 h,
+    # forzar sesión nueva llamando a Hermes SIN --resume
+    if fallos_pasarela >= FALLOS_PASARELA_UMBRAL and pausa_larga and sesion:
+        # Llamar a Hermes sin sesión para crear una nueva
+        rc_nueva, salida_nueva, datos_nueva = ejecutar_crudo(prompt_fresco(), None)
+        if rc_nueva == 0 and salida_nueva.strip() and not motores_director.es_fallo_hermes(salida_nueva):
+            # Extraer session_id de la respuesta (archivo de uso o stdout JSON)
+            nueva_sesion = None
+            try:
+                if isinstance(datos_nueva, dict):
+                    nueva_sesion = datos_nueva.get("session_id")
+            except Exception:  # noqa: BLE001
+                pass
+            if not nueva_sesion:
+                # Fallback: extraer del stdout JSON
+                try:
+                    salida_json = json.loads(salida_nueva.strip())
+                    if isinstance(salida_json, dict):
+                        nueva_sesion = salida_json.get("session_id")
+                except (json.JSONDecodeError, AttributeError):
+                    pass
+            if nueva_sesion:
+                _guardar_nueva_sesion(nueva_sesion)
+                _avisar_sesion_nueva_chat_director(sesion, nueva_sesion)
+                # Resetear contador de fallos
+                estado["hermes_fallos_pasarela_consecutivos"] = 0
+                # Continuar con la nueva sesión
+                sesion = nueva_sesion
+                fallos_pasarela = 0
+            else:
+                # No se pudo obtener session_id, tratar como fallo
+                estado["hermes_fallos_pasarela_consecutivos"] = fallos_pasarela + 1
+
     res = motores_director.hermes_con_pausa(
         ejecutar, mensaje.get("texto", ""), prompt_fresco, sesion, resolver=resolver
     )
     rc, salida, datos_uso = res["rc"], res["salida"] or "", res["uso"] or {}
     pausa = res["pausa"]
+
+    # DIR1212M: detectar fallo de pasarela y actualizar contador
+    fallo_pasarela_ahora = _es_fallo_pasarela(salida, rc) or ultimo["reinicio"]
+    if fallo_pasarela_ahora:
+        estado["hermes_fallos_pasarela_consecutivos"] = fallos_pasarela + 1
+    else:
+        estado["hermes_fallos_pasarela_consecutivos"] = 0
+
     if res.get("descartada"):
         if res.get("recuperada"):
             _anotar_descarte(estado, (pausa or {}).get("sesion"), raiz)
@@ -613,7 +697,8 @@ def _entregar_hermes(mensaje, modelo_pedido, raiz=None, estado=None):
     }
     texto = salida.strip()
     if res["fresca"]:
-        nota = director_presidente.descripcion_sesion_nueva(pausa.get("sesion"))
+        sesion_pausada = (pausa or {}).get("sesion")
+        nota = director_presidente.descripcion_sesion_nueva(sesion_pausada)
         uso["via"] = "hermes-sesion-nueva"
         texto = "(%s.)\n\n%s" % (nota[0].upper() + nota[1:], texto)
     _publicar_respuesta(mensaje, "hermes", texto, modelo_pedido, uso, raiz)
