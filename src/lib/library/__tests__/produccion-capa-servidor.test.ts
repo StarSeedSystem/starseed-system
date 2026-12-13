@@ -61,6 +61,43 @@ describe("produccion-capa-servidor", () => {
         }
     });
 
+    it("sin raíces locales lista solo desde el manifiesto con conteoHijos y enlaza Drive", async () => {
+        const driveLink = "https://drive.google.com/file/d/APDF/view";
+        const fuenteManifiesto = async () => ({
+            actualizado: "2026-09-01T00:00:00.000Z",
+            items: [
+                { nombre: "2 · Explicativos", tipo: "folder" as const, ruta: "2 · Explicativos" },
+                { nombre: "#12 · Taller", tipo: "folder" as const, ruta: "2 · Explicativos/#12 · Taller" },
+                {
+                    nombre: "a.pdf",
+                    tipo: "file" as const,
+                    ruta: "2 · Explicativos/#12 · Taller/a.pdf",
+                    extension: "pdf",
+                    driveLink,
+                    bytes: 2048,
+                },
+            ],
+        });
+
+        const raiz = await listarCarpetaCapaReal("", { raices: [], fuenteManifiesto });
+        expect(raiz.items.map((i) => i.nombre)).toEqual(["2 · Explicativos"]);
+        expect(raiz.items[0]?.conteoHijos).toBe(1);
+        expect(raiz.actualizado).toBe("2026-09-01T00:00:00.000Z");
+
+        const taller = await listarCarpetaCapaReal("2 · Explicativos/#12 · Taller", {
+            raices: [],
+            fuenteManifiesto,
+        });
+        expect(taller.items.map((i) => i.nombre)).toEqual(["a.pdf"]);
+        expect(taller.items[0]?.driveLink).toBe(driveLink);
+
+        const archivo = await leerArchivoCapaReal("2 · Explicativos/#12 · Taller/a.pdf", {
+            raices: [],
+            fuenteManifiesto,
+        });
+        expect(archivo.driveLink).toBe(driveLink);
+    });
+
     it("rechaza rutas con salto de directorio o absolutas", async () => {
         expect(esRutaSeguraCapa("../etc/passwd")).toBe(false);
         expect(esRutaSeguraCapa("/Users/alex/.starseed")).toBe(false);
