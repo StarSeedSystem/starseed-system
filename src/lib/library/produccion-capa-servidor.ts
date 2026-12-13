@@ -129,6 +129,14 @@ function hogar(): string {
     return os.homedir();
 }
 
+export const CARPETA_NOTAS = "Notas de MetaGenesis";
+
+export function raizNotasMetaGenesis(): string | null {
+    const raizRepo = process.env.STARSEED_ROOT ?? process.cwd();
+    const ruta = path.join(raizRepo, "starseed_memory_root", "produccion", "produccion-starseed");
+    return existsSync(ruta) ? path.resolve(ruta) : null;
+}
+
 export function resolverRaicesLocales(raizExplicita?: string): string[] {
     if (raizExplicita && existsSync(raizExplicita)) return [path.resolve(raizExplicita)];
     const candidatas: string[] = [];
@@ -150,8 +158,8 @@ export function resolverRaicesLocales(raizExplicita?: string): string[] {
             // Ignora errores de permisos en CloudStorage
         }
     }
-    const raizRepo = process.env.STARSEED_ROOT ?? process.cwd();
-    candidatas.push(path.join(raizRepo, "starseed_memory_root", "produccion", "produccion-starseed"));
+    // Ya no incluimos starseed_memory_root/produccion/produccion-starseed aquí;
+    // se accede vía raizNotasMetaGenesis() como raíz de notas virtual.
     return candidatas.filter((c) => existsSync(c)).map((c) => path.resolve(c));
 }
 
@@ -288,21 +296,196 @@ export function esRutaSeguraCapa(ruta: string): boolean {
     return true;
 }
 
+const NOTAS_SEGMENT_REGEX = /^#(\d{1,2})\b/;
+
+function extraerNumeroProyectoDeSegmento(segmento: string): string | null {
+    const match = segmento.match(NOTAS_SEGMENT_REGEX);
+    if (!match) return null;
+    const num = parseInt(match[1], 10);
+    return num.toString().padStart(2, "0");
+}
+
+function esRutaVirtualNotas(ruta: string): boolean {
+    return ruta.startsWith(CARPETA_NOTAS + "/") || ruta === CARPETA_NOTAS;
+}
+
+function resolverRutaVirtualNotas(
+    rutaVirtual: string,
+    raizNotas: string,
+): string | null {
+    if (!esRutaVirtualNotas(rutaVirtual)) return null;
+
+    const partes = rutaVirtual.split("/");
+    if (partes.length === 1) {
+        // "Notas de MetaGenesis" -> raíz de notas
+        return raizNotas;
+    }
+
+    // "Notas de MetaGenesis/NN" o "Notas de MetaGenesis/NN/..."
+    const nn = partes[1];
+    if (!/^\d{2}$/.test(nn)) return null;
+
+    const rutaBase = path.join(raizNotas, nn);
+    if (!existsSync(rutaBase)) return null;
+
+    if (partes.length === 2) {
+        return rutaBase;
+    }
+
+    // "Notas de MetaGenesis/NN/..." -> resolver ruta relativa dentro de NN
+    const resto = partes.slice(2).join("/");
+    const rutaCompleta = path.resolve(rutaBase, resto);
+    if (!rutaCompleta.startsWith(rutaBase + path.sep) && rutaCompleta !== rutaBase) {
+        return null; // Intento de escape
+    }
+    return existsSync(rutaCompleta) ? rutaCompleta : null;
+}
+
+function extraerRutaVirtualNotas(rutaConProyecto: string): string | null {
+    // Convierte "proyecto/#12 · Nombre/Notas de MetaGenesis[/...]" a "Notas de MetaGenesis/12[/...]"
+    const searchStr = `/${CARPETA_NOTAS}`;
+    const idx = rutaConProyecto.indexOf(searchStr);
+    if (idx < 0) return null;
+    
+    const antes = rutaConProyecto.substring(0, idx);
+    // idx + searchStr.length apunta al carácter justo después de "Notas de MetaGenesis"
+    // Si hay un "/" después, lo saltamos
+    let despuesStart = idx + searchStr.length;
+    if (despuesStart < rutaConProyecto.length && rutaConProyecto[despuesStart] === "/") {
+        despuesStart++;
+    }
+    const despues = rutaConProyecto.substring(despuesStart);
+    
+    // Extraer número de proyecto del último segmento antes de /Notas de MetaGenesis
+    const segmentos = antes.split("/");
+    const ultimoSegmento = segmentos[segmentos.length - 1];
+    const nn = extraerNumeroProyectoDeSegmento(ultimoSegmento);
+    if (!nn) return null;
+    
+    if (despues) {
+        return `${CARPETA_NOTAS}/${nn}/${despues}`;
+    } else {
+        return `${CARPETA_NOTAS}/${nn}`;
+    }
+}
+
+function detectarProyectoEnRuta(ruta: string): string | null {
+    const partes = ruta.split("/");
+    const ultimo = partes[partes.length - 1];
+    return extraerNumeroProyectoDeSegmento(ultimo);
+}
+
+async function listarNotasVirtuales(
+    rutaVirtual: string,
+    raizNotas: string,
+    mediosEnlace: MedioEnlaceCapa[],
+): Promise<CapaProduccionContenidoReal> {
+    const rutaReal = resolverRutaVirtualNotas(rutaVirtual, raizNotas);
+    if (!rutaReal) {
+        return { items: [], ruta: rutaVirtual, capa: "produccion-starseed", actualizado: new Date().toISOString(), metadatos: construirMetadatos(undefined, undefined, undefined, true, false, true, mediosEnlace) };
+    }
+
+    const stDir = statSync(rutaReal);
+    if (!stDir.isDirectory()) {
+        return { items: [], ruta: rutaVirtual, capa: "produccion-starseed", actualizado: new Date().toISOString(), metadatos: construirMetadatos(undefined, undefined, undefined, true, false, true, mediosEnlace) };
+    }
+
+    const entries = readdirSync(rutaReal, { withFileTypes: true });
+    const items: CapaProduccionItemEnriquecido[] = [];
+
+    for (const ent of entries) {
+        if (ent.name.startsWith(".")) continue;
+        const absItem = path.join(rutaReal, ent.name);
+        let st;
+        try {
+            st = statSync(absItem);
+        } catch {
+            continue;
+        }
+        const esDir = ent.isDirectory();
+        const ext = esDir ? undefined : path.extname(ent.name).slice(1).toLowerCase() || undefined;
+        const modIso = st.mtime.toISOString();
+        let conteoHijos: number | undefined;
+        if (esDir) {
+            try {
+                conteoHijos = readdirSync(absItem).filter((n) => !n.startsWith(".")).length;
+            } catch {
+                conteoHijos = undefined;
+            }
+        }
+        // Ruta relativa dentro de la virtual "Notas de MetaGenesis"
+        const relDesdeRaizNotas = path.relative(raizNotas, absItem).replace(/\\/g, "/");
+        items.push({
+            nombre: ent.name,
+            tipo: esDir ? "folder" : "file",
+            ruta: relDesdeRaizNotas,
+            extension: ext,
+            tamaño: esDir ? undefined : st.size,
+            modificado: modIso,
+            driveLink: undefined,
+            driveFolderId: undefined,
+            conteoHijos,
+            metadatos: construirMetadatos(ext, undefined, modIso, true, false, true, mediosEnlace),
+        });
+    }
+
+    items.sort((a, b) => {
+        if (a.tipo !== b.tipo) return a.tipo === "folder" ? -1 : 1;
+        return a.nombre.localeCompare(b.nombre, "es", { numeric: true });
+    });
+
+    return {
+        items,
+        ruta: rutaVirtual,
+        capa: "produccion-starseed",
+        actualizado: stDir.mtime.toISOString(),
+        metadatos: construirMetadatos(undefined, undefined, stDir.mtime.toISOString(), true, false, true, mediosEnlace),
+    };
+}
+
 export async function listarCarpetaCapaReal(
     ruta: string,
-    opciones?: { raizLocal?: string; sinManifiesto?: boolean },
+    opciones?: { raizLocal?: string; raices?: string[]; raizNotas?: string | null; sinManifiesto?: boolean },
 ): Promise<CapaProduccionContenidoReal> {
-    if (!esRutaSeguraCapa(ruta)) {
+    const rutaNorm = ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const raizNotas = opciones?.raizNotas ?? null;
+    const mediosEnlace = construirMediosEnlace();
+
+    // Detectar si es ruta virtual de notas (directa o desde proyecto)
+    const esRutaNotasVirtualDirecta = esRutaVirtualNotas(rutaNorm);
+    const esRutaNotasVirtualDesdeProyecto = raizNotas && (rutaNorm.includes(`/${CARPETA_NOTAS}/`) || rutaNorm.endsWith(`/${CARPETA_NOTAS}`));
+
+    // Para rutas virtuales directas, validar con esRutaSeguraCapa
+    // Para rutas desde proyecto, permitir y validar después en resolverRutaVirtualNotas
+    if (esRutaNotasVirtualDirecta && !esRutaSeguraCapa(ruta)) {
         throw new Error("Ruta no válida");
     }
-    const rutaNorm = ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
-    const raices = resolverRaicesLocales(opciones?.raizLocal);
+    if (!esRutaNotasVirtualDirecta && !esRutaNotasVirtualDesdeProyecto && !esRutaSeguraCapa(ruta)) {
+        throw new Error("Ruta no válida");
+    }
+
+    // 1. Rutas virtuales "Notas de MetaGenesis/..." O rutas de proyecto con "/Notas de MetaGenesis/" -> delegar
+    const esRutaNotasVirtual = raizNotas && (esRutaVirtualNotas(rutaNorm) || rutaNorm.includes(`/${CARPETA_NOTAS}/`) || rutaNorm.endsWith(`/${CARPETA_NOTAS}`));
+    if (esRutaNotasVirtual) {
+        let rutaVirtual: string;
+        if (esRutaVirtualNotas(rutaNorm)) {
+            rutaVirtual = rutaNorm;
+        } else {
+            const extraida = extraerRutaVirtualNotas(rutaNorm);
+            if (!extraida) {
+                return { items: [], ruta: rutaNorm, capa: "produccion-starseed", actualizado: new Date().toISOString(), metadatos: construirMetadatos(undefined, undefined, undefined, true, false, true, mediosEnlace) };
+            }
+            rutaVirtual = extraida;
+        }
+        return listarNotasVirtuales(rutaVirtual, raizNotas, mediosEnlace);
+    }
+
+    const raices = opciones?.raices ?? resolverRaicesLocales(opciones?.raizLocal);
     const manifiesto = opciones?.sinManifiesto ? null : leerManifiesto();
     const mapaMan = new Map<string, EntradaManifiesto>();
     for (const m of manifiesto?.items ?? []) {
         mapaMan.set(m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, ""), m);
     }
-    const mediosEnlace = construirMediosEnlace();
     const fusionados = new Map<string, CapaProduccionItemEnriquecido>();
     let dirDriveId: string | undefined;
     let dirModificado: string | undefined;
@@ -402,10 +585,65 @@ export async function listarCarpetaCapaReal(
         });
     }
 
-    const items = Array.from(fusionados.values()).sort((a, b) => {
+    let items = Array.from(fusionados.values()).sort((a, b) => {
         if (a.tipo !== b.tipo) return a.tipo === "folder" ? -1 : 1;
         return a.nombre.localeCompare(b.nombre, "es", { numeric: true });
     });
+
+    // 2. Raíz virtual: añadir "Notas de MetaGenesis" si raizNotas existe y tiene subcarpetas
+    if (raizNotas && rutaNorm === "") {
+        try {
+            const subcarpetas = readdirSync(raizNotas)
+                .filter((n) => !n.startsWith(".") && statSync(path.join(raizNotas, n)).isDirectory())
+                .sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+            if (subcarpetas.length > 0) {
+                const notasItem: CapaProduccionItemEnriquecido = {
+                    nombre: CARPETA_NOTAS,
+                    tipo: "folder",
+                    ruta: CARPETA_NOTAS,
+                    extension: undefined,
+                    tamaño: undefined,
+                    modificado: new Date().toISOString(),
+                    driveLink: undefined,
+                    driveFolderId: undefined,
+                    conteoHijos: subcarpetas.length,
+                    metadatos: construirMetadatos(undefined, undefined, undefined, true, false, true, mediosEnlace),
+                };
+                items = [notasItem, ...items];
+            }
+        } catch {
+            // Si no se puede leer raizNotas, no añadir la carpeta virtual
+        }
+    }
+
+    // 3. Carpeta de proyecto cuyo último segmento es #NN: añadir "Notas de MetaGenesis" virtual si NN existe en raizNotas
+    if (raizNotas && rutaNorm !== "") {
+        const nn = detectarProyectoEnRuta(rutaNorm);
+        if (nn) {
+            const nnPath = path.join(raizNotas, nn);
+            if (existsSync(nnPath) && statSync(nnPath).isDirectory()) {
+                let conteoHijos: number | undefined;
+                try {
+                    conteoHijos = readdirSync(nnPath).filter((n) => !n.startsWith(".")).length;
+                } catch {
+                    conteoHijos = undefined;
+                }
+                const notasItem: CapaProduccionItemEnriquecido = {
+                    nombre: CARPETA_NOTAS,
+                    tipo: "folder",
+                    ruta: `${rutaNorm}/${CARPETA_NOTAS}`,
+                    extension: undefined,
+                    tamaño: undefined,
+                    modificado: new Date().toISOString(),
+                    driveLink: undefined,
+                    driveFolderId: undefined,
+                    conteoHijos,
+                    metadatos: construirMetadatos(undefined, undefined, undefined, true, false, true, mediosEnlace),
+                };
+                items = [notasItem, ...items];
+            }
+        }
+    }
 
     const manDir = rutaNorm ? mapaMan.get(rutaNorm) : undefined;
     const driveIdFinal = dirDriveId ?? (manDir?.driveId ?? (rutaNorm === "" ? "1VdO_wGAMjJM4bGoIRIF_WovlZyYMuwqY" : undefined));
@@ -443,21 +681,108 @@ function resolverArchivoAbsoluto(rutaArchivo: string, raizLocal?: string): strin
     return null;
 }
 
+function leerArchivoRealDesdeRuta(
+    abs: string,
+    rutaVirtual: string,
+    mediosEnlace: MedioEnlaceCapa[],
+): ArchivoCapaProduccionReal {
+    const nombre = path.basename(abs);
+    const ext = path.extname(nombre).slice(1).toLowerCase() || undefined;
+    const mime = (ext && MIME_MAP[ext]) || "application/octet-stream";
+    const tipo = determinarTipo(nombre, ext);
+    const rawUrl = `/api/library/produccion?accion=raw&ruta=${encodeURIComponent(rutaVirtual)}`;
+
+    const st = statSync(abs);
+    const modIso = st.mtime.toISOString();
+    const gdocUrl = ext === "gdoc" ? leerGdocLinkSync(abs) : null;
+    // Las notas virtuales nunca tienen driveLink
+    const meta = construirMetadatos(ext, undefined, modIso, true, false, true, mediosEnlace);
+
+    if (tipo === "gdoc") {
+        const crudo = readFileSync(abs, "utf-8");
+        return {
+            contenido: crudo,
+            tipo: "gdoc",
+            nombre,
+            ruta: rutaVirtual,
+            mime: "application/json; charset=utf-8",
+            rawUrl,
+            driveLink: undefined,
+            tamaño: st.size,
+            modificado: modIso,
+            metadatos: meta,
+        };
+    }
+
+    if (tipo === "markdown" || tipo === "text" || tipo === "json") {
+        const contenido = st.size <= 2 * 1024 * 1024 ? readFileSync(abs, "utf-8") : readFileSync(abs).subarray(0, 512 * 1024).toString("utf-8");
+        return { contenido, tipo, nombre, ruta: rutaVirtual, mime, rawUrl, driveLink: undefined, tamaño: st.size, modificado: modIso, metadatos: meta };
+    }
+
+    if (tipo === "image" && st.size <= 3 * 1024 * 1024) {
+        const b64 = readFileSync(abs).toString("base64");
+        return { contenido: b64, tipo, nombre, ruta: rutaVirtual, mime, rawUrl, driveLink: undefined, tamaño: st.size, modificado: modIso, metadatos: meta };
+    }
+
+    return { contenido: "", tipo, nombre, ruta: rutaVirtual, mime, rawUrl, driveLink: undefined, tamaño: st.size, modificado: modIso, metadatos: meta };
+}
+
 export async function leerArchivoCapaReal(
     rutaArchivo: string,
-    opciones?: { raizLocal?: string },
+    opciones?: { raizLocal?: string; raices?: string[]; raizNotas?: string | null },
 ): Promise<ArchivoCapaProduccionReal> {
-    if (!esRutaSeguraCapa(rutaArchivo)) {
+    const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const raizNotas = opciones?.raizNotas ?? null;
+    const mediosEnlace = construirMediosEnlace();
+
+    // Detectar si es ruta virtual de notas (directa o desde proyecto)
+    const esRutaNotasVirtualDirecta = esRutaVirtualNotas(rutaNorm);
+    const esRutaNotasVirtualDesdeProyecto = raizNotas && (rutaNorm.includes(`/${CARPETA_NOTAS}/`) || rutaNorm.endsWith(`/${CARPETA_NOTAS}`));
+
+    // Para rutas virtuales directas, validar con esRutaSeguraCapa
+    // Para rutas desde proyecto, permitir y validar después en resolverRutaVirtualNotas
+    if (esRutaNotasVirtualDirecta && !esRutaSeguraCapa(rutaArchivo)) {
         throw new Error("Ruta de archivo no válida");
     }
-    const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
-    const abs = resolverArchivoAbsoluto(rutaNorm, opciones?.raizLocal);
+    if (!esRutaNotasVirtualDirecta && !esRutaNotasVirtualDesdeProyecto && !esRutaSeguraCapa(rutaArchivo)) {
+        throw new Error("Ruta de archivo no válida");
+    }
+
+    // Resolver ruta virtual de notas (incluye rutas de proyecto con "/Notas de MetaGenesis/")
+    const esRutaNotasVirtual = raizNotas && (esRutaVirtualNotas(rutaNorm) || rutaNorm.includes(`/${CARPETA_NOTAS}/`) || rutaNorm.endsWith(`/${CARPETA_NOTAS}`));
+    if (esRutaNotasVirtual) {
+        let rutaVirtual: string;
+        if (esRutaVirtualNotas(rutaNorm)) {
+            rutaVirtual = rutaNorm;
+        } else {
+            const extraida = extraerRutaVirtualNotas(rutaNorm);
+            if (!extraida) {
+                throw new Error(`Archivo no encontrado: ${rutaArchivo}`);
+            }
+            rutaVirtual = extraida;
+        }
+        const rutaReal = resolverRutaVirtualNotas(rutaVirtual, raizNotas);
+        if (!rutaReal || !existsSync(rutaReal) || !statSync(rutaReal).isFile()) {
+            throw new Error(`Archivo no encontrado: ${rutaArchivo}`);
+        }
+        return leerArchivoRealDesdeRuta(rutaReal, rutaNorm, mediosEnlace);
+    }
+
+    const raices = opciones?.raices ?? resolverRaicesLocales(opciones?.raizLocal);
+    let abs: string | null = null;
+    for (const raiz of raices) {
+        const candidate = path.resolve(raiz, rutaNorm);
+        if (!candidate.startsWith(raiz + path.sep)) continue;
+        if (existsSync(candidate) && statSync(candidate).isFile()) {
+            abs = candidate;
+            break;
+        }
+    }
     const nombre = path.basename(rutaNorm);
     const ext = path.extname(nombre).slice(1).toLowerCase() || undefined;
     const mime = (ext && MIME_MAP[ext]) || "application/octet-stream";
     const tipo = determinarTipo(nombre, ext);
     const rawUrl = `/api/library/produccion?accion=raw&ruta=${encodeURIComponent(rutaNorm)}`;
-    const mediosEnlace = construirMediosEnlace();
 
     if (!abs) {
         const man = leerManifiesto()?.items?.find((m) => m.ruta === rutaNorm);
@@ -516,9 +841,44 @@ export async function leerArchivoCapaReal(
 
 export async function leerRawArchivoCapaReal(
     rutaArchivo: string,
-    opciones?: { raizLocal?: string },
+    opciones?: { raizLocal?: string; raices?: string[]; raizNotas?: string | null },
 ): Promise<{ buffer: Buffer; mime: string; nombre: string } | null> {
-    const abs = resolverArchivoAbsoluto(rutaArchivo, opciones?.raizLocal);
+    const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const raizNotas = opciones?.raizNotas ?? null;
+
+    // Resolver ruta virtual de notas (incluye rutas de proyecto con "/Notas de MetaGenesis/")
+    const esRutaNotasVirtual = raizNotas && (esRutaVirtualNotas(rutaNorm) || rutaNorm.includes(`/${CARPETA_NOTAS}/`) || rutaNorm.endsWith(`/${CARPETA_NOTAS}`));
+    if (esRutaNotasVirtual) {
+        let rutaVirtual: string;
+        if (esRutaVirtualNotas(rutaNorm)) {
+            rutaVirtual = rutaNorm;
+        } else {
+            const extraida = extraerRutaVirtualNotas(rutaNorm);
+            if (!extraida) {
+                return null;
+            }
+            rutaVirtual = extraida;
+        }
+        const rutaReal = resolverRutaVirtualNotas(rutaVirtual, raizNotas);
+        if (!rutaReal || !existsSync(rutaReal) || !statSync(rutaReal).isFile()) {
+            return null;
+        }
+        const nombre = path.basename(rutaReal);
+        const ext = path.extname(nombre).slice(1).toLowerCase();
+        const mime = MIME_MAP[ext] ?? "application/octet-stream";
+        return { buffer: readFileSync(rutaReal), mime, nombre };
+    }
+
+    const raices = opciones?.raices ?? resolverRaicesLocales(opciones?.raizLocal);
+    let abs: string | null = null;
+    for (const raiz of raices) {
+        const candidate = path.resolve(raiz, rutaNorm);
+        if (!candidate.startsWith(raiz + path.sep)) continue;
+        if (existsSync(candidate) && statSync(candidate).isFile()) {
+            abs = candidate;
+            break;
+        }
+    }
     if (!abs) return null;
     const nombre = path.basename(abs);
     const ext = path.extname(nombre).slice(1).toLowerCase();
