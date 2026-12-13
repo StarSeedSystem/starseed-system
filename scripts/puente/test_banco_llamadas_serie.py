@@ -413,7 +413,9 @@ class Director(unittest.TestCase):
 
     def test_banco_serie_es_una_accion_nueva_y_no_cambia_las_demas(self):
         self.assertEqual(D.ACCIONES[:8], ("compilar", "cancelar", "reintentar", "republicar", "pedir-arreglo", "app-abrir", "ronda-iniciar", "ronda-terminar"))
-        self.assertEqual(D.ACCIONES[8:], ("banco-serie", "banco-cancelar"))
+        self.assertEqual(D.ACCIONES[8:10], ("banco-serie", "banco-cancelar"))
+        # DIR1212Y: detrás van las dos órdenes de la lista de compilaciones, que solo aprueba o rechaza el dueño.
+        self.assertEqual(D.ACCIONES[10:], ("aprobar-compilacion", "rechazar-compilacion"))
 
     def test_pedir_lanza_la_serie_aparte_y_la_peticion_queda_hecha(self):
         self.pedir(esc=ESC, rep=10)

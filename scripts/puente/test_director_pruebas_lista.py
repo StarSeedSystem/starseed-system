@@ -404,18 +404,31 @@ class OrdenMcp(unittest.TestCase):
         self.assertEqual(len(m.avisos_principal), 1)
 
 
+class MediosSinRed(DP.Medios):
+    """Los Medios de verdad con la red cortada: aquí solo se prueban sus métodos de disco y de configuración."""
+
+    def sh(self, *a, **k):
+        raise AssertionError("una prueba no toca la red")
+
+    def gh_json(self, *a, **k):
+        raise AssertionError("una prueba no toca la red")
+
+    def lanzar(self, *a, **k):
+        raise AssertionError("una prueba no lanza compilaciones")
+
+
 class MediosDeVerdad(unittest.TestCase):
     def test_avisar_principal_no_sale_en_una_prueba_automatica(self):
-        ok, detalle = DP.Medios(dir_estado="/no/existe", raiz="/no/existe").avisar_principal("hola")
+        ok, detalle = MediosSinRed(dir_estado="/no/existe", raiz="/no/existe").avisar_principal("hola")
         self.assertFalse(ok)
         self.assertIn("bloqueado", detalle)
 
     def test_config_sin_archivo_da_los_valores_de_siempre(self):
-        self.assertEqual(DP.Medios(dir_estado="/no/existe", raiz="/no/existe").config_pruebas(), {"tope_dia": 2, "recordar_h": 12.0})
+        self.assertEqual(MediosSinRed(dir_estado="/no/existe", raiz="/no/existe").config_pruebas(), {"tope_dia": 2, "recordar_h": 12.0})
 
     def test_la_config_del_repo_trae_el_bloque_de_pruebas(self):
         raiz = Path(__file__).resolve().parents[2]
-        self.assertEqual(DP.Medios(dir_estado="/no/existe", raiz=str(raiz)).config_pruebas(), {"tope_dia": 2, "recordar_h": 12.0})
+        self.assertEqual(MediosSinRed(dir_estado="/no/existe", raiz=str(raiz)).config_pruebas(), {"tope_dia": 2, "recordar_h": 12.0})
         self.assertEqual(json.loads((raiz / "config" / "lanzamientos.json").read_text(encoding="utf-8"))["pruebas"]["tope_dia"], 2)
 
 

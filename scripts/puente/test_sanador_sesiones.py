@@ -646,7 +646,7 @@ class SanadorSesionesTest(unittest.TestCase):
                 return None
             return original_resolver(nombre)
         
-        with patch("sanador_sesiones._resolver_binario", side_effect=mock_resolver):
+        with patch.object(SS, "_resolver_binario", side_effect=mock_resolver):
             # Registrar notebooklm con comprobación real que usa el resolver
             s.registrar("notebooklm", SS._comprobar_notebooklm, SS.REGISTRO["notebooklm"]["recetas"])
             
@@ -676,7 +676,7 @@ class SanadorSesionesTest(unittest.TestCase):
                 return None
             return original_resolver(nombre)
         
-        with patch("sanador_sesiones._resolver_binario", side_effect=mock_resolver):
+        with patch.object(SS, "_resolver_binario", side_effect=mock_resolver):
             s.registrar("higgsfield", SS._comprobar_higgsfield, SS.REGISTRO["higgsfield"]["recetas"])
             
             from io import StringIO
@@ -755,9 +755,13 @@ class SanadorSesionesTest(unittest.TestCase):
                 return "/fake/notebooklm"
             return original_resolver(nombre)
         
-        with patch("sanador_sesiones._resolver_binario", side_effect=mock_resolver):
-            with patch("sanador_sesiones._ejecutar_binario", side_effect=fake_notebooklm_binario):
-                resultado = SS._comprobar_notebooklm()
+        # El cerrojo de verdad vive en la carpeta personal (~/.notebooklm/…): si el CLI real está en uso, la
+        # comprobación responde «CLI en uso» sin llamar al binario y esta prueba salía roja según la hora
+        # (y tocaba la carpeta personal de verdad). Aquí la carpeta personal es una temporal.
+        with tempfile.TemporaryDirectory() as casa, patch.object(SS.Path, "home", return_value=Path(casa)):
+            with patch.object(SS, "_resolver_binario", side_effect=mock_resolver):
+                with patch.object(SS, "_ejecutar_binario", side_effect=fake_notebooklm_binario):
+                    resultado = SS._comprobar_notebooklm()
         
         self.assertTrue(resultado.get("ok"))
         # Debe haber llamado dos veces: auth check y list --json

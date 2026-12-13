@@ -624,7 +624,9 @@ class ZenCuentaEnLaNube(unittest.TestCase):
 
     def test_fila_de_zen(self):
         fila = B.resultado_zen({"OPENCODE_API_KEY": "x"}, {}, "2026-10-22 12:00:00")
-        self.assertEqual(fila[:3], ("opencode/glm-5.3-flash-free", True, B.MOTIVO_ZEN))
+        # El primero de la lista viva (ZEN-RETIRAR, 12-12, quitó glm-5.3 del catálogo): la prueba sigue a la lista.
+        self.assertEqual(fila[:3], (B.MODELOS_ZEN_GRATIS[0], True, B.MOTIVO_ZEN))
+        self.assertTrue(fila[0].startswith("opencode/"))
         self.assertIsNone(B.resultado_zen({}, {}, "2026-10-22 12:00:00"))
         sin = B.resultado_zen({"OPENCODE_API_KEY": "x"},
                               {"opencode": {"sin_cupo_hasta": "2026-10-23 00:00:00"}}, "2026-10-22 12:00:00")

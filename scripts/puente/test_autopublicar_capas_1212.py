@@ -98,6 +98,19 @@ class GanchoCapas(unittest.TestCase):
         self.assertEqual(m.rangos, ["%s~3..%s" % (SHA, SHA)])
 
 
+class MediosSinRed(A.Medios):
+    """Los Medios de verdad con la red cortada: aquí solo se prueban sus métodos de disco y de configuración."""
+
+    def sh(self, *a, **k):
+        raise AssertionError("una prueba no toca la red")
+
+    def gh_json(self, *a, **k):
+        raise AssertionError("una prueba no toca la red")
+
+    def lanzar(self, *a, **k):
+        raise AssertionError("una prueba no lanza compilaciones")
+
+
 class MediosReales(unittest.TestCase):
     def test_registrar_y_pedir_con_medios_reales_en_tmp(self):
         import versiones_capas as V
@@ -105,7 +118,7 @@ class MediosReales(unittest.TestCase):
         ruta = os.path.join(d, "v.jsonl")
         with mock.patch.object(V, "ruta_por_defecto", lambda raiz=None: ruta), \
                 mock.patch.object(V, "asegurar_ignorado", lambda *a, **k: True):
-            A.Medios(raiz=d).registrar_capas(SHA, [dict(capa="datos", medio="m", estado="aplicada", canal="general")])
+            MediosSinRed(raiz=d).registrar_capas(SHA, [dict(capa="datos", medio="m", estado="aplicada", canal="general")])
         self.assertEqual(V.leer(ruta=ruta)[0]["sha"], SHA)
         pid = V.pedir_compilacion(d, SHA, ["a"])
         self.assertTrue(os.path.exists(os.path.join(d, "pruebas-peticiones", pid + ".json")))
