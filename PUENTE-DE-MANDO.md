@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-12 06:44:19 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-12 20:39:54 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,32 +12,31 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | direccion-1201 |
-| Agentes escribiendo | **2** |
-| En esta ola | integradas 12 · en curso 1 · esperando aprobación 0 · pendientes 0 |
-| Últimas 5 olas | en curso 1 · pendientes 0 · integradas 15 |
-| HEAD | `e867a4aa43 DIR1121C · REAPLICAR-20261206-033702-d1b: Reaplicar cambios de main en cuarente` |
-| Sin publicar | 79 commits |
-| Árbol | 1 archivos sin commitear |
+| Ola arriba | MGX1212 |
+| Agentes escribiendo | **4** |
+| En esta ola | integradas 3 · en curso 2 · esperando aprobación 1 · pendientes 1 |
+| Últimas 5 olas | en curso 2 · pendientes 1 · integradas 6 |
+| HEAD | `84cf348a4b fix(colab): dos constantes con nombre de clave frenaban la autopublicación (DIR` |
+| Sin publicar | 19 commits |
+| Árbol | 3 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-auto-1212-001851.json`, hace 4s)
+## Quién escribe ahora (latido de `cola-auto-1212-192452.json`, hace 2s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `LOCK1211B` | escribiendo | openrouter/google/gemma-4-31b-it:f | 4 min | 225 s | 170111 |
-| `REAPLICAR-20261209-212137` | hecho | claude/opus | 4 min | 246 s | 66977 |
-| `EDI1205Bss` | tests | nvidia/nvidia/nemotron-3-ultra-550 | 9 min | 544 s | 391770 |
-| `REAPLICAR-20261202-031603` | hecho | freellmapi/auto | 15 min | 880 s | 10202 |
-| `REAPLICAR-20261206-033702-d1bs` | hecho | claude/opus | 20 min | 1183 s | 46531 |
-| `REAPLICAR-20261206-001153-d2` | hecho | freellmapi/auto | 21 min | 1284 s | 64992 |
-| `CLR1201Rsobj-d1b` | hecho | claude/sonnet | 36 min | 2179 s | 620427 |
-| `REAPLICAR-20261206-033702-d1b` | hecho | claude/opus | 38 min | 2299 s | 29026 |
-| `REAPLICAR-20261205-184822` | hecho | openrouter/scaledown/toolcall:free | 153 min | 9203 s | 6189 |
-| `REAPLICAR-20261206-033702-d1` | hecho | openrouter/liquid/lfm-3-1.7b:free | 250 min | 15016 s | 100291 |
-| `REAPLICAR-20261206-011207` | hecho | openrouter/liquid/lfm-3-1.7b:free | 264 min | 15860 s | 105838 |
-| `REAPLICAR-20261202-061916` | hecho | openrouter/nvidia/nemotron-3.5-sup | 285 min | 17082 s | 40576 |
-| `ENC1205REF` | hecho | openrouter/meta/muse-ember-1.1:fre | 294 min | 17646 s | 1441107 |
-| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 310 min | 18605 s | 3459764 |
+| `ENT-agentes-referencias-diseno-agentes-re-515ccd-v1` | analizando | groq/openai/gpt-oss-120b | 51 min | 3 s | 4682 |
+| `MGX1212F` | escribiendo | freellmapi/auto | 1 min | 67 s | 735 |
+| `MGX1212Bs` | esperando aprobación | freellmapi/auto | 3 min | 184 s | 268851 |
+| `MGX1212E` | escribiendo | freellmapi/auto | 8 min | 244 s | 13172 |
+| `REAPLICAR-20261206-001153-d1b` | hecho | claude/sonnet | 9 min | 529 s | 467254 |
+| `ENT-agentes-referencias-diseno-agentes-re-ebab7a-v1` | hecho | groq/openai/gpt-oss-120b | 10 min | 608 s | 12274 |
+| `REAPLICAR-20261202-031603-d2` | hecho | freellmapi/auto | 14 min | 810 s | 10633 |
+| `MGX1212D` | hecho | openrouter/meta/muse-ember-1.1:fre | 18 min | 1099 s | 136926 |
+| `REAPLICAR-20261206-001153-d2-d1b` | hecho | freellmapi/auto | 35 min | 2083 s | 7214 |
+| `CLR1212As` | hecho | freellmapi/auto | 37 min | 2191 s | 112768 |
+| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 65 min | 3878 s | 4163880 |
+| `CLR1205Cb` | hecho | claude/sonnet | 69 min | 4115 s | 3022611 |
+| `MGX1212A` | hecho | claude/sonnet | 71 min | 4262 s | 27331 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
