@@ -15,7 +15,7 @@ CLI: skills_1213.py [--aplicar] [--fichas R] [--seleccion R] [--candidatas R]
 [--registro R] [--base R] [--casa R] [--rol R] [--espejo-mac]"""
 from __future__ import annotations
 import json, os, sys, subprocess
-from typing import Any, Optional
+from typing import Any, Optional, Callable
 
 CASA = os.path.expanduser("~")
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -28,7 +28,11 @@ IDES = ("claude", "agents", "codex", "hermes")
 _CARP = {"claude": ".claude", "agents": ".agents", "codex": ".codex", "hermes": ".hermes"}
 _IGN = {".git", "node_modules"}
 _ROLES = ("escritor-codigo", "revisor", "director-audiovisual", "investigacion", "diseno", "hermes-por-canal")
-_ESPEJO_BASE = os.path.join(CASA, ".starseed", "skills-1213")
+
+
+def _espejo_base(casa: str) -> str:
+    """Ruta base del espejo MAC para una casa dada."""
+    return os.path.join(casa, ".starseed", "skills-1213")
 
 
 def cargar_seleccion(ruta: Optional[str] = None) -> dict[str, Any]:
@@ -78,15 +82,38 @@ def _ruta_candidata(candidatas_idx: dict[str, dict[str, list[dict[str, Any]]]],
     return None
 
 
-def filtrar_por_politica(skills: list[dict[str, Any]], seleccion: dict[str, Any]) -> list[dict[str, Any]]:
+def _contar_skills_repo(repo: str, registro: dict[str, str], base: str) -> int:
+    """Cuenta cuántas carpetas con SKILL.md tiene el clon del repo."""
+    ruta = ruta_clon(repo, registro, base)
+    if not os.path.isdir(ruta):
+        return 0
+    skills = localizar_skills(ruta, repo.split("/")[-1])
+    return len(skills)
+
+
+def filtrar_por_politica(skills: list[dict[str, Any]], seleccion: dict[str, Any],
+                        registro: Optional[dict[str, str]] = None, base: Optional[str] = None) -> list[dict[str, Any]]:
     """Filtra skills según la política: repos pequeños enteros, colecciones grandes solo lista blanca.
-    Repos con >15 skills NO en colecciones_grandes se descartan (aportan 0)."""
+    Repos con >15 skills NO en colecciones_grandes se descartan (aportan 0).
+    Repos pequeños se auto-detectan contando skills (1-15) si se provee registro y base.
+    La lista repos_pequenos_enteros en config es solo documentación."""
     if not seleccion:
         return skills
-    repos_pequenos = set(seleccion.get("repos_pequenos_enteros", []))
+    repos_pequenos_config = set(seleccion.get("repos_pequenos_enteros", []))
     colecciones = seleccion.get("colecciones_grandes", {})
     excluidos_dup = set(seleccion.get("excluidos_duplicados", []))
-    max_por_coleccion = seleccion.get("limites", {}).get("max_skills_por_coleccion_grande", 4)
+
+    # Auto-detectar repos pequeños si tenemos registro y base
+    repos_pequenos_auto: set[str] = set()
+    if registro and base:
+        for ficha in skills:
+            repo = str(ficha.get("repo") or "").strip()
+            if repo and repo not in repos_pequenos_config and repo not in colecciones and repo.lower() not in excluidos_dup:
+                n = _contar_skills_repo(repo, registro, base)
+                if 1 <= n <= 15:
+                    repos_pequenos_auto.add(repo)
+
+    repos_pequenos = repos_pequenos_config | repos_pequenos_auto
 
     resultado: list[dict[str, Any]] = []
     for ficha in skills:
@@ -186,7 +213,20 @@ def planificar(skills: list[dict[str, Any]], bloqueados: set[str],
                 origen = localizar_skill_por_ruta(raiz, ruta_rel)
                 if not origen:
                     continue
-                cand.append({"repo": repo, "nombre": nombre, "origen": origen, "prioridad": 1, "rol": r})
+                cand.append({"repo": repo, "nombre": nombre, "origen": origen, "prioridad": 1, "rol": r, "ruta_rel": ruta_rel})
+
+    # Deduplicar por (repo, ruta_rel) ANTES del tope: misma skill en varios roles = una sola entrada
+    vistos_repo_ruta: set[tuple[str, str]] = set()
+    cand_dedup: list[dict[str, Any]] = []
+    omitidos_choque: list[str] = []
+    for c in cand:
+        key = (c["repo"], c.get("ruta_rel", c["origen"]))
+        if key in vistos_repo_ruta:
+            omitidos_choque.append("%s/%s (repo=%s, ruta=%s)" % (c.get("rol", "?"), c["nombre"], c["repo"], c.get("ruta_rel", c["origen"])))
+            continue
+        vistos_repo_ruta.add(key)
+        cand_dedup.append(c)
+    cand = cand_dedup
 
     # Desambiguar colisiones de nombre (mismo nombre en distinta colección)
     vistos: dict[str, str] = {}
@@ -210,7 +250,7 @@ def planificar(skills: list[dict[str, Any]], bloqueados: set[str],
                 continue
             if espejo_mac:
                 dueño_repo = c["repo"].replace("/", "__")
-                origen_final = os.path.join(_ESPEJO_BASE, dueño_repo, c["nombre"])
+                origen_final = os.path.join(_espejo_base(casa), dueño_repo, c["nombre"])
             else:
                 origen_final = c["origen"]
             plan.append({"repo": c["repo"], "nombre": c["nombre"], "ide": ide,
@@ -218,7 +258,7 @@ def planificar(skills: list[dict[str, Any]], bloqueados: set[str],
                          "destino": os.path.join(casa, _CARP[ide], "skills", c["nombre"])})
             conteo_ide[ide] += 1
             conteo_por_repo[c["repo"]] = conteo_por_repo.get(c["repo"], 0) + 1
-    return sorted(plan, key=lambda a: (a["nombre"], a["ide"])), conteo_por_repo
+    return sorted(plan, key=lambda a: (a["nombre"], a["ide"])), conteo_por_repo, omitidos_choque
 
 
 def aplicar(plan: list[dict[str, Any]]) -> dict[str, int]:
@@ -244,10 +284,14 @@ def aplicar(plan: list[dict[str, Any]]) -> dict[str, int]:
     return {"creados": creados, "omitidos": omitidos}
 
 
-def rsync_espejo(plan: list[dict[str, Any]], aplicar: bool = False) -> list[str]:
-    """Genera (o ejecuta) órdenes rsync para espejar las skills elegidas a ~/.starseed/skills-1213/."""
+def rsync_espejo(plan: list[dict[str, Any]], aplicar: bool = False,
+                 desde_host: Optional[str] = None, lanzador: Optional[Callable[[str], None]] = None,
+                 casa: str = CASA) -> list[str]:
+    """Genera (o ejecuta) órdenes rsync para espejar las skills elegidas a ~/.starseed/skills-1213/.
+    Si desde_host se provee, usa rsync -a HOST:'<origen>/' '<destino>/' (sin --delete fuera de esa carpeta).
+    El lanzador es una función callable(cmd: str) -> None para ejecutar el comando (inyectable para tests)."""
     ordenes: list[str] = []
-    vistos: set[str] = set()
+    vistos: set[tuple[str, str]] = set()
     for a in plan or []:
         repo = a["repo"]
         nombre = a["nombre"]
@@ -255,25 +299,36 @@ def rsync_espejo(plan: list[dict[str, Any]], aplicar: bool = False) -> list[str]
         if not origen_real or not os.path.isdir(origen_real):
             continue
         dueño_repo = repo.replace("/", "__")
-        destino = os.path.join(_ESPEJO_BASE, dueño_repo, nombre)
+        destino = os.path.join(_espejo_base(casa), dueño_repo, nombre)
         if (origen_real, destino) in vistos:
             continue
         vistos.add((origen_real, destino))
-        # rsync -a --delete origen/ destino/
-        cmd = "rsync -a --delete '%s/' '%s/'" % (origen_real, destino)
+        # rsync command
+        if desde_host:
+            cmd = "rsync -a %s:'%s/' '%s/'" % (desde_host, origen_real, destino)
+        else:
+            cmd = "rsync -a --delete '%s/' '%s/'" % (origen_real, destino)
         ordenes.append(cmd)
         if aplicar:
             os.makedirs(os.path.dirname(destino), exist_ok=True)
-            try:
-                subprocess.run(cmd, shell=True, check=True)
-                print("  rsync ok: %s" % destino)
-            except subprocess.CalledProcessError as exc:
-                print("  rsync falló: %s" % exc)
+            if lanzador:
+                try:
+                    lanzador(cmd)
+                    print("  rsync ok: %s" % destino)
+                except Exception as exc:
+                    print("  rsync falló: %s" % exc)
+            else:
+                try:
+                    subprocess.run(cmd, shell=True, check=True)
+                    print("  rsync ok: %s" % destino)
+                except subprocess.CalledProcessError as exc:
+                    print("  rsync falló: %s" % exc)
     return ordenes
 
 
-def imprimir_informe(plan: list[dict[str, Any]], conteo_por_repo: dict[str, int], espejo_mac: bool) -> None:
-    """Imprime resumen por IDE y por repo."""
+def imprimir_informe(plan: list[dict[str, Any]], conteo_por_repo: dict[str, int], espejo_mac: bool,
+                     omitidos_choque: Optional[list[str]] = None) -> None:
+    """Imprime resumen por IDE y por repo, y nombres omitidos por choque."""
     por_ide: dict[str, int] = {}
     for a in plan:
         por_ide[a["ide"]] = por_ide.get(a["ide"], 0) + 1
@@ -287,12 +342,17 @@ def imprimir_informe(plan: list[dict[str, Any]], conteo_por_repo: dict[str, int]
     print("Total enlaces: %d" % len(plan))
     if espejo_mac:
         print("Espejo MAC: ~/.starseed/skills-1213/<dueño>__<repo>/<skill>")
+    if omitidos_choque:
+        print("Omitidos por choque de nombre (mismo repo+ruta en varios roles): %d" % len(omitidos_choque))
+        for nombre in sorted(omitidos_choque):
+            print("  - %s" % nombre)
 
 
 def main(argv: Any) -> int:
-    """CLI: en seco por defecto; con --aplicar crea enlaces; con --espejo-mac lista/ejecuta rsync."""
+    """CLI: en seco por defecto; con --aplicar crea enlaces; con --espejo-mac lista/ejecuta rsync.
+    Con --desde HOST usa rsync remoto; los enlaces IDE solo se crean para skills con SKILL.md tras rsync."""
     argv = list(argv or [])
-    def valor(k: str, d: str = "") -> str:
+    def valor(k: str, d: Optional[str] = None) -> Optional[str]:
         return argv[argv.index(k) + 1] if k in argv and argv.index(k) + 1 < len(argv) else d
 
     fichas_ruta = valor("--fichas", FICHAS)
@@ -304,6 +364,7 @@ def main(argv: Any) -> int:
     rol = valor("--rol", None)
     aplicar_flag = "--aplicar" in argv
     espejo_mac = "--espejo-mac" in argv
+    desde_host = valor("--desde", None)
 
     if rol and rol not in _ROLES:
         print("Rol inválido: %s. Roles válidos: %s" % (rol, ", ".join(_ROLES)))
@@ -316,11 +377,10 @@ def main(argv: Any) -> int:
 
     skills_filtrados = filtrar_por_politica(skills, seleccion)
     plan, conteo_por_repo = planificar(skills_filtrados, bloq, leer_registro(registro_ruta),
-                                        casa, base, seleccion, candidatas_idx, rol, espejo_mac)
+                                        casa or CASA, base or BASE, seleccion, candidatas_idx, rol, espejo_mac)
 
     # Guardar origen_real antes de que planificar lo reemplace por espejo
     for a in plan:
-        # buscar el origen original en cand (no guardado aquí, así que recalculamos)
         pass
 
     if not aplicar_flag and not espejo_mac:
@@ -337,23 +397,39 @@ def main(argv: Any) -> int:
     if espejo_mac:
         print("=== Espejo MAC (rsync) ===")
         # Recalcular orígenes reales para rsync
-        # (planificar ya puso origen=espejo si espejo_mac=True, necesitamos el real)
-        # Volvemos a planificar sin espejo para obtener orígenes reales
         plan_real, _ = planificar(skills_filtrados, bloq, leer_registro(registro_ruta),
-                                   casa, base, seleccion, candidatas_idx, rol, espejo_mac=False)
+                                   casa or CASA, base or BASE, seleccion, candidatas_idx, rol, espejo_mac=False)
         for a in plan:
             match = next((p for p in plan_real if p["repo"] == a["repo"] and p["nombre"] == a["nombre"]), None)
             if match:
                 a["origen_real"] = match["origen"]
-        ordenes = rsync_espejo(plan, aplicar=aplicar_flag)
+        # Lanzador inyectable (para tests)
+        lanzador = None
+        if "--test-lanzador" in argv:
+            # En tests se inyecta vía variable global _TEST_LANZADOR
+            lanzador = globals().get("_TEST_LANZADOR")
+        ordenes = rsync_espejo(plan, aplicar=aplicar_flag, desde_host=desde_host, lanzador=lanzador, casa=casa or CASA)
         if not aplicar_flag:
             print("En seco (añade --aplicar para ejecutar):")
             for cmd in ordenes:
                 print("  %s" % cmd)
         print()
 
-    res = aplicar(plan)
-    print("Aplicado: creados %d, omitidos %d (ya existían, sin pisar)" % (res["creados"], res["omitidos"]))
+        # Tras rsync (si se aplicó), filtrar plan para solo skills con SKILL.md en el espejo
+        if aplicar_flag:
+            plan_filtrado = []
+            for a in plan:
+                dueño_repo = a["repo"].replace("/", "__")
+                espejo_skill = os.path.join(_espejo_base(casa or CASA), dueño_repo, a["nombre"], "SKILL.md")
+                if os.path.exists(espejo_skill):
+                    plan_filtrado.append(a)
+                else:
+                    print("  omitido (sin SKILL.md en espejo): %s/%s" % (a["repo"], a["nombre"]))
+            plan = plan_filtrado
+
+    if aplicar_flag:
+        res = aplicar(plan)
+        print("Aplicado: creados %d, omitidos %d (ya existían, sin pisar)" % (res["creados"], res["omitidos"]))
     imprimir_informe(plan, conteo_por_repo, espejo_mac)
     return 0
 

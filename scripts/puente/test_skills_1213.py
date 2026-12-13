@@ -186,6 +186,38 @@ class Skills1213(unittest.TestCase):
         self.assertEqual(len(filtrados), 1)
         self.assertEqual(filtrados[0]["repo"], "bueno/buenas")
 
+    def test_repo_pequeno_auto_detectado_por_conteo_skills(self):
+        """Repo con 1-15 skills (con SKILL.md) entra entero aunque no esté en repos_pequenos_enteros."""
+        # Repo con 3 skills, NO en repos_pequenos_enteros ni en colecciones_grandes
+        _repo(self.base, "auto__pequeno", ["skills/uno", "skills/dos", "skills/tres"])
+        seleccion = {
+            "repos_pequenos_enteros": [],  # vacío a propósito
+            "colecciones_grandes": {},
+            "excluidos_duplicados": [],
+            "limites": {"max_skills_por_coleccion_grande": 4, "max_skills_nuevas_por_ide": 60}
+        }
+        skills = [{"repo": "auto/pequeno", "claude": "skill"}]
+        # Necesitamos pasar el registro y base para que pueda contar las skills
+        registro = {"auto/pequeno": os.path.join(self.base, "auto__pequeno")}
+        skills_filtrados = S.filtrar_por_politica(skills, seleccion, registro, self.base)
+        self.assertEqual(len(skills_filtrados), 1)
+        self.assertEqual(skills_filtrados[0]["repo"], "auto/pequeno")
+
+    def test_repo_grande_no_clasificado_aporta_cero(self):
+        """Repo con >15 skills NO en colecciones_grandes no aporta nada."""
+        # Repo con 20 skills
+        _repo(self.base, "auto__grande", [f"skills/s{i}" for i in range(20)])
+        seleccion = {
+            "repos_pequenos_enteros": [],
+            "colecciones_grandes": {},
+            "excluidos_duplicados": [],
+            "limites": {"max_skills_por_coleccion_grande": 4, "max_skills_nuevas_por_ide": 60}
+        }
+        skills = [{"repo": "auto/grande", "claude": "skill"}]
+        registro = {"auto/grande": os.path.join(self.base, "auto__grande")}
+        skills_filtrados = S.filtrar_por_politica(skills, seleccion, registro, self.base)
+        self.assertEqual(len(skills_filtrados), 0)
+
     def test_filtrar_por_politica_excluidos_duplicados_se_saltan(self):
         """mattpocock/skills está en excluidos_duplicados y no se enlaza."""
         seleccion = {**self.seleccion, "excluidos_duplicados": ["mattpocock/skills"]}
@@ -354,6 +386,131 @@ class Skills1213(unittest.TestCase):
         self.assertIn("mi-skill", nombres)
         self.assertIn("coleccionB-mi-skill", nombres)
         self.assertEqual(len(nombres), 2)
+
+    def test_deduplicacion_por_repo_ruta_antes_de_limite(self):
+        """Una skill elegida para varios roles entra una sola vez por IDE (dedup por repo+ruta)."""
+        # Mismo repo, misma skill en lista blanca de dos roles distintos
+        _repo(self.base, "grande__coleccion", ["skills/skill-compartida"])
+        seleccion = {
+            "repos_pequenos_enteros": [],
+            "colecciones_grandes": {
+                "grande/coleccion": {
+                    "total_skills": 100,
+                    "lista_blanca": {
+                        "escritor-codigo": ["skill-compartida"],
+                        "revisor": ["skill-compartida"],
+                        "director-audiovisual": [],
+                        "investigacion": [],
+                        "diseno": [],
+                        "hermes-por-canal": []
+                    }
+                }
+            },
+            "excluidos_duplicados": [],
+            "limites": {"max_skills_por_coleccion_grande": 4, "max_skills_nuevas_por_ide": 60}
+        }
+        candidatas = {
+            "colecciones": {
+                "grande/coleccion": {
+                    "candidatas_por_rol": {
+                        "escritor-codigo": [{"nombre": "skill-compartida", "ruta": "skills/skill-compartida", "desc": ""}],
+                        "revisor": [{"nombre": "skill-compartida", "ruta": "skills/skill-compartida", "desc": ""}],
+                        "director-audiovisual": [],
+                        "investigacion": [],
+                        "diseno": [],
+                        "hermes-por-canal": []
+                    }
+                }
+            }
+        }
+        candidatas_idx = S._indice_candidatas_por_repo_rol(candidatas)
+        skills = [{"repo": "grande/coleccion", "claude": "skill"}]
+        skills_filtrados = S.filtrar_por_politica(skills, seleccion)
+        plan, _ = S.planificar(skills_filtrados, set(), {}, self.casa, self.base,
+                                seleccion, candidatas_idx)
+        # Verificar que no hay destinos duplicados en el mismo IDE
+        destinos_por_ide = {}
+        for a in plan:
+            destinos_por_ide.setdefault(a["ide"], []).append(a["destino"])
+        for ide, destinos in destinos_por_ide.items():
+            self.assertEqual(len(destinos), len(set(destinos)),
+                f"Destinos duplicados en {ide}: {destinos}")
+        # La skill debe aparecer solo una vez por IDE (4 IDEs = 4 enlaces totales)
+        self.assertEqual(len(plan), 4)
+
+    def test_espejo_mac_sin_aplicar_no_toca_disco(self):
+        """--espejo-mac sin --aplicar no crea enlaces ni toca el disco (seco)."""
+        _repo(self.base, "bueno__buenas", ["mi-skill"])
+        fichas = _fichas(self.tmp, [{"repo": "bueno/buenas", "claude": "skill"}])
+        registro = os.path.join(self.tmp, "_clonado.jsonl")
+        with open(registro, "w", encoding="utf-8") as f: f.write('{"repo": "bueno/buenas"}\n')
+        sel_path = os.path.join(self.tmp, "seleccion.json")
+        with open(sel_path, "w", encoding="utf-8") as f: json.dump(self.seleccion, f)
+        args = ["--fichas", fichas, "--registro", registro, "--base", self.base, "--casa", self.casa, "--seleccion", sel_path, "--espejo-mac"]
+        with contextlib.redirect_stdout(io.StringIO()) as sal:
+            self.assertEqual(S.main(args), 0)
+        # Verificar que no se creó ningún enlace en la casa temporal
+        for ide in S.IDES:
+            skill_dir = os.path.join(self.casa, S._CARP[ide], "skills")
+            if os.path.exists(skill_dir):
+                self.assertEqual(os.listdir(skill_dir), [], f"Se crearon enlaces en {skill_dir} sin --aplicar")
+        # Verificar que la salida muestra los comandos rsync en seco, no "Aplicado"
+        salida = sal.getvalue()
+        self.assertIn("En seco (añade --aplicar para ejecutar)", salida)
+        self.assertNotIn("Aplicado:", salida)
+        self.assertIn("rsync", salida)
+
+    def test_espejo_mac_con_desde_host_usar_rsync_remoto(self):
+        """--espejo-mac --desde HOST usa rsync desde host remoto y solo enlaza skills con SKILL.md tras rsync."""
+        # Simular clon remoto en carpeta temporal (origen)
+        origen_remoto = os.path.join(self.tmp, "origen_remoto")
+        _repo(origen_remoto, "bueno__buenas", ["mi-skill", "otra-skill"])
+        # Eliminar SKILL.md de otra-skill para que no se enlace
+        os.remove(os.path.join(origen_remoto, "bueno__buenas", "otra-skill", "SKILL.md"))
+
+        # Lanzador falso que copia desde origen_remoto (simula rsync desde HOST)
+        def lanzador_falso(cmd: str) -> None:
+            # cmd: "rsync -a HOST:'/ruta/origen/' '/ruta/destino/'"
+            import re, shutil
+            m = re.match(r"rsync -a\s+\S+:'([^']+)'\s+'([^']+)'", cmd)
+            if m:
+                src, dst = m.groups()
+                # Normalizar: quitar HOST: y comillas
+                src = src.rstrip('/')
+                dst = dst.rstrip('/')
+                shutil.copytree(src, dst, dirs_exist_ok=True)
+
+        fichas = _fichas(self.tmp, [{"repo": "bueno/buenas", "claude": "skill"}])
+        registro = os.path.join(self.tmp, "_clonado.jsonl")
+        # El registro debe apuntar al origen remoto para que el rsync copie desde allí
+        with open(registro, "w", encoding="utf-8") as f:
+            f.write('{"repo": "bueno/buenas", "ruta": "%s"}\n' % os.path.join(origen_remoto, "bueno__buenas"))
+        sel_path = os.path.join(self.tmp, "seleccion.json")
+        with open(sel_path, "w", encoding="utf-8") as f: json.dump(self.seleccion, f)
+
+        # Inyectar lanzador y ejecutar main con --test-lanzador
+        import skills_1213 as S_mod
+        S_mod._TEST_LANZADOR = lanzador_falso
+        try:
+            args = ["--fichas", fichas, "--registro", registro, "--base", self.base, "--casa", self.casa,
+                    "--seleccion", sel_path, "--espejo-mac", "--desde", "test-host", "--aplicar", "--test-lanzador"]
+            with contextlib.redirect_stdout(io.StringIO()) as sal:
+                self.assertEqual(S_mod.main(args), 0)
+        finally:
+            del S_mod._TEST_LANZADOR
+
+        # Verificar que solo mi-skill se copió al espejo (otra-skill no tiene SKILL.md)
+        # El espejo se crea en CASA/.starseed/skills-1213/ (CASA temporal del test)
+        espejo_base = os.path.join(self.casa, ".starseed", "skills-1213")
+        espejo_bueno = os.path.join(espejo_base, "bueno__buenas")
+        self.assertTrue(os.path.exists(os.path.join(espejo_bueno, "mi-skill", "SKILL.md")))
+        self.assertFalse(os.path.exists(os.path.join(espejo_bueno, "otra-skill", "SKILL.md")))
+
+        # Verificar que solo mi-skill se enlazó en los IDEs (en CASA temporal)
+        for ide in S.IDES:
+            skill_dir = os.path.join(self.casa, S._CARP[ide], "skills")
+            self.assertTrue(os.path.islink(os.path.join(skill_dir, "mi-skill")))
+            self.assertFalse(os.path.exists(os.path.join(skill_dir, "otra-skill")))
 
 
 if __name__ == "__main__":
