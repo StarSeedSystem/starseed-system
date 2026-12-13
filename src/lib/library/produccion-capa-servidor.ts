@@ -115,6 +115,10 @@ function hogar(): string {
     return os.homedir();
 }
 
+function normalizarNFC(s: string): string {
+    return s.normalize("NFC");
+}
+
 export const CARPETA_NOTAS = "Notas de MetaGenesis";
 
 export function raizNotasMetaGenesis(): string | null {
@@ -346,6 +350,18 @@ function resolverRutaVirtualNotas(
     return existsSync(rutaCompleta) ? rutaCompleta : null;
 }
 
+function resolverRutaProyectoNFCEnDisco(raices: string[], rutaProyectoNFC: string): string | null {
+    const prefijoNotas = `${CARPETA_NOTAS}/`;
+    const idx = rutaProyectoNFC.indexOf(prefijoNotas);
+    if (idx < 0) return null;
+    const rutaProyecto = rutaProyectoNFC.substring(0, idx);
+    for (const raiz of raices) {
+        const abs = resolverRutaNFCEnDisco(raiz, rutaProyecto);
+        if (abs && existsSync(abs) && statSync(abs).isDirectory()) return abs;
+    }
+    return null;
+}
+
 function extraerRutaVirtualNotas(rutaConProyecto: string): string | null {
     // Convierte "proyecto/#12 · Nombre/Notas de MetaGenesis[/...]" a "Notas de MetaGenesis/12[/...]"
     const searchStr = `/${CARPETA_NOTAS}`;
@@ -492,18 +508,18 @@ export async function listarCarpetaCapaReal(
     const mapaMan = new Map<string, EntradaManifiesto>();
     const conteosManifiesto = new Map<string, number>();
     for (const m of manifiesto?.items ?? []) {
-        const mr = m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+        const mr = normalizarNFC(m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, ""));
         mapaMan.set(mr, m);
         const padre = mr.includes("/") ? mr.slice(0, mr.lastIndexOf("/")) : "";
-        conteosManifiesto.set(padre, (conteosManifiesto.get(padre) ?? 0) + 1);
+        conteosManifiesto.set(normalizarNFC(padre), (conteosManifiesto.get(normalizarNFC(padre)) ?? 0) + 1);
     }
     const fusionados = new Map<string, CapaProduccionItemEnriquecido>();
     let dirDriveId: string | undefined;
     let dirModificado: string | undefined;
 
     for (const raiz of raices) {
-        const objetivo = rutaNorm ? path.resolve(raiz, rutaNorm) : raiz;
-        if (!objetivo.startsWith(raiz)) continue;
+        const objetivo = rutaNorm ? resolverRutaNFCEnDisco(raiz, normalizarNFC(rutaNorm)) : raiz;
+        if (!objetivo || !objetivo.startsWith(raiz)) continue;
         if (!existsSync(objetivo)) continue;
         const stDir = statSync(objetivo);
         if (!stDir.isDirectory()) continue;
@@ -515,7 +531,7 @@ export async function listarCarpetaCapaReal(
         for (const ent of entries) {
             if (ent.name.startsWith(".") || ent.name === "capa.json") continue;
             const relItem = rutaNorm ? `${rutaNorm}/${ent.name}` : ent.name;
-            if (fusionados.has(relItem)) continue;
+            const relItemNFC = normalizarNFC(relItem);
             const absItem = path.join(objetivo, ent.name);
             let st;
             try {
@@ -523,7 +539,7 @@ export async function listarCarpetaCapaReal(
             } catch {
                 continue;
             }
-            const man = mapaMan.get(relItem);
+            const man = mapaMan.get(relItemNFC);
             const esDir = ent.isDirectory();
             const ext = esDir ? undefined : path.extname(ent.name).slice(1).toLowerCase() || undefined;
             const gdocUrl = !esDir && ext === "gdoc" ? leerGdocLinkSync(absItem) : null;
@@ -550,28 +566,51 @@ export async function listarCarpetaCapaReal(
             }
             const enMaggabox = Boolean(man?.en_maggabox) || raiz.includes("StarSeed-almacen");
             const enDrive = Boolean(driveLink) || Boolean(man?.en_drive) || raiz.includes("GoogleDrive");
-            fusionados.set(relItem, {
-                nombre: ent.name,
-                tipo: esDir ? "folder" : "file",
-                ruta: relItem,
-                extension: ext,
-                tamaño: esDir ? undefined : st.size,
-                modificado: modIso,
-                driveLink,
-                driveFolderId: esDir ? driveId : undefined,
-                conteoHijos,
-                metadatos: construirMetadatos(ext, driveLink, modIso, enMaggabox, enDrive, true, mediosEnlace),
-            });
+            const existente = fusionados.get(relItemNFC);
+            const nombreNFC = normalizarNFC(ent.name);
+            if (existente) {
+                // Fusionar datos del manifiesto (driveLink, driveId, etc.) manteniendo conteoHijos del disco
+                fusionados.set(relItemNFC, {
+                    ...existente,
+                    nombre: nombreNFC,
+                    driveLink: driveLink ?? existente.driveLink,
+                    driveFolderId: esDir ? (driveId ?? existente.driveFolderId) : existente.driveFolderId,
+                    metadatos: construirMetadatos(
+                        ext,
+                        driveLink ?? existente.driveLink,
+                        modIso,
+                        enMaggabox,
+                        enDrive,
+                        true,
+                        mediosEnlace,
+                    ),
+                });
+            } else {
+                fusionados.set(relItemNFC, {
+                    nombre: nombreNFC,
+                    tipo: esDir ? "folder" : "file",
+                    ruta: relItemNFC,
+                    extension: ext,
+                    tamaño: esDir ? undefined : st.size,
+                    modificado: modIso,
+                    driveLink,
+                    driveFolderId: esDir ? driveId : undefined,
+                    conteoHijos,
+                    metadatos: construirMetadatos(ext, driveLink, modIso, enMaggabox, enDrive, true, mediosEnlace),
+                });
+            }
         }
     }
 
     // Completar con ítems del manifiesto (p. ej. si algún archivo vive solo en Maggabox)
     const prefijo = rutaNorm ? `${rutaNorm}/` : "";
+    const prefijoNFC = normalizarNFC(prefijo);
     for (const m of manifiesto?.items ?? []) {
-        const mr = m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
-        if (!mr.startsWith(prefijo)) continue;
-        const resto = mr.slice(prefijo.length);
+        const mr = normalizarNFC(m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, ""));
+        if (!mr.startsWith(prefijoNFC)) continue;
+        const resto = mr.slice(prefijoNFC.length);
         if (!resto || resto.includes("/") || fusionados.has(mr)) continue;
+        if (m.nombre.startsWith(".") || m.nombre === "capa.json") continue;
         const esDir = m.tipo === "folder";
         const ext = m.extension ?? undefined;
         const driveLink = m.driveLink ?? undefined;
@@ -689,12 +728,26 @@ function resolverArchivoAbsoluto(
     const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
     if (!rutaNorm) return null;
     const raices = opcionesRaices?.raices ?? resolverRaicesLocales(opcionesRaices?.raizLocal);
+    const rutaNFC = normalizarNFC(rutaNorm);
     for (const raiz of raices) {
-        const abs = path.resolve(raiz, rutaNorm);
-        if (!abs.startsWith(raiz + path.sep)) continue;
-        if (existsSync(abs) && statSync(abs).isFile()) return abs;
+        const abs = resolverRutaNFCEnDisco(raiz, rutaNFC);
+        if (abs && existsSync(abs) && statSync(abs).isFile()) return abs;
     }
     return null;
+}
+
+function resolverRutaNFCEnDisco(raiz: string, rutaNFC: string): string | null {
+    const segmentos = rutaNFC.split("/");
+    let actual = raiz;
+    for (const seg of segmentos) {
+        if (!seg) continue;
+        if (!existsSync(actual) || !statSync(actual).isDirectory()) return null;
+        const entries = readdirSync(actual);
+        const encontrado = entries.find((e) => normalizarNFC(e) === seg);
+        if (!encontrado) return null;
+        actual = path.join(actual, encontrado);
+    }
+    return actual;
 }
 
 function leerArchivoRealDesdeRuta(
@@ -748,6 +801,7 @@ export async function leerArchivoCapaReal(
     opciones?: { raizLocal?: string; raices?: string[]; raizNotas?: string | null; fuenteManifiesto?: () => Promise<ManifiestoCapa | null> },
 ): Promise<ArchivoCapaProduccionReal> {
     const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const rutaNFC = normalizarNFC(rutaNorm);
     const raizNotas = opciones?.raizNotas ?? null;
     const mediosEnlace = construirMediosEnlace();
 
@@ -781,22 +835,22 @@ export async function leerArchivoCapaReal(
         if (!rutaReal || !existsSync(rutaReal) || !statSync(rutaReal).isFile()) {
             throw new Error(`Archivo no encontrado: ${rutaArchivo}`);
         }
-        return leerArchivoRealDesdeRuta(rutaReal, rutaNorm, mediosEnlace);
+        return leerArchivoRealDesdeRuta(rutaReal, rutaNFC, mediosEnlace);
     }
 
     const raices = opciones?.raices ?? resolverRaicesLocales(opciones?.raizLocal);
-    const abs = resolverArchivoAbsoluto(rutaNorm, opciones);
+    const abs = resolverArchivoAbsoluto(rutaNFC, opciones);
     const nombre = path.basename(rutaNorm);
     const ext = path.extname(nombre).slice(1).toLowerCase() || undefined;
     const mime = (ext && MIME_MAP[ext]) || "application/octet-stream";
     const tipo = determinarTipo(nombre, ext);
-    const rawUrl = `/api/library/produccion?accion=raw&ruta=${encodeURIComponent(rutaNorm)}`;
+    const rawUrl = `/api/library/produccion?accion=raw&ruta=${encodeURIComponent(rutaNFC)}`;
 
     if (!abs) {
         const manifiestoObtenido = await obtenerManifiesto(raices, {
             fuenteManifiesto: opciones?.fuenteManifiesto,
         });
-        const man = manifiestoObtenido?.items?.find((m) => m.ruta === rutaNorm);
+        const man = manifiestoObtenido?.items?.find((m) => normalizarNFC(m.ruta) === rutaNFC);
         if (!man) throw new Error(`Archivo no encontrado: ${rutaArchivo}`);
         return {
             contenido: man.driveLink
@@ -804,7 +858,7 @@ export async function leerArchivoCapaReal(
                 : "Archivo registrado en Maggabox.",
             tipo: man.driveLink ? "gdoc" : "binary",
             nombre: man.nombre,
-            ruta: rutaNorm,
+            ruta: rutaNFC,
             mime,
             rawUrl,
             driveLink: man.driveLink ?? undefined,
@@ -827,7 +881,7 @@ export async function leerArchivoCapaReal(
             contenido: driveLink ? `Documento de Google Docs vinculado:\n${driveLink}\n\n${crudo}` : crudo,
             tipo: "gdoc",
             nombre,
-            ruta: rutaNorm,
+            ruta: rutaNFC,
             mime: "application/json; charset=utf-8",
             rawUrl,
             driveLink,
@@ -839,15 +893,15 @@ export async function leerArchivoCapaReal(
 
     if (tipo === "markdown" || tipo === "text" || tipo === "json") {
         const contenido = st.size <= 2 * 1024 * 1024 ? readFileSync(abs, "utf-8") : readFileSync(abs).subarray(0, 512 * 1024).toString("utf-8");
-        return { contenido, tipo, nombre, ruta: rutaNorm, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
+        return { contenido, tipo, nombre, ruta: rutaNFC, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
     }
 
     if (tipo === "image" && st.size <= 3 * 1024 * 1024) {
         const b64 = readFileSync(abs).toString("base64");
-        return { contenido: b64, tipo, nombre, ruta: rutaNorm, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
+        return { contenido: b64, tipo, nombre, ruta: rutaNFC, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
     }
 
-    return { contenido: "", tipo, nombre, ruta: rutaNorm, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
+    return { contenido: "", tipo, nombre, ruta: rutaNFC, mime, rawUrl, driveLink, tamaño: st.size, modificado: modIso, metadatos: meta };
 }
 
 export async function leerRawArchivoCapaReal(
@@ -855,6 +909,7 @@ export async function leerRawArchivoCapaReal(
     opciones?: { raizLocal?: string; raices?: string[]; raizNotas?: string | null },
 ): Promise<{ buffer: Buffer; mime: string; nombre: string } | null> {
     const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const rutaNFC = normalizarNFC(rutaNorm);
     const raizNotas = opciones?.raizNotas ?? null;
 
     // Resolver ruta virtual de notas (incluye rutas de proyecto con "/Notas de MetaGenesis/")
@@ -880,7 +935,7 @@ export async function leerRawArchivoCapaReal(
         return { buffer: readFileSync(rutaReal), mime, nombre };
     }
 
-    const abs = resolverArchivoAbsoluto(rutaArchivo, opciones);
+    const abs = resolverArchivoAbsoluto(rutaNFC, opciones);
     if (!abs) return null;
     const nombre = path.basename(abs);
     const ext = path.extname(nombre).slice(1).toLowerCase();

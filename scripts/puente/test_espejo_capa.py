@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import espejo_capa as E
@@ -323,6 +324,107 @@ class PublicarManifiestoAlmacen(unittest.TestCase):
 
         self.assertFalse(resultado["ok"])
         self.assertIn("403", resultado["motivo"])
+
+
+class LeerEnvArchivo(unittest.TestCase):
+    """Pruebas para _leer_env_archivo (prioridad: entorno > ~/.starseed/env > .env.local)."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.home_original = os.path.expanduser("~")
+        self.env_original = dict(os.environ)
+        self.manifiesto_path = os.path.join(self.tmpdir.name, "manifiesto.json")
+        with open(self.manifiesto_path, "w", encoding="utf-8") as f:
+            json.dump({"version": 2, "capa": "produccion-starseed", "items": []}, f)
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+        os.environ.clear()
+        os.environ.update(self.env_original)
+
+    def _crear_starseed_env(self, contenido: str):
+        starseed_dir = os.path.join(self.tmpdir.name, ".starseed")
+        os.makedirs(starseed_dir, exist_ok=True)
+        ruta = os.path.join(starseed_dir, "env")
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(contenido)
+        return ruta
+
+    def _crear_env_local(self, contenido: str):
+        ruta = os.path.join(self.tmpdir.name, ".env.local")
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(contenido)
+        return ruta
+
+    def _patch_rutas(self, home_dir: str | None = None):
+        """Devuelve context managers para parchear expanduser y abspath."""
+        home = home_dir or self.tmpdir.name
+        repo_root = self.tmpdir.name
+        script_path = os.path.join(repo_root, "scripts", "puente", "espejo_capa.py")
+
+        expanduser_patch = unittest.mock.patch("os.path.expanduser", lambda p: p.replace("~", home))
+        abspath_patch = unittest.mock.patch("os.path.abspath", lambda p: script_path if "espejo_capa" in p else p)
+        return expanduser_patch, abspath_patch
+
+    def test_prioridad_entorno_sobre_starseed_env(self):
+        """Variables de entorno tienen prioridad sobre ~/.starseed/env."""
+        self._crear_starseed_env('SUPABASE_SERVICE_ROLE_KEY="from-starseed"\n')
+        os.environ["SUPABASE_SERVICE_ROLE_KEY"] = "from-env"
+        os.environ["NEXT_PUBLIC_SUPABASE_URL"] = "https://test.supabase.co"
+
+        expanduser_patch, abspath_patch = self._patch_rutas()
+        with expanduser_patch, abspath_patch:
+            datos = E._leer_env_archivo()
+
+        self.assertEqual(datos["SUPABASE_SERVICE_ROLE_KEY"], "from-env")
+
+    def test_prioridad_starseed_env_sobre_env_local(self):
+        """~/.starseed/env tiene prioridad sobre .env.local."""
+        self._crear_starseed_env('SUPABASE_SERVICE_ROLE_KEY="from-starseed"\n')
+        self._crear_env_local('SUPABASE_SERVICE_ROLE_KEY="from-env-local"\n')
+        os.environ["NEXT_PUBLIC_SUPABASE_URL"] = "https://test.supabase.co"
+
+        expanduser_patch, abspath_patch = self._patch_rutas()
+        with expanduser_patch, abspath_patch:
+            datos = E._leer_env_archivo()
+
+        self.assertEqual(datos["SUPABASE_SERVICE_ROLE_KEY"], "from-starseed")
+
+    def test_env_local_se_usa_si_no_hay_otros(self):
+        """Se lee .env.local si no hay variables de entorno ni ~/.starseed/env."""
+        self._crear_env_local('SUPABASE_SERVICE_ROLE_KEY="from-env-local"\nNEXT_PUBLIC_SUPABASE_URL="https://local.supabase.co"\n')
+
+        expanduser_patch, abspath_patch = self._patch_rutas(home_dir="/nonexistent")
+        with expanduser_patch, abspath_patch:
+            datos = E._leer_env_archivo()
+
+        self.assertEqual(datos["SUPABASE_SERVICE_ROLE_KEY"], "from-env-local")
+        self.assertEqual(datos["NEXT_PUBLIC_SUPABASE_URL"], "https://local.supabase.co")
+
+    def test_publicar_manifiesto_con_env_local_sin_entorno(self):
+        """publicar_manifiesto_almacen funciona con credenciales solo en .env.local."""
+        self._crear_env_local(
+            'NEXT_PUBLIC_SUPABASE_URL="https://test.supabase.co"\n'
+            'SUPABASE_SERVICE_ROLE_KEY="test-key-from-env-local"\n'
+            'STARSEED_CAPA_PRODUCCION_BUCKET="capas-privadas"\n'
+            'STARSEED_CAPA_PRODUCCION_OBJETO="maggasukha/produccion-starseed/manifiesto.json"\n'
+        )
+
+        def pedir_mock(metodo, url, cabeceras, cuerpo_bytes):
+            if metodo == "GET" and "/storage/v1/bucket/capas-privadas" in url:
+                return (404, b'{"error": "not found"}')
+            if metodo == "POST" and url.endswith("/storage/v1/bucket"):
+                return (200, b'{"id": "capas-privadas", "name": "capas-privadas", "public": false}')
+            if metodo == "POST" and "/storage/v1/object/capas-privadas/" in url:
+                return (200, b'{"key": "maggasukha/produccion-starseed/manifiesto.json"}')
+            return (404, b"{}")
+
+        expanduser_patch, abspath_patch = self._patch_rutas(home_dir="/nonexistent")
+        with expanduser_patch, abspath_patch:
+            resultado = E.publicar_manifiesto_almacen(ruta=self.manifiesto_path, pedir=pedir_mock, env={})
+
+        self.assertTrue(resultado["ok"])
+        self.assertEqual(resultado["bucket"], "capas-privadas")
 
 
 if __name__ == "__main__":

@@ -83,13 +83,15 @@ def enlace(id_, carpeta=True):
     return ("https://drive.google.com/drive/folders/%s" if carpeta else "https://drive.google.com/file/d/%s/view") % id_
 
 
-def ruta_de_enlace(enlace_biblioteca):
+def ruta_de_enlace(enlace_biblioteca) -> tuple[str | None, str | None]:
     """PURA. ('ruta', 'archivo') de un enlace de la Biblioteca a la capa; (None, None) si no es de la capa."""
     q = parse_qs(urlparse(str(enlace_biblioteca or "")).query)
     if q.get("capa", [""])[0] != "produccion-starseed" or not q.get("ruta"):
         return None, None
-    ruta, arch = q["ruta"][0].strip("/"), q.get("archivo", [""])[0]
-    return ruta, (arch[len(ruta) + 1:] if arch.startswith(ruta + "/") else arch)
+    ruta = q["ruta"][0].strip("/")
+    arch = q.get("archivo", [""])[0]
+    archivo = arch[len(ruta) + 1:] if arch.startswith(ruta + "/") else arch
+    return ruta, archivo
 
 
 def espejar(rel, archivo="", raiz=None, copiar=True, traer_fn=traer, id_fn=id_drive):
@@ -118,7 +120,7 @@ def espejar_ubicaciones(p, espejar_fn=None):
         ruta, arch = ruta_de_enlace(u.get("enlace"))
         if not ruta:
             continue
-        r = espejar_fn(ruta, arch, copiar=ruta not in copiadas)
+        r = espejar_fn(ruta, arch or "", copiar=ruta not in copiadas)
         copiadas.add(ruta)
         if r.get("ok") and r.get("enlace"):
             nuevas.append(dict(u, medio="Google Drive", enlace=r["enlace"]))
@@ -331,11 +333,12 @@ def generar_manifiesto_unificado(sincronizar_maggabox=False, raiz_drv=None, dest
 
 
 def _leer_env_archivo() -> dict[str, str]:
-    """Lee ~/.starseed/env y variables de entorno relevantes (como buzon_telegram.py)."""
+    """Lee variables de entorno con prioridad: entorno > ~/.starseed/env > <repo>/.env.local."""
     datos = {}
-    ruta = os.path.expanduser("~/.starseed/env")
+    # 1. ~/.starseed/env
+    ruta_starseed = os.path.expanduser("~/.starseed/env")
     try:
-        with open(ruta, encoding="utf-8") as f:
+        with open(ruta_starseed, encoding="utf-8") as f:
             for linea in f:
                 linea = linea.strip()
                 if not linea or linea.startswith("#") or "=" not in linea:
@@ -346,7 +349,27 @@ def _leer_env_archivo() -> dict[str, str]:
                 datos[k.strip()] = v.strip().strip('"').strip("'")
     except OSError:
         pass
-    datos.update({k: v for k, v in os.environ.items() if k.startswith(("NEXT_PUBLIC_", "SUPABASE_", "STARSEED_"))})
+    # 2. <repo>/.env.local (dos niveles arriba de este script)
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    ruta_env_local = os.path.join(repo_root, ".env.local")
+    try:
+        with open(ruta_env_local, encoding="utf-8") as f:
+            for linea in f:
+                linea = linea.strip()
+                if not linea or linea.startswith("#") or "=" not in linea:
+                    continue
+                if linea.startswith("export "):
+                    linea = linea[7:]
+                k, v = linea.split("=", 1)
+                k = k.strip()
+                if k not in datos:
+                    datos[k] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    # 3. Variables de entorno del proceso (prioridad más alta)
+    for k, v in os.environ.items():
+        if k.startswith(("NEXT_PUBLIC_", "SUPABASE_", "STARSEED_")):
+            datos[k] = v
     return datos
 
 

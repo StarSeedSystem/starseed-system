@@ -361,3 +361,184 @@ describe("produccion-capa-servidor · notas de MetaGenesis", () => {
         }
     });
 });
+
+describe("produccion-capa-servidor · NFC/NFD y filtrado", () => {
+    it("evita duplicados por NFD en disco vs NFC en manifiesto (carpeta con acentos)", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-nfd-"));
+        try {
+            // Carpeta en disco con nombre NFD (descompuesto)
+            const nombreNFD = "0 · Índice y tablero".normalize("NFD");
+            mkdirSync(path.join(tmp, nombreNFD), { recursive: true });
+            writeFileSync(path.join(tmp, nombreNFD, "archivo.txt"), "contenido", "utf-8");
+
+            // Manifiesto con el mismo nombre en NFC (compuesto)
+            const nombreNFC = "0 · Índice y tablero".normalize("NFC");
+            const driveLink = "https://drive.google.com/drive/folders/ABC123";
+            const fuenteManifiesto = async () => ({
+                actualizado: "2026-12-01T00:00:00.000Z",
+                items: [
+                    {
+                        nombre: nombreNFC,
+                        tipo: "folder" as const,
+                        ruta: nombreNFC,
+                        driveLink,
+                        en_drive: true,
+                        en_maggabox: false,
+                        en_mac: true,
+                    },
+                ],
+            });
+
+            const raiz = await listarCarpetaCapaReal("", {
+                raizLocal: tmp,
+                fuenteManifiesto,
+            });
+
+            // Debe haber UNA sola entrada, no dos
+            const itemsIndice = raiz.items.filter((i) => i.nombre.startsWith("0 · Índice"));
+            expect(itemsIndice.length).toBe(1);
+            // La entrada debe tener el driveLink del manifiesto
+            expect(itemsIndice[0]?.driveLink).toBe(driveLink);
+            // La ruta devuelta debe estar en NFC
+            expect(itemsIndice[0]?.ruta).toBe(nombreNFC);
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
+    it("evita duplicados por NFD en disco vs NFC en manifiesto (archivo dentro de carpeta con acentos)", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-nfd-"));
+        try {
+            // Carpeta en disco con nombre NFD
+            const carpetaNFD = "2 · Explicativos".normalize("NFD");
+            const archivoNFD = "#02 · «Así es StarSeed OS hoy»".normalize("NFD");
+            mkdirSync(path.join(tmp, carpetaNFD, archivoNFD), { recursive: true });
+            writeFileSync(path.join(tmp, carpetaNFD, archivoNFD, "video.mp4"), "contenido", "utf-8");
+
+            // Manifiesto con nombres en NFC
+            const carpetaNFC = "2 · Explicativos".normalize("NFC");
+            const archivoNFC = "#02 · «Así es StarSeed OS hoy»".normalize("NFC");
+            const driveLink = "https://drive.google.com/file/d/VIDEO123/view";
+            const fuenteManifiesto = async () => ({
+                actualizado: "2026-12-01T00:00:00.000Z",
+                items: [
+                    {
+                        nombre: carpetaNFC,
+                        tipo: "folder" as const,
+                        ruta: carpetaNFC,
+                        en_drive: true,
+                        en_maggabox: false,
+                        en_mac: true,
+                    },
+                    {
+                        nombre: archivoNFC,
+                        tipo: "file" as const,
+                        ruta: `${carpetaNFC}/${archivoNFC}`,
+                        extension: "mp4",
+                        driveLink,
+                        bytes: 1024,
+                        en_drive: true,
+                        en_maggabox: false,
+                        en_mac: true,
+                    },
+                ],
+            });
+
+            const raiz = await listarCarpetaCapaReal("", {
+                raizLocal: tmp,
+                fuenteManifiesto,
+            });
+
+            // Una sola carpeta "2 · Explicativos"
+            const itemsExplicativos = raiz.items.filter((i) => i.nombre.startsWith("2 · Explicativos"));
+            expect(itemsExplicativos.length).toBe(1);
+
+            const explicativos = await listarCarpetaCapaReal(itemsExplicativos[0].ruta, {
+                raizLocal: tmp,
+                fuenteManifiesto,
+            });
+
+            // Un solo archivo "#02 · «Así es StarSeed OS hoy»"
+            const itemsVideo = explicativos.items.filter((i) => i.nombre.startsWith("#02"));
+            expect(itemsVideo.length).toBe(1);
+            expect(itemsVideo[0]?.driveLink).toBe(driveLink);
+            expect(itemsVideo[0]?.ruta).toBe(`${carpetaNFC}/${archivoNFC}`);
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
+    it("filtrar capa.json y dotfiles del manifiesto en la raíz", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-filter-"));
+        try {
+            mkdirSync(path.join(tmp, "1 · Películas"), { recursive: true });
+            writeFileSync(path.join(tmp, "1 · Películas", "video.mp4"), "contenido", "utf-8");
+
+            // Crear capa.json y .hidden en disco (ya se filtran por el bucle de disco)
+            writeFileSync(path.join(tmp, "capa.json"), '{"version":1}', "utf-8");
+            writeFileSync(path.join(tmp, ".hidden"), "secret", "utf-8");
+
+            // Manifiesto con capa.json y .dotfile (deben filtrarse también en el bucle del manifiesto)
+            const fuenteManifiesto = async () => ({
+                actualizado: "2026-12-01T00:00:00.000Z",
+                items: [
+                    { nombre: "1 · Películas", tipo: "folder" as const, ruta: "1 · Películas" },
+                    { nombre: "capa.json", tipo: "file" as const, ruta: "capa.json", extension: "json", bytes: 10 },
+                    { nombre: ".gitignore", tipo: "file" as const, ruta: ".gitignore", extension: "gitignore", bytes: 20 },
+                ],
+            });
+
+            const raiz = await listarCarpetaCapaReal("", {
+                raizLocal: tmp,
+                fuenteManifiesto,
+            });
+
+            // Solo debe aparecer "1 · Películas", no capa.json ni .gitignore
+            expect(raiz.items.map((i) => i.nombre)).toEqual(["1 · Películas"]);
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
+    it("listar ruta NFC resuelve carpeta NFD en disco", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-nfd-resolve-"));
+        try {
+            // Carpeta en disco con nombre NFD
+            const nombreNFD = "1 · Películas y ensayos".normalize("NFD");
+            mkdirSync(path.join(tmp, nombreNFD), { recursive: true });
+            writeFileSync(path.join(tmp, nombreNFD, "pelicula.mp4"), "contenido", "utf-8");
+
+            // Pedir la ruta en NFC (como vendría de la UI)
+            const nombreNFC = "1 · Películas y ensayos".normalize("NFC");
+            const contenido = await listarCarpetaCapaReal(nombreNFC, {
+                raizLocal: tmp,
+                sinManifiesto: true,
+            });
+
+            expect(contenido.items.map((i) => i.nombre)).toEqual(["pelicula.mp4"]);
+            expect(contenido.ruta).toBe(nombreNFC);
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
+    it("leerArchivoCapaReal con ruta NFC abre archivo en carpeta NFD", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-nfd-read-"));
+        try {
+            const nombreNFD = "1 · Películas y ensayos".normalize("NFD");
+            mkdirSync(path.join(tmp, nombreNFD), { recursive: true });
+            writeFileSync(path.join(tmp, nombreNFD, "guion.md"), "# Guion\nContenido", "utf-8");
+
+            const nombreNFC = "1 · Películas y ensayos".normalize("NFC");
+            const archivo = await leerArchivoCapaReal(`${nombreNFC}/guion.md`, {
+                raizLocal: tmp,
+            });
+
+            expect(archivo.tipo).toBe("markdown");
+            expect(archivo.contenido).toContain("# Guion");
+            expect(archivo.ruta).toBe(`${nombreNFC}/guion.md`);
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+});
