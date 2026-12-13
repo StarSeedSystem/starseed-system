@@ -8979,6 +8979,44 @@ def no_disponible(rc, salida, segundos):
         _NO_DISPONIBLE.search("\n".join(texto.splitlines()[-8:])))
 
 
+# ── VGR-121222-42b384: una REAPLICAR sin su cuarentena en este medio no es «sin cambios» ──
+#: Carpeta de cuarentena citada en el prompt de una REAPLICAR (apartar_arbol_sucio.py la
+#: escribe como ruta absoluta de la Mac: vive en ~/.starseed, fuera de git, y no viaja
+#: a la nube ni al A1). Se captura la ruta entera para poder comprobarla con isdir().
+_RUTA_CUARENTENA = re.compile(r"/[^\s\"'`]+?/\.starseed/cuarentena/[^\s\"'`]+")
+
+
+def veredicto_cuarentena_fuera(t, existe):
+    """PURA: la carpeta de cuarentena que falta, o None si la tarea puede seguir.
+
+    Una REAPLICAR ordena ejecutar reaplicar_cuarentena.py sobre una carpeta local
+    de la Mac que no está en este medio (la nube y el A1 no la tienen, y el agente
+    además tiene prohibido salir de la raíz del worktree). Sin esa carpeta el
+    desenlace honesto es 0 archivos tocados con cualquier modelo: no es un fallo
+    del modelo ni de la tarea, es del medio. `existe` decide por ruta."""
+    if not isinstance(t, dict):
+        return None
+    texto = "%s\n%s" % (t.get("titulo") or "", t.get("prompt") or "")
+    for ruta in _RUTA_CUARENTENA.findall(texto):
+        ruta = ruta.rstrip(".,;:")
+        if ruta and not existe(ruta):
+            return ruta
+    return None
+
+
+def veredicto_sin_cambios(intentos_reales, ultimo_fallo, apartados):
+    """PURA: «fallo» si ningún modelo llegó a intentarlo (0 intentos reales), y
+    «sin_cambios» solo si hubo intentos de verdad y ninguno tocó archivos.
+
+    Antes un 0-intentos sin `ultimo_fallo` ni `apartados` (p. ej. todos filtrados
+    por tamaño o por aptitud) caía en «sin_cambios» y culpaba al modelo de un
+    problema del medio; el revisor lo partía y volvía a fallar igual (VGR-121222:
+    REAPLICAR-20261202-031603-d2 y REAPLICAR-20261206-001153-d2-d1b, 7 veces en 2 h)."""
+    if intentos_reales == 0:
+        return "fallo"
+    return "sin_cambios"
+
+
 def proveedor_disponible_para_escribir(prov):
     if prov == "claude":
         return claude_disponible_ahora()
@@ -9523,6 +9561,20 @@ def ejecutar(t, intento=1):
         tid, estado="en_curso", modelo="", segundos=0, nota="intento %d" % intento
     )
     evento("inicio", tid, t.get("titulo", ""))
+    # (VGR-121222-42b384) Una REAPLICAR sin su cuarentena en ESTE medio no puede
+    # escribir haga lo que haga el modelo: la carpeta vive solo en la Mac y el
+    # agente no puede salir de la raíz del worktree. Quemar 5 intentos y cerrar
+    # «sin_cambios» solo fabricaba -d1/-d1b/-d2 en bucle (7 veces en 2 h,
+    # REAPLICAR-20261202-031603-d2 y REAPLICAR-20261206-001153-d2-d1b). Queda
+    # «pendiente» en este medio —la toma quien tenga la carpeta— sin gastar
+    # intentos ni anotar modelos fallidos.
+    carpeta_fuera = veredicto_cuarentena_fuera(t, os.path.isdir)
+    if carpeta_fuera:
+        nota = ("cuarentena %s no está en este medio: la retoma la Mac" % carpeta_fuera)[:200]
+        set_estado(tid, estado="pendiente", modelo="-",
+                   segundos=int(time.time() - t0), nota=nota)
+        evento("aviso", tid, nota + "; sin gastar intento")
+        return
     # Un lease recuperado equivale a --reanudar: si el medio murió con cambios, se conservan y
     # se continúa por las puertas. Sin cambios reales se crea un worktree limpio como siempre.
     reanudada = False
@@ -10188,7 +10240,7 @@ def ejecutar(t, intento=1):
                 "sin cambios con %s (%d/%d) → sigo con otro proveedor"
                 % (modelo, intentos_reales, TOPE_INTENTOS_ESCRITURA),
             )
-    if not cambios and intentos_reales == 0 and (ultimo_fallo or apartados):
+    if not cambios and veredicto_sin_cambios(intentos_reales, ultimo_fallo, apartados) == "fallo":
         set_estado(
             tid,
             estado="fallo",
