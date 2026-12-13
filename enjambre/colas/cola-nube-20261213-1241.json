@@ -1,0 +1,19 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "LIB1213G3",
+   "ola": "LIB1213",
+   "titulo": "IDE de cada canal · skills 1213: pequeños enteros, sin inventados ni duplicados, espejo real",
+   "archivos": [
+    "config/skills-seleccion-1213.json",
+    "scripts/puente/skills_1213.py",
+    "scripts/puente/test_skills_1213.py"
+   ],
+   "depende": [],
+   "prompt": "Corrección de LIB1213G2 (d53ab649e6). La dirección midió en la Maggabox, con las copias reales, el plan en seco de scripts/puente/skills_1213.py y salieron 6 fallos. Arréglalos TODOS con una prueba cada uno (carpetas temporales, sin red, sin ssh, sin carpetas personales reales): (1) config/skills-seleccion-1213.json quedó con repos_pequenos_enteros VACÍO, así que no entra ninguno de los repos pequeños (obra/superpowers, Imbad0202/academic-research-skills, microsoft/SkillOpt, LibreChat-AI/LibreChat, wasp-lang/open-saas, lurkar/just-add-z, different-ai/openwork, Nutlope/hallmark, nateherkai/scroll-craft, mvanhorn/last30days-skill, multica-ai/andrej-karpathy-skills, cathrynlavery/diagram-design). Que el script NO dependa de esa lista: toda ficha skill cuyo clon tenga de 1 a 15 carpetas con SKILL.md entra entera (salvo excluidos_duplicados, excluidas y revisar); rellena la lista solo como documentación. (2) 20 nombres de la lista blanca NO están en config/skills-candidatas-1213.json para ese mismo repo y rol (p. ej. wshobson/agents · revisor · find-bugs; wshobson/agents · director-audiovisual · ffmpeg; OpenMontageInc/OpenMontage · director-audiovisual · hyperframes-core): quítalos o cámbialos por candidatas reales de ese repo y rol. La prueba debe recorrer TODAS las colecciones y TODOS los roles del JSON real de config/ y fallar con el primer nombre que no esté en candidatas_por_rol de ese repo y rol. (3) Duplicados: una skill elegida para varios roles entra varias veces en el mismo IDE (artifacts-builder x3, compositing x3, ab-test-analysis x2, accessibility x2, daily-report x2). Deduplica por (repo, ruta) ANTES del tope; el prefijo «dueño-» solo cuando dos repos distintos comparten nombre. Prueba: ningún destino repetido en un IDE. (4) --espejo-mac SIN --aplicar crea enlaces: main() cae en aplicar(plan). En seco no se toca el disco jamás. Prueba: con --espejo-mac y sin --aplicar, la carpeta casa temporal queda vacía. (5) --espejo-mac no puede funcionar en la Mac: el origen es una ruta de la Maggabox y os.path.isdir falla, así que salen 0 órdenes. Añade --desde HOST (p. ej. starseed-maggabox): la orden es rsync -a HOST:'<ruta>/' '~/.starseed/skills-1213/<dueño>__<repo>/<skill>/' (sin --delete fuera de esa carpeta), ejecutada con un lanzador inyectable; los enlaces del IDE se crean SOLO para las skills cuyo espejo existe y tiene SKILL.md tras el rsync. Prueba con un lanzador falso que copia de una carpeta temporal. (6) Tope: sube max_skills_nuevas_por_ide a 80 (los pequeños suman ~53); se llena por prioridad: pequeños, luego colecciones en el orden de roles escritor-codigo, revisor, director-audiovisual, investigacion, diseno, hermes-por-canal; máx. 4 por colección y rol. El informe final imprime por IDE y por repo cuántas, y los nombres omitidos por choque. Reglas del repo: español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\"; las pruebas no tocan red, ssh ni carpetas personales reales.",
+   "prioridad": 95,
+   "capacidad": "media"
+  }
+ ]
+}
