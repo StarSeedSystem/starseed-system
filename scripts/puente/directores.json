@@ -1,0 +1,380 @@
+[
+  {
+    "nombre": "Vigilante del enjambre",
+    "guion": "scripts/puente/vigilante-enjambre.py",
+    "servicio": "com.starseed.vigilante",
+    "intervalo": 90,
+    "archivos": [
+      "starseed_memory_root/olas/progreso.json",
+      "starseed_memory_root/olas/progreso-correcciones.json",
+      "starseed_memory_root/olas/eventos.jsonl",
+      "starseed_memory_root/olas/latidos-externo-vigilante-enjambre.json",
+      "tmp/enjambre.log"
+    ]
+  },
+  {
+    "nombre": "Director de orquestación",
+    "guion": "scripts/puente/director-orquestacion.py",
+    "servicio": "com.starseed.director",
+    "intervalo": 180,
+    "archivos": [
+      "starseed_memory_root/olas/progreso.json",
+      "starseed_memory_root/olas/progreso-correcciones.json",
+      "starseed_memory_root/mando/medidores.json",
+      "starseed_memory_root/mando/publicacion-estado.json",
+      "tmp/starseed-director.log"
+    ]
+  },
+  {
+    "nombre": "Director de flujo",
+    "guion": "scripts/puente/director_flujo.py",
+    "servicio": "com.starseed.flujo",
+    "intervalo": 300,
+    "archivos": [
+      "starseed_memory_root/olas/progreso.json",
+      "starseed_memory_root/olas/eventos.jsonl",
+      ".starseed/flujo-libro.jsonl",
+      ".starseed/flujo-estado.json",
+      ".starseed/buscar-capacidad.json",
+      ".starseed/renovaciones-directores.json",
+      ".starseed/renovaciones-directores.log",
+      "tmp/starseed-flujo.launchd.log"
+    ]
+  },
+  {
+    "nombre": "Guardián de memoria",
+    "guion": "scripts/puente/guardia-memoria.py",
+    "servicio": "com.starseed.guardia",
+    "intervalo": 60,
+    "archivos": [
+      "starseed_memory_root/olas/progreso.json",
+      ".starseed/cerrojos/progreso.lock"
+    ]
+  },
+  {
+    "nombre": "Tokens por segundo",
+    "guion": "scripts/puente/tokens_por_segundo.py",
+    "servicio": "com.starseed.tokens",
+    "intervalo": 5,
+    "archivos": [
+      "starseed_memory_root/mando/tokens-por-segundo.json",
+      "tmp/starseed-tokens.log"
+    ]
+  },
+  {
+    "nombre": "Eco del enjambre",
+    "guion": "scripts/puente/eco-enjambre.py",
+    "servicio": "com.starseed.eco",
+    "intervalo": 10,
+    "archivos": [
+      "starseed_memory_root/mando/chat.jsonl",
+      "tmp/enjambre.log",
+      "tmp/starseed-eco.log"
+    ]
+  },
+  {
+    "nombre": "Puente Telegram",
+    "guion": "scripts/puente/telegram-puente.py",
+    "servicio": "com.starseed.telegram",
+    "intervalo": 30,
+    "archivos": [
+      "starseed_memory_root/mando/chat.jsonl",
+      "tmp/starseed-telegram.log"
+    ]
+  },
+  {
+    "nombre": "Genesis (Mando)",
+    "guion": "next start",
+    "servicio": "com.starseed.mando",
+    "intervalo": "KeepAlive",
+    "archivos": [
+      "tmp/starseed-mando.log"
+    ]
+  },
+  {
+    "nombre": "Reconstructor de Mando",
+    "guion": "scripts/puente/reconstruir_mando.py",
+    "servicio": "com.starseed.reconstruir",
+    "intervalo": 60,
+    "archivos": [
+      "starseed_memory_root/mando/reconstruir-estado.json",
+      "tmp/starseed-reconstruir.log"
+    ]
+  },
+  {
+    "nombre": "Vigía de medidores",
+    "guion": "scripts/puente/vigia_medidores.py",
+    "servicio": "com.starseed.vigia",
+    "intervalo": 120,
+    "archivos": [
+      "starseed_memory_root/mando/vigia-medidores.json",
+      "starseed_memory_root/olas/progreso.json",
+      "starseed_memory_root/olas/progreso-correcciones.json",
+      "tmp/starseed-vigia.log"
+    ]
+  },
+  {
+    "nombre": "Director de producción",
+    "guion": "scripts/puente/autopublicar.py",
+    "servicio": "com.starseed.produccion",
+    "intervalo": 300,
+    "archivos": [
+      ".starseed/produccion/autopublicar.json",
+      ".starseed/produccion/autopublicar-estado.json",
+      ".starseed/produccion/autopublicar-peticion.json",
+      ".starseed/produccion/puerta-estado.json",
+      ".starseed/cerrojos/autopublicar.lock",
+      "tmp/starseed-produccion.log"
+    ]
+  },
+  {
+    "nombre": "Director de pruebas",
+    "guion": "scripts/puente/director_pruebas.py",
+    "servicio": "com.starseed.pruebas",
+    "intervalo": 60,
+    "archivos": [
+      ".starseed/produccion/pruebas-director-estado.json",
+      ".starseed/produccion/pruebas-peticiones/",
+      ".starseed/produccion/pruebas-banco.json",
+      ".starseed/produccion/pruebas-director.pausa",
+      "tmp/starseed-pruebas.log"
+    ]
+  },
+  {
+    "nombre": "Revisor de bloqueadas",
+    "guion": "scripts/puente/revisor_bloqueadas.py",
+    "servicio": "com.starseed.revisor",
+    "intervalo": 300,
+    "archivos": [
+      "starseed_memory_root/olas/progreso.json",
+      "starseed_memory_root/olas/progreso-correcciones.json",
+      "starseed_memory_root/olas/eventos.jsonl",
+      "starseed_memory_root/olas/revisor-bloqueadas.json",
+      ".starseed/cerrojos/progreso.lock",
+      ".starseed/cerrojos/revisor-bloqueadas.lock",
+      "tmp/starseed-revisor-bloqueadas.log"
+    ]
+  },
+  {
+    "nombre": "Director de diseño",
+    "guion": "scripts/puente/director-diseno.py",
+    "servicio": "com.starseed.diseno",
+    "intervalo": 120,
+    "archivos": [
+      ".starseed/diseno/estado.json",
+      ".starseed/diseno/pesos-modelos.json",
+      ".starseed/diseno/recomendacion-rotacion.json",
+      "memory/diseno/aprendizajes.md",
+      "memory/diseno/tendencias.md",
+      "starseed_memory_root/olas/cola-diseno.json",
+      "starseed_memory_root/diseno/capturas/",
+      "starseed_memory_root/olas/latidos-externo-director-diseno.json",
+      "tmp/starseed-diseno.log"
+    ]
+  },
+  {
+    "nombre": "Pantalla siempre encendida",
+    "guion": "scripts/puente/mantener_pantalla.py",
+    "servicio": "com.starseed.pantalla",
+    "intervalo": 50,
+    "archivos": [
+      ".starseed/pantalla.json",
+      "tmp/starseed-pantalla.log"
+    ]
+  },
+  {
+    "nombre": "Cartero del Chat Director",
+    "guion": "scripts/puente/cartero_director.py",
+    "servicio": "com.starseed.cartero",
+    "intervalo": 5,
+    "archivos": [
+      "starseed_memory_root/mando/director/chat.jsonl",
+      "starseed_memory_root/mando/director/bandeja/",
+      "starseed_memory_root/mando/director/cartero-estado.json",
+      "tmp/starseed-cartero.log"
+    ]
+  },
+  {
+    "nombre": "Voz en tiempo real (Astraura)",
+    "guion": "native/astraura-voice/conversacion/voz_rt.py",
+    "servicio": "com.starseed.voz-rt",
+    "intervalo": "KeepAlive",
+    "archivos": [
+      "tmp/starseed-voz-rt.log"
+    ]
+  },
+  {
+    "nombre": "Laya (codificador de terceros)",
+    "guion": "native/laya/servidor-laya.mjs",
+    "servicio": "com.starseed.laya",
+    "intervalo": "KeepAlive",
+    "archivos": [
+      "tmp/starseed-laya.log"
+    ]
+  },
+  {
+    "nombre": "HyperFrames",
+    "guion": "servicios/hyperframes/src/servidor.mjs",
+    "servicio": "com.starseed.hyperframes",
+    "intervalo": "KeepAlive",
+    "archivos": [
+      "tmp/starseed-hyperframes.log"
+    ]
+  },
+  {
+    "nombre": "Servicio de flujos",
+    "guion": "scripts/puente/flujos/servicio.py",
+    "servicio": "com.starseed.flujos",
+    "intervalo": "KeepAlive",
+    "archivos": [
+      "tmp/starseed-flujos.log"
+    ]
+  },
+  {
+    "nombre": "Túnel MetaGenesis",
+    "guion": "scripts/puente/tunel_metagenesis.py",
+    "servicio": "com.starseed.tunel-metagenesis",
+    "intervalo": 300,
+    "archivos": [
+      ".starseed/tunel-metagenesis.json",
+      "tmp/starseed-tunel-metagenesis.log"
+    ]
+  },
+  {
+    "nombre": "Vigía de modelos",
+    "guion": "scripts/puente/vigia_modelos.py",
+    "servicio": "com.starseed.vigia-modelos",
+    "intervalo": "CalendarInterval 04:10",
+    "archivos": [
+      ".starseed/vigia-modelos.json",
+      "tmp/starseed-vigia-modelos.log"
+    ]
+  },
+  {
+    "nombre": "Explorador de imágenes",
+    "guion": "scripts/imagenes/explorador_modelos.py",
+    "servicio": "com.starseed.explorador-imagenes",
+    "intervalo": "CalendarInterval 03:00",
+    "archivos": [
+      "tmp/starseed-explorador-imagenes.log"
+    ]
+  },
+  {
+    "nombre": "Director de autodesarrollo",
+    "guion": "scripts/puente/director_autodesarrollo.py",
+    "servicio": "com.starseed.autodesarrollo",
+    "intervalo": 900,
+    "archivos": [
+      "starseed_memory_root/olas/cola-autodesarrollo.json",
+      "starseed_memory_root/mando/contenedores.json",
+      ".starseed/gobernador.json",
+      ".starseed/salud-proveedores.json",
+      "tmp/starseed-autodesarrollo.log"
+    ]
+  },
+  {
+    "nombre": "Respaldo a Maggabox",
+    "guion": "scripts/puente/respaldo_maggabox.py",
+    "servicio": "com.starseed.respaldo-maggabox",
+    "intervalo": 21600,
+    "archivos": [
+      "tmp/respaldo-maggabox.log",
+      "tmp/respaldo-maggabox.err"
+    ]
+  },
+  {
+    "nombre": "Alivio de disco Maggabox",
+    "guion": "scripts/puente/respaldo_maggabox.py",
+    "servicio": "com.starseed.alivio-maggabox",
+    "intervalo": 3600,
+    "archivos": [
+      "tmp/alivio-maggabox.log",
+      "tmp/alivio-maggabox.err"
+    ]
+  },
+  {
+    "nombre": "Alta capacidad nube",
+    "guion": "scripts/puente/alta-capacidad-nube.py",
+    "servicio": "com.starseed.alta-nube",
+    "intervalo": 900,
+    "archivos": [
+      ".starseed/nube-lanzamientos.json",
+      ".starseed/cloudroom-hilos.json",
+      ".starseed/cloudroom-uso.json",
+      "tmp/starseed-alta-nube.log"
+    ]
+  },
+  {
+    "nombre": "Medidores de crédito",
+    "guion": "scripts/puente/medidores_credito.py",
+    "servicio": "com.starseed.medidores",
+    "intervalo": 600,
+    "archivos": [
+      "starseed_memory_root/mando/contenedores.json",
+      ".starseed/limites-claude.json",
+      "tmp/starseed-medidores.log"
+    ]
+  },
+  {
+    "nombre": "Director de nube (GitHub Actions)",
+    "guion": "scripts/puente/director-nube.py",
+    "servicio": "com.starseed.director-nube",
+    "intervalo": 240,
+    "archivos": [
+      ".starseed/nube-lanzamientos.json",
+      "tmp/starseed-director-nube.log"
+    ]
+  },
+  {
+    "nombre": "Salud de directores",
+    "guion": "scripts/puente/salud_directores.py",
+    "servicio": "com.starseed.salud-directores",
+    "intervalo": 300,
+    "archivos": [
+      "starseed_memory_root/salud/directores.json",
+      "starseed_memory_root/olas/cola-auto-salud-*.json",
+      "tmp/starseed-salud-directores.log"
+    ]
+  },
+  {
+    "nombre": "Directores por especialidad",
+    "guion": "scripts/puente/directores_especialidad.py",
+    "servicio": "com.starseed.directores-especialidad",
+    "intervalo": 300,
+    "archivos": [
+      "starseed_memory_root/olas/cola-auto-*.json",
+      "memory/diseno/aprendizajes.md",
+      "tmp/starseed-directores-especialidad.log"
+    ]
+  },
+  {
+    "nombre": "Director presidente (Chat Director)",
+    "guion": "scripts/puente/director_presidente.py",
+    "servicio": "com.starseed.director-presidente",
+    "intervalo": 120,
+    "archivos": [
+      "starseed_memory_root/mando/director/chat.jsonl",
+      "starseed_memory_root/mando/director/bandeja/",
+      "tmp/starseed-director-presidente.log"
+    ]
+  },
+  {
+    "nombre": "Chatterbox TTS",
+    "guion": "native/astraura-voice/chatterbox/servidor.py",
+    "servicio": "com.starseed.chatterbox",
+    "intervalo": "KeepAlive",
+    "archivos": [
+      "tmp/starseed-chatterbox.log"
+    ]
+  },
+  {
+    "nombre": "Túnel Genesis (Cloudflare)",
+    "guion": "scripts/puente/tunel-mando.sh",
+    "servicio": "com.starseed.mando.tunel",
+    "intervalo": "KeepAlive",
+    "archivos": [
+      ".starseed/tunel-mando.json",
+      ".starseed/tunel-mando.log"
+    ]
+  }
+]
