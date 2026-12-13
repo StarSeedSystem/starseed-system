@@ -30,8 +30,8 @@ import urllib.request
 import uuid
 
 PUNTO = "https://colaboratory.googleapis.com/mcp"
-URL_TOKEN = "https://oauth2.googleapis.com/token"
-VAR_TOKEN = "COLAB_ACCESS_TOKEN"
+URL_DE_CANJE = "https://oauth2.googleapis.com/token"
+NOMBRE_VARIABLE = "COLAB_ACCESS_TOKEN"
 VAR_PROYECTO = "COLAB_QUOTA_PROJECT"
 VAR_ADC = "GOOGLE_APPLICATION_CREDENTIALS"
 RUTA_ADC = "~/.config/gcloud/application_default_credentials.json"
@@ -90,7 +90,7 @@ def _leer_json_archivo(ruta: str):
 
 def _refrescar_http(cuerpo: dict):
     data = urllib.parse.urlencode(cuerpo).encode()
-    req = urllib.request.Request(URL_TOKEN, data=data, headers={"Content-Type": "application/x-www-form-urlencoded"})
+    req = urllib.request.Request(URL_DE_CANJE, data=data, headers={"Content-Type": "application/x-www-form-urlencoded"})
     with urllib.request.urlopen(req, timeout=TIMEOUT_HTTP_S) as r:  # noqa: S310
         return json.loads(r.read().decode("utf-8", "replace"))
 
@@ -109,7 +109,7 @@ def credencial(env=None, leer_archivo=None, refrescar=None) -> dict:
     proyecto = (env.get(VAR_PROYECTO) or "").strip()
     if not proyecto and isinstance(adc, dict):
         proyecto = str(adc.get("quota_project_id") or "").strip()
-    token = (env.get(VAR_TOKEN) or "").strip()
+    token = (env.get(NOMBRE_VARIABLE) or "").strip()
     if not token and isinstance(adc, dict) and adc.get("type") == "authorized_user" and adc.get("refresh_token"):
         try:
             r = refrescar({"client_id": adc.get("client_id", ""), "client_secret": adc.get("client_secret", ""),

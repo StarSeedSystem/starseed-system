@@ -93,7 +93,7 @@ class EstadoMedio(unittest.TestCase):
         r = C.leer_real(env={}, leer_archivo=lambda ruta: None)
         self.assertFalse(r["credencial"])
         doble = Doble()
-        r = C.leer_real(env={C.VAR_TOKEN: TOKEN, C.VAR_PROYECTO: "p"}, pedir=doble, leer_archivo=lambda ruta: None)
+        r = C.leer_real(env={C.NOMBRE_VARIABLE: TOKEN, C.VAR_PROYECTO: "p"}, pedir=doble, leer_archivo=lambda ruta: None)
         self.assertEqual(r["suscripcion"], "free")
         self.assertEqual(len(r["specs"]), 3)
 
@@ -111,7 +111,7 @@ class Credencial(unittest.TestCase):
         self.assertEqual((c["token"], c["proyecto"], c["motivo"]), (TOKEN, "qp", ""))
 
     def test_sin_proyecto_lo_dice(self):
-        c = C.credencial(env={C.VAR_TOKEN: TOKEN}, leer_archivo=lambda r: None)
+        c = C.credencial(env={C.NOMBRE_VARIABLE: TOKEN}, leer_archivo=lambda r: None)
         self.assertIn(C.VAR_PROYECTO, c["motivo"])
 
     def test_fallo_al_renovar_no_filtra_el_token(self):
