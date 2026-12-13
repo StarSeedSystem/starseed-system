@@ -33,10 +33,10 @@ describe("BarraHerramientasDisenoAbierto", () => {
         expect(screen.getByText(/se trabaja en la carpeta del caso/)).toBeInTheDocument();
     });
 
-    it("la primera etapa (04 Bocetos) está seleccionada por defecto", () => {
+    it("la primera etapa (00 Ficha) está seleccionada por defecto", () => {
         pintar();
-        const botonBocetos = screen.getByRole("button", { name: "04 Bocetos" });
-        expect(botonBocetos).toHaveAttribute("aria-pressed", "true");
+        const botonFicha = screen.getByRole("button", { name: "00 Ficha" });
+        expect(botonFicha).toHaveAttribute("aria-pressed", "true");
     });
 
     it("cambia la etapa seleccionada al hacer clic", async () => {
@@ -46,11 +46,12 @@ describe("BarraHerramientasDisenoAbierto", () => {
         expect(botonAssets).toHaveAttribute("aria-pressed", "false");
         await user.click(botonAssets);
         expect(botonAssets).toHaveAttribute("aria-pressed", "true");
-        expect(screen.getByRole("button", { name: "04 Bocetos" })).toHaveAttribute("aria-pressed", "false");
+        expect(screen.getByRole("button", { name: "00 Ficha" })).toHaveAttribute("aria-pressed", "false");
     });
 
-    it("muestra herramientas para la etapa 04 Bocetos (vector: Inkscape)", () => {
+    it("muestra herramientas para la etapa 04 Bocetos (vector: Inkscape)", async () => {
         pintar();
+        await seleccionar("04 Bocetos");
         expect(screen.getByText("Inkscape")).toBeInTheDocument();
         expect(screen.getByTestId("link-biblioteca-inkscape")).toHaveAttribute("href", "/library?q=Inkscape");
     });
@@ -78,12 +79,17 @@ describe("BarraHerramientasDisenoAbierto", () => {
         expect(screen.getByText("Blender")).toBeInTheDocument();
     });
 
-    it("los enlaces a la Biblioteca tienen cursor-pointer", () => { pintar(); expect(screen.getByTestId("link-biblioteca-inkscape")).toHaveClass("cursor-pointer"); });
+    it("los enlaces a la Biblioteca tienen cursor-pointer", async () => {
+        pintar();
+        await seleccionar("04 Bocetos");
+        expect(screen.getByTestId("link-biblioteca-inkscape")).toHaveClass("cursor-pointer");
+    });
 
     it("botones de etapa tienen cursor-pointer", () => { pintar(); ETAPAS.forEach((e) => expect(screen.getByRole("button", { name: e })).toHaveClass("cursor-pointer")); });
 
-    it("cada herramienta enlaza también a la carpeta de producción con cursor-pointer", () => {
+    it("cada herramienta enlaza también a la carpeta de producción con cursor-pointer", async () => {
         pintar();
+        await seleccionar("04 Bocetos");
         const enlaceProduccion = screen.getByTestId("link-produccion-inkscape");
         expect(enlaceProduccion).toHaveAttribute("href", "/produccion/inkscape");
         expect(enlaceProduccion).toHaveClass("cursor-pointer");
@@ -121,6 +127,7 @@ describe("BarraHerramientasDisenoAbierto", () => {
 
     it("al cambiar de etapa oculta las herramientas de la etapa anterior", async () => {
         pintar();
+        await seleccionar("04 Bocetos");
         expect(screen.getByText("Inkscape")).toBeInTheDocument();
         await seleccionar("09 Difusión");
         expect(screen.queryByText("Inkscape")).not.toBeInTheDocument();

@@ -59,19 +59,39 @@ describe("BarraHerramientasDisenoAbierto en el canal Audiovisual y diseño", () 
         });
     });
 
-    it("muestra herramientas para la etapa 04 Bocetos (seleccionada por defecto)", () => {
+    it("muestra herramientas para la etapa 04 Bocetos (seleccionada al hacer clic)", async () => {
         pintar();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "04 Bocetos" }));
         expect(screen.getByRole("button", { name: "04 Bocetos" })).toHaveAttribute("aria-pressed", "true");
         expect(screen.getByText("Inkscape")).toBeInTheDocument();
     });
 
     it("al cambiar de etapa se actualizan las herramientas mostradas", async () => {
         pintar();
-        expect(screen.getByText("Inkscape")).toBeInTheDocument();
         const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "04 Bocetos" }));
+        expect(screen.getByText("Inkscape")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "08 Montaje" }));
         expect(screen.getByRole("button", { name: "08 Montaje" })).toHaveAttribute("aria-pressed", "true");
         expect(screen.getByText("Kdenlive")).toBeInTheDocument();
         expect(screen.queryByText("Inkscape")).not.toBeInTheDocument();
+    });
+
+    it("los pasos 00-03 se pueden seleccionar y muestran mensaje: se trabaja en la carpeta del caso", async () => {
+        pintar();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "00 Ficha" }));
+        expect(screen.getByRole("button", { name: "00 Ficha" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByText(/se trabaja en la carpeta del caso/)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "01 Guion" }));
+        expect(screen.getByRole("button", { name: "01 Guion" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByText(/se trabaja en la carpeta del caso/)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "02 Storyboard" }));
+        expect(screen.getByRole("button", { name: "02 Storyboard" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByText(/se trabaja en la carpeta del caso/)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "03 Plan de escenas" }));
+        expect(screen.getByRole("button", { name: "03 Plan de escenas" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByText(/se trabaja en la carpeta del caso/)).toBeInTheDocument();
     });
 });
