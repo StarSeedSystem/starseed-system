@@ -8394,3 +8394,27 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `auto-d356897f` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/auto-d356897f conservada)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `MGX1212Bssb` — otra cosa: intento 1
+
+## 2026-12-13 01:04 · auto-1212-230458
+
+**Lo que se pidió.** ningún modelo tocó archivos
+
+**Resultado.** 1 de 12 integradas. 11 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — otra cosa (VGR-121222-42b384, REAPLICAR-20261206-001153-d2-d1, ENT-agentes-referencias-diseno-agentes-re-515ccd-v1, ENT-agentes-referencias-diseno-agentes-re-ebab7a-v1, MGX1212E, RIM-diaria-arreglar-el-lector-637b19-v2). Es 50 % de la ola.
+- 3 tareas se fueron por lo mismo — no escribió nada (REAPLICAR-20261209-212137, REAPLICAR-20261202-031603-d2, REAPLICAR-20261206-001153-d2-d1b). Es 25 % de la ola.
+- sin modelo anotado no integró ninguna de sus 7 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-121222-42b384` — otra cosa: director: reintento gratuito 1/8
+- `REAPLICAR-20261206-001153-d2-d1` — otra cosa
+- `ENT-agentes-referencias-diseno-agentes-re-515ccd-v1` — otra cosa: sin proveedores tras 6 vueltas: queda para otra tanda
+- `REAPLICAR-20261209-212137` — no escribió nada
+- `REAPLICAR-20261202-031603-d2` — no escribió nada
+- `REAPLICAR-20261206-001153-d2-d1b` — no escribió nada
+- `ENT-agentes-referencias-diseno-agentes-re-ebab7a-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-ebab7a-v1.json
+- `MGX1212E` — otra cosa: intento 1
+- `MGX1212F` — la revisión lo rechazó: la nube la integró en su rama nube/49071091144 (bdeabd46a · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `CHT1206Ab` — los tipos no compilan: 2 errores tsc (rama ola/CHT1206Ab conservada)
