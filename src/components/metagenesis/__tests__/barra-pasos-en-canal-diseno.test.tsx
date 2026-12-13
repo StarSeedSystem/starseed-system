@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { ETAPAS_PRODUCCION } from "@/lib/library/capas-personales";
 import { BarraHerramientasDisenoAbierto } from "../barra-herramientas-diseno-abierto";
@@ -39,13 +40,13 @@ describe("BarraHerramientasDisenoAbierto en el canal Audiovisual y diseño", () 
         expect(ids).toEqual([...ETAPAS_PRODUCCION]);
     });
 
-    it("el primer paso mostrado es 00 Ficha (no 04 Bocetos)", () => {
+    it("el primer paso en el DOM es 00 Ficha", () => {
         pintar();
         const botones = screen.getAllByRole("button", { name: /^\d\d / });
         expect(botones[0]).toHaveTextContent("00 Ficha");
     });
 
-    it("el último paso mostrado es 09 Difusión", () => {
+    it("el último paso en el DOM es 09 Difusión", () => {
         pintar();
         const botones = screen.getAllByRole("button", { name: /^\d\d / });
         expect(botones[botones.length - 1]).toHaveTextContent("09 Difusión");
@@ -58,9 +59,19 @@ describe("BarraHerramientasDisenoAbierto en el canal Audiovisual y diseño", () 
         });
     });
 
-    it("al cambiar de etapa se actualizan las herramientas mostradas", async () => {
-        const { rerender } = pintar();
+    it("muestra herramientas para la etapa 04 Bocetos (seleccionada por defecto)", () => {
+        pintar();
+        expect(screen.getByRole("button", { name: "04 Bocetos" })).toHaveAttribute("aria-pressed", "true");
         expect(screen.getByText("Inkscape")).toBeInTheDocument();
-        rerender(<BarraHerramientasDisenoAbierto />);
+    });
+
+    it("al cambiar de etapa se actualizan las herramientas mostradas", async () => {
+        pintar();
+        expect(screen.getByText("Inkscape")).toBeInTheDocument();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "08 Montaje" }));
+        expect(screen.getByRole("button", { name: "08 Montaje" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByText("Kdenlive")).toBeInTheDocument();
+        expect(screen.queryByText("Inkscape")).not.toBeInTheDocument();
     });
 });
