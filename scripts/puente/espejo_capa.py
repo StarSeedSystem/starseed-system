@@ -20,6 +20,7 @@ import os
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -31,6 +32,11 @@ CAPA = "StarSeed-almacen/capas_privadas/maggasukha/produccion-starseed"
 XATTR_ID = "com.google.drivefs.item-id#S"
 MANIFIESTO_PATH = H + "/.starseed/produccion/manifiesto-produccion-starseed.json"
 CAPAS_CUENTA_PATH = H + "/.starseed/produccion/capas-cuenta.json"
+
+
+def normalizar_nfc(s: str) -> str:
+    """Normaliza a NFC para evitar duplicados por NFD (macOS) vs NFC."""
+    return unicodedata.normalize("NFC", s)
 
 
 def raiz_drive():
@@ -195,12 +201,30 @@ def _subir_ligeros_a_maggabox(raiz_drv, faltantes_rel, run=subprocess.run):
 
 def generar_manifiesto_unificado(sincronizar_maggabox=False, raiz_drv=None, destino=MANIFIESTO_PATH,
                                  capas_ruta=CAPAS_CUENTA_PATH, run=subprocess.run, consultar_maggabox=True):
-    """Escanea Drive montado + Maggabox, sincroniza faltantes sin borrar y guarda manifiesto unificado."""
+    """Escanea Drive montado + Maggabox, sincroniza faltantes sin borrar y guarda manifiesto unificado.
+    Normaliza claves a NFC para fusionar entradas duplicadas por NFD (Drive/macOS) vs NFC (Maggabox)."""
     raiz_drv = raiz_drv or raiz_drive()
     maggabox_items, maggabox_ok = _listar_maggabox_remoto(run=run) if (consultar_maggabox or sincronizar_maggabox) else ({}, False)
     entradas = {}
     para_subir = []
     LIMITE_LIGERO = 25 * 1024 * 1024
+
+    def _clave_nfc(ruta: str) -> str:
+        return normalizar_nfc(ruta)
+
+    def _fusionar_entrada(clave: str, nueva: dict):
+        if clave in entradas:
+            ex = entradas[clave]
+            ex["driveId"] = ex["driveId"] or nueva.get("driveId")
+            ex["driveLink"] = ex["driveLink"] or nueva.get("driveLink")
+            ex["bytes"] = max(ex.get("bytes", 0), nueva.get("bytes", 0))
+            if nueva.get("modificado") and (not ex.get("modificado") or nueva["modificado"] > ex["modificado"]):
+                ex["modificado"] = nueva["modificado"]
+            ex["en_drive"] = ex["en_drive"] or nueva.get("en_drive", False)
+            ex["en_maggabox"] = ex["en_maggabox"] or nueva.get("en_maggabox", False)
+            ex["en_mac"] = ex["en_mac"] or nueva.get("en_mac", False)
+        else:
+            entradas[clave] = nueva
 
     if raiz_drv and os.path.isdir(raiz_drv):
         for root, dirs, files in os.walk(raiz_drv):
@@ -208,62 +232,67 @@ def generar_manifiesto_unificado(sincronizar_maggabox=False, raiz_drv=None, dest
             for d in dirs:
                 full = os.path.join(root, d)
                 rel = os.path.relpath(full, raiz_drv).replace(os.sep, "/")
+                clave = _clave_nfc(rel)
                 did = _xattr(full)
                 if did and did.startswith("local"):
                     did = None
                 st = os.stat(full)
-                en_mb = rel in maggabox_items
+                en_mb = _clave_nfc(rel) in {_clave_nfc(k) for k in maggabox_items}
                 if sincronizar_maggabox and not en_mb and len(para_subir) < 200:
                     para_subir.append(rel)
-                entradas[rel] = {
-                    "nombre": d, "tipo": "folder", "ruta": rel,
+                _fusionar_entrada(clave, {
+                    "nombre": normalizar_nfc(d), "tipo": "folder", "ruta": clave,
                     "driveId": did, "driveLink": enlace(did, True) if did else None,
                     "modificado": datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).isoformat(),
                     "en_drive": True, "en_maggabox": en_mb, "en_mac": True,
-                }
+                })
             for f in sorted(files):
                 if f.startswith(".") or f == "capa.json":
                     continue
                 full = os.path.join(root, f)
                 rel = os.path.relpath(full, raiz_drv).replace(os.sep, "/")
+                clave = _clave_nfc(rel)
                 st = os.stat(full)
                 did = _xattr(full)
                 if did and did.startswith("local"):
                     did = None
                 url_gdoc = _leer_gdoc_enlace(full) if f.endswith(".gdoc") else None
                 dlink = url_gdoc or (enlace(did, False) if did else None)
-                en_mb = rel in maggabox_items
+                en_mb = _clave_nfc(rel) in {_clave_nfc(k) for k in maggabox_items}
                 if sincronizar_maggabox and not en_mb and st.st_size <= LIMITE_LIGERO and len(para_subir) < 200:
                     para_subir.append(rel)
-                entradas[rel] = {
-                    "nombre": f, "tipo": "file", "ruta": rel,
+                _fusionar_entrada(clave, {
+                    "nombre": normalizar_nfc(f), "tipo": "file", "ruta": clave,
                     "extension": os.path.splitext(f)[1].lstrip(".").lower() or None,
                     "bytes": st.st_size,
                     "driveId": did, "driveLink": dlink,
                     "modificado": datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).isoformat(),
                     "en_drive": True, "en_maggabox": en_mb, "en_mac": True,
-                }
+                })
 
     subidos_mb = 0
     if sincronizar_maggabox and maggabox_ok and raiz_drv and para_subir:
         subidos_mb = _subir_ligeros_a_maggabox(raiz_drv, para_subir, run=run)
         if subidos_mb > 0:
             for rel in para_subir:
-                if rel in entradas:
-                    entradas[rel]["en_maggabox"] = True
+                clave = _clave_nfc(rel)
+                if clave in entradas:
+                    entradas[clave]["en_maggabox"] = True
 
-    for rel, info in maggabox_items.items():
-        if rel not in entradas:
-            entradas[rel] = {
-                "nombre": rel.split("/")[-1],
+    maggabox_keys_nfc = {_clave_nfc(k): k for k in maggabox_items}
+    for clave_nfc, rel_orig in maggabox_keys_nfc.items():
+        info = maggabox_items[rel_orig]
+        if clave_nfc not in entradas:
+            _fusionar_entrada(clave_nfc, {
+                "nombre": normalizar_nfc(rel_orig.split("/")[-1]),
                 "tipo": info["tipo"],
-                "ruta": rel,
-                "extension": os.path.splitext(rel)[1].lstrip(".").lower() or None if info["tipo"] == "file" else None,
+                "ruta": clave_nfc,
+                "extension": os.path.splitext(rel_orig)[1].lstrip(".").lower() or None if info["tipo"] == "file" else None,
                 "bytes": info["bytes"],
                 "driveId": None, "driveLink": None,
                 "modificado": datetime.fromtimestamp(info["mtime"], tz=timezone.utc).isoformat() if info["mtime"] else None,
                 "en_drive": False, "en_maggabox": True, "en_mac": False,
-            }
+            })
 
     lista = [entradas[k] for k in sorted(entradas)]
     manifiesto = {

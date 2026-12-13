@@ -541,4 +541,114 @@ describe("produccion-capa-servidor · NFC/NFD y filtrado", () => {
             rmSync(tmp, { recursive: true, force: true });
         }
     });
+
+    it("conteoHijos cuenta hijos únicos por NFC (carpeta con duplicados NFD/NFC en disco y manifiesto)", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-conteo-nfd-"));
+        try {
+            // Carpeta en disco con nombre NFD (descompuesto) y 2 archivos
+            const carpetaNFD = "0 · Índice y tablero".normalize("NFD");
+            mkdirSync(path.join(tmp, carpetaNFD), { recursive: true });
+            writeFileSync(path.join(tmp, carpetaNFD, "archivo1.txt"), "contenido1", "utf-8");
+            writeFileSync(path.join(tmp, carpetaNFD, "archivo2.txt"), "contenido2", "utf-8");
+
+            // Manifiesto con la misma carpeta en NFC (compuesto) y los mismos 2 archivos (duplicados)
+            const carpetaNFC = "0 · Índice y tablero".normalize("NFC");
+            const driveLink = "https://drive.google.com/drive/folders/ABC123";
+            const fuenteManifiesto = async () => ({
+                actualizado: "2026-12-01T00:00:00.000Z",
+                items: [
+                    {
+                        nombre: carpetaNFC,
+                        tipo: "folder" as const,
+                        ruta: carpetaNFC,
+                        driveLink,
+                        en_drive: true,
+                        en_maggabox: false,
+                        en_mac: true,
+                    },
+                    {
+                        nombre: "archivo1.txt",
+                        tipo: "file" as const,
+                        ruta: `${carpetaNFC}/archivo1.txt`,
+                        extension: "txt",
+                        bytes: 100,
+                        driveLink: "https://drive.google.com/file/d/FILE1/view",
+                        en_drive: true,
+                        en_maggabox: false,
+                        en_mac: true,
+                    },
+                    {
+                        nombre: "archivo2.txt",
+                        tipo: "file" as const,
+                        ruta: `${carpetaNFC}/archivo2.txt`,
+                        extension: "txt",
+                        bytes: 200,
+                        driveLink: "https://drive.google.com/file/d/FILE2/view",
+                        en_drive: true,
+                        en_maggabox: false,
+                        en_mac: true,
+                    },
+                    // capa.json en manifiesto (debe filtrarse)
+                    {
+                        nombre: "capa.json",
+                        tipo: "file" as const,
+                        ruta: "capa.json",
+                        extension: "json",
+                        bytes: 10,
+                        en_drive: true,
+                        en_maggabox: false,
+                        en_mac: true,
+                    },
+                ],
+            });
+
+            const raiz = await listarCarpetaCapaReal("", {
+                raizLocal: tmp,
+                fuenteManifiesto,
+            });
+
+            // Debe haber UNA sola entrada para la carpeta
+            const itemsIndice = raiz.items.filter((i) => i.nombre.startsWith("0 · Índice"));
+            expect(itemsIndice.length).toBe(1);
+
+            // conteoHijos de la carpeta debe ser 2 (archivo1.txt, archivo2.txt), NO 4 (duplicados)
+            const carpeta = await listarCarpetaCapaReal(itemsIndice[0].ruta, {
+                raizLocal: tmp,
+                fuenteManifiesto,
+            });
+            expect(carpeta.items.map((i) => i.nombre).sort()).toEqual(["archivo1.txt", "archivo2.txt"]);
+            // conteoHijos de la carpeta en la raíz
+            expect(itemsIndice[0].conteoHijos).toBe(2);
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
+    it("conteoHijos en Notas de MetaGenesis virtual cuenta carpetas NN únicas por NFC", async () => {
+        const capaTmp = mkdtempSync(path.join(os.tmpdir(), "starseed-capa-"));
+        const notasTmp = mkdtempSync(path.join(os.tmpdir(), "starseed-notas-"));
+        try {
+            // Notas: 12/a.md, 12 NFD/b.md (duplicado NFC/NFD), 03/c.md
+            mkdirSync(path.join(notasTmp, "12"), { recursive: true });
+            mkdirSync(path.join(notasTmp, "12".normalize("NFD")), { recursive: true });
+            mkdirSync(path.join(notasTmp, "03"), { recursive: true });
+            writeFileSync(path.join(notasTmp, "12", "a.md"), "# Nota A", "utf-8");
+            writeFileSync(path.join(notasTmp, "12".normalize("NFD"), "b.md"), "# Nota B", "utf-8");
+            writeFileSync(path.join(notasTmp, "03", "c.md"), "# Nota C", "utf-8");
+
+            const raiz = await listarCarpetaCapaReal("", {
+                raices: [capaTmp],
+                raizNotas: notasTmp,
+                sinManifiesto: true,
+            });
+
+            const notasItem = raiz.items.find((i) => i.nombre === "Notas de MetaGenesis");
+            expect(notasItem).toBeDefined();
+            // Debe contar 2 carpetas únicas por NFC (12 y 03), no 3
+            expect(notasItem?.conteoHijos).toBe(2);
+        } finally {
+            rmSync(capaTmp, { recursive: true, force: true });
+            rmSync(notasTmp, { recursive: true, force: true });
+        }
+    });
 });

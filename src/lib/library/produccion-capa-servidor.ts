@@ -119,6 +119,20 @@ function normalizarNFC(s: string): string {
     return s.normalize("NFC");
 }
 
+function contarHijosUnicosNFC(rutaDirectorio: string): number | undefined {
+    try {
+        const entries = readdirSync(rutaDirectorio, { withFileTypes: true });
+        const nombresNFC = new Set<string>();
+        for (const ent of entries) {
+            if (ent.name.startsWith(".") || ent.name === "capa.json") continue;
+            nombresNFC.add(normalizarNFC(ent.name));
+        }
+        return nombresNFC.size;
+    } catch {
+        return undefined;
+    }
+}
+
 export const CARPETA_NOTAS = "Notas de MetaGenesis";
 
 export function raizNotasMetaGenesis(): string | null {
@@ -428,11 +442,7 @@ async function listarNotasVirtuales(
         const modIso = st.mtime.toISOString();
         let conteoHijos: number | undefined;
         if (esDir) {
-            try {
-                conteoHijos = readdirSync(absItem).filter((n) => !n.startsWith(".")).length;
-            } catch {
-                conteoHijos = undefined;
-            }
+            conteoHijos = contarHijosUnicosNFC(absItem);
         }
         // Ruta relativa dentro de la virtual "Notas de MetaGenesis"
         const relDesdeRaizNotas = path.relative(raizNotas, absItem).replace(/\\/g, "/");
@@ -558,11 +568,7 @@ export async function listarCarpetaCapaReal(
             const modIso = st.mtime.toISOString();
             let conteoHijos: number | undefined;
             if (esDir) {
-                try {
-                    conteoHijos = readdirSync(absItem).filter((n) => !n.startsWith(".")).length;
-                } catch {
-                    conteoHijos = undefined;
-                }
+                conteoHijos = contarHijosUnicosNFC(absItem);
             }
             const enMaggabox = Boolean(man?.en_maggabox) || raiz.includes("StarSeed-almacen");
             const enDrive = Boolean(driveLink) || Boolean(man?.en_drive) || raiz.includes("GoogleDrive");
@@ -644,10 +650,11 @@ export async function listarCarpetaCapaReal(
     // 2. Raíz virtual: añadir "Notas de MetaGenesis" si raizNotas existe y tiene subcarpetas
     if (raizNotas && rutaNorm === "") {
         try {
-            const subcarpetas = readdirSync(raizNotas)
-                .filter((n) => !n.startsWith(".") && statSync(path.join(raizNotas, n)).isDirectory())
-                .sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
-            if (subcarpetas.length > 0) {
+            const subcarpetas = readdirSync(raizNotas, { withFileTypes: true })
+                .filter((ent) => !ent.name.startsWith(".") && ent.isDirectory())
+                .map((ent) => normalizarNFC(ent.name));
+            const subcarpetasUnicas = Array.from(new Set(subcarpetas)).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+            if (subcarpetasUnicas.length > 0) {
                 const notasItem: CapaProduccionItemEnriquecido = {
                     nombre: CARPETA_NOTAS,
                     tipo: "folder",
@@ -657,7 +664,7 @@ export async function listarCarpetaCapaReal(
                     modificado: new Date().toISOString(),
                     driveLink: undefined,
                     driveFolderId: undefined,
-                    conteoHijos: subcarpetas.length,
+                    conteoHijos: subcarpetasUnicas.length,
                     metadatos: construirMetadatos(undefined, undefined, undefined, true, false, true, mediosEnlace),
                 };
                 items = [notasItem, ...items];
@@ -673,12 +680,7 @@ export async function listarCarpetaCapaReal(
         if (nn) {
             const nnPath = path.join(raizNotas, nn);
             if (existsSync(nnPath) && statSync(nnPath).isDirectory()) {
-                let conteoHijos: number | undefined;
-                try {
-                    conteoHijos = readdirSync(nnPath).filter((n) => !n.startsWith(".")).length;
-                } catch {
-                    conteoHijos = undefined;
-                }
+                const conteoHijos = contarHijosUnicosNFC(nnPath);
                 const notasItem: CapaProduccionItemEnriquecido = {
                     nombre: CARPETA_NOTAS,
                     tipo: "folder",

@@ -210,6 +210,68 @@ class EspejoDrive1206(unittest.TestCase):
             self.assertEqual(capas_final["capas"][1]["id"], "otra-capa")
             self.assertEqual(capas_final["capas"][1]["nombre"], "Otra Capa")
 
+    # ─── Nuevas pruebas BIB1213-E ────────────────────────────────────────────────
+
+    def test_generar_manifiesto_unificado_fusiona_nfd_drive_y_nfc_maggabox(self):
+        """Drive (NFD) + Maggabox (NFC) misma carpeta → una sola entrada con driveLink y dos orígenes."""
+        import json as _json
+        import unicodedata
+        with tempfile.TemporaryDirectory() as tmp:
+            drv = os.path.join(tmp, "drive")
+            # Carpeta en Drive con nombre NFD (descompuesto, como macOS)
+            nombre_nfd = unicodedata.normalize("NFD", "0 · Índice y tablero")
+            os.makedirs(os.path.join(drv, nombre_nfd), exist_ok=True)
+            # Simular xattr de Drive
+            # No podemos poner xattr real en test, pero la función _xattr devuelve None en CI
+            # Así que probamos la fusión por clave NFC
+
+            dest = os.path.join(tmp, "manifiesto.json")
+            capas = os.path.join(tmp, "capas.json")
+
+            # Mock _listar_maggabox_remoto para devolver la misma carpeta en NFC
+            nombre_nfc = unicodedata.normalize("NFC", "0 · Índice y tablero")
+            maggabox_items = {
+                nombre_nfc: {
+                    "tipo": "folder",
+                    "bytes": 1024,
+                    "mtime": 1700000000,
+                }
+            }
+
+            def mock_listar_maggabox(run=None):
+                return maggabox_items, True
+
+            # Parchear _listar_maggabox_remoto
+            original_listar = E._listar_maggabox_remoto
+            E._listar_maggabox_remoto = mock_listar_maggabox
+            try:
+                m = E.generar_manifiesto_unificado(
+                    sincronizar_maggabox=False,
+                    raiz_drv=drv,
+                    destino=dest,
+                    capas_ruta=capas,
+                    consultar_maggabox=True,
+                )
+            finally:
+                E._listar_maggabox_remoto = original_listar
+
+            # Debe haber UNA sola entrada para la carpeta
+            items_indice = [x for x in m["items"] if x["nombre"].startswith("0 · Índice")]
+            self.assertEqual(len(items_indice), 1, "Debe haber una sola entrada fusionada por NFC")
+
+            entrada = items_indice[0]
+            # La ruta y nombre deben estar en NFC
+            self.assertEqual(entrada["ruta"], nombre_nfc)
+            self.assertEqual(entrada["nombre"], nombre_nfc)
+            # Debe tener en_drive y en_maggabox ambos True
+            self.assertTrue(entrada["en_drive"])
+            self.assertTrue(entrada["en_maggabox"])
+            # en_mac es True porque raiz_drv se proporciona (simula Drive montado en Mac)
+            self.assertTrue(entrada["en_mac"])
+            # total_carpetas y total_archivos cuentan entradas únicas
+            self.assertEqual(m["total_carpetas"], 1)
+            self.assertEqual(m["total_archivos"], 0)
+
 
 class PublicarManifiestoAlmacen(unittest.TestCase):
     """Pruebas para publicar_manifiesto_almacen (sin red real)."""
