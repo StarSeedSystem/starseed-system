@@ -539,7 +539,8 @@ def instalar_calendario(etiqueta, orden, log, cuando):
 #   Claude (`limites-claude.json`). Su plist estaba en el repo pero ningún instalador lo cargaba: el servicio
 #   no existía en la Mac y la lectura se paró (última buena 2026-11-06). Solo: STARSEED_SOLO=medidores.
 PERIODICOS = {"alta-nube": P("com.starseed.alta-nube.plist"),
-              "medidores": P("com.starseed.medidores.plist")}
+              "medidores": P("com.starseed.medidores.plist"),
+              "flujo": os.path.join(RAIZ, "deploy", "launchd", "com.starseed.flujo.plist")}
 
 # GEN1114C (2026-11-13) Catálogo de chats de Genesis: `genesis_canon.py subir` cuando cambia canon.json (WatchPaths)
 # y cada 10 min. Solo se instala si se nombra (STARSEED_SOLO=genesis-canon) o si Alex ya sembró el registro
