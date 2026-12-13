@@ -14,7 +14,11 @@ import { promisify } from "node:util";
 
 import { guardianMando } from "@/lib/mando/guardian";
 import {
+    CARPETAS_PERMITIDAS,
+    TOPE_RESULTADOS_BUSQUEDA,
+    TOPE_TAMANO_LEER,
     buscarTexto,
+    esArchivoTexto,
     listarCarpeta,
     leerArchivo,
     type SistemaArchivosInyectado,
@@ -76,16 +80,25 @@ export async function GET(peticion: Request): Promise<Response> {
 
     if (accion === "listar") {
         const r = await listarCarpeta(ruta, sistemaReal);
-        return Response.json(r, { status: r.ok ? 200 : 400, headers: CABECERAS });
+        const cuerpo = r.ok
+            ? {
+                  ...r,
+                  carpetasPermitidas: [...CARPETAS_PERMITIDAS],
+                  entradas: r.entradas.map((e) => ({ ...e, esTexto: !e.esCarpeta && esArchivoTexto(e.ruta) })),
+              }
+            : r;
+        return Response.json(cuerpo, { status: r.ok ? 200 : 400, headers: CABECERAS });
     }
     if (accion === "leer") {
         const r = await leerArchivo(ruta, sistemaReal);
-        return Response.json(r, { status: r.ok ? 200 : 400, headers: CABECERAS });
+        const cuerpo = { ...r, topeTamano: TOPE_TAMANO_LEER };
+        return Response.json(cuerpo, { status: r.ok ? 200 : 400, headers: CABECERAS });
     }
     if (accion === "buscar") {
         const texto = url.searchParams.get("texto") ?? "";
         const r = await buscarTexto(texto, ruta, sistemaReal);
-        return Response.json(r, { status: r.ok ? 200 : 400, headers: CABECERAS });
+        const cuerpo = { ...r, topeResultados: TOPE_RESULTADOS_BUSQUEDA };
+        return Response.json(cuerpo, { status: r.ok ? 200 : 400, headers: CABECERAS });
     }
     return Response.json({ ok: false, error: "Acción no válida." }, { status: 400, headers: CABECERAS });
 }
