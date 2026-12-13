@@ -15,6 +15,14 @@ ACCIONES = ("compilar", "cancelar", "reintentar", "republicar", "pedir-arreglo",
 ACCIONES_RONDA = ("ronda-iniciar", "ronda-terminar")
 # BAN1114C: «banco-serie» lanza la serie de llamadas automáticas (banco_llamadas.py; architecture/ronda-automatica-llamadas.md §1.2)
 ACCIONES = ACCIONES + ("banco-serie", "banco-cancelar")      # BAN1115O: «banco-cancelar» para la serie en curso
+# CB1212: la lista de compilaciones. Solo Maggasukha aprueba o rechaza el grupo que espera (campo «grupo» = su id).
+ACCIONES = ACCIONES + ("aprobar-compilacion", "rechazar-compilacion")
+ACCIONES_LISTA = ("aprobar-compilacion", "rechazar-compilacion")
+TOPE_DIA_DEFECTO = 2             # compilaciones de prueba al día salvo «importante»
+RECORDAR_H_DEFECTO = 12          # horas entre una pregunta y su recordatorio
+MAX_CAMBIOS = 40
+MAX_CAMBIO_LARGO = 160
+MAX_HISTORIAL = 30
 ESCENARIOS_BANCO = ("ble-video-2min", "corte-ip-vuelve", "tableta-llama", "mudo-camara")       # BAN1115D: fases 2 y 3 (banco_llamadas_logica.ESCENARIOS)       # fase 1: solo c2 y c3 (el resto de escenarios del contrato llega en las fases 2 y 3)
 REP_BANCO_MAX = 10
 PLATAFORMAS = ("mac", "windows", "linux", "android", "tablet", "telefono")
@@ -133,6 +141,32 @@ def validar_peticion(crudo, nombre_archivo=None, ahora=None):
         p["esc"], p["rep"] = crudo["esc"], rp
     elif crudo.get("esc") is not None or crudo.get("rep") is not None:
         return None, "«esc» y «rep» solo valen para banco-serie"
+    # CB1212: campos opcionales de la lista de compilaciones (las peticiones viejas no los traen y valen igual)
+    if crudo.get("origen") is not None:
+        if accion != "compilar" or not isinstance(crudo["origen"], str):
+            return None, "«origen» es un texto y solo vale para compilar"
+        p["origen"] = _CONTROL.sub(" ", crudo["origen"]).strip()[:60] or None
+    if crudo.get("cambios") is not None:
+        cam = crudo["cambios"]
+        if accion != "compilar" or not isinstance(cam, list) or not all(isinstance(x, str) for x in cam) or len(cam) > MAX_CAMBIOS:
+            return None, "«cambios» es una lista de textos (hasta %d) y solo vale para compilar" % MAX_CAMBIOS
+        p["cambios"] = _limpiar_cambios(cam)
+    if crudo.get("importante") is not None:
+        if accion != "compilar" or not isinstance(crudo["importante"], bool):
+            return None, "«importante» es verdadero o falso y solo vale para compilar"
+        p["importante"] = crudo["importante"]
+    if crudo.get("aprobada_por_dueno") is not None:
+        if accion != "compilar" and accion not in ACCIONES_LISTA:
+            return None, "«aprobada_por_dueno» solo vale para compilar y para aprobar o rechazar la lista"
+        if not isinstance(crudo["aprobada_por_dueno"], bool):
+            return None, "«aprobada_por_dueno» debe ser verdadero o falso"
+        p["aprobada_por_dueno"] = crudo["aprobada_por_dueno"]
+    if accion in ACCIONES_LISTA and p.get("aprobada_por_dueno") is not True:
+        return None, "solo Maggasukha aprueba o rechaza una compilación (falta «aprobada_por_dueno»)"
+    if crudo.get("grupo") is not None:
+        if accion not in ACCIONES_LISTA or not isinstance(crudo["grupo"], str) or not _ID.match(crudo["grupo"]):
+            return None, "«grupo» no válido (id del grupo; solo vale para aprobar o rechazar la lista)"
+        p["grupo"] = crudo["grupo"]
     nota = crudo.get("nota")
     if nota is not None:
         if not isinstance(nota, str):
@@ -154,7 +188,10 @@ def validar_peticion(crudo, nombre_archivo=None, ahora=None):
 
 def estado_vacio():
     return {"formato": 1, "t": None, "cada_s": CADA_S, "pasada": 0, "pausado": False, "pausa_motivo": None,
-            "en_curso": None, "esperando": None, "ultimas": [], "peticiones": [], "avisos": []}
+            "en_curso": None, "esperando": None, "ultimas": [], "peticiones": [], "avisos": [],
+            # CB1212: la lista de compilaciones (grupo abierto, lo lanzado hoy y lo que lee la interfaz)
+            "grupo_compilaciones": None, "compilaciones_lanzadas": [], "ultimo_grupo": None,
+            "lista_compilaciones": vista_lista(None, [], 0, TOPE_DIA_DEFECTO)}
 
 
 def normalizar_estado(d):
@@ -178,6 +215,15 @@ def normalizar_estado(d):
             e[k] = [x for x in d[k] if isinstance(x, dict)][:tope]
     if isinstance(d.get("avisos"), list):
         e["avisos"] = [str(x)[:200] for x in d["avisos"]][:6]
+    g = d.get("grupo_compilaciones")
+    if isinstance(g, dict) and isinstance(g.get("id"), str) and g.get("estado") in ("esperando-aprobacion", "aprobada"):
+        e["grupo_compilaciones"] = g
+    if isinstance(d.get("compilaciones_lanzadas"), list):
+        e["compilaciones_lanzadas"] = [x for x in d["compilaciones_lanzadas"] if isinstance(x, str) and de_iso(x) is not None][-MAX_HISTORIAL:]
+    if isinstance(d.get("ultimo_grupo"), dict):
+        e["ultimo_grupo"] = d["ultimo_grupo"]
+    if isinstance(d.get("lista_compilaciones"), dict):
+        e["lista_compilaciones"] = d["lista_compilaciones"]
     return e
 
 
@@ -447,3 +493,139 @@ def texto_arreglo(p, version, comprobacion, resumen_banco):
     partes.append("Evidencia de los aparatos:\n%s" % resumen_banco)
     partes.append("Responde en este chat con el arreglo propuesto; no se lanza ninguna compilación sola.")
     return "\n".join(partes)
+
+
+# ── CB1212 · la lista de compilaciones: nada de prueba sale de las apps sin el sí de Maggasukha ────────────────────
+# Todo PURO. `director_pruebas.py` guarda el grupo en su estado y pone el reloj, el aviso y el disco.
+
+def _limpiar_cambios(cambios):
+    """Textos de una sola línea, sin vacíos ni repetidos, cada uno de ≤ 160."""
+    fuera = []
+    for c in cambios or []:
+        t = " ".join(_CONTROL.sub(" ", str(c)).split())
+        if len(t) > MAX_CAMBIO_LARGO:
+            t = t[:MAX_CAMBIO_LARGO - 1].rstrip() + "…"
+        if t and t not in fuera:
+            fuera.append(t)
+    return fuera
+
+
+def config_pruebas(crudo):
+    """Lo leído de config/lanzamientos.json → {tope_dia, recordar_h} con valores seguros si falta o es raro."""
+    bloque = crudo.get("pruebas") if isinstance(crudo, dict) else None
+    bloque = bloque if isinstance(bloque, dict) else {}
+    tope = _entero(bloque.get("tope_dia"), 1, 50)
+    horas = bloque.get("recordar_h")
+    ok_h = isinstance(horas, (int, float)) and not isinstance(horas, bool) and 0 < horas <= 24 * 14
+    return {"tope_dia": tope or TOPE_DIA_DEFECTO, "recordar_h": float(horas) if ok_h else float(RECORDAR_H_DEFECTO)}
+
+
+def sumar_al_grupo(grupo, peticion, ahora):
+    """PURA. Suma una petición `compilar` sin aprobar al grupo abierto (o abre uno). Devuelve un grupo NUEVO.
+    Si el grupo ya está aprobado «para mañana», la suma entra en él: esa compilación sale de la cabeza de main igualmente.
+    Acumula los cambios sin repetir (máx. 40), cuenta peticiones, guarda el commit más reciente pedido e `importante` (OR)."""
+    g = dict(grupo) if isinstance(grupo, dict) and grupo.get("estado") in ("esperando-aprobacion", "aprobada") else {
+        "id": "grupo-%d" % int(ahora), "estado": "esperando-aprobacion", "n_peticiones": 0, "cambios": [], "commit": None,
+        "abierto_en": a_iso(ahora), "preguntado_en": None, "preguntado_importante": False, "importante": False, "origenes": []}
+    cambios = list(peticion.get("cambios") or [])
+    if not cambios and peticion.get("nota"):
+        cambios = [peticion["nota"]]
+    g["cambios"] = _limpiar_cambios(list(g.get("cambios") or []) + cambios)[:MAX_CAMBIOS]
+    g["n_peticiones"] = int(g.get("n_peticiones") or 0) + 1
+    if peticion.get("sha"):
+        g["commit"] = peticion["sha"]
+    g["importante"] = bool(g.get("importante")) or bool(peticion.get("importante"))
+    origen = peticion.get("origen") or peticion.get("quien")
+    origenes = list(g.get("origenes") or [])
+    if origen and origen not in origenes:
+        origenes.append(origen)
+    g["origenes"] = origenes[-8:]
+    return g
+
+
+def toca_preguntar(grupo, ahora, recordar_h=RECORDAR_H_DEFECTO):
+    """PURA. ¿Toca preguntar a Maggasukha? Al abrir el grupo; luego como mucho cada `recordar_h` horas;
+    y si el grupo pasa a importante, una vez más en el acto."""
+    if not isinstance(grupo, dict) or grupo.get("estado") != "esperando-aprobacion":
+        return False
+    previa = de_iso(grupo.get("preguntado_en"))
+    if previa is None:
+        return True
+    if grupo.get("importante") and not grupo.get("preguntado_importante"):
+        return True
+    return ahora - previa >= recordar_h * 3600
+
+
+def marcar_preguntado(grupo, ahora):
+    """PURA. Anota que se acaba de preguntar (y si se preguntó ya como importante)."""
+    g = dict(grupo)
+    g["preguntado_en"] = a_iso(ahora)
+    g["preguntado_importante"] = bool(g.get("importante"))
+    return g
+
+
+def decidir_grupo(grupo, decision, ahora):
+    """PURA. decision ∈ aprobar|rechazar → grupo NUEVO con estado «aprobada» o «rechazada» (y `decidido_en`).
+    Aprobar un grupo ya aprobado lo deja igual; rechazar uno aprobado «para mañana» lo cancela."""
+    if decision not in ("aprobar", "rechazar"):
+        raise ValueError("decisión no válida: %r" % (decision,))
+    if not isinstance(grupo, dict):
+        raise ValueError("no hay grupo")
+    g = dict(grupo)
+    if decision == "aprobar":
+        if g.get("estado") != "aprobada":
+            g["estado"], g["decidido_en"] = "aprobada", a_iso(ahora)
+    else:
+        g["estado"], g["decidido_en"] = "rechazada", a_iso(ahora)
+    return g
+
+
+def lanzadas_hoy(historial, ahora):
+    """PURA. Cuántas compilaciones de prueba salieron hoy (día UTC de `ahora`)."""
+    dia = a_iso(ahora)[:10]
+    return sum(1 for x in historial or [] if isinstance(x, str) and x[:10] == dia)
+
+
+def cabe_hoy(historial, ahora, tope_dia=TOPE_DIA_DEFECTO, importante=False):
+    """PURA. ¿Cabe otra compilación de prueba hoy? `importante` se salta el tope."""
+    if importante:
+        return True
+    return lanzadas_hoy(historial, ahora) < tope_dia
+
+
+def anotar_lanzada(historial, ahora):
+    """PURA. Historial con la compilación de ahora (sin pasar de 30 anotaciones)."""
+    return (list(historial or []) + [a_iso(ahora)])[-MAX_HISTORIAL:]
+
+
+def vista_lista(grupo, historial, ahora, tope_dia, ultimo=None):
+    """PURA. Lo que lee la interfaz (`lista_compilaciones` en pruebas-director-estado.json)."""
+    hoy = {"lanzadas": lanzadas_hoy(historial, ahora), "tope": tope_dia}
+    if not isinstance(grupo, dict):
+        return {"id": None, "estado": "sin-grupo", "n_peticiones": 0, "cambios": [], "commit": None, "abierto_en": None,
+                "preguntado_en": None, "importante": False, "hoy": hoy, "para_manana": False, "origenes": [], "ultimo": ultimo}
+    return {"id": grupo.get("id"), "estado": grupo.get("estado"), "n_peticiones": int(grupo.get("n_peticiones") or 0),
+            "cambios": list(grupo.get("cambios") or []), "commit": grupo.get("commit"), "abierto_en": grupo.get("abierto_en"),
+            "preguntado_en": grupo.get("preguntado_en"), "importante": bool(grupo.get("importante")), "hoy": hoy,
+            "para_manana": bool(grupo.get("para_manana")), "origenes": list(grupo.get("origenes") or []), "ultimo": ultimo}
+
+
+def texto_pregunta(grupo):
+    """PURA. El aviso al canal Principal: en llano, con el cómo aprobar."""
+    cambios = list(grupo.get("cambios") or [])
+    n = len(cambios) or int(grupo.get("n_peticiones") or 1)
+    cuales = "; ".join(cambios[:5]) + (" y %d más" % (len(cambios) - 5) if len(cambios) > 5 else "") if cambios else "sin detalle"
+    return ("Hay %d %s que solo %s a las apps con una compilación de prueba: %s. ¿Apruebas compilarla? "
+            "Puedes aprobarla en MetaGenesis › Publicación o respondiendo aquí."
+            % (n, "cambio" if n == 1 else "cambios", "llega" if n == 1 else "llegan", cuales))
+
+
+def cierre_de_grupo(grupo, resultado, ahora):
+    """PURA. Lo que queda anotado de un grupo cerrado («aprobada», «rechazada» o «cubierta»)."""
+    return {"id": grupo.get("id"), "resultado": resultado, "t": a_iso(ahora), "n_peticiones": int(grupo.get("n_peticiones") or 0),
+            "cambios": list(grupo.get("cambios") or [])[:12]}
+
+
+def nota_de_grupo(grupo):
+    """PURA. Nota humana (≤ 500) para la compilación aprobada: los cambios del grupo, uno por línea."""
+    return "\n".join(grupo.get("cambios") or [])[:NOTA_MAX] or None

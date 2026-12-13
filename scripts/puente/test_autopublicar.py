@@ -29,6 +29,7 @@ class Falso(object):
                            ancestro=True, push_rc=0), **o)
         self.pushes, self.avisos = [], []
         self.colas = {}
+        self.filas_capas, self.peticiones_compilar, self.avisos_capas = [], [], []
         if self.version_servida_valor is not None:
             self.version_servida = lambda: self.version_servida_valor
 
@@ -104,6 +105,16 @@ class Falso(object):
 
     def avisar(self, texto, tipo="informe"):
         self.avisos.append(texto)
+
+    # (capas) lo que toca disco/canal en la publicación: aquí solo se anota, nada real
+    def registrar_capas(self, sha, filas):
+        self.filas_capas.extend(dict(f, sha=sha) for f in filas)
+
+    def pedir_compilacion(self, sha, cambios):
+        self.peticiones_compilar.append({"sha": sha, "cambios": list(cambios)})
+
+    def avisar_capas(self, texto):
+        self.avisos_capas.append(texto)
 
 
 def run(estado, conclusion="success"):

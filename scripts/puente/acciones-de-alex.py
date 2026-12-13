@@ -553,8 +553,82 @@ def _cuentas_google(dir_cuentas=None, sondear=False):
     return salida
 
 
+# ── CB1212 · compilaciones de prueba que esperan el sí de Maggasukha ─────────────────────────────────────────────
+def _carpeta_produccion():
+    return os.environ.get("STARSEED_PRODUCCION_DIR") or os.path.expanduser("~/.starseed/produccion")
+
+
+def leer_compilaciones(carpeta=None):
+    """`lista_compilaciones` del estado del director de pruebas, o None. Una prueba automática no lee la carpeta real."""
+    if carpeta is None:
+        try:
+            if __import__("sin_red_en_pruebas").en_pruebas():
+                return None
+        except Exception:
+            pass
+    try:
+        with open(os.path.join(carpeta or _carpeta_produccion(), "pruebas-director-estado.json"), encoding="utf-8") as f:
+            vista = (json.load(f) or {}).get("lista_compilaciones")
+        return vista if isinstance(vista, dict) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def accion_compilacion(vista):
+    """PURA. La acción aprobable de un grupo de compilaciones que espera el sí de Maggasukha (o None)."""
+    if not isinstance(vista, dict) or vista.get("estado") != "esperando-aprobacion" or not vista.get("id"):
+        return None
+    gid = str(vista["id"])
+    cambios = [str(c) for c in (vista.get("cambios") or [])]
+    n = len(cambios) or int(vista.get("n_peticiones") or 1)
+    hoy = vista.get("hoy") or {}
+    importante = bool(vista.get("importante"))
+    return {
+        "id": "compilacion-%s" % gid,
+        "categoria": "compilacion",
+        "grupo_id": gid,
+        "aprobable": True,
+        "rechazable": True,
+        "titulo": "Compilar una versión de prueba de las apps (%d cambio%s en la lista)" % (n, "" if n == 1 else "s"),
+        "por_que": ("Estos cambios solo llegan a las apps con una compilación de prueba: %s. Hoy van %s de %s compilaciones."
+                    % ("; ".join(cambios[:5]) or "sin detalle", hoy.get("lanzadas", 0), hoy.get("tope", 2))),
+        "urgencia": "alta" if importante else "media",
+        "como_hacerlo": ("Pulsa «Aprobar» para compilar UNA versión de prueba con el último commit de la lista, o «Rechazar» "
+                         "para cerrar la lista sin compilar."),
+        "comando": PREFIJO + "python3 scripts/puente/acciones-de-alex.py --aprobar compilacion-%s" % gid,
+        "comando_rechazar": PREFIJO + "python3 scripts/puente/acciones-de-alex.py --rechazar compilacion-%s" % gid,
+        "enlace": "",
+        "por_que_no_lo_hago_yo": "ninguna compilación de prueba sale sin la aprobación de Maggasukha",
+        "detalle": "Grupo %s · %s petición(es) · commit %s" % (gid, vista.get("n_peticiones"), str(vista.get("commit") or "cabeza de main")[:10]),
+        "variable": None,
+    }
+
+
+def es_id_de_compilacion(id_accion):
+    return str(id_accion or "").startswith("compilacion-")
+
+
+def resolver_compilacion(id_accion, aprobada, por="Maggasukha (MetaGenesis)", carpeta=None, ahora=None):
+    """Aprobar o rechazar un grupo de compilaciones = escribir la orden para el director de pruebas (la atiende en su pasada)."""
+    import time as _t
+    gid = str(id_accion)[len("compilacion-"):]
+    if not gid:
+        return {"ok": False, "error": "Falta el identificador del grupo"}
+    ruta = os.path.dirname(os.path.abspath(__file__))
+    if ruta not in sys.path:
+        sys.path.insert(0, ruta)
+    import director_pruebas as _dp
+    try:
+        pid = _dp.escribir_peticion(carpeta or _carpeta_produccion(), "aprobar-compilacion" if aprobada else "rechazar-compilacion",
+                                    "alex", ahora if ahora is not None else _t.time(), grupo=gid, aprobada_por_dueno=True)
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "id": id_accion, "grupo": gid, "peticion": pid, "estado": "aprobada" if aprobada else "rechazada",
+            "por": por, "nota": "el director de pruebas la atiende en su próxima pasada (cada minuto)"}
+
+
 def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1_tiene_token=None, ahora=None,
-                       cuentas_google=None, retiradas=None, uso=None):
+                       cuentas_google=None, retiradas=None, uso=None, compilaciones=None):
     """Función PURA: la lista de acciones, ordenada por urgencia. Sin red, sin disco.
 
     `a1_tiene_token` llega ya medido (True/False/None): aquí no se sale a la red. Con None
@@ -562,6 +636,7 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
 
     `ahora` es opcional y solo se usa en pruebas para simular el tiempo actual.
     `cuentas_google` es opcional (`{alias: {correo, error_renovacion}}`); con None no toca disco.
+    `compilaciones` (CB1212) es la `lista_compilaciones` del director de pruebas: si hay un grupo esperando, sale como acción aprobable.
     """
     catalogo = catalogo if catalogo is not None else _pas.CATALOGO
     acciones = []
@@ -576,6 +651,10 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
     sin_canal = accion_sin_canal(entorno) if entorno is not None else None
     if sin_canal:
         acciones.append(sin_canal)
+
+    compilacion = accion_compilacion(compilaciones)
+    if compilacion:
+        acciones.append(compilacion)
 
     # codex-cuenta: no depende del entorno, es un estado global de la máquina
     codex_cuenta = accion_codex_cuenta(ahora)
@@ -1256,7 +1335,7 @@ def _resolver_higgsfield(id_accion, aprobada, por="Maggasukha (MetaGenesis)", mo
         vivas = registrar_pedido_diario(
             construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(),
                                a1_tiene_token=a1_tiene_clave(), cuentas_google=_cuentas_google(),
-                               retiradas=leer_retiradas(), uso=uso_por_pasarela()))
+                               retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones()))
         guardar_lista(vivas)
         quedan = len(vivas)
     return {
@@ -1277,7 +1356,9 @@ def es_id_de_recarga(id_accion):
     return texto.startswith("pasarela-") and texto.endswith("-recarga")
 
 
-def aprobar_accion(id_accion, por="Alex (MetaGenesis)", base_hf=None, regenerar=True, medir=None):
+def aprobar_accion(id_accion, por="Alex (MetaGenesis)", base_hf=None, regenerar=True, medir=None, carpeta_produccion=None):
+    if es_id_de_compilacion(id_accion):
+        return resolver_compilacion(id_accion, True, por=por, carpeta=carpeta_produccion)
     if str(id_accion or "").startswith("higgsfield-"):
         return _resolver_higgsfield(id_accion, True, por=por, base_hf=base_hf, regenerar=regenerar)
     if es_id_de_recarga(id_accion):
@@ -1290,7 +1371,9 @@ def aprobar_accion(id_accion, por="Alex (MetaGenesis)", base_hf=None, regenerar=
 
 
 def rechazar_accion(id_accion, por="Alex (MetaGenesis)", motivo="Rechazada por Alex desde MetaGenesis", base_hf=None, regenerar=True,
-                    ruta_retiradas=None):
+                    ruta_retiradas=None, carpeta_produccion=None):
+    if es_id_de_compilacion(id_accion):
+        return resolver_compilacion(id_accion, False, por=por, carpeta=carpeta_produccion)
     if str(id_accion or "").startswith("higgsfield-"):
         return _resolver_higgsfield(id_accion, False, por=por, motivo=motivo, base_hf=base_hf, regenerar=regenerar)
     if es_id_de_recarga(id_accion):
@@ -1302,7 +1385,7 @@ def rechazar_accion(id_accion, por="Alex (MetaGenesis)", motivo="Rechazada por A
         if regenerar:
             vivas = registrar_pedido_diario(
                 construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(), a1_tiene_token=a1_tiene_clave(),
-                                   cuentas_google=_cuentas_google(), retiradas=leer_retiradas(), uso=uso_por_pasarela()))
+                                   cuentas_google=_cuentas_google(), retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones()))
             guardar_lista(vivas)
             quedan = len(vivas)
         return {"ok": True, "id": id_accion, "estado": "retirada", "por": por, "cuando": anotada["cuando"], "quedan": quedan}
@@ -1335,7 +1418,7 @@ def main():
     acciones = registrar_pedido_diario(
         construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(),
                            a1_tiene_token=a1_tiene_clave(), cuentas_google=_cuentas_google(),
-                           retiradas=leer_retiradas(), uso=uso_por_pasarela()))
+                           retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones()))
     acciones = _final(acciones)
     datos = {"generado": __import__("time").strftime("%Y-%m-%d %H:%M"), "acciones": acciones}
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)

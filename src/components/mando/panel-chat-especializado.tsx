@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw, Send, ShieldAlert, Sparkles, Reply } from "lucide-react";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
 import { nombreDeCanal } from "@/lib/mando/canales-nombres";
 import type { AdjuntoRicoCanal, ContextoEntregaCanal, EstadoNodoSincronia, PermisosCapaCanal } from "@/lib/mando/mensajes-ricos-canal";
 import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
+import { ArchivosCanal } from "@/components/mando/archivos-canal";
 import { BarraHerramientasDisenoAbierto } from "@/components/metagenesis/barra-herramientas-diseno-abierto";
 import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
 import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
@@ -80,6 +81,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
     const [texto, setTexto] = useState("");
     const [enviando, setEnviando] = useState(false);
     const [aviso, setAviso] = useState<string | null>(null);
+    const cuadroMensaje = useRef<HTMLTextAreaElement>(null);
     const [respuestaA, setRespuestaA] = useState<{ mensaje_id: string; archivo: string; version: string } | null>(null);
 
     const cargar = useCallback(async () => {
@@ -146,6 +148,11 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
         } finally {
             setEnviando(false);
         }
+    };
+
+    const pedirCambio = (plantilla: string) => {
+        setTexto(plantilla);
+        cuadroMensaje.current?.focus();
     };
 
     const perfil = datos?.perfil;
@@ -400,8 +407,11 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                 </div>
             )}
 
+            <ArchivosCanal canal={canal} onPedirCambio={pedirCambio} />
+
             <form onSubmit={(e) => void enviar(e)} className="flex flex-col gap-2 sm:flex-row">
                 <textarea
+                    ref={cuadroMensaje}
                     value={texto}
                     onChange={(e) => setTexto(e.target.value)}
                     rows={2}

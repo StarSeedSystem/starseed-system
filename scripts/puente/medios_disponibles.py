@@ -13,7 +13,7 @@ ya usadas… (que no sea Oracle)». Sondea, sin inventar y sin imprimir jamás u
                 gratuito exige PRO (402 medido el 2026-09-20)
   · gcloud    — Google Cloud: gcloud instalado y autenticado, proyecto, servicios de Cloud Run
                 (180.000 vCPU·s/mes gratis) y Cloud Shell (60 h/semana) como medio de tanda
-  · colab     — Google Colab / Kaggle: sin API; medio por abrir con un cuaderno lanzador
+  · colab     — Google Colab: medio de PROCESO bajo demanda (trabajos sueltos por el MCP oficial; `medio_colab.py`)
   · cloudroom — Cloudroom (2026-10-24, CRM1024D/I): agentes de código en hilos de su nube (100 cada
                 30 días en el plan gratis); sonda de `medio_cloudroom` (status, cloud status, thread count)
   · agy       — Antigravity CLI (`~/.local/bin/agy` con sesión de Google de Alex): escritores
@@ -334,6 +334,18 @@ def sondear_cloudroom(sondear=None) -> dict:
         motivo = type(e).__name__
     return medio("cloudroom", "Cloudroom", "no_disponible", "100 agentes en la nube / 30 días (plan gratis)",
                  "no pude sondearlo (%s)" % motivo, "comprueba scripts/puente/medio_cloudroom.py")
+
+
+def medio_colab_estado(leer=None, ahora=None) -> dict:
+    """Colab como medio de proceso bajo demanda (2026-12-12): lo mide `medio_colab.estado_medio`.
+    Sin sesión de Google devuelve `requiere_alex` con el comando exacto; nunca imprime la credencial."""
+    try:
+        import medio_colab
+        d = medio_colab.estado_medio(leer=leer, ahora=ahora)
+        return medio(d["id"], d["nombre"], d["estado"], d.get("capacidad", ""), d.get("detalle", ""), d.get("siguiente_paso", ""))
+    except Exception as e:  # noqa: BLE001
+        return medio("colab", "Google Colab", "no_disponible", "", "no pude medirlo (%s)" % type(e).__name__,
+                     "comprueba scripts/puente/medio_colab.py")
 
 
 def clasificar_gcloud(instalado: bool, cuentas: list[str], proyecto: str, servicios: list[dict]) -> dict:
@@ -724,7 +736,7 @@ def sondear() -> dict:
     except Exception:
         servicios = []
     medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, (proyecto or "").strip(), servicios))
-    medios.append(medio("colab", "Google Colab / Kaggle", "requiere_alex", "Colab: 2 vCPU · 12 GB · sesiones ≤12 h · Kaggle: 4 vCPU · 30 GB · 30 h/semana", "sin API: hace falta un cuaderno lanzador que clone el repo y corra el orquestador con las claves pegadas en la sesión", "medio por diseñar (cola futura): deploy/colab/enjambre.ipynb"))
+    medios.append(medio_colab_estado())
     ruta_oracle = os.environ.get("ORACLE_JSON") or RUTA_ORACLE_JSON
     try:
         with open(os.path.expanduser(ruta_oracle), encoding="utf-8") as f:

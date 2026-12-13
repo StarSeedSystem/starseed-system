@@ -20,6 +20,7 @@ import { CAPAS_ORDEN, NOMBRE_CAPA, type CapaActualizacion } from "@/lib/actualiz
 import { evaluarHumo } from "@/lib/actualizaciones/planificador";
 import type { TipoEntidad } from "@/lib/actualizaciones/politica";
 import { NATIVE_VERSION, OS_VERSION } from "@/lib/version/os-release";
+import { LineaVersionesCapas } from "@/components/mando/linea-versiones-capas";
 import { BloqueSistema } from "./bloque-sistema";
 import { TablaNeuronas } from "./tabla-neuronas";
 import { useEstadoActualizaciones } from "./use-estado-actualizaciones";
@@ -87,6 +88,7 @@ export function ActualizacionesMetaGenesis() {
 
   return (
     <div className="space-y-3" data-testid="actualizaciones-metagenesis">
+      <LineaVersionesCapas />
       <section aria-label="StarSeed OS por capa" className="space-y-2 rounded-2xl border border-white/10 bg-black/30 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <h4 className="text-[13px] font-semibold text-white/90">StarSeed OS · versión {OS_VERSION}</h4>

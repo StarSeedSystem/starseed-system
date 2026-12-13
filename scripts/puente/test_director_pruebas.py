@@ -185,6 +185,14 @@ class Base(unittest.TestCase):
         self._tmp.cleanup()
 
     def pedir(self, accion, quien="alex", **campos):
+        """Las pruebas de siempre modelan al DUEÑO pidiendo (el botón de Genesis): CB1212 — sin la marca del dueño una
+        `compilar` ya no se lanza, va a la lista. Para eso está `pedir_sin_aprobar`."""
+        if accion == "compilar":
+            campos.setdefault("aprobada_por_dueno", True)
+        self.m.t += 1
+        return DP.escribir_peticion(self.tmp, accion, quien, self.m.t, **campos)
+
+    def pedir_sin_aprobar(self, accion="compilar", quien="director", **campos):
         self.m.t += 1
         return DP.escribir_peticion(self.tmp, accion, quien, self.m.t, **campos)
 

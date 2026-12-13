@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Qué entra —y qué NO— en la lista de acciones que solo puede hacer Maggasukha."""
 import importlib.util
+import json
 import os
 import unittest
 
@@ -295,6 +296,64 @@ class FichajeSePideUnaVezAlDia(unittest.TestCase):
         self.assertEqual([], A.registrar_pedido_diario([], ahora=self.DIA, ruta=ruta))
         with open(ruta, encoding="utf-8") as f:
             self.assertEqual({}, __import__("json").load(f))
+
+
+class CompilacionesDeLaLista(unittest.TestCase):
+    """CB1212: las compilaciones de prueba que esperan a Maggasukha salen como acción aprobable y su sí o no escribe la orden."""
+    VISTA = {"id": "grupo-1794450000", "estado": "esperando-aprobacion", "n_peticiones": 3,
+             "cambios": ["la bienvenida", "el icono"], "commit": "a" * 40, "abierto_en": "2026-12-12T20:00:00Z",
+             "preguntado_en": "2026-12-12T20:00:05Z", "importante": False, "hoy": {"lanzadas": 1, "tope": 2}}
+
+    def test_un_grupo_esperando_sale_como_accion_aprobable_y_rechazable(self):
+        [a] = A.construir_acciones([], TODOS, CATALOGO, compilaciones=self.VISTA)
+        self.assertEqual(a["id"], "compilacion-grupo-1794450000")
+        self.assertTrue(a["aprobable"] and a["rechazable"])
+        self.assertEqual(a["urgencia"], "media")
+        self.assertIn("la bienvenida; el icono", a["por_que"])
+        self.assertIn("1 de 2", a["por_que"])
+        imp = A.construir_acciones([], TODOS, CATALOGO, compilaciones=dict(self.VISTA, importante=True))
+        self.assertEqual(imp[0]["urgencia"], "alta")
+
+    def test_sin_grupo_o_ya_aprobado_no_hay_accion(self):
+        for vista in (None, {}, dict(self.VISTA, estado="sin-grupo", id=None), dict(self.VISTA, estado="aprobada")):
+            self.assertEqual([], A.construir_acciones([], TODOS, CATALOGO, compilaciones=vista), vista)
+        self.assertEqual([], A.construir_acciones([], TODOS, CATALOGO))
+
+    def _ordenes(self, carpeta):
+        d = os.path.join(carpeta, "pruebas-peticiones")
+        return [json.load(open(os.path.join(d, n), encoding="utf-8")) for n in sorted(os.listdir(d)) if n.endswith(".json")]
+
+    def test_aprobar_escribe_la_orden_con_la_marca_del_dueno(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            r = A.aprobar_accion("compilacion-grupo-1794450000", carpeta_produccion=tmp)
+            self.assertTrue(r["ok"])
+            [orden] = self._ordenes(tmp)
+        self.assertEqual((orden["accion"], orden["grupo"], orden["aprobada_por_dueno"]), ("aprobar-compilacion", "grupo-1794450000", True))
+        self.assertEqual(r["peticion"], orden["id"])
+
+    def test_rechazar_escribe_la_orden_de_rechazo(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            r = A.rechazar_accion("compilacion-grupo-1794450000", carpeta_produccion=tmp)
+            self.assertTrue(r["ok"])
+            [orden] = self._ordenes(tmp)
+        self.assertEqual((orden["accion"], orden["grupo"], orden["aprobada_por_dueno"]), ("rechazar-compilacion", "grupo-1794450000", True))
+
+    def test_un_id_raro_no_escribe_nada(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(A.aprobar_accion("compilacion-", carpeta_produccion=tmp)["ok"])
+            self.assertFalse(A.aprobar_accion("compilacion-../x", carpeta_produccion=tmp)["ok"])
+            self.assertFalse(os.path.exists(os.path.join(tmp, "pruebas-peticiones")))
+
+    def test_leer_compilaciones_de_la_carpeta_dada(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(A.leer_compilaciones(tmp))
+            json.dump({"lista_compilaciones": self.VISTA}, open(os.path.join(tmp, "pruebas-director-estado.json"), "w"))
+            self.assertEqual(A.leer_compilaciones(tmp)["id"], "grupo-1794450000")
+        self.assertIsNone(A.leer_compilaciones())          # una prueba automática no lee la carpeta real
 
 
 if __name__ == "__main__":

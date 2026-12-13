@@ -239,6 +239,7 @@ def _h_nube(a, quien, motivo):
 
 
 def _h_compilar(a, quien, motivo):
+    """CB1212: ya NO compila. Deja la petición en la lista de compilaciones (sin `aprobada_por_dueno`); la aprueba Maggasukha."""
     import director_pruebas as P
     import director_pruebas_logica as L
     pid = "mcp-%d" % int(time.time())
@@ -246,11 +247,11 @@ def _h_compilar(a, quien, motivo):
     peticion, error = L.validar_peticion({
         "formato": 1, "id": pid, "accion": "compilar",
         "quien": quien if quien in L.QUIENES_CONOCIDOS else "director",
-        "sha": a["sha"], "nota": nota})
+        "sha": a["sha"], "nota": nota, "origen": str(quien or "director")[:60]})
     if error:
         raise ValueError(error)
     _escribir(Path(P.carpeta()) / P.PETICIONES / (pid + ".json"), peticion)
-    return "compilación de prueba pedida: %s" % pid
+    return "queda en la lista de compilaciones; la aprueba Maggasukha (petición %s)" % pid
 
 
 def _h_escalar(a, quien, motivo):

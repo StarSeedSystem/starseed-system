@@ -91,6 +91,25 @@ class Totales(unittest.TestCase):
         self.assertEqual(C.resumir(conts)["agentes_tope"], 0)
 
 
+class ColabEsProcesoSueltoNoTrabajadorPermanente(unittest.TestCase):
+    """2026-12-12: el plan gratis de Colab prohíbe SSH, túneles y workers: 0 agentes, trabajos sueltos."""
+
+    def test_catalogo_dice_la_realidad(self):
+        cat = C.CATALOGO["colab"]
+        self.assertEqual(cat["agentes_por_job"], 0)
+        self.assertEqual(cat["jobs_simultaneos"], 0)
+        self.assertEqual(cat["horas_job"], 12)
+        self.assertIn("medio_colab.py trabajo", cat["lanza"])
+        self.assertTrue(cat["coste"].startswith("0"))
+
+    def test_usable_no_suma_agentes_ni_es_desplegable(self):
+        medio = {"id": "colab", "nombre": "Google Colab", "estado": "usable", "detalle": "plan free", "siguiente_paso": "x"}
+        c = C.contenedor(medio, C.CATALOGO["colab"], {})
+        self.assertEqual(c["agentes_libres"], 0)
+        self.assertFalse(c["desplegable"])
+        self.assertEqual(C.resumir([c])["agentes_tope"], 0)
+
+
 class LaMacNoEsUnContenedorDeNube(unittest.TestCase):
     def test_la_mac_y_claude_quedan_fuera(self):
         self.assertIn("mac", C.NO_SON_CONTENEDORES)

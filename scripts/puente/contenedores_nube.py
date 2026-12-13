@@ -100,16 +100,18 @@ CATALOGO = {
         "coste": "capa gratuita por peticiones; no está pensado para tandas largas",
         "lanza": "",
     },
+    # (2026-12-12) Colab NO es trabajador permanente (el plan gratis prohíbe SSH/túneles/workers): 0 agentes,
+    # trabajos sueltos de proceso por el MCP oficial. Por eso no suma al tope del enjambre ni es «desplegable».
     "colab": {
-        "servicio": "Google Colab / Kaggle",
-        "proveedor": "Google / Kaggle",
-        "vcpu": 4,
-        "ram_gb": 30,
+        "servicio": "Google Colab",
+        "proveedor": "Google",
+        "vcpu": 2,
+        "ram_gb": 12,
         "horas_job": 12,
         "jobs_simultaneos": 0,
         "agentes_por_job": 0,
-        "coste": "gratis, pero sin API: hace falta un cuaderno lanzador",
-        "lanza": "",
+        "coste": "0 (plan gratis; GPU no garantizada)",
+        "lanza": "python3 scripts/puente/medio_colab.py trabajo --archivo deploy/colab/modelo_local.py",
     },
     # (2026-10-26, CAP1026C) 3 agentes, no 1: el orquestador del A1 corre con 3 trabajadores desde el
     # 13-10 (`oracle_a1.py`, «el A1 pasa a 3 trabajadores»). Con 1, el medidor decía «1 de 1 libre» con

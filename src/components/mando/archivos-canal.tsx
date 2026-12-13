@@ -1,0 +1,407 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, ExternalLink, FileText, Folder, MessageSquarePlus } from "lucide-react";
+import {
+    ENLACE_BIBLIOTECA_CAPA,
+    raicesDe,
+    type IdCanalEspacio,
+    type MedioArchivo,
+    type RaizCanal,
+    type TipoArchivo,
+} from "@/lib/canales/espacio-canal";
+
+interface EntradaVista {
+    nombre: string;
+    ruta: string;
+    tipo: "carpeta" | "archivo";
+    clase?: TipoArchivo;
+    tamano?: number;
+    modificado?: string;
+    enlaceDrive?: string;
+}
+
+interface ArchivoVista {
+    ruta: string;
+    nombre: string;
+    clase: TipoArchivo;
+    tamano?: number;
+    modificado?: string;
+    binario?: boolean;
+    recortado?: boolean;
+    texto?: string;
+    enlaceDrive?: string;
+    medios: MedioArchivo[];
+}
+
+interface VersionVista {
+    sha: string;
+    corto: string;
+    autor: string;
+    fecha: string;
+    asunto: string;
+    enlace: string;
+}
+
+interface Props {
+    canal: IdCanalEspacio;
+    /** Recibe el texto que se pone en el cuadro de mensaje del canal («Cambia `ruta`: »). No envía nada. */
+    onPedirCambio: (texto: string) => void;
+}
+
+const ETIQUETA_TIPO: Record<TipoArchivo, string> = {
+    texto: "Texto", codigo: "Código", imagen: "Imagen", video: "Vídeo", audio: "Audio", "3d": "Modelo 3D", otro: "Archivo",
+};
+
+function tamanoLegible(n?: number): string {
+    if (n === undefined) return "";
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function fechaLegible(iso?: string): string {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+}
+
+async function pedir<T>(canal: string, ruta: string, ver: "lista" | "archivo" | "historial"): Promise<T> {
+    const resp = await fetch(
+        `/api/mando/canales/archivos?canal=${encodeURIComponent(canal)}&ruta=${encodeURIComponent(ruta)}&ver=${ver}`,
+        { cache: "no-store" },
+    );
+    const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!resp.ok || json.ok === false) throw new Error(json.error || "No se pudo leer. Prueba otra vez.");
+    return json as T;
+}
+
+export function ArchivosCanal({ canal, onPedirCambio }: Props) {
+    const raices = raicesDe(canal);
+    const [abierto, setAbierto] = useState(false);
+    const [raizId, setRaizId] = useState(raices[0]?.id ?? "");
+    const raiz: RaizCanal | undefined = raices.find((r) => r.id === raizId) ?? raices[0];
+    const [ruta, setRuta] = useState(raiz?.ruta ?? "");
+    const [entradas, setEntradas] = useState<EntradaVista[] | null>(null);
+    const [truncado, setTruncado] = useState(false);
+    const [mediosCarpeta, setMediosCarpeta] = useState<MedioArchivo[]>([]);
+    const [archivo, setArchivo] = useState<ArchivoVista | null>(null);
+    const [versiones, setVersiones] = useState<VersionVista[] | null>(null);
+    const [cargando, setCargando] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const ultima = useRef(0);
+
+    const cargarCarpeta = useCallback(async (destino: string) => {
+        const turno = ++ultima.current;
+        setCargando(true);
+        setError(null);
+        setArchivo(null);
+        setVersiones(null);
+        try {
+            const r = await pedir<{ entradas: EntradaVista[]; truncado: boolean; medios: MedioArchivo[] }>(canal, destino, "lista");
+            if (turno !== ultima.current) return;
+            setEntradas(r.entradas);
+            setTruncado(Boolean(r.truncado));
+            setMediosCarpeta(r.medios ?? []);
+            setRuta(destino);
+        } catch (e) {
+            if (turno !== ultima.current) return;
+            setEntradas(null);
+            setError(e instanceof Error ? e.message : "No se pudo leer la carpeta.");
+        } finally {
+            if (turno === ultima.current) setCargando(false);
+        }
+    }, [canal]);
+
+    const abrirArchivo = useCallback(async (destino: string) => {
+        const turno = ++ultima.current;
+        setCargando(true);
+        setError(null);
+        setVersiones(null);
+        try {
+            const [f, h] = await Promise.all([
+                pedir<ArchivoVista>(canal, destino, "archivo"),
+                pedir<{ versiones: VersionVista[] }>(canal, destino, "historial").catch(() => ({ versiones: [] as VersionVista[] })),
+            ]);
+            if (turno !== ultima.current) return;
+            setArchivo(f);
+            setVersiones(h.versiones ?? []);
+        } catch (e) {
+            if (turno !== ultima.current) return;
+            setError(e instanceof Error ? e.message : "No se pudo abrir el archivo.");
+        } finally {
+            if (turno === ultima.current) setCargando(false);
+        }
+    }, [canal]);
+
+    // Se lee solo al abrir la sección (y al cambiar de raíz): plegada no gasta nada.
+    useEffect(() => {
+        if (abierto && raiz) void cargarCarpeta(raiz.ruta);
+    }, [abierto, raiz, cargarCarpeta]);
+
+    if (!raiz) return null;
+
+    const cambiarRaiz = (id: string) => {
+        setRaizId(id);
+        const r = raices.find((x) => x.id === id);
+        if (r) setRuta(r.ruta);
+    };
+
+    const migas = ruta === raiz.ruta ? [] : ruta.slice(raiz.ruta.length + 1).split("/");
+    const rutaArchivo = archivo?.ruta;
+    const carpetaDelArchivo = rutaArchivo ? rutaArchivo.slice(0, rutaArchivo.lastIndexOf("/")) : null;
+    const medios = archivo ? archivo.medios : mediosCarpeta;
+    const carpetaBib = (carpetaDelArchivo ?? ruta).slice(raiz.ruta.length + 1);
+    const enlaceBiblioteca = carpetaBib ? `${ENLACE_BIBLIOTECA_CAPA}&ruta=${encodeURIComponent(carpetaBib)}` : ENLACE_BIBLIOTECA_CAPA;
+
+    return (
+        <section
+            data-testid={`archivos-canal-${canal}`}
+            aria-label="Carpetas y archivos del canal"
+            className="rounded-lg border border-white/10 bg-black/25"
+        >
+            <button
+                type="button"
+                onClick={() => setAbierto((v) => !v)}
+                aria-expanded={abierto}
+                className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs font-medium text-white/85 hover:bg-white/5"
+            >
+                {abierto ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden /> : <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />}
+                <Folder className="h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+                <span>Carpetas y archivos del canal</span>
+            </button>
+
+            {abierto ? (
+                <div className="flex flex-col gap-2 border-t border-white/10 p-3">
+                    {raices.length > 1 ? (
+                        <div role="tablist" aria-label="Carpetas del canal" className="flex flex-wrap gap-1.5">
+                            {raices.map((r) => (
+                                <button
+                                    key={r.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={r.id === raiz.id}
+                                    title={r.descripcion}
+                                    onClick={() => cambiarRaiz(r.id)}
+                                    className={`min-h-[40px] cursor-pointer rounded-full border px-3 py-1 text-[11px] ${
+                                        r.id === raiz.id
+                                            ? "border-violet-400/60 bg-violet-500/20 text-white"
+                                            : "border-white/15 text-white/70 hover:bg-white/10"
+                                    }`}
+                                >
+                                    {r.nombre}
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
+                    <p className="text-[11px] text-white/55">{raiz.descripcion}</p>
+
+                    <nav aria-label="Dónde estás" className="flex flex-wrap items-center gap-1 text-[11px] text-white/70">
+                        <button
+                            type="button"
+                            onClick={() => void cargarCarpeta(raiz.ruta)}
+                            className="min-h-[32px] cursor-pointer rounded px-1.5 underline-offset-2 hover:underline"
+                        >
+                            {raiz.nombre}
+                        </button>
+                        {migas.map((m, i) => {
+                            const destino = `${raiz.ruta}/${migas.slice(0, i + 1).join("/")}`;
+                            return (
+                                <span key={destino} className="flex items-center gap-1">
+                                    <span aria-hidden>/</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => void cargarCarpeta(destino)}
+                                        className="min-h-[32px] cursor-pointer rounded px-1.5 underline-offset-2 hover:underline"
+                                    >
+                                        {m}
+                                    </button>
+                                </span>
+                            );
+                        })}
+                        {archivo ? (
+                            <span className="flex items-center gap-1">
+                                <span aria-hidden>/</span>
+                                <span className="px-1.5 font-medium text-white">{archivo.nombre}</span>
+                            </span>
+                        ) : null}
+                    </nav>
+
+                    {cargando ? <p role="status" className="text-[11px] text-white/60">Leyendo…</p> : null}
+                    {error ? (
+                        <p role="alert" className="rounded border border-rose-400/30 bg-rose-500/10 px-2 py-1.5 text-[11px] text-rose-100">
+                            {error}
+                        </p>
+                    ) : null}
+
+                    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
+                        <div className="min-w-0">
+                            {archivo ? (
+                                <VistaArchivo archivo={archivo} />
+                            ) : entradas && entradas.length === 0 && !cargando && !error ? (
+                                <p className="text-[11px] text-white/55">Esta carpeta está vacía.</p>
+                            ) : entradas ? (
+                                <ul className="flex flex-col divide-y divide-white/5 rounded border border-white/10">
+                                    {entradas.map((e) => (
+                                        <li key={e.ruta}>
+                                            <button
+                                                type="button"
+                                                onClick={() => (e.tipo === "carpeta" ? void cargarCarpeta(e.ruta) : void abrirArchivo(e.ruta))}
+                                                className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left text-xs hover:bg-white/5"
+                                            >
+                                                {e.tipo === "carpeta" ? (
+                                                    <Folder className="h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+                                                ) : (
+                                                    <FileText className="h-4 w-4 shrink-0 text-sky-300" aria-hidden />
+                                                )}
+                                                <span className="min-w-0 flex-1 break-words">{e.nombre}</span>
+                                                <span className="shrink-0 text-[10px] text-white/45">
+                                                    {e.tipo === "archivo" ? tamanoLegible(e.tamano) : ""}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : null}
+                            {truncado && !archivo ? (
+                                <p className="mt-1 text-[11px] text-amber-200">Hay más de 500 elementos: solo se muestran los primeros 500.</p>
+                            ) : null}
+                            {archivo && carpetaDelArchivo ? (
+                                <button
+                                    type="button"
+                                    onClick={() => void cargarCarpeta(carpetaDelArchivo)}
+                                    className="mt-2 min-h-[40px] cursor-pointer text-[11px] text-violet-200 underline-offset-2 hover:underline"
+                                >
+                                    Volver a la carpeta
+                                </button>
+                            ) : null}
+                        </div>
+
+                        <aside className="flex min-w-0 flex-col gap-3 text-[11px]">
+                            <div>
+                                <h4 className="mb-1 font-semibold text-white/85">Dónde está</h4>
+                                <ul className="flex flex-col gap-1">
+                                    {medios.map((m) => (
+                                        <li key={m.id} className="text-white/70">
+                                            {m.enlace ? (
+                                                <a
+                                                    href={m.enlace}
+                                                    {...(m.enlace.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                                                    className="inline-flex min-h-[32px] items-center gap-1 text-sky-200 underline-offset-2 hover:underline"
+                                                >
+                                                    {m.nombre}
+                                                    <ExternalLink className="h-3 w-3" aria-hidden />
+                                                </a>
+                                            ) : (
+                                                <span>{m.nombre}</span>
+                                            )}
+                                            {m.nota ? <span className="block text-[10px] text-white/45">{m.nota}</span> : null}
+                                        </li>
+                                    ))}
+                                    {archivo?.enlaceDrive ? (
+                                        <li>
+                                            <a
+                                                href={archivo.enlaceDrive}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex min-h-[32px] items-center gap-1 text-sky-200 underline-offset-2 hover:underline"
+                                            >
+                                                Este archivo en Drive <ExternalLink className="h-3 w-3" aria-hidden />
+                                            </a>
+                                        </li>
+                                    ) : null}
+                                </ul>
+                            </div>
+
+                            {archivo ? (
+                                <div>
+                                    <h4 className="mb-1 font-semibold text-white/85">Versiones</h4>
+                                    {versiones === null ? (
+                                        <p className="text-white/50">Leyendo…</p>
+                                    ) : versiones.length === 0 ? (
+                                        <p className="text-white/50">Sin versiones guardadas para este archivo.</p>
+                                    ) : (
+                                        <ul className="flex flex-col gap-1.5">
+                                            {versiones.map((v) => (
+                                                <li key={v.sha} className="text-white/70">
+                                                    <a
+                                                        href={v.enlace}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-sky-200 underline-offset-2 hover:underline"
+                                                    >
+                                                        {v.asunto || v.corto}
+                                                    </a>
+                                                    <span className="block text-[10px] text-white/45">
+                                                        {fechaLegible(v.fecha)} · {v.autor} · {v.corto}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            ) : null}
+
+                            <div className="flex flex-col gap-1.5">
+                                {raiz.tipo === "entregas" ? (
+                                    <a
+                                        href={enlaceBiblioteca}
+                                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs text-white/85 hover:bg-white/10"
+                                    >
+                                        Abrir en la Biblioteca
+                                    </a>
+                                ) : null}
+                                {archivo ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => onPedirCambio(`Cambia \`${archivo.ruta}\`: `)}
+                                        className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-medium text-white hover:bg-violet-500"
+                                    >
+                                        <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden />
+                                        Pedir un cambio a un agente
+                                    </button>
+                                ) : null}
+                            </div>
+                        </aside>
+                    </div>
+                </div>
+            ) : null}
+        </section>
+    );
+}
+
+function VistaArchivo({ archivo }: { archivo: ArchivoVista }) {
+    const ficha = (
+        <p className="text-[10px] text-white/45">
+            {ETIQUETA_TIPO[archivo.clase]}
+            {archivo.tamano !== undefined ? ` · ${tamanoLegible(archivo.tamano)}` : ""}
+            {archivo.modificado ? ` · ${fechaLegible(archivo.modificado)}` : ""}
+        </p>
+    );
+    if (archivo.binario || archivo.texto === undefined) {
+        return (
+            <div className="flex flex-col gap-1 rounded border border-white/10 p-3 text-xs">
+                <p className="font-medium text-white">{archivo.nombre}</p>
+                {ficha}
+                <p className="text-[11px] text-white/60">Este archivo no se puede leer aquí como texto. Mira sus datos y dónde está.</p>
+            </div>
+        );
+    }
+    const lineas = archivo.texto.split("\n");
+    return (
+        <div className="flex flex-col gap-1">
+            {ficha}
+            {archivo.recortado ? (
+                <p className="text-[11px] text-amber-200">Recortado: se muestran los primeros 200 KB.</p>
+            ) : null}
+            <div className="max-h-[420px] overflow-auto rounded border border-white/10 bg-black/40">
+                <pre className="flex min-w-max font-mono text-[11px] leading-5 text-white/85" data-testid="archivo-texto">
+                    <code aria-hidden className="select-none border-r border-white/10 px-2 text-right text-white/35">
+                        {lineas.map((_, i) => i + 1).join("\n")}
+                    </code>
+                    <code className="px-3">{archivo.texto}</code>
+                </pre>
+            </div>
+        </div>
+    );
+}

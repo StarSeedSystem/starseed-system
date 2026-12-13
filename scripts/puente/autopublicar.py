@@ -710,6 +710,18 @@ class Medios(object):
                 pass
         return datos if isinstance(datos, dict) else None
 
+    def registrar_capas(self, sha, filas):
+        import versiones_capas as VC
+        VC.registrar([VC.fila(f.pop("capa"), f.pop("medio"), sha, **f) for f in filas])
+
+    def pedir_compilacion(self, sha, cambios):
+        import versiones_capas as VC
+        return VC.pedir_compilacion(CARPETA, sha, cambios, importante=False)
+
+    def avisar_capas(self, texto):
+        import aviso_capa as AC
+        return AC.avisar(texto)
+
     def avisar(self, texto, tipo="informe"):
         try:
             import director_chat
@@ -1272,6 +1284,7 @@ def _seguir_vercel(m, est, ahora):
                  tipo="aviso")
         hist.append({"sha": sha, "resultado": "humo-fallido", "dia": dia, "url": url})
         return con_fase(est, "bloqueado", "En producción con humo fallido: %s" % ", ".join(malas), ahora, historial=hist)
+    previo_publicado = next((h.get("sha") for h in reversed(hist) if h.get("resultado") == "publicado" and h.get("sha")), None)
     hist.append({"sha": sha, "resultado": "publicado", "dia": dia, "url": url, "commits": est.get("pendientes")})
     m.avisar("Autopublicación completa: %s en %s · %s commit(s) · Vercel listo y humo en verde (%s)."
              % (sha[:8], WEB, est.get("pendientes"), ", ".join(RUTAS_HUMO)))
@@ -1321,7 +1334,58 @@ def _seguir_vercel(m, est, ahora):
     except Exception:
         aviso_flujos = False
         motivo = "emisión falló"
-    return con_fase(est, "publicado", "Publicado y verificado en producción.", ahora, historial=hist, sha=sha, aviso_flujos=aviso_flujos, motivo=motivo)
+    capas_avisado = _capas_del_lote(m, est, sha, previo_publicado, ahora)
+    return con_fase(est, "publicado", "Publicado y verificado en producción.", ahora, historial=hist, sha=sha, aviso_flujos=aviso_flujos, motivo=motivo,
+                    capas_avisado=capas_avisado)
+
+
+def _capas_del_lote(m, est, sha, previo, ahora):
+    """(contrato-capas §2) Una vez por sha publicado: clasifica el lote por capas, anota una fila por capa, deja la
+    compilación nativa en la lista (sin compilar; la aprueba Maggasukha) y avisa UNA vez al canal Principal diciendo
+    el medio. Un fallo aquí NUNCA frena la publicación. Devuelve el sha ya avisado para guardarlo en el estado."""
+    ya = est.get("capas_avisado")
+    if ya == sha:
+        return ya
+    try:
+        import aviso_capa as AC
+        import capas_lote as CL
+        rc, nombres, _ = m.git(["diff", "--name-only", "%s..%s" % (previo or "%s~%d" % (sha, max(1, int(est.get("pendientes") or 1))), sha)])
+        rutas = [x for x in (nombres or "").splitlines() if x.strip()] if rc == 0 else []
+        rc, subj, _ = m.git(["log", "--format=%s", "%s..%s" % (previo or "%s~%d" % (sha, max(1, int(est.get("pendientes") or 1))), sha)])
+        asuntos = [x for x in (subj or "").splitlines() if x.strip()] if rc == 0 else []
+        if not asuntos:
+            asuntos = list(est.get("asuntos") or [])
+        clas = CL.capas_de_archivos(rutas)
+        ids = CL.ids_de_tareas(asuntos)
+        canal = CL.canal_de(ids + asuntos, rutas)
+        nativos = [a for a in asuntos if not a.lower().startswith("salvavidas")][:12]
+        filas = []
+        for capa in clas["capas"]:
+            nativa = capa == "nativa"
+            filas.append(dict(capa=capa, medio=CL.MEDIO_DE_CAPA[capa], estado="en-lista" if nativa else "aplicada",
+                              canal=canal, tareas=ids, cambios=asuntos[:12], desde_sha=previo, n_commits=est.get("pendientes"),
+                              resumen="%d archivo(s) en la capa %s" % (len(clas["por_capa"].get(capa) or []), capa)))
+        def paso(f, *a):
+            try:
+                return f(*a)
+            except Exception as e:  # noqa: BLE001 — un paso roto no impide los demás
+                print("[%s] capas del lote %s: %s: %s" % (time.strftime("%H:%M"), str(sha)[:8], type(e).__name__, str(e)[:160]), flush=True)
+                return None
+        paso(m.registrar_capas, sha, filas)
+        texto = AC.texto_aplicada(clas, asuntos, sha)
+        if clas["reinstalar"]:
+            # Un solo aviso por lote. La pregunta «¿apruebas compilarla?» la hace el director de pruebas al abrir
+            # la lista (y la recuerda él): aquí solo se dice que quedó en lista.
+            paso(m.pedir_compilacion, sha, nativos)
+            texto = "%s %s" % (texto, AC.texto_queda_en_lista(len(nativos) or 1))
+        paso(m.avisar_capas, texto)
+        return sha
+    except Exception as e:  # noqa: BLE001 — esto nunca frena la publicación
+        try:
+            print("[%s] capas del lote %s: %s: %s" % (time.strftime("%H:%M"), str(sha)[:8], type(e).__name__, str(e)[:160]), flush=True)
+        except Exception:  # noqa: BLE001
+            pass
+        return est.get("capas_avisado")
 
 
 def una_pasada(como_json=False):

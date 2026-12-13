@@ -9,5 +9,10 @@
  "reintentos_job": 2,
  "ci_tope_min": 75,
  "auto_por_defecto": false,
- "workflow": "native-build.yml"
+ "workflow": "native-build.yml",
+ "pruebas": {
+  "tope_dia": 2,
+  "recordar_h": 12,
+  "nota": "Compilaciones de prueba (CB1212): nada se compila sin la aprobación de Maggasukha; las peticiones se juntan en una lista. tope_dia = compilaciones de prueba al día salvo las importantes; recordar_h = horas entre una pregunta y su recordatorio."
+ }
 }

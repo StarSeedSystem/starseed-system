@@ -34,6 +34,7 @@ import { MensajeDelDirector } from "@/components/mando/chat-director-mensaje";
 import { CompositorDirector, migrarAPresidente, type ModeloOpcion } from "@/components/mando/chat-director-compositor";
 import { BarraEstadoPresidente } from "@/components/mando/barra-estado-presidente";
 import { PanelChatEspecializado } from "@/components/mando/panel-chat-especializado";
+import { ArchivosCanal } from "@/components/mando/archivos-canal";
 import {
     canalesEspecializadosOrdenados,
     perfilDePestana,
@@ -147,12 +148,23 @@ function modeloGuardado(): string {
     }
 }
 
+/** Canal pedido por `?canal=` en la URL; un valor que no sea de un canal real se ignora. */
+export function canalDeLaUrl(search: string): IdCanalEspecializado | null {
+    const v = new URLSearchParams(search).get("canal");
+    const real = canalesEspecializadosOrdenados().find((c) => c.id === v);
+    return real ? real.id : null;
+}
+
 export interface ChatDirectorProps {
     onAbrirAjustes?: () => void;
 }
 
 export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
     const [canalActivo, setCanalActivo] = useState<IdCanalEspecializado>("principal");
+    useEffect(() => {
+        const pedido = canalDeLaUrl(window.location.search);
+        if (pedido) setCanalActivo(pedido);
+    }, []);
     const [borradorAtajo, setBorradorAtajo] = useState<{ id: number; texto: string } | null>(null);
     const [plegado, setPlegado] = useState<boolean>(plegadoInicial);
     const [filtro, setFiltro] = useState<FiltroFeed>("todo");
@@ -594,6 +606,10 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                     ) : (
                         <p className="text-[11px] text-white/40">Leyendo el chat…</p>
                     )}
+                    <ArchivosCanal
+                        canal="principal"
+                        onPedirCambio={(texto) => setBorradorAtajo({ id: Date.now(), texto })}
+                    />
                         </>
                     ) : (
                         <PanelChatEspecializado canal={canalActivo} modo="integrado" />

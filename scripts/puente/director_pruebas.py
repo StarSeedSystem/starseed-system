@@ -14,6 +14,9 @@ Genesis o la orden `pedir`— y, sin que nadie lo pida, sigue hasta el final la 
   python3 scripts/puente/director_pruebas.py pedir ronda-terminar --quien alex
   python3 scripts/puente/director_pruebas.py pedir banco-serie --esc ble-video-2min --rep 10 --quien claude   (BAN1114C)
   python3 scripts/puente/director_pruebas.py pedir banco-cancelar --quien alex   (BAN1115O: acaba limpia la serie en curso)
+  python3 scripts/puente/director_pruebas.py pedir compilar --aprobada-por-dueno ...   (SOLO en la terminal de Maggasukha: sin esa marca la petición
+                                              entra en la lista de compilaciones y espera su aprobación; CB1212)
+  python3 scripts/puente/director_pruebas.py aprobar-compilacion|rechazar-compilacion [--grupo <id>]   (CB1212: el sí o el no del dueño)
   python3 scripts/puente/director_pruebas.py pasada [--json]     una pasada (la que corre el servicio)
   python3 scripts/puente/director_pruebas.py --bucle             el servicio de launchd: una pasada por minuto
   python3 scripts/puente/director_pruebas.py estado | pausar "motivo" | reanudar
@@ -349,6 +352,20 @@ class Medios:
         import banco_llamadas
         return banco_llamadas.cancelar(self.dir, quien)
 
+    # CB1212: la lista de compilaciones
+    def config_pruebas(self):
+        """{tope_dia, recordar_h} de `config/lanzamientos.json` (bloque «pruebas»); sin archivo, los valores de siempre."""
+        d = self.leer_json(os.path.join(self.raiz, "config", "lanzamientos.json"))
+        return D.config_pruebas(d if isinstance(d, dict) and "__ilegible__" not in d else None)
+
+    def avisar_principal(self, texto):
+        """Aviso al canal Principal con espejo a Telegram. → (ok, detalle). Una prueba automática nunca lo publica de verdad."""
+        if en_pruebas():
+            return False, "bloqueado: una prueba automática no avisa al canal real"
+        import sincronizador_direccion as S
+        r = S.publicar_en_canal_especializado("principal", texto, de="director de pruebas", origen="pruebas")
+        return bool((r or {}).get("ok")), tachar(str((r or {}).get("detalle") or ""))[:120]
+
     # chat y comprobaciones
     def chat(self, texto, canales, tipo, tarea=None):
         import director_chat
@@ -369,10 +386,127 @@ class Medios:
         import banco_pruebas
         return banco_pruebas.pasada(banco_pruebas.Medios(salida=self.dir))
 
+# ── CB1212 · la lista de compilaciones ──────────────────────────────────────────────────────────────────────────
+# Ninguna compilación de prueba sale sin el sí de Maggasukha. Quien pida `compilar` sin `aprobada_por_dueno`
+# (directores, Hermes, Claude, órdenes MCP) deja su petición en UN grupo abierto; se pregunta una vez y, aprobado,
+# sale UNA compilación del commit más reciente del grupo. Lo del dueño (botón de MetaGenesis, `--aprobada-por-dueno`
+# en su terminal, la acción aprobable) compila directo como siempre.
+
+ORIGEN_LISTA = "lista-de-compilaciones"
+
+
+def _cerrar_grupo(est, g, resultado, ahora):
+    est["ultimo_grupo"] = D.cierre_de_grupo(g, resultado, ahora)
+    est["grupo_compilaciones"] = None
+
+
+def _a_la_lista(m, est, nombre, pet, ahora):
+    g = D.sumar_al_grupo(est["grupo_compilaciones"], pet, ahora)
+    est["grupo_compilaciones"] = g
+    if g["estado"] == "aprobada":
+        texto = "entra en la compilación ya aprobada (sale mañana); compila la cabeza de main"
+    else:
+        texto = "queda en la lista de compilaciones (%d en el grupo); la aprueba Maggasukha" % g["n_peticiones"]
+    _terminar(m, est, nombre, pet, "hecha", texto, ahora)
+
+
+def _pedir_compilacion_aprobada(m, est, g, ahora):
+    """Escribe UNA petición `compilar` aprobada por el dueño con el commit más reciente del grupo (nunca las intermedias)."""
+    escribir_peticion(m.dir, "compilar", "alex", ahora, sha=g.get("commit"), nota=D.nota_de_grupo(g),
+                      aprobada_por_dueno=True, origen=ORIGEN_LISTA)
+    _cerrar_grupo(est, g, "aprobada", ahora)
+
+
+def _soltar_grupo(m, est, g, ahora, primera):
+    """Grupo aprobado → compilación si cabe hoy; si no, queda «para mañana». → (estado, texto)."""
+    cfg = m.config_pruebas()
+    if D.cabe_hoy(est["compilaciones_lanzadas"], ahora, cfg["tope_dia"], g.get("importante")):
+        _pedir_compilacion_aprobada(m, est, g, ahora)
+        return "hecha", "aprobada: pido UNA compilación del último commit del grupo (%d cambio(s) juntos); la lanzo en la próxima pasada" % max(1, len(g.get("cambios") or []))
+    g = dict(g, para_manana=True)
+    est["grupo_compilaciones"] = g
+    texto = "aprobada, pero hoy ya salieron %d compilaciones de prueba (tope %d): queda aprobada para mañana" % (
+        D.lanzadas_hoy(est["compilaciones_lanzadas"], ahora), cfg["tope_dia"])
+    if primera:
+        try:
+            m.avisar_principal("La compilación de prueba queda aprobada para mañana: hoy ya salieron %d (el tope es %d)."
+                               % (D.lanzadas_hoy(est["compilaciones_lanzadas"], ahora), cfg["tope_dia"]))
+        except Exception:  # noqa: BLE001 — un aviso que falla no tumba la pasada
+            pass
+    return "hecha", texto
+
+
+def _decidir_lista(m, est, pet, ahora):
+    """aprobar-compilacion / rechazar-compilacion (ya validadas: solo vienen del dueño). → (estado, texto)."""
+    g = est["grupo_compilaciones"]
+    if not g:
+        return "rechazada", "no hay ninguna compilación esperando aprobación"
+    if pet.get("grupo") and pet["grupo"] != g.get("id"):
+        return "rechazada", "ese grupo (%s) ya no está abierto; el abierto es %s" % (pet["grupo"], g.get("id"))
+    if pet["accion"] == "rechazar-compilacion":
+        D.decidir_grupo(g, "rechazar", ahora)
+        _cerrar_grupo(est, g, "rechazada", ahora)
+        return "hecha", "rechazada: no se compila; quedan anotados %d cambio(s) sin compilar" % max(1, len(g.get("cambios") or []))
+    if g.get("estado") == "aprobada":
+        return "hecha", "ya estaba aprobada%s" % (" para mañana" if g.get("para_manana") else "")
+    return _soltar_grupo(m, est, D.decidir_grupo(g, "aprobar", ahora), ahora, primera=True)
+
+
+def _para_la_lista(m, est, validas, ahora):
+    """Aparta de las peticiones válidas las que son de la lista (las atiende aquí) y devuelve el resto."""
+    resto = []
+    for nombre, pet in validas:
+        if pet["accion"] == "compilar" and pet.get("aprobada_por_dueno") is not True:
+            _a_la_lista(m, est, nombre, pet, ahora)
+        elif pet["accion"] in D.ACCIONES_LISTA:
+            try:
+                estado, texto = _decidir_lista(m, est, pet, ahora)
+            except Exception as ex:  # noqa: BLE001
+                estado, texto = "rechazada", "error inesperado (%s); vuelve a pedirla" % type(ex).__name__
+            _terminar(m, est, nombre, pet, estado, texto, ahora)
+        else:
+            resto.append((nombre, pet))
+    return resto
+
+
+def _tras_compilar(m, est, pet, estado, ahora):
+    """Después de atender un `compilar` del dueño: anota la salida y cierra lo que ya cubre."""
+    if estado == "hecha":
+        est["compilaciones_lanzadas"] = D.anotar_lanzada(est["compilaciones_lanzadas"], ahora)
+        g = est["grupo_compilaciones"]
+        if g and g.get("estado") == "esperando-aprobacion" and pet["sha"] is None and pet.get("origen") != ORIGEN_LISTA:
+            _cerrar_grupo(est, g, "cubierta", ahora)       # compila la cabeza de main: ya lleva lo que esperaba
+    elif estado == "rechazada" and pet.get("origen") == ORIGEN_LISTA:
+        try:
+            m.avisar_principal("La compilación de prueba aprobada no salió: %s. Hay que volver a pedirla." % est["peticiones"][0].get("resultado", "")[:200])
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _lista_pasada(m, est, ahora):
+    """Cada pasada: suelta el grupo aprobado «para mañana» cuando ya cabe, y pregunta a Maggasukha cuando toca."""
+    cfg = m.config_pruebas()
+    g = est["grupo_compilaciones"]
+    if g and g.get("estado") == "aprobada" and D.cabe_hoy(est["compilaciones_lanzadas"], ahora, cfg["tope_dia"], g.get("importante")):
+        _pedir_compilacion_aprobada(m, est, g, ahora)
+    g = est["grupo_compilaciones"]
+    if g and D.toca_preguntar(g, ahora, cfg["recordar_h"]):
+        try:
+            ok, detalle = m.avisar_principal(D.texto_pregunta(g))
+        except Exception as e:  # noqa: BLE001 — la pregunta falla sola; la pasada sigue
+            ok, detalle = False, type(e).__name__
+        if ok:
+            est["grupo_compilaciones"] = D.marcar_preguntado(g, ahora)
+        else:
+            est["avisos"] = (est["avisos"] + [tachar("no pude preguntar por la lista de compilaciones: %s" % detalle)])[-3:]
+
 
 # ── la pasada ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _guardar(m, est):
+    # CB1212: lo que lee la interfaz sale siempre del grupo y el historial de ESTE estado
+    est["lista_compilaciones"] = D.vista_lista(est.get("grupo_compilaciones"), est.get("compilaciones_lanzadas"), m.ahora(),
+                                               m.config_pruebas()["tope_dia"], est.get("ultimo_grupo"))
     m.escribir_json(m.ruta(ESTADO), est)
 
 
@@ -672,6 +806,7 @@ def pasada(m):
     est["avisos"] = []
     if not pausa:
         _con_peticiones(m, est, ahora)
+        _lista_pasada(m, est, ahora)                      # CB1212
         if D.vivo(est["en_curso"]):
             _seguir(m, est, ahora)
     else:
@@ -720,6 +855,8 @@ def _con_peticiones(m, est, ahora, solo_ronda=False):
             continue
         validas.append((nombre, pet))
     validas.sort(key=lambda x: (D.de_iso(x[1]["t"]) or 0, x[1]["id"]))
+    if not solo_ronda:
+        validas = _para_la_lista(m, est, validas, ahora)   # CB1212: lo que no viene del dueño va a la lista; no se lanza
     # solo se compila la última: cada «compilar» más antigua que otra pendiente la sustituye esa otra
     compilar = [x for x in validas if x[1]["accion"] == "compilar"]
     for nombre, pet in compilar[:-1]:
@@ -747,6 +884,8 @@ def _con_peticiones(m, est, ahora, solo_ronda=False):
             D.anotar_peticion(est, pet, "pendiente", texto, ahora)
             continue
         _terminar(m, est, nombre, pet, estado, texto, ahora)
+        if pet["accion"] == "compilar":
+            _tras_compilar(m, est, pet, estado, ahora)         # CB1212
 
 
 def _terminar(m, est, nombre, pet, estado, texto, ahora):
@@ -811,6 +950,12 @@ def main(argv=None):
     p.add_argument("--quien", default=os.environ.get("STARSEED_QUIEN", "terminal"))
     p.add_argument("--sha")
     p.add_argument("--forzar", action="store_true", help="si se pasa, omite la verificación de CI rojo de Tauri")
+    # CB1212: sin esta marca la petición va a la lista de compilaciones y NO compila; solo se pasa desde la terminal de Maggasukha
+    p.add_argument("--aprobada-por-dueno", action="store_true", dest="aprobada_por_dueno",
+                   help="la pide Maggasukha: compila sin pasar por la lista")
+    p.add_argument("--origen")
+    p.add_argument("--cambio", action="append", dest="cambios", help="qué trae (se puede repetir)")
+    p.add_argument("--importante", action="store_true")
     p.add_argument("--numero", type=int)
     p.add_argument("--prueba", type=int)
     p.add_argument("--comprobacion")
@@ -819,6 +964,11 @@ def main(argv=None):
     p.add_argument("--minutos", type=int)
     p.add_argument("--esc")        # BAN1114C: banco-serie
     p.add_argument("--rep", type=int)   # BAN1114C: banco-serie
+    for nombre_orden, ayuda in (("aprobar-compilacion", "Maggasukha aprueba el grupo de la lista de compilaciones"),
+                                ("rechazar-compilacion", "Maggasukha rechaza el grupo: se cierra sin compilar")):
+        c = sub.add_parser(nombre_orden, help=ayuda)
+        c.add_argument("--grupo")
+        c.add_argument("--quien", default="alex")
     s = sub.add_parser("pasada")
     s.add_argument("--json", action="store_true")
     sub.add_parser("estado")
@@ -830,11 +980,22 @@ def main(argv=None):
     if a.orden == "pedir":
         try:
             pid = escribir_peticion(m.dir, a.accion, a.quien, m.ahora(), sha=a.sha, numero=a.numero, prueba=a.prueba,
-                                    comprobacion=a.comprobacion, plataforma=a.plataforma, nota=a.nota, minutos=a.minutos, esc=a.esc, rep=a.rep)
+                                    comprobacion=a.comprobacion, plataforma=a.plataforma, nota=a.nota, minutos=a.minutos, esc=a.esc, rep=a.rep,
+                                    forzar=True if a.forzar else None, origen=a.origen, cambios=a.cambios,
+                                    importante=True if a.importante else None,
+                                    aprobada_por_dueno=True if a.aprobada_por_dueno else None)
         except ValueError as e:
             print("error: %s" % e, file=sys.stderr)
             return 2
         print("petición %s dejada; el director la atiende en su próxima pasada (cada %d s)" % (pid, D.CADA_S))
+    elif a.orden in D.ACCIONES_LISTA:
+        # CB1212: desde la terminal de Maggasukha; por eso lleva la marca del dueño
+        try:
+            pid = escribir_peticion(m.dir, a.orden, a.quien, m.ahora(), grupo=a.grupo, aprobada_por_dueno=True)
+        except ValueError as e:
+            print("error: %s" % e, file=sys.stderr)
+            return 2
+        print("orden %s dejada (%s); el director la atiende en su próxima pasada (cada %d s)" % (a.orden, pid, D.CADA_S))
     elif a.orden == "pasada":
         una_pasada_con_cerrojo(m, a.json)
     elif a.orden == "estado":

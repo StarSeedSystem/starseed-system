@@ -561,6 +561,18 @@ En el **Taller del agente** (`src/lib/agentes/taller.ts`, Ola 291) estas tres v�
 recursos de tipo `herramienta`/`mcp` con origen `os` y `astraura`, para que cada agente las tenga
 declaradas junto a sus habilidades, conexiones, prompts y plugins.
 
+## 🧭 Capas de actualización: quién decide y quién aprueba · regla permanente (Maggasukha, 2026-12-12)
+
+Al publicarse cada lote, los directores (también Claude, Hermes y cualquier agente de dirección) miran en qué capa cae
+y actúan sin esperar. Lo que llega **sin compilar ni reinstalar apps** (datos, servicios, modelos, caché sin conexión,
+interfaz web) lo aplican los directores por su medio. Todo lo que necesite **compilar las apps** (capa nativa: versiones
+de prueba u oficiales) va a la lista de compilaciones, se junta para no saturar (se compila solo lo último) y **solo lo
+aprueba Maggasukha**. Siempre se avisa al canal Principal diciendo **por qué medio** se actualiza. Ningún director,
+agente ni orden MCP pone `aprobada_por_dueno` en una petición: pedir sí, aprobar nunca.
+Contrato: `architecture/capas-de-actualizacion-directores-1212.md`. Código: `scripts/puente/capas_lote.py`,
+`versiones_capas.py` (registro `starseed_memory_root/mando/versiones-capas.jsonl`), `aviso_capa.py`,
+`director_pruebas_logica.py` (lista y aprobación). Se ve en MetaGenesis › Publicación › Actualizaciones.
+
 ## 🚦 Publicar: `next build` es la ÚNICA puerta que ve los errores de empaquetado (2026-09-08)
 
 `tsc` y `vitest` **no detectan** que un módulo de servidor se cuele en el paquete del

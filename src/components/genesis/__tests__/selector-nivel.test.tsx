@@ -15,7 +15,7 @@ vi.mock("../mi-genesis", () => ({ MiGenesis: () => <div data-testid="nivel-mi" /
 vi.mock("@/lib/metagenesis/accesos", () => ({ miAccesoMetaGenesis: async () => ({ miembro: acceso.miembro, dueno: false }) }));
 vi.mock("@/lib/metagenesis/remoto", () => ({ abiertoEnLaMac: () => enLaMac.valor }));
 
-import { navegacion, nivelDeLaUrl, SelectorNivelGenesis } from "../selector-nivel";
+import { navegacion, nivelDeLaUrl, SelectorNivelGenesis, urlConsolaMetaGenesis } from "../selector-nivel";
 
 function irA(busqueda: string) {
     window.history.replaceState(null, "", `/genesis${busqueda}`);
@@ -63,6 +63,10 @@ describe("selector de niveles de /genesis", () => {
         render(<SelectorNivelGenesis />);
         await waitFor(() => expect(ir).toHaveBeenCalledWith("/metagenesis?pestana=procesos&ambito=os"));
         ir.mockRestore();
+    });
+
+    it("la redirección conserva ?canal= del Director", () => {
+        expect(urlConsolaMetaGenesis("?pestana=director&canal=contactos&otro=1")).toBe("/metagenesis?pestana=director&canal=contactos");
     });
 
     it("en esta máquina MetaGenesis está disponible sin preguntar a la base", async () => {
