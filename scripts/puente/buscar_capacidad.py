@@ -106,8 +106,11 @@ PROVEEDORES_NUBE = ("google", "nvidia", "openrouter", "xkiro", "opencode",
 #: (2026-10-22, ZEN1021B) OpenCode Zen gratis: el escritor principal de la nube desde el 21-10
 #: (secreto OPENCODE_API_KEY). No se sondea por HTTP: su API da 403 FreeTierError fuera de
 #: opencode. Copia de `MODELOS_ZEN_GRATIS` de starseed-enjambre.py (sin importar el orquestador).
-MODELOS_ZEN_GRATIS = ("opencode/glm-5.3-flash-free", "opencode/deepseek-v4.1-flash-free",
-                      "opencode/minimax-m3.1-flash-free", "opencode/big-pickle")
+MODELOS_ZEN_GRATIS = ("opencode/deepseek-v4.1-flash-free",
+                      "opencode/nemotron-3.5-lightning-free",
+                      "opencode/big-pickle",
+                      "opencode/flint-v1.1-free",
+                      "opencode/muse-ember-1.1-free")
 MOTIVO_ZEN = "sin sonda: Zen gratis solo responde dentro de opencode"
 
 
