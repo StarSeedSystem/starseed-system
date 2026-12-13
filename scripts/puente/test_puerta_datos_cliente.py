@@ -168,6 +168,10 @@ def _puerto_libre():
         return s.getsockname()[1]
 
 
+#: Lo que se espera a que el servicio real abra su puerto (ver setUpClass).
+ARRANQUE_REAL_S = 30
+
+
 @unittest.skipUnless(_node_valido(), "sin Node ≥ 22.13")
 class TestContratoConElServicioReal(unittest.TestCase):
     @classmethod
@@ -184,13 +188,19 @@ class TestContratoConElServicioReal(unittest.TestCase):
         cls.proc = subprocess.Popen([node, "--disable-warning=ExperimentalWarning", bin_, "servir"], env=cls.env,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cls.url = "http://127.0.0.1:%d" % cls.puerto
-        for _ in range(50):
+        # (2026-12-13, SUP1213D) Se espera al servicio por TIEMPO, hasta ARRANQUE_REAL_S: antes eran 50
+        # vueltas de 0,1 s (~5 s), y con la Mac cargada (swap llena, carga 4–6) Node no abrió el puerto a
+        # tiempo, `publicar_evento` cayó a la cola local y salió 'cola' != 'puerta' (candidato 9cfc0c9f
+        # del 13-12, publicación bloqueada un ciclo). Si el servicio muere, no se espera más.
+        limite = time.time() + ARRANQUE_REAL_S
+        while time.time() < limite and cls.proc.poll() is None:
             try:
                 estado, _ = pdc._http("GET", cls.url + "/salud", {}, timeout=1)
                 if estado == 200:
                     break
             except Exception:  # noqa: BLE001
-                time.sleep(0.1)
+                pass
+            time.sleep(0.2)
 
     @classmethod
     def tearDownClass(cls):
