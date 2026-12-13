@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { ArchivosCanal } from "@/components/mando/archivos-canal";
@@ -94,7 +94,8 @@ describe("ArchivosCanal", () => {
         simular();
         render(<ArchivosCanal canal="contactos" onPedirCambio={() => {}} />);
         fireEvent.click(screen.getByRole("button", { name: /Carpetas y archivos del canal/ }));
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+        // Las secciones del espacio (Archivos · Árbol…) tienen su propia barra: aquí se miran solo las carpetas del canal.
+        expect(within(screen.getByRole("tablist", { name: "Carpetas del canal" })).getAllByRole("tab").map((t) => t.textContent)).toEqual([
             "Código del alcance", "Contratos del canal", "Agente de difusión", "Libreta de contactos",
         ]);
     });

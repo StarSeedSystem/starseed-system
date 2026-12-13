@@ -1,12 +1,13 @@
 /**
  * /api/mando/canales/archivos · «Carpetas y archivos» de cada canal de dirección (solo lectura)
- * GET ?canal=principal|general|audiovisual|contactos &ruta=<ruta> &ver=lista|archivo|historial
+ * GET ?canal=principal|general|audiovisual|contactos &ruta=<ruta> &ver=lista|archivo|historial|arbol (arbol: [&raiz=<id>][&profundidad=1..4], sin ruta)
  * Misma puerta que el resto de `/api/mando/*` (`guardianMando`). Contrato:
  * `architecture/canales-espacios-de-trabajo-1212.md`. La lógica está en `espacio-canal-servidor.ts`.
  */
 import { guardianMando } from "@/lib/mando/guardian";
+import { raizDelProyecto } from "@/lib/mando/raiz";
 import { esCanalEspacio } from "@/lib/canales/espacio-canal";
-import { historialEspacio, leerArchivoEspacio, listarEspacio } from "@/lib/canales/espacio-canal-servidor";
+import { arbolEspacio, historialEspacio, leerArchivoEspacio, listarEspacio } from "@/lib/canales/espacio-canal-servidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,8 +23,17 @@ export async function GET(peticion: Request): Promise<Response> {
     if (!esCanalEspacio(canal)) {
         return Response.json({ ok: false, error: "Canal desconocido." }, { status: 400, headers: cabeceras });
     }
+    if (ver === "arbol") {
+        const prof = q.get("profundidad");
+        const r = await arbolEspacio(
+            canal,
+            { raizId: q.get("raiz") || undefined, profundidad: prof === null || prof === "" ? undefined : Number(prof) },
+            { raizRepo: raizDelProyecto() },
+        );
+        return Response.json(r.cuerpo, { status: r.status, headers: cabeceras });
+    }
     if (!ruta) return Response.json({ ok: false, error: "Falta la ruta." }, { status: 400, headers: cabeceras });
-    const deps = { raizRepo: process.cwd() };
+    const deps = { raizRepo: raizDelProyecto() };
     const r =
         ver === "archivo" ? await leerArchivoEspacio(canal, ruta, deps)
         : ver === "historial" ? await historialEspacio(canal, ruta, deps)

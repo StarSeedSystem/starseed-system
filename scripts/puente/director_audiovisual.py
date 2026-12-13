@@ -581,6 +581,34 @@ PLANES_FIJOS = (PLAN_PAZ1202, PLAN_IDA1201, PLAN_PRD1201, PLAN_PAZ1201)
 NOMBRE_PASO = {"INV": "Investigación", "VAR": "Tres versiones", "CRI": "Crítica de dirección", "FIN": "Versión recomendada",
                "CRI2": "Segunda crítica", "FIN2": "Versión final", "VER": "Verificación de dirección"}
 CREATIVAS = ("01", "02", "09")
+VARIACIONES_DEFECTO = 3
+VARIACIONES_TOPE = 6
+_NUMEROS_VAR = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6}
+_PALABRA_VAR = r"(?:variaci(?:o|ó)nes|variaci(?:o|ó)n|versi(?:o|ó)nes|versi(?:o|ó)n|variantes|variante|opciones|opci(?:o|ó)n)"
+
+
+def variaciones_pedidas(texto):
+    """PURA. Cuántas variaciones pide un mensaje libre: «3 variaciones», «tres versiones», «n=4», «Haz 5 variaciones de…».
+    Gana la primera petición del texto. Devuelve un entero de 1 a VARIACIONES_TOPE (lo mayor se acota), o None si no hay número."""
+    t = str(texto or "").lower()[:6000]
+    pal = "|".join(_NUMEROS_VAR)
+    candidatas = []
+    for patron, letras in ((r"\bn\s*=\s*(\d{1,2})\b", False),
+                           (r"\b(\d{1,2})\s+(?:nuevas\s+|distintas\s+|diferentes\s+)?" + _PALABRA_VAR + r"\b", False),
+                           (r"\b(" + pal + r")\s+(?:nuevas\s+|distintas\s+|diferentes\s+)?" + _PALABRA_VAR + r"\b", True)):
+        m = re.search(patron, t)
+        if m:
+            candidatas.append((m.start(), _NUMEROS_VAR[m.group(1)] if letras else int(m.group(1))))
+    if not candidatas:
+        return None
+    n = min(candidatas)[1]
+    return None if n < 1 else min(n, VARIACIONES_TOPE)
+
+
+def n_variaciones(plan):
+    """El N de versiones del paso VAR de un plan: lo que pidió el texto del plan, o 3 como siempre. PURA."""
+    return variaciones_pedidas((plan or {}).get("texto")) or VARIACIONES_DEFECTO
+
 LIMITE_PROMPT = 13800
 DIR_SISTEMA = os.path.join(REPO, "starseed_memory_root", "identidad", "sistema-de-diseno-claude", "sistema-de-diseno")
 MARCA_BREVE_MG = os.path.join(REPO, "starseed_memory_root", "produccion", "contexto-marca-breve.md")
@@ -834,8 +862,10 @@ def texto_de(d, tope=None):
 
 def elegir_version(cri_txt, var):
     props = [p for p in (var or {}).get("propuestas") or [] if isinstance(p, dict)]
-    m = re.search(r"recomendad[ao]\s*[:\-—]?\s*\**\s*(sobria|expresiva|experimental)", (cri_txt or "").lower())
-    clave = m.group(1) if m else "expresiva"
+    m = re.search(r"recomendad[ao]\s*[:\-—]?\s*\**\s*(sobria|expresiva|experimental|versi(?:o|ó)n\s*\d)", (cri_txt or "").lower())
+    clave = re.sub(r"\s+", " ", m.group(1)) if m else "expresiva"
+    if clave.startswith("versi"):
+        clave = "versión " + clave[-1]
     for p in props:
         if clave in (p.get("titulo") or "").lower():
             return clave, "### %s\n%s" % (p.get("titulo"), p.get("cuerpo"))
@@ -1132,12 +1162,21 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
         tarea_txt = ("ESCRIBE TRES VERSIONES COMPLETAS del entregable, cada una lista para usar: una propuesta titulada «Versión "
                      "sobria · …», otra «Versión expresiva · …» y otra «Versión experimental · …». Cada versión ≤ 7.500 caracteres, "
                      "coherente con la identidad y el sistema de diseño de StarSeed, estética y funcional.")
+        nv = n_variaciones(plan)
+        if nv != VARIACIONES_DEFECTO:  # Maggasukha pidió otro número en su mensaje: se respeta, sin tocar nada más
+            tarea_txt = ("ESCRIBE %d VERSIONES COMPLETAS del entregable (Maggasukha pidió %d), cada una distinta y lista para usar, "
+                         "con propuestas tituladas «Versión 1 · …»%s. Cada versión ≤ 7.500 caracteres, coherente con la identidad "
+                         "y el sistema de diseño de StarSeed, estética y funcional." % (
+                             nv, nv, " hasta «Versión %d · …»" % nv if nv > 1 else ""))
     elif paso == "CRI":
         piezas = [marca, "## Idea fuerza y objetivo\n" + contexto[:1000], "## Las tres versiones\n" + texto_de(r("VAR"))]
         tarea_txt = ("CRITICA como director de dirección (no eres quien las escribió). Rúbrica (1–10 por criterio, escribe cada "
                      "nota como «n/10»): %s · coherencia con la identidad y el sistema de diseño de StarSeed · atractivo para "
                      "los públicos. Devuelve una propuesta por versión con sus notas, fallos concretos y mejoras precisas, y una "
                      "última titulada «Recomendada: sobria|expresiva|experimental» con qué tomar de las otras dos." % RUBRICA)
+        if n_variaciones(plan) != VARIACIONES_DEFECTO:
+            tarea_txt = tarea_txt.replace("«Recomendada: sobria|expresiva|experimental» con qué tomar de las otras dos",
+                                          "«Recomendada: versión N» (el número de la mejor) con qué tomar de las otras")
     elif paso == "FIN":
         clave, elegida = elegir_version(texto_de(r("CRI")), r("VAR"))
         piezas = [marca, "## Versión elegida por la crítica (%s)\n%s" % (clave, elegida[:7000]),

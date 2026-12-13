@@ -12,6 +12,8 @@ import path from "node:path";
 import {
     analizarRuta,
     enlaceCommit,
+    esCanalEspacio,
+    raicesDe,
     mediosDe,
     nombreProhibido,
     seAbreComoTexto,
@@ -277,4 +279,121 @@ export async function historialEspacio(canal: string, ruta: string, deps: DepsEs
     } catch {
         return { status: 200, cuerpo: { ok: true, ver: "historial", ruta: a.ruta, versiones: [] } };
     }
+}
+
+/* ────────────────────────────────── Árbol ────────────────────────────────── */
+
+export const TOPE_NODOS_ARBOL = 400;
+export const TOPE_HIJOS_ARBOL = 60;
+export const PROFUNDIDAD_ARBOL = 3;
+export const PROFUNDIDAD_MAX_ARBOL = 4;
+/** Leer la capa de producción (Maggabox/Drive) es más caro: no se baja más de dos niveles. */
+export const PROFUNDIDAD_CAPA_ARBOL = 2;
+
+export interface NodoArbolServidor {
+    raizId: string;
+    ruta: string;
+    nombre: string;
+    esCarpeta: boolean;
+    tipo: TipoArchivo | "carpeta";
+    tamano?: number;
+    modificado?: string;
+    /** Solo carpetas: ¿se leyó su contenido? (false = no se bajó a ella por la profundidad o el tope). */
+    cargada?: boolean;
+}
+
+export interface RaizArbolServidor {
+    id: string;
+    nombre: string;
+    ruta: string;
+    descripcion: string;
+    nodos: NodoArbolServidor[];
+    /** Hasta qué nivel se bajó en esta raíz. */
+    profundidad: number;
+    /** Si esta raíz no se pudo leer (no existe aquí, la capa no responde…), el motivo en llano. */
+    error?: string;
+}
+
+function profundidadValida(v: number | undefined): number {
+    if (v === undefined || !Number.isFinite(v)) return PROFUNDIDAD_ARBOL;
+    return Math.min(PROFUNDIDAD_MAX_ARBOL, Math.max(1, Math.trunc(v)));
+}
+
+/**
+ * Árbol de las carpetas del canal: para cada raíz (o solo la pedida), sus carpetas y archivos hasta `profundidad`.
+ * Cada carpeta se lee con `listarEspacio`, así que pasa por las mismas reglas que `ver=lista` (ruta permitida,
+ * nombres prohibidos, prefijos de la raíz, enlaces que salen del repo). Se baja por niveles y todas las raíces a la
+ * vez, para que una carpeta enorme no deje sin árbol a las demás. Topes duros: 400 nodos y 60 hijos por carpeta.
+ */
+export async function arbolEspacio(
+    canal: string,
+    opciones: { raizId?: string; profundidad?: number },
+    deps: DepsEspacio,
+): Promise<Respuesta> {
+    if (!esCanalEspacio(canal)) return falla(400, "Canal desconocido.");
+    const todas = raicesDe(canal);
+    const elegidas = opciones.raizId ? todas.filter((r) => r.id === opciones.raizId) : todas;
+    if (opciones.raizId && elegidas.length === 0) return falla(400, "Esa carpeta de arranque no existe en este canal.");
+    const profundidad = profundidadValida(opciones.profundidad);
+
+    const salida: RaizArbolServidor[] = elegidas.map((r) => ({
+        id: r.id, nombre: r.nombre, ruta: r.ruta, descripcion: r.descripcion, nodos: [],
+        profundidad: Math.min(profundidad, r.fuente === "capa" ? PROFUNDIDAD_CAPA_ARBOL : PROFUNDIDAD_MAX_ARBOL),
+    }));
+    const faltan: Record<string, number> = {};
+    let total = 0;
+    let recortado = false;
+    let frontera: Array<{ i: number; ruta: string }> = salida.map((r, i) => ({ i, ruta: r.ruta }));
+
+    for (let nivel = 1; nivel <= profundidad && frontera.length > 0; nivel++) {
+        const siguiente: Array<{ i: number; ruta: string }> = [];
+        const lecturas: Array<{ i: number; ruta: string; r: Respuesta }> = [];
+        for (let k = 0; k < frontera.length; k += 6) {
+            const lote = await Promise.all(
+                frontera.slice(k, k + 6).map(async (f) => ({ ...f, r: await listarEspacio(canal, f.ruta, deps) })),
+            );
+            lecturas.push(...lote);
+        }
+        for (const { i, ruta, r } of lecturas) {
+            const raiz = salida[i];
+            const carpetaPadre = raiz.nodos.find((n) => n.ruta === ruta);
+            if (r.status !== 200) {
+                if (nivel === 1) raiz.error = String(r.cuerpo.error ?? "No pude leer esta carpeta.");
+                continue;
+            }
+            if (carpetaPadre) carpetaPadre.cargada = true;
+            const entradas = (r.cuerpo.entradas as EntradaEspacio[]) ?? [];
+            let admitidas = entradas.slice(0, TOPE_HIJOS_ARBOL);
+            const libres = Math.max(0, TOPE_NODOS_ARBOL - total);
+            if (admitidas.length > libres) admitidas = admitidas.slice(0, libres);
+            const sobran = Math.max(entradas.length, Number(r.cuerpo.total ?? 0)) - admitidas.length;
+            if (sobran > 0) {
+                faltan[ruta] = sobran;
+                recortado = true;
+            }
+            for (const e of admitidas) {
+                const esCarpeta = e.tipo === "carpeta";
+                raiz.nodos.push({
+                    raizId: raiz.id,
+                    ruta: e.ruta,
+                    nombre: e.nombre,
+                    esCarpeta,
+                    tipo: esCarpeta ? "carpeta" : (e.clase ?? tipoDeArchivo(e.nombre)),
+                    tamano: e.tamano,
+                    modificado: e.modificado,
+                    ...(esCarpeta ? { cargada: false } : {}),
+                });
+                total++;
+                if (esCarpeta && nivel < raiz.profundidad) siguiente.push({ i, ruta: e.ruta });
+            }
+        }
+        frontera = siguiente;
+    }
+    return {
+        status: 200,
+        cuerpo: {
+            ok: true, ver: "arbol", profundidad, raices: salida, total, recortado, faltan,
+            topeNodos: TOPE_NODOS_ARBOL, topeHijos: TOPE_HIJOS_ARBOL,
+        },
+    };
 }

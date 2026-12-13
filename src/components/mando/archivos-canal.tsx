@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, ExternalLink, FileText, Folder, MessageSquarePlus } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ChevronDown, ChevronRight, ExternalLink, FileText, Folder, MessageSquarePlus, Pencil } from "lucide-react";
+import { EditorCanal } from "@/components/mando/espacio/editor-canal";
+import { herramientasParaArchivo } from "@/lib/canales/propuesta-cambio";
 import {
     ENLACE_BIBLIOTECA_CAPA,
     raicesDe,
@@ -49,6 +52,37 @@ interface Props {
     onPedirCambio: (texto: string) => void;
 }
 
+type IdPestana = "archivos" | "arbol" | "memorias" | "sincronia" | "generar";
+const PESTANAS: Array<{ id: IdPestana; nombre: string }> = [
+    { id: "archivos", nombre: "Archivos" },
+    { id: "arbol", nombre: "Árbol" },
+    { id: "memorias", nombre: "Memorias" },
+    { id: "sincronia", nombre: "Sincronía" },
+    { id: "generar", nombre: "Generar" },
+];
+
+const Cargando = () => <p role="status" className="text-[11px] text-white/60">Cargando…</p>;
+// Las cuatro pestañas nuevas se cargan solo cuando se abren (y nunca en el servidor).
+const ArbolCanal = dynamic(() => import("@/components/mando/espacio/arbol-canal").then((m) => m.ArbolCanal), { ssr: false, loading: Cargando });
+const MemoriasCanal = dynamic(() => import("@/components/mando/espacio/memorias-canal").then((m) => m.MemoriasCanal), { ssr: false, loading: Cargando });
+const SincroniaCanal = dynamic(() => import("@/components/mando/espacio/sincronia-canal").then((m) => m.SincroniaCanal), { ssr: false, loading: Cargando });
+const GenerarCanal = dynamic(() => import("@/components/mando/espacio/generar-canal").then((m) => m.GenerarCanal), { ssr: false, loading: Cargando });
+
+const clavePestana = (canal: string) => `starseed.canal.pestana.${canal}`;
+function leerPestana(canal: string): IdPestana {
+    try {
+        const v = window.sessionStorage.getItem(clavePestana(canal));
+        if (PESTANAS.some((p) => p.id === v)) return v as IdPestana;
+    } catch { /* sin almacenamiento: se empieza en «Archivos» */ }
+    return "archivos";
+}
+function guardarPestana(canal: string, id: IdPestana) {
+    try { window.sessionStorage.setItem(clavePestana(canal), id); } catch { /* no pasa nada */ }
+}
+
+interface Objetivo { raizId: string; ruta: string; n: number }
+interface ArchivoAbierto { raizId: string; ruta: string }
+
 const ETIQUETA_TIPO: Record<TipoArchivo, string> = {
     texto: "Texto", codigo: "Código", imagen: "Imagen", video: "Vídeo", audio: "Audio", "3d": "Modelo 3D", otro: "Archivo",
 };
@@ -76,9 +110,16 @@ async function pedir<T>(canal: string, ruta: string, ver: "lista" | "archivo" | 
     return json as T;
 }
 
-export function ArchivosCanal({ canal, onPedirCambio }: Props) {
+interface PropsArchivos extends Props {
+    abierto: boolean;
+    objetivo: Objetivo | null;
+    onArchivo: (a: ArchivoAbierto | null) => void;
+}
+
+function PestanaArchivos({ canal, onPedirCambio, abierto, objetivo, onArchivo }: PropsArchivos) {
     const raices = raicesDe(canal);
-    const [abierto, setAbierto] = useState(false);
+    const [editando, setEditando] = useState(false);
+    const pendiente = useRef<Objetivo | null>(null);
     const [raizId, setRaizId] = useState(raices[0]?.id ?? "");
     const raiz: RaizCanal | undefined = raices.find((r) => r.id === raizId) ?? raices[0];
     const [ruta, setRuta] = useState(raiz?.ruta ?? "");
@@ -91,23 +132,26 @@ export function ArchivosCanal({ canal, onPedirCambio }: Props) {
     const [error, setError] = useState<string | null>(null);
     const ultima = useRef(0);
 
-    const cargarCarpeta = useCallback(async (destino: string) => {
+    const cargarCarpeta = useCallback(async (destino: string): Promise<boolean> => {
         const turno = ++ultima.current;
+        setEditando(false);
         setCargando(true);
         setError(null);
         setArchivo(null);
         setVersiones(null);
         try {
             const r = await pedir<{ entradas: EntradaVista[]; truncado: boolean; medios: MedioArchivo[] }>(canal, destino, "lista");
-            if (turno !== ultima.current) return;
+            if (turno !== ultima.current) return false;
             setEntradas(r.entradas);
             setTruncado(Boolean(r.truncado));
             setMediosCarpeta(r.medios ?? []);
             setRuta(destino);
+            return true;
         } catch (e) {
-            if (turno !== ultima.current) return;
+            if (turno !== ultima.current) return false;
             setEntradas(null);
             setError(e instanceof Error ? e.message : "No se pudo leer la carpeta.");
+            return false;
         } finally {
             if (turno === ultima.current) setCargando(false);
         }
@@ -115,6 +159,7 @@ export function ArchivosCanal({ canal, onPedirCambio }: Props) {
 
     const abrirArchivo = useCallback(async (destino: string) => {
         const turno = ++ultima.current;
+        setEditando(false);
         setCargando(true);
         setError(null);
         setVersiones(null);
@@ -134,12 +179,47 @@ export function ArchivosCanal({ canal, onPedirCambio }: Props) {
         }
     }, [canal]);
 
+    // Abre una carpeta o un archivo pedido desde fuera (el Árbol). Sin punto en el último tramo se prueba como carpeta.
+    const abrirRuta = useCallback(async (destino: string) => {
+        const ultimo = destino.split("/").pop() ?? "";
+        if (ultimo.includes(".")) { await abrirArchivo(destino); return; }
+        if (!(await cargarCarpeta(destino))) await abrirArchivo(destino);
+    }, [abrirArchivo, cargarCarpeta]);
+
     // Se lee solo al abrir la sección (y al cambiar de raíz): plegada no gasta nada.
     useEffect(() => {
-        if (abierto && raiz) void cargarCarpeta(raiz.ruta);
-    }, [abierto, raiz, cargarCarpeta]);
+        if (!abierto || !raiz) return;
+        const p = pendiente.current;
+        if (p && p.raizId === raiz.id) {
+            pendiente.current = null;
+            void abrirRuta(p.ruta);
+            return;
+        }
+        void cargarCarpeta(raiz.ruta);
+    }, [abierto, raiz, cargarCarpeta, abrirRuta]);
+
+    useEffect(() => {
+        if (!objetivo) return;
+        const destino = raices.find((r) => r.id === objetivo.raizId);
+        if (!destino) return;
+        if (destino.id === raizId) void abrirRuta(objetivo.ruta);
+        else {
+            pendiente.current = objetivo;
+            setRaizId(destino.id);
+            setRuta(destino.ruta);
+        }
+        // Solo cuando llega un objetivo nuevo.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [objetivo]);
+
+    const rutaAbierta = archivo?.ruta;
+    useEffect(() => {
+        onArchivo(rutaAbierta && raiz ? { raizId: raiz.id, ruta: rutaAbierta } : null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rutaAbierta, raiz?.id]);
 
     if (!raiz) return null;
+    if (!abierto) return null;
 
     const cambiarRaiz = (id: string) => {
         setRaizId(id);
@@ -155,24 +235,7 @@ export function ArchivosCanal({ canal, onPedirCambio }: Props) {
     const enlaceBiblioteca = carpetaBib ? `${ENLACE_BIBLIOTECA_CAPA}&ruta=${encodeURIComponent(carpetaBib)}` : ENLACE_BIBLIOTECA_CAPA;
 
     return (
-        <section
-            data-testid={`archivos-canal-${canal}`}
-            aria-label="Carpetas y archivos del canal"
-            className="rounded-lg border border-white/10 bg-black/25"
-        >
-            <button
-                type="button"
-                onClick={() => setAbierto((v) => !v)}
-                aria-expanded={abierto}
-                className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs font-medium text-white/85 hover:bg-white/5"
-            >
-                {abierto ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden /> : <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />}
-                <Folder className="h-4 w-4 shrink-0 text-violet-300" aria-hidden />
-                <span>Carpetas y archivos del canal</span>
-            </button>
-
-            {abierto ? (
-                <div className="flex flex-col gap-2 border-t border-white/10 p-3">
+                <div className="flex flex-col gap-2" data-testid="pestana-archivos">
                     {raices.length > 1 ? (
                         <div role="tablist" aria-label="Carpetas del canal" className="flex flex-wrap gap-1.5">
                             {raices.map((r) => (
@@ -236,7 +299,18 @@ export function ArchivosCanal({ canal, onPedirCambio }: Props) {
 
                     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
                         <div className="min-w-0">
-                            {archivo ? (
+                            {archivo && editando && archivo.texto !== undefined && !archivo.binario ? (
+                                <EditorCanal
+                                    key={archivo.ruta}
+                                    canal={canal}
+                                    raizId={raiz.id}
+                                    ruta={archivo.ruta}
+                                    original={archivo.texto}
+                                    recortado={archivo.recortado}
+                                    onCerrar={() => setEditando(false)}
+                                    onPedirCambio={onPedirCambio}
+                                />
+                            ) : archivo ? (
                                 <VistaArchivo archivo={archivo} />
                             ) : entradas && entradas.length === 0 && !cargando && !error ? (
                                 <p className="text-[11px] text-white/55">Esta carpeta está vacía.</p>
@@ -342,6 +416,20 @@ export function ArchivosCanal({ canal, onPedirCambio }: Props) {
                                 </div>
                             ) : null}
 
+                            {archivo ? (
+                                <details className="rounded border border-white/10 px-2 py-1">
+                                    <summary className="min-h-[32px] cursor-pointer py-1 font-semibold text-white/85">Abrir con…</summary>
+                                    <ul className="mt-1 flex flex-col gap-1 pb-1">
+                                        {herramientasParaArchivo(raiz, archivo.ruta, archivo.clase).map((h) => (
+                                            <li key={h.id}>
+                                                <a href={h.href} className="inline-flex min-h-[32px] items-center text-sky-200 underline-offset-2 hover:underline">{h.texto}</a>
+                                                <span className="block text-[10px] text-white/45">{h.nota}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </details>
+                            ) : null}
+
                             <div className="flex flex-col gap-1.5">
                                 {raiz.tipo === "entregas" ? (
                                     <a
@@ -350,6 +438,25 @@ export function ArchivosCanal({ canal, onPedirCambio }: Props) {
                                     >
                                         Abrir en la Biblioteca
                                     </a>
+                                ) : null}
+                                {archivo && !archivo.binario && archivo.texto !== undefined && !editando ? (
+                                    raiz.fuente === "capa" ? (
+                                        <a
+                                            href={enlaceBiblioteca}
+                                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs text-white/85 hover:bg-white/10"
+                                        >
+                                            Este archivo se edita en la Biblioteca
+                                        </a>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditando(true)}
+                                            className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-violet-400/50 px-3 py-2 text-xs font-medium text-white hover:bg-violet-500/20"
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" aria-hidden />
+                                            Editar
+                                        </button>
+                                    )
                                 ) : null}
                                 {archivo ? (
                                     <button
@@ -365,8 +472,6 @@ export function ArchivosCanal({ canal, onPedirCambio }: Props) {
                         </aside>
                     </div>
                 </div>
-            ) : null}
-        </section>
     );
 }
 
@@ -403,5 +508,119 @@ function VistaArchivo({ archivo }: { archivo: ArchivoVista }) {
                 </pre>
             </div>
         </div>
+    );
+}
+
+/* ───────────────────────────── Anfitrión con pestañas ───────────────────────────── */
+
+export function ArchivosCanal({ canal, onPedirCambio }: Props) {
+    const [abierto, setAbierto] = useState(false);
+    const [pestana, setPestana] = useState<IdPestana>("archivos");
+    const [objetivo, setObjetivo] = useState<Objetivo | null>(null);
+    const [archivoAbierto, setArchivoAbierto] = useState<ArchivoAbierto | null>(null);
+    const [visitadas, setVisitadas] = useState<Set<IdPestana>>(new Set(["archivos"]));
+    const botones = useRef<Array<HTMLButtonElement | null>>([]);
+
+    useEffect(() => {
+        const id = leerPestana(canal);
+        setPestana(id);
+        setVisitadas((v) => new Set(v).add(id));
+    }, [canal]);
+
+    const elegir = useCallback((id: IdPestana) => {
+        setPestana(id);
+        setVisitadas((v) => (v.has(id) ? v : new Set(v).add(id)));
+        guardarPestana(canal, id);
+    }, [canal]);
+
+    const alAbrir = useCallback((raizId: string, ruta: string) => {
+        setObjetivo({ raizId, ruta, n: Date.now() });
+        elegir("archivos");
+    }, [elegir]);
+
+    const alTeclear = (e: React.KeyboardEvent, i: number) => {
+        let destino = -1;
+        if (e.key === "ArrowRight") destino = (i + 1) % PESTANAS.length;
+        else if (e.key === "ArrowLeft") destino = (i - 1 + PESTANAS.length) % PESTANAS.length;
+        else if (e.key === "Home") destino = 0;
+        else if (e.key === "End") destino = PESTANAS.length - 1;
+        if (destino < 0) return;
+        e.preventDefault();
+        elegir(PESTANAS[destino].id);
+        botones.current[destino]?.focus();
+    };
+
+    return (
+        <section
+            data-testid={`archivos-canal-${canal}`}
+            aria-label="Carpetas y archivos del canal"
+            className="rounded-lg border border-white/10 bg-black/25"
+        >
+            <button
+                type="button"
+                onClick={() => setAbierto((v) => !v)}
+                aria-expanded={abierto}
+                className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs font-medium text-white/85 hover:bg-white/5"
+            >
+                {abierto ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden /> : <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />}
+                <Folder className="h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+                <span>Carpetas y archivos del canal</span>
+            </button>
+
+            {abierto ? (
+                <div className="flex flex-col gap-2 border-t border-white/10 p-3">
+                    <div role="tablist" aria-label="Secciones del espacio de trabajo" className="flex flex-wrap gap-1.5">
+                        {PESTANAS.map((p, i) => (
+                            <button
+                                key={p.id}
+                                ref={(el) => { botones.current[i] = el; }}
+                                id={`pestana-espacio-${canal}-${p.id}`}
+                                type="button"
+                                role="tab"
+                                aria-selected={pestana === p.id}
+                                aria-controls={`panel-espacio-${canal}-${p.id}`}
+                                tabIndex={pestana === p.id ? 0 : -1}
+                                onClick={() => elegir(p.id)}
+                                onKeyDown={(e) => alTeclear(e, i)}
+                                className={`min-h-[40px] cursor-pointer rounded-lg border px-3 py-1 text-xs ${
+                                    pestana === p.id ? "border-violet-400/60 bg-violet-500/25 text-white" : "border-white/15 text-white/70 hover:bg-white/10"
+                                }`}
+                            >
+                                {p.nombre}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div
+                        role="tabpanel"
+                        id={`panel-espacio-${canal}-archivos`}
+                        aria-labelledby={`pestana-espacio-${canal}-archivos`}
+                        hidden={pestana !== "archivos"}
+                    >
+                        <PestanaArchivos canal={canal} onPedirCambio={onPedirCambio} abierto={abierto} objetivo={objetivo} onArchivo={setArchivoAbierto} />
+                    </div>
+                    {visitadas.has("arbol") ? (
+                        <div role="tabpanel" id={`panel-espacio-${canal}-arbol`} aria-labelledby={`pestana-espacio-${canal}-arbol`} hidden={pestana !== "arbol"}>
+                            <ArbolCanal canal={canal} onAbrir={alAbrir} />
+                        </div>
+                    ) : null}
+                    {visitadas.has("memorias") ? (
+                        <div role="tabpanel" id={`panel-espacio-${canal}-memorias`} aria-labelledby={`pestana-espacio-${canal}-memorias`} hidden={pestana !== "memorias"}>
+                            <MemoriasCanal canal={canal} onPedirCambio={onPedirCambio} />
+                        </div>
+                    ) : null}
+                    {visitadas.has("sincronia") ? (
+                        <div role="tabpanel" id={`panel-espacio-${canal}-sincronia`} aria-labelledby={`pestana-espacio-${canal}-sincronia`} hidden={pestana !== "sincronia"}>
+                            <SincroniaCanal canal={canal} />
+                        </div>
+                    ) : null}
+                    {visitadas.has("generar") ? (
+                        <div role="tabpanel" id={`panel-espacio-${canal}-generar`} aria-labelledby={`pestana-espacio-${canal}-generar`} hidden={pestana !== "generar"}>
+                            <GenerarCanal canal={canal} archivo={archivoAbierto} onPedir={onPedirCambio} />
+                        </div>
+                    ) : null}
+                </div>
+            ) : null}
+        </section>
     );
 }

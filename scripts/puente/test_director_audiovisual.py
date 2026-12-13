@@ -73,6 +73,56 @@ class Talleres(unittest.TestCase):
         self.assertTrue(t["salida"].startswith("starseed_memory_root/imaginacion/agentes/"))
 
 
+
+class VariacionesPedidas(unittest.TestCase):
+    """D5: el número de versiones del paso VAR es configurable desde el mensaje del canal (tope 6, por defecto 3)."""
+
+    def test_entiende_numero_en_cifras_letras_y_n(self):
+        v = D.variaciones_pedidas
+        self.assertEqual(v("Haz 3 variaciones de 04-bocetos/escena.png"), 3)
+        self.assertEqual(v("Quiero tres versiones"), 3)
+        self.assertEqual(v("Propón cinco variaciones"), 5)
+        self.assertEqual(v("variaciones n=4 del guion"), 4)
+        self.assertEqual(v("Haz 1 variación de la intro"), 1)
+        self.assertEqual(v("Haz 2 nuevas versiones"), 2)
+        # el mensaje que arma el IDE de generación: gana la primera petición, no un número del objetivo
+        self.assertEqual(v("Haz 4 variaciones de `04-bocetos-3d/a.svg` (etapa 04-bocetos-3d) con Inkscape: algo con n=2 y tres versiones"), 4)
+        self.assertEqual(v("Haz 1 variación de `x.png` (etapa 06-assets): otra"), 1)
+
+    def test_tope_y_sin_numero(self):
+        v = D.variaciones_pedidas
+        self.assertEqual(v("Haz 20 variaciones"), 6)
+        self.assertIsNone(v("Haz variaciones de esto"))
+        self.assertIsNone(v(""))
+        self.assertIsNone(v(None))
+        self.assertIsNone(v("Haz 0 variaciones"))
+
+    def test_los_planes_fijos_no_cambian_de_numero(self):
+        for plan in D.PLANES_FIJOS:
+            self.assertEqual(D.n_variaciones(plan), 3, plan["id"])
+
+    def _vars(self, texto):
+        plan = dict(D.PLAN_PRD1201)
+        plan["texto"] = texto
+        with mock.patch.object(D, "resultado", return_value=None):
+            return D.prompt(plan, 4, "Proyecto", "01 Guion", "VAR", "", {})
+
+    def test_paso_var_respeta_n(self):
+        for n in (1, 2, 5):
+            p = self._vars("Haz %d variaciones de la etapa" % n)
+            self.assertIn("ESCRIBE %d VERSIONES COMPLETAS" % n, p)
+            self.assertNotIn("TRES VERSIONES", p)
+
+    def test_paso_var_sin_numero_o_con_tres_queda_como_siempre(self):
+        self.assertIn("ESCRIBE TRES VERSIONES COMPLETAS", self._vars("Haz variaciones sin número"))
+        self.assertIn("ESCRIBE TRES VERSIONES COMPLETAS", self._vars("Haz 3 variaciones"))
+
+    def test_elegir_version_con_numero(self):
+        var = {"propuestas": [{"titulo": "Versión 1 · a", "cuerpo": "uno"}, {"titulo": "Versión 2 · b", "cuerpo": "dos"}]}
+        clave, texto = D.elegir_version("Recomendada: versión 2 porque…", var)
+        self.assertEqual(clave, "versión 2")
+        self.assertIn("dos", texto)
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { FolderOpen, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { ETAPAS_PRODUCCION } from "@/lib/library/capas-personales";
 import type { EtapaProduccion } from "@/lib/library/store";
-import { herramientasParaSuperficie, type HerramientaCreativa, type FormatoCreativo } from "@/lib/library/puente-herramientas-creativas";
+import { FORMATOS_POR_ETAPA } from "@/lib/canales/generacion-canal";
+import { herramientasParaSuperficie, type HerramientaCreativa } from "@/lib/library/puente-herramientas-creativas";
 
 // Pasos canónicos de producción (00–09), en su orden; las etiquetas de 04–09 son las de siempre.
 const ETAPAS = ETAPAS_PRODUCCION;
@@ -23,15 +24,7 @@ const ROTULO: Record<Etapa, string> = {
     "09-publicacion": "09 Difusión",
 };
 
-// Los pasos sin entrada aquí (00–03) no usan herramientas de diseño abierto: se enseñan igual.
-const FORMATOS_POR_ETAPA: Partial<Record<Etapa, readonly FormatoCreativo[]>> = {
-    "04-bocetos-3d": ["vector"],
-    "05-referencias": ["pizarra"],
-    "06-assets": ["raster", "vector"],
-    "07-higgsfield": ["3d", "video"],
-    "08-montaje": ["video", "timeline"],
-    "09-publicacion": ["video", "audio", "color-lut"],
-};
+// Los pasos sin entrada en FORMATOS_POR_ETAPA (00–03) no usan herramientas de diseño abierto: se enseñan igual.
 
 const HERRAMIENTAS = herramientasParaSuperficie("metagenesis");
 
@@ -88,17 +81,6 @@ export function BarraHerramientasDisenoAbierto() {
                             >
                                 <ExternalLink className="h-3 w-3" aria-hidden />
                                 Biblioteca
-                            </a>
-                            <a
-                                href={`/produccion/${herramienta.id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 text-xs transition-colors"
-                                data-testid={`link-produccion-${herramienta.id}`}
-                                aria-label={`Producción: ${herramienta.nombre}`}
-                            >
-                                <FolderOpen className="h-3 w-3" aria-hidden />
-                                Producción
                             </a>
                         </div>
                     </article>
