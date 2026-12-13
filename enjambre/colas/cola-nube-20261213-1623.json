@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "LIB1213H3",
+   "ola": "LIB1213",
+   "titulo": "Habilidades · la orden «Traer» del catálogo expande $HOME, no pisa y no enlaza si falla la copia",
+   "archivos": [
+    "scripts/puente/catalogo_skills_1213.py",
+    "scripts/puente/test_catalogo_skills_1213.py"
+   ],
+   "depende": [],
+   "prompt": "Corrección de LIB1213H2 (e045c8736e) en scripts/puente/catalogo_skills_1213.py. Medido por la dirección en la Maggabox con «react testing»: la orden Traer sale así: rsync -a starseed-maggabox:'<ruta>/' ~/.starseed/skills-bajo-demanda/affaan-m__ECC/react-testing/ && test -e '~/.claude/skills/react-testing' || ln -s '~/.starseed/skills-bajo-demanda/affaan-m__ECC/react-testing' '~/.claude/skills/react-testing'. Tres fallos: (1) entre comillas simples el ~ NO se expande: test -e nunca ve la skill que ya existe y ln -s crea un enlace con una carpeta literal «~» donde esté el shell; usa \"$HOME/...\" con comillas dobles en todas las rutas locales. (2) a && b || c ejecuta ln aunque rsync falle; la orden debe ser: mkdir -p \"$HOME/.starseed/skills-bajo-demanda/<dueño>__<repo>\" && rsync -a HOST:'<ruta>/' \"$HOME/.starseed/skills-bajo-demanda/<dueño>__<repo>/<nombre>/\" && test -f \"$HOME/.starseed/skills-bajo-demanda/<dueño>__<repo>/<nombre>/SKILL.md\" && { if [ -e \"$HOME/.<ide>/skills/<nombre>\" ]; then echo \"ya existe, no se pisa: <nombre>\"; else mkdir -p \"$HOME/.<ide>/skills\" && ln -s \"$HOME/.starseed/skills-bajo-demanda/<dueño>__<repo>/<nombre>\" \"$HOME/.<ide>/skills/<nombre>\"; fi; }. (3) cita con shlex.quote la ruta remota y cualquier nombre (un nombre con espacios, p. ej. «Telegram Bot Builder», rompe la orden). Prueba en scripts/puente/test_catalogo_skills_1213.py que EJECUTE la orden generada con bash en una HOME temporal y un rsync falso (un script en PATH temporal que copia de una carpeta local): crea el enlace en $HOME/.claude/skills; si ya existe una skill con ese nombre no la toca; si el rsync falla no se crea enlace; un nombre con espacios funciona. Sin red ni ssh. Reglas del repo: español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\".",
+   "prioridad": 90,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1213-162022.json": [
+   "LIB1213H3"
+  ]
+ }
+}
