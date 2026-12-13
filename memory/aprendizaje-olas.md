@@ -8366,3 +8366,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENC12091759-00-pe-FIN-e40` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin.json
 - `ENC12091759-00-pe-CRI2-e41` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-cri2.json
 - `ENC12091759-00-pe-FIN2-e42` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/enc12091759-00-pe-fin2.json
+
+## 2026-12-13 01:58 · mg-oracle-1212-1907
+
+**Lo que se pidió.** olvidada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `DIR1212Os` — no escribió nada
