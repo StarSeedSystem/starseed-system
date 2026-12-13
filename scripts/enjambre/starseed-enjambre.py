@@ -4878,6 +4878,10 @@ SALIDA_CODEX_NO_DISPONIBLE = (
 # esto algunos modelos «explican» el cambio en vez de escribirlo, y la tarea acaba «sin cambios».
 CIERRE_CODEX = "Cuando termines, no expliques nada: deja los cambios escritos en disco."
 
+# Coletilla para modelos de opencode: igual que Codex, para que no se queden explicando
+# en vez de escribir archivos.
+CIERRE_OPENCODE = "Cuando termines, no expliques nada: deja los cambios escritos en disco."
+
 
 def escribir_con_codex(prompt, modelo, cwd, log, timeout=1500, tid=None):
     """Mismo contrato que `opencode(...)`: devuelve (rc, salida) y respeta el mismo cerrojo de
@@ -5069,7 +5073,9 @@ def escribir(prompt, modelo, cwd, log, timeout=1500, tid=None):
             prompt, modelo, cwd, log, timeout=timeout, tid=tid
         )
     else:
-        resultado = opencode(prompt, modelo, cwd, log, timeout=timeout, tid=tid)
+        # Añadir coletilla para que el modelo escriba archivos en vez de solo explicar
+        prompt_con_cierre = (prompt or "").rstrip() + "\n\n" + CIERRE_OPENCODE + "\n"
+        resultado = opencode(prompt_con_cierre, modelo, cwd, log, timeout=timeout, tid=tid)
     if tid and not arriendo_es_local(tid):
         # Un arriendo AUSENTE (venció sin que nadie lo tomara) no es «de otro medio»:
         # el trabajo está en este worktree y se retoma. Solo se pierde si otro medio
