@@ -12,12 +12,16 @@ import {
     leerRawArchivoCapaReal,
     listarCarpetaCapaReal,
 } from "@/lib/library/produccion-capa-servidor";
+import { exigirDuenoCapaProduccion } from "@/lib/library/puerta-capa-produccion";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(request: NextRequest): Promise<Response> {
+    const bloqueo = await exigirDuenoCapaProduccion(request);
+    if (bloqueo) return bloqueo;
+
     const { searchParams } = new URL(request.url);
     const accion = searchParams.get("accion") || "carpeta";
     const ruta = searchParams.get("ruta") || "";
