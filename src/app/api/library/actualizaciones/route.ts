@@ -17,7 +17,7 @@ import { FICHAS_REPOS_1028 } from "@/lib/library/repos-1028";
 import { FICHAS_REPOS_1101 } from "@/lib/library/repos-1101";
 import { FICHAS_REPOS_1104 } from "@/lib/library/repos-1104";
 import { FICHAS_REPOS_1205 } from "@/lib/library/repos-1205";
-import { FICHAS_REPOS_1213 } from "@/lib/library/repos-1213";
+import { cargarFichas1213 } from "@/lib/library/repos-1213";
 import {
     urlDeConsulta,
     leerVersion,
@@ -265,6 +265,16 @@ export async function GET(): Promise<Response> {
     const temporizadorTotal = setTimeout(() => tope.abort(), MS_PLAZO_TOTAL);
 
     try {
+        // Tanda 1213 (LIB1213B): 354 fichas con carga perezosa en servidor (el JSON
+        // pesa ~500 KB y no entra estático en packages.ts). Si la carga falla, la
+        // pasada sigue con las tandas ya cableadas. Contrato:
+        // architecture/repos-libreria-1213.md §4 («canal: commits» contra GitHub).
+        let fichas1213: Awaited<ReturnType<typeof cargarFichas1213>> = [];
+        try {
+            fichas1213 = await cargarFichas1213();
+        } catch {
+            fichas1213 = [];
+        }
         // Fuentes de decisiones + fichas `ai-source` de modelos locales con repo en GitHub
         // (TurboFieldfare: sin releases, se sigue por commits). Sin duplicar ids.
         const idsDecisiones = new Set(REPO_DECISIONES.packages.map((p) => p.id));
@@ -280,7 +290,7 @@ export async function GET(): Promise<Response> {
             ...FICHAS_REPOS_1028,
             ...FICHAS_REPOS_1101,
             ...FICHAS_REPOS_1205,
-            ...FICHAS_REPOS_1213,
+            ...fichas1213,
         ]).filter((p) => !idsDecisiones.has(p.id));
         const idsSeguibles = new Set(seguibles.map((p) => p.id));
         // Las herramientas de la tanda 1027 (OpenMausBot, Insomnia) se pintan como `app`
@@ -290,10 +300,9 @@ export async function GET(): Promise<Response> {
         // (1104 · AF) Lo mismo para la 1101 (keepalive) y la 1104: también se pintan como `app`
         // y el filtro de tipos las dejaba sin seguir su versión.
         // (1205 · ARS) Lo mismo para el arsenal audiovisual: 17 repos pintados como `app`.
-        // (1213 · LIB) Lo mismo para la colección «programación» de Instagram: 354 repos
-        // pintados como `tool`, `link`, `app` o `ai-source`; los que no cayeron en `seguibles`
-        // (por kind) pero tienen upstream de GitHub entran aquí para seguimiento de versión.
-        const tanda1027 = [...FICHAS_REPOS_1027, ...FICHAS_REPOS_1101, ...FICHAS_REPOS_1104, ...FICHAS_REPOS_1205, ...FICHAS_REPOS_1213].filter(
+        // (1213 · LIB1213B) Lo mismo para la tanda 1213: tool/link → app, commits contra GitHub
+        // (recuperadas por su upstream, como la 1027).
+        const tanda1027 = [...FICHAS_REPOS_1027, ...FICHAS_REPOS_1101, ...FICHAS_REPOS_1104, ...FICHAS_REPOS_1205, ...fichas1213].filter(
             (p) =>
                 !idsDecisiones.has(p.id) &&
                 !idsSeguibles.has(p.id) &&

@@ -39,8 +39,8 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 }
 
 describe("defaults-seed · 3.ª tanda (Ola 1020T, solo sus «siempre» sembrables)", () => {
-  it("mantiene la versión en 27, sin bajar de la 22 que trajo la 3.ª tanda", () => {
-    expect(SEED_VERSION).toBe(28);
+  it("mantiene la versión en 29 (incluye LIB1213), sin bajar de la 22 que trajo la 3.ª tanda", () => {
+    expect(SEED_VERSION).toBe(29);
     expect(SEED_VERSION).toBeGreaterThanOrEqual(22);
   });
 

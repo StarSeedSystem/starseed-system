@@ -1,77 +1,67 @@
 // ════════════════════════════════════════════════════════════════════════════
-// StarSeed OS — Biblioteca · Tanda del 2026-12-13 (Ola LIB1213 · 354 repos de la colección «programación» de Instagram)
+// StarSeed OS — Biblioteca · Tanda 1213 · carga perezosa (Ola LIB1213A)
 // ------------------------------------------------------------------------------
-// Maggasukha (2026-12-12) pidió instalar 445 repos únicos (318 posts) de su colección «programación» de Instagram
-// en toda MetaGenesis y StarSeed OS. Este módulo convierte `config/repos-libreria-1213.json` en fichas con el
-// mismo contrato que las tandas 1025–1205: instalar SOLO registra el enlace (`payload.externalUrl` sin `route`
-// ni `skillId`); nada se descarga, se ejecuta ni pide una clave. Dónde trabaja cada una por defecto en el OS
-// lo fija `architecture/repos-libreria-1213.md`.
-// 75 repos sin licencia declarada o con licencia propia: ficha sí; uso en producción solo tras leer la licencia.
-// 24 excluidos (malware, intrusión, eludir límites, piratería): no se instalan ni cablean.
-// 14 en «revisar» (seguridad/ingeniería inversa de doble uso): no se cablean solas; decide Maggasukha.
-// 46 ya estaban en la Librería: siguen con su ficha.
-// Mismo repo dos veces (3 casos): se usa el nombre canónico.
+// Maggasukha pidió meter en la Librería los repos de su colección
+// «programación» de Instagram (354 fichas nuevas verificadas en GitHub).
+// Contrato: architecture/repos-libreria-1213.md; datos:
+// `config/repos-libreria-1213.json` (~500 KB, 354 fichas).
 //
-// Módulo PURO y SIN "use client": lo importan `packages.ts` (cliente) y la ruta
-// `/api/library/actualizaciones` (servidor). El JSON entra por importación estática;
-// NADA de `node:fs` (metagenesis.md, trampa 11).
+// Este módulo convierte ese JSON en fichas con el MISMO contrato que
+// `repos-1104.ts` (instalar SOLO registra el enlace: `payload.externalUrl`
+// sin `route` ni `skillId`, cero descarga y cero ejecución), pero SIN
+// importarlo de forma estática: prohibido desde `packages.ts` ni desde nada
+// que cuelgue del layout raíz (metagenesis.md, «Publicar»). La carga es
+// perezosa (`await import(...)` dinámico) y la piden la Librería y la ruta
+// de servidor cuando corresponde; los ids de siembra viven en el módulo
+// pequeño `repos-1213-ids.ts`.
+//
+// Módulo PURO y SIN "use client": sin `node:*`. La importación dinámica del
+// JSON es la única vía de carga; nada lee el disco a mano.
 // ════════════════════════════════════════════════════════════════════════════
 
 import type { LibraryPackage } from "./packages";
-import datos from "../../../config/repos-libreria-1213.json";
 import type { FichaTanda1026 } from "./repos-1026";
 import { autorDe, resumenRequisitos, tipoDeFicha, versionCorta } from "./repos-1025";
+import { CONTRATO_1213 } from "./repos-1213-ids";
+
+export { CONTRATO_1213 };
 
 /** Una ficha tal y como la deja `config/repos-libreria-1213.json`: la de la tanda 1026, sin cambios de forma. */
 export type FichaTanda1213 = FichaTanda1026;
 
+/** Las secciones del JSON de la tanda (paquetes y mapas repo → motivo/verificación). */
 interface Tanda1213 {
     paquetes: FichaTanda1213[];
-    duplicadas: Record<string, string>;
+    decisiones: string[];
+    licencias_verificadas: Record<string, string>;
     excluidas: Record<string, string>;
     revisar: Record<string, string>;
     sin_repo: Record<string, string>;
-    decisiones: string[];
-    licencias_verificadas: Record<string, string>;
+    duplicadas: Record<string, string>;
 }
 
-const TANDA = datos as unknown as Tanda1213;
+type Datos1213 = { default: Tanda1213 };
 
-/** Contrato de la tanda: dónde trabaja cada repo por defecto en el OS y qué no se hace. */
-export const CONTRATO_1213 = "architecture/repos-libreria-1213.md";
-
-/** Los grupos de la tanda apuntan al mismo contrato, cada uno a su sección. */
+/** Todos los grupos de la tanda apuntan al mismo contrato de la tanda. */
 export const CONTRATOS_1213: Readonly<Record<string, string>> = {
     agentes: CONTRATO_1213,
-    "audiovisual": CONTRATO_1213,
-    "conocimiento": CONTRATO_1213,
+    audiovisual: CONTRATO_1213,
+    conocimiento: CONTRATO_1213,
     "ia-local": CONTRATO_1213,
-    "infra": CONTRATO_1213,
-    "investigacion": CONTRATO_1213,
-    "libreria": CONTRATO_1213,
-    "memorias": CONTRATO_1213,
+    infra: CONTRATO_1213,
+    investigacion: CONTRATO_1213,
+    memorias: CONTRATO_1213,
 };
-
-/** Las 354 fichas del JSON, tal cual (sin las duplicadas, excluidas, revisar, sin_repo). */
-export const TANDA_1213_FICHAS: readonly FichaTanda1213[] = TANDA.paquetes;
-
-/** Lo que Maggasukha debe saber o decidir. */
-export const DECISIONES_1213: readonly string[] = TANDA.decisiones;
-
-/** De dónde sale cada licencia y versión, y qué se leyó para comprobarla el 2026-12-13. */
-export const LICENCIAS_VERIFICADAS_1213: Readonly<Record<string, string>> = TANDA.licencias_verificadas;
-
-/** Datos crudos del JSON para tests: excluidas, duplicadas, revisar, sin_repo. */
-export const TANDA_1213_RAW = {
-    duplicadas: TANDA.duplicadas,
-    excluidas: TANDA.excluidas,
-    revisar: TANDA.revisar,
-    sin_repo: TANDA.sin_repo,
-} as const;
 
 /** El contrato que le toca a una ficha según su grupo. */
 export function contratoDe1213(f: FichaTanda1213): string {
     return CONTRATOS_1213[f.grupo] ?? CONTRATO_1213;
+}
+
+/** Única carga del JSON de la tanda: importación dinámica, nunca estática. */
+async function cargarDatos1213(): Promise<Tanda1213> {
+    const datos = (await import("../../../config/repos-libreria-1213.json")) as unknown as Datos1213;
+    return datos.default;
 }
 
 function payloadDe(f: FichaTanda1213): Record<string, unknown> {
@@ -103,6 +93,8 @@ function payloadDe(f: FichaTanda1213): Record<string, unknown> {
 function paqueteDe(f: FichaTanda1213): LibraryPackage {
     return {
         id: f.id,
+        // `tool`/`link` no son tipos de la Biblioteca: `tipoDeFicha` los pinta
+        // como `app` (un kind fuera de VALID_KINDS tumbó la Biblioteca el 31-10).
         kind: tipoDeFicha(f.kind),
         name: `${f.nombre} · ${f.titulo}`,
         description: `${f.que_es} En StarSeed OS: ${f.nota}`,
@@ -116,13 +108,48 @@ function paqueteDe(f: FichaTanda1213): LibraryPackage {
     };
 }
 
-/**
- * Las fichas del catálogo: 354. Sin `comingSoon`: instalar registra el enlace y la siembra las incluye.
- * Lo que corre ya aquí se dice en `payload.corre_aqui`; lo que no, declara `false` y su aviso explica por qué.
- */
-export const FICHAS_REPOS_1213: LibraryPackage[] = TANDA.paquetes.map(paqueteDe);
+/** Las fichas crudas del JSON, tal cual (carga perezosa). */
+export async function cargarTanda1213(): Promise<readonly FichaTanda1213[]> {
+    return (await cargarDatos1213()).paquetes;
+}
 
-/** Ids que la siembra instala por defecto (`preinstalar: "siempre"`): 63 skills/catálogos ligeros. */
-export const IDS_SIEMBRA_1213: string[] = TANDA.paquetes
-    .filter((f) => f.preinstalar === "siempre")
-    .map((f) => f.id);
+/**
+ * Las fichas del catálogo, ya convertidas al contrato de la Biblioteca
+ * (carga perezosa: el JSON solo entra cuando se pide).
+ * Sin `comingSoon`: instalar registra el enlace y la siembra incluye las
+ * `preinstalar: "siempre"`; lo que corre ya aquí se dice en `payload.corre_aqui`.
+ */
+export async function cargarFichas1213(): Promise<LibraryPackage[]> {
+    const datos = await cargarDatos1213();
+    return datos.paquetes.map(paqueteDe);
+}
+
+/** Lo que Maggasukha debe saber o decidir (excluidos, «revisar», licencias…). Carga perezosa. */
+export async function cargarDecisiones1213(): Promise<readonly string[]> {
+    return (await cargarDatos1213()).decisiones;
+}
+
+/** Repos excluidos de la tanda (malware, piratería…): repo → motivo. Carga perezosa. Nunca son fichas. */
+export async function cargarExcluidas1213(): Promise<Readonly<Record<string, string>>> {
+    return (await cargarDatos1213()).excluidas;
+}
+
+/** Repos de doble uso que no se cablean solos: repo → motivo. Carga perezosa. Nunca son fichas. */
+export async function cargarRevisar1213(): Promise<Readonly<Record<string, string>>> {
+    return (await cargarDatos1213()).revisar;
+}
+
+/** Menciones sin repo fiable en GitHub: repo o nombre → motivo. Carga perezosa. Nunca son fichas. */
+export async function cargarSinRepo1213(): Promise<Readonly<Record<string, string>>> {
+    return (await cargarDatos1213()).sin_repo;
+}
+
+/** Repos ya presentes o mismos que otro (GitHub redirige): repo → motivo. Carga perezosa. */
+export async function cargarDuplicadas1213(): Promise<Readonly<Record<string, string>>> {
+    return (await cargarDatos1213()).duplicadas;
+}
+
+/** De dónde sale cada licencia y versión, y qué se leyó para comprobarla el 2026-12-13. Carga perezosa. */
+export async function cargarLicenciasVerificadas1213(): Promise<Readonly<Record<string, string>>> {
+    return (await cargarDatos1213()).licencias_verificadas;
+}

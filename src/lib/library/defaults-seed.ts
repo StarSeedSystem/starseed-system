@@ -66,6 +66,7 @@ import { IDS_SIEMBRA_1028 } from "./repos-1028";
 import { IDS_SIEMBRA_1101 } from "./repos-1101";
 import { IDS_SIEMBRA_1104 } from "./repos-1104";
 import { IDS_SIEMBRA_1205 } from "./repos-1205";
+import { IDS_SIEMBRA_1213 } from "./repos-1213-ids";
 import { IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 
 /** Marca de estado de la siembra (viaja con la cuenta vía SYNCED_KEYS). */
@@ -76,7 +77,7 @@ export const SEED_KEY = "starseed.library.seed.v1";
  * TODAS las cuentas (incluidas las existentes): al arrancar, si la versión
  * sembrada del dispositivo/cuenta es menor, se aplicará el delta de novedades.
  */
-export const SEED_VERSION = 28;
+export const SEED_VERSION = 29;
 
 /* ─────────────────────── Conjunto RECOMENDADO ───────────────────────
  * Ids REALES definidos en packages.ts (repos builtin starseed-core/labs).
@@ -457,7 +458,7 @@ const IDS_SIEMBRA_1020D: string[] = [
  * activable" visibles en `payload.aviso`. Contrato: architecture/arsenal-audiovisual-1205.md.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
-  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_TRADUCTOR]),
+  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_1213, ...IDS_SIEMBRA_TRADUCTOR]),
 );
 
 /**
@@ -475,7 +476,7 @@ export const RECOMMENDED_FREE_SOURCES: string[] = [
 
 /* ─────────────────────── Estado de la siembra ─────────────────────── */
 
-/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31), el remacho de LEANN (1028 · parte 2 de 3) y el Arsenal audiovisual 1205 (17 repos, 15 sembrados: gaze-correction y MMAudio no se siembran). */
+/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31), el remacho de LEANN (1028 · parte 2 de 3), el Arsenal audiovisual 1205 (17 repos, 15 sembrados: gaze-correction y MMAudio no se siembran) y la tanda LIB1213 (354 repos de la colección «programación» de Instagram, 63 «siempre»). */
 
 interface SeedState {
   /** Última versión de siembra aplicada en este dispositivo/cuenta. */
