@@ -116,6 +116,15 @@ describe("ArchivosCanal dentro del panel del canal", () => {
 
     it("«Pedir un cambio a un agente» rellena el cuadro de mensaje del canal sin enviar nada", async () => {
         const enviados: string[] = [];
+        const memoriasMock = {
+            canal: "audiovisual",
+            entradas: [
+                { nivel: "memoria", archivos: [{ ruta: "memory/diseno/reglas.md", titulo: "Reglas", tamano: 5, actualizado: "2026-12-12T12:00:00Z", resumen: "", vinculos: [], etiquetas: [] }], total: 1, tamanoTotal: 5 },
+            ],
+            archivos: [],
+            totalArchivos: 1,
+            tamanoTotal: 5,
+        };
         vi.stubGlobal("fetch", vi.fn(async (entrada: RequestInfo | URL, init?: RequestInit) => {
             const url = new URL(String(entrada), "http://localhost");
             if (init?.method === "POST") enviados.push(url.pathname);
@@ -125,6 +134,9 @@ describe("ArchivosCanal dentro del panel del canal", () => {
                 if (ver === "lista") return Response.json({ ok: true, ver, ruta, truncado: false, medios: [], entradas: [{ nombre: "reglas.md", ruta: "memory/diseno/reglas.md", tipo: "archivo", clase: "texto", tamano: 5 }] });
                 if (ver === "archivo") return Response.json({ ok: true, ver, ruta, nombre: "reglas.md", clase: "texto", binario: false, texto: "reglas", medios: [] });
                 return Response.json({ ok: true, ver, ruta, versiones: [] });
+            }
+            if (url.pathname === "/api/mando/memorias-canal") {
+                return Response.json(memoriasMock);
             }
             return Response.json({
                 generadoEn: "2026-12-12T12:00:00Z", canal: "audiovisual",
@@ -136,11 +148,12 @@ describe("ArchivosCanal dentro del panel del canal", () => {
         const { PanelChatEspecializado } = await import("@/components/mando/panel-chat-especializado");
         render(<PanelChatEspecializado canal="audiovisual" modo="integrado" />);
         fireEvent.click(await screen.findByRole("button", { name: /Carpetas y archivos del canal/ }));
-        fireEvent.click(await screen.findByRole("tab", { name: "Memoria de diseño" }));
-        fireEvent.click(await screen.findByRole("button", { name: /reglas\.md/ }));
-        fireEvent.click(await screen.findByRole("button", { name: "Pedir un cambio a un agente" }));
-        const cuadro = screen.getByLabelText(/Mensaje para/) as HTMLTextAreaElement;
-        expect(cuadro.value).toBe("Cambia `memory/diseno/reglas.md`: ");
+        fireEvent.click(await screen.findByRole("tab", { name: "Memorias" }));
+        fireEvent.click(await screen.findByRole("button", { name: /memoria · memory/ }));
+        const memoriaItem = screen.getByText("Reglas").closest("[data-testid=memoria-elemento]") as HTMLElement;
+        within(memoriaItem).getByRole("button", { name: /Pedir un cambio/ }).click();
+        const cuadro = await screen.findByLabelText(/Mensaje para/) as HTMLTextAreaElement;
+        await waitFor(() => expect(cuadro.value).toBe("Actualiza la memoria `memory/diseno/reglas.md`: "));
         expect(cuadro).toHaveFocus();
         expect(enviados).toEqual([]);
     });

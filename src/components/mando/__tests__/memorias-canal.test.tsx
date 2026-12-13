@@ -3,33 +3,28 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { MemoriasCanal } from "@/components/mando/espacio/memorias-canal";
 
-const NIVELES = [
-    { n: 1, nombre: "Regla permanente" }, { n: 2, nombre: "Contrato del canal" }, { n: 3, nombre: "Memoria de trabajo" },
-    { n: 4, nombre: "Recuerdo reciente" }, { n: 5, nombre: "Archivo" },
-];
-const datos = {
-    ok: true,
-    integrantes: [
-        { id: "director:diseno", nombre: "Director de diseño", tipo: "director" },
-        { id: "agente:guionista", nombre: "guionista", tipo: "agente" },
+const informe = {
+    canal: "audiovisual",
+    entradas: [
+        { nivel: "alma", archivos: [{ ruta: "starseed_memory_root/soul/principios.md", titulo: "Principios", tamano: 2048, actualizado: "2026-11-15T08:00:00.000Z", resumen: "Resumen de principios", vinculos: [], etiquetas: [] }], total: 1, tamanoTotal: 2048 },
+        { nivel: "ego", archivos: [{ ruta: "starseed_memory_root/ego/foco.md", titulo: "Foco", tamano: 512, actualizado: "2026-12-10T14:30:00.000Z", resumen: "Resumen de foco", vinculos: [], etiquetas: [] }], total: 1, tamanoTotal: 512 },
+        { nivel: "memoria", archivos: [
+            { ruta: "starseed_memory_root/memory/roadmap.md", titulo: "Roadmap", tamano: 4096, actualizado: "2026-12-05T09:00:00.000Z", resumen: "Roadmap del proyecto", vinculos: [], etiquetas: [] },
+            { ruta: "starseed_memory_root/ola/O1212.md", titulo: "Ola 1212", tamano: 1536, actualizado: "2026-12-10T08:00:00.000Z", resumen: "Estado de la ola", vinculos: [], etiquetas: [] },
+        ], total: 2, tamanoTotal: 5632 },
+        { nivel: "tareas", archivos: [{ ruta: "starseed_memory_root/tasks/tarea-1212.md", titulo: "Tarea 1212", tamano: 256, actualizado: "2026-12-12T12:00:00.000Z", resumen: "Ejemplo de tarea", vinculos: [], etiquetas: [] }], total: 1, tamanoTotal: 256 },
+        { nivel: "registros", archivos: [{ ruta: "starseed_memory_root/logs/actividad.log", titulo: "Actividad", tamano: 768, actualizado: "2026-12-11T16:00:00.000Z", resumen: "Log de actividad", vinculos: [], etiquetas: [] }], total: 1, tamanoTotal: 768 },
     ],
-    niveles: NIVELES.map((x) => ({
-        nivel: x.n, nombre: x.nombre, ayuda: "ayuda",
-        elementos:
-            x.n === 1 ? [{ id: "regla:metagenesis.md:5", titulo: "Nombre · regla permanente", origen: "regla", ruta: "metagenesis.md", linea: 5, enRepo: true, porque: "Es regla.", resumen: "r" }]
-            : x.n === 3 ? [
-                { id: "trabajo:memory/diseno/a.md", titulo: "Identidad", origen: "trabajo", ruta: "memory/diseno/a.md", enRepo: true, de: { id: "agente:guionista", nombre: "guionista" }, modificado: "2026-12-01T00:00:00Z", porque: "Nivel 3.", resumen: "x" },
-                { id: "trabajo:memory/diseno/b.md", titulo: "Otra", origen: "trabajo", ruta: "memory/diseno/b.md", enRepo: true, fijada: true, porque: "Fijada por ti.", resumen: "y" },
-            ] : [],
-    })),
-    generadoEn: "2026-12-13T00:00:00Z",
+    archivos: [],
+    totalArchivos: 6,
+    tamanoTotal: 9216,
 };
 
 function simular(extra?: (u: string, i?: RequestInit) => Response | undefined) {
     const llamadas: { url: string; init?: RequestInit }[] = [];
     vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL, init?: RequestInit) => {
         llamadas.push({ url: String(u), init });
-        return extra?.(String(u), init) ?? Response.json(datos);
+        return extra?.(String(u), init) ?? Response.json(informe);
     }));
     return llamadas;
 }
@@ -37,60 +32,63 @@ function simular(extra?: (u: string, i?: RequestInit) => Response | undefined) {
 describe("MemoriasCanal", () => {
     afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-    it("muestra integrantes y cinco niveles; 1 y 2 abiertas, el resto plegadas; vacío en llano", async () => {
+    it("muestra cinco niveles ordenados por prioridad; alma y ego abiertas, el resto plegadas", async () => {
         simular();
         render(<MemoriasCanal canal="audiovisual" />);
         expect(screen.getByRole("status")).toHaveTextContent("Leyendo");
-        await screen.findByText("Director de diseño");
-        expect(screen.getByRole("button", { name: /1 · Regla permanente/ })).toHaveAttribute("aria-expanded", "true");
-        expect(screen.getByRole("button", { name: /2 · Contrato del canal/ })).toHaveAttribute("aria-expanded", "true");
-        expect(screen.getByRole("button", { name: /3 · Memoria de trabajo/ })).toHaveAttribute("aria-expanded", "false");
-        expect(screen.getByText("Este canal aún no tiene memorias en este nivel.")).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: /3 · Memoria de trabajo/ }));
-        expect(screen.getAllByTestId("memoria-elemento")).toHaveLength(3);
-        expect(screen.getByText("Fijada por ti.")).toBeInTheDocument();
+        await screen.findByText("6 archivos");
+        expect(screen.getByRole("button", { name: /alma · soul/ })).toHaveAttribute("aria-expanded", "true");
+        expect(screen.getByRole("button", { name: /ego · ego/ })).toHaveAttribute("aria-expanded", "true");
+        expect(screen.getByRole("button", { name: /memoria · memory/ })).toHaveAttribute("aria-expanded", "false");
+        expect(screen.getByRole("button", { name: /tareas · tasks/ })).toHaveAttribute("aria-expanded", "false");
+        expect(screen.getByRole("button", { name: /registros · logs/ })).toHaveAttribute("aria-expanded", "false");
     });
 
-    it("filtra por integrante", async () => {
+    it("al abrir memoria muestra dos archivos con título, tamaño y fecha", async () => {
         simular();
         render(<MemoriasCanal canal="audiovisual" />);
-        await screen.findByText("Director de diseño");
-        fireEvent.click(screen.getByRole("button", { name: /3 · Memoria de trabajo/ }));
-        fireEvent.click(screen.getByRole("button", { name: /guionista/ }));
-        const items = screen.getAllByTestId("memoria-elemento");
-        expect(items).toHaveLength(1);
-        expect(within(items[0]).getByText("Identidad")).toBeInTheDocument();
+        await screen.findByText("6 archivos");
+        const memoriaBtn = screen.getByRole("button", { name: /memoria · memory/ });
+        fireEvent.click(memoriaBtn);
+        const memoriaSection = within(memoriaBtn.closest("div")!);
+        const items = memoriaSection.getAllByTestId("memoria-elemento");
+        expect(items).toHaveLength(2);
+        expect(memoriaSection.getByText("Roadmap")).toBeInTheDocument();
+        expect(memoriaSection.getByText("Ola 1212")).toBeInTheDocument();
+        expect(memoriaSection.getByText("4.0 KB")).toBeInTheDocument();
     });
 
-    it("fijar un nivel llama al POST y vuelve a leer; quitar manda null", async () => {
-        const llamadas = simular((u, i) => (i?.method === "POST" ? Response.json({ ok: true }) : undefined));
-        render(<MemoriasCanal canal="audiovisual" />);
-        await screen.findByText("Director de diseño");
-        fireEvent.click(screen.getByRole("button", { name: /3 · Memoria de trabajo/ }));
-        fireEvent.change(screen.getByLabelText("Fijar el nivel de «Identidad»"), { target: { value: "2" } });
-        await waitFor(() => expect(llamadas.some((l) => l.init?.method === "POST")).toBe(true));
-        const post = llamadas.find((l) => l.init?.method === "POST")!;
-        expect(JSON.parse(String(post.init!.body))).toEqual({ canal: "audiovisual", id: "trabajo:memory/diseno/a.md", nivel: 2 });
-        await waitFor(() => expect(llamadas.filter((l) => !l.init?.method || l.init.method === "GET").length).toBeGreaterThan(1));
-        fireEvent.change(screen.getByLabelText("Fijar el nivel de «Otra»"), { target: { value: "quitar" } });
-        await waitFor(() => expect(llamadas.filter((l) => l.init?.method === "POST")).toHaveLength(2));
-        expect(JSON.parse(String(llamadas.filter((l) => l.init?.method === "POST")[1].init!.body)).nivel).toBeNull();
-    });
-
-    it("«Pedir un cambio» rellena el cuadro con la ruta; «Abrir» va a GitHub", async () => {
+    it("«Pedir un cambio» rellena el cuadro con la ruta del archivo correcto", async () => {
         simular();
         const onPedirCambio = vi.fn();
         render(<MemoriasCanal canal="audiovisual" onPedirCambio={onPedirCambio} />);
-        await screen.findByText("Director de diseño");
-        fireEvent.click(screen.getByRole("button", { name: /Pedir un cambio/ }));
-        expect(onPedirCambio).toHaveBeenCalledWith("Actualiza la memoria `metagenesis.md`: ");
-        const abrir = screen.getAllByRole("link", { name: /Abrir/ })[0];
-        expect(abrir).toHaveAttribute("href", "https://github.com/StarSeedSystem/starseed-system/blob/main/metagenesis.md");
+        await screen.findByText("6 archivos");
+        const almaBtn = screen.getByRole("button", { name: /alma · soul/ });
+        const almaSection = within(almaBtn.closest("div")!);
+        fireEvent.click(almaSection.getByRole("button", { name: /Pedir un cambio/ }));
+        expect(onPedirCambio).toHaveBeenCalledWith("Actualiza la memoria `starseed_memory_root/soul/principios.md`: ");
     });
 
-    it("error en llano", async () => {
-        simular(() => Response.json({ ok: false, error: "Esa ruta no está disponible." }, { status: 500 }));
+    it("«Abrir en GitHub» genera enlace correcto", async () => {
+        simular();
+        render(<MemoriasCanal canal="audiovisual" />);
+        await screen.findByText("6 archivos");
+        const almaBtn = screen.getByRole("button", { name: /alma · soul/ });
+        const almaSection = within(almaBtn.closest("div")!);
+        const abrir = almaSection.getByRole("link", { name: /Abrir en GitHub/ });
+        expect(abrir).toHaveAttribute("href", "https://github.com/StarSeedSystem/starseed-system/blob/main/starseed_memory_root/soul/principios.md");
+    });
+
+    it("error en carga muestra alerta con reintentar", async () => {
+        simular(() => Response.json({ error: "Esa ruta no está disponible." }, { status: 500 }));
         render(<MemoriasCanal canal="general" />);
         expect(await screen.findByRole("alert")).toHaveTextContent("Esa ruta no está disponible.");
+        expect(screen.getByRole("button", { name: /Reintentar/ })).toBeInTheDocument();
+    });
+
+    it("canal sin archivos muestra mensaje vacío", async () => {
+        simular(() => Response.json({ ...informe, entradas: informe.entradas.map(e => ({ ...e, archivos: [], total: 0, tamanoTotal: 0 })), totalArchivos: 0, tamanoTotal: 0 }));
+        render(<MemoriasCanal canal="contactos" />);
+        await screen.findByText("Este canal no tiene archivos en el memory root.");
     });
 });
