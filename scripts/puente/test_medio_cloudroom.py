@@ -6,13 +6,13 @@ from medio_cloudroom import cli_path, interpretar, sondear
 
 class SondaCloudroom(unittest.TestCase):
     def test_sesion_con_cupo_y_hilos(self):
-        r = interpretar({"running": True}, {"authenticated": True}, {"count": 2})
+        r = interpretar({"running": True}, {"authenticated": True}, {"count": 2}, maquinas=[])
         self.assertEqual(r["estado"], "usable")
         self.assertIn("100 agentes", r["capacidad"])
         self.assertIn("2 hilo", r["detalle"])
 
     def test_sin_sesion_no_es_usable(self):
-        r = interpretar({}, {"authenticated": False})
+        r = interpretar({}, {"authenticated": False}, maquinas=[])
         self.assertEqual(r["estado"], "requiere_alex")
         self.assertIn("sin iniciar sesión", r["detalle"])
 
@@ -22,7 +22,7 @@ class SondaCloudroom(unittest.TestCase):
         self.assertEqual(r["detalle"], "app sin instalar")
 
     def test_respuesta_invalida_no_se_infiere_como_conectada(self):
-        r = interpretar({}, "no-json")
+        r = interpretar({}, "no-json", maquinas=[])
         self.assertEqual(r["estado"], "no_disponible")
         self.assertEqual(r["detalle"], "respuesta inválida de room-cli cloud status")
 
