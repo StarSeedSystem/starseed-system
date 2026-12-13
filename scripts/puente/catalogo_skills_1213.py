@@ -39,17 +39,17 @@ def _es_ruta_traduccion(ruta: Path, repo_raiz: Path) -> bool:
     return False
 
 
-def _seleccionar_entrada_principal(skills: list[tuple[str, Path, dict[str, Any]]], repo_raiz: Path) -> dict[str, tuple[tuple[str, Path, dict[str, Any]], list[tuple[str, Path, dict[str, Any]]]]:
+def _seleccionar_entrada_principal(skills, repo_raiz):
     """Agrupa skills por (repo, nombre) y selecciona la entrada principal.
     Returns: {nombre: (entrada_principal, [alternativas])}
     La principal es la de ruta más corta que NO esté en carpeta de traducción.
     """
     from collections import defaultdict
-    grupos: dict[str, list[tuple[str, Path, dict[str, Any]]]] = defaultdict(list)
+    grupos = defaultdict(list)
     for nombre, ruta, fm in skills:
         grupos[nombre].append((nombre, ruta, fm))
 
-    resultado: dict[str, tuple[tuple[str, Path, dict[str, Any]], list[tuple[str, Path, dict[str, Any]]]]] = {}
+    resultado = {}
     for nombre, entradas in grupos.items():
         if len(entradas) == 1:
             resultado[nombre] = (entradas[0], [])
@@ -148,7 +148,7 @@ def indexar_coleccion(
     """Indexa UNA colección grande: escribe en JSONL las skills NO en lista blanca.
     Returns: número de skills indexadas. Desduplica por (repo, nombre)."""
     coleccion = colecciones.get(repo)
-    if not coleccion:
+    if coleccion is None:
         return 0
 
     blancos = skills_en_lista_blanca(coleccion)
