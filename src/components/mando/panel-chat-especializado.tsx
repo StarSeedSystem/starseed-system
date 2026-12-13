@@ -125,7 +125,10 @@ function SeccionMemoriasCanal({ canal }: { canal: IdCanalEspecializado }) {
 
     if (cargandoMemorias || !memorias) return null;
 
-    const tieneArchivos = memorias.archivos.length > 0;
+    // La respuesta puede venir incompleta (p. ej. un error 404/500 con {error}):
+    // sin entradas no hay nada que enseñar, y nunca se debe reventar el panel.
+    const entradas = Array.isArray(memorias.entradas) ? memorias.entradas : [];
+    const tieneArchivos = entradas.some((e) => Array.isArray(e.archivos) && e.archivos.length > 0);
     if (!tieneArchivos) return null;
 
     return (
@@ -134,7 +137,7 @@ function SeccionMemoriasCanal({ canal }: { canal: IdCanalEspecializado }) {
                 <Layers className="h-3.5 w-3.5" />
                 Memorias por prioridad
             </h4>
-            {memorias.entradas.map((entrada) => (
+            {entradas.map((entrada) => (
                 entrada.archivos.length > 0 ? (
                     <div key={entrada.nivel} className="mb-2">
                         <div className="flex items-center gap-2 mb-1">

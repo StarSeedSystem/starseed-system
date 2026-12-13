@@ -150,7 +150,9 @@ describe("ArchivosCanal dentro del panel del canal", () => {
         fireEvent.click(await screen.findByRole("button", { name: /Carpetas y archivos del canal/ }));
         fireEvent.click(await screen.findByRole("tab", { name: "Memorias" }));
         fireEvent.click(await screen.findByRole("button", { name: /memoria · memory/ }));
-        const memoriaItem = screen.getByText("Reglas").closest("[data-testid=memoria-elemento]") as HTMLElement;
+        // «Reglas» también es el título de la fila de la sección de memorias del
+        // panel (SeccionMemoriasCanal): hay que acotar al elemento de memoria.
+        const memoriaItem = screen.getByText("Reglas", { selector: "[data-testid='memoria-elemento'] p" }).closest("[data-testid=memoria-elemento]") as HTMLElement;
         within(memoriaItem).getByRole("button", { name: /Pedir un cambio/ }).click();
         const cuadro = await screen.findByLabelText(/Mensaje para/) as HTMLTextAreaElement;
         await waitFor(() => expect(cuadro.value).toBe("Actualiza la memoria `memory/diseno/reglas.md`: "));
