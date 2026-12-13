@@ -59,7 +59,7 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 }
 
 describe("defaults-seed · 2.ª tanda con «preinstalar: siempre»", () => {
-  it("la versión está en 29 (Ola 1028 · LNN1028I2 · parte 2 de 3 + ARS1205 + LIB1213) y mantiene las siete «siempre» de la 2.ª tanda", () => {
+  it("la versión está en 29 (Ola 1028 · LNN1028I2 · parte 2 de 3 + ARS1205 + tanda 1213) y mantiene las siete «siempre» de la 2.ª tanda", () => {
     expect(SEED_VERSION).toBe(29);
     for (const id of SIEMPRE_2A) {
       expect(RECOMMENDED_PACKAGE_IDS).toContain(id);

@@ -316,7 +316,8 @@ export async function GET(): Promise<Response> {
             // Tanda 1104: EGM, MotionSites y DeepTutor por releases, OpenUI por la etiqueta de react-lang
             // y BAMA por commits (recuperadas por su upstream, como la 1027).
             // Tanda 1205: 17 repos del arsenal audiovisual por commits (recuperados por upstream).
-            // Tanda 1213: 354 repos de la colección «programación» de Instagram por commits.
+            // Tanda 1213: las 354 de la colección «programación», por commits contra GitHub
+            // (recuperadas por su upstream, como la 1027).
             ...seguibles,
             ...tanda1027,
         ];

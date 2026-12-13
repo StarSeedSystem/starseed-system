@@ -457,17 +457,15 @@ const IDS_SIEMBRA_1020D: string[] = [
  * pesos CC BY-NC 4.0 (MMAudio · solo previz no comercial). Licencias NC y avisos de "no
  * activable" visibles en `payload.aviso`. Contrato: architecture/arsenal-audiovisual-1205.md.
  *
- * (SEED_VERSION 29 · Ola LIB1213 · 63 skills/catálogos de la colección «programación» de Instagram)
- * La tanda del 2026-12-13 (Maggasukha): 354 repos únicos (445 en 318 posts) de su colección
- * «programación» de Instagram, verificados en GitHub (429 existen, 23 renombrados, 14 sin repo,
- * 24 excluidos por malware/elusión/piratería, 14 en revisar por seguridad de doble uso, 46 ya
- * en la Librería). De los 354 nuevos, 63 tienen `preinstalar: "siempre"` (skills, catálogos
- * ligeros, referencias OSS): instalar SOLO registra su enlace (`payload.externalUrl` sin
- * `route` ni `skillId`), cero descarga, cero ejecución, cero clave. Contrato:
- * architecture/repos-libreria-1213.md.
+ * (SEED_VERSION 29 · Ola LIB1213C · Tanda 1213: la colección «programación» de Instagram)
+ * 63 fichas ligeras con licencia libre (`preinstalar: "siempre"` en
+ * `config/repos-libreria-1213.json`, ids en el módulo pequeño `repos-1213-ids.ts`).
+ * Instalar cada una SOLO registra su ficha/enlace: cero descarga, cero ejecución,
+ * cero clave. Las otras 291 quedan «manual» hasta que el enjambre anote requisitos
+ * por neurona (§5 del contrato). Contrato: architecture/repos-libreria-1213.md.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
-  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_1213, ...IDS_SIEMBRA_TRADUCTOR]),
+  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_TRADUCTOR, ...IDS_SIEMBRA_1213]),
 );
 
 /**
@@ -485,7 +483,7 @@ export const RECOMMENDED_FREE_SOURCES: string[] = [
 
 /* ─────────────────────── Estado de la siembra ─────────────────────── */
 
-/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31), el remacho de LEANN (1028 · parte 2 de 3) y el Arsenal audiovisual 1205 (17 repos, 15 sembrados: gaze-correction y MMAudio no se siembran). */
+/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31), el remacho de LEANN (1028 · parte 2 de 3), el Arsenal audiovisual 1205 (17 repos, 15 sembrados: gaze-correction y MMAudio no se siembran) y la tanda 1213 (63 «siempre» de 354). */
 
 interface SeedState {
   /** Última versión de siembra aplicada en este dispositivo/cuenta. */
@@ -597,7 +595,20 @@ export async function ensureDefaultsSeeded(): Promise<{ seeded: boolean; install
   if (state.version >= SEED_VERSION) return { seeded: false, installed: [] };
 
   const alreadyOffered = new Set(state.seededIds ?? []);
-  const catalog = allPackages();
+  // Tanda 1213 (LIB1213C): sus 63 «siempre» viven perezosas en repos-1213.ts
+  // (JSON ~500 KB, nunca estático en packages.ts). Se cargan aquí, solo al
+  // sembrar, y se funden sin duplicar ids; si la carga falla, la siembra
+  // sigue con el catálogo estático y los ids 1213 quedan sin ficha (no se
+  // marcan ofrecidos: se reintentarán en la próxima versión).
+  let catalog = allPackages();
+  try {
+    const m = await import("./repos-1213");
+    const fichas1213 = await m.cargarFichas1213();
+    const vistos = new Set(catalog.map((p) => p.id));
+    catalog = [...catalog, ...fichas1213.filter((p) => !vistos.has(p.id))];
+  } catch {
+    /* defensivo: sin la tanda, la siembra de las demás tandas sigue igual */
+  }
   const byId = new Map(catalog.map((p) => [p.id, p] as const));
   const installedNow = getInstalledMap();
   const justInstalled: string[] = [];
@@ -640,7 +651,10 @@ export async function ensureDefaultsSeeded(): Promise<{ seeded: boolean; install
   } catch { /* la activación por defecto ya la cubre instalar ai-pollinations-text */ }
 
   // ── 3) Persistir el nuevo estado de siembra (marca de versión + ofrecidos).
-  const seededIds = Array.from(new Set([...alreadyOffered, ...RECOMMENDED_PACKAGE_IDS]));
+  // Solo se marcan ofrecidos los ids que existen en el catálogo usado: si la
+  // carga perezosa de la 1213 falló, sus ids no se marcan y se reintentan.
+  const enCatalogo = new Set(catalog.map((p) => p.id));
+  const seededIds = Array.from(new Set([...alreadyOffered, ...RECOMMENDED_PACKAGE_IDS.filter((id) => enCatalogo.has(id))]));
   writeSeedState({ version: SEED_VERSION, at: Date.now(), seededIds });
 
   // ── 4) Notificar a toda la Biblioteca (mismo evento que usa el resto del OS).

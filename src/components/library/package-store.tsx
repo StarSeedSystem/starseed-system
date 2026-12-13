@@ -1278,6 +1278,9 @@ function PackageDetailSheet({
             )}
           </div>
 
+          {/* Tanda 1213: decisiones, excluidos, «revisar», sin repo, duplicadas y licencias (LIB1213B) */}
+          {pkg.tags.includes("ola-1213") && <BloqueTanda1213 />}
+
           {/* Etiquetas */}
           {pkg.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
