@@ -93,6 +93,9 @@ import { FICHAS_REPOS_1101 } from "./repos-1101";
  // Tanda del 2026-12-05 (Ola ARS1205 · Arsenal audiovisual: 17 repos de MetaGenesis).
  // Contrato: architecture/arsenal-audiovisual-1205.md.
  import { FICHAS_REPOS_1205 } from "./repos-1205";
+ // Tanda del 2026-12-13 (Ola LIB1213 · 354 repos de la colección «programación» de Instagram).
+ // Contrato: architecture/repos-libreria-1213.md.
+ import { FICHAS_REPOS_1213, IDS_SIEMBRA_1213 } from "./repos-1213";
  // Traductor Universal (TRA1116-APP-F1): app con ruta /traductor.
  import { PAQUETE_TRADUCTOR, IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 // Repo builtin externo de la Ola 1020: 14 repos verificados con upstream y canal
@@ -106,6 +109,8 @@ export { REPOS_YA_PRESENTES };
 export { FICHAS_REPOS_1028 } from "./repos-1028";
 /// Re-export del Traductor Universal (TRA1116-APP-F1) para visibilidad
 export { PAQUETE_TRADUCTOR, IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
+/// Re-export de la tanda LIB1213 para visibilidad del catálogo
+export { FICHAS_REPOS_1213, IDS_SIEMBRA_1213 } from "./repos-1213";
 
 /* ───────────────────────────── Tipos ───────────────────────────── */
 
@@ -1114,6 +1119,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1104,
     /* ── Tanda del 2026-12-05 (Ola ARS1205): Arsenal audiovisual — 17 repos de MetaGenesis ── */
     ...FICHAS_REPOS_1205,
+    /* ── Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram ── */
+    ...FICHAS_REPOS_1213,
 ];
 
 /** Repo builtin de laboratorio (modelos/repos OSS reales del visionario). */

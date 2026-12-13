@@ -16,6 +16,8 @@ import { FICHAS_REPOS_1027B } from "@/lib/library/repos-1027b";
 import { FICHAS_REPOS_1028 } from "@/lib/library/repos-1028";
 import { FICHAS_REPOS_1101 } from "@/lib/library/repos-1101";
 import { FICHAS_REPOS_1104 } from "@/lib/library/repos-1104";
+import { FICHAS_REPOS_1205 } from "@/lib/library/repos-1205";
+import { FICHAS_REPOS_1213 } from "@/lib/library/repos-1213";
 import {
     urlDeConsulta,
     leerVersion,
@@ -277,6 +279,8 @@ export async function GET(): Promise<Response> {
             ...FICHAS_REPOS_1027B,
             ...FICHAS_REPOS_1028,
             ...FICHAS_REPOS_1101,
+            ...FICHAS_REPOS_1205,
+            ...FICHAS_REPOS_1213,
         ]).filter((p) => !idsDecisiones.has(p.id));
         const idsSeguibles = new Set(seguibles.map((p) => p.id));
         // Las herramientas de la tanda 1027 (OpenMausBot, Insomnia) se pintan como `app`
@@ -285,7 +289,11 @@ export async function GET(): Promise<Response> {
         // su versión, como manda el contrato (architecture/mausbot-astraura.md).
         // (1104 · AF) Lo mismo para la 1101 (keepalive) y la 1104: también se pintan como `app`
         // y el filtro de tipos las dejaba sin seguir su versión.
-        const tanda1027 = [...FICHAS_REPOS_1027, ...FICHAS_REPOS_1101, ...FICHAS_REPOS_1104].filter(
+        // (1205 · ARS) Lo mismo para el arsenal audiovisual: 17 repos pintados como `app`.
+        // (1213 · LIB) Lo mismo para la colección «programación» de Instagram: 354 repos
+        // pintados como `tool`, `link`, `app` o `ai-source`; los que no cayeron en `seguibles`
+        // (por kind) pero tienen upstream de GitHub entran aquí para seguimiento de versión.
+        const tanda1027 = [...FICHAS_REPOS_1027, ...FICHAS_REPOS_1101, ...FICHAS_REPOS_1104, ...FICHAS_REPOS_1205, ...FICHAS_REPOS_1213].filter(
             (p) =>
                 !idsDecisiones.has(p.id) &&
                 !idsSeguibles.has(p.id) &&
@@ -302,6 +310,8 @@ export async function GET(): Promise<Response> {
             // Tanda 1101: keepalive por etiquetas vX.Y.Z.
             // Tanda 1104: EGM, MotionSites y DeepTutor por releases, OpenUI por la etiqueta de react-lang
             // y BAMA por commits (recuperadas por su upstream, como la 1027).
+            // Tanda 1205: 17 repos del arsenal audiovisual por commits (recuperados por upstream).
+            // Tanda 1213: 354 repos de la colección «programación» de Instagram por commits.
             ...seguibles,
             ...tanda1027,
         ];
