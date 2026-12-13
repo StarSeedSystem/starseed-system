@@ -9511,6 +9511,48 @@ def revision_bloqueante(rev):
     return "bloqueante" in cola and "no bloqueante" not in cola
 
 
+def rutas_absolutas_ajenas(t, wt=None):
+    """PURA: rutas absolutas del prompt que NO viven bajo este worktree ni bajo ROOT.
+
+    (VGR-121222-42b384, 2026-12-12) Las tareas REAPLICAR de cuarentena nacen en la
+    Mac con `python3 scripts/puente/reaplicar_cuarentena.py
+    /Users/alex/.starseed/cuarentena/<ts>`. En la nube o en el A1 esa ruta no existe
+    y `contexto_tarea` la rechaza («cualquier ruta fuera de la raíz se rechaza
+    automáticamente»), así que NINGÚN modelo puede tocar nada y la tarea moría
+    7 veces en 2 h como «ningún modelo tocó archivos» (culpa de la tarea), con el
+    revisor reenviándola en bucle. Detectarlas antes de escribir cuesta un regex
+    y ahorra 5 intentos × 25 min. Solo se miran las DEL PROMPT: un ejemplo citado
+    en un comentario es ruido, no una orden (se exige la forma de ruta de hogar:
+    `/Users/...` o `/home/...`). `~/.starseed/env` NO se mira: es la ruta legítima
+    de las claves de la máquina, citada en casi todo prompt, no una orden de trabajo."""
+    wt = os.path.realpath(wt) if wt else ""
+    raiz = os.path.realpath(ROOT) if ROOT else ""
+    patron = re.compile(r"(?:/Users/|/home/)[^\s\"'`),;]+")
+    ajenas = []
+    for m in patron.finditer(str((t or {}).get("prompt") or "")):
+        ruta = m.group(0).rstrip(".,;:)")
+        if wt and (ruta == wt or ruta.startswith(wt + "/")):
+            continue
+        if raiz and (ruta == raiz or ruta.startswith(raiz + "/")):
+            continue
+        if ruta not in ajenas:
+            ajenas.append(ruta)
+    return ajenas
+
+
+def _motivo_ruta_ajena(t, wt):
+    """Si el prompt pide una ruta de OTRO medio, la nota con la que se aparta la tarea
+    en vez de quemar intentos en «sin cambios» imposibles. '' si no hay motivo."""
+    ajenas = rutas_absolutas_ajenas(t, wt)
+    if not ajenas:
+        return ""
+    return (
+        "apartada sin gastar intentos: el prompt pide una ruta de otro medio "
+        "(%s), fuera de este medio; relánzala en la máquina que la tiene"
+        % ", ".join(ajenas[:3])
+    )
+
+
 def ejecutar(t, intento=1):
     # Sueños profundos: leer y escribir un informe, nunca tocar el repositorio.
     if str(t.get("tipo") or "").strip().lower() == "analisis":
@@ -9531,6 +9573,22 @@ def ejecutar(t, intento=1):
     except Exception as e:
         set_estado(tid, estado="fallo", nota=str(e)[:200])
         evento("fallo", tid, "worktree: " + str(e)[:200])
+        return
+    # (VGR-121222-42b384) Una tarea cuyo prompt pide una ruta de OTRO medio
+    # (la cuarentena de la Mac) no puede avanzar aquí: apartarla con la causa del
+    # medio en vez de quemar intentos hasta «ningún modelo tocó archivos» y que
+    # el revisor la reenviara en bucle (7 veces en 2 h). Va ANTES de montar el
+    # worktree útil: sin fuente no hay trabajo que rescatar ni puertas que pasar.
+    _motivo_ajena = _motivo_ruta_ajena(t, wt)
+    if _motivo_ajena:
+        set_estado(
+            tid,
+            estado="bloqueada",
+            modelo="-",
+            segundos=int(time.time() - t0),
+            nota=_motivo_ajena,
+        )
+        evento("bloqueada", tid, _motivo_ajena)
         return
     # (SIS1205B) Una sucesora sin trabajo propio arranca desde la rama de su madre.
     try:
