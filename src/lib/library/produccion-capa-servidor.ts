@@ -8,6 +8,12 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { validarRutaSegura } from "@/lib/library/capas-personales";
+import {
+    __reiniciarCacheAlmacen,
+    leerManifiestoAlmacen,
+    type EntradaManifiesto,
+    type ManifiestoCapa,
+} from "@/lib/library/produccion-capa-almacen";
 
 const execFileAsync = promisify(execFile);
 
@@ -70,26 +76,6 @@ export interface ArchivoCapaProduccionReal {
     tamaño?: number;
     modificado?: string;
     metadatos: MetadatosCapaProduccion;
-}
-
-interface EntradaManifiesto {
-    nombre: string;
-    tipo: "folder" | "file";
-    ruta: string;
-    extension?: string | null;
-    bytes?: number;
-    driveId?: string | null;
-    driveLink?: string | null;
-    modificado?: string | null;
-    en_drive?: boolean;
-    en_maggabox?: boolean;
-    en_mac?: boolean;
-}
-
-interface ManifiestoCapa {
-    actualizado?: string;
-    nodos?: { drive?: boolean; maggabox?: boolean; mac?: boolean; a1?: boolean };
-    items?: EntradaManifiesto[];
 }
 
 const MIME_MAP: Record<string, string> = {
@@ -163,14 +149,38 @@ export function resolverRaicesLocales(raizExplicita?: string): string[] {
     return candidatas.filter((c) => existsSync(c)).map((c) => path.resolve(c));
 }
 
-function leerManifiesto(): ManifiestoCapa | null {
+function leerManifiestoLocal(): ManifiestoCapa | null {
     const ruta = path.join(hogar(), ".starseed", "produccion", "manifiesto-produccion-starseed.json");
     try {
         if (!existsSync(ruta)) return null;
-        return JSON.parse(readFileSync(ruta, "utf-8")) as ManifiestoCapa;
+        const datos: unknown = JSON.parse(readFileSync(ruta, "utf-8"));
+        return Array.isArray((datos as { items?: unknown } | null)?.items) ? (datos as ManifiestoCapa) : null;
     } catch {
         return null;
     }
+}
+
+/** Manifiesto de la capa: primero el archivo local; si no hay raíces (o se fuerza), el almacén privado. */
+async function obtenerManifiesto(
+    raices: string[],
+    opc?: { fuenteManifiesto?: () => Promise<ManifiestoCapa | null> },
+): Promise<ManifiestoCapa | null> {
+    if (opc?.fuenteManifiesto) return opc.fuenteManifiesto();
+    const local = leerManifiestoLocal();
+    if (local) return local;
+    if (raices.length === 0 || process.env.STARSEED_CAPA_PRODUCCION_FUENTE === "almacen") {
+        return leerManifiestoAlmacen();
+    }
+    return null;
+}
+
+/**
+ * Reinicia la caché del manifiesto del almacén (pensado para las pruebas).
+ * Conecta aquí el gancho definido en el módulo del almacén para que cualquier
+ * consumidor del lector de servidor pueda forzarlo sin importar el almacén.
+ */
+export function reiniciarCacheAlmacenCapa(): void {
+    __reiniciarCacheAlmacen();
 }
 
 function construirMediosEnlace(): MedioEnlaceCapa[] {
@@ -445,8 +455,17 @@ async function listarNotasVirtuales(
 
 export async function listarCarpetaCapaReal(
     ruta: string,
-    opciones?: { raizLocal?: string; raices?: string[]; raizNotas?: string | null; sinManifiesto?: boolean },
+    opciones?: {
+        raizLocal?: string;
+        raices?: string[];
+        raizNotas?: string | null;
+        sinManifiesto?: boolean;
+        fuenteManifiesto?: () => Promise<ManifiestoCapa | null>;
+    },
 ): Promise<CapaProduccionContenidoReal> {
+    if (!esRutaSeguraCapa(ruta)) {
+        throw new Error("Ruta no válida");
+    }
     const rutaNorm = ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
     const raizNotas = opciones?.raizNotas ?? null;
     const mediosEnlace = construirMediosEnlace();
@@ -481,7 +500,9 @@ export async function listarCarpetaCapaReal(
     }
 
     const raices = opciones?.raices ?? resolverRaicesLocales(opciones?.raizLocal);
-    const manifiesto = opciones?.sinManifiesto ? null : leerManifiesto();
+    const manifiesto = opciones?.sinManifiesto
+        ? null
+        : await obtenerManifiesto(raices, { fuenteManifiesto: opciones?.fuenteManifiesto });
     const mapaMan = new Map<string, EntradaManifiesto>();
     for (const m of manifiesto?.items ?? []) {
         mapaMan.set(m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, ""), m);
@@ -556,6 +577,12 @@ export async function listarCarpetaCapaReal(
 
     // Completar con ítems del manifiesto (p. ej. si algún archivo vive solo en Maggabox)
     const prefijo = rutaNorm ? `${rutaNorm}/` : "";
+    const conteosManifiesto = new Map<string, number>();
+    for (const m of manifiesto?.items ?? []) {
+        const mr = m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+        const padre = mr.includes("/") ? mr.slice(0, mr.lastIndexOf("/")) : "";
+        conteosManifiesto.set(padre, (conteosManifiesto.get(padre) ?? 0) + 1);
+    }
     for (const m of manifiesto?.items ?? []) {
         const mr = m.ruta.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
         if (!mr.startsWith(prefijo)) continue;
@@ -573,6 +600,7 @@ export async function listarCarpetaCapaReal(
             modificado: m.modificado ?? undefined,
             driveLink,
             driveFolderId: esDir ? (m.driveId ?? undefined) : undefined,
+            conteoHijos: esDir ? conteosManifiesto.get(mr) : undefined,
             metadatos: construirMetadatos(
                 ext,
                 driveLink,
@@ -654,7 +682,7 @@ export async function listarCarpetaCapaReal(
         items,
         ruta: rutaNorm,
         capa: "produccion-starseed",
-        actualizado: dirModificado ?? manifiesto?.actualizado ?? new Date().toISOString(),
+        actualizado: dirModificado ?? (raices.length === 0 ? manifiesto?.actualizado : undefined) ?? manifiesto?.actualizado ?? new Date().toISOString(),
         driveFolderId: driveIdFinal,
         driveLink: driveLinkDir,
         metadatos: construirMetadatos(
@@ -669,11 +697,15 @@ export async function listarCarpetaCapaReal(
     };
 }
 
-function resolverArchivoAbsoluto(rutaArchivo: string, raizLocal?: string): string | null {
+function resolverArchivoAbsoluto(
+    rutaArchivo: string,
+    opcionesRaices?: { raizLocal?: string; raices?: string[] },
+): string | null {
     if (!esRutaSeguraCapa(rutaArchivo)) return null;
     const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
     if (!rutaNorm) return null;
-    for (const raiz of resolverRaicesLocales(raizLocal)) {
+    const raices = opcionesRaices?.raices ?? resolverRaicesLocales(opcionesRaices?.raizLocal);
+    for (const raiz of raices) {
         const abs = path.resolve(raiz, rutaNorm);
         if (!abs.startsWith(raiz + path.sep)) continue;
         if (existsSync(abs) && statSync(abs).isFile()) return abs;
@@ -729,8 +761,16 @@ function leerArchivoRealDesdeRuta(
 
 export async function leerArchivoCapaReal(
     rutaArchivo: string,
-    opciones?: { raizLocal?: string; raices?: string[]; raizNotas?: string | null },
+    opciones?: {
+        raizLocal?: string;
+        raices?: string[];
+        raizNotas?: string | null;
+        fuenteManifiesto?: () => Promise<ManifiestoCapa | null>;
+    },
 ): Promise<ArchivoCapaProduccionReal> {
+    if (!esRutaSeguraCapa(rutaArchivo)) {
+        throw new Error("Ruta de archivo no válida");
+    }
     const rutaNorm = rutaArchivo.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
     const raizNotas = opciones?.raizNotas ?? null;
     const mediosEnlace = construirMediosEnlace();
@@ -769,15 +809,7 @@ export async function leerArchivoCapaReal(
     }
 
     const raices = opciones?.raices ?? resolverRaicesLocales(opciones?.raizLocal);
-    let abs: string | null = null;
-    for (const raiz of raices) {
-        const candidate = path.resolve(raiz, rutaNorm);
-        if (!candidate.startsWith(raiz + path.sep)) continue;
-        if (existsSync(candidate) && statSync(candidate).isFile()) {
-            abs = candidate;
-            break;
-        }
-    }
+    const abs = resolverArchivoAbsoluto(rutaNorm, opciones);
     const nombre = path.basename(rutaNorm);
     const ext = path.extname(nombre).slice(1).toLowerCase() || undefined;
     const mime = (ext && MIME_MAP[ext]) || "application/octet-stream";
@@ -785,7 +817,10 @@ export async function leerArchivoCapaReal(
     const rawUrl = `/api/library/produccion?accion=raw&ruta=${encodeURIComponent(rutaNorm)}`;
 
     if (!abs) {
-        const man = leerManifiesto()?.items?.find((m) => m.ruta === rutaNorm);
+        const manifiestoObtenido = await obtenerManifiesto(raices, {
+            fuenteManifiesto: opciones?.fuenteManifiesto,
+        });
+        const man = manifiestoObtenido?.items?.find((m) => m.ruta === rutaNorm);
         if (!man) throw new Error(`Archivo no encontrado: ${rutaArchivo}`);
         return {
             contenido: man.driveLink
