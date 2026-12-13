@@ -1,0 +1,41 @@
+{
+ "ola": "nube-20261212",
+ "tareas": [
+  {
+   "id": "VGR-121222-42b384",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «ningún modelo tocó archivos» 7 veces en 2 h",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «ningún modelo tocó archivos» 7 veces en 2 h.\nTareas afectadas: REAPLICAR-20261202-031603-d2, REAPLICAR-20261206-001153-d2-d1b.\nEvidencia:\n2026-12-12 22:06:04 REAPLICAR-20261206-001153-d2-d1b ningún modelo tocó archivos\n2026-12-12 22:07:13 REAPLICAR-20261202-031603-d2 ningún modelo tocó archivos\n2026-12-12 22:08:48 REAPLICAR-20261206-001153-d2-d1b ningún modelo tocó archivos\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo."
+  },
+  {
+   "id": "MGX1212F",
+   "ola": "MGX1212",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "src/lib/mando/explorador-codigo.ts",
+    "src/app/api/mando/codigo/route.ts",
+    "src/lib/mando/__tests__/explorador-codigo.test.ts"
+   ],
+   "titulo": "Explorador de código del programa dentro de MetaGenesis (solo lectura, base del IDE)",
+   "prompt": "CONTEXTO (Maggasukha, 12-12): «MetaGenesis debería facilitar el trabajo de los canales de producción, no todo el trabajo debería ser para arreglar MetaGenesis». Cada canal (Principal, General, Audiovisual y diseño, Contactos y difusión) es un espacio de trabajo completo: su chat, sus carpetas y archivos abribles y editables ahí mismo con las mismas funciones de la Biblioteca de StarSeed OS, la información de cada carpeta y archivo (en qué medios, cerebros y capas está sincronizado, como en la Maggabox), las memorias y recuerdos de sus directores y agentes por niveles de prioridad, las carpetas que usa cada parte y el propio código del programa, como un IDE profesional. Contrato: architecture/canales-carpetas-ide-1212.md (lo escribe MGX1212A; si aún no existe, sigue este texto).\nRuta solo local: lista carpetas del repo (lista blanca: src, scripts, architecture, memory, docs, deploy, supabase; nunca .env*, .git, node_modules ni credenciales), lee un archivo de texto con tope de tamaño y busca texto con tope de resultados. Devuelve también el estado de git del archivo (limpio/cambiado) si se inyecta el lector. Lógica pura probada con sistema de archivos inyectado. La interfaz (árbol + visor con resaltado + buscador) va en una tarea siguiente.\nREGLAS: ≤3 archivos y ≤120 líneas por archivo nuevo; textos en español llano, «Genesis/MetaGenesis», nunca «Mando»; nada de `node:*` en código de cliente (lo de servidor en rutas /api o archivos solo de servidor); las pruebas no tocan red, disco real del hogar, Telegram, Hermes ni Supabase; no escribas fuera de tu worktree; no debilites pruebas.",
+   "dependencias_ya_en_main": [
+    "MGX1212A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1212-230458.json": [
+   "MGX1212F",
+   "VGR-121222-42b384"
+  ]
+ }
+}
