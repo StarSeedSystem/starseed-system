@@ -729,6 +729,51 @@ class Maquina(unittest.TestCase):
         # _prestada también reconoce cloudroom-local para que seguir() pueda traerla luego
         self.assertTrue(C._prestada(prog, "A"))
 
+    def test_sin_repo_vinculado_no_abre_hilos_de_nube(self):
+        """(DIR1212Osobj) Con cupo de nube pero SIN el repo vinculado al proyecto, no se abre ningún
+        hilo nuevo y el motivo lo dice. Ejercita «repo_ok=False» → «sin_nube_nueva»: «hilos_libres»
+        no puede quedar sin definir (objeción del revisor de DIR1212Os)."""
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps(dict(self.NUBE, repos=[])))
+            if orden[1:3] == ["cloud", "repo"]:
+                return Hecho(out=json.dumps({"repos": []}))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps([]))
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps({"threads": []}))
+            if orden[1:3] == ["thread", "spawn"]:
+                self.fail("sin el repo vinculado no se abren hilos de nube nuevos")
+            return Hecho()
+
+        r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli", uso={})
+        self.assertEqual(r["lanzadas"], [])
+        self.assertIn(C.REPO_NUBE, r["motivo"])
+        self.assertIn(C.REPO_NUBE, r["repo_nube"])
+        self.assertEqual(self.spawns(), [])
+
+    def test_tope_mensual_a_mitad_no_rompe_por_hilos_libres(self):
+        """(DIR1212Osobj) El cupo del día sobra pero el tope MENSUAL de hilos nuevos aparece a mitad
+        de pasada (429): la rama «hilos_libres[:] = …» usa la lista nacida antes del if/elif; sin esa
+        inicialización sería UnboundLocalError (objeción del revisor de DIR1212Os)."""
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps(dict(self.NUBE, repos=[C.REPO_NUBE])))
+            if orden[1:3] == ["machine", "list"]:
+                return Hecho(out=json.dumps([]))
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps({"threads": []}))
+            if orden[1:3] == ["thread", "spawn"]:
+                return Hecho(rc=1, err="HTTP 429: You started 10 new cloud threads this month (resets 2027-02-14)")
+            return Hecho()
+
+        r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli", uso={})
+        self.assertEqual(r["lanzadas"], [])
+        self.assertEqual(r["tope_mensual_detectado"], "2027-02-14")
+        self.assertEqual(len(self.spawns()), 1)  # el 429 mensual no se reintenta con otro modelo
+
 
 class ModoLocal(unittest.TestCase):
     """Pruebas del modo local: tareas pequeñas → máquinas locales (A1, Maggabox, Mac registrada)."""
