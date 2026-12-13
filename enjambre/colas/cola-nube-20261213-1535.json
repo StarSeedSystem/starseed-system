@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "LIB1213H2",
+   "ola": "LIB1213",
+   "titulo": "Habilidades · catálogo bajo demanda: varias palabras, sin repetidos, traer desde la Maggabox sin pisar",
+   "archivos": [
+    "scripts/puente/catalogo_skills_1213.py",
+    "scripts/puente/test_catalogo_skills_1213.py",
+    "scripts/puente/buscar_capacidad.py"
+   ],
+   "depende": [],
+   "prompt": "Corrección de LIB1213H (scripts/puente/catalogo_skills_1213.py). La dirección indexó en la Maggabox 14 491 skills de las colecciones grandes y probó la búsqueda. Arregla estos 4 fallos, con una prueba cada uno en scripts/puente/test_catalogo_skills_1213.py (carpetas temporales, sin red ni ssh): (1) Una consulta de varias palabras no encuentra nada: «ffmpeg video subtitles» → «Sin resultados», aunque «ffmpeg» y «video» por separado sí. Puntúa por palabras: cada palabra de la consulta suma si está en el nombre (más) o en la descripción (menos); gana quien cubre más palabras. (2) Repetidos: la misma skill sale varias veces porque la colección la trae en varias rutas (p. ej. plugins/agentic-awesome-skills/… y plugins/agentic-awesome-skills-claude/…, o traducciones docs/ja-JP/…, docs/zh-CN/…). Al indexar, deja UNA entrada por (repo, nombre): la de ruta más corta que no esté bajo una carpeta de traducción (docs/<idioma>/, i18n/, locales/, translations/); guarda las demás rutas en «alternativas». (3) La orden «Traer» no puede funcionar fuera de la Maggabox: la ruta es local de la Maggabox. Añade el parámetro host (por defecto «starseed-maggabox») y genera rsync -a HOST:'<ruta>/' ~/.starseed/skills-bajo-demanda/<dueño>__<repo>/<nombre>/; en la propia Maggabox (host vacío) sin prefijo. (4) La orden usa ln -sfn, que PISA una skill que ya exista con ese nombre en ~/.claude/skills. Nunca se pisa: la orden comprueba antes (test -e … || ln -s …) y, si ya existe, lo dice. Añade también la opción de IDE destino (claude, agents, codex, hermes) en vez de solo ~/.claude. buscar_capacidad.py usa este módulo: mantén su firma o ajústalo en ese mismo archivo. Reglas del repo: español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\"; las pruebas no tocan red, ssh ni carpetas personales reales.",
+   "prioridad": 90,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1213-151224.json": [
+   "LIB1213H2"
+  ]
+ }
+}
