@@ -220,3 +220,83 @@ def _montar(d, nivel):
     with open(acceso, "w") as f:
         _json.dump({"level": nivel}, f)
     return carpeta, agentes, python, acceso
+
+
+# ---- CLR1212As: hilos reutilizables y máquinas propias cuentan como capacidad ----
+
+def _maq(nombre, plataforma="linux", proveedor="ssh", estado="connected"):
+    return {"name": nombre, "status": estado, "machineProviderId": proveedor, "platform": plataforma}
+
+
+_429_MENSUAL = "HTTP 429: You started 10 new cloud threads this month (resets 2026-12-24)"
+
+
+def test_clr1212_tope_mensual_con_maquinas_propias_sigue_usable():
+    """Sin hilos ociosos, con el tope mensual agotado, las máquinas propias (A1, Maggabox) mantienen el
+    medio usable; la Mac local no cuenta como propia ni se usa."""
+    r = _M.interpretar({"running": True}, None, {"count": 0, "threads": []},
+                       errores=(_429_MENSUAL,),
+                       maquinas=[_maq("starseed-a1"), _maq("starseed-maggabox"), _maq("maggasukha", "darwin", "local")])
+    assert r["estado"] == "usable", r
+    assert "2 máquina(s) propia(s)" in r["detalle"], r
+    assert "2026-12-24" in r["detalle"], r
+
+
+def test_clr1212_hilos_ociosos_ya_son_capacidad_aunque_falle_la_nube():
+    """Un fallo de `cloud status` (timeout) no tumba el medio si hay hilos ociosos que reutilizar."""
+    r = _M.interpretar({"running": True}, None,
+                       {"count": 2, "threads": [{"id": "h1", "status": "idle"}, {"id": "h2", "status": "completed"}]},
+                       errores=("TimeoutExpired",))
+    assert r["estado"] == "usable", r
+    assert "2 reutilizable(s)" in r["detalle"], r
+
+
+def test_clr1212_sin_alternativa_sigue_pidiendo_sesion():
+    """Sin hilos ociosos, sin máquinas propias y sin respuesta de la nube, no se inventa capacidad."""
+    r = _M.interpretar({"running": True}, None, {"count": 0, "threads": []},
+                       errores=("TimeoutExpired",), maquinas=[_maq("maggasukha", "darwin", "local")])
+    assert r["estado"] == "requiere_alex", r
+
+
+def test_clr1212_sonda_pregunta_maquinas_si_el_tope_no_deja_hilos():
+    """Con el tope mensual agotado y sin hilos ociosos, la sonda pregunta por las máquinas propias."""
+    ordenes = []
+
+    def falso(orden, timeout=45, capture_output=True, text=True):
+        ordenes.append(orden[1:])
+        if orden[1:] == ["status", "--json"]:
+            return _types.SimpleNamespace(returncode=0, stdout='{"running": true}', stderr="")
+        if orden[1:] == ["cloud", "status", "--json"]:
+            return _types.SimpleNamespace(returncode=1, stdout="", stderr=_429_MENSUAL)
+        if orden[1:] == ["thread", "count", "--json"]:
+            return _types.SimpleNamespace(returncode=0, stdout='{"count": 0, "threads": []}', stderr="")
+        if orden[1:] == ["machine", "list", "--json"]:
+            return _types.SimpleNamespace(returncode=0, stdout=_json.dumps({"machines": [_maq("starseed-a1")]}), stderr="")
+        return _types.SimpleNamespace(returncode=1, stdout="", stderr="x")
+
+    d = _M.sondear(run=falso, env={"CLOUDROOM_CLI": __file__}, esperar=lambda s: None)
+    assert d["estado"] == "usable", d
+    assert "1 máquina(s) propia(s)" in d["detalle"], d
+    assert ["machine", "list", "--json"] in ordenes, ordenes
+
+
+def test_clr1212_decidir_uso_abre_sin_cupo_si_hay_reutilizables_o_propias():
+    """Con el ritmo diario a 0, el medio se abre igual si la última sonda dejó hilos ociosos o máquinas
+    propias: hay dónde dar trabajo aunque haya pocas tareas listas."""
+    assert _M.decidir_uso(True, ["A"], _AHORA, _Cr(hoy=0), uso={"reutilizables": 3})["abrir"] is True
+    assert _M.decidir_uso(True, ["A"], _AHORA, _Cr(hoy=0), uso={"maquinas_propias": 2})["abrir"] is True
+    assert _M.decidir_uso(True, ["A"], _AHORA, _Cr(hoy=0), uso={})["abrir"] is False
+
+
+def test_clr1212_cero_por_tareas_no_enfria_el_medio():
+    """«0 lanzadas» porque las tareas no caben (privadas, dependencias, ya lanzadas) no es un fallo del
+    medio: no se enfría. Un motivo real (sin sesión) sí enfría."""
+    with _tf.TemporaryDirectory() as d:
+        ruta = d + "/uso.json"
+        _M.guardar_uso({}, ruta)
+        _M.tras_la_pasada(
+            {"lanzadas": [], "motivo": "0 lanzadas: ninguna de las 2 cedible(s) cabe (X privada; Y ya lanzada)"},
+            _Cr(), _AHORA, ruta=ruta)
+        assert "enfriar_hasta" not in _M.leer_uso(ruta)
+        _M.tras_la_pasada({"lanzadas": [], "motivo": "sin sesión en Cloudroom"}, _Cr(), _AHORA, ruta=ruta)
+        assert "enfriar_hasta" in _M.leer_uso(ruta)
