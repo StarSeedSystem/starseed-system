@@ -8418,3 +8418,27 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `MGX1212F` — la revisión lo rechazó: la nube la integró en su rama nube/49071091144 (bdeabd46a · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `CHT1206Ab` — los tipos no compilan: 2 errores tsc (rama ola/CHT1206Ab conservada)
+
+## 2026-12-13 04:11 · auto-1213-010520
+
+**Lo que se pidió.** ningún modelo tocó archivos
+
+**Resultado.** 12 de 23 integradas. 11 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — otra cosa (VGR-121222-42b384, LIB1213Ab, LIB1213A, ENT-agentes-referencias-diseno-agentes-re-515ccd-v1, RIM-diaria-arreglar-el-lector-637b19-v2, REAPLICAR-20261206-001153-d1). Es 26 % de la ola.
+- 3 tareas se fueron por lo mismo — la revisión lo rechazó (REAPLICAR-20261206-001153-d2-d2, BIB1213-A2, REAPLICAR-20261206-001153-d2-d1). Es 13 % de la ola.
+- openrouter/meta/muse-ember-1.1:free integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-121222-42b384` — otra cosa: reasignada a la nube 20261213
+- `LIB1213Ab` — otra cosa: reasignada a la nube 20261213
+- `REAPLICAR-20261206-001153-d2-d2` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261206-001153-d2-d2 conservada)
+- `BIB1213-A2` — la revisión lo rechazó: la nube la integró en su rama nube/49088621609 (3cc0deef9 · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `CHT1206Ab` — los tipos no compilan: 2 errores tsc (rama ola/CHT1206Ab conservada)
+- `LIB1213A` — otra cosa: continúa como LIB1213Ab desde la rama nube/49080455695 (traer_nube)
+- `REAPLICAR-20261206-001153-d2-d1` — la revisión lo rechazó: revisor: la cadena ya sigue por su sucesora REAPLICAR-20261206-001153-d2-d1b (bloqueante): esta copia se cierra con su rama guardada
+- `ENT-agentes-referencias-diseno-agentes-re-515ccd-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-515ccd-v1.json
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `REAPLICAR-20261206-001153-d1` — otra cosa: sin pytest instalado: no se pudieron correr 2 pruebas (test_mcp_director_dir1125v.py, test_revisor_capacidades.py): falt
+- `REAPLICAR-20261206-001153-d2-d3` — no escribió nada
