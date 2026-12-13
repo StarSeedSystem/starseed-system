@@ -241,6 +241,69 @@ def guardian_toca(ultimo, ahora, sha_objetivo, cada_s=GUARDIAN_CADA_S, min_s=GUA
     return ultimo.get("sha") != sha_objetivo and hace >= min_s
 
 
+#: (DIR1212AE) El turno de lo pesado de esta máquina: la build de la pantalla de MetaGenesis (`compilar_en_a1`) y
+#: `tsc-turno.sh` lo toman. Mismo formato que `turno_pesado.py` («<pid> <epoch>» en `dueno`).
+PESADO = os.path.join(HOME, ".starseed", "cerrojos", "pesado.lock")
+
+
+def pesado_ajeno(texto_dueno, mi_pid, vivo):
+    """PURA (DIR1212AE). ¿Tiene el turno de lo pesado OTRO proceso vivo? El 13-12 a las 06:19 UTC la build de la
+    pantalla tenía el turno y el guardián arrancó igual sus tsc y vitest: el núcleo mató por memoria y la pantalla
+    llevaba horas sin compilar. `vivo(pid)` dice si un pid existe."""
+    partes = str(texto_dueno or "").split()
+    if not partes or not partes[0].isdigit():
+        return False
+    pid = int(partes[0])
+    return pid != int(mi_pid) and bool(vivo(pid))
+
+
+def _pid_vivo(pid):
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except (PermissionError, OSError):
+        return True
+
+
+def pesado_ocupado(ruta=PESADO):
+    """Lee el cerrojo; sin cerrojo o con un dueño muerto, la máquina está libre para el guardián."""
+    try:
+        with open(os.path.join(ruta, "dueno"), encoding="utf-8") as f:
+            texto = f.read()
+    except OSError:
+        return False
+    return pesado_ajeno(texto, os.getpid(), _pid_vivo)
+
+
+#: (DIR1212AE) `compilar_en_a1.orden_pedir_turno` deja esta marca en `~/.starseed/gobernador.json` (con el mtime en
+#: la hora en que caduca) cuando la pantalla de MetaGenesis lleva horas vieja. Frenaba al orquestador, no al
+#: guardián: sus pasadas duran 50-146 min y la build esperaba 60 min sin turno (12-12, 22:05).
+MARCA_TURNO_PANTALLA = "turno-build-genesis"
+GOBERNADOR = os.path.join(HOME, ".starseed", "gobernador.json")
+
+
+def pantalla_pide_turno_en(texto, mtime, ahora):
+    """PURA (DIR1212AE). ¿Hay un pedido de turno de la build de la pantalla sin caducar?"""
+    return MARCA_TURNO_PANTALLA in str(texto or "") and float(mtime or 0) > float(ahora)
+
+
+def pantalla_pide_turno(ruta=GOBERNADOR):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            texto = f.read()
+        mtime = os.path.getmtime(ruta)
+    except OSError:
+        return False
+    return pantalla_pide_turno_en(texto, mtime, time.time())
+
+
+def maquina_para_otro():
+    """El guardián no arranca ni sigue mientras otro tenga el turno pesado o la pantalla lo pida."""
+    return pesado_ocupado() or pantalla_pide_turno()
+
+
 def murio_por_memoria(rc, salida):
     """PURA. (SUP0211C) ¿El paso murió por memoria (node sin montón, o el núcleo lo mató) en vez de
     dar un veredicto? Entonces no hay «N errores» que contar: decirlo así es avisar en falso."""
@@ -1068,6 +1131,8 @@ class Nodo:
         datos = _leer(os.path.join(ESTADO_DIR, "guardian.json"), {})
         if not forzar and not guardian_toca(datos.get("ultimo"), time.time(), sha):
             return False
+        if maquina_para_otro():  # (DIR1212AE) la build de la pantalla (o su pedido de turno) u otro trabajo pesado
+            return False
         if self._poner_en(["checkout", "-q", "--detach", sha])[0] != 0:
             return False
         _, asunto = _git(["log", "-1", "--format=%s", sha])
@@ -1098,7 +1163,7 @@ class Nodo:
             # (la pasada se descarta sin veredicto y se repite cuando toque).
             colas = _leer(os.path.join(ESTADO_DIR, "colas.json"), {}) or {}
             if colas_pendientes(self.refs_remotas(), colas.get("procesadas") or {}, colas.get("reintentos")) \
-                    or self.entrantes():
+                    or self.entrantes() or maquina_para_otro():
                 cedida = True
                 break
             parcial = os.path.join(LOGS, "guardian-%s.log" % nombre)

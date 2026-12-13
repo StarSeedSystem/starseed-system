@@ -45,6 +45,39 @@ class Guardian(unittest.TestCase):
     def test_nunca_con_cola_en_marcha(self):
         self.assertFalse(A.guardian_toca(None, 1000, "abc", ocupado=True))
 
+    def test_cede_el_turno_pesado_a_otro_vivo(self):
+        """(DIR1212AE) La build de la pantalla tenía el turno y el guardián arrancó igual: OOM el 13-12."""
+        vivos = {4242}
+        vivo = lambda pid: pid in vivos  # noqa: E731
+        self.assertTrue(A.pesado_ajeno("4242 1797143184", 1, vivo))
+        self.assertFalse(A.pesado_ajeno("4242 1797143184", 4242, vivo))   # el turno es mío
+        self.assertFalse(A.pesado_ajeno("9999 1797143184", 1, vivo))      # dueño muerto: libre
+        self.assertFalse(A.pesado_ajeno("", 1, vivo))
+        self.assertFalse(A.pesado_ajeno("basura", 1, vivo))
+
+    def test_cerrojo_en_disco(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(A.pesado_ocupado(os.path.join(d, "no-existe")))
+            ruta = os.path.join(d, "pesado.lock")
+            os.makedirs(ruta)
+            with open(os.path.join(ruta, "dueno"), "w") as f:
+                f.write("%d %d" % (os.getppid(), int(time.time())))
+            self.assertTrue(A.pesado_ocupado(ruta))
+            with open(os.path.join(ruta, "dueno"), "w") as f:
+                f.write("%d %d" % (os.getpid(), int(time.time())))
+            self.assertFalse(A.pesado_ocupado(ruta))
+
+    def test_pedido_de_turno_de_la_pantalla(self):
+        texto = '{"trabajadores": 1, "motivo": "turno-build-genesis"}'
+        self.assertTrue(A.pantalla_pide_turno_en(texto, 2000, 1000))
+        self.assertFalse(A.pantalla_pide_turno_en(texto, 900, 1000))     # caducado
+        self.assertFalse(A.pantalla_pide_turno_en('{"trabajadores": 1, "motivo": "otro"}', 2000, 1000))
+        self.assertFalse(A.pantalla_pide_turno_en("", 2000, 1000))
+        # la marca es la misma que deja compilar_en_a1 (no se importa: en el A1 no está)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "compilar_en_a1.py"), encoding="utf-8") as f:
+            self.assertIn('MARCA_TURNO = "%s"' % A.MARCA_TURNO_PANTALLA, f.read())
+
     def test_primera_vez_si(self):
         self.assertTrue(A.guardian_toca(None, 1000, "abc"))
 
