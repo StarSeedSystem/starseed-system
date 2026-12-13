@@ -16,6 +16,61 @@ SELECCION = os.path.join(RAIZ, "config", "skills-seleccion-1213.json")
 CATALOGO_DIR = os.path.expanduser("~/.starseed/catalogos")
 CATALOGO_SALIDA = os.path.join(CATALOGO_DIR, "skills-1213.jsonl")
 _IGN = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
+# Carpetas que indican traducciones (se ignoran para la entrada principal)
+_TRADUCCIONES = {"docs", "i18n", "locales", "translations"}
+
+
+def _es_ruta_traduccion(ruta: Path, repo_raiz: Path) -> bool:
+    """True si la ruta está bajo una carpeta de traducción (docs/<lang>/, i18n/, locales/, translations/)."""
+    try:
+        rel = ruta.relative_to(repo_raiz)
+        # Verificar si alguna parte del camino es una carpeta de traducción
+        for parte in rel.parts[:-1]:  # Excluir el nombre de la skill
+            if parte in _TRADUCCIONES:
+                return True
+            # docs/<codigo-idioma> también cuenta
+            if parte == "docs" and len(rel.parts) > 1:
+                # La siguiente parte podría ser un código de idioma
+                siguiente = rel.parts[rel.parts.index(parte) + 1] if parte in rel.parts else ""
+                if re.match(r"^[a-z]{2}(-[A-Z]{2})?$", siguiente):
+                    return True
+    except ValueError:
+        pass
+    return False
+
+
+def _seleccionar_entrada_principal(skills: list[tuple[str, Path, dict[str, Any]]], repo_raiz: Path) -> dict[str, tuple[tuple[str, Path, dict[str, Any]], list[tuple[str, Path, dict[str, Any]]]]:
+    """Agrupa skills por (repo, nombre) y selecciona la entrada principal.
+    Returns: {nombre: (entrada_principal, [alternativas])}
+    La principal es la de ruta más corta que NO esté en carpeta de traducción.
+    """
+    from collections import defaultdict
+    grupos: dict[str, list[tuple[str, Path, dict[str, Any]]]] = defaultdict(list)
+    for nombre, ruta, fm in skills:
+        grupos[nombre].append((nombre, ruta, fm))
+
+    resultado: dict[str, tuple[tuple[str, Path, dict[str, Any]], list[tuple[str, Path, dict[str, Any]]]]] = {}
+    for nombre, entradas in grupos.items():
+        if len(entradas) == 1:
+            resultado[nombre] = (entradas[0], [])
+            continue
+
+        # Separar en no-traducción y traducción
+        no_trad = [(n, r, fm) for n, r, fm in entradas if not _es_ruta_traduccion(r, repo_raiz)]
+        trad = [(n, r, fm) for n, r, fm in entradas if _es_ruta_traduccion(r, repo_raiz)]
+
+        # Principal: la de ruta más corta entre las no-traducción
+        if no_trad:
+            principal = min(no_trad, key=lambda x: len(x[1].parts))
+            alternativas = [e for e in no_trad if e != principal] + trad
+        else:
+            # Si todas son traducción, tomar la más corta
+            principal = min(entradas, key=lambda x: len(x[1].parts))
+            alternativas = [e for e in entradas if e != principal]
+
+        resultado[nombre] = (principal, alternativas)
+
+    return resultado
 
 
 def cargar_seleccion(ruta: str | None = None) -> dict[str, Any]:
@@ -91,7 +146,7 @@ def indexar_coleccion(
     salida: str = CATALOGO_SALIDA
 ) -> int:
     """Indexa UNA colección grande: escribe en JSONL las skills NO en lista blanca.
-    Returns: número de skills indexadas."""
+    Returns: número de skills indexadas. Desduplica por (repo, nombre)."""
     coleccion = colecciones.get(repo)
     if not coleccion:
         return 0
@@ -100,19 +155,28 @@ def indexar_coleccion(
     repo_dir = Path(base) / normalizar_repo(repo)
     skills = listar_skills_repo(repo_dir)
 
+    # Desduplicar: una entrada por (repo, nombre)
+    seleccionadas = _seleccionar_entrada_principal(skills, repo_dir)
+
     Path(salida).parent.mkdir(parents=True, exist_ok=True)
     indexadas = 0
     with open(salida, "a", encoding="utf-8") as f:
-        for nombre, ruta, fm in skills:
+        for nombre, (principal, alternativas) in seleccionadas.items():
             if nombre in blancos:
                 continue
+            p_nombre, p_ruta, p_fm = principal
             entrada = {
-                "nombre": nombre,
-                "descripcion": fm.get("description", ""),
+                "nombre": p_nombre,
+                "descripcion": p_fm.get("description", ""),
                 "repo": repo,
-                "ruta": str(ruta),
-                "etiquetas": fm.get("tags", []) if isinstance(fm.get("tags"), list) else [],
+                "ruta": str(p_ruta),
+                "etiquetas": p_fm.get("tags", []) if isinstance(p_fm.get("tags"), list) else [],
             }
+            if alternativas:
+                entrada["alternativas"] = [
+                    {"ruta": str(a[1]), "descripcion": a[2].get("description", "")}
+                    for a in alternativas
+                ]
             f.write(json.dumps(entrada, ensure_ascii=False) + "\n")
             indexadas += 1
     return indexadas
@@ -136,40 +200,82 @@ def indexar_todas(base: str | None = None, salida: str = CATALOGO_SALIDA) -> int
 
 
 def _puntaje_busqueda(entrada: dict[str, Any], consulta: str) -> int:
-    """Calcula puntaje de relevancia (mayor = mejor)."""
-    consulta = consulta.lower()
+    """Calcula puntaje de relevancia por palabras (mayor = mejor).
+    Cada palabra de la consulta suma: nombre=30, descripción=10, etiquetas=20.
+    Bonus por cobertura: +50 por cada palabra adicional cubierta.
+    """
+    palabras = [p for p in consulta.lower().split() if p]
+    if not palabras:
+        return 0
+
     score = 0
     nombre = entrada.get("nombre", "").lower()
     desc = entrada.get("descripcion", "").lower()
     etiquetas = [e.lower() for e in entrada.get("etiquetas", [])]
 
-    # Coincidencia exacta en nombre
-    if consulta == nombre:
+    palabras_cubiertas = 0
+    for palabra in palabras:
+        cubierta = False
+        # En nombre (más puntos)
+        if palabra in nombre:
+            score += 30
+            cubierta = True
+        # En descripción (menos puntos)
+        if palabra in desc:
+            score += 10
+            cubierta = True
+        # En etiquetas (puntos medios)
+        for et in etiquetas:
+            if palabra == et:
+                score += 20
+                cubierta = True
+            elif palabra in et:
+                score += 10
+                cubierta = True
+        if cubierta:
+            palabras_cubiertas += 1
+
+    # Bonus por cobertura: más palabras cubiertas = mejor
+    if palabras_cubiertas > 1:
+        score += 50 * (palabras_cubiertas - 1)
+
+    # Bonus por coincidencia exacta del nombre completo
+    if consulta.lower() == nombre:
         score += 100
-    # Consulta al inicio del nombre
-    elif nombre.startswith(consulta):
+    # Bonus por consulta al inicio del nombre
+    elif nombre.startswith(consulta.lower()):
         score += 50
-    # Consulta en nombre
-    elif consulta in nombre:
-        score += 30
-    # Consulta en descripción
-    if consulta in desc:
-        score += 10
-    # Consulta en etiquetas
-    for et in etiquetas:
-        if consulta == et:
-            score += 40
-        elif consulta in et:
-            score += 20
+
     return score
+
+
+def _destino_ide(ide: str, base: str | None, nombre: str) -> str:
+    """Devuelve la ruta de destino para el enlace según el IDE."""
+    if base:
+        return f"{base}/{nombre}"
+    destinos = {
+        "claude": "~/.claude/skills",
+        "agents": "~/.config/opencode/agents",
+        "codex": "~/.codex/skills",
+        "hermes": "~/.hermes/skills",
+    }
+    return f"{destinos.get(ide, destinos['claude'])}/{nombre}"
 
 
 def buscar_capacidad(
     consulta: str,
     catalogo: str = CATALOGO_SALIDA,
-    max_resultados: int = 5
+    max_resultados: int = 5,
+    host: str = "starseed-maggabox",
+    ide_destino: str = "claude",
+    skills_destino_base: str | None = None
 ) -> list[dict[str, Any]]:
-    """Busca en el catálogo y devuelve top N con motivo y orden para traer UNA skill."""
+    """Busca en el catálogo y devuelve top N con motivo y orden para traer UNA skill.
+    Args:
+        host: Host rsync (defecto 'starseed-maggabox'). Si vacío, rsync local sin prefijo.
+        ide_destino: IDE destino para el enlace (claude, agents, codex, hermes).
+        skills_destino_base: Base personalizada para skills (opcional).
+    """
     if not os.path.isfile(catalogo):
         return []
 
@@ -193,12 +299,21 @@ def buscar_capacidad(
         nombre = entrada["nombre"]
         repo = entrada["repo"]
         ruta = entrada["ruta"]
-        # Comando para traer: rsync de la carpeta + enlace en el IDE del canal
-        orden = (
-            f"rsync -av '{ruta}/' ~/.starseed/skills-bajo-demanda/{normalizar_repo(repo)}/{nombre}/ && "
-            f"ln -sfn ~/.starseed/skills-bajo-demanda/{normalizar_repo(repo)}/{nombre} "
-            f"~/.claude/skills/{nombre}"
-        )
+        repo_norm = normalizar_repo(repo)
+        destino_local = f"~/.starseed/skills-bajo-demanda/{repo_norm}/{nombre}"
+        destino_ide = _destino_ide(ide_destino, skills_destino_base, nombre)
+
+        # rsync: con host si se especifica, sin prefijo si host vacío
+        if host:
+            rsync_cmd = f"rsync -a '{host}:{ruta}/' '{destino_local}/'"
+        else:
+            rsync_cmd = f"rsync -a '{ruta}/' '{destino_local}/'"
+
+        # ln: no pisar si ya existe (test -e ... || ln -s)
+        ln_cmd = f"test -e '{destino_ide}' || ln -s '{destino_local}' '{destino_ide}'"
+
+        orden = f"{rsync_cmd} && {ln_cmd}"
+
         salida.append({
             "nombre": nombre,
             "descripcion": entrada["descripcion"],
@@ -238,12 +353,21 @@ def main(argv: list[str] | None = None) -> int:
         consulta = argv[1]
         catalogo = CATALOGO_SALIDA
         max_res = 5
+        host = "starseed-maggabox"
+        ide_destino = "claude"
+        skills_destino_base = None
         for i, arg in enumerate(argv[2:], 2):
             if arg == "--catalogo" and i < len(argv) - 1:
                 catalogo = argv[i + 1]
             elif arg == "--max" and i < len(argv) - 1:
                 max_res = int(argv[i + 1])
-        resultados = buscar_capacidad(consulta, catalogo, max_res)
+            elif arg == "--host" and i < len(argv) - 1:
+                host = argv[i + 1]
+            elif arg == "--ide" and i < len(argv) - 1:
+                ide_destino = argv[i + 1]
+            elif arg == "--skills-base" and i < len(argv) - 1:
+                skills_destino_base = argv[i + 1]
+        resultados = buscar_capacidad(consulta, catalogo, max_res, host, ide_destino, skills_destino_base)
         for r in resultados:
             print(f"- {r['nombre']} ({r['repo']}): {r['descripcion'][:80]}")
             print(f"  Motivo: {r['motivo']}")
