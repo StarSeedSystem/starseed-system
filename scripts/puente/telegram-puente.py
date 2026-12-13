@@ -310,6 +310,11 @@ def es_repetido(linea, ultimo, umbral_secuencias=SECUENCIA_REPITO,
 #: compara con el ÚLTIMO enviado: con un «escalo …» del canal cada 3,5 min, «Ola LIB1213 integrada ·
 #: 9 tareas cruzadas a main» sonó 39 veces (y la vigilancia suena con notificación).
 VIGILANCIA_REPITE_S = 6 * 3600
+#: (2026-12-13, SUP1213C) Lo mismo con las líneas del canal, con 55 min de plazo: en 15 h salieron
+#: 55 veces «Vigilante del enjambre en marcha», «orquestador parado…» y «Poca RAM libre…», y 48
+#: «integro MGX1212B y encolo lo que falta». Un aviso que de verdad se repite cada hora (el del
+#: disco del director) sigue saliendo: el plazo es algo menor que una hora a propósito.
+CANAL_REPITE_S = 55 * 60
 
 
 def _clave_vigilancia(c):
@@ -687,6 +692,7 @@ def _ejecutar_puente():
     _callados_vistos = 0
     _ultimo_resumen = time.time()
     _vigilancia_enviados = {}  # (SUP1213A) clave del aviso → hora del último envío
+    _canal_enviados = {}  # (SUP1213C) lo mismo para las líneas del canal (plazo de 1 h)
     # (2026-09-19) SOLO ENVÍO por defecto. Hermes y este puente usaban el MISMO bot y
     # los dos hacían getUpdates: Telegram solo permite un lector, y el log de Hermes
     # registró 22 «polling conflict» en una hora — mensajes perdidos a ambos lados.
@@ -840,9 +846,13 @@ def _ejecutar_puente():
                     continue
                 if es_repetido(linea, ultimo_enviado):
                     continue
+                if vigilancia_reciente(linea, _canal_enviados, time.time(), CANAL_REPITE_S):
+                    _callados_vistos += 1
+                    continue
                 txt = _pinta_json(linea)
                 if not txt:
                     continue
+                anotar_vigilancia(linea, _canal_enviados, time.time(), CANAL_REPITE_S)
                 res = _telegram_send(token, chat_id, txt, disable_notification=True)
                 print("canal → %s: %s" % (("OK" if res and res.get("ok") else "NO"), txt[:60]))
                 ultimo_enviado = {"tipo": linea.get("tipo"), "texto": linea.get("texto"),

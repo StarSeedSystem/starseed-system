@@ -86,5 +86,25 @@ class TestVigilanciaSinRepetir(unittest.TestCase):
         self.assertEqual(len(enviados), 1)
 
 
+class TestCanalSinRepetir(unittest.TestCase):
+    """(SUP1213C) Las líneas del canal: la misma no vuelve a Telegram antes de 55 min."""
+
+    LINEA = {"t": "2026-12-13 11:44:27", "epoch": T0, "quien": "director", "tipo": "error",
+             "texto": "DISCO al límite: quedan 4 GB."}
+
+    def test_la_misma_linea_cada_3_min_sale_una_vez_por_hora(self):
+        enviados, salen = {}, 0
+        for i in range(0, 41):  # dos horas, cada 3 min, con su propia hora y epoch
+            ahora = T0 + i * 180
+            linea = dict(self.LINEA, epoch=ahora)
+            if not P.vigilancia_reciente(linea, enviados, ahora, P.CANAL_REPITE_S):
+                P.anotar_vigilancia(linea, enviados, ahora, P.CANAL_REPITE_S)
+                salen += 1
+        self.assertEqual(salen, 3)  # a los 0, 57 y 114 min (en vez de 41 veces)
+
+    def test_el_recordatorio_horario_del_director_cabe(self):
+        self.assertLess(P.CANAL_REPITE_S, 3600)
+
+
 if __name__ == "__main__":
     unittest.main()
