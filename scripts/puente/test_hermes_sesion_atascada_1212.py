@@ -47,6 +47,11 @@ def test_entregar_hermes_crea_sesion_nueva_tras_dos_fallos_pasarela_pausa_larga(
     """Tras 2 fallos de pasarela con sesión en pausa > 1 h, crea sesión nueva y avisa una vez."""
     with tempfile.TemporaryDirectory() as tmp:
         raiz = Path(tmp)
+        # Parchear DIRECCION para que apunte al tmp y no a ~/.starseed/direccion-motor.json real
+        dir_motor_tmp = raiz / ".starseed" / "direccion-motor.json"
+        dir_motor_tmp.parent.mkdir(parents=True, exist_ok=True)
+        dir_motor_tmp.write_text(json.dumps({"motor": "hermes", "sesion": "20241204_120000_abc123"}))
+
         # Estado con sesión en pausa desde hace más de 1 hora
         estado = _estado_base(raiz)
         sesion_pausada = "20241204_120000_abc123"
@@ -97,25 +102,26 @@ def test_entregar_hermes_crea_sesion_nueva_tras_dos_fallos_pasarela_pausa_larga(
                 return 0, '{"result": "OK", "session_id": "new-session-456", "usage": {"input_tokens": 10, "output_tokens": 20, "total_cost_usd": 0.001}, "is_error": false}'
             return 1, "Gateway connection failed; no local fallback. an earlier delivery is still running"
 
-        with patch.object(motores_director, "hermes_con_pausa", side_effect=mock_hermes_con_pausa):
-            with patch.object(motores_director, "direccion_motor", side_effect=mock_direccion_motor):
-                with patch.object(motores_director, "correr", side_effect=mock_correr):
-                    with patch.object(director_chat, "leer", return_value=[]):
-                        with patch.object(director_chat, "publicar") as mock_publicar:
-                            with patch.object(director_chat, "entrega") as mock_entrega:
-                                with patch.object(cartero_director, "_contexto", return_value=""):
-                                    # 1ª entrega: fallo
-                                    r1 = cartero_director._entregar_hermes(
-                                        mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
-                                    )
-                                    # 2ª entrega: fallo
-                                    r2 = cartero_director._entregar_hermes(
-                                        mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
-                                    )
-                                    # 3ª entrega: debería crear sesión nueva
-                                    r3 = cartero_director._entregar_hermes(
-                                        mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
-                                    )
+        with patch.object(motores_director, "DIRECCION", str(dir_motor_tmp)):
+            with patch.object(motores_director, "hermes_con_pausa", side_effect=mock_hermes_con_pausa):
+                with patch.object(motores_director, "direccion_motor", side_effect=mock_direccion_motor):
+                    with patch.object(motores_director, "correr", side_effect=mock_correr):
+                        with patch.object(director_chat, "leer", return_value=[]):
+                            with patch.object(director_chat, "publicar") as mock_publicar:
+                                with patch.object(director_chat, "entrega") as mock_entrega:
+                                    with patch.object(cartero_director, "_contexto", return_value=""):
+                                        # 1ª entrega: fallo
+                                        r1 = cartero_director._entregar_hermes(
+                                            mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
+                                        )
+                                        # 2ª entrega: fallo
+                                        r2 = cartero_director._entregar_hermes(
+                                            mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
+                                        )
+                                        # 3ª entrega: debería crear sesión nueva
+                                        r3 = cartero_director._entregar_hermes(
+                                            mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
+                                        )
 
         # Verificar resultados
         assert r1 == "ok", f"1ª entrega: esperaba 'ok', got {r1}"
@@ -129,11 +135,22 @@ def test_entregar_hermes_crea_sesion_nueva_tras_dos_fallos_pasarela_pausa_larga(
                                and "sesión de dirección de hermes renovada" in str(call.args[0]).lower()]
         assert len(avisos_sesion_nueva) == 1, f"Esperaba 1 aviso de sesión nueva, got {len(avisos_sesion_nueva)}"
 
+        # Verificar que el direccion-motor.json del tmp contiene la sesión nueva
+        with open(dir_motor_tmp, encoding="utf-8") as f:
+            datos = json.load(f)
+        assert datos.get("motor") == "hermes", f"Motor esperado 'hermes', got {datos.get('motor')}"
+        assert datos.get("sesion") == "new-session-456", f"Sesión esperada 'new-session-456', got {datos.get('sesion')}"
+
 
 def test_entregar_hermes_no_crea_sesion_nueva_si_pausa_corta():
     """Si la pausa es menor a 1 hora, NO crea sesión nueva aunque haya 2 fallos."""
     with tempfile.TemporaryDirectory() as tmp:
         raiz = Path(tmp)
+        # Parchear DIRECCION para que apunte al tmp y no a ~/.starseed/direccion-motor.json real
+        dir_motor_tmp = raiz / ".starseed" / "direccion-motor.json"
+        dir_motor_tmp.parent.mkdir(parents=True, exist_ok=True)
+        dir_motor_tmp.write_text(json.dumps({"motor": "hermes", "sesion": "20241204_120000_abc123"}))
+
         estado = _estado_base(raiz)
         sesion_pausada = "20241204_120000_abc123"
         # Pausa de solo 30 minutos
@@ -161,26 +178,37 @@ def test_entregar_hermes_no_crea_sesion_nueva_si_pausa_corta():
         def mock_direccion_motor(ruta=None):
             return {"motor": "hermes", "sesion": sesion_pausada}
 
-        with patch.object(motores_director, "hermes_con_pausa", side_effect=mock_hermes_con_pausa):
-            with patch.object(motores_director, "direccion_motor", side_effect=mock_direccion_motor):
-                with patch.object(director_chat, "leer", return_value=[]):
-                    with patch.object(director_chat, "publicar") as mock_publicar:
-                        with patch.object(director_chat, "entrega"):
-                            with patch.object(cartero_director, "_contexto", return_value=""):
-                                resultado = cartero_director._entregar_hermes(
-                                    mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
-                                )
+        with patch.object(motores_director, "DIRECCION", str(dir_motor_tmp)):
+            with patch.object(motores_director, "hermes_con_pausa", side_effect=mock_hermes_con_pausa):
+                with patch.object(motores_director, "direccion_motor", side_effect=mock_direccion_motor):
+                    with patch.object(director_chat, "leer", return_value=[]):
+                        with patch.object(director_chat, "publicar") as mock_publicar:
+                            with patch.object(director_chat, "entrega"):
+                                with patch.object(cartero_director, "_contexto", return_value=""):
+                                    resultado = cartero_director._entregar_hermes(
+                                        mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
+                                    )
 
         # No debería intentar crear sesión nueva (solo los reintentos de pasarela)
         # hermes_con_pausa maneja los reintentos internamente (INTENTOS_PASARELA = 4)
         # Pero no debe abrir sesión nueva porque la pausa es corta
         assert resultado in ("ok", "espera"), f"Resultado inesperado: {resultado}"
 
+        # Verificar que el direccion-motor.json del tmp NO cambió (siguiente sesión original)
+        with open(dir_motor_tmp, encoding="utf-8") as f:
+            datos = json.load(f)
+        assert datos.get("sesion") == sesion_pausada, f"La sesión no debería haber cambiado: {datos.get('sesion')}"
+
 
 def test_entregar_hermes_avisa_una_sola_vez_en_chat_director():
     """El aviso en el Chat Director se publica solo una vez por sesión nueva."""
     with tempfile.TemporaryDirectory() as tmp:
         raiz = Path(tmp)
+        # Parchear DIRECCION para que apunte al tmp y no a ~/.starseed/direccion-motor.json real
+        dir_motor_tmp = raiz / ".starseed" / "direccion-motor.json"
+        dir_motor_tmp.parent.mkdir(parents=True, exist_ok=True)
+        dir_motor_tmp.write_text(json.dumps({"motor": "hermes", "sesion": "20241204_120000_abc123"}))
+
         estado = _estado_base(raiz)
         sesion_pausada = "20241204_120000_abc123"
         estado["hermes_pausas"] = {sesion_pausada: {"desde": time.time() - 7200, "avisado": time.time() - 3600}}
@@ -221,19 +249,20 @@ def test_entregar_hermes_avisa_una_sola_vez_en_chat_director():
                 return 0, '{"result": "OK", "session_id": "new-session-456", "usage": {"input_tokens": 10, "output_tokens": 20, "total_cost_usd": 0.001}, "is_error": false}'
             return 1, "Gateway connection failed; no local fallback. an earlier delivery is still running"
 
-        with patch.object(motores_director, "hermes_con_pausa", side_effect=mock_hermes_con_pausa):
-            with patch.object(motores_director, "direccion_motor", side_effect=mock_direccion_motor):
-                with patch.object(motores_director, "correr", side_effect=mock_correr):
-                    with patch.object(director_chat, "leer", return_value=[]):
-                        with patch.object(director_chat, "publicar") as mock_publicar:
-                            with patch.object(director_chat, "entrega"):
-                                with patch.object(cartero_director, "_contexto", return_value=""):
-                                    # 3 entregas para activar la creación de sesión nueva
-                                    cartero_director._entregar_hermes(mensaje, "hermes/predeterminado", raiz=raiz, estado=estado)
-                                    cartero_director._entregar_hermes(mensaje, "hermes/predeterminado", raiz=raiz, estado=estado)
-                                    cartero_director._entregar_hermes(mensaje, "hermes/predeterminado", raiz=raiz, estado=estado)
-                                    # 4ª entrega: no debería avisar de nuevo
-                                    cartero_director._entregar_hermes(mensaje, "hermes/predeterminado", raiz=raiz, estado=estado)
+        with patch.object(motores_director, "DIRECCION", str(dir_motor_tmp)):
+            with patch.object(motores_director, "hermes_con_pausa", side_effect=mock_hermes_con_pausa):
+                with patch.object(motores_director, "direccion_motor", side_effect=mock_direccion_motor):
+                    with patch.object(motores_director, "correr", side_effect=mock_correr):
+                        with patch.object(director_chat, "leer", return_value=[]):
+                            with patch.object(director_chat, "publicar") as mock_publicar:
+                                with patch.object(director_chat, "entrega"):
+                                    with patch.object(cartero_director, "_contexto", return_value=""):
+                                        # 3 entregas para activar la creación de sesión nueva
+                                        cartero_director._entregar_hermes(mensaje, "hermes/predeterminado", raiz=raiz, estado=estado)
+                                        cartero_director._entregar_hermes(mensaje, "hermes/predeterminado", raiz=raiz, estado=estado)
+                                        cartero_director._entregar_hermes(mensaje, "hermes/predeterminado", raiz=raiz, estado=estado)
+                                        # 4ª entrega: no debería avisar de nuevo
+                                        cartero_director._entregar_hermes(mensaje, "hermes/predeterminado", raiz=raiz, estado=estado)
 
         # Contar avisos específicos de "sesión nueva" en canal mando
         avisos_sesion_nueva = [call for call in mock_publicar.call_args_list
@@ -242,6 +271,12 @@ def test_entregar_hermes_avisa_una_sola_vez_en_chat_director():
                                and "sesión de dirección de hermes renovada" in str(call.args[0]).lower()]
         # Debe haber exactamente 1 aviso de sesión nueva
         assert len(avisos_sesion_nueva) == 1, f"Esperaba 1 aviso de sesión nueva, got {len(avisos_sesion_nueva)}"
+
+        # Verificar que el direccion-motor.json del tmp contiene la sesión nueva
+        with open(dir_motor_tmp, encoding="utf-8") as f:
+            datos = json.load(f)
+        assert datos.get("motor") == "hermes", f"Motor esperado 'hermes', got {datos.get('motor')}"
+        assert datos.get("sesion") == "new-session-456", f"Sesión esperada 'new-session-456', got {datos.get('sesion')}"
 
 
 def test_entregar_hermes_guarda_nueva_sesion_en_motores_director():
@@ -257,24 +292,14 @@ def test_entregar_hermes_guarda_nueva_sesion_en_motores_director():
         sesion_pausada = "old-session-123"
         estado["hermes_pausas"] = {sesion_pausada: {"desde": time.time() - 7200, "avisado": time.time() - 3600}}
         estado["hermes_pasarela_hasta"] = 0
+        # Simular 2 fallos previos de pasarela para que se cumpla la condición de crear sesión nueva
+        estado["hermes_fallos_pasarela_consecutivos"] = 2
         cartero_director.guardar_estado(estado, raiz)
 
         mensaje = _mensaje_base()
 
-        contador_llamadas = {"n": 0}
-
         def mock_hermes_con_pausa(ejecutar, prompt, prompt_fresco, sesion, registrar=None, resolver=None):
-            contador_llamadas["n"] += 1
-            if contador_llamadas["n"] <= 2:
-                return {
-                    "rc": 1,
-                    "salida": "Gateway connection failed; no local fallback. an earlier delivery is still running",
-                    "uso": {},
-                    "pausa": None,
-                    "fresca": False,
-                    "descartada": False,
-                    "recuperada": False,
-                }
+            # Esta llamada es para la sesión nueva (sin --resume), debe devolver éxito
             return {
                 "rc": 0,
                 "salida": "Respuesta de la sesión nueva",
@@ -285,23 +310,13 @@ def test_entregar_hermes_guarda_nueva_sesion_en_motores_director():
                 "recuperada": False,
             }
 
-        def mock_direccion_motor(ruta=None):
-            # Leer del archivo real en tmp
-            if ruta is None:
-                ruta = dir_motor
-            try:
-                with open(ruta, encoding="utf-8") as f:
-                    d = json.load(f) or {}
-            except (OSError, ValueError):
-                d = {}
-            return {"motor": d.get("motor") or "claude", "sesion": d.get("sesion")}
-
         def mock_correr(orden, entrada=None, segundos=300, env=None, cwd=None):
             # Simular que Hermes devuelve una nueva sesión
             return 0, '{"result": "OK", "session_id": "new-session-456", "usage": {"input_tokens": 10, "output_tokens": 20, "total_cost_usd": 0.001}, "is_error": false}'
 
-        with patch.object(motores_director, "hermes_con_pausa", side_effect=mock_hermes_con_pausa):
-            with patch.object(motores_director, "direccion_motor", side_effect=mock_direccion_motor):
+        # Parchear DIRECCION para que apunte al tmp; NO parchear direccion_motor para que lea el archivo real
+        with patch.object(motores_director, "DIRECCION", str(dir_motor)):
+            with patch.object(motores_director, "hermes_con_pausa", side_effect=mock_hermes_con_pausa):
                 with patch.object(motores_director, "correr", side_effect=mock_correr):
                     with patch.object(director_chat, "leer", return_value=[]):
                         with patch.object(director_chat, "publicar"):
@@ -311,12 +326,11 @@ def test_entregar_hermes_guarda_nueva_sesion_en_motores_director():
                                         mensaje, "hermes/predeterminado", raiz=raiz, estado=estado
                                     )
 
-        # Verificar que el archivo direccion-motor.json se actualizó con la nueva sesión
-        # Nota: _entregar_hermes no guarda la sesión directamente, pero el flujo
-        # debería hacer que la nueva sesión se use en siguientes entregas.
-        # La prueba verifica que el mecanismo existe.
-        # Como mock_direccion_motor lee del archivo, verificamos que se podría guardar.
-        # En la implementación real, cuando fresca=True, se debería guardar la sesión.
+        # Verificar que el archivo direccion-motor.json del tmp se actualizó con la nueva sesión
+        with open(dir_motor, encoding="utf-8") as f:
+            datos = json.load(f)
+        assert datos.get("motor") == "hermes", f"Motor esperado 'hermes', got {datos.get('motor')}"
+        assert datos.get("sesion") == "new-session-456", f"Sesión esperada 'new-session-456', got {datos.get('sesion')}"
 
 
 if __name__ == "__main__":

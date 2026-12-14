@@ -567,18 +567,27 @@ class TestEntregasConLosMismosPermisos(unittest.TestCase):
     def test_hermes_del_cartero_lleva_la_ficha(self):
         estado = {"hermes_pasarela_hasta": 0.0, "hermes_ultimo_turno": {},
                   "hermes_pausas": {}, "hermes_descartes": {}}
-        with self.mock.patch.object(
-            C.motores_director, "direccion_motor",
-            return_value={"motor": "hermes", "sesion": None},
-        ), self.mock.patch.object(
-            C.motores_director, "correr", return_value=(0, "respuesta")
-        ) as correr:
-            C._entregar_hermes(_msg("md-3-cccc", ["hermes"]), "hermes/predeterminado",
-                               estado=estado)
-        orden = correr.call_args[0][0]
-        prompt = orden[orden.index("-z") + 1]
-        self.assertIn("starseed-director", prompt)
-        self.assertIn("publicar-canal", prompt)
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+            # Parchear DIRECCION para que apunte al tmp y no a ~/.starseed/direccion-motor.json real
+            dir_motor_tmp = raiz / ".starseed" / "direccion-motor.json"
+            dir_motor_tmp.parent.mkdir(parents=True, exist_ok=True)
+            dir_motor_tmp.write_text(json.dumps({"motor": "hermes", "sesion": "test-session"}))
+
+            with self.mock.patch.object(
+                C.motores_director, "DIRECCION", str(dir_motor_tmp)
+            ), self.mock.patch.object(
+                C.motores_director, "direccion_motor",
+                return_value={"motor": "hermes", "sesion": None},
+            ), self.mock.patch.object(
+                C.motores_director, "correr", return_value=(0, "respuesta")
+            ) as correr:
+                C._entregar_hermes(_msg("md-3-cccc", ["hermes"]), "hermes/predeterminado",
+                                   estado=estado, raiz=raiz)
+            orden = correr.call_args[0][0]
+            prompt = orden[orden.index("-z") + 1]
+            self.assertIn("starseed-director", prompt)
+            self.assertIn("publicar-canal", prompt)
 
 
 if __name__ == "__main__":
