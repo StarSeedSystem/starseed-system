@@ -688,26 +688,23 @@ jobs:
           fi
           echo "✓ AppImage es ELF válido"
 
-          # 2. Extraer y validar AppRun.wrapped dentro de TMPDIR (--appimage-extract siempre extrae en CWD)
+          # 2. Extraer el AppImage COMPLETO en TMPDIR y buscar AppRun.wrapped con find
           TMPDIR=$(mktemp -d)
           trap 'rm -rf "$TMPDIR"' EXIT
           APPIMAGE_ABS="$(realpath "$APPIMAGE")"
-          if ! (cd "$TMPDIR" && "$APPIMAGE_ABS" --appimage-extract usr/bin/AppRun.wrapped >extract.log 2>&1); then
-            (cd "$TMPDIR" && "$APPIMAGE_ABS" --appimage-extract >>extract.log 2>&1) || {
-              echo "::error::Falló la extracción de AppRun.wrapped del AppImage"
-              cat "$TMPDIR/extract.log"
-              exit 1
-            }
-          fi
+          (cd "$TMPDIR" && "$APPIMAGE_ABS" --appimage-extract >extract.log 2>&1) || {
+            echo "::error::Falló la extracción completa del AppImage"
+            cat "$TMPDIR/extract.log"
+            exit 1
+          }
           APPrun=""
-          for cand in "$TMPDIR/squashfs-root/usr/bin/AppRun.wrapped" "$TMPDIR/squashfs-root/AppRun.wrapped" "$TMPDIR/squashfs-root/AppRun"; do
-            if [ -f "$cand" ]; then
-              APPrun="$cand"
-              break
-            fi
-          done
+          # Buscar AppRun.wrapped hasta 3 niveles de profundidad; si no está, probar el AppRun de la raíz
+          APPrun=$(find "$TMPDIR/squashfs-root" -maxdepth 3 -name "AppRun.wrapped" -type f 2>/dev/null | head -n1)
           if [ -z "$APPrun" ]; then
-            echo "::error::AppRun.wrapped no encontrado tras extracción"
+            APPrun=$(find "$TMPDIR/squashfs-root" -maxdepth 3 -name "AppRun" -type f 2>/dev/null | head -n1)
+          fi
+          if [ -z "$APPrun" ]; then
+            echo "::error::AppRun.wrapped no encontrado tras extracción completa"
             find "$TMPDIR/squashfs-root" -maxdepth 3 2>/dev/null || true
             exit 1
           fi
