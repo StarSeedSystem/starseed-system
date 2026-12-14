@@ -103,23 +103,35 @@ def _entrada(nombre: str) -> dict:
     dest = TRANSPORTE.get(nombre, "")
     if dest.startswith("http"):
         return {"url": dest}
-    cmd, _, resto = dest.partition(" ")
-    return {"command": cmd, "args": resto.split()} if cmd else {}
+    # Para local: command como lista [ejecutable, *args], sin clave "args"
+    partes = dest.split()
+    return {"command": partes} if partes else {}
+
+def _entrada_claude(nombre: str) -> dict:
+    """Entrada para Claude Code: command (str) + args (list)."""
+    dest = TRANSPORTE.get(nombre, "")
+    if dest.startswith("http"):
+        return {"url": dest}
+    partes = dest.split()
+    if not partes:
+        return {}
+    return {"command": partes[0], "args": partes[1:]}
+
 
 def fragmento_claude(cfg: dict, papel: str) -> dict:
-    """Fragmento para Claude Code: clave mcpServers."""
-    return {"mcpServers": {m["nombre"]: _entrada(m["nombre"])
+    """Fragmento para Claude Code: clave mcpServers. command=texto, args=lista."""
+    return {"mcpServers": {m["nombre"]: _entrada_claude(m["nombre"])
                            for m in mcp_de_papel(cfg, papel)}}
 
 def fragmento_opencode(cfg: dict, papel: str) -> dict:
-    """Fragmento para opencode: clave mcp con type remote/local."""
+    """Fragmento para opencode: clave mcp con type remote/local. command es lista, sin args."""
     mcp: dict = {}
     for m in mcp_de_papel(cfg, papel):
         e = _entrada(m["nombre"])
-        mcp[m["nombre"]] = ({"type": "remote", "url": e["url"], "enabled": True}
-                            if "url" in e else
-                            {"type": "local", "command": e.get("command", ""),
-                             "args": e.get("args", []), "enabled": True})
+        if "url" in e:
+            mcp[m["nombre"]] = {"type": "remote", "url": e["url"], "enabled": True}
+        else:
+            mcp[m["nombre"]] = {"type": "local", "command": e.get("command", []), "enabled": True}
     return {"mcp": mcp}
 
 def fusionar(existente: dict, fragmento: dict, clave: str) -> dict:
@@ -136,8 +148,26 @@ def _fragmento(cfg: dict, papel: str, ide: str) -> tuple[dict, str]:
         return fragmento_opencode(cfg, papel), "mcp"
     return fragmento_claude(cfg, papel), "mcpServers"
 
+def _fusionar_opencode(existente: dict, fragmento: dict) -> tuple[dict, list[str]]:
+    """Fusiona para opencode: preserva ajenos, no pisa mismo nombre con config distinta, avisa."""
+    avisos: list[str] = []
+    salida = dict(existente)
+    mcp_existente = salida.get("mcp", {})
+    if not isinstance(mcp_existente, dict):
+        mcp_existente = {}
+    mcp_nuevo = fragmento.get("mcp", {})
+    for nombre, conf_nueva in mcp_nuevo.items():
+        if nombre in mcp_existente:
+            if mcp_existente[nombre] != conf_nueva:
+                avisos.append(f"opencode: '{nombre}' ya existe con configuración distinta; se conserva la existente")
+                continue
+        mcp_existente[nombre] = conf_nueva
+    salida["mcp"] = mcp_existente
+    return salida, avisos
+
+
 def main() -> int:
-    """En seco imprime el fragmento; --aplicar lo escribe fusionando."""
+    """En seco imprime el fragmento; --aplicar lo escribe fusionando (con backup y sin pisar)."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("papel", choices=PAPELES)
     ap.add_argument("--ide", choices=["claude", "opencode"], default="claude")
@@ -153,6 +183,7 @@ def main() -> int:
     if not args.aplicar:
         print(json.dumps(fragmento, ensure_ascii=False, indent=2))
         return 0
+
     destino = args.destino or (Path.home() / ".claude.json" if args.ide == "claude" else Path.home() / ".config" / "opencode" / "opencode.json")
     existente: dict = {}
     if destino.exists():
@@ -161,8 +192,23 @@ def main() -> int:
             existente = leido if isinstance(leido, dict) else {}
         except ValueError:
             existente = {}
-    destino.parent.mkdir(parents=True, exist_ok=True); destino.write_text(json.dumps(fusionar(existente, fragmento, clave), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Fusionado en {destino} sin borrar lo que ya había")
+
+    # Backup antes de escribir
+    from datetime import datetime
+    backup = destino.with_name(destino.name + f".bak-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
+    import shutil
+    shutil.copy2(destino, backup) if destino.exists() else None
+
+    if args.ide == "opencode":
+        fusionado, avisos = _fusionar_opencode(existente, fragmento)
+        for aviso in avisos:
+            print(aviso, file=sys.stderr)
+    else:
+        fusionado = fusionar(existente, fragmento, clave)
+
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(fusionado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Fusionado en {destino} sin borrar lo que ya había (backup: {backup.name})")
     return 0
 
 if __name__ == "__main__":
