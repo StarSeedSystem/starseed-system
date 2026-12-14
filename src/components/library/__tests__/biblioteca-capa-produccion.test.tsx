@@ -171,7 +171,7 @@ describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
 
     const otraBiblioteca = screen.getByText("Mi biblioteca").closest("button");
     expect(otraBiblioteca).toBeInTheDocument();
-    fireEvent.click(otraBiblioteca);
+    fireEvent.click(otraBiblioteca!);
 
     await waitFor(() => {
       expect(otraBiblioteca).toHaveClass("border-primary/50");

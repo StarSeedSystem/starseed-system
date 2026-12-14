@@ -1542,19 +1542,34 @@ export function EntityLibraryArea({ initialRuta = "", initialArchivo = "" }: { i
     return base;
   }, [destinations, produccionDisponible]);
 
-  // Inicializa selectedKey una sola vez (carga o deep link). Después respeta la elección del usuario.
-  const initializedRef = useRef(false);
+  const userSelectedRef = useRef(false);
+  const prevFirstKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (initializedRef.current) return;
-    if (!selectedKey && todosLosDestinos.length > 0) {
-      const first = todosLosDestinos[0];
-      const key = first.ref.kind === "user" && first.ref.id === "capa-produccion-starseed"
-        ? "capa-produccion-starseed"
-        : `${first.ref.kind}:${first.ref.id}`;
-      setSelectedKey(key);
+    if (todosLosDestinos.length === 0) return;
+    const first = todosLosDestinos[0];
+    const isCapaProd = first.ref.kind === "user" && first.ref.id === "capa-produccion-starseed";
+    const firstKey = isCapaProd ? "capa-produccion-starseed" : `${first.ref.kind}:${first.ref.id}`;
+
+    if (!selectedKey) {
+      setSelectedKey(firstKey);
+      prevFirstKeyRef.current = firstKey;
+      return;
     }
-    initializedRef.current = true;
-  }, [todosLosDestinos]);
+
+    const wasAutoSelected = prevFirstKeyRef.current === selectedKey;
+    const firstChanged = prevFirstKeyRef.current !== firstKey;
+
+    if (wasAutoSelected && (firstChanged || isCapaProd)) {
+      setSelectedKey(firstKey);
+    }
+    prevFirstKeyRef.current = firstKey;
+  }, [todosLosDestinos, selectedKey]);
+
+  const handleSelectKey = useCallback((key: string) => {
+    userSelectedRef.current = true;
+    setSelectedKey(key);
+  }, []);
 
   const selected = useMemo(
     () => {
@@ -1602,7 +1617,7 @@ export function EntityLibraryArea({ initialRuta = "", initialArchivo = "" }: { i
               <button
                 key={key}
                 type="button"
-                onClick={() => setSelectedKey(key)}
+                onClick={() => handleSelectKey(key)}
                 className={cn(
                   "flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                   active
