@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-14 14:38:20 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-14 17:46:28 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,24 +16,22 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `99a5c165eb chore(memoria): aprendizaje de la ola auto-1214-134254` |
-| Sin publicar | 1 commits |
+| HEAD | `059929d694 chore(memoria): aprendizaje de la ola auto-1214-143913` |
+| Sin publicar | 11 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1214-134254.json`, hace 23s)
+## Quién escribe ahora (latido de `cola-auto-1214-143913.json`, hace 11s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `ENC1205REF` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 4 min | 227 s | 88093 |
-| `DR1214-2` | hecho | freellmapi/auto | 5 min | 278 s | 108191 |
-| `BIB1213-Fc` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 6 min | 372 s | 295450 |
-| `ENT-agentes-reimaginada-agentes-referenci-243835-v2` | hecho | nim/minimaxai/minimax-m3.1-flash | 22 min | 1319 s | 672 |
-| `ENT-agentes-reimaginada-agentes-referenci-4e0544-v2` | hecho | nim/minimaxai/minimax-m3.1-flash | 24 min | 1457 s | 672 |
-| `DR1214-1` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 27 min | 1612 s | 5659 |
-| `RIM-agentes-referencias-diseno-agentes-re-fdac6e-v2` | hecho | nim/minimaxai/minimax-m3.1-flash | 38 min | 2254 s | 683 |
-| `RIM-agentes-referencias-diseno-agentes-re-a773c2-v2` | hecho | nim/minimaxai/minimax-m3.1-flash | 39 min | 2355 s | 683 |
-| `ENT-agentes-referencias-diseno-agentes-re-fda006-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 41 min | 2439 s | 672 |
-| `ENT-agentes-referencias-diseno-agentes-re-86c4f1-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 43 min | 2583 s | 1482 |
+| `DIR1214B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 2 min | 141 s | 136092 |
+| `DIR1214Cs` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 4 min | 211 s | 51956 |
+| `VGR-121415-4d000b` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 14 min | 856 s | 48618 |
+| `DIR1214C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 16 min | 965 s | 97185 |
+| `DR1214-2` | hecho | freellmapi/auto | 88 min | 5254 s | 145480 |
+| `DIR1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 99 min | 5939 s | 102111 |
+| `BIB1213-Fc` | hecho | freellmapi/auto | 101 min | 6068 s | 572988 |
+| `DR1214-1` | hecho | freellmapi/auto | 138 min | 8295 s | 48244 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
