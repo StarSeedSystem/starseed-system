@@ -5987,10 +5987,16 @@ def vitest(cwd, log):
     tocados = _tocados_por_la_tarea(cwd, log)
     orden = _orden_de_vitest(cwd, tocados)
     with SEM_PESADO, cerrojo("pesado"):
+        # Timeout dinámico: 180s base + 0.5s por archivo de test (máx 300s)
+        # Evita TIMEOUT 600s en Mac de 8GB cuando hay muchos archivos (43/59 tareas murieron así del 01-05/12)
+        n_tests = len([f for f in tocados if f.endswith(".test.ts") or f.endswith(".test.tsx")])
+        if n_tests == 0:
+            n_tests = len([f for f in tocados if "test" in f.lower() and f.endswith(".ts")])
+        vitest_timeout = min(300, 180 + n_tests // 2)
         rc, out = sh(
             orden,
             cwd=cwd,
-            timeout=600,
+            timeout=vitest_timeout,
             env=env_tsc(),
             log=log,
         )

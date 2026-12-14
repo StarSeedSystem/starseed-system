@@ -33,7 +33,8 @@ if PUENTE not in sys.path:
     sys.path.insert(0, PUENTE)
 import revisor_bloqueadas_logica as rev  # noqa: E402
 
-TIMEOUT = (124, "TIMEOUT 600s\n ✓ salas · fuzzing con semilla 10200ms\n")
+# Timeout genérico que coincida con cualquier valor de timeout dinámico
+TIMEOUT = (124, "TIMEOUT 180s\n ✓ salas · fuzzing con semilla 10200ms\n")
 GUARDA = "src/lib/genesis/__tests__/sin-node-en-cliente.test.ts"
 
 
@@ -41,7 +42,7 @@ class PurasTest(unittest.TestCase):
     def test_sin_terminar_es_solo_el_plazo(self):
         self.assertTrue(enjambre.vitest_sin_terminar(*TIMEOUT))
         self.assertFalse(enjambre.vitest_sin_terminar(1, "FAIL src/lib/__tests__/a.test.ts > x\nAssertionError"))
-        self.assertFalse(enjambre.vitest_sin_terminar(0, "TIMEOUT 600s"))  # rc 0 es verde, diga lo que diga
+        self.assertFalse(enjambre.vitest_sin_terminar(0, "TIMEOUT 180s"))  # rc 0 es verde, diga lo que diga
         self.assertFalse(enjambre.vitest_sin_terminar(124, ""))
 
     def test_lo_que_cubre_github(self):
@@ -195,6 +196,14 @@ class ConGithubTest(unittest.TestCase):
             with self.subTest(local=local[0]):
                 rc, salida = self._puertas(local=local)
                 self.assertEqual((rc, self.llamadas), (local[0], ["base"]))
+
+    def test_timeout_dinamico_es_menor_que_600s(self):
+        """Verifica que el timeout dinámico de vitest principal es menor a 600s (era el bug original)."""
+        fuente = inspect.getsource(enjambre.vitest)
+        # Buscar la línea que calcula el timeout dinámico
+        self.assertIn("vitest_timeout = min(300, 180 + n_tests // 2)", fuente)
+        # Verificar que el timeout principal de vitest usa la variable dinámica, no 600 hardcodeado
+        self.assertIn("timeout=vitest_timeout", fuente)
 
 
 if __name__ == "__main__":
