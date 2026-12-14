@@ -134,6 +134,31 @@ def fragmento_opencode(cfg: dict, papel: str) -> dict:
             mcp[m["nombre"]] = {"type": "local", "command": e.get("command", []), "enabled": True}
     return {"mcp": mcp}
 
+CARPETA_PAPELES_DEFECTO = Path.home() / ".starseed" / "opencode-papeles"
+SCHEMA_OPENCODE = "https://opencode.ai/config.json"
+
+
+def documento_papel_opencode(cfg: dict, papel: str) -> dict:
+    """Documento opencode de un solo papel: { $schema, mcp: {nombre: {type, command|url, enabled}} }."""
+    return {"$schema": SCHEMA_OPENCODE, "mcp": fragmento_opencode(cfg, papel).get("mcp", {})}
+
+
+def generar_papeles(cfg: dict, carpeta: Path = CARPETA_PAPELES_DEFECTO, aplicar: bool = False) -> list[tuple[str, str, bool]]:
+    """Escribe (o avisa de) un <papel>.json por papel con el fragmento opencode.
+    Devuelve [(papel, ruta, escrito)]. Nunca toca la configuracion global."""
+    resultados: list[tuple[str, str, bool]] = []
+    for papel in PAPELES:
+        documento = documento_papel_opencode(cfg, papel)
+        ruta = carpeta / (papel + ".json")
+        escrito = False
+        if aplicar:
+            carpeta.mkdir(parents=True, exist_ok=True)
+            ruta.write_text(json.dumps(documento, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            escrito = True
+        resultados.append((papel, str(ruta), escrito))
+    return resultados
+
+
 def fusionar(existente: dict, fragmento: dict, clave: str) -> dict:
     """Fusiona el fragmento en el dict existente sin borrar lo que ya hubiera."""
     salida = dict(existente)
@@ -167,18 +192,34 @@ def _fusionar_opencode(existente: dict, fragmento: dict) -> tuple[dict, list[str
 
 
 def main() -> int:
-    """En seco imprime el fragmento; --aplicar lo escribe fusionando (con backup y sin pisar)."""
+    """En seco imprime el fragmento; --aplicar lo escribe fusionando (con backup y sin pisar).
+    Con --generar-papeles escribe un <papel>.json por papel en --carpeta (opencode), sin tocar la global."""
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("papel", choices=PAPELES)
+    ap.add_argument("papel", choices=PAPELES, nargs="?", default=None)
     ap.add_argument("--ide", choices=["claude", "opencode"], default="claude")
     ap.add_argument("--config", type=Path, default=CONFIG_DEFECTO); ap.add_argument("--destino", type=Path)
-    ap.add_argument("--aplicar", action="store_true", help="fusiona en el destino")
+    ap.add_argument("--aplicar", action="store_true", help="fusiona/escribe en el destino")
+    ap.add_argument("--generar-papeles", action="store_true", help="escribe un <papel>.json por papel en --carpeta (opencode)")
+    ap.add_argument("--carpeta", type=Path, default=CARPETA_PAPELES_DEFECTO, help="carpeta de destino de los papeles opencode")
     args = ap.parse_args()
 
     cfg = cargar_papeles(args.config)
     if errores := validar(cfg):
         print("Configuración no válida:\n" + "\n".join(f"- {e}" for e in errores), file=sys.stderr)
         return 1
+
+    if args.generar_papeles:
+        for papel, ruta, escrito in generar_papeles(cfg, args.carpeta, args.aplicar):
+            if escrito:
+                print(f"Escrito {ruta}")
+            else:
+                print(f"[seco] {ruta} (usa --aplicar para escribir)")
+        return 0
+
+    if args.papel is None:
+        print("Falta el papel (escritor | revisor | director_audiovisual | investigacion | alcance | hermes)", file=sys.stderr)
+        return 1
+
     fragmento, clave = _fragmento(cfg, args.papel, args.ide)
     if not args.aplicar:
         print(json.dumps(fragmento, ensure_ascii=False, indent=2))

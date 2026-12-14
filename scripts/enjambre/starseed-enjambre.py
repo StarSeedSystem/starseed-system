@@ -2799,6 +2799,16 @@ def con_git_global_desechable(env, origen=None, carpeta=None):
     return e
 
 
+def entorno_papel(env, papel):
+    """(LIB1213E) Copia del entorno con OPENCODE_CONFIG en ~/.starseed/opencode-papeles/<papel>.json
+    si ese archivo existe; si no existe, devuelve el entorno igual. Nunca modifica el dict original."""
+    e = dict(env)
+    ruta = os.path.join(os.path.expanduser("~/.starseed/opencode-papeles"), papel + ".json")
+    if os.path.exists(ruta):
+        e["OPENCODE_CONFIG"] = ruta
+    return e
+
+
 _CLAVES_EXTRA = (
     # No viven en opencode.json: revisores por HTTP directo, avisos y alias históricos.
     "GROQ_API_KEY",
@@ -4771,7 +4781,7 @@ def opencode(prompt, modelo, cwd, log, timeout=1500, tid=None):
                 # su worktree comparte referencias con el main vivo y un push saltaría
                 # las puertas de la autopublicación. El orquestador (sh()) sí empuja.
                 # (DIR1206G) …ni escribir el git GLOBAL de la máquina: lleva una copia suya.
-                env=con_git_global_desechable(entorno_sin_push(entorno_hijo(_sync_opencode_clave(modelo)))),
+                env=con_git_global_desechable(entorno_sin_push(entorno_papel(entorno_hijo(_sync_opencode_clave(modelo)), "escritor"))),
                 # (2026-09-23) Grupo propio: al cortarlo se va con sus hijos (tsserver
                 # de ~2 GB incluido) en vez de dejarlos huérfanos. Ver `matar_grupo`.
                 start_new_session=True,
@@ -9351,7 +9361,7 @@ def _texto_por_opencode(modelo, prompt, timeout):
             [OPENCODE, "run", prompt, "--model", modelo, "--dir", carpeta],
             cwd=carpeta, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, errors="replace",
-            env=entorno_sin_push(entorno_hijo(_sync_opencode_clave(modelo))),
+            env=entorno_sin_push(entorno_papel(entorno_hijo(_sync_opencode_clave(modelo)), "revisor")),
             start_new_session=True,
         )
         try:
