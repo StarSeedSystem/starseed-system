@@ -6,6 +6,7 @@ import { ETAPAS_PRODUCCION } from "@/lib/library/capas-personales";
 import type { EtapaProduccion } from "@/lib/library/store";
 import { FORMATOS_POR_ETAPA } from "@/lib/canales/generacion-canal";
 import { herramientasParaSuperficie, type HerramientaCreativa } from "@/lib/library/puente-herramientas-creativas";
+import { ArchivosPasoProyecto } from "./archivos-paso-proyecto";
 
 // Pasos canónicos de producción (00–09), en su orden; las etiquetas de 04–09 son las de siempre.
 const ETAPAS = ETAPAS_PRODUCCION;
@@ -58,7 +59,9 @@ export function BarraHerramientasDisenoAbierto() {
                 ))}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ArchivosPasoProyecto etapaActiva={etapaActiva} />
+
+            <div role="group" aria-label="Herramientas del paso" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {herramientas.map((herramienta) => (
                     <article
                         key={herramienta.id}
