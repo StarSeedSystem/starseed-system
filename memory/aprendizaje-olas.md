@@ -8956,3 +8956,27 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `REAPLICAR-20261202-181000-d1-d3` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261202-181000-d1-d3 conservada)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `MGP1214-EAF768` — otra cosa: NO APLICA: la puerta de publicación volvió a verde (publicado b4545480bb5b)
+
+## 2026-12-14 14:38 · auto-1214-134254
+
+**Lo que se pidió.** Biblioteca
+
+**Resultado.** 0 de 11 integradas. 11 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 8 tareas se fueron por lo mismo — otra cosa (DR1214-1, ENT-agentes-referencias-diseno-agentes-re-86c4f1-v1, ENT-agentes-referencias-diseno-agentes-re-fda006-v1, RIM-diaria-arreglar-el-lector-637b19-v2, RIM-agentes-referencias-diseno-agentes-re-a773c2-v2, RIM-agentes-referencias-diseno-agentes-re-fdac6e-v2). Es 73 % de la ola.
+- nim/minimaxai/minimax-m3.1-flash no integró ninguna de sus 6 tareas.
+- freellmapi/auto no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `BIB1213-Fc` — los tipos no compilan: 1 errores tsc (rama ola/BIB1213-Fc conservada)
+- `ENC1205REF` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/ENC1205REF conservada)
+- `DR1214-1` — otra cosa: reabierto por director-flujo (fantasma de latido)
+- `DR1214-2` — pruebas en rojo: vitest falla (rama conservada)
+- `ENT-agentes-referencias-diseno-agentes-re-86c4f1-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-86c4f1-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-fda006-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-fda006-v1.json
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `RIM-agentes-referencias-diseno-agentes-re-a773c2-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-agentes-referencias-diseno-agentes-referencias-diseno-a773c2-v1.json
+- `RIM-agentes-referencias-diseno-agentes-re-fdac6e-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-agentes-referencias-diseno-agentes-referencias-diseno-fdac6e-v1.json
+- `ENT-agentes-reimaginada-agentes-referenci-4e0544-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-reimaginada-agentes-referencias-diseno-agente-4e0544-v2.json
+- `ENT-agentes-reimaginada-agentes-referenci-243835-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-reimaginada-agentes-referencias-diseno-agente-243835-v2.json
