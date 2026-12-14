@@ -8841,3 +8841,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `BIB1213-F` — la revisión lo rechazó: continúa como BIB1213-Fb desde la rama nube-ola/49181317385/ola/BIB1213-F (revisión 14-12)
 - `MGX1213-H` — la revisión lo rechazó: continúa como MGX1213-Hb desde la rama nube-ola/49181344515/ola/MGX1213-H (revisión 14-12)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-14 13:19 · mg-oracle-1214-0546
+
+**Lo que se pidió.** pruebas del puente en rojo
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `MGP1214-A7D787` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/MGP1214-A7D787 conservada)
