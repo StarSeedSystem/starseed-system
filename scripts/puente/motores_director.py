@@ -11,6 +11,7 @@ import json
 import os
 import re
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -529,6 +530,30 @@ def hermes_con_pausa(ejecutar, prompt, prompt_fresco, sesion, registrar=None, re
     bien = rc2 == 0 and bool((salida2 or "").strip()) and not es_fallo_hermes(salida2)
     return {"rc": rc2, "salida": salida2, "uso": uso2, "pausa": pausa,
             "fresca": bien, "descartada": False, "recuperada": False}
+
+
+def turnos_perdidos_hermes(sesion: str, db: str | None = None) -> int | None:
+    """PURA. Cuenta turnos perdidos (status='unknown') de una sesión de Hermes en ~/.hermes/state.db.
+
+    Abre la base de datos SOLO lectura con sqlite3.connect('file:<ruta>?mode=ro', uri=True, timeout=3).
+    Devuelve el número de filas en session_admissions con target_session_id=sesion y status='unknown'.
+    Si hay cualquier error (archivo no existe, tabla no existe, sqlite error, sesión no existe), devuelve None.
+    """
+    if not sesion:
+        return None
+    ruta_db = db or os.path.expanduser("~/.hermes/state.db")
+    try:
+        with sqlite3.connect(f"file:{ruta_db}?mode=ro", uri=True, timeout=3) as conn:
+            conn.row_factory = sqlite3.Row
+            cur = conn.execute(
+                "SELECT COUNT(*) as n FROM session_admissions "
+                "WHERE target_session_id = ? AND status = 'unknown'",
+                (sesion,),
+            )
+            row = cur.fetchone()
+            return row["n"] if row else 0
+    except Exception:  # noqa: BLE001 — cualquier error devuelve None
+        return None
 
 
 def hermes_con_reinicio(ejecutar, prompt, sesion, esperar=None, registrar=None,
