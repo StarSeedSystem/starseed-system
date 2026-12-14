@@ -8,7 +8,10 @@ from pathlib import Path
 
 from mcp_por_rol import (
     BLOQUEADOS_SIN_MAGGASUKHA,
+    MCPS_PROHIBIDOS_EN_PAPEL,
+    PAQUETES_VERIFICADOS,
     PAPELES,
+    TRANSPORTE,
     cargar_papeles,
     fragmento_claude,
     fragmento_opencode,
@@ -22,22 +25,41 @@ RAIZ = Path(__file__).resolve().parents[2]
 CONFIG_REAL = RAIZ / "config" / "mcp-por-rol-1213.json"
 
 
-def _config_ejemplo() -> dict:
+def _config_valida() -> dict:
+    """Configuración mínima válida con todos los campos requeridos."""
     return {
         "version": 1,
         "papeles": {
             "escritor": {
                 "mcp": [
-                    {"nombre": "context7", "repo": "upstash/context7",
-                     "motivo": "documentación vigente al escribir"},
-                    {"nombre": "supabase", "repo": "supabase/mcp",
-                     "motivo": "esquema real antes de tocar datos"},
+                    {
+                        "nombre": "context7",
+                        "repo": "upstash/context7",
+                        "motivo": "documentación vigente al escribir",
+                        "paquete": "context7",
+                        "version": "upstream",
+                        "repo_verificado": "upstash/context7",
+                    },
+                    {
+                        "nombre": "codebase-memory-mcp",
+                        "repo": "DeusData/codebase-memory-mcp",
+                        "motivo": "grafo del repo",
+                        "paquete": "codebase-memory-mcp",
+                        "version": "0.13.0",
+                        "repo_verificado": "DeusData/codebase-memory-mcp",
+                    },
                 ],
             },
             "revisor": {
                 "mcp": [
-                    {"nombre": "context7", "repo": "upstash/context7",
-                     "motivo": "contrastar sin escribir código"},
+                    {
+                        "nombre": "context7",
+                        "repo": "upstash/context7",
+                        "motivo": "contrastar sin escribir código",
+                        "paquete": "context7",
+                        "version": "upstream",
+                        "repo_verificado": "upstash/context7",
+                    },
                 ],
             },
         },
@@ -48,39 +70,90 @@ def _config_ejemplo() -> dict:
 
 
 def test_cada_papel_tiene_su_lista_de_mcp():
-    cfg = _config_ejemplo()
-    assert [m["nombre"] for m in mcp_de_papel(cfg, "escritor")] == ["context7", "supabase"]
+    cfg = _config_valida()
+    assert [m["nombre"] for m in mcp_de_papel(cfg, "escritor")] == ["context7", "codebase-memory-mcp"]
     assert mcp_de_papel(cfg, "papel_que_no_existe") == []
 
 
 def test_inverso_papeles_de_un_mcp():
-    cfg = _config_ejemplo()
+    cfg = _config_valida()
     assert sorted(papeles_de_mcp(cfg, "context7")) == ["escritor", "revisor"]
     assert papeles_de_mcp(cfg, "n8n-mcp") == []
 
 
-def test_validar_acepta_mi_config_y_detecta_errores():
-    assert validar(_config_ejemplo()) == []
-    malo = copy.deepcopy(_config_ejemplo())
-    malo["papeles"]["escritor"]["mcp"].append(
-        {"nombre": "ai", "repo": "stripe/ai", "motivo": "prohibido sin Maggasukha"})
-    malo["papeles"]["revisor"]["mcp"][0]["motivo"] = ""
-    errores = validar(malo)
-    assert any("stripe/ai" in e for e in errores)
+def test_validar_acepta_config_valida():
+    assert validar(_config_valida()) == []
+
+
+def test_validar_rechaza_mcp_prohibido_en_papel():
+    cfg = _config_valida()
+    for prohibido in MCPS_PROHIBIDOS_EN_PAPEL:
+        malo = copy.deepcopy(cfg)
+        malo["papeles"]["escritor"]["mcp"].append(
+            {"nombre": prohibido, "repo": "dummy/repo", "motivo": "test", "paquete": "x", "version": "1", "repo_verificado": "dummy/repo"}
+        )
+        errores = validar(malo)
+        assert any(prohibido in e for e in errores), f"Debería rechazar {prohibido}"
+
+
+def test_validar_rechaza_falta_motivo():
+    cfg = _config_valida()
+    cfg["papeles"]["escritor"]["mcp"][0]["motivo"] = ""
+    errores = validar(cfg)
     assert any("motivo" in e.lower() for e in errores)
 
 
+def test_validar_rechaza_falta_campos_requeridos():
+    cfg = _config_valida()
+    for campo in ("paquete", "version", "repo_verificado"):
+        malo = copy.deepcopy(cfg)
+        del malo["papeles"]["escritor"]["mcp"][0][campo]
+        errores = validar(malo)
+        assert any(campo in e for e in errores), f"Debería detectar falta de {campo}"
+
+
+def test_validar_rechaza_repo_verificado_no_coincide():
+    cfg = _config_valida()
+    cfg["papeles"]["escritor"]["mcp"][0]["repo_verificado"] = "otro/repo"
+    errores = validar(cfg)
+    assert any("repo_verificado" in e and "no coincide" in e for e in errores)
+
+
+def test_validar_rechaza_paquete_version_no_verificados():
+    cfg = _config_valida()
+    cfg["papeles"]["escritor"]["mcp"][0]["paquete"] = "otro-paquete"
+    cfg["papeles"]["escritor"]["mcp"][0]["version"] = "9.9.9"
+    errores = validar(cfg)
+    assert any("paquete" in e and "no coincide" in e for e in errores)
+    assert any("version" in e and "no coincide" in e for e in errores)
+
+
+def test_validar_rechaza_sin_transporte():
+    cfg = _config_valida()
+    cfg["papeles"]["escritor"]["mcp"].append(
+        {"nombre": "mcp-inexistente", "repo": "dummy/repo", "motivo": "test", "paquete": "x", "version": "1", "repo_verificado": "dummy/repo"}
+    )
+    errores = validar(cfg)
+    assert any("sin entrada en TRANSPORTE" in e for e in errores)
+
+
+def test_transporte_sin_latest_y_solo_verificados():
+    for nombre, cmd in TRANSPORTE.items():
+        assert "@latest" not in cmd, f"{nombre} usa @latest"
+        assert nombre in PAQUETES_VERIFICADOS, f"{nombre} no está en PAQUETES_VERIFICADOS"
+
+
 def test_fragmento_claude_en_formato_mcpservers():
-    frag = fragmento_claude(_config_ejemplo(), "escritor")
-    assert set(frag["mcpServers"]) == {"context7", "supabase"}
+    frag = fragmento_claude(_config_valida(), "escritor")
+    assert set(frag["mcpServers"]) == {"context7", "codebase-memory-mcp"}
     assert frag["mcpServers"]["context7"]["url"].startswith("https://")
 
 
 def test_fragmento_opencode_en_formato_mcp():
-    frag = fragmento_opencode(_config_ejemplo(), "escritor")
-    assert set(frag["mcp"]) == {"context7", "supabase"}
-    assert frag["mcp"]["supabase"]["type"] == "remote"
-    assert frag["mcp"]["supabase"]["enabled"] is True
+    frag = fragmento_opencode(_config_valida(), "escritor")
+    assert set(frag["mcp"]) == {"context7", "codebase-memory-mcp"}
+    assert frag["mcp"]["context7"]["type"] == "remote"
+    assert frag["mcp"]["context7"]["enabled"] is True
 
 
 def test_fusionar_no_borra_lo_que_ya_habia():
@@ -99,21 +172,31 @@ def test_fusionar_conserva_claves_ajenas():
     assert fusionado["mcpServers"] == {"a": {}}
 
 
-def test_cargar_papeles_lee_el_fichero_y_tolerar_ausencia_de_motivo_falla():
+def test_cargar_papeles_lee_el_fichero_y_tolerar_ausencia():
     with tempfile.TemporaryDirectory() as tmp:
         ruta = Path(tmp) / "c.json"
-        ruta.write_text(json.dumps(_config_ejemplo()), encoding="utf-8")
+        ruta.write_text(json.dumps(_config_valida()), encoding="utf-8")
         assert cargar_papeles(ruta)["papeles"]["escritor"]["mcp"][0]["nombre"] == "context7"
         assert cargar_papeles(Path(tmp) / "no.json") == {"papeles": {}}
 
 
-def test_la_config_real_existe_y_sin_stripe_en_papel_alguno():
+def test_la_config_real_existe_y_cumple_reglas():
     cfg = cargar_papeles(CONFIG_REAL)
     assert cfg["papeles"], "config/mcp-por-rol-1213.json debe traer papeles"
     for papel in PAPELES:
         assert papel in cfg["papeles"], papel
-    assert validar(cfg) == []
+    assert validar(cfg) == [], f"Errores en config real: {validar(cfg)}"
     for papel, datos in cfg["papeles"].items():
         for m in datos.get("mcp", []):
             assert m["repo"] not in BLOQUEADOS_SIN_MAGGASUKHA, (papel, m)
             assert m["motivo"].strip(), (papel, m)
+            assert m["nombre"] not in MCPS_PROHIBIDOS_EN_PAPEL, (papel, m)
+            assert m["nombre"] in TRANSPORTE, (papel, m)
+            for campo in ("paquete", "version", "repo_verificado"):
+                assert campo in m, f"{papel}/{m['nombre']} falta {campo}"
+            assert m["repo_verificado"] == m["repo"], (papel, m)
+            verif = PAQUETES_VERIFICADOS.get(m["nombre"])
+            if verif:
+                assert m["paquete"] == verif["paquete"], (papel, m)
+                assert m["version"] == verif["version"], (papel, m)
+                assert m["repo_verificado"] == verif["repo_verificado"], (papel, m)

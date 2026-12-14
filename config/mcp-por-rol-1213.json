@@ -6,51 +6,52 @@
     "escritor": {
       "descripcion": "Agentes del enjambre que escriben código (≤3 archivos, ≤120 líneas).",
       "mcp": [
-        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Documentación vigente y por versión al escribir: evita APIs inventadas en Next.js, React o Supabase."},
-        {"nombre": "codebase-memory-mcp", "repo": "DeusData/codebase-memory-mcp", "motivo": "Grafo del repo para encontrar dónde va cada pieza nueva sin releer el codebase entero en cada turno."},
-        {"nombre": "supabase", "repo": "supabase/mcp", "motivo": "Esquema real del proyecto pqzdpmedcsgcedkvndzl antes de proponer migraciones o consultas."}
+        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Documentación vigente y por versión al escribir: evita APIs inventadas en Next.js, React o Supabase.", "paquete": "context7", "version": "upstream", "repo_verificado": "upstash/context7"},
+        {"nombre": "codebase-memory-mcp", "repo": "DeusData/codebase-memory-mcp", "motivo": "Grafo del repo para encontrar dónde va cada pieza nueva sin releer el codebase entero en cada turno.", "paquete": "codebase-memory-mcp", "version": "0.13.0", "repo_verificado": "DeusData/codebase-memory-mcp"},
+        {"nombre": "servers", "repo": "modelcontextprotocol/servers", "motivo": "Sequential Thinking para descomponer el encargo antes de pedir aprobación (sin gastar créditos de modelo).", "paquete": "@modelcontextprotocol/server-sequential-thinking", "version": "2.2.1", "repo_verificado": "modelcontextprotocol/servers"}
       ]
     },
     "revisor": {
       "descripcion": "Revisión de precisión (una vez por hora y cuando algo se rompe).",
       "mcp": [
-        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Contrastar firmas y patrones actuales sin escribir código nuevo."},
-        {"nombre": "code-review-graph", "repo": "tirth8205/code-review-graph", "motivo": "Mapa estructural local del código para auditar solo lo relevante y gastar menos contexto."},
-        {"nombre": "supabase", "repo": "supabase/mcp", "motivo": "Comprobar el esquema real contra lo que dice una tarea antes de aprobarla."}
+        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Contrastar firmas y patrones actuales sin escribir código nuevo.", "paquete": "context7", "version": "upstream", "repo_verificado": "upstash/context7"},
+        {"nombre": "code-review-graph", "repo": "tirth8205/code-review-graph", "motivo": "Mapa estructural local del código para auditar solo lo relevante y gastar menos contexto.", "paquete": "code-review-graph", "version": "2.4.0", "repo_verificado": "tirth8205/code-review-graph"}
       ]
     },
     "director_audiovisual": {
       "descripcion": "Dirección del centro de creación audiovisual y la Protomolécula por paso (00–09).",
       "mcp": [
-        {"nombre": "code-graph-rag", "repo": "vitali87/code-graph-rag", "motivo": "Consultar y editar el codebase multi-lenguaje del estudio con parches AST como servidor MCP."},
-        {"nombre": "playwright-mcp", "repo": "microsoft/playwright-mcp", "motivo": "Inspeccionar en vivo las superficies del estudio audiovisual publicado y extraer datos de referencia."},
-        {"nombre": "chrome-devtools-mcp", "repo": "ChromeDevTools/chrome-devtools-mcp", "motivo": "Depurar esas mismas superficies en vivo (consola, red y rendimiento) cuando una entrega audiovisual falla en el navegador."}
+        {"nombre": "playwright-mcp", "repo": "microsoft/playwright-mcp", "motivo": "Inspeccionar en vivo las superficies del estudio audiovisual publicado y extraer datos de referencia.", "paquete": "@playwright/mcp", "version": "0.0.87", "repo_verificado": "microsoft/playwright-mcp"},
+        {"nombre": "chrome-devtools-mcp", "repo": "ChromeDevTools/chrome-devtools-mcp", "motivo": "Depurar esas mismas superficies en vivo (consola, red y rendimiento) cuando una entrega audiovisual falla en el navegador.", "paquete": "chrome-devtools-mcp", "version": "1.16.0", "repo_verificado": "ChromeDevTools/chrome-devtools-mcp"}
       ]
     },
     "investigacion": {
       "descripcion": "Investigación y síntesis: busca referencias y repos nuevos en la colección «programación».",
       "mcp": [
-        {"nombre": "playwright-mcp", "repo": "microsoft/playwright-mcp", "motivo": "Navegar webs y rellenar formularios para verificar que cada enlace es el repo mencionado."},
-        {"nombre": "claude-context", "repo": "zilliztech/claude-context", "motivo": "Búsqueda semántica en este repo para contrastar si una herramienta nueva ya está cableada o duplica a otra."}
+        {"nombre": "playwright-mcp", "repo": "microsoft/playwright-mcp", "motivo": "Navegar webs y rellenar formularios para verificar que cada enlace es el repo mencionado.", "paquete": "@playwright/mcp", "version": "0.0.87", "repo_verificado": "microsoft/playwright-mcp"}
       ]
     },
     "alcance": {
       "descripcion": "Alcance previo a una tanda: redacta el alcance y espera aprobación de Maggasukha.",
       "mcp": [
-        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Anclar el alcance en versiones reales de las librerías que la tanda va a tocar."},
-        {"nombre": "servers", "repo": "modelcontextprotocol/servers", "motivo": "Sequential Thinking para descomponer el encargo antes de pedir aprobación (sin gastar créditos de modelo)."}
+        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Anclar el alcance en versiones reales de las librerías que la tanda va a tocar.", "paquete": "context7", "version": "upstream", "repo_verificado": "upstash/context7"},
+        {"nombre": "servers", "repo": "modelcontextprotocol/servers", "motivo": "Sequential Thinking para descomponer el encargo antes de pedir aprobación (sin gastar créditos de modelo).", "paquete": "@modelcontextprotocol/server-sequential-thinking", "version": "2.2.1", "repo_verificado": "modelcontextprotocol/servers"}
       ]
     },
     "hermes": {
       "descripcion": "Hermes por canal: Telegram, Chat Director y delegación de subagentes.",
       "mcp": [
-        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Documentación vigente cuando un canal pide una respuesta técnica sin abrir una sesión de código completa."},
-        {"nombre": "n8n-mcp", "repo": "czlonkowski/n8n-mcp", "motivo": "Operar flujos de n8n desde el chat (depurar, validar y construir) sin salir del canal."},
-        {"nombre": "chrome-devtools-mcp", "repo": "ChromeDevTools/chrome-devtools-mcp", "motivo": "Mirar en vivo por qué una página del OS se ve rota en el móvil de un canal, con consola y red reales."}
+        {"nombre": "context7", "repo": "upstash/context7", "motivo": "Documentación vigente cuando un canal pide una respuesta técnica sin abrir una sesión de código completa.", "paquete": "context7", "version": "upstream", "repo_verificado": "upstash/context7"},
+        {"nombre": "n8n-mcp", "repo": "czlonkowski/n8n-mcp", "motivo": "Operar flujos de n8n desde el chat (depurar, validar y construir) sin salir del canal.", "paquete": "n8n-mcp", "version": "2.107.0", "repo_verificado": "czlonkowski/n8n-mcp"},
+        {"nombre": "chrome-devtools-mcp", "repo": "ChromeDevTools/chrome-devtools-mcp", "motivo": "Mirar en vivo por qué una página del OS se ve rota en el móvil de un canal, con consola y red reales.", "paquete": "chrome-devtools-mcp", "version": "1.16.0", "repo_verificado": "ChromeDevTools/chrome-devtools-mcp"}
       ]
     }
   },
   "bloqueados": [
+    {"repo": "stripe/ai", "motivo": "Mueve dinero (productos, clientes, facturas y pagos): no se da a ningún rol sin la palabra de Maggasukha."}
+  ],
+  "solo_con_palabra_de_maggasukha": [
+    {"repo": "supabase/mcp", "motivo": "Proyecto pqzdpmedcsgcedkvndzl no es el de StarSeed; daría acceso a la base de datos."},
     {"repo": "stripe/ai", "motivo": "Mueve dinero (productos, clientes, facturas y pagos): no se da a ningún rol sin la palabra de Maggasukha."}
   ]
 }

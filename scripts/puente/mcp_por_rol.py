@@ -13,10 +13,31 @@ CONFIG_DEFECTO = RAIZ / "config" / "mcp-por-rol-1213.json"
 PAPELES = ("escritor", "revisor", "director_audiovisual", "investigacion",
            "alcance", "hermes")
 BLOQUEADOS_SIN_MAGGASUKHA = ("stripe/ai",)
+# MCPs prohibidos en cualquier papel (solo en solo_con_palabra_de_maggasukha)
+MCPS_PROHIBIDOS_EN_PAPEL = ("supabase", "stripe/ai", "claude-context", "code-graph-rag")
+# Paquetes verificados con versión exacta y repo_verificado
+PAQUETES_VERIFICADOS: dict[str, dict[str, str]] = {
+    "context7": {"paquete": "context7", "version": "upstream", "repo_verificado": "upstash/context7"},
+    "chrome-devtools-mcp": {"paquete": "chrome-devtools-mcp", "version": "1.16.0", "repo_verificado": "ChromeDevTools/chrome-devtools-mcp"},
+    "playwright-mcp": {"paquete": "@playwright/mcp", "version": "0.0.87", "repo_verificado": "microsoft/playwright-mcp"},
+    "n8n-mcp": {"paquete": "n8n-mcp", "version": "2.107.0", "repo_verificado": "czlonkowski/n8n-mcp"},
+    "codebase-memory-mcp": {"paquete": "codebase-memory-mcp", "version": "0.13.0", "repo_verificado": "DeusData/codebase-memory-mcp"},
+    "code-review-graph": {"paquete": "code-review-graph", "version": "2.4.0", "repo_verificado": "tirth8205/code-review-graph"},
+    "servers": {"paquete": "@modelcontextprotocol/server-sequential-thinking", "version": "2.2.1", "repo_verificado": "modelcontextprotocol/servers"},
+}
 
-# URL pública de cada MCP de la tanda 1213 o comando npx si no la hay.
-_TRANSPORTE = "chrome-devtools-mcp=npx chrome-devtools-mcp@latest,playwright-mcp=npx @playwright/mcp@latest,context7=https://mcp.context7.com/mcp,supabase=https://mcp.supabase.com/mcp,n8n-mcp=npx n8n-mcp,codebase-memory-mcp=npx codebase-memory-mcp,code-graph-rag=npx code-graph-rag,claude-context=npx claude-context,code-review-graph=npx code-review-graph,servers=npx @modelcontextprotocol/server-sequential-thinking"
-TRANSPORTE: dict[str, str] = dict(par.split("=", 1) for par in _TRANSPORTE.split(","))
+# URL pública de cada MCP de la tanda 1213 o comando npx/uvx si no la hay.
+# Solo paquetes verificados con versión fija (sin @latest).
+_TRANSPORTE = (
+    "chrome-devtools-mcp=npx -y chrome-devtools-mcp@1.16.0,"
+    "playwright-mcp=npx -y @playwright/mcp@0.0.87,"
+    "context7=https://mcp.context7.com/mcp,"
+    "n8n-mcp=npx -y n8n-mcp@2.107.0,"
+    "codebase-memory-mcp=npx -y codebase-memory-mcp@0.13.0,"
+    "code-review-graph=uvx code-review-graph==2.4.0 serve,"
+    "servers=npx -y @modelcontextprotocol/server-sequential-thinking@2.2.1"
+)
+TRANSPORTE: dict[str, str] = dict((par.split("=", 1)[0], par.split("=", 1)[1]) for par in _TRANSPORTE.split(","))
 
 def cargar_papeles(ruta: Path = CONFIG_DEFECTO) -> dict:
     """Lee config/mcp-por-rol-1213.json; si falta, devuelve papeles vacíos."""
@@ -38,7 +59,7 @@ def papeles_de_mcp(cfg: dict, nombre: str) -> list[str]:
             if any(m.get("nombre") == nombre for m in mcp_de_papel(cfg, p))]
 
 def validar(cfg: dict) -> list[str]:
-    """Errores de la configuración: faltan motivos o hay un MCP bloqueado."""
+    """Errores de la configuración: faltan motivos, MCP bloqueado, o reglas de transporte."""
     errores: list[str] = []
     for papel, datos in cfg.get("papeles", {}).items():
         lista = datos.get("mcp", []) if isinstance(datos, dict) else []
@@ -48,6 +69,34 @@ def validar(cfg: dict) -> list[str]:
                 errores.append(f"{papel}/{nombre}: falta el motivo")
             if m.get("repo") in BLOQUEADOS_SIN_MAGGASUKHA:
                 errores.append(f"{papel}: {m['repo']} sin la palabra de Maggasukha")
+            # MCP prohibido en cualquier papel
+            if nombre in MCPS_PROHIBIDOS_EN_PAPEL:
+                errores.append(f"{papel}: {nombre} no va en ningún papel (solo en solo_con_palabra_de_maggasukha)")
+            # Debe tener transporte definido
+            if nombre not in TRANSPORTE:
+                errores.append(f"{papel}/{nombre}: sin entrada en TRANSPORTE verificado")
+            # Debe tener paquete, version, repo_verificado
+            for campo in ("paquete", "version", "repo_verificado"):
+                if campo not in m:
+                    errores.append(f"{papel}/{nombre}: falta campo '{campo}'")
+            # repo_verificado debe coincidir con repo
+            if m.get("repo_verificado") != m.get("repo"):
+                errores.append(f"{papel}/{nombre}: repo_verificado ({m.get('repo_verificado')}) no coincide con repo ({m.get('repo')})")
+            # paquete/version deben coincidir con PAQUETES_VERIFICADOS
+            verif = PAQUETES_VERIFICADOS.get(nombre)
+            if verif:
+                if m.get("paquete") != verif["paquete"]:
+                    errores.append(f"{papel}/{nombre}: paquete ({m.get('paquete')}) no coincide con verificado ({verif['paquete']})")
+                if m.get("version") != verif["version"]:
+                    errores.append(f"{papel}/{nombre}: version ({m.get('version')}) no coincide con verificada ({verif['version']})")
+                if m.get("repo_verificado") != verif["repo_verificado"]:
+                    errores.append(f"{papel}/{nombre}: repo_verificado ({m.get('repo_verificado')}) no coincide con verificado ({verif['repo_verificado']})")
+    # Verificar que TRANSPORTE no usa @latest y solo paquetes verificados
+    for nombre, cmd in TRANSPORTE.items():
+        if "@latest" in cmd:
+            errores.append(f"TRANSPORTE/{nombre}: usa @latest (prohibido)")
+        if nombre not in PAQUETES_VERIFICADOS:
+            errores.append(f"TRANSPORTE/{nombre}: no está en PAQUETES_VERIFICADOS")
     return errores
 
 def _entrada(nombre: str) -> dict:
