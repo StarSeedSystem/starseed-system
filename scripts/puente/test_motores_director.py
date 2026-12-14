@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -560,6 +561,73 @@ class TestCarteroDescartaSoloTurnoDeLectura(unittest.TestCase):
             self.assertTrue(any("descartado solo" in (r.get("texto") or "") for r in chat))
             self.assertTrue(any(r.get("tipo") == "respuesta"
                                 and "respuesta con su contexto" in (r.get("texto") or "") for r in chat))
+
+
+class TestTurnosPerdidosHermes(unittest.TestCase):
+    """DIR1214B: turnos_perdidos_hermes consulta session_admissions en BD de Hermes."""
+
+    def _crear_db(self, ruta_db, sesion, turnos_unknown=0):
+        import sqlite3
+        conn = sqlite3.connect(ruta_db)
+        try:
+            conn.execute("""
+                CREATE TABLE session_admissions (
+                    seq INTEGER PRIMARY KEY,
+                    admission_id TEXT,
+                    target_session_id TEXT,
+                    status TEXT
+                )
+            """)
+            for i in range(turnos_unknown):
+                conn.execute(
+                    "INSERT INTO session_admissions (admission_id, target_session_id, status) VALUES (?, ?, ?)",
+                    (f"adm-{i}", sesion, "unknown"),
+                )
+            conn.execute(
+                "INSERT INTO session_admissions (admission_id, target_session_id, status) VALUES (?, ?, ?)",
+                ("adm-ok", sesion, "confirmed"),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def test_cero_turnos_unknown_devuelve_cero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "hermes.db"
+            self._crear_db(db_path, "sesion-123", turnos_unknown=0)
+            self.assertEqual(M.turnos_perdidos_hermes("sesion-123", db=str(db_path)), 0)
+
+    def test_un_turno_unknown_devuelve_uno(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "hermes.db"
+            self._crear_db(db_path, "sesion-123", turnos_unknown=1)
+            self.assertEqual(M.turnos_perdidos_hermes("sesion-123", db=str(db_path)), 1)
+
+    def test_varios_turnos_unknown_devuelve_cuenta(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "hermes.db"
+            self._crear_db(db_path, "sesion-123", turnos_unknown=5)
+            self.assertEqual(M.turnos_perdidos_hermes("sesion-123", db=str(db_path)), 5)
+
+    def test_sesion_inexistente_devuelve_cero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "hermes.db"
+            self._crear_db(db_path, "sesion-123", turnos_unknown=2)
+            # Consultar una sesión que no existe en la BD
+            self.assertEqual(M.turnos_perdidos_hermes("otra-sesion", db=str(db_path)), 0)
+
+    def test_ruta_inexistente_devuelve_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "no_existe.db"
+            self.assertIsNone(M.turnos_perdidos_hermes("sesion-123", db=str(db_path)))
+
+    def test_sin_sesion_devuelve_none(self):
+        self.assertIsNone(M.turnos_perdidos_hermes(""))
+        self.assertIsNone(M.turnos_perdidos_hermes(None))  # type: ignore[arg-type]
+
+    def test_sin_db_usa_por_defecto_y_no_revienta(self):
+        # Sin BD real, la función no debe lanzar excepción, solo devolver None
+        self.assertIsNone(M.turnos_perdidos_hermes("sesion-que-no-existe"))
 
 
 if __name__ == "__main__":

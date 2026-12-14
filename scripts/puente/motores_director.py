@@ -11,6 +11,7 @@ import json
 import os
 import re
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -653,6 +654,32 @@ def descartar_sesion_hermes(sesion, ejecutar_orden=None, segundos=30) -> bool:
     except OSError:
         return False
     return rc == 0
+
+
+def turnos_perdidos_hermes(sesion: str, db: str | None = None) -> int | None:
+    """PURA. Cuenta turnos perdidos (status='unknown') de una sesión en session_admissions.
+
+    Abre ~/.hermes/state.db (o la ruta db) SOLO lectura con sqlite3.connect en modo ro.
+    Devuelve el número de filas con target_session_id=sesion y status='unknown'.
+    Ante cualquier error o si la sesión no existe, devuelve None.
+    """
+    if not sesion:
+        return None
+    ruta_db = db or os.path.expanduser("~/.hermes/state.db")
+    try:
+        conn = sqlite3.connect(f"file:{ruta_db}?mode=ro", uri=True, timeout=3)
+        try:
+            cur = conn.execute(
+                "SELECT COUNT(*) FROM session_admissions "
+                "WHERE target_session_id = ? AND status = 'unknown'",
+                (sesion,),
+            )
+            row = cur.fetchone()
+            return int(row[0]) if row else 0
+        finally:
+            conn.close()
+    except Exception:  # noqa: BLE001 — cualquier error devuelve None
+        return None
 
 
 # ── SES1121B · motores del presidente por capacidad y coste, y carga de la Mac ──────────

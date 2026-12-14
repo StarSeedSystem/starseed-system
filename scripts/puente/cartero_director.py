@@ -515,12 +515,27 @@ def _entregar_hermes(mensaje, modelo_pedido, raiz=None, estado=None):
     ultimo = {"reinicio": False, "intentos": 0}
 
     # DIR1212M: rastrear fallos consecutivos de pasarela con sesión en pausa > 1 h
+    # Y con turnos perdidos reales en Hermes (session_admissions status='unknown')
     FALLOS_PASARELA_UMBRAL = 2
     PAUSA_UMBRAL_S = 3600  # 1 hora
     fallos_pasarela = int(estado.get("hermes_fallos_pasarela_consecutivos") or 0)
     pausa_info = estado.get("hermes_pausas", {}).get(sesion) if sesion else None
     pausa_desde = float(pausa_info.get("desde")) if pausa_info else 0
-    pausa_larga = sesion and pausa_desde and (time.time() - pausa_desde) > PAUSA_UMBRAL_S
+    pausa_antigua = sesion and pausa_desde and (time.time() - pausa_desde) > PAUSA_UMBRAL_S
+
+    # DIR1214B: consultar turnos perdidos reales en Hermes
+    turnos_perdidos = motores_director.turnos_perdidos_hermes(sesion) if sesion else None
+    if turnos_perdidos is None:
+        # No se pudo leer la BD de Hermes: no forzamos sesión nueva
+        pausa_larga = False
+    elif turnos_perdidos == 0:
+        # No hay turnos perdidos: borrar la anotación vieja sin publicar
+        if sesion and "hermes_pausas" in estado and sesion in estado["hermes_pausas"]:
+            del estado["hermes_pausas"][sesion]
+        pausa_larga = False
+    else:
+        # Hay turnos perdidos > 0: la pausa es real si además es antigua
+        pausa_larga = pausa_antigua
 
     def _es_fallo_pasarela(salida_texto, rc_val):
         """Detecta fallo de pasarela: 'Gateway connection failed' + 'an earlier delivery is still running'."""
