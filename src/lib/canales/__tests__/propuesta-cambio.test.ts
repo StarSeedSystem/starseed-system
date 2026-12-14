@@ -51,7 +51,7 @@ describe("textoParaElCanal y herramientas", () => {
         const capa = raicesDe("audiovisual").find((r) => r.fuente === "capa")!;
         const repo = raicesDe("principal")[0];
         const enCapa = herramientasParaArchivo(capa, "produccion-starseed/03/a.png", "imagen");
-        expect(enCapa[0].href).toBe("/library?tab=personal&capa=produccion-starseed&ruta=03");
+        expect(enCapa[0].href).toBe("/library?area=biblioteca&capa=produccion-starseed&ruta=03");
         expect(enCapa.some((h) => h.id === "design-canvas" && /hay que cargar el archivo allí/.test(h.texto))).toBe(true);
         const enRepo = herramientasParaArchivo(repo, "memory/state.md", "texto");
         expect(enRepo.some((h) => h.id === "biblioteca")).toBe(false);

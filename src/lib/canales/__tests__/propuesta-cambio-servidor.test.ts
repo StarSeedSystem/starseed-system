@@ -69,7 +69,7 @@ describe("crearPropuesta", () => {
         const r = await crearPropuesta({ canal: "audiovisual", raizId: "entregas", ruta: "produccion-starseed/a.md", baseSha256: sha("x"), nuevo: "y", nota: "" }, deps());
         expect(r.status).toBe(409);
         expect(r.cuerpo.error).toBe("Este archivo se edita en la Biblioteca.");
-        expect(r.cuerpo.enlace).toBe("/library?tab=personal&capa=produccion-starseed");
+        expect(r.cuerpo.enlace).toBe("/library?area=biblioteca&capa=produccion-starseed");
     });
     it("valida cuerpo, sin cambios, binarios y notas largas", async () => {
         expect((await crearPropuesta(null, deps())).status).toBe(400);
