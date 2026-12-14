@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-14 13:42:39 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-14 14:38:20 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,110 +16,24 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `25cac992fc chore(memoria): aprendizaje de la ola auto-1214-072827` |
+| HEAD | `99a5c165eb chore(memoria): aprendizaje de la ola auto-1214-134254` |
 | Sin publicar | 1 commits |
-| Árbol | 1 archivos sin commitear |
+| Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1214-072827.json`, hace 9s)
+## Quién escribe ahora (latido de `cola-auto-1214-134254.json`, hace 23s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `IRD12143` | hecho | nim/minimaxai/minimax-m3.1-flash | 1 min | 50 s | 629 |
-| `IRD12142` | hecho | nim/minimaxai/minimax-m3.1-flash | 3 min | 205 s | 629 |
-| `IRD12141` | hecho | nim/minimaxai/minimax-m3.1-flash | 7 min | 416 s | 629 |
-| `SIN12147` | hecho | groq/openai/gpt-oss-120b | 10 min | 623 s | 432 |
-| `SIN12146` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 10 min | 627 s | 445 |
-| `SIN12145` | hecho | groq/openai/gpt-oss-120b | 11 min | 673 s | 431 |
-| `SIN12144` | hecho | nim/minimaxai/minimax-m3.1-flash | 11 min | 681 s | 443 |
-| `SA121496` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 14 min | 819 s | 541 |
-| `SA121497` | hecho | groq/openai/gpt-oss-120b | 14 min | 865 s | 565 |
-| `SA121494` | hecho | nim/minimaxai/minimax-m3.1-flash | 18 min | 1055 s | 542 |
-| `SA121499` | hecho | groq/openai/gpt-oss-20b | 18 min | 1107 s | 523 |
-| `SA121498` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 22 min | 1306 s | 436 |
-| `SA121495` | hecho | groq/qwen/qwen3.8-27b | 22 min | 1347 s | 518 |
-| `SIN12141` | hecho | nim/minimaxai/minimax-m3.1-flash | 23 min | 1372 s | 1000 |
-| `SIN12143` | hecho | nim/minimaxai/minimax-m3.1-flash | 23 min | 1395 s | 1003 |
-| `SIN12142` | hecho | groq/openai/gpt-oss-120b | 35 min | 2095 s | 434 |
-| `SA121493` | hecho | groq/qwen/qwen3.8-27b | 35 min | 2129 s | 280 |
-| `SA121492` | hecho | groq/openai/gpt-oss-20b | 36 min | 2167 s | 557 |
-| `SA121487` | hecho | groq/openai/gpt-oss-120b | 36 min | 2168 s | 602 |
-| `SA121488` | hecho | groq/qwen/qwen3.8-27b | 37 min | 2204 s | 706 |
-| `SA121485` | hecho | freellmapi/auto | 41 min | 2445 s | 582 |
-| `SA121486` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 41 min | 2473 s | 281 |
-| `SA121490` | hecho | nim/minimaxai/minimax-m3.1-flash | 42 min | 2533 s | 274 |
-| `SA121491` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 42 min | 2536 s | 283 |
-| `SA121489` | hecho | nim/minimaxai/minimax-m3.1-flash | 43 min | 2558 s | 275 |
-| `SA121484` | hecho | groq/qwen/qwen3.8-27b | 48 min | 2889 s | 277 |
-| `SA121483` | hecho | groq/openai/gpt-oss-20b | 49 min | 2945 s | 269 |
-| `SA121482` | hecho | groq/openai/gpt-oss-120b | 50 min | 2972 s | 270 |
-| `SA121481` | hecho | groq/qwen/qwen3.8-27b | 50 min | 3019 s | 272 |
-| `SA121480` | hecho | groq/openai/gpt-oss-20b | 51 min | 3056 s | 271 |
-| `SA121479` | hecho | groq/openai/gpt-oss-120b | 52 min | 3098 s | 274 |
-| `SA121471` | hecho | nim/minimaxai/minimax-m3.1-flash | 53 min | 3184 s | 669 |
-| `SA121473` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 53 min | 3193 s | 429 |
-| `SA121477` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 54 min | 3221 s | 555 |
-| `SA121478` | hecho | groq/qwen/qwen3.8-27b | 54 min | 3242 s | 479 |
-| `SA121475` | hecho | groq/openai/gpt-oss-20b | 54 min | 3243 s | 428 |
-| `SA121474` | hecho | groq/openai/gpt-oss-120b | 55 min | 3271 s | 657 |
-| `SA121472` | hecho | groq/qwen/qwen3.8-27b | 55 min | 3276 s | 434 |
-| `SA121476` | hecho | groq/openai/gpt-oss-20b | 55 min | 3281 s | 427 |
-| `SA121457` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 70 min | 4208 s | 1125 |
-| `SA121461` | hecho | nim/minimaxai/minimax-m3.1-flash | 71 min | 4238 s | 496 |
-| `SA121458` | hecho | nim/minimaxai/minimax-m3.1-flash | 71 min | 4246 s | 776 |
-| `SA121460` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 71 min | 4247 s | 826 |
-| `SA121462` | hecho | groq/openai/gpt-oss-20b | 71 min | 4248 s | 1011 |
-| `SA121463` | hecho | groq/openai/gpt-oss-120b | 72 min | 4307 s | 666 |
-| `SA121455` | hecho | groq/openai/gpt-oss-20b | 72 min | 4309 s | 1327 |
-| `SA121459` | hecho | groq/qwen/qwen3.8-27b | 72 min | 4309 s | 705 |
-| `MGX1213-Hb` | hecho | claude/sonnet | 73 min | 4359 s | 287982 |
-| `SA121453` | hecho | groq/qwen/qwen3.8-27b | 85 min | 5105 s | 526 |
-| `SA121450` | hecho | nim/minimaxai/minimax-m3.1-flash | 86 min | 5187 s | 3406 |
-| `SA121451` | hecho | groq/openai/gpt-oss-20b | 89 min | 5345 s | 650 |
-| `SA121452` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 89 min | 5349 s | 548 |
-| `SA121456` | hecho | groq/openai/gpt-oss-120b | 92 min | 5537 s | 530 |
-| `SA121454` | hecho | nim/minimaxai/minimax-m3.1-flash | 95 min | 5683 s | 535 |
-| `MGP1214-EAF768` | hecho | freellmapi/auto | 98 min | 5854 s | 19452 |
-| `SA121443` | hecho | groq/qwen/qwen3.8-27b | 144 min | 8661 s | 1303 |
-| `SA121447` | hecho | nim/minimaxai/minimax-m3.1-flash | 148 min | 8872 s | 1070 |
-| `SA121445` | hecho | groq/openai/gpt-oss-20b | 152 min | 9143 s | 803 |
-| `SA121446` | hecho | nim/minimaxai/minimax-m3.1-flash | 154 min | 9264 s | 1777 |
-| `SA121444` | hecho | groq/openai/gpt-oss-120b | 160 min | 9578 s | 860 |
-| `SA121449` | hecho | freellmapi/auto | 165 min | 9916 s | 546 |
-| `SA121448` | hecho | freellmapi/auto | 166 min | 9977 s | 791 |
-| `SA121442` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 169 min | 10132 s | 1339 |
-| `SA121439` | hecho | nim/minimaxai/minimax-m3.1-flash | 191 min | 11432 s | 2160 |
-| `SA121434` | hecho | freellmapi/auto | 193 min | 11561 s | 953 |
-| `SA121441` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 195 min | 11676 s | 652 |
-| `SA121435` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 199 min | 11940 s | 954 |
-| `SA121438` | hecho | nim/minimaxai/minimax-m3.1-flash | 205 min | 12283 s | 963 |
-| `SA121437` | hecho | groq/openai/gpt-oss-20b | 205 min | 12290 s | 788 |
-| `SA121440` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 211 min | 12649 s | 509 |
-| `SA121436` | hecho | groq/qwen/qwen3.8-27b | 212 min | 12697 s | 1354 |
-| `SA121432` | hecho | groq/openai/gpt-oss-120b | 225 min | 13529 s | 1140 |
-| `SA121430` | hecho | freellmapi/auto | 236 min | 14138 s | 778 |
-| `SA121431` | hecho | freellmapi/auto | 258 min | 15475 s | 501 |
-| `SA121433` | hecho | freellmapi/auto | 262 min | 15740 s | 273 |
-| `SA121429` | hecho | groq/openai/gpt-oss-20b | 271 min | 16243 s | 3492 |
-| `REAPLICAR-20261202-181000-d2` | hecho | claude/sonnet | 319 min | 19119 s | 105969 |
-| `SA121428` | hecho | nim/minimaxai/minimax-m3.1-flash | 321 min | 19234 s | 489 |
-| `BIB1213-Fc` | hecho | freellmapi/auto | 323 min | 19362 s | 193742 |
-| `SA121427` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 323 min | 19401 s | 485 |
-| `SA121426` | hecho | nim/minimaxai/minimax-m3.1-flash | 326 min | 19569 s | 481 |
-| `SA121425` | hecho | freellmapi/auto | 328 min | 19688 s | 596 |
-| `SA121424` | hecho | freellmapi/auto | 329 min | 19769 s | 506 |
-| `SA121423` | hecho | freellmapi/auto | 330 min | 19821 s | 1078 |
-| `SA121422` | hecho | explabs/gpt-6-luna | 331 min | 19882 s | 1073 |
-| `REAPLICAR-20261202-181000-d1-d3` | hecho | claude/sonnet | 335 min | 20090 s | 29516 |
-| `SA121421` | hecho | freellmapi/auto | 341 min | 20475 s | 806 |
-| `SA121420` | hecho | freellmapi/auto | 342 min | 20538 s | 1237 |
-| `REAPLICAR-20261206-223240` | hecho |  | 346 min | 20779 s | 0 |
-| `ENC1205REF` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 346 min | 20789 s | 13593 |
-| `SA121419` | hecho | freellmapi/auto | 347 min | 20794 s | 799 |
-| `REAPLICAR-20261202-181000-d1-d2` | hecho | claude/sonnet | 347 min | 20808 s | 13642 |
-| `SA121418` | hecho | nim/minimaxai/minimax-m3.1-flash | 348 min | 20871 s | 383 |
-| `SA121417` | hecho | explabs/gpt-6-luna | 352 min | 21134 s | 345 |
-| `SA121416` | hecho | explabs/gpt-6-luna | 354 min | 21262 s | 379 |
-| `SA121415` | hecho | explabs/gpt-6-luna | 357 min | 21393 s | 5553 |
+| `ENC1205REF` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 4 min | 227 s | 88093 |
+| `DR1214-2` | hecho | freellmapi/auto | 5 min | 278 s | 108191 |
+| `BIB1213-Fc` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 6 min | 372 s | 295450 |
+| `ENT-agentes-reimaginada-agentes-referenci-243835-v2` | hecho | nim/minimaxai/minimax-m3.1-flash | 22 min | 1319 s | 672 |
+| `ENT-agentes-reimaginada-agentes-referenci-4e0544-v2` | hecho | nim/minimaxai/minimax-m3.1-flash | 24 min | 1457 s | 672 |
+| `DR1214-1` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 27 min | 1612 s | 5659 |
+| `RIM-agentes-referencias-diseno-agentes-re-fdac6e-v2` | hecho | nim/minimaxai/minimax-m3.1-flash | 38 min | 2254 s | 683 |
+| `RIM-agentes-referencias-diseno-agentes-re-a773c2-v2` | hecho | nim/minimaxai/minimax-m3.1-flash | 39 min | 2355 s | 683 |
+| `ENT-agentes-referencias-diseno-agentes-re-fda006-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 41 min | 2439 s | 672 |
+| `ENT-agentes-referencias-diseno-agentes-re-86c4f1-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 43 min | 2583 s | 1482 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
