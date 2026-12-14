@@ -112,8 +112,8 @@ describe("mediosDe", () => {
     it("la capa de producción está en la Biblioteca, la Maggabox y Drive", () => {
         const m = mediosDe(raizCapa, "produccion-starseed/caso 1", true);
         expect(m.map((x) => x.id)).toEqual(["biblioteca", "maggabox", "drive"]);
-        expect(m[0].enlace).toBe("/library?tab=personal&capa=produccion-starseed&ruta=caso%201");
-        expect(mediosDe(raizCapa)[0].enlace).toBe("/library?tab=personal&capa=produccion-starseed");
+        expect(m[0].enlace).toBe("/library?area=biblioteca&capa=produccion-starseed&ruta=caso%201");
+        expect(mediosDe(raizCapa)[0].enlace).toBe("/library?area=biblioteca&capa=produccion-starseed");
     });
 });
 

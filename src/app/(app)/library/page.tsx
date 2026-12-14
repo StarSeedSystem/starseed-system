@@ -147,6 +147,7 @@ import {
   libraryRef,
   type LibraryDestination,
   type SavedItemType,
+  type EntityRef,
 } from "@/lib/library/entity-library";
 // ── Archivos REALES del OS (bucket `os-files` + tabla os_files, Adenda 63 §4) ──
 import {
@@ -1479,11 +1480,14 @@ function destinationIcon(kind: LibraryDestination["ref"]["kind"]) {
   }
 }
 
-function EntityLibraryArea() {
+// Exportada para pruebas (biblioteca-capa-produccion.test.tsx)
+export function EntityLibraryArea({ initialRuta = "", initialArchivo = "" }: { initialRuta?: string; initialArchivo?: string }) {
   const { destinations, loading } = useMyLibraryDestinations();
   const [selectedKey, setSelectedKey] = useState<string>("");
   const [authChecked, setAuthChecked] = useState(false);
   const [hasSession, setHasSession] = useState(false);
+  const [produccionDisponible, setProduccionDisponible] = useState(false);
+  const [produccionCargando, setProduccionCargando] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -1503,40 +1507,97 @@ function EntityLibraryArea() {
     };
   }, []);
 
+  // Comprueba si la capa «Producción StarSeed» está disponible (200 = dueño o modo local).
   useEffect(() => {
-    if (!selectedKey && destinations.length > 0) {
-      setSelectedKey(`${destinations[0].ref.kind}:${destinations[0].ref.id}`);
+    let alive = true;
+    fetch("/api/library/produccion?accion=carpeta&ruta=", { cache: "no-store" })
+      .then((r) => {
+        if (alive) {
+          setProduccionDisponible(r.ok);
+          setProduccionCargando(false);
+        }
+      })
+      .catch(() => {
+        if (alive) {
+          setProduccionDisponible(false);
+          setProduccionCargando(false);
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Construye la lista de destinos con la capa de producción al principio si está disponible.
+  const todosLosDestinos = useMemo(() => {
+    const base = [...destinations];
+    if (produccionDisponible) {
+      const capaProduccion: LibraryDestination = {
+        ref: { kind: "user", id: "capa-produccion-starseed" } as EntityRef,
+        label: "Producción StarSeed · capa privada",
+        hint: "Privada · @maggasukha",
+      };
+      return [capaProduccion, ...base];
     }
-  }, [destinations, selectedKey]);
+    return base;
+  }, [destinations, produccionDisponible]);
+
+  // Inicializa selectedKey una sola vez (carga o deep link). Después respeta la elección del usuario.
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (initializedRef.current) return;
+    if (!selectedKey && todosLosDestinos.length > 0) {
+      const first = todosLosDestinos[0];
+      const key = first.ref.kind === "user" && first.ref.id === "capa-produccion-starseed"
+        ? "capa-produccion-starseed"
+        : `${first.ref.kind}:${first.ref.id}`;
+      setSelectedKey(key);
+    }
+    initializedRef.current = true;
+  }, [todosLosDestinos]);
 
   const selected = useMemo(
-    () => destinations.find((d) => `${d.ref.kind}:${d.ref.id}` === selectedKey) ?? destinations[0] ?? null,
-    [destinations, selectedKey],
+    () => {
+      if (selectedKey === "capa-produccion-starseed") {
+        return {
+          ref: { kind: "user", id: "capa-produccion-starseed" } as EntityRef,
+          label: "Producción StarSeed · capa privada",
+          hint: "Privada · @maggasukha",
+        } as LibraryDestination;
+      }
+      return todosLosDestinos.find((d) => `${d.ref.kind}:${d.ref.id}` === selectedKey) ?? todosLosDestinos[0] ?? null;
+    },
+    [todosLosDestinos, selectedKey],
   );
 
+  const esCapaProduccion = selectedKey === "capa-produccion-starseed";
+
   // (Ola 1025T · ACC1025B) Sin sesión: la puerta, con una vista neutra de la Biblioteca difuminada detrás.
-  if (authChecked && !hasSession) {
+  // EXCEPCIÓN: la capa de producción en modo local (200 sin sesión) se ve sin puerta.
+  // Mientras se comprueba la disponibilidad de la capa, no mostramos la puerta.
+  if (authChecked && !hasSession && !esCapaProduccion && !produccionCargando && !produccionDisponible) {
     return <PuertaSesion vista="biblioteca" nombrePagina="Tu Biblioteca" />;
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Selector de entidad: Mi biblioteca + entidades donde soy dueño/miembro */}
+      {/* Selector de entidad: Mi biblioteca + entidades donde soy dueño/miembro + capa producción */}
       <GlassCard className="flex flex-wrap items-center gap-2 p-3">
         <span className="flex items-center gap-1.5 pl-1 pr-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           <BookMarked className="h-3.5 w-3.5" /> Biblioteca de
         </span>
-        {loading ? (
+        {loading || produccionCargando ? (
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando tus bibliotecas…
           </span>
-        ) : destinations.length === 0 ? (
+        ) : todosLosDestinos.length === 0 ? (
           <span className="text-xs text-muted-foreground">Sin bibliotecas disponibles todavía.</span>
         ) : (
-          destinations.map((d) => {
-            const Icon = destinationIcon(d.ref.kind);
-            const key = `${d.ref.kind}:${d.ref.id}`;
+          todosLosDestinos.map((d) => {
+            const isCapaProd = d.ref.kind === "user" && d.ref.id === "capa-produccion-starseed";
+            const key = isCapaProd ? "capa-produccion-starseed" : `${d.ref.kind}:${d.ref.id}`;
             const active = key === selectedKey;
+            const Icon = isCapaProd ? Lock : destinationIcon(d.ref.kind);
             return (
               <button
                 key={key}
@@ -1557,17 +1618,23 @@ function EntityLibraryArea() {
           })
         )}
 
-        {/* Cerebros de contexto por biblioteca de perfil (SOP §12) */}
-        <div className="ml-auto">
-          <LibraryBrainsPopover ref={selected ? selected.ref : null} />
-        </div>
+        {/* Cerebros de contexto por biblioteca de perfil (SOP §12) — solo para bibliotecas normales */}
+        {!esCapaProduccion && (
+          <div className="ml-auto">
+            <LibraryBrainsPopover ref={selected ? selected.ref : null} />
+          </div>
+        )}
       </GlassCard>
 
-      <EntityLibraryPanel
-        ref={selected ? selected.ref : null}
-        title={selected ? `Biblioteca · ${selected.label}` : "Biblioteca"}
-        subtitle="Tus referencias guardadas, organizadas en folders propios. Se guardan enlaces (Entidad Única), no copias."
-      />
+      {esCapaProduccion ? (
+        <CapaProduccionView initialRuta={initialRuta} initialArchivo={initialArchivo} />
+      ) : (
+        <EntityLibraryPanel
+          ref={selected ? selected.ref : null}
+          title={selected ? `Biblioteca · ${selected.label}` : "Biblioteca"}
+          subtitle="Tus referencias guardadas, organizadas en folders propios. Se guardan enlaces (Entidad Única), no copias."
+        />
+      )}
     </div>
   );
 }
@@ -1637,11 +1704,18 @@ function LibraryContent() {
   };
 
   // Reacciona a cambios de query (?view / ?tab / ?area / ?capa / ?ruta / ?archivo) sin recargar.
+  // Deep link: /library?area=biblioteca&capa=produccion-starseed&ruta=...&archivo=...
   useEffect(() => {
     const next = resolveInitialTab(searchParams.get("view"), searchParams.get("tab"));
     setTab(next.top);
     setCollectionTab(next.inner);
-    setArea(resolveInitialArea(searchParams.get("area")));
+    const nextArea = resolveInitialArea(searchParams.get("area"));
+    setArea(nextArea);
+    // Si el deep link pide la capa de producción en el área Biblioteca,
+    // forzamos el área a "biblioteca" para que EntityLibraryArea la muestre.
+    if (searchParams.get("area") === "biblioteca" && searchParams.get("capa") === "produccion-starseed") {
+      setArea("biblioteca");
+    }
   }, [searchParams]);
 
   // Navegación interna de la colección (usada por los paneles conservados).
@@ -1725,7 +1799,7 @@ function LibraryContent() {
       </header>
 
       {/* ── Área BIBLIOTECA: lo guardado por una entidad (usuario/página/grupo…) ── */}
-      {area === "biblioteca" && <EntityLibraryArea />}
+      {area === "biblioteca" && <EntityLibraryArea initialRuta={rutaParam} initialArchivo={archivoParam} />}
 
       {/* ── Área LIBRERÍA: el catálogo en línea de siempre, intacto ── */}
       {area === "libreria" && (
