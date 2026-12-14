@@ -1,23 +1,65 @@
-import { afterEach, describe, it, expect } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
+import { AppearanceProvider } from "@/context/appearance-context";
 import { ETAPAS_PRODUCCION } from "@/lib/library/capas-personales";
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { BarraHerramientasDisenoAbierto } from "../barra-herramientas-diseno-abierto";
+
+function renderWithProviders(ui: React.ReactElement) {
+  return render(<AppearanceProvider>{ui}</AppearanceProvider>);
+}
 
 const ETAPAS = ["00 Ficha", "01 Guion", "02 Storyboard", "03 Plan de escenas", "04 Bocetos", "05 Referencias", "06 Assets", "07 Higgsfield", "08 Montaje", "09 Difusión"] as const;
 
+// En jsdom los módulos de Node llegan «externalizados» (vacíos): se cargan los reales con importActual.
+const { existsSync } = await vi.importActual<typeof import("node:fs")>("node:fs");
+const { join } = await vi.importActual<typeof import("node:path")>("node:path");
+
 function paginaExiste(ruta: string): boolean {
-    const raiz = path.join(process.cwd(), "src", "app");
-    return [path.join(raiz, "(app)", ruta, "page.tsx"), path.join(raiz, ruta, "page.tsx")].some((p) => existsSync(p));
+    const raiz = join(process.cwd(), "src", "app");
+    return [join(raiz, "(app)", ruta, "page.tsx"), join(raiz, ruta, "page.tsx")].some((p) => existsSync(p));
 }
-function pintar() { return render(<BarraHerramientasDisenoAbierto />); }
+function pintar() { return renderWithProviders(<BarraHerramientasDisenoAbierto />); }
 async function seleccionar(etapa: string) { await userEvent.setup().click(screen.getByRole("button", { name: etapa })); }
 
+const mockFetch = vi.fn();
+global.fetch = mockFetch;
+
+// La capa real: la raíz tiene categorías numeradas («1 · Películas y ensayos») y dentro los proyectos «#NN · …».
+const CAT = "1 · Películas y ensayos";
+const PROYECTO = `${CAT}/#01 · Mi Película`;
+const VACIO = { items: [], capa: "produccion-starseed", actualizado: "2026-12-12T10:00:00.000Z" };
+const CAPA: Record<string, { items: Array<Record<string, unknown>> }> = {
+    "": { items: [{ nombre: CAT, tipo: "folder", ruta: CAT, modificado: "2026-12-13T10:00:00.000Z" }] },
+    [CAT]: { items: [{ nombre: "#01 · Mi Película", tipo: "folder", ruta: PROYECTO, modificado: "2026-12-10T10:00:00.000Z" }] },
+    [PROYECTO]: { items: [{ nombre: "07-higgsfield", tipo: "folder", ruta: `${PROYECTO}/07-higgsfield`, modificado: "2026-12-11T10:00:00.000Z" }] },
+    [`${PROYECTO}/07-higgsfield`]: {
+        items: [{ nombre: "escena-01.mp4", tipo: "file", ruta: `${PROYECTO}/07-higgsfield/escena-01.mp4`, extension: "mp4", tamaño: 1024000, modificado: "2026-12-13T10:00:00.000Z" }],
+    },
+};
+
+function setupMocks() {
+    mockFetch.mockReset();
+    mockFetch.mockImplementation((url: string) => {
+        const ruta = decodeURIComponent(new URL(url, "http://x").searchParams.get("ruta") ?? "");
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ ...VACIO, ruta, ...(CAPA[ruta] ?? {}) }) });
+    });
+}
+
 describe("BarraHerramientasDisenoAbierto", () => {
-    afterEach(() => cleanup());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.setSystemTime(new Date("2026-12-14T10:00:00.000Z"));
+        localStorage.clear();
+        setupMocks();
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.useRealTimers();
+        localStorage.clear();
+    });
 
     it("renderiza el selector con todos los pasos, en orden", () => {
         pintar();
@@ -149,5 +191,66 @@ describe("BarraHerramientasDisenoAbierto", () => {
         expect(screen.getByText("Inkscape")).toBeInTheDocument();
         await seleccionar("09 Difusión");
         expect(screen.queryByText("Inkscape")).not.toBeInTheDocument();
+    });
+
+    // --- NUEVOS TESTS para ArchivosPasoProyecto ---
+
+    it("muestra el título 'Archivos del paso' antes que 'Herramientas del paso'", () => {
+        pintar();
+        const tituloArchivos = screen.getByText("Archivos del paso");
+        const tituloHerramientas = screen.getByText("Herramientas del paso");
+        // El título de archivos debe aparecer antes en el DOM que el de herramientas
+        expect(tituloArchivos).toBeInTheDocument();
+        expect(tituloHerramientas).toBeInTheDocument();
+        const container = screen.getByLabelText("Barra de herramientas de diseño abierto");
+        expect(container).toBeInTheDocument();
+        // Verificar orden: primero archivos, luego herramientas
+        const textosContainer = container.textContent || "";
+        const idxArchivos = textosContainer.indexOf("Archivos del paso");
+        const idxHerramientas = textosContainer.indexOf("Herramientas del paso");
+        expect(idxArchivos).toBeLessThan(idxHerramientas);
+    });
+
+    it("tiene el título 'Archivos del paso' visible sobre ArchivosPasoProyecto", async () => {
+        pintar();
+        expect(screen.getByText("Archivos del paso")).toBeInTheDocument();
+        // Verificar que está cerca del selector de proyecto (que es parte de ArchivosPasoProyecto)
+        await waitFor(() => {
+            expect(screen.getByLabelText("Seleccionar proyecto")).toBeInTheDocument();
+        });
+    });
+
+    it("tiene el título 'Herramientas del paso' visible sobre las tarjetas de herramientas", async () => {
+        pintar();
+        await seleccionar("04 Bocetos");
+        expect(screen.getByText("Herramientas del paso")).toBeInTheDocument();
+        expect(screen.getByText("Inkscape")).toBeInTheDocument();
+    });
+
+    it("al cambiar de pestaña cambia el paso activo en ArchivosPasoProyecto", async () => {
+        pintar();
+        // Por defecto está en 00-ficha
+        await waitFor(() => {
+            expect(screen.getByLabelText("Seleccionar proyecto")).toBeInTheDocument();
+        });
+        // Cambiar a 07 Higgsfield
+        await seleccionar("07 Higgsfield");
+        // El componente ArchivosPasoProyecto debe recibir la nueva etapa
+        await waitFor(() => {
+            expect(screen.getByText("escena-01.mp4")).toBeInTheDocument();
+        });
+        // Cambiar a 04 Bocetos (no tiene archivos en mock)
+        await seleccionar("04 Bocetos");
+        await waitFor(() => {
+            expect(screen.getByText("Este paso aún no tiene archivos")).toBeInTheDocument();
+        });
+    });
+
+    it("ArchivosPasoProyecto recibe la etapa correcta al renderizar (00-ficha por defecto)", async () => {
+        pintar();
+        // El componente debe renderizar el selector de proyecto para la etapa 00-ficha
+        await waitFor(() => {
+            expect(screen.getByLabelText("Seleccionar proyecto")).toBeInTheDocument();
+        });
     });
 });
