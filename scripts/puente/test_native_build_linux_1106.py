@@ -40,7 +40,11 @@ class LinuxNativo(unittest.TestCase):
         self.assertIn("if: runner.os == 'Linux'", wf)
         self.assertIn("head -c4", wf)
         self.assertIn("7f 45 4c 46", wf)
-        self.assertIn("--appimage-extract usr/bin/AppRun.wrapped", wf)
+        # (LZ060B) La extracción con patrón (`--appimage-extract usr/bin/AppRun.wrapped`) acababa bien SIN
+        # extraer nada cuando la ruta no existía, y v0.6.0 falló en Linux: ahora se extrae el AppImage
+        # completo y AppRun.wrapped se busca con find (detalle en test_workflow_appimage_1213.py).
+        self.assertNotIn("--appimage-extract usr/bin/AppRun.wrapped", wf)
+        self.assertIn('find "$TMPDIR/squashfs-root" -maxdepth 3 -name "AppRun.wrapped"', wf)
         self.assertIn("AppRun.wrapped no es un binario ELF", wf)
         # Validación de caché de herramientas
         self.assertIn("~/.tauri", wf)

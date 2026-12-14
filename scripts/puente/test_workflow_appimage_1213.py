@@ -9,13 +9,16 @@ import subprocess
 import sys
 import tempfile
 import os
-import yaml
 from pathlib import Path
+
+# (SUP1214A) La raíz del repo sale de este archivo, no del directorio actual: así la prueba
+# pasa igual desde la raíz que desde scripts/puente.
+RAIZ = Path(__file__).resolve().parents[2]
 
 
 def test_workflow_no_partial_extract():
     """Verifica que el paso de validación ya no usa extracción parcial."""
-    workflow_path = Path(".github/workflows/native-build.yml")
+    workflow_path = RAIZ / ".github/workflows/native-build.yml"
     content = workflow_path.read_text(encoding="utf-8")
 
     # No debe aparecer el patrón problemático
