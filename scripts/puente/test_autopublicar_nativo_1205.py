@@ -42,6 +42,12 @@ JOBS_SOLO_NATIVO = [job(WEB, "success"), job("Tauri · cargo check", "success"),
                     job("Tauri · pruebas nativas (Linux)", "success"),
                     job("Tauri · cargo check (windows-latest)", "success"),
                     job("Tauri · cargo check (android)", "failure")]
+# DIR1214C: la web en verde; todos los jobs no verdes son 'cancelled' (otro run lo sustituyó).
+JOBS_SOLO_CANCELADOS = [job(WEB, "success"), job("Tauri · cargo check", "success"),
+                        job("Tauri · cargo check (macos-14)", "cancelled"),
+                        job("Tauri · pruebas nativas (Linux)", "success"),
+                        job("Tauri · cargo check (windows-latest)", "success"),
+                        job("Tauri · cargo check (android)", "cancelled")]
 # Lo que traía el registro de un run con la web en rojo (la búsqueda de texto lo daba por «solo Tauri»).
 LOG_CON_TAURI = ("Compiling tauri v2.5.0\nrunning cargo check for the Tauri app\n"
                  "test ble::pruebas::nucleo_envia_recibe_acusa_y_cierra ... FAILED\n"
@@ -104,6 +110,35 @@ class RojoSoloNativo(unittest.TestCase):
         self.assertEqual(A.jobs_no_verdes(None), [])
 
 
+class SoloCancelados(unittest.TestCase):
+    """Pruebas de la función pura `solo_cancelados` (DIR1214C)."""
+
+    def test_todos_no_verdes_son_cancelled_true(self):
+        self.assertTrue(A.solo_cancelados(JOBS_SOLO_CANCELADOS))
+
+    def test_hay_un_failure_false(self):
+        self.assertFalse(A.solo_cancelados(JOBS_SOLO_NATIVO))
+
+    def test_web_en_rojo_false(self):
+        self.assertFalse(A.solo_cancelados(JOBS_WEB_ROJA))
+
+    def test_web_y_cargo_en_rojo_false(self):
+        self.assertFalse(A.solo_cancelados(JOBS_WEB_Y_CARGO_ROJOS))
+
+    def test_sin_jobs_false(self):
+        for jobs in (None, [], "x", [1]):
+            self.assertFalse(A.solo_cancelados(jobs), jobs)
+
+    def test_job_sin_terminar_false(self):
+        self.assertFalse(A.solo_cancelados([job(WEB, "success"), job("Tauri · cargo check", "failure", estado="in_progress")]))
+
+    def test_job_con_conclusion_none_false(self):
+        self.assertFalse(A.solo_cancelados([job(WEB, "success"), job("Tauri · cargo check", None)]))
+
+    def test_job_con_conclusion_rara_false(self):
+        self.assertFalse(A.solo_cancelados([job(WEB, "success"), job("Tauri · cargo check", "stale")]))
+
+
 class DecisionDelCi(unittest.TestCase):
     def setUp(self):
         # Publicar con aviso escribe el estado real y el canal principal: aquí va de mentira (y se cuenta).
@@ -146,6 +181,23 @@ class DecisionDelCi(unittest.TestCase):
         self.assertEqual(e["fase"], "verificando")
         self.assertEqual(a_main(m), [["push", "origin", "%s:main" % SHA]])
         self.nativo.assert_called_once()
+
+    # DIR1214C: tests para solo cancelados (no es un fallo, no se llama a _escribir_nativo_rojo)
+    def test_ci_en_rojo_solo_cancelados_no_llama_nativo_rojo(self):
+        m = ConJobs(jobs=JOBS_SOLO_CANCELADOS, runs=[run("completed", "cancelled")], log_fallido=LOG_ANDROID)
+        e = A.pasada(m, {"fase": "ci", "sha": SHA, "desde": T0}, T0 + 600)
+        self.assertEqual(e["fase"], "verificando")
+        self.assertEqual(a_main(m), [["push", "origin", "%s:main" % SHA]])
+        self.nativo.assert_not_called()
+        self.assertTrue(any("lo nativo se canceló (otro run lo sustituyó), no es un fallo" in a for a in m.avisos), m.avisos)
+
+    def test_run_que_no_cierra_con_solo_cancelados_no_llama_nativo_rojo(self):
+        m = ConJobs(jobs=JOBS_SOLO_CANCELADOS, runs=[run("in_progress", None)], log_fallido=LOG_ANDROID)
+        e = A.pasada(m, {"fase": "ci", "sha": SHA, "desde": T0}, T0 + A.CI_TOPE_S + 1)
+        self.assertEqual(e["fase"], "verificando")
+        self.assertEqual(a_main(m), [["push", "origin", "%s:main" % SHA]])
+        self.nativo.assert_not_called()
+        self.assertTrue(any("lo nativo se canceló (otro run lo sustituyó), no es un fallo" in a for a in m.avisos), m.avisos)
 
 
 if __name__ == "__main__":

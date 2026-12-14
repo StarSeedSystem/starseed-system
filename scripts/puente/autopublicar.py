@@ -331,6 +331,25 @@ def jobs_no_verdes(jobs):
             if isinstance(j, dict) and j.get("status") == "completed" and j.get("conclusion") not in _JOB_VERDE]
 
 
+def solo_cancelados(jobs):
+    """PURA (DIR1214C). True si todos los jobs terminados que no están en verde tienen conclusion 'cancelled'.
+    
+    False si: jobs no es lista no vacía, algún elemento no es dict, algún job no tiene status 'completed',
+    o algún job no verde tiene conclusion distinta de 'cancelled'.
+    """
+    if not isinstance(jobs, list) or not jobs:
+        return False
+    for j in jobs:
+        if not isinstance(j, dict) or j.get("status") != "completed":
+            return False
+        conclusion = j.get("conclusion")
+        if conclusion in _JOB_VERDE:
+            continue
+        if conclusion != "cancelled":
+            return False
+    return True
+
+
 def _jobs_del_run(m, run_id):
     """(SUP1205E) Los jobs del último intento de un run de CI, o None si no hay run o GitHub no contesta."""
     if not run_id:
@@ -1213,11 +1232,15 @@ def _seguir_ci(m, est, ahora):
                             _ci_rojo_a_cola(m, log, ahora, url, sha)
                             return vetar(est, sha, "CI en rojo", ahora, url=url, evidencia=log)
                         # NAT1129C: CI rojo por Tauri cargo check → web publica igual, aviso en canal y estado
+                        # DIR1214C: si todos los jobs no verdes son 'cancelled', no es un fallo de compilación
                         log = m.log_fallido(run_id) if run_id else ""
-                        _escribir_nativo_rojo(sha, log, ahora, url, m)
-                        m.avisar("Autopublicación: GitHub no cerró en 50 min el run de %s, "
-                                 "pero todos sus jobs terminaron (rojo): el CI es rojo solo por Tauri cargo check; "
-                                 "la web publica con aviso." % (sha[:8]))
+                        if solo_cancelados(jobs):
+                            m.avisar("Autopublicación: lo nativo se canceló (otro run lo sustituyó), no es un fallo.", tipo="aviso")
+                        else:
+                            _escribir_nativo_rojo(sha, log, ahora, url, m)
+                            m.avisar("Autopublicación: GitHub no cerró en 50 min el run de %s, "
+                                     "pero todos sus jobs terminaron (rojo): el CI es rojo solo por Tauri cargo check; "
+                                     "la web publica con aviso." % (sha[:8]))
                         # Publicar igual que verde: avanzar a fase verificando
                         if m.git(["merge-base", "--is-ancestor", "origin/main", sha])[0] != 0:
                             return con_fase(est, "al-dia",
@@ -1241,9 +1264,13 @@ def _seguir_ci(m, est, ahora):
         es_tauri_rojo = rojo_solo_nativo(jobs)
         if es_tauri_rojo:
             nativos = ", ".join(jobs_no_verdes(jobs))
-            _escribir_nativo_rojo(sha, nativos + "\n" + log, ahora, url, m)
-            m.avisar("Autopublicación: el CI solo falló en lo nativo (%s); la web pasó: publica con aviso en el canal "
-                     "principal (%s)." % (nativos, sha[:8]))
+            # DIR1214C: si todos los jobs no verdes son 'cancelled', no es un fallo de compilación
+            if solo_cancelados(jobs):
+                m.avisar("Autopublicación: lo nativo se canceló (otro run lo sustituyó), no es un fallo.", tipo="aviso")
+            else:
+                _escribir_nativo_rojo(sha, nativos + "\n" + log, ahora, url, m)
+                m.avisar("Autopublicación: el CI solo falló en lo nativo (%s); la web pasó: publica con aviso en el canal "
+                         "principal (%s)." % (nativos, sha[:8]))
             # Publicar igual que verde: avanzar a fase verificando
             if m.git(["merge-base", "--is-ancestor", "origin/main", sha])[0] != 0:
                 return con_fase(est, "al-dia",
