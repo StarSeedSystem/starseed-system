@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "DIR1214B",
+   "ola": "DIR1214",
+   "titulo": "Cartero · no abandonar la sesión Principal de Hermes por una anotación de pausa vieja",
+   "archivos": [
+    "scripts/puente/motores_director.py",
+    "scripts/puente/cartero_director.py",
+    "scripts/puente/test_hermes_sesion_atascada_1212.py"
+   ],
+   "depende": [],
+   "prompt": "Riesgo medido por la dirección (14-12, 16:15): el cartero guarda en estado['hermes_pausas'] la sesión Principal de Hermes con desde=06-12, aunque sus turnos perdidos ya se descartaron el 14-12 (en ~/.hermes/state.db esa sesión no tiene ninguna fila de session_admissions con status 'unknown' ni 'queued'). La anotación solo se borra cuando Hermes contesta (director_presidente.hermes_reabierta). Mientras, en cartero_director._entregar_hermes la regla DIR1212M calcula pausa_larga SOLO con esa anotación vieja: con 2 fallos de pasarela seguidos (frecuentes cuando la Mac va justa de memoria) abriría una sesión NUEVA y sobrescribiría ~/.starseed/direccion-motor.json, abandonando la Principal sin que esté en pausa. HAZ: (1) en scripts/puente/motores_director.py añade turnos_perdidos_hermes(sesion, db=None): abre ~/.hermes/state.db (o la ruta db) SOLO lectura con sqlite3.connect('file:<ruta>?mode=ro', uri=True, timeout=3) y devuelve cuántas filas de session_admissions tienen target_session_id=sesion y status='unknown'; ante cualquier error o sin sesión devuelve None. (2) en scripts/puente/cartero_director.py, dentro de _entregar_hermes, pausa_larga solo es verdadera si además turnos_perdidos_hermes(sesion) devuelve un entero > 0. Si devuelve 0: borra estado['hermes_pausas'][sesion] sin publicar nada y deja pausa_larga en False. Si devuelve None: NO se fuerza sesión nueva. No cambies nada más de la lógica de entrega. (3) en scripts/puente/test_hermes_sesion_atascada_1212.py: en las pruebas que hoy esperan sesión nueva, parchea motores_director.turnos_perdidos_hermes para que devuelva 1 (siguen pasando); y añade pruebas nuevas con una base sqlite TEMPORAL que tenga la tabla session_admissions (seq, admission_id, target_session_id, status): 0 turnos -> no se abre sesión nueva aunque haya 2 fallos de pasarela y la anotación tenga 8 días, y la anotación se borra; 1 turno unknown -> sí se abre; ruta inexistente -> None y no se abre. En TODAS parchea motores_director.DIRECCION a un archivo del tmp y motores_director.correr; nunca la ~/.hermes real ni el ~/.starseed real. scripts/puente/test_sin_casa_real_1214.py debe seguir pasando. Reglas: español neutro; las pruebas no tocan red, GitHub, Telegram ni carpetas personales reales (HOME a una carpeta temporal y rutas parcheadas); nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\".",
+   "prioridad": 99,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-143913.json": [
+   "DIR1214B"
+  ]
+ }
+}
