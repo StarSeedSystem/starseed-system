@@ -1,0 +1,26 @@
+{
+ "ola": "nube-20261213",
+ "tareas": [
+  {
+   "id": "BIB1213-Fb",
+   "ola": "BIB1213",
+   "tipo": "codigo",
+   "prioridad": 94,
+   "titulo": "La capa «Producción StarSeed» aparece en el área Biblioteca (no escondida en Librería › Mi Biblioteca)",
+   "archivos": [
+    "src/app/(app)/library/page.tsx",
+    "src/components/library/__tests__/biblioteca-capa-produccion.test.tsx",
+    "src/lib/canales/espacio-canal.ts"
+   ],
+   "depende": [],
+   "prompt": "En `src/app/(app)/library/page.tsx`, el área «Biblioteca» (`EntityLibraryArea`) solo lista bibliotecas de entidades y la capa privada «Producción StarSeed» (`CapasCuentaPanel` + `CapaProduccionView`) está escondida en el área Librería › pestaña «Mi Biblioteca». Haz que:\n1) En el selector «Biblioteca de» aparezca PRIMERO la entrada «Producción StarSeed · capa privada» cuando `/api/library/produccion?accion=carpeta&ruta=` responda 200 (el dueño, o la Mac en modo local); al elegirla se muestra `CapaProduccionView` (con el visor de BIB1213-G). Si responde 401/403 no aparece.\n2) En modo local (la API responde 200 aunque no haya sesión de Supabase) la capa se ve sin pasar por `PuertaSesion`; las demás bibliotecas siguen pidiendo sesión.\n3) Deep link: `/library?area=biblioteca&capa=produccion-starseed&ruta=…&archivo=…` abre el área Biblioteca con la capa elegida, la carpeta y el archivo. En `src/lib/canales/espacio-canal.ts`, `ENLACE_BIBLIOTECA_CAPA` (hoy `/library?tab=personal&capa=…`) apunta a ese deep link relativo.\n4) Se mantiene también en Librería › Mi Biblioteca.\nTest nuevo `biblioteca-capa-produccion.test.tsx`: con fetch simulado 200 la entrada aparece primera y muestra la vista; con 401 no aparece; el deep link elige la capa.\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost (todo relativo a /api/…); accesible (dianas de 44 px, teclado, aria); estilo del OS (cristal, noche). Deja en verde `npx tsc --noEmit` y `npx vitest run src/components/library src/components/metagenesis src/components/mando src/lib/library`. No toques archivos fuera de la lista.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/49181317385/ola/BIB1213-F`)\nUn agente de la nube ya avanzó esta tarea (pasó tsc y pruebas en la nube, pero la ejecución acabó sin integrarla y la revisión encontró un fallo). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/49181317385/ola/BIB1213-F:refs/remotes/origin/nube-ola/49181317385/ola/BIB1213-F\"` y `git cherry-pick --no-commit e15b44bc1a 2c482660dc`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/library/page.tsx, src/components/library/__tests__/biblioteca-capa-produccion.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## CORRECCIONES QUE PIDE LA REVISIÓN (obligatorias)\na) En `EntityLibraryArea`, el efecto que hace `setSelectedKey(\"capa-produccion-starseed\")` cuando la capa es la primera se ejecuta en CADA cambio de `selectedKey`: si eliges otra biblioteca, vuelve a la capa y nunca se puede salir. La capa se elige por defecto UNA sola vez (al cargar, o cuando llega por deep link); después manda la elección del usuario. Añade al test un caso: con la capa disponible, pulsar otra biblioteca la deja seleccionada.\nb) En `src/lib/canales/espacio-canal.ts`, `ENLACE_BIBLIOTECA_CAPA` pasa a ser el deep link relativo `/library?area=biblioteca&capa=produccion-starseed` (ajusta sus pruebas si las hay).\nc) No copies a main los archivos de `enjambre/colas/…` de la rama: solo los de la lista.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/49181317385/ola/BIB1213-F"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "BIB1213-Fb"
+  ]
+ }
+}
