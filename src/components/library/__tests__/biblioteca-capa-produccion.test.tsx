@@ -61,7 +61,6 @@ beforeEach(() => {
       };
     };
   }
-  vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
 });
 
 afterEach(() => {
@@ -69,69 +68,75 @@ afterEach(() => {
   cleanup();
 });
 
+const CAPA_LABEL = "Producción StarSeed · capa privada";
+
 describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
-  it("muestra 'Produccion StarSeed - capa privada' PRIMERA cuando fetch devuelve 200", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
+  it("muestra la capa de producción PRIMERA cuando fetch devuelve 200", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
-      expect(screen.getByText("Produccion StarSeed - capa privada")).toBeInTheDocument();
+      expect(screen.getByText(CAPA_LABEL)).toBeInTheDocument();
     }, { timeout: 10000 });
 
-    const buttons = screen.getAllByRole("button", { name: /biblioteca de/i });
+    const buttons = screen.getAllByRole("button");
     expect(buttons.length).toBeGreaterThan(0);
 
-    const firstButton = screen.getByText("Produccion StarSeed - capa privada").closest("button");
+    const firstButton = screen.getByText(CAPA_LABEL).closest("button");
     expect(firstButton).toBeInTheDocument();
   });
 
-  it("NO muestra la capa cuando fetch devuelve 401", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status: 401 } as Response);
+  it("NO muestra la capa y muestra PuertaSesion cuando fetch devuelve 401 (sin sesión)", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 401 } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
-      expect(screen.queryByText("Produccion StarSeed - capa privada")).not.toBeInTheDocument();
+      expect(screen.queryByText(CAPA_LABEL)).not.toBeInTheDocument();
     }, { timeout: 10000 });
 
-    expect(screen.getByText("Mi biblioteca")).toBeInTheDocument();
+    expect(screen.getByTestId("puerta-sesion")).toBeInTheDocument();
   });
 
-  it("NO muestra la capa cuando fetch devuelve 403", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status: 403 } as Response);
+  it("NO muestra la capa y muestra PuertaSesion cuando fetch devuelve 403 (sin sesión)", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 403 } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
-      expect(screen.queryByText("Produccion StarSeed - capa privada")).not.toBeInTheDocument();
+      expect(screen.queryByText(CAPA_LABEL)).not.toBeInTheDocument();
     }, { timeout: 10000 });
 
-    expect(screen.getByText("Mi biblioteca")).toBeInTheDocument();
+    expect(screen.getByTestId("puerta-sesion")).toBeInTheDocument();
   });
 
   it("selecciona la capa por defecto cuando esta disponible", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
-      expect(screen.getByText("Produccion StarSeed - capa privada")).toBeInTheDocument();
+      expect(screen.getByText(CAPA_LABEL)).toBeInTheDocument();
     }, { timeout: 10000 });
 
-    const button = screen.getByText("Produccion StarSeed - capa privada").closest("button");
-    expect(button).toHaveAttribute("data-active", "true");
+    await waitFor(() => {
+      const button = screen.getByText(CAPA_LABEL).closest("button");
+      expect(button).toHaveClass("border-primary/50");
+      expect(button).toHaveClass("bg-primary/15");
+      expect(button).toHaveClass("text-primary");
+    }, { timeout: 10000 });
   });
 });
 
 describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
   it("muestra la capa sin PuertaSesion cuando fetch 200 y no hay sesion", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
-      expect(screen.getByText("Produccion StarSeed - capa privada")).toBeInTheDocument();
+      expect(screen.getByText(CAPA_LABEL)).toBeInTheDocument();
     }, { timeout: 10000 });
 
     expect(screen.queryByText("Inicia sesion para ver tu Biblioteca")).not.toBeInTheDocument();
@@ -139,7 +144,7 @@ describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
   });
 
   it("otras bibliotecas siguen pidiendo sesion cuando capa no disponible", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status: 401 } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 401 } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
