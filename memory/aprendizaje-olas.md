@@ -8841,3 +8841,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `BIB1213-F` — la revisión lo rechazó: continúa como BIB1213-Fb desde la rama nube-ola/49181317385/ola/BIB1213-F (revisión 14-12)
 - `MGX1213-H` — la revisión lo rechazó: continúa como MGX1213-Hb desde la rama nube-ola/49181344515/ola/MGX1213-H (revisión 14-12)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-14 10:42 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** Validar AppImage Linux (ELF + AppRun.wrapped)
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — no escribió nada (LZ060B, BIB1213-Fc, LIB1213E4). Es 60 % de la ola.
+- 2 tareas se fueron por lo mismo — los tipos no compilan (REAPLICAR-20261202-181000-d1-d2, REAPLICAR-20261202-181000-d1-d3). Es 40 % de la ola.
+- sin modelo anotado no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `LZ060B` — no escribió nada
+- `BIB1213-Fc` — no escribió nada
+- `LIB1213E4` — no escribió nada
+- `REAPLICAR-20261202-181000-d1-d2` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/REAPLICAR-20261202-181000-d1-d2 conservada)
+- `REAPLICAR-20261202-181000-d1-d3` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/REAPLICAR-20261202-181000-d1-d3 conservada)
