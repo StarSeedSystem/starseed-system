@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-13 16:41:25 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-13 21:50:47 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,9 +16,29 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `ab2a65126c chore(memoria): aprendizaje de la ola auto-1213-162022` |
-| Sin publicar | 9 commits |
-| Árbol | limpio |
+| HEAD | `63647bcdd4 chore(memoria): aprendizaje de la ola direccion-audiovisual` |
+| Sin publicar | 7 commits |
+| Árbol | 1 archivos sin commitear |
+
+## Quién escribe ahora (latido de `cola-direccion-audiovisual.json`, hace 34s)
+
+| tarea | fase | modelo | lleva | quieto | bytes |
+|---|---|---|---|---|---|
+| `MGX1213-Hb` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 2 min | 111 s | 556035 |
+| `LIB1213E2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 33 min | 1973 s | 48847 |
+| `BIB1213-Fb` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 41 min | 2445 s | 257355 |
+| `LZ060A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 50 min | 3011 s | 109875 |
+| `REAPLICAR-20261202-181000-d1-d3` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 81 min | 4871 s | 199207 |
+| `REAPLICAR-20261202-181000-d2` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 98 min | 5886 s | 10947 |
+| `VER311-001` | hecho | openrouter/meta/muse-ember-1.1:fre | 163 min | 9785 s | 334867 |
+| `REAPLICAR-20261209-212137` | hecho | claude/sonnet | 170 min | 10214 s | 252925 |
+| `REAPLICAR-20261202-181000-d1-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 177 min | 10625 s | 38953 |
+| `REAPLICAR-20261206-001153-d1b` | hecho | opencode/nemotron-3.5-lightning-fr | 196 min | 11763 s | 595091 |
+| `REAPLICAR-20261202-181000-d1-d1b` | hecho | nvidia/minimaxai/minimax-m3.1-flas | 197 min | 11801 s | 341720 |
+| `ENC1205REF` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 272 min | 16328 s | 1491389 |
+
+**Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
+Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
 

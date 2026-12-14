@@ -42,6 +42,148 @@
   "_cola_origen": "cola-direccion-audiovisual.json"
  },
  {
+  "ola": "DIR1121C",
+  "tipo": "codigo",
+  "prioridad": 50,
+  "revisor": {
+   "origen": "REAPLICAR-20261202-181000-d1",
+   "accion": "dividir",
+   "motivo": "falla por sí misma (tarea:otro)"
+  },
+  "_cola_origen": "cola-direccion-audiovisual.json",
+  "id": "REAPLICAR-20261202-181000-d1-d2",
+  "titulo": "Reaplicar cambios de main en cuarentena (6 archivos) (parte 1 de 2) (parte 2 de 3)",
+  "archivos": [
+   "scripts/puente/test_taller_produccion.py"
+  ],
+  "depende": [],
+  "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-180946. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/taller_produccion.py, scripts/puente/test_taller_produccion.py, architecture/produccion-paz-multiformato-herramientas-1202.md, scripts/puente/bocetos_v2_motor.py, scripts/puente/taller_multiformato_paz.py, scripts/puente/test_taller_multiformato_paz.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-180946. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.\n\n## PARTE 1 DE 2 (la dirección dividió REAPLICAR-20261202-181000: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/taller_produccion.py, scripts/puente/test_taller_produccion.py, architecture/produccion-paz-multiformato-herramientas-1202.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió REAPLICAR-20261202-181000-d1: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_taller_produccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+  "dependencias_ya_en_main": [
+   "REAPLICAR-20261202-181000-d1-d1"
+  ]
+ },
+ {
+  "id": "BIB1213-Fb",
+  "ola": "BIB1213",
+  "tipo": "codigo",
+  "prioridad": 94,
+  "titulo": "La capa «Producción StarSeed» aparece en el área Biblioteca (no escondida en Librería › Mi Biblioteca)",
+  "archivos": [
+   "src/app/(app)/library/page.tsx",
+   "src/components/library/__tests__/biblioteca-capa-produccion.test.tsx",
+   "src/lib/canales/espacio-canal.ts"
+  ],
+  "depende": [],
+  "prompt": "En `src/app/(app)/library/page.tsx`, el área «Biblioteca» (`EntityLibraryArea`) solo lista bibliotecas de entidades y la capa privada «Producción StarSeed» (`CapasCuentaPanel` + `CapaProduccionView`) está escondida en el área Librería › pestaña «Mi Biblioteca». Haz que:\n1) En el selector «Biblioteca de» aparezca PRIMERO la entrada «Producción StarSeed · capa privada» cuando `/api/library/produccion?accion=carpeta&ruta=` responda 200 (el dueño, o la Mac en modo local); al elegirla se muestra `CapaProduccionView` (con el visor de BIB1213-G). Si responde 401/403 no aparece.\n2) En modo local (la API responde 200 aunque no haya sesión de Supabase) la capa se ve sin pasar por `PuertaSesion`; las demás bibliotecas siguen pidiendo sesión.\n3) Deep link: `/library?area=biblioteca&capa=produccion-starseed&ruta=…&archivo=…` abre el área Biblioteca con la capa elegida, la carpeta y el archivo. En `src/lib/canales/espacio-canal.ts`, `ENLACE_BIBLIOTECA_CAPA` (hoy `/library?tab=personal&capa=…`) apunta a ese deep link relativo.\n4) Se mantiene también en Librería › Mi Biblioteca.\nTest nuevo `biblioteca-capa-produccion.test.tsx`: con fetch simulado 200 la entrada aparece primera y muestra la vista; con 401 no aparece; el deep link elige la capa.\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost (todo relativo a /api/…); accesible (dianas de 44 px, teclado, aria); estilo del OS (cristal, noche). Deja en verde `npx tsc --noEmit` y `npx vitest run src/components/library src/components/metagenesis src/components/mando src/lib/library`. No toques archivos fuera de la lista.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/49181317385/ola/BIB1213-F`)\nUn agente de la nube ya avanzó esta tarea (pasó tsc y pruebas en la nube, pero la ejecución acabó sin integrarla y la revisión encontró un fallo). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/49181317385/ola/BIB1213-F:refs/remotes/origin/nube-ola/49181317385/ola/BIB1213-F\"` y `git cherry-pick --no-commit e15b44bc1a 2c482660dc`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/library/page.tsx, src/components/library/__tests__/biblioteca-capa-produccion.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## CORRECCIONES QUE PIDE LA REVISIÓN (obligatorias)\na) En `EntityLibraryArea`, el efecto que hace `setSelectedKey(\"capa-produccion-starseed\")` cuando la capa es la primera se ejecuta en CADA cambio de `selectedKey`: si eliges otra biblioteca, vuelve a la capa y nunca se puede salir. La capa se elige por defecto UNA sola vez (al cargar, o cuando llega por deep link); después manda la elección del usuario. Añade al test un caso: con la capa disponible, pulsar otra biblioteca la deja seleccionada.\nb) En `src/lib/canales/espacio-canal.ts`, `ENLACE_BIBLIOTECA_CAPA` pasa a ser el deep link relativo `/library?area=biblioteca&capa=produccion-starseed` (ajusta sus pruebas si las hay).\nc) No copies a main los archivos de `enjambre/colas/…` de la rama: solo los de la lista.",
+  "origen": "nube-reparar",
+  "rama_nube": "nube-ola/49181317385/ola/BIB1213-F"
+ },
+ {
+  "id": "LZ060A",
+  "ola": "Lanzamiento v0.6.0",
+  "origen": "lanzamientos",
+  "depende": [],
+  "titulo": "Lanzamiento v0.6.0 · arreglar el build nativo que falla",
+  "archivos": [
+   "native/src-tauri/src/lib.rs"
+  ],
+  "prompt": "Contrato: `architecture/centro-versiones-1105.md` §3 y `architecture/apps-nativas-segundo-plano.md`.\n\nEl workflow `native-build.yml` de la etiqueta v0.6.0 falló por un error de código. Arregla la causa en `native/` (como mucho 3 archivos; puedes cambiar la lista de archivos de esta tarea si el error está en otro). Nunca toques secretos, firmas ni el workflow de firma.\n\nJob «os · ubuntu-24.04» (reintentar): sin causa reconocible en el log\nppRun.wrapped)\t2026-12-13T23:39:38.6221456Z \u001b[36;1m      fi\u001b[0m\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6221660Z \u001b[36;1m    fi\u001b[0m\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6222258Z \u001b[36;1m  done < <(find \"$CACHE_DIR\" -type f \\( -name \"linuxdeploy*\" -o -name \"AppRun*\" -o -name \"appimagetool*\" -o -name \"linuxdeploy-plugin-*\" \\) -print0 2>/dev/null)\u001b[0m\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6222948Z \u001b[36;1m  echo \"✓ Caché de herramientas validada\"\u001b[0m\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6223252Z \u001b[36;1mfi\u001b[0m\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6223442Z \u001b[36;1m\u001b[0m\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6224490Z \u001b[36;1mecho \"Validación AppImage Linux: OK\"\u001b[0m\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6266790Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6267312Z env:\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6267525Z   CARGO_HOME: /home/runner/.cargo\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6267815Z   CARGO_INCREMENTAL: 0\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6268053Z   CARGO_TERM_COLOR: always\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6268297Z   CACHE_ON_FAILURE: false\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6268535Z ##[endgroup]\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6332971Z Validando AppImage: native/src-tauri/target/release/bundle/appimage/StarSeed OS_0.6.0_amd64.AppImage\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6367964Z ✓ AppImage es ELF válido\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6495752Z ##[error]AppRun.wrapped no encontrado tras extracción\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6509454Z /tmp/tmp.cpSg6cLOiK/squashfs-root\nos · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:39:38.6512985Z ##[error]Process completed with exit code 1.\n\nJob «cafe · ubuntu-24.04» (reintentar): sin causa reconocible en el log\n1856Z \u001b[36;1m      fi\u001b[0m\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9202117Z \u001b[36;1m    fi\u001b[0m\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9202837Z \u001b[36;1m  done < <(find \"$CACHE_DIR\" -type f \\( -name \"linuxdeploy*\" -o -name \"AppRun*\" -o -name \"appimagetool*\" -o -name \"linuxdeploy-plugin-*\" \\) -print0 2>/dev/null)\u001b[0m\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9203680Z \u001b[36;1m  echo \"✓ Caché de herramientas validada\"\u001b[0m\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9204047Z \u001b[36;1mfi\u001b[0m\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9204284Z \u001b[36;1m\u001b[0m\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9204573Z \u001b[36;1mecho \"Validación AppImage Linux: OK\"\u001b[0m\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9255690Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9256327Z env:\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9256588Z   CARGO_HOME: /home/runner/.cargo\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9256936Z   CARGO_INCREMENTAL: 0\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9257234Z   CARGO_TERM_COLOR: always\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9257684Z   CACHE_ON_FAILURE: false\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9257974Z ##[endgroup]\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9325149Z Validando AppImage: native/src-tauri/target/release/bundle/appimage/StarSeed Cafe_0.6.0_amd64.AppImage\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9352330Z ✓ AppImage es ELF válido\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9429505Z ##[error]AppRun.wrapped no encontrado tras extracción\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9437911Z /tmp/tmp.qofQ6hnLXH/squashfs-root\ncafe · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:37.9445814Z ##[error]Process completed with exit code 1.\n\nJob «nexus · ubuntu-24.04» (reintentar): sin causa reconocible en el log\nfi\u001b[0m\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5798034Z \u001b[36;1m    fi\u001b[0m\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5798452Z \u001b[36;1m  done < <(find \"$CACHE_DIR\" -type f \\( -name \"linuxdeploy*\" -o -name \"AppRun*\" -o -name \"appimagetool*\" -o -name \"linuxdeploy-plugin-*\" \\) -print0 2>/dev/null)\u001b[0m\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5798946Z \u001b[36;1m  echo \"✓ Caché de herramientas validada\"\u001b[0m\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5799160Z \u001b[36;1mfi\u001b[0m\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5799303Z \u001b[36;1m\u001b[0m\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5799473Z \u001b[36;1mecho \"Validación AppImage Linux: OK\"\u001b[0m\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5828563Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5828836Z env:\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5829003Z   CARGO_HOME: /home/runner/.cargo\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5829223Z   CARGO_INCREMENTAL: 0\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5829399Z   CARGO_TERM_COLOR: always\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5829576Z   CACHE_ON_FAILURE: false\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5829753Z ##[endgroup]\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5870935Z Validando AppImage: native/src-tauri/target/release/bundle/appimage/StarSeed Nexus_0.6.0_amd64.AppImage\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5892704Z ✓ AppImage es ELF válido\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5950884Z ##[error]AppRun.wrapped no encontrado tras extracción\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5960552Z /tmp/tmp.RfDCCXkKm5/squashfs-root\nnexus · ubuntu-24.04\tValidar AppImage Linux (ELF + AppRun.wrapped)\t2026-12-13T23:36:59.5962184Z ##[error]Process completed with exit code 1."
+ },
+ {
+  "id": "LIB1213E2",
+  "ola": "LIB1213",
+  "titulo": "IDE de cada canal · MCP por rol solo con paquetes verificados y versión fija",
+  "archivos": [
+   "config/mcp-por-rol-1213.json",
+   "scripts/puente/mcp_por_rol.py",
+   "scripts/puente/test_mcp_por_rol.py"
+  ],
+  "depende": [],
+  "prompt": "Corrección de LIB1213E (config/mcp-por-rol-1213.json y scripts/puente/mcp_por_rol.py). La dirección comprobó cada orden en npm y PyPI el 13-12 y hay 4 fallos graves: (a) «npx claude-context» NO es el de zilliztech: ese nombre en npm es de otro autor (repositorio SireJeff/claude-context-engineering-template); ejecutarlo correría código ajeno. (b) «npx code-graph-rag» y «npx code-review-graph» no existen en npm. (c) El proyecto de Supabase pqzdpmedcsgcedkvndzl no es el que usa StarSeed y el MCP de Supabase daría a los agentes acceso a la base. (d) Las órdenes usan @latest. HAZ: deja en _TRANSPORTE SOLO esta lista verificada (paquete → repositorio comprobado), con versión fija: context7 = https://mcp.context7.com/mcp (upstash/context7); chrome-devtools-mcp = npx -y chrome-devtools-mcp@1.16.0 (ChromeDevTools/chrome-devtools-mcp); playwright-mcp = npx -y @playwright/mcp@0.0.87 (microsoft/playwright-mcp); n8n-mcp = npx -y n8n-mcp@2.107.0 (czlonkowski/n8n-mcp, solo documentación: sin URL ni clave de n8n); codebase-memory-mcp = npx -y codebase-memory-mcp@0.13.0 (DeusData/codebase-memory-mcp); servers = npx -y @modelcontextprotocol/server-sequential-thinking@2.2.1 (modelcontextprotocol/servers); code-review-graph = uvx code-review-graph==2.4.0 serve (PyPI, tirth8205/code-review-graph). Quita de todos los papeles claude-context (el oficial, @zilliz/claude-context-mcp, necesita Milvus/Zilliz y una clave de embeddings que StarSeed no tiene), code-graph-rag (necesita Memgraph) y supabase (sácalo a una lista «solo_con_palabra_de_maggasukha» junto a stripe/ai, con el motivo; nunca en un papel). En config/mcp-por-rol-1213.json añade a cada MCP «paquete», «version» y «repo_verificado». Pruebas en scripts/puente/test_mcp_por_rol.py (sin red): toda entrada de _TRANSPORTE está en la lista verificada con su versión exacta; ninguna orden lleva @latest ni un paquete fuera de la lista; todo MCP de un papel tiene transporte; ningún papel incluye supabase, stripe/ai, claude-context ni code-graph-rag; el repo_verificado de cada MCP coincide con el «repo» de su ficha. --aplicar sigue fusionando sin borrar nada. Reglas del repo: español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\"; las pruebas no tocan red ni carpetas personales reales.",
+  "prioridad": 95,
+  "capacidad": "media"
+ },
+ {
+  "id": "MGX1213-Hb",
+  "ola": "BIB1213",
+  "tipo": "codigo",
+  "prioridad": 93,
+  "titulo": "MetaGenesis: cada paso (00–09) muestra las carpetas y archivos del proyecto, abiertos en la app",
+  "archivos": [
+   "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx",
+   "src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx",
+   "src/components/metagenesis/archivos-paso-proyecto.tsx",
+   "src/components/metagenesis/__tests__/archivos-paso-proyecto.test.tsx"
+  ],
+  "depende": [],
+  "prompt": "En el canal «Audiovisual y diseño» de MetaGenesis, la barra de pasos (`barra-herramientas-diseno-abierto.tsx`, pestañas 00 Ficha … 09 Difusión) solo enseña tarjetas de herramientas (Blender, Kdenlive…) con un enlace a la Librería. Maggasukha quiere ver en cada paso los ARCHIVOS del proyecto.\n1) Nuevo `archivos-paso-proyecto.tsx`: arriba, un selector de proyecto con los proyectos de la capa (las carpetas «#NN · …» de cada categoría, leídas de `/api/library/produccion?accion=carpeta&ruta=<categoría>`), ordenados por su `modificado` más reciente y con el más reciente elegido por defecto (recuerda la elección en localStorage, con try/catch).\n2) Para el paso activo, busca dentro del proyecto la carpeta cuyo nombre empieza por el número del paso (\"00\"…\"09\"; si hay varias, todas, p. ej. «03 Plan de escenas» y «03 Storyboard») y lista su contenido: subcarpetas navegables DENTRO del panel (con migas para volver) y archivos que se abren con `VisorArchivoCapa` (de BIB1213-G), sin enlaces externos. Ordena con lo más reciente primero y marca «nuevo» lo de los últimos 3 días. Incluye también la carpeta virtual «Notas de MetaGenesis» si el proyecto la tiene.\n3) En la barra, debajo de las pestañas: primero «Archivos del paso» (este componente) y después las herramientas como fila secundaria «Herramientas del paso».\n4) Estados claros: cargando, carpeta vacía («Este paso aún no tiene archivos») y 401/403 («Inicia sesión como dueño de la capa»).\nTests: con fetch simulado, el paso 07 del proyecto más reciente lista sus subcarpetas; entrar en una subcarpeta y volver con las migas; abrir un archivo monta el visor; el 03 junta las dos carpetas «03 …».\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost (todo relativo a /api/…); accesible (dianas de 44 px, teclado, aria); estilo del OS (cristal, noche). Deja en verde `npx tsc --noEmit` y `npx vitest run src/components/library src/components/metagenesis src/components/mando src/lib/library`. No toques archivos fuera de la lista.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/49181344515/ola/MGX1213-H`)\nUn agente de la nube ya avanzó esta tarea (escribió el componente y lo conectó, pero no llegó a las puertas (tsc/vitest) y falta el test de la barra). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/49181344515/ola/MGX1213-H:refs/remotes/origin/nube-ola/49181344515/ola/MGX1213-H\"` y `git cherry-pick --no-commit fcda70047b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/archivos-paso-proyecto.tsx, src/components/metagenesis/__tests__/archivos-paso-proyecto.test.tsx, src/components/metagenesis/barra-herramientas-diseno-abierto.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## LO QUE FALTA (obligatorio)\na) El test `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx`: la barra muestra «Archivos del paso» antes que «Herramientas del paso», y al cambiar de pestaña cambia el paso de los archivos.\nb) Un título visible «Archivos del paso» sobre `ArchivosPasoProyecto` y «Herramientas del paso» sobre las tarjetas.\nc) Que `archivos-paso-proyecto.test.tsx` cubra lo pedido (paso 07 lista subcarpetas, migas, visor, el 03 junta dos carpetas) y pase.\nd) No copies a main los archivos de `enjambre/colas/…` de la rama: solo los de la lista.",
+  "origen": "nube-reparar",
+  "rama_nube": "nube-ola/49181344515/ola/MGX1213-H"
+ },
+ {
+  "ola": "DIR1121C",
+  "tipo": "codigo",
+  "prioridad": 50,
+  "revisor": {
+   "origen": "REAPLICAR-20261202-181000-d1",
+   "accion": "dividir",
+   "motivo": "falla por sí misma (tarea:otro)"
+  },
+  "_cola_origen": "cola-direccion-audiovisual.json",
+  "id": "REAPLICAR-20261202-181000-d1-d3",
+  "titulo": "Reaplicar cambios de main en cuarentena (6 archivos) (parte 1 de 2) (parte 3 de 3)",
+  "archivos": [
+   "architecture/produccion-paz-multiformato-herramientas-1202.md"
+  ],
+  "depende": [],
+  "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-180946. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/taller_produccion.py, scripts/puente/test_taller_produccion.py, architecture/produccion-paz-multiformato-herramientas-1202.md, scripts/puente/bocetos_v2_motor.py, scripts/puente/taller_multiformato_paz.py, scripts/puente/test_taller_multiformato_paz.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-180946. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.\n\n## PARTE 1 DE 2 (la dirección dividió REAPLICAR-20261202-181000: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/taller_produccion.py, scripts/puente/test_taller_produccion.py, architecture/produccion-paz-multiformato-herramientas-1202.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 3 DE 3 (la dirección dividió REAPLICAR-20261202-181000-d1: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: architecture/produccion-paz-multiformato-herramientas-1202.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main."
+ },
+ {
+  "ola": "DIR1121C",
+  "tipo": "codigo",
+  "prioridad": 50,
+  "id": "REAPLICAR-20261202-181000-d2",
+  "titulo": "Reaplicar cambios de main en cuarentena (6 archivos) (parte 2 de 2)",
+  "archivos": [
+   "scripts/puente/bocetos_v2_motor.py",
+   "scripts/puente/taller_multiformato_paz.py",
+   "scripts/puente/test_taller_multiformato_paz.py"
+  ],
+  "depende": [],
+  "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-180946. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/taller_produccion.py, scripts/puente/test_taller_produccion.py, architecture/produccion-paz-multiformato-herramientas-1202.md, scripts/puente/bocetos_v2_motor.py, scripts/puente/taller_multiformato_paz.py, scripts/puente/test_taller_multiformato_paz.py\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-180946. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.\n\n## PARTE 2 DE 2 (la dirección dividió REAPLICAR-20261202-181000: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/bocetos_v2_motor.py, scripts/puente/taller_multiformato_paz.py, scripts/puente/test_taller_multiformato_paz.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+  "revisor": {
+   "origen": "REAPLICAR-20261202-181000",
+   "accion": "dividir",
+   "motivo": "falla por sí misma (tarea:sin_cambios)"
+  }
+ },
+ {
+  "id": "LIB1213H3",
+  "ola": "LIB1213",
+  "titulo": "Habilidades · la orden «Traer» del catálogo expande $HOME, no pisa y no enlaza si falla la copia",
+  "archivos": [
+   "scripts/puente/catalogo_skills_1213.py",
+   "scripts/puente/test_catalogo_skills_1213.py"
+  ],
+  "depende": [],
+  "prompt": "Corrección de LIB1213H2 (e045c8736e) en scripts/puente/catalogo_skills_1213.py. Medido por la dirección en la Maggabox con «react testing»: la orden Traer sale así: rsync -a starseed-maggabox:'<ruta>/' ~/.starseed/skills-bajo-demanda/affaan-m__ECC/react-testing/ && test -e '~/.claude/skills/react-testing' || ln -s '~/.starseed/skills-bajo-demanda/affaan-m__ECC/react-testing' '~/.claude/skills/react-testing'. Tres fallos: (1) entre comillas simples el ~ NO se expande: test -e nunca ve la skill que ya existe y ln -s crea un enlace con una carpeta literal «~» donde esté el shell; usa \"$HOME/...\" con comillas dobles en todas las rutas locales. (2) a && b || c ejecuta ln aunque rsync falle; la orden debe ser: mkdir -p \"$HOME/.starseed/skills-bajo-demanda/<dueño>__<repo>\" && rsync -a HOST:'<ruta>/' \"$HOME/.starseed/skills-bajo-demanda/<dueño>__<repo>/<nombre>/\" && test -f \"$HOME/.starseed/skills-bajo-demanda/<dueño>__<repo>/<nombre>/SKILL.md\" && { if [ -e \"$HOME/.<ide>/skills/<nombre>\" ]; then echo \"ya existe, no se pisa: <nombre>\"; else mkdir -p \"$HOME/.<ide>/skills\" && ln -s \"$HOME/.starseed/skills-bajo-demanda/<dueño>__<repo>/<nombre>\" \"$HOME/.<ide>/skills/<nombre>\"; fi; }. (3) cita con shlex.quote la ruta remota y cualquier nombre (un nombre con espacios, p. ej. «Telegram Bot Builder», rompe la orden). Prueba en scripts/puente/test_catalogo_skills_1213.py que EJECUTE la orden generada con bash en una HOME temporal y un rsync falso (un script en PATH temporal que copia de una carpeta local): crea el enlace en $HOME/.claude/skills; si ya existe una skill con ese nombre no la toca; si el rsync falla no se crea enlace; un nombre con espacios funciona. Sin red ni ssh. Reglas del repo: español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD = \"texto\".",
+  "prioridad": 90,
+  "capacidad": "media"
+ },
+ {
+  "id": "REAPLICAR-20261209-212137",
+  "ola": "DIR1121C",
+  "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+  "archivos": [
+   "render_assets_scene.blend.tar.gz"
+  ],
+  "depende": [],
+  "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261209-212120. MANIFIESTO.json tiene los detalles.\n\nArchivos: render_assets_scene.blend.tar.gz\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261209-212120. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+  "tipo": "codigo",
+  "prioridad": 50,
+  "_cola_origen": "cola-direccion-audiovisual.json"
+ },
+ {
   "ola": "direccion-1201",
   "prioridad": 99,
   "capacidad": "alta",
@@ -970,19 +1112,6 @@
    "memory/diseno/armonia.md",
    "memory/diseno/referencias.md"
   ],
-  "_cola_origen": "cola-direccion-audiovisual.json"
- },
- {
-  "id": "REAPLICAR-20261209-212137",
-  "ola": "DIR1121C",
-  "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
-  "archivos": [
-   "render_assets_scene.blend.tar.gz"
-  ],
-  "depende": [],
-  "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261209-212120. MANIFIESTO.json tiene los detalles.\n\nArchivos: render_assets_scene.blend.tar.gz\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261209-212120. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
-  "tipo": "codigo",
-  "prioridad": 50,
   "_cola_origen": "cola-direccion-audiovisual.json"
  },
  {
@@ -7564,5 +7693,33 @@
    "BIB1213-G"
   ],
   "prompt": "En el canal «Audiovisual y diseño» de MetaGenesis, la barra de pasos (`barra-herramientas-diseno-abierto.tsx`, pestañas 00 Ficha … 09 Difusión) solo enseña tarjetas de herramientas (Blender, Kdenlive…) con un enlace a la Librería. Maggasukha quiere ver en cada paso los ARCHIVOS del proyecto.\n1) Nuevo `archivos-paso-proyecto.tsx`: arriba, un selector de proyecto con los proyectos de la capa (las carpetas «#NN · …» de cada categoría, leídas de `/api/library/produccion?accion=carpeta&ruta=<categoría>`), ordenados por su `modificado` más reciente y con el más reciente elegido por defecto (recuerda la elección en localStorage, con try/catch).\n2) Para el paso activo, busca dentro del proyecto la carpeta cuyo nombre empieza por el número del paso (\"00\"…\"09\"; si hay varias, todas, p. ej. «03 Plan de escenas» y «03 Storyboard») y lista su contenido: subcarpetas navegables DENTRO del panel (con migas para volver) y archivos que se abren con `VisorArchivoCapa` (de BIB1213-G), sin enlaces externos. Ordena con lo más reciente primero y marca «nuevo» lo de los últimos 3 días. Incluye también la carpeta virtual «Notas de MetaGenesis» si el proyecto la tiene.\n3) En la barra, debajo de las pestañas: primero «Archivos del paso» (este componente) y después las herramientas como fila secundaria «Herramientas del paso».\n4) Estados claros: cargando, carpeta vacía («Este paso aún no tiene archivos») y 401/403 («Inicia sesión como dueño de la capa»).\nTests: con fetch simulado, el paso 07 del proyecto más reciente lista sus subcarpetas; entrar en una subcarpeta y volver con las migas; abrir un archivo monta el visor; el 03 junta las dos carpetas «03 …».\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost (todo relativo a /api/…); accesible (dianas de 44 px, teclado, aria); estilo del OS (cristal, noche). Deja en verde `npx tsc --noEmit` y `npx vitest run src/components/library src/components/metagenesis src/components/mando src/lib/library`. No toques archivos fuera de la lista."
+ },
+ {
+  "id": "RIM-diaria-arreglar-el-lector-637b19-v2",
+  "ola": "Imaginación · reimaginar 2026-12-12",
+  "titulo": "Reimaginar · Arreglar el lector",
+  "tipo": "analisis",
+  "modo": "reimaginar",
+  "area": "imaginacion",
+  "archivos": [
+   "scripts/puente/suenos.py"
+  ],
+  "depende": [],
+  "propuesta": {
+   "id": "diaria:arreglar el lector",
+   "fuente": "diaria",
+   "titulo": "Arreglar el lector",
+   "cuerpo": "corregir el error de lectura en `scripts/puente/suenos.py:10`, impacto 3 esfuerzo 1",
+   "archivos": [
+    "scripts/puente/suenos.py"
+   ]
+  },
+  "notas": "No llegó a integrarse sola: utilidad 0 < umbral 0,75. Motivo de la regla: ya no aplica: la cita no sigue en el código. La cita «scripts/puente/suenos.py:10» ya no está en el código: búscala de nuevo o quítala. Hazla accionable por el enjambre: ≤ 3 archivos que existan hoy, ≤ 120 líneas por archivo, verbo de acción y cita vigente; conserva la intención y las referencias útiles.",
+  "referencias": [],
+  "por": "automatica",
+  "salida": "starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json",
+  "version_de": "diaria:arreglar el lector",
+  "version": 2,
+  "prompt": "IMAGINACIÓN · reimaginar, NO escritura: no edites ningún archivo del repositorio ni hagas commits.\n\nReimagina esta propuesta con estas notas y referencias; devuelve una versión nueva en formato libre.\n\nPropuesta v1 (tipo codigo, ámbito metagenesis): «Arreglar el lector»\ncorregir el error de lectura en `scripts/puente/suenos.py:10`, impacto 3 esfuerzo 1\n\nNotas para mejorarla:\nNo llegó a integrarse sola: utilidad 0 < umbral 0,75. Motivo de la regla: ya no aplica: la cita no sigue en el código. La cita «scripts/puente/suenos.py:10» ya no está en el código: búscala de nuevo o quítala. Hazla accionable por el enjambre: ≤ 3 archivos que existan hoy, ≤ 120 líneas por archivo, verbo de acción y cita vigente; conserva la intención y las referencias útiles.\n\nArchivos citados: scripts/puente/suenos.py\n\nDevuelve SOLO JSON: una lista con UNA propuesta {titulo (≤ 200), cuerpo (Markdown libre ≤ 8000), tipo (codigo·diseno·contenido·investigacion·otro), referencias [{titulo, url}] solo https y ≤ 20, archivos [rutas relativas que existan hoy], accion?, impacto? (1-5), esfuerzo? (1-5), importancia?, version_de: \"diaria:arreglar el lector\"}. Se guarda en starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json."
  }
 ]
