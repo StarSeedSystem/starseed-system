@@ -8841,3 +8841,118 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `BIB1213-F` — la revisión lo rechazó: continúa como BIB1213-Fb desde la rama nube-ola/49181317385/ola/BIB1213-F (revisión 14-12)
 - `MGX1213-H` — la revisión lo rechazó: continúa como MGX1213-Hb desde la rama nube-ola/49181344515/ola/MGX1213-H (revisión 14-12)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-14 13:42 · auto-1214-072827
+
+**Lo que se pidió.** Memoria del proyecto
+
+**Resultado.** 1 de 97 integradas. 96 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 92 tareas se fueron por lo mismo — otra cosa (SA121471, SA121472, SA121473, SA121474, SA121475, SA121476). Es 95 % de la ola.
+- 3 tareas se fueron por lo mismo — la revisión lo rechazó (REAPLICAR-20261202-181000-d2, REAPLICAR-20261202-181000-d1-d2, REAPLICAR-20261202-181000-d1-d3). Es 3 % de la ola.
+- freellmapi/auto no integró ninguna de sus 66 tareas.
+- nim/minimaxai/minimax-m3.1-flash no integró ninguna de sus 10 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 4 tareas.
+- claude/sonnet no integró ninguna de sus 4 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 4 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 3 tareas.
+- explabs/gpt-6-luna no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `SA121471` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/memoria--arquitectura-deuda.md
+- `SA121472` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/memoria--ux-accesibilidad-diseno.md
+- `SA121473` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/memoria--rendimiento-consumo.md
+- `SA121474` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/memoria--seguridad-privacidad.md
+- `SA121475` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/memoria--pruebas-fiabilidad.md
+- `SA121476` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/memoria--coherencia-triada.md
+- `SA121477` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/memoria--funcional-caracteristicas.md
+- `SA121478` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/mando--arquitectura-deuda.md
+- `SA121479` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/mando--ux-accesibilidad-diseno.md
+- `SA121480` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/mando--rendimiento-consumo.md
+- `SA121481` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/mando--seguridad-privacidad.md
+- `SA121482` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/mando--pruebas-fiabilidad.md
+- `SA121483` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/mando--coherencia-triada.md
+- `SA121484` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/mando--funcional-caracteristicas.md
+- `SA121485` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/dashboards--arquitectura-deuda.md
+- `SA121486` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/dashboards--ux-accesibilidad-diseno.md
+- `SA121487` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/dashboards--rendimiento-consumo.md
+- `SA121488` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/dashboards--seguridad-privacidad.md
+- `SA121489` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/dashboards--pruebas-fiabilidad.md
+- `SA121490` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/dashboards--coherencia-triada.md
+- `SA121491` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/dashboards--funcional-caracteristicas.md
+- `SA121492` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/gobernanza--arquitectura-deuda.md
+- `SA121493` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/gobernanza--ux-accesibilidad-diseno.md
+- `SA121494` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/gobernanza--rendimiento-consumo.md
+- `SA121495` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/gobernanza--seguridad-privacidad.md
+- `SA121496` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/gobernanza--pruebas-fiabilidad.md
+- `SA121497` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/gobernanza--coherencia-triada.md
+- `SA121498` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/gobernanza--funcional-caracteristicas.md
+- `SA121499` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/multiverso--arquitectura-deuda.md
+- `SIN12141` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-14-contactos.json
+- `SIN12142` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-14-noticias.json
+- `SIN12143` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-14-referencias.json
+- `SIN12144` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-14-actividad.json
+- `SIN12145` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-14-ideas.json
+- `SIN12146` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-14-guiones.json
+- `SIN12147` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-14-youtube.json
+- `IRD12141` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-14-1.json
+- `IRD12142` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-14-2.json
+- `IRD12143` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-14-3.json
+- `MGX1213-Hb` — pruebas en rojo: vitest falla (rama conservada)
+- `ENC1205REF` — otra cosa: intento 1
+- `SA121458` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/conexiones--ux-accesibilidad-diseno.md
+- `SA121459` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/conexiones--rendimiento-consumo.md
+- `SA121460` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/conexiones--seguridad-privacidad.md
+- `SA121461` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/conexiones--pruebas-fiabilidad.md
+- `SA121462` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/conexiones--coherencia-triada.md
+- `SA121463` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/conexiones--funcional-caracteristicas.md
+- `SA121451` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/biblioteca--ux-accesibilidad-diseno.md
+- `SA121452` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/biblioteca--rendimiento-consumo.md
+- `SA121453` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/biblioteca--seguridad-privacidad.md
+- `SA121454` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/biblioteca--pruebas-fiabilidad.md
+- `SA121455` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/biblioteca--coherencia-triada.md
+- `SA121456` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/biblioteca--funcional-caracteristicas.md
+- `SA121457` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/conexiones--arquitectura-deuda.md
+- `SA121450` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/biblioteca--arquitectura-deuda.md
+- `SA121442` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/social--funcional-caracteristicas.md
+- `SA121443` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/creacion--arquitectura-deuda.md
+- `SA121444` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/creacion--ux-accesibilidad-diseno.md
+- `SA121445` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/creacion--rendimiento-consumo.md
+- `SA121446` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/creacion--seguridad-privacidad.md
+- `SA121447` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/creacion--pruebas-fiabilidad.md
+- `SA121448` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/creacion--coherencia-triada.md
+- `SA121449` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/creacion--funcional-caracteristicas.md
+- `SA121440` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/social--pruebas-fiabilidad.md
+- `SA121441` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/social--coherencia-triada.md
+- `SA121430` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/astraura--ux-accesibilidad-diseno.md
+- `SA121431` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/astraura--rendimiento-consumo.md
+- `SA121432` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/astraura--seguridad-privacidad.md
+- `SA121433` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/astraura--pruebas-fiabilidad.md
+- `SA121434` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/astraura--coherencia-triada.md
+- `SA121435` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/astraura--funcional-caracteristicas.md
+- `SA121436` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/social--arquitectura-deuda.md
+- `SA121437` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/social--ux-accesibilidad-diseno.md
+- `SA121438` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/social--rendimiento-consumo.md
+- `SA121439` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/social--seguridad-privacidad.md
+- `REAPLICAR-20261202-181000-d2` — la revisión lo rechazó: no toco NINGUNO de los 3 archivos que declaraba (rama ola/REAPLICAR-20261202-181000-d2 conservada)
+- `SA121423` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/laboratorio--ux-accesibilidad-diseno.md
+- `SA121424` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/laboratorio--rendimiento-consumo.md
+- `SA121425` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/laboratorio--seguridad-privacidad.md
+- `SA121426` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/laboratorio--pruebas-fiabilidad.md
+- `SA121427` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/laboratorio--coherencia-triada.md
+- `SA121428` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/laboratorio--funcional-caracteristicas.md
+- `SA121429` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/astraura--arquitectura-deuda.md
+- `SA121420` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/avatares--coherencia-triada.md
+- `SA121421` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/avatares--funcional-caracteristicas.md
+- `SA121422` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/laboratorio--arquitectura-deuda.md
+- `BIB1213-Fc` — otra cosa: intento 1
+- `REAPLICAR-20261202-181000-d1-d2` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261202-181000-d1-d2 conservada)
+- `SA121416` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/avatares--ux-accesibilidad-diseno.md
+- `SA121417` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/avatares--rendimiento-consumo.md
+- `SA121418` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/avatares--seguridad-privacidad.md
+- `SA121419` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/avatares--pruebas-fiabilidad.md
+- `SA121415` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-14/avatares--arquitectura-deuda.md
+- `REAPLICAR-20261202-181000-d1-d3` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261202-181000-d1-d3 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `MGP1214-EAF768` — otra cosa: NO APLICA: la puerta de publicación volvió a verde (publicado b4545480bb5b)
