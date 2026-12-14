@@ -1542,6 +1542,7 @@ export function EntityLibraryArea() {
     return base;
   }, [destinations, produccionDisponible]);
 
+<<<<<<< HEAD
   // Selecciona por defecto UNA sola vez: al terminar de cargar la disponibilidad de la capa.
   // NO se fuerza la selección cada vez que cambia selectedKey: después manda la elección del usuario.
   useEffect(() => {
@@ -1563,6 +1564,17 @@ export function EntityLibraryArea() {
       setSelectedKey("capa-produccion-starseed");
     }
   }, [produccionDisponible, produccionCargando]);
+=======
+  useEffect(() => {
+    if (!selectedKey && todosLosDestinos.length > 0) {
+      setSelectedKey(
+        todosLosDestinos[0].ref.kind === "user" && todosLosDestinos[0].ref.id === "capa-produccion-starseed"
+          ? "capa-produccion-starseed"
+          : `${todosLosDestinos[0].ref.kind}:${todosLosDestinos[0].ref.id}`,
+      );
+    }
+  }, [todosLosDestinos, selectedKey]);
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
 
   const selected = useMemo(
     () => {
@@ -1583,7 +1595,11 @@ export function EntityLibraryArea() {
   // (Ola 1025T · ACC1025B) Sin sesión: la puerta, con una vista neutra de la Biblioteca difuminada detrás.
   // EXCEPCIÓN: la capa de producción en modo local (200 sin sesión) se ve sin puerta.
   // Mientras se comprueba la disponibilidad de la capa, no mostramos la puerta.
+<<<<<<< HEAD
   if (authChecked && !hasSession && !esCapaProduccion && !produccionCargando && !produccionDisponible) {
+=======
+  if (authChecked && !hasSession && !esCapaProduccion && !produccionCargando) {
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
     return <PuertaSesion vista="biblioteca" nombrePagina="Tu Biblioteca" />;
   }
 

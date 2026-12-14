@@ -46,8 +46,11 @@ vi.mock("@/components/auth/puerta-sesion", () => ({
 const renderWithAppearance = (ui: React.ReactElement) =>
   render(<AppearanceProvider>{ui}</AppearanceProvider>);
 
+<<<<<<< HEAD
 const CAPA_LABEL = "Producción StarSeed · capa privada";
 
+=======
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
 beforeEach(() => {
   if (typeof window !== "undefined") {
     window.matchMedia = window.matchMedia || function () {
@@ -72,12 +75,17 @@ afterEach(() => {
 });
 
 describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
+<<<<<<< HEAD
   it("muestra la capa de producción PRIMERA cuando fetch devuelve 200", async () => {
+=======
+  it("muestra 'Produccion StarSeed - capa privada' PRIMERA cuando fetch devuelve 200", async () => {
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
     vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
+<<<<<<< HEAD
       expect(screen.getByText(CAPA_LABEL)).toBeInTheDocument();
     }, { timeout: 10000 });
 
@@ -89,11 +97,25 @@ describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
   });
 
   it("NO muestra la capa y muestra PuertaSesion cuando fetch devuelve 401 (sin sesión)", async () => {
+=======
+      expect(screen.getByText("Produccion StarSeed - capa privada")).toBeInTheDocument();
+    }, { timeout: 10000 });
+
+    const buttons = screen.getAllByRole("button", { name: /biblioteca de/i });
+    expect(buttons.length).toBeGreaterThan(0);
+
+    const firstButton = screen.getByText("Produccion StarSeed - capa privada").closest("button");
+    expect(firstButton).toBeInTheDocument();
+  });
+
+  it("NO muestra la capa cuando fetch devuelve 401", async () => {
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
     vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status: 401 } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
+<<<<<<< HEAD
       expect(screen.queryByText(CAPA_LABEL)).not.toBeInTheDocument();
     }, { timeout: 10000 });
 
@@ -101,15 +123,31 @@ describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
   });
 
   it("NO muestra la capa y muestra PuertaSesion cuando fetch devuelve 403 (sin sesión)", async () => {
+=======
+      expect(screen.queryByText("Produccion StarSeed - capa privada")).not.toBeInTheDocument();
+    }, { timeout: 10000 });
+
+    expect(screen.getByText("Mi biblioteca")).toBeInTheDocument();
+  });
+
+  it("NO muestra la capa cuando fetch devuelve 403", async () => {
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
     vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status: 403 } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
+<<<<<<< HEAD
       expect(screen.queryByText(CAPA_LABEL)).not.toBeInTheDocument();
     }, { timeout: 10000 });
 
     expect(screen.getByTestId("puerta-sesion")).toBeInTheDocument();
+=======
+      expect(screen.queryByText("Produccion StarSeed - capa privada")).not.toBeInTheDocument();
+    }, { timeout: 10000 });
+
+    expect(screen.getByText("Mi biblioteca")).toBeInTheDocument();
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
   });
 
   it("selecciona la capa por defecto cuando esta disponible", async () => {
@@ -118,6 +156,7 @@ describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
+<<<<<<< HEAD
       expect(screen.getByText(CAPA_LABEL)).toBeInTheDocument();
     }, { timeout: 10000 });
 
@@ -127,6 +166,13 @@ describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
       expect(button).toHaveClass("bg-primary/15");
       expect(button).toHaveClass("text-primary");
     }, { timeout: 10000 });
+=======
+      expect(screen.getByText("Produccion StarSeed - capa privada")).toBeInTheDocument();
+    }, { timeout: 10000 });
+
+    const button = screen.getByText("Produccion StarSeed - capa privada").closest("button");
+    expect(button).toHaveAttribute("data-active", "true");
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
   });
 });
 
@@ -137,7 +183,11 @@ describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
     renderWithAppearance(<EntityLibraryArea />);
 
     await waitFor(() => {
+<<<<<<< HEAD
       expect(screen.getByText(CAPA_LABEL)).toBeInTheDocument();
+=======
+      expect(screen.getByText("Produccion StarSeed - capa privada")).toBeInTheDocument();
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
     }, { timeout: 10000 });
 
     expect(screen.queryByText("Inicia sesion para ver tu Biblioteca")).not.toBeInTheDocument();
@@ -153,6 +203,7 @@ describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
       expect(screen.getByTestId("puerta-sesion")).toBeInTheDocument();
     }, { timeout: 10000 });
   });
+<<<<<<< HEAD
 
   it("pulsar otra biblioteca la deja seleccionada (no vuelve a la capa)", async () => {
     vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
@@ -182,3 +233,6 @@ describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
     expect(capaButton).not.toHaveClass("border-primary/50");
   });
 });
+=======
+});
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
