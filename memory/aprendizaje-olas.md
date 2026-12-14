@@ -8980,3 +8980,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RIM-agentes-referencias-diseno-agentes-re-fdac6e-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-agentes-referencias-diseno-agentes-referencias-diseno-fdac6e-v1.json
 - `ENT-agentes-reimaginada-agentes-referenci-4e0544-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-reimaginada-agentes-referencias-diseno-agente-4e0544-v2.json
 - `ENT-agentes-reimaginada-agentes-referenci-243835-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-reimaginada-agentes-referencias-diseno-agente-243835-v2.json
+
+## 2026-12-14 17:46 · auto-1214-143913
+
+**Lo que se pidió.** tsc sigue con N errores; rama … conservada
+
+**Resultado.** 4 de 9 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — otra cosa (VGR-121415-4d000b, DR1214-2, BIB1213-Fc, RIM-diaria-arreglar-el-lector-637b19-v2). Es 44 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-121415-4d000b` — otra cosa: reabierto por director-flujo (fantasma de latido)
+- `DR1214-2` — otra cosa: reabierto por director-flujo (fantasma de latido)
+- `DIR1214C` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/DIR1214C conservada
+- `BIB1213-Fc` — otra cosa: terminada por Sonnet (excepción autorizada 14-12)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
