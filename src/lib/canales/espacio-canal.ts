@@ -38,7 +38,11 @@ export const CANALES_ESPACIO: IdCanalEspacio[] = ["principal", "general", "audio
 export const REPO_GITHUB = "https://github.com/StarSeedSystem/starseed-system";
 export const RAMA_GITHUB = "main";
 export const CAPA_PRODUCCION = "produccion-starseed";
+<<<<<<< HEAD
 export const ENLACE_BIBLIOTECA_CAPA = `/library?area=biblioteca&capa=produccion-starseed`;
+=======
+export const ENLACE_BIBLIOTECA_CAPA = `/library?area=biblioteca&capa=${CAPA_PRODUCCION}`;
+>>>>>>> e15b44bc1a (salvavidas · BIB1213-F: trabajo del agente antes de las puertas (tsc / vitest))
 
 export const RAICES_POR_CANAL: Record<IdCanalEspacio, RaizCanal[]> = {
     principal: [
