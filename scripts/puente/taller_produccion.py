@@ -38,6 +38,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import time
 import urllib.parse
 from pathlib import Path
@@ -585,19 +586,36 @@ def _fuente_contactos(tam=15):
     return ImageFont.load_default()
 
 
-def _fuente_contactos(tam=15):
-    from PIL import ImageFont
-    for ruta in (
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ):
-        if os.path.exists(ruta):
-            try:
-                return ImageFont.truetype(ruta, tam)
-            except Exception:
-                continue
-    return ImageFont.load_default()
+def _crear_hoja_contactos(miniaturas, salida):
+    """Crea la hoja de contactos oscura de los fotogramas clave; devuelve si pudo guardarla."""
+    if not miniaturas:
+        return False
+    try:
+        from PIL import Image, ImageDraw
+
+        fuente = _fuente_contactos(16)
+        columnas, ancho, alto = 3, 480, 270
+        alto_celda = alto + 58
+        filas = max(1, (len(miniaturas) + columnas - 1) // columnas)
+        hoja = Image.new("RGB", (columnas * ancho, filas * alto_celda), (10, 15, 29))
+        dibujo = ImageDraw.Draw(hoja)
+        for indice, miniatura in enumerate(miniaturas[:MAX_ESCENAS]):
+            escena, titulo, ruta_imagen = miniatura
+            fila, columna = divmod(indice, columnas)
+            x0, y0 = columna * ancho, fila * alto_celda
+            if ruta_imagen and os.path.exists(ruta_imagen):
+                with Image.open(ruta_imagen) as imagen:
+                    copia = imagen.convert("RGB")
+                    copia.thumbnail((ancho, alto))
+                    hoja.paste(copia, (x0 + (ancho - copia.width) // 2, y0 + (alto - copia.height) // 2))
+            etiqueta = "%s · %s" % (escena, titulo or "Sin título")
+            for linea, texto in enumerate(textwrap.wrap(etiqueta, width=34)[:2]):
+                dibujo.text((x0 + 12, y0 + alto + 10 + linea * 20), texto, fill=(248, 250, 252), font=fuente)
+        os.makedirs(os.path.dirname(os.path.abspath(salida)), exist_ok=True)
+        hoja.save(salida)
+        return os.path.exists(salida)
+    except Exception:
+        return False
 
 
 def _producir_bocetos_local(man, out):
@@ -724,10 +742,13 @@ def producir_bocetos(man, out, medio="mac"):
                        check=False, timeout=600)
     os.remove(lista)
     D.escribir(os.path.join(out, "bocetos.json"), hechos)
+    hoja_contactos = _crear_hoja_contactos(miniaturas, os.path.join(out, "hoja_de_contactos.png"))
     ok = [h for h in hechos if h.get("mp4")]
-    resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
+    resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena "
                "y .blend con su especificación" % (len(ok), len(man.get("escenas") or []), (ok[0].get("blender") if ok else ""),
                                                    " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else ""))
+    if hoja_contactos:
+        resumen += " Hoja de contactos: `hoja_de_contactos.png`."
     indice = ("# Bocetos animados en Blender\n\n%s\n\n| Escena | Título | Formato | Fotogramas | Motor | Segundos de render |\n"
               "|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
               "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
