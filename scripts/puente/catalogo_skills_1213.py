@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -255,29 +256,42 @@ def _generar_orden_traer(
     host: str = "starseed-maggabox",
     ide: str = "claude"
 ) -> str:
-    """Genera el comando para traer una skill: rsync + enlace (sin pisar)."""
+    """Genera el comando para traer una skill: rsync + enlace (sin pisar).
+    Estructura: mkdir -p -> rsync -> test -f SKILL.md -> if [ -e enlace ]; then aviso; else ln -s; fi"""
     repo_norm = normalizar_repo(repo)
-    destino_base = f"~/.starseed/skills-bajo-demanda/{repo_norm}/{nombre}"
+    nombre_q = shlex.quote(nombre)
+    ruta_q = shlex.quote(ruta)
+
+    # Rutas base SIN shlex.quote para que $HOME se expanda
+    base_skills = f"$HOME/.starseed/skills-bajo-demanda/{repo_norm}"
+    destino_base = f"{base_skills}/{nombre_q}"
+
     ide_destinos = {
-        "claude": "~/.claude/skills",
-        "agents": "~/.agents/skills",
-        "codex": "~/.codex/skills",
-        "hermes": "~/.hermes/skills",
+        "claude": "$HOME/.claude/skills",
+        "agents": "$HOME/.agents/skills",
+        "codex": "$HOME/.codex/skills",
+        "hermes": "$HOME/.hermes/skills",
     }
-    destino_ide = ide_destinos.get(ide, "~/.claude/skills")
-    enlace_destino = f"{destino_ide}/{nombre}"
+    destino_ide = ide_destinos.get(ide, "$HOME/.claude/skills")
+    enlace_destino = f"{destino_ide}/{nombre_q}"
 
     if host and host != "localhost":
-        # Desde fuera de la Maggabox: rsync con host
-        rsync_cmd = f"rsync -a {host}:'{ruta}/' {destino_base}/"
+        rsync_src = f"{host}:{ruta_q}/"
     else:
-        # En la propia Maggabox: copia local
-        rsync_cmd = f"rsync -a '{ruta}/' {destino_base}/"
+        rsync_src = f"{ruta_q}/"
 
-    # Enlace sin pisar: test -e ... || ln -s ...
-    ln_cmd = f"test -e '{enlace_destino}' || ln -s '{destino_base}' '{enlace_destino}'"
+    # No usar shlex.quote en rutas con $HOME: queremos que la shell lo expanda
+    mkdir_destino = f"mkdir -p {base_skills}"
+    mkdir_ide = f"mkdir -p {destino_ide}"
+    rsync_cmd = f"rsync -a {rsync_src} {destino_base}/"
+    test_skill = f"test -f {destino_base}/SKILL.md"
+    ln_block = (
+        f"if [ -e {enlace_destino} ]; then "
+        f"echo \"ya existe, no se pisa: {nombre_q}\"; "
+        f"else ln -s {destino_base} {enlace_destino}; fi"
+    )
 
-    return f"{rsync_cmd} && {ln_cmd}"
+    return f"{mkdir_destino} && {mkdir_ide} && {rsync_cmd} && {test_skill} && {ln_block}"
 
 
 def buscar_capacidad(
