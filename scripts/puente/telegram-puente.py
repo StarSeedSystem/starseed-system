@@ -42,7 +42,7 @@ Tests: los casos que se pueden probar sin red van en funciones puras
 (parsear una orden, decidir si un aviso es repetido, formatear un mensaje) y
 están cubiertos por test_telegram_puente.py. Los tests NO tocan Telegram.
 """
-import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 # ── no dependencias nuevas: solo biblioteca estándar ───────────────────────
 
@@ -317,8 +317,24 @@ VIGILANCIA_REPITE_S = 6 * 3600
 CANAL_REPITE_S = 55 * 60
 
 
+#: (2026-12-14, SUP1214C) En la clave, una hora o una duración no hacen otro aviso: «… sin claves de este
+#: proveedor, hasta 01:07» y «… hasta 01:08» (TokenRouter: 280 líneas, 280 textos distintos, el 14-12 de
+#: 01:07 a 06:54) y «ATASCO: … 57 min sin avanzar» / «… 71 min …» (83 líneas, 73 textos) pasaban como
+#: avisos nuevos y llenaron el chat (382 mensajes en 12 h). Las cantidades (los GB del disco) sí cuentan:
+#: que el disco baje es otro aviso.
+_HORA_EN_TEXTO = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\b")
+_DURACION_EN_TEXTO = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:min|minutos?|s|seg|segundos?|h|horas?)\b")
+
+
+def _texto_de_clave(texto):
+    """PURA: el texto de un aviso sin sus horas ni duraciones (para comparar avisos, no para enseñarlo)."""
+    t = _HORA_EN_TEXTO.sub("HH:MM", str(texto or ""))
+    return _DURACION_EN_TEXTO.sub("N t", t)
+
+
 def _clave_vigilancia(c):
-    return "|".join(str(c.get(k) or "") for k in ("tipo", "quien", "tarea", "texto"))
+    return "|".join(_texto_de_clave(c.get(k)) if k == "texto" else str(c.get(k) or "")
+                    for k in ("tipo", "quien", "tarea", "texto"))
 
 
 def vigilancia_reciente(c, enviados, ahora, ventana=VIGILANCIA_REPITE_S):
