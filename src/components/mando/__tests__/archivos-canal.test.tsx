@@ -83,11 +83,11 @@ describe("ArchivosCanal", () => {
 
     it("en la capa de producción ofrece abrir en la Biblioteca", async () => {
         simular((url) => url.searchParams.get("ver") === "lista"
-            ? Response.json({ ok: true, ver: "lista", ruta: "produccion-starseed", truncado: false, medios: [{ id: "biblioteca", nombre: "Biblioteca de StarSeed", enlace: "/library?tab=personal&capa=produccion-starseed" }], entradas: [] })
+            ? Response.json({ ok: true, ver: "lista", ruta: "produccion-starseed", truncado: false, medios: [{ id: "biblioteca", nombre: "Biblioteca de StarSeed", enlace: "/library?area=biblioteca&capa=produccion-starseed" }], entradas: [] })
             : undefined);
         render(<ArchivosCanal canal="audiovisual" onPedirCambio={() => {}} />);
         fireEvent.click(screen.getByRole("button", { name: /Carpetas y archivos del canal/ }));
-        expect(await screen.findByRole("link", { name: "Abrir en la Biblioteca" })).toHaveAttribute("href", "/library?tab=personal&capa=produccion-starseed");
+        expect(await screen.findByRole("link", { name: "Abrir en la Biblioteca" })).toHaveAttribute("href", "/library?area=biblioteca&capa=produccion-starseed");
     });
 
     it("cada canal ofrece sus carpetas como pestañas", () => {

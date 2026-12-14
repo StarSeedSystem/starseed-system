@@ -46,6 +46,8 @@ vi.mock("@/components/auth/puerta-sesion", () => ({
 const renderWithAppearance = (ui: React.ReactElement) =>
   render(<AppearanceProvider>{ui}</AppearanceProvider>);
 
+const CAPA_LABEL = "Producción StarSeed · capa privada";
+
 beforeEach(() => {
   if (typeof window !== "undefined") {
     window.matchMedia = window.matchMedia || function () {
@@ -61,6 +63,7 @@ beforeEach(() => {
       };
     };
   }
+  vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
 });
 
 afterEach(() => {
@@ -68,11 +71,9 @@ afterEach(() => {
   cleanup();
 });
 
-const CAPA_LABEL = "Producción StarSeed · capa privada";
-
 describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
   it("muestra la capa de producción PRIMERA cuando fetch devuelve 200", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
@@ -80,15 +81,15 @@ describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
       expect(screen.getByText(CAPA_LABEL)).toBeInTheDocument();
     }, { timeout: 10000 });
 
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.length).toBeGreaterThan(0);
+    const label = screen.getByText(/biblioteca de/i);
+    expect(label).toBeInTheDocument();
 
     const firstButton = screen.getByText(CAPA_LABEL).closest("button");
     expect(firstButton).toBeInTheDocument();
   });
 
   it("NO muestra la capa y muestra PuertaSesion cuando fetch devuelve 401 (sin sesión)", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 401 } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status: 401 } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
@@ -100,7 +101,7 @@ describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
   });
 
   it("NO muestra la capa y muestra PuertaSesion cuando fetch devuelve 403 (sin sesión)", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 403 } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status: 403 } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
@@ -112,7 +113,7 @@ describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
   });
 
   it("selecciona la capa por defecto cuando esta disponible", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
@@ -131,7 +132,7 @@ describe("EntityLibraryArea - Capa Produccion StarSeed", () => {
 
 describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
   it("muestra la capa sin PuertaSesion cuando fetch 200 y no hay sesion", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
@@ -144,7 +145,7 @@ describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
   });
 
   it("otras bibliotecas siguen pidiendo sesion cuando capa no disponible", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 401 } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status: 401 } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
@@ -154,7 +155,7 @@ describe("EntityLibraryArea - Modo local (200 sin sesion)", () => {
   });
 
   it("pulsar otra biblioteca la deja seleccionada (no vuelve a la capa)", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({ ok: true } as Response);
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true } as Response);
 
     renderWithAppearance(<EntityLibraryArea />);
 
