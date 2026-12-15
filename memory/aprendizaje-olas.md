@@ -9245,3 +9245,16 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `MGP1215-7EBE94` — otra cosa: NO APLICA: la puerta de publicación volvió a verde (publicado a1c553e75913)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `A060476A1` — otra cosa: intento 1
+
+## 2026-12-15 10:57 · auto-1215-104417
+
+**Lo que se pidió.** Arreglar el lector
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (A060476A1, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `A060476A1` — otra cosa: reabierto por director-flujo (fantasma de latido)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
