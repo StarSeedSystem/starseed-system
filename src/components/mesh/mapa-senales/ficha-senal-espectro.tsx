@@ -12,6 +12,7 @@ import type { CapaRed, Compatibilidad, Medio, OrigenDato, SenalEspectro, TipoVin
 import type { EstadoDato } from "@/lib/senales/tipos-vivo";
 import { cn } from "@/lib/utils";
 import { PildoraDato } from "./secciones-ficha";
+import { bandaDeFrecuencia, canalDeFrecuencia, canalesEnRango, type Banda } from "@/lib/estaciones/difusion-canales";
 
 /** Texto único para todo valor que no se midió ni se declaró. */
 export const SIN_DATO = "sin dato";
@@ -89,6 +90,39 @@ function OpcionCompatible({ opcion, onAccion }: { opcion: Compatibilidad; onAcci
   );
 }
 
+function canalesCercanosBroadcast(frecuenciaKhz: number | null): { banda: Banda; canales: { centroKhz: number; etiqueta: string; canal: number }[] } | null {
+  if (frecuenciaKhz === null || !Number.isFinite(frecuenciaKhz) || frecuenciaKhz <= 0) return null;
+  const banda = bandaDeFrecuencia(frecuenciaKhz);
+  if (!banda) return null;
+  const rangoKhz = 2000;
+  const desdeKhz = Math.max(frecuenciaKhz - rangoKhz, 0);
+  const hastaKhz = frecuenciaKhz + rangoKhz;
+  const centros = canalesEnRango(banda, desdeKhz, hastaKhz, 10);
+  const canales = centros.map((centro) => {
+    const info = canalDeFrecuencia(banda, centro);
+    return info ? { centroKhz: info.centroKhz, etiqueta: info.etiqueta, canal: info.canal } : null;
+  }).filter((c): c is { centroKhz: number; etiqueta: string; canal: number } => c !== null);
+  return { banda, canales };
+}
+
+function CanalesBroadcastCercanos({ senal }: { senal: SenalEspectro }) {
+  const cercanos = senal.frecuenciaKhz ? canalesCercanosBroadcast(senal.frecuenciaKhz) : null;
+  if (!cercanos || cercanos.canales.length === 0) return null;
+  return (
+    <div className="mt-2 border-t border-white/[0.06] pt-2">
+      <p className="text-[11px] font-semibold text-white/80">Canales de radiodifusión cercanos ({cercanos.banda.toUpperCase()})</p>
+      <ul className="mt-1 space-y-1 max-h-32 overflow-auto">
+        {cercanos.canales.map((c) => (
+          <li key={c.centroKhz} className="rounded-lg border border-white/8 bg-white/[0.02] px-2 py-1.5 text-[10px] flex items-center justify-between gap-2">
+            <span className="font-medium text-white/90">{c.etiqueta}</span>
+            <span className="text-white/50">canal {c.canal}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function FichaSenalEspectro({ senal, onAccion }: { senal: SenalEspectro; onAccion: (opcion: Compatibilidad) => void }) {
   return (
     <div className="rounded-2xl border border-white/12 bg-black/45 p-3" data-testid="ficha-senal-espectro">
@@ -110,6 +144,7 @@ export function FichaSenalEspectro({ senal, onAccion }: { senal: SenalEspectro; 
         <Fila etiqueta="Quién la ve" valor={senal.fuente} />
         <Fila etiqueta="Vínculo" valor={senal.vinculo ? `${ETIQUETA_VINCULO[senal.vinculo.tipo]} ${senal.vinculo.id}` : SIN_DATO} hueco={!senal.vinculo} />
       </div>
+      <CanalesBroadcastCercanos senal={senal} />
       <p className="mt-2 text-[11px] font-semibold text-white/80">Compatibilidad</p>
       <ul className="mt-1 space-y-1">
         {senal.compatibles.map((c) => <OpcionCompatible key={c.con} opcion={c} onAccion={onAccion} />)}
