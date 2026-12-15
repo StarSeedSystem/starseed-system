@@ -7,6 +7,8 @@
  * GET  `?id=<vinculo>` → `{ vista }` con el estado de seguimiento y todo lo
  *        que el panel pinta; la dirección del destino se resuelve SOLO para
  *        mostrarla en la confirmación (R5: nunca se guarda).
+ * GET  `?resumen=1` → `{ ok, resumen, embudo }` con conteos por estado y embudo
+ *        calculado (sin datos personales, sin ids, sin nombres).
  * POST `{ accion, id, … }`
  *   · `leer`          Devuelve el estado actual del vínculo.
  *   · `anotar-nota`   Añade una nota activa al vínculo { texto, autor, proximoPaso, proximoPasoFecha }.
@@ -17,8 +19,9 @@
  */
 import { guardianMando } from "@/lib/mando/guardian";
 import {
-  leerVinculo, anadirNota, anadirRecuerdo, marcarVinculo,
+  leerVinculo, anadirNota, anadirRecuerdo, marcarVinculo, resumenSeguimiento,
 } from "@/lib/alcance/seguimiento-servidor";
+import { construirEmbudo } from "@/lib/alcance/embudo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,11 +37,26 @@ function idDe(v: unknown): string {
 export async function GET(peticion: Request): Promise<Response> {
   const veto = await guardianMando(peticion);
   if (veto) return veto;
-  const id = idDe(new URL(peticion.url).searchParams.get("id"));
+  const params = new URL(peticion.url).searchParams;
+  const quiereResumen = params.get("resumen") === "1";
+  if (quiereResumen) {
+    try {
+      const resumen = await resumenSeguimiento(
+        {
+          readdir: async (ruta: string) => (await import("node:fs/promises")).readdir(ruta),
+          readFile: async (ruta: string, encoding: "utf-8") => (await import("node:fs/promises")).readFile(ruta, encoding),
+        },
+        {}
+      );
+      return responder({ ok: true, resumen, embudo: construirEmbudo(resumen) });
+    } catch {
+      return responder({ error: "No se pudo generar el resumen de seguimiento." }, 500);
+    }
+  }
+  const id = idDe(params.get("id"));
   if (!id) return responder({ error: "Falta el id del vínculo de contacto." }, 400);
   try {
     const vista = await leerVinculo(id);
-    // En canales sin sesión no se distingue «no existe» (404, como el resto de /api/mando/*).
     if (!vista) return responder({ error: "No existe ese vínculo de contacto." }, 404);
     return responder({ vista });
   } catch {
