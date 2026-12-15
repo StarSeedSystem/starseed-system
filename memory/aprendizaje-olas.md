@@ -9186,3 +9186,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SEL1214C` — otra cosa: sin decisión en 0 h; rama ola/SEL1214C conservada
 - `RIA1214A` — otra cosa: reasignada a la nube 20261215
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-15 09:28 · auto-1215-083501
+
+**Lo que se pidió.** La traducción devolvió un número distinto de segmentos
+
+**Resultado.** 1 de 5 integradas. 4 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — otra cosa (RIM-diaria-arreglar-el-lector-637b19-v2, A3CB44393, PER1214Ab). Es 60 % de la ola.
+- freellmapi/auto no integró ninguna de sus 2 tareas.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `SEL1214Cb` — la revisión lo rechazó: rama ola/SEL1214Cb (d17fab5cd5) lista · revisión bloqueante
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `A3CB44393` — otra cosa: reasignada a la nube 20261215
+- `PER1214Ab` — otra cosa: reparación desde la nube: no pasa en GitHub (run 49569557316) falla «pruebas TS»:   2026-12-15T15:05:06.4114953Z  2026-12-15T15:05:06.412022
