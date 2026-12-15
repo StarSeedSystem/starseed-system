@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+    _navegacion,
     abrirMetaGenesis,
     alClicMetaGenesis,
     conAvisoVentana,
@@ -9,11 +10,11 @@ import {
     irOAbrirMetaGenesis,
 } from "../abrir-ventana";
 
-type G = { __TAURI__?: unknown };
+type G = { __TAURI__?: unknown; __TAURI_INTERNALS__?: unknown };
 const g = globalThis as unknown as G;
 
-beforeEach(() => { delete g.__TAURI__; });
-afterEach(() => { delete g.__TAURI__; vi.restoreAllMocks(); vi.useRealTimers(); });
+beforeEach(() => { delete g.__TAURI__; delete g.__TAURI_INTERNALS__; });
+afterEach(() => { delete g.__TAURI__; delete g.__TAURI_INTERNALS__; vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("esRutaMetaGenesis", () => {
     it("reconoce la consola y deja fuera los niveles personales", () => {
@@ -50,9 +51,11 @@ describe("abrirMetaGenesis · navegador", () => {
         expect(abrir.mock.calls[1][1]).toBe("_blank");
     });
 
-    it("si todo se bloquea, lo dice", async () => {
+    it("si el navegador bloquea ventana y pestaña, abre en la misma ventana (MetaGenesis siempre abre)", async () => {
         vi.spyOn(window, "open").mockReturnValue(null);
-        expect(await abrirMetaGenesis()).toBe("bloqueada");
+        const ir = vi.spyOn(_navegacion, "ir").mockImplementation(() => {});
+        expect(await abrirMetaGenesis("/metagenesis")).toBe("misma");
+        expect(String(ir.mock.calls[0][0])).toContain("/metagenesis");
     });
 
     it("cada apertura usa un nombre distinto", async () => {
@@ -82,21 +85,34 @@ describe("abrirMetaGenesis · app nativa", () => {
         expect(abrir).not.toHaveBeenCalled();
     });
 
-    it("si la app no puede crearla, cae al navegador", async () => {
+    it("si la app no puede crearla (app instalada sin el permiso), abre en la misma ventana y nunca usa window.open", async () => {
         tauri("tauri://error");
         const abrir = vi.spyOn(window, "open").mockReturnValue({} as Window);
-        expect(await abrirMetaGenesis()).toBe("ventana");
-        expect(abrir).toHaveBeenCalledTimes(1);
+        const ir = vi.spyOn(_navegacion, "ir").mockImplementation(() => {});
+        expect(await abrirMetaGenesis("/metagenesis?canal=a")).toBe("misma");
+        expect(abrir).not.toHaveBeenCalled();
+        expect(String(ir.mock.calls[0][0])).toContain("/metagenesis?canal=a");
     });
 
-    it("si no llega ningún evento, tras el tope cae al navegador", async () => {
+    it("si no llega ningún evento, tras el tope abre en la misma ventana", async () => {
         vi.useFakeTimers();
         tauri(null);
         const abrir = vi.spyOn(window, "open").mockReturnValue({} as Window);
+        const ir = vi.spyOn(_navegacion, "ir").mockImplementation(() => {});
         const p = abrirMetaGenesis();
         await vi.advanceTimersByTimeAsync(4100);
-        expect(await p).toBe("ventana");
-        expect(abrir).toHaveBeenCalledTimes(1);
+        expect(await p).toBe("misma");
+        expect(abrir).not.toHaveBeenCalled();
+        expect(ir).toHaveBeenCalledTimes(1);
+    });
+
+    it("app nativa sin la API de ventanas (solo __TAURI_INTERNALS__): misma ventana, sin window.open", async () => {
+        g.__TAURI_INTERNALS__ = {};
+        const abrir = vi.spyOn(window, "open").mockReturnValue({} as Window);
+        const ir = vi.spyOn(_navegacion, "ir").mockImplementation(() => {});
+        expect(await abrirMetaGenesis()).toBe("misma");
+        expect(abrir).not.toHaveBeenCalled();
+        expect(ir).toHaveBeenCalledTimes(1);
     });
 
     it("una ventana de la app con etiqueta metagenesis-* es ventana propia", () => {

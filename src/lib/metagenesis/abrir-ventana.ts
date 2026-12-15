@@ -6,16 +6,45 @@
  * todas las entradas (dock, acciones rápidas, catálogo de apps, Astraura, onboarding, avisos…):
  *   · App nativa (Tauri, escritorio): ventana nueva de la app (`WebviewWindow`, etiqueta
  *     `metagenesis-<marca>`; permiso en `native/src-tauri/capabilities/ventana-metagenesis.json`).
- *     Si no se puede crear (móvil, permiso, error), cae al navegador.
+ *     Si no se puede crear (móvil, permiso, error), se abre en la misma ventana de la app.
  *   · Navegador: `window.open(url, 'metagenesis-<marca>', 'popup=yes,width=…,height=…')` (las
  *     características fuerzan ventana en vez de pestaña). Se corta `opener` después de abrir en lugar
  *     de pedir `noopener` en las características, porque con `noopener` `window.open` devuelve siempre
  *     `null` y no se podría saber si el bloqueador la impidió. Si devuelve `null`, pestaña nueva.
- *   · Nunca navega la ventana actual.
+ *   · (DIR1214 noche) Si no se puede abrir ventana nueva, se abre en la MISMA ventana: MetaGenesis siempre abre.
+ *     Medido: la app instalada (0.5.1-prueba.86) carga la web publicada pero no trae el permiso nativo para crear
+ *     ventanas, y dentro de la app `window.open` no abre nada → «MetaGenesis no está abriendo desde la app».
+ *     Dentro de la app nativa nunca se usa `window.open`; la ventana propia llega con la compilación que trae
+ *     `ventana-metagenesis.json`.
  * Solo es para entradas que vienen de FUERA de MetaGenesis; dentro de su consola se navega como siempre.
  */
 
-export type ResultadoApertura = "app" | "ventana" | "pestana" | "bloqueada";
+export type ResultadoApertura = "app" | "ventana" | "pestana" | "misma" | "bloqueada";
+
+/** Navegación de la ventana actual (separada para poder sustituirla en las pruebas). */
+export const _navegacion = {
+  ir(url: string): void {
+    window.location.assign(url);
+  },
+};
+
+function enAppNativa(): boolean {
+  try {
+    const w = window as unknown as { __TAURI__?: unknown; __TAURI_INTERNALS__?: unknown };
+    return Boolean(w.__TAURI__ || w.__TAURI_INTERNALS__);
+  } catch {
+    return false;
+  }
+}
+
+function abrirAqui(url: string): ResultadoApertura {
+  try {
+    _navegacion.ir(url);
+    return "misma";
+  } catch {
+    return "bloqueada";
+  }
+}
 
 export interface OpcionesVentana {
   width?: number;
@@ -126,11 +155,13 @@ export async function abrirMetaGenesis(ruta: string = "/metagenesis", opciones: 
   const marca = marcaUnica();
   let url = ruta;
   try { url = new URL(ruta, window.location.href).href; } catch { /* se usa tal cual */ }
-  const Ctor = ctorTauri();
-  if (Ctor) {
-    if (await crearVentanaApp(Ctor, `${PREFIJO}-${marca}`, url, w, h)) return "app";
+  if (enAppNativa()) {
+    const Ctor = ctorTauri();
+    if (Ctor && (await crearVentanaApp(Ctor, `${PREFIJO}-${marca}`, url, w, h))) return "app";
+    return abrirAqui(url);
   }
-  return abrirEnNavegador(url, `${PREFIJO}-${marca}`, w, h);
+  const r = abrirEnNavegador(url, `${PREFIJO}-${marca}`, w, h);
+  return r === "bloqueada" ? abrirAqui(url) : r;
 }
 
 interface EventoClic {
