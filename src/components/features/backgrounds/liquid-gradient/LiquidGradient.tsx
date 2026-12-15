@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { useAppearance } from "@/context/appearance-context";
 import { TouchTexture } from "./TouchTexture";
 import { vertexShader, fragmentShader } from "./shaders";
+import { crearRitmoCuadros } from "@/lib/perf/ritmo-cuadros";
 
 export function LiquidGradient() {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -17,13 +18,15 @@ export function LiquidGradient() {
     useEffect(() => {
         if (!containerRef.current) return;
 
-        let reqId: number;
+        let reqId: number = 0;
         let renderer: THREE.WebGLRenderer | undefined;
         let geometry: THREE.PlaneGeometry | undefined;
         let material: THREE.ShaderMaterial | undefined;
 
         let onMouseMove: (e: MouseEvent) => void = () => {};
         let onResize: () => void = () => {};
+
+        const ritmo = crearRitmoCuadros();
 
         try {
             // Cleanup any existing children to prevent duplication
@@ -111,13 +114,17 @@ export function LiquidGradient() {
 
         // declare animate inside try block
         const animate = () => {
-            reqId = requestAnimationFrame(animate);
+            const pasos = ritmo.pasos();
             const delta = clock.getDelta();
+            for (let i = 1; i < pasos; i++) {
+                uniforms.uTime.value += delta / pasos;
+            }
             uniforms.uTime.value += delta;
             touchTexture.update();
             renderer!.render(scene, camera);
+            ritmo.pedir(animate);
         };
-        animate();
+        ritmo.pedir(animate);
         } catch (error) {
             console.error("LiquidGradient WebGL failed to initialize:", error);
             return () => {}; // return empty cleanup
@@ -126,7 +133,7 @@ export function LiquidGradient() {
         return () => {
             window.removeEventListener("mousemove", onMouseMove);
             window.removeEventListener("resize", onResize);
-            if (reqId) cancelAnimationFrame(reqId);
+            ritmo.cancelar();
             
             if (containerRef.current && renderer?.domElement) {
                 if (renderer.domElement.parentNode === containerRef.current) {
