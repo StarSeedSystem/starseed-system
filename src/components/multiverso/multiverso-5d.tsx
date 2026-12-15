@@ -25,6 +25,7 @@ import {
   type PlantillaEspecializadaId,
 } from '@/lib/ramas4d/plantillas/todas';
 import { ControlesFacetas } from '@/components/ramas4d/controles/facetas';
+import { ListaAccesible } from '@/components/ramas4d/lista-accesible';
 import {
   SelectorPerspectiva,
   enfocarPerspectiva,
@@ -238,7 +239,6 @@ export default function Multiverso5D({ grafoSimulado, contextoSimulado }: Multiv
     [dePlantilla, instante, seleccion]
   );
   const capasDisponibles = useMemo(() => capasPresentes(visible), [visible]);
-  const ids = useMemo(() => [...visible.nodos.keys()], [visible]);
 
   useEffect(() => {
     const t = setTimeout(() => setEntrando(false), 1600);
@@ -396,7 +396,7 @@ export default function Multiverso5D({ grafoSimulado, contextoSimulado }: Multiv
                     <span className="h-3 w-3 animate-ping rounded-full bg-primary" />
                   </div>
                 )}
-                {ids.length === 0 && (
+                {visible.nodos.size === 0 && (
                   <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground" role="status">
                     Aún no hay nada que mostrar con esta perspectiva y estos filtros.
                   </p>
@@ -406,6 +406,14 @@ export default function Multiverso5D({ grafoSimulado, contextoSimulado }: Multiv
                 {visible.nodos.size} cuerpos · {visible.aristas.length} vínculos
               </p>
               <RecorridoAstraura grafo={visible} onSeleccionar={elegir} />
+              <div className="mt-4 border-t border-border pt-4" role="region" aria-label="Lista accesible de navegación">
+                <ListaAccesible
+                  grafo={visible}
+                  seleccionadoId={seleccionado}
+                  onSeleccionar={elegir}
+                  facetas={seleccion}
+                />
+              </div>
               {nodo && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2" aria-label="Detalle">
                   <div className="min-w-0">
@@ -423,22 +431,6 @@ export default function Multiverso5D({ grafoSimulado, contextoSimulado }: Multiv
                   )}
                 </div>
               )}
-              <div className="flex max-h-20 flex-wrap gap-1 overflow-y-auto" role="list" aria-label="Cuerpos visibles">
-                {ids.slice(0, 40).map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="listitem"
-                    onClick={() => elegir(id)}
-                    className={cn(
-                      'min-h-8 cursor-pointer rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent',
-                      id === seleccionado && 'bg-accent text-foreground'
-                    )}
-                  >
-                    {visible.nodos.get(id)?.titulo}
-                  </button>
-                ))}
-              </div>
             </>
           )}
         </div>

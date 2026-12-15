@@ -82,7 +82,7 @@ describe('ListaAccesible', () => {
       const user = userEvent.setup();
       render(<ListaAccesible grafo={grafo} seleccionadoId={null} onSeleccionar={onSeleccionar} />);
 
-      const raiz = screen.getByText('Raíz').closest('[role="treeitem"]')!;
+      const raiz = screen.getByText('Raíz').closest('[role="treeitem"]') as HTMLElement;
       raiz.focus();
       expect(raiz).toHaveFocus();
 
@@ -99,7 +99,7 @@ describe('ListaAccesible', () => {
       const user = userEvent.setup();
       render(<ListaAccesible grafo={grafo} seleccionadoId={null} onSeleccionar={onSeleccionar} />);
 
-      const raiz = screen.getByText('Raíz').closest('[role="treeitem"]')!;
+      const raiz = screen.getByText('Raíz').closest('[role="treeitem"]') as HTMLElement;
       raiz.focus();
       expect(raiz).toHaveAttribute('aria-expanded', 'false');
 
@@ -113,7 +113,7 @@ describe('ListaAccesible', () => {
       const user = userEvent.setup();
       render(<ListaAccesible grafo={grafo} seleccionadoId={null} onSeleccionar={onSeleccionar} />);
 
-      const raiz = screen.getByText('Raíz').closest('[role="treeitem"]')!;
+      const raiz = screen.getByText('Raíz').closest('[role="treeitem"]') as HTMLElement;
       raiz.focus();
       await user.keyboard('{ArrowRight}');
       expect(raiz).toHaveAttribute('aria-expanded', 'true');
@@ -130,7 +130,7 @@ describe('ListaAccesible', () => {
       const user = userEvent.setup();
       render(<ListaAccesible grafo={grafo} seleccionadoId={null} onSeleccionar={onSeleccionar} />);
 
-      const raiz = screen.getByText('Raíz').closest('[role="treeitem"]')!;
+      const raiz = screen.getByText('Raíz').closest('[role="treeitem"]') as HTMLElement;
       raiz.focus();
       await user.keyboard('{Enter}');
       expect(onSeleccionar).toHaveBeenCalledWith('raiz');
@@ -142,7 +142,7 @@ describe('ListaAccesible', () => {
       const user = userEvent.setup();
       render(<ListaAccesible grafo={grafo} seleccionadoId={null} onSeleccionar={onSeleccionar} />);
 
-      const hijo1 = screen.getByText('Hijo 1').closest('[role="treeitem"]')!;
+      const hijo1 = screen.getByText('Hijo 1').closest('[role="treeitem"]') as HTMLElement;
       hijo1.focus();
       await user.keyboard(' ');
       expect(onSeleccionar).toHaveBeenCalledWith('hijo1');
