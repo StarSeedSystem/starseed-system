@@ -78,6 +78,18 @@ describe("guardarNota", () => {
     expect(resultado.motivo).toBe("demasiado-grande");
   });
 
+  it("un texto de 3000 emojis falla (UTF-8 > 8192 bytes)", () => {
+    const almacen = new Map(inicioAlmacen);
+    const emojis3000 = "😀".repeat(3000);
+    const resultado = guardarNota(almacen, {
+      tema: "test-emojis",
+      texto: emojis3000,
+      revisionEsperada: 0,
+    });
+    expect(resultado.ok).toBe(false);
+    expect(resultado.motivo).toBe("demasiado-grande");
+  });
+
   it("rechaza cuando ya hay 50 temas (máximo)", () => {
     const mapaLleno = new Map<string, Nota>();
     for (let i = 0; i < 50; i++) {
