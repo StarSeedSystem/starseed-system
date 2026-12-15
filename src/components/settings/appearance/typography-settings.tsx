@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 
 export function TypographySettings() {
     const { config, updateSection, addCustomFont, removeCustomFont } = useAppearance();
@@ -53,7 +55,7 @@ export function TypographySettings() {
     };
 
     return (
-        <div className="space-y-6">
+        <ConClave clave={claveDeAjuste("tipografia")} as="div" className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
                 <Card className="h-full">
                     <CardHeader>
@@ -224,6 +226,6 @@ export function TypographySettings() {
                     )}
                 </CardContent>
             </Card>
-        </div>
+        </ConClave>
     );
 }
