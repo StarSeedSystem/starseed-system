@@ -4,9 +4,12 @@ import React from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FotoConMarco } from "@/components/profile/foto-con-marco";
 import { Avatar3DVisor } from "@/components/profile/avatar-3d";
+import { AvatarVivo } from "@/components/avatares/avatar-vivo";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import { ProfileStatsBlocks } from "./profile-stats-blocks";
+import { adnActualDeDueno } from "@/lib/avatares/adaptadores/almacen-adn";
+import type { AdnAvatar } from "@/lib/avatares/adn/adn";
 
 interface ProfileHeaderProps {
     profileData: {
@@ -41,6 +44,19 @@ function initialsOf(name: string): string {
 export function ProfileHeader({ profileData }: ProfileHeaderProps) {
     const isOwner = !!profileData.isUser;
 
+    {/* Avatar vivo: usa ADN del dueño si está disponible; si no, fallback al visor 3D heredado. */}
+    const avatar3dData = profileData.avatar3d as { url?: string } | undefined;
+    const showAvatar3D = avatar3dData && avatar3dData.url;
+    const dueno: AdnAvatar["dueno"] = { tipo: "perfil", id: profileData.user_id || profileData.profile_id || "" };
+    const adnEntry = adnActualDeDueno(dueno);
+    const AvatarComponent = showAvatar3D
+        ? adnEntry ? (
+            <AvatarVivo adn={adnEntry} tamano={112} className="border border-white/10 bg-black/30 shadow-2xl" />
+        ) : (
+            <Avatar3DVisor config={avatar3dData} size={112} className="border border-white/10 bg-black/30 shadow-2xl" />
+        )
+        : null;
+
     return (
         <div className="relative w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl group pb-6 bg-background/50 backdrop-blur-md">
             {/* Holographic Background Layer — portada REAL o gradiente honesto */}
@@ -68,8 +84,8 @@ export function ProfileHeader({ profileData }: ProfileHeaderProps) {
                 Estructura responsive (Adenda 68 §C):
                   · Móvil  → columna: avatar + identidad + bloques, todo a lo ancho.
                   · ≥sm    → avatar y texto en fila; el texto SIEMPRE con `min-w-0`
-                             (si no, un nombre o un handle largo estiraría el flex
-                             y desbordaría la tarjeta).
+                     (si no, un nombre o un handle largo estiraría el flex
+                     y desbordaría la tarjeta).
                 Ya NO hay "Action Matrix" aquí: Seguir / Editar / Compartir / Mensaje
                 viven —reales y funcionando— en `ProfileQuickActions`, justo debajo.
                 Antes se duplicaban, y encima los botones Compartir y Guardar de esta
@@ -104,9 +120,7 @@ export function ProfileHeader({ profileData }: ProfileHeaderProps) {
                             </Avatar>
                         </div>
                     )}
-                    {profileData.avatar3d && (profileData.avatar3d as { url?: string }).url ? (
-                        <Avatar3DVisor config={profileData.avatar3d as never} size={112} className="border border-white/10 bg-black/30 shadow-2xl" />
-                    ) : null}
+                    {AvatarComponent}
                 </div>
 
                 {/* Info Array — `min-w-0` es lo que permite truncar/envolver aquí dentro. */}
