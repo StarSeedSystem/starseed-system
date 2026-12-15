@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Boxes, Glasses, ExternalLink, X, AlertTriangle } from "lucide-react";
+import { sondearNavegador } from "@/components/xr/shell/sondeo-navegador";
 
 type XRSupport = "checking" | "vr" | "ar" | "none";
 
@@ -37,29 +38,27 @@ export default function VrArFrame({ url, title, embeddable, onClose }: VrArFrame
     const [support, setSupport] = useState<XRSupport>("checking");
     const [sessionActive, setSessionActive] = useState(false);
     const [err, setErr] = useState<string | null>(null);
+    const [cancelado, setCancelado] = useState(false);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const sessionRef = useRef<unknown>(null);
 
-    // Deteccion de soporte WebXR (immersive-vr preferido; ar como alternativa).
     useEffect(() => {
         let alive = true;
-        const xr = (navigator as unknown as { xr?: { isSessionSupported?: (m: string) => Promise<boolean> } }).xr;
-        if (!xr || typeof xr.isSessionSupported !== "function") {
-            setSupport("none");
-            return;
-        }
-        (async () => {
-            try {
-                const vr = await xr.isSessionSupported!("immersive-vr").catch(() => false);
-                if (alive && vr) return setSupport("vr");
-                const ar = await xr.isSessionSupported!("immersive-ar").catch(() => false);
-                if (alive) setSupport(ar ? "ar" : "none");
-            } catch {
-                if (alive) setSupport("none");
+        sondearNavegador().then((datos) => {
+            if (!alive) return;
+            if (!datos.tieneXR) {
+                setSupport("none");
+            } else if (datos.vr === true) {
+                setSupport("vr");
+            } else if (datos.ar === true) {
+                setSupport("ar");
+            } else {
+                setSupport("none");
             }
-        })();
+        });
         return () => {
             alive = false;
+            setCancelado(true);
         };
     }, []);
 
@@ -122,14 +121,13 @@ export default function VrArFrame({ url, title, embeddable, onClose }: VrArFrame
         setSessionActive(false);
     }
 
-    // Cierre con Escape (cuando no hay sesion XR activa; la XR la gestiona el casco).
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape" && !sessionActive) onClose();
+            if (e.key === "Escape" && !sessionActive && !cancelado) onClose();
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [onClose, sessionActive]);
+    }, [onClose, sessionActive, cancelado]);
 
     return (
         <div className="fixed inset-0 z-[130] flex flex-col bg-gradient-to-b from-indigo-950/95 via-black/95 to-black/95 backdrop-blur-sm">
