@@ -1,5 +1,3 @@
-import { describe, it, expect } from "vitest";
-
 // Esqueleto para la tarea de notas de revisión
 export type Nota = {
   tema: string;
