@@ -576,6 +576,19 @@ def codigo_cambiado(antes: dict, ahora: dict) -> list:
     return sorted(r for r, h in (antes or {}).items() if (ahora or {}).get(r) != h)
 
 
+def recargar_si_cambio(huellas):
+    """(CAP1026Q) Código nuevo en algo que ya importó: se vuelve a ejecutar (mismo PID para launchd, mismo python
+    con su permiso de disco) y la próxima pasada ya mide y decide con él. Devuelve las huellas al día.
+    (SUP1215C) Aparte para que lo llamen los dos caminos del bucle: el que trabaja y el que espera."""
+    nuevas = huellas_del_puente()
+    cambiados = codigo_cambiado(huellas, nuevas) if huellas else []
+    if cambiados:
+        print("[%s] código nuevo en %s: me recargo" % (time.strftime("%H:%M"), ", ".join(
+            os.path.basename(c) for c in cambiados[:6])), flush=True)
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    return {**nuevas, **{r: h for r, h in (huellas or {}).items() if r not in nuevas}}
+
+
 def main():
     huellas = {}
     print("Director de la nube · cada %d s · %s agentes por job · tope %d agentes / %d lanzamientos al día%s"
@@ -589,6 +602,10 @@ def main():
             decision = DS.decidir(SERVICIO, NODO_ACTUAL, ahora, cfg_duenos, LATIDOS_DIR)
             if not decision["corro"]:
                 print("[%s] espero: %s" % (time.strftime("%H:%M"), decision["motivo"]), flush=True)
+                # (SUP1215C) Esperando también se recarga con código nuevo. Antes este camino saltaba la recarga
+                # de abajo: del 14-12 a las 21:24 al 15-12 el director esperó con el código de entonces, y el
+                # arreglo de su propio nudo (SUP1215B) solo le llegaba con el relanzamiento de servicios_al_dia.
+                huellas = recargar_si_cambio(huellas)
                 time.sleep(INTERVALO_S)
                 continue
             # Escribir latido propio
@@ -654,15 +671,7 @@ def main():
                     medir_nube()
         except Exception as e:
             print("director-nube: %s: %s" % (type(e).__name__, e), flush=True)
-        # (CAP1026Q) Código nuevo en algo que ya importó: se vuelve a ejecutar (mismo PID para launchd, mismo
-        # python con su permiso de disco) y la próxima pasada ya mide y decide con él.
-        ahora = huellas_del_puente()
-        cambiados = codigo_cambiado(huellas, ahora) if huellas else []
-        if cambiados:
-            print("[%s] código nuevo en %s: me recargo" % (time.strftime("%H:%M"), ", ".join(
-                os.path.basename(c) for c in cambiados[:6])), flush=True)
-            os.execv(sys.executable, [sys.executable] + sys.argv)
-        huellas = {**ahora, **{r: h for r, h in huellas.items() if r not in ahora}}
+        huellas = recargar_si_cambio(huellas)
         time.sleep(INTERVALO_S)
 
 
