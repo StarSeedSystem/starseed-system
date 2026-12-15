@@ -74,7 +74,7 @@ describe("pestaña «Vínculos»", () => {
     expect(await screen.findByText("Este navegador no ofrece MIDI")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Conectar Gamepad" }));
     expect(await screen.findByText("Este navegador no ofrece Gamepad API")).toBeTruthy();
-    expect(screen.getByText(/HID, puerto serie, OSC y pulsómetro aún no/)).toBeTruthy();
+    expect(screen.getByText(/Puerto serie, OSC y pulsómetro aún no/)).toBeTruthy();
   });
 
   it("aprender de punta a punta: conectar, mover el mando, confirmar y que el mando mueva el parámetro", async () => {

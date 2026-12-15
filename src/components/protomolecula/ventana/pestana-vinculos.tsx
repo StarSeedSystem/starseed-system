@@ -1,10 +1,10 @@
 "use client";
 /**
- * Ventana de la Protomolécula · pestaña «Vínculos»: mandos (MIDI y Gamepad) para mover los parámetros de la
- * molécula abierta. Conectar, «Aprender» (mueve el mando y confirma), quitar. Lo que aún no existe (HID, serie,
+ * Ventana de la Protomolécula · pestaña «Vínculos»: mandos (MIDI, Gamepad y HID) para mover los parámetros de la
+ * molécula abierta. Conectar, «Aprender» (mueve el mando y confirma), quitar. Lo que aún no existe (serie,
  * OSC, pulsómetro) se dice, no se esconde.
  */
-import { Cable, Gamepad2, Music2, Trash2 } from "lucide-react";
+import { Cable, Gamepad2, Music2, SlidersHorizontal, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { decidir } from "@/lib/protomolecula/permisos";
 import type { FuenteControl, Vinculo } from "@/lib/protomolecula/vinculos-control";
@@ -16,6 +16,7 @@ const boton = "inline-flex min-h-[44px] cursor-pointer items-center justify-cent
 export function fuenteLegible(f: FuenteControl): string {
   if (f.tipo === "midi") return `MIDI ${f.dispositivo ?? "cualquier aparato"} · ${f.mensaje}${f.numero !== undefined ? ` ${f.numero}` : ""} · canal ${f.canal}`;
   if (f.tipo === "gamepad") return `Gamepad ${(f.indice ?? 0) + 1} · ${f.control === "eje" ? "eje" : "botón"} ${f.numero}`;
+  if (f.tipo === "hid") return `HID ${f.dispositivo} · byte ${f.byte}`;
   if (f.tipo === "sensor") return `Sensor ${f.sensorId}`;
   return f.tipo.toUpperCase();
 }
@@ -34,12 +35,15 @@ export function PestanaVinculos({ moleculaId, irAPestana }: { moleculaId?: strin
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" onClick={() => void v.conectarMidi()} className={boton}><Music2 className="h-4 w-4" aria-hidden="true" />Conectar MIDI</button>
           <button type="button" onClick={v.conectarGamepad} className={boton}><Gamepad2 className="h-4 w-4" aria-hidden="true" />Conectar Gamepad</button>
+          <button type="button" onClick={v.conectarHid} className={boton}><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Conectar HID</button>
         </div>
         <div className="mt-2 space-y-1 text-xs" role="status">
           {v.mandos.midi.length > 0 && <p>MIDI: {v.mandos.midi.join(", ")}</p>}
           {v.mandos.avisoMidi && <p className="text-white/70">{v.mandos.avisoMidi}</p>}
           {v.mandos.gamepad.length > 0 && <p>Gamepad: {v.mandos.gamepad.join(", ")}</p>}
           {v.mandos.avisoGamepad && <p className="text-white/70">{v.mandos.avisoGamepad}</p>}
+          {v.mandos.hid.length > 0 && <p>HID: {v.mandos.hid.join(", ")}</p>}
+          {v.mandos.avisoHid && <p className="text-white/70">{v.mandos.avisoHid}</p>}
         </div>
       </section>
 
@@ -103,7 +107,7 @@ export function PestanaVinculos({ moleculaId, irAPestana }: { moleculaId?: strin
       {v.aprender.fase === "cancelado" && v.aprender.motivo === "caducado" && <p role="status" className="px-1 text-xs text-white/70">No llegó ningún movimiento a tiempo. Vuelve a pulsar «Aprender».</p>}
       {v.aviso && <p role="status" className="px-1 text-xs text-white/80">{v.aviso}</p>}
       {permiso && !permiso.permitido && <p className="px-1 text-xs text-white/70">{permiso.motivo}</p>}
-      <p className="px-1 text-[11px] leading-snug text-white/50">HID, puerto serie, OSC y pulsómetro aún no se vinculan desde aquí: necesitan permiso por aparato o un puente local.</p>
+      <p className="px-1 text-[11px] leading-snug text-white/50">Puerto serie, OSC y pulsómetro aún no se vinculan desde aquí: necesitan permiso por aparato o un puente local.</p>
     </div>
   );
 }
