@@ -11,6 +11,8 @@ import { decidirCambioAvatar } from "@/lib/avatares/adn/permisos";
 import { adnPorDefecto, type AdnAvatar, type DuenoAvatar } from "@/lib/avatares/adn/adn";
 import { PLANTILLAS_AVATAR, adnDePlantilla, refDePlantilla } from "@/lib/avatares/plantillas";
 import { AvatarVivo } from "@/components/avatares/avatar-vivo";
+import PropuestaAvatar from "@/components/avatares/propuesta-avatar";
+import type { Operacion } from "@/lib/genesis/operaciones";
 import type { Gobierno, RolBot } from "@/lib/astraura-bots/tipos";
 
 /** Peso en MB decimales (como las sumas de `plantillas.ts`): es lo que gasta quien lo baje con datos móviles. */
@@ -23,6 +25,8 @@ interface BaseProps {
   previewOnly?: boolean;
   /** Avisa con la clave del ADN guardado (`biblioteca:<id>`). */
   onChange?: (adnRef: string) => void;
+  /** Recibe la operación de propuesta ya validada (AV1011J); si falta, proponer solo cierra las opciones. */
+  onProponer?: (operacion: Operacion) => void;
 }
 /**
  * El avatar de una persona. `esPropio` es OBLIGATORIO a propósito: quien monte el selector en una ficha dice si quien
@@ -64,7 +68,8 @@ interface PropsEntidad extends BaseProps {
 type SelectorAvatar3dProps = PropsPerfil | PropsBot | PropsEntidad;
 
 /** Por qué no se puede aplicar aquí, sin prometer flujos que aún no existen (propuesta y voto: AV1011J). */
-function porQueSoloVer(decision: ReturnType<typeof decidirCambioAvatar>): string {
+function porQueSoloVer(decision: ReturnType<typeof decidirCambioAvatar>, puedeProponer: boolean): string {
+  if (puedeProponer) return "Puedes proponer el cambio; se aplica al aprobarse.";
   const resto = decision.requiere === "votacion" || decision.requiere === "confirmacion"
     ? "Proponer el cambio y votarlo o confirmarlo (AV1011J) todavía no está disponible."
     : "";
@@ -72,7 +77,7 @@ function porQueSoloVer(decision: ReturnType<typeof decidirCambioAvatar>): string
 }
 
 export default function SelectorAvatar3d(props: SelectorAvatar3dProps) {
-  const { previewOnly = false, onChange } = props;
+  const { previewOnly = false, onChange, onProponer } = props;
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +98,7 @@ export default function SelectorAvatar3d(props: SelectorAvatar3dProps) {
     vistaPrevia: false,
   });
   const puedeAplicar = decision.permitido && !previewOnly;
+  const puedeProponer = !puedeAplicar && (decision.requiere === "votacion" || decision.requiere === "confirmacion");
 
   // El avatar actual es el último ADN guardado de este dueño (nada de claves sueltas en localStorage). Se relee al
   // montar y cada vez que el almacén cambia (otra instancia o pestaña): solo LEE, así que no puede entrar en bucle.
@@ -171,7 +177,21 @@ export default function SelectorAvatar3d(props: SelectorAvatar3dProps) {
 
       {isOpen && !previewOnly && (
         <>
-          {!puedeAplicar && <p className="text-xs text-muted-foreground">{porQueSoloVer(decision)}</p>}
+          {puedeProponer && adnAvatar ? (
+            <PropuestaAvatar
+              actual={adnAvatar}
+              propuesto={adnAvatar}
+              ambito={{ tipo: "entidad" } as const}
+              rol="invitado"
+              gobierno={props.gobierno}
+              botDeEntidad={props.botId !== undefined}
+              motivo={decision.motivo}
+              onProponer={({ op }) => {
+                if (onProponer) onProponer(op as Operacion);
+                setIsOpen(false);
+              }}
+            />
+          ) : !puedeAplicar && <p className="text-xs text-muted-foreground">{porQueSoloVer(decision, puedeProponer)}</p>}
           <p className="text-xs text-muted-foreground">
             {esPerfil
               ? "Se guarda en este aparato y se espeja a tu cuenta; las demás personas aún no lo ven en tu ficha pública."
