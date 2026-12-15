@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "MV1214B",
+   "ola": "BKL1214",
+   "titulo": "Sonido espacial de eventos del Multiverso (núcleo puro)",
+   "archivos": [
+    "src/lib/ramas4d/sonido.ts",
+    "src/lib/ramas4d/__tests__/sonido.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-25) Cada vista del Multiverso guarda «sonido espacial» entre sus opciones de personalización ilimitada.\n\nYA EXISTE: src/components/ramas4d/personalizar-vista.tsx ya tiene el interruptor y el volumen (config.sonidoEspacial = {activo, volumen}) y src/lib/ramas4d/vistas.ts los guarda, pero NADA suena: no existe ningún motor de audio en src/lib/ramas4d. Los eventos viven en src/lib/ramas4d/modelo.ts (interface Evento: t, tipo, objetivo_id, es_arista, alcance).\n\nQUÉ HACER: Crea módulo PURO (sin AudioContext ni DOM): `planSonido(evento, posNodo, camara, opciones)` devuelve `{frecuenciaHz, ganancia, paneo, duracionMs, forma}` o null. Reglas: paneo = componente x de la posición relativa a la cámara normalizada a [-1,1]; ganancia baja con la distancia (1/(1+d/10)) y se multiplica por opciones.volumen (0..1); `opciones.activo=false` o volumen 0 → null; `opciones.movimientoReducido=true` → null salvo eventos de alcance 'privado' propio nunca suenan en ningún caso (devuelve null para alcance 'privado' si opciones.esPropio es false). Frecuencia por tipo de evento: nodo_creado 523, arista_creada 659, senal 392, otros 440; forma 'sine'. Además `limitarRafaga(planes, maxPorSegundo=8)` descarta los excedentes conservando los de mayor ganancia. Exporta también `reproducirPlan(ctx: Pick<BaseAudioContext,'createOscillator'|'createGain'|'createStereoPanner'|'currentTime'|'destination'>, plan)` que programa un oscilador con rampa de ataque 10 ms y caída exponencial; solo usa el ctx inyectado.\n\nCRITERIOS DE ACEPTACIÓN: planSonido devuelve null con activo=false, volumen 0 y alcance privado ajeno; paneo -1 para un nodo muy a la izquierda y +1 muy a la derecha; ganancia menor a mayor distancia; limitarRafaga nunca devuelve más de maxPorSegundo y conserva los más fuertes; reproducirPlan llama a createOscillator una vez con un ctx simulado.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/ramas4d/__tests__/sonido.test.ts con un ctx simulado (objetos con vi.fn).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media"
+  },
+  {
+   "id": "VOZ1214A",
+   "ola": "BKL1214",
+   "titulo": "Conectar la interrupción de voz al flujo de habla en streaming",
+   "archivos": [
+    "src/lib/aurora/streaming-voice.ts",
+    "src/lib/aurora/__tests__/streaming-voice.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-18, 2026-11-05) Conversación fluida con la voz: que Astraura se calle cuando la persona la interrumpe, sin cortar por ruidos.\n\nYA EXISTE: src/lib/aurora/tts-oss/conversacion-fluida.ts tiene `evaluarInterrupcion({hablando, bufferMs}, motor)` ya probada (14 pruebas) pero NO se usa en src/lib/aurora/streaming-voice.ts. En ese archivo la interfaz StreamingVoice (≈ línea 79) tiene `stop()` (≈ línea 388) y `createStreamingVoice` lleva cuenta de lo que se está hablando.\n\nQUÉ HACER: Añade a StreamingVoice el método `interrumpir(motor?: string, bufferMs?: number): boolean`: calcula `hablando` a partir del estado interno ya existente (revisa cómo se sabe que hay audio en cola o sonando), llama a evaluarInterrupcion({hablando, bufferMs: bufferMs ?? 0}, motor) y, si la decisión es cortar, llama a stop() y devuelve true; si no, no toca nada y devuelve false. No cambies el comportamiento de los métodos actuales.\n\nCRITERIOS DE ACEPTACIÓN: sin habla en curso interrumpir() devuelve false y no llama a stop; con habla en curso y decisión de cortar devuelve true y detiene el audio; el motor y el bufferMs se pasan a evaluarInterrupcion (se comprueba con vi.mock del módulo); las pruebas existentes de streaming-voice siguen en verde.\n\nPRUEBA QUE DEBES AÑADIR: Amplía src/lib/aurora/__tests__/streaming-voice.test.ts (si no existe, créalo con los mocks de audio ya usados en el repo).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "alta"
+  },
+  {
+   "id": "XR1214D",
+   "ola": "BKL1214",
+   "titulo": "Vista XR del lienzo usa el sondeo común de XR",
+   "archivos": [
+    "src/components/canvas/xr-view.tsx",
+    "src/components/canvas/__tests__/xr-view-sondeo.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-10, 2026-11-07) Un único sondeo de capacidades de navegador para toda la experiencia XR (VR/AR, inmersivo), sin que cada pantalla repita su propia detección.\n\nYA EXISTE: src/components/xr/shell/sondeo-navegador.ts exporta `sondearNavegador()` → DatosNavegador {ua, seguro, tieneXR, vr, ar, ofreceSesion, tactil, webgl2, ...} (con caché y tolerancia a navegadores sin WebXR). src/components/canvas/xr-view.tsx todavía llama a `navigator.xr.isSessionSupported` por su cuenta: ≈ línea 159 llama a isSessionSupported.\n\nQUÉ HACER: Sustituye esa detección propia por `sondearNavegador()`: usa sondearNavegador() para saber si mostrar el botón de entrar a VR o AR; la entrada a la sesión no cambia. Conserva el mismo tipo de retorno y el mismo comportamiento visible cuando no hay WebXR (sin lanzar, mostrando el respaldo de siempre). No cambies nada más del archivo.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa sondearNavegador y ya no contiene `isSessionSupported`; con un sondeo simulado {tieneXR:true, vr:true, ar:false} el resultado refleja VR sí / AR no; con {tieneXR:false} el resultado es el de «sin soporte»; un sondeo que rechaza no hace lanzar al componente.\n\nPRUEBA QUE DEBES AÑADIR: src/components/canvas/__tests__/xr-view-sondeo.test.tsx con vi.mock('@/components/xr/shell/sondeo-navegador') devolviendo los tres casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media"
+  },
+  {
+   "id": "AUD1214A",
+   "ola": "BKL1214",
+   "titulo": "Boceto visual HTML a partir de un storyboard aprobado",
+   "archivos": [
+    "scripts/puente/boceto_storyboard.py",
+    "scripts/puente/test_boceto_storyboard.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-19..28) La identidad audiovisual debe pasar del guion al boceto: ver cada escena antes de producir el vídeo.\n\nYA EXISTE: scripts/puente/director_audiovisual.py, arsenal_audiovisual.py, taller_produccion.py y style_frames.py. architecture/direccion-audiovisual-1201.md deja pendiente DAV1201C: «bocetos visuales de los storyboards aprobados».\n\nQUÉ HACER: Crea `boceto_html(storyboard: dict) -> str` PURA. Entrada `{titulo, escenas:[{n, duracion_s, plano, texto, animacion?}]}`. Salida: un HTML autocontenido (sin recursos externos ni scripts) con la paleta de la marca (fondo #0a0a14, acento cian #5ee7ff, acento violeta #a78bfa), una sección por escena con número, duración, plano y texto, una barra proporcional a la duración y el total de segundos. Escapa todo el texto con html.escape. Escenas sin duración usan 3 s; más de 40 escenas se recortan con un aviso visible. Exporta `guardar(storyboard, ruta)` que escribe el archivo. Aclara en el docstring que es un boceto estático y NO una composición HyperFrames real.\n\nCRITERIOS DE ACEPTACIÓN: dos escenas generan dos <section>; la suma de duraciones aparece en el HTML; un texto con <script> sale escapado; no hay etiquetas <script> ni http:// en la salida; 45 escenas dejan 40 y el aviso; guardar crea el archivo.\n\nPRUEBA QUE DEBES AÑADIR: scripts/puente/test_boceto_storyboard.py (pytest).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media"
+  },
+  {
+   "id": "LLA1214A",
+   "ola": "BKL1214",
+   "titulo": "Llamadas: cámara remota (otra neurona de mi cuenta como cámara)",
+   "archivos": [
+    "src/lib/llamadas/camara-remota.ts",
+    "src/lib/llamadas/__tests__/camara-remota.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-09) pidió que la cámara del iPhone pueda servir de cámara de transmisión P2P de la Mac «y para más casos». El contrato architecture/llamadas-telefonia.md («Cámara remota», Estado: DIFERIDO) lo deja a medias: src/lib/llamadas/camaras.ts ya tiene los tipos `OrigenCamaraRemota { neurona, nombreNeurona, flujo, ruta: \"webrtc\"|\"video-ligero\"|\"ninguna\" }`, `FuenteCamaraRemota` y `camaraRemotaComoInfo(o)` (id `remota:<neurona>:<flujo>`), pero faltan: publicar la cámara como flujo, elegir la ruta y aceptar SOLO neuronas de la misma cuenta.\n\nCrea src/lib/llamadas/camara-remota.ts, módulo PURO (sin DOM, sin red):\n- `export const FLUJO_CAMARA = \"cam\"`.\n- `export interface AnuncioCamara { v: 1; k: \"camara-remota\"; neurona: string; nombre: string; flujo: string; cuenta: string; activa: boolean; t: number }` y `leerAnuncioCamara(x: unknown): AnuncioCamara | null` (valida tipos, longitudes ≤ 80 en textos, flujo === FLUJO_CAMARA, t finito; todo lo demás null).\n- `export function anuncioDeCamara(o: {neurona: string; nombre: string; cuenta: string; activa: boolean; t: number}): AnuncioCamara`.\n- `export function origenesDesdeAnuncios(anuncios: readonly unknown[], miCuenta: string, miNeurona: string, rutas: Record<string, \"webrtc\" | \"video-ligero\" | \"ninguna\">, ahora: number, vigenciaMs = 30_000): OrigenCamaraRemota[]`: solo anuncios válidos, activos, de `miCuenta` (otra cuenta se ignora SIEMPRE), que no sean de `miNeurona`, con t no más viejo que vigenciaMs; ruta = rutas[neurona] ?? \"ninguna\"; sin repetidos (gana el t más nuevo); orden por nombre.\n- `export function rutaMejor(e: { webrtcLan: boolean; wifiDirecto: boolean; bluetooth: boolean }): \"webrtc\" | \"video-ligero\" | \"ninguna\"` (LAN o Wi‑Fi directo → webrtc; solo Bluetooth → video-ligero; nada → ninguna).\n- `export function camaraRemotaUsable(o: OrigenCamaraRemota): { ok: boolean; motivo?: string }` (ruta \"ninguna\" → motivo «No hay enlace con esa neurona»).\nImporta los tipos desde \"./camaras\" (solo `import type`).\nCriterios: anuncio de otra cuenta descartado; anuncio caducado descartado; duplicados se resuelven; rutaMejor correcta en las 4 combinaciones principales.\nPrueba: src/lib/llamadas/__tests__/camara-remota.test.ts (vitest) con un caso por criterio.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "baja"
+  },
+  {
+   "id": "MAP1214A",
+   "ola": "BKL1214",
+   "titulo": "Mapa de señales: calidad real por RSSI de Bluetooth y Wi‑Fi en las antenas",
+   "archivos": [
+    "src/lib/senales/geo/rssi-antenas.ts",
+    "src/lib/senales/geo/__tests__/rssi-antenas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-13/15) pidió colores en el mapa por intensidad y calidad de señal y un espectrómetro que muestre «toda la información de cada señal». architecture/mapa-de-senales.md §12.2 lo dice sin rodeos: «Sin fuente todavía: nivel de señal (RSSI) de Bluetooth y de Wi-Fi por aparato». src/lib/senales/geo/marcas.ts define `AntenaMarca { kind, etiqueta, valor, medida, calidad: number|null, t, fuente, nota?, encendida? }` y `antenasDeSenales(...)`; los adaptadores del espectrómetro (src/lib/senales/espectro/adaptadores/bluetooth.ts y wifi.ts) ya convierten RSSI a calidad con la escala -110 dBm = 0 … -40 dBm = 1 (función interna `calidadDeRssi` de wifi.ts, NO exportada).\n\nCrea src/lib/senales/geo/rssi-antenas.ts, módulo PURO:\n- `export function calidadDeRssi(dbm: number): number | null` (misma escala; no finito → null; redondeo a 2 decimales; recorta a [0,1]).\n- `export interface LecturaRssi { kind: \"ble\" | \"wifi\"; dbm: number; t: number }`.\n- `export function rssiMasReciente(lecturas: readonly LecturaRssi[], kind: \"ble\" | \"wifi\", ahora: number, vigenciaMs = 60_000): LecturaRssi | null` (la más nueva dentro de la vigencia; promedia las del mismo segundo no hace falta).\n- `export function aplicarRssi(antenas: readonly AntenaMarca[], lecturas: readonly LecturaRssi[], ahora: number): AntenaMarca[]`: devuelve copias; para las antenas kind \"ble\" y \"wifi\" con calidad === null y una lectura vigente: calidad = calidadDeRssi(dbm), medida: true, t = lectura.t, valor = `${valorOriginal} · señal ${dbm} dBm`, fuente = \"RSSI leído por la radio de este aparato\", y borra `nota`. Si YA tienen calidad medida de un enlace (calidad !== null), NO las toques (lo medido del enlace gana). No toques las demás antenas.\nImporta `AntenaMarca` con `import type` de \"./marcas\". No inventes datos: sin lectura vigente, la antena queda igual.\nCriterios: -40 → 1, -110 → 0, -75 → 0.5; antena con calidad previa intacta; lectura de hace 2 minutos ignorada; no muta la entrada.\nPrueba: src/lib/senales/geo/__tests__/rssi-antenas.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "LLA1214A",
+   "MAP1214A",
+   "MV1214B",
+   "VOZ1214A",
+   "XR1214D",
+   "AUD1214A"
+  ]
+ }
+}
