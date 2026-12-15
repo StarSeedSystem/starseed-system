@@ -1,0 +1,73 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "VGR-121501-4d000b",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «tsc sigue con N errores; rama … conservada» 9 veces en 2 h",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «tsc sigue con N errores; rama … conservada» 9 veces en 2 h.\nTareas afectadas: CON1214B, IDI1214A.\nEvidencia:\n2026-12-15 00:46:29 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\n2026-12-15 00:51:41 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\n2026-12-15 00:58:54 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "COL1214B",
+   "ola": "BKL1214",
+   "titulo": "Colmena: conectar enviar_puntos en oracle_nodo y quitar el relevo fijo en falso",
+   "archivos": [
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/nodo_metagenesis_medio.py",
+    "scripts/puente/test_colmena_latido.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (colmena): el relevo entre contenedores sin perder trabajo. Hoy la tarjeta nunca puede decir «relevo listo».\n\nQué existe (verificado): `scripts/puente/nodo_metagenesis.py` tiene `_al_volver` y `_forzar_y_enviar_puntos`, que llaman a `oracle_nodo.enviar_puntos(...)` y, si no existe, usan `enviar_estado`. En `scripts/puente/oracle_nodo.py` solo existe `enviar_estado` (~línea 1464) y un ayudante `_git` que empuja a «origin». En `scripts/puente/nodo_metagenesis_medio.py` (~línea 749) se escribe `salud[\"relevo\"] = False` fijo («falso mientras nadie sepa seguir la tarea de otro»). Tras COL1214A existe `scripts/enjambre/puntos_envio.py` con `enviar(puntos, sh, remoto, tids, ahora)`.\n\nHaz:\n1. En `oracle_nodo.py` añade `def enviar_puntos(tids=None, raiz=None, sh=None) -> dict`: carga `olas/puntos-control.json` con `puntos_control.cargar` (importa con try/except para que el módulo siga cargando si falta), usa `sh` inyectable (por defecto un envoltorio de `subprocess.run` con `cwd=raiz`, `capture_output`, tiempo máximo 60 s) y delega en `puntos_envio.enviar`. Nunca lanza: ante error devuelve `{\"enviados\":[],\"fallidos\":[{\"tid\":\"*\",\"motivo\":...}],\"omitidos\":0}`.\n2. En `nodo_metagenesis_medio.py` crea `relevo_listo(modulo) -> bool` (True solo si `modulo` tiene `enviar_puntos` invocable y `puntos_envio` se importa; cualquier excepción → False) y sustituye el `False` fijo por `relevo_listo(oracle_nodo)` (usa el nombre real del módulo importado allí).\nCriterios: con un módulo falso sin `enviar_puntos` → False; con uno que lo tiene → True; `enviar_puntos` con `sh` falso y un punto válido hace un push con `sha:refs/heads/rama`.\nPrueba (pytest): amplía `scripts/puente/test_colmena_latido.py` (si no hay funciones reutilizables, añade clases nuevas al final) con estos casos, sin red ni git real.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 90,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "COL1214A"
+   ]
+  },
+  {
+   "id": "MIG1214C",
+   "ola": "MIG1214",
+   "titulo": "Los medidores de crédito pueden correr en la Maggabox (dueño) con la Mac de respaldo",
+   "archivos": [
+    "scripts/puente/medidores_credito.py",
+    "scripts/puente/test_medidores_credito_dueno.py"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (14-12): que los procesos programados de la Mac pasen, cuando sea posible y funcional, a los demás nodos de MetaGenesis (A1 de Oracle, Maggabox, Cloudroom; Colab solo para trabajos puntuales) para no depender de la Mac, que sigue pudiendo usarse. Nodos: la Mac (launchd, ~40 servicios com.starseed.*), el A1 (systemd, ya corre starseed-metagenesis, starseed-peticiones-telegram, freellmapi, laya, bitnet…), la Maggabox (systemd de usuario: starseed-nodo-metagenesis, starseed-claude-rc, starseed-espejo, starseed-versiones; 4 núcleos, ~2 GB libres, nunca se suspende). Precedente ya hecho: NotebookLM tiene dueño (config/sesiones-duenos.json, scripts/puente/sanador_sesiones.py _comprobar_en_dueno). Regla de oro: un servicio corre en UN dueño a la vez; si el dueño calla, otro lo toma (la Mac es el respaldo) y nunca dos a la vez. Requiere MIG1214A (ya en main). HAZ: en scripts/puente/medidores_credito.py (lo lanza launchd cada 600 s en la Mac) consulta dueno_servicio.decidir('medidores-credito', ...) al empezar: si no le toca, sale con código 0 y una línea «corre en <nodo>»; si le toca, escribe su latido y sigue igual que ahora. Si el medidor lee algo que solo existe en la Mac (por ejemplo un archivo de ~/Library o una app abierta), deja esa medición marcada como «solo en la Mac» y que en otro nodo se omita sin error. Prueba scripts/puente/test_medidores_credito_dueno.py con decidir simulado y HOME temporal. REGLAS: cambia solo los archivos declarados; pruebas sin red, sin SSH, sin credenciales ni carpetas personales reales (HOME temporal, E/S simulada); textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; no instales nada en ningún nodo (eso lo hace la dirección); commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 88,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "MIG1214A"
+   ]
+  },
+  {
+   "id": "CRI1214A",
+   "ola": "BKL1214",
+   "titulo": "Reticulum: tramado HDLC/KISS para enlaces serie y Bluetooth",
+   "archivos": [
+    "src/lib/malla/conectores/reticulum-trama.ts",
+    "src/lib/malla/conectores/__tests__/reticulum-trama.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Alex decidió (2026-11-08) construir un «conector Reticulum propio sobre el protocolo público» en la malla cristalina. Hoy Reticulum es solo una etiqueta/detección en src/ai/astraura/mesh/transporte-bwp.ts; en src/lib/malla/conectores/ (registro, fichas, planificador-vias, protocolos-universales) no hay nada del formato de trama. Reticulum, sobre serie/RNode/Bluetooth, usa HDLC simplificado: FLAG 0x7E, ESC 0x7D, y el byte escapado se XOR con 0x20.\n\nCrea src/lib/malla/conectores/reticulum-trama.ts, módulo PURO:\n- `export const FLAG = 0x7e`, `ESC = 0x7d`, `XOR_ESC = 0x20`, `MTU_RETICULUM = 500`.\n- `export function tramar(carga: Uint8Array): Uint8Array`: FLAG + carga con los bytes 0x7E y 0x7D escapados (ESC, byte ^ 0x20) + FLAG. Lanza RangeError si carga.length > MTU_RETICULUM.\n- `export class DestramadorHdlc`: `constructor(maxTrama = 1024)`, método `alimentar(bytes: Uint8Array): Uint8Array[]` que acepta fragmentos arbitrarios (un byte a la vez incluido), devuelve las tramas completas encontradas, ignora tramas vacías (FLAG FLAG), descarta y reinicia si supera maxTrama o si ESC va seguido de un byte inválido (distinto de 0x5E y 0x5D), y conserva el estado parcial entre llamadas. Método `reiniciar()`.\n- `export function kissEnvolver(carga: Uint8Array, orden = 0x00, puerto = 0): Uint8Array`: formato KISS: FEND 0xC0, byte de orden ((puerto<<4) | (orden & 0x0F)), carga con FEND→0xDB 0xDC y FESC 0xDB→0xDB 0xDD, FEND final. Y `export function kissDesenvolver(bytes: Uint8Array): { orden: number; puerto: number; carga: Uint8Array }[]` con parser tolerante a fragmentos NO necesario (recibe un buffer completo).\nCriterios: tramar([0x7E,0x01,0x7D]) = [7E,7D,5E,01,7D,5D,7E]; ida y vuelta con 200 cargas aleatorias deterministas (generador propio con semilla); destramar byte a byte da lo mismo que en bloque; FLAG repetido no genera trama vacía; trama gigante se descarta y el siguiente paquete bueno se recupera; KISS ida y vuelta con bytes 0xC0 y 0xDB en la carga.\nPrueba: src/lib/malla/conectores/__tests__/reticulum-trama.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "CRI1214A",
+   "VGR-121501-4d000b",
+   "COL1214B",
+   "MIG1214C"
+  ]
+ }
+}
