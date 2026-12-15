@@ -9007,3 +9007,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `DR1214-2` — pruebas en rojo: vitest falla (rama conservada)
 - `DIR1214C2` — otra cosa: intento 1
+
+## 2026-12-15 06:01 · mg-oracle-1214-2223
+
+**Lo que se pidió.** ok
+
+**Resultado.** 0 de 4 integradas. 4 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — no escribió nada (DMC1214C, BOT1214D, MV1214C). Es 75 % de la ola.
+- sin modelo anotado no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `DMC1214C` — no escribió nada
+- `BOT1214D` — no escribió nada
+- `EDF1214D` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/EDF1214D conservada)
+- `MV1214C` — no escribió nada
