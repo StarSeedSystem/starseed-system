@@ -18,8 +18,15 @@ import path from "node:path";
 const SRC = path.join(__dirname, "..", "..");
 const ESTE = path.relative(SRC, __filename);
 /** Los únicos que pueden nombrar lo viejo: la migración del botón guardado del dock, que
- *  tiene que reconocer la etiqueta «Mando» para cambiarla, y su prueba. */
-const PERMITIDOS = new Set(["lib/dock/dock-defaults.ts", "lib/dock/__tests__/dock-defaults.test.ts"]);
+ *  tiene que reconocer la etiqueta «Mando» para cambiarla, y su prueba.
+ *  También el módulo control-remoto: allí «Mando» es el nombre de tipo del mando a distancia,
+ *  no el producto Genesis. */
+const PERMITIDOS = new Set([
+  "lib/dock/dock-defaults.ts",
+  "lib/dock/__tests__/dock-defaults.test.ts",
+  "lib/control-remoto/mando-catalogo.ts",
+  "lib/control-remoto/mando-modelo.ts",
+]);
 const NOMBRE_VIEJO = /[Pp]uente\s+de\s+[Mm]ando|Centro de Mando|(?<![\p{L}\p{N}_/.\-@])Mandos?(?![\p{L}\p{N}_@])(?! central de audio)/gu;
 
 function recorrer(dir: string, salida: string[] = []): string[] {
