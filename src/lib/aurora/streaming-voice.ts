@@ -46,6 +46,10 @@
  * se ignora — Aurora nunca se queda muda por una excepción ajena.
  */
 
+import { evaluarInterrupcion } from "./tts-oss/conversacion-fluida";
+
+type MotorInterrupcion = Parameters<typeof evaluarInterrupcion>[1];
+
 /** Una personalidad activa para efectos de voz: id interno + nombre visible. */
 export interface StreamingVoicePersona {
   id: string;
@@ -83,6 +87,7 @@ export interface StreamingVoice {
   flush(): void;
   /** Cancela: descarta el buffer sin hablar. */
   stop(): void;
+  interrumpir(motor?: string, bufferMs?: number): boolean;
   /** Diagnóstico/tests: cláusulas ya emitidas, en orden. */
   readonly spoken: { text: string; personaId?: string }[];
 }
@@ -356,6 +361,7 @@ class StreamingVoiceEngine implements StreamingVoice {
   private buffer = "";
   private currentPersonaId: string | undefined;
   private readonly spokenList: { text: string; personaId?: string }[] = [];
+  private hablando = false;
 
   constructor(opts: StreamingVoiceOptions) {
     this.opts = opts;
@@ -387,6 +393,18 @@ class StreamingVoiceEngine implements StreamingVoice {
 
   stop(): void {
     this.buffer = "";
+    this.hablando = false;
+  }
+
+  interrumpir(motor?: string, bufferMs?: number): boolean {
+    const medidaMotor = (motor ?? "") as unknown as MotorInterrupcion;
+    const decision = evaluarInterrupcion(
+      { hablando: this.hablando, bufferMs: bufferMs ?? 0 },
+      medidaMotor,
+    );
+    if (!decision.cortar) return false;
+    this.stop();
+    return true;
   }
 
   /** Procesa el buffer: cabeceras primero (línea actual), luego cláusulas normales. */
@@ -429,6 +447,7 @@ class StreamingVoiceEngine implements StreamingVoice {
     const personaId = this.currentPersonaId;
     this.spokenList.push({ text, personaId });
     if (!this.enabledFlag) return;
+    this.hablando = true;
     try {
       this.opts.speak(text, personaId);
     } catch {
