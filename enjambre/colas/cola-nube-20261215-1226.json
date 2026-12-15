@@ -1,0 +1,121 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "BOT1214D",
+   "ola": "BKL1214",
+   "titulo": "Rutinas programadas de bots con límites y pausa",
+   "archivos": [
+    "src/lib/astraura-bots/rutinas-bot.ts",
+    "src/lib/astraura-bots/__tests__/rutinas-bot.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P5.\n\nQUÉ HACER: Crea módulo PURO. Rutina `{id, bot, cadaMs, ultimaEjecucion, fallosSeguidos, pausada}`. `crearRutina` impone mínimo cadaMs = 15 min; `puedeActivar(rutinas)` impide más de 20 rutinas activas por cuenta. `debeEjecutar(rutina, ahora)`: false si está pausada; si pasó más de 15 min de retraso sobre la hora prevista, SALTA esa ejecución (devuelve 'saltar') en lugar de acumular. `registrarResultado(rutina, {ok, necesitaPersona}, ahora)`: tras 3 fallos seguidos o si necesitaPersona → pausada con un único aviso (`aviso` solo la primera vez, no en llamadas repetidas); un éxito pone fallosSeguidos en 0.\n\nCRITERIOS DE ACEPTACIÓN: mínimo de 15 min impuesto; la rutina 21 se rechaza; retraso de más de 15 min → 'saltar'; 3 fallos pausan y dan un solo aviso; necesitaPersona pausa de inmediato; éxito reinicia el contador.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/rutinas-bot.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "DMC1214C",
+   "ola": "BKL1214",
+   "titulo": "Directores: ranking de remedios que no funcionan (propone desactivar, no desactiva)",
+   "archivos": [
+    "scripts/puente/mejora_remedios_logica.py",
+    "scripts/puente/test_mejora_remedios_logica.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (directores de mejora continua): que los directores mejoren de verdad, no que repitan para siempre lo que no funciona. `scripts/puente/director_flujo.py` registra en un libro cada intento de arreglo (remedio aplicado y resultado) pero nadie mide qué remedios fallan siempre.\n\nHaz el módulo PURO `scripts/puente/mejora_remedios_logica.py` (sin disco, sin red):\n- `resumir_remedios(libro: list[dict], ahora: float | None = None, ventana_dias: int = 14) -> dict[str, dict]`: cada entrada del libro es `{\"remedio\": str, \"resultado\": str, \"t\": float}` (resultado «ok»/«hecho»/«resuelto» cuenta como éxito, cualquier otro como fallo; entradas sin remedio o mal formadas se ignoran; con `ahora` se descartan las más viejas que la ventana). Devuelve `{remedio: {\"intentos\",\"exitos\",\"tasa\"}}` con `tasa` en 0..1 redondeada a 2 decimales.\n- `proponer_pausas(resumen: dict, minimo_intentos: int = 5, tasa_minima: float = 0.3) -> list[dict]`: remedios con `intentos >= minimo_intentos` y `tasa < tasa_minima` → `[{\"remedio\",\"intentos\",\"tasa\",\"propuesta\":\"pausar\",\"motivo\":\"…\"}]` ordenado de peor a mejor tasa; el motivo en español: «Falló X de Y intentos.». NO modifica nada: solo propone.\n- `proponer_destacados(resumen, minimo_intentos=5, tasa_minima=0.8)`: lo opuesto, para saber qué remedios sí funcionan.\nCriterios: 6 intentos con 1 éxito → propone pausar (tasa 0.17); 4 intentos con 0 éxitos → no propone (pocos datos); libro vacío → `{}` y `[]`.\nPrueba (pytest) en `scripts/puente/test_mejora_remedios_logica.py` con esos casos, la ventana de días y entradas rotas.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "baja"
+  },
+  {
+   "id": "ALC1214A",
+   "ola": "BKL1214",
+   "titulo": "Cerebros: manifiesto de la carpeta de un canal compatible con la raíz de memoria",
+   "archivos": [
+    "src/lib/canales/manifiesto-canal.ts",
+    "src/lib/canales/__tests__/manifiesto-canal.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (almacenamientos y cerebros, 01-12-2026): que las carpetas de los canales y las memorias de MetaGenesis se sincronicen con el cerebro de la cuenta, en formatos universales. Hoy `src/lib/memorias/memory-root.ts` define `MemoryRoot` y `MemoryRootBranch {rama, tipo, archivo, scope, hash}` con `readMemoryManifest`, `src/lib/memorias/memory-root-merge.ts` tiene `mergeMemoryRoots`, y `src/lib/memory-sync/manifest.ts` define `BRANCH_TIPOS`; pero ningún módulo convierte los archivos de un canal en ramas de ese manifiesto.\n\nQué existe también: `sha256Texto` en `src/lib/canales/propuesta-cambio.ts` (puro) y `nombreProhibido`/`rutaPermitida` en `src/lib/canales/espacio-canal.ts`.\n\nHaz el módulo puro `src/lib/canales/manifiesto-canal.ts`:\n`manifiestoDeCanal(canal: string, archivos: { ruta: string; contenido: string }[]): { canal: string; ramas: MemoryRootBranch[]; omitidos: { ruta: string; motivo: string }[] }`.\nReglas: lee las firmas reales de `MemoryRootBranch` y `BRANCH_TIPOS` y usa exactamente esos campos y un tipo válido para archivos de canal (elige el existente más adecuado y documenta por qué en un comentario; no añadas tipos nuevos); `rama` = ruta normalizada con `/` y sin `..`; `hash` = `sha256Texto(contenido)`; `scope` el que corresponda a «canal» si existe en el tipo, si no el más cercano; descarta con motivo los nombres prohibidos (`nombreProhibido`), rutas con `..`, contenidos de más de 200 KB y binarios (presencia de NUL); orden determinista por ruta; sin duplicados (si una ruta se repite gana la última).\nCriterios: un `.env` va a omitidos; el mismo contenido da el mismo hash; el orden no depende del de entrada; resultado asignable a `MemoryRoot` (la prueba lo comprueba en tipos con un objeto que lo contenga).\nPrueba (vitest) en `src/lib/canales/__tests__/manifiesto-canal.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "BOT1214E",
+   "ola": "BKL1214",
+   "titulo": "Identificador idempotente para tareas de bots",
+   "archivos": [
+    "src/lib/astraura-bots/id-idempotente.ts",
+    "src/lib/astraura-bots/__tests__/id-idempotente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P9.\n\nQUÉ HACER: Crea módulo PURO con hash sin dependencias externas (implementa FNV-1a de 64 bits en BigInt o sha-256 vía una función inyectada `hash(texto)`; por defecto usa el algoritmo propio). `idDeTarea(sesion, llamada)` → cadena hexadecimal estable de 32 caracteres derivada de `sesion + '\\u0000' + llamada` (misma entrada → mismo id; separador evita colisiones 'a'+'bc' vs 'ab'+'c'). `registrarEnvio(indice: Map<string,string>, sesion, llamada, crear: () => string)`: si ya existe devuelve el id existente SIN llamar a crear; si no, crea, guarda y devuelve. Tope de 5000 entradas en el índice (se descarta la más antigua).\n\nCRITERIOS DE ACEPTACIÓN: mismos argumentos → mismo id; argumentos distintos → ids distintos incluido el caso del separador; dos envíos iguales llaman a crear una sola vez; el tope de 5000 descarta la más antigua; el id tiene 32 caracteres hex.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/id-idempotente.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "baja"
+  },
+  {
+   "id": "BOT1214F",
+   "ola": "BKL1214",
+   "titulo": "Notas de bot con control de revisión",
+   "archivos": [
+    "src/lib/astraura-bots/notas-revision.ts",
+    "src/lib/astraura-bots/__tests__/notas-revision.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P10.\n\nQUÉ HACER: Crea módulo PURO. Nota `{tema, texto, revision}`. `guardarNota(almacen: Map, {tema, texto, revisionEsperada})`: guarda el documento completo; si `revisionEsperada` no coincide con la revisión actual → NO guarda y devuelve `{ok:false, motivo:'revision-vieja', actual: textoActual, revision}` para que el bot reintente con lo último. Límites: tema 'perfil' máx 4096 bytes, cualquier otro tema máx 8192 bytes (cuenta bytes UTF-8, no caracteres); texto mayor → `{ok:false, motivo:'demasiado-grande'}`. Al guardar bien, revision+1. `leerNota(almacen, tema)` devuelve la nota o null. Máximo 50 temas por bot.\n\nCRITERIOS DE ACEPTACIÓN: guardado correcto sube la revisión; revisión vieja falla y devuelve el texto actual; perfil se limita a 4096 bytes y otros a 8192 contando bytes UTF-8 (un texto de 3000 emojis falla); más de 50 temas se rechaza; leer un tema inexistente da null.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/notas-revision.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "media"
+  },
+  {
+   "id": "RIA1214A",
+   "ola": "BKL1214",
+   "titulo": "Registrar el servidor de IA propio como origen de modelos de Astraura",
+   "archivos": [
+    "src/lib/astraura/modelos/servidor-propio.ts",
+    "src/lib/astraura/modelos/__tests__/servidor-propio.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-23) El servidor de IA propio (puerto 4480, ruta /v1) debe poder usarse como modelo dentro de Astraura, no solo existir en la pantalla de Recursos.\n\nYA EXISTE: src/lib/recursos-ia/enrutado.ts exporta `destinoDeIA(plan, asignaciones, inventario, capacidad)` → DestinoIA {via, neuronaId, baseUrl, motivo} con via ∈ 'local'|'malla-local'|'red-starseed'|'antena'|'internet'. Hoy solo lo usan pantallas y pruebas: ningún módulo de src/lib/astraura/modelos lo convierte en modelos elegibles (RIA1023D pendiente). El servidor vive en servicios/servidor-ia.\n\nQUÉ HACER: Crea `modelosDeServidorPropio(destino: DestinoIA, ids: readonly string[])` PURA: si `destino.baseUrl` es null/vacío o no es http(s) devuelve []; si no, un descriptor por id `{id: 'servidor-propio/<id>', nombre: id, baseUrl, neuronaId, via, motivo, local: via === 'local' || via === 'malla-local'}`; ids vacíos, repetidos o de más de 120 caracteres se descartan; máximo 50. `elegirModeloPropio(modelos, preferido?)` devuelve el preferido si existe, si no el primero, o null. No hagas ninguna petición de red: la lista de ids la recibe quien llama.\n\nCRITERIOS DE ACEPTACIÓN: con baseUrl null devuelve []; con destino local devuelve descriptores con local=true y prefijo servidor-propio/; ids repetidos aparecen una vez; más de 50 se recortan; elegirModeloPropio respeta el preferido y devuelve null si no hay modelos; una baseUrl con esquema ftp: devuelve [].\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura/modelos/__tests__/servidor-propio.test.ts.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "media"
+  },
+  {
+   "id": "SEL1214B",
+   "ola": "BKL1214",
+   "titulo": "Acción «Resaltar» en el menú de selección (lógica)",
+   "archivos": [
+    "src/lib/seleccion/acciones-seleccion.ts",
+    "src/lib/seleccion/__tests__/acciones-seleccion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-28) Faltan opciones sobre el texto seleccionado: copiar, cortar, pegar, guardar en Biblioteca, compartir, conversar con Astraura, investigar en el navegador, «y más».\n\nYA EXISTE: src/lib/seleccion/acciones-seleccion.ts: type IdAccionSeleccion (copiar, cortar, pegar, seleccionar-todo, biblioteca, compartir, conversar, investigar, leer), const ETIQUETAS, const ORDEN y accionesDisponibles(ctx: ContextoAcciones) que filtra por contexto. Su prueba src/lib/seleccion/__tests__/acciones-seleccion.test.ts ya existe.\n\nQUÉ HACER: Añade la acción `resaltar` (etiqueta «Resaltar», grupo 'mas'): visible solo si hay texto seleccionado Y el campo NO es editable (no se resalta dentro de un campo de escritura) y no es de contraseña. Colócala en ORDEN justo antes de 'leer'. Añade también `colorResaltadoSiguiente(usados: readonly string[]): 'amarillo'|'verde'|'azul'|'rosa'` que devuelve el primer color de esa lista que no esté en `usados` (si están todos, vuelve a 'amarillo'). No cambies el comportamiento de las demás acciones.\n\nCRITERIOS DE ACEPTACIÓN: accionesDisponibles incluye 'resaltar' con texto no editable; no la incluye con editable=true, con texto vacío ni con esClave; queda antes de 'leer'; colorResaltadoSiguiente(['amarillo']) = 'verde' y con los cuatro usados vuelve a 'amarillo'; el orden y contenido del resto de acciones no cambia (las pruebas existentes siguen verdes).\n\nPRUEBA QUE DEBES AÑADIR: Amplía src/lib/seleccion/__tests__/acciones-seleccion.test.ts con esos casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "baja"
+  },
+  {
+   "id": "IMG1214B",
+   "ola": "BKL1214",
+   "titulo": "Explorador de modelos: detectar variantes nuevas por familia y recientes",
+   "archivos": [
+    "scripts/imagenes/explorador_modelos.py",
+    "scripts/imagenes/test_explorador_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-16) Que los generadores de imágenes estén al día: cuando salga una variante nueva (por ejemplo Qwen-Image-2.1-Turbo) debe detectarse y proponerse.\n\nYA EXISTE: scripts/imagenes/explorador_modelos.py consulta Hugging Face con `sort=likes` (≈ línea 215, obtener_modelos_tendencia) y decide con merece_entrar_al_catalogo; no distingue variantes nuevas dentro de una familia ya conocida ni ordena por fecha. Usa una función de red `_json(url)` que debe seguir siendo inyectable en las pruebas.\n\nQUÉ HACER: Añade (1) `obtener_modelos_recientes(limite=30, _json=_json)`: igual que obtener_modelos_tendencia pero con sort=lastModified&direction=-1 y filtro de imágenes; (2) `buscar_familia(familia, limite=20, _json=_json)` con el parámetro `search=`; (3) `variantes_nuevas(familia, resultados, conocidos)` PURA: de los resultados devuelve los modelos cuyo id contiene la familia (sin distinguir mayúsculas) y NO están en `conocidos`, con campo `sufijo` (lo que sigue a la familia, ej. '2.1-Turbo') y ordenados por lastModified descendente; (4) `informe_variantes(familias, conocidos, _json=_json)` que junta todo en un dict {familia: [variantes]}. Nada de red en las pruebas: las funciones reciben `_json` falso. No cambies el comportamiento existente ni el CLI.\n\nCRITERIOS DE ACEPTACIÓN: variantes_nuevas('Qwen-Image', [...]) devuelve solo ids de la familia no conocidos, con sufijo correcto y orden por fecha; una familia sin resultados devuelve []; obtener_modelos_recientes arma la URL con lastModified (se comprueba con el _json falso); informe_variantes agrupa por familia; las pruebas existentes siguen pasando.\n\nPRUEBA QUE DEBES AÑADIR: scripts/imagenes/test_explorador_modelos.py (pytest) con respuestas JSON de ejemplo.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "SEL1214B",
+   "BOT1214D",
+   "ALC1214A",
+   "DMC1214C",
+   "BOT1214E",
+   "BOT1214F",
+   "RIA1214A",
+   "IMG1214B"
+  ]
+ }
+}
