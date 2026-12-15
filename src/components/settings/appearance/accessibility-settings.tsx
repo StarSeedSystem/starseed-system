@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAppearance } from "@/context/appearance-context";
 import { cn } from "@/lib/utils";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 import {
   DEFAULT_A11Y,
   loadA11ySettings,
@@ -80,7 +82,8 @@ export function AccessibilitySettings() {
   ).length;
 
   return (
-    <div className="space-y-5">
+    <ConClave clave={claveDeAjuste("accesibilidad")}>
+      <div className="space-y-5">
       <Card className="bg-gradient-to-br from-emerald-500/10 via-background/40 to-primary/10 border-emerald-500/20">
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
@@ -340,6 +343,7 @@ export function AccessibilitySettings() {
           <RotateCw className="h-3 w-3" /> Resetear todo
         </Button>
       </div>
-    </div>
+      </div>
+    </ConClave>
   );
 }
