@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "BIB1215-B",
+   "ola": "BIB1215",
+   "tipo": "codigo",
+   "prioridad": 92,
+   "titulo": "Enlace directo de la capa: migas completas desde la primera carga y `archivo` relativo a la carpeta",
+   "archivos": [
+    "src/components/library/capa-produccion-view.tsx",
+    "src/components/library/__tests__/capa-produccion-migas.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "En `capa-produccion-view.tsx`, `currentRuta` empieza en `initialRuta` y el efecto que construye las migas solo corre cuando `rutaParam !== currentRuta`, así que al abrir un enlace directo `/library?area=biblioteca&capa=produccion-starseed&ruta=A/B/C` las migas se quedan en «Producción StarSeed» y no se puede subir a B ni a A. 1) Extrae una función pura exportada `migasDeRuta(ruta: string): BreadcrumbItem[]` (raíz «Producción StarSeed» + una miga por tramo con su ruta acumulada) y úsala para el estado inicial y cada vez que cambie la ruta. 2) El parámetro `archivo` debe abrir el visor tanto con la ruta completa como con solo el nombre del archivo: si no contiene «/», únelo a la ruta de la carpeta actual (función pura exportada `rutaDeArchivo(carpeta, archivo)`). No cambies cómo se ve la vista. Tests: `migasDeRuta` con raíz vacía, uno y tres tramos (nombres con «·», «#» y paréntesis); `rutaDeArchivo` con nombre suelto y con ruta completa; render con `ruta=A/B/C` muestra las migas A, B y C y al pulsar A navega a A (mock de fetch y de useSearchParams/useRouter).\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost; accesible (dianas de 44 px, teclado, aria); estilo del OS. Deja en verde `NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit` y `npx vitest run src/components/library src/lib/library`. No toques archivos fuera de la lista."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "BIB1215-B"
+  ]
+ }
+}
