@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { APP_CATALOG, getApp } from "../app-catalog";
-import { comoAbrir } from "@/lib/recursos/modos-app";
+import { comoAbrir } from "../../../../lib/recursos/modos-app";
 
 const APPS_CON_EJECUCION_IDS = [
     "juego",
@@ -83,6 +83,6 @@ describe("app-catalog · ejecucion y requisitos", () => {
 
         const appMensajes = getApp("messages");
         const resultadoMensajes = comoAbrir({ id: "messages", ejecucion: appMensajes?.ejecucion, requisitos: appMensajes?.requisitos }, neuronaMock, planMock);
-        expect(resultadoMensajes.modo).toBe("local", "messages no tiene ejecucion definida y usa local por defecto");
+        expect(resultadoMensajes.modo).toBe("local");
     });
 });
