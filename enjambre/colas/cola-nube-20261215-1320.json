@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "SEL1214B",
+   "ola": "BKL1214",
+   "titulo": "Acción «Resaltar» en el menú de selección (lógica)",
+   "archivos": [
+    "src/lib/seleccion/acciones-seleccion.ts",
+    "src/lib/seleccion/__tests__/acciones-seleccion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-28) Faltan opciones sobre el texto seleccionado: copiar, cortar, pegar, guardar en Biblioteca, compartir, conversar con Astraura, investigar en el navegador, «y más».\n\nYA EXISTE: src/lib/seleccion/acciones-seleccion.ts: type IdAccionSeleccion (copiar, cortar, pegar, seleccionar-todo, biblioteca, compartir, conversar, investigar, leer), const ETIQUETAS, const ORDEN y accionesDisponibles(ctx: ContextoAcciones) que filtra por contexto. Su prueba src/lib/seleccion/__tests__/acciones-seleccion.test.ts ya existe.\n\nQUÉ HACER: Añade la acción `resaltar` (etiqueta «Resaltar», grupo 'mas'): visible solo si hay texto seleccionado Y el campo NO es editable (no se resalta dentro de un campo de escritura) y no es de contraseña. Colócala en ORDEN justo antes de 'leer'. Añade también `colorResaltadoSiguiente(usados: readonly string[]): 'amarillo'|'verde'|'azul'|'rosa'` que devuelve el primer color de esa lista que no esté en `usados` (si están todos, vuelve a 'amarillo'). No cambies el comportamiento de las demás acciones.\n\nCRITERIOS DE ACEPTACIÓN: accionesDisponibles incluye 'resaltar' con texto no editable; no la incluye con editable=true, con texto vacío ni con esClave; queda antes de 'leer'; colorResaltadoSiguiente(['amarillo']) = 'verde' y con los cuatro usados vuelve a 'amarillo'; el orden y contenido del resto de acciones no cambia (las pruebas existentes siguen verdes).\n\nPRUEBA QUE DEBES AÑADIR: Amplía src/lib/seleccion/__tests__/acciones-seleccion.test.ts con esos casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "SEL1214B"
+  ]
+ }
+}
