@@ -18,4 +18,4 @@ export * from "./politica";
 export * from "./decidir-envio";
 export * from "./espejo";
 export * from "./enjambre";
-export * from "./publico-permitido";
+export * from "./coleccion";
