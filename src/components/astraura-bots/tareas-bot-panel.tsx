@@ -6,9 +6,10 @@ import { useEffect, useState } from "react";
 import { Check, ListChecks, Plus, X } from "lucide-react";
 import { validarAccion } from "@/lib/astraura-bots/acciones";
 import { NIVEL_POR_DEFECTO, decidirAccion, type NivelBot } from "@/lib/astraura-bots/permisos";
-import { crearTarea, estadoDe, marcarCriterio, verificacionInicial, type EstadoVerificacion, type Marca } from "@/lib/astraura-bots/tareas-bot";
+import { crearConIndice, estadoDe, marcarCriterio, verificacionInicial, type EstadoVerificacion, type Marca } from "@/lib/astraura-bots/tareas-bot";
 import type { Bot, EstadoTarea, RolBot, Tarea } from "@/lib/astraura-bots/tipos";
 import { guardar, listar, suscribirTareas, type TareaGuardada } from "@/lib/astraura-bots/adaptadores/almacen-tareas";
+import { indiceTareas, obtenerIndiceTareas, persistirIndiceTareas } from "@/lib/astraura-bots/adaptadores/almacen-indice-tareas";
 
 const ETIQUETA: Record<EstadoTarea, string> = {
   propuesta: "propuesta", "en-curso": "en curso", verificando: "verificando", hecha: "hecha", rechazada: "rechazada",
@@ -50,10 +51,11 @@ export function TareasBotPanel({ bot, rol = "dueno", nivel = NIVEL_POR_DEFECTO, 
       tipo: "tarea.crear", args: { titulo, criterios: lista, director: bot.id, origen, verificador: "persona" },
     });
     if (!accion) { setAviso(problemas.join(" ")); return; }
-    const res = crearTarea(accion.args, bot.id, origen, String(tareas.length));
+    const indice = obtenerIndiceTareas();
+    const res = crearConIndice(indice, accion.args, bot.id, origen);
     if ("problemas" in res) { setAviso(res.problemas.join(" ")); return; }
     const decision = decidirAccion({ bot, accion, rol, nivel });
-    if (decision.permitido) { guardarTarea(res); return; }
+    if (decision.permitido) { guardarTarea(res); persistirIndiceTareas(); return; }
     setAviso(decision.motivo); setPropuesta(decision.requiere === "confirmacion" ? res : null);
   };
   const marcar = (g: TareaGuardada, criterio: string, ok: boolean) => {

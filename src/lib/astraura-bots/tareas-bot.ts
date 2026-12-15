@@ -2,6 +2,7 @@
 // El director reparte los criterios por palabras clave (determinista); solo `hecha` con TODOS en ok por un
 // verificador válido: un bot nunca verifica lo que él mismo hizo, ni el director. PURO: sin React, red, `node:*`, reloj ni azar.
 import { tieneSecreto } from "./acciones";
+import { idDeTarea, registrarEnvio, type HashFunc } from "./id-idempotente";
 import type { EstadoTarea, Tarea } from "./tipos";
 
 export const MAX_CRITERIOS = 12, MAX_CRITERIO = 200, MAX_TITULO = 200, MAX_EVIDENCIA = 500;
@@ -31,8 +32,16 @@ function idDe(partes: readonly string[]): string {
   return `tarea-${h.toString(36)}`;
 }
 
+/** Llamada para `idDeTarea`: representación determinista de la tarea. */
+function construirLlamada(args: Readonly<Record<string, unknown>>, origen: Tarea["origen"], verificador: Verificador): string {
+  const titulo = texto(args.titulo);
+  const bruto: readonly unknown[] = Array.isArray(args.criterios) ? args.criterios : [];
+  const criterios = bruto.map(texto).filter(Boolean);
+  return JSON.stringify({ titulo, criterios, origen, verificador });
+}
+
 /** De los args de `tarea.crear`. El director y el origen los fija quien crea, no el texto del modelo. */
-export function crearTarea(args: Readonly<Record<string, unknown>>, director: string, origen: Tarea["origen"], semilla = ""): Tarea | Problemas {
+export function crearTarea(args: Readonly<Record<string, unknown>>, director: string, origen: Tarea["origen"], semilla = "", hashFn?: HashFunc): Tarea | Problemas {
   const problemas: string[] = [], titulo = texto(args.titulo);
   if (!titulo) problemas.push("Falta el título de la tarea.");
   else if (titulo.length > MAX_TITULO) problemas.push(`El título supera ${MAX_TITULO} caracteres.`);
@@ -50,7 +59,8 @@ export function crearTarea(args: Readonly<Record<string, unknown>>, director: st
   if (tieneSecreto(JSON.stringify([titulo, criterios]))) problemas.push("Lleva algo con forma de clave o de ruta del disco.");
   if (problemas.length > 0 || !esVerificador(verificador)) return { problemas };
   const dir = director.trim();
-  return { id: idDe([dir, origen, titulo, ...criterios, semilla]), titulo, director: dir, agentes: [], criterios, verificador, origen, estado: "propuesta" };
+  const id = idDeTarea(dir, construirLlamada(args, origen, verificador), hashFn);
+  return { id, titulo, director: dir, agentes: [], criterios, verificador, origen, estado: "propuesta" };
 }
 
 /** Cada criterio al agente con más raíces en común; empate → menos carga → id menor. Si hay más agentes, el director dirige y no se queda pasos. */
@@ -117,4 +127,24 @@ export function estadoDe(tarea: Tarea, verif?: EstadoVerificacion): EstadoTarea 
   if (tarea.criterios.length > 0 && tarea.criterios.every((c) => ok.has(c))) return "hecha";
   if (marcas.length > 0) return "verificando";
   return tarea.agentes.length > 0 ? "en-curso" : "propuesta";
+}
+
+/** Crea una tarea con gestión idempotent del índice. Usa `registrarEnvio` para registrarte que
+ * una combinación de sesión+llamada ya fue procesada. Si ya existe, devuelve la misma tarea.
+ * Tope de 5000 entradas en el índice (se descarta la más antigua). */
+export function crearConIndice(
+  indice: Map<string, string>,
+  args: Readonly<Record<string, unknown>>,
+  director: string,
+  origen: Tarea["origen"],
+  hashFn?: HashFunc,
+): Tarea | Problemas {
+  const verificador: Verificador = (args.verificador === undefined || args.verificador === "persona" || args.verificador === "bot" || args.verificador === "pruebas")
+    ? (args.verificador as Verificador)
+    : "persona";
+  const llamada = construirLlamada(args, origen, verificador);
+  const id = registrarEnvio(indice, director, llamada, () => idDeTarea(director, llamada, hashFn));
+  const problema = crearTarea(args, director, origen, "", hashFn);
+  if ("problemas" in problema) return problema;
+  return { ...problema, id };
 }

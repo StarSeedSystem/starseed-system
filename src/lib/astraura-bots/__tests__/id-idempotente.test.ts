@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   idDeTarea,
   registrarEnvio,
+  relojMock,
+  almacenMock,
   type HashFunc,
 } from "../id-idempotente";
 
@@ -142,5 +144,46 @@ describe("id tiene 32 caracteres hex", () => {
       expect(id).toHaveLength(32);
       expect(id).toMatch(/^[0-9a-f]{32}$/);
     }
+  });
+});
+
+describe("relojMock y almacenMock", () => {
+  it("relojMock devuelve un número", () => {
+    const ahora = relojMock.ahora();
+    expect(typeof ahora).toBe("number");
+    expect(ahora).toBeGreaterThan(0);
+  });
+
+  it("almacenMock tiene un índice vacío inicialmente", () => {
+    expect(almacenMock.indice.size).toBe(0);
+  });
+
+  it("almacenMock puede usarse con registrarEnvio", () => {
+    const resultado = registrarEnvio(
+      almacenMock.indice,
+      "sesion-test",
+      "llamada-test",
+      () => "id-usado",
+    );
+    expect(resultado).toBe("id-usado");
+    expect(almacenMock.indice.size).toBe(1);
+  });
+
+  it("registrarEnvio con almacenMock devuelve el mismo id para mismas claves", () => {
+    almacenMock.indice.clear();
+    const id1 = registrarEnvio(
+      almacenMock.indice,
+      "sesion-idem",
+      "llamada-idem",
+      () => "id-primero",
+    );
+    const id2 = registrarEnvio(
+      almacenMock.indice,
+      "sesion-idem",
+      "llamada-idem",
+      () => "id-segundo",
+    );
+    expect(id1).toBe("id-primero");
+    expect(id2).toBe("id-primero");
   });
 });

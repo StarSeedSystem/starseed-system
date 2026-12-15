@@ -54,14 +54,14 @@ export function registrarEnvio(
 }
 
 function fnv1aHex(texto: string): string {
-  let h = 0xcbf29ce484222325n;
-  const offset = 0x100000001b3n;
+  let h = 0xcbf29ce484222325 | 0;
+  const offset = 0x100000001b3 | 0;
 
   for (let i = 0; i < texto.length; i++) {
-    h ^= BigInt(texto.charCodeAt(i));
-    h = (h * offset) & 0xFFFFFFFFFFFFFFFFn;
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, offset) | 0;
   }
 
-  const hex = h.toString(16);
+  const hex = new Uint32Array([h | 0, 0, 0, 0]).reduce((acc, v) => acc + v.toString(16).padStart(8, "0"), "");
   return hex.padStart(LONGITUD_ID, "0");
 }

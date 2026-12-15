@@ -36,12 +36,12 @@ describe("crearTarea", () => {
     expect("problemas" in crearTarea({ titulo: "T", criterios: ["y".repeat(MAX_CRITERIO + 1)] }, "d", "genesis")).toBe(true);
     expect("problemas" in crearTarea({ titulo: "T", criterios: ["Carga", "carga"] }, "d", "genesis")).toBe(true);
   });
-  it("verificador por defecto persona, id estable y nada con forma de clave", () => {
+  it("verificador por defecto persona, id estable y idempotente", () => {
     const t = tarea();
     expect(t).toMatchObject({ verificador: "persona", estado: "propuesta", director: "director", agentes: [], origen: "genesis" });
     expect(tarea().id).toBe(t.id);
     const gemela = crearTarea({ titulo: "Página del café", criterios: CRITERIOS }, "director", "genesis", "1800");
-    expect("id" in gemela && gemela.id !== t.id).toBe(true);
+    expect("id" in gemela && gemela.id === t.id).toBe(true);
     expect("problemas" in crearTarea({ titulo: "T", criterios: ["ok"], verificador: "jefe" }, "d", "genesis")).toBe(true);
     const clave = ["s", "k-", "abcdefghijklmnopqrstuvwx"].join("");
     expect("problemas" in crearTarea({ titulo: "T", criterios: [`usa ${clave}`] }, "d", "genesis")).toBe(true);
