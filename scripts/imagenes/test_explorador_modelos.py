@@ -25,6 +25,10 @@ from scripts.imagenes.explorador_modelos import (
     merece_entrar_al_catalogo,
     escribir_propuestas,
     crear_cola_catalogo,
+    obtener_modelos_recientes,
+    buscar_familia,
+    variantes_nuevas,
+    informe_variantes,
     # notificar_director,  # Esto requiere el director_chat, lo mockearemos en las pruebas que lo necesiten
     main,
 )
@@ -207,6 +211,108 @@ class TestExploradorModelos(unittest.TestCase):
         self.assertEqual(kwargs["rol"], "sistema")
         self.assertEqual(kwargs["tipo"], "aviso")
         self.assertEqual(kwargs["canal"], "mando")
+
+    # --- Tests para las nuevas funciones ---
+
+    @patch("scripts.imagenes.explorador_modelos._json")
+    def test_obtener_modelos_recientes(self, mock_json):
+        """Prueba que obtener_modelos_recientes construye la URL con sort=lastModified."""
+        mock_json.return_value = (200, {}, [
+            {"modelId": "test/modelo-reciente-1", "lastModified": "2026-10-15T00:00:00Z"},
+            {"modelId": "test/modelo-reciente-2", "lastModified": "2026-10-14T00:00:00Z"},
+        ])
+        modelos = obtener_modelos_recientes(limite=2)
+        self.assertEqual(len(modelos), 2)
+        self.assertEqual(modelos[0]["modelId"], "test/modelo-reciente-1")
+        # Verificar que la URL llamada contiene sort=lastModified
+        called_url = mock_json.call_args[0][0]
+        self.assertIn("sort=lastModified", called_url)
+        self.assertIn("direction=-1", called_url)
+        self.assertIn("pipeline_tag=text-to-image", called_url)
+
+    @patch("scripts.imagenes.explorador_modelos._json")
+    def test_buscar_familia(self, mock_json):
+        """Prueba que buscar_familia usa el parámetro search=."""
+        mock_json.return_value = (200, {}, [
+            {"modelId": "Qwen/Qwen-Image", "lastModified": "2026-10-15T00:00:00Z"},
+            {"modelId": "Qwen/Qwen-Image-2.1", "lastModified": "2026-10-14T00:00:00Z"},
+        ])
+        modelos = buscar_familia("Qwen-Image", limite=5)
+        self.assertEqual(len(modelos), 2)
+        called_url = mock_json.call_args[0][0]
+        self.assertIn("search=Qwen-Image", called_url)
+        self.assertIn("pipeline_tag=text-to-image", called_url)
+
+    def test_variantes_nuevas(self):
+        """Prueba que variantes_nuevas filtra por familia, excluye conocidos y añade sufijo."""
+        familia = "Qwen-Image"
+        resultados = [
+            {"modelId": "Qwen/Qwen-Image", "lastModified": "2026-10-10T00:00:00Z"},
+            {"modelId": "Qwen/Qwen-Image-2.1", "lastModified": "2026-10-12T00:00:00Z"},
+            {"modelId": "Qwen/Qwen-Image-2.1-Turbo", "lastModified": "2026-10-15T00:00:00Z"},
+            {"modelId": "otro/modelo", "lastModified": "2026-10-15T00:00:00Z"},
+            {"modelId": "Qwen/Qwen-Image-Edit", "lastModified": "2026-10-11T00:00:00Z"},
+        ]
+        conocidos = {"Qwen/Qwen-Image", "Qwen/Qwen-Image-2.1"}
+        variantes = variantes_nuevas(familia, resultados, conocidos)
+        self.assertEqual(len(variantes), 2)
+        # Deben estar ordenados por lastModified descendente
+        self.assertEqual(variantes[0]["modelId"], "Qwen/Qwen-Image-2.1-Turbo")
+        self.assertEqual(variantes[0]["sufijo"], "2.1-Turbo")
+        self.assertEqual(variantes[1]["modelId"], "Qwen/Qwen-Image-Edit")
+        self.assertEqual(variantes[1]["sufijo"], "Edit")
+        # Los conocidos no deben aparecer
+        ids = [v["modelId"] for v in variantes]
+        self.assertNotIn("Qwen/Qwen-Image", ids)
+        self.assertNotIn("Qwen/Qwen-Image-2.1", ids)
+        # El modelo de otra familia no debe aparecer
+        self.assertNotIn("otro/modelo", ids)
+
+    def test_variantes_nuevas_sin_resultados(self):
+        """Prueba que variantes_nuevas devuelve lista vacía si no hay resultados de la familia."""
+        familia = "Qwen-Image"
+        resultados = [
+            {"modelId": "otro/modelo", "lastModified": "2026-10-15T00:00:00Z"},
+        ]
+        conocidos = set()
+        variantes = variantes_nuevas(familia, resultados, conocidos)
+        self.assertEqual(variantes, [])
+
+    def test_variantes_nuevas_todos_conocidos(self):
+        """Prueba que variantes_nuevas devuelve lista vacía si todos son conocidos."""
+        familia = "Qwen-Image"
+        resultados = [
+            {"modelId": "Qwen/Qwen-Image", "lastModified": "2026-10-10T00:00:00Z"},
+            {"modelId": "Qwen/Qwen-Image-2.1", "lastModified": "2026-10-12T00:00:00Z"},
+        ]
+        conocidos = {"Qwen/Qwen-Image", "Qwen/Qwen-Image-2.1"}
+        variantes = variantes_nuevas(familia, resultados, conocidos)
+        self.assertEqual(variantes, [])
+
+    @patch("scripts.imagenes.explorador_modelos.buscar_familia")
+    def test_informe_variantes(self, mock_buscar):
+        """Prueba que informe_variantes agrupa variantes por familia."""
+        mock_buscar.side_effect = [
+            [  # Primera familia: Qwen-Image
+                {"modelId": "Qwen/Qwen-Image", "lastModified": "2026-10-10T00:00:00Z"},
+                {"modelId": "Qwen/Qwen-Image-2.1", "lastModified": "2026-10-12T00:00:00Z"},
+                {"modelId": "Qwen/Qwen-Image-2.1-Turbo", "lastModified": "2026-10-15T00:00:00Z"},
+            ],
+            [  # Segunda familia: FLUX.1 (para que el sufijo sea limpio)
+                {"modelId": "black-forest-labs/FLUX.1-dev", "lastModified": "2026-10-10T00:00:00Z"},
+                {"modelId": "black-forest-labs/FLUX.1-schnell", "lastModified": "2026-10-11T00:00:00Z"},
+            ],
+        ]
+        familias = ["Qwen-Image", "FLUX.1"]
+        conocidos = {"Qwen/Qwen-Image", "black-forest-labs/FLUX.1-dev"}
+        informe = informe_variantes(familias, conocidos)
+        self.assertIn("Qwen-Image", informe)
+        self.assertIn("FLUX.1", informe)
+        self.assertEqual(len(informe["Qwen-Image"]), 2)
+        self.assertEqual(informe["Qwen-Image"][0]["sufijo"], "2.1-Turbo")
+        self.assertEqual(informe["Qwen-Image"][1]["sufijo"], "2.1")
+        self.assertEqual(len(informe["FLUX.1"]), 1)
+        self.assertEqual(informe["FLUX.1"][0]["sufijo"], "schnell")
 
     @patch("scripts.imagenes.explorador_modelos.obtener_modelos_tendencia")
     @patch("scripts.imagenes.explorador_modelos.obtener_info_modelo_hf")

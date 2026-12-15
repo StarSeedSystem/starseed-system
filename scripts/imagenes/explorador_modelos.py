@@ -212,17 +212,100 @@ def leer_modelos_existentes() -> List[Dict]:
 # --- Funciones para obtener datos de Hugging Face ---
 
 
-def obtener_modelos_tendencia(limite: int = 10) -> List[Dict]:
+def obtener_modelos_tendencia(limite: int = 10, _json_func=None) -> List[Dict]:
     """
     Obtiene los modelos text-to-image en tendencia de Hugging Face.
     Usa la endpoint: /api/models?pipeline_tag=text-to-image&sort=likes&direction=-1&limit={limite}
     """
+    if _json_func is None:
+        _json_func = _json
     url = f"{HF_API}/models?pipeline_tag=text-to-image&sort=likes&direction=-1&limit={limite}"
-    status, _, datos = _json(url)
+    status, _, datos = _json_func(url)
     if status != 200 or not isinstance(datos, list):
         print(f"Advertencia: no se pudo obtener modelos en tendencia de HF (status={status})", file=sys.stderr)
         return []
     return datos
+
+
+def obtener_modelos_recientes(limite: int = 30, _json_func=None) -> List[Dict]:
+    """
+    Obtiene los modelos text-to-image más recientes de Hugging Face.
+    Usa la endpoint: /api/models?pipeline_tag=text-to-image&sort=lastModified&direction=-1&limit={limite}
+    """
+    if _json_func is None:
+        _json_func = _json
+    url = f"{HF_API}/models?pipeline_tag=text-to-image&sort=lastModified&direction=-1&limit={limite}"
+    status, _, datos = _json_func(url)
+    if status != 200 or not isinstance(datos, list):
+        print(f"Advertencia: no se pudo obtener modelos recientes de HF (status={status})", file=sys.stderr)
+        return []
+    return datos
+
+
+def buscar_familia(familia: str, limite: int = 20, _json_func=None) -> List[Dict]:
+    """
+    Busca modelos de una familia específica en Hugging Face.
+    Usa la endpoint: /api/models?pipeline_tag=text-to-image&search={familia}&limit={limite}
+    """
+    if _json_func is None:
+        _json_func = _json
+    query = urllib.parse.quote(familia)
+    url = f"{HF_API}/models?pipeline_tag=text-to-image&search={query}&limit={limite}"
+    status, _, datos = _json_func(url)
+    if status != 200 or not isinstance(datos, list):
+        print(f"Advertencia: no se pudo buscar familia {familia} en HF (status={status})", file=sys.stderr)
+        return []
+    return datos
+
+
+def variantes_nuevas(familia: str, resultados: List[Dict], conocidos: set) -> List[Dict]:
+    """
+    De una lista de resultados, devuelve los modelos cuyo id contiene la familia (sin distinguir mayúsculas)
+    y NO están en `conocidos`. Añade campo `sufijo` (lo que sigue a la familia, ej. '2.1-Turbo')
+    y ordena por lastModified descendente.
+    """
+    familia_lower = familia.lower()
+    variantes = []
+    for modelo in resultados:
+        model_id = modelo.get("modelId", "")
+        if not model_id:
+            continue
+        # Verificar si el modelId contiene la familia (case-insensitive)
+        if familia_lower not in model_id.lower():
+            continue
+        # Verificar si ya es conocido
+        if model_id in conocidos:
+            continue
+        # Extraer sufijo: lo que sigue después de la familia en el modelId
+        # Buscar la posición de la familia (case-insensitive) en el modelId
+        idx = model_id.lower().find(familia_lower)
+        if idx == -1:
+            continue
+        sufijo_start = idx + len(familia)
+        sufijo = model_id[sufijo_start:] if sufijo_start < len(model_id) else ""
+        # Limpiar sufijo: quitar guiones o barras iniciales
+        sufijo = sufijo.lstrip("-_/")
+        variante = dict(modelo)
+        variante["sufijo"] = sufijo
+        variantes.append(variante)
+    # Ordenar por lastModified descendente
+    variantes.sort(key=lambda m: m.get("lastModified", ""), reverse=True)
+    return variantes
+
+
+def informe_variantes(familias: List[str], conocidos: set, _json_func=None) -> Dict[str, List[Dict]]:
+    """
+    Para cada familia, busca modelos y devuelve las variantes nuevas agrupadas por familia.
+    Retorna un dict {familia: [variantes]}.
+    """
+    if _json_func is None:
+        _json_func = _json
+    informe = {}
+    for familia in familias:
+        resultados = buscar_familia(familia, limite=20, _json_func=_json_func)
+        variantes = variantes_nuevas(familia, resultados, conocidos)
+        informe[familia] = variantes
+    return informe
 
 
 def obtener_info_modelo_hf(modelo_id: str) -> Optional[Dict]:
