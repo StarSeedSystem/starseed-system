@@ -18,8 +18,8 @@ function almacenEnMemoria(): AlmacenTexto {
   const mapa = new Map<string, string>();
   return {
     leer: (k: string): string | null => mapa.get(k) ?? null,
-    escribir: (k: string, v: string): void => mapa.set(k, v),
-    borrar: (k: string): void => mapa.delete(k),
+    escribir: (k: string, v: string) => mapa.set(k, v),
+    borrar: (k: string) => mapa.delete(k),
   };
 }
 
