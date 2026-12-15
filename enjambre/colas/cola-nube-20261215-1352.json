@@ -1,0 +1,65 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "LLA1214A",
+   "ola": "BKL1214",
+   "titulo": "Llamadas: cámara remota (otra neurona de mi cuenta como cámara)",
+   "archivos": [
+    "src/lib/llamadas/camara-remota.ts",
+    "src/lib/llamadas/__tests__/camara-remota.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-09) pidió que la cámara del iPhone pueda servir de cámara de transmisión P2P de la Mac «y para más casos». El contrato architecture/llamadas-telefonia.md («Cámara remota», Estado: DIFERIDO) lo deja a medias: src/lib/llamadas/camaras.ts ya tiene los tipos `OrigenCamaraRemota { neurona, nombreNeurona, flujo, ruta: \"webrtc\"|\"video-ligero\"|\"ninguna\" }`, `FuenteCamaraRemota` y `camaraRemotaComoInfo(o)` (id `remota:<neurona>:<flujo>`), pero faltan: publicar la cámara como flujo, elegir la ruta y aceptar SOLO neuronas de la misma cuenta.\n\nCrea src/lib/llamadas/camara-remota.ts, módulo PURO (sin DOM, sin red):\n- `export const FLUJO_CAMARA = \"cam\"`.\n- `export interface AnuncioCamara { v: 1; k: \"camara-remota\"; neurona: string; nombre: string; flujo: string; cuenta: string; activa: boolean; t: number }` y `leerAnuncioCamara(x: unknown): AnuncioCamara | null` (valida tipos, longitudes ≤ 80 en textos, flujo === FLUJO_CAMARA, t finito; todo lo demás null).\n- `export function anuncioDeCamara(o: {neurona: string; nombre: string; cuenta: string; activa: boolean; t: number}): AnuncioCamara`.\n- `export function origenesDesdeAnuncios(anuncios: readonly unknown[], miCuenta: string, miNeurona: string, rutas: Record<string, \"webrtc\" | \"video-ligero\" | \"ninguna\">, ahora: number, vigenciaMs = 30_000): OrigenCamaraRemota[]`: solo anuncios válidos, activos, de `miCuenta` (otra cuenta se ignora SIEMPRE), que no sean de `miNeurona`, con t no más viejo que vigenciaMs; ruta = rutas[neurona] ?? \"ninguna\"; sin repetidos (gana el t más nuevo); orden por nombre.\n- `export function rutaMejor(e: { webrtcLan: boolean; wifiDirecto: boolean; bluetooth: boolean }): \"webrtc\" | \"video-ligero\" | \"ninguna\"` (LAN o Wi‑Fi directo → webrtc; solo Bluetooth → video-ligero; nada → ninguna).\n- `export function camaraRemotaUsable(o: OrigenCamaraRemota): { ok: boolean; motivo?: string }` (ruta \"ninguna\" → motivo «No hay enlace con esa neurona»).\nImporta los tipos desde \"./camaras\" (solo `import type`).\nCriterios: anuncio de otra cuenta descartado; anuncio caducado descartado; duplicados se resuelven; rutaMejor correcta en las 4 combinaciones principales.\nPrueba: src/lib/llamadas/__tests__/camara-remota.test.ts (vitest) con un caso por criterio.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "baja"
+  },
+  {
+   "id": "ENJ1214D",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: ajustes guardados (carga/guardado de starseed.enjambre.v1)",
+   "archivos": [
+    "src/lib/enjambre/ajustes-guardados.ts",
+    "src/lib/enjambre/__tests__/ajustes-guardados.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió control sobre cuánto aporta cada neurona al enjambre (subida, solo Wi‑Fi, solo cargando…). src/lib/enjambre/politica.ts ya define `AJUSTES_ENJAMBRE_POR_DEFECTO`, `interpretarAjustesEnjambre(x)` y `CLAVE_AJUSTES_ENJAMBRE = \"starseed.enjambre.v1\"`, pero NADIE los lee ni los guarda: falta la capa de persistencia (fase E3 de enjambre-datos.md §15).\n\nCrea src/lib/enjambre/ajustes-guardados.ts, siguiendo el patrón de almacén inyectable de src/lib/nfc/preferencias.ts:\n- `export interface AlmacenTexto { leer(k: string): string | null; escribir(k: string, v: string): void }`.\n- `export function cargarAjustes(a: AlmacenTexto): AjustesEnjambre` (JSON inválido, almacén que lanza o ausencia → defaults; pasa siempre por interpretarAjustesEnjambre).\n- `export function guardarAjustes(a: AlmacenTexto, ajustes: unknown): AjustesEnjambre` (interpreta, guarda JSON y devuelve lo guardado; try/catch silencioso en escribir).\n- `export function cambiarAjuste<K extends keyof AjustesEnjambre>(a, clave: K, valor: AjustesEnjambre[K]): AjustesEnjambre` (lee, cambia, guarda).\n- `export function restablecerAjustes(a): AjustesEnjambre`.\n- `export function resumenAjustes(aj: AjustesEnjambre): string[]` (frases en español legibles, p. ej. «Solo con Wi‑Fi», «Solo cargando», «Subida máxima 2 MB/s»; adapta a los campos reales de AjustesEnjambre: léelos en politica.ts).\nImporta los tipos/funciones de \"./politica\". No uses localStorage directamente.\nCriterios: ida y vuelta; valores fuera de rango se corrigen como lo hace interpretarAjustesEnjambre; almacén roto → defaults sin lanzar; restablecer vuelve a defaults; resumenAjustes no devuelve cadenas vacías.\nPrueba: src/lib/enjambre/__tests__/ajustes-guardados.test.ts (vitest) con almacén en memoria y otro que lanza excepciones.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "baja"
+  },
+  {
+   "id": "CRI1214A",
+   "ola": "BKL1214",
+   "titulo": "Reticulum: tramado HDLC/KISS para enlaces serie y Bluetooth",
+   "archivos": [
+    "src/lib/malla/conectores/reticulum-trama.ts",
+    "src/lib/malla/conectores/__tests__/reticulum-trama.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Alex decidió (2026-11-08) construir un «conector Reticulum propio sobre el protocolo público» en la malla cristalina. Hoy Reticulum es solo una etiqueta/detección en src/ai/astraura/mesh/transporte-bwp.ts; en src/lib/malla/conectores/ (registro, fichas, planificador-vias, protocolos-universales) no hay nada del formato de trama. Reticulum, sobre serie/RNode/Bluetooth, usa HDLC simplificado: FLAG 0x7E, ESC 0x7D, y el byte escapado se XOR con 0x20.\n\nCrea src/lib/malla/conectores/reticulum-trama.ts, módulo PURO:\n- `export const FLAG = 0x7e`, `ESC = 0x7d`, `XOR_ESC = 0x20`, `MTU_RETICULUM = 500`.\n- `export function tramar(carga: Uint8Array): Uint8Array`: FLAG + carga con los bytes 0x7E y 0x7D escapados (ESC, byte ^ 0x20) + FLAG. Lanza RangeError si carga.length > MTU_RETICULUM.\n- `export class DestramadorHdlc`: `constructor(maxTrama = 1024)`, método `alimentar(bytes: Uint8Array): Uint8Array[]` que acepta fragmentos arbitrarios (un byte a la vez incluido), devuelve las tramas completas encontradas, ignora tramas vacías (FLAG FLAG), descarta y reinicia si supera maxTrama o si ESC va seguido de un byte inválido (distinto de 0x5E y 0x5D), y conserva el estado parcial entre llamadas. Método `reiniciar()`.\n- `export function kissEnvolver(carga: Uint8Array, orden = 0x00, puerto = 0): Uint8Array`: formato KISS: FEND 0xC0, byte de orden ((puerto<<4) | (orden & 0x0F)), carga con FEND→0xDB 0xDC y FESC 0xDB→0xDB 0xDD, FEND final. Y `export function kissDesenvolver(bytes: Uint8Array): { orden: number; puerto: number; carga: Uint8Array }[]` con parser tolerante a fragmentos NO necesario (recibe un buffer completo).\nCriterios: tramar([0x7E,0x01,0x7D]) = [7E,7D,5E,01,7D,5D,7E]; ida y vuelta con 200 cargas aleatorias deterministas (generador propio con semilla); destramar byte a byte da lo mismo que en bloque; FLAG repetido no genera trama vacía; trama gigante se descarta y el siguiente paquete bueno se recupera; KISS ida y vuelta con bytes 0xC0 y 0xDB en la carga.\nPrueba: src/lib/malla/conectores/__tests__/reticulum-trama.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media"
+  },
+  {
+   "id": "CRI1214B",
+   "ola": "BKL1214",
+   "titulo": "Reticulum: lector de la cabecera de paquete (sin cifrado)",
+   "archivos": [
+    "src/lib/malla/conectores/reticulum-paquete.ts",
+    "src/lib/malla/conectores/__tests__/reticulum-paquete.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Alex decidió (2026-11-08) un conector Reticulum propio sobre el protocolo público. Tras el tramado (CRI1214A), falta leer la cabecera de un paquete. Formato público: byte 0 = banderas (bit7 IFAC, bit6 tipo de cabecera, bit5 bandera de contexto, bit4 propagación, bits3-2 tipo de destino, bits1-0 tipo de paquete), byte 1 = saltos, luego el hash de destino de 16 bytes (cabecera tipo 1) o id de transporte de 16 bytes + hash de destino de 16 bytes (cabecera tipo 2), luego 1 byte de contexto y el resto son datos.\n\nCrea src/lib/malla/conectores/reticulum-paquete.ts, módulo PURO (no descifra nada, no firma, no abre red):\n- `export type TipoPaquete = \"datos\" | \"anuncio\" | \"peticion-enlace\" | \"prueba\"` (valores 0,1,2,3) y `export type TipoDestino = \"single\" | \"group\" | \"plain\" | \"link\"` (0,1,2,3).\n- `export interface Cabecera { ifac: boolean; tipoCabecera: 1 | 2; contexto: boolean; propagacion: number; destino: TipoDestino; paquete: TipoPaquete; saltos: number; idTransporte?: string; hashDestino: string; contextoByte: number; datos: Uint8Array }` (hashes en hex minúscula de 32 caracteres).\n- `export function leerPaquete(bytes: Uint8Array): { ok: true; cabecera: Cabecera } | { ok: false; error: string }`: rechaza si mide < 19 bytes (cabecera 1) o < 35 (cabecera 2), si el bit IFAC está activo (no soportado: error «IFAC no soportado») o si supera 500 bytes.\n- `export function escribirPaquete(c: Omit<Cabecera, \"datos\"> & { datos: Uint8Array }): Uint8Array` (inversa exacta; lanza RangeError si hashes no son hex de 32 o si cabecera 2 no trae idTransporte).\n- `export function aumentarSalto(bytes: Uint8Array): Uint8Array | null` (copia con saltos+1; null si ya está en 128).\n- `export function etiquetaPaquete(c: Cabecera): string` (p. ej. «anuncio · 3 saltos · aaaa…»).\nCriterios: ida y vuelta de 6 paquetes de ejemplo construidos a mano (ambas cabeceras, cada tipo); paquete corto o con IFAC → error; hash con mayúsculas se normaliza a minúsculas; aumentarSalto no muta la entrada.\nPrueba: src/lib/malla/conectores/__tests__/reticulum-paquete.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 64,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "CRI1214A",
+   "CRI1214B",
+   "ENJ1214D",
+   "LLA1214A"
+  ]
+ }
+}
