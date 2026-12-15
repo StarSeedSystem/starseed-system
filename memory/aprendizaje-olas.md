@@ -9105,3 +9105,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `BIB1215-A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/BIB1215-A conservada
 - `BIB1215-B` — otra cosa: reasignada a la nube 20261215
 - `BIB1215-As` — otra cosa: intento 1
+
+## 2026-12-15 11:08 · mg-oracle-1215-0403
+
+**Lo que se pidió.** Mejorar mucho la UI y UX de las redes 3D
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — no escribió nada (VAR1214C, MV1214A). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `VAR1214C` — no escribió nada
+- `MV1214A` — no escribió nada
