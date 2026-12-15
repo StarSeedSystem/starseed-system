@@ -1,0 +1,41 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "CNL1214B",
+   "ola": "BKL1214",
+   "titulo": "Canales: API de búsqueda de texto (git grep sin shell) en el espacio del canal",
+   "archivos": [
+    "src/lib/canales/espacio-canal-servidor.ts",
+    "src/app/api/mando/canales/archivos/route.ts",
+    "src/lib/canales/__tests__/espacio-canal-servidor.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (12-12-2026): los canales deben ser «un IDE profesional completo» con el código del programa. Falta buscar texto en las carpetas del canal.\n\nQué existe: `src/lib/canales/espacio-canal-servidor.ts` tiene `DepsEspacio { raizRepo, git?(args: string[], cwd) , capa? }`, `listarEspacio`, `leerArchivoEspacio`, `historialEspacio` (usa `deps.git ?? gitReal` con argumentos en lista), `analizarRuta`, `raicesDe`. La ruta `src/app/api/mando/canales/archivos/route.ts` despacha `ver=lista|archivo|bytes|historial|arbol` tras `guardianMando`. Tras CNL1214A existe `src/lib/canales/buscar-canal.ts` con `normalizarConsulta`, `parsearGrep`, `TOPE_COINCIDENCIAS`.\n\nHaz:\n1. En `espacio-canal-servidor.ts` añade `export async function buscarEspacio(canal: string, consulta: unknown, deps: DepsEspacio): Promise<Respuesta>`: si el canal no es de espacio → 400 con `falla`; si `normalizarConsulta` da null → 400 «Escribe al menos 2 letras.»; toma solo las raíces de `raicesDe(canal)` con `fuente === \"repo\"` (la capa de producción no se busca: nota «La capa de producción se busca desde la Biblioteca»); ejecuta UNA vez `git grep -n -I -i -F --max-count=3 -e <consulta> -- <ruta1> <ruta2>…` con `(deps.git ?? gitReal)(args, deps.raizRepo)` (argumentos en lista, nunca shell; la consulta va tras `-e`); pasa la salida por `parsearGrep`. Éxito: `{status:200, cuerpo:{ok:true, ver:\"buscar\", consulta, coincidencias, archivos: agruparPorArchivo(...), recortado: boolean}}`. Si git falla o no hay coincidencias (git grep sale con código 1) → 200 con listas vacías, sin mostrar el error ni rutas del disco.\n2. En `route.ts` añade `ver === \"buscar\"` leyendo `q.get(\"q\")` y devolviendo `buscarEspacio`; actualiza el comentario de cabecera.\n\nCriterios: la prueba inyecta `git` falso y comprueba que los argumentos son una lista que contiene `-F` y `-e` y la consulta como un solo elemento (`; rm -rf /` va literal); que líneas de `.env` o de otra raíz no salen; que sin coincidencias hay 200 vacío; que consulta de 1 letra da 400.\nPrueba (vitest): amplía `src/lib/canales/__tests__/espacio-canal-servidor.test.ts` con un `describe(\"buscarEspacio\")` (usa el mismo estilo de deps inyectadas que ya hay allí).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 86,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "CNL1214A"
+   ]
+  },
+  {
+   "id": "CRU1214A",
+   "ola": "BKL1214",
+   "titulo": "Mando universal: modelo de dispositivo controlable y de mando",
+   "archivos": [
+    "src/lib/control-remoto/mando-modelo.ts",
+    "src/lib/control-remoto/__tests__/mando-modelo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-22) pidió un «control remoto universal»: controlar TV, impresoras, luces, robots y más desde cualquier neurona, con mandos configurables y perfiles de interfaz. Hoy src/lib/control-remoto/ (unos 40 archivos) solo controla OTRAS NEURONAS (sesion, orden, medio, calidad, terminal); no existe ningún modelo de mando, ni de aparato externo. src/lib/robots/ solo tiene un pato simulado.\n\nCrea src/lib/control-remoto/mando-modelo.ts, tipos y validadores PUROS:\n- `export type TipoAparato = \"tv\" | \"robot\" | \"impresora\" | \"luces\" | \"teclado\" | \"trackpad\" | \"proyector\" | \"otro\"`.\n- `export type Via = \"infrarrojo\" | \"bluetooth-hid\" | \"wifi-local\" | \"malla\" | \"serie\"`.\n- `export interface Boton { id: string; etiqueta: string; accion: AccionMando; icono?: string }` y `export type AccionMando = { tipo: \"tecla\"; codigo: string } | { tipo: \"comando\"; texto: string } | { tipo: \"ir\"; protocolo: string; codigo: string } | { tipo: \"eje\"; eje: \"x\" | \"y\" | \"giro\" | \"velocidad\"; min: number; max: number }`.\n- `export interface Mando { id: string; nombre: string; aparato: TipoAparato; vias: Via[]; botones: Boton[]; version: 1 }`.\n- `export function validarMando(x: unknown): { ok: true; mando: Mando } | { ok: false; errores: string[] }`: nombre 1..60; 1..6 vías sin repetir y válidas; 1..64 botones con id único (a-z0-9-_ ≤ 32), etiqueta 1..24, acción válida (tecla.codigo ≤ 32; comando.texto ≤ 200 sin saltos de línea ni caracteres de control; ir.codigo hexadecimal ≤ 16; eje con min < max y finitos); errores en español y acumulados.\n- `export function nuevoMando(id: string, nombre: string, aparato: TipoAparato): Mando` (vías por defecto según aparato: tv → [\"infrarrojo\",\"wifi-local\"], robot → [\"bluetooth-hid\",\"wifi-local\",\"malla\"], teclado/trackpad → [\"bluetooth-hid\"], resto [\"wifi-local\",\"malla\"]).\n- `export function viaPreferida(m: Mando, disponibles: readonly Via[]): Via | null` (primera de m.vias que esté en disponibles).\nCriterios: JSON válido pasa; botón duplicado y eje invertido dan errores específicos; texto con '\\n' rechazado; viaPreferida respeta el orden del mando.\nPrueba: src/lib/control-remoto/__tests__/mando-modelo.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "CRU1214A",
+   "CNL1214B"
+  ]
+ }
+}
