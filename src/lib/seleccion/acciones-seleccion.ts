@@ -80,6 +80,7 @@ export function accionesDisponibles(ctx: ContextoAcciones): AccionSeleccion[] {
     conversar: hayTexto,
     investigar: hayTexto,
     leer: hayTexto && ctx.puedeLeer,
+    resaltar: hayTexto,
     "seleccionar-todo": true,
   };
   return ORDEN.filter((id) => visible[id]).map((id) => ({ id, ...ETIQUETAS[id] }));

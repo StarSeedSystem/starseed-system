@@ -21,13 +21,14 @@ const base: ContextoAcciones = {
 const ids = (c: ContextoAcciones) => accionesDisponibles(c).map((a) => a.id);
 
 describe("accionesDisponibles", () => {
-  it("texto de lectura: copiar, guardar, compartir, conversar, investigar, leer y seleccionar todo; sin cortar ni pegar", () => {
+  it("texto de lectura: copiar, guardar, compartir, conversar, investigar, resaltar, leer y seleccionar todo; sin cortar ni pegar", () => {
     expect(ids(base)).toEqual([
       "copiar",
       "biblioteca",
       "compartir",
       "conversar",
       "investigar",
+      "resaltar",
       "leer",
       "seleccionar-todo",
     ]);

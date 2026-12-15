@@ -78,6 +78,7 @@ const ICONOS: Record<IdAccionSeleccion, React.ReactNode> = {
   conversar: <MessageSquareQuote className="h-4 w-4" aria-hidden />,
   investigar: <Search className="h-4 w-4" aria-hidden />,
   leer: <Volume2 className="h-4 w-4" aria-hidden />,
+  resaltar: <TextSelect className="h-4 w-4" aria-hidden />,
   "seleccionar-todo": <TextSelect className="h-4 w-4" aria-hidden />,
 };
 
