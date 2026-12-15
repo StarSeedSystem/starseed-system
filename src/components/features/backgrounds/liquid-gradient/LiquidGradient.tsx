@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { useAppearance } from "@/context/appearance-context";
 import { TouchTexture } from "./TouchTexture";
 import { vertexShader, fragmentShader } from "./shaders";
+import { crearRitmoCuadros } from "@/lib/perf/ritmo-cuadros";
 
 export function LiquidGradient() {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -17,8 +18,8 @@ export function LiquidGradient() {
     useEffect(() => {
         if (!containerRef.current) return;
 
-        let reqId: number;
         let renderer: THREE.WebGLRenderer | undefined;
+        let ritmo;
         let geometry: THREE.PlaneGeometry | undefined;
         let material: THREE.ShaderMaterial | undefined;
 
@@ -109,15 +110,16 @@ export function LiquidGradient() {
         window.addEventListener("resize", onResize);
         onResize();
 
-        // declare animate inside try block
+                // declare animate inside try block
         const animate = () => {
-            reqId = requestAnimationFrame(animate);
+            ritmo.pedir(animate);
             const delta = clock.getDelta();
             uniforms.uTime.value += delta;
             touchTexture.update();
             renderer!.render(scene, camera);
         };
-        animate();
+        ritmo = crearRitmoCuadros();
+        ritmo.pedir(animate);
         } catch (error) {
             console.error("LiquidGradient WebGL failed to initialize:", error);
             return () => {}; // return empty cleanup
@@ -126,7 +128,7 @@ export function LiquidGradient() {
         return () => {
             window.removeEventListener("mousemove", onMouseMove);
             window.removeEventListener("resize", onResize);
-            if (reqId) cancelAnimationFrame(reqId);
+            if (ritmo) ritmo.cancelar();
             
             if (containerRef.current && renderer?.domElement) {
                 if (renderer.domElement.parentNode === containerRef.current) {
