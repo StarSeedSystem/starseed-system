@@ -22,6 +22,8 @@ import {
   injectGlobalA11yStyles,
   type A11ySettings,
 } from "@/lib/a11y/apply";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 // Sonificación sutil de los sistemas de Astraura (Adenda 149 · ola 3): vive
 // fuera de A11ySettings (es una preferencia de Astraura, no del documento),
 // pero su interruptor va AQUÍ, junto a los ajustes de movimiento, porque
@@ -80,7 +82,7 @@ export function AccessibilitySettings() {
   ).length;
 
   return (
-    <div className="space-y-5">
+    <ConClave clave={claveDeAjuste("accesibilidad")} as="div" className="space-y-5">
       <Card className="bg-gradient-to-br from-emerald-500/10 via-background/40 to-primary/10 border-emerald-500/20">
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
@@ -340,6 +342,6 @@ export function AccessibilitySettings() {
           <RotateCw className="h-3 w-3" /> Resetear todo
         </Button>
       </div>
-    </div>
+    </ConClave>
   );
 }
