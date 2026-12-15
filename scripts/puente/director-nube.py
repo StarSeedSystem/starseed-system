@@ -41,6 +41,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repartir_nube as RN  # noqa: E402  (lógica pura del reparto: elegir, marcar, reclamar)
+import dueno_servicio as DS  # noqa: E402  (dueño de servicio: decide quién corre)
 
 RAIZ = os.environ.get("STARSEED_ROOT") or "/Users/alex/Documents/starseed-os-main"
 INTERVALO_S = int(os.environ.get("STARSEED_NUBE_S", "240"))
@@ -63,6 +64,12 @@ TOPE_AGENTES = int(os.environ.get("STARSEED_NUBE_TOPE_AGENTES", "12"))
 #: es tambien el tiempo que tardamos en poder diagnosticar un cuelgue. (2026-09-20)
 MINUTOS = os.environ.get("STARSEED_NUBE_MINUTOS", "45")
 CUENTA = os.path.expanduser("~/.starseed/nube-lanzamientos.json")
+
+#: Dueño de servicio (MIG1214B)
+CONFIG_DUENOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "config", "servicios-duenos.json")
+LATIDOS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "starseed_memory_root", "latidos")
+NODO_ACTUAL = os.environ.get("STARSEED_NODO", "mac")
+SERVICIO = "director-nube"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -576,6 +583,17 @@ def main():
              " (fijado a mano)" if TOPE_DIA_FIJO else " (según capacidad; suelo %d)" % TOPE_DIA), flush=True)
     while True:
         try:
+            # MIG1214B: verificar dueño de servicio al inicio de cada ciclo
+            ahora = time.time()
+            cfg_duenos = DS.leer_config(CONFIG_DUENOS)
+            decision = DS.decidir(SERVICIO, NODO_ACTUAL, ahora, cfg_duenos, LATIDOS_DIR)
+            if not decision["corro"]:
+                print("[%s] espero: %s" % (time.strftime("%H:%M"), decision["motivo"]), flush=True)
+                time.sleep(INTERVALO_S)
+                continue
+            # Escribir latido propio
+            DS.latido(SERVICIO, NODO_ACTUAL, LATIDOS_DIR)
+
             _, hoy_n, _ = _cuenta_hoy()
             runs_vivos, agentes_vivos = medir_nube()
             acciones = vigilar_runs()
