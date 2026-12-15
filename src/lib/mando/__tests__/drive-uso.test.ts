@@ -69,7 +69,7 @@ describe("explicarUsoDrive", () => {
             cuota: { usado: 800 * GB, total: 2 * TB },
             carpetas: [],
         });
-        expect(resultado.resumen).toBe("Usas 0,8 TB de 2,0 TB (40,0 %).");
+        expect(resultado.resumen).toBe("Usas 0,8 TB de 2,0 TB (39,1 %).");
     });
 
     it("formatea resumen con cuota en GB cuando es menor a 1 TB", () => {
