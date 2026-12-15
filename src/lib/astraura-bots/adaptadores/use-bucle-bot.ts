@@ -6,6 +6,7 @@
  * localStorage (últimos 200) y, con sesión, `astraura_bots_registro` (BOT1011B).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clasificarAtascadas, aplicarRescate } from "../rescate-tareas";
 import { bucleInicial, type EntradaRegistro, type EstadoBucle, type EventoBucle } from "../bucle";
 import type { AccionBot } from "../acciones";
 import type { Bot, Sentido } from "../tipos";
