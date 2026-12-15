@@ -5,6 +5,7 @@ import {
   rssiMasReciente,
   aplicarRssi,
 } from "../rssi-antenas";
+import type { AntenaMarca } from "../marcas";
 
 describe("calidadDeRssi", () => {
   it("-110 dBm → 0", () => {
