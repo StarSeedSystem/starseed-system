@@ -3,7 +3,30 @@
  * Módulo PURO: sin `node:*`, sin red, sin React.
  */
 
-export type AmbitoEdificio = "genesis" | "poligenesis" | "metagenesis" | "libre";
+export type AmbitoEdificio =
+  | "genesis"
+  | "poligenesis"
+  | "metagenesis"
+  | "libre"
+  | "pagina"
+  | "grupo"
+  | "comunidad"
+  | "entidad"
+  | "organizacion"
+  | "proyecto"
+  | "evento"
+  | "publicacion";
+
+export const AMBITOS_ENTIDAD: AmbitoEdificio[] = [
+  "pagina",
+  "grupo",
+  "comunidad",
+  "entidad",
+  "organizacion",
+  "proyecto",
+  "evento",
+  "publicacion",
+];
 
 export type TipoVinculo = "contiene" | "sincroniza" | "alimenta" | "ejecuta" | "refleja";
 

@@ -16,8 +16,8 @@ import type {
 
 describe("tipos de edificios", () => {
   it("define ámbitos válidos para un edificio", () => {
-    const ambitos: AmbitoEdificio[] = ["genesis", "poligenesis", "metagenesis", "libre"];
-    expect(ambitos).toHaveLength(4);
+    const ambitos: AmbitoEdificio[] = ["genesis", "poligenesis", "metagenesis", "libre", "pagina", "grupo", "comunidad", "entidad", "organizacion", "proyecto", "evento", "publicacion"];
+    expect(ambitos).toHaveLength(12);
   });
 
   it("define tipos de vínculo válidos", () => {

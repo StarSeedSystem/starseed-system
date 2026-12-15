@@ -13,6 +13,38 @@ import type {
   CapaTransmision,
 } from "./tipos";
 import { agregarPiso, crearEdificio } from "./modelo";
+import { AMBITOS_ENTIDAD } from "./tipos";
+
+export function edificioDeEntidad(ambito: AmbitoEdificio, id: string, nombre: string, duenoId: string, ahora: number = Date.now()): Edificio {
+  if (!AMBITOS_ENTIDAD.includes(ambito)) {
+    throw new Error(`Ámbito no soportado: ${ambito}`);
+  }
+
+  const edf = crearEdificio({ nombre, dueno: duenoId, ambito, descripcion: `Edificio para ${nombre}` }, ahora);
+  const edfIdDeterministico = `edf-${ambito}-${id}`;
+  const edificio = { ...edf, id: edfIdDeterministico };
+
+  const pisos = [
+    { nombre: "Lo público", funcion: "contenidos", descripcion: "Contenidos abiertos al público." },
+    { nombre: "Quienes participan", funcion: "comunidad", descripcion: "Lista de participantes y grupos." },
+    { nombre: "Lo interno", funcion: "libre", descripcion: "Espacio privado para el dueño." },
+  ] as const;
+
+  let actual = edificio;
+  for (const p of pisos) {
+    const permisos: Partial<PermisoPiso> = p.nombre === "Lo interno" 
+      ? { ver: "privado", editar: "privado", ejecutar: "privado" } 
+      : { ver: "publico", editar: "grupo", ejecutar: "privado" };
+
+    actual = agregarPiso(actual, {
+      ...p,
+      permisos,
+      vista: "2d",
+    }, ahora);
+  }
+
+  return actual;
+}
 
 export interface PlantillaPiso {
   funcion: FuncionPiso;
