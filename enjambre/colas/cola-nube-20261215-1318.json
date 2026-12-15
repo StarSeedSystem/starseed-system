@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "ENJ1214Cb",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: colecciones (blob de manifiestos) para actualizar el sistema por el enjambre",
+   "archivos": [
+    "src/lib/enjambre/coleccion.ts",
+    "src/lib/enjambre/__tests__/coleccion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió que las apps y actualizaciones de StarSeed se repartan por el enjambre. El contrato enjambre-datos.md define una «colección»: un blob con mime `application/vnd.starseed.coleccion+json` que lista otros blobs (imanes) y un canal de actualización `app/<sistema>/<canal>`. No hay código de colecciones en src/lib/enjambre/ (revisa arbol.ts, iman.ts y sellado-contenido.ts para reutilizar las funciones de imán y hash).\n\nCrea src/lib/enjambre/coleccion.ts, módulo PURO:\n- `export const MIME_COLECCION = \"application/vnd.starseed.coleccion+json\"`.\n- `export interface ItemColeccion { nombre: string; iman: string; bytes: number; mime?: string }` y `export interface Coleccion { v: 1; titulo: string; canal?: string; creada: number; items: ItemColeccion[] }`.\n- `export function canalValido(c: string): boolean` (formato `app/<sistema>/<canal>`: minúsculas, dígitos, guion; cada parte 1..32).\n- `export function validarColeccion(x: unknown): { ok: true; coleccion: Coleccion } | { ok: false; error: string }`: título 1..120; 1..500 items; nombre 1..200 sin '/' ni '..' ni caracteres de control; bytes entero ≥ 0 y ≤ 64 GiB; iman con prefijo `starseed:` o el que defina iman.ts (usa su validador si existe); sin nombres repetidos.\n- `export function serializarColeccion(c: Coleccion): Uint8Array` (JSON con claves en orden fijo: determinista, UTF‑8) y `export function leerColeccion(bytes: Uint8Array): ReturnType<typeof validarColeccion>` (rechaza > 1 MiB).\n- `export function totalBytes(c: Coleccion): number` y `export function diferencia(vieja: Coleccion, nueva: Coleccion): { nuevos: ItemColeccion[]; cambiados: ItemColeccion[]; quitados: string[] }` (por nombre; cambiado = imán distinto).\nCriterios: ida y vuelta serializar→leer igual; nombre con '..' rechazado; canal \"app/starseed-os/estable\" válido y \"App/x\" no; diferencia detecta nuevo/cambiado/quitado; dos serializaciones del mismo objeto son idénticas byte a byte.\nPrueba: src/lib/enjambre/__tests__/coleccion.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/49486549022`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: 1214C: Enjambre: colecciones (blob de manifiestos) para actualizar el sistema por el enjambre) of src/lib/enjambre/__tests__/coleccion.test.ts left in tree.\nerror: could not apply 039b7cad13... BKL1214 · ENJ1214C: Enjambre: colecciones (blob de manifiestos) para actualizar el sistema por el enjambre). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/49486549022:refs/remotes/origin/nube/49486549022\"` y `git cherry-pick --no-commit 039b7cad1325 2f2f28424672`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/enjambre/__tests__/coleccion.test.ts, src/lib/enjambre/coleccion.ts, src/lib/enjambre/index.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "prioridad": 68,
+   "capacidad": "media",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/49486549022"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "ENJ1214Cb"
+  ]
+ }
+}
