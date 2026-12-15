@@ -132,7 +132,7 @@ export function nodoDePlantilla(nodo: Nodo, plantilla: PlantillaEspecializada): 
 
 /** Fuentes que el Multiverso suma al bus (carga perezosa: solo lee lo que ya existe). */
 export async function fuentesDelMultiverso(): Promise<Fuente[]> {
-  const [cer, con, edu, gob, ia, cre, meta, eve, ent] = await Promise.all([
+  const [cer, con, edu, gob, ia, cre, meta, eve, ent, vari] = await Promise.all([
     import('../fuentes/cerebros'),
     import('../fuentes/conocimiento'),
     import('../fuentes/educacion'),
@@ -142,6 +142,7 @@ export async function fuentesDelMultiverso(): Promise<Fuente[]> {
     import('../fuentes/metagenesis'),
     import('../fuentes/eventos'),
     import('../fuentes/entidades'),
+    import('../fuentes/variaciones'),
   ]);
   return [
     cer.fuenteCerebros,
@@ -153,5 +154,6 @@ export async function fuentesDelMultiverso(): Promise<Fuente[]> {
     meta.crearFuenteMetagenesis(),
     eve.fuenteEventos,
     ent.fuenteEntidades,
+    vari.crearFuenteVariaciones(),
   ];
 }
