@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   accionesDisponibles,
   citarParaAstraura,
+  colorResaltadoSiguiente,
   debeElegirPersonalidad,
   opcionesLectura,
   viasCompartir,
@@ -21,13 +22,14 @@ const base: ContextoAcciones = {
 const ids = (c: ContextoAcciones) => accionesDisponibles(c).map((a) => a.id);
 
 describe("accionesDisponibles", () => {
-  it("texto de lectura: copiar, guardar, compartir, conversar, investigar, leer y seleccionar todo; sin cortar ni pegar", () => {
+  it("texto de lectura: copiar, guardar, compartir, conversar, investigar, resaltar, leer y seleccionar todo; sin cortar ni pegar", () => {
     expect(ids(base)).toEqual([
       "copiar",
       "biblioteca",
       "compartir",
       "conversar",
       "investigar",
+      "resaltar",
       "leer",
       "seleccionar-todo",
     ]);
@@ -56,6 +58,30 @@ describe("accionesDisponibles", () => {
 
   it("sin motor de voz no sale Leer en voz alta", () => {
     expect(ids({ ...base, puedeLeer: false })).not.toContain("leer");
+  });
+
+  it("resaltar sale con texto, campo no editable y no es clave", () => {
+    expect(ids({ ...base, editable: false })).toContain("resaltar");
+  });
+
+  it("resaltar no sale en campo editable", () => {
+    expect(ids({ ...base, editable: true })).not.toContain("resaltar");
+  });
+
+  it("resaltar no sale con texto vacío", () => {
+    expect(ids({ ...base, texto: "" })).not.toContain("resaltar");
+  });
+
+  it("resaltar no sale en campo de contraseña", () => {
+    expect(ids({ ...base, esClave: true })).not.toContain("resaltar");
+  });
+
+  it("colorResaltadoSiguiente devuelve el primero no usado", () => {
+    expect(colorResaltadoSiguiente([])).toBe("amarillo");
+    expect(colorResaltadoSiguiente(["amarillo"])).toBe("verde");
+    expect(colorResaltadoSiguiente(["amarillo", "verde"])).toBe("azul");
+    expect(colorResaltadoSiguiente(["amarillo", "verde", "azul"])).toBe("rosa");
+    expect(colorResaltadoSiguiente(["amarillo", "verde", "azul", "rosa"])).toBe("amarillo");
   });
 
   it("sin texto solo queda Pegar (si es editable) y Seleccionar todo", () => {
