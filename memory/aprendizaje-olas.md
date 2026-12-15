@@ -9203,3 +9203,16 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `A3CB44393` — otra cosa: reasignada a la nube 20261215
 - `PER1214Ab` — otra cosa: reparación desde la nube: no pasa en GitHub (run 49569557316) falla «pruebas TS»:   2026-12-15T15:05:06.4114953Z  2026-12-15T15:05:06.412022
+
+## 2026-12-15 09:41 · auto-1215-092925
+
+**Lo que se pidió.** pruebas TS
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (PER1214Ab, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `PER1214Ab` — otra cosa: reabierto por director-flujo (fantasma de latido)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
