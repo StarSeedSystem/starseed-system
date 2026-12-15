@@ -209,11 +209,11 @@ describe("SelectorAvatar3d", () => {
     expect(a).toMatch(/^adn-[0-9a-f-]{36}$/);
   });
 
-  it("en una página democrática ni el administrador aplica: se dice que proponer y votar aún no existe", () => {
+  it("en una página democrática ni el administrador aplica: aparece PropuestaAvatar y nuevo texto", () => {
     render(<SelectorAvatar3d entityId="mi-pagina" entityKind="pagina" rol="admin" gobierno="democratico" />);
     abrir();
     expect((screen.getByLabelText("Elegir Orbe") as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/todavía no está disponible/)).toBeTruthy();
+    expect(screen.getByText(/Puedes proponer el cambio/)).toBeTruthy();
     expect(getSavedAdnEntries()).toHaveLength(0);
   });
 
