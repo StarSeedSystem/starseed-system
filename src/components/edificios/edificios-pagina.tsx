@@ -54,6 +54,12 @@ import {
   type OrigenDestino,
   type TipoVinculo,
 } from "@/lib/edificios/modelo";
+import {
+  asignar,
+  resumirAsignacion,
+  pisosSinAsignar,
+  type CapaTransmision,
+} from "@/lib/edificios/asignacion";
 import { edificioMetaGenesis, edificioGenesis, edificioPoliGenesis } from "@/lib/edificios/plantillas";
 import { fuentesParaPiso, CATALOGO_FUENTES, formatearMetadatos, type DefinicionFuente } from "@/lib/edificios/fuentes";
 import PisosGrafo from "./pisos-grafo";
@@ -494,7 +500,11 @@ export default function EdificiosPagina() {
                         {edf.ambito}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-[11px] text-white/45">{edf.pisos.length} pisos · {edf.vinculos.length} vínculos</p>
+                    <p className="mt-1 text-[11px] text-white/45">
+                      {edf.pisos.length} pisos ·
+                      {edf.vinculos.length} vínculos{edf.pisos.length > 0 && ` · ${resumirAsignacion(edf.pisos[0])}`}
+                      {pisosSinAsignar({ pisos: edf.pisos }).length > 0 && <Badge variant="outline" className="text-[8px] ml-1 text-red-400">⚠ {pisosSinAsignar({ pisos: edf.pisos }).length}</Badge>}
+                    </p>
                     {edf.descripcion && <p className="mt-1 line-clamp-2 text-[11px] text-white/40">{edf.descripcion}</p>}
                   </div>
                 </div>

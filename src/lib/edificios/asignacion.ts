@@ -1,6 +1,7 @@
 import { CapaTransmision, Piso, AsignacionPiso } from "./tipos";
 
 export type ParchePiso = Partial<AsignacionPiso>;
+export type { CapaTransmision };
 
 export const CAPAS: { id: CapaTransmision; nombre: string; explicacion: string }[] = [
   { id: "organos", nombre: "Órganos", explicacion: "Estructuras base de soporte." },
