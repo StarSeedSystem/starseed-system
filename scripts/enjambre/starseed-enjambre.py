@@ -10409,7 +10409,14 @@ def ejecutar(t, intento=1):
             # Escribir falló: no cuenta como reparación, para el bucle
             evento("aviso", tid, "escribir falló en reparación tsc (rc=%s) → sin más intentos" % rc_esc)
             break
+        
+        # (BUG FIX) Si después de escribir los errores son los mismos, el LLM no está progresando.
+        errs_antes = errs
         rc, errs = tsc(wt, log)
+        if errs == errs_antes:
+            evento("aviso", tid, "tsc sigue devolviendo los mismos errores tras la reparación → el LLM está atascado, sin más intentos")
+            break
+            
         tsc_roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
     paso(
         tid,
