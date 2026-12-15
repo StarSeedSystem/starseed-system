@@ -46,11 +46,11 @@ export function nivelDeLaUrl(params: URLSearchParams): NivelGenesis | null {
     return null;
 }
 
-/** Dirección de la consola nueva conservando solo `?pestana=`, `?ambito=` y `?canal=` de la URL de /genesis. */
+/** Dirección de la consola nueva conservando solo `?pestana=`, `?ambito=`, `?canal=` y `?ventana=` de la URL de /genesis. */
 export function urlConsolaMetaGenesis(search: string): string {
     const origen = new URLSearchParams(search);
     const destino = new URLSearchParams();
-    for (const clave of ["pestana", "ambito", "canal"]) {
+    for (const clave of ["pestana", "ambito", "canal", "ventana"]) {
         const v = origen.get(clave);
         if (v) destino.set(clave, v);
     }

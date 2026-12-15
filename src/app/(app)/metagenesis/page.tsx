@@ -8,10 +8,12 @@ import { CentroMando } from "@/components/mando/centro-mando";
 import { CrearEnjambre } from "@/components/mando/crear-enjambre";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
+import { AvisoVentanaNueva } from "@/components/metagenesis/aviso-ventana-nueva";
 
 export default function MetaGenesisPage() {
     return (
         <main className="mc-raiz min-h-screen bg-[#0A0F1D] px-4 py-6 text-slate-100 md:px-8">
+            <AvisoVentanaNueva />
             <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-400/20 bg-gradient-to-r from-sky-500/10 via-[#0A0F1D] to-emerald-500/10 px-5 py-4 shadow-lg">
                 <div>
                     <div className="flex items-center gap-2">

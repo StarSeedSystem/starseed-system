@@ -30,6 +30,7 @@ import { DesktopFolderView } from "./desktop-folder-view";
 import type { WindowChrome } from "./desktop-window";
 import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 import type { WidgetType } from "@/components/dashboard/dashboard-types";
+import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 const EMBED_TIMEOUT_MS = 6500;
 
@@ -313,7 +314,7 @@ function AppContent({ appId, fallbackName }: { appId: string; fallbackName?: str
                                 app.open.route ? (
                                     <button
                                         type="button"
-                                        onClick={() => router.push(app.open.route!)}
+                                        onClick={() => irOAbrirMetaGenesis(app.open.route!, router.push)}
                                         className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-white shadow-lg cursor-pointer transition-transform hover:-translate-y-px"
                                         style={{ background: app.accent }}
                                     >
@@ -383,7 +384,7 @@ function AppContent({ appId, fallbackName }: { appId: string; fallbackName?: str
                 action={
                     <button
                         type="button"
-                        onClick={() => router.push(route)}
+                        onClick={() => irOAbrirMetaGenesis(route, router.push)}
                         className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-white shadow-lg cursor-pointer transition-transform hover:-translate-y-px"
                         style={{ background: app.accent }}
                     >

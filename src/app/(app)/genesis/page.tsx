@@ -16,6 +16,7 @@
 import { useEffect } from "react";
 import { urlConsolaMetaGenesis } from "@/components/genesis/selector-nivel";
 import { SelectorNivelGenesis } from "@/components/genesis/selector-nivel";
+import { AvisoVentanaNueva } from "@/components/metagenesis/aviso-ventana-nueva";
 
 export default function GenesisPage() {
     useEffect(() => {
@@ -26,6 +27,7 @@ export default function GenesisPage() {
     }, []);
     return (
         <main className="min-h-screen px-4 py-8 md:px-8">
+            <AvisoVentanaNueva />
             <SelectorNivelGenesis />
         </main>
     );

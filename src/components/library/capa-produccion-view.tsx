@@ -24,6 +24,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { VisorArchivoCapa } from "./visor-archivo-capa";
+import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 export type CapaProduccionItemType = "folder" | "file";
 
@@ -275,6 +276,7 @@ export function CapaProduccionView({
       </Link>
       <Link
         href={`/genesis?canal=audiovisual&ruta=${encodeURIComponent(rutaItem)}`}
+        onClick={(e) => alClicMetaGenesis(e, `/genesis?canal=audiovisual&ruta=${encodeURIComponent(rutaItem)}`)}
         className="px-2.5 py-1 rounded-lg border border-cyan-400/30 bg-cyan-500/10 text-xs text-cyan-100 hover:bg-cyan-500/20 cursor-pointer"
       >
         Canal de Diseño

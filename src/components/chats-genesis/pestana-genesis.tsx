@@ -46,6 +46,7 @@ import { HiloPuente } from "./hilo-puente";
 import { GenesisChatView } from "./genesis-chat-view";
 import { GenesisPersonal } from "./genesis-personal";
 import { PoliGenesisPanel } from "./poligenesis-panel";
+import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import {
     ID_AGENTE_GENESIS,
     ID_DIRECCION,
@@ -414,7 +415,7 @@ function Tarjeta({ icono: Icono, acento, titulo, children }: { icono: typeof Bot
 
 function Enlace({ href, children }: { href: string; children: ReactNode }) {
     return (
-        <Link href={href} className="inline-flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white">
+        <Link href={href} onClick={(e) => alClicMetaGenesis(e, href)} className="inline-flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white">
             <ExternalLink className="size-3.5" aria-hidden /> {children}
         </Link>
     );

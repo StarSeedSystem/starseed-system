@@ -38,6 +38,7 @@ import { estiloIcono, REGISTRO_DOCK, type FaseIconoDock } from "./omni-dock-movi
 import { leerNivelMovimiento } from "@/lib/movimiento/nivel";
 // (NOT1108A) No leídos de Mensajes (neuronas + chats de esta sesión) en su icono del dock.
 import { useNoLeidosMensajes } from "@/lib/notifications/no-leidos-mensajes";
+import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import {
     loadDockConfig,
     saveDockConfig,
@@ -561,7 +562,7 @@ export function OmniDock() {
                                             active={isActivePath(item.path)}
                                             compact={compact}
                                             badge={item.id === "messages" && noLeidosMensajes > 0 ? Math.min(noLeidosMensajes, 99) : undefined}
-                                            onClick={() => router.push(item.path)}
+                                            onClick={() => irOAbrirMetaGenesis(item.path, router.push)}
                                             {...celdaProps(item.id, CARRIL_RAIZ)}
                                         />
                                     );
@@ -616,7 +617,7 @@ export function OmniDock() {
                                                                 color={child.color}
                                                                 active={isActivePath(child.path)}
                                                                 compact={compact}
-                                                                onClick={() => router.push(child.path)}
+                                                                onClick={() => irOAbrirMetaGenesis(child.path, router.push)}
                                                                 {...celdaProps(child.id, f.id)}
                                                             />
                                                         );
@@ -657,7 +658,7 @@ export function OmniDock() {
                     carpeta={carpetaDe(folders, menuItem.id)}
                     carpetas={carpetasActivas}
                     pathname={pathname ?? "/"}
-                    navegar={(ruta) => router.push(ruta)}
+                    navegar={(ruta) => irOAbrirMetaGenesis(ruta, router.push)}
                     alCerrar={gesto.cerrarMenu}
                     alQuitar={() => quitarDeDock(menuItem.id)}
                     alMover={() => gesto.iniciarMovimientoTeclado(menuItem.id)}

@@ -26,6 +26,7 @@ import type { ResultadoPlanificacion } from "@/lib/recursos/bolsa";
 import { ofertaDesdeAsignaciones } from "@/lib/recursos-ia/oferta-desde-asignaciones";
 import { useRecursosIa } from "@/lib/recursos-ia/use-recursos-ia";
 import { useInventarioRecursos } from "@/components/recursos-ia/piezas";
+import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 const EMBED_TIMEOUT_MS = 6000;
 
@@ -179,26 +180,26 @@ export function useAppLauncher(): UseAppLauncher {
 
         switch (mode) {
             case "route":
-                if (open.route) router.push(open.route);
+                if (open.route) irOAbrirMetaGenesis(open.route, router.push);
                 else if (open.href) window.open(open.href, "_blank", "noopener,noreferrer");
                 break;
             case "tab":
                 if (open.href) window.open(open.href, "_blank", "noopener,noreferrer");
-                else if (open.route) router.push(open.route);
+                else if (open.route) irOAbrirMetaGenesis(open.route, router.push);
                 break;
             case "popup":
                 if (open.href) window.open(open.href, "_blank", "noopener,noreferrer,width=1100,height=760");
-                else if (open.route) router.push(open.route);
+                else if (open.route) irOAbrirMetaGenesis(open.route, router.push);
                 break;
             case "installed":
                 if (open.href) window.open(open.href, "_blank", "noopener,noreferrer");
-                else if (open.route) router.push(open.route);
+                else if (open.route) irOAbrirMetaGenesis(open.route, router.push);
                 break;
             case "embed":
             case "window":
             default:
                 if (open.href) setActive({ app, soon: false });
-                else if (open.route) router.push(open.route);
+                else if (open.route) irOAbrirMetaGenesis(open.route, router.push);
                 break;
         }
     }, [router]);

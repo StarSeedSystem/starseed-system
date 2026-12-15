@@ -84,6 +84,7 @@ import { PILARES, type Pilar } from "@/components/cerebro/pilares";
 import { openAuroraSetup } from "@/lib/aurora/setup-config";
 import { useRitoActivo } from "@/lib/ui/rito-activo";
 import { openAstrauraConfig } from "@/lib/astraura/config-ui";
+import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 /* ═══════════════════════════ Tipos ═══════════════════════════ */
 
@@ -471,7 +472,7 @@ export function CommandPalette() {
         keywords: d.keywords,
         activate: () => {
           pushRecent(d.id);
-          router.push(d.path);
+          irOAbrirMetaGenesis(d.path, router.push);
         },
       })),
     [destinations, router],

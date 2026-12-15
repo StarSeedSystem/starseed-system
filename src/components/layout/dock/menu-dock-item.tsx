@@ -42,6 +42,7 @@ import { APP_CATALOG } from "@/components/dashboard/apps/app-catalog";
 import { DOCK_ICON_MAP, DOCK_FALLBACK_ICON, type DockFolderConfig, type DockItemConfig } from "../dock-config";
 import { ejecutarAccion } from "./acciones-internas";
 import type { RectMenu } from "./use-gesto-dock";
+import { abrirMetaGenesis, esRutaMetaGenesis, irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 /** Lucide por nombre: el catálogo de acciones es puro y solo guarda el nombre. */
 export const ICONOS_ACCION: Record<IconoAccion, LucideIcon> = {
@@ -302,11 +303,11 @@ export default function MenuDockItem({
               </Seccion>
               <div className="mx-4 h-px bg-foreground/10" aria-hidden />
               <Seccion titulo="Este acceso">
-                <Fila icono={ExternalLink} etiqueta="Abrir" onClick={() => { navegar(item.path); alCerrar(false); }} />
+                <Fila icono={ExternalLink} etiqueta="Abrir" onClick={() => { irOAbrirMetaGenesis(item.path, navegar); alCerrar(false); }} />
                 <Fila
                   icono={AppWindow}
                   etiqueta="Abrir en ventana nueva"
-                  onClick={() => { try { window.open(item.path, "_blank", "noopener"); } catch { /* bloqueada */ } alCerrar(false); }}
+                  onClick={() => { if (esRutaMetaGenesis(item.path)) void abrirMetaGenesis(item.path); else { try { window.open(item.path, "_blank", "noopener"); } catch { /* bloqueada */ } } alCerrar(false); }}
                 />
                 <Fila icono={Info} etiqueta="Información" onClick={() => setVista("info")} />
                 <Fila icono={MoveHorizontal} etiqueta="Mover en el dock" detalle="Con las flechas ← → · Intro suelta, Esc cancela" onClick={() => { alCerrar(false); alMover(); }} />

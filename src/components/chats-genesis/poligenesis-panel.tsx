@@ -8,9 +8,10 @@ import { Hoja } from "./hoja";
 import type { EntidadLista } from "./lista-chats-genesis";
 import type { VinculoChat } from "@/lib/chats-genesis/tipos";
 import { idDeEntradaVinculo } from "./lista-chats-genesis";
+import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 export function Enlace({ href, children }: { href: string; children: React.ReactNode }) {
-    return <Link href={href} className="inline-flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white">{children}</Link>;
+    return <Link href={href} onClick={(e) => alClicMetaGenesis(e, href)} className="inline-flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white">{children}</Link>;
 }
 
 function EntidadVinculo({ vinculo, onElegir }: { vinculo: VinculoChat; onElegir: (id: string) => void }) {

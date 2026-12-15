@@ -39,9 +39,18 @@ def _cargar_env():
             pass
 
 
+def con_ventana_nueva(url):
+    """Añade `ventana=nueva`: un mensaje no puede forzar una ventana, así que la página
+    de Genesis, al verlo, ofrece el botón «Abrir en ventana nueva» (14-12)."""
+    if not url or "ventana=nueva" in url:
+        return url
+    base, almohadilla, ancla = url.partition("#")
+    return base + ("&" if "?" in base else "?") + "ventana=nueva" + almohadilla + ancla
+
+
 def texto(estado):
-    publico = estado.get("mando") or (estado.get("url", "") + "/genesis")
-    local = estado.get("local") or "http://localhost:9002/genesis"
+    publico = con_ventana_nueva(estado.get("mando") or (estado.get("url", "") + "/genesis"))
+    local = con_ventana_nueva(estado.get("local") or "http://localhost:9002/genesis")
     return (
         "🛸 *Genesis · vinculado*\n\n"
         "Desde cualquier navegador:\n%s\n\n"

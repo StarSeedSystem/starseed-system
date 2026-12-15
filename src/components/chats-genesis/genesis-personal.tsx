@@ -6,6 +6,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Hoja } from "./hoja";
 import { estadoAgenteGenesis } from "@/components/messaging/conexiones-genesis";
+import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 interface EnlaceProps {
     href: string;
@@ -13,7 +14,7 @@ interface EnlaceProps {
 }
 
 function Enlace({ href, children }: EnlaceProps) {
-    return <Link href={href} className="inline-flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white">{children}</Link>;
+    return <Link href={href} onClick={(e) => alClicMetaGenesis(e, href)} className="inline-flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white">{children}</Link>;
 }
 
 interface GenesisPersonalProps {

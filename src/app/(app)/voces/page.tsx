@@ -10,6 +10,7 @@
 
 import Link from "next/link";
 import { EstudioVoces } from "@/components/voces/estudio-voces";
+import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 /**
  * (2026-09-05) Página MÍNIMA, como Genesis: sin fondos WebGL, sin dock, sin bordes
@@ -31,6 +32,7 @@ export default function VocesPage() {
                         recuerdo de pestaña (`?pestana=voces`). */}
                     <Link
                         href="/genesis?pestana=voces"
+                        onClick={(e) => alClicMetaGenesis(e, "/genesis?pestana=voces")}
                         className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5"
                     >
                         Abrir en Genesis

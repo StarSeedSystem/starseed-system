@@ -83,6 +83,7 @@ import {
   type ChannelStatus,
 } from "@/lib/onboarding/onboarding";
 import { marcarNeuronaConfigurada } from "@/lib/onboarding/primer-arranque";
+import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import {
   Sparkles,
   Mic,
@@ -442,7 +443,7 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
   // (Ola 227) «Ir a <área>» desde la guía: cierra el rito y navega al área.
   const irA = useCallback((path: string) => {
     closeAll();
-    router.push(path);
+    irOAbrirMetaGenesis(path, router.push);
   }, [closeAll, router]);
 
   // ── empezar con voz (Aurora) ──

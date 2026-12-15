@@ -56,10 +56,15 @@ if ! vivo; then
   for i in {1..60}; do sleep 1; vivo && break; done
 fi
 
-# 4) Abrir
+# 4) Abrir (ventana nueva)
 if vivo; then
-  echo "  · Abriendo $URL"
-  open "$URL"
+  echo "  · Abriendo $URL en una ventana nueva"
+  # Ventana nueva (Maggasukha, 14-12): con Chrome, `--new-window`; sin Chrome, el navegador de siempre.
+  if open -Ra "Google Chrome" >/dev/null 2>&1; then
+    open -na "Google Chrome" --args --new-window "$URL" || open "$URL"
+  else
+    open "$URL"
+  fi
 else
   echo "  ⚠ Genesis no responde en $URL. Mira /tmp/starseed-mando.log"
   sleep 8; exit 1

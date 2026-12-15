@@ -38,6 +38,7 @@ import { useEstadoActualizaciones } from "@/components/actualizaciones/use-estad
 import { textoHace } from "@/lib/metagenesis/remoto";
 import { ProcesosHardware } from "./procesos-hardware";
 import { ProcesosAjustes } from "./procesos-ajustes";
+import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 function FilaPrestamoLinea({ f, alCortar }: { f: FilaPrestamo; alCortar: (id: string) => void }) {
     const desde = f.desde == null ? null : new Date(f.desde);
@@ -108,6 +109,7 @@ function FilaProceso({ p }: { p: ProcesoActivo }) {
             {accion.clase === "genesis" && (
                 <a
                     href="/genesis"
+                    onClick={(e) => alClicMetaGenesis(e, "/genesis")}
                     className="mt-2 inline-flex cursor-pointer items-center rounded px-2 py-1 text-xs text-cyan-300 transition-colors hover:bg-cyan-500/10 whitespace-normal h-auto"
                 >
                     Abrir Genesis

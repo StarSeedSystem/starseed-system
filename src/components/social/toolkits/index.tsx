@@ -20,6 +20,7 @@ import { ComunidadToolkit } from "./ComunidadToolkit";
 import { GrupoToolkit } from "./GrupoToolkit";
 import { EventoToolkit } from "./EventoToolkit";
 import { EstacionesEntidad } from "./estaciones-entidad";
+import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 export interface GovernanceToolkitProps {
     /** Tipo de entidad en cualquier vocabulario (se normaliza). */
@@ -96,6 +97,7 @@ export function PuenteMandoTool({
                 </Badge>
                 <a
                     href={`/genesis?ambito=${encodeURIComponent(slug)}`}
+                    onClick={(e) => alClicMetaGenesis(e, `/genesis?ambito=${encodeURIComponent(slug)}`)}
                     className="cursor-pointer shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-white/5"
                     style={{ borderColor: `${ac}55`, color: ac }}
                 >

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, ExternalLink, Package, Play } from "lucide-react";
 import type { LibraryItem } from "@/lib/library/store";
+import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 interface LibraryItemProps {
   item: LibraryItem;
@@ -19,7 +20,7 @@ export function LibraryItem({ item }: LibraryItemProps) {
     if (item.url) {
       window.open(item.url, "_blank");
     } else if (item.packageData?.payload?.route) {
-      window.location.href = item.packageData.payload.route as string;
+      irOAbrirMetaGenesis(item.packageData.payload.route as string, (r) => { window.location.href = r; });
     }
   };
 

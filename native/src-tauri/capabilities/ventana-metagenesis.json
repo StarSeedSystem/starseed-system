@@ -1,0 +1,32 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ventana-metagenesis",
+  "description": "MetaGenesis en ventana nueva (14-12): la web de StarSeed OS (la publicada y el servidor local 127.0.0.1:47610…47619) puede crear ventanas nuevas de la app, y SOLO desde la ventana «main» (`new WebviewWindow('metagenesis-<marca>', {url})` en src/lib/metagenesis/abrir-ventana.ts). Las ventanas creadas se llaman `metagenesis-*` y reciben las capabilities de la ventana principal (default.json). Solo escritorio: en móvil no hay ventanas múltiples y la web cae a `window.open`. Sin este permiso, la creación falla y la web abre la ventana del navegador. Inventario: architecture/permisos-y-control-del-dispositivo.md §4.8.1.",
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "local": false,
+  "remote": {
+    "urls": [
+      "https://starseed-os.vercel.app",
+      "http://127.0.0.1:47610",
+      "http://127.0.0.1:47611",
+      "http://127.0.0.1:47612",
+      "http://127.0.0.1:47613",
+      "http://127.0.0.1:47614",
+      "http://127.0.0.1:47615",
+      "http://127.0.0.1:47616",
+      "http://127.0.0.1:47617",
+      "http://127.0.0.1:47618",
+      "http://127.0.0.1:47619"
+    ]
+  },
+  "permissions": [
+    "core:webview:allow-create-webview-window"
+  ]
+}

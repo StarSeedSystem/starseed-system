@@ -117,7 +117,7 @@ for PAR in "${MODELS[@]}"; do
 $RESUMEN
 
 Informe completo: starseed_memory_root/dream/sugerencias-$DATE.md
-Genesis: http://localhost:9002/genesis" >/dev/null 2>&1 || true
+Genesis: http://localhost:9002/genesis?ventana=nueva" >/dev/null 2>&1 || true
     echo "🌙 Dream OK ($PROV/$M) -> $OUT"
     rm -f "$CTX"; exit 0
   fi

@@ -29,6 +29,7 @@ import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, Clock, Wand2, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAstraura158Feed } from "@/lib/astraura/astraura-158-feed";
+import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import {
     CIFRA_VACIA,
     cifraDeAprobaciones,
@@ -303,7 +304,7 @@ export function Astraura158PresenceBar({ className }: { className?: string }) {
                         <p key={a} className="mt-1 text-amber-200/80">{a}</p>
                     ))}
                     <p className="mt-1">
-                        <Link href={PULSO_HREF} className="text-cyan-300 underline-offset-2 hover:underline">Abrir el pulso de MetaGenesis</Link>
+                        <Link href={PULSO_HREF} onClick={(e) => alClicMetaGenesis(e, PULSO_HREF)} className="text-cyan-300 underline-offset-2 hover:underline">Abrir el pulso de MetaGenesis</Link>
                     </p>
                 </div>
             )}

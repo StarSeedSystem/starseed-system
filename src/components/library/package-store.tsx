@@ -119,6 +119,7 @@ import { AgentBindMenu } from "@/components/agents/AgentBindMenu";
 import { SaveToLibrary } from "@/components/library/save-to-library";
 // Navegador VIVO de THE HUGGING BAY (descubrimiento inteligente de modelos).
 import { HuggingBayBrowser } from "@/components/library/huggingbay-browser";
+import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 
 /* ───────────────────────── Metadatos por kind ───────────────────────── */
 
@@ -697,7 +698,7 @@ function useStoreActions() {
       const href = res.href;
       toast.success(pkg.name, {
         description: res.message,
-        action: { label: "Abrir", onClick: () => { recordUsage(pkg.id); router.push(href); } },
+        action: { label: "Abrir", onClick: () => { recordUsage(pkg.id); irOAbrirMetaGenesis(href, router.push); } },
       });
       return;
     }
@@ -715,7 +716,7 @@ function useStoreActions() {
   /** Abre una ruta real del OS. Si se pasa `pkgId`, registra el uso (contador honesto de aperturas). */
   const openRoute = useCallback((href: string, pkgId?: string) => {
     if (pkgId) recordUsage(pkgId);
-    router.push(href);
+    irOAbrirMetaGenesis(href, router.push);
   }, [router]);
 
   /* ── Acciones estilo Cydia ── */
