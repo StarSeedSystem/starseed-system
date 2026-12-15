@@ -11,9 +11,9 @@
 // renderToString, etc.) o en route handlers con runtime: "nodejs".
 // En el navegador/client dará error por importar node:fs.
 
-import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
+import { appendFile, mkdir, readFile, writeFile, readdir } from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 
 import { resolverDestino } from "@/lib/alcance/alcance-tipos";
 import type { DestinoResuelto } from "@/lib/alcance/alcance-tipos";
@@ -23,6 +23,31 @@ type RutasAlcance = ReturnType<typeof rutasAlcance>;
 export type Crudo = Record<string, unknown>;
 export interface LugarAlcance { raiz?: string; casa?: string; ahora?: Date; hace?: typeof fetch }
 export interface ResultadoSeguimiento { ok: boolean; error?: string; motivos?: string[]; vinculo?: Crudo }
+
+export async function resumenSeguimiento(lugar: LugarAlcance = {}): Promise<{ total: number; por_estado: Record<string, number> }> {
+  const rutas = rutasAlcance(lugar);
+  const por_estado: Record<string, number> = {};
+  let total = 0;
+
+  try {
+    const archivos = await readdir(rutas.objetivos);
+    for (const archivo of archivos) {
+      if (!archivo.endsWith(".json")) continue;
+      const ruta = path.join(rutas.objetivos, archivo);
+      const crudo = await leerJson(ruta);
+      if (crudo && typeof crudo === "object") {
+        const obj = crudo as { estado?: string };
+        const estado = obj.estado ?? "ilegible";
+        por_estado[estado] = (por_estado[estado] || 0) + 1;
+        total++;
+      }
+    }
+  } catch {
+    return { total: 0, por_estado: {} };
+  }
+
+  return { total, por_estado };
+}
 
 const tuEnv = (nombre: string) => ((process.env as Record<string, string | undefined>)[nombre] || "").trim();
 

@@ -17,8 +17,9 @@
  */
 import { guardianMando } from "@/lib/mando/guardian";
 import {
-  leerVinculo, anadirNota, anadirRecuerdo, marcarVinculo,
+  leerVinculo, anadirNota, anadirRecuerdo, marcarVinculo, resumenSeguimiento,
 } from "@/lib/alcance/seguimiento-servidor";
+import { construirEmbudo } from "@/lib/alcance/embudo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,11 +35,23 @@ function idDe(v: unknown): string {
 export async function GET(peticion: Request): Promise<Response> {
   const veto = await guardianMando(peticion);
   if (veto) return veto;
-  const id = idDe(new URL(peticion.url).searchParams.get("id"));
+  
+  const params = new URL(peticion.url).searchParams;
+  const id = idDe(params.get("id"));
+  const resumen = params.get("resumen") === "1";
+
+  if (resumen) {
+    try {
+      const datos = await resumenSeguimiento();
+      return responder({ ok: true, resumen: datos, embudo: construirEmbudo(datos) });
+    } catch {
+      return responder({ error: "No se pudo obtener el resumen." }, 500);
+    }
+  }
+
   if (!id) return responder({ error: "Falta el id del vínculo de contacto." }, 400);
   try {
     const vista = await leerVinculo(id);
-    // En canales sin sesión no se distingue «no existe» (404, como el resto de /api/mando/*).
     if (!vista) return responder({ error: "No existe ese vínculo de contacto." }, 404);
     return responder({ vista });
   } catch {
