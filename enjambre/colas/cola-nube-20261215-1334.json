@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "EDF1214E",
+   "ola": "BKL1214",
+   "titulo": "Edificios: fusionar dos copias de un edificio (sincronía, fase E5)",
+   "archivos": [
+    "src/lib/edificios/sincronia.ts",
+    "src/lib/edificios/__tests__/sincronia.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): los edificios deben sincronizarse entre sus dispositivos y con la nube (fase E5). Hoy `src/lib/edificios/guardado.ts` serializa/migra, pero no existe forma de unir dos copias editadas por separado.\n\nQué existe: tipos en `src/lib/edificios/tipos.ts` (cada Piso y Pieza tiene `creadoEn`; revisa si hay `actualizadoEn`: si NO existe en Piso, usa `creadoEn` y declara la limitación en el comentario de cabecera, no cambies tipos); `validarEdificio` en `modelo.ts`.\n\nHaz el módulo puro `src/lib/edificios/sincronia.ts`:\n`fusionarEdificios(local: Edificio, remoto: Edificio): { edificio: Edificio; conflictos: { id: string; tipo: \"piso\" | \"pieza\"; eligio: \"local\" | \"remoto\" }[] }`.\nReglas: solo se fusionan edificios con el mismo `id` (si no, lanza Error «No son el mismo edificio.»); unión de pisos por `id`; si un piso está en ambos gana el de fecha más reciente (empate → local) y se registra conflicto solo si difieren en contenido (comparación estructural con JSON estable); lo mismo para piezas; un piso presente solo en un lado se conserva; las piezas cuyo piso no exista tras fusionar se descartan; orden determinista (por id); el resultado debe pasar `validarEdificio`. No muta los argumentos.\nCriterios: unión simple sin conflictos; conflicto de un piso editado en ambos lados elige el más reciente; fusionar un edificio consigo mismo da lo mismo y 0 conflictos; ids distintos → Error.\nPrueba (vitest) en `src/lib/edificios/__tests__/sincronia.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "EDF1214E"
+  ]
+ }
+}
