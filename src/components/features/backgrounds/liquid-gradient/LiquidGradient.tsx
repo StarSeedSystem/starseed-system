@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { useAppearance } from "@/context/appearance-context";
 import { TouchTexture } from "./TouchTexture";
 import { vertexShader, fragmentShader } from "./shaders";
+import { crearRitmoCuadros } from "@/lib/perf/ritmo-cuadros";
 
 export function LiquidGradient() {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -109,10 +110,12 @@ export function LiquidGradient() {
         window.addEventListener("resize", onResize);
         onResize();
 
+        const ritmo = crearRitmoCuadros();
+
         // declare animate inside try block
         const animate = () => {
-            reqId = requestAnimationFrame(animate);
-            const delta = clock.getDelta();
+            ritmo.pedir(animate);
+            const delta = clock.getDelta() * ritmo.pasos();
             uniforms.uTime.value += delta;
             touchTexture.update();
             renderer!.render(scene, camera);
@@ -126,7 +129,7 @@ export function LiquidGradient() {
         return () => {
             window.removeEventListener("mousemove", onMouseMove);
             window.removeEventListener("resize", onResize);
-            if (reqId) cancelAnimationFrame(reqId);
+            ritmo.cancelar();
             
             if (containerRef.current && renderer?.domElement) {
                 if (renderer.domElement.parentNode === containerRef.current) {
