@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { VisorArchivoCapa } from "./visor-archivo-capa";
 import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
+import { migasDeRuta, rutaDeArchivo } from "@/lib/library/breadcrumbs";
 
 export type CapaProduccionItemType = "folder" | "file";
 
@@ -89,10 +90,7 @@ export interface ArchivoCapaProduccion {
   metadatos?: MetadatosCapaProduccion;
 }
 
-interface BreadcrumbItem {
-  id: string | null;
-  name: string;
-}
+
 
 function shortDate(iso?: string): string {
   if (!iso) return "—";
@@ -174,7 +172,7 @@ export function CapaProduccionView({
   const searchParams = useSearchParams();
   const router = useRouter();
   const [currentRuta, setCurrentRuta] = useState<string>(initialRuta);
-  const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([{ id: null, name: "Producción StarSeed" }]);
+  const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>(() => migasDeRuta(initialRuta));
   const [contenido, setContenido] = useState<CapaProduccionContenido | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -185,14 +183,7 @@ export function CapaProduccionView({
   useEffect(() => {
     if (rutaParam && rutaParam !== currentRuta) {
       setCurrentRuta(rutaParam);
-      const partes = rutaParam.split("/").filter(Boolean);
-      const newBreadcrumbs: BreadcrumbItem[] = [{ id: null, name: "Producción StarSeed" }];
-      let rutaAcumulada = "";
-      for (const parte of partes) {
-        rutaAcumulada = rutaAcumulada ? `${rutaAcumulada}/${parte}` : parte;
-        newBreadcrumbs.push({ id: rutaAcumulada, name: parte });
-      }
-      setBreadcrumbs(newBreadcrumbs);
+      setBreadcrumbs(migasDeRuta(rutaParam));
     }
   }, [rutaParam, currentRuta]);
 
@@ -483,7 +474,7 @@ export function CapaProduccionView({
       </GlassCard>
       {archivoParam && (
         <VisorArchivoCapa
-          ruta={archivoParam}
+          ruta={rutaDeArchivo(currentRuta, archivoParam)}
           onCerrar={() => {
             const params = new URLSearchParams(searchParams.toString());
             params.delete("archivo");
