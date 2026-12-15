@@ -40,6 +40,7 @@ export interface PaqueteIdioma {
     licencia: string;
     base: "es";
     entradas: Record<string, string>;
+    entradasRevisadas?: Record<string, { estado: EstadoRevision; por?: string; fecha?: string }>;
     hash: string;
 }
 
