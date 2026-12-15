@@ -57,6 +57,8 @@ REGISTRO = os.path.expanduser("~/.starseed/cloudroom-hilos.json")
 #: (CLR1214A) Registro de los hilos que ejecutan SUEÑOS (`cloudroom_suenos.py`): aparte, porque `seguir()` de código
 #: devolvería a «pendiente» las tareas prestadas que no encuentre en `REGISTRO`.
 REGISTRO_SUENOS = os.path.expanduser("~/.starseed/cloudroom-suenos.json")
+#: (SUP1215A) Los dos de arriba tal como se cargaron: ver `ruta_suenos()`.
+_REGISTRO_DEFECTO, _REGISTRO_SUENOS_DEFECTO = REGISTRO, REGISTRO_SUENOS
 CICLO_DIAS, DIA_S = 30, 86400
 #: Hilos de la nube abiertos a la vez, como el carril de Claude en la nube.
 MAX_VIVOS = 3
@@ -380,10 +382,21 @@ def es_hilo_de_nube(hilo):
     return not hilo.get("environmentHostId") and str(hilo.get("environmentProviderId") or "") != "project-checkout"
 
 
+def ruta_suenos():
+    """(SUP1215A) Ruta del registro de sueños, resuelta al llamar. Vive al lado del de hilos: si alguien movió
+    `REGISTRO` y dejó `REGISTRO_SUENOS` como estaba (las pruebas que solo aíslan el de hilos), el de sueños se
+    busca junto al nuevo `REGISTRO` y no se lee el de la Mac. Medido el 15-12: con un sueño vivo en la Maggabox,
+    12 pruebas de reparto leían `~/.starseed/cloudroom-suenos.json`, veían la máquina llena y frenaban la
+    autopublicación («pruebas del puente en rojo») mientras durara el sueño. En la Mac es el mismo archivo."""
+    if REGISTRO_SUENOS == _REGISTRO_SUENOS_DEFECTO and REGISTRO != _REGISTRO_DEFECTO:
+        return os.path.join(os.path.dirname(REGISTRO), os.path.basename(_REGISTRO_SUENOS_DEFECTO))
+    return REGISTRO_SUENOS
+
+
 def _filas_suenos():
     """(CLR1214A) Filas del registro de sueños (lista vacía si no existe o está roto)."""
     try:
-        with open(REGISTRO_SUENOS, encoding="utf-8") as f:
+        with open(ruta_suenos(), encoding="utf-8") as f:
             d = json.load(f)
     except (OSError, ValueError):
         return []

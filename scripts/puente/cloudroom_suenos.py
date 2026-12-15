@@ -69,7 +69,7 @@ SOLO_LECTURA = ("MODO SOLO LECTURA. Es un análisis, no una tarea de código: NO
 
 def leer_registro(ruta=None):
     try:
-        with open(ruta or CL.REGISTRO_SUENOS, encoding="utf-8") as f:
+        with open(ruta or CL.ruta_suenos(), encoding="utf-8") as f:
             d = json.load(f)
         return d if isinstance(d, list) else []
     except (OSError, ValueError):
@@ -77,7 +77,7 @@ def leer_registro(ruta=None):
 
 
 def _registrar(cambiar, ruta=None):
-    ruta = ruta or CL.REGISTRO_SUENOS
+    ruta = ruta or CL.ruta_suenos()
     with traer_nube._Cerrojo("cloudroom-suenos", 60):
         reg = leer_registro(ruta)
         cambiar(reg)
