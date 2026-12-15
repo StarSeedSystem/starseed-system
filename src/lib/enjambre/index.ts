@@ -19,4 +19,5 @@ export * from "./decidir-envio";
 export * from "./espejo";
 export * from "./enjambre";
 export * from "./publico-permitido";
-export * from "./transporte-malla";
+export type { TransporteEnj as TransporteEnjMalla, PuertoMalla } from "./transporte-malla";
+export { viasDeEnlaces, crearTransporteEnj, conectarSesion } from "./transporte-malla";

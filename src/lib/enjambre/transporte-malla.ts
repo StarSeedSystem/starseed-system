@@ -5,8 +5,9 @@
  * El transporte no tiene dependencias propias de lib/malla/transporte-universal.ts.
  */
 
-import { escribirMensajeEnj, type MensajeEnj } from "./protocolo";
-import { type SesionEnjambre } from "./enjambre";
+import { escribirMensajeEnj } from "./protocolo";
+import type { SesionEnjambre, ViaInfo } from "./enjambre";
+import type { MensajeEnj } from "./protocolo";
 
 export interface PuertoMalla {
   enviarTexto(par: string, via: string | null, texto: string): boolean;
@@ -33,7 +34,7 @@ export function viasDeEnlaces(
 export function crearTransporteEnj(puerto: PuertoMalla): TransporteEnj {
   return {
     enviar(par, via, msg) {
-      const texto = escribirMensajeEnj(msg);
+      const texto = escribirMensajeEnj(msg as unknown as MensajeEnj);
       if (!texto || typeof texto !== "object") return;
       const textoStr = JSON.stringify(texto);
       if (textoStr.length > 256 * 1024) {
@@ -63,7 +64,7 @@ export function conectarSesion(
     if (texto.length > 300 * 1024) return;
     try {
       const objeto = JSON.parse(texto);
-      sesion.alMensaje(par, via, objeto);
+      sesion.alMensaje(par, via ?? "", objeto);
     } catch {
       /* errores del motor no escapan */
     }

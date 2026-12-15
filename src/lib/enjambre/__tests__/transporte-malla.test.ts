@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vitest";
 import { crearTransporteEnj, conectarSesion } from "../transporte-malla";
 import type { SesionEnjambre } from "../enjambre";
 
@@ -46,20 +46,20 @@ describe("transporte-malla", () => {
     const msg: any = { t: "enj.anuncio", id: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", rol: "sembradora", completo: true };
     transporte.enviar("parA", null, msg);
 
-    expect((sesion1.alMensaje as vi.Mock).mock.calls.length).toBe(1);
-    expect((sesion1.alMensaje as vi.Mock).mock.calls[0][2]).toEqual({ ...msg, v: 1 });
+    expect((sesion1.alMensaje as Mock).mock.calls.length).toBe(1);
+    expect((sesion1.alMensaje as Mock).mock.calls[0][2]).toEqual({ ...msg, v: 1 });
   });
 
   it("texto basura que no empiece por { no llega al motor", () => {
     puertoFalso.enviarTexto("parA", null, "texto sin llaves");
 
-    expect((sesion1.alMensaje as vi.Mock).mock.calls.length).toBe(0);
+    expect((sesion1.alMensaje as Mock).mock.calls.length).toBe(0);
   });
 
   it("JSON.parse error no escapa el motor", () => {
     puertoFalso.enviarTexto("parA", null, "{ esto no es json valido }");
 
-    expect((sesion1.alMensaje as vi.Mock).mock.calls.length).toBe(0);
+    expect((sesion1.alMensaje as Mock).mock.calls.length).toBe(0);
   });
 
   it("mensajes > 256 KiB no se envían cuando el puerto devuelve false", () => {
@@ -90,7 +90,7 @@ describe("transporte-malla", () => {
 
     desuscribir();
     transporte.enviar("parA", null, msg);
-    expect((sesion1.alMensaje as vi.Mock).mock.calls.length).toBe(0);
+    expect((sesion1.alMensaje as Mock).mock.calls.length).toBe(0);
   });
 
   it("mensaje con objeto válido llega correctamente", () => {
@@ -99,7 +99,7 @@ describe("transporte-malla", () => {
     const msg: any = { t: "enj.pide", id: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", rq: 1, i: 0, prueba: false };
     transporte.enviar("parA", null, msg);
 
-    expect((sesion1.alMensaje as vi.Mock).mock.calls.length).toBe(1);
-    expect((sesion1.alMensaje as vi.Mock).mock.calls[0][2]).toEqual({ ...msg, v: 1 });
+    expect((sesion1.alMensaje as Mock).mock.calls.length).toBe(1);
+    expect((sesion1.alMensaje as Mock).mock.calls[0][2]).toEqual({ ...msg, v: 1 });
   });
 });
