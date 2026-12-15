@@ -50,6 +50,7 @@ export interface PlanAvatar { pasos: PasoPlan[]; listo: boolean; procedencia: Pr
 export function motivoDescarte(m: Motor3D, p: PeticionPlan): string | null {
   if (m.estado === "solo-articulo") return `${m.nombre}: solo hay artículo, sin código publicado.`;
   if (m.estado === "pesos-sin-codigo") return `${m.nombre}: hay pesos pero el código de inferencia aún no está publicado.`;
+  if (m.estado === "codigo-publicado-sin-adaptador") return `${m.nombre}: hay código publicado; falta el adaptador de StarSeed.`;
   if (m.estado === "de-pago" && !p.permitirDePago) return `${m.nombre}: es de pago y no está permitido.`;
   if (!m.necesita.some((r) => p.capacidades.includes(r))) return `${m.nombre}: necesita ${m.necesita.join(" o ")}.`;
   if (regionExcluida(m.regionesExcluidas, p.region)) return `${m.nombre}: su licencia no cubre tu región${p.region ? ` (${p.region})` : " (desconocida)"}.`;

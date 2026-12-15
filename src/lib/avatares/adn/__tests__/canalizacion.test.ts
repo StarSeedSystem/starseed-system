@@ -15,9 +15,9 @@ describe("tabla de motores", () => {
       if (m.etapa === "animar") expect(m.esqueletos?.length).toBeGreaterThan(0);
     }
   });
-  it("honestidad: UniMate figura pero sin código; Filigree3D y BTC3D son solo artículos; Smart Remesh es de pago", () => {
+  it("honestidad: UniMate figura pero sin adaptador; Filigree3D y BTC3D son solo artículos; Smart Remesh es de pago", () => {
     const e = (id: string) => MOTORES_3D.find((m) => m.id === id)!.estado;
-    expect(e("unimate")).toBe("pesos-sin-codigo");
+    expect(e("unimate")).toBe("codigo-publicado-sin-adaptador");
     expect(e("filigree3d")).toBe("solo-articulo");
     expect(e("btc3d")).toBe("solo-articulo");
     expect(e("smart-remesh")).toBe("de-pago");
@@ -33,10 +33,18 @@ describe("planificar", () => {
     expect(paso(p, "animar").motor?.id).toBe("procedural");
     expect(p.listo).toBe(false);
   });
-  it("UniMate nunca se elige mientras no publiquen la inferencia, y lo dice", () => {
+  it("UniMate con código publicado pero sin adaptador no se elige por defecto, y lo explica", () => {
     const p = planificar(pet({ partida: "vrm", capacidades: ["navegador", "cpu", "cuda-8gb"] }));
     expect(paso(p, "animar").motor?.id).toBe("procedural");
-    expect(paso(p, "animar").descartes.join(" ")).toMatch(/UniMate.*código de inferencia aún no está publicado/);
+    expect(paso(p, "animar").descartes.join(" ")).toMatch(/UniMate.*código publicado.*adaptador.*StarSeed/);
+  });
+  it("UniMate nunca se elige por defecto, solo clips procedurales o Kimodo", () => {
+    for (const esqueleto of ["vrm-humanoide", "soma30", "smplx22", "libre"]) {
+      const p = planificar(pet({ partida: "imagen", esqueleto, capacidades: ["navegador", "cpu", "cuda-8gb"] }));
+      const animar = paso(p, "animar");
+      expect(["procedural", "kimodo", "unimate"]).toContain(animar.motor?.id);
+      expect(animar.motor?.id).not.toBe("unimate");
+    }
   });
   it("con un VRM se salta generar, remallar y riggear; Kimodo anima SOMA", () => {
     const p = planificar(pet({ partida: "vrm", esqueleto: "soma30" }));
