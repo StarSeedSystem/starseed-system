@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "NFC1214C",
+   "ola": "BKL1214",
+   "titulo": "NFC: punto de encuentro para el mapa de señales (privado/público/no)",
+   "archivos": [
+    "src/lib/nfc/ubicacion-encuentro.ts",
+    "src/lib/nfc/__tests__/nfc1214c.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que los encuentros NFC alimenten «registros de ubicación para los mapas de señales de la malla pública y privada, en ambos sentidos, con privacidad y seguridad personalizables». Hoy `RegistroEncuentro` (src/lib/nfc/encuentros.ts) guarda `ubicacion: \"privada\" | \"publica\" | \"no\"` pero NADA convierte un encuentro en un punto del mapa: no hay ningún archivo de src/lib/nfc que mencione el mapa de Señales (src/lib/senales/geo/).\n\nCrea src/lib/nfc/ubicacion-encuentro.ts, módulo PURO:\n- `export interface PosicionExacta { lat: number; lon: number; precisionM?: number; en: number }`.\n- `export interface PuntoEncuentro { id: string; neuronaId: string; lat: number; lon: number; en: number; via: ViaAcercar; visibilidad: \"privada\" | \"publica\"; origen: \"medida\" }` (importa `ViaAcercar` de ./respaldo y `RegistroEncuentro` de ./encuentros).\n- `export function puntoDeEncuentro(r: RegistroEncuentro, pos: PosicionExacta | null, sentido: \"recibido\" | \"emitido\"): PuntoEncuentro | null`: devuelve null si r.ubicacion === \"no\", si pos es null, si lat no está en [-90,90] o lon en [-180,180], o si la posición tiene más de 120 s de antigüedad respecto a r.en (|r.en - pos.en| > 120_000). La posición va SIN aproximar (decisión de Maggasukha 2026-11-14: nada de zonas de ~1 km). id = `${r.id}:${sentido}`.\n- `export function puntosVisibles(puntos: readonly PuntoEncuentro[], quien: \"yo\" | \"otro\"): PuntoEncuentro[]`: «yo» ve privados y públicos; «otro» solo públicos.\n- `export function fusionarPuntos(a, b, max = 200)`: une sin repetir id, orden más reciente primero, recorta a max.\nCriterios: \"no\" nunca produce punto; privada no sale en puntosVisibles(...,\"otro\"); coordenadas fuera de rango o NaN → null; dos llamadas iguales dan el mismo id.\nPrueba: src/lib/nfc/__tests__/nfc1214c.test.ts (vitest), un caso por criterio más el recorte a max.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 64,
+   "capacidad": "baja"
+  },
+  {
+   "id": "CRI1214B",
+   "ola": "BKL1214",
+   "titulo": "Reticulum: lector de la cabecera de paquete (sin cifrado)",
+   "archivos": [
+    "src/lib/malla/conectores/reticulum-paquete.ts",
+    "src/lib/malla/conectores/__tests__/reticulum-paquete.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Alex decidió (2026-11-08) un conector Reticulum propio sobre el protocolo público. Tras el tramado (CRI1214A), falta leer la cabecera de un paquete. Formato público: byte 0 = banderas (bit7 IFAC, bit6 tipo de cabecera, bit5 bandera de contexto, bit4 propagación, bits3-2 tipo de destino, bits1-0 tipo de paquete), byte 1 = saltos, luego el hash de destino de 16 bytes (cabecera tipo 1) o id de transporte de 16 bytes + hash de destino de 16 bytes (cabecera tipo 2), luego 1 byte de contexto y el resto son datos.\n\nCrea src/lib/malla/conectores/reticulum-paquete.ts, módulo PURO (no descifra nada, no firma, no abre red):\n- `export type TipoPaquete = \"datos\" | \"anuncio\" | \"peticion-enlace\" | \"prueba\"` (valores 0,1,2,3) y `export type TipoDestino = \"single\" | \"group\" | \"plain\" | \"link\"` (0,1,2,3).\n- `export interface Cabecera { ifac: boolean; tipoCabecera: 1 | 2; contexto: boolean; propagacion: number; destino: TipoDestino; paquete: TipoPaquete; saltos: number; idTransporte?: string; hashDestino: string; contextoByte: number; datos: Uint8Array }` (hashes en hex minúscula de 32 caracteres).\n- `export function leerPaquete(bytes: Uint8Array): { ok: true; cabecera: Cabecera } | { ok: false; error: string }`: rechaza si mide < 19 bytes (cabecera 1) o < 35 (cabecera 2), si el bit IFAC está activo (no soportado: error «IFAC no soportado») o si supera 500 bytes.\n- `export function escribirPaquete(c: Omit<Cabecera, \"datos\"> & { datos: Uint8Array }): Uint8Array` (inversa exacta; lanza RangeError si hashes no son hex de 32 o si cabecera 2 no trae idTransporte).\n- `export function aumentarSalto(bytes: Uint8Array): Uint8Array | null` (copia con saltos+1; null si ya está en 128).\n- `export function etiquetaPaquete(c: Cabecera): string` (p. ej. «anuncio · 3 saltos · aaaa…»).\nCriterios: ida y vuelta de 6 paquetes de ejemplo construidos a mano (ambas cabeceras, cada tipo); paquete corto o con IFAC → error; hash con mayúsculas se normaliza a minúsculas; aumentarSalto no muta la entrada.\nPrueba: src/lib/malla/conectores/__tests__/reticulum-paquete.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 64,
+   "capacidad": "media"
+  },
+  {
+   "id": "IDI1214B",
+   "ola": "BKL1214",
+   "titulo": "Idiomas: ofrecer y recibir paquetes de idioma por la malla (sobres con trozos)",
+   "archivos": [
+    "src/lib/idiomas/paquete/envio-malla.ts",
+    "src/lib/idiomas/paquete/__tests__/envio-malla.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió compartir idiomas de neurona a neurona por la malla, sin internet. src/lib/idiomas/paquete/compartir.ts ya trae `trocear(paquete, tamano = 16384)`, `reunir(trozos, digest)`, `aArchivo` y `aEnlace`; validar.ts trae `validarPaquete`; almacen.ts guarda. Falta el protocolo de mensajes para ofrecer, pedir y recibir trozos por un canal de texto.\n\nLee compartir.ts y validar.ts (firmas reales) y crea src/lib/idiomas/paquete/envio-malla.ts, módulo PURO:\n- `export type MensajeIdioma = { k: \"idioma-oferta\"; v: 1; codigo: string; nombre: string; trozos: number; digest: string; bytes: number } | { k: \"idioma-pedir\"; v: 1; digest: string; desde: number } | { k: \"idioma-trozo\"; v: 1; digest: string; n: number; datos: string }` (datos en base64 del trozo).\n- `export function leerMensajeIdioma(x: unknown): MensajeIdioma | null` (valida; trozos ≤ 4096; bytes ≤ 64 MiB; datos ≤ 32 KiB de base64).\n- `export function ofertaDe(paquete: PaqueteIdioma): MensajeIdioma` y `export function trozosParaEnviar(paquete, desde = 0, max = 8): MensajeIdioma[]`.\n- `export class Receptor`: `constructor(validar: (p: unknown) => boolean)`; `alMensaje(m: MensajeIdioma): { estado: \"oferta\" | \"recibiendo\" | \"completo\" | \"error\"; paquete?: PaqueteIdioma; falta?: number[]; error?: string }`. Con una oferta crea la recepción (rechaza ofertas de más de 4096 trozos o un digest ya en curso); con trozos los guarda por n (ignora repetidos y n fuera de rango); al completarse llama a `reunir(trozos, digest)` y a validar; si `reunir` o validar fallan → estado \"error\" con motivo español y descarta todo.\n- `export function textoConfirmar(m: Extract<MensajeIdioma, { k: \"idioma-oferta\" }>, de: string): string` («<de> quiere compartirte el idioma <nombre> (<MB>). Solo se instala si lo aceptas.»). La instalación real NO ocurre aquí: `Receptor` devuelve el paquete y la UI lo instala con almacen.ts tras la aceptación.\nCriterios: ida y vuelta emisor→receptor con un paquete de 100 cadenas y trozos de 1 KiB (reordenando y repitiendo trozos) da un paquete igual; un trozo manipulado hace fallar el digest → estado \"error\"; mensaje malformado → null; ofertas desmesuradas rechazadas.\nPrueba: src/lib/idiomas/paquete/__tests__/envio-malla.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 64,
+   "capacidad": "media"
+  },
+  {
+   "id": "NFC1214A",
+   "ola": "BKL1214",
+   "titulo": "NFC: limitador de encuentros por minuto",
+   "archivos": [
+    "src/lib/nfc/limite-encuentros.ts",
+    "src/lib/nfc/__tests__/nfc1214a.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió NFC nativo en todas las neuronas con seguridad configurable. El contrato architecture/nfc-neuronas.md §7 exige «límite de encuentros por minuto» y hoy NO existe: src/lib/nfc/encuentros.ts solo registra (registrarEncuentro, anadirAlRegistro, MAX_REGISTRO=100) y src/lib/nfc/decidir.ts decide opciones, pero nada frena a un aparato que acerca la tarjeta en bucle o a un nodo hostil que spamea.\n\nCrea src/lib/nfc/limite-encuentros.ts, módulo PURO (sin reloj propio: el tiempo entra como argumento `ahora` en ms):\n- `export const VENTANA_MS = 60_000` y `export const MAX_POR_MINUTO = 6` (global) y `MAX_POR_NEURONA_POR_MINUTO = 2`.\n- `export interface EstadoLimite { global: number[]; porNeurona: Record<string, number[]> }` (marcas de tiempo) y `estadoLimiteVacio()`.\n- `export function evaluarEncuentro(e: EstadoLimite, neuronaId: string, ahora: number): { permitido: boolean; motivo?: \"global\" | \"neurona\"; reintentarEnMs?: number; estado: EstadoLimite }`. Primero descarta marcas con ahora - marca >= VENTANA_MS; si hay cupo, añade la marca y devuelve permitido true; si no, devuelve el estado SIN añadir y `reintentarEnMs` = tiempo hasta que caduque la marca más vieja relevante (≥ 1). Nunca muta la entrada.\n- `export function textoLimite(motivo: \"global\" | \"neurona\", reintentarEnMs: number): string` con frase en español («Demasiados encuentros seguidos; espera N s.»).\n- `export function depurarLimite(e, ahora)` que borra neuronas sin marcas vivas (evita crecer sin tope; máximo 200 neuronas guardadas: si se pasa, conserva las 200 con la marca más reciente).\nCriterios: determinista; el 7.º encuentro global en un minuto se rechaza con motivo \"global\"; el 3.º de la MISMA neurona con motivo \"neurona\"; pasados 60 s vuelve a permitir; entradas inválidas (neuronaId vacío) devuelven permitido false con motivo \"neurona\".\nPrueba: src/lib/nfc/__tests__/nfc1214a.test.ts (vitest) cubre los cuatro criterios, la inmutabilidad (Object.freeze del estado) y depurarLimite.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 62,
+   "capacidad": "baja"
+  },
+  {
+   "id": "INT1214A",
+   "ola": "BKL1214",
+   "titulo": "Internet compartido: contadores diarios fusionados entre aparatos de la cuenta",
+   "archivos": [
+    "src/lib/malla/internet/contadores-fusion.ts",
+    "src/lib/malla/internet/__tests__/contadores-fusion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-15) pidió el «modo banco»: racionar datos por día, fecha, tiempo y cantidad entre las neuronas. architecture/malla-cristalina-sio2.md §10 reconoce el hueco: «Los contadores por día no se sincronizan entre aparatos: cada aparato racionea con lo suyo», así un tope diario de 500 MB se puede pasar N veces con N aparatos. Ya existen en src/lib/malla/internet/contadores.ts `Contadores { dia, mes, bytesDia: Record<Audiencia, number>, bytesMes }`, `contadoresVacios(ahora, desfaseMin)`, `diaLocal`, `mesLocal`, `usadoHoyMb(...)` y en almacen-contadores.ts `leerContadores`, `registrarBytes`.\n\nCrea src/lib/malla/internet/contadores-fusion.ts, módulo PURO (CRDT de contadores por aparato, nunca sumas dobles):\n- `export type PorAparato = Record<string, Contadores>` (aparatoId → sus contadores PROPIOS).\n- `export function fusionarPorAparato(local: PorAparato, remoto: PorAparato): PorAparato`: por cada aparato gana el registro de `dia`/`mes` más nuevo (comparación de cadenas 'YYYY-MM-DD'); si el día es el mismo, se toma el MÁXIMO por audiencia (los contadores solo crecen); si el día cambió, gana el día nuevo entero. Conmutativa, asociativa e idempotente.\n- `export function totalDelDia(m: PorAparato, dia: string): Record<Audiencia, number>`: suma por audiencia solo de los aparatos cuyo `dia` coincide (en bytes). `Audiencia` se importa de './tipos'.\n- `export function totalDelMes(m: PorAparato, mes: string)` análogo.\n- `export function restanteMb(topeMb: number, m: PorAparato, dia: string, audiencia: Audiencia): number` (≥ 0, en MB con MB = 1_000_000 de contadores.ts).\n- `export function sanearPorAparato(x: unknown): PorAparato` (descarta aparatos con forma inválida, números negativos o no finitos; tope 32 aparatos).\nCriterios: fusionar dos veces da lo mismo; dos aparatos suman en totalDelDia; un aparato con día viejo no suma; el máximo evita doble conteo si el mismo remoto llega repetido; sanear descarta basura.\nPrueba: src/lib/malla/internet/__tests__/contadores-fusion.test.ts (vitest), incluidas las tres propiedades algebraicas con 3 ejemplos.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 62,
+   "capacidad": "media"
+  },
+  {
+   "id": "TRD1214B",
+   "ola": "BKL1214",
+   "titulo": "Traductor: subtítulos en vivo para llamadas (segmentación y cola ordenada)",
+   "archivos": [
+    "src/lib/traductor/subtitulos-vivos.ts",
+    "src/lib/traductor/__tests__/subtitulos-vivos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió traducción en vivo durante las llamadas, con subtítulos. El contrato traductor-universal.md marca los subtítulos en vivo como pendientes; hoy no existe código que convierta el flujo de reconocimiento de voz en subtítulos estables y ordenados.\n\nCrea src/lib/traductor/subtitulos-vivos.ts, módulo PURO con reloj y traducción inyectados:\n- `export interface FragmentoVoz { id: number; texto: string; final: boolean; t: number }` (parciales cambian hasta ser final).\n- `export interface Subtitulo { id: number; original: string; traducido: string | null; estado: \"parcial\" | \"traduciendo\" | \"listo\" | \"error\"; t: number }`.\n- `export class ColaSubtitulos`: `constructor(traducir: (texto: string) => Promise<string>, opciones?: { maxVisibles?: number; minCaracteresParcial?: number })` (defaults 3 y 12);\n  `alFragmento(f: FragmentoVoz): void` — parciales solo actualizan `original` (no se traducen hasta que `final` o hasta que superen minCaracteresParcial y pasen 700 ms sin cambiar; esto último lo evalúa `tick(ahora)`); los finales se traducen UNA vez;\n  `tick(ahora: number): void`; `visibles(): Subtitulo[]` (los últimos maxVisibles por id ascendente, nunca fuera de orden aunque las traducciones terminen en otro orden);\n  `alTerminar(): Promise<void>` espera las traducciones pendientes.\n  Un error de traducir deja estado \"error\" y traducido null SIN romper la cola; no hay más de 2 traducciones simultáneas (las demás esperan).\n- `export function partirSubtitulo(texto: string, max = 42): string[]` (parte por palabras en líneas ≤ max, máximo 2 líneas; si no cabe, recorta con «…»).\nCriterios: orden estable con finales que terminan al revés; un parcial repetido no dispara dos traducciones; un error no bloquea los siguientes; máximo 2 en vuelo (compruébalo con un contador en el traductor falso); partirSubtitulo respeta 42 y 2 líneas.\nPrueba: src/lib/traductor/__tests__/subtitulos-vivos.test.ts (vitest) con traductor falso que devuelve promesas controladas.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 62,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "CRI1214B",
+   "IDI1214B",
+   "NFC1214C",
+   "INT1214A",
+   "NFC1214A",
+   "TRD1214B"
+  ]
+ }
+}
