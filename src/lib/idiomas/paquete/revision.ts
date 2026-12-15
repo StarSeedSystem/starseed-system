@@ -59,22 +59,21 @@ export function editarYRevisar(
     ahora: number
 ): PaqueteIdiomaRevisable {
     if (!(clave in p.entradas)) return p;
-    
+
     const textoOriginal = p.entradas[clave];
     if (!marcadoresCoinciden(textoOriginal, nuevoTexto)) {
-        throw new Error(`Los marcadores no coinciden: ${clave}`);
+      throw new Error(`Los marcadores no coinciden: ${clave}`);
     }
-    
-    const nuevaEntrada = nuevoTexto;
-    const entradasActualizadas = { ...p.entradas, [clave]: nuevaEntrada };
-    
+
+    const entradasActualizadas = { ...p.entradas, [clave]: nuevoTexto };
+
     let nuevasRevisiones = { ...p.revisiones, [clave]: { estado: "revisado" as const, por, fecha: ahora } };
-    
+
     const revisionPrevia = p.revisiones?.[clave];
     if (revisionPrevia?.por !== por && revisionPrevia?.estado === "revisado") {
-        nuevasRevisiones[clave] = { estado: "automatico" as const };
+      nuevasRevisiones[clave] = { estado: "automatico" as const };
     }
-    
+
     return { ...p, entradas: entradasActualizadas, revisiones: nuevasRevisiones };
 }
 

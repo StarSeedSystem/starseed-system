@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, Download, Edit, FileText, Loader2, Plus, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, Download, Edit, FileText, Loader2, Plus, Share2, Trash2, X } from "lucide-react";
 import type { PaqueteIdioma } from "@/lib/idiomas/paquete/formato";
 import type { AlmacenPaquetes } from "@/lib/idiomas/paquete/almacen";
 import { mapearClaves } from "@/lib/idiomas/paquete/mapear";
 import { validarPaquete } from "@/lib/idiomas/paquete/validar";
+import { avance as calcularAvance } from "@/lib/idiomas/paquete/revision";
 import { EditorPaquete } from "./editor-paquete";
 import type { ResultadoImportacion as ResultadoImportacionPo } from "@/lib/idiomas/paquete/importar-po";
 import type { ResultadoImportacion as ResultadoImportacionXml } from "@/lib/idiomas/paquete/importar-xml-strings";
@@ -91,6 +92,7 @@ function obtenerImportador(extension: ExtensionSoportada, texto: string): Promis
 
 interface PaqueteConEstado extends PaqueteIdioma {
   etiquetaEstado: string;
+  avance: { total: number; revisadas: number; porcentaje: number };
 }
 
 function formatearFecha(fecha: string): string {
@@ -109,6 +111,26 @@ function obtenerEtiquetaEstado(paquete: PaqueteIdioma): string {
     return `Revisado por ${paquete.revisado.por}`;
   }
   return "Traducción automática";
+}
+
+function obtenerAvance(paquete: PaqueteIdioma): { total: number; revisadas: number; porcentaje: number } {
+  const paqueteRevisable = paquete as unknown as { revisiones?: Record<string, unknown>; entradas: Record<string, string> };
+  const entradas = Object.keys(paqueteRevisable.entradas);
+  const total = entradas.length;
+  if (total === 0) return { total: 0, revisadas: 0, porcentaje: 0 };
+  
+  if (paqueteRevisable.revisiones && Object.keys(paqueteRevisable.revisiones).length > 0) {
+    const revisadas = entradas.filter(clave => {
+      const rev = paqueteRevisable.revisiones?.[clave] as { estado?: string } | undefined;
+      return rev?.estado === "revisado";
+    }).length;
+    const porcentaje = Math.round((revisadas / total) * 100);
+    return { total, revisadas, porcentaje };
+  }
+  
+  const revisadas = paquete.revisado.estado === "revisado" ? total : 0;
+  const porcentaje = Math.round((revisadas / total) * 100);
+  return { total, revisadas, porcentaje };
 }
 
 export function PanelPaquetesIdioma({ fuente, leerArchivo, digest = "auto", almacen }: PanelPaquetesIdiomaProps) {
@@ -136,7 +158,11 @@ export function PanelPaquetesIdioma({ fuente, leerArchivo, digest = "auto", alma
       return;
     }
     const actualizar = () => {
-      const lista = store.listarPaquetes().map((p) => ({ ...p, etiquetaEstado: obtenerEtiquetaEstado(p) }));
+      const lista = store.listarPaquetes().map((p) => ({
+        ...p,
+        etiquetaEstado: obtenerEtiquetaEstado(p),
+        avance: obtenerAvance(p),
+      }));
       setPaquetes(lista);
       setCargando(false);
     };
@@ -434,6 +460,7 @@ export function PanelPaquetesIdioma({ fuente, leerArchivo, digest = "auto", alma
                 <span>Autor: <span className="text-white/70">{paquete.autor.nombre}</span></span>
                 <span>Licencia: <span className="text-white/70">{paquete.licencia}</span></span>
                 <span className={paquete.revisado.estado === "revisado" ? "text-emerald-300" : "text-amber-300"}>{paquete.etiquetaEstado}</span>
+                <span className="text-cyan-300/70">· {paquete.avance.porcentaje}%</span>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -445,6 +472,16 @@ export function PanelPaquetesIdioma({ fuente, leerArchivo, digest = "auto", alma
               >
                 <Download className="h-5 w-5" aria-hidden />
               </button>
+              {paquete.avance.porcentaje === 100 && (
+                <button
+                  type="button"
+                  onClick={() => exportarPaquete(paquete)}
+                  className="min-h-[44px] min-w-[44px] cursor-pointer rounded-lg bg-cyan-300/20 p-2 text-cyan-300 hover:bg-cyan-300/30 focus-visible:ring-2 focus-visible:ring-cyan-300 transition-colors"
+                  aria-label={`Compartir ${paquete.nombre} como revisado`}
+                >
+                  <Share2 className="h-5 w-5" aria-hidden />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setPaqueteEditando(paquete.codigo)}

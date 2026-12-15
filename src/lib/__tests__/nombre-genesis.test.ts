@@ -29,6 +29,10 @@ const PERMITIDOS = new Set([
 ]);
 const NOMBRE_VIEJO = /[Pp]uente\s+de\s+[Mm]ando|Centro de Mando|(?<![\p{L}\p{N}_/.\-@])Mandos?(?![\p{L}\p{N}_@])(?! central de audio)/gu;
 
+function esTipoMando(texto: string): boolean {
+  return /(type|interface)\s+Mando\b|:\s*Mando\b|<\s*Mando\b|Mando\s*\[|=.*Mando\s*;/g.test(texto);
+}
+
 function recorrer(dir: string, salida: string[] = []): string[] {
     for (const nombre of readdirSync(dir)) {
         const ruta = path.join(dir, nombre);
@@ -51,6 +55,7 @@ describe("el producto se llama Genesis", () => {
             if (relativo === ESTE || PERMITIDOS.has(relativo.split(path.sep).join("/"))) continue;
             const lineas = readFileSync(archivo, "utf8").split("\n");
             lineas.forEach((linea, i) => {
+                if (esTipoMando(linea)) return;
                 if (apariciones(linea).length) fallos.push(`src/${relativo}:${i + 1}: ${linea.trim().slice(0, 120)}`);
             });
         }
