@@ -8997,3 +8997,13 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `DIR1214C` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/DIR1214C conservada
 - `BIB1213-Fc` — otra cosa: terminada por Sonnet (excepción autorizada 14-12)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-14 19:14 · auto-1214-184920
+
+**Lo que se pidió.** ideas nuevas
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `DR1214-2` — pruebas en rojo: vitest falla (rama conservada)
+- `DIR1214C2` — otra cosa: intento 1
