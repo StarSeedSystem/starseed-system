@@ -3,9 +3,31 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Download, Save, X } from "lucide-react";
 import type { PaqueteIdioma } from "@/lib/idiomas/paquete/formato";
+import type { PaqueteIdiomaRevisable } from "@/lib/idiomas/paquete/revision";
 import type { AlmacenPaquetes } from "@/lib/idiomas/paquete/almacen";
 import { validarPaquete } from "@/lib/idiomas/paquete/validar";
 import { construirPaquete } from "@/lib/idiomas/paquete/formato";
+import { pendientes as obtenerPendientes, avance as calcularAvance, marcarRevisada, editarYRevisar, marcadoresDe } from "@/lib/idiomas/paquete/revision";
+
+function obtenerProgresoPaquete(pkg: PaqueteIdiomaRevisable): { total: number; revisadas: number; porcentaje: number } {
+  if (pkg.revisiones && Object.keys(pkg.revisiones).length > 0) {
+    return calcularAvance(pkg);
+  }
+  const total = Object.keys(pkg.entradas).length;
+  const todasRevisadas = pkg.revisado.estado === "revisado";
+  const revisadas = todasRevisadas ? total : 0;
+  const porcentaje = total === 0 ? 0 : Math.round((revisadas / total) * 100);
+  return { total, revisadas, porcentaje };
+}
+
+function obtenerPendientesPaquete(pkg: PaqueteIdiomaRevisable): string[] {
+  if (pkg.revisiones && Object.keys(pkg.revisiones).length > 0) {
+    return obtenerPendientes(pkg);
+  }
+  const todasRevisadas = pkg.revisado.estado === "revisado";
+  if (todasRevisadas) return [];
+  return Object.keys(pkg.entradas).sort();
+}
 
 export interface EditorPaqueteProps {
   codigoIdioma: string;
@@ -33,7 +55,7 @@ function extraerClavesFuente(fuente: Record<string, unknown> | string[]): string
 }
 
 export function EditorPaquete({ codigoIdioma, fuente, almacen, onCerrar }: EditorPaqueteProps) {
-  const [paquete, setPaquete] = useState<PaqueteIdioma | null>(null);
+  const [paquete, setPaquete] = useState<PaqueteIdiomaRevisable | null>(null);
   const [traducciones, setTraducciones] = useState<Traduccion[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [erroresValidacion, setErroresValidacion] = useState<string[]>([]);
@@ -42,19 +64,20 @@ export function EditorPaquete({ codigoIdioma, fuente, almacen, onCerrar }: Edito
   useEffect(() => {
     if (!almacen) return;
     const actualizar = () => {
-      const pkg = almacen.leerPaquete(codigoIdioma);
+      const pkg = almacen.leerPaquete(codigoIdioma) as PaqueteIdiomaRevisable | null;
       setPaquete(pkg);
       if (pkg) {
         const clavesFuente = extraerClavesFuente(fuente);
-        const esAutomatico = pkg.revisado.estado === "automatico";
+        const clavesPendientes = obtenerPendientesPaquete(pkg);
         const nuevasTraducciones: Traduccion[] = clavesFuente.map((clave) => {
           const valor = pkg.entradas[clave] ?? "";
           const tieneValor = valor.trim() !== "";
+          const esPendiente = clavesPendientes.includes(clave);
           return {
             clave,
             valor,
-            esSugerencia: esAutomatico && tieneValor,
-            aceptada: !esAutomatico && tieneValor,
+            esSugerencia: esPendiente && tieneValor,
+            aceptada: !esPendiente && tieneValor,
           };
         });
         setTraducciones(nuevasTraducciones);
@@ -98,37 +121,68 @@ export function EditorPaquete({ codigoIdioma, fuente, almacen, onCerrar }: Edito
   const validarYGuardar = useCallback(async () => {
     if (!almacen || !paquete) return;
 
-    const entradas: Record<string, string> = {};
+    setGuardando(true);
+    setErroresValidacion([]);
+
+    let resultadoPaquete = { ...paquete } as PaqueteIdiomaRevisable;
+    const ahora = Date.now();
+
     for (const t of traducciones) {
-      if (t.valor.trim() !== "") {
-        entradas[t.clave] = t.valor.trim();
+      if (t.valor.trim() === "") continue;
+      if (t.esSugerencia) {
+        resultadoPaquete = marcarRevisada(resultadoPaquete, t.clave, "Usuario", ahora);
+      } else if (t.valor !== paquete.entradas[t.clave]) {
+        const original = paquete.entradas[t.clave];
+        if (original && original !== t.valor) {
+          try {
+            resultadoPaquete = editarYRevisar(resultadoPaquete, t.clave, t.valor.trim(), "Usuario", ahora) as PaqueteIdiomaRevisable;
+          } catch (e) {
+            setErroresValidacion([e instanceof Error ? e.message : "Error al editar"]);
+            setGuardando(false);
+            return;
+          }
+        } else {
+          resultadoPaquete = marcarRevisada(resultadoPaquete, t.clave, "Usuario", ahora);
+        }
       }
     }
 
+    const entradas: Record<string, string> = {};
+    for (const clave in resultadoPaquete.entradas) {
+      entradas[clave] = resultadoPaquete.entradas[clave];
+    }
+
     const clavesFuente = extraerClavesFuente(fuente);
-    const faltantes = clavesFuente.filter((c) => !entradas[c]);
+    const faltantes = clavesFuente.filter((c) => !entradas[c] || entradas[c].trim() === "");
     if (faltantes.length > 0) {
       setErroresValidacion([`Quedan ${faltantes.length} traducciones pendientes`]);
+      setGuardando(false);
       return;
     }
 
-    setGuardando(true);
-    setErroresValidacion([]);
+    resultadoPaquete = {
+      ...resultadoPaquete,
+      revisado: { ...resultadoPaquete.revisado, estado: "revisado" as const, por: "Usuario" },
+    };
 
     try {
       const paqueteActualizado = await construirPaquete(
         {
-          codigo: paquete.codigo,
-          nombre: paquete.nombre,
-          dir: paquete.dir,
-          autor: paquete.autor,
-          licencia: paquete.licencia,
+          codigo: resultadoPaquete.codigo,
+          nombre: resultadoPaquete.nombre,
+          dir: resultadoPaquete.dir,
+          autor: resultadoPaquete.autor,
+          licencia: resultadoPaquete.licencia,
           entradas,
         },
         true
       );
 
-      const resultado = almacen.guardarPaquete(paqueteActualizado);
+      const { hashDe } = await import("@/lib/idiomas/paquete/formato");
+      const hash = await hashDe({ ...paqueteActualizado });
+      const finalPaquete = { ...paqueteActualizado, hash };
+
+      const resultado = almacen.guardarPaquete(finalPaquete);
       if (!resultado.ok) {
         setErroresValidacion([resultado.motivo]);
       } else {
