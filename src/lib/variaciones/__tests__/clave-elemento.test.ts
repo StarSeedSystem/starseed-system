@@ -131,5 +131,102 @@ describe('clave-elemento', () => {
       const clave = claveDesdeElemento(el);
       expect(clave).toBeNull();
     });
+
+    describe('data-dock-celda', () => {
+      it('should extract clave from data-dock-celda on the element', () => {
+        const el = document.createElement('div');
+        el.setAttribute('data-dock-celda', 'app-notas');
+        
+        const clave = claveDesdeElemento(el);
+        expect(clave).toBe('dock:app-notas');
+      });
+
+      it('should extract clave from data-dock-celda on an ancestor (closest)', () => {
+        const ancestor = document.createElement('div');
+        ancestor.setAttribute('data-dock-celda', 'app-calendario');
+        
+        const descendant = document.createElement('span');
+        ancestor.appendChild(descendant);
+        document.body.appendChild(ancestor);
+        
+        const clave = claveDesdeElemento(descendant);
+        expect(clave).toBe('dock:app-calendario');
+        
+        document.body.removeChild(ancestor);
+      });
+
+      it('should encode special characters in data-dock-celda value', () => {
+        const el = document.createElement('div');
+        el.setAttribute('data-dock-celda', 'app con espacios');
+        
+        const clave = claveDesdeElemento(el);
+        expect(clave).toBe('dock:app%20con%20espacios');
+      });
+
+      it('should return null for empty data-dock-celda value', () => {
+        const el = document.createElement('div');
+        el.setAttribute('data-dock-celda', '');
+        
+        const clave = claveDesdeElemento(el);
+        expect(clave).toBeNull();
+      });
+
+      it('should return null for data-dock-celda value longer than 80 characters', () => {
+        const el = document.createElement('div');
+        const longValue = 'a'.repeat(81);
+        el.setAttribute('data-dock-celda', longValue);
+        
+        const clave = claveDesdeElemento(el);
+        expect(clave).toBeNull();
+      });
+
+      it('should accept data-dock-celda value of exactly 80 characters', () => {
+        const el = document.createElement('div');
+        const value80 = 'a'.repeat(80);
+        el.setAttribute('data-dock-celda', value80);
+        
+        const clave = claveDesdeElemento(el);
+        expect(clave).toBe(`dock:${value80}`);
+      });
+
+      it('should prioritize data-ss-elemento over data-dock-celda on same element', () => {
+        const el = document.createElement('div');
+        el.setAttribute('data-ss-elemento', 'widget:clima');
+        el.setAttribute('data-dock-celda', 'app-notas');
+        
+        const clave = claveDesdeElemento(el);
+        expect(clave).toBe('widget:clima');
+      });
+
+      it('should prioritize data-ss-elemento on ancestor over data-dock-celda on descendant', () => {
+        const ancestor = document.createElement('div');
+        ancestor.setAttribute('data-ss-elemento', 'tema:synthwave');
+        
+        const descendant = document.createElement('div');
+        descendant.setAttribute('data-dock-celda', 'app-notas');
+        
+        ancestor.appendChild(descendant);
+        document.body.appendChild(ancestor);
+        
+        const clave = claveDesdeElemento(descendant);
+        expect(clave).toBe('tema:synthwave');
+        
+        document.body.removeChild(ancestor);
+      });
+
+      it('should find data-dock-celda on ancestor when data-ss-elemento not present', () => {
+        const ancestor = document.createElement('div');
+        ancestor.setAttribute('data-dock-celda', 'app-ajustes');
+        
+        const descendant = document.createElement('span');
+        ancestor.appendChild(descendant);
+        document.body.appendChild(ancestor);
+        
+        const clave = claveDesdeElemento(descendant);
+        expect(clave).toBe('dock:app-ajustes');
+        
+        document.body.removeChild(ancestor);
+      });
+    });
   });
 });
