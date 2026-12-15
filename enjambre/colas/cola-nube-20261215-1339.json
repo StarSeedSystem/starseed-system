@@ -1,0 +1,101 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "VGR-121501-4d000b",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «tsc sigue con N errores; rama … conservada» 9 veces en 2 h",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «tsc sigue con N errores; rama … conservada» 9 veces en 2 h.\nTareas afectadas: CON1214B, IDI1214A.\nEvidencia:\n2026-12-15 00:46:29 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\n2026-12-15 00:51:41 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\n2026-12-15 00:58:54 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "BIB1215-As",
+   "ola": "BIB1215",
+   "tipo": "codigo",
+   "prioridad": 93,
+   "titulo": "Los PDF de la capa se ven dentro de la app (tipo «pdf», no «binary») · lo que faltó: src/app/api/library/produccion/route.ts",
+   "archivos": [
+    "src/app/api/library/produccion/route.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de BIB1215-A, que ya está integrada (sha 9cc76ad2094c). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/app/api/library/produccion/route.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Los PDF de la capa se ven dentro de la app (tipo «pdf», no «binary»)\n\n--- encargo original, como contexto ---\nEn `produccion-capa-servidor.ts`, `determinarTipo` devuelve \"binary\" para .pdf, y el visor (`src/components/library/visor-archivo-capa.tsx`, que ya pinta `tipo === \"pdf\"` con un `<iframe>` de `rawUrl`) nunca recibe \"pdf\". 1) Añade \"pdf\" al tipo de `ArchivoCapaProduccionReal[\"tipo\"]` y haz que `determinarTipo` devuelva \"pdf\" para la extensión pdf. 2) En `route.ts`, comprueba que `accion=raw` de un PDF responde `Content-Type: application/pdf` y `Content-Disposition: inline` (nunca attachment), para que el iframe lo muestre. 3) Si el archivo no tiene copia local y sí `driveLink`, el visor ya usa la vista previa de Drive: no lo cambies. Tests: `determinarTipo` (o la función pública que lo use) da \"pdf\" para «a.pdf» y «A.PDF»; los demás tipos no cambian; la respuesta raw de un .pdf lleva inline.\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost; accesible (dianas de 44 px, teclado, aria); estilo del OS. Deja en verde `NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit` y `npx vitest run src/components/library src/lib/library`. No toques archivos fuera de la lista.",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "BIB1215-B",
+   "ola": "BIB1215",
+   "tipo": "codigo",
+   "prioridad": 92,
+   "titulo": "Enlace directo de la capa: migas completas desde la primera carga y `archivo` relativo a la carpeta",
+   "archivos": [
+    "src/components/library/capa-produccion-view.tsx",
+    "src/components/library/__tests__/capa-produccion-migas.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "En `capa-produccion-view.tsx`, `currentRuta` empieza en `initialRuta` y el efecto que construye las migas solo corre cuando `rutaParam !== currentRuta`, así que al abrir un enlace directo `/library?area=biblioteca&capa=produccion-starseed&ruta=A/B/C` las migas se quedan en «Producción StarSeed» y no se puede subir a B ni a A. 1) Extrae una función pura exportada `migasDeRuta(ruta: string): BreadcrumbItem[]` (raíz «Producción StarSeed» + una miga por tramo con su ruta acumulada) y úsala para el estado inicial y cada vez que cambie la ruta. 2) El parámetro `archivo` debe abrir el visor tanto con la ruta completa como con solo el nombre del archivo: si no contiene «/», únelo a la ruta de la carpeta actual (función pura exportada `rutaDeArchivo(carpeta, archivo)`). No cambies cómo se ve la vista. Tests: `migasDeRuta` con raíz vacía, uno y tres tramos (nombres con «·», «#» y paréntesis); `rutaDeArchivo` con nombre suelto y con ruta completa; render con `ruta=A/B/C` muestra las migas A, B y C y al pulsar A navega a A (mock de fetch y de useSearchParams/useRouter).\n\nREGLAS: español en textos y comentarios; nada de URLs absolutas a localhost; accesible (dianas de 44 px, teclado, aria); estilo del OS. Deja en verde `NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit` y `npx vitest run src/components/library src/lib/library`. No toques archivos fuera de la lista."
+  },
+  {
+   "id": "COL1214B",
+   "ola": "BKL1214",
+   "titulo": "Colmena: conectar enviar_puntos en oracle_nodo y quitar el relevo fijo en falso",
+   "archivos": [
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/nodo_metagenesis_medio.py",
+    "scripts/puente/test_colmena_latido.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (colmena): el relevo entre contenedores sin perder trabajo. Hoy la tarjeta nunca puede decir «relevo listo».\n\nQué existe (verificado): `scripts/puente/nodo_metagenesis.py` tiene `_al_volver` y `_forzar_y_enviar_puntos`, que llaman a `oracle_nodo.enviar_puntos(...)` y, si no existe, usan `enviar_estado`. En `scripts/puente/oracle_nodo.py` solo existe `enviar_estado` (~línea 1464) y un ayudante `_git` que empuja a «origin». En `scripts/puente/nodo_metagenesis_medio.py` (~línea 749) se escribe `salud[\"relevo\"] = False` fijo («falso mientras nadie sepa seguir la tarea de otro»). Tras COL1214A existe `scripts/enjambre/puntos_envio.py` con `enviar(puntos, sh, remoto, tids, ahora)`.\n\nHaz:\n1. En `oracle_nodo.py` añade `def enviar_puntos(tids=None, raiz=None, sh=None) -> dict`: carga `olas/puntos-control.json` con `puntos_control.cargar` (importa con try/except para que el módulo siga cargando si falta), usa `sh` inyectable (por defecto un envoltorio de `subprocess.run` con `cwd=raiz`, `capture_output`, tiempo máximo 60 s) y delega en `puntos_envio.enviar`. Nunca lanza: ante error devuelve `{\"enviados\":[],\"fallidos\":[{\"tid\":\"*\",\"motivo\":...}],\"omitidos\":0}`.\n2. En `nodo_metagenesis_medio.py` crea `relevo_listo(modulo) -> bool` (True solo si `modulo` tiene `enviar_puntos` invocable y `puntos_envio` se importa; cualquier excepción → False) y sustituye el `False` fijo por `relevo_listo(oracle_nodo)` (usa el nombre real del módulo importado allí).\nCriterios: con un módulo falso sin `enviar_puntos` → False; con uno que lo tiene → True; `enviar_puntos` con `sh` falso y un punto válido hace un push con `sha:refs/heads/rama`.\nPrueba (pytest): amplía `scripts/puente/test_colmena_latido.py` (si no hay funciones reutilizables, añade clases nuevas al final) con estos casos, sin red ni git real.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 90,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "COL1214A"
+   ]
+  },
+  {
+   "id": "MIG1214C",
+   "ola": "MIG1214",
+   "titulo": "Los medidores de crédito pueden correr en la Maggabox (dueño) con la Mac de respaldo",
+   "archivos": [
+    "scripts/puente/medidores_credito.py",
+    "scripts/puente/test_medidores_credito_dueno.py"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (14-12): que los procesos programados de la Mac pasen, cuando sea posible y funcional, a los demás nodos de MetaGenesis (A1 de Oracle, Maggabox, Cloudroom; Colab solo para trabajos puntuales) para no depender de la Mac, que sigue pudiendo usarse. Nodos: la Mac (launchd, ~40 servicios com.starseed.*), el A1 (systemd, ya corre starseed-metagenesis, starseed-peticiones-telegram, freellmapi, laya, bitnet…), la Maggabox (systemd de usuario: starseed-nodo-metagenesis, starseed-claude-rc, starseed-espejo, starseed-versiones; 4 núcleos, ~2 GB libres, nunca se suspende). Precedente ya hecho: NotebookLM tiene dueño (config/sesiones-duenos.json, scripts/puente/sanador_sesiones.py _comprobar_en_dueno). Regla de oro: un servicio corre en UN dueño a la vez; si el dueño calla, otro lo toma (la Mac es el respaldo) y nunca dos a la vez. Requiere MIG1214A (ya en main). HAZ: en scripts/puente/medidores_credito.py (lo lanza launchd cada 600 s en la Mac) consulta dueno_servicio.decidir('medidores-credito', ...) al empezar: si no le toca, sale con código 0 y una línea «corre en <nodo>»; si le toca, escribe su latido y sigue igual que ahora. Si el medidor lee algo que solo existe en la Mac (por ejemplo un archivo de ~/Library o una app abierta), deja esa medición marcada como «solo en la Mac» y que en otro nodo se omita sin error. Prueba scripts/puente/test_medidores_credito_dueno.py con decidir simulado y HOME temporal. REGLAS: cambia solo los archivos declarados; pruebas sin red, sin SSH, sin credenciales ni carpetas personales reales (HOME temporal, E/S simulada); textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; no instales nada en ningún nodo (eso lo hace la dirección); commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 88,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "MIG1214A"
+   ]
+  },
+  {
+   "id": "IMG1214A",
+   "ola": "BKL1214",
+   "titulo": "Abrir una imagen en el editor de la Protomolécula (hoy es un hueco vacío)",
+   "archivos": [
+    "src/lib/protomolecula/editor.ts",
+    "src/lib/protomolecula/__tests__/editor.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11/16) Las imágenes generadas deben poder editarse en la Protomolécula con un botón; la tarjeta ya lo ofrece.\n\nYA EXISTE: src/lib/protomolecula/editor.ts es un esqueleto: `abrirProtomoleculaEditor(url)` devuelve `Promise.resolve()` sin hacer nada. Lo llaman src/components/imagenes/tarjeta-imagenes.tsx (≈ línea 180) y src/lib/protomolecula/ventana/vista-estado.tsx (≈ línea 68). Tipos en src/lib/protomolecula/tipos.ts (Molecula, Capa con tipo 'lienzo2d', Referencia {tipo, id}); persistencia en almacen-moleculas.ts (almacenNavegador, guardarMolecula); evento PROTO_ORB_ABRIR_EVENT en orbe-bus.ts; modelo de construcción: moleculaDesdeSimbolo en atomos/simbolo-escritorio.ts.\n\nQUÉ HACER: Implementa y exporta `moleculaDesdeImagen(url: string, ahora: number): Molecula` PURA: nombre «Imagen» + fecha, una capa 'lienzo2d' que referencia la imagen con {tipo:'imagen', id:url} y el átomo de herramienta básico de edición del catálogo, id estable `img-<hash corto de la url>`; rechaza (lanza Error) urls que no sean https:, blob: o data:image/. Cambia `abrirProtomoleculaEditor(url)` para que construya la molécula, la guarde con guardarMolecula(almacenNavegador(), …) y luego dispare en window `new CustomEvent(PROTO_ORB_ABRIR_EVENT, {detail:{molecula: id}})`. Mantén la firma `(url: string) => Promise<void>`; si no hay window (SSR) o la url es inválida, resuelve sin lanzar y no guarda nada.\n\nCRITERIOS DE ACEPTACIÓN: moleculaDesdeImagen devuelve una molécula válida con una capa lienzo2d y la referencia a la url; ids iguales para la misma url; url con javascript: lanza; abrirProtomoleculaEditor guarda en un almacén simulado y despacha el evento con detail.molecula igual al id; sin window no lanza; las pruebas existentes que simulan este módulo no cambian.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/protomolecula/__tests__/editor.test.ts con un almacén en memoria y un listener de window.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 86,
+   "capacidad": "alta"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "VGR-121501-4d000b",
+   "BIB1215-B",
+   "COL1214B",
+   "IMG1214A",
+   "MIG1214C"
+  ]
+ }
+}
