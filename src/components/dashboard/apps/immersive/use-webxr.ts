@@ -25,6 +25,7 @@ import { type FuncionXR } from '@/lib/xr/tipos';
 import { type CapacidadesXR } from '@/lib/xr/capacidades';
 import { funcionesAPedir } from '@/components/xr/shell/aplicar-perfil';
 import { mensajeErrorXR } from '@/components/vivo/espacial/use-sesion-xr';
+import { sondearNavegador } from '@/components/xr/shell/sondeo-navegador';
 
 /** Capacidades XR por defecto para el espacio inmersivo (el botón universal). */
 const CAPACIDADES_POR_DEFECTO: CapacidadesXR = {
@@ -80,25 +81,25 @@ export function useWebXR(gl: THREE.WebGLRenderer | null | undefined): WebXRState
     const sessionRef = useRef<XRSession | null>(null);
 
     // ── Feature-detection (una vez, en el cliente) ───────────────────
+    // XR1214C: el soporte (vr/ar) sale del SONDEO COMÚN `sondearNavegador()`
+    // (XR1010Bc), que ya trae caché y tolerancia a navegadores sin WebXR.
+    // La creación de sesión (`requestSession`) sigue aquí, intacta.
     useEffect(() => {
         let cancelled = false;
-        const xr = getXR();
-        if (!xr || typeof xr.isSessionSupported !== 'function') {
-            // No hay WebXR: degradación elegante (sin VR ni AR).
-            setVrSupported(false);
-            setArSupported(false);
-            return;
-        }
-
-        // Comprobamos VR y AR de forma independiente; cualquier rechazo
-        // (p. ej. contexto no seguro) se interpreta como "no soportado".
-        xr.isSessionSupported('immersive-vr')
-            .then((ok) => { if (!cancelled) setVrSupported(ok); })
-            .catch(() => { if (!cancelled) setVrSupported(false); });
-
-        xr.isSessionSupported('immersive-ar')
-            .then((ok) => { if (!cancelled) setArSupported(ok); })
-            .catch(() => { if (!cancelled) setArSupported(false); });
+        sondearNavegador()
+            .then((datos) => {
+                if (cancelled) return;
+                // Sin WebXR el sondeo dice `false` (no `null`): degradación
+                // elegante de siempre, sin lanzar.
+                setVrSupported(datos.vr === true);
+                setArSupported(datos.ar === true);
+            })
+            .catch(() => {
+                // Un sondeo que rechaza nunca tumba al componente.
+                if (cancelled) return;
+                setVrSupported(false);
+                setArSupported(false);
+            });
 
         return () => { cancelled = true; };
     }, []);
