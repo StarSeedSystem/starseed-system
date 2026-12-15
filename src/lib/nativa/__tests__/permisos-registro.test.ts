@@ -33,7 +33,7 @@ describe("registro único (PER1111S)", () => {
       const d = defDe("macos", id)!;
       expect(d.como).toBe("aviso-y-panel");
       expect(d.lectura).toBe("si");
-      expect(d.fase).toBe(FASE_ACTUAL);
+      expect(d.fase).toBeLessThanOrEqual(FASE_ACTUAL);
     }
   });
   it("lo que macOS no deja leer está dicho (red local, automatización, acceso total al disco)", () => {
@@ -43,8 +43,14 @@ describe("registro único (PER1111S)", () => {
   });
   it("Android: pantalla por uso (MediaProjection) y los accesos especiales en su fase", () => {
     expect(defDe("android", "pantalla")!.como).toBe("por-uso");
-    expect(defDe("android", "accesibilidad")!.fase).toBeGreaterThan(FASE_ACTUAL);
+    expect(defDe("android", "accesibilidad")!.fase).toBeLessThanOrEqual(FASE_ACTUAL);
     expect(defDe("android", "accesibilidad")!.nota).toMatch(/restringidos/);
+  });
+  it("Android: ningún permiso devuelve «mas-adelante» con la fase actual", () => {
+    for (const d of registroDe("android")) {
+      const accion = accionDe(d, undefined);
+      expect(accion, `${d.id} → ${accion}`).not.toBe("mas-adelante");
+    }
   });
   it("Wayland pregunta la pantalla al usarla; X11 no pide nada", () => {
     expect(defDe("linux-wayland", "pantalla")!.como).toBe("por-uso");
@@ -65,7 +71,7 @@ describe("acción por estado", () => {
   it("concedido o no aplica: listo; fase futura: más adelante", () => {
     expect(accionDe(pantalla, "concedido")).toBe("listo");
     expect(accionDe(pantalla, "no-aplica")).toBe("listo");
-    expect(accionDe(defDe("android", "superposicion")!, undefined)).toBe("mas-adelante");
+    expect(accionDe(defDe("android", "superposicion")!, undefined)).toBe("abrir-ajustes");
   });
   it("aviso del sistema la primera vez; Ajustes después o si se negó", () => {
     expect(accionDe(pantalla, "no-concedido")).toBe("pedir");

@@ -102,7 +102,7 @@ export interface DefPermiso {
 }
 
 /** La fase del contrato que está construida. Lo de fases posteriores se enseña pero no se pide. */
-export const FASE_ACTUAL = 1;
+export const FASE_ACTUAL = 6;
 
 /** Sube cuando se AÑADE un permiso que se pide (no cuando cambia un texto). */
 export const VERSION_REGISTRO = 3;
