@@ -1,0 +1,49 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "MIG1214C",
+   "ola": "MIG1214",
+   "titulo": "Los medidores de crédito pueden correr en la Maggabox (dueño) con la Mac de respaldo",
+   "archivos": [
+    "scripts/puente/medidores_credito.py",
+    "scripts/puente/test_medidores_credito_dueno.py"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (14-12): que los procesos programados de la Mac pasen, cuando sea posible y funcional, a los demás nodos de MetaGenesis (A1 de Oracle, Maggabox, Cloudroom; Colab solo para trabajos puntuales) para no depender de la Mac, que sigue pudiendo usarse. Nodos: la Mac (launchd, ~40 servicios com.starseed.*), el A1 (systemd, ya corre starseed-metagenesis, starseed-peticiones-telegram, freellmapi, laya, bitnet…), la Maggabox (systemd de usuario: starseed-nodo-metagenesis, starseed-claude-rc, starseed-espejo, starseed-versiones; 4 núcleos, ~2 GB libres, nunca se suspende). Precedente ya hecho: NotebookLM tiene dueño (config/sesiones-duenos.json, scripts/puente/sanador_sesiones.py _comprobar_en_dueno). Regla de oro: un servicio corre en UN dueño a la vez; si el dueño calla, otro lo toma (la Mac es el respaldo) y nunca dos a la vez. Requiere MIG1214A (ya en main). HAZ: en scripts/puente/medidores_credito.py (lo lanza launchd cada 600 s en la Mac) consulta dueno_servicio.decidir('medidores-credito', ...) al empezar: si no le toca, sale con código 0 y una línea «corre en <nodo>»; si le toca, escribe su latido y sigue igual que ahora. Si el medidor lee algo que solo existe en la Mac (por ejemplo un archivo de ~/Library o una app abierta), deja esa medición marcada como «solo en la Mac» y que en otro nodo se omita sin error. Prueba scripts/puente/test_medidores_credito_dueno.py con decidir simulado y HOME temporal. REGLAS: cambia solo los archivos declarados; pruebas sin red, sin SSH, sin credenciales ni carpetas personales reales (HOME temporal, E/S simulada); textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; no instales nada en ningún nodo (eso lo hace la dirección); commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 88,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "MIG1214A"
+   ]
+  },
+  {
+   "id": "LLA1214B",
+   "ola": "BKL1214",
+   "titulo": "Llamadas: lista de neuronas llamables con su mejor medio",
+   "archivos": [
+    "src/lib/llamadas/neuronas-llamables.ts",
+    "src/lib/llamadas/__tests__/neuronas-llamables.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-09) pidió llamadas P2P directas sin hotspot y que el medio se elija solo. architecture/llamadas-telefonia.md §10.6 admite el límite: la página /llamadas (src/components/llamadas/pagina-llamadas.tsx) solo lanza llamadas desde chats, «no desde neuronas sueltas». Ya existen `conversacionDeNeurona(n: NeuronaBasica)` en src/lib/mensajeria/neuronas/agrupar.ts y `llamarANeurona` en src/lib/mensajeria/neuronas/llamadas-neurona.ts, pero nada ordena ni explica a quién se puede llamar.\n\nCrea src/lib/llamadas/neuronas-llamables.ts, módulo PURO:\n- `export interface NeuronaLlamable { id: string; nombre: string; enLinea: boolean; esEsteAparato: boolean; ultimaVez?: string; medios: { enlaceLocal: boolean; bluetooth: boolean; internet: boolean } }` (el llamador la construye; no leas red).\n- `export interface FilaLlamable { id: string; nombre: string; puedeLlamar: boolean; motivo: string; mejorMedio: \"enlace-local\" | \"bluetooth\" | \"internet\" | null; tipos: (\"audio\" | \"video\" | \"pantalla\")[] }`.\n- `export function filasLlamables(neuronas: readonly NeuronaLlamable[]): FilaLlamable[]`: excluye esEsteAparato; `puedeLlamar` si enLinea y hay algún medio; mejorMedio por prioridad enlace-local > bluetooth > internet; tipos: con bluetooth como único medio solo [\"audio\"] (la pantalla no cabe por Bluetooth; el vídeo ligero sí pero se ofrece aparte: incluye \"video\" también, el contrato lo permite con vídeo ligero), con enlace-local o internet los tres; sin medio, [] y motivo «Sin enlace con esa neurona»; desconectada → motivo «Desconectada» (usa `ultimaVez` si existe: «Desconectada · visto <ultimaVez>»).\n- Orden: puedeLlamar primero, luego por nombre (Intl.Collator(\"es\")).\nCriterios: este aparato nunca aparece; bluetooth-only → mejorMedio \"bluetooth\" y tipos [\"audio\",\"video\"]; sin medios → no llamable con motivo; orden estable y determinista.\nPrueba: src/lib/llamadas/__tests__/neuronas-llamables.test.ts (vitest) un caso por criterio.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "DR1215-1",
+   "ola": "Ola Imaginación 2026-12-15 · lo que el análisis nocturno encontró",
+   "titulo": "18 commits sin publicar",
+   "archivos": [],
+   "depende": [],
+   "prompt": "ORIGEN: esto lo escribió la Imaginación diaria —el análisis nocturno de Hermes— en `starseed_memory_root/dream/sugerencias-2026-12-15.md`, sección «riesgos». Texto literal del informe:\n\n  18 commits sin publicar — acumulados desde 14-dic: cada commit añade riesgo de conflicto y retrasa fixes de producción (Cloud Run, proxy `/api/ai/astraura-158`, vector visual orbe).\n\nANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. La Imaginación diaria la escriben modelos gratuitos leyendo registros, y a veces proponen algo que YA está hecho o que se entendió mal. Si al mirar el repo resulta que no aplica, no inventes trabajo: escribe en tu respuesta una línea `NO APLICA: <motivo>` y para.\n\nSi aplica: acota el cambio a lo mínimo que resuelva lo que dice el informe, y dilo en el commit. Máximo 3 archivos y 120 líneas por archivo. Las reglas de la casa están en `memory/workflow-actual.md` — léelas: el silencio no es aprobación, integrado no es aplicado, y si una prueba falla se arregla el código, no la prueba."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "LLA1214B",
+   "MIG1214C",
+   "DR1215-1"
+  ]
+ }
+}
