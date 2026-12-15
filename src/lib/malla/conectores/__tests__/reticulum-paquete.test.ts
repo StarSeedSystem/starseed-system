@@ -255,15 +255,15 @@ describe("escribirPaquete", () => {
   });
 
   it("lanza RangeError si hashDestino no es hex de 32 caracteres", () => {
-    const cabecera = {
+    const cabecera: Cabecera = {
       ifac: false,
       tipoCabecera: 1,
       contexto: false,
       propagacion: 0,
-      destino: "single" as TipoDestino,
-      paquete: "datos" as TipoPaquete,
+      destino: "single",
+      paquete: "datos",
       saltos: 0,
-      hashDestino: "abc", // muy corto
+      hashDestino: "abc",
       contextoByte: 0,
       datos: new Uint8Array(),
     };
@@ -271,15 +271,15 @@ describe("escribirPaquete", () => {
   });
 
   it("lanza RangeError si hashDestino tiene caracteres no hex", () => {
-    const cabecera = {
+    const cabecera: Cabecera = {
       ifac: false,
       tipoCabecera: 1,
       contexto: false,
       propagacion: 0,
-      destino: "single" as TipoDestino,
-      paquete: "datos" as TipoPaquete,
+      destino: "single",
+      paquete: "datos",
       saltos: 0,
-      hashDestino: "g".repeat(32), // 'g' no es hex
+      hashDestino: "g".repeat(32),
       contextoByte: 0,
       datos: new Uint8Array(),
     };
@@ -287,13 +287,13 @@ describe("escribirPaquete", () => {
   });
 
   it("lanza RangeError si cabecera tipo 2 no trae idTransporte", () => {
-    const cabecera = {
+    const cabecera: Cabecera = {
       ifac: false,
       tipoCabecera: 2,
       contexto: false,
       propagacion: 0,
-      destino: "single" as TipoDestino,
-      paquete: "datos" as TipoPaquete,
+      destino: "single",
+      paquete: "datos",
       saltos: 0,
       hashDestino: "0".repeat(32),
       contextoByte: 0,
@@ -303,13 +303,13 @@ describe("escribirPaquete", () => {
   });
 
   it("lanza RangeError si idTransporte no es hex de 32 caracteres", () => {
-    const cabecera = {
+    const cabecera: Cabecera = {
       ifac: false,
       tipoCabecera: 2,
       contexto: false,
       propagacion: 0,
-      destino: "single" as TipoDestino,
-      paquete: "datos" as TipoPaquete,
+      destino: "single",
+      paquete: "datos",
       saltos: 0,
       idTransporte: "abc",
       hashDestino: "0".repeat(32),
