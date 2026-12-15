@@ -2,6 +2,7 @@
 // Arquitectura/apps-en-la-malla.md §11 · tarea W.
 
 import { armarArbol } from "./arbol-relevo";
+import { bitrateSugerido, type Promesa } from "./promesas-evento";
 
 export interface EventoContexto {
   id: string;
@@ -29,7 +30,7 @@ export function crearCanal(opts: OpcionesCanal): {
   emitir: (tipo: string, cuerpo: unknown) => void;
   recibir: (sobre?: string | null) => EventoContexto | null;
   suscribir: (cb: (evento: EventoContexto) => void) => Suscripcion;
-  obtenerArbol: (receptores: { nodoId: string; subidaKbps?: number }[]) => import("./arbol-relevo").ArbolRelevo;
+  obtenerArbol: (receptores: { nodoId: string; subidaKbps?: number }[], esperados?: number, opciones?: number[]) => import("./arbol-relevo").ArbolRelevo;
 } {
   const recibidos = new Set<string>();
   const buffer: EventoContexto[] = [];
@@ -117,8 +118,16 @@ export function crearCanal(opts: OpcionesCanal): {
       return { id };
     },
 
-    obtenerArbol: (receptores) => {
-      return armarArbol("origen", receptores, 1000);
+    obtenerArbol: (receptores, esperados = 100, opciones = [300, 800, 1500, 3000]) => {
+      const ahora = Date.now();
+      const promesas: Promesa[] = receptores.map((r) => ({
+        neuronaId: r.nodoId,
+        subidaKbps: r.subidaKbps ?? 0,
+        hasta: ahora + 86_400_000,
+        fiable: 1,
+      }));
+      const bitrate = bitrateSugerido(promesas, ahora, esperados, opciones) ?? 1000;
+      return armarArbol("origen", receptores, bitrate);
     },
   };
 }
