@@ -72,7 +72,7 @@ describe("almacen-sincronia-neurona", () => {
       muchos.push({ id: i, datos: `item${i}` });
     }
     const original = estadoInicial("n1", "a1");
-    original.cola = muchos;
+    original.cola = muchos as never[];
     guardarEstadoSync(a, original);
     const cargado = cargarEstadoSync(a, "n1", "a1");
     expect(cargado.cola.length).toBe(500);

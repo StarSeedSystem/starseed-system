@@ -74,7 +74,7 @@ export function cargarEstadoSync(
   };
 }
 
-export function olvidarEstadoSync(a, neuronaId, aparatoId): void {
+export function olvidarEstadoSync(a: AlmacenTexto, neuronaId: string, aparatoId: string): void {
   try {
     a.borrar?.(claveSync(neuronaId, aparatoId));
   } catch {
