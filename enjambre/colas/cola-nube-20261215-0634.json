@@ -1,0 +1,26 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "SEL1214C",
+   "ola": "BKL1214",
+   "titulo": "Pintar resaltados guardados en la página",
+   "archivos": [
+    "src/lib/seleccion/pintar-resaltados.ts",
+    "src/lib/seleccion/__tests__/pintar-resaltados.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-28) Que la selección y sus opciones se vean marcadas; los resaltados deben volver a verse al regresar a la página.\n\nYA EXISTE: src/lib/seleccion/resaltados.ts (tarea SEL1214A) guarda {id, texto, antes, despues, color}. Ya existe src/components/seleccion/marca-seleccion-visible.tsx para la selección viva. No hay nada que repinte resaltados guardados.\n\nQUÉ HACER: Crea `pintarResaltados(doc: Document, lista: Resaltado[]): number` que busca cada texto en los nodos de texto de doc.body con TreeWalker (ignorando SCRIPT, STYLE, TEXTAREA, INPUT y elementos con [data-aurora-exclude]; usa antes/despues solo para desempatar si el texto aparece varias veces) y, si `CSS.highlights` y `Highlight` existen en el entorno (CSS Custom Highlight API), registra un Range por color en una entrada llamada `starseed-resaltado-<color>`; inyecta una sola vez un <style id=\"starseed-resaltados-css\"> con reglas `::highlight(starseed-resaltado-amarillo)` etc. con fondo semitransparente. Devuelve cuántos resaltados se pintaron (0 si la API no existe: no falla). Exporta `borrarResaltados(doc)` que vacía esas entradas y quita el <style>. Nunca modifica el DOM del contenido.\n\nCRITERIOS DE ACEPTACIÓN: con una página que contiene el texto, devuelve 1 y llama a CSS.highlights.set con un Range cuyo toString() es el texto; si el texto no está, devuelve 0; sin CSS.highlights devuelve 0 sin lanzar; no toca textarea ni input; el <style> no se duplica al llamar dos veces; borrarResaltados limpia.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/seleccion/__tests__/pintar-resaltados.test.ts con jsdom y un CSS.highlights simulado (Map + clase Highlight de prueba).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "SEL1214A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-051651.json": [
+   "SEL1214C"
+  ]
+ }
+}
