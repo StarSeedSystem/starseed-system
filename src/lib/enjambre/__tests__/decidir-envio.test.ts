@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { decidirEnvio, textoCamino, UMBRAL_CLASICO_BYTES, type Ambito, type Camino, type Decision } from "../index";
+import {
+  decidirEnvio, textoCamino, UMBRAL_CLASICO_BYTES,
+  type Decision, type EntradaEnvio,
+} from "../decidir-envio";
+import type { Ambito } from "../semilla";
+
+type EntradaParcial = Partial<Omit<EntradaEnvio, "ambito" | "hayWifi">> & {
+  ambito: Ambito;
+  hayWifi: boolean;
+};
 
 const UMbral = UMBRAL_CLASICO_BYTES;
 
@@ -11,7 +20,7 @@ describe("decidir-envio", () => {
   });
 
   describe("decidirEnvio", () => {
-    const base: Partial<EntradaEnvio> = { ambito: "privado", hayWifi: true };
+    const base: EntradaParcial = { ambito: "privado", hayWifi: true };
 
     it("ajustes activos false → clásico", () => {
       const r = decidirEnvio({ ...base, bytes: 1024, destinatarios: 1, ajustes: { activo: false }, hayWifi: true });
@@ -20,7 +29,7 @@ describe("decidir-envio", () => {
     });
 
     it("soloWifi y sin Wi-Fi → clásico", () => {
-      const r = decidirEnvio({ ...base, bytes: 1024, destinatarios: 1, ajustes: { soloWifi: true }, hayWifi: false });
+      const r = decidirEnvio({ ...base, bytes: 1024, destinatarios: 1, ajustes: { soloWifi: true, activo: true }, hayWifi: false });
       expect(r.camino).toBe("clasico");
       expect(r.motivo).toBe("Sin Wi‑Fi: se usa el envío directo.");
     });
