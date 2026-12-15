@@ -3,6 +3,7 @@ export * from './agrupar';
 export * from './capas';
 export * from './alcance';
 export * from './fuentes/tipos';
+export * from './sonido';
 export { fuenteCerebros, crearFuenteCerebros } from './fuentes/cerebros';
 export { fuenteConocimiento, crearFuenteConocimiento } from './fuentes/conocimiento';
 export { fuenteEducacion, crearFuenteEducacion } from './fuentes/educacion';
