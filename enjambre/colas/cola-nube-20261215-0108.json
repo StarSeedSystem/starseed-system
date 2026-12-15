@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "VGR-121501-4d000b",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «tsc sigue con N errores; rama … conservada» 9 veces en 2 h",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «tsc sigue con N errores; rama … conservada» 9 veces en 2 h.\nTareas afectadas: CON1214B, IDI1214A.\nEvidencia:\n2026-12-15 00:46:29 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\n2026-12-15 00:51:41 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\n2026-12-15 00:58:54 CON1214B tsc sigue con 1 errores; rama ola/CON1214B conservada\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "VGR-121501-4d000b"
+  ]
+ }
+}
