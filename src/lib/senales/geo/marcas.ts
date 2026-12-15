@@ -24,6 +24,7 @@ import {
   type AnuncioPosicion, type PosicionCruda, type PosicionVista,
 } from "./modelo-geo";
 import { calidadDeEnlace, textoEnlace, type EnlaceMedido } from "./enlaces-medidos";
+import { aplicarRssi, type LecturaRssi } from "./rssi-antenas";
 
 export type KindAntenaMarca = AntennaKind | "wifi";
 
@@ -262,7 +263,7 @@ export function construirMarcas(e: EntradaMarcas): MarcaGeo[] {
       posicion,
       calidad,
       enlace: { estado: enlaceEstado, latenciaMs: lat, t: lat !== null ? e.ahora : null },
-      antenas: antenasDeSenales(senales, tSenales, lat, esYo ? [] : (e.enlaces ?? []).filter((x) => x.neurona === neuronaId)),
+      antenas: aplicarRssi(antenasDeSenales(senales, tSenales, lat, esYo ? [] : (e.enlaces ?? []).filter((x) => x.neurona === neuronaId)), [], e.ahora),
       capas: {
         lista: capasLista,
         t: capasLista ? (esYo ? e.ahora : ultimo?.t ?? null) : null,
