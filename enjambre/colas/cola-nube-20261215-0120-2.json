@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "NFC1214C",
+   "ola": "BKL1214",
+   "titulo": "NFC: punto de encuentro para el mapa de señales (privado/público/no)",
+   "archivos": [
+    "src/lib/nfc/ubicacion-encuentro.ts",
+    "src/lib/nfc/__tests__/nfc1214c.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que los encuentros NFC alimenten «registros de ubicación para los mapas de señales de la malla pública y privada, en ambos sentidos, con privacidad y seguridad personalizables». Hoy `RegistroEncuentro` (src/lib/nfc/encuentros.ts) guarda `ubicacion: \"privada\" | \"publica\" | \"no\"` pero NADA convierte un encuentro en un punto del mapa: no hay ningún archivo de src/lib/nfc que mencione el mapa de Señales (src/lib/senales/geo/).\n\nCrea src/lib/nfc/ubicacion-encuentro.ts, módulo PURO:\n- `export interface PosicionExacta { lat: number; lon: number; precisionM?: number; en: number }`.\n- `export interface PuntoEncuentro { id: string; neuronaId: string; lat: number; lon: number; en: number; via: ViaAcercar; visibilidad: \"privada\" | \"publica\"; origen: \"medida\" }` (importa `ViaAcercar` de ./respaldo y `RegistroEncuentro` de ./encuentros).\n- `export function puntoDeEncuentro(r: RegistroEncuentro, pos: PosicionExacta | null, sentido: \"recibido\" | \"emitido\"): PuntoEncuentro | null`: devuelve null si r.ubicacion === \"no\", si pos es null, si lat no está en [-90,90] o lon en [-180,180], o si la posición tiene más de 120 s de antigüedad respecto a r.en (|r.en - pos.en| > 120_000). La posición va SIN aproximar (decisión de Maggasukha 2026-11-14: nada de zonas de ~1 km). id = `${r.id}:${sentido}`.\n- `export function puntosVisibles(puntos: readonly PuntoEncuentro[], quien: \"yo\" | \"otro\"): PuntoEncuentro[]`: «yo» ve privados y públicos; «otro» solo públicos.\n- `export function fusionarPuntos(a, b, max = 200)`: une sin repetir id, orden más reciente primero, recorta a max.\nCriterios: \"no\" nunca produce punto; privada no sale en puntosVisibles(...,\"otro\"); coordenadas fuera de rango o NaN → null; dos llamadas iguales dan el mismo id.\nPrueba: src/lib/nfc/__tests__/nfc1214c.test.ts (vitest), un caso por criterio más el recorte a max.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 64,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "NFC1214C"
+  ]
+ }
+}
