@@ -1,3 +1,5 @@
+export const CLAVE_LIMITE_ENCUENTROS = "starseed.nfc.limite.v1" as const;
+
 export const VENTANA_MS = 60_000;
 export const MAX_POR_MINUTO = 6;
 export const MAX_POR_NEURONA_POR_MINUTO = 2;
@@ -17,11 +19,9 @@ function marcaVivas(e: EstadoLimite, ahora: number): number[] {
 
 function congelarEstado(e: EstadoLimite): EstadoLimite {
   return Object.freeze({
-    global: Object.freeze([...e.global]),
-    porNeurona: Object.freeze(
-      Object.fromEntries(Object.keys(e.porNeurona).map((k) => [k, Object.freeze([...e.porNeurona[k]])]))
-    ),
-  });
+    global: [...e.global],
+    porNeurona: Object.fromEntries(Object.keys(e.porNeurona).map((k) => [k, [...e.porNeurona[k]]])),
+  }) as unknown as EstadoLimite;
 }
 
 export function evaluarEncuentro(
@@ -116,4 +116,26 @@ export function depurarLimite(e: EstadoLimite, ahora: number): EstadoLimite {
   }
 
   return { global: globalesVivas, porNeurona: porNeuronaFiltrado };
+}
+
+const listaMarca = (x: unknown): number[] => (Array.isArray(x) ? (x as number[]).filter((m) => typeof m === "number") : []);
+
+export function parsearEstadoLimite(raw: string | null): EstadoLimite {
+  try {
+    const x: unknown = JSON.parse(raw ?? "{}");
+    if (!x || typeof x !== "object" || Array.isArray(x)) return estadoLimiteVacio();
+    const o = x as { global?: unknown; porNeurona?: unknown };
+    const global = listaMarca(o.global);
+    const porNeurona: Record<string, number[]> = {};
+    if (o.porNeurona && typeof o.porNeurona === "object" && !Array.isArray(o.porNeurona)) {
+      for (const [k, v] of Object.entries(o.porNeurona)) {
+        if (typeof k === "string") {
+          porNeurona[k] = listaMarca(v);
+        }
+      }
+    }
+    return { global: Object.freeze(global) as unknown as number[], porNeurona: Object.freeze(porNeurona) as unknown as Record<string, number[]> } as EstadoLimite;
+  } catch {
+    return estadoLimiteVacio();
+  }
 }

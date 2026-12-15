@@ -18,10 +18,16 @@ import {
   type RegistroEncuentro,
 } from "@/lib/nfc/encuentros";
 import {
-  parsearRegistroNdef,
+  CLAVE_LIMITE_ENCUENTROS,
+  estadoLimiteVacio,
+  evaluarEncuentro,
+  parsearEstadoLimite,
+  textoLimite,
+  type EstadoLimite,
+} from "@/lib/nfc/limite-encuentros";
+import {
   decisionAparato,
   aparatosDisponibles,
-  preferenciasAparatoPorDefecto,
   type RegistroNdefOob,
   type TipoAparato,
   type PreferenciasAparato,
@@ -112,6 +118,10 @@ function leerRegistro(): RegistroEncuentro[] {
   }
 }
 
+function leerLimite(): EstadoLimite {
+  return parsearEstadoLimite(safeGet(CLAVE_LIMITE_ENCUENTROS));
+}
+
 interface SeccionProps {
   propia: TarjetaNeurona;
   /** Tarjeta recién recibida por NFC, BLE o QR; `null` si no hay encuentro nuevo. */
@@ -124,12 +134,26 @@ interface SeccionProps {
 /** Sección «Cercanía» de Señales: la hoja del encuentro vivo y el registro de encuentros, sin conexión. */
 export function SeccionCercania({ propia, ajena, via, relacion, onAccion }: SeccionProps) {
   const [registro, setRegistro] = useState<RegistroEncuentro[]>(leerRegistro);
+  const [limite, setLimite] = useState<EstadoLimite>(leerLimite);
   const [actual, setActual] = useState<{ d: DecisionEncuentro; id: string; neuronaId: string } | null>(null);
+  const [bloqueado, setBloqueado] = useState<{ motivo: "global" | "neurona"; texto: string } | null>(null);
 
   useEffect(() => {
-    if (!ajena) return;
+    if (!ajena) {
+      setBloqueado(null);
+      return;
+    }
     const prefs = cargarPreferencias() ?? preferenciasPorDefecto();
     const d = decidir({ propia, ajena, relacion, prefs });
+    const ahora = Date.now();
+
+    const limiteEval = evaluarEncuentro(limite, ajena.neuronaId, ahora);
+    if (!limiteEval.permitido) {
+      setBloqueado({ motivo: limiteEval.motivo!, texto: textoLimite(limiteEval.motivo!, limiteEval.reintentarEnMs!) });
+      setLimite(limiteEval.estado);
+      safeSet(CLAVE_LIMITE_ENCUENTROS, JSON.stringify(limiteEval.estado));
+      return;
+    }
 
     const oob: RegistroNdefOob = {
       tipo: "auriculares",
@@ -157,7 +181,9 @@ export function SeccionCercania({ propia, ajena, via, relacion, onAccion }: Secc
     const dis = aparatosDisponibles([oob], {}, false, oob.tipo as TipoAparato);
 
     if (!d.mostrar) return;
-    const reg = registrarEncuentro(d, ajena.neuronaId, via, Date.now());
+    setLimite(limiteEval.estado);
+    safeSet(CLAVE_LIMITE_ENCUENTROS, JSON.stringify(limiteEval.estado));
+    const reg = registrarEncuentro(d, ajena.neuronaId, via, ahora);
     setRegistro((r) => {
       const sig = anadirAlRegistro(r, reg);
       safeSet(CLAVE_REGISTRO, JSON.stringify(sig));
@@ -175,7 +201,7 @@ export function SeccionCercania({ propia, ajena, via, relacion, onAccion }: Secc
     d.automaticas.forEach((a) => onAccion?.(a, ajena.neuronaId));
     const aviso = notificacionDeEncuentro(d, via, reg.id);
     if (aviso) notifyFromApp(aviso);
-  }, [ajena, propia, via, relacion, onAccion]);
+  }, [ajena, propia, via, relacion, onAccion, limite]);
 
   const alBoton = (b: BotonEncuentro) => {
     if (!actual) return;
@@ -193,6 +219,22 @@ export function SeccionCercania({ propia, ajena, via, relacion, onAccion }: Secc
 
   return (
     <div data-testid="seccion-cercania" className="space-y-2">
+      {bloqueado && (
+        <section
+          role="dialog"
+          aria-label="Límite de encuentros"
+          className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-white/85 backdrop-blur"
+        >
+          <header className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 font-semibold text-amber-100">
+                <Nfc className="h-4 w-4 shrink-0" aria-hidden /> Límite de encuentros
+              </h3>
+              <p className="text-xs text-white/70">{bloqueado.texto}</p>
+            </div>
+          </header>
+        </section>
+      )}
       {actual && <HojaCerca decision={actual.d} via={via} onBoton={alBoton} onCerrar={() => setActual(null)} />}
       <ul className="space-y-1 text-[11px] text-white/55" aria-label="Registro de cercanía">
         {registro.length === 0 && <li>Sin encuentros todavía.</li>}
