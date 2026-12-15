@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ExternalLink, BookOpen, Loader2 } from "lucide-react";
 import { ETAPAS_PRODUCCION } from "@/lib/library/capas-personales";
 import type { EtapaProduccion } from "@/lib/library/store";
 import { FORMATOS_POR_ETAPA } from "@/lib/canales/generacion-canal";
@@ -36,7 +36,30 @@ function filtrarHerramientas(etapa: Etapa): readonly HerramientaCreativa[] {
 
 export function BarraHerramientasDisenoAbierto() {
     const [etapaActiva, setEtapaActiva] = useState<Etapa>("00-ficha");
+    const [fichasPorPaso, setFichasPorPaso] = useState<Record<Etapa, string[]>>({} as Record<Etapa, string[]>);
+    const [loading, setLoading] = useState(true);
+
     const herramientas = filtrarHerramientas(etapaActiva);
+    const fichasIds = fichasPorPaso[etapaActiva] ?? [];
+
+    useEffect(() => {
+        let mounted = true;
+        setLoading(true);
+        fetch("/api/library/fichas-por-paso", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : Promise.reject(r.statusText)))
+            .then((data) => {
+                if (mounted) setFichasPorPaso(data as Record<Etapa, string[]>);
+            })
+            .catch(() => {
+                if (mounted) setFichasPorPaso({} as Record<Etapa, string[]>);
+            })
+            .finally(() => {
+                if (mounted) setLoading(false);
+            });
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     return (
         <section aria-label="Barra de herramientas de diseño abierto" className="space-y-4">
@@ -69,9 +92,10 @@ export function BarraHerramientasDisenoAbierto() {
             <div className="space-y-2">
                 <h3 className="text-sm font-semibold text-white/70">Herramientas del paso</h3>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {/* Herramientas de diseño abierto (Inkscape, Krita, Blender…) */}
                     {herramientas.map((herramienta) => (
                         <article
-                            key={herramienta.id}
+                            key={`os-${herramienta.id}`}
                             className="rounded-xl border border-white/10 bg-black/20 p-3 backdrop-blur"
                         >
                             <header className="flex items-center gap-2 mb-2">
@@ -95,15 +119,57 @@ export function BarraHerramientasDisenoAbierto() {
                             </div>
                         </article>
                     ))}
-                    {herramientas.length === 0 && !FORMATOS_POR_ETAPA[etapaActiva] && (
-                        <div className="col-span-full rounded-xl border border-dashed border-white/15 p-6 text-center text-white/50">
-                            Este paso se trabaja en la carpeta del caso; no usa herramientas de diseño abierto.
+
+                    {/* Fichas de la Biblioteca (tanda 1213) para esta etapa */}
+                    {loading ? (
+                        <div className="col-span-full flex items-center justify-center gap-2 text-white/50">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Cargando fichas de la Biblioteca…
                         </div>
-                    )}
-                    {herramientas.length === 0 && FORMATOS_POR_ETAPA[etapaActiva] && (
-                        <div className="col-span-full rounded-xl border border-dashed border-white/15 p-6 text-center text-white/50">
-                            Sin herramientas open source para esta etapa en la superficie MetaGenesis.
-                        </div>
+                    ) : fichasIds.length > 0 ? (
+                        fichasIds.map((id) => (
+                            <article
+                                key={`lib-${id}`}
+                                className="rounded-xl border border-cyan-400/30 bg-cyan-500/5 p-3 backdrop-blur"
+                            >
+                                <header className="flex items-center gap-2 mb-2">
+                                    <BookOpen className="w-4 h-4 text-cyan-300" aria-hidden />
+                                    <span className="font-medium text-cyan-100 truncate">{id}</span>
+                                    <span className="ml-auto text-[11px] text-cyan-300/70">Biblioteca 1213</span>
+                                </header>
+                                <div className="flex flex-wrap gap-2">
+                                    <a
+                                        href={`/library?q=${encodeURIComponent(id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="cursor-pointer inline-flex min-h-[44px] items-center gap-1 px-2.5 py-1 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-100 hover:bg-cyan-500/20 text-xs transition-colors"
+                                        data-testid={`link-ficha-${id}`}
+                                        aria-label={`Ficha de la Biblioteca: ${id}`}
+                                    >
+                                        <ExternalLink className="h-3 w-3" aria-hidden />
+                                        Ver ficha
+                                    </a>
+                                </div>
+                            </article>
+                        ))
+                    ) : (
+                        <>
+                            {herramientas.length === 0 && !FORMATOS_POR_ETAPA[etapaActiva] && (
+                                <div className="col-span-full rounded-xl border border-dashed border-white/15 p-6 text-center text-white/50">
+                                    Este paso se trabaja en la carpeta del caso; no usa herramientas de diseño abierto.
+                                </div>
+                            )}
+                            {herramientas.length === 0 && FORMATOS_POR_ETAPA[etapaActiva] && (
+                                <div className="col-span-full rounded-xl border border-dashed border-white/15 p-6 text-center text-white/50">
+                                    Sin herramientas open source para esta etapa en la superficie MetaGenesis.
+                                </div>
+                            )}
+                            {herramientas.length > 0 && fichasIds.length === 0 && (
+                                <div className="col-span-full rounded-xl border border-dashed border-white/15 p-6 text-center text-white/50">
+                                    No hay fichas de la Biblioteca para esta etapa.
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             </div>
