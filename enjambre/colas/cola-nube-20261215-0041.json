@@ -1,0 +1,52 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "MV1214C",
+   "ola": "BKL1214",
+   "titulo": "Fuente «variaciones» del Multiverso (universos paralelos)",
+   "archivos": [
+    "src/lib/ramas4d/fuentes/variaciones.ts",
+    "src/lib/ramas4d/__tests__/fuentes-variaciones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-25) Los universos paralelos del Multiverso son las variaciones, versiones y bifurcaciones (variaciones públicas, ramas de un proyecto, versiones de una propuesta).\n\nYA EXISTE: architecture/multiverso-5d.md pide un adaptador por fuente, entre ellas «variaciones», y no existe: en src/lib/ramas4d/fuentes/ hay cerebros, conocimiento, creacion, educacion, entidades, eventos, gobierno, ia, metagenesis, procesos, senales y social. Modelo de ejemplo: src/lib/ramas4d/fuentes/creacion.ts (construirNodosCreacion + crearFuenteCreacion con cargador inyectable) y la interfaz Fuente en fuentes/tipos.ts. Las filas vienen de src/lib/variaciones/datos.ts (interface FilaVariacion: id, clave, familia, tipo, titulo, de_variacion, etiquetas, tema, autor, usos...). visiblePara y Observador están en src/lib/ramas4d/alcance.ts.\n\nQUÉ HACER: Crea `construirNodosVariaciones(filas: FilaVariacion[], observador, ahora)` → {nodos: Map, aristas}: un nodo por fila (id `var:<id>`, tipo 'variacion', formato 'cualquiera', ref `/variaciones?clave=<clave codificada>`, alcance 'publico', dueno = autor, capas ['variaciones', familia], etiquetas = etiquetas de la fila, tema, peso = min(1, usos/100)); un nodo de ancla por clave (id `clave:<clave>`, tipo 'capa') al que cada variación se une con arista 'variacion'; si de_variacion apunta a otra fila presente, arista 'deriva' de la hija a la madre. Solo aristas entre nodos existentes. Y `crearFuenteVariaciones(cargar?: (o: Observador) => Promise<FilaVariacion[]>): Fuente` con id 'variaciones', capa 'variaciones'; si no hay cargador devuelve vacío sin lanzar. No pidas contenido del payload: jamás lo pongas en el nodo.\n\nCRITERIOS DE ACEPTACIÓN: N filas generan N nodos de variación más un ancla por clave distinta; de_variacion presente crea una arista 'deriva'; de_variacion que apunta a una fila ausente no crea arista; el payload no aparece en ningún campo del nodo; sin cargador, leer() devuelve nodos vacíos; todos los nodos pasan validarNodo de modelo.ts.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/ramas4d/__tests__/fuentes-variaciones.test.ts con filas de ejemplo en memoria.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214D",
+   "ola": "BKL1214",
+   "titulo": "Edificios: más ámbitos y plantilla por tipo de entidad (fase E5)",
+   "archivos": [
+    "src/lib/edificios/tipos.ts",
+    "src/lib/edificios/plantillas.ts",
+    "src/lib/edificios/__tests__/plantillas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): cada página, grupo, comunidad, entidad, organización, proyecto, evento o publicación puede tener su propio edificio (fase E5). Hoy `AmbitoEdificio` es solo `genesis|poligenesis|metagenesis|libre` y `src/lib/edificios/plantillas.ts` tiene solo `edificioMetaGenesis`, `edificioGenesis`, `edificioPoliGenesis`.\n\nHaz:\n1. En `tipos.ts` amplía `AmbitoEdificio` con `\"pagina\"|\"grupo\"|\"comunidad\"|\"entidad\"|\"organizacion\"|\"proyecto\"|\"evento\"|\"publicacion\"` y exporta `AMBITOS_ENTIDAD` (esos 8). Comprueba con grep que ningún `switch` exhaustivo de otros archivos se rompe; si alguno existe, decláralo no incluido y deja el cambio compatible (no toques archivos fuera de la lista).\n2. En `plantillas.ts` añade `edificioDeEntidad(ambito, id, nombre, duenoId): Edificio` con 3 pisos fijos: «Lo público», «Quienes participan» y «Lo interno» (el tercero visible solo para el dueño, con los permisos que ya soporta `modelo.ts`), usando `crearEdificio`/`agregarPiso`. Ámbito fuera de `AMBITOS_ENTIDAD` → lanza Error en español. Ids deterministas a partir de ámbito+id.\n3. `guardado.ts` NO se toca: un edificio guardado con un ámbito nuevo debe seguir validando; la prueba lo demuestra con `serializar` y `deserializar`.\nCriterios: cada uno de los 8 ámbitos produce un edificio válido según `validarEdificio`; ida y vuelta por `serializar/deserializar` conserva el ámbito; ámbito `libre` lanza.\nPrueba (vitest): amplía `src/lib/edificios/__tests__/plantillas.test.ts` (si no existe, créala con el mismo estilo que las demás pruebas de la carpeta).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  },
+  {
+   "id": "DMC1214C",
+   "ola": "BKL1214",
+   "titulo": "Directores: ranking de remedios que no funcionan (propone desactivar, no desactiva)",
+   "archivos": [
+    "scripts/puente/mejora_remedios_logica.py",
+    "scripts/puente/test_mejora_remedios_logica.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (directores de mejora continua): que los directores mejoren de verdad, no que repitan para siempre lo que no funciona. `scripts/puente/director_flujo.py` registra en un libro cada intento de arreglo (remedio aplicado y resultado) pero nadie mide qué remedios fallan siempre.\n\nHaz el módulo PURO `scripts/puente/mejora_remedios_logica.py` (sin disco, sin red):\n- `resumir_remedios(libro: list[dict], ahora: float | None = None, ventana_dias: int = 14) -> dict[str, dict]`: cada entrada del libro es `{\"remedio\": str, \"resultado\": str, \"t\": float}` (resultado «ok»/«hecho»/«resuelto» cuenta como éxito, cualquier otro como fallo; entradas sin remedio o mal formadas se ignoran; con `ahora` se descartan las más viejas que la ventana). Devuelve `{remedio: {\"intentos\",\"exitos\",\"tasa\"}}` con `tasa` en 0..1 redondeada a 2 decimales.\n- `proponer_pausas(resumen: dict, minimo_intentos: int = 5, tasa_minima: float = 0.3) -> list[dict]`: remedios con `intentos >= minimo_intentos` y `tasa < tasa_minima` → `[{\"remedio\",\"intentos\",\"tasa\",\"propuesta\":\"pausar\",\"motivo\":\"…\"}]` ordenado de peor a mejor tasa; el motivo en español: «Falló X de Y intentos.». NO modifica nada: solo propone.\n- `proponer_destacados(resumen, minimo_intentos=5, tasa_minima=0.8)`: lo opuesto, para saber qué remedios sí funcionan.\nCriterios: 6 intentos con 1 éxito → propone pausar (tasa 0.17); 4 intentos con 0 éxitos → no propone (pocos datos); libro vacío → `{}` y `[]`.\nPrueba (pytest) en `scripts/puente/test_mejora_remedios_logica.py` con esos casos, la ventana de días y entradas rotas.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "MV1214C",
+   "EDF1214D",
+   "DMC1214C"
+  ]
+ }
+}
