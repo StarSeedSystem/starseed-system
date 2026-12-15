@@ -1,0 +1,51 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "BOT1214D",
+   "ola": "BKL1214",
+   "titulo": "Rutinas programadas de bots con límites y pausa",
+   "archivos": [
+    "src/lib/astraura-bots/rutinas-bot.ts",
+    "src/lib/astraura-bots/__tests__/rutinas-bot.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P5.\n\nQUÉ HACER: Crea módulo PURO. Rutina `{id, bot, cadaMs, ultimaEjecucion, fallosSeguidos, pausada}`. `crearRutina` impone mínimo cadaMs = 15 min; `puedeActivar(rutinas)` impide más de 20 rutinas activas por cuenta. `debeEjecutar(rutina, ahora)`: false si está pausada; si pasó más de 15 min de retraso sobre la hora prevista, SALTA esa ejecución (devuelve 'saltar') en lugar de acumular. `registrarResultado(rutina, {ok, necesitaPersona}, ahora)`: tras 3 fallos seguidos o si necesitaPersona → pausada con un único aviso (`aviso` solo la primera vez, no en llamadas repetidas); un éxito pone fallosSeguidos en 0.\n\nCRITERIOS DE ACEPTACIÓN: mínimo de 15 min impuesto; la rutina 21 se rechaza; retraso de más de 15 min → 'saltar'; 3 fallos pausan y dan un solo aviso; necesitaPersona pausa de inmediato; éxito reinicia el contador.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/rutinas-bot.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "DMC1214C",
+   "ola": "BKL1214",
+   "titulo": "Directores: ranking de remedios que no funcionan (propone desactivar, no desactiva)",
+   "archivos": [
+    "scripts/puente/mejora_remedios_logica.py",
+    "scripts/puente/test_mejora_remedios_logica.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (directores de mejora continua): que los directores mejoren de verdad, no que repitan para siempre lo que no funciona. `scripts/puente/director_flujo.py` registra en un libro cada intento de arreglo (remedio aplicado y resultado) pero nadie mide qué remedios fallan siempre.\n\nHaz el módulo PURO `scripts/puente/mejora_remedios_logica.py` (sin disco, sin red):\n- `resumir_remedios(libro: list[dict], ahora: float | None = None, ventana_dias: int = 14) -> dict[str, dict]`: cada entrada del libro es `{\"remedio\": str, \"resultado\": str, \"t\": float}` (resultado «ok»/«hecho»/«resuelto» cuenta como éxito, cualquier otro como fallo; entradas sin remedio o mal formadas se ignoran; con `ahora` se descartan las más viejas que la ventana). Devuelve `{remedio: {\"intentos\",\"exitos\",\"tasa\"}}` con `tasa` en 0..1 redondeada a 2 decimales.\n- `proponer_pausas(resumen: dict, minimo_intentos: int = 5, tasa_minima: float = 0.3) -> list[dict]`: remedios con `intentos >= minimo_intentos` y `tasa < tasa_minima` → `[{\"remedio\",\"intentos\",\"tasa\",\"propuesta\":\"pausar\",\"motivo\":\"…\"}]` ordenado de peor a mejor tasa; el motivo en español: «Falló X de Y intentos.». NO modifica nada: solo propone.\n- `proponer_destacados(resumen, minimo_intentos=5, tasa_minima=0.8)`: lo opuesto, para saber qué remedios sí funcionan.\nCriterios: 6 intentos con 1 éxito → propone pausar (tasa 0.17); 4 intentos con 0 éxitos → no propone (pocos datos); libro vacío → `{}` y `[]`.\nPrueba (pytest) en `scripts/puente/test_mejora_remedios_logica.py` con esos casos, la ventana de días y entradas rotas.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "baja"
+  },
+  {
+   "id": "ALC1214A",
+   "ola": "BKL1214",
+   "titulo": "Cerebros: manifiesto de la carpeta de un canal compatible con la raíz de memoria",
+   "archivos": [
+    "src/lib/canales/manifiesto-canal.ts",
+    "src/lib/canales/__tests__/manifiesto-canal.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (almacenamientos y cerebros, 01-12-2026): que las carpetas de los canales y las memorias de MetaGenesis se sincronicen con el cerebro de la cuenta, en formatos universales. Hoy `src/lib/memorias/memory-root.ts` define `MemoryRoot` y `MemoryRootBranch {rama, tipo, archivo, scope, hash}` con `readMemoryManifest`, `src/lib/memorias/memory-root-merge.ts` tiene `mergeMemoryRoots`, y `src/lib/memory-sync/manifest.ts` define `BRANCH_TIPOS`; pero ningún módulo convierte los archivos de un canal en ramas de ese manifiesto.\n\nQué existe también: `sha256Texto` en `src/lib/canales/propuesta-cambio.ts` (puro) y `nombreProhibido`/`rutaPermitida` en `src/lib/canales/espacio-canal.ts`.\n\nHaz el módulo puro `src/lib/canales/manifiesto-canal.ts`:\n`manifiestoDeCanal(canal: string, archivos: { ruta: string; contenido: string }[]): { canal: string; ramas: MemoryRootBranch[]; omitidos: { ruta: string; motivo: string }[] }`.\nReglas: lee las firmas reales de `MemoryRootBranch` y `BRANCH_TIPOS` y usa exactamente esos campos y un tipo válido para archivos de canal (elige el existente más adecuado y documenta por qué en un comentario; no añadas tipos nuevos); `rama` = ruta normalizada con `/` y sin `..`; `hash` = `sha256Texto(contenido)`; `scope` el que corresponda a «canal» si existe en el tipo, si no el más cercano; descarta con motivo los nombres prohibidos (`nombreProhibido`), rutas con `..`, contenidos de más de 200 KB y binarios (presencia de NUL); orden determinista por ruta; sin duplicados (si una ruta se repite gana la última).\nCriterios: un `.env` va a omitidos; el mismo contenido da el mismo hash; el orden no depende del de entrada; resultado asignable a `MemoryRoot` (la prueba lo comprueba en tipos con un objeto que lo contenga).\nPrueba (vitest) en `src/lib/canales/__tests__/manifiesto-canal.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "BOT1214D",
+   "ALC1214A",
+   "DMC1214C"
+  ]
+ }
+}
