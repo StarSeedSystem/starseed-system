@@ -1,0 +1,27 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "COL1214B",
+   "ola": "BKL1214",
+   "titulo": "Colmena: conectar enviar_puntos en oracle_nodo y quitar el relevo fijo en falso",
+   "archivos": [
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/nodo_metagenesis_medio.py",
+    "scripts/puente/test_colmena_latido.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (colmena): el relevo entre contenedores sin perder trabajo. Hoy la tarjeta nunca puede decir «relevo listo».\n\nQué existe (verificado): `scripts/puente/nodo_metagenesis.py` tiene `_al_volver` y `_forzar_y_enviar_puntos`, que llaman a `oracle_nodo.enviar_puntos(...)` y, si no existe, usan `enviar_estado`. En `scripts/puente/oracle_nodo.py` solo existe `enviar_estado` (~línea 1464) y un ayudante `_git` que empuja a «origin». En `scripts/puente/nodo_metagenesis_medio.py` (~línea 749) se escribe `salud[\"relevo\"] = False` fijo («falso mientras nadie sepa seguir la tarea de otro»). Tras COL1214A existe `scripts/enjambre/puntos_envio.py` con `enviar(puntos, sh, remoto, tids, ahora)`.\n\nHaz:\n1. En `oracle_nodo.py` añade `def enviar_puntos(tids=None, raiz=None, sh=None) -> dict`: carga `olas/puntos-control.json` con `puntos_control.cargar` (importa con try/except para que el módulo siga cargando si falta), usa `sh` inyectable (por defecto un envoltorio de `subprocess.run` con `cwd=raiz`, `capture_output`, tiempo máximo 60 s) y delega en `puntos_envio.enviar`. Nunca lanza: ante error devuelve `{\"enviados\":[],\"fallidos\":[{\"tid\":\"*\",\"motivo\":...}],\"omitidos\":0}`.\n2. En `nodo_metagenesis_medio.py` crea `relevo_listo(modulo) -> bool` (True solo si `modulo` tiene `enviar_puntos` invocable y `puntos_envio` se importa; cualquier excepción → False) y sustituye el `False` fijo por `relevo_listo(oracle_nodo)` (usa el nombre real del módulo importado allí).\nCriterios: con un módulo falso sin `enviar_puntos` → False; con uno que lo tiene → True; `enviar_puntos` con `sh` falso y un punto válido hace un push con `sha:refs/heads/rama`.\nPrueba (pytest): amplía `scripts/puente/test_colmena_latido.py` (si no hay funciones reutilizables, añade clases nuevas al final) con estos casos, sin red ni git real.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 90,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "COL1214A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-021535.json": [
+   "COL1214B"
+  ]
+ }
+}
