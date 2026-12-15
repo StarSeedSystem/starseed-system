@@ -3,6 +3,7 @@
 // verificador válido: un bot nunca verifica lo que él mismo hizo, ni el director. PURO: sin React, red, `node:*`, reloj ni azar.
 import { tieneSecreto } from "./acciones";
 import type { EstadoTarea, Tarea } from "./tipos";
+import { idDeTarea } from "./id-idempotente";
 
 export const MAX_CRITERIOS = 12, MAX_CRITERIO = 200, MAX_TITULO = 200, MAX_EVIDENCIA = 500;
 export const VERIFICADORES = ["persona", "bot", "pruebas"] as const;
@@ -24,12 +25,6 @@ const VACIAS = new Set(["para", "como", "esta", "este", "todo", "toda", "cada", 
 function raices(s: string): Set<string> {
   return new Set(clave(s).split(/[^a-z0-9]+/).filter((p) => p.length >= 4 && !VACIAS.has(p)).map((p) => p.slice(0, 5)));
 }
-/** Id estable sin reloj ni azar (djb2); `semilla` (p. ej. el `at` del evento) separa tareas gemelas. */
-function idDe(partes: readonly string[]): string {
-  let h = 5381;
-  for (const c of partes.join("\u0001")) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
-  return `tarea-${h.toString(36)}`;
-}
 
 /** De los args de `tarea.crear`. El director y el origen los fija quien crea, no el texto del modelo. */
 export function crearTarea(args: Readonly<Record<string, unknown>>, director: string, origen: Tarea["origen"], semilla = ""): Tarea | Problemas {
@@ -50,7 +45,8 @@ export function crearTarea(args: Readonly<Record<string, unknown>>, director: st
   if (tieneSecreto(JSON.stringify([titulo, criterios]))) problemas.push("Lleva algo con forma de clave o de ruta del disco.");
   if (problemas.length > 0 || !esVerificador(verificador)) return { problemas };
   const dir = director.trim();
-  return { id: idDe([dir, origen, titulo, ...criterios, semilla]), titulo, director: dir, agentes: [], criterios, verificador, origen, estado: "propuesta" };
+  const llamada = JSON.stringify([origen, titulo, criterios, semilla]);
+  return { id: idDeTarea(dir, llamada), titulo, director: dir, agentes: [], criterios, verificador, origen, estado: "propuesta" };
 }
 
 /** Cada criterio al agente con más raíces en común; empate → menos carga → id menor. Si hay más agentes, el director dirige y no se queda pasos. */

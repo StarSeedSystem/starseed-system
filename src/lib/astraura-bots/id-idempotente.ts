@@ -10,10 +10,10 @@ export type HashFn = (texto: string) => bigint;
 
 /** FNV-1a de 64 bits (BigInt). Constantes oficiales. */
 export function fnv1a64(texto: string): bigint {
-  let hash = 0xcbf29ce484222325n;
+  let hash = BigInt("0xcbf29ce484222325");
   for (let i = 0; i < texto.length; i++) {
     hash ^= BigInt(texto.charCodeAt(i));
-    hash = (hash * 0x100000001b3n) & 0xffffffffffffffffn;
+    hash = (hash * BigInt("0x100000001b3")) & BigInt("0xffffffffffffffff");
   }
   return hash;
 }
@@ -36,7 +36,7 @@ function bigIntAHex16(n: bigint): string {
 export function idDeTarea(sesion: string, llamada: string, hash: HashFn = hashPorDefecto): string {
   const combinada = sesion + "\u0000" + llamada;
   const h = hash(combinada);
-  return bigIntAHex16(h) + bigIntAHex16(h >> 64n);
+  return bigIntAHex16(h) + bigIntAHex16(h >> BigInt(64));
 }
 
 /**

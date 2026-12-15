@@ -46,7 +46,7 @@ describe("idDeTarea", () => {
   });
 
   it("funciona con hash inyectado personalizado", () => {
-    const hashPersonalizado = (t: string) => BigInt(t.length) * 2n;
+    const hashPersonalizado = (t: string) => BigInt(t.length) * BigInt(2);
     const id1 = idDeTarea("x", "y", hashPersonalizado);
     const id2 = idDeTarea("x", "y", hashPersonalizado);
     expect(id1).toBe(id2);
