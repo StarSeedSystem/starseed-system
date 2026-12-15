@@ -9007,3 +9007,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `DR1214-2` — pruebas en rojo: vitest falla (rama conservada)
 - `DIR1214C2` — otra cosa: intento 1
+
+## 2026-12-15 02:27 · mg-oracle-1214-1937
+
+**Lo que se pidió.** Formato sin programa conocido; puedes guardarlo tal cual.
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (TXP1214C, SES1214E, SES1214D, SES1214C, SES1214B, NFC1214D). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `TXP1214C` — no escribió nada
+- `SES1214E` — no escribió nada
+- `SES1214D` — no escribió nada
+- `SES1214C` — no escribió nada
+- `SES1214B` — no escribió nada
+- `NFC1214D` — no escribió nada
