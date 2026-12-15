@@ -11,6 +11,11 @@ export type Sugerencia = {
   motivo: string 
 };
 
+/** 
+   * Genera sugerencias de aprendizaje basadas en las decisiones pasadas de una neurona.
+   * No aplica nada solo: el llamador decide qué hacer con la sugerencia.
+   * Las neuronas propias (del mismo usuario) se saltan por medio de `propias`.
+   */
 export function sugerirPorNeurona(
   decisiones: readonly Decision[], 
   ahora: number, 
