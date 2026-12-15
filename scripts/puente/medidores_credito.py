@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Recolector de medidores de crédito (MC1007D · contrato architecture/medidores-credito.md §4.1).
 
-Une los adaptadores (claude_terminal, codex_terminal, http_json, declarado, oracle_cli), escribe
+Unen los adaptadores (claude_terminal, codex_terminal, http_json, declarado, oracle_cli), escribe
 ~/.starseed/medidores-credito.json, puentea a limites_claude y a la salud de proveedores.
 Cero tokens, solo números y fechas; un fallo no borra lo bueno.
 """
@@ -16,6 +16,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
+import dueno_servicio
 import limites_claude
 import medidor_claude_terminal
 import medidor_codex_terminal
@@ -381,9 +382,18 @@ def resumen_linea(med: dict) -> str:
 
 
 def main(argv=None) -> int:
-    import sys
+    import sys, os, time
+    from datetime import datetime as _dt
     args = list(sys.argv[1:] if argv is None else argv)
-    ahora = datetime.now().astimezone()
+    config_list = cargar_config()
+    cfg_dict = {e["id"]: e for e in config_list if isinstance(e, dict) and e.get("id")}
+    agora_dt = _dt.now().astimezone()
+    agora_ts = time.time()
+    nodo_actual = os.environ.get("STARSEED_NODO", "mac")
+    res_dueno = dueno_servicio.decidir("medidores-credito", nodo_actual, agora_ts, cfg_dict)
+    if not res_dueno["corro"]:
+        print(f"corre en {nodo_actual}", file=sys.stderr)
+        return 0
     if not args or args[0] not in ("recoger", "ver"):
         print("uso: medidores_credito.py recoger [--solo claude,codex] | ver", file=sys.stderr)
         return 2
@@ -408,15 +418,15 @@ def main(argv=None) -> int:
             previo = json.load(f)
     except (OSError, ValueError):
         previo = {}
-    doc = recoger(config, previo, ahora)
+    doc = recoger(config, previo, agora_dt)
     if solo is not None:
         doc = fusionar_solo(previo, doc, solo)
     if "claude" in doc["medidores"]:
         doc["medidores"]["claude"] = fusionar_statusline(doc["medidores"]["claude"])
-        puente_seguro(doc["medidores"]["claude"], ahora)
+        puente_seguro(doc["medidores"]["claude"], agora_dt)
     alimentar_salud(doc["medidores"] if solo is None else
                     {k: v for k, v in doc["medidores"].items() if k in solo},
-                    ARCHIVO_SALUD, ARCHIVO_CERROJO, ahora)
+                    ARCHIVO_SALUD, ARCHIVO_CERROJO, agora_dt)
     guardar(doc)
     for mid in sorted(doc["medidores"]):
         print(resumen_linea(doc["medidores"][mid]))
