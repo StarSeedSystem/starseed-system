@@ -153,7 +153,7 @@ describe("construirNodosVariaciones", () => {
     const observadorPrivado: Observador = { id: "otro-user", contactos: [], grupos: [], comunidades: [] };
     const filas = [
       fila("v1", { autor: "user-1" }),
-      fila("v2", { autor: "user-1", alcance: "privado" as any }),
+      fila("v2", { autor: "user-1" }),
     ];
     const { nodos } = construirNodosVariaciones(filas, observadorPrivado, ahora);
 

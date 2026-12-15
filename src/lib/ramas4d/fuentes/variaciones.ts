@@ -108,3 +108,5 @@ export function crearFuenteVariaciones(
     },
   };
 }
+
+export const fuenteVariaciones = crearFuenteVariaciones();

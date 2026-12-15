@@ -6,6 +6,7 @@ export * from './fuentes/tipos';
 export { fuenteCerebros, crearFuenteCerebros } from './fuentes/cerebros';
 export { fuenteConocimiento, crearFuenteConocimiento } from './fuentes/conocimiento';
 export { fuenteEducacion, crearFuenteEducacion } from './fuentes/educacion';
+export { fuenteVariaciones, crearFuenteVariaciones, construirNodosVariaciones } from './fuentes/variaciones';
 export {
   crearBusRamas4D,
   obtenerBusGlobal,
