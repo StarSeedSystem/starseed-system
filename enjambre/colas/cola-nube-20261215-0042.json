@@ -1,0 +1,19 @@
+{
+ "ola": "oracle-20261215",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "BOT1214D",
+   "ola": "BKL1214",
+   "titulo": "Rutinas programadas de bots con límites y pausa",
+   "archivos": [
+    "src/lib/astraura-bots/rutinas-bot.ts",
+    "src/lib/astraura-bots/__tests__/rutinas-bot.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P5.\n\nQUÉ HACER: Crea módulo PURO. Rutina `{id, bot, cadaMs, ultimaEjecucion, fallosSeguidos, pausada}`. `crearRutina` impone mínimo cadaMs = 15 min; `puedeActivar(rutinas)` impide más de 20 rutinas activas por cuenta. `debeEjecutar(rutina, ahora)`: false si está pausada; si pasó más de 15 min de retraso sobre la hora prevista, SALTA esa ejecución (devuelve 'saltar') en lugar de acumular. `registrarResultado(rutina, {ok, necesitaPersona}, ahora)`: tras 3 fallos seguidos o si necesitaPersona → pausada con un único aviso (`aviso` solo la primera vez, no en llamadas repetidas); un éxito pone fallosSeguidos en 0.\n\nCRITERIOS DE ACEPTACIÓN: mínimo de 15 min impuesto; la rutina 21 se rechaza; retraso de más de 15 min → 'saltar'; 3 fallos pausan y dan un solo aviso; necesitaPersona pausa de inmediato; éxito reinicia el contador.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/rutinas-bot.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  }
+ ]
+}
