@@ -1,0 +1,32 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "IDI1214A",
+   "ola": "BKL1214",
+   "titulo": "Idiomas: flujo de revisión humana de paquetes de idioma",
+   "archivos": [
+    "src/lib/idiomas/paquete/revision.ts",
+    "src/lib/idiomas/paquete/__tests__/revision.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió que cualquiera pueda crear y compartir idiomas completos y que las traducciones automáticas se marquen hasta que una persona las revise. src/lib/idiomas/paquete/formato.ts define `PaqueteIdioma` y `Revisado { estado: \"automatico\" | \"revisado\"; por?; fecha? }` por cadena, pero no hay lógica para llevar la revisión: marcar, listar pendientes, medir avance.\n\nLee formato.ts (los tipos reales de `PaqueteIdioma` y cómo guarda las cadenas) y crea src/lib/idiomas/paquete/revision.ts, módulo PURO e inmutable (devuelve paquetes nuevos):\n- `export function pendientes(p: PaqueteIdioma): string[]` (claves cuya revisión es \"automatico\" o no existe), orden alfabético.\n- `export function marcarRevisada(p, clave: string, por: string, ahora: number): PaqueteIdioma` (por 1..60; clave inexistente → devuelve p igual).\n- `export function marcarVariasRevisadas(p, claves: readonly string[], por, ahora)`.\n- `export function editarYRevisar(p, clave, nuevoTexto: string, por, ahora)`: cambia el texto, lo marca revisado y exige que conserve los mismos marcadores de variable que el original (`{nombre}`, `%s`, `{{x}}`): si faltan o sobran, lanza Error «Los marcadores no coinciden: …».\n- `export function marcadoresDe(texto: string): string[]` (ordenados, sin repetir).\n- `export function avance(p): { total: number; revisadas: number; porcentaje: number }` (porcentaje redondeado 0..100; total 0 → 0).\n- `export function puedeCompartirComoRevisado(p, umbral = 100): boolean` (avance ≥ umbral).\n- Al editar una cadena ya revisada por otra persona, vuelve a \"automatico\" solo si el texto cambió respecto al guardado (si es igual no cambia nada).\nCriterios: avance cuenta bien; editarYRevisar con marcador faltante lanza; marcadoresDe(\"Hola {n}, {n} y %s\") → [\"%s\",\"{n}\"]; clave inexistente no cambia; no muta el original.\nPrueba: src/lib/idiomas/paquete/__tests__/revision.test.ts (vitest) con un paquete mínimo construido según formato.ts.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "DR1214-2",
+   "ola": "Ola Imaginación 2026-12-14 · lo que el análisis nocturno encontró",
+   "titulo": "BitNet 2:4 sparse + spbitnet en neurona con GPU NVIDIA",
+   "archivos": [],
+   "depende": [],
+   "prompt": "ORIGEN: esto lo escribió la Imaginación diaria —el análisis nocturno de Hermes— en `starseed_memory_root/dream/sugerencias-2026-12-14.md`, sección «ideas nuevas». Texto literal del informe:\n\n  BitNet 2:4 sparse + spbitnet en neurona con GPU NVIDIA — (tarea pendiente) → reducir contención CPU (load average 15.67 en 8 núcleos) y liberar ciclos para el enjambre. Priorizar tras recompilar con parche ReLU² (`backend/scripts/check_bitnet_patch.sh`).\n\nANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. La Imaginación diaria la escriben modelos gratuitos leyendo registros, y a veces proponen algo que YA está hecho o que se entendió mal. Si al mirar el repo resulta que no aplica, no inventes trabajo: escribe en tu respuesta una línea `NO APLICA: <motivo>` y para.\n\nSi aplica: acota el cambio a lo mínimo que resuelva lo que dice el informe, y dilo en el commit. Máximo 3 archivos y 120 líneas por archivo. Las reglas de la casa están en `memory/workflow-actual.md` — léelas: el silencio no es aprobación, integrado no es aplicado, y si una prueba falla se arregla el código, no la prueba."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "IDI1214A",
+   "DR1214-2"
+  ]
+ }
+}
