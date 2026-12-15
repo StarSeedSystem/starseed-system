@@ -15,6 +15,7 @@ export type IdAccionSeleccion =
   | "compartir"
   | "conversar"
   | "investigar"
+  | "resaltar"
   | "leer";
 
 export interface AccionSeleccion {
@@ -46,6 +47,7 @@ const ETIQUETAS: Record<IdAccionSeleccion, { etiqueta: string; grupo: "principal
   compartir: { etiqueta: "Compartir", grupo: "principal" },
   conversar: { etiqueta: "Conversar con Astraura", grupo: "principal" },
   investigar: { etiqueta: "Investigar en el navegador", grupo: "principal" },
+  resaltar: { etiqueta: "Resaltar", grupo: "mas" },
   leer: { etiqueta: "Leer en voz alta", grupo: "mas" },
 };
 
@@ -58,6 +60,7 @@ const ORDEN: readonly IdAccionSeleccion[] = [
   "compartir",
   "conversar",
   "investigar",
+  "resaltar",
   "leer",
   "seleccionar-todo",
 ];
@@ -76,10 +79,24 @@ export function accionesDisponibles(ctx: ContextoAcciones): AccionSeleccion[] {
     compartir: hayTexto,
     conversar: hayTexto,
     investigar: hayTexto,
+    resaltar: hayTexto && !escribible,
     leer: hayTexto && ctx.puedeLeer,
     "seleccionar-todo": true,
   };
   return ORDEN.filter((id) => visible[id]).map((id) => ({ id, ...ETIQUETAS[id] }));
+}
+
+export type ColorResaltado = "amarillo" | "verde" | "azul" | "rosa";
+
+const COLORES_RESALEADO: readonly ColorResaltado[] = ["amarillo", "verde", "azul", "rosa"] as const;
+
+/** Devuelve el primer color de la lista que no esté en `usados`; si todos están, vuelve a "amarillo". */
+export function colorResaltadoSiguiente(usados: readonly string[]): ColorResaltado {
+  const usadosSet = new Set(usados);
+  for (const color of COLORES_RESALEADO) {
+    if (!usadosSet.has(color)) return color;
+  }
+  return "amarillo";
 }
 
 export type IdViaCompartir = "sistema" | "copiar" | "mensajes" | "publicacion" | "biblioteca";

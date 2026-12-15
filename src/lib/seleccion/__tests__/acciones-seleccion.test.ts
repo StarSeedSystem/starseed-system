@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   accionesDisponibles,
   citarParaAstraura,
+  colorResaltadoSiguiente,
   debeElegirPersonalidad,
   opcionesLectura,
   viasCompartir,
@@ -21,13 +22,14 @@ const base: ContextoAcciones = {
 const ids = (c: ContextoAcciones) => accionesDisponibles(c).map((a) => a.id);
 
 describe("accionesDisponibles", () => {
-  it("texto de lectura: copiar, guardar, compartir, conversar, investigar, leer y seleccionar todo; sin cortar ni pegar", () => {
+  it("texto de lectura: copiar, guardar, compartir, conversar, investigar, resaltar, leer y seleccionar todo; sin cortar ni pegar", () => {
     expect(ids(base)).toEqual([
       "copiar",
       "biblioteca",
       "compartir",
       "conversar",
       "investigar",
+      "resaltar",
       "leer",
       "seleccionar-todo",
     ]);
@@ -65,6 +67,28 @@ describe("accionesDisponibles", () => {
 
   it("un campo de contraseña no ofrece nada", () => {
     expect(ids({ ...base, editable: true, esClave: true })).toEqual([]);
+  });
+
+  it("resaltar sale con texto en campo no editable y no es clave", () => {
+    expect(ids(base)).toContain("resaltar");
+  });
+
+  it("resaltar NO sale en campo editable", () => {
+    expect(ids({ ...base, editable: true })).not.toContain("resaltar");
+  });
+
+  it("resaltar NO sale sin texto seleccionado", () => {
+    expect(ids({ ...base, texto: "" })).not.toContain("resaltar");
+    expect(ids({ ...base, texto: "   " })).not.toContain("resaltar");
+  });
+
+  it("resaltar NO sale en campo de contraseña", () => {
+    expect(ids({ ...base, editable: true, esClave: true })).not.toContain("resaltar");
+  });
+
+  it("resaltar queda antes de leer en el orden", () => {
+    const v = ids(base);
+    expect(v.indexOf("resaltar")).toBeLessThan(v.indexOf("leer"));
   });
 
   it("cada acción trae etiqueta en español y grupo", () => {
@@ -116,6 +140,22 @@ describe("posicionarMenu", () => {
   it("en táctil prefiere debajo para no tapar la barra nativa", () => {
     const p = posicionarMenu({ top: 300, bottom: 320, left: 100, right: 200 }, tam, vista, true);
     expect(p.abajo).toBe(true);
+  });
+});
+
+describe("colorResaltadoSiguiente", () => {
+  it("devuelve el primer color no usado", () => {
+    expect(colorResaltadoSiguiente(["amarillo"])).toBe("verde");
+    expect(colorResaltadoSiguiente(["amarillo", "verde"])).toBe("azul");
+    expect(colorResaltadoSiguiente(["amarillo", "verde", "azul"])).toBe("rosa");
+  });
+
+  it("si están todos usados vuelve a amarillo", () => {
+    expect(colorResaltadoSiguiente(["amarillo", "verde", "azul", "rosa"])).toBe("amarillo");
+  });
+
+  it("con array vacío devuelve amarillo", () => {
+    expect(colorResaltadoSiguiente([])).toBe("amarillo");
   });
 });
 
