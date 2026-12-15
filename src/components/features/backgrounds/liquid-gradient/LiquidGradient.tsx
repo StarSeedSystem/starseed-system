@@ -19,7 +19,7 @@ export function LiquidGradient() {
         if (!containerRef.current) return;
 
         let renderer: THREE.WebGLRenderer | undefined;
-        let ritmo;
+        let ritmo: import("@/lib/perf/ritmo-cuadros").RitmoCuadros | undefined;
         let geometry: THREE.PlaneGeometry | undefined;
         let material: THREE.ShaderMaterial | undefined;
 
@@ -110,9 +110,8 @@ export function LiquidGradient() {
         window.addEventListener("resize", onResize);
         onResize();
 
-                // declare animate inside try block
         const animate = () => {
-            ritmo.pedir(animate);
+            ritmo!.pedir(animate);
             const delta = clock.getDelta();
             uniforms.uTime.value += delta;
             touchTexture.update();
@@ -128,7 +127,7 @@ export function LiquidGradient() {
         return () => {
             window.removeEventListener("mousemove", onMouseMove);
             window.removeEventListener("resize", onResize);
-            if (ritmo) ritmo.cancelar();
+            ritmo?.cancelar();
             
             if (containerRef.current && renderer?.domElement) {
                 if (renderer.domElement.parentNode === containerRef.current) {

@@ -9,7 +9,7 @@ describe("Ritmo LiquidGradient test", () => {
 
     expect(content).toContain("crearRitmoCuadros");
     expect(content).toContain("ritmo.pedir(");
-    expect(content).toContain("ritmo.cancelar()");
+    expect(content).toContain("ritmo?.cancelar()");
     
     // Check that requestAnimationFrame is not called directly in the animate loop
     expect(content).not.toMatch(/requestAnimationFrame\s*\(/);
