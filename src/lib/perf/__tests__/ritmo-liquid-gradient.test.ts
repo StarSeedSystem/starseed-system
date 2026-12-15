@@ -14,11 +14,11 @@ describe("PERF1214B · LiquidGradient usa ritmo de cuadros", () => {
   });
 
   it("usa ritmo.pedir( en el bucle principal", () => {
-    expect(archivo).toContain("ritmo.pedir(");
+    expect(archivo).toMatch(/ritmo!.pedir\(/);
   });
 
   it("usa ritmo.cancelar() en la limpieza", () => {
-    expect(archivo).toContain("ritmo.cancelar()");
+    expect(archivo).toMatch(/ritmo\?\.cancelar\(\)/);
   });
 
   it("no usa requestAnimationFrame directo en el bucle principal", () => {
