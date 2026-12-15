@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-15 11:02:35 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-15 11:08:27 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,15 +16,15 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `9af72319c7 chore(memoria): aprendizaje de la ola auto-1215-105823` |
-| Sin publicar | 15 commits |
+| HEAD | `d23f9c642c chore(memoria): aprendizaje de la ola auto-1215-110322` |
+| Sin publicar | 17 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1215-105823.json`, hace 11s)
+## Quién escribe ahora (latido de `cola-auto-1215-110322.json`, hace 13s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `A060476A1` | hecho | apinex/free/gemini-3.8-flash | 2 min | 142 s | 61493 |
+| `A060476A1` | hecho | opencode/flint-v1.1-free | 3 min | 171 s | 94879 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
