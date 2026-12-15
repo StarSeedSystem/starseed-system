@@ -16,5 +16,6 @@ export * from "./protocolo";
 export * from "./planificador";
 export * from "./politica";
 export * from "./espejo";
+export * from "./coleccion";
 export * from "./enjambre";
 export * from "./publico-permitido";
