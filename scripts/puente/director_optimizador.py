@@ -32,6 +32,12 @@ import optimizador_reglas as OR
 import optimizador_experimentos as OE
 import optimizador_panel as OP
 
+# Puente IO para lectura/escritura atómica de estado
+try:
+    import puente_io
+except ImportError:
+    puente_io = None
+
 # Configuración
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(DIRECTORIO))
@@ -109,6 +115,13 @@ def _cola_ruta_hoy() -> str:
 
 
 def _cargar_estado() -> dict:
+    if puente_io is not None and os.path.exists(ESTADO_RUTA):
+        try:
+            return puente_io.leer_para_escribir(ESTADO_RUTA)
+        except puente_io.ErrorLecturaJSON:
+            # Archivo existe pero ilegible: propagar para que la pasada que escribe aborte
+            raise
+    # Fallback: archivo ausente o puente_io no disponible
     return _leer_json(ESTADO_RUTA, {})
 
 
@@ -270,7 +283,10 @@ def _cerrar_experimentos(estado: dict, metricas: dict, agora: float, config: dic
 
 def _pedir_propuestas_panel(metricas: dict, hallazgos: list, ahora: float, config: dict) -> list:
     """Ejecuta el panel de modelos si toca (una vez por hora). Devuelve tareas propuestas."""
-    estado = _cargar_estado()
+    try:
+        estado = _cargar_estado()
+    except Exception:
+        return []
     ultimo_panel = estado.get("ultimo_panel", 0)
     if ahora - ultimo_panel < PANEL_HORARIO_S:
         return []
@@ -339,6 +355,10 @@ def _pedir_propuestas_panel(metricas: dict, hallazgos: list, ahora: float, confi
         cola["tareas"].append(t)
     _escribir_json(cola_ruta, cola)
 
+    try:
+        estado = _cargar_estado()
+    except Exception:
+        return tareas
     estado["ultimo_panel"] = ahora
     _guardar_estado(estado)
 
@@ -366,6 +386,14 @@ def _generar_pulso(metricas: dict, hallazgos: list, experimentos_cerrados: list,
     )
 
 
+def _cargar_estado_para_leer() -> dict:
+    """Carga estado para lectura tolerante (devuelve {} si falla)."""
+    try:
+        return _cargar_estado()
+    except Exception:
+        return {}
+
+
 def _pasada_interna(ahora: float, config: dict, seco: bool = False) -> dict:
     """La pasada completa (sin cerrojo ni CLI). Devuelve dict con resultados."""
     # 1) Cargar fuentes
@@ -374,12 +402,12 @@ def _pasada_interna(ahora: float, config: dict, seco: bool = False) -> dict:
     # 2) Medir
     metricas = OM.medir(fuentes, ahora, VENTANA_H_DEFECTO)
 
-    # 3) Diagnosticar
-    historial_cambios = _cargar_historial_cambios(_cargar_estado())
+    # 3) Diagnosticar (lectura tolerante)
+    historial_cambios = _cargar_historial_cambios(_cargar_estado_para_leer())
     hallazgos = OR.diagnosticar(metricas, config, historial_cambios, int(ahora))
 
-    # 4) Cerrar experimentos vencidos
-    exp_lineas = _cerrar_experimentos(_cargar_estado(), metricas, ahora, config)
+    # 4) Cerrar experimentos vencidos (lectura tolerante)
+    exp_lineas = _cerrar_experimentos(_cargar_estado_para_leer(), metricas, ahora, config)
 
     # 5) Acciones de perilla (R1-R9 con Jev)
     accion_lineas = []
@@ -435,20 +463,24 @@ def _pasada_interna(ahora: float, config: dict, seco: bool = False) -> dict:
         tareas_nuevas = _pedir_propuestas_panel(metricas, hallazgos, ahora, config)
         tareas_encoladas = len(tareas_nuevas)
 
-    # 7) Guardar estado y pulso
-    estado = _cargar_estado()
+    # 7) Guardar estado y pulso (escritura: si falla la lectura, aborta sin escribir)
+    try:
+        estado = _cargar_estado()
+    except Exception:
+        return {"ok": False, "motivo": "estado ilegible; no se escribe"}
     estado.update({
         "t": datetime.fromtimestamp(ahora).strftime("%Y-%m-%d %H:%M:%S"),
         "epoch": ahora,
         "metricas": {k: v for k, v in metricas.items() if k != "faltan"},
         "hallazgos": [{"id": h["id"], "gravedad": h["gravedad"], "texto": h["texto"], "accion": h.get("accion")} for h in hallazgos],
-        "ultimo_pulso": None,  # se pone abajo
+        "ultimo_pulso": None,
     })
     pulso = _generar_pulso(metricas, hallazgos, exp_lineas, tareas_encoladas)
     estado["ultimo_pulso"] = pulso
     _guardar_estado(estado)
 
     return {
+        "ok": True,
         "metricas": metricas,
         "hallazgos": hallazgos,
         "experimentos_cerrados": exp_lineas,
