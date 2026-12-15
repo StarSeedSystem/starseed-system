@@ -22,6 +22,7 @@ import medidor_codex_terminal
 import medidor_http_json
 import medidor_oracle
 import medidor_cloudroom
+import dueno_servicio
 
 DIR = os.path.expanduser("~/.starseed")
 ARCHIVO_SALIDA = os.path.join(DIR, "medidores-credito.json")
@@ -384,6 +385,12 @@ def main(argv=None) -> int:
     import sys
     args = list(sys.argv[1:] if argv is None else argv)
     ahora = datetime.now().astimezone()
+    nodo_actual = os.environ.get("STARSEED_NODO", "mac")
+    cfg = dueno_servicio.leer_config()
+    res_dueno = dueno_servicio.decidir("medidores-credito", nodo_actual, ahora.timestamp(), cfg, dueno_servicio.LATIDOS_DEF)
+    if not res_dueno["corro"]:
+        print(f"corre en {nodo_actual}", file=sys.stderr)
+        return 0
     if not args or args[0] not in ("recoger", "ver"):
         print("uso: medidores_credito.py recoger [--solo claude,codex] | ver", file=sys.stderr)
         return 2
