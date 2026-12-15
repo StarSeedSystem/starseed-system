@@ -9007,3 +9007,101 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `DR1214-2` — pruebas en rojo: vitest falla (rama conservada)
 - `DIR1214C2` — otra cosa: intento 1
+
+## 2026-12-15 02:14 · auto-1214-191548
+
+**Lo que se pidió.** vista 3D de los edificios
+
+**Resultado.** 37 de 123 integradas. 86 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 83 tareas se fueron por lo mismo — otra cosa (EDF1214A, JEV1214A, EDF1214B, ENJ1214A, MV1214A, PERF1214A). Es 67 % de la ola.
+- 3 tareas se fueron por lo mismo — la revisión lo rechazó (DIR1214C2, CLR1205Cb, BIB1215-A). Es 2 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `EDF1214A` — otra cosa: devuelta de la nube: su run terminó
+- `JEV1214A` — otra cosa: devuelta de la nube: su run terminó
+- `EDF1214B` — otra cosa: devuelta de la nube: su run terminó
+- `ENJ1214A` — otra cosa: devuelta de la nube: su run terminó
+- `MV1214A` — otra cosa: devuelta de la nube: su run terminó
+- `PERF1214A` — otra cosa: devuelta de la nube: su run terminó
+- `APP1214A` — otra cosa: devuelta de la nube: su run terminó
+- `PERF1214B` — otra cosa: devuelta de la nube: su run terminó
+- `TRD1214A` — otra cosa: devuelta de la nube: su run terminó
+- `XR1214C` — otra cosa: devuelta de la nube: su run terminó
+- `GCA1214A` — otra cosa: devuelta de la nube: su run terminó
+- `HIS1214A` — otra cosa: devuelta de la nube: su run terminó
+- `MAP1214A` — otra cosa: devuelta de la nube: su run terminó
+- `MV1214B` — otra cosa: devuelta de la nube: su run terminó
+- `VOZ1214A` — otra cosa: devuelta de la nube: su run terminó
+- `XR1214D` — otra cosa: devuelta de la nube: su run terminó
+- `AUD1214A` — otra cosa: devuelta de la nube: su run terminó
+- `AV1214C` — otra cosa: Cloudroom no abrió el hilo: Error: Failed to create thread: HTTP 409: The project folder /home/starseed/starseed-system is missing or git ca
+- `NFC1214C` — otra cosa: devuelta de la nube: su run terminó
+- `NFC1214A` — otra cosa: devuelta de la nube: su run terminó
+- `PER1214A` — otra cosa: devuelta de la nube: su run terminó
+- `BOT1214B` — otra cosa: devuelta de la nube: su run terminó
+- `DMC1214A` — otra cosa: devuelta de la nube: su run terminó
+- `VAR1214C` — otra cosa: devuelta del A1 de Oracle 20261214: no quedaba ningún run en marcha que la llevara (envío 2 de 5)
+- `BOT1214E` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `BOT1214F` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `RIA1214A` — otra cosa: devuelta de la nube: su run terminó
+- `XR1214B` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `BOT1214A` — otra cosa: devuelta de la nube: su run terminó
+- `AV1214A` — otra cosa: devuelta de la nube: su run terminó
+- `MGB1214A` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `VAR1214D` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `PRO1214B` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `AUT1214D` — otra cosa: devuelta de la nube: su run terminó
+- `EDF1214D` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «esperando_aprobacion»
+- `DMC1214C` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `IDI1214A` — otra cosa: intento 1
+- `VGR-121501-4d000b` — otra cosa: reasignada a la nube 20261215
+- `TXP1214A` — otra cosa: reasignada a la nube 20261215
+- `EDF1214C` — otra cosa: reasignada a la nube 20261215
+- `ENJ1214C` — otra cosa: reasignada a la nube 20261215
+- `IMG1214B` — otra cosa: reasignada a la nube 20261215
+- `ENJ1214D` — otra cosa: reasignada a la nube 20261215
+- `CON1214B` — otra cosa: reasignada a la nube 20261215
+- `MV1214C` — otra cosa: reasignada a la nube 20261215
+- `BOT1214D` — otra cosa: reasignada al A1 de Oracle 20261215 (colas/oracle-20261215-004236)
+- `CRI1214A` — otra cosa: reasignada a la nube 20261215
+- `AV1214B` — otra cosa: reasignada a la nube 20261214
+- `EDF1214E` — otra cosa: reasignada a la nube 20261215
+- `NEU1214B` — otra cosa: reasignada a la nube 20261214
+- `COL1214C` — otra cosa: reasignada a la nube 20261214
+- `IDI1214B` — otra cosa: reasignada a la nube 20261214
+- `CRU1214A` — otra cosa: reasignada a la nube 20261214
+- `LLA1214B` — otra cosa: reasignada a la nube 20261214
+- `SEL1214C` — otra cosa: intento 1
+- `SEL1214B` — otra cosa: reasignada a la nube 20261214
+- `DR1214-2` — otra cosa: reasignada a la nube 20261214
+- `JEV1214B` — otra cosa: reasignada a la nube 20261214
+- `BIB1214A` — otra cosa: reasignada a la nube 20261214
+- `LLA1214A` — otra cosa: reasignada a la nube 20261214
+- `CRI1214B` — otra cosa: reasignada a la nube 20261214
+- `TRD1214B` — otra cosa: reasignada a la nube 20261214
+- `TRD1214C` — otra cosa: reasignada a la nube 20261214
+- `HIS1214B` — otra cosa: reasignada a la nube 20261214
+- `MAP1214B` — otra cosa: reasignada a la nube 20261214
+- `NFC1214B` — otra cosa: reasignada a la nube 20261214
+- `NFC1214D` — otra cosa: reasignada a la nube 20261214
+- `SES1214B` — otra cosa: reasignada a la nube 20261214
+- `SES1214C` — otra cosa: reasignada a la nube 20261214
+- `SES1214D` — otra cosa: reasignada a la nube 20261214
+- `SES1214E` — otra cosa: reasignada a la nube 20261214
+- `TXP1214C` — otra cosa: reasignada a la nube 20261214
+- `IMG1214A` — otra cosa: reasignada a la nube 20261214
+- `MIG1214C` — otra cosa: reasignada a la nube 20261214
+- `MIG1214A` — otra cosa: sin decisión en 0 h; rama ola/MIG1214A conservada
+- `ALC1214A` — otra cosa: intento 1
+- `DIR1214C2` — la revisión lo rechazó: no toco NINGUNO de los 2 archivos que declaraba (rama ola/DIR1214C2 conservada)
+- `COL1214A` — otra cosa: intento 2
+- `ENT-agentes-referencias-diseno-agentes-re-a39735-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-a39735-v1.json
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `IMG-diaria-canal-params-de-la-orbe-telemetri` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-diaria-canal-params-de-la-orbe-telemetri.json
+- `CNL1214B` — otra cosa: reasignada a la nube 20261214
+- `CLR1205Cb` — la revisión lo rechazó: director: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona
+- `BIB1215-A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/BIB1215-A conservada
+- `BIB1215-B` — otra cosa: reasignada a la nube 20261215
+- `BIB1215-As` — otra cosa: intento 1
