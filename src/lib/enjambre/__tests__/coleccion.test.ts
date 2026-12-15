@@ -57,7 +57,7 @@ function crearItemManif(raizHex: string, nombre = "item-1", bytes = 100, mime?: 
   return { nombre, iman, bytes, ...(mime ? { mime } : {}) };
 }
 
-function crearColeccionBasica(canal?: string): unknown {
+function crearColeccionBasica(canal?: string): Coleccion {
   return {
     v: 1,
     titulo: "Mi Colección",
