@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "ALC1214A",
+   "ola": "BKL1214",
+   "titulo": "Cerebros: manifiesto de la carpeta de un canal compatible con la raíz de memoria",
+   "archivos": [
+    "src/lib/canales/manifiesto-canal.ts",
+    "src/lib/canales/__tests__/manifiesto-canal.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (almacenamientos y cerebros, 01-12-2026): que las carpetas de los canales y las memorias de MetaGenesis se sincronicen con el cerebro de la cuenta, en formatos universales. Hoy `src/lib/memorias/memory-root.ts` define `MemoryRoot` y `MemoryRootBranch {rama, tipo, archivo, scope, hash}` con `readMemoryManifest`, `src/lib/memorias/memory-root-merge.ts` tiene `mergeMemoryRoots`, y `src/lib/memory-sync/manifest.ts` define `BRANCH_TIPOS`; pero ningún módulo convierte los archivos de un canal en ramas de ese manifiesto.\n\nQué existe también: `sha256Texto` en `src/lib/canales/propuesta-cambio.ts` (puro) y `nombreProhibido`/`rutaPermitida` en `src/lib/canales/espacio-canal.ts`.\n\nHaz el módulo puro `src/lib/canales/manifiesto-canal.ts`:\n`manifiestoDeCanal(canal: string, archivos: { ruta: string; contenido: string }[]): { canal: string; ramas: MemoryRootBranch[]; omitidos: { ruta: string; motivo: string }[] }`.\nReglas: lee las firmas reales de `MemoryRootBranch` y `BRANCH_TIPOS` y usa exactamente esos campos y un tipo válido para archivos de canal (elige el existente más adecuado y documenta por qué en un comentario; no añadas tipos nuevos); `rama` = ruta normalizada con `/` y sin `..`; `hash` = `sha256Texto(contenido)`; `scope` el que corresponda a «canal» si existe en el tipo, si no el más cercano; descarta con motivo los nombres prohibidos (`nombreProhibido`), rutas con `..`, contenidos de más de 200 KB y binarios (presencia de NUL); orden determinista por ruta; sin duplicados (si una ruta se repite gana la última).\nCriterios: un `.env` va a omitidos; el mismo contenido da el mismo hash; el orden no depende del de entrada; resultado asignable a `MemoryRoot` (la prueba lo comprueba en tipos con un objeto que lo contenga).\nPrueba (vitest) en `src/lib/canales/__tests__/manifiesto-canal.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-021535.json": [
+   "ALC1214A"
+  ]
+ }
+}
