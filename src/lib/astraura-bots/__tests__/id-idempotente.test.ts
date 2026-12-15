@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { idDeTarea, registrarEnvio, tipoIndiceIdempotente } from "../id-idempotente";
+import { idDeTarea, registrarEnvio, IndiceIdempotente } from "../id-idempotente";
 
 const SESION = "sesion-abc";
 const LLAMADA = "llamar-algo";
@@ -74,9 +74,9 @@ describe("registrarEnvio", () => {
   });
 });
 
-describe("tipoIndiceIdempotente", () => {
+describe("IndiceIdempotente", () => {
   it("exporta el tipo para uso externo", () => {
-    const indice: tipoIndiceIdempotente = new Map();
+    const indice: IndiceIdempotente = new Map();
     indice.set("clave", "valor");
     expect(indice.get("clave")).toBe("valor");
   });

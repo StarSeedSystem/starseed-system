@@ -12,12 +12,12 @@ const SEPARADOR = "\u0000";
 const TOPE_INDICE = 5000;
 
 /** FNV-1a 128-bit offset basis (two 64-bit halves). */
-const FNV1A_128_OFFSET_BASIS_LOW = 0x6c62272e07bb0142n;
-const FNV1A_128_OFFSET_BASIS_HIGH = 0x85ebca6b4c67c9a6n;
+const FNV1A_128_OFFSET_BASIS_LOW = BigInt("0x6c62272e07bb0142");
+const FNV1A_128_OFFSET_BASIS_HIGH = BigInt("0x85ebca6b4c67c9a6");
 
 /** FNV-1a 128-bit prime (two 64-bit halves). */
-const FNV1A_128_PRIME_LOW = 0x100000001b3n;
-const FNV1A_128_PRIME_HIGH = 0x0n;
+const FNV1A_128_PRIME_LOW = BigInt("0x100000001b3");
+const FNV1A_128_PRIME_HIGH = BigInt(0);
 
 /** Hash FNV-1a 128-bit de un texto (UTF-8). Devuelve BigInt de 128 bits. */
 export function fnv1a128(texto: string): bigint {
@@ -27,15 +27,15 @@ export function fnv1a128(texto: string): bigint {
   const bytes = new TextEncoder().encode(texto);
   for (const byte of bytes) {
     low ^= BigInt(byte);
-    high ^= 0n;
+    high ^= BigInt(0);
 
-    const lowMult = (low * FNV1A_128_PRIME_LOW) & 0xffffffffffffffffn;
-    const highMult = (high * FNV1A_128_PRIME_LOW + (low * FNV1A_128_PRIME_HIGH)) & 0xffffffffffffffffn;
+    const lowMult = (low * FNV1A_128_PRIME_LOW) & BigInt("0xffffffffffffffff");
+    const highMult = (high * FNV1A_128_PRIME_LOW + (low * FNV1A_128_PRIME_HIGH)) & BigInt("0xffffffffffffffff");
     low = lowMult;
     high = highMult;
   }
 
-  return (high << 64n) | low;
+  return (high << BigInt(64)) | low;
 }
 
 /** Convierte BigInt de 128 bits a 32 chars hex (minúsculas, sin 0x). */
