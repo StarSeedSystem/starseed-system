@@ -14,7 +14,8 @@
  * Contrato: architecture/colmena-relevo-contenedores.md §3-4.
  */
 
-import { botonesNeurona, ordenContenedor, ordenDesconectar, type Boton, type NeuronaColmena, type SO } from "@/lib/metagenesis/colmena";
+import { botonesNeurona, ordenContenedor, ordenDesconectar, OCULTO, type Boton, type NeuronaColmena, type SO } from "@/lib/metagenesis/colmena";
+export { type NodoVista } from "@/lib/metagenesis/remoto-nodos";
 import {
     ORDEN_CADUCA_MS,
     esDestinoPara,
@@ -90,15 +91,16 @@ const SIN_DESTINO = "Este nodo no tiene un identificador de destino válido: no 
  *     desactivado diciéndolo (no se descubre al pulsar);
  *   · en modo de prueba la orden solo se simularía: desactivado con esa razón.
  */
-export function botonesDeNodo(n: NodoVista, ordenes: readonly OrdenVista[] = [], ahora = Date.now()): { desconectar: Boton; contenedor: Boton } {
+export function botonesDeNodo(n: NodoVista, ordenes: readonly OrdenVista[] = [], ahora = Date.now()): { desconectar: Boton; contenedor: Boton; instalar: Boton } {
     const base = botonesNeurona(neuronaDeNodo(n, ordenes, ahora));
     const sinOrden = (clave: ClaveBoton, b: Boton): Boton =>
         b.visible && b.habilitado && ordenDeBoton(clave, n) === null ? { ...b, habilitado: false, confirmar: false, explica: SIN_DESTINO } : b;
     const aPrueba = (b: Boton): Boton => (b.visible ? { ...b, habilitado: false, confirmar: false, explica: EN_PRUEBA } : b);
     const desconectar = sinOrden("desconectar", base.desconectar);
     const contenedor = sinOrden("contenedor", base.contenedor);
-    if (n.modo !== "seco") return { desconectar, contenedor };
-    return { desconectar: aPrueba(desconectar), contenedor: aPrueba(contenedor) };
+    const instalar = OCULTO;
+    if (n.modo !== "seco") return { desconectar, contenedor, instalar };
+    return { desconectar: aPrueba(desconectar), contenedor: aPrueba(contenedor), instalar };
 }
 
 /**
@@ -203,7 +205,7 @@ export function botonesDeEstaNeurona(
 ): {
     encontrada: boolean;
     nodo: NodoVista | null;
-    botones: ReturnType<typeof botonesDeNodo>;
+    botones: { desconectar: Boton; contenedor: Boton; instalar: Boton };
     explicacion: string | null;
 } {
     if (!idLocal || !idLocal.trim()) {
@@ -213,6 +215,7 @@ export function botonesDeEstaNeurona(
             botones: {
                 desconectar: { visible: false, habilitado: false, etiqueta: "", explica: "" },
                 contenedor: { visible: false, habilitado: false, etiqueta: "", explica: "" },
+                instalar: OCULTO,
             },
             explicacion: "Esta neurona aún no se ha identificado como nodo.",
         };
@@ -226,6 +229,7 @@ export function botonesDeEstaNeurona(
             botones: {
                 desconectar: { visible: false, habilitado: false, etiqueta: "", explica: "" },
                 contenedor: { visible: false, habilitado: false, etiqueta: "", explica: "" },
+                instalar: OCULTO,
             },
             explicacion: "Esta neurona todavía no aparece entre los nodos del enjambre.",
         };

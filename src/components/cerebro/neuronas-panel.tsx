@@ -82,6 +82,7 @@ import {
 } from "@/lib/neurons/neurons";
 import { getPerfMode, setPerfMode, type PerfMode } from "@/lib/perf/device-tier";
 import { botonesNeurona, estimarDesdeNavegador, comandoInstalar, SenalesNavegador, soDesdeAgente, type NeuronaColmena, type Boton, type SO, type ContenedorNodo } from "@/lib/metagenesis/colmena";
+import { botonesDeEstaNeurona, type NodoVista } from "@/lib/metagenesis/colmena-tarjeta";
 import { useHermioneStatus } from "@/lib/aurora/hermione-autosync";
 import { sendAccountBroadcast } from "@/lib/sync/realtime-sync";
 import { deviceId as syncDeviceId } from "@/lib/sync/entity-state";
@@ -408,6 +409,7 @@ export default function NeuronasPanel({
                 brainName={brainName}
                 onChanged={refresh}
                 enfoque={fichaElegidaId === e.id ? enfoqueFicha : 0}
+                fuenteNodos={fuenteNodos}
               />
             )}
           />
@@ -604,14 +606,15 @@ function NeuronCard({
   brainName,
   onChanged,
   enfoque = 0,
+  fuenteNodos,
 }: {
   neuron: Neuron;
   live: boolean;
   brainId: string | null;
   brainName?: string;
   onChanged: () => void;
-  /** Cambia (sube) cuando alguien pide abrir los ajustes de ESTA neurona desde fuera. */
   enfoque?: number;
+  fuenteNodos: { nodos: NodoFuente[] | null; yo: string | null };
 }) {
   const Icon = KIND_ICONS[n.kind] ?? Cpu;
   const confirm = useConfirm();
@@ -700,35 +703,43 @@ function NeuronCard({
    // Para la neurona actual, calcular los datos para la sección de contenedor de agentes
    let colmenaData: NeuronaColmena | null = null;
    let botones: { desconectar: Boton; contenedor: Boton; instalar: Boton } | null = null;
+   let encontrada = false;
+   let explicacion: string | null = null;
    if (n.isThisDevice) {
-     // We don't have the node id, so we set it to null for now.
-     const nodo: string | null = null;
+      const idLocal: string | null = n.id ?? fuenteNodos.yo ?? null;
 
-     // We approximate vivo as whether the neuron is online.
-     const vivo: boolean = n.online ?? false;
+      const nodosVista: NodoVista[] = (fuenteNodos.nodos ?? []).map((nf: NodoFuente) => ({
+        nodo: nf.id,
+        medio: nf.name || "desconocido",
+        etiqueta: nf.name || "Neurona",
+        modo: "real",
+        vivo: true,
+        lider: false,
+        hace_ms: 100,
+        puntos: 1,
+        orquestadores: [],
+        caidos: [],
+        disco_gb: 100,
+        ram_libre_mb: 4000,
+        trabajo: {},
+        enCurso: [],
+        contenedor: { activo: false, agentes: 2, apto: true, motivo: "" },
+        relevo: true,
+        informaTrabajo: true,
+      }));
 
-     // Determine SO from the capabilities.
-     const ua = `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim();
-     const so: SO = soDesdeAgente(ua, "", !!n.capabilities.touch);
-
-     // We don't have enCurso, so we set it to 0.
-     const enCurso: number = 0;
-
-     // We don't have contenedor info, so we set it to null.
-     const contenedor: ContenedorNodo | null = null;
-
-     // We don't have desconectando info, so we set it to false.
-     const desconectando: boolean = false;
-
-     colmenaData = {
-       nodo,
-       vivo,
-       so,
-       enCurso,
-       contenedor,
-       desconectando,
-     };
-     botones = botonesNeurona(colmenaData);
+      colmenaData = {
+        nodo: idLocal,
+        vivo: n.online ?? false,
+        so: soDesdeAgente(`${n.capabilities.platform} ${n.capabilities.browser || ""}`, "", !!n.capabilities.touch),
+        enCurso: 0,
+        contenedor: null,
+        desconectando: false,
+      };
+      const resultado = botonesDeEstaNeurona(nodosVista, idLocal, [], Date.now());
+      botones = resultado.botones;
+      encontrada = resultado.encontrada;
+      explicacion = resultado.explicacion;
    }
 
   // CER1128-DISEÑO · la tarjeta se ve compacta (nombre, sistema, estado con texto, última vez y acciones) y sus ajustes
@@ -1105,8 +1116,12 @@ function NeuronCard({
             discreto
           >
             <div className="space-y-3">
-              {/* Panel de instalación si no hay nodo */}
-              {colmenaData.nodo === null && (
+              {encontrada ? (
+                <div className="text-white/45">
+                  <p className="font-medium">Neurona identificada como nodo del enjambre</p>
+                  <p>Botones de acción disponibles: desconectar, usar como contenedor</p>
+                </div>
+              ) : n.isThisDevice ? (
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                   <h3 className="mb-2 text-xs font-semibold text-white/80">Contenedor de agentes</h3>
                   <dl className="space-y-2">
@@ -1128,7 +1143,7 @@ function NeuronCard({
                             bateria: n.capabilities.battery
                               ? { nivel: n.capabilities.battery.level ?? 0, cargando: n.capabilities.battery.charging ?? false }
                               : null,
-                            redMedida: false, // No tenemos esta información en las capacidades
+                            redMedida: false,
                           };
                           return estimarDesdeNavegador(senales, !!n.capabilities.touch).explica;
                         })()}
@@ -1141,6 +1156,11 @@ function NeuronCard({
                       </dd>
                     </div>
                   </dl>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                  <h3 className="mb-2 text-xs font-semibold text-white/80">Contenedor de agentes</h3>
+                  <p className="text-white/45">{explicacion}</p>
                 </div>
               )}
             </div>
