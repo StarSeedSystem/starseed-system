@@ -230,9 +230,9 @@ class Lanzar(unittest.TestCase):
 
     def test_tope_mensual_sin_ociosos_va_a_las_maquinas_propias_y_no_a_la_mac(self):
         r = self.lanzar(["A", "B", "C", "D"], uso={"tope_mensual_hasta": "2027-01-24"}, run=self.cli([]))
-        self.assertEqual(r["lanzadas"], ["A", "B", "C", "D"])
+        self.assertEqual(r["lanzadas"], ["A", "B"])
         self.assertEqual([self.maquina(o) for o in self.spawns()],
-                         ["starseed-maggabox"] * 3 + ["starseed-a1"])  # tope 3 a la vez por máquina, luego la otra
+                         ["starseed-maggabox", "starseed-a1"])  # CLR1214B: 1 a la vez por máquina (RAM de la Maggabox)
         self.assertNotIn("maggasukha", [self.maquina(o) for o in self.spawns()])
         self.assertNotIn("cloud", [self.maquina(o) for o in self.spawns()])
         self.assertTrue(all(x["medio"] == C.MEDIO_LOCAL and x["gasto"] == 0 for x in C.leer_registro()))

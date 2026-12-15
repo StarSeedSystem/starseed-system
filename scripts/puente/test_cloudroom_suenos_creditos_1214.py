@@ -496,3 +496,116 @@ class LineaDeLaPasada(unittest.TestCase):
         self.assertIn("lanzaría 1", B.texto_suenos({"lanzadas": ["A"]}, None, aplicado=False))
         linea = B.texto_cloudroom({"lanzadas": [], "motivo": "no hay tareas cedibles"}, suenos=lanzado)
         self.assertIn("· sueños: lanzados 2", linea)
+
+
+# ── CLR1214B (segunda vuelta, medido en vivo 14-12 19:47) ────────────────────────────────────────
+
+class TopePorMaquinaYProveedor(Base):
+    """A. Un hilo a la vez por máquina propia contando código + sueños (opencode ~2,4 GB; la Maggabox tiene 3,9 GB).
+    B. El reuso de un hilo de la nube elige el modelo del catálogo de SU proveedor."""
+
+    TOPE = {"tope_mensual_hasta": "2027-01-24"}
+
+    def lanzar(self, ids, uso=None, **kw):
+        self.poner(*[codigo(i) for i in ids])
+        return C.lanzar(ids, medio={"estado": "usable"}, ahora=AHORA, cli="room-cli",
+                        uso={} if uso is None else uso, **kw)
+
+    def sueno_abierto(self, hilo, maquina):
+        with open(C.REGISTRO_SUENOS, "w", encoding="utf-8") as f:
+            json.dump([{"tarea": "SA1", "hilo": hilo, "t": AHORA - 60, "medio": "maquina", "maquina": maquina}], f)
+
+    def test_un_sueno_corriendo_en_la_maggabox_la_cierra_al_codigo(self):
+        self.sueno_abierto("hs1", "starseed-maggabox")
+        r = self.lanzar(["A", "B", "C"], uso=self.TOPE, run=self.cli([]))
+        self.assertEqual([self.campo(o, "--machine") for o in self.spawns()], ["starseed-a1"])
+        self.assertEqual(len(r["lanzadas"]), 1)
+
+    def test_el_tope_cuenta_el_codigo_y_se_sube_con_el_entorno(self):
+        r = self.lanzar(["A", "B", "C", "D"], uso=self.TOPE, run=self.cli([]))
+        self.assertEqual(sorted(self.campo(o, "--machine") for o in self.spawns()),
+                         ["starseed-a1", "starseed-maggabox"])
+        self.assertEqual(len(r["lanzadas"]), 2)
+        with mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_POR_MAQUINA": "2"}):
+            self.assertEqual(C.por_maquina(), 2)
+            self.assertEqual(C.hueco_maquina("starseed-a1", C.leer_registro()), 1)
+
+    def test_con_la_maquina_pedida_expresamente_tambien_manda_el_tope(self):
+        self.sueno_abierto("hs1", "starseed-a1")
+        r = self.lanzar(["A"], run=self.cli([]), maquina="starseed-a1")
+        self.assertEqual(r["lanzadas"], [])
+        self.assertEqual(self.spawns(), [])
+
+    def test_el_codigo_abierto_en_una_maquina_cierra_los_suenos_alli(self):
+        with open(C.REGISTRO, "w", encoding="utf-8") as f:
+            json.dump([{"tarea": "APP1", "hilo": "hc1", "t": AHORA - 60, "medio": C.MEDIO_LOCAL,
+                        "maquina": "starseed-maggabox"}], f)
+        self.poner(sueno("S1"), sueno("S2"), sueno("S3"))
+        r = self.lanzar_suenos(self.cli([]))
+        self.assertEqual([self.campo(o, "--machine") for o in self.spawns()], ["starseed-a1"])
+        self.assertEqual(len(r["lanzadas"]), 1)
+
+    def test_catalogo_por_proveedor(self):
+        intentos = [("pi", "nvidia/mistral", "x")]
+        for prov in ("opencode", "claude-code", "codex"):
+            self.assertEqual([c[:2] for c in C.candidatos_reuso({"provider": prov}, intentos)],
+                             [(prov if prov == "opencode" else "opencode", "opencode/big-pickle")])
+        self.assertEqual(C.candidatos_reuso({"provider": "pi"}, intentos), intentos)
+        with mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELOS_OPENCODE": "opencode/a|opencode/b"}):
+            self.assertEqual([c[1] for c in C.candidatos_reuso({"provider": "opencode"}, [])],
+                             ["opencode/a", "opencode/b"])
+
+    def test_reusar_un_hilo_opencode_pide_un_modelo_de_opencode(self):
+        self.nuestros("o1")
+        hilos = [{"id": "o1", "status": "idle", "provider": "opencode", "model": "opencode/big-pickle"}]
+        r = self.lanzar(["A"], uso=self.TOPE, run=self.cli(hilos, maquinas=[]))
+        self.assertEqual(r["lanzadas"], ["A"])
+        act = self.de("thread", "update")
+        self.assertEqual(len(act), 1)
+        self.assertEqual((self.campo(act[0], "--provider"), self.campo(act[0], "--model")),
+                         ("opencode", "opencode/big-pickle"))
+        self.assertNotIn("nvidia", " ".join(act[0]))
+
+    def test_un_hilo_de_pago_se_pasa_a_opencode_y_si_no_se_puede_no_se_reutiliza(self):
+        hilos = [{"id": "ss1", "status": "error", "title": "Security sweep", "provider": "claude-code"},
+                 {"id": "ss2", "status": "error", "title": "Security sweep", "provider": "claude-code"}]
+        base = self.cli(hilos, maquinas=[])
+
+        def run(orden, **kw):
+            if orden[1:3] == ["thread", "update"]:
+                self.ordenes.append(orden)
+                return Hecho(rc=1, err="Error: HTTP 403: provider cannot be changed on this thread")
+            return base(orden, **kw)
+        r = self.lanzar(["A"], uso=self.TOPE, run=run)
+        self.assertEqual(r["lanzadas"], [])
+        self.assertEqual(self.de("thread", "tell"), [])
+        for o in self.de("thread", "update"):  # nunca un modelo que gaste la cuenta de Claude o ChatGPT
+            self.assertEqual(self.campo(o, "--provider"), "opencode")
+        self.assertEqual(len(self.de("thread", "update")), 1)  # el rechazo (proveedor→opencode) no se repite con el 2.º hilo
+        self.assertTrue(any("no pude cambiar el modelo de ss1" in e for e in r["errores"]))
+
+    def test_si_falla_el_modelo_se_prueba_el_siguiente_del_mismo_proveedor_sin_repetir(self):
+        hilos = [{"id": "o1", "status": "idle", "provider": "opencode"}, {"id": "o2", "status": "idle", "provider": "opencode"}]
+        self.nuestros("o1", "o2")
+        base = self.cli(hilos, maquinas=[])
+
+        def run(orden, **kw):
+            if orden[1:3] == ["thread", "update"] and self.campo(orden, "--model") == "opencode/uno":
+                self.ordenes.append(orden)
+                return Hecho(rc=1, err='Error: HTTP 400: Model "opencode/uno" is not available in this thread\'s opencode model catalog. Choose a model')
+            return base(orden, **kw)
+        with mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELOS_OPENCODE": "opencode/uno|opencode/dos"}):
+            r = self.lanzar(["A", "B"], uso=self.TOPE, run=run)
+        self.assertEqual(r["lanzadas"], ["A", "B"])
+        modelos = [self.campo(o, "--model") for o in self.de("thread", "update")]
+        self.assertEqual(modelos, ["opencode/uno", "opencode/dos", "opencode/dos"])  # «uno» no se repite con el 2.º hilo
+
+    def test_los_suenos_tambien_eligen_el_modelo_del_proveedor_del_hilo(self):
+        self.nuestros("o1")
+        hilos = [{"id": "o1", "status": "idle", "provider": "opencode"}]
+        self.poner(sueno("S1"))
+        r = self.lanzar_suenos(self.cli(hilos, maquinas=[]))
+        self.assertEqual(r["lanzadas"], ["S1"])
+        act = self.de("thread", "update")
+        self.assertEqual((self.campo(act[0], "--provider"), self.campo(act[0], "--model")),
+                         ("opencode", "opencode/big-pickle"))

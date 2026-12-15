@@ -241,13 +241,12 @@ class MaquinasPropias(unittest.TestCase):
         return self.campo(orden, "--machine")
 
     def test_tope_mensual_usa_maggabox_y_a1_en_orden(self):
-        """Tope mensual agotado → 4 tareas: 3 en Maggabox (tope 3 a la vez), 1 en A1."""
+        """Tope mensual agotado → 4 tareas: CLR1214B, 1 a la vez por máquina (Maggabox y A1); el resto espera."""
         r = C.lanzar(["A", "B", "C", "D"], medio={"estado": "usable"}, ahora=AHORA,
                      uso={"tope_mensual_hasta": "2027-01-24"}, run=self.cli([]), cli="room-cli")
-        self.assertEqual(r["lanzadas"], ["A", "B", "C", "D"])
+        self.assertEqual(r["lanzadas"], ["A", "B"])
         maqs = [self.maquina(o) for o in self.spawns()]
-        self.assertEqual(maqs[:3], ["starseed-maggabox"] * 3)
-        self.assertEqual(maqs[3], "starseed-a1")
+        self.assertEqual(maqs, ["starseed-maggabox", "starseed-a1"])
         self.assertNotIn("cloud", maqs)
         self.assertNotIn("maggasukha", maqs)
         # Todas MEDIO_LOCAL, gasto 0
@@ -443,7 +442,7 @@ class CuarentaYDosNueveEnLanzamiento(unittest.TestCase):
         maqs = [orden[orden.index("--machine") + 1] for orden in self.ordenes if orden[1:3] == ["thread", "spawn"]]
         # Primer spawn fue cloud (falló), siguientes Maggabox
         self.assertEqual(maqs[0], "cloud")
-        self.assertEqual(maqs[1:], ["starseed-maggabox", "starseed-maggabox"])
+        self.assertEqual(maqs[1:], ["starseed-maggabox", "starseed-a1"])  # CLR1214B: 1 por máquina
 
 
 # ── 6. Repo vinculado antes del primer lanzamiento del día ────────────────────────────────────────

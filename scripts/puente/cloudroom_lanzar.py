@@ -413,6 +413,78 @@ def hilos_idle(datos, registro):
     return salida
 
 
+def por_maquina(env=None):
+    """PURA (CLR1214B): hilos a la vez en CADA máquina propia, contando código y sueños. Por defecto 1: un opencode
+    gasta ~2,4 GB y la Maggabox tiene 3,9 GB. `STARSEED_CLOUDROOM_POR_MAQUINA`."""
+    env = os.environ if env is None else env
+    try:
+        return max(0, int(str(env.get("STARSEED_CLOUDROOM_POR_MAQUINA") or "1").strip()))
+    except ValueError:
+        return 1
+
+
+def ocupadas_maquina(nombre, registro):
+    """PURA (CLR1214B): hilos abiertos en la máquina `nombre`: código (registro de hilos) + sueños (registro de sueños)."""
+    codigo = sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL and x.get("maquina") == nombre)
+    suenos = sum(1 for x in _filas_suenos() if x.get("maquina") == nombre and not x.get("final"))
+    return codigo + suenos
+
+
+def hueco_maquina(nombre, registro, env=None):
+    """PURA (CLR1214B): cuántos hilos más caben en la máquina `nombre` (tope `por_maquina`, código + sueños)."""
+    return max(0, por_maquina(env) - ocupadas_maquina(nombre, registro))
+
+
+def modelos_opencode(env=None):
+    """PURA (CLR1214B): modelos GRATIS del catálogo de opencode, en orden de preferencia (`STARSEED_CLOUDROOM_MODELOS_OPENCODE`
+    separados por `|`; si no, `MODELO_MAQUINA` y `opencode/big-pickle`)."""
+    env = os.environ if env is None else env
+    crudo = env.get("STARSEED_CLOUDROOM_MODELOS_OPENCODE")
+    lista = [x.strip() for x in str(crudo).split("|") if x.strip()] if crudo else []
+    if not lista:
+        lista = [x for x in (MODELO_MAQUINA, "opencode/big-pickle") if x]
+    vistos = []
+    for m in lista:
+        if m not in vistos:
+            vistos.append(m)
+    return vistos
+
+
+_PROVEEDORES_DE_PAGO = ("claude", "anthropic", "codex", "openai", "chatgpt", "gpt")
+
+
+def candidatos_reuso(info, intentos):
+    """PURA (CLR1214B): (proveedor, modelo, por) a probar al reutilizar un hilo de la nube, SEGÚN SU PROVEEDOR.
+    - opencode: solo modelos de opencode (el catálogo de pi/codex da HTTP 400).
+    - claude-code / codex u otro de pago: nunca un modelo que gaste la cuenta de la persona; se intenta pasarlo a
+      opencode (si la CLI no lo permite, el hilo no se reutiliza).
+    - pi u otro desconocido: los candidatos habituales de la nube (`intentos`)."""
+    prov = str((info or {}).get("provider") or (info or {}).get("harness") or "").strip().lower()
+    if "opencode" in prov:
+        return [(prov, m, "opencode") for m in modelos_opencode()]
+    if prov and any(x in prov for x in _PROVEEDORES_DE_PAGO):
+        return [("opencode", m, "opencode (de %s)" % prov) for m in modelos_opencode()]
+    return list(intentos or [])
+
+
+def reusar_modelo(run, cli, hilo, info, intentos, rechazados, errores, tid, maximo=None):
+    """(CLR1214B) `thread update` del hilo `hilo` con un candidato de SU proveedor: si falla por el modelo, el siguiente
+    candidato del mismo proveedor, sin repetir lo ya rechazado. (proveedor, modelo) si valió; None si no. `errores` recibe
+    el motivo de cada fallo. Un fallo que no es del modelo (el hilo) corta: se prueba otro hilo."""
+    import medio_cloudroom as MCR
+    origen = str((info or {}).get("provider") or (info or {}).get("harness") or "").strip().lower()
+    cands = [c for c in candidatos_reuso(info, intentos) if (origen, c[0], c[1]) not in rechazados]
+    for h, m, _por in cands[:(maximo or CM.MAX_MODELOS_POR_TAREA)]:
+        ok = MCR.actualizar_hilo(run=run, cli=cli, hilo=hilo, harness=h, modelo=m)
+        if ok["ok"]:
+            return h, m
+        errores.append("%s: no pude cambiar el modelo de %s (%s)" % (tid, hilo, ok["error"]))
+        if not CM.fallo_de_modelo(ok["error"]):
+            return None
+        rechazados.add((origen, h, m))
+    return None
+
+
 def titulos_reutilizables(env=None):
     """PURA (CLR1214A): fragmentos de título (en minúsculas) de hilos de la nube que NO abrió este lanzador pero que
     la persona dejó en desuso y se pueden reutilizar: el «Security sweep» de un bucle antiguo, los «pi» pendientes
@@ -1209,6 +1281,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         res["repo_nube"] = repo_motivo
     propias = maquinas_conectadas(maqs_raw, permitir_mac=False)
     hilos_libres = []
+    info_hilos = {}  # (CLR1214B) id → fila de `thread list`: de ahí sale el proveedor del hilo reutilizado
     if maquina and maquina != "cloud":
         # Máquina explícita pedida por el llamador
         maquina_elegida = maquina if (not disponibles or maquina in disponibles) else (disponibles[0] if disponibles else "cloud")
@@ -1223,6 +1296,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         if repo_ok and not nube_bloqueada:
             datos_hilos, _e = _json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
             hilos_libres = hilos_reutilizables(datos_hilos, registro)
+            info_hilos.update(hilos_por_id(datos_hilos))
             if hilos_libres:
                 res["hilos_reutilizables"] = len(hilos_libres)
         if not propias and not hilos_libres:
@@ -1236,8 +1310,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         app_abierta = app_cloudroom_abierta(run)
         gov_ok, gov_motivo = mac_tiene_hueco_y_guardia_ok(ahora)
         if disponibles and app_abierta and gov_ok:
-            vivos_local = sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL)
-            cupo_local = max(0, MAX_VIVOS - vivos_local)
+            cupo_local = hueco_maquina(disponibles[0], registro)
             if cupo_local > 0:
                 maquina_local = disponibles[0]
                 res["maquina_local"] = maquina_local
@@ -1305,16 +1378,8 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         for _ in range(2):  # un hilo roto no tumba la tarea: se prueba con otro
             if not hilos:
                 break
-            hilo, hecho = hilos.pop(0), None
-            for h, m, _por in [c for c in intentos if (c[0], c[1]) not in rechazados][:CM.MAX_MODELOS_POR_TAREA]:
-                ok = MCR.actualizar_hilo(run=run, cli=cli, hilo=hilo, harness=h, modelo=m)
-                if ok["ok"]:
-                    hecho = (h, m)
-                    break
-                res["errores"].append("%s: no pude cambiar el modelo de %s (%s)" % (tid, hilo, ok["error"]))
-                if not CM.fallo_de_modelo(ok["error"]):
-                    break  # el hilo falla, no el modelo
-                rechazados.add((h, m))
+            hilo = hilos.pop(0)
+            hecho = reusar_modelo(run, cli, hilo, info_hilos.get(hilo), intentos, rechazados, res["errores"], tid)
             if not hecho:
                 continue
             if hecho[0] == "pi" and hecho[1] in CM.pi_declarados():
@@ -1465,15 +1530,14 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                                    "hilo reutilizado, sin gasto", reuso=hilos_libres) or motivo
         for nombre in propias:
             pendientes = [t for t in pendientes if t not in res["lanzadas"]]
-            vivos_m = sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL and x.get("maquina") == nombre)
-            motivo = _lanzar_grupo(pendientes, nombre, True, max(0, MAX_VIVOS - vivos_m), "sin gasto nube") or motivo
+            motivo = _lanzar_grupo(pendientes, nombre, True, hueco_maquina(nombre, registro), "sin gasto nube") or motivo
         return motivo
 
     # Determinar cupo y máquina para cada grupo
     motivo_grupo = None
     if es_local:
         # Máquina local pedida por el llamador: todas las tareas van a maquina_elegida
-        cupo_local_grupo = max(0, MAX_VIVOS - sum(1 for x in abiertos(registro) if x.get("medio") == MEDIO_LOCAL))
+        cupo_local_grupo = hueco_maquina(maquina_elegida, registro)
         motivo_grupo = _lanzar_grupo(locales_ids, maquina_elegida, True, cupo_local_grupo, "sin gasto nube")
         for tid in res["lanzadas"]:
             destino.setdefault(tid, "local")
@@ -1494,6 +1558,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             if repo_ok:
                 datos_hilos, _e = _json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
                 hilos_libres[:] = hilos_reutilizables(datos_hilos, registro)
+                info_hilos.update(hilos_por_id(datos_hilos))
             resto = [t for t in nube_ids if t not in res["lanzadas"]]
             motivo_grupo = _sin_hilos_nuevos(resto, motivo_grupo)
 

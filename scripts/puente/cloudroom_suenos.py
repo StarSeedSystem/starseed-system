@@ -313,9 +313,11 @@ def escribir_resultado(t, resultado, raiz):
 # ── lanzar ───────────────────────────────────────────────────────────────────────────────────────
 
 def _slots_maquina(nombre, registro_codigo, registro_suenos):
+    """(CLR1214B) Hueco de la máquina con el MISMO tope que el código (`STARSEED_CLOUDROOM_POR_MAQUINA`, por defecto 1)
+    contando código + sueños abiertos. `POR_MAQUINA` (solo sueños) puede bajarlo, nunca subirlo."""
     vivos = (sum(1 for x in CL.abiertos(registro_codigo) if x.get("medio") == CL.MEDIO_LOCAL and x.get("maquina") == nombre)
              + sum(1 for x in abiertos(registro_suenos) if x.get("maquina") == nombre))
-    return max(0, POR_MAQUINA - vivos)
+    return max(0, min(CL.por_maquina(), POR_MAQUINA) - vivos)
 
 
 def _devolver(tid, nota):
@@ -363,11 +365,13 @@ def lanzar_suenos(ids=None, seco=False, ahora=None, run=subprocess.run, cli=None
             asignar.append(("maquina", nombre))
     # Nube: hilos ya abiertos reutilizables, con el tope de créditos del día y el máximo de hilos de nube a la vez.
     hilos_nube, estado_nube, repo_ok = [], None, False
+    info_nube, rechazados = {}, set()  # (CLR1214B) proveedor de cada hilo y (origen, proveedor, modelo) ya rechazados
     nube_cupo = 0
     pausa = CL.pausa_por_medio(registro_codigo, ahora)
     if not pausa and not (plan["ok"] and plan["tareas_hoy"] <= 0):
         datos, _e = CL._json_cli(run, [cli, "thread", "list", "--json"], timeout=60, maximo=0)
         hilos_nube = CL.hilos_reutilizables(datos, registro_codigo)
+        info_nube.update(CL.hilos_por_id(datos))
         estado_nube, _e = CL._json_cli(run, [cli, "cloud", "status", "--json"])
         repo_ok, repo_motivo = CL.repo_de_la_nube_ok(run, cli, estado_nube, uso, ahora, persistir=real and not seco)
         if not repo_ok:
@@ -427,13 +431,10 @@ def lanzar_suenos(ids=None, seco=False, ahora=None, run=subprocess.run, cli=None
                 if not hilos_nube:
                     break
                 cand = hilos_nube.pop(0)
-                hecho = None
-                for h, m, _por in intentos[:CM.MAX_MODELOS_POR_TAREA]:
-                    ok = MCR3.actualizar_hilo(run=run, cli=cli, hilo=cand, harness=h, modelo=m)
-                    if ok["ok"]:
-                        hecho = (h, m)
-                        break
-                    error = "no pude cambiar el modelo de %s (%s)" % (cand, ok["error"])
+                errs = []
+                hecho = CL.reusar_modelo(run, cli, cand, info_nube.get(cand), intentos, rechazados, errs, tid)
+                if errs:
+                    error = errs[-1]
                 if not hecho:
                     continue
                 if hecho[0] == "pi" and hecho[1] in CM.pi_declarados():
