@@ -77,6 +77,20 @@ def _sh(orden: List[str], tope: float = 20, cwd: Optional[str] = None) -> Tuple[
         return 127, type(e).__name__
 
 
+def relevo_listo(modulo) -> bool:
+    """True solo si `modulo` tiene `enviar_puntos` invocable y `puntos_envio` se importa.
+
+    Cualquier excepción → False.
+    """
+    try:
+        if not hasattr(modulo, "enviar_puntos") or not callable(getattr(modulo, "enviar_puntos")):
+            return False
+        import puntos_envio  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
 # ─── identidad ───────────────────────────────────────────────────────────────────────────
 
 
@@ -745,8 +759,12 @@ def medir(modo: str, ahora: Optional[float] = None) -> Dict[str, Any]:
     salud["en_curso"] = en_curso
     salud["contenedor"] = contenedor
     salud["desconectando"] = desconectando_ahora(ahora)
-    # Falso mientras nadie sepa seguir la tarea de otro (COL1012E subir puntos al A1, G el líder, H al volver).
-    salud["relevo"] = False
+    # True solo si oracle_nodo tiene enviar_puntos y puntos_envio está disponible (COL1214B).
+    try:
+        import oracle_nodo as ON
+        salud["relevo"] = relevo_listo(ON)
+    except Exception:
+        salud["relevo"] = False
 
     # Resumen de la cola viva (trabajando, esperando, libres) — usando la función pura de la lógica
     viva = cola_viva()

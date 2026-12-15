@@ -18,6 +18,9 @@ from unittest.mock import patch
 DIR = os.path.dirname(os.path.abspath(__file__))
 if DIR not in sys.path:
     sys.path.insert(0, DIR)
+ENJAMBRE = os.path.join(os.path.dirname(DIR), "enjambre")
+if ENJAMBRE not in sys.path:
+    sys.path.insert(0, ENJAMBRE)
 
 import nodo_metagenesis as NM
 import nodo_metagenesis_medio as M
@@ -93,7 +96,7 @@ class TestColmenaLatido(Base):
         self.assertEqual(salud["en_curso"], [])  # no hay latidos- de la cola: nadie escribe
         self.assertEqual(sorted(salud["contenedor"]), ["activo", "agentes", "apto", "motivo"])
         self.assertIs(salud["desconectando"], False)
-        self.assertIs(salud["relevo"], False)  # honesto: nadie sigue aún las tareas de otro (COL1012E/G/H)
+        self.assertIs(salud["relevo"], True)  # oracle_nodo tiene enviar_puntos y puntos_envio está disponible (COL1214B)
 
     def test_latido_periodo_s_desde_variable_de_entorno(self):
         """El periodo_s puede ser sobrescrito por la variable de entorno STARSEED_NODO_LATIDO_S."""
@@ -236,7 +239,7 @@ class TestColmenaLatido(Base):
         self.assertEqual([e["id"] for e in pub["en_curso"]], ["T1"])
         self.assertTrue(pub["contenedor"]["apto"])
         self.assertEqual(pub["ram_total_mb"], 8192)
-        self.assertIs(pub["relevo"], False)
+        self.assertIs(pub["relevo"], True)  # oracle_nodo tiene enviar_puntos y puntos_envio está disponible (COL1214B)
 
 
 class TestMedidas(unittest.TestCase):
@@ -302,6 +305,102 @@ class TestMedidas(unittest.TestCase):
         with patch.object(M.sys, "platform", "win32"):
             os.environ.pop("TERMUX_VERSION", None)
             self.assertEqual(M.so_de_este_aparato(), "windows")
+
+
+class TestRelevoColmena(unittest.TestCase):
+    """Pruebas del relevo entre contenedores (COL1214B): oracle_nodo.enviar_puntos y relevo_listo."""
+
+    def test_relevo_listo_falso_si_modulo_sin_enviar_puntos(self):
+        """Un módulo falso sin enviar_puntos devuelve False."""
+        class ModuloFalso:
+            pass
+        self.assertFalse(M.relevo_listo(ModuloFalso()))
+
+    def test_relevo_listo_falso_si_modulo_con_enviar_puntos_no_invocable(self):
+        """Si enviar_puntos existe pero no es invocable, devuelve False."""
+        class ModuloFalso:
+            enviar_puntos = "no es una funcion"
+        self.assertFalse(M.relevo_listo(ModuloFalso()))
+
+    def test_relevo_listo_falso_si_falla_importar_puntos_envio(self):
+        """Si falla la importación de puntos_envio, devuelve False."""
+        class ModuloFalso:
+            def enviar_puntos(self):
+                pass
+        # Simular que puntos_envio no se puede importar
+        with patch.dict("sys.modules", {"puntos_envio": None}):
+            self.assertFalse(M.relevo_listo(ModuloFalso()))
+
+    def test_relevo_listo_verdadero_si_modulo_tiene_enviar_puntos_y_puntos_envio(self):
+        """Si el módulo tiene enviar_puntos invocable y puntos_envio se importa, devuelve True."""
+        # Crear un módulo fake de puntos_envio
+        import sys
+        fake_pe = type(sys)("puntos_envio")
+        fake_pe.enviar = lambda *a, **k: {"enviados": [], "fallidos": [], "omitidos": 0}
+        with patch.dict("sys.modules", {"puntos_envio": fake_pe}):
+            class ModuloConEnviarPuntos:
+                def enviar_puntos(self, tids=None, raiz=None, sh=None):
+                    return {"enviados": [], "fallidos": [], "omitidos": 0}
+            self.assertTrue(M.relevo_listo(ModuloConEnviarPuntos()))
+
+    def test_enviar_puntos_con_sh_falso_hace_push_con_sha_refs_heads_rama(self):
+        """enviar_puntos con sh falso y un punto válido llama a git push con sha:refs/heads/rama."""
+        import oracle_nodo as ON
+
+        # Preparar puntos de control válidos
+        puntos = {
+            "T1": {"rama": "ola/T1", "sha": "abc123def", "t": time.time()},
+        }
+
+        # sh falso que captura los argumentos
+        llamados = []
+        def sh_falso(args):
+            llamados.append(args)
+            return (0, "")
+
+        # Mockear puntos_control.cargar para devolver nuestros puntos
+        with patch("oracle_nodo._cargar_puntos", return_value=puntos):
+            raiz = "/tmp/falso"
+            resultado = ON.enviar_puntos(tids=["T1"], raiz=raiz, sh=sh_falso)
+
+        self.assertEqual(resultado["enviados"], ["T1"])
+        self.assertEqual(resultado["fallidos"], [])
+        self.assertEqual(resultado["omitidos"], 0)
+        self.assertEqual(len(llamados), 1)
+        self.assertEqual(llamados[0], ["git", "push", "origin", "abc123def:refs/heads/ola/T1"])
+
+    def test_enviar_puntos_sin_puntos_control_devuelve_vacio(self):
+        """Si no hay puntos-control.json, enviar_puntos devuelve listas vacías."""
+        import oracle_nodo as ON
+
+        def sh_falso(args):
+            self.fail("no debería llamarse a sh si no hay puntos")
+            return (0, "")
+
+        # Mockear puntos_control.cargar para devolver diccionario vacío
+        with patch("oracle_nodo._cargar_puntos", return_value={}):
+            # Usar una raíz que no existe
+            resultado = ON.enviar_puntos(raiz="/ruta/que/no/existe/nunca", sh=sh_falso)
+        self.assertEqual(resultado, {"enviados": [], "fallidos": [], "omitidos": 0})
+
+    def test_enviar_puntos_con_error_en_sh_no_lanza_devuelve_fallidos(self):
+        """Si sh falla, enviar_puntos no lanza y devuelve el fallo en fallidos."""
+        import oracle_nodo as ON
+
+        puntos = {
+            "T1": {"rama": "ola/T1", "sha": "abc123def", "t": time.time()},
+        }
+
+        def sh_fallo(args):
+            return (1, "error de red")
+
+        # Mockear puntos_control.cargar para que devuelva nuestros puntos
+        with patch("oracle_nodo._cargar_puntos", return_value=puntos):
+            resultado = ON.enviar_puntos(tids=["T1"], raiz="/tmp", sh=sh_fallo)
+        self.assertEqual(resultado["enviados"], [])
+        self.assertEqual(len(resultado["fallidos"]), 1)
+        self.assertEqual(resultado["fallidos"][0]["tid"], "T1")
+        self.assertIn("error de red", resultado["fallidos"][0]["motivo"])
 
 
 if __name__ == '__main__':

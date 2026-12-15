@@ -1461,6 +1461,48 @@ def _escribir_texto(ruta, texto):
     os.replace(ruta + ".tmp", ruta)
 
 
+def _sh_por_defecto(args, cwd=None, timeout=60):
+    try:
+        r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    except Exception as e:
+        return 1, "%s: %s" % (type(e).__name__, e)
+
+
+try:
+    from puntos_control import cargar as _cargar_puntos
+except Exception:
+    def _cargar_puntos(ruta):
+        return {}
+
+try:
+    from puntos_envio import enviar as _enviar_puntos_envio
+except Exception:
+    def _enviar_puntos_envio(puntos, sh, remoto="origin", tids=None, ahora=None):
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": "puntos_envio no disponible"}], "omitidos": 0}
+
+
+def enviar_puntos(tids=None, raiz=None, sh=None) -> dict:
+    """Envía los puntos de control al origen (git push sha:refs/heads/rama).
+
+    Carga `olas/puntos-control.json` con `puntos_control.cargar`, usa `sh` inyectable
+    (por defecto un envoltorio de subprocess.run con cwd=raiz, timeout 60s) y delega
+    en `puntos_envio.enviar`. Nunca lanza: ante error devuelve
+    {"enviados":[],"fallidos":[{"tid":"*","motivo":...}],"omitidos":0}.
+    """
+    raiz = raiz or RAIZ
+    sh = sh or (lambda args: _sh_por_defecto(args, cwd=raiz))
+    puntos_path = os.path.join(raiz, "starseed_memory_root", "olas", "puntos-control.json")
+    try:
+        puntos = _cargar_puntos(puntos_path)
+    except Exception as e:
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": "cargar puntos: %s" % e}], "omitidos": 0}
+    try:
+        return _enviar_puntos_envio(puntos, sh=sh, remoto="origin", tids=tids, ahora=time.time())
+    except Exception as e:
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": "enviar: %s" % e}], "omitidos": 0}
+
+
 def enviar_estado(ahora=None):
     """Deja en el A1 el espejo del estado de la Mac en ``~/starseed-system/starseed_memory_root/
     espejo-mac/``, como mucho cada ESPEJO_INTERVALO_S y solo si la huella del paquete cambió.
