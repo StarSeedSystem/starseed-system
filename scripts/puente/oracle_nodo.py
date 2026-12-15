@@ -1356,6 +1356,42 @@ def se_puede_leer_actividad(es_lider, contenedor_nube=False, hay_claves=True):
     return True, "líder de dirección con claves"
 
 
+def enviar_puntos(tids=None, raiz=None, sh=None):
+    """Envia puntos de control al A1 delegando a puntos_envio.enviar.
+
+    `tids`: ids a enviar (None = todos).
+    `raiz`: raíz del repo (cwd para los comandos ssh).
+    `sh`: función inyectable `Callable[[List[str]], Tuple[int, str]]` (por defecto: subprocess.run
+          con cwd=raiz, capture_output, timeout=60). Nunca lanza: ante error devuelve
+          `{"enviados":[],"fallidos":[{"tid":"*","motivo":...}],"omitidos":0}`.
+    """
+    from typing import Any, Dict, List, Optional
+    import subprocess as _subprocess
+
+    try:
+        import puntos_control as _pc
+        puntos = _pc.cargar(os.path.join(raiz or RAIZ, "starseed_memory_root", "olas", "puntos-control.json"))
+    except Exception:
+        puntos = {}
+
+    if sh is None:
+
+        def _sh_default(args: List[str]) -> tuple:
+            try:
+                r = _subprocess.run(args, cwd=raiz or RAIZ, capture_output=True, text=True, timeout=60)
+                return r.returncode, (r.stdout or "") + (r.stderr or "")
+            except Exception as e:  # noqa: BLE001
+                return 1, f"{type(e).__name__}: {e}"
+
+        sh = _sh_default
+
+    try:
+        from scripts.enjambre import puntos_envio as _pe
+        return _pe.enviar(puntos, sh=sh, remoto="origin", tids=tids)
+    except Exception as e:  # noqa: BLE001
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": f"{type(e).__name__}: {e}"}], "omitidos": 0}
+
+
 # ── estado ──
 
 def _sonda_publica():

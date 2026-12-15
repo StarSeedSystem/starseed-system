@@ -27,6 +27,7 @@ Solo biblioteca estándar. Nunca se imprime una clave ni el nombre de la máquin
 """
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import re
@@ -39,6 +40,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
 import nodo_metagenesis_logica as L
 import colmena_logica as C
+import oracle_nodo
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 CARPETA = os.path.expanduser(os.environ.get("STARSEED_NODO_DIR") or "~/.starseed/nodo-metagenesis")
@@ -75,6 +77,17 @@ def _sh(orden: List[str], tope: float = 20, cwd: Optional[str] = None) -> Tuple[
         return r.returncode, (r.stdout or "") + (r.stderr or "")
     except Exception as e:  # noqa: BLE001
         return 127, type(e).__name__
+
+
+def relevo_listo(modulo) -> bool:
+    """True solo si `modulo` tiene `enviar_puntos` invocable y `puntos_envio` se importa."""
+    try:
+        tener_enviar_puntos = callable(getattr(modulo, "enviar_puntos", None))
+        import_puntos_envio = importlib.import_module("scripts.enjambre.puntos_envio")
+        tener_puntos_envio = callable(getattr(import_puntos_envio, "enviar", None))
+        return tener_enviar_puntos and tener_puntos_envio
+    except Exception:  # noqa: BLE001
+        return False
 
 
 # ─── identidad ───────────────────────────────────────────────────────────────────────────
@@ -746,7 +759,7 @@ def medir(modo: str, ahora: Optional[float] = None) -> Dict[str, Any]:
     salud["contenedor"] = contenedor
     salud["desconectando"] = desconectando_ahora(ahora)
     # Falso mientras nadie sepa seguir la tarea de otro (COL1012E subir puntos al A1, G el líder, H al volver).
-    salud["relevo"] = False
+    salud["relevo"] = relevo_listo(oracle_nodo)
 
     # Resumen de la cola viva (trabajando, esperando, libres) — usando la función pura de la lógica
     viva = cola_viva()
