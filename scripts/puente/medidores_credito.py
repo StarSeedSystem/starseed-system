@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
@@ -22,6 +23,7 @@ import medidor_codex_terminal
 import medidor_http_json
 import medidor_oracle
 import medidor_cloudroom
+import dueno_servicio as DS
 
 DIR = os.path.expanduser("~/.starseed")
 ARCHIVO_SALIDA = os.path.join(DIR, "medidores-credito.json")
@@ -29,6 +31,7 @@ ARCHIVO_CONFIG = os.path.join(DIR, "medidores.json")
 ARCHIVO_STATUSLINE = os.path.join(DIR, "medidores-entrada", "claude-statusline.json")
 ARCHIVO_SALUD = os.path.join(DIR, "salud-proveedores.json")
 ARCHIVO_CERROJO = os.path.join(DIR, "cerrojos", "salud.lock")
+NODO_ACTUAL = os.environ.get("STARSEED_NODO", "mac")
 
 TOPES_S = {"claude_terminal": 60, "codex_terminal": 30, "oracle_cli": 200}  # el resto: 20
 HISTORIAL_MAX = 300
@@ -42,6 +45,18 @@ ADAPTADORES = {
     "oracle_cli": lambda cfg, ahora: medidor_oracle.leer_medidor(cfg, ahora),
     "cloudroom": lambda cfg, ahora: medidor_cloudroom.leer_medidor(cfg, ahora),
 }
+
+
+def decidir_dueno(servicio: str, nodo: str = NODO_ACTUAL, ahora: float | None = None,
+                  cfg: dict | None = None, latidos_dir=None, decidir_fn=None) -> dict:
+    """Envuelve dueno_servicio.decidir para poder inyectarlo en pruebas.
+
+    Importa perezosamente para que las pruebas inyecten `decidir_fn` sin red ni carpetas reales.
+    """
+    if decidir_fn is None:
+        decidir_fn = DS.decidir
+    cfg = DS.leer_config() if cfg is None else cfg
+    return decidir_fn(servicio, nodo, ahora or time.time(), cfg, latidos_dir)
 
 
 def _iso(ahora: datetime) -> str:
@@ -82,6 +97,18 @@ def cargar_config(ruta: str = ARCHIVO_CONFIG) -> list[dict]:
     if "cloudroom" not in ids_activos and "cloudroom" not in apagados and medidor_cloudroom.disponible():
         entradas.append({"id": "cloudroom", "tipo": "cloudroom", "cada_min": medidor_cloudroom.CADA_MIN})
     return [e for e in entradas if e.get("activo", True) is not False]
+
+
+def _solo_en_la_mac(med: dict) -> dict:
+    """Un medidor que solo puede leerse en la Mac (línea de estado, app abierta de terminal) se
+    omite fuera de ella sin error (MIG1214C): queda como ok False y «solo en la Mac»."""
+    fuera = dict(med)
+    fuera["ok"] = False
+    fuera["obsoleto"] = False
+    fuera["error"] = "solo en la Mac"
+    fuera["extras"] = dict(fuera.get("extras") or {})
+    fuera["extras"]["solo_en_la_mac"] = True
+    return fuera
 
 
 def _completar(med: dict, cfg: dict, previo: dict | None, ahora: datetime) -> dict:
@@ -135,13 +162,19 @@ def _punto_historial(med: dict) -> dict | None:
     return {"t": med["leido"], "v": v}
 
 
-def recoger(config: list[dict], previo: dict, ahora: datetime, adaptadores=ADAPTADORES) -> dict:
+def recoger(config: list[dict], previo: dict, ahora: datetime, adaptadores=ADAPTADORES,
+            nodo: str = NODO_ACTUAL) -> dict:
     """Corre los adaptadores (aislados, con tope), fusiona con previo, añade historial."""
     prev_med = (previo or {}).get("medidores", {}) or {}
     historial = {k: list(v) for k, v in ((previo or {}).get("historial", {}) or {}).items()}
 
     def llamar(cfg: dict) -> dict:
-        adaptador = adaptadores.get(cfg.get("tipo"))
+        tipo = cfg.get("tipo")
+        # (MIG1214C) Los adaptadores basados en terminal local de Claude/Codex solo corren en la Mac;
+        # en otros nodos se omiten sin error («solo en la Mac»).
+        if tipo in ("claude_terminal", "codex_terminal") and nodo != "mac":
+            return _solo_en_la_mac({"id": cfg.get("id"), "tipo": tipo, "nombre": cfg.get("nombre")})
+        adaptador = adaptadores.get(tipo)
         prev_uno = prev_med.get(cfg["id"])
         if adaptador is None or not _toque_lectura(prev_uno, cfg, ahora):
             return dict(prev_uno) if isinstance(prev_uno, dict) else {
@@ -157,6 +190,7 @@ def recoger(config: list[dict], previo: dict, ahora: datetime, adaptadores=ADAPT
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
         return resultado
+
 
     with ThreadPoolExecutor(max_workers=max(1, len(config))) as pool:
         resultados = list(pool.map(llamar, config))
@@ -387,6 +421,21 @@ def main(argv=None) -> int:
     if not args or args[0] not in ("recoger", "ver"):
         print("uso: medidores_credito.py recoger [--solo claude,codex] | ver", file=sys.stderr)
         return 2
+    if args[0] == "recoger":
+        if os.environ.get("STARSEED_MEDIADORES_SALTAR_DUeno") != "1" and os.environ.get("STARSEED_MEDIADORES_SALTAR_DUENO") != "1":
+            try:
+                decision = decidir_dueno("medidores-credito", NODO_ACTUAL)
+            except Exception as e:  # noqa: BLE001 — sin veredicto, la Mac conserva su papel
+                print(f"dueño de servicio no consultable ({type(e).__name__}: {e}); "
+                      "sigo como respaldo de la Mac", file=sys.stderr)
+                decision = {"corro": True, "motivo": "sin veredicto, la Mac corre"}
+            if not decision.get("corro"):
+                print(f"corre en otro nodo: {decision.get('motivo', '')}")
+                return 0
+            try:
+                DS.latido("medidores-credito", NODO_ACTUAL, DS.LATIDOS_DEF)
+            except Exception as e:  # noqa: BLE001 — el latido no tumba la pasada
+                print(f"latido no escrito ({type(e).__name__}: {e})", file=sys.stderr)
     if args[0] == "ver":
         try:
             with open(os.path.expanduser(ARCHIVO_SALIDA), encoding="utf-8") as f:
@@ -408,7 +457,7 @@ def main(argv=None) -> int:
             previo = json.load(f)
     except (OSError, ValueError):
         previo = {}
-    doc = recoger(config, previo, ahora)
+    doc = recoger(config, previo, ahora, nodo=NODO_ACTUAL)
     if solo is not None:
         doc = fusionar_solo(previo, doc, solo)
     if "claude" in doc["medidores"]:
