@@ -9136,3 +9136,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SEL1214C` — otra cosa: intento 1
 - `COL1214B` — otra cosa: reasignada a la nube 20261215
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-15 12:39 · mg-oracle-1215-0509
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `JEV1214A` — no escribió nada
