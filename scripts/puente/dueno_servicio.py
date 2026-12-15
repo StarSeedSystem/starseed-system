@@ -185,25 +185,38 @@ def decidir(
     ts_dueno = latidos_servicio.get(dueno)
     dueno_vivo = ts_dueno is not None and (ahora - ts_dueno) < (silencio_min * 60)
 
+    def _vivo(nodo: str) -> bool:
+        ts = latidos_servicio.get(nodo)
+        return ts is not None and (ahora - ts) < (silencio_min * 60)
+
+    # (SUP1215B) El nodo que llama está vivo: lo dice que esté decidiendo. Su latido solo se escribe cuando
+    # corre (director-nube escribe el suyo DESPUÉS de decidir que corre), así que exigirse un latido fresco
+    # a sí mismo no se cumple nunca al arrancar. Medido el 15-12: desde las 21:24 del 14-12 la Mac (respaldo
+    # del director de la nube, con el dueño «maggabox» sin latido) repetía «dueño maggabox callado, ningún
+    # respaldo vivo (incluyéndome)» cada 240 s; nadie lanzó GitHub Actions ni devolvió las 50 tareas
+    # «reasignada · nube» de runs ya terminados, y el enjambre se quedó sin trabajo. Lo de los DEMÁS nodos
+    # sigue saliendo de sus latidos, y nunca corren dos a la vez con un latido fresco del otro.
     if nodo_actual == dueno:
         if dueno_vivo:
             return {"corro": True, "motivo": f"soy el dueño ({dueno}) y estoy vivo"}
-        # Dueño callado: no corro, cedo al respaldo
-        return {"corro": False, "motivo": f"soy el dueño ({dueno}) pero callé (> {silencio_min} min)"}
+        # Dueño callado: si un respaldo lo lleva (latido fresco), no se lo quito; si nadie lo lleva, vuelvo.
+        llevan = [r for r in respaldo if r != nodo_actual and _vivo(r)]
+        if llevan:
+            return {"corro": False,
+                    "motivo": f"soy el dueño ({dueno}) pero callé (> {silencio_min} min) y lo lleva el respaldo {llevan[0]}"}
+        return {"corro": True,
+                "motivo": f"soy el dueño ({dueno}): callé (> {silencio_min} min) y ningún respaldo lo lleva, vuelvo"}
 
     # Nodo actual es un respaldo
     if nodo_actual in respaldo:
         if dueno_vivo:
             return {"corro": False, "motivo": f"dueño {dueno} vivo, espero"}
-        # Dueño callado: corro si soy el primer respaldo vivo
+        # Dueño callado: corro si soy el primer respaldo vivo (yo lo estoy: SUP1215B)
         for r in respaldo:
-            ts_r = latidos_servicio.get(r)
-            r_vivo = ts_r is not None and (ahora - ts_r) < (silencio_min * 60)
-            if r == nodo_actual and r_vivo:
+            if r == nodo_actual:
                 return {"corro": True, "motivo": f"dueño {dueno} callado, soy primer respaldo vivo ({nodo_actual})"}
-            if r_vivo:
+            if _vivo(r):
                 return {"corro": False, "motivo": f"dueño {dueno} callado, pero respaldo {r} vivo antes que yo"}
-        return {"corro": False, "motivo": f"dueño {dueno} callado, ningún respaldo vivo (incluyéndome)"}
 
     # Nodo actual no es ni dueño ni respaldo → solo mac si es mac
     if nodo_actual == "mac":
