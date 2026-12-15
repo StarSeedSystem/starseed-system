@@ -27,9 +27,10 @@ const ETIQUETAS: Record<TipoEnlace, string> = {
   par: "Vínculo entre cuentas (WebRTC)",
   rele: "Relé cifrado del servidor",
   lora: "Radio LoRa (Meshtastic)",
+  cable: "Conexión física de alta velocidad (USB/Ethernet/Thunderbolt)",
 };
 
-export const TIPOS_BASE: TipoEnlace[] = ["local", "nativo", "ble", "cuenta", "par", "rele", "lora"];
+export const TIPOS_BASE: TipoEnlace[] = ["local", "nativo", "ble", "cuenta", "par", "rele", "lora", "cable"];
 
 let memo: { t: number; p: Promise<EnlaceDisponible[]> } | null = null;
 

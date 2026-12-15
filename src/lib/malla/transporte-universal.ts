@@ -55,6 +55,7 @@ import {
   type Eleccion,
   type TipoEnlace,
 } from "@/lib/malla/eleccion-enlace";
+import { enlacesPorCable } from "@/lib/malla/cable-enlace";
 import { crearCanalMultitrayecto, type CanalMultitrayecto } from "@/lib/malla/canal-multitrayecto";
 import { crearRetornoRele, leerReleEnvuelto, type RemitenteRele } from "@/lib/malla/rele-bidireccional"; // PTA1108C
 import { enrutarMensajePar } from "@/lib/network/archivos-entre-cuentas";

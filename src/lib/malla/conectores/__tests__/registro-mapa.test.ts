@@ -29,7 +29,7 @@ describe("fichas y adaptadores", () => {
     const quitar = instalarConectoresBase({ fuente: async () => todos });
     expect(conectoresRegistrados().map((c) => c.id).sort()).toEqual([...TIPOS_BASE].sort());
     const vias = await descubrirVias();
-    expect(vias).toHaveLength(7);
+    expect(vias).toHaveLength(8);
     expect(vias.every((v) => v.conectorId === v.enlace.tipo)).toBe(true);
     quitar();
     expect(conectoresRegistrados()).toHaveLength(0);

@@ -35,7 +35,7 @@ import type { ClaseRuta } from "@/lib/network/estadisticas-enlace";
 import { evaluarEnlaces } from "./conectores/planificador-vias";
 
 // (BLE1108A) `ble`: Bluetooth directo entre dos apps nativas (`ble:<id>`, bluetooth-directo-motor.ts).
-export type TipoEnlace = "local" | "nativo" | "ble" | "cuenta" | "par" | "rele" | "lora";
+export type TipoEnlace = "local" | "nativo" | "ble" | "cuenta" | "par" | "rele" | "lora" | "cable";
 export type ClaseEnvio = "mensaje" | "archivo" | "flujo";
 
 /** Protocolo con el que habla el enlace. Ausente = «starseed», el de siempre. */
@@ -132,6 +132,8 @@ export function rangoEnlace(e: EnlaceDisponible): number {
       return 4;
     case "lora":
       return 5;
+    case "cable":
+      return 0;
     default:
       return 9;
   }
@@ -144,6 +146,7 @@ export function motivoRango(e: EnlaceDisponible): string {
       if (e.tipo === "nativo" && /^nativo:(awdl:|fe[89ab][0-9a-f]:)/i.test(e.id)) return "Wi‑Fi P2P sin router ni hotspot (AWDL o Wi‑Fi Aware): antes que Bluetooth para lo pesado"; // WFA1109A
       if (e.tipo === "nativo") return "red local de la app nativa (neurona vinculada, sin internet)";
       if (e.tipo === "ble") return "Bluetooth directo entre las dos apps nativas (sin router ni internet)";
+      if (e.tipo === "cable") return "conexión física de alta velocidad (USB/Ethernet/Thunderbolt)";
       if (e.id.startsWith("local:nativo-")) return "enlace directo por la red local (lo abrieron solas las dos apps nativas)";
       return "enlace directo sin internet (emparejado en persona)";
     case 1:
