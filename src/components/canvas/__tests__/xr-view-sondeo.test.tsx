@@ -12,9 +12,10 @@ function setupMatchMedia(matches = false) {
 
 setupMatchMedia(false);
 
+import type { CanvasBlock } from "@/lib/canvas/canvas";
 import XRView from "../xr-view";
 
-const mockBlocks = [
+const mockBlocks: CanvasBlock[] = [
   { id: "block-1", kind: "text", x: 0, y: 0, w: 4, h: 2, title: "Bloque 1", data: { text: "Hola" } },
 ];
 
