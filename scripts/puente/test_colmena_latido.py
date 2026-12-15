@@ -303,6 +303,24 @@ class TestMedidas(unittest.TestCase):
             os.environ.pop("TERMUX_VERSION", None)
             self.assertEqual(M.so_de_este_aparato(), "windows")
 
+    def test_relevo_listo_y_enviar_puntos(self):
+        class ModuloFalsoSin:
+            pass
+
+        class ModuloFalsoCon:
+            def enviar_puntos(self, tids=None, raiz=None, sh=None):
+                return {"enviados": ["T1"], "fallidos": [], "omitidos": 0}
+
+        self.assertFalse(M.relevo_listo(None))
+        self.assertFalse(M.relevo_listo(ModuloFalsoSin()))
+        self.assertTrue(M.relevo_listo(ModuloFalsoCon()))
+
+        import oracle_nodo
+        res = oracle_nodo.enviar_puntos(tids=["T1"], raiz=self.tmp, sh=lambda args: (0, ""))
+        self.assertIn("enviados", res)
+        self.assertIn("fallidos", res)
+        self.assertIn("omitidos", res)
+
 
 if __name__ == '__main__':
     unittest.main()

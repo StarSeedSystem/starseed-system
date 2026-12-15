@@ -1012,22 +1012,31 @@ def huella_de_carpeta(carpeta):
     return h.hexdigest()[:16]
 
 
-def decidir_reinstalar(local, remota, fase, ultima, ahora, cada_s=REINSTALAR_CADA_S, ocupado=""):
-    """PURA (1103 · V). (reinstalar, motivo): el A1 corre otra versión que esta neurona y está libre para recibirla.
-    (1103 · W) `ocupado`: un proceso pesado en marcha en el A1 (build, vitest, tsc, npm ci): se espera."""
-    if not local:
-        return False, "no pude armar el paquete de esta neurona"
-    if remota == local:
-        return False, "el A1 ya corre esta versión (%s)" % local
-    if str(fase or "") == "cola":
-        return False, "el A1 está con una cola: espero a que la termine"
-    if str(ocupado or "").strip():
-        return False, "el A1 está compilando o comprobando (%s): espero" % str(ocupado).strip()[:80]
-    if ultima and ahora - float(ultima) < cada_s:
-        return False, "ya lo reinstalé hace %.0f min (como mucho cada %.0f h)" % ((ahora - float(ultima)) / 60, cada_s / 3600)
-    if not remota:
-        return True, "el A1 no dice qué versión corre (instalación anterior a la huella): le pongo la de esta neurona (%s)" % local
-    return True, "el A1 corre %s y esta neurona %s: lo pongo al día" % (remota, local)
+def enviar_puntos(tids: Optional[List[str]] = None, raiz: Optional[str] = None, sh: Optional[Callable[[List[str]], tuple[int, str]]] = None) -> dict:
+    """Carga puntos de control y los envía usando puntos_envio."""
+    try:
+        from scripts.enjambre import puntos_envio
+        from scripts.enjambre import puntos_control
+    except ImportError:
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": "modulos no encontrados"}], "omitidos": 0}
+
+    root = raiz or RAIZ
+    try:
+        puntos = puntos_control.cargar(os.path.join(root, "starseed_memory_root", "olas", "puntos-control.json"))
+    except Exception:
+        puntos = {}
+
+    def _ejecutor(args: List[str]) -> tuple[int, str]:
+        if sh:
+            return sh(args)
+        import subprocess
+        try:
+            r = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=60)
+            return r.returncode, r.stdout + r.stderr
+        except Exception as e:
+            return 1, str(e)
+
+    return puntos_envio.enviar(puntos, _ejecutor, remoto="origin", tids=tids)
 
 
 #: (1104 · AC) Por debajo de esto el ciclo poda la caché de `next build` del A1 (se rehace en la próxima build).

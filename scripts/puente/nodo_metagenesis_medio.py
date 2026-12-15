@@ -670,7 +670,17 @@ def estado_a1() -> Dict[str, Any]:
             "guardian": L.tachar(json.dumps(d.get("guardian"), ensure_ascii=False))[:160] if d.get("guardian") else ""}
 
 
-def medir(modo: str, ahora: Optional[float] = None) -> Dict[str, Any]:
+def relevo_listo(modulo: Any) -> bool:
+    """True solo si modulo tiene enviar_puntos invocable y puntos_envio se importa; cualquier excepción -> False."""
+    try:
+        from scripts.enjambre import puntos_envio  # noqa: F401
+        if modulo is None or not hasattr(modulo, "enviar_puntos"):
+            return False
+        return callable(getattr(modulo, "enviar_puntos"))
+    except Exception:
+        return False
+
+
     """Foto del medio para el latido (sin claves, sin IPs, sin nombre de máquina)."""
     ahora = ahora or time.time()
     raiz = raiz_repo()
@@ -746,7 +756,7 @@ def medir(modo: str, ahora: Optional[float] = None) -> Dict[str, Any]:
     salud["contenedor"] = contenedor
     salud["desconectando"] = desconectando_ahora(ahora)
     # Falso mientras nadie sepa seguir la tarea de otro (COL1012E subir puntos al A1, G el líder, H al volver).
-    salud["relevo"] = False
+    salud["relevo"] = relevo_listo(oracle_nodo) if 'oracle_nodo' in dir() else False
 
     # Resumen de la cola viva (trabajando, esperando, libres) — usando la función pura de la lógica
     viva = cola_viva()
