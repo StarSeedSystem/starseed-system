@@ -89,6 +89,8 @@ export const APP_CATALOG: StarseedApp[] = [
         // porque la versión oficial se abre dentro del OS con permiso de cámara y WebXR.
         status: "native",
         vrCapable: false,
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 512, gpu: true, motores: [] },
         open: {
             primary: "route",
             allowed: ["route", "window", "tab"],
@@ -108,6 +110,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#34D399",
         category: "starseed",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 256, gpu: false },
         open: {
             primary: "route",
             allowed: ["route", "window", "tab"],
@@ -162,6 +166,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#FB7185",
         category: "starseed",
         status: "native",
+        ejecucion: ["local", "transmitida", "por-bandas"],
+        requisitos: { ramMb: 512, gpu: true },
         open: {
             primary: "route",
             allowed: ["route", "window", "tab"],
@@ -218,19 +224,9 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#22D3EE",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 64, gpu: false },
         open: { primary: "route", allowed: ["route"], route: "/poligenesis" },
-    },
-    {
-        // Ola 234: Mundo de los avatares — escena 3D viva de los habitantes.
-        id: "mundo-avatares",
-        name: "Mundo de los avatares",
-        short: "Mundo avatar",
-        description: "Escena 3D viva de la red: cada avatar con su propio gesto, moviéndose según su personalidad.",
-        icon: Smile,
-        accent: "#A855F7",
-        category: "sistema",
-        status: "native",
-        open: { primary: "route", allowed: ["route"], route: "/mundo-avatares" },
     },
     {
         // Ola 237: Laboratorio de Astraura — genoma de nueve capas fásicas.
@@ -242,6 +238,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A78BFA",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 1024, gpu: true, motores: [] },
         open: { primary: "route", allowed: ["route"], route: "/laboratorio" },
     },
      {
@@ -318,17 +316,6 @@ export const APP_CATALOG: StarseedApp[] = [
         open: { primary: "route", allowed: ["route", "tab"], route: "/documentos" },
     },
     {
-        id: "tabla",
-        name: "Tablas de datos",
-        short: "Tablas",
-        description: "Hojas de datos con tipos, fórmulas y CSV, editables celda a celda entre varias personas.",
-        icon: Table2,
-        accent: "#10B981",
-        category: "sistema",
-        status: "native",
-        open: { primary: "route", allowed: ["route", "tab"], route: "/tabla" },
-    },
-    {
         id: "dashboard-compartido",
         name: "Paneles compartidos",
         short: "Paneles",
@@ -348,6 +335,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#39FF14",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 256, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/juego" },
     },
     {
@@ -359,6 +348,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#EC4899",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 128, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/programa" },
     },
     {
@@ -370,6 +361,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#F97316",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 512, gpu: true, motores: ["threejs"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/escena" },
     },
     {
@@ -381,6 +374,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#DC143C",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 1024, gpu: true, motores: ["threejs"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/sala-xr" },
     },
     {
@@ -440,6 +435,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#00F0FF",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 2048, gpu: true, motores: [] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/agent?tab=astraura-158" },
     },
     {
@@ -453,6 +450,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A855F7",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 256, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/imaginacion" },
     },
     {
@@ -465,6 +464,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#22D3EE",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 128, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/agent?tab=enjambre" },
     },
 
@@ -542,6 +543,19 @@ export const APP_CATALOG: StarseedApp[] = [
         open: { primary: "route", allowed: ["route"], route: "/genesis#bots" },
     },
     {
+        id: "mundo-avatares",
+        name: "Mundo de los avatares",
+        short: "Mundo avatar",
+        description: "Escena 3D viva de la red: cada avatar con su propio gesto, moviéndose según su personalidad.",
+        icon: Smile,
+        accent: "#A855F7",
+        category: "sistema",
+        status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 768, gpu: true, motores: ["threejs"] },
+        open: { primary: "route", allowed: ["route"], route: "/mundo-avatares" },
+    },
+    {
         id: "immersive",
         name: "Espacio Inmersivo",
         short: "Inmersivo",
@@ -551,6 +565,8 @@ export const APP_CATALOG: StarseedApp[] = [
         category: "starseed",
         status: "native",
         vrCapable: true,
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 512, gpu: true },
         open: { primary: "route", allowed: ["route", "tab"], route: "/immersive" },
     },
 ];
