@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import type * as THREE from 'three';
 import { hermes } from '@/hermes-integration';
+import { crearRitmoCuadros } from '@/lib/perf/ritmo-cuadros';
 import { HarmonicForceEngine } from '@/hermes-integration/05-force-graph-engine';
 import { LayerSelector } from './layer-selector';
 import { NodeDetailPanel } from './node-detail-panel';
@@ -97,6 +98,7 @@ export function HarmonicGraph3D() {
     let scene: any = null;
     let camera: any = null;
     let animId = 0;
+    const ritmo = crearRitmoCuadros();
     let mounted = true;
 
     async function init() {
@@ -309,9 +311,10 @@ export function HarmonicGraph3D() {
 
     let autoRotateAngle = 0;
 
-    function loop() {
+    function loop(t?: number) {
       if (!mounted) return;
-      animId = requestAnimationFrame(loop);
+
+      const pasos = ritmo.pasos();
 
       if (!engineRef.current || !scene || !camera || !renderer) return;
 
@@ -341,8 +344,8 @@ export function HarmonicGraph3D() {
 
         // Rotation for polyhedra
         if (isPolyhedron) {
-          mesh.rotation.x += 0.003;
-          mesh.rotation.y += 0.005;
+          mesh.rotation.x += 0.003 * pasos;
+          mesh.rotation.y += 0.005 * pasos;
         }
 
         // Selection highlighting
@@ -377,7 +380,7 @@ export function HarmonicGraph3D() {
       }
 
       // Auto-rotate camera
-      autoRotateAngle += 0.001;
+      autoRotateAngle += 0.001 * pasos;
       const radius = 500;
       camera.position.x = Math.sin(autoRotateAngle) * radius;
       camera.position.z = Math.cos(autoRotateAngle) * radius;
@@ -442,6 +445,8 @@ export function HarmonicGraph3D() {
 
     init();
 
+    ritmo.pedir(loop);
+
     // Build graph when data is ready
     const checkInterval = setInterval(() => {
       if (engineRef.current && scene) {
@@ -452,7 +457,7 @@ export function HarmonicGraph3D() {
 
     return () => {
       mounted = false;
-      cancelAnimationFrame(animId);
+      ritmo.cancelar();
       clearInterval(checkInterval);
       canvas.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('resize', onResize);
