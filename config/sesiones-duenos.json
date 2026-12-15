@@ -1,0 +1,10 @@
+{
+  "notebooklm": {
+    "activo": true,
+    "ssh_host": "starseed-a1",
+    "usuario": "starseed",
+    "orden": "~/.starseed/venvs/notebooklm/bin/notebooklm auth check --test",
+    "timeout_s": 60,
+    "ventana_horas": 24
+  }
+}

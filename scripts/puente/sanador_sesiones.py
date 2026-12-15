@@ -25,9 +25,12 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
+
+_RUN_REAL = subprocess.run  # DIR1214: para saber si una prueba simuló subprocess.run
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
@@ -38,6 +41,8 @@ SALUD_DEF = RAIZ_DEF / "starseed_memory_root" / "salud"
 LOG_DEF = SALUD_DEF / "sesiones.jsonl"
 ESTADO_DEF = SALUD_DEF / "estado.json"
 APROBACIONES_DEF = RAIZ_DEF / "starseed_memory_root" / "salud" / "aprobaciones.json"
+# Dueño de cada sesión (p. ej. NotebookLM vive en el A1): se comprueba allí por SSH antes que en esta máquina.
+DUENOS_DEF = RAIZ_DEF / "config" / "sesiones-duenos.json"
 
 # Tipos
 ComprobacionFn = Callable[[], dict[str, Any]]
@@ -49,6 +54,56 @@ IniciarFn = Callable[[str, str], dict[str, Any]]  # (sesion, motivo) -> {"ok": b
 
 # SES1126A: lo único que hace Maggasukha es iniciar sesión; el aviso por sesión, 1 cada 6 h.
 AVISO_INICIO_HORAS = 6
+
+# ─────────────────────────────── Dueño de la sesión (SSH) ───────────────────────────────
+
+def _cargar_config_dueno(sesion: str, ruta: Path | None = None) -> dict[str, Any] | None:
+    """Config del dueño de la sesión, o None si no hay o está desactivada.
+
+    Se desactiva con «activo»: false en config/sesiones-duenos.json o con STARSEED_SANADOR_DUENO=0.
+    """
+    if os.environ.get("STARSEED_SANADOR_DUENO") == "0":
+        return None
+    cfg = _leer_json(ruta or DUENOS_DEF, {})
+    cfg = cfg.get(sesion) if isinstance(cfg, dict) else None
+    if not isinstance(cfg, dict) or not cfg.get("activo") or not cfg.get("ssh_host") or not cfg.get("orden"):
+        return None
+    return cfg
+
+
+def _comprobar_en_dueno(sesion: str) -> dict[str, Any] | None:
+    """Comprueba la sesión en su dueño por SSH (con tope de tiempo). None = sin dueño configurado.
+
+    Devuelve {"ok": True, "detalle": "viva (en el A1)", "en_dueno": True} si responde viva;
+    si no, {"ok": False, "en_dueno": True, "no_responde": bool, "motivo": ...}.
+    """
+    cfg = _cargar_config_dueno(sesion)
+    if cfg is None:
+        return None
+    # DIR1214 · En las pruebas (STARSEED_PRUEBAS=1, lo fija conftest) nunca se sale por SSH de verdad: solo se
+    # consulta al dueño si la prueba simula subprocess.run.
+    if os.environ.get("STARSEED_PRUEBAS") == "1" and subprocess.run is _RUN_REAL:
+        return None
+    timeout = int(cfg.get("timeout_s") or 60)
+    orden = cfg["orden"]
+    if cfg.get("usuario"):
+        orden = f"sudo -n -u {shlex.quote(str(cfg['usuario']))} bash -lc {shlex.quote(orden)}"
+    argv = ["ssh", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={min(timeout, 20)}", str(cfg["ssh_host"]), orden]
+    try:
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "en_dueno": True, "no_responde": True, "motivo": f"el A1 no respondió en {timeout} s"}
+    except OSError as e:
+        return {"ok": False, "en_dueno": True, "no_responde": True, "motivo": f"sin SSH: {e}"}
+    salida = _sanear(((r.stdout or "") + (r.stderr or "")).strip())
+    bajo = salida.lower()
+    # «Authentication expired or invalid» también contiene «valid»: solo vale la frase completa de éxito.
+    if r.returncode == 0 and "authentication is valid" in bajo and "invalid" not in bajo:
+        return {"ok": True, "detalle": "viva (en el A1)", "en_dueno": True}
+    if r.returncode == 255:  # ssh no pudo conectar
+        return {"ok": False, "en_dueno": True, "no_responde": True, "motivo": f"el A1 no responde: {salida[:160]}"}
+    return {"ok": False, "en_dueno": True, "motivo": f"caída en el A1: {salida[:160]}"}
+
 
 # ─────────────────────────────── Resolución de binarios ───────────────────────────────
 
@@ -347,6 +402,9 @@ def _receta_notebooklm_pedir_mac() -> dict[str, Any]:
         return {"ok": False, "motivo": f"error pidiendo a Mac: {e}"}
 
 
+_receta_notebooklm_pedir_mac.abre_ventana = True  # se limita como el inicio de sesión (ventana_horas)
+
+
 def _receta_google_oauth_refresh() -> dict[str, Any]:
     """Refresca token de acceso de Google OAuth."""
     try:
@@ -435,7 +493,19 @@ def _receta_telegram_reintentar() -> dict[str, Any]:
 # ─────────────────────────────── Comprobaciones ───────────────────────────────
 
 def _comprobar_notebooklm() -> dict[str, Any]:
-    """auth check + list --json con cerrojo."""
+    """Primero en su dueño (el A1, por SSH); solo si no está viva allí, auth check + list --json local con cerrojo."""
+    dueno = _comprobar_en_dueno("notebooklm")
+    if dueno is not None and dueno.get("ok"):
+        return dueno
+    resultado = _comprobar_notebooklm_local()
+    if dueno is not None and not resultado.get("ok"):
+        resultado["motivo"] = f"{resultado.get('motivo', '')} (A1: {dueno.get('motivo', '')})".strip()
+        resultado["dueno_no_responde"] = bool(dueno.get("no_responde"))
+    return resultado
+
+
+def _comprobar_notebooklm_local() -> dict[str, Any]:
+    """auth check + list --json con cerrojo, en esta máquina."""
     binario = _resolver_binario("notebooklm")
     if binario is None:
         return {"ok": False, "motivo": "notebooklm no instalado", "no_instalado": True}
@@ -531,6 +601,7 @@ def _comprobar_telegram() -> dict[str, Any]:
 REGISTRO: dict[str, dict[str, Any]] = {
     "notebooklm": {
         "comprobacion": _comprobar_notebooklm,
+        "dueno": "notebooklm",
         "recetas": [
             _receta_notebooklm_refresh,
             _receta_notebooklm_master_token,
@@ -583,6 +654,7 @@ class SanadorSesiones:
         self.iniciar_fn = iniciar_fn
         self._ultimo_inicio: dict[str, str] = {}  # sesion -> ISO del último guion lanzado
         self._sesiones: dict[str, dict[str, Any]] = {}
+        self._duenos: dict[str, str] = {}  # sesion -> clave de config/sesiones-duenos.json
         self.log_file = log_file or LOG_DEF
         self.estado_file = estado_file or ESTADO_DEF
         self.ahora_fn = ahora_fn or _ahora_defecto
@@ -600,8 +672,10 @@ class SanadorSesiones:
         if isinstance(estado.get("ultimo_inicio"), dict):
             self._ultimo_inicio = estado["ultimo_inicio"]
 
-    def registrar(self, nombre: str, comprobacion: ComprobacionFn, recetas: list[RecetaFn]):
-        """Registra una sesión con su comprobación y recetas."""
+    def registrar(self, nombre: str, comprobacion: ComprobacionFn, recetas: list[RecetaFn], dueno: str | None = None):
+        """Registra una sesión con su comprobación y recetas. «dueno»: sesión cuyo dueño real es otro nodo."""
+        if dueno:
+            self._duenos[nombre] = dueno
         self._sesiones[nombre] = {
             "comprobacion": comprobacion,
             "recetas": recetas,
@@ -609,6 +683,20 @@ class SanadorSesiones:
 
     def listar(self) -> list[str]:
         return list(self._sesiones.keys())
+
+    def _horas_ventana(self, sesion: str) -> int:
+        """Horas mínimas entre dos ventanas de inicio: las del dueño si lo hay (24 h), si no AVISO_INICIO_HORAS."""
+        cfg = _cargar_config_dueno(self._duenos[sesion]) if sesion in self._duenos else None
+        return int(cfg.get("ventana_horas") or AVISO_INICIO_HORAS) if cfg else AVISO_INICIO_HORAS
+
+    def _ventana_reciente(self, sesion: str) -> bool:
+        previo = self._ultimo_inicio.get(sesion)
+        if not previo:
+            return False
+        try:
+            return self.ahora_fn() - datetime.fromisoformat(previo) < timedelta(hours=self._horas_ventana(sesion))
+        except ValueError:
+            return False
 
     def comprobar(self, nombre: str) -> dict[str, Any]:
         """Ejecuta la comprobación de una sesión.
@@ -649,10 +737,20 @@ class SanadorSesiones:
         if not recetas:
             return {"ok": False, "motivo": f"sesión {nombre} sin recetas de reparación"}
 
+        # Si el dueño (A1) la da por viva no hay nada que reparar en esta máquina ni ventanas que abrir.
+        if nombre in self._duenos:
+            dueno = _comprobar_en_dueno(self._duenos[nombre])
+            if dueno is not None and dueno.get("ok"):
+                return {"ok": True, "detalle": dueno.get("detalle", "viva (en el A1)")}
+
         recetas_nombres = [f"receta{i+1}" for i in range(len(recetas))]
         todas_red = True
 
         for i, receta in enumerate(recetas):
+            if getattr(receta, "abre_ventana", False) and self._ventana_reciente(nombre):
+                self._log_intento(nombre, f"receta{i+1}", {"ok": False, "motivo": "ventana ya pedida hace poco"}, 0.0)
+                todas_red = False
+                continue
             t0 = time.time()
             try:
                 resultado = receta()
@@ -723,17 +821,13 @@ class SanadorSesiones:
             except Exception:
                 return None
         ahora = self.ahora_fn()
-        previo = self._ultimo_inicio.get(sesion)
-        if previo:
-            try:
-                if ahora - datetime.fromisoformat(previo) < timedelta(hours=AVISO_INICIO_HORAS):
-                    return {
-                        "ok": False,
-                        "motivo": f"inicio de sesión de {sesion} ya avisado hace menos de {AVISO_INICIO_HORAS} h",
-                        "escalado": "inicio_ya_avisado",
-                    }
-            except ValueError:
-                pass
+        if self._ventana_reciente(sesion):
+            horas = self._horas_ventana(sesion)
+            return {
+                "ok": False,
+                "motivo": f"inicio de sesión de {sesion} ya avisado hace menos de {horas} h",
+                "escalado": "inicio_ya_avisado",
+            }
         try:
             resp = fn(sesion, motivo)
         except Exception:
@@ -916,7 +1010,7 @@ class SanadorSesiones:
 def _crear_sanador_defecto() -> SanadorSesiones:
     s = SanadorSesiones()
     for nombre, config in REGISTRO.items():
-        s.registrar(nombre, config["comprobacion"], config["recetas"])
+        s.registrar(nombre, config["comprobacion"], config["recetas"], config.get("dueno"))
     try:  # SES1113F: el resto del registro vive en su módulo, con E/S inyectable.
         sys.path.insert(0, str(Path(__file__).parent))
         import sanador_recetas

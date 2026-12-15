@@ -35,7 +35,7 @@ def _contar_hilos_reutilizables(hilos):
     """PURA: cuenta hilos 'idle', 'completed', 'error' que se pueden reutilizar."""
     if not isinstance(hilos, dict):
         return 0, 0
-    threads = hilos.get("threads") or []
+    threads = hilos.get("threads") or hilos.get("data") or []
     reutilizables = 0
     ocupados = 0
     for h in threads:
@@ -389,7 +389,7 @@ def reposo(ahora=None, uso=None):
     return m
 
 
-def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
+def decidir_uso(aplicar, elegibles, ahora, cr, uso=None, abiertos_extra=0):
     """¿Hay AHORA algo que darle o que seguirle? → {"abrir": bool, "motivo": str}. Nunca falla.
 
     Se abre solo si hay hilos abiertos que seguir, o si hay tareas que darle Y caben (sin pausa del
@@ -399,7 +399,7 @@ def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
     o máquinas propias conectadas, hay dónde darle trabajo: se abre igual."""
     try:
         registro = cr.leer_registro()
-        if cr.abiertos(registro):
+        if cr.abiertos(registro) or int(abiertos_extra or 0) > 0:  # (CLR1214A) también los hilos de sueños
             return {"abrir": bool(aplicar), "motivo": "hay hilos abiertos que seguir"}
         if not aplicar:
             return {"abrir": False, "motivo": "solo comprobando"}
@@ -438,7 +438,7 @@ def _cero_por_las_tareas(motivo):
     return m.startswith("no hay tareas cedibles") or ("ninguna de las" in m and "cedible(s) cabe" in m)
 
 
-def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
+def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None, abiertos_extra=0):
     """Después de usarla: si no cupo nada, no se vuelve a abrir en un rato; y si la abrió la dirección
     y no queda ningún hilo que seguir, se cierra. Devuelve lo que hizo ("cerrada", "abierta", "")."""
     try:
@@ -458,7 +458,7 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
                 uso["enfriar_motivo"] = motivo[:320]
         hecho = ""
         if uso.get("abierta_por_direccion"):
-            if cr.abiertos(cr.leer_registro()) or lanzadas:
+            if cr.abiertos(cr.leer_registro()) or lanzadas or int(abiertos_extra or 0) > 0 or os.environ.get("STARSEED_CLOUDROOM_NO_CERRAR"):
                 uso["ultima_actividad"] = ahora  # con hilos que seguir, el reloj del ocio vuelve a cero
                 hecho = "abierta"
             else:
@@ -481,7 +481,36 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
         return ""
 
 
-def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_trabajo=False, abierta=None):
+def _lectura_extra(pedir, ahora):
+    """(CLR1214A) Lo que la sonda tampoco veía: (reutilizables, máquinas propias, créditos). `thread count` solo
+    trae contadores (sin lista), así que `reutilizables` salía siempre 0, y `machine list` solo se pedía tras un 429
+    de la sonda (el 429 llega al abrir el hilo): `decidir_uso` no tenía datos para abrir con el ritmo del día a 0.
+    Solo lectura, nada de lo que devuelve sale de la Mac (solo cantidades)."""
+    import cloudroom_creditos_1208 as CC
+    from datetime import datetime, timezone
+    reutilizables, propias, creditos = None, None, None
+    try:
+        import cloudroom_lanzar as CL
+        lista, _e = pedir(["thread", "list"], timeout=60)
+        if lista is not None:
+            reutilizables = len(CL.hilos_reutilizables(lista, CL.leer_registro()))
+    except Exception:  # noqa: BLE001
+        pass
+    maquinas, _e = pedir(["machine", "list"])
+    if maquinas is not None:
+        propias = len(_nombres_maquinas_propias(maquinas))
+    usage, _e = pedir(["usage"])
+    if isinstance(usage, dict):
+        usage = usage.get("data", usage) if isinstance(usage.get("data"), dict) else usage
+        c = CC.leer_creditos(usage, {}, [], datetime.fromtimestamp(ahora, timezone.utc))
+        if c.get("ok"):
+            creditos = {"t": ahora, "usado": c["usado"], "limite": c["limite"], "restante": c["restante"],
+                        "reinicia": c["reinicia"]}
+    return reutilizables, propias, creditos
+
+
+def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_trabajo=False, abierta=None,
+            leer_extra=None):
     """Pregunta a `room-cli` cómo está el medio.
 
     (DIR1129F) Una sonda no abre nada: con la app cerrada y sin trabajo que darle devuelve `reposo()`
@@ -564,13 +593,23 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
                 guardar_uso(uso)
             break
     
+    extra = (None, None, None)
+    if leer_extra and m.get("estado") == "usable":  # (CLR1214A) opt-in: lo pide `buscar_capacidad.cloudroom`
+        extra = _lectura_extra(pedir, time.time())
     if real and m.get("estado") == "usable":
         uso = leer_uso()
         uso["ultimo_ok"] = time.time()
         # (CLR1212As) Lo que la sonda acaba de ver: `decidir_uso` lo usa para abrir aunque el ritmo dé 0.
-        uso["reutilizables"] = reutilizables
+        uso["reutilizables"] = reutilizables if extra[0] is None else extra[0]
         if maquinas is not None:
             uso["maquinas_propias"] = len(_nombres_maquinas_propias(maquinas))
+        if extra[1] is not None:
+            uso["maquinas_propias"] = extra[1]
+        if extra[2] is not None:
+            # (CLR1214A) créditos reales y línea base del día para el tope diario
+            import cloudroom_creditos_dia as CD
+            uso["creditos"] = extra[2]
+            uso = CD.marcar_dia(uso, extra[2]["usado"], extra[2]["t"])
         guardar_uso(uso)
     # (CLR1201Rs) Con la orden por defecto (la sonda de verdad, sin `run` inyectado),
     # anotar qué claves hay REALMENTE en la nube (solo nombres): sin

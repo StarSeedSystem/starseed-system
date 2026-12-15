@@ -428,7 +428,8 @@ class Maquina(unittest.TestCase):
         r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, cli="room-cli", run=self.falso([
             (lambda o: o[1:3] == ["cloud", "status"], Hecho(out=json.dumps({"authenticated": True, "harnesses": []})))]))
         self.assertIn("sin modelos en la nube", r["motivo"])
-        self.assertEqual(self.ordenes[-1][0][1:3], ["cloud", "status"])  # no se lanzó nada
+        # no se lanzó nada (CLR1214A: solo se mira `machine list` para saber si hay máquinas propias)
+        self.assertFalse([o for o, _ in self.ordenes if o[1:3] == ["thread", "spawn"]])
 
     NUBE = {"harnesses": [ESTADO_NUBE["harnesses"][0],
                           {"id": "opencode", "models": [{"model": "nvidia/kimi-k3"}, {"model": "xkiro/qwen3-coder-plus"}]}]}
@@ -523,7 +524,8 @@ class Maquina(unittest.TestCase):
                    fila("B", AHORA - 7200, final="medio", t_final=AHORA - 60)], open(C.REGISTRO, "w"))
         r = C.lanzar(["C"], medio={"estado": "usable"}, ahora=AHORA, run=self.abre(), cli="room-cli")
         self.assertTrue(r["motivo"].startswith("pausa:"))
-        self.assertEqual(self.ordenes, [])
+        # (CLR1214A) la pausa es de la nube: solo se pregunta qué máquinas propias hay (lectura), nada más
+        self.assertEqual([o[1:3] for o, _ in self.ordenes], [["machine", "list"]])
 
     def test_seguir_devuelve_por_fallo_del_medio_sin_gastar_la_tarea(self):
         json.dump({x: {"estado": "reasignada", "medio": "cloudroom"} for x in "AB"}, open(self.progreso, "w"))
@@ -873,7 +875,8 @@ class ModoLocal(unittest.TestCase):
         self.assertEqual(r["lanzadas"], ["A"])
         self.assertEqual(r.get("maquina"), "starseed-maggabox")
         self.assertEqual(r.get("medio"), C.MEDIO_LOCAL)
-        self.assertEqual(r["modelos"]["A"], "codex/gpt-6-luna")
+        # (CLR1214A) en una máquina propia va el proveedor de la máquina, no el del catálogo de la nube
+        self.assertEqual(r["modelos"]["A"], "%s/predeterminado" % C.PROVEEDOR_MAQUINA)
         # Verificar que el registro tiene medio=cloudroom-local y gasto=0
         reg = C.leer_registro()
         self.assertEqual(reg[0]["medio"], C.MEDIO_LOCAL)

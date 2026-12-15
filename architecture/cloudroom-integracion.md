@@ -201,3 +201,17 @@ Cloudroom v180 expone **30+ funciones** en 14 grupos de comandos. Este contrato 
 ---
 
 *Documento vivo: se actualiza al cerrar cada hito. Fecha: 2026-12-08. Autor: Hermes → Claude (CLR1205D).*
+## CLR1214A · Cloudroom hace trabajo de verdad y gasta sus créditos con ritmo (14-12)
+
+- **Sueños por Cloudroom** (`scripts/puente/cloudroom_suenos.py`): las tareas `tipo: analisis` no privadas se dan primero a las máquinas
+  propias (starseed-a1, starseed-maggabox: sin créditos) y después a hilos de nube YA abiertos reutilizados (`thread update` + `thread tell`;
+  el cupo de hilos nuevos da 429). El hilo trabaja en solo lectura y contesta un JSON que se valida con el analista y se escribe donde lo
+  dejaría la tubería de los sueños; la tarea pasa a «informe». Registro propio `~/.starseed/cloudroom-suenos.json`, `medio: cloudroom-suenos`.
+- **Código cedido**: en una máquina propia va su proveedor (`acp-opencode`, `STARSEED_CLOUDROOM_PROVEEDOR_MAQUINA`), sin el modelo de la
+  nube; la pausa del medio y la falta de modelos de nube ya no paran las máquinas; se reutilizan también los hilos en error propios y los
+  «Security sweep» (`STARSEED_CLOUDROOM_REUSO_TITULOS`).
+- **Tope de créditos por día** (`cloudroom_creditos_dia.py`): `min(tope, créditos que quedan ÷ días hasta el reinicio)`; tope por
+  `STARSEED_CLOUDROOM_CREDITOS_DIA` o `tope_creditos_dia` en `~/.starseed/cloudroom-uso.json` (defecto 90); coste estimado por tarea 12
+  (`STARSEED_CLOUDROOM_CREDITOS_POR_TAREA`). Con 849 créditos y 10 días salen ~85 al día.
+- **Medidor**: lee el `usage --json` real (`credits`/`credits_limit`) y añade `extras.en_curso` y `extras.ritmo_creditos`.
+- La app solo se abre con trabajo y no se cierra con sueños en marcha (`STARSEED_CLOUDROOM_NO_CERRAR` la deja siempre abierta).

@@ -665,7 +665,29 @@ def claude_nube(aplicar, ahora):
     return sumadas, texto_claude_nube(vivas, CN.tope_claude_nube(), credito, ahora, lanzado)
 
 
-def texto_cloudroom(lanzado, seguido=None, aplicado=True):
+def texto_suenos(lanzado, seguido=None, aplicado=True):
+    """PURA (CLR1214A): la parte de la línea de Cloudroom que habla de los SUEÑOS (análisis): cuántos lanza o
+    lanzaría, a dónde y cuántos informes recogió. "" si no hay nada que decir."""
+    lanzado = lanzado if isinstance(lanzado, dict) else {}
+    ids = list(lanzado.get("lanzadas") or [])
+    partes = []
+    if ids:
+        destino = lanzado.get("destino") or {}
+        donde = sorted({str(destino.get(i, "")).split(":")[0] for i in ids if destino.get(i)})
+        partes.append("%s %d (%s%s)" % ("lanzados" if aplicado else "lanzaría", len(ids), ", ".join(ids[:3]),
+                                        " · " + "/".join(donde) if donde else ""))
+    elif lanzado.get("pendientes") and lanzado.get("motivo"):
+        partes.append("%d pendiente(s): %s" % (lanzado["pendientes"], str(lanzado["motivo"])[:120]))
+    acciones = list(((seguido or {}).get("acciones") or {}).values())
+    informes = sum(1 for a in acciones if str(a).startswith("informe"))
+    if informes:
+        partes.append("%d informe(s) recogido(s)" % informes)
+    if lanzado.get("creditos"):
+        partes.append(str(lanzado["creditos"]))
+    return ("sueños: " + "; ".join(partes)) if partes else ""
+
+
+def texto_cloudroom(lanzado, seguido=None, aplicado=True, suenos=None, suenos_seguido=None):
     """PURA: la línea de Cloudroom: «Cloudroom: N lanzadas, quedan M del ciclo» o por qué no («sin
     cupo», «sin sesión», «app sin instalar»), y lo que dejaron los hilos que ya estaban abiertos.
     Sin `aplicado` (solo comprobar) dice lo que HARÍA."""
@@ -691,6 +713,9 @@ def texto_cloudroom(lanzado, seguido=None, aplicado=True):
     if partes:
         linea += " · hilos: %s" % ", ".join(partes)
     avisos = list((seguido or {}).get("errores") or [])
+    extra = texto_suenos(suenos, suenos_seguido, aplicado)
+    if extra:
+        linea += " · " + extra
     return linea + (" · aviso: %s" % avisos[0] if avisos else "")
 
 
@@ -699,8 +724,17 @@ def cloudroom(aplicar, elegibles, ahora, cr=None, sondear=None):
     lanza por prioridad las `elegibles` (las que la Mac cede a la nube) que caben en el ritmo del día;
     sin él, solo dice lo que haría. Devuelve (sumadas, línea, ids lanzadas). Nunca falla."""
     try:
+        con_suenos = cr is None and sondear is None  # (CLR1214A) solo con Cloudroom de verdad
         if cr is None:
             import cloudroom_lanzar as cr
+        CS, pend_suenos = None, []
+        if con_suenos:
+            try:
+                import cloudroom_suenos as CS
+
+                pend_suenos = CS.pendientes(CS.traer_nube._colas_por_id(), CS.traer_nube._progreso(), CS.leer_registro())
+            except Exception:  # noqa: BLE001 — los sueños nunca frenan el trabajo de código
+                CS, pend_suenos = None, []
         uso, decision = None, {"abrir": False, "motivo": "sin trabajo que darle"}
         if sondear is None:
             # (DIR1129F, 29-11) «No se debe abrir lo que no se usa»: la app solo se abre si hay hilos que
@@ -708,27 +742,45 @@ def cloudroom(aplicar, elegibles, ahora, cr=None, sondear=None):
             # cierra si la abrió la dirección y ya no hace falta.
             import medio_cloudroom as uso
 
-            decision = uso.decidir_uso(aplicar, elegibles, ahora, cr)
-            medio = uso.sondear(hay_trabajo=decision["abrir"])
+            decision = uso.decidir_uso(aplicar, list(elegibles or []) + list(pend_suenos), ahora, cr,
+                                       abiertos_extra=len(CS.abiertos()) if CS else 0)
+            medio = uso.sondear(hay_trabajo=decision["abrir"], **({"leer_extra": True} if con_suenos else {}))
         else:
             medio = sondear()
-        seguido = None
+        seguido, suenos_seguido, suenos_lanzado = None, None, None
         if aplicar:
             # También en reposo: sin hilos abiertos solo devuelve las tareas huérfanas (cuentas locales).
             try:
                 seguido = cr.seguir(aplicar=True, ahora=ahora)
             except Exception as e:  # noqa: BLE001 — seguir no frena el lanzamiento
                 seguido = {"acciones": {}, "errores": ["no pude seguir los hilos (%s)" % type(e).__name__]}
+            if CS and not (isinstance(medio, dict) and medio.get("reposo")):
+                try:
+                    suenos_seguido = CS.seguir_suenos(aplicar=True, ahora=ahora)
+                except Exception as e:  # noqa: BLE001
+                    suenos_seguido = {"acciones": {}, "errores": ["no pude seguir los sueños (%s)" % type(e).__name__]}
         if isinstance(medio, dict) and medio.get("reposo"):
             return 0, texto_cloudroom({"lanzadas": [], "motivo": "en reposo, app cerrada (%s)" % decision["motivo"]},
                                       seguido, aplicado=aplicar), []
         lanzado = cr.lanzar(list(elegibles or []), seco=not aplicar, priorizar=True, medio=medio, ahora=ahora)
+        if CS and pend_suenos:
+            try:
+                suenos_lanzado = CS.lanzar_suenos(seco=not aplicar, ahora=ahora, medio=medio)
+            except Exception as e:  # noqa: BLE001
+                suenos_lanzado = {"lanzadas": [], "pendientes": len(pend_suenos),
+                                  "motivo": "no pude lanzar los sueños (%s)" % type(e).__name__}
         if uso is not None and aplicar:
-            uso.tras_la_pasada(lanzado, cr, ahora)
+            lanzo_algo = dict(lanzado, lanzadas=list(lanzado.get("lanzadas") or []) + list((suenos_lanzado or {}).get("lanzadas") or []))
+            if not lanzado.get("lanzadas") and suenos_lanzado and suenos_lanzado.get("lanzadas"):
+                lanzo_algo["motivo"] = ""
+            uso.tras_la_pasada(lanzo_algo, cr, ahora, abiertos_extra=len(CS.abiertos()) if CS else 0)
     except Exception as e:  # noqa: BLE001
         return 0, "%s: no pude mirarlo (%s)" % (NOMBRES["cloudroom"], type(e).__name__), []
     ids = [str(i) for i in lanzado.get("lanzadas") or []] if aplicar else []
-    return len(ids), texto_cloudroom(lanzado, seguido, aplicado=aplicar), ids
+    ids_suenos = [str(i) for i in (suenos_lanzado or {}).get("lanzadas") or []] if aplicar else []
+    return (len(ids) + len(ids_suenos),
+            texto_cloudroom(lanzado, seguido, aplicado=aplicar, suenos=suenos_lanzado, suenos_seguido=suenos_seguido),
+            ids + ids_suenos)
 
 
 #: Claves de `salud-proveedores.json` que no son proveedores.

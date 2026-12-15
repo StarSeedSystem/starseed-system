@@ -18,6 +18,11 @@ import sanador_sesiones as SS
 
 class SanadorSesionesTest(unittest.TestCase):
     def setUp(self):
+        # DIR1214 · Las pruebas de este archivo nunca consultan al dueño real por SSH (el A1): la comprobación
+        # en el dueño tiene sus propias pruebas con la E/S simulada en test_sanador_sesiones_dueno.py.
+        sin_dueno = patch.dict(os.environ, {"STARSEED_SANADOR_DUENO": "0"})
+        sin_dueno.start()
+        self.addCleanup(sin_dueno.stop)
         self.t = tempfile.TemporaryDirectory()
         self.home = Path(self.t.name) / "h"
         self.raiz = Path(self.t.name) / "r"
@@ -646,7 +651,8 @@ class SanadorSesionesTest(unittest.TestCase):
                 return None
             return original_resolver(nombre)
         
-        with patch.object(SS, "_resolver_binario", side_effect=mock_resolver):
+        with patch.object(SS, "_resolver_binario", side_effect=mock_resolver), \
+                patch.object(SS, "_comprobar_en_dueno", return_value=None):
             # Registrar notebooklm con comprobación real que usa el resolver
             s.registrar("notebooklm", SS._comprobar_notebooklm, SS.REGISTRO["notebooklm"]["recetas"])
             

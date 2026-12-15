@@ -216,7 +216,7 @@ def _construir_resumen(nube, libro, total_cupo):
 
 
 def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progreso=None,
-                usage=None, por_hilos=None):
+                usage=None, por_hilos=None, en_curso=None, ritmo_creditos=None):
     """PURA: salidas JSON simuladas → medidor; el ciclo es una ventana de 30 días."""
     estado = _datos(estado)
     estado = estado if isinstance(estado, dict) else {}
@@ -255,10 +255,14 @@ def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progres
     creditos_dict = None
     usage_ok = False
     usage_intentado = usage is not None
-    if usage and isinstance(usage, dict) and (usage.get("total") or usage.get("used")):
+    # (CLR1214A) `room-cli usage --json` real trae `credits`/`credits_limit` (no `used`/`total`): la puerta de antes
+    # lo rechazaba y el medidor decía «estimado por hilos (usage no contestó)» con 151 de 1000 créditos a la vista.
+    if usage and isinstance(usage, dict):
         try:
-            creditos_dict = CC.leer_creditos(usage, por_hilos or {}, registro or [], ahora)
-            usage_ok = True
+            leidos = CC.leer_creditos(usage, por_hilos or {}, registro or [], ahora)
+            if leidos.get("ok"):
+                creditos_dict = leidos
+                usage_ok = True
         except Exception:
             creditos_dict = None
 
@@ -327,6 +331,11 @@ def interpretar(estado, cuenta_hilos, lista_hilos, ahora, registro=None, progres
               "hilos_total": total_hilos, "libro_hilos": libro, "resumen": resumen}
     if creditos_dict:
         extras["creditos"] = creditos_dict
+    # (CLR1214A) Qué corre AHORA por Cloudroom (código y sueños) y cuánto se puede gastar hoy.
+    if en_curso is not None:
+        extras["en_curso"] = en_curso
+    if ritmo_creditos is not None:
+        extras["ritmo_creditos"] = ritmo_creditos
     return {"id": "cloudroom", "proveedor": "cloudroom", "nombre": "Cloudroom", "tipo": "plan",
             "plan": plan_texto, "ventanas": ventanas, "saldo": None,
             "extras": extras,
@@ -355,6 +364,29 @@ def _correr(orden):
     except (OSError, subprocess.TimeoutExpired):
         return ""
 
+def _en_curso_y_ritmo(usage, por_hilos, registro, ahora):
+    """(CLR1214A) (en_curso, ritmo_creditos): los hilos abiertos por Cloudroom (código en la nube o en una máquina
+    propia, y sueños) y el plan de gasto del día. Nunca lanza: sin dato devuelve (None, None)."""
+    en_curso, ritmo = None, None
+    try:
+        import cloudroom_lanzar as CL
+        import cloudroom_suenos as CS
+        import medio_cloudroom as MCR
+
+        en_curso = [{"tipo": "codigo", "tarea": str(x.get("tarea")), "hilo": str(x.get("hilo")),
+                     "donde": x.get("maquina") if x.get("medio") == CL.MEDIO_LOCAL else "nube"}
+                    for x in CL.abiertos(CL.leer_registro())]
+        en_curso += [{"tipo": "sueno", "tarea": str(x["tarea"]), "hilo": str(x["hilo"]),
+                      "donde": x.get("maquina") or "nube"} for x in CS.abiertos()]
+        import cloudroom_creditos_dia as CD
+
+        c = CC.leer_creditos(usage, por_hilos or {}, registro or [], ahora) if isinstance(usage, dict) else None
+        ritmo = CD.plan(c, MCR.leer_uso(), ahora.timestamp())
+    except Exception:  # noqa: BLE001 — el medidor nunca cae por esto
+        pass
+    return en_curso, ritmo
+
+
 def leer_medidor(cfg, ahora):
     if not disponible():
         return interpretar({}, {}, {}, ahora)
@@ -369,5 +401,6 @@ def leer_medidor(cfg, ahora):
     por_hilos = _objeto(por_hilos_json)
     registro = _leer_registro_cloudroom()
     progreso = _leer_progreso_olas()
+    en_curso, ritmo = _en_curso_y_ritmo(usage, por_hilos, registro, ahora)
     return interpretar(estado_json, cuenta_json, hilos_json, ahora, registro=registro, progreso=progreso,
-                       usage=usage, por_hilos=por_hilos)
+                       usage=usage, por_hilos=por_hilos, en_curso=en_curso, ritmo_creditos=ritmo)
