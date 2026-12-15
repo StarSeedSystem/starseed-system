@@ -8,8 +8,8 @@ import { OpcionCatalogo } from "../catalogo-opciones";
 
 describe("marcarRevision", () => {
   const opciones: OpcionCatalogo[] = [
-    { id: "op1", nombre: "Opción 1", tipo: "modelo", papeles: [], gratis: null, requiereCuenta: false, enlaceAlta: null, enlaceClave: null, variables: [], privacidad: "local", fuente: "test" },
-    { id: "op2", nombre: "Opción 2", tipo: "modelo", papeles: [], gratis: null, requiereCuenta: false, enlaceAlta: null, enlaceClave: null, variables: [], privacidad: "local", fuente: "test" },
+    { id: "op1", nombre: "Opción 1", tipo: "modelo", papeles: [], gratis: null, requiereCuenta: false, enlaceAlta: null, enlaceClave: null, variables: [], privacidad: "local", licencia: null, verificado: null, fuente: "test" },
+    { id: "op2", nombre: "Opción 2", tipo: "modelo", papeles: [], gratis: null, requiereCuenta: false, enlaceAlta: null, enlaceClave: null, variables: [], privacidad: "local", licencia: null, verificado: null, fuente: "test" },
   ];
 
   it("devuelve sin-verificar cuando no hay fecha", () => {
