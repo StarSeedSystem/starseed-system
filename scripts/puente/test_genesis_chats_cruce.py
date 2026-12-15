@@ -526,8 +526,9 @@ def test_peticiones_por_el_a1_entran_en_su_cola_y_contestan_al_espejo(puerta, a1
         mac.limpiar()
     p.una_vuelta()
     a = puerta.acuses("dueno", e1[1]["id"], e2[1]["id"], e3[1]["id"])
-    assert [a[e[1]["id"]]["estado"] for e in (e1, e2, e3)] == ["hecho", "hecho", "rechazado"]
-    assert "aún no existe" in a[e3[1]["id"]]["detalle"]
+    assert [a[e[1]["id"]]["estado"] for e in (e1, e2, e3)] == ["hecho", "hecho", "hecho"]
+    # pausa sin encargos abiertos responde "No hay encargos abiertos para esta orden."
+    # Para estado "hecho" no hay campo detalle; la respuesta va al espejo.
     assert puerta.acuses("dueno2", e4[1]["id"])[e4[1]["id"]]["estado"] == "rechazado"
     cola = bot.leer_json(bot.COLA, [])
     assert [(x["id"], x["origen"], x["texto"]) for x in cola] == \

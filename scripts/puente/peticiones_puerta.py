@@ -33,6 +33,9 @@ try:
 except ImportError:
     firma = None
 
+# CHG1214B: órdenes de control de encargos
+from peticiones_encargos_ordenes import listar_encargos, cambiar_estado
+
 VAR_FICHA = "STARSEED_PUERTA_FICHA_GENESIS_A1"
 FUENTE = "puente:peticiones"
 ORIGEN = "genesis"
@@ -50,7 +53,7 @@ LATIDO_S = 30
 NONCE = re.compile(r"^[A-Za-z0-9_-]{22,32}$")
 ORDENES = ("estado", "ayuda", "encargos", "pausa", "sigue", "cancela")   # §4.4, fila B
 CAMBIAN = ("pausa", "sigue", "cancela")
-IMPLEMENTADAS = ("estado", "ayuda")   # lo que el bot del repo sabe hacer hoy (ver informe)
+IMPLEMENTADAS = ("estado", "ayuda", "encargos", "pausa", "sigue", "cancela")   # lo que el bot del repo sabe hacer hoy (ver informe)
 ALIAS = {"start": "ayuda", "help": "ayuda"}   # como en Telegram
 
 
@@ -261,6 +264,24 @@ class Puente:
             self.subir_espejo(m.texto_estado(cola, est.get("notebooklm", {})))
         elif nombre == "ayuda":
             self.subir_espejo(m.texto_ayuda())   # GEN1114D: con «Este chat: …» de chat-a1.json
+        elif nombre == "encargos":
+            with m.bloqueo:
+                cola = m.leer_json(m.COLA, [])
+            self.subir_espejo(listar_encargos(cola))
+        elif nombre in ("pausa", "sigue", "cancela"):
+            with m.bloqueo:
+                cola = m.leer_json(m.COLA, [])
+            # Extraer referencia del texto si viene como texto (p. ej. "/pausa 2")
+            referencia = None
+            if texto and texto.startswith("/"):
+                partes = texto[1:].split(None, 1)
+                if len(partes) > 1:
+                    referencia = partes[1].strip()
+            nueva_cola, mensaje = cambiar_estado(cola, nombre, referencia)
+            if nueva_cola is not None:
+                with m.bloqueo:
+                    m.escribir_json(m.COLA, nueva_cola)
+            self.subir_espejo(mensaje)
         else:
             pid = "g-%d" % e["id"]
             with m.bloqueo:

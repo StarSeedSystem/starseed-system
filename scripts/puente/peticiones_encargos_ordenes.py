@@ -47,10 +47,14 @@ def listar_encargos(cola: list[dict[str, Any]], limite: int = 8) -> str:
     return "\n".join(lineas)
 
 
-def _resolver_referencia(cola: list[dict[str, Any]], referencia: str | None) -> tuple[int | None, str]:
+def _resolver_referencia(cola: list[dict[str, Any]], referencia: str | None, orden: str | None = None) -> tuple[int | None, str]:
     """Resuelve la referencia a índice en la cola original.
     
     Busca en TODOS los encargos (no solo abiertos) para poder dar errores precisos.
+    
+    Args:
+        orden: La orden que se va a aplicar ("pausa", "sigue", "cancela") para filtrar
+               los estados válidos en la selección automática (cuando referencia=None).
     
     Returns:
         (índice en cola original, mensaje de error si hay)
@@ -58,24 +62,42 @@ def _resolver_referencia(cola: list[dict[str, Any]], referencia: str | None) -> 
     if not cola:
         return None, "No hay encargos."
 
+    # Determinar qué estados son válidos para esta orden en selección automática
+    if orden == "cancela":
+        # Para cancelar: solo estados listables EXCEPTO en_curso
+        estados_validos_auto = ESTADOS_LISTABLES - {"en_curso"}
+    elif orden == "pausa":
+        # Para pausar: solo nueva, reintentar, esperando_sesion
+        estados_validos_auto = {"nueva", "reintentar", "esperando_sesion"}
+    elif orden == "sigue":
+        # Para reanudar: solo pausada
+        estados_validos_auto = {"pausada"}
+    else:
+        estados_validos_auto = ESTADOS_LISTABLES
+
     if referencia is None:
-        # Solo considera encargos listables (abiertos) para la selección automática
-        abiertos = [(i, e) for i, e in enumerate(cola) if e.get("estado") in ESTADOS_LISTABLES]
+        # Primero intenta con estados válidos para la orden
+        abiertos = [(i, e) for i, e in enumerate(cola) if e.get("estado") in estados_validos_auto]
         abiertos.sort(key=lambda x: x[1].get("recibida", 0), reverse=True)
+        # Si no hay, cae a todos los listables (para dar error preciso en cambiar_estado)
+        if not abiertos:
+            abiertos = [(i, e) for i, e in enumerate(cola) if e.get("estado") in ESTADOS_LISTABLES]
+            abiertos.sort(key=lambda x: x[1].get("recibida", 0), reverse=True)
         if not abiertos:
             return None, "No hay encargos abiertos."
         if len(abiertos) == 1:
             return abiertos[0][0], ""
-        # Varios abiertos, pedir elegir
+        # Varios, pedir elegir
         lista = "\n".join(f"  {i}. {e.get('texto', '')[:50]} ({e.get('estado')})" for i, (_, e) in enumerate(abiertos, 1))
         return None, f"Dime cuál:\n{lista}"
 
-    # Primero intentar como ID en TODA la cola (más preciso)
+    # Primero intentar como ID en TODA la cola (más preciso) - SIN filtrar por estado
     for i, e in enumerate(cola):
         if str(e.get("id")) == referencia:
             return i, ""
 
-    # Luego intentar como índice de lista (1-based) sobre encargos listables
+    # Luego intentar como índice de lista (1-based) sobre TODOS los encargos listables
+    # (no filtrar por estados_validos_auto para permitir referenciar cualquiera por su número de lista)
     abiertos = [(i, e) for i, e in enumerate(cola) if e.get("estado") in ESTADOS_LISTABLES]
     abiertos.sort(key=lambda x: x[1].get("recibida", 0), reverse=True)
     try:
@@ -105,7 +127,7 @@ def cambiar_estado(cola: list[dict[str, Any]], orden: str, referencia: str | Non
     nueva_cola = [dict(e) for e in cola]
 
     # Resolver referencia
-    idx, error = _resolver_referencia(cola, referencia)
+    idx, error = _resolver_referencia(cola, referencia, orden)
     if error:
         return nueva_cola, error
     if idx is None:

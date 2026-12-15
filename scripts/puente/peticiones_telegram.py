@@ -35,6 +35,7 @@ from peticiones_encargos import (
     planificar_base,
     ENTREGABLES_VALIDOS,
 )
+from peticiones_encargos_ordenes import listar_encargos, cambiar_estado
 from peticiones_productor import (
     ejecutar_encargo,
     ProductorError,
@@ -2026,6 +2027,35 @@ def _estado_de_la_mac() -> str:
     return ""
 
 
+def responder_encargos(texto: str, cola: list[dict]) -> tuple[str, list[dict] | None]:
+    """Reconoce /encargos, /pausa [n], /sigue [n], /cancela [n] y llama a las funciones de CHG1214A.
+    
+    Tolerar @NombreBot tras la orden y mayúsculas. Devuelve (texto_respuesta, nueva_cola_o_None).
+    """
+    texto_limpio = texto.strip()
+    if not texto_limpio.startswith("/"):
+        return "", None
+    
+    # Extraer comando base (sin @bot y en minúsculas)
+    partes = texto_limpio[1:].split(None, 1)
+    comando_base = partes[0].split("@")[0].lower()
+    args = partes[1].strip() if len(partes) > 1 else ""
+    
+    if comando_base == "encargos":
+        respuesta = listar_encargos(cola)
+        return respuesta, None
+    
+    if comando_base in ("pausa", "sigue", "cancela"):
+        referencia = args if args else None
+        nueva_cola, mensaje = cambiar_estado(cola, comando_base, referencia)
+        # Devolver None si la cola no cambió (cambiar_estado devuelve copia incluso en error)
+        if nueva_cola == cola:
+            return mensaje, None
+        return mensaje, nueva_cola
+    
+    return "", None
+
+
 def _atender_orden_director_a1(texto: str, enviar_fn=None, estado_fn=None) -> Optional[str]:
     """Atiende estado/órdenes desde el bot del A1; `None` si el texto no es una orden."""
     import sincronizador_direccion as S
@@ -2119,6 +2149,19 @@ def recibir(upd: dict[str, Any]) -> None:
     if texto.startswith("/estado"):
         decir(texto_estado(leer_json(COLA, []), leer_json(ESTADO, {}).get("notebooklm", {})))
         return
+    
+    # Comandos de control de encargos: /encargos, /pausa, /sigue, /cancela
+    if texto.startswith(("/encargos", "/pausa", "/sigue", "/cancela")):
+        with bloqueo:
+            cola = leer_json(COLA, [])
+        respuesta, nueva_cola = responder_encargos(texto, cola)
+        if nueva_cola is not None:
+            with bloqueo:
+                escribir_json(COLA, nueva_cola)
+        if respuesta:
+            decir(respuesta)
+        return
+    
     if texto == "/renovar" or texto.startswith("/renovar "):
         partes_ren = texto.split(" ", 1)
         _comando_renovar(partes_ren[1].strip() if len(partes_ren) > 1 else "")

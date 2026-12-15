@@ -253,8 +253,8 @@ def test_orden_que_cambia_algo_caduca_a_los_30_min(tmp_path):
     vuelta(puente, falsa, firmada(1, ap, accion="orden", orden={"nombre": "pausa", "args": []}, recibido=vieja),
            firmada(2, ap, texto="/cancela", hace_s=31 * 60),
            firmada(3, ap, accion="orden", orden={"nombre": "sigue", "args": []}, recibido=reciente))
-    assert falsa.finales() == [(1, "caducado"), (2, "caducado"), (3, "rechazado")]   # 3: la orden aún no existe aquí
-    assert "no existe" in falsa.acuses[-1]["detalle"]
+    assert falsa.finales() == [(1, "caducado"), (2, "caducado"), (3, "hecho")]   # 3: sigue ya implementada
+    # Para estado "hecho" no hay campo detalle; la respuesta va al espejo.
 
 
 @requiere_firma
