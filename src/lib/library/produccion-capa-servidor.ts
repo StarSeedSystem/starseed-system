@@ -67,7 +67,7 @@ export interface CapaProduccionContenidoReal {
 
 export interface ArchivoCapaProduccionReal {
     contenido: string;
-    tipo: "text" | "image" | "video" | "audio" | "markdown" | "json" | "gdoc" | "binary";
+    tipo: "text" | "image" | "video" | "audio" | "markdown" | "json" | "gdoc" | "binary" | "pdf";
     nombre: string;
     ruta: string;
     mime: string;
@@ -303,6 +303,7 @@ function construirMetadatos(
 
 function determinarTipo(nombre: string, ext?: string): ArchivoCapaProduccionReal["tipo"] {
     const e = (ext ?? path.extname(nombre).slice(1)).toLowerCase();
+    if (e === "pdf") return "pdf";
     if (e === "gdoc") return "gdoc";
     if (["png", "jpg", "jpeg", "webp", "gif", "svg", "avif"].includes(e)) return "image";
     if (["mp4", "webm", "mov", "mkv", "avi"].includes(e)) return "video";

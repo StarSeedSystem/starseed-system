@@ -48,7 +48,7 @@ export async function GET(request: NextRequest): Promise<Response> {
             return new Response(new Uint8Array(raw.buffer), {
                 headers: {
                     "Content-Type": raw.mime,
-                    "Content-Disposition": `inline; filename="${encodeURIComponent(raw.nombre)}"`,
+                    "Content-Disposition": raw.mime === "application/pdf" ? "inline" : `inline; filename="${encodeURIComponent(raw.nombre)}"`,
                     "Cache-Control": "no-store",
                 },
             });
