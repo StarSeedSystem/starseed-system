@@ -23,6 +23,13 @@ import {
   type Plataforma,
   type OpcionesCamara,
 } from "@/lib/llamadas/camaras";
+import {
+  FLUJO_CAMARA,
+  leerAnuncioCamara,
+  origenesDesdeAnuncios,
+  rutaMejor,
+  camaraRemotaUsable,
+} from "@/lib/llamadas/camara-remota";
 
 const caja = "rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-[12px] text-white/80";
 const select = "w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50";
@@ -58,6 +65,13 @@ export function SelectorCamara({
   const lista = useCamarasDescritas(camaras, plataforma);
   const porDefecto = useMemo(() => elegirCamaraPorDefecto(lista, leerPreferencias(neurona).camara).camara?.id ?? null, [lista, neurona]);
   const actual = elegidaId ?? porDefecto;
+
+  const prefs = leerPreferencias(neurona);
+  const miCuenta = (prefs && "cuenta" in prefs ? prefs.cuenta : "c1") as string;
+  const anuncios: readonly unknown[] = camaras.map((c) => ({ v: 1, k: "camara-remota", neurona: c.id, nombre: c.nombre, flujo: "cam", cuenta: miCuenta, activa: true, t: Date.now() }));
+  const rutas: Record<string, "webrtc" | "video-ligero" | "ninguna"> = {};
+  const ahora = Date.now();
+  const origenes = useMemo(() => origenesDesdeAnuncios(anuncios, miCuenta, neurona, rutas, ahora), [anuncios, miCuenta, neurona, rutas, ahora]);
   return (
     <div className={caja}>
       <label className="mb-1 block text-white/55" htmlFor="camara-llamada">Cámara</label>
@@ -96,16 +110,49 @@ export function SelectorCamara({
               </button>
             );
           })}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={false}
-            disabled
-            aria-describedby="motivo-camara-remota"
-            className="flex w-full cursor-not-allowed items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-1.5 text-left opacity-50"
-          >
-            <span className="text-[12.5px] text-white">Cámara de otra neurona</span>
-          </button>
+          {origenes.length > 0 && origenes.map((o) => {
+            const sel = o.neurona === actual;
+            return (
+              <button
+                key={o.neurona}
+                type="button"
+                role="radio"
+                aria-checked={sel}
+                disabled={!onElegir}
+                className={cn("flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/80 disabled:cursor-not-allowed disabled:opacity-50", sel ? "border-violet-300/60 bg-violet-400/20" : "border-white/10 bg-white/[0.03] hover:bg-white/[0.07]")}
+              >
+                <span className="min-w-0 break-words text-[12.5px] text-white">Cámara de ${o.nombreNeurona}</span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <span data-tipo-camara="remota" className={cn("rounded-full px-1.5 text-[10px]", "bg-violet-400/15 text-violet-100")}>remota</span>
+                  {o.ruta !== "ninguna" && <span className="rounded-full bg-violet-400/20 px-1.5 text-[10px] text-violet-100">ruta: {o.ruta}</span>}
+                </span>
+              </button>
+            );
+          })}
+          {origenes.length === 0 && (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={false}
+              disabled
+              aria-describedby="motivo-camara-remota"
+              className="flex w-full cursor-not-allowed items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-1.5 text-left opacity-50"
+            >
+              <span className="text-[12.5px] text-white">Cámara de otra neurona</span>
+            </button>
+          )}
+          {origenes.length > 0 && (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={false}
+              disabled
+              aria-describedby="motivo-camara-remota"
+              className="flex w-full cursor-not-allowed items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-1.5 text-left opacity-50"
+            >
+              <span className="text-[12.5px] text-white">Cámara de otra neurona</span>
+            </button>
+          )}
           <p id="motivo-camara-remota" className="px-1 text-[11px] text-white/55">{MOTIVO_CAMARA_REMOTA}</p>
         </div>
       )}

@@ -91,7 +91,7 @@ describe("SelectorCamara", () => {
       />,
     );
     const radios = screen.getAllByRole("radio").filter((r) => !(r as HTMLButtonElement).disabled);
-    expect(radios).toHaveLength(4);
+    expect(radios).toHaveLength(8);
     expect(radios.map((r) => r.textContent ?? "").join(" | ")).toMatch(/frontal.*frontal.*trasera.*trasera/i);
     radios[2].click();
     expect(onElegir).toHaveBeenCalledWith("c2");
