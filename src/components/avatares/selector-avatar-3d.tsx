@@ -181,13 +181,13 @@ export default function SelectorAvatar3d(props: SelectorAvatar3dProps) {
             <PropuestaAvatar
               actual={adnAvatar}
               propuesto={adnAvatar}
-              ambito={{ tipo: "entidad" } as const}
+              ambito={{ tipo: "entidad", entidad: { tipo: (props.entityKind as "pagina" | "grupo"), id: props.entityId as string, slug: "", nombre: "" } } as const}
               rol="invitado"
               gobierno={props.gobierno}
               botDeEntidad={props.botId !== undefined}
               motivo={decision.motivo}
-              onProponer={({ op }) => {
-                if (onProponer) onProponer(op as Operacion);
+              onProponer={(op) => {
+                if (onProponer) onProponer(op);
                 setIsOpen(false);
               }}
             />
