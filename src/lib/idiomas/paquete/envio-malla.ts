@@ -97,7 +97,16 @@ export class Receptor {
         return { estado: "error", error: "Oferta muy grande: más de 4096 trozos" };
       }
       if (this.validar(m)) {
-        return { estado: "recibiendo", paquete: { ...m, trozos: undefined } as PaqueteIdioma };
+        return {
+          estado: "recibiendo",
+          paquete: {
+            codigo: m.codigo,
+            nombre: m.nombre,
+            trozos: m.trozos,
+            digest: m.digest,
+            bytes: m.bytes,
+          },
+        };
       }
       return { estado: "error", error: "Oferta inválida" };
     }

@@ -96,7 +96,7 @@ describe("ofertaDe", () => {
       digest: "def456",
       bytes: 5000,
     };
-    const msg = ofertaDe(paquete);
+    const msg = ofertaDe(paquete) as Extract<MensajeIdioma, { k: "idioma-oferta" }>;
     expect(msg.k).toBe("idioma-oferta");
     expect(msg.codigo).toBe("en-US");
     expect(msg.nombre).toBe("English");
@@ -115,7 +115,7 @@ describe("trozosParaEnviar", () => {
       digest: "abc123",
       bytes: 1000,
     };
-    const trozos = trozosParaEnviar(paquete, 0, 3);
+    const trozos = trozosParaEnviar(paquete, 0, 3) as Extract<MensajeIdioma, { k: "idioma-trozo" }>[];
     expect(trozos.length).toBe(3);
     expect(trozos[0].n).toBe(0);
     expect(trozos[1].n).toBe(1);
