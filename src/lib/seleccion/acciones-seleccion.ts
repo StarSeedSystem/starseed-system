@@ -15,6 +15,7 @@ export type IdAccionSeleccion =
   | "compartir"
   | "conversar"
   | "investigar"
+  | "resaltar"
   | "leer";
 
 export interface AccionSeleccion {
@@ -46,6 +47,7 @@ const ETIQUETAS: Record<IdAccionSeleccion, { etiqueta: string; grupo: "principal
   compartir: { etiqueta: "Compartir", grupo: "principal" },
   conversar: { etiqueta: "Conversar con Astraura", grupo: "principal" },
   investigar: { etiqueta: "Investigar en el navegador", grupo: "principal" },
+  resaltar: { etiqueta: "Resaltar", grupo: "mas" },
   leer: { etiqueta: "Leer en voz alta", grupo: "mas" },
 };
 
@@ -58,6 +60,7 @@ const ORDEN: readonly IdAccionSeleccion[] = [
   "compartir",
   "conversar",
   "investigar",
+  "resaltar",
   "leer",
   "seleccionar-todo",
 ];
