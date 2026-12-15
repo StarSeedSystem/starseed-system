@@ -10,10 +10,12 @@ import {
   type SobreSync,
   type EstadoNeuronaSync,
   type RegistroCampoSync,
-  CAMPOS_PROPIOS_APARATO,
   fusionarCamposNeurona,
-  crearEstadoNeuronaSync,
 } from "../sincronia-neurona-sobre";
+import {
+  CAMPOS_PROPIOS_APARATO,
+  crearEstadoNeuronaSync,
+} from "../sincronia-neurona";
 
 function campo(valor: unknown, timestamp: number, aparatoId: string): RegistroCampoSync {
   return { valor, timestamp, aparatoId };

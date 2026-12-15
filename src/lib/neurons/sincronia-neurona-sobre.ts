@@ -47,6 +47,18 @@ export interface SobreSync {
  * @param ahora - Timestamp de emisión (por defecto Date.now())
  * @returns SobreSync listo para transmitir
  */
+function esValorSerializadoJSON(valor: unknown): boolean {
+  if (typeof valor === "function") return false;
+  if (typeof valor === "symbol") return false;
+  if (valor === undefined) return false;
+  try {
+    JSON.stringify(valor);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function crearSobre(
   e: EstadoNeuronaSync,
   solo?: readonly string[],
@@ -64,11 +76,7 @@ export function crearSobre(
     const registro = e.campos[nombre];
     if (!registro) continue;
 
-    try {
-      JSON.stringify(registro.valor);
-    } catch {
-      continue;
-    }
+    if (!esValorSerializadoJSON(registro.valor)) continue;
 
     camposFiltrados[nombre] = registro;
     contador++;
@@ -91,6 +99,20 @@ export function crearSobre(
  * @param x - Valor a validar como sobre
  * @returns SobreSync válido o null si no pasa la validación
  */
+const CLAVES_PELIGROSAS = new Set(["__proto__", "constructor", "prototype"]);
+
+function esClaveValidaCampo(clave: string): boolean {
+  if (CLAVES_PELIGROSAS.has(clave)) return false;
+  if (clave.length > 120) return false;
+  if (/^\d+$/.test(clave)) return false;
+  return true;
+}
+
+function tieneClavesPeligrosasEnPrototipo(obj: object): boolean {
+  const proto = Object.getPrototypeOf(obj);
+  return proto !== Object.prototype && proto !== null;
+}
+
 export function leerSobre(x: unknown): SobreSync | null {
   if (!x || typeof x !== "object") return null;
 
@@ -105,17 +127,18 @@ export function leerSobre(x: unknown): SobreSync | null {
   const campos = obj.campos;
   if (!campos || typeof campos !== "object") return null;
 
-  const entradas = Object.entries(campos as Record<string, unknown>);
-  if (entradas.length > 200) return null;
+  if (tieneClavesPeligrosasEnPrototipo(campos)) return null;
+
+  const claves = Reflect.ownKeys(campos);
+  if (claves.length > 200) return null;
 
   const camposValidados: Record<string, RegistroCampoSync> = {};
 
-  for (const [clave, valor] of entradas) {
-    if (clave === "__proto__" || clave === "constructor" || clave === "prototype") {
-      return null;
-    }
-    if (typeof clave !== "string" || clave.length > 120) return null;
+  for (const clave of claves) {
+    if (typeof clave !== "string") return null;
+    if (!esClaveValidaCampo(clave)) return null;
 
+    const valor = (campos as Record<string, unknown>)[clave];
     if (!valor || typeof valor !== "object") return null;
     const reg = valor as Record<string, unknown>;
 
@@ -123,11 +146,7 @@ export function leerSobre(x: unknown): SobreSync | null {
     if (typeof reg.timestamp !== "number" || !Number.isFinite(reg.timestamp)) return null;
     if (typeof reg.aparatoId !== "string" || reg.aparatoId.length > 120) return null;
 
-    try {
-      JSON.stringify(reg.valor);
-    } catch {
-      return null;
-    }
+    if (!esValorSerializadoJSON(reg.valor)) return null;
 
     camposValidados[clave] = {
       valor: reg.valor,
