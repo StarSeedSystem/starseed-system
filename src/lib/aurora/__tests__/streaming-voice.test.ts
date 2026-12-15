@@ -8,9 +8,14 @@
  * marcadores internos) nunca llega al habla.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createStreamingVoice, detectPersonaHeader, splitClauses } from "@/lib/aurora/streaming-voice";
 import type { StreamingVoicePersona } from "@/lib/aurora/streaming-voice";
+import { evaluarInterrupcion } from "@/lib/aurora/tts-oss/conversacion-fluida";
+
+vi.mock("@/lib/aurora/tts-oss/conversacion-fluida", () => ({
+  evaluarInterrupcion: vi.fn(),
+}));
 
 describe("createStreamingVoice — troceo en cláusulas mientras llega el stream", () => {
   it("no habla hasta cerrar la primera cláusula; letra a letra emite las cláusulas esperadas", () => {
@@ -253,5 +258,79 @@ describe("splitClauses — troceador puro", () => {
   it("quita los marcadores [[goto:...]] del texto hablado", () => {
     const r = splitClauses("Vamos [[goto:/inicio]] ya mismo.");
     expect(r.clauses).toEqual(["Vamos ya mismo."]);
+  });
+});
+
+describe("interrumpir — detener la voz al recibir una interrupción", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("sin habla en curso devuelve false y no llama a evaluarInterrupcion", () => {
+    const speak = vi.fn();
+    const voice = createStreamingVoice({ speak });
+
+    const result = voice.interrumpir();
+
+    expect(result).toBe(false);
+    expect(evaluarInterrupcion).not.toHaveBeenCalled();
+  });
+
+  it("con habla en curso y decisión de cortar devuelve true y llama a evaluarInterrupcion", () => {
+    (evaluarInterrupcion as any).mockReturnValue({ cortar: true, latenciaCorteMs: 50, dentroDePresupuesto: true });
+
+    const speak = vi.fn();
+    const voice = createStreamingVoice({ speak });
+
+    voice.feed("Esta frase está sonando en curso.");
+    voice.feed(" Continuando ahora.");
+
+    const result = voice.interrumpir("omnivoice", 0);
+
+    expect(result).toBe(true);
+    expect(evaluarInterrupcion).toHaveBeenCalledWith({ hablando: true, bufferMs: 0 }, { latenciaCorteMs: 50 });
+  });
+
+  it("con habla en curso pero decisión de no cortar devuelve false", () => {
+    (evaluarInterrupcion as any).mockReturnValue({ cortar: false, latenciaCorteMs: 100, dentroDePresupuesto: false });
+
+    const speak = vi.fn();
+    const voice = createStreamingVoice({ speak });
+
+    voice.feed("Hola mundo.");
+
+    const result = voice.interrumpir("omnivoice", 5000);
+
+    expect(result).toBe(false);
+    expect(evaluarInterrupcion).toHaveBeenCalledWith({ hablando: true, bufferMs: 5000 }, { latenciaCorteMs: 50 });
+  });
+
+  it("pasa motor y bufferMs a evaluarInterrupcion correctamente", () => {
+    (evaluarInterrupcion as any).mockReturnValue({ cortar: false, latenciaCorteMs: 0, dentroDePresupuesto: true });
+
+    const speak = vi.fn();
+    const voice = createStreamingVoice({ speak });
+
+    voice.feed("Texto de prueba.");
+
+    voice.interrumpir("omnivoice", 150);
+
+    expect(evaluarInterrupcion).toHaveBeenCalledWith({ hablando: true, bufferMs: 150 }, { latenciaCorteMs: 50 });
+  });
+
+  it("detiene el buffer cuando hay texto pendiente", () => {
+    (evaluarInterrupcion as any).mockReturnValue({ cortar: true, latenciaCorteMs: 0, dentroDePresupuesto: true });
+
+    const speak = vi.fn();
+    const voice = createStreamingVoice({ speak });
+
+    voice.feed("Texto pendiente sin punto");
+
+    expect(voice.spoken).toHaveLength(0);
+    expect((voice as any).buffer).toBe("Texto pendiente sin punto");
+
+    voice.interrumpir("omnivoice", 0);
+
+    expect((voice as any).buffer).toBe("");
   });
 });
