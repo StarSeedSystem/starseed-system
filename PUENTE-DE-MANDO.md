@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-15 11:26:29 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-15 11:59:35 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,16 +16,16 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `7cebd3aaae chore(memoria): aprendizaje de la ola auto-1215-110949` |
-| Sin publicar | 19 commits |
+| HEAD | `e99cc4b084 chore(memoria): aprendizaje de la ola auto-1215-112713` |
+| Sin publicar | 6 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1215-110949.json`, hace 21s)
+## Quién escribe ahora (latido de `cola-auto-1215-112713.json`, hace 11s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `A83B35FCE` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 181 s | 41063 |
-| `A060476A1` | hecho | opencode/flint-v1.1-free | 5 min | 303 s | 196524 |
+| `A83B35FCE` | hecho | freellmapi/auto | 3 min | 185 s | 107265 |
+| `A060476A1` | hecho | opencode/flint-v1.1-free | 27 min | 1608 s | 264197 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
