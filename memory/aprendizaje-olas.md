@@ -9273,3 +9273,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `A060476A1` — pruebas en rojo: FAIL: test_un_hilo_con_un_sueno_sin_recoger_no_se_reutiliza_para_codigo (scripts.puente.test_cloudroom_suenos_creditos_1
 - `A83B35FCE` — otra cosa
+
+## 2026-12-15 11:26 · auto-1215-110949
+
+**Lo que se pidió.** Arreglar el lector
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (A83B35FCE, RIM-diaria-arreglar-el-lector-637b19-v2). Es 67 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `A060476A1` — pruebas en rojo: FAIL: test_un_hilo_con_un_sueno_sin_recoger_no_se_reutiliza_para_codigo (scripts.puente.test_cloudroom_suenos_creditos_1
+- `A83B35FCE` — otra cosa: intento 1
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
