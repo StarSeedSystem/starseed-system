@@ -1,0 +1,14 @@
+{
+  "director-nube": {
+    "dueno": "maggabox",
+    "respaldo": ["mac"],
+    "silencio_min": 10,
+    "activo": true
+  },
+  "medidores-credito": {
+    "dueno": "maggabox",
+    "respaldo": ["mac"],
+    "silencio_min": 10,
+    "activo": true
+  }
+}
