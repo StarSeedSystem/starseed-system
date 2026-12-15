@@ -64,10 +64,12 @@ describe("App Catalog Ejecucion y Requisitos", () => {
     expect(juegoApp).toBeDefined();
     expect(juegoApp?.ejecucion).toBeDefined();
     
+    const { id, ejecucion, requisitos } = juegoApp!;
     // Usar ejecucion sin "local" para que el función intente otros modos
     const appSinLocal: AppApertura = {
-        ...juegoApp,
-        ejecucion: juegoApp.ejecucion!.filter((m: string) => m !== "local"),
+        id,
+        ejecucion: ejecucion!.filter((m: string) => m !== "local"),
+        requisitos,
     };
     
     const res = comoAbrir(appSinLocal, baseOferta(), basePlan);
@@ -79,8 +81,9 @@ describe("App Catalog Ejecucion y Requisitos", () => {
     const mensajesApp = getApp("messages");
     expect(mensajesApp).toBeDefined();
     
+    const { id } = mensajesApp!;
     const res = comoAbrir(
-      { ...mensajesApp, ejecucion: ["local"] },
+      { id, ejecucion: ["local"] },
       baseOferta(),
       basePlan
     );
