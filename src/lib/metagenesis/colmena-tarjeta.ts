@@ -194,3 +194,47 @@ export function avisoDeOrdenANodo(etiquetaOrden: string, etiquetaNodo: string, r
     const base = `Orden «${etiquetaOrden}» enviada a ${etiquetaNodo}: la recoge ese nodo en cuanto lata (hasta 5 min; 2 si dirige) y su respuesta aparece abajo.`;
     return relevoActivo ? base : `${base} Hoy solo cambia lo que ese nodo ofrece: el traspaso y el reparto de tareas a contenedores aún no están activos.`;
 }
+
+export function botonesDeEstaNeurona(
+    nodos: NodoVista[],
+    idLocal: string | null,
+    ordenes: OrdenVista[],
+    ahora: number,
+): {
+    encontrada: boolean;
+    nodo: NodoVista | null;
+    botones: ReturnType<typeof botonesDeNodo>;
+    explicacion: string | null;
+} {
+    if (!idLocal || !idLocal.trim()) {
+        return {
+            encontrada: false,
+            nodo: null,
+            botones: {
+                desconectar: { visible: false, habilitado: false, etiqueta: "", explica: "" },
+                contenedor: { visible: false, habilitado: false, etiqueta: "", explica: "" },
+            },
+            explicacion: "Esta neurona aún no se ha identificado como nodo.",
+        };
+    }
+    const idLimpio = idLocal.trim();
+    const nodoEncontrado = nodos.find((n) => n.nodo.trim() === idLimpio);
+    if (!nodoEncontrado) {
+        return {
+            encontrada: false,
+            nodo: null,
+            botones: {
+                desconectar: { visible: false, habilitado: false, etiqueta: "", explica: "" },
+                contenedor: { visible: false, habilitado: false, etiqueta: "", explica: "" },
+            },
+            explicacion: "Esta neurona todavía no aparece entre los nodos del enjambre.",
+        };
+    }
+    const botones = botonesDeNodo(nodoEncontrado, ordenes, ahora);
+    return {
+        encontrada: true,
+        nodo: nodoEncontrado,
+        botones,
+        explicacion: null,
+    };
+}
