@@ -194,3 +194,44 @@ export function avisoDeOrdenANodo(etiquetaOrden: string, etiquetaNodo: string, r
     const base = `Orden «${etiquetaOrden}» enviada a ${etiquetaNodo}: la recoge ese nodo en cuanto lata (hasta 5 min; 2 si dirige) y su respuesta aparece abajo.`;
     return relevoActivo ? base : `${base} Hoy solo cambia lo que ese nodo ofrece: el traspaso y el reparto de tareas a contenedores aún no están activos.`;
 }
+
+/**
+ * PURA. Los botones del bloque «Trabajar para el enjambre» para ESTA neurona.
+ * Busca el nodo cuyo id coincide con idLocal y devuelve sus botones con las órdenes pendientes hacia él.
+ */
+export function botonesDeEstaNeurona(
+    nodos: NodoVista[],
+    idLocal: string | null,
+    ordenes: readonly OrdenVista[] = [],
+    ahora = Date.now(),
+): { encontrada: boolean; nodo: NodoVista | null; botones: ReturnType<typeof botonesDeNodo>; explicacion: string | null } {
+    const botonesVacios = {
+        desconectar: { visible: false, habilitado: false, etiqueta: "", explica: "", confirmar: false },
+        contenedor: { visible: false, habilitado: false, etiqueta: "", explica: "", confirmar: false },
+    } as const;
+    if (!idLocal || idLocal.trim() === "") {
+        return {
+            encontrada: false,
+            nodo: null,
+            botones: botonesVacios,
+            explicacion: "Esta neurona aún no se ha identificado como nodo.",
+        };
+    }
+    const idBuscado = idLocal.trim();
+    const nodo = nodos.find((n) => n.nodo.trim() === idBuscado) ?? null;
+    if (!nodo) {
+        return {
+            encontrada: false,
+            nodo: null,
+            botones: botonesVacios,
+            explicacion: "Esta neurona todavía no aparece entre los nodos del enjambre.",
+        };
+    }
+    const ordenesDelNodo = ordenes.filter((o) => o.para === idBuscado);
+    return {
+        encontrada: true,
+        nodo,
+        botones: botonesDeNodo(nodo, ordenesDelNodo, ahora),
+        explicacion: null,
+    };
+}
