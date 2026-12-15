@@ -48,7 +48,7 @@ describe("transporte-malla", () => {
         capa: true,
       };
 
-      transporte.enviar("par1", "via1", msg as Record<string, unknown>);
+      transporte.enviar("par1", "via1", msg as unknown as Record<string, unknown>);
 
       expect(puerto.enviarTexto).toHaveBeenCalledTimes(1);
       const [par, via, texto] = puerto.enviarTexto.mock.calls[0];
@@ -67,7 +67,7 @@ describe("transporte-malla", () => {
       const transporte = crearTransporteEnj(puerto);
 
       const msg: MensajeEnj = { t: "enj.anuncio", id: "a".repeat(64), rol: "sembradora", completo: false, capa: false };
-      transporte.enviar("par1", null, msg as Record<string, unknown>);
+      transporte.enviar("par1", null, msg as unknown as Record<string, unknown>);
 
       expect(puerto.enviarTexto).toHaveBeenCalledTimes(1);
     });
@@ -79,7 +79,7 @@ describe("transporte-malla", () => {
 
       const msg: MensajeEnj = { t: "enj.anuncio", id: "a".repeat(64), rol: "sembradora", completo: false, capa: false };
 
-      expect(() => transporte.enviar("par1", "via1", msg as Record<string, unknown>)).not.toThrow();
+      expect(() => transporte.enviar("par1", "via1", msg as unknown as Record<string, unknown>)).not.toThrow();
       expect(puerto.enviarTexto).toHaveBeenCalledTimes(1);
     });
 
@@ -95,7 +95,7 @@ describe("transporte-malla", () => {
         d: new Uint8Array(300 * 1024), // 300 KiB > 256 KiB
       };
 
-      transporte.enviar("par1", "via1", msgGrande);
+      transporte.enviar("par1", "via1", msgGrande as unknown as Record<string, unknown>);
 
       expect(puerto.enviarTexto).not.toHaveBeenCalled();
     });
@@ -113,7 +113,7 @@ describe("transporte-malla", () => {
         capa: true,
       };
 
-      transporte.enviar("par1", "via1", msgPequeno);
+      transporte.enviar("par1", "via1", msgPequeno as unknown as Record<string, unknown>);
 
       expect(puerto.enviarTexto).toHaveBeenCalledTimes(1);
     });
@@ -131,7 +131,7 @@ describe("transporte-malla", () => {
         d: new Uint8Array(200 * 1024), // ~200 KiB -> base64 ~267 KiB > 256 KiB
       };
 
-      transporte.enviar("par1", "via1", msgGrande as Record<string, unknown>);
+      transporte.enviar("par1", "via1", msgGrande as unknown as Record<string, unknown>);
 
       expect(puerto.enviarTexto).not.toHaveBeenCalled();
     });
@@ -228,7 +228,7 @@ describe("transporte-malla", () => {
     it("no propaga errores de sesion.alMensaje", () => {
       const puerto = crearPuertoFalso();
       const sesion = crearSesionFalsa();
-      sesion.alMensaje.mockImplementation(() => { throw new Error("error motor"); });
+      vi.mocked(sesion.alMensaje).mockImplementation(() => { throw new Error("error motor"); });
 
       conectarSesion(sesion, puerto);
 
@@ -338,10 +338,10 @@ describe("transporte-malla", () => {
         kbps: 5000,
       };
 
-      transporteA.enviar("parB", "via1", msg as Record<string, unknown>);
+      transporteA.enviar("parB", "via1", msg as unknown as Record<string, unknown>);
 
       expect(sesionB.alMensaje).toHaveBeenCalledTimes(1);
-      const [recibidoPar, recibidoVia, recibidoMsg] = sesionB.alMensaje.mock.calls[0];
+      const [recibidoPar, recibidoVia, recibidoMsg] = vi.mocked(sesionB.alMensaje).mock.calls[0];
       expect(recibidoPar).toBe("parB");
       expect(recibidoVia).toBe("via1");
       expect(recibidoMsg).toEqual(msg);

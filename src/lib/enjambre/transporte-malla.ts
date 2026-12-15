@@ -44,7 +44,7 @@ export function conectarSesion(
     const msg = leerMensajeEnj(obj);
     if (!msg) return;
     try {
-      sesion.alMensaje(par, via, msg);
+      sesion.alMensaje(par, via ?? "", msg);
     } catch {
       // Los errores del motor no escapan
     }
