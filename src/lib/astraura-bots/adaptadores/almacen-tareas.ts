@@ -9,6 +9,7 @@
 import type { Tarea } from "../tipos";
 import type { EstadoVerificacion } from "../tareas-bot";
 import { mergeUserPrefs } from "@/lib/sync/user-prefs";
+import { aplicarRescate, clasificarAtascadas, type TareaRescatable } from "../rescate-tareas";
 
 export const CLAVE_TAREAS = "starseed.astraura.bots.tareas.v1";
 export const EVENTO_TAREAS = "starseed:astraura-bots-tareas";
@@ -64,9 +65,28 @@ function leer(): Envoltorio {
   }
 }
 
-/** Tareas que dirige ese bot, en el orden en que se guardaron. */
+/** Tareas que dirige ese bot, en el orden en que se guardaron. Aplica rescate de tareas atascadas. */
 export function listar(botId: string): TareaGuardada[] {
-  return leer().porBot[botId] ?? [];
+  const tareas = leer().porBot[botId] ?? [];
+  if (tareas.length === 0) return [];
+  const ahora = Date.now();
+  const tareasRescatables: TareaRescatable[] = tareas.map((g) => ({
+    id: g.tarea.id,
+    estado: g.tarea.estado,
+    desde: g.tarea.estado === "en-curso" ? ahora : 0,
+    intentos: 0,
+  }));
+  const acciones = clasificarAtascadas(tareasRescatables, ahora);
+  const rescatadas = aplicarRescate(tareasRescatables, acciones, ahora);
+  const mapaRescatadas = new Map(rescatadas.map((t) => [t.id, t]));
+  return tareas.map((g) => {
+    const resc = mapaRescatadas.get(g.tarea.id);
+    if (!resc) return g;
+    return {
+      ...g,
+      tarea: { ...g.tarea, estado: resc.estado as Tarea["estado"], intentos: resc.intentos },
+    };
+  });
 }
 
 /** Alta o actualización por `tarea.id` dentro del bot que la dirige. */
