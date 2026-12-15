@@ -25,6 +25,7 @@ import { type FuncionXR } from '@/lib/xr/tipos';
 import { type CapacidadesXR } from '@/lib/xr/capacidades';
 import { funcionesAPedir } from '@/components/xr/shell/aplicar-perfil';
 import { mensajeErrorXR } from '@/components/vivo/espacial/use-sesion-xr';
+import { sondearNavegador } from '@/components/xr/shell/sondeo-navegador';
 
 /** Capacidades XR por defecto para el espacio inmersivo (el botón universal). */
 const CAPACIDADES_POR_DEFECTO: CapacidadesXR = {
@@ -82,23 +83,19 @@ export function useWebXR(gl: THREE.WebGLRenderer | null | undefined): WebXRState
     // ── Feature-detection (una vez, en el cliente) ───────────────────
     useEffect(() => {
         let cancelled = false;
-        const xr = getXR();
-        if (!xr || typeof xr.isSessionSupported !== 'function') {
-            // No hay WebXR: degradación elegante (sin VR ni AR).
-            setVrSupported(false);
-            setArSupported(false);
-            return;
-        }
-
-        // Comprobamos VR y AR de forma independiente; cualquier rechazo
-        // (p. ej. contexto no seguro) se interpreta como "no soportado".
-        xr.isSessionSupported('immersive-vr')
-            .then((ok) => { if (!cancelled) setVrSupported(ok); })
-            .catch(() => { if (!cancelled) setVrSupported(false); });
-
-        xr.isSessionSupported('immersive-ar')
-            .then((ok) => { if (!cancelled) setArSupported(ok); })
-            .catch(() => { if (!cancelled) setArSupported(false); });
+        sondearNavegador()
+            .then((datos) => {
+                if (!cancelled) {
+                    setVrSupported(datos.vr);
+                    setArSupported(datos.ar);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setVrSupported(false);
+                    setArSupported(false);
+                }
+            });
 
         return () => { cancelled = true; };
     }, []);
