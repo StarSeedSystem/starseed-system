@@ -5463,6 +5463,7 @@ def tsc_con_reparaciones(cwd, log, modelo, tid):
 
     Flujo: tsc → si hay errores TS (no tsc_roto) → escribir reparación → tsc → repetir.
     Devuelve (rc, errores_finales). Si tsc muere por memoria/tiempo, no repara y devuelve el error.
+    Si escribir falla (rc != 0), no cuenta como reparación y se para.
     """
     rc, errs, motivo = _tsc_una_vez(cwd, log)
     tsc_roto = motivo is not None
@@ -5471,7 +5472,11 @@ def tsc_con_reparaciones(cwd, log, modelo, tid):
         if not (errs and not tsc_roto):
             break
         prompt = "Corrige SOLO estos errores de TypeScript sin cambiar el comportamiento ni tocar otros archivos:\n" + "\n".join(errs[:40])
-        escribir(prompt, modelo, cwd, log, timeout=900, tid=tid)
+        rc_esc, _ = escribir(prompt, modelo, cwd, log, timeout=900, tid=tid)
+        if rc_esc != 0:
+            # Escribir falló: no cuenta como reparación, para el bucle
+            evento("aviso", tid or "", "escribir falló en reparación tsc (rc=%s) → sin más intentos" % rc_esc)
+            break
         rc, errs, motivo = _tsc_una_vez(cwd, log)
         tsc_roto = motivo is not None
 
@@ -10391,7 +10396,7 @@ def ejecutar(t, intento=1):
             break
         evento("aviso", tid, "%d errores tsc → reparación (intento %d/%d)" % (len(errs), intento_tsc, TOPE_REPARACIONES_TSC - 1))
         latir(tid, "escribiendo", modelo=modelo_ok)
-        escribir(
+        rc_esc, _ = escribir(
             "Corrige SOLO estos errores de TypeScript sin cambiar el comportamiento ni tocar otros archivos:\n"
             + "\n".join(errs[:40]),
             modelo_ok,
@@ -10400,6 +10405,10 @@ def ejecutar(t, intento=1):
             timeout=900,
             tid=tid,
         )
+        if rc_esc != 0:
+            # Escribir falló: no cuenta como reparación, para el bucle
+            evento("aviso", tid, "escribir falló en reparación tsc (rc=%s) → sin más intentos" % rc_esc)
+            break
         rc, errs = tsc(wt, log)
         tsc_roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
     paso(
