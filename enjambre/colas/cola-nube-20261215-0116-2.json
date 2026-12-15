@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "ENJ1214C",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: colecciones (blob de manifiestos) para actualizar el sistema por el enjambre",
+   "archivos": [
+    "src/lib/enjambre/coleccion.ts",
+    "src/lib/enjambre/__tests__/coleccion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió que las apps y actualizaciones de StarSeed se repartan por el enjambre. El contrato enjambre-datos.md define una «colección»: un blob con mime `application/vnd.starseed.coleccion+json` que lista otros blobs (imanes) y un canal de actualización `app/<sistema>/<canal>`. No hay código de colecciones en src/lib/enjambre/ (revisa arbol.ts, iman.ts y sellado-contenido.ts para reutilizar las funciones de imán y hash).\n\nCrea src/lib/enjambre/coleccion.ts, módulo PURO:\n- `export const MIME_COLECCION = \"application/vnd.starseed.coleccion+json\"`.\n- `export interface ItemColeccion { nombre: string; iman: string; bytes: number; mime?: string }` y `export interface Coleccion { v: 1; titulo: string; canal?: string; creada: number; items: ItemColeccion[] }`.\n- `export function canalValido(c: string): boolean` (formato `app/<sistema>/<canal>`: minúsculas, dígitos, guion; cada parte 1..32).\n- `export function validarColeccion(x: unknown): { ok: true; coleccion: Coleccion } | { ok: false; error: string }`: título 1..120; 1..500 items; nombre 1..200 sin '/' ni '..' ni caracteres de control; bytes entero ≥ 0 y ≤ 64 GiB; iman con prefijo `starseed:` o el que defina iman.ts (usa su validador si existe); sin nombres repetidos.\n- `export function serializarColeccion(c: Coleccion): Uint8Array` (JSON con claves en orden fijo: determinista, UTF‑8) y `export function leerColeccion(bytes: Uint8Array): ReturnType<typeof validarColeccion>` (rechaza > 1 MiB).\n- `export function totalBytes(c: Coleccion): number` y `export function diferencia(vieja: Coleccion, nueva: Coleccion): { nuevos: ItemColeccion[]; cambiados: ItemColeccion[]; quitados: string[] }` (por nombre; cambiado = imán distinto).\nCriterios: ida y vuelta serializar→leer igual; nombre con '..' rechazado; canal \"app/starseed-os/estable\" válido y \"App/x\" no; diferencia detecta nuevo/cambiado/quitado; dos serializaciones del mismo objeto son idénticas byte a byte.\nPrueba: src/lib/enjambre/__tests__/coleccion.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "ENJ1214C"
+  ]
+ }
+}
