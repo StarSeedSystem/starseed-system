@@ -17,7 +17,7 @@ describe("tabla de motores", () => {
   });
   it("honestidad: UniMate figura pero sin código; Filigree3D y BTC3D son solo artículos; Smart Remesh es de pago", () => {
     const e = (id: string) => MOTORES_3D.find((m) => m.id === id)!.estado;
-    expect(e("unimate")).toBe("pesos-sin-codigo");
+    expect(e("unimate")).toBe("codigo-publicado-sin-adaptador");
     expect(e("filigree3d")).toBe("solo-articulo");
     expect(e("btc3d")).toBe("solo-articulo");
     expect(e("smart-remesh")).toBe("de-pago");
@@ -33,10 +33,17 @@ describe("planificar", () => {
     expect(paso(p, "animar").motor?.id).toBe("procedural");
     expect(p.listo).toBe(false);
   });
-  it("UniMate nunca se elige mientras no publiquen la inferencia, y lo dice", () => {
+  it("UniMate tiene código publicado; señala que falta el adaptador de StarSeed", () => {
+    const e = (id: string) => MOTORES_3D.find((m) => m.id === id)!.estado;
+    expect(e("unimate")).toBe("codigo-publicado-sin-adaptador");
+    expect(MOTORES_3D.find((m) => m.id === "unimate")!.nota).toMatch(/código publicado.*adaptador.*StarSeed/i);
+  });
+  it("UniMate nunca se elige por defecto porque los pesos son no comerciales", () => {
     const p = planificar(pet({ partida: "vrm", capacidades: ["navegador", "cpu", "cuda-8gb"] }));
     expect(paso(p, "animar").motor?.id).toBe("procedural");
-    expect(paso(p, "animar").descartes.join(" ")).toMatch(/UniMate.*código de inferencia aún no está publicado/);
+    const desc = paso(p, "animar").descartes.join(" ");
+    expect(desc).toMatch(/Kimodo.*esqueleto/i);
+    expect(desc).not.toMatch(/UniMate.*no published/i);
   });
   it("con un VRM se salta generar, remallar y riggear; Kimodo anima SOMA", () => {
     const p = planificar(pet({ partida: "vrm", esqueleto: "soma30" }));

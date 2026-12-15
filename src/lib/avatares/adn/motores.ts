@@ -16,8 +16,8 @@ export type Etapa = (typeof ETAPAS)[number];
 export const REQUISITOS_3D = ["navegador", "cpu", "blender", "apple-silicon-32gb", "cuda-8gb", "cuda-16gb", "clave-externa", "espacio-hf"] as const;
 export type Requisito3D = (typeof REQUISITOS_3D)[number];
 
-/** listo = se puede instalar y usar hoy; pesos-sin-codigo = falta publicar la inferencia; solo-articulo = sin código. */
-export type EstadoMotor = "listo" | "pesos-sin-codigo" | "solo-articulo" | "de-pago";
+/** listo = se puede instalar y usar hoy; pesos-sin-codigo = falta publicar la inferencia; solo-articulo = sin código; codigo-publicado-sin-adaptador = código y pesos publicados pero sin adaptador del sistema. */
+export type EstadoMotor = "listo" | "pesos-sin-codigo" | "solo-articulo" | "de-pago" | "codigo-publicado-sin-adaptador";
 
 export interface Motor3D {
   id: string;
@@ -136,9 +136,9 @@ export const MOTORES_3D: readonly Motor3D[] = [
   /* ── animar ── */
   {
     id: "unimate", etapa: "animar", nombre: "UniMate (texto → movimiento para cualquier esqueleto)", necesita: ["cuda-8gb"],
-    estado: "pesos-sin-codigo", licencia: "MIT (código); pesos sin licencia declarada", uso: "condicionado", esqueletos: TODOS,
+    estado: "codigo-publicado-sin-adaptador", licencia: "MIT (código); pesos CC BY-NC", uso: "no-comercial", esqueletos: TODOS,
     fuente: "https://github.com/Friedrich-M/UniMate",
-    nota: "Pesos en Hugging Face desde el 2026-09-27; el código de inferencia está anunciado pero no publicado. Requisitos de GPU sin comprobar.",
+    nota: "Código publicado; falta el adaptador de StarSeed para integración.",
   },
   {
     id: "kimodo", etapa: "animar", nombre: "Kimodo local (demonio de movimiento)", necesita: ["cpu"], estado: "listo",
