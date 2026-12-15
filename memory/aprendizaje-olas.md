@@ -9136,3 +9136,37 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SEL1214C` — otra cosa: intento 1
 - `COL1214B` — otra cosa: reasignada a la nube 20261215
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-15 07:28 · auto-1215-051651
+
+**Lo que se pidió.** sin soporte
+
+**Resultado.** 4 de 24 integradas. 20 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 19 tareas se fueron por lo mismo — otra cosa (SEL1214C, XR1214B, TRD1214A, PER1214A, SIN12156, SIN12157). Es 79 % de la ola.
+- nim/minimaxai/minimax-m3.1-flash no integró ninguna de sus 9 tareas.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `SEL1214C` — otra cosa: director: reintento gratuito 1/8
+- `XR1214B` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `TRD1214A` — otra cosa: devuelta de la nube: su run terminó
+- `PER1214A` — otra cosa: intento 1
+- `SIN12156` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-guiones.json
+- `SIN12157` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-youtube.json
+- `RIA1214A` — la revisión lo rechazó: rama ola/RIA1214A (828e54f910) lista · revisión bloqueante
+- `ALC1214A` — otra cosa: reasignada a la nube 20261215
+- `A65C0EAE1` — otra cosa: intento 1
+- `A541ED685` — otra cosa: reasignada a la nube 20261215
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `IRD12151` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-15-1.json
+- `IRD12152` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-15-2.json
+- `IRD12153` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-15-3.json
+- `SIN12151` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-contactos.json
+- `SIN12152` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-noticias.json
+- `SIN12153` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-referencias.json
+- `SIN12154` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-actividad.json
+- `SIN12155` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-ideas.json
+- `ENT-agentes-referencias-diseno-agentes-re-eb8699-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-eb8699-v1.json
