@@ -40,6 +40,26 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 import nodo_metagenesis_logica as L
 import colmena_logica as C
 
+try:
+    import oracle_nodo
+except Exception:  # noqa: BLE001
+    oracle_nodo = None
+
+
+def relevo_listo(modulo) -> bool:
+    """True solo si `modulo` tiene `enviar_puntos` invocable y `puntos_envio` se importa.
+    Cualquier excepción → False."""
+    if modulo is None:
+        return False
+    try:
+        if not callable(getattr(modulo, "enviar_puntos", None)):
+            return False
+        import puntos_envio  # noqa: F401
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 CARPETA = os.path.expanduser(os.environ.get("STARSEED_NODO_DIR") or "~/.starseed/nodo-metagenesis")
 

@@ -225,6 +225,51 @@ LEANN_FUENTES = ("leann_servidor.py", "leann_indices.py", "fusion_recuerdos.py")
 
 # ── decisiones (puras) ──────────────────────────────────────────────────────────────────────────
 
+def _sh_por_defecto(args, cwd=None, timeout=60):
+    """Ejecutor por defecto: subprocess.run con cwd, capture_output, timeout 60s."""
+    try:
+        r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    except Exception as e:  # noqa: BLE001
+        return 1, "%s: %s" % (type(e).__name__, e)
+
+
+def enviar_puntos(tids=None, raiz=None, sh=None) -> dict:
+    """Envía puntos de control al origen (git push sha:refs/heads/rama).
+
+    Carga `olas/puntos-control.json` con `puntos_control.cargar` (importación
+    try/except para que el módulo siga cargando si falta), usa `sh` inyectable
+    (por defecto un envoltorio de `subprocess.run` con `cwd=raiz`,
+    `capture_output`, timeout 60 s) y delega en `puntos_envio.enviar`.
+    Nunca lanza: ante error devuelve `{"enviados":[],"fallidos":[{"tid":"*","motivo":...}],"omitidos":0}`.
+    """
+    raiz = raiz or RAIZ
+    sh = sh or (lambda args: _sh_por_defecto(args, cwd=raiz))
+
+    # Importar puntos_control con try/except para que el módulo siga cargando si falta
+    try:
+        import puntos_control
+    except Exception:  # noqa: BLE001
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": "puntos_control no disponible"}], "omitidos": 0}
+
+    # Importar puntos_envio
+    try:
+        import puntos_envio
+    except Exception as e:  # noqa: BLE001
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": "puntos_envio no disponible: %s" % e}], "omitidos": 0}
+
+    ruta_puntos = os.path.join(raiz, "starseed_memory_root", "olas", "puntos-control.json")
+    try:
+        puntos = puntos_control.cargar(ruta_puntos)
+    except Exception as e:  # noqa: BLE001
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": "error cargando puntos: %s" % e}], "omitidos": 0}
+
+    try:
+        return puntos_envio.enviar(puntos, sh=sh, tids=tids)
+    except Exception as e:  # noqa: BLE001
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": "error en envío: %s" % e}], "omitidos": 0}
+
+
 def tachar(texto, ip=""):
     """PURA. Quita IPs (la del A1 y cualquier otra), nombres sslip.io y ids de Oracle."""
     t = str(texto or "")
