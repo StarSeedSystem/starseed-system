@@ -30,11 +30,11 @@ export const PARA_CARPETA: Record<string, string> = {
     "medios": "Medios grandes conservados por el OS (starseed_memory_root/media/)",
     "creaciones": "Creaciones y exportaciones de gran tamaño (starseed_memory_root/creaciones/)",
     "modelos": "Modelos locales que conviene descargar del disco (starseed_memory_root/modelos/)",
-    "aprendizaje": "Modelos y adaptadores del aprendizaje continuo (starseed_memory_root/aprendizaje/)",
+    "aprendizaje": "Aprendizaje continuo: modelos y adaptadores (starseed_memory_root/aprendizaje/)",
     "respaldos": "Copias de seguridad verificadas (starseed_memory_root/respaldos/)",
     "verificaciones": "Informes y evidencias de verificación (starseed_memory_root/verificaciones/)",
     "informes": "Informes de producción y auditoría (starseed_memory_root/mando/informes/)",
-    "chats": "Historiales de chat del Mando (starseed_memory_root/mando/chats/)",
+    "chats": "Historiales de chat de Genesis (starseed_memory_root/mando/chats/)",
     "pasos": "Registros de pasos de olas (starseed_memory_root/olas/pasos/)",
     "transfer": "Paquetes git ya integrados (.transfer/)",
     "exports": "Exportaciones del memory root (starseed_memory_root/exports/)",
@@ -50,11 +50,12 @@ export const PARA_CARPETA: Record<string, string> = {
     "manifiesto": "Manifiesto de estado del respaldo vivo (Maggabit/MetaGenesis/estado/manifiesto.json)",
 };
 
-/** Formatea bytes a GB/TB (decimal: 1000-based) con coma decimal y 1 decimal. */
-function formatearBytes(bytes: number): string {
-    const gb = bytes / 1e9; // 1000^3
-    if (gb >= 1000) {
-        return `${NUMERO_ES.format(gb / 1000)} TB`;
+/** Formatea bytes a GB/TB (binario: 1024-based) con coma decimal y 1 decimal. */
+function formatearBytes(bytes: number, total?: number): string {
+    const gb = bytes / 1024 ** 3;
+    const totalGb = total ? total / 1024 ** 3 : gb;
+    if (totalGb >= 1024) {
+        return `${NUMERO_ES.format(gb / 1024)} TB`;
     }
     return `${NUMERO_ES.format(gb)} GB`;
 }
@@ -125,7 +126,7 @@ export function explicarUsoDrive(entrada: EntradaDriveUso): ResultadoDriveUso {
         const usado = cuota.usado;
         const total = cuota.total;
         const pct = total > 0 ? (usado / total) * 100 : 0;
-        resumen = `Usas ${formatearBytes(usado)} de ${formatearBytes(total)} (${NUMERO_ES.format(pct)} %).`;
+        resumen = `Usas ${formatearBytes(usado, total)} de ${formatearBytes(total)} (${NUMERO_ES.format(pct)} %).`;
     }
 
     // Avisos
