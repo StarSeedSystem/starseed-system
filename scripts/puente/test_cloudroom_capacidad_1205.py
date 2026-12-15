@@ -12,6 +12,7 @@ credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,26 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import medio_cloudroom as MC  # noqa: E402
+
+_PARCHES, _CARPETAS = [], []
+
+
+def setUpModule():
+    """(SUP1215D) El uso de Cloudroom de estas pruebas va a un temporal. Antes `guardar_uso` escribía el de la Mac
+    (`~/.starseed/cloudroom-uso.json`) en cada pasada de las pruebas del puente: el 15-12 tenía «ultimo_ok» = AHORA
+    de este archivo (01-12), «reutilizables» 0 y nada más de lo que apunta el medidor de verdad."""
+    _CARPETAS.append(tempfile.mkdtemp(prefix="sup1215d-uso-"))
+    _PARCHES.append(mock.patch.object(MC, "ESTADO_USO", os.path.join(_CARPETAS[0], "cloudroom-uso.json")))
+    for p in _PARCHES:
+        p.start()
+
+
+def tearDownModule():
+    for p in _PARCHES:
+        p.stop()
+    for c in _CARPETAS:
+        shutil.rmtree(c, True)
+    del _PARCHES[:], _CARPETAS[:]
 
 
 AHORA = 1_764_580_800.0  # 2026-12-01 12:00:00 UTC

@@ -306,6 +306,9 @@ class TestIntegracionDirectorNube(Base):
         spec = importlib.util.spec_from_file_location("director_nube", os.path.join(DIRECTORIO, "director-nube.py"))
         DN_reloaded = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(DN_reloaded)
+        # (SUP1215D) Con corro=True el bucle escribe su latido: en el temporal, no en el starseed_memory_root/latidos
+        # del árbol donde corre la prueba (el 15-12 dejó un «maggabox vivo» falso en el main vivo de la Mac).
+        self.parchear(DN_reloaded, "LATIDOS_DIR", str(self.latidos_dir))
 
         # Parchear decidir para capturar llamada y devolver corro=True
         llamadas = []

@@ -4,6 +4,7 @@ nube (repartir_nube: motivo_fuera, clasificar, reaperturas)."""
 import inspect
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -13,6 +14,40 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import buscar_capacidad as B  # noqa: E402
 import repartir_nube as RN  # noqa: E402
+import sugerencias_potentes as SP  # noqa: E402
+
+#: (SUP1215D) Lo que las pruebas de este archivo pidieron lanzar en segundo plano: nunca sale un proceso de verdad.
+LANZADOS_EN_FONDO = []
+_PARCHES, _CARPETAS = [], []
+
+
+def setUpModule():
+    """(SUP1215D) Ninguna prueba de este archivo lanza jobs de verdad ni escribe el estado de la Mac. Antes
+    `FrenoMismoMotivo` llamaba a `buscar(aplicar=True)` con dos elegibles y `_lanzar_en_fondo` sin parchear: cada
+    pasada de estas pruebas arrancaba en segundo plano `buscar_capacidad.py desplegar` → `nube-gh.py lanzar --ceder`
+    de verdad y escribía `~/.starseed/buscar-capacidad.json` (15-12, 11:41: «pedidos 1, lanzados 0, el reparto no
+    creó ninguna cola»), `capacidad-sugerencias.json` y el Chat Director."""
+    _CARPETAS.append(tempfile.mkdtemp(prefix="sup1215d-capacidad-"))
+    c = _CARPETAS[0]
+    _PARCHES.extend([
+        mock.patch.object(B, "_lanzar_en_fondo", lambda runs, trab: LANZADOS_EN_FONDO.append((runs, trab))),
+        mock.patch.object(B, "ESTADO", os.path.join(c, "buscar-capacidad.json")),
+        mock.patch.object(B, "CANDADO", os.path.join(c, "buscar-capacidad.lock")),
+        mock.patch.object(SP, "RUTA_SUGERENCIAS", os.path.join(c, "capacidad-sugerencias.json")),
+        # Con `python3 -m unittest` (las pruebas del puente de la autopublicación) no hay conftest que apague el
+        # Chat Director: `desplegar` publicaba «Capacidad en la nube: …» en el chat de verdad.
+        mock.patch.object(B, "_avisar", lambda *a, **k: None),
+    ])
+    for p in _PARCHES:
+        p.start()
+
+
+def tearDownModule():
+    for p in _PARCHES:
+        p.stop()
+    for c in _CARPETAS:
+        shutil.rmtree(c, True)
+    del _PARCHES[:], _CARPETAS[:]
 
 AHORA = 1_791_000_000.0
 
