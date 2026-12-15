@@ -9170,3 +9170,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SIN12154` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-actividad.json
 - `SIN12155` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-15-ideas.json
 - `ENT-agentes-referencias-diseno-agentes-re-eb8699-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-eb8699-v1.json
+
+## 2026-12-15 08:33 · auto-1215-072844
+
+**Lo que se pidió.** La traducción devolvió un número distinto de segmentos
+
+**Resultado.** 2 de 7 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — otra cosa (TRD1214A, SEL1214C, RIA1214A, RIM-diaria-arreglar-el-lector-637b19-v2). Es 57 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `TRD1214A` — otra cosa: devuelta de la nube: su run terminó
+- `PER1214A` — pruebas en rojo: vitest falla (rama conservada)
+- `SEL1214C` — otra cosa: sin decisión en 0 h; rama ola/SEL1214C conservada
+- `RIA1214A` — otra cosa: reasignada a la nube 20261215
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
