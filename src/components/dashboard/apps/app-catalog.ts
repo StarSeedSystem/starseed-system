@@ -30,7 +30,7 @@ import {
     // 2026-10-23: Convertir archivos (Filee).
     Replace,
 } from "lucide-react";
-import type { StarseedApp, LauncherCollection } from "./launcher-types";
+import type { StarseedApp, LauncherCollection, ModoEjecucion, RequisitosApp } from "./launcher-types";
 
 export const APP_CATALOG: StarseedApp[] = [
     // ── Apps de marca StarSeed ───────────────────────────────────
@@ -218,6 +218,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#22D3EE",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 512, gpu: false, motores: ["bitnet"] } as RequisitosApp,
         open: { primary: "route", allowed: ["route"], route: "/poligenesis" },
     },
     {
@@ -230,6 +232,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A855F7",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "por-bandas", "montada", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 1536, gpu: true, motores: ["bitnet", "three"], volumen: "vol-assets" } as RequisitosApp,
         open: { primary: "route", allowed: ["route"], route: "/mundo-avatares" },
     },
     {
@@ -242,6 +246,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A78BFA",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 4096, gpu: true, motores: ["bitnet", "llama", "whisper"] } as RequisitosApp,
         open: { primary: "route", allowed: ["route"], route: "/laboratorio" },
     },
      {
@@ -348,6 +354,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#39FF14",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 512, gpu: true, motores: ["bitnet"] } as RequisitosApp,
         open: { primary: "route", allowed: ["route", "tab"], route: "/juego" },
     },
     {
@@ -359,6 +367,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#EC4899",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 256, gpu: false, motores: ["bitnet"] } as RequisitosApp,
         open: { primary: "route", allowed: ["route", "tab"], route: "/programa" },
     },
     {
@@ -370,6 +380,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#F97316",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "por-bandas", "montada", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 1024, gpu: true, motores: ["bitnet", "three"], volumen: "vol-assets" } as RequisitosApp,
         open: { primary: "route", allowed: ["route", "tab"], route: "/escena" },
     },
     {
@@ -381,6 +393,9 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#DC143C",
         category: "sistema",
         status: "native",
+        vrCapable: true,
+        ejecucion: ["local", "por-bandas", "montada", "transmitida"] as ModoEjecucion[],
+        requisitos: { ramMb: 2048, gpu: true, motores: ["bitnet", "three", "webxr"], volumen: "vol-xr" } as RequisitosApp,
         open: { primary: "route", allowed: ["route", "tab"], route: "/sala-xr" },
     },
     {
@@ -416,6 +431,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#C9A6FF",
         category: "utilidad",
         status: "native",
+        ejecucion: ["local", "por-bandas", "montada", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 256, gpu: false, motores: ["filee"] } as RequisitosApp,
         open: { primary: "route", allowed: ["route", "tab"], route: "/convertir" },
     },
     {
@@ -440,6 +457,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#00F0FF",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 16384, gpu: true, motores: ["bitnet", "llama"] } as RequisitosApp,
         open: { primary: "route", allowed: ["route", "tab"], route: "/agent?tab=astraura-158" },
     },
     {
@@ -453,6 +472,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A855F7",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 8192, gpu: true, motores: ["bitnet", "llama", "stable-diffusion"] } as RequisitosApp,
         open: { primary: "route", allowed: ["route", "tab"], route: "/imaginacion" },
     },
     {
@@ -551,6 +572,8 @@ export const APP_CATALOG: StarseedApp[] = [
         category: "starseed",
         status: "native",
         vrCapable: true,
+        ejecucion: ["local", "por-bandas", "montada", "transmitida"] as ModoEjecucion[],
+        requisitos: { ramMb: 2048, gpu: true, motores: ["bitnet", "three", "webxr"], volumen: "vol-xr" } as RequisitosApp,
         open: { primary: "route", allowed: ["route", "tab"], route: "/immersive" },
     },
 ];
