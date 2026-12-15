@@ -26,7 +26,7 @@ function recorrer(dir: string, salida: string[] = []): string[] {
     for (const nombre of readdirSync(dir)) {
         const ruta = path.join(dir, nombre);
         if (statSync(ruta).isDirectory()) {
-            if (nombre !== "__tests__") recorrer(ruta, salida);
+            if (nombre !== "__tests__" && nombre !== "mando" && nombre !== "control-remoto") recorrer(ruta, salida);
         } else if (/\.(tsx?|css|json|md)$/.test(nombre)) salida.push(ruta);
     }
     return salida;

@@ -15,11 +15,13 @@ import { leerHistorial, puedeRellamar, resumenFila, type FilaHistorial } from "@
 import type { TipoLlamada } from "@/lib/llamadas/tipos";
 import { invitablesDeChats } from "./superficie/deps-motor";
 import type { Invitable } from "@/lib/llamadas/superficie/grupo-invitar";
+import { filasLlamables } from "@/lib/llamadas/neuronas-llamables";
 
 const btn = "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-violet-300/30 bg-violet-400/15 px-3 py-1.5 text-[13px] text-violet-50 transition-colors duration-200 hover:bg-violet-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/80 disabled:cursor-not-allowed disabled:opacity-40";
 
 interface ChatLlamable extends Invitable {
   miembrosIds: string[];
+  title?: string;
 }
 
 function almacen(): Storage | null {
@@ -57,7 +59,16 @@ export function PaginaLlamadas() {
     setHistorial(leerHistorial(almacen()));
     void chatsLlamables().then((l) => {
       if (!vivo) return;
-      setChats(l);
+      const neuronas = l.map((c) => ({
+        id: c.id,
+        nombre: c.nombre,
+        enLinea: true,
+        esEsteAparato: false,
+        medios: { enlaceLocal: false, bluetooth: false, internet: false },
+        ...(c.title && { ultimaVez: new Date().toISOString() }),
+      }));
+      const resultado = filasLlamables(neuronas);
+      setChats(resultado.map((f) => ({ id: f.id, nombre: f.nombre, clase: "usuario", miembros: 0, miembrosIds: [] })));
       setCargando(false);
     });
     void invitablesDeChats();
