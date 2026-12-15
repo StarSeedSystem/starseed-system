@@ -9,12 +9,13 @@ import {
 import type { CanalArchivos } from "@/lib/network/archivos-malla";
 import type { MotorArchivos } from "@/lib/network/archivos-malla";
 
-function makeDeps(vinculos: ReadonlyArray<{
-  vinculoId: string;
-  ownerOtro: string;
-  canal: string;
-  permisos: { archivos: boolean };
-}>, enviarAPar: (vinculoId: string, data: string) => boolean): DepsPar {
+type Vinculo = NonNullable<DepsPar["vinculos"]> extends () => infer T
+  ? T extends ReadonlyArray<infer U>
+    ? U
+    : never
+  : never;
+
+function makeDeps(vinculos: ReadonlyArray<Vinculo>, enviarAPar: (vinculoId: string, data: string) => boolean): DepsPar {
   return {
     vinculos: () => vinculos,
     enviarAPar,
@@ -26,21 +27,21 @@ function falsoMotor(): Pick<MotorArchivos, "manejarMensaje"> {
 }
 
 describe("archivos-entre-cuentas", () => {
-  const vinculoConectado: NonNullable<DepsPar["vinculos"]>[0] = {
+  const vinculoConectado: Vinculo = {
     vinculoId: "vinc-1",
     ownerOtro: "cuenta-b",
     canal: "conectado",
     permisos: { archivos: true },
   };
 
-  const vinculoSinArchivos: NonNullable<DepsPar["vinculos"]>[0] = {
+  const vinculoSinArchivos: Vinculo = {
     vinculoId: "vinc-2",
     ownerOtro: "cuenta-c",
     canal: "conectado",
     permisos: { archivos: false },
   };
 
-  const vinculoDesconectado: NonNullable<DepsPar["vinculos"]>[0] = {
+  const vinculoDesconectado: Vinculo = {
     vinculoId: "vinc-3",
     ownerOtro: "cuenta-d",
     canal: "desconectado",
@@ -132,7 +133,7 @@ describe("archivos-entre-cuentas", () => {
     it("devuelve objeto con verificarPermiso que devuelve el resultado correcto", () => {
       const deps = makeDeps([vinculoConectado], (_vinculoId) => true);
       const ctx = contextoRecepcionDePar("vinc-1", deps);
-      expect(ctx.verificarPermiso()).toBe(true);
+      expect(ctx.verificarPermiso?.()).toBe(true);
     });
   });
 

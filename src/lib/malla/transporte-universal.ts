@@ -57,6 +57,7 @@ import {
 } from "@/lib/malla/eleccion-enlace";
 import { crearCanalMultitrayecto, type CanalMultitrayecto } from "@/lib/malla/canal-multitrayecto";
 import { crearRetornoRele, leerReleEnvuelto, type RemitenteRele } from "@/lib/malla/rele-bidireccional"; // PTA1108C
+import { enrutarMensajePar } from "@/lib/network/archivos-entre-cuentas";
 import { crearClienteRelePropio, iniciarRecepcionRelePropio, leerConfigRelePropio } from "@/lib/malla/rele-propio"; // PTA1108C
 import {
   alRegistrarEnlaceLocal,
@@ -1450,19 +1451,15 @@ export function iniciarTransporteUniversal(): () => void {
           });
           return;
         }
-        if (typeof data === "string" && data.startsWith('{"t":"archivo.')) {
-          let canal = canales.get(vinculoId);
-          if (!canal) {
-            canal = { enviar: (t) => m.enviarAPar(vinculoId, t), alMensaje: () => () => undefined };
-            canales.set(vinculoId, canal);
+        if (typeof data === "string") {
+          const deps: any = {
+            vinculos: () => m.vinculosActivos(),
+            enviarAPar: (id: string, d: string) => m.enviarAPar(id, d),
+          };
+          const motor = motorPerezoso();
+          if (enrutarMensajePar(vinculoId, data, { manejarMensaje: motor.manejarMensaje }, deps)) {
+            // mensaje enrutado correctamente al motor de archivos
           }
-          recibirArchivo(motorPerezoso(), canal, data, { // MPT1108B
-            mismaCuenta: false,
-            etiquetaOrigen: "Vínculo entre cuentas",
-            verificarPermiso: () => !!m.vinculosActivos().find((x) => x.vinculoId === vinculoId)?.permisos?.archivos,
-            via: "Vínculo entre cuentas (P2P)",
-            verificacion: { tipo: "vinculo", texto: "Vínculo entre cuentas aceptado por las dos personas" },
-          });
         }
       }),
     );
