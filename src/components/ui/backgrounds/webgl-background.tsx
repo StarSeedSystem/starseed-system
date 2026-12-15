@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import { useAppearance } from "@/context/appearance-context";
 import { LiquidGradient } from "@/components/features/backgrounds/liquid-gradient/LiquidGradient";
 import { LiquidWaveFilter } from "@/components/features/backgrounds/filters/LiquidWaveFilter";
+import { crearRitmoCuadros } from "@/lib/perf/ritmo-cuadros";
 
 export function WebGLBackground() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -172,7 +173,6 @@ export function WebGLBackground() {
         const speedLoc = gl.getUniformLocation(program, 'u_speed');
         const zoomLoc = gl.getUniformLocation(program, 'u_zoom');
 
-        let animationFrameId: number;
         const mousePos = [0, 0];
 
         const handleMouseMove = (e: MouseEvent) => {
@@ -193,6 +193,8 @@ export function WebGLBackground() {
         window.addEventListener('resize', handleResize);
         handleResize();
 
+        const ritmo = crearRitmoCuadros();
+
         const render = (time: number) => {
             time *= 0.001;
             gl.uniform1f(timeLoc, time);
@@ -201,14 +203,14 @@ export function WebGLBackground() {
             gl.uniform1f(zoomLoc, config.background.webglZoom || 1.0);
 
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-            animationFrameId = requestAnimationFrame(render);
+            ritmo.pedir(render);
         };
-        requestAnimationFrame(render);
+        ritmo.pedir(render);
 
         return () => {
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('resize', handleResize);
-            cancelAnimationFrame(animationFrameId);
+            ritmo.cancelar();
             gl.deleteProgram(program);
         };
     }, [isWebGLActive, isLiquid, config.background.webglSpeed, config.background.webglZoom]);
