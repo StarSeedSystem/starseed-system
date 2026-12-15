@@ -17,6 +17,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.imagenes.explorador_modelos import (
     leer_modelos_existentes,
     obtener_modelos_tendencia,
+    obtener_modelos_recientes,
+    buscar_familia,
+    variantes_nuevas,
+    informe_variantes,
     obtener_info_modelo_hf,
     obtener_ultima_release_github,
     obtener_licencia_github,
@@ -53,6 +57,23 @@ class TestExploradorModelos(unittest.TestCase):
         self.assertEqual(modelos[1]["likes"], 200)
 
     @patch("scripts.imagenes.explorador_modelos._json")
+    def test_obtener_modelos_recientes(self, mock_json):
+        """Prueba que obtener_modelos_recientes usa sort=lastModified y devuelve modelos."""
+        mock_json.return_value = (200, {}, [
+            {"modelId": "test/modelo-nuevo-1", "author": "test", "lastModified": "2026-10-15T00:00:00Z"},
+            {"modelId": "test/modelo-nuevo-2", "author": "test", "lastModified": "2026-10-14T00:00:00Z"},
+        ])
+        modelos = obtener_modelos_recientes(limite=2)
+        self.assertEqual(len(modelos), 2)
+        self.assertEqual(modelos[0]["modelId"], "test/modelo-nuevo-1")
+        # Verificar que se llamó con la URL correcta (sort=lastModified&direction=-1)
+        mock_json.assert_called_once()
+        called_url = mock_json.call_args[0][0]
+        self.assertIn("sort=lastModified", called_url)
+        self.assertIn("direction=-1", called_url)
+        self.assertIn("pipeline_tag=text-to-image", called_url)
+
+    @patch("scripts.imagenes.explorador_modelos._json")
     def test_obtener_info_modelo_hf(self, mock_json):
         """Prueba que obtener_info_modelo_hf devuelve la información de un modelo."""
         mock_json.return_value = (200, {}, {"modelId": "test/modelo", "likes": 50, "gated": False})
@@ -61,6 +82,22 @@ class TestExploradorModelos(unittest.TestCase):
         self.assertEqual(info["modelId"], "test/modelo")
         self.assertEqual(info["likes"], 50)
         self.assertFalse(info["gated"])
+
+    @patch("scripts.imagenes.explorador_modelos._json")
+    def test_buscar_familia(self, mock_json):
+        """Prueba que buscar_familia usa el parámetro search= y devuelve modelos."""
+        mock_json.return_value = (200, {}, [
+            {"modelId": "Qwen/Qwen-Image-2.1-Turbo", "author": "Qwen", "lastModified": "2026-10-15T00:00:00Z"},
+            {"modelId": "Qwen/Qwen-Image-Edit", "author": "Qwen", "lastModified": "2026-10-10T00:00:00Z"},
+        ])
+        modelos = buscar_familia("Qwen-Image", limite=5)
+        self.assertEqual(len(modelos), 2)
+        self.assertEqual(modelos[0]["modelId"], "Qwen/Qwen-Image-2.1-Turbo")
+        # Verificar que se llamó con la URL correcta (search=)
+        mock_json.assert_called_once()
+        called_url = mock_json.call_args[0][0]
+        self.assertIn("search=Qwen-Image", called_url)
+        self.assertIn("pipeline_tag=text-to-image", called_url)
 
     @patch("scripts.imagenes.explorador_modelos._gh")
     def test_obtener_ultima_release_github(self, mock_gh):
