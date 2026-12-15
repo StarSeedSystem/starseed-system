@@ -9105,3 +9105,34 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `BIB1215-A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/BIB1215-A conservada
 - `BIB1215-B` — otra cosa: reasignada a la nube 20261215
 - `BIB1215-As` — otra cosa: intento 1
+
+## 2026-12-15 05:15 · auto-1215-021535
+
+**Lo que se pidió.** Mejorar mucho la UI y UX de las redes 3D
+
+**Resultado.** 22 de 42 integradas. 20 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 18 tareas se fueron por lo mismo — otra cosa (JEV1214A, MV1214A, RIA1214A, XR1214B, TRD1214A, A65C0EAE1). Es 43 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `JEV1214A` — otra cosa: devuelta de la nube: su run terminó
+- `MV1214A` — otra cosa: Cloudroom no abrió el hilo: Error: Failed to create thread: HTTP 409: The project folder /home/starseed/starseed-system is missing or git ca
+- `RIA1214A` — otra cosa: devuelta de la nube: su run terminó
+- `XR1214B` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `TRD1214A` — otra cosa: devuelta de la nube: su run terminó
+- `A65C0EAE1` — otra cosa
+- `BOT1214F` — otra cosa: reasignada a la nube 20261215
+- `HIS1214A` — la revisión lo rechazó: rama ola/HIS1214A (a5aceec737) lista · revisión bloqueante
+- `PER1214A` — pruebas en rojo: vitest falla (rama conservada)
+- `ALC1214A` — otra cosa: reasignada a la nube 20261215
+- `EDF1214A` — otra cosa: reasignada a la nube 20261215
+- `BOT1214E` — otra cosa: reasignada a la nube 20261215
+- `DMC1214A` — otra cosa: intento 1
+- `IDI1214A` — otra cosa: reasignada a la nube 20261215
+- `APP1214A` — otra cosa: reasignada a la nube 20261215
+- `CON1214B` — otra cosa: reasignada a la nube 20261215
+- `BIB1215-As` — otra cosa: reasignada a la nube 20261215
+- `SEL1214C` — otra cosa: intento 1
+- `COL1214B` — otra cosa: reasignada a la nube 20261215
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
