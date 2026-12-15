@@ -184,4 +184,53 @@ export async function anadirRecuerdo(id: string, mensaje: string, autor: string,
 /** Obtener los NIVELES válidos. */
 const NIVELES: ("alto" | "medio" | "bajo")[] = ["alto", "medio", "bajo"];
 
+/** Resumen agregado de todos los vínculos: total y conteo por estado. */
+export interface ResumenSeguimiento {
+  total: number;
+  por_estado: Record<string, number>;
+}
+
+export interface DepsResumen {
+  fs: {
+    readdir: (ruta: string) => Promise<string[]>;
+    readFile: (ruta: string) => Promise<string>;
+  };
+  rutas: { objetivos: string };
+}
+
+/**
+ * Devuelve el resumen del seguimiento contando vínculos por estado.
+ * No devuelve datos personales ni identificadores.
+ * Estados ilegibles (archivos corruptos) se cuentan en por_estado["ilegible"].
+ * Carpeta ausente → { total: 0, por_estado: {} }.
+ */
+export async function resumenSeguimiento(deps: DepsResumen): Promise<ResumenSeguimiento> {
+  let archivos: string[];
+  try {
+    archivos = await deps.fs.readdir(deps.rutas.objetivos);
+  } catch {
+    return { total: 0, por_estado: {} };
+  }
+
+  const por_estado: Record<string, number> = {};
+  let total = 0;
+
+  for (const archivo of archivos) {
+    if (!archivo.endsWith(".json")) continue;
+    const ruta = `${deps.rutas.objetivos}/${archivo}`;
+    try {
+      const contenido = await deps.fs.readFile(ruta);
+      const obj = JSON.parse(contenido) as { estado?: string };
+      const estado = typeof obj?.estado === "string" ? obj.estado.trim() : "ilegible";
+      por_estado[estado] = (por_estado[estado] ?? 0) + 1;
+      total++;
+    } catch {
+      por_estado.ilegible = (por_estado.ilegible ?? 0) + 1;
+      total++;
+    }
+  }
+
+  return { total, por_estado };
+}
+
 export { NIVELES };

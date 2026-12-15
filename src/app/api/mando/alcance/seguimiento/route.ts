@@ -7,6 +7,7 @@
  * GET  `?id=<vinculo>` → `{ vista }` con el estado de seguimiento y todo lo
  *        que el panel pinta; la dirección del destino se resuelve SOLO para
  *        mostrarla en la confirmación (R5: nunca se guarda).
+ * GET  `?resumen=1` → `{ ok: true, resumen, embudo }` resumen agregado y embudo.
  * POST `{ accion, id, … }`
  *   · `leer`          Devuelve el estado actual del vínculo.
  *   · `anotar-nota`   Añade una nota activa al vínculo { texto, autor, proximoPaso, proximoPasoFecha }.
@@ -18,7 +19,9 @@
 import { guardianMando } from "@/lib/mando/guardian";
 import {
   leerVinculo, anadirNota, anadirRecuerdo, marcarVinculo,
+  resumenSeguimiento, rutasAlcance,
 } from "@/lib/alcance/seguimiento-servidor";
+import { construirEmbudo } from "@/lib/alcance/embudo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +37,33 @@ function idDe(v: unknown): string {
 export async function GET(peticion: Request): Promise<Response> {
   const veto = await guardianMando(peticion);
   if (veto) return veto;
-  const id = idDe(new URL(peticion.url).searchParams.get("id"));
+  const url = new URL(peticion.url);
+  const id = idDe(url.searchParams.get("id"));
+  const resumenParam = url.searchParams.get("resumen");
+
+  if (resumenParam === "1") {
+    try {
+      const rutas = rutasAlcance({});
+      const resumen = await resumenSeguimiento({
+        fs: {
+          readdir: async (ruta: string) => {
+            const { readdir } = await import("node:fs/promises");
+            return readdir(ruta);
+          },
+          readFile: async (ruta: string) => {
+            const { readFile } = await import("node:fs/promises");
+            return readFile(ruta, "utf-8");
+          },
+        },
+        rutas: { objetivos: rutas.objetivos },
+      });
+      const embudo = construirEmbudo(resumen);
+      return responder({ ok: true, resumen, embudo });
+    } catch {
+      return responder({ error: "No se pudo generar el resumen." }, 500);
+    }
+  }
+
   if (!id) return responder({ error: "Falta el id del vínculo de contacto." }, 400);
   try {
     const vista = await leerVinculo(id);
