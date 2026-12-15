@@ -11,6 +11,8 @@ import type {
   PermisoPiso,
   AsignacionPiso,
   CapaTransmision,
+  Edificio,
+  AmbitoEdificio,
 } from "./tipos";
 import { agregarPiso, crearEdificio } from "./modelo";
 import { AMBITOS_ENTIDAD } from "./tipos";
@@ -383,13 +385,13 @@ export function edificioPoliGenesis(dueno: string, ahora: number = Date.now()) {
 }
 
 export function edificioDeEntidad(
-  ambito: string,
+  ambito: AmbitoEdificio,
   id: string,
   nombre: string,
   duenoId: string,
   ahora: number = Date.now()
 ): Edificio {
-  if (!AMBITOS_ENTIDAD.includes(ambito as any)) {
+  if (!AMBITOS_ENTIDAD.includes(ambito as (typeof AMBITOS_ENTIDAD)[number])) {
     throw new Error(
       `Ámbito "${ambito}" no es un ámbito de entidad válido. Usa uno de: ${AMBITOS_ENTIDAD.join(
         ", "
@@ -397,28 +399,29 @@ export function edificioDeEntidad(
     );
   }
 
+  const ambitoEntidad = ambito as Exclude<AmbitoEdificio, "libre">;
   const idEdificio = `edf-${ambito}-${id}`.replace(/\s+/g, "-");
-  const edf = crearEdificio({ nombre, dueno: duenoId, ambito }, ahora);
+  const edf = crearEdificio({ nombre, dueno: duenoId, ambito: ambitoEntidad }, ahora);
 
   const pisosDef = [
     {
       nombre: "Lo público",
       funcion: "contenidos",
       descripcion: "Contenidos y publicaciones visibles para todos.",
-      vista: "2d",
+      vista: "2d" as VistaPiso,
     },
     {
       nombre: "Quienes participan",
       funcion: "comunidad",
       descripcion: "Quienes participan en esta entidad.",
-      vista: "2d",
+      vista: "2d" as VistaPiso,
     },
     {
       nombre: "Lo interno",
       funcion: "recursos",
       descripcion: "Recursos internos, solo visibles para el dueño.",
-      vista: "2d",
-      permisos: { ver: "privado", editar: "privado", ejecutar: "privado" },
+      vista: "2d" as VistaPiso,
+      permisos: { ver: "privado", editar: "privado", ejecutar: "privado" } as PermisoPiso,
     },
   ];
 
@@ -426,7 +429,7 @@ export function edificioDeEntidad(
   for (const def of pisosDef) {
     actual = agregarPiso(actual, {
       nombre: def.nombre,
-      funcion: def.funcion,
+      funcion: def.funcion as FuncionPiso,
       descripcion: def.descripcion,
       vista: def.vista,
       permisos: def.permisos ?? { ver: "publico", editar: "privado", ejecutar: "privado" },

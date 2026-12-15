@@ -124,13 +124,13 @@ describe("edificioDeEntidad", () => {
   it("los 3 pisos tienen nombres correctos: Lo público, Quienes participan, Lo interno", () => {
     const ambito: AmbitoEdificio = "pagina";
     const edf = edificioDeEntidad(ambito, "id-1", "Test", "dueno-1", ahora);
-    const nombres = edf.pisos.map((p) => p.nombre).sort();
+    const nombres = edf.pisos.map((p: { nombre: string }) => p.nombre).sort();
     expect(nombres).toEqual(["Lo interno", "Lo público", "Quienes participan"].sort());
   });
 
   it("los pisos tienen las funciones correctas", () => {
     const edf = edificioDeEntidad("pagina", "id-1", "Test", "dueno-1", ahora);
-    const porFuncion = new Map(edf.pisos.map((p) => [p.funcion, p.nombre]));
+    const porFuncion = new Map(edf.pisos.map((p: { funcion: string; nombre: string }) => [p.funcion, p.nombre]));
     expect(porFuncion.get("contenidos")).toBe("Lo público");
     expect(porFuncion.get("comunidad")).toBe("Quienes participan");
     expect(porFuncion.get("recursos")).toBe("Lo interno");
