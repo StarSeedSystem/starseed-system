@@ -72,6 +72,26 @@ def _leer_json(ruta, defecto):
         return defecto
 
 
+def _leer_estado_para_escribir():
+    try:
+        import puente_io
+    except ImportError:
+        if not os.path.exists(ESTADO):
+            return {}
+        try:
+            with open(ESTADO, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError) as error:
+            raise OSError("estado ilegible; no se escribe") from error
+    if not os.path.exists(ESTADO):
+        return {}
+    leer = getattr(puente_io, "leer_para_escribir")
+    try:
+        return leer(ESTADO, {})
+    except TypeError:
+        return leer(ESTADO)
+
+
 def _escribir_json(ruta, datos):
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     tmp = "%s.tmp-%d" % (ruta, os.getpid())
@@ -443,7 +463,10 @@ def _tarea_revisar_antigravity(tid: str, tarea: dict, sha: str, motivo: str) -> 
 
 def aplicar(decs):
     """Aplica las decisiones. Devuelve frases para el canal (una por rama tocada)."""
-    estado = _leer_json(ESTADO, {})
+    try:
+        estado = _leer_estado_para_escribir()
+    except OSError:
+        return ["error: estado ilegible; no se escribe"]
     estado = estado if isinstance(estado, dict) else {}
     avisadas = estado.setdefault("reservadas_avisadas", {})
     fallidas = estado.setdefault("integracion_fallida", {})
