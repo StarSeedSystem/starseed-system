@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { crearRutina, puedeActivar, debeEjecutar, registrarResultado, MIN_CADA_MS } from "../rutinas-bot";
+import { crearRutina, puedeActivar, debeEjecutar, registrarResultado, MIN_CADA_MS, type Rutina } from "../rutinas-bot";
 
 describe("rutinas-bot", () => {
   it("crearRutina impone minimo cadaMs = 15 min", () => {
@@ -51,7 +51,7 @@ describe("rutinas-bot", () => {
   });
 
   it("registrarResultado maneja 3 fallos y necesitaPersona con aviso unico", () => {
-    let rutina = {
+    let rutina: Rutina = {
       id: "r1",
       bot: "b1",
       cadaMs: MIN_CADA_MS,
@@ -81,7 +81,7 @@ describe("rutinas-bot", () => {
     expect(res4.aviso).toBeUndefined(); // aviso unico
 
     // Exito reinicia fallos
-    let rExito = {
+    let rExito: Rutina = {
       id: "r2",
       bot: "b1",
       cadaMs: MIN_CADA_MS,
@@ -95,7 +95,7 @@ describe("rutinas-bot", () => {
     expect(resOk.rutina.pausada).toBe(false);
 
     // necesitaPersona pausa de inmediato
-    let rPersona = {
+    let rPersona: Rutina = {
       id: "r3",
       bot: "b1",
       cadaMs: MIN_CADA_MS,
