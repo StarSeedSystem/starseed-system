@@ -362,7 +362,7 @@ def _id_entorno(r: dict) -> str:
     return str(n or "")
 
 
-def trabajo(codigo, gpu=True, tope_s=TOPE_DEFECTO_S, pedir=None, cred=None, exigir_gpu=False, reloj=None, env=None) -> dict:
+def trabajo(codigo, gpu=True, tope_s=TOPE_DEFECTO_S, pedir=None, cred=None, exigir_gpu=False, reloj=None, env=None, ejecutor=None) -> dict:
     """Ciclo completo y SIEMPRE cierra lo que abre. -> {ok, salida, segundos, gpu, motivo}."""
     reloj = reloj or time.monotonic
     t0 = reloj()
@@ -418,14 +418,17 @@ def trabajo(codigo, gpu=True, tope_s=TOPE_DEFECTO_S, pedir=None, cred=None, exig
         sesion = str(s.get("name") or "")
         if not sesion:
             raise ErrorColab("create_session: sin nombre de sesión en la respuesta")
-        eid = str(uuid.uuid4())
-        while True:
-            try:
-                x = llamar("execute_code", {"session": sesion, "code": codigo, "executionId": eid}, pedir, cred)
-                break
-            except ErrorColab as e:
-                if e.codigo != "DEADLINE_EXCEEDED" or reloj() - t0 >= tope_s:
-                    raise
+        if ejecutor is not None:
+            x = ejecutor(sesion)
+        else:
+            eid = str(uuid.uuid4())
+            while True:
+                try:
+                    x = llamar("execute_code", {"session": sesion, "code": codigo, "executionId": eid}, pedir, cred)
+                    break
+                except ErrorColab as e:
+                    if e.codigo != "DEADLINE_EXCEEDED" or reloj() - t0 >= tope_s:
+                        raise
         err = x.get("executionError")
         res["salida"] = str(x.get("stdout") or "")
         if x.get("outputTruncated"):
@@ -451,6 +454,112 @@ def trabajo(codigo, gpu=True, tope_s=TOPE_DEFECTO_S, pedir=None, cred=None, exig
                 res["motivo"] = (res["motivo"] + " · " if res["motivo"] else "") + \
                     "NO pude cerrar el entorno %s: ciérralo a mano en Colab" % entorno
                 res["segundos"] = int(max(0, reloj() - t0))
+
+
+# ── el trabajo largo: arrancar en segundo plano y sondear ───────────────────
+RUTA_TRABAJO = "/content/mg_trabajo.py"
+RUTA_LOG = "/content/mg_trabajo.log"
+RUTA_RESULTADO = "/content/mg_resultado.json"
+MAX_FALLOS_SEGUIDOS = 5
+
+_ARRANQUE = """import os, subprocess
+os.makedirs('/content', exist_ok=True)
+with open(%(trabajo)r, 'w', encoding='utf-8') as f:
+    f.write(%(codigo)r)
+p = subprocess.Popen(['python3', %(trabajo)r], cwd='/content', stdin=subprocess.DEVNULL,
+                     stdout=open(%(log)r, 'w'), stderr=subprocess.STDOUT, start_new_session=True)
+print(p.pid)
+"""
+
+_SONDEO = """import json, os, signal
+pid = %(pid)d
+def _vivo():
+    try:
+        return open('/proc/%%d/stat' %% pid).read().rsplit(')', 1)[1].split()[0] != 'Z'
+    except OSError:
+        return False
+def _leer(ruta, cola=None):
+    try:
+        t = open(ruta, encoding='utf-8', errors='replace').read()
+        return t[-cola:] if cola else t
+    except OSError:
+        return ''
+matar = %(matar)s
+if matar:
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except OSError:
+        pass
+vivo = _vivo() and not matar
+out = {'vivo': vivo}
+if not vivo:
+    out['resultado'] = _leer(%(resultado)r)
+    out['log'] = _leer(%(log)r, 2000)
+print(json.dumps(out))
+"""
+
+
+def _ultimo_json(texto: str):
+    for linea in reversed((texto or "").strip().splitlines()):
+        try:
+            d = json.loads(linea.strip())
+        except ValueError:
+            continue
+        return d
+    return None
+
+
+def trabajo_largo(codigo, gpu=False, tope_s=3600, sondeo_s=60, pedir=None, cred=None, reloj=None, dormir=None,
+                  env=None, exigir_gpu=False) -> dict:
+    """Como `trabajo`, pero en dos fases: arranca el código en segundo plano dentro de Colab y lo sondea con
+    llamadas cortas (una sola `execute_code` larga la corta el punto MCP con 502). Siempre cierra lo que abre.
+    El código del trabajo debe escribir su resultado final también en /content/mg_resultado.json."""
+    reloj = reloj or time.monotonic
+    dormir = dormir or time.sleep
+    cred = cred or credencial(env)
+
+    def ejecutor(sesion):
+        t0 = reloj()
+        r = llamar("execute_code", {"session": sesion, "executionId": str(uuid.uuid4()), "code": _ARRANQUE % {
+            "trabajo": RUTA_TRABAJO, "codigo": codigo, "log": RUTA_LOG}}, pedir, cred)
+        try:
+            pid = int(str(r.get("stdout") or "").strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            raise ErrorColab("no se pudo arrancar el trabajo en Colab: sin pid en la respuesta") from None
+        fallos = 0
+        matar = False
+        while True:
+            if not matar:
+                dormir(sondeo_s)
+                matar = reloj() - t0 >= tope_s
+            try:
+                x = llamar("execute_code", {"session": sesion, "executionId": str(uuid.uuid4()), "code": _SONDEO % {
+                    "pid": pid, "matar": "True" if matar else "False", "resultado": RUTA_RESULTADO,
+                    "log": RUTA_LOG}}, pedir, cred)
+                d = _ultimo_json(str(x.get("stdout") or ""))
+                if not isinstance(d, dict) or "vivo" not in d:
+                    raise ErrorColab("sondeo: respuesta sin estado")
+                fallos = 0
+            except ErrorColab as e:
+                fallos += 1
+                if fallos >= MAX_FALLOS_SEGUIDOS:
+                    raise ErrorColab("el sondeo falló %d veces seguidas: %s" % (fallos, e)) from None
+                if matar and fallos >= 2:
+                    raise ErrorColab("pasó del tope y no pude matar el proceso: %s" % e) from None
+                continue
+            if d["vivo"]:
+                continue
+            resultado = str(d.get("resultado") or "").strip()
+            log = str(d.get("log") or "")
+            if matar:
+                return {"stdout": resultado, "stderr": log,
+                        "executionError": "pasó del tope de %d s y se detuvo el proceso" % tope_s}
+            if not resultado:
+                return {"stdout": "", "stderr": log, "executionError": "el proceso terminó sin escribir resultado"}
+            return {"stdout": resultado}
+
+    return trabajo(codigo, gpu=gpu, tope_s=tope_s, pedir=pedir, cred=cred, exigir_gpu=exigir_gpu, reloj=reloj,
+                   env=env, ejecutor=ejecutor)
 
 
 def _seguro(f, defecto):

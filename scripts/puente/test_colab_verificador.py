@@ -26,7 +26,7 @@ BUENA = {"sha": SHA, "tsc": {"errores": 0, "primeros": []},
 def trabajo_falso(salida="", ok=True, motivo="", segundos=42):
     llamadas = []
 
-    def f(codigo, gpu=True, tope_s=0):
+    def f(codigo, gpu=True, tope_s=0, **k):
         llamadas.append({"codigo": codigo, "gpu": gpu, "tope_s": tope_s})
         return {"ok": ok, "salida": salida, "segundos": segundos, "gpu": False, "motivo": motivo}
     f.llamadas = llamadas
@@ -41,6 +41,7 @@ class CodigoTest(unittest.TestCase):
         self.assertIn("npm", c)
         self.assertIn("--max-old-space-size=16384", c)
         self.assertIn("--outputFile=/tmp/vitest.json", c)
+        self.assertIn("/content/mg_resultado.json", c)
         compile(c, "colab", "exec")
 
     def test_sin_credenciales(self):

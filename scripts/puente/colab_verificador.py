@@ -65,7 +65,11 @@ def correr(nombre, cmd, tope, env_extra=None, cwd=None):
 
 def terminar():
     res["segundos"] = round(time.time() - t_inicio, 1)
-    print(json.dumps(res, ensure_ascii=False))
+    texto = json.dumps(res, ensure_ascii=False)
+    os.makedirs("/content", exist_ok=True)
+    with open("/content/mg_resultado.json", "w", encoding="utf-8") as f:
+        f.write(texto)
+    print(texto)
 
 
 rc, sal = correr("clonar", ["git", "clone", "--quiet", URL, "repo"], 600)
@@ -332,7 +336,7 @@ def ejecutar(sha=None, forzar=False, raiz=None, ahora=None, correr_trabajo=None,
         try:
             if correr_trabajo is None:
                 import medio_colab
-                correr_trabajo = medio_colab.trabajo
+                correr_trabajo = medio_colab.trabajo_largo
             try:
                 tr = correr_trabajo(codigo_trabajo(sha), gpu=False, tope_s=TOPE_TRABAJO_S)
             except Exception as e:  # noqa: BLE001

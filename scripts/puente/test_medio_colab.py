@@ -211,5 +211,94 @@ class Trabajo(unittest.TestCase):
         self.assertNotIn(TOKEN, str(cm.exception))
 
 
+class DobleLargo(Doble):
+    """execute_code: la primera llamada arranca (pid), las siguientes son sondeos con guion."""
+
+    def __init__(self, sondeos, **kw):
+        super().__init__(**kw)
+        self.sondeos = list(sondeos)  # cada uno: dict para stdout JSON, o int (código HTTP de fallo)
+        self.codigos = []
+
+    def __call__(self, cuerpo, cab):
+        n = cuerpo["params"]["name"]
+        if n != "execute_code":
+            return super().__call__(cuerpo, cab)
+        a = cuerpo["params"]["arguments"]
+        self.llamadas.append((n, a))
+        self.codigos.append(a["code"])
+        if len(self.codigos) == 1:
+            return ok({"stdout": "4321\n"})
+        paso = self.sondeos.pop(0) if self.sondeos else {"vivo": True}
+        if isinstance(paso, int):
+            return paso, "<html>Bad Gateway</html>"
+        return ok({"stdout": json.dumps(paso)})
+
+
+class Reloj:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+    def dormir(self, s):
+        self.t += s
+
+
+class TrabajoLargo(unittest.TestCase):
+    def correr(self, d, tope_s=3600):
+        r = Reloj()
+        res = C.trabajo_largo("print('x')", gpu=False, tope_s=tope_s, sondeo_s=60, pedir=d, cred=CRED,
+                              reloj=r, dormir=r.dormir)
+        return res
+
+    def test_arranque_tres_sondeos_y_resultado(self):
+        d = DobleLargo([{"vivo": True}, {"vivo": True}, {"vivo": False, "resultado": '{"tsc": 1}', "log": ""}])
+        r = self.correr(d)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["salida"], '{"tsc": 1}')
+        self.assertFalse(r["gpu"])
+        self.assertEqual(len(d.codigos), 4)
+        self.assertIn("start_new_session=True", d.codigos[0])
+        self.assertIn("/content/mg_trabajo.py", d.codigos[0])
+        self.assertIn("mg_resultado.json", d.codigos[1])
+        self.assertEqual(d.nombres()[-2:], ["delete_session", "delete_runtime"])
+        self.assertEqual(C.revisar_codigo("\n".join(d.codigos)), "")
+
+    def test_un_502_en_un_sondeo_no_aborta(self):
+        d = DobleLargo([502, {"vivo": True}, {"vivo": False, "resultado": '{"tsc": 0}', "log": ""}])
+        r = self.correr(d)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(len(d.codigos), 4)
+
+    def test_cinco_fallos_seguidos_abortan_y_cierra(self):
+        d = DobleLargo([502] * 5)
+        r = self.correr(d)
+        self.assertFalse(r["ok"])
+        self.assertIn("5 veces", r["motivo"])
+        self.assertEqual(d.nombres()[-2:], ["delete_session", "delete_runtime"])
+
+    def test_tope_superado_mata_recoge_y_cierra(self):
+        d = DobleLargo([{"vivo": True}] * 2 + [{"vivo": False, "resultado": "", "log": "ultima linea del log"}])
+        r = self.correr(d, tope_s=150)
+        self.assertFalse(r["ok"])
+        self.assertIn("tope", r["motivo"])
+        self.assertIn("ultima linea del log", r["salida"])
+        self.assertIn("matar = True", d.codigos[-1])
+        self.assertEqual(d.nombres()[-2:], ["delete_session", "delete_runtime"])
+
+    def test_proceso_muerto_sin_resultado(self):
+        d = DobleLargo([{"vivo": False, "resultado": "", "log": "Traceback"}])
+        r = self.correr(d)
+        self.assertFalse(r["ok"])
+        self.assertIn("sin escribir resultado", r["motivo"])
+
+    def test_rechaza_tuneles(self):
+        d = DobleLargo([])
+        r = C.trabajo_largo("import os; os.system('ngrok http 80')", pedir=d, cred=CRED)
+        self.assertFalse(r["ok"])
+        self.assertEqual(d.llamadas, [])
+
+
 if __name__ == "__main__":
     unittest.main()
