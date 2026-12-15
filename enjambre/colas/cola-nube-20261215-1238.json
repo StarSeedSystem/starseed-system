@@ -1,0 +1,121 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "IDI1214B",
+   "ola": "BKL1214",
+   "titulo": "Idiomas: ofrecer y recibir paquetes de idioma por la malla (sobres con trozos)",
+   "archivos": [
+    "src/lib/idiomas/paquete/envio-malla.ts",
+    "src/lib/idiomas/paquete/__tests__/envio-malla.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió compartir idiomas de neurona a neurona por la malla, sin internet. src/lib/idiomas/paquete/compartir.ts ya trae `trocear(paquete, tamano = 16384)`, `reunir(trozos, digest)`, `aArchivo` y `aEnlace`; validar.ts trae `validarPaquete`; almacen.ts guarda. Falta el protocolo de mensajes para ofrecer, pedir y recibir trozos por un canal de texto.\n\nLee compartir.ts y validar.ts (firmas reales) y crea src/lib/idiomas/paquete/envio-malla.ts, módulo PURO:\n- `export type MensajeIdioma = { k: \"idioma-oferta\"; v: 1; codigo: string; nombre: string; trozos: number; digest: string; bytes: number } | { k: \"idioma-pedir\"; v: 1; digest: string; desde: number } | { k: \"idioma-trozo\"; v: 1; digest: string; n: number; datos: string }` (datos en base64 del trozo).\n- `export function leerMensajeIdioma(x: unknown): MensajeIdioma | null` (valida; trozos ≤ 4096; bytes ≤ 64 MiB; datos ≤ 32 KiB de base64).\n- `export function ofertaDe(paquete: PaqueteIdioma): MensajeIdioma` y `export function trozosParaEnviar(paquete, desde = 0, max = 8): MensajeIdioma[]`.\n- `export class Receptor`: `constructor(validar: (p: unknown) => boolean)`; `alMensaje(m: MensajeIdioma): { estado: \"oferta\" | \"recibiendo\" | \"completo\" | \"error\"; paquete?: PaqueteIdioma; falta?: number[]; error?: string }`. Con una oferta crea la recepción (rechaza ofertas de más de 4096 trozos o un digest ya en curso); con trozos los guarda por n (ignora repetidos y n fuera de rango); al completarse llama a `reunir(trozos, digest)` y a validar; si `reunir` o validar fallan → estado \"error\" con motivo español y descarta todo.\n- `export function textoConfirmar(m: Extract<MensajeIdioma, { k: \"idioma-oferta\" }>, de: string): string` («<de> quiere compartirte el idioma <nombre> (<MB>). Solo se instala si lo aceptas.»). La instalación real NO ocurre aquí: `Receptor` devuelve el paquete y la UI lo instala con almacen.ts tras la aceptación.\nCriterios: ida y vuelta emisor→receptor con un paquete de 100 cadenas y trozos de 1 KiB (reordenando y repitiendo trozos) da un paquete igual; un trozo manipulado hace fallar el digest → estado \"error\"; mensaje malformado → null; ofertas desmesuradas rechazadas.\nPrueba: src/lib/idiomas/paquete/__tests__/envio-malla.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 64,
+   "capacidad": "media"
+  },
+  {
+   "id": "HIS1214B",
+   "ola": "BKL1214",
+   "titulo": "Historial de eventos: plan de poda de partes antiguas (solo propone)",
+   "archivos": [
+    "scripts/puente/historial_poda.py",
+    "scripts/puente/test_historial_poda.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (historial de eventos): que el historial no crezca sin límite. `scripts/puente/historial_eventos.py` guarda partes condensadas e `indice.json`, pero nunca borra nada. Borrar datos requiere SU permiso, así que esta tarea solo calcula un plan y lo aplica únicamente con una bandera explícita.\n\nHaz el módulo `scripts/puente/historial_poda.py` (biblioteca estándar):\n- `plan_poda(indice: dict, ahora: float, dias_conservar: int = 180, minimo_partes: int = 12) -> dict`: PURA. Lee de `historial_eventos.py` cómo se llama cada clave de una parte (fecha, ruta, bytes) y úsalas. Devuelve `{\"podar\":[{\"id\",\"ruta\",\"bytes\",\"motivo\"}], \"conservar\": n, \"bytes_liberados\": n}`; nunca propone podar las `minimo_partes` partes más recientes ni las que tengan una marca de lección o de «fijada» si el índice la usa; partes sin fecha válida se conservan.\n- `aplicar_poda(plan: dict, raiz: Path, aprobado_por_dueno: bool = False, borrar=None) -> dict`: si `aprobado_por_dueno` no es exactamente `True` NO borra nada y devuelve `{\"aplicado\": False, \"motivo\": \"falta la aprobación del dueño\"}`; si lo es, llama a la función inyectable `borrar(ruta)` por cada parte (por defecto `Path.unlink` solo para rutas que queden DENTRO de `raiz` tras resolver; las demás se omiten y se cuentan) y devuelve conteos. Nunca lanza.\nCriterios: 20 partes de 400 días con `minimo_partes=12` proponen podar las 8 más viejas; sin aprobación nada se borra aunque haya plan; una ruta con `..` fuera de `raiz` se omite.\nPrueba (pytest) en `scripts/puente/test_historial_poda.py` con `tmp_path` y `borrar` falso.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 62,
+   "capacidad": "baja"
+  },
+  {
+   "id": "NFC1214B",
+   "ola": "BKL1214",
+   "titulo": "NFC: caducidad y revocación de vínculos de cercanía",
+   "archivos": [
+    "src/lib/nfc/estado-cercania.ts",
+    "src/lib/nfc/__tests__/nfc1214b.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que los permisos de capacidades concedidos por NFC se puedan configurar con caducidad. El contrato nfc-neuronas.md §7 dice «los permisos de capacidades caducan si así se configura», pero src/lib/nfc/estado-cercania.ts define `VinculoCercania { id, neuronaId, via, desde, revocado }` sin fecha de fin: `vinculosActivos(e)` solo filtra `revocado`.\n\nEdita src/lib/nfc/estado-cercania.ts (módulo puro, no cambies nada existente que rompa las pruebas actuales de src/lib/nfc/__tests__/estado-cercania.test.ts):\n- Añade el campo OPCIONAL `hasta?: number` (epoch ms) a `VinculoCercania`. `anadirVinculo` ya recibe Omit<VinculoCercania,\"revocado\">: debe aceptar y conservar `hasta`.\n- `export const vinculoVigente = (v: VinculoCercania, ahora: number): boolean` = !revocado && (hasta === undefined || ahora < hasta).\n- `export function vinculosVigentes(e: EstadoCercania, ahora: number): VinculoCercania[]`.\n- `export function caducarVinculos(e: EstadoCercania, ahora: number): { estado: EstadoCercania; caducados: VinculoCercania[] }` que marca `revocado: true` los vencidos (sin borrarlos: queda el rastro) y devuelve cuáles caducaron en esta llamada (los ya revocados no se repiten).\n- `export function extenderVinculo(e, id, nuevoHasta: number | undefined): EstadoCercania` (undefined = sin caducidad); ignora ids que no existen.\n- `leerEstado` debe conservar `hasta` solo si es un número finito; si no, lo descarta.\n- `resumenCercania` NO cambia su salida actual cuando ningún vínculo tiene `hasta`.\nCriterios: los tests antiguos siguen verdes; un vínculo con hasta=1000 está vigente en 999 y no en 1000; caducarVinculos es idempotente; `hasta: \"x\"` guardado como texto se descarta al leer.\nPrueba: src/lib/nfc/__tests__/nfc1214b.test.ts (vitest) con esos casos. Ejecuta también `npx vitest run src/lib/nfc` y deja todo en verde.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "NFC1214D",
+   "ola": "BKL1214",
+   "titulo": "NFC: sugerencia de «recordar/ignorar» aprendida de las decisiones",
+   "archivos": [
+    "src/lib/nfc/aprendizaje-decisiones.ts",
+    "src/lib/nfc/__tests__/nfc1214d.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que Astraura sugiera por caso configuraciones preferenciales y que el sistema sea autoevolutivo; el contrato nfc-neuronas.md §14 dice que el agente de seguridad «aprende de las decisiones de la persona», pero no existe código de ello. Existen `ignorar`, `recordar`, `esIgnorada`, `esRecordada` en src/lib/nfc/preferencias.ts y `RegistroEncuentro` con `hechas`, `ofrecidas`, `neuronaId`, `relacion` en src/lib/nfc/encuentros.ts.\n\nCrea src/lib/nfc/aprendizaje-decisiones.ts, módulo PURO:\n- `export type Decision = { neuronaId: string; accion: \"aceptada\" | \"rechazada\" | \"ignorada\"; en: number }`.\n- `export function sugerirPorNeurona(decisiones: readonly Decision[], ahora: number, opciones?: { minimo?: number; diasVigencia?: number }): Sugerencia[]` con `Sugerencia = { neuronaId: string; sugerencia: \"recordar\" | \"ignorar\"; confianza: number; motivo: string }`.\n  Reglas por defecto (minimo = 3 decisiones vigentes, diasVigencia = 30): si ≥ 3 decisiones vigentes de esa neurona y TODAS son «aceptada» → sugerir \"recordar\"; si ≥ 3 y la proporción de «rechazada»+«ignorada» ≥ 0.8 → sugerir \"ignorar\"; si no, no sugiere. confianza = proporción de la decisión dominante (0..1, 2 decimales). motivo en español («La aceptaste 4 veces seguidas.»).\n- Nunca sugiere \"recordar\" ni \"ignorar\" para una neurona de la propia cuenta (el llamador filtra, pero la función recibe `propias?: ReadonlySet<string>` y las salta).\n- Una sugerencia NO se aplica sola: la función no toca preferencias. Documenta en un comentario que aplicar es decisión de la persona.\nCriterios: 3 aceptadas → recordar con confianza 1; 4 ignoradas y 1 aceptada → ignorar con 0.8; 2 decisiones → nada; decisiones de hace 40 días no cuentan; neuronas propias saltadas; salida ordenada por confianza descendente y luego neuronaId.\nPrueba: src/lib/nfc/__tests__/nfc1214d.test.ts (vitest) un caso por criterio.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "LLA1214B",
+   "ola": "BKL1214",
+   "titulo": "Llamadas: lista de neuronas llamables con su mejor medio",
+   "archivos": [
+    "src/lib/llamadas/neuronas-llamables.ts",
+    "src/lib/llamadas/__tests__/neuronas-llamables.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-09) pidió llamadas P2P directas sin hotspot y que el medio se elija solo. architecture/llamadas-telefonia.md §10.6 admite el límite: la página /llamadas (src/components/llamadas/pagina-llamadas.tsx) solo lanza llamadas desde chats, «no desde neuronas sueltas». Ya existen `conversacionDeNeurona(n: NeuronaBasica)` en src/lib/mensajeria/neuronas/agrupar.ts y `llamarANeurona` en src/lib/mensajeria/neuronas/llamadas-neurona.ts, pero nada ordena ni explica a quién se puede llamar.\n\nCrea src/lib/llamadas/neuronas-llamables.ts, módulo PURO:\n- `export interface NeuronaLlamable { id: string; nombre: string; enLinea: boolean; esEsteAparato: boolean; ultimaVez?: string; medios: { enlaceLocal: boolean; bluetooth: boolean; internet: boolean } }` (el llamador la construye; no leas red).\n- `export interface FilaLlamable { id: string; nombre: string; puedeLlamar: boolean; motivo: string; mejorMedio: \"enlace-local\" | \"bluetooth\" | \"internet\" | null; tipos: (\"audio\" | \"video\" | \"pantalla\")[] }`.\n- `export function filasLlamables(neuronas: readonly NeuronaLlamable[]): FilaLlamable[]`: excluye esEsteAparato; `puedeLlamar` si enLinea y hay algún medio; mejorMedio por prioridad enlace-local > bluetooth > internet; tipos: con bluetooth como único medio solo [\"audio\"] (la pantalla no cabe por Bluetooth; el vídeo ligero sí pero se ofrece aparte: incluye \"video\" también, el contrato lo permite con vídeo ligero), con enlace-local o internet los tres; sin medio, [] y motivo «Sin enlace con esa neurona»; desconectada → motivo «Desconectada» (usa `ultimaVez` si existe: «Desconectada · visto <ultimaVez>»).\n- Orden: puedeLlamar primero, luego por nombre (Intl.Collator(\"es\")).\nCriterios: este aparato nunca aparece; bluetooth-only → mejorMedio \"bluetooth\" y tipos [\"audio\",\"video\"]; sin medios → no llamable con motivo; orden estable y determinista.\nPrueba: src/lib/llamadas/__tests__/neuronas-llamables.test.ts (vitest) un caso por criterio.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "MAP1214B",
+   "ola": "BKL1214",
+   "titulo": "Mapa de señales: lector de escaneo Wi‑Fi nativo (nmcli) sin SSID ni MAC",
+   "archivos": [
+    "src/lib/senales/espectro/adaptadores/escaneo-wifi-texto.ts",
+    "src/lib/senales/espectro/adaptadores/__tests__/escaneo-wifi-texto.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-15) pidió un espectrómetro inteligente que reconozca las señales detectadas desde cualquier medio conectado a la neurona. architecture/mapa-de-senales.md §13.5 lista como no hecho: «Escaneo nativo de Wi-Fi». El adaptador src/lib/senales/espectro/adaptadores/wifi.ts ya acepta un escaneo inyectado `EscaneoWifi { canal?, frecuenciaMhz?, anchoMhz?, rssi? }` y NUNCA incluye SSID/BSSID, pero nadie convierte la salida de un comando real a esa forma.\n\nCrea src/lib/senales/espectro/adaptadores/escaneo-wifi-texto.ts, módulo PURO que parsea TEXTO (sin ejecutar nada):\n- `export function parsearNmcli(texto: string): EscaneoWifi[]`: salida de `nmcli -t -f CHAN,FREQ,SIGNAL,RATE dev wifi list` (modo terso, campos separados por ':' con '\\:' escapado; ejemplo de línea: `6:2437 MHz:78:130 Mbit/s`). FREQ = número seguido de « MHz». SIGNAL es porcentaje 0..100 y se convierte a dBm con la fórmula habitual de NetworkManager inversa: dbm = round(SIGNAL / 2 - 100) (100 % → -50, 0 % → -100). Ignora líneas vacías o con campos no numéricos; nunca lanza.\n- `export function parsearIw(texto: string): EscaneoWifi[]`: salida de `iw dev <if> scan` donde cada bloque empieza por `BSS ` y trae líneas `freq: 5180` (MHz) y `signal: -62.00 dBm`; el canal se deduce de `* primary channel: 36` si aparece. NO guardes el BSS (la MAC) ni `SSID:` en ningún objeto (descártalos al leer).\n- `export function parsearEscaneoWifi(texto: string): EscaneoWifi[]`: detecta el formato (si contiene líneas que empiezan por `BSS ` usa iw; si no, nmcli) y limita a 64 redes.\nImporta el tipo con `import type { EscaneoWifi } from \"./wifi\"`.\nCriterios: tres líneas nmcli de ejemplo dan canal, frecuenciaMhz y rssi esperados (78 % → -61); un bloque iw con SSID y MAC no deja rastro de ninguno al serializar con JSON.stringify; texto basura → []; más de 64 redes se recortan.\nPrueba: src/lib/senales/espectro/adaptadores/__tests__/escaneo-wifi-texto.test.ts (vitest) con los ejemplos como cadenas literales (sin ejecutar comandos).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "SES1214B",
+   "ola": "BKL1214",
+   "titulo": "Estaciones: carpetas de estaciones guardadas por neurona",
+   "archivos": [
+    "src/lib/estaciones/carpetas-guardadas.ts",
+    "src/lib/estaciones/__tests__/carpetas-guardadas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-20) pidió poder guardar estaciones y organizarlas. El contrato sesiones-en-vivo-entidades-y-transmisiones.md §7 prevé carpetas de «estaciones guardadas» por neurona; src/lib/estaciones/ tiene 23 pruebas de estaciones pero ningún módulo de carpetas.\n\nCrea src/lib/estaciones/carpetas-guardadas.ts, módulo PURO e inmutable:\n- `export interface EstacionGuardada { id: string; nombre: string; carpetaId: string | null; guardadaEn: number }` y `export interface Carpeta { id: string; nombre: string; padreId: string | null }`.\n- `export interface Biblioteca { carpetas: Carpeta[]; estaciones: EstacionGuardada[] }` y `bibliotecaVacia()`.\n- Operaciones que devuelven una Biblioteca nueva: `crearCarpeta(b, id, nombre, padreId)` (nombre recortado 1..60, sin repetir nombre dentro del mismo padre sin importar mayúsculas; máximo profundidad 4 y 100 carpetas; si no cumple devuelve b sin cambios), `renombrarCarpeta`, `moverCarpeta(b, id, nuevoPadre)` (rechaza ciclos: no se puede mover dentro de sí misma ni de sus descendientes), `eliminarCarpeta(b, id)` (las estaciones de esa carpeta y descendientes pasan a carpetaId null; nunca se borran), `guardarEstacion(b, estacion)` (sin repetir id; máx. 500), `moverEstacion(b, estacionId, carpetaId|null)`, `quitarEstacion`.\n- Consultas: `estacionesDe(b, carpetaId|null)` ordenadas por guardadaEn descendente; `rutaDeCarpeta(b, id): string[]` (nombres de raíz a hoja).\n- `export function sanearBiblioteca(x: unknown): Biblioteca` (descarta basura, referencias a carpetas inexistentes → null, rompe ciclos).\nCriterios: ciclo rechazado; eliminar carpeta conserva estaciones; duplicado de nombre rechazado; profundidad 5 rechazada; sanear arregla padre inexistente.\nPrueba: src/lib/estaciones/__tests__/carpetas-guardadas.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "media"
+  },
+  {
+   "id": "IDI1214A",
+   "ola": "BKL1214",
+   "titulo": "Idiomas: flujo de revisión humana de paquetes de idioma",
+   "archivos": [
+    "src/lib/idiomas/paquete/revision.ts",
+    "src/lib/idiomas/paquete/__tests__/revision.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió que cualquiera pueda crear y compartir idiomas completos y que las traducciones automáticas se marquen hasta que una persona las revise. src/lib/idiomas/paquete/formato.ts define `PaqueteIdioma` y `Revisado { estado: \"automatico\" | \"revisado\"; por?; fecha? }` por cadena, pero no hay lógica para llevar la revisión: marcar, listar pendientes, medir avance.\n\nLee formato.ts (los tipos reales de `PaqueteIdioma` y cómo guarda las cadenas) y crea src/lib/idiomas/paquete/revision.ts, módulo PURO e inmutable (devuelve paquetes nuevos):\n- `export function pendientes(p: PaqueteIdioma): string[]` (claves cuya revisión es \"automatico\" o no existe), orden alfabético.\n- `export function marcarRevisada(p, clave: string, por: string, ahora: number): PaqueteIdioma` (por 1..60; clave inexistente → devuelve p igual).\n- `export function marcarVariasRevisadas(p, claves: readonly string[], por, ahora)`.\n- `export function editarYRevisar(p, clave, nuevoTexto: string, por, ahora)`: cambia el texto, lo marca revisado y exige que conserve los mismos marcadores de variable que el original (`{nombre}`, `%s`, `{{x}}`): si faltan o sobran, lanza Error «Los marcadores no coinciden: …».\n- `export function marcadoresDe(texto: string): string[]` (ordenados, sin repetir).\n- `export function avance(p): { total: number; revisadas: number; porcentaje: number }` (porcentaje redondeado 0..100; total 0 → 0).\n- `export function puedeCompartirComoRevisado(p, umbral = 100): boolean` (avance ≥ umbral).\n- Al editar una cadena ya revisada por otra persona, vuelve a \"automatico\" solo si el texto cambió respecto al guardado (si es igual no cambia nada).\nCriterios: avance cuenta bien; editarYRevisar con marcador faltante lanza; marcadoresDe(\"Hola {n}, {n} y %s\") → [\"%s\",\"{n}\"]; clave inexistente no cambia; no muta el original.\nPrueba: src/lib/idiomas/paquete/__tests__/revision.test.ts (vitest) con un paquete mínimo construido según formato.ts.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "LLA1214B",
+   "HIS1214B",
+   "IDI1214A",
+   "IDI1214B",
+   "MAP1214B",
+   "NFC1214B",
+   "NFC1214D",
+   "SES1214B"
+  ]
+ }
+}
