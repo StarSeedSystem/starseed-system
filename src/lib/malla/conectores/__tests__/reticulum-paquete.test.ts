@@ -32,7 +32,7 @@ describe("reticulum-paquete", () => {
 
   describe("leerPaquete", () => {
     it("rechaza paquetes menores a 19 bytes (cabecera tipo 1)", () => {
-      const corto = u8([0x00, 0x01, ...new Array(16).fill(0), 0x00]);
+      const corto = u8([0x00, 0x01, ...new Array(15).fill(0), 0x00]);
       expect(corto.length).toBeLessThan(19);
       const r = leerPaquete(corto);
       expect(r.ok).toBe(false);
@@ -42,7 +42,7 @@ describe("reticulum-paquete", () => {
     it("rechaza paquetes menores a 35 bytes (cabecera tipo 2)", () => {
       const tipo2corto = u8([
         0x40, 0x01,
-        ...new Array(16).fill(0), // idTransporte
+        ...new Array(15).fill(0), // idTransporte (15 en vez de 16)
         ...new Array(16).fill(0), // hashDestino
         0x00,
       ]);
