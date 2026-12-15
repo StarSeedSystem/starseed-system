@@ -5,9 +5,10 @@ import {
   edificioMetaGenesis,
   edificioGenesis,
   edificioPoliGenesis,
+  edificioDeEntidad,
   type PlantillaPiso,
 } from "../plantillas";
-import type { FuncionPiso, VistaPiso } from "../tipos";
+import type { FuncionPiso, VistaPiso, AmbitoEdificio } from "../tipos";
 
 describe("plantillas de pisos y edificios por defecto", () => {
   const ahora = 1_750_000_000_000;
@@ -94,5 +95,70 @@ describe("plantillas de pisos y edificios por defecto", () => {
     expect(pisoDireccion).toBeDefined();
     const carpetasMando = pisoDireccion!.carpetas.filter((c) => c.fuente === "mando");
     expect(carpetasMando.length).toBeGreaterThan(0);
+  });
+});
+
+describe("edificioDeEntidad", () => {
+  const ahora = 1_750_000_000_000;
+
+  it("crea un edificio con 3 pisos para cada ambito de entidad", () => {
+    const ambitos: AmbitoEdificio[] = [
+      "pagina",
+      "grupo",
+      "comunidad",
+      "entidad",
+      "organizacion",
+      "proyecto",
+      "evento",
+      "publicacion",
+    ] as AmbitoEdificio[];
+    for (const ambito of ambitos) {
+      const edf = edificioDeEntidad(ambito, "id-1", "Nombre Test", "dueno-1", ahora);
+      expect(edf).toBeDefined();
+      expect(edf.nombre).toBe("Nombre Test");
+      expect(edf.ambito).toBe(ambito);
+      expect(edf.pisos).toHaveLength(3);
+    }
+  });
+
+  it("los 3 pisos tienen nombres correctos: Lo público, Quienes participan, Lo interno", () => {
+    const ambito: AmbitoEdificio = "pagina";
+    const edf = edificioDeEntidad(ambito, "id-1", "Test", "dueno-1", ahora);
+    const nombres = edf.pisos.map((p) => p.nombre).sort();
+    expect(nombres).toEqual(["Lo interno", "Lo público", "Quienes participan"].sort());
+  });
+
+  it("los pisos tienen las funciones correctas", () => {
+    const edf = edificioDeEntidad("pagina", "id-1", "Test", "dueno-1", ahora);
+    const porFuncion = new Map(edf.pisos.map((p) => [p.funcion, p.nombre]));
+    expect(porFuncion.get("contenidos")).toBe("Lo público");
+    expect(porFuncion.get("comunidad")).toBe("Quienes participan");
+    expect(porFuncion.get("recursos")).toBe("Lo interno");
+  });
+
+  it("conserva el ámbito en serializar/deserializar", () => {
+    const edfOriginal = edificioDeEntidad("evento", "id-1", "Test", "dueno-1", ahora);
+    const edfSerializado = JSON.parse(JSON.stringify(edfOriginal));
+    const edfDeserializado = JSON.parse(JSON.stringify(edfSerializado));
+    expect(edfDeserializado.ambito).toBe("evento");
+    expect(edfDeserializado.pisos).toHaveLength(3);
+  });
+
+  it("lánzError para ámbitos fuera de AMBITOS_ENTIDAD", () => {
+    expect(() =>
+      edificioDeEntidad("invalido" as any, "id-1", "Test", "dueno-1", ahora)
+    ).toThrow(`Ámbito "invalido" no es un ámbito de entidad válido`);
+  });
+
+  it("lánzError para el ámbito libre ya que no es de entidad", () => {
+    expect(() =>
+      edificioDeEntidad("libre", "id-1", "Test", "dueno-1", ahora)
+    ).toThrow(`Ámbito "libre" no es un ámbito de entidad válido`);
+  });
+
+  it("ids son deterministas a partir de ámbito+id", () => {
+    const edf1 = edificioDeEntidad("proyecto", "my-id", "Test", "dueno-1", ahora);
+    const edf2 = edificioDeEntidad("proyecto", "my-id", "Test", "dueno-1", ahora);
+    expect(edf1.id).toBe(edf2.id);
   });
 });

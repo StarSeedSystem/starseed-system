@@ -13,6 +13,7 @@ import type {
   CapaTransmision,
 } from "./tipos";
 import { agregarPiso, crearEdificio } from "./modelo";
+import { AMBITOS_ENTIDAD } from "./tipos";
 
 export interface PlantillaPiso {
   funcion: FuncionPiso;
@@ -379,4 +380,61 @@ export function edificioPoliGenesis(dueno: string, ahora: number = Date.now()) {
     ],
     ahora
   );
+}
+
+export function edificioDeEntidad(
+  ambito: string,
+  id: string,
+  nombre: string,
+  duenoId: string,
+  ahora: number = Date.now()
+): Edificio {
+  if (!AMBITOS_ENTIDAD.includes(ambito as any)) {
+    throw new Error(
+      `Ámbito "${ambito}" no es un ámbito de entidad válido. Usa uno de: ${AMBITOS_ENTIDAD.join(
+        ", "
+      )}`
+    );
+  }
+
+  const idEdificio = `edf-${ambito}-${id}`.replace(/\s+/g, "-");
+  const edf = crearEdificio({ nombre, dueno: duenoId, ambito }, ahora);
+
+  const pisosDef = [
+    {
+      nombre: "Lo público",
+      funcion: "contenidos",
+      descripcion: "Contenidos y publicaciones visibles para todos.",
+      vista: "2d",
+    },
+    {
+      nombre: "Quienes participan",
+      funcion: "comunidad",
+      descripcion: "Quienes participan en esta entidad.",
+      vista: "2d",
+    },
+    {
+      nombre: "Lo interno",
+      funcion: "recursos",
+      descripcion: "Recursos internos, solo visibles para el dueño.",
+      vista: "2d",
+      permisos: { ver: "privado", editar: "privado", ejecutar: "privado" },
+    },
+  ];
+
+  let actual = edf;
+  for (const def of pisosDef) {
+    actual = agregarPiso(actual, {
+      nombre: def.nombre,
+      funcion: def.funcion,
+      descripcion: def.descripcion,
+      vista: def.vista,
+      permisos: def.permisos ?? { ver: "publico", editar: "privado", ejecutar: "privado" },
+    }, ahora);
+  }
+
+  return {
+    ...actual,
+    id: idEdificio,
+  };
 }

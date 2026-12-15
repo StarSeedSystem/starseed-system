@@ -13,11 +13,41 @@ import type {
   CarpetaDinamica,
   ArchivoDinamico,
 } from "../tipos";
+import { AMBITOS_ENTIDAD } from "../tipos";
 
 describe("tipos de edificios", () => {
   it("define ámbitos válidos para un edificio", () => {
-    const ambitos: AmbitoEdificio[] = ["genesis", "poligenesis", "metagenesis", "libre"];
-    expect(ambitos).toHaveLength(4);
+    const ambitos: AmbitoEdificio[] = [
+      "genesis",
+      "poligenesis",
+      "metagenesis",
+      "libre",
+      "pagina",
+      "grupo",
+      "comunidad",
+      "entidad",
+      "organizacion",
+      "proyecto",
+      "evento",
+      "publicacion",
+    ];
+    expect(ambitos).toHaveLength(12);
+  });
+
+  it("define AMBITOS_ENTIDAD como los 8 ámbitos de entidad", () => {
+    expect(AMBITOS_ENTIDAD).toHaveLength(8);
+    expect(AMBITOS_ENTIDAD).toContain("pagina");
+    expect(AMBITOS_ENTIDAD).toContain("grupo");
+    expect(AMBITOS_ENTIDAD).toContain("comunidad");
+    expect(AMBITOS_ENTIDAD).toContain("entidad");
+    expect(AMBITOS_ENTIDAD).toContain("organizacion");
+    expect(AMBITOS_ENTIDAD).toContain("proyecto");
+    expect(AMBITOS_ENTIDAD).toContain("evento");
+    expect(AMBITOS_ENTIDAD).toContain("publicacion");
+    expect(AMBITOS_ENTIDAD).not.toContain("genesis");
+    expect(AMBITOS_ENTIDAD).not.toContain("poligenesis");
+    expect(AMBITOS_ENTIDAD).not.toContain("metagenesis");
+    expect(AMBITOS_ENTIDAD).not.toContain("libre");
   });
 
   it("define tipos de vínculo válidos", () => {
