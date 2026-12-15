@@ -8,9 +8,25 @@
  * marcadores internos) nunca llega al habla.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createStreamingVoice, detectPersonaHeader, splitClauses } from "@/lib/aurora/streaming-voice";
 import type { StreamingVoicePersona } from "@/lib/aurora/streaming-voice";
+
+const interrupcion = vi.hoisted(() => ({
+  evaluar: vi.fn(),
+}));
+
+vi.mock("@/lib/aurora/tts-oss/conversacion-fluida", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/aurora/tts-oss/conversacion-fluida")>();
+  return {
+    ...original,
+    evaluarInterrupcion: interrupcion.evaluar,
+  };
+});
+
+beforeEach(() => {
+  interrupcion.evaluar.mockReset();
+});
 
 describe("createStreamingVoice — troceo en cláusulas mientras llega el stream", () => {
   it("no habla hasta cerrar la primera cláusula; letra a letra emite las cláusulas esperadas", () => {
@@ -219,6 +235,43 @@ describe("createStreamingVoice — cabeceras de personalidad a mitad de respuest
 
     expect(onPersonaChange).toHaveBeenCalledWith({ id: "Atenea", name: "Atenea" });
     expect(voice.spoken).toEqual([{ text: "hola de nuevo.", personaId: "Atenea" }]);
+  });
+});
+
+describe("createStreamingVoice — interrupción del habla en streaming", () => {
+  it("sin habla en curso no interrumpe y consulta el motor y el buffer", () => {
+    interrupcion.evaluar.mockReturnValue({
+      cortar: false,
+      latenciaCorteMs: 0,
+      dentroDePresupuesto: true,
+    });
+    const voice = createStreamingVoice({ speak: vi.fn() });
+    const stop = vi.spyOn(voice, "stop");
+
+    expect(voice.interrumpir("kokoro", 40)).toBe(false);
+    expect(interrupcion.evaluar).toHaveBeenCalledWith(
+      { hablando: false, bufferMs: 40 },
+      "kokoro",
+    );
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it("con habla en curso corta el audio cuando la evaluación lo decide", () => {
+    interrupcion.evaluar.mockReturnValue({
+      cortar: true,
+      latenciaCorteMs: 25,
+      dentroDePresupuesto: true,
+    });
+    const voice = createStreamingVoice({ speak: vi.fn() });
+    voice.feed("Frase completa.");
+    const stop = vi.spyOn(voice, "stop");
+
+    expect(voice.interrumpir("kokoro", 15)).toBe(true);
+    expect(interrupcion.evaluar).toHaveBeenCalledWith(
+      { hablando: true, bufferMs: 15 },
+      "kokoro",
+    );
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });
 
