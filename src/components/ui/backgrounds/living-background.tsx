@@ -18,6 +18,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useAppearance } from "@/context/appearance-context";
 import { applyAlpha } from "@/lib/utils";
+import { crearRitmoCuadros } from "@/lib/perf/ritmo-cuadros";
 
 type Variant =
     | "aurora"
@@ -308,13 +309,14 @@ export function LivingBackground() {
         } else {
             // (2026-09-24) Solo se pinta si este fondo es el elegido: antes dibujaba a pantalla
             // completa cada fotograma aunque estuviera con opacidad 0 detrás del Spline.
+            const ritmo = crearRitmoCuadros();
             const loop = (t: number) => {
                 if (!document.hidden && typeRef.current === "living") draw(t);
-                raf = requestAnimationFrame(loop);
+                ritmo.pedir(loop);
             };
-            raf = requestAnimationFrame(loop);
+            ritmo.pedir(loop);
+            return () => { ritmo.cancelar(); ro.disconnect(); };
         }
-        return () => { cancelAnimationFrame(raf); ro.disconnect(); };
     }, [mounted]);
 
     if (!mounted) return null;
