@@ -1,0 +1,121 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "DMC1214B",
+   "ola": "BKL1214",
+   "titulo": "Directores: el aprobador automático no debe reescribir su estado si no pudo leerlo",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py",
+    "scripts/puente/test_aprobador_guardia_1214.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (directores de mejora continua, 12-12-2026): que un director no pueda borrar estado compartido por un fallo de lectura. Patrón: `scripts/puente/puente_io.py` (`leer_para_escribir(ruta, defecto)` lanza `ErrorLecturaJSON` si el archivo existe y no se puede leer; `escribir_atomico`).\n\nQué existe: `scripts/puente/aprobador_automatico.py` define `_leer_json(ruta, defecto)` (~línea 67, devuelve el defecto ante OSError/ValueError), `_escribir_json` (~línea 75, tmp + os.replace) y `ESTADO` (~línea 46: aprobador-automatico.json bajo la raíz de memoria). `aplicar(decs)` (~línea 446) hace `_leer_json(ESTADO, {})`, modifica el diccionario y lo reescribe: si la lectura falló, el historial de aprobaciones queda en `{}`.\n\nHaz:\n1. Añade `_leer_estado_para_escribir()` que usa `puente_io.leer_para_escribir(ESTADO, {})` (import tolerante como en otros scripts de la carpeta).\n2. En `aplicar`, obtén el estado con esa función; si lanza `ErrorLecturaJSON` devuelve el mismo tipo de resultado que ya devuelve la función cuando no aplica nada, añadiendo `error: \"estado ilegible; no se escribe\"`, y NO escribas.\n3. Archivo ausente → `{}` como hoy.\nCriterios: con estado roto en `tmp_path` el archivo queda intacto byte a byte; con estado válido las decisiones se aplican y se conserva el historial previo.\nPrueba (pytest) nueva `scripts/puente/test_aprobador_guardia_1214.py`: monkeypatch de `ESTADO` a `tmp_path`, `decs` mínimo del formato que usa `aplicar` (léelo en el archivo antes de escribir la prueba); sin red ni carpetas reales.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 85,
+   "capacidad": "media"
+  },
+  {
+   "id": "JEV1214B",
+   "ola": "BKL1214",
+   "titulo": "Informe: qué sistemas de MetaGenesis consultan Jev y Laya",
+   "archivos": [
+    "scripts/puente/cobertura_jev_laya.py",
+    "scripts/puente/test_cobertura_jev_laya.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-27) «Laya no se aplica a todos los sistemas»: el dueño quiere saber cuáles la usan y cuáles no.\n\nYA EXISTE: Hay scripts/puente/jev*.py, laya_a1.py, medidor_laya.py y los directores (scripts/puente/director*.py, director-*.py, agenda_directores.py). No existe ningún informe que diga qué director o sistema lee la libreta Jev o consulta a Laya antes de decidir.\n\nQUÉ HACER: Crea `escanear(raiz, patrones_sistema=('director*.py','director-*.py','agenda_*.py','ola_*.py'))` que recorre scripts/puente (ruta recibida, solo lectura) y para cada archivo detecta por texto si importa o menciona `jev_` o `laya` (import, from, o llamadas a jev_libreta/jev_captura/laya_a1/medidor_laya) y devuelve `[{sistema, usa_jev, usa_laya, lineas}]`. `resumen(filas)` cuenta cuántos usan cada uno y lista los que no usan ninguno. `a_markdown(filas)` genera una tabla ordenada por nombre con columnas Sistema / Jev / Laya y al final «Sin Laya: …». `main()` imprime el Markdown y acepta `--json`. No ejecuta ni importa ningún sistema escaneado, solo lee texto.\n\nCRITERIOS DE ACEPTACIÓN: con una carpeta temporal con tres archivos de ejemplo (uno que importa jev_libreta, uno que menciona laya_a1, uno sin nada) el escaneo devuelve las banderas correctas; resumen lista el tercero como «sin ninguno»; el Markdown contiene la línea «Sin Laya:» con los nombres correctos; archivos que no son .py se ignoran.\n\nPRUEBA QUE DEBES AÑADIR: scripts/puente/test_cobertura_jev_laya.py (pytest) con tmp_path.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "media"
+  },
+  {
+   "id": "CRU1214A",
+   "ola": "BKL1214",
+   "titulo": "Mando universal: modelo de dispositivo controlable y de mando",
+   "archivos": [
+    "src/lib/control-remoto/mando-modelo.ts",
+    "src/lib/control-remoto/__tests__/mando-modelo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-22) pidió un «control remoto universal»: controlar TV, impresoras, luces, robots y más desde cualquier neurona, con mandos configurables y perfiles de interfaz. Hoy src/lib/control-remoto/ (unos 40 archivos) solo controla OTRAS NEURONAS (sesion, orden, medio, calidad, terminal); no existe ningún modelo de mando, ni de aparato externo. src/lib/robots/ solo tiene un pato simulado.\n\nCrea src/lib/control-remoto/mando-modelo.ts, tipos y validadores PUROS:\n- `export type TipoAparato = \"tv\" | \"robot\" | \"impresora\" | \"luces\" | \"teclado\" | \"trackpad\" | \"proyector\" | \"otro\"`.\n- `export type Via = \"infrarrojo\" | \"bluetooth-hid\" | \"wifi-local\" | \"malla\" | \"serie\"`.\n- `export interface Boton { id: string; etiqueta: string; accion: AccionMando; icono?: string }` y `export type AccionMando = { tipo: \"tecla\"; codigo: string } | { tipo: \"comando\"; texto: string } | { tipo: \"ir\"; protocolo: string; codigo: string } | { tipo: \"eje\"; eje: \"x\" | \"y\" | \"giro\" | \"velocidad\"; min: number; max: number }`.\n- `export interface Mando { id: string; nombre: string; aparato: TipoAparato; vias: Via[]; botones: Boton[]; version: 1 }`.\n- `export function validarMando(x: unknown): { ok: true; mando: Mando } | { ok: false; errores: string[] }`: nombre 1..60; 1..6 vías sin repetir y válidas; 1..64 botones con id único (a-z0-9-_ ≤ 32), etiqueta 1..24, acción válida (tecla.codigo ≤ 32; comando.texto ≤ 200 sin saltos de línea ni caracteres de control; ir.codigo hexadecimal ≤ 16; eje con min < max y finitos); errores en español y acumulados.\n- `export function nuevoMando(id: string, nombre: string, aparato: TipoAparato): Mando` (vías por defecto según aparato: tv → [\"infrarrojo\",\"wifi-local\"], robot → [\"bluetooth-hid\",\"wifi-local\",\"malla\"], teclado/trackpad → [\"bluetooth-hid\"], resto [\"wifi-local\",\"malla\"]).\n- `export function viaPreferida(m: Mando, disponibles: readonly Via[]): Via | null` (primera de m.vias que esté en disponibles).\nCriterios: JSON válido pasa; botón duplicado y eje invertido dan errores específicos; texto con '\\n' rechazado; viaPreferida respeta el orden del mando.\nPrueba: src/lib/control-remoto/__tests__/mando-modelo.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "media"
+  },
+  {
+   "id": "NEU1214B",
+   "ola": "BKL1214",
+   "titulo": "Neuronas: persistencia de la cola de sincronización sin enlace",
+   "archivos": [
+    "src/lib/neurons/almacen-sincronia-neurona.ts",
+    "src/lib/neurons/__tests__/almacen-sincronia-neurona.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que los cambios hechos con un aparato sin conexión se sincronicen cuando vuelva el enlace. src/lib/neurons/sincronia-neurona.ts ya tiene `encolarCambioSinEnlace` y `procesarColaSinEnlace`, pero la cola vive solo en memoria: si se cierra la app, se pierde (neuronas-aparatos.md NEU1126F-d3: «la cola debe persistirse»).\n\nCrea src/lib/neurons/almacen-sincronia-neurona.ts con almacén inyectable:\n- `export interface AlmacenTexto { leer(k: string): string | null; escribir(k: string, v: string): void; borrar?(k: string): void }`.\n- `export const claveSync = (neuronaId: string, aparatoId: string) que devuelve el texto \"starseed.neurona-sync.v1.\" seguido de neuronaId, un punto y aparatoId.\n- `export const MAX_COLA = 500`, `MAX_CONFLICTOS = 100`, `MAX_BYTES = 512 * 1024`.\n- `export function guardarEstadoSync(a: AlmacenTexto, e: EstadoNeuronaSync): boolean`: serializa; si el JSON supera MAX_BYTES, recorta primero la cola más antigua (conserva las últimas MAX_COLA) y los conflictos más viejos, y reintenta; false si aun así no cabe o el almacén lanza.\n- `export function cargarEstadoSync(a: AlmacenTexto, neuronaId: string, aparatoId: string): EstadoNeuronaSync`: si falta o está corrupto, `crearEstadoNeuronaSync(neuronaId, aparatoId)`; si el guardado es de otra neurona/aparato (ids no coinciden), también estado nuevo; sanea cada campo (timestamp finito, aparatoId texto) y descarta lo inválido; recorta cola y conflictos a los máximos.\n- `export function olvidarEstadoSync(a, neuronaId, aparatoId): void`.\nCriterios: guardar y cargar devuelve campos, cola y conflictos iguales; JSON corrupto → estado nuevo; ids ajenos → estado nuevo; cola de 800 elementos se recorta a 500 conservando los más recientes; almacén que lanza → guardar devuelve false sin excepción.\nPrueba: src/lib/neurons/__tests__/almacen-sincronia-neurona.test.ts (vitest) con almacén en memoria.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "baja"
+  },
+  {
+   "id": "CHG1214A",
+   "ola": "BKL1214",
+   "titulo": "Chats Génesis: órdenes /encargos, /pausa, /sigue, /cancela sobre la cola (lógica pura)",
+   "archivos": [
+    "scripts/puente/peticiones_encargos_ordenes.py",
+    "scripts/puente/test_peticiones_encargos_ordenes.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (chats de Génesis y Astraura, bot A1): controlar sus encargos desde el chat con /encargos, /pausa, /sigue y /cancela. Hoy `scripts/puente/peticiones_puerta.py` declara `CAMBIAN = (\"pausa\",\"sigue\",\"cancela\")` e `IMPLEMENTADAS = (\"estado\",\"ayuda\")` y responde a las demás «esa orden aún no existe en el bot del A1».\n\nQué existe: la cola de `scripts/puente/peticiones_telegram.py`: entradas con `id` y `estado` en {nueva, en_curso, reintentar, esperando_sesion, fallida, hecha, en_direccion}, además de texto/título (mira el archivo para los nombres reales de campo antes de escribir; usa los mismos).\n\nHaz el módulo puro `scripts/puente/peticiones_encargos_ordenes.py` (sin disco, sin red):\n- Estado nuevo «pausada» (documenta que debe añadirse a los estados válidos al conectar, tarea CHG1214B).\n- `listar_encargos(cola: list[dict], limite: int = 8) -> str`: texto en español neutro con los encargos NO terminados (nueva, en_curso, reintentar, esperando_sesion, pausada, en_direccion), más recientes primero, una línea cada uno «n. título (estado)»; título recortado a 60 caracteres; vacío → «No tienes encargos abiertos.».\n- `cambiar_estado(cola: list[dict], orden: str, referencia: str | None) -> tuple[list[dict], str]`: orden en {pausa, sigue, cancela}; `referencia` es el número de la lista de `listar_encargos` o el id; sin referencia y con un único encargo abierto lo usa, con varios pide elegir («Dime cuál: …»). Reglas: pausa solo sobre nueva/reintentar/esperando_sesion (un en_curso → «Ese encargo ya está en marcha; no se puede pausar.»); sigue solo sobre pausada (vuelve a nueva); cancela sobre cualquier abierto no en_curso (pasa a fallida con motivo «cancelada por ti»). No muta la cola recibida: devuelve una copia y el mensaje.\nCriterios: cada orden con éxito y con error; referencia fuera de rango; ambigua; cola vacía.\nPrueba (pytest) en `scripts/puente/test_peticiones_encargos_ordenes.py`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "media"
+  },
+  {
+   "id": "AV1214B",
+   "ola": "BKL1214",
+   "titulo": "Tarjeta de perfil muestra el ADN de avatar vivo",
+   "archivos": [
+    "src/components/profile/profile-header.tsx",
+    "src/components/profile/__tests__/profile-header-adn.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-25) El avatar que eliges y compones debe verse en tu perfil público, no el GLB antiguo.\n\nYA EXISTE: src/components/profile/profile-header.tsx (≈ líneas 107-108) pinta `Avatar3DVisor` cuando existe `profileData.avatar3d.url` (el GLB heredado). El ADN actual del dueño está en la Biblioteca: `adnActualDeDueno(dueno)` y `parseAdnEntry` en src/lib/avatares/adaptadores/almacen-adn.ts; el componente de avatar vivo es `AvatarVivo` en src/components/avatares/avatar-vivo.tsx.\n\nQUÉ HACER: Si hay un ADN para el dueño del perfil, pinta `<AvatarVivo adn={…} />` con el mismo tamaño que el visor actual; si no hay ADN o la lectura falla, mantén `Avatar3DVisor` y, si tampoco hay GLB, el comportamiento actual. La lectura del ADN se hace con un efecto que tolera errores y puede recibir un lector por prop opcional `leerAdn` (por defecto adnActualDeDueno) para poder probarlo. No cambies otras partes de la cabecera.\n\nCRITERIOS DE ACEPTACIÓN: con lector que devuelve ADN se renderiza AvatarVivo y no Avatar3DVisor; con lector que devuelve null o lanza se renderiza Avatar3DVisor si hay GLB; sin ADN ni GLB sigue igual que hoy.\n\nPRUEBA QUE DEBES AÑADIR: src/components/profile/__tests__/profile-header-adn.test.tsx; simula con vi.mock los dos componentes visuales pesados.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 82,
+   "capacidad": "media"
+  },
+  {
+   "id": "JEV1214A",
+   "ola": "BKL1214",
+   "titulo": "Calibrar umbrales de Laya con desenlaces reales de la libreta",
+   "archivos": [
+    "scripts/puente/jev_calibrar.py",
+    "scripts/puente/test_jev_calibrar.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-15, 2026-11-27) Laya debe aprender de los desenlaces y su umbral debe recalibrarse con casos reales; Laya y Jev no se aplican todavía a todos los sistemas.\n\nYA EXISTE: scripts/puente/jev_libreta.py (construir, resumen, a_jsonl), jev_desenlaces.py (etiqueta_de: verdad|debil|sin_dato), jev_captura.py (estratos, confianza, quien, dominio). La versión TypeScript src/lib/astraura/laya/aprendizaje-laya.ts (MIN_CASOS_UMBRAL=30, umbralRecalibrado) existe, pero del lado de MetaGenesis nadie calcula umbrales con los datos de la libreta.\n\nQUÉ HACER: Crea `calibrar_umbrales(casos, minimo=30)` PURA: casos `{estrato, confianza (0..1), acierto (bool)}`; por estrato prueba umbrales 0.05..0.95 de 0.05 en 0.05 y elige el que da menos fallos entre las predicciones que lo superan; empate → más cobertura, luego umbral más bajo; con menos de `minimo` casos en el estrato devuelve `{estado:'faltan_datos', casos:n}` y NO inventa umbral. `casos_desde_libreta(libreta, acierta=lambda e: e.get('_desenlace',{}).get('verdad') is True)` toma solo entradas con etiqueta 'verdad' (usa etiqueta_de) y las convierte; documenta en el docstring esta simplificación. `escribir_umbrales(resultado, ruta)` escribe JSON con ensure_ascii=False en la ruta inyectada (por defecto un archivo dentro del directorio de datos del puente, nunca fuera). Sin red ni credenciales.\n\nCRITERIOS DE ACEPTACIÓN: con 40 casos sintéticos donde por encima de 0.7 siempre aciertan, el umbral elegido es 0.7; con 10 casos devuelve faltan_datos; el empate se resuelve por cobertura y luego por umbral bajo; casos 'debil' y 'sin_dato' se excluyen; escribir_umbrales crea el JSON en la ruta pasada (tmp_path de pytest).\n\nPRUEBA QUE DEBES AÑADIR: scripts/puente/test_jev_calibrar.py (pytest) con datos sintéticos y tmp_path.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 82,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214A",
+   "ola": "BKL1214",
+   "titulo": "Edificios: grafo 4D de un edificio (vista 3D, fase E3)",
+   "archivos": [
+    "src/lib/edificios/grafo4d.ts",
+    "src/lib/edificios/__tests__/grafo4d.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): los edificios son estructuras de pisos con permisos, y deben verse en 3D (fase E3: «vista 3D de los edificios»). Hoy `src/components/edificios/pisos-grafo.tsx` solo dibuja en 2D; ningún componente usa `src/lib/ramas4d`.\n\nQué existe: `src/lib/edificios/tipos.ts` (Edificio con pisos; Piso con `id`, `nombre`, `asignacion {nodosIds, neuronasIds, capaTransmision}`; PiezaEjecutable `{id,pisoId,nombre,tipo}`; vínculos entre pisos). `src/lib/ramas4d/modelo.ts` exporta `Nodo`, `Grafo4D`, `crearGrafo`, `anadirNodo`, `anadirArista`. Modelo a imitar: `grafoDeArbol` en `src/lib/canales/arbol-canal.ts` (lee sus firmas antes de escribir).\n\nHaz el módulo puro `src/lib/edificios/grafo4d.ts` con `export function grafoDeEdificio(e: Edificio): Grafo4D`: un nodo raíz (el edificio), un nodo por piso unido a la raíz, un nodo por pieza ejecutable unido a su piso, y una arista por cada vínculo entre pisos (omite los que apunten a pisos inexistentes). Usa `crearGrafo/anadirNodo/anadirArista`; los ids de nodo con prefijos `ed:`, `piso:`, `pieza:` (sin colisiones); etiqueta = nombre (recorta a 40 caracteres); determinista: mismo edificio, mismo grafo. Edificio vacío → solo la raíz. No cambies tipos ni componentes.\nCriterios: edificio con 2 pisos, 3 piezas y 1 vínculo → 6 nodos (1+2+3) y aristas esperadas; vínculo roto ignorado; dos llamadas dan el mismo resultado.\nPrueba (vitest) en `src/lib/edificios/__tests__/grafo4d.test.ts` (crea el Edificio de prueba con las funciones de `modelo.ts`: `crearEdificio`, `agregarPiso`…; comprueba sus nombres reales).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 82,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "CRU1214A",
+   "CHG1214A",
+   "NEU1214B",
+   "JEV1214B",
+   "AV1214B",
+   "EDF1214A",
+   "JEV1214A",
+   "DMC1214B"
+  ]
+ }
+}
