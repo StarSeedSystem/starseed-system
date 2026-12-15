@@ -39,7 +39,7 @@ describe("planificar", () => {
     expect(paso(p, "animar").descartes.join(" ")).toMatch(/UniMate.*código publicado.*adaptador.*StarSeed/);
   });
   it("UniMate nunca se elige por defecto, solo clips procedurales o Kimodo", () => {
-    for (const esqueleto of ["vrm-humanoide", "soma30", "smplx22", "libre"]) {
+    for (const esqueleto of ["vrm-humanoide", "soma30", "smplx22", "libre"] as const) {
       const p = planificar(pet({ partida: "imagen", esqueleto, capacidades: ["navegador", "cpu", "cuda-8gb"] }));
       const animar = paso(p, "animar");
       expect(["procedural", "kimodo", "unimate"]).toContain(animar.motor?.id);
