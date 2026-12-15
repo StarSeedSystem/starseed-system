@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 
 export function TypographySettings() {
     const { config, updateSection, addCustomFont, removeCustomFont } = useAppearance();
@@ -53,13 +55,14 @@ export function TypographySettings() {
     };
 
     return (
-        <div className="space-y-6">
-            <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-                <Card className="h-full">
-                    <CardHeader>
-                        <CardTitle>Tipografía Principal</CardTitle>
-                        <CardDescription>Define la voz visual de la aplicación.</CardDescription>
-                    </CardHeader>
+        <ConClave clave={claveDeAjuste("tipografia")}>
+            <div className="space-y-6">
+                <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+                    <Card className="h-full">
+                        <CardHeader>
+                            <CardTitle>Tipografía Principal</CardTitle>
+                            <CardDescription>Define la voz visual de la aplicación.</CardDescription>
+                        </CardHeader>
                     <CardContent>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {fonts.map((f) => {
@@ -221,9 +224,11 @@ export function TypographySettings() {
                         <div className="text-center py-8 text-muted-foreground text-sm">
                             No hay fuentes personalizadas añadidas.
                         </div>
-                    )}
+                    ))}
                 </CardContent>
             </Card>
         </div>
+            </div>
+        </ConClave>
     );
 }

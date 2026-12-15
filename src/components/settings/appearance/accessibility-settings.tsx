@@ -22,6 +22,8 @@ import {
   injectGlobalA11yStyles,
   type A11ySettings,
 } from "@/lib/a11y/apply";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 // Sonificación sutil de los sistemas de Astraura (Adenda 149 · ola 3): vive
 // fuera de A11ySettings (es una preferencia de Astraura, no del documento),
 // pero su interruptor va AQUÍ, junto a los ajustes de movimiento, porque
@@ -80,27 +82,28 @@ export function AccessibilitySettings() {
   ).length;
 
   return (
-    <div className="space-y-5">
-      <Card className="bg-gradient-to-br from-emerald-500/10 via-background/40 to-primary/10 border-emerald-500/20">
-        <CardHeader className="flex flex-row items-start justify-between gap-3">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Accessibility className="h-5 w-5 text-emerald-400" />
-              Accesibilidad universal
-            </CardTitle>
-            <CardDescription className="leading-relaxed">
-              La estética y la libertad de uso son inseparables. Ajusta el sistema
-              a tu cuerpo, tu visión y tu ritmo. Todo guardado solo en tu equipo.
-            </CardDescription>
-          </div>
-          {activeOverrides > 0 && (
-            <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30">
-              {activeOverrides} ajuste{activeOverrides > 1 ? "s" : ""} activo
-              {activeOverrides > 1 ? "s" : ""}
-            </Badge>
-          )}
-        </CardHeader>
-      </Card>
+    <ConClave clave={claveDeAjuste("accesibilidad")}>
+      <div className="space-y-5">
+        <Card className="bg-gradient-to-br from-emerald-500/10 via-background/40 to-primary/10 border-emerald-500/20">
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Accessibility className="h-5 w-5 text-emerald-400" />
+                Accesibilidad universal
+              </CardTitle>
+              <CardDescription className="leading-relaxed">
+                La estética y la libertad de uso son inseparables. Ajusta el sistema
+                a tu cuerpo, tu visión y tu ritmo. Todo guardado solo en tu equipo.
+              </CardDescription>
+            </div>
+            {activeOverrides > 0 && (
+              <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30">
+                {activeOverrides} ajuste{activeOverrides > 1 ? "s" : ""} activo
+                {activeOverrides > 1 ? "s" : ""}
+              </Badge>
+            )}
+          </CardHeader>
+        </Card>
 
       {/* Visual */}
       <div className="grid md:grid-cols-2 gap-4">
@@ -340,6 +343,7 @@ export function AccessibilitySettings() {
           <RotateCw className="h-3 w-3" /> Resetear todo
         </Button>
       </div>
-    </div>
+      </div>
+    </ConClave>
   );
 }
