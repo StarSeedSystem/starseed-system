@@ -59,6 +59,8 @@ import { FondosShadersPanel } from "./fondos-shaders-panel";
 import { FondosSetsPanel } from "./fondos-sets-panel";
 import { RedisenoFondoPanel } from "./rediseno-fondo-panel";
 import { cargarCatalogo } from '@/lib/appearance/catalogo-shaders';
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 
 /* ──────────────────────────────────────────────────────────────────────
  * Tipos y catálogos
@@ -714,28 +716,29 @@ export function BackgroundSettings() {
     const paletteColors = living.colors.length ? living.colors : DEFAULT_PALETTE;
 
     return (
-        <div className="mt-4 space-y-4">
-            {/* Capas de fondo: pila ordenada, opacidad, mezcla, ámbito. Va PRIMERO
-                porque es el modelo nuevo; el fondo base se elige debajo. */}
-            <BackgroundLayersPanel />
-            <FondosShadersPanel />
-          <FondosSetsPanel />
-          <RedisenoFondoPanel />
+        <ConClave clave={claveDeAjuste("fondo")}>
+            <div className="mt-4 space-y-4">
+                {/* Capas de fondo: pila ordenada, opacidad, mezcla, ámbito. Va PRIMERO
+                    porque es el modelo nuevo; el fondo base se elige debajo. */}
+                <BackgroundLayersPanel />
+                <FondosShadersPanel />
+                <FondosSetsPanel />
+                <RedisenoFondoPanel />
 
-        <div className="rounded-2xl border border-border/50 bg-card/30 p-4 space-y-6">
-            {/* Keyframes para previews fluidos */}
-            <style>{FLUID_KEYFRAMES}</style>
+                <div className="rounded-2xl border border-border/50 bg-card/30 p-4 space-y-6">
+                    {/* Keyframes para previews fluidos */}
+                    <style>{FLUID_KEYFRAMES}</style>
 
-            {/* Cabecera + activacion */}
-            <div>
-                <h3 className="text-sm font-semibold flex items-center gap-2 mb-1">
-                    <Sparkles className="w-4 h-4 text-primary" /> Fondo
-                </h3>
-                <p className="text-[11px] text-muted-foreground/70 mb-3 max-w-prose">
-                    Elige el fondo del OS entre todas las familias disponibles. Cada tarjeta muestra una vista previa en vivo;
-                    al pulsarla se aplica al instante. Las variantes vivas se ajustan con velocidad, intensidad, paleta y auto-rotacion.
-                    Todo se guarda en este dispositivo y en tu cuenta.
-                </p>
+                    {/* Cabecera + activacion */}
+                    <div>
+                        <h3 className="text-sm font-semibold flex items-center gap-2 mb-1">
+                            <Sparkles className="w-4 h-4 text-primary" /> Fondo
+                        </h3>
+                        <p className="text-[11px] text-muted-foreground/70 mb-3 max-w-prose">
+                            Elige el fondo del OS entre todas las familias disponibles. Cada tarjeta muestra una vista previa en vivo;
+                            al pulsarla se aplica al instante. Las variantes vivas se ajustan con velocidad, intensidad, paleta y auto-rotacion.
+                            Todo se guarda en este dispositivo y en tu cuenta.
+                        </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                         type="button"
@@ -1309,5 +1312,6 @@ export function BackgroundSettings() {
             </div>
         </div>
         </div>
+        </ConClave>
     );
 }
