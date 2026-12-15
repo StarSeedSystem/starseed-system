@@ -31,7 +31,7 @@ export interface ProximosEntrada {
 const ETAPAS: Etapa[] = [
   { id: "descubierto", nombre: "descubridor" },
   { id: "investigado", nombre: "investigador" },
-  { id: "prospecto", nombre: "prospector" },
+  { id: "prospecto", nombre: "prospectante" },
   { id: "borrador", nombre: "borrador" },
   { id: "aprobado", nombre: "aprobador" },
   { id: "enviado", nombre: "enviador" },
