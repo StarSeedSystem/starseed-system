@@ -34,13 +34,13 @@ export function guardarNota(
   { tema, texto, revisionEsperada }: { tema: string; texto: string; revisionEsperada: number },
 ): { ok: boolean; motivo?: string; actual?: string; revision?: number } {
   if (almacen.size >= MAX_TEMAS) {
-    return { ok: false, motivo: "máximo-de-temas", actual: null, revision: null };
+    return { ok: false, motivo: "máximo-de-temas" };
   }
 
   const limite = obtenerLimite(tema);
   const bytes = bytesTexto(texto);
   if (bytes > limite) {
-    return { ok: false, motivo: "demasiado-grande", actual: null, revision: null };
+    return { ok: false, motivo: "demasiado-grande" };
   }
 
   const existente = almacen.get(tema);
