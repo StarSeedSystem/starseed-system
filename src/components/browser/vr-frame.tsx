@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Boxes, Glasses, ExternalLink, X, AlertTriangle } from "lucide-react";
+import { sondearNavegador } from "@/components/xr/shell/sondeo-navegador";
 
 type XRSupport = "checking" | "vr" | "ar" | "none";
 
@@ -40,26 +41,22 @@ export default function VrArFrame({ url, title, embeddable, onClose }: VrArFrame
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const sessionRef = useRef<unknown>(null);
 
-    // Deteccion de soporte WebXR (immersive-vr preferido; ar como alternativa).
+    // Deteccion de soporte WebXR usando el sondeo compartido.
     useEffect(() => {
-        let alive = true;
-        const xr = (navigator as unknown as { xr?: { isSessionSupported?: (m: string) => Promise<boolean> } }).xr;
-        if (!xr || typeof xr.isSessionSupported !== "function") {
-            setSupport("none");
-            return;
-        }
+        let cancelado = false;
         (async () => {
             try {
-                const vr = await xr.isSessionSupported!("immersive-vr").catch(() => false);
-                if (alive && vr) return setSupport("vr");
-                const ar = await xr.isSessionSupported!("immersive-ar").catch(() => false);
-                if (alive) setSupport(ar ? "ar" : "none");
+                const datos = await sondearNavegador();
+                if (cancelado) return;
+                if (datos.vr === true) setSupport("vr");
+                else if (datos.ar === true) setSupport("ar");
+                else setSupport("none");
             } catch {
-                if (alive) setSupport("none");
+                if (!cancelado) setSupport("none");
             }
         })();
         return () => {
-            alive = false;
+            cancelado = true;
         };
     }, []);
 
