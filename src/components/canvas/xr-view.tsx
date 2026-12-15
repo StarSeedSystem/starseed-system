@@ -27,6 +27,7 @@ import { Glasses, X, Loader2, AlertTriangle, Settings, Cpu } from "lucide-react"
 import type { CanvasBlock } from "@/lib/canvas/canvas";
 import { blockKindDef } from "@/lib/canvas/canvas";
 import { usePhysicsToggle, useManualPhysics } from "@/components/canvas/physics/rapier-wrapper";
+import { sondearNavegador } from "@/components/xr/shell/sondeo-navegador";
 
 type XRMode = "immersive-vr" | "immersive-ar";
 
@@ -152,29 +153,15 @@ export default function XRView({
     blocksRef.current = blocks;
   }, [blocks]);
 
-  // ── 1) Detección de capacidades (en efecto → SSR-safe) ──────────────────────
+  // ── 1) Detección de capacidades usando sondeo común ────────────────────────
   useEffect(() => {
     let alive = true;
-    const xr = getXR();
-    if (!xr || typeof xr.isSessionSupported !== "function") {
-      setHasXR(false);
-      setSupported({ vr: false, ar: false });
-      return;
-    }
     (async () => {
-      let vr = false;
-      let ar = false;
-      try {
-        vr = await xr.isSessionSupported("immersive-vr");
-      } catch {
-        vr = false;
+      const datos = await sondearNavegador();
+      if (alive) {
+        setHasXR(datos.tieneXR);
+        setSupported({ vr: datos.vr, ar: datos.ar });
       }
-      try {
-        ar = await xr.isSessionSupported("immersive-ar");
-      } catch {
-        ar = false;
-      }
-      if (alive) setSupported({ vr, ar });
     })();
     return () => {
       alive = false;
