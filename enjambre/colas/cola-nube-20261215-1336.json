@@ -1,0 +1,79 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "NEU1214B",
+   "ola": "BKL1214",
+   "titulo": "Neuronas: persistencia de la cola de sincronización sin enlace",
+   "archivos": [
+    "src/lib/neurons/almacen-sincronia-neurona.ts",
+    "src/lib/neurons/__tests__/almacen-sincronia-neurona.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que los cambios hechos con un aparato sin conexión se sincronicen cuando vuelva el enlace. src/lib/neurons/sincronia-neurona.ts ya tiene `encolarCambioSinEnlace` y `procesarColaSinEnlace`, pero la cola vive solo en memoria: si se cierra la app, se pierde (neuronas-aparatos.md NEU1126F-d3: «la cola debe persistirse»).\n\nCrea src/lib/neurons/almacen-sincronia-neurona.ts con almacén inyectable:\n- `export interface AlmacenTexto { leer(k: string): string | null; escribir(k: string, v: string): void; borrar?(k: string): void }`.\n- `export const claveSync = (neuronaId: string, aparatoId: string) que devuelve el texto \"starseed.neurona-sync.v1.\" seguido de neuronaId, un punto y aparatoId.\n- `export const MAX_COLA = 500`, `MAX_CONFLICTOS = 100`, `MAX_BYTES = 512 * 1024`.\n- `export function guardarEstadoSync(a: AlmacenTexto, e: EstadoNeuronaSync): boolean`: serializa; si el JSON supera MAX_BYTES, recorta primero la cola más antigua (conserva las últimas MAX_COLA) y los conflictos más viejos, y reintenta; false si aun así no cabe o el almacén lanza.\n- `export function cargarEstadoSync(a: AlmacenTexto, neuronaId: string, aparatoId: string): EstadoNeuronaSync`: si falta o está corrupto, `crearEstadoNeuronaSync(neuronaId, aparatoId)`; si el guardado es de otra neurona/aparato (ids no coinciden), también estado nuevo; sanea cada campo (timestamp finito, aparatoId texto) y descarta lo inválido; recorta cola y conflictos a los máximos.\n- `export function olvidarEstadoSync(a, neuronaId, aparatoId): void`.\nCriterios: guardar y cargar devuelve campos, cola y conflictos iguales; JSON corrupto → estado nuevo; ids ajenos → estado nuevo; cola de 800 elementos se recorta a 500 conservando los más recientes; almacén que lanza → guardar devuelve false sin excepción.\nPrueba: src/lib/neurons/__tests__/almacen-sincronia-neurona.test.ts (vitest) con almacén en memoria.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "baja"
+  },
+  {
+   "id": "AV1214B",
+   "ola": "BKL1214",
+   "titulo": "Tarjeta de perfil muestra el ADN de avatar vivo",
+   "archivos": [
+    "src/components/profile/profile-header.tsx",
+    "src/components/profile/__tests__/profile-header-adn.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-25) El avatar que eliges y compones debe verse en tu perfil público, no el GLB antiguo.\n\nYA EXISTE: src/components/profile/profile-header.tsx (≈ líneas 107-108) pinta `Avatar3DVisor` cuando existe `profileData.avatar3d.url` (el GLB heredado). El ADN actual del dueño está en la Biblioteca: `adnActualDeDueno(dueno)` y `parseAdnEntry` en src/lib/avatares/adaptadores/almacen-adn.ts; el componente de avatar vivo es `AvatarVivo` en src/components/avatares/avatar-vivo.tsx.\n\nQUÉ HACER: Si hay un ADN para el dueño del perfil, pinta `<AvatarVivo adn={…} />` con el mismo tamaño que el visor actual; si no hay ADN o la lectura falla, mantén `Avatar3DVisor` y, si tampoco hay GLB, el comportamiento actual. La lectura del ADN se hace con un efecto que tolera errores y puede recibir un lector por prop opcional `leerAdn` (por defecto adnActualDeDueno) para poder probarlo. No cambies otras partes de la cabecera.\n\nCRITERIOS DE ACEPTACIÓN: con lector que devuelve ADN se renderiza AvatarVivo y no Avatar3DVisor; con lector que devuelve null o lanza se renderiza Avatar3DVisor si hay GLB; sin ADN ni GLB sigue igual que hoy.\n\nPRUEBA QUE DEBES AÑADIR: src/components/profile/__tests__/profile-header-adn.test.tsx; simula con vi.mock los dos componentes visuales pesados.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 82,
+   "capacidad": "media"
+  },
+  {
+   "id": "COL1214C",
+   "ola": "BKL1214",
+   "titulo": "Colmena: botones de ESTA neurona derivados de los nodos (modelo puro)",
+   "archivos": [
+    "src/lib/metagenesis/colmena-tarjeta.ts",
+    "src/lib/metagenesis/__tests__/colmena-esta-neurona.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (colmena): en el panel de neuronas, el bloque «Trabajar para el enjambre» debe mostrar los botones de ESTA neurona (conectar, desconectar sin perder trabajo, relevar). Hoy `src/components/cerebro/neuronas-panel.tsx` (~línea 1100) tiene una rama `colmenaData.nodo === null` que nunca se alcanza (pendiente COL1012J): no hay forma de saber qué nodo es esta neurona.\n\nQué existe: `src/lib/metagenesis/colmena-tarjeta.ts` exporta `neuronaDeNodo(n, ordenes, ahora)`, `botonesDeNodo`, `ordenDeBoton`, `porQueNoSePuedeMandar`; los tipos `NodoVista` (con `.nodo`: id del nodo) y `OrdenVista` salen de `src/lib/metagenesis/remoto-nodos.ts`.\n\nHaz en `colmena-tarjeta.ts` (puro): `export function botonesDeEstaNeurona(nodos: NodoVista[], idLocal: string | null, ordenes: OrdenVista[], ahora: number): { encontrada: boolean; nodo: NodoVista | null; botones: ReturnType<typeof botonesDeNodo>; explicacion: string | null }`. Reglas: si `idLocal` es null o vacío → `encontrada:false`, `botones:[]`, explicacion «Esta neurona aún no se ha identificado como nodo.»; si ningún nodo tiene ese id (comparación exacta tras recortar espacios) → `encontrada:false` y explicacion «Esta neurona todavía no aparece entre los nodos del enjambre.»; si existe → usa `botonesDeNodo` con ese nodo y sus órdenes pendientes (las de `ordenes` cuyo destino sea ese id; revisa en el tipo `OrdenVista` el nombre real del campo) y `explicacion:null`. No dupliques lógica ya existente: reutiliza las funciones del archivo. No toques el componente.\nPrueba (vitest) en `src/lib/metagenesis/__tests__/colmena-esta-neurona.test.ts`: id nulo, id ausente, id presente con una orden pendiente (los botones reflejan «en curso»), espacios alrededor del id.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "MV1214C",
+   "ola": "BKL1214",
+   "titulo": "Fuente «variaciones» del Multiverso (universos paralelos)",
+   "archivos": [
+    "src/lib/ramas4d/fuentes/variaciones.ts",
+    "src/lib/ramas4d/__tests__/fuentes-variaciones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-25) Los universos paralelos del Multiverso son las variaciones, versiones y bifurcaciones (variaciones públicas, ramas de un proyecto, versiones de una propuesta).\n\nYA EXISTE: architecture/multiverso-5d.md pide un adaptador por fuente, entre ellas «variaciones», y no existe: en src/lib/ramas4d/fuentes/ hay cerebros, conocimiento, creacion, educacion, entidades, eventos, gobierno, ia, metagenesis, procesos, senales y social. Modelo de ejemplo: src/lib/ramas4d/fuentes/creacion.ts (construirNodosCreacion + crearFuenteCreacion con cargador inyectable) y la interfaz Fuente en fuentes/tipos.ts. Las filas vienen de src/lib/variaciones/datos.ts (interface FilaVariacion: id, clave, familia, tipo, titulo, de_variacion, etiquetas, tema, autor, usos...). visiblePara y Observador están en src/lib/ramas4d/alcance.ts.\n\nQUÉ HACER: Crea `construirNodosVariaciones(filas: FilaVariacion[], observador, ahora)` → {nodos: Map, aristas}: un nodo por fila (id `var:<id>`, tipo 'variacion', formato 'cualquiera', ref `/variaciones?clave=<clave codificada>`, alcance 'publico', dueno = autor, capas ['variaciones', familia], etiquetas = etiquetas de la fila, tema, peso = min(1, usos/100)); un nodo de ancla por clave (id `clave:<clave>`, tipo 'capa') al que cada variación se une con arista 'variacion'; si de_variacion apunta a otra fila presente, arista 'deriva' de la hija a la madre. Solo aristas entre nodos existentes. Y `crearFuenteVariaciones(cargar?: (o: Observador) => Promise<FilaVariacion[]>): Fuente` con id 'variaciones', capa 'variaciones'; si no hay cargador devuelve vacío sin lanzar. No pidas contenido del payload: jamás lo pongas en el nodo.\n\nCRITERIOS DE ACEPTACIÓN: N filas generan N nodos de variación más un ancla por clave distinta; de_variacion presente crea una arista 'deriva'; de_variacion que apunta a una fila ausente no crea arista; el payload no aparece en ningún campo del nodo; sin cargador, leer() devuelve nodos vacíos; todos los nodos pasan validarNodo de modelo.ts.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/ramas4d/__tests__/fuentes-variaciones.test.ts con filas de ejemplo en memoria.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214E",
+   "ola": "BKL1214",
+   "titulo": "Edificios: fusionar dos copias de un edificio (sincronía, fase E5)",
+   "archivos": [
+    "src/lib/edificios/sincronia.ts",
+    "src/lib/edificios/__tests__/sincronia.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): los edificios deben sincronizarse entre sus dispositivos y con la nube (fase E5). Hoy `src/lib/edificios/guardado.ts` serializa/migra, pero no existe forma de unir dos copias editadas por separado.\n\nQué existe: tipos en `src/lib/edificios/tipos.ts` (cada Piso y Pieza tiene `creadoEn`; revisa si hay `actualizadoEn`: si NO existe en Piso, usa `creadoEn` y declara la limitación en el comentario de cabecera, no cambies tipos); `validarEdificio` en `modelo.ts`.\n\nHaz el módulo puro `src/lib/edificios/sincronia.ts`:\n`fusionarEdificios(local: Edificio, remoto: Edificio): { edificio: Edificio; conflictos: { id: string; tipo: \"piso\" | \"pieza\"; eligio: \"local\" | \"remoto\" }[] }`.\nReglas: solo se fusionan edificios con el mismo `id` (si no, lanza Error «No son el mismo edificio.»); unión de pisos por `id`; si un piso está en ambos gana el de fecha más reciente (empate → local) y se registra conflicto solo si difieren en contenido (comparación estructural con JSON estable); lo mismo para piezas; un piso presente solo en un lado se conserva; las piezas cuyo piso no exista tras fusionar se descartan; orden determinista (por id); el resultado debe pasar `validarEdificio`. No muta los argumentos.\nCriterios: unión simple sin conflictos; conflicto de un piso editado en ambos lados elige el más reciente; fusionar un edificio consigo mismo da lo mismo y 0 conflictos; ids distintos → Error.\nPrueba (vitest) en `src/lib/edificios/__tests__/sincronia.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "NEU1214B",
+   "AV1214B",
+   "COL1214C",
+   "MV1214C",
+   "EDF1214E"
+  ]
+ }
+}
