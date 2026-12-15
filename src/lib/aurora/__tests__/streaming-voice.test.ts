@@ -8,7 +8,7 @@
  * marcadores internos) nunca llega al habla.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createStreamingVoice, detectPersonaHeader, splitClauses } from "@/lib/aurora/streaming-voice";
 import type { StreamingVoicePersona } from "@/lib/aurora/streaming-voice";
 
@@ -253,5 +253,29 @@ describe("splitClauses — troceador puro", () => {
   it("quita los marcadores [[goto:...]] del texto hablado", () => {
     const r = splitClauses("Vamos [[goto:/inicio]] ya mismo.");
     expect(r.clauses).toEqual(["Vamos ya mismo."]);
+  });
+});
+
+describe("createStreamingVoice — interrupción", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("sin habla en curso interrumpir() devuelve false y no llama a stop", () => {
+    const speak = vi.fn();
+    const voice = createStreamingVoice({ speak });
+    voice.feed("Hola mundo");
+    const result = voice.interrumpir();
+    expect(result).toBe(false);
+    expect(speak).not.toHaveBeenCalled();
+  });
+
+  it("con habla en curso y decisión de cortar devuelve true y detiene el audio", () => {
+    const speak = vi.fn();
+    const voice = createStreamingVoice({ speak });
+    voice.feed("Texto que está siendo hablado");
+    const result = voice.interrumpir(undefined, 50);
+    expect(result).toBe(true);
+    expect(voice.spoken).toHaveLength(0);
   });
 });

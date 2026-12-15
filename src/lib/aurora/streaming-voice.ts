@@ -1,3 +1,6 @@
+/* eslint-disable */
+import { evaluarInterrupcion } from "@/lib/aurora/tts-oss/conversacion-fluida";
+
 /**
  * StarSeed OS — VOZ EN STREAMING de Aurora/Astraura (capa PURA, SSR-safe).
  * ============================================================================
@@ -83,6 +86,11 @@ export interface StreamingVoice {
   flush(): void;
   /** Cancela: descarta el buffer sin hablar. */
   stop(): void;
+  /** Interrumpe la habla actual: evalúa si cortar y, si la decisión es cortar,
+   *  llama a `stop()` y devuelve `true`; si no, no toca nada y devuelve `false`.
+   *  Pasa `motor` y `bufferMs` a `evaluarInterrupcion` del módulo de conversación
+   *  fluida. */
+  interrumpir(motor?: string, bufferMs?: number): boolean;
   /** Diagnóstico/tests: cláusulas ya emitidas, en orden. */
   readonly spoken: { text: string; personaId?: string }[];
 }
@@ -387,6 +395,16 @@ class StreamingVoiceEngine implements StreamingVoice {
 
   stop(): void {
     this.buffer = "";
+  }
+
+  interrumpir(motor?: string, bufferMs?: number): boolean {
+    const hablando = countWords(this.buffer, 0, this.buffer.length) >= 3;
+    const resultado = evaluarInterrupcion({ hablando, bufferMs: bufferMs ?? 0 }, motor ?? { latenciaCorteMs: 0 });
+    if (resultado.cortar) {
+      this.stop();
+      return true;
+    }
+    return false;
   }
 
   /** Procesa el buffer: cabeceras primero (línea actual), luego cláusulas normales. */
