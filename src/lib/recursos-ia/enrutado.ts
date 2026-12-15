@@ -17,6 +17,8 @@ import {
     type Via,
 } from "./tipos";
 
+export type { Via } from "./tipos";
+
 /** A dónde va una capacidad: la neurona que la sirve, la vía y el OpenAI-compatible si se conoce. */
 export interface DestinoIA {
     via: Via;

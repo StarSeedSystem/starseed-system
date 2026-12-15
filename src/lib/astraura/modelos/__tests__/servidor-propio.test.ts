@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { modelosDeServidorPropio, elegirModeloPropio } from "../servidor-propio";
-import type { DestinoIA } from "../recursos-ia/enrutado";
-import { Via } from "../recursos-ia/tipos";
+import type { DestinoIA } from "../../../recursos-ia/enrutado";
+import { Via } from "../../../recursos-ia/tipos";
 
 describe("modelosDeServidorPropio", () => {
   it("devuelve [] cuando baseUrl es null", () => {
@@ -17,6 +17,20 @@ describe("modelosDeServidorPropio", () => {
   it("devuelve [] cuando baseUrl tiene esquema ftp", () => {
     const destino: DestinoIA = { via: "local", neuronaId: null, baseUrl: "ftp://ejemplo.com", motivo: "test" };
     expect(modelosDeServidorPropio(destino, ["m1"])).toEqual([]);
+  });
+
+  it("devuelve local=false para vía malla-local", () => {
+    const destino: DestinoIA = { via: "malla-local", neuronaId: null, baseUrl: "http://127.0.0.1:4480/v1", motivo: "test" };
+    const resultado = modelosDeServidorPropio(destino, ["m1"]);
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0].local).toBe(true);
+  });
+
+  it("devuelve local=false para vía internet o red-starseed", () => {
+    const destino: DestinoIA = { via: "internet", neuronaId: null, baseUrl: "http://127.0.0.1:4480/v1", motivo: "test" };
+    const resultado = modelosDeServidorPropio(destino, ["m1"]);
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0].local).toBe(false);
   });
 
   it("devuelve descriptores con local=true y prefijo servidor-propio al destino local", () => {

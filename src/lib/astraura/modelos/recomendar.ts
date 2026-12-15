@@ -9,6 +9,8 @@ import type { PerfilNeurona } from "./perfil-neurona";
 import type { CasoUso, ModeloLocal, MotivoEncaje, Veredicto } from "./tipos";
 import { CASOS, ETIQUETA_CASO } from "./tipos";
 import { proveedorEsSinFiltros, proveedorSinFiltrosPermitido } from "./sin-filtros-nube";
+import { modelosDeServidorPropio, elegirModeloPropio } from "./servidor-propio";
+import type { DestinoIA, Via } from "@/lib/recursos-ia/enrutado";
 
 // pierdeHerramientas se reexporta para la interfaz (tarjetas de la Biblioteca).
 export { pierdeHerramientas };
@@ -174,7 +176,7 @@ export const PRIVACIDAD_PREDETERMINADA: EleccionPrivacidad = { externoPermitido:
 export interface EntornoRuta {
   /** Otras neuronas de la misma cuenta. */
   pares: readonly PerfilNeurona[];
-  servidorPropio?: { nombre: string } | null;
+  servidorPropio?: { nombre: string; baseUrl?: string } | null;
   externo?: { nombre: string } | null;
   privacidad: EleccionPrivacidad;
   instalados?: ReadonlySet<string>;
@@ -191,7 +193,7 @@ export interface EntornoRuta {
 export type RutaIA =
   | { tipo: "local" }
   | { tipo: "neurona-malla"; neuronaId: string; nombre: string }
-  | { tipo: "servidor-propio"; nombre: string }
+  | { tipo: "servidor-propio"; nombre: string; baseUrl?: string }
   | { tipo: "externo"; proveedor: string }
   | { tipo: "ninguna"; porque: string };
 
@@ -323,6 +325,23 @@ export function recomendar(entrada: {
 
   // 3 · Servidor propio.
   if ((!mejor || (mejor.e.veredicto === "justo" && EXIGENTES.has(caso))) && entorno.servidorPropio) {
+    const ids = [entorno.servidorPropio.nombre].filter(Boolean);
+    const destino: DestinoIA = {
+      via: "local",
+      neuronaId: null,
+      baseUrl: entorno.servidorPropio.baseUrl ?? null,
+      motivo: "Servidor propio de IA",
+    };
+    const descriptors = modelosDeServidorPropio(destino, ids);
+    const modelo = elegirModeloPropio(descriptors);
+    if (modelo) {
+      return {
+        ...base,
+        ruta: { tipo: "servidor-propio", nombre: modelo.nombre, baseUrl: modelo.baseUrl ?? "" },
+        modeloRuta: null,
+        razon: `Usa tu servidor propio de IA ${modelo.nombre}.`,
+      };
+    }
     return {
       ...base,
       ruta: { tipo: "servidor-propio", nombre: entorno.servidorPropio.nombre },

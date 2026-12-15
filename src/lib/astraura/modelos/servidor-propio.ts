@@ -1,4 +1,4 @@
-import { DestinoIA } from "../recursos-ia/enrutado";
+import { DestinoIA, type Via } from "@/lib/recursos-ia/enrutado";
 
 const BASE_URL_RE = /^https?:\/\//;
 
@@ -18,7 +18,7 @@ function idsValidos(ids: readonly string[]): string[] {
 export function modelosDeServidorPropio(
     destino: DestinoIA,
     ids: readonly string[],
-): { id: string; nombre: string; baseUrl: string; neuronaId: string; via: Via; motivo: string; local: boolean }[] {
+): { id: string; nombre: string; baseUrl: string | null; neuronaId: string; via: Via; motivo: string; local: boolean }[] {
     if (!destino.baseUrl || !BASE_URL_RE.test(destino.baseUrl)) return [];
 
     const idsFiltrados = idsValidos(ids);
@@ -39,7 +39,7 @@ export function elegirModeloPropio(
     modelos: readonly {
         id: string;
         nombre: string;
-        baseUrl: string;
+        baseUrl: string | null;
         neuronaId: string;
         via: Via;
         motivo: string;
@@ -49,7 +49,7 @@ export function elegirModeloPropio(
 ): {
     id: string;
     nombre: string;
-    baseUrl: string;
+    baseUrl: string | null;
     neuronaId: string;
     via: Via;
     motivo: string;
