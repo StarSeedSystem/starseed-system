@@ -57,7 +57,7 @@ function oscBundle(...mensajes: Uint8Array[]): Uint8Array {
   };
   escribirCadena("#bundle");
   const dv = new DataView(new ArrayBuffer(8));
-  dv.setBigUint64(0, 1n, false);
+  dv.setBigUint64(0, BigInt(1), false);
   partes.push(...new Uint8Array(dv.buffer));
   for (const m of mensajes) {
     const sizeDv = new DataView(new ArrayBuffer(4));
@@ -186,7 +186,7 @@ describe("conectarOsc: puerto inyectado → desconexión", () => {
     puerto.emitir(oscMensaje("/otro/vol", 0.5));
     puerto.emitir(oscMensaje("/starseed/pan", 0.3));
     expect(cambios).toHaveLength(1);
-    expect(cambios[0].fuente.direccion).toBe("/starseed/pan");
+    expect((cambios[0].fuente as Extract<FuenteControl, { tipo: "osc" }>).direccion).toBe("/starseed/pan");
   });
 
   it("desconectar llama a la función de baja del puerto", () => {
