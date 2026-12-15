@@ -537,17 +537,27 @@ def _entrada_comprobaciones(m, ec):
     ec["comprobaciones_creadas"] = True
 
 
+def _ultima_publicada(m):
+    """(DIR1214 noche) Versión de latest-prueba.json ahora mismo (la que el plan del workflow toma como «anterior»)."""
+    try:
+        return (m.manifiestos() or {}).get("escritorio")
+    except Exception:  # noqa: BLE001 — sin red o sin gh: se numera por la ejecución, como antes
+        return None
+
+
 def _nueva_en_curso(run, origen, pedida_por, m):
     return {"numero": run.get("number"), "version": None, "run_id": run.get("databaseId"), "sha": run.get("headSha"),
             "url": run.get("url") or "https://github.com/%s/actions/runs/%s" % (REPO, run.get("databaseId")),
             "estado": "en-cola", "desde": run.get("createdAt"), "origen": origen, "pedida_por": pedida_por,
             "plataformas": [], "manifiestos": {"escritorio": None, "android": None},
-            "publicado_por_director": False, "avisado": False, "comprobaciones_creadas": False, "fallo": None}
+            "publicado_por_director": False, "avisado": False, "comprobaciones_creadas": False, "fallo": None,
+            # Un run ya terminado al encontrarlo pudo publicar ya: su «anterior» no se sabe y se numera como antes.
+            "ultima_publicada": _ultima_publicada(m) if run.get("status") != "completed" else None}
 
 
 def _completar_version(m, ec):
     if not ec.get("version") and ec.get("sha") and ec.get("numero"):
-        ec["version"] = D.version_de_prueba(m.version_base(ec["sha"]), ec["numero"])
+        ec["version"] = D.version_siguiente(m.version_base(ec["sha"]), ec["numero"], ec.get("ultima_publicada"))
 
 
 def _adoptar(m, est, run, jobs, pedida_por=None):

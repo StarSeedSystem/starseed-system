@@ -250,6 +250,15 @@ def version_de_prueba(base, numero):
     return "%s.%s.%d-prueba.%d" % (m.group(1), m.group(2), int(m.group(3)) + 1, numero)
 
 
+def version_siguiente(base, numero, ultima_publicada=None):
+    """(DIR1214 noche) La versión que de verdad pone el workflow: `canal-pruebas.mjs plan` numera la prueba como la
+    ÚLTIMA PUBLICADA + 1 y solo usa el número de ejecución si no hay ninguna publicada. El director ponía siempre el
+    número de ejecución: el 15-12 el run 89 publicó «0.6.1-prueba.87» y el director lo dio por fallido («no sirve
+    0.6.1-prueba.89»). `ultima_publicada` es la versión de latest-prueba.json cuando se lanzó el run."""
+    m = re.search(r"-prueba\.(\d+)$", str(ultima_publicada or ""))
+    return version_de_prueba(base, int(m.group(1)) + 1 if m else numero)
+
+
 def es_run_de_pruebas(jobs):
     """El run es del canal de pruebas si tiene el job «canal de pruebas · versión y prerelease» sin omitir."""
     for j in jobs or []:
