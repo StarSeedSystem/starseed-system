@@ -32,58 +32,63 @@ export function claveDesdeElemento(
     return null;
   }
 
-  // Primero buscar data-ss-elemento
-  const ssElemento = el.getAttribute('data-ss-elemento');
-  if (ssElemento) {
-    const clave = leerClave(ssElemento);
-    if (clave) {
-      return clave;
+  // Pass 1: buscar data-ss-elemento en el elemento y ancestros (prioridad máxima)
+  let current: Element | null = el;
+  while (current) {
+    const ssElemento = current.getAttribute('data-ss-elemento');
+    if (ssElemento) {
+      const clave = leerClave(ssElemento);
+      if (clave) {
+        return clave;
+      }
+    }
+    current = current.parentElement;
+  }
+
+  // Pass 2: buscar data-dock-celda en el elemento o ancestros (closest)
+  const dockCelda = el.closest('[data-dock-celda]');
+  if (dockCelda) {
+    const valor = dockCelda.getAttribute('data-dock-celda');
+    if (valor && valor.length > 0 && valor.length <= 80) {
+      return `dock:${encodeURIComponent(valor)}` as ClaveElemento;
     }
   }
 
-  // Luego intentar deducir de otros atributos
-  // data-widget-fn
-  const widgetFn = el.getAttribute('data-widget-fn');
-  if (widgetFn) {
-    // Convertir a formato kebab-case si es necesario
-    const familia = 'widget';
-    const id = widgetFn;
-    return crearClave(familia, id);
+  // Pass 3: otros atributos en el elemento y ancestros (orden original)
+  current = el;
+  while (current) {
+    // data-widget-fn
+    const widgetFn = current.getAttribute('data-widget-fn');
+    if (widgetFn) {
+      return crearClave('widget', widgetFn);
+    }
+
+    // data-widget-e
+    const widgetE = current.getAttribute('data-widget-e');
+    if (widgetE) {
+      return crearClave('widget', widgetE);
+    }
+
+    // data-ss-background
+    const ssBackground = current.getAttribute('data-ss-background');
+    if (ssBackground) {
+      return crearClave('fondo', ssBackground);
+    }
+
+    // data-ss-material
+    const ssMaterial = current.getAttribute('data-ss-material');
+    if (ssMaterial) {
+      return crearClave('ajuste', ssMaterial);
+    }
+
+    // data-elemento
+    const elemento = current.getAttribute('data-elemento');
+    if (elemento) {
+      return crearClave('widget', elemento);
+    }
+
+    current = current.parentElement;
   }
 
-  // data-widget-e
-  const widgetE = el.getAttribute('data-widget-e');
-  if (widgetE) {
-    const familia = 'widget';
-    const id = widgetE;
-    return crearClave(familia, id);
-  }
-
-  // data-ss-background
-  const ssBackground = el.getAttribute('data-ss-background');
-  if (ssBackground) {
-    const familia = 'fondo';
-    const id = ssBackground;
-    return crearClave(familia, id);
-  }
-
-  // data-ss-material
-  const ssMaterial = el.getAttribute('data-ss-material');
-  if (ssMaterial) {
-    const familia = 'ajuste';
-    const id = ssMaterial;
-    return crearClave(familia, id);
-  }
-
-  // data-elemento
-  const elemento = el.getAttribute('data-elemento');
-  if (elemento) {
-    // Asumir que es un widget por defecto si no se especifica otra cosa
-    const familia = 'widget';
-    const id = elemento;
-    return crearClave(familia, id);
-  }
-
-  // Si no se encontró nada, subir al padre y intentar de nuevo
-  return claveDesdeElemento(el.parentElement, registros);
+  return null;
 }
