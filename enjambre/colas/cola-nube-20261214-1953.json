@@ -1,0 +1,122 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "PER1214A",
+   "ola": "BKL1214",
+   "titulo": "Permisos: registro de funciones al día y accesibilidad Android pedida al instalar",
+   "archivos": [
+    "src/lib/nativa/permisos-registro.ts",
+    "src/lib/nativa/__tests__/permisos-registro.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-19) pidió que la app nativa pida TODOS los permisos al instalar (accesibilidad, notificaciones, cámara, micrófono, ubicación, archivos…) y que si se deniega se guíe a ajustes, para que Astraura y las neuronas controlen el dispositivo. src/lib/nativa/permisos-registro.ts está desactualizado: `FASE_ACTUAL = 1`; `accionDe` devuelve \"mas-adelante\" cuando `def.fase > FASE_ACTUAL`, y el permiso Android \"accesibilidad\" tiene fase mayor, por lo que NO se pide al instalar (contradice la petición). Además `FUNCIONES` (estado \"existe\" | \"a-medias\" | \"falta\") sigue marcando \"falta\" a \"astraura-actua\", \"control-entre-neuronas\" y \"centro-control-nativo\" aunque src/lib/control-remoto/ y el centro de control ya existen.\n\nEdita src/lib/nativa/permisos-registro.ts:\n1. Sube `FASE_ACTUAL` al valor que haga que TODOS los permisos de Android que hoy tienen fase > 1 se pidan en la instalación (lee las `def.fase` reales; no inventes fases nuevas) y comprueba qué hace `permisos-inicio.ts` con \"denegado\" (ya manda a ajustes: no lo cambies).\n2. Pon `estado: \"existe\"` en las funciones que ya tienen código (verifica con grep en src/lib/control-remoto, src/lib/astraura y src/components/neurona antes de cambiar cada una; si NO encuentras código real, déjala como está).\n3. Mantén `accionDe` sin cambios de firma.\nActualiza src/lib/nativa/__tests__/permisos-registro.test.ts: la prueba que afirma `defDe(\"android\",\"accesibilidad\").fase > FASE_ACTUAL` debe pasar a afirmar `<=` y que `accionDe` ya NO devuelve \"mas-adelante\" para accesibilidad; añade una prueba que recorre TODAS las defs de android y exige que ninguna devuelva \"mas-adelante\". Ejecuta `npx vitest run src/lib/nativa` y, si otras pruebas de esa carpeta dependían del valor viejo, ajusta SOLO los archivos declarados (si hace falta tocar otro, déjalo anotado en el mensaje de commit y no lo cambies).\nCriterios: `npx vitest run src/lib/nativa/__tests__/permisos-registro.test.ts` en verde; accesibilidad Android se pide al instalar; ningún permiso de macOS/Windows cambia de comportamiento sin que esté justificado en el test.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 88,
+   "capacidad": "media"
+  },
+  {
+   "id": "SES1214A",
+   "ola": "BKL1214",
+   "titulo": "Sesiones en vivo: reemplazo de anfitrión con latido y época",
+   "archivos": [
+    "src/lib/vivo/anfitrion.ts",
+    "src/lib/vivo/__tests__/anfitrion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-20) pidió sesiones compartidas que sigan vivas aunque el anfitrión se caiga. architecture/sesiones-en-vivo-entidades-y-transmisiones.md §5 define el relevo: latido cada 5 s, el anfitrión se da por caído a los 15 s, relevo por «época» con compare-and-swap, y máximo 3 cambios cada 5 minutos. Existe src/lib/salas/propiedad-sala.ts (`reclamar`, `traspasar`, `aceptarEscritura`, `forzarTraspaso`), pero src/lib/vivo/anfitrion.ts NO existe.\n\nCrea src/lib/vivo/anfitrion.ts, módulo PURO (reloj inyectado):\n- `export const LATIDO_MS = 5_000`, `CAIDO_MS = 15_000`, `MAX_CAMBIOS = 3`, `VENTANA_CAMBIOS_MS = 300_000`.\n- `export interface EstadoAnfitrion { anfitrion: string; epoca: number; ultimoLatido: number; cambios: number[] }`.\n- `export function latido(e: EstadoAnfitrion, quien: string, ahora: number): EstadoAnfitrion`: solo cuenta si `quien === e.anfitrion`; si no, devuelve e igual.\n- `export function anfitrionCaido(e, ahora): boolean` (ahora - ultimoLatido >= CAIDO_MS).\n- `export function candidatoRelevo(miembros: readonly { id: string; desde: number; enLinea: boolean }[], e: EstadoAnfitrion): string | null`: el miembro en línea más antiguo (menor `desde`, desempate por id) distinto del anfitrión actual.\n- `export function intentarRelevo(e: EstadoAnfitrion, propuesto: string, epocaEsperada: number, ahora: number): { ok: true; estado: EstadoAnfitrion } | { ok: false; motivo: \"epoca-vieja\" | \"no-caido\" | \"limite-cambios\" }`: CAS: si epocaEsperada !== e.epoca → \"epoca-vieja\"; si el anfitrión no está caído → \"no-caido\"; si ya hubo MAX_CAMBIOS dentro de la ventana → \"limite-cambios\"; si ok: epoca+1, anfitrion = propuesto, ultimoLatido = ahora, añade ahora a cambios (descarta los fuera de ventana).\n- `export function textoRelevo(nombre: string): string` («<nombre> ahora dirige la sesión.»).\nCriterios: dos candidatos con la misma epocaEsperada: solo el primero gana, el segundo recibe \"epoca-vieja\"; con anfitrión vivo (latido hace 4 s) → \"no-caido\"; 4.º cambio en 5 min → \"limite-cambios\"; pasada la ventana vuelve a permitir.\nPrueba: src/lib/vivo/__tests__/anfitrion.test.ts (vitest), un caso por criterio.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "media"
+  },
+  {
+   "id": "COL1214D",
+   "ola": "BKL1214",
+   "titulo": "Colmena: planificador puro de trabajos para Colab (solo lo que necesita GPU)",
+   "archivos": [
+    "scripts/puente/colab_usos.py",
+    "scripts/puente/test_colab_usos.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (colmena y recursos): aprovechar Google Colab como un medio más de cómputo, sin gastar créditos de más ni mandar datos personales. Contrato: architecture/colmena-relevo-contenedores.md (medios).\n\nQué existe: `scripts/puente/medio_colab.py` (`estado_medio`, `gpus_elegibles`, `trabajo(...)`) y `scripts/puente/medios_disponibles.py` (incluye el medio colab con estados `listo|usable|requiere_alex|no_disponible`). NO hay quien decida QUÉ trabajos mandar a Colab.\n\nHaz el módulo puro `scripts/puente/colab_usos.py` (sin red, sin disco):\n- `TIPOS_GPU = (\"imagen\",\"audio\",\"video\",\"entrenamiento\",\"embeddings\")`.\n- `elegir_trabajos_colab(trabajos: list[dict], medio: dict, usados_hoy: int, tope_dia: int = 3, ahora: float | None = None) -> dict`. Cada trabajo: `{\"id\",\"tipo\",\"privado\": bool, \"prioridad\": int}`. Devuelve `{\"mandar\":[ids], \"descartados\":[{\"id\",\"motivo\"}], \"motivo_global\": str|None}`.\n- Reglas: si `medio.get(\"estado\")` no es `listo` ni `usable` → mandar vacío y `motivo_global` «Colab no está disponible ahora.»; descarta (con motivo claro) los de `tipo` fuera de `TIPOS_GPU`, los `privado` verdaderos («Contiene datos privados; no sale de tus equipos.») y los sin id; ordena por prioridad descendente y luego id; respeta `tope_dia - usados_hoy` (si ≤0, `motivo_global` «Ya se usó el cupo de hoy.»). Entrada mal formada nunca lanza.\nCriterios: 5 trabajos válidos con cupo 2 → manda 2 de mayor prioridad; un privado nunca se manda; estado `requiere_alex` → nada.\nPrueba (pytest) en `scripts/puente/test_colab_usos.py` con todos los casos anteriores.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "baja"
+  },
+  {
+   "id": "CHG1214C",
+   "ola": "BKL1214",
+   "titulo": "Chats Génesis: detectar los chats de los IDE instalados (fase 4, detección pura)",
+   "archivos": [
+    "scripts/puente/chats_ide_detectar.py",
+    "scripts/puente/test_chats_ide_detectar.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (chats de Génesis y Astraura, fase 4): que los chats de los IDE y agentes que tenga instalados (Claude Code, Codex, Hermes, Antigravity) aparezcan solos como chats del Génesis, sin darlos de alta a mano. Hoy existen `scripts/sincronizar-ides.py`, `scripts/eco-a-ides.py` y `src/lib/mando/ides.ts` (`estadoDeIdes`), pero nada descubre las conversaciones.\n\nHaz el módulo `scripts/puente/chats_ide_detectar.py` (biblioteca estándar; recibe SIEMPRE `home: Path` como parámetro, nunca usa el real por defecto):\n- `detectar_chats(home: Path, maximo_por_ide: int = 20) -> list[dict]`: busca, sin leer el contenido de los mensajes más allá de la primera línea útil: Claude Code en `home/.claude/projects/*/*.jsonl`; Codex en `home/.codex/sessions/**/*.jsonl`; Hermes en `home/.hermes/sessions/*` (json o jsonl); Antigravity en `home/.gemini/antigravity/conversations/*` (cualquier archivo). Devuelve `[{\"ide\",\"id\",\"titulo\",\"modificado\",\"ruta_relativa\"}]` ordenado por `modificado` descendente, máximo `maximo_por_ide` por IDE; `id` = nombre del archivo sin extensión; `titulo` = primer texto de usuario de hasta 60 caracteres si se puede sacar de un jsonl, si no «Chat sin título»; `ruta_relativa` relativa a `home` (nunca absoluta, para no filtrar rutas personales).\n- Nunca lanza: carpetas ausentes o archivos ilegibles se omiten; no sigue enlaces simbólicos fuera de `home`; no lee archivos de más de 2 MB (solo los primeros 64 KB para el título).\n- `resumen_por_ide(chats) -> dict[str,int]`.\nCriterios: con `tmp_path` y archivos de cada IDE, se detectan todos, ordenados y recortados; sin ninguna carpeta devuelve []; un jsonl roto da «Chat sin título».\nPrueba (pytest) en `scripts/puente/test_chats_ide_detectar.py`: solo `tmp_path`, jamás el home real.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "media"
+  },
+  {
+   "id": "MGB1214A",
+   "ola": "BKL1214",
+   "titulo": "Almacenamiento: explicar en qué se usan los 2 TB de Drive (módulo puro)",
+   "archivos": [
+    "src/lib/mando/drive-uso.ts",
+    "src/lib/mando/__tests__/drive-uso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (almacenamiento Maggabit, 25-11-2026): que se vea que el Drive de 2 TB «ya se usa pero no se explica en qué ni cómo». Hoy `src/lib/mando/almacenamiento.ts` define `CuotaDrive` (nula en macOS, con `MOTIVO_CUOTA_DRIVE_LOCAL`) pero ninguna parte de la interfaz detalla qué ocupa el espacio.\n\nHaz el módulo puro `src/lib/mando/drive-uso.ts`:\n`explicarUsoDrive(entrada: { cuota?: { usado: number; total: number } | null; carpetas?: { nombre: string; bytes: number }[] }): { resumen: string; filas: { nombre: string; bytes: number; porcentaje: number; para: string }[]; sinMedir: number; avisos: string[] }`.\nReglas:\n- `PARA_CARPETA`: diccionario exportado con la finalidad en español de las carpetas conocidas (busca en el repo, con grep sobre «Maggabit», «maggabox» y las carpetas que usan `scripts/puente/respaldo_maggabit*.py`, los nombres reales de carpetas de copias, cerebros y medios; incluye solo las que verifiques) y para las demás «Sin descripción todavía».\n- Porcentaje sobre el total medido (suma de carpetas); sin cuota o con total 0 → `resumen` «No se pudo medir la cuota del Drive; se muestra solo lo que ocupan las carpetas conocidas.»; con cuota → «Usas 0,8 TB de 2 TB (40 %).» (formatea con coma decimal, 1 decimal, unidades GB/TB).\n- Bytes negativos o no numéricos → se descartan y suman a `sinMedir`; filas ordenadas por bytes descendente; máximo 12 filas más una «Otras» agregada si hay más.\n- `avisos`: si `usado/total >= 0.9` «El Drive está casi lleno.»; si la suma de carpetas supera lo usado de la cuota «Las carpetas suman más de lo que dice la cuota; revisa la medición.».\nCriterios: formato de unidades, orden, fila «Otras», avisos, entradas rotas sin lanzar.\nPrueba (vitest) en `src/lib/mando/__tests__/drive-uso.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "baja"
+  },
+  {
+   "id": "VAR1214D",
+   "ola": "BKL1214",
+   "titulo": "Claves de variación en ajustes: fondo y widgets",
+   "archivos": [
+    "src/components/settings/appearance/background-settings.tsx",
+    "src/components/settings/appearance/widgets-design-settings.tsx",
+    "src/components/variaciones/__tests__/claves-en-ajustes-d.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-19) Cualquier elemento de StarSeed OS debe poder variarse con clic derecho: botones, ajustes, widgets, iconos del escritorio y del dock, con variaciones públicas que cualquiera pueda usar.\n\nYA EXISTE: `ConClave` (src/components/variaciones/con-clave.tsx) envuelve un bloque y le pone `data-ss-elemento=<clave>`; `claveDeAjuste(id)` está en src/lib/variaciones/claves-ajustes.ts; hoy solo se usa en src/app/(app)/cuenta/page.tsx (2 sitios). Los ids de ajuste existen en SETTINGS_SEARCH_INDEX (src/components/settings/settings-search.tsx). Estos paneles aún NO llevan clave, así que el clic derecho no ofrece variaciones: appearance/background-settings.tsx; appearance/widgets-design-settings.tsx.\n\nQUÉ HACER: Envuelve el contenido raíz de cada panel con `<ConClave clave={claveDeAjuste(\"<id>\")}>…</ConClave>` sin cambiar su aspecto ni su estructura interna: appearance/background-settings.tsx con claveDeAjuste(\"fondo\"); appearance/widgets-design-settings.tsx con claveDeAjuste(\"interfaz-widgets\"). Importa ConClave y claveDeAjuste, nada más.\n\nCRITERIOS DE ACEPTACIÓN: cada panel contiene `ConClave` y `claveDeAjuste(\"<id>\")` con el id indicado; el diseño no cambia (el envoltorio no añade márgenes ni contenedores con estilo propio, usa display: contents si necesita contenedor); tsc sin errores nuevos.\n\nPRUEBA QUE DEBES AÑADIR: src/components/variaciones/__tests__/claves-en-ajustes-d.test.tsx: prueba ESTÁTICA que lee cada archivo con fs.readFileSync y verifica por texto las dos importaciones y el id esperado; no hace falta renderizar.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "baja"
+  },
+  {
+   "id": "SEL1214B",
+   "ola": "BKL1214",
+   "titulo": "Acción «Resaltar» en el menú de selección (lógica)",
+   "archivos": [
+    "src/lib/seleccion/acciones-seleccion.ts",
+    "src/lib/seleccion/__tests__/acciones-seleccion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-28) Faltan opciones sobre el texto seleccionado: copiar, cortar, pegar, guardar en Biblioteca, compartir, conversar con Astraura, investigar en el navegador, «y más».\n\nYA EXISTE: src/lib/seleccion/acciones-seleccion.ts: type IdAccionSeleccion (copiar, cortar, pegar, seleccionar-todo, biblioteca, compartir, conversar, investigar, leer), const ETIQUETAS, const ORDEN y accionesDisponibles(ctx: ContextoAcciones) que filtra por contexto. Su prueba src/lib/seleccion/__tests__/acciones-seleccion.test.ts ya existe.\n\nQUÉ HACER: Añade la acción `resaltar` (etiqueta «Resaltar», grupo 'mas'): visible solo si hay texto seleccionado Y el campo NO es editable (no se resalta dentro de un campo de escritura) y no es de contraseña. Colócala en ORDEN justo antes de 'leer'. Añade también `colorResaltadoSiguiente(usados: readonly string[]): 'amarillo'|'verde'|'azul'|'rosa'` que devuelve el primer color de esa lista que no esté en `usados` (si están todos, vuelve a 'amarillo'). No cambies el comportamiento de las demás acciones.\n\nCRITERIOS DE ACEPTACIÓN: accionesDisponibles incluye 'resaltar' con texto no editable; no la incluye con editable=true, con texto vacío ni con esClave; queda antes de 'leer'; colorResaltadoSiguiente(['amarillo']) = 'verde' y con los cuatro usados vuelve a 'amarillo'; el orden y contenido del resto de acciones no cambia (las pruebas existentes siguen verdes).\n\nPRUEBA QUE DEBES AÑADIR: Amplía src/lib/seleccion/__tests__/acciones-seleccion.test.ts con esos casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "baja"
+  },
+  {
+   "id": "PRO1214B",
+   "ola": "BKL1214",
+   "titulo": "Adaptador WebHID para la Protomolécula (puerto inyectado)",
+   "archivos": [
+    "src/lib/protomolecula/adaptador-hid.ts",
+    "src/lib/protomolecula/__tests__/adaptador-hid.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-10..28) Controladores físicos para manejar la Protomolécula, entre ellos dispositivos HID (superficies de control, pedales).\n\nYA EXISTE: src/lib/protomolecula/adaptador-gamepad.ts: recibe un puerto inyectado, emite solo cambios y devuelve la función de desconexión. FuenteControl (tipos.ts) ya admite tipo 'hid' pero nada lo produce. NO uses navigator.hid directamente: el puerto lo inyecta quien llama.\n\nQUÉ HACER: Crea `conectarHid(puerto: {alRecibirInforme(cb:(informe:{idDispositivo:string; idInforme:number; datos:Uint8Array})=>void): ()=>void}, alCambiar:(fuente:FuenteControl, valor:number)=>void, mapa?: MapaHid)` donde `MapaHid = Record<string, {byte:number; invertir?:boolean; min?:number; max?:number}[]>` por idDispositivo. Cada informe se lee con el mapa de su dispositivo: valor = (datos[byte]-min)/(max-min) recortado a 0..1 (min 0 y max 255 por omisión; invertir → 1-valor); emite `{tipo:'hid', dispositivo: idDispositivo, byte}` solo si el valor cambia más de 0.01. Dispositivos sin mapa se ignoran; byte fuera de rango se ignora. Exporta también `mapaHidPorDefecto` vacío y la función pura `valorDeByte(b, cfg)`.\n\nCRITERIOS DE ACEPTACIÓN: byte 255 → 1, 0 → 0, 128 → ≈0.5; invertir funciona; un cambio menor a 0.01 no emite; dispositivo desconocido o byte fuera de datos no emite ni lanza; desconectar llama a la baja del puerto; dos dispositivos distintos no se mezclan.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/protomolecula/__tests__/adaptador-hid.test.ts con un puerto simulado.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "SEL1214B",
+   "MGB1214A",
+   "SES1214A",
+   "VAR1214D",
+   "CHG1214C",
+   "COL1214D",
+   "PRO1214B",
+   "PER1214A"
+  ]
+ }
+}
