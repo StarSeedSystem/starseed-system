@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "PERF1214E",
+   "ola": "BKL1214",
+   "titulo": "Fondo vivo 2D respeta el modo de rendimiento",
+   "archivos": [
+    "src/components/ui/backgrounds/living-background.tsx",
+    "src/lib/perf/__tests__/ritmo-living-background.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-24) Aprobó que, si aparece otro bucle de animación que ignora el modo de rendimiento y se arregla sin tocar el diseño, la dirección lo corrija sin preguntarle; (2026-11-25) «eficiente» a 10 cuadros por segundo y «eco» a 30; «los directores y agentes no deben desactivar ni eliminar nada de los diseños ni de las funciones».\n\nYA EXISTE: src/lib/perf/ritmo-cuadros.ts exporta `crearRitmoCuadros()` → {pedir(cb), cancelar(), pasos()}: igual que requestAnimationFrame pero con el tope de cuadros del modo (alto/auto sin tope, eco 30, eficiente 10) y 1 cuadro/s en nodos sin pantalla; ya lo usan src/components/aurora/quantum-orb.tsx (línea ≈919) y aurora-orb.tsx. src/components/ui/backgrounds/living-background.tsx sigue pidiendo cuadros con `requestAnimationFrame` a pelo: su `loop` (≈ líneas 312-315) solo comprueba document.hidden y vuelve a pedir `raf = requestAnimationFrame(loop)`; ignora el tope del modo.\n\nQUÉ HACER: Sustituye SOLO ese bucle: `const ritmo = crearRitmoCuadros();` dentro del efecto, `ritmo.pedir(bucle)` donde antes se llamaba requestAnimationFrame y `ritmo.cancelar()` donde antes se llamaba cancelAnimationFrame (también en la limpieza del efecto). Si la animación avanza con un paso fijo por cuadro, multiplícalo por `ritmo.pasos()` para que no vaya a cámara lenta. NO cambies el diseño, los colores, las opciones ni las props: solo el ritmo. Si el componente ya pausa con la pestaña oculta, conserva esa lógica.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa crearRitmoCuadros desde '@/lib/perf/ritmo-cuadros'; ya no queda ninguna llamada directa a requestAnimationFrame dentro del bucle principal; la limpieza llama a ritmo.cancelar(); tsc sin errores nuevos en el archivo.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/perf/__tests__/ritmo-living-background.test.ts: lee el archivo con fs.readFileSync y comprueba por texto que contiene `crearRitmoCuadros`, `ritmo.pedir(` y `ritmo.cancelar()` y que el bucle principal no usa `requestAnimationFrame(` directo (usa expresiones regulares sencillas); no hace falta renderizar WebGL.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "BOT1214D",
+   "ola": "BKL1214",
+   "titulo": "Rutinas programadas de bots con límites y pausa",
+   "archivos": [
+    "src/lib/astraura-bots/rutinas-bot.ts",
+    "src/lib/astraura-bots/__tests__/rutinas-bot.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P5.\n\nQUÉ HACER: Crea módulo PURO. Rutina `{id, bot, cadaMs, ultimaEjecucion, fallosSeguidos, pausada}`. `crearRutina` impone mínimo cadaMs = 15 min; `puedeActivar(rutinas)` impide más de 20 rutinas activas por cuenta. `debeEjecutar(rutina, ahora)`: false si está pausada; si pasó más de 15 min de retraso sobre la hora prevista, SALTA esa ejecución (devuelve 'saltar') en lugar de acumular. `registrarResultado(rutina, {ok, necesitaPersona}, ahora)`: tras 3 fallos seguidos o si necesitaPersona → pausada con un único aviso (`aviso` solo la primera vez, no en llamadas repetidas); un éxito pone fallosSeguidos en 0.\n\nCRITERIOS DE ACEPTACIÓN: mínimo de 15 min impuesto; la rutina 21 se rechaza; retraso de más de 15 min → 'saltar'; 3 fallos pausan y dan un solo aviso; necesitaPersona pausa de inmediato; éxito reinicia el contador.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/rutinas-bot.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "XR1214A",
+   "ola": "BKL1214",
+   "titulo": "Hub multiverso usa el sondeo común de XR",
+   "archivos": [
+    "src/components/dashboard/widgets/gen4/multiverse-hub-partes.ts",
+    "src/components/dashboard/widgets/gen4/__tests__/multiverse-hub-detectar-xr.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-10, 2026-11-07) Un único sondeo de capacidades de navegador para toda la experiencia XR (VR/AR, inmersivo), sin que cada pantalla repita su propia detección.\n\nYA EXISTE: src/components/xr/shell/sondeo-navegador.ts exporta `sondearNavegador()` → DatosNavegador {ua, seguro, tieneXR, vr, ar, ofreceSesion, tactil, webgl2, ...} (con caché y tolerancia a navegadores sin WebXR). src/components/dashboard/widgets/gen4/multiverse-hub-partes.ts todavía llama a `navigator.xr.isSessionSupported` por su cuenta: `detectarXR` (≈ línea 50) devuelve {api, vr, ar}.\n\nQUÉ HACER: Sustituye esa detección propia por `sondearNavegador()`: api = tieneXR, vr = vr, ar = ar. Conserva el mismo tipo de retorno y el mismo comportamiento visible cuando no hay WebXR (sin lanzar, mostrando el respaldo de siempre). No cambies nada más del archivo.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa sondearNavegador y ya no contiene `isSessionSupported`; con un sondeo simulado {tieneXR:true, vr:true, ar:false} el resultado refleja VR sí / AR no; con {tieneXR:false} el resultado es el de «sin soporte»; un sondeo que rechaza no hace lanzar al componente.\n\nPRUEBA QUE DEBES AÑADIR: src/components/dashboard/widgets/gen4/__tests__/multiverse-hub-detectar-xr.test.ts con vi.mock('@/components/xr/shell/sondeo-navegador') devolviendo los tres casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "CRU1214D",
+   "ola": "BKL1214",
+   "titulo": "Mando universal: informes HID de teclado y ratón/trackpad",
+   "archivos": [
+    "src/lib/control-remoto/mando-hid.ts",
+    "src/lib/control-remoto/__tests__/mando-hid.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-22) pidió que la neurona funcione como teclado y trackpad de otros aparatos (por Bluetooth HID). En src/lib/control-remoto/ no hay nada de HID: solo control de neuronas. Hace falta la capa que construye los informes.\n\nCrea src/lib/control-remoto/mando-hid.ts, módulo PURO:\n- `export const MODIFICADORES = { ctrl: 0x01, mayus: 0x02, alt: 0x04, meta: 0x08 }` (bits del byte 0; los de la derecha no hacen falta).\n- `export function codigoHidDeTecla(tecla: string): number | null`: letras a-z → 0x04..0x1D (mayúscula igual, el modificador mayus lo añade el llamador), dígitos 1-9 → 0x1E..0x26, 0 → 0x27, \"Enter\" 0x28, \"Escape\" 0x29, \"Backspace\" 0x2A, \"Tab\" 0x2B, \" \" 0x2C, flechas \"ArrowRight\" 0x4F, \"ArrowLeft\" 0x50, \"ArrowDown\" 0x51, \"ArrowUp\" 0x52; otras → null.\n- `export function informeTeclado(teclas: readonly string[], mods: number): Uint8Array`: 8 bytes [mods, 0, k1..k6]; hasta 6 teclas (más → 0x01 «rollover» en las seis posiciones); teclas desconocidas se ignoran.\n- `export function informeSoltar(): Uint8Array` (8 ceros).\n- `export function informeRaton(dx: number, dy: number, botones: number, rueda = 0): Uint8Array`: 4 bytes [botones, dx, dy, rueda] con dx, dy y rueda recortados a -127..127 como enteros con signo en complemento a dos; botones bits 0 izq, 1 der, 2 central.\n- `export function trocearMovimiento(dx: number, dy: number): { dx: number; dy: number }[]`: parte movimientos > 127 en pasos para que la suma coincida exactamente.\nCriterios: \"a\" → [0,0,0x04,0,0,0,0,0]; informeRaton(-5, 3, 1) → [1, 251, 3, 0]; 7 teclas → rollover; trocearMovimiento(300, -200) suma 300 y -200 con pasos ≤127 en valor absoluto; teclas desconocidas ignoradas.\nPrueba: src/lib/control-remoto/__tests__/mando-hid.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "baja"
+  },
+  {
+   "id": "NEU1214C",
+   "ola": "BKL1214",
+   "titulo": "Neuronas: planificador de acciones sobre todos los aparatos de una neurona",
+   "archivos": [
+    "src/lib/neurons/acciones-multiaparato.ts",
+    "src/lib/neurons/__tests__/acciones-multiaparato.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que una acción pedida a una neurona (llamar, enviar un archivo, notificar, abrir una app) pueda llegar a TODOS sus aparatos o solo al más adecuado. src/lib/neurons/aparatos-de-neurona.ts ya define `EntradaAparato`, `estadoSyncAparato` y `colorAparatoDe`, pero nada decide a qué aparatos va cada acción.\n\nCrea src/lib/neurons/acciones-multiaparato.ts, módulo PURO (lee antes los tipos reales de EntradaAparato en aparatos-de-neurona.ts y úsalos):\n- `export type AccionNeurona = \"notificar\" | \"llamar\" | \"recibir-archivo\" | \"abrir-app\" | \"sincronizar\"`.\n- `export type Alcance = \"todos\" | \"mejor\" | \"este\"`.\n- `export interface AparatoCandidato { id: string; enLinea: boolean; enUso: boolean; bateriaPct?: number; cargando?: boolean; capacidades: string[] }`.\n- `export function aparatosParaAccion(accion: AccionNeurona, alcance: Alcance, aparatos: readonly AparatoCandidato[], esteId: string): { destino: string[]; omitidos: { id: string; motivo: string }[] }`: «este» → solo esteId si está en la lista; «todos» → los en línea (los desconectados quedan en omitidos con «Sin conexión»); «mejor» → exactamente uno: prioriza enUso, luego cargando o batería ≥ 30 %, luego más capacidades; desempate por id. Capacidades requeridas: llamar → \"audio\", recibir-archivo → \"almacenamiento\", abrir-app → \"pantalla\", notificar → \"pantalla\"; un aparato sin la capacidad va a omitidos «No puede hacerlo». sincronizar no exige capacidad.\n- `export function textoAlcance(a: Alcance, n: number): string` (p. ej. «Se enviará a 3 aparatos.»).\n- `export function sinDestino(d: ReturnType<typeof aparatosParaAccion>): boolean`.\nCriterios: «mejor» elige el aparato en uso aunque otro tenga más batería; ninguno en línea → destino [] y todos omitidos con motivo; capacidad faltante omite; resultado determinista con listas desordenadas; «este» ausente de la lista → destino [].\nPrueba: src/lib/neurons/__tests__/acciones-multiaparato.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "baja"
+  },
+  {
+   "id": "DMC1214C",
+   "ola": "BKL1214",
+   "titulo": "Directores: ranking de remedios que no funcionan (propone desactivar, no desactiva)",
+   "archivos": [
+    "scripts/puente/mejora_remedios_logica.py",
+    "scripts/puente/test_mejora_remedios_logica.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (directores de mejora continua): que los directores mejoren de verdad, no que repitan para siempre lo que no funciona. `scripts/puente/director_flujo.py` registra en un libro cada intento de arreglo (remedio aplicado y resultado) pero nadie mide qué remedios fallan siempre.\n\nHaz el módulo PURO `scripts/puente/mejora_remedios_logica.py` (sin disco, sin red):\n- `resumir_remedios(libro: list[dict], ahora: float | None = None, ventana_dias: int = 14) -> dict[str, dict]`: cada entrada del libro es `{\"remedio\": str, \"resultado\": str, \"t\": float}` (resultado «ok»/«hecho»/«resuelto» cuenta como éxito, cualquier otro como fallo; entradas sin remedio o mal formadas se ignoran; con `ahora` se descartan las más viejas que la ventana). Devuelve `{remedio: {\"intentos\",\"exitos\",\"tasa\"}}` con `tasa` en 0..1 redondeada a 2 decimales.\n- `proponer_pausas(resumen: dict, minimo_intentos: int = 5, tasa_minima: float = 0.3) -> list[dict]`: remedios con `intentos >= minimo_intentos` y `tasa < tasa_minima` → `[{\"remedio\",\"intentos\",\"tasa\",\"propuesta\":\"pausar\",\"motivo\":\"…\"}]` ordenado de peor a mejor tasa; el motivo en español: «Falló X de Y intentos.». NO modifica nada: solo propone.\n- `proponer_destacados(resumen, minimo_intentos=5, tasa_minima=0.8)`: lo opuesto, para saber qué remedios sí funcionan.\nCriterios: 6 intentos con 1 éxito → propone pausar (tasa 0.17); 4 intentos con 0 éxitos → no propone (pocos datos); libro vacío → `{}` y `[]`.\nPrueba (pytest) en `scripts/puente/test_mejora_remedios_logica.py` con esos casos, la ventana de días y entradas rotas.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "BOT1214D",
+   "CRU1214D",
+   "NEU1214C",
+   "PERF1214E",
+   "XR1214A",
+   "DMC1214C"
+  ]
+ }
+}
