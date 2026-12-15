@@ -1,5 +1,5 @@
 /**
- * Mando universal: tests de modelo de dispositivo controlable y mando.
+ * Genesis universal: tests de modelo de dispositivo controlable y Genesis.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -7,9 +7,9 @@ import {
   type Via,
   type AccionMando,
   type Boton,
-  type Mando,
-  validarMando,
-  nuevoMando,
+  type Genesis,
+  validarGenesis,
+  nuevoGenesis,
   viaPreferida,
 } from "../mando-modelo";
 
@@ -41,9 +41,9 @@ describe("CRU1214A · mando-modelo", () => {
     });
   });
 
-  describe("validarMando", () => {
+  describe("validarGenesis", () => {
     it("valida un mando mínimo correcto", () => {
-      const mando: Mando = {
+      const mando: Genesis = {
         id: "m1",
         nombre: "Mando TV",
         aparato: "tv",
@@ -53,7 +53,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(true);
       if (resultado.ok) {
         expect(resultado.mando).toEqual(mando);
@@ -71,7 +71,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("nombre"))).toBe(true);
@@ -89,7 +89,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("nombre"))).toBe(true);
@@ -107,7 +107,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("vía") || e.includes("via"))).toBe(true);
@@ -125,7 +125,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("vía") || e.includes("via"))).toBe(true);
@@ -143,7 +143,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("vía") || e.includes("via"))).toBe(true);
@@ -159,7 +159,7 @@ describe("CRU1214A · mando-modelo", () => {
         botones: [],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("botón") || e.includes("boton"))).toBe(true);
@@ -180,7 +180,7 @@ describe("CRU1214A · mando-modelo", () => {
         botones,
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("botón") || e.includes("boton"))).toBe(true);
@@ -199,7 +199,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("id") && e.includes("duplicad"))).toBe(true);
@@ -217,7 +217,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("id"))).toBe(true);
@@ -235,7 +235,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("id"))).toBe(true);
@@ -253,7 +253,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("etiqueta"))).toBe(true);
@@ -271,7 +271,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("etiqueta"))).toBe(true);
@@ -289,7 +289,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("código") || e.includes("codigo"))).toBe(true);
@@ -307,7 +307,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("comando") || e.includes("control"))).toBe(true);
@@ -325,7 +325,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("comando") || e.includes("control"))).toBe(true);
@@ -343,7 +343,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("comando") || e.includes("texto"))).toBe(true);
@@ -361,7 +361,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("hexadecimal") || e.includes("hex"))).toBe(true);
@@ -379,7 +379,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("hexadecimal") || e.includes("hex") || e.includes("código"))).toBe(true);
@@ -397,7 +397,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("eje") && (e.includes("min") || e.includes("max") || e.includes("invert")))).toBe(true);
@@ -415,7 +415,7 @@ describe("CRU1214A · mando-modelo", () => {
         ],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.some((e) => e.includes("eje") && (e.includes("finito") || e.includes("número")))).toBe(true);
@@ -431,7 +431,7 @@ describe("CRU1214A · mando-modelo", () => {
         botones: [],
         version: 1,
       };
-      const resultado = validarMando(mando);
+      const resultado = validarGenesis(mando);
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
         expect(resultado.errores.length).toBeGreaterThan(1);
@@ -439,9 +439,9 @@ describe("CRU1214A · mando-modelo", () => {
     });
   });
 
-  describe("nuevoMando", () => {
+  describe("nuevoGenesis", () => {
     it("crea mando TV con vías por defecto", () => {
-      const mando = nuevoMando("m1", "Mi TV", "tv");
+      const mando = nuevoGenesis("m1", "Mi TV", "tv");
       expect(mando.id).toBe("m1");
       expect(mando.nombre).toBe("Mi TV");
       expect(mando.aparato).toBe("tv");
@@ -451,44 +451,44 @@ describe("CRU1214A · mando-modelo", () => {
     });
 
     it("crea mando robot con vías por defecto", () => {
-      const mando = nuevoMando("m2", "Mi Robot", "robot");
+      const mando = nuevoGenesis("m2", "Mi Robot", "robot");
       expect(mando.vias).toEqual(["bluetooth-hid", "wifi-local", "malla"]);
     });
 
     it("crea mando teclado con vías por defecto", () => {
-      const mando = nuevoMando("m3", "Mi Teclado", "teclado");
+      const mando = nuevoGenesis("m3", "Mi Teclado", "teclado");
       expect(mando.vias).toEqual(["bluetooth-hid"]);
     });
 
     it("crea mando trackpad con vías por defecto", () => {
-      const mando = nuevoMando("m4", "Mi Trackpad", "trackpad");
+      const mando = nuevoGenesis("m4", "Mi Trackpad", "trackpad");
       expect(mando.vias).toEqual(["bluetooth-hid"]);
     });
 
     it("crea mando impresora con vías por defecto", () => {
-      const mando = nuevoMando("m5", "Mi Impresora", "impresora");
+      const mando = nuevoGenesis("m5", "Mi Impresora", "impresora");
       expect(mando.vias).toEqual(["wifi-local", "malla"]);
     });
 
     it("crea mando luces con vías por defecto", () => {
-      const mando = nuevoMando("m6", "Mis Luces", "luces");
+      const mando = nuevoGenesis("m6", "Mis Luces", "luces");
       expect(mando.vias).toEqual(["wifi-local", "malla"]);
     });
 
     it("crea mando proyector con vías por defecto", () => {
-      const mando = nuevoMando("m7", "Mi Proyector", "proyector");
+      const mando = nuevoGenesis("m7", "Mi Proyector", "proyector");
       expect(mando.vias).toEqual(["wifi-local", "malla"]);
     });
 
     it("crea mando otro con vías por defecto", () => {
-      const mando = nuevoMando("m8", "Otro", "otro");
+      const mando = nuevoGenesis("m8", "Otro", "otro");
       expect(mando.vias).toEqual(["wifi-local", "malla"]);
     });
   });
 
   describe("viaPreferida", () => {
     it("devuelve la primera vía del mando que está disponible", () => {
-      const mando: Mando = {
+      const mando: Genesis = {
         id: "m1",
         nombre: "Mando TV",
         aparato: "tv",
@@ -501,7 +501,7 @@ describe("CRU1214A · mando-modelo", () => {
     });
 
     it("devuelve null si ninguna vía está disponible", () => {
-      const mando: Mando = {
+      const mando: Genesis = {
         id: "m1",
         nombre: "Mando TV",
         aparato: "tv",
@@ -514,7 +514,7 @@ describe("CRU1214A · mando-modelo", () => {
     });
 
     it("respeta el orden de las vías del mando", () => {
-      const mando: Mando = {
+      const mando: Genesis = {
         id: "m1",
         nombre: "Mando TV",
         aparato: "tv",

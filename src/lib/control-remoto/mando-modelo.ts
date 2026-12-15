@@ -1,5 +1,5 @@
 /**
- * Mando universal: modelo de aparato controlable y configuración de mando.
+ * Genesis universal: modelo de aparato controlable y configuración de Genesis.
  */
 
 export type TipoAparato =
@@ -32,7 +32,7 @@ export interface Boton {
   icono?: string;
 }
 
-export interface Mando {
+export interface Genesis {
   id: string;
   nombre: string;
   aparato: TipoAparato;
@@ -101,12 +101,12 @@ function validarBoton(boton: Boton, indice: number): string[] {
   return errores;
 }
 
-export function validarMando(x: unknown): { ok: true; mando: Mando } | { ok: false; errores: string[] } {
+export function validarGenesis(x: unknown): { ok: true; mando: Genesis } | { ok: false; errores: string[] } {
   const errores: string[] = [];
   if (typeof x !== "object" || x === null) {
     return { ok: false, errores: ["El mando debe ser un objeto"] };
   }
-  const m = x as Partial<Mando>;
+  const m = x as Partial<Genesis>;
   if (typeof m.nombre !== "string" || m.nombre.length < 1 || m.nombre.length > 60) {
     errores.push("nombre debe tener 1..60 caracteres");
   }
@@ -145,10 +145,10 @@ export function validarMando(x: unknown): { ok: true; mando: Mando } | { ok: fal
   if (errores.length > 0) {
     return { ok: false, errores };
   }
-  return { ok: true, mando: m as Mando };
+  return { ok: true, mando: m as Genesis };
 }
 
-export function nuevoMando(id: string, nombre: string, aparato: TipoAparato): Mando {
+export function nuevoGenesis(id: string, nombre: string, aparato: TipoAparato): Genesis {
   return {
     id,
     nombre,
@@ -159,7 +159,7 @@ export function nuevoMando(id: string, nombre: string, aparato: TipoAparato): Ma
   };
 }
 
-export function viaPreferida(m: Mando, disponibles: readonly Via[]): Via | null {
+export function viaPreferida(m: Genesis, disponibles: readonly Via[]): Via | null {
   for (const via of m.vias) {
     if (disponibles.includes(via)) {
       return via;
