@@ -113,7 +113,7 @@ describe("aplicarRssi", () => {
       },
     ];
     const result = aplicarRssi(antenas, lecturas, ahora);
-    expect(result[0].calidad).toBe(((-65 + 110) / 70).toFixed(2) * 1);
+    expect(result[0].calidad).toBe(+(((-65 + 110) / 70).toFixed(2)));
     expect(result[0].medida).toBe(true);
     expect(result[0].t).toBe(ahora - 5_000);
     expect(result[0].fuente).toBe("RSSI leído por la radio de este aparato");
@@ -157,7 +157,7 @@ describe("aplicarRssi", () => {
       },
     ];
     const result = aplicarRssi(antenas, lecturas, ahora);
-    expect(result[0].calidad).toBe(((-55 + 110) / 70).toFixed(2) * 1);
+    expect(result[0].calidad).toBe(+(((-55 + 110) / 70).toFixed(2)));
     expect(result[0].medida).toBe(true);
   });
 
