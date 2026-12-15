@@ -11,12 +11,17 @@
 // renderToString, etc.) o en route handlers con runtime: "nodejs".
 // En el navegador/client dará error por importar node:fs.
 
-import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
 import { resolverDestino } from "@/lib/alcance/alcance-tipos";
 import type { DestinoResuelto } from "@/lib/alcance/alcance-tipos";
+
+export interface DepsFs {
+  readdir: (ruta: string) => Promise<string[]>;
+  readFile: (ruta: string, encoding: "utf-8") => Promise<string>;
+}
 
 type RutasAlcance = ReturnType<typeof rutasAlcance>;
 
@@ -30,7 +35,7 @@ const tuEnv = (nombre: string) => ((process.env as Record<string, string | undef
 export function rutasAlcance(lugar: LugarAlcance = {}) {
   const base = path.join(lugar.casa ?? os.homedir(), ".starseed", "alcance");
   return {
-    objetivos: path.join(base, "objetivos.json"),
+    objetivos: path.join(base, "objetivos"),
     supresion: path.join(base, "supresion.json"),
     registro: path.join(base, "registro.jsonl"),
     ficha: (id: string) => path.join(base, "fichas", `${id.replace(/[^A-Za-z0-9._-]/g, "_")}.json`),
@@ -179,6 +184,57 @@ export async function anadirRecuerdo(id: string, mensaje: string, autor: string,
 
   await writeFile(rutaObjetivo, JSON.stringify({ ...actual, recuerdos: [...recuerdos, nuevoRecuerdo] }, null, 2), "utf-8");
   return { ok: true };
+}
+
+export interface ResumenSeguimiento {
+  total: number;
+  por_estado: Record<string, number>;
+}
+
+async function leerDirectorioConFs(fs: DepsFs, ruta: string): Promise<string[]> {
+  try {
+    return await fs.readdir(ruta);
+  } catch {
+    return [];
+  }
+}
+
+async function leerArchivoConFs(fs: DepsFs, ruta: string): Promise<string | null> {
+  try {
+    return await fs.readFile(ruta, "utf-8");
+  } catch {
+    return null;
+  }
+}
+
+function parsearEstado(contenido: string | null): string {
+  if (!contenido) return "ilegible";
+  try {
+    const obj = JSON.parse(contenido) as { estado?: unknown };
+    if (typeof obj.estado === "string" && obj.estado.trim()) return obj.estado.trim();
+    return "ilegible";
+  } catch {
+    return "ilegible";
+  }
+}
+
+export async function resumenSeguimiento(deps: DepsFs, lugar: LugarAlcance = {}): Promise<ResumenSeguimiento> {
+  const rutas = rutasAlcance(lugar);
+  const archivos = await leerDirectorioConFs(deps, rutas.objetivos);
+
+  const por_estado: Record<string, number> = {};
+  let total = 0;
+
+  for (const archivo of archivos) {
+    if (!archivo.endsWith(".json")) continue;
+    const rutaCompleta = path.join(rutas.objetivos, archivo);
+    const contenido = await leerArchivoConFs(deps, rutaCompleta);
+    const estado = parsearEstado(contenido);
+    por_estado[estado] = (por_estado[estado] ?? 0) + 1;
+    total++;
+  }
+
+  return { total, por_estado };
 }
 
 /** Obtener los NIVELES válidos. */
