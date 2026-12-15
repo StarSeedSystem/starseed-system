@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "CNL1214D",
+   "ola": "BKL1214",
+   "titulo": "Canales: pestañas de archivos abiertos (modelo puro)",
+   "archivos": [
+    "src/lib/canales/pestanas-abiertas.ts",
+    "src/lib/canales/__tests__/pestanas-abiertas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (12-12-2026): cada canal «como un IDE profesional completo». Un IDE abre varios archivos a la vez; el panel `src/components/mando/archivos-canal.tsx` solo abre uno. Contrato: architecture/canales-espacios-de-trabajo-1212.md §3 punto 3 («abrir varias pestañas»).\n\nHaz un módulo PURO `src/lib/canales/pestanas-abiertas.ts` (sin React, sin node, sin storage; recibe y devuelve datos):\n- `export const TOPE_PESTANAS = 8;`\n- `export interface Pestana { ruta: string; nombre: string }` y `export interface EstadoPestanas { abiertas: Pestana[]; activa: string | null }`.\n- `export const VACIO: EstadoPestanas = { abiertas: [], activa: null }`.\n- `abrir(e, ruta): EstadoPestanas`: si ya está abierta solo la activa; si no, la añade al final y la activa; si se pasa el tope cierra la pestaña MÁS ANTIGUA que no sea la activa. `nombre` = último tramo de la ruta. Ruta vacía, con `..`, que empiece por `/` o supere 600 caracteres → devuelve `e` sin cambios.\n- `cerrar(e, ruta)`: quita la pestaña; si era la activa pasa a la vecina de la derecha, o de la izquierda si era la última, o null si no quedan.\n- `activar(e, ruta)`: solo si existe.\n- `reordenar(e, desde: number, hasta: number)`: mueve una pestaña (índices fuera de rango → sin cambios).\n- `serializar(e): string` y `leer(texto: unknown): EstadoPestanas`: JSON con `{v:1, abiertas, activa}`; `leer` nunca lanza: texto roto, versión distinta, rutas inválidas o duplicadas → se descartan; si `activa` no está entre las abiertas, activa la última.\nCriterios: abrir 9 archivos distintos deja 8; cerrar la activa del medio activa la de la derecha; `leer(\"{\")` devuelve VACIO; los objetos son inmutables (no se modifica el argumento).\nPrueba (vitest) en `src/lib/canales/__tests__/pestanas-abiertas.test.ts` cubriendo todo lo anterior.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 78,
+   "capacidad": "baja"
+  },
+  {
+   "id": "PERF1214C",
+   "ola": "BKL1214",
+   "titulo": "Grafo holográfico respeta el modo de rendimiento",
+   "archivos": [
+    "src/components/network/holographic-graph.tsx",
+    "src/lib/perf/__tests__/ritmo-holographic-graph.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-24) Aprobó que, si aparece otro bucle de animación que ignora el modo de rendimiento y se arregla sin tocar el diseño, la dirección lo corrija sin preguntarle; (2026-11-25) «eficiente» a 10 cuadros por segundo y «eco» a 30; «los directores y agentes no deben desactivar ni eliminar nada de los diseños ni de las funciones».\n\nYA EXISTE: src/lib/perf/ritmo-cuadros.ts exporta `crearRitmoCuadros()` → {pedir(cb), cancelar(), pasos()}: igual que requestAnimationFrame pero con el tope de cuadros del modo (alto/auto sin tope, eco 30, eficiente 10) y 1 cuadro/s en nodos sin pantalla; ya lo usan src/components/aurora/quantum-orb.tsx (línea ≈919) y aurora-orb.tsx. src/components/network/holographic-graph.tsx sigue pidiendo cuadros con `requestAnimationFrame` a pelo: su función `update` (≈ línea 284) hace `animationFrameId = requestAnimationFrame(update)`.\n\nQUÉ HACER: Sustituye SOLO ese bucle: `const ritmo = crearRitmoCuadros();` dentro del efecto, `ritmo.pedir(bucle)` donde antes se llamaba requestAnimationFrame y `ritmo.cancelar()` donde antes se llamaba cancelAnimationFrame (también en la limpieza del efecto). Si la animación avanza con un paso fijo por cuadro, multiplícalo por `ritmo.pasos()` para que no vaya a cámara lenta. NO cambies el diseño, los colores, las opciones ni las props: solo el ritmo. Si el componente ya pausa con la pestaña oculta, conserva esa lógica.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa crearRitmoCuadros desde '@/lib/perf/ritmo-cuadros'; ya no queda ninguna llamada directa a requestAnimationFrame dentro del bucle principal; la limpieza llama a ritmo.cancelar(); tsc sin errores nuevos en el archivo.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/perf/__tests__/ritmo-holographic-graph.test.ts: lee el archivo con fs.readFileSync y comprueba por texto que contiene `crearRitmoCuadros`, `ritmo.pedir(` y `ritmo.cancelar()` y que el bucle principal no usa `requestAnimationFrame(` directo (usa expresiones regulares sencillas); no hace falta renderizar WebGL.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 76,
+   "capacidad": "media"
+  },
+  {
+   "id": "VAR1214A",
+   "ola": "BKL1214",
+   "titulo": "Las celdas del dock tienen clave de variación",
+   "archivos": [
+    "src/lib/variaciones/clave-elemento.ts",
+    "src/lib/variaciones/__tests__/clave-elemento.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-19) Cualquier elemento de StarSeed OS debe poder variarse con clic derecho: botones, ajustes, widgets, iconos del escritorio y del dock, con variaciones públicas que cualquiera pueda usar.\n\nYA EXISTE: src/lib/variaciones/clave-elemento.ts: `claveDesdeElemento(el)` resuelve la clave `<familia>:<id>` de un elemento con `data-ss-elemento` (o ancestros). El adaptador de la familia dock/escritorio ya existe en src/lib/variaciones/adaptadores/escritorio.ts, pero el dock (src/components/layout/dock/omni-dock.tsx, ≈ línea 740) marca sus celdas con `data-dock-celda=\"<clave de celda>\"` y NADA las convierte en clave: el clic derecho sobre un icono del dock no encuentra variación.\n\nQUÉ HACER: En claveDesdeElemento, si no hay `data-ss-elemento` pero el elemento o un ancestro (closest) tiene `data-dock-celda`, devuelve `dock:<valor codificado con encodeURIComponent>`. `data-ss-elemento` sigue teniendo prioridad. Valores vacíos o de más de 80 caracteres se ignoran. No toques omni-dock.tsx.\n\nCRITERIOS DE ACEPTACIÓN: un div con data-dock-celda=\"app-notas\" da 'dock:app-notas'; un hijo dentro de esa celda también; con ambos atributos gana data-ss-elemento; valor vacío da null; sin ninguno el resultado es el de antes; las pruebas existentes pasan.\n\nPRUEBA QUE DEBES AÑADIR: Amplía src/lib/variaciones/__tests__/clave-elemento.test.ts (usa el mismo jsdom que las pruebas existentes).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 76,
+   "capacidad": "baja"
+  },
+  {
+   "id": "PAS1214A",
+   "ola": "BKL1214",
+   "titulo": "Auditoría estática de páginas para la pasada de diseño",
+   "archivos": [
+    "scripts/puente/pasada_auditoria_paginas.py",
+    "scripts/puente/test_pasada_auditoria_paginas.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-25) Los directores de diseño deben hacer una pasada general periódica por todas las páginas; hoy solo puntúan lo que les toca el encargo.\n\nYA EXISTE: scripts/puente/director-diseno.py, diseno_reglas.py (PESOS de puntuación), diseno_verificar.mjs y agenda_directores.py. No hay ninguna auditoría estática que recorra src/app/**/page.tsx y diga qué páginas están peor.\n\nQUÉ HACER: Crea `auditar_pagina(texto, ruta)` PURA que cuenta: colores hexadecimales sueltos (#abc o #aabbcc fuera de comentarios), `!important`, tamaños de fuente en px fijos mayores de 28, ausencia de estado de carga (no aparece 'loading', 'Skeleton' ni 'Suspense') y ausencia de estado de error (no aparece 'error' ni 'ErrorBoundary'), y líneas totales. Devuelve `{ruta, hex, importantes, px_grandes, sin_carga, sin_error, lineas, puntos}` con puntos = hex*2 + importantes*3 + px_grandes + 5*sin_carga + 5*sin_error. `auditar_arbol(raiz)` recorre `src/app/**/page.tsx` (solo lectura, ruta inyectada) y `ranking(filas, n=20)` ordena por puntos descendente (desempate por ruta). `a_json(filas)` serializa.\n\nCRITERIOS DE ACEPTACIÓN: una página con 3 colores hex, 1 !important y sin 'loading' ni 'error' da los puntos esperados (3*2+3+5+5=19); una página con Skeleton y ErrorBoundary tiene sin_carga y sin_error en 0; hex en comentarios no cuenta; el ranking ordena bien y respeta n; auditar_arbol sobre un árbol temporal devuelve una fila por page.tsx.\n\nPRUEBA QUE DEBES AÑADIR: scripts/puente/test_pasada_auditoria_paginas.py (pytest) con tmp_path.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 76,
+   "capacidad": "media"
+  },
+  {
+   "id": "MED1214A",
+   "ola": "BKL1214",
+   "titulo": "Medidores: fila de Colab con datos honestos (módulo puro)",
+   "archivos": [
+    "src/lib/mando/medidor-colab.ts",
+    "src/lib/mando/__tests__/medidor-colab.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (medidores de Génesis): ver cuánto queda de cada recurso de cómputo, incluido Colab. Hoy `src/lib/mando/medidores.ts` tiene `ClaveMedidor` para en-cadena, antigravity, imaginación y almacenamiento, pero NO hay fila de Colab, aunque `scripts/puente/medio_colab.py` y `medios_disponibles.medio_colab_estado` ya informan su estado.\n\nQué existe: `src/lib/mando/medios-computo.ts` exporta `MedioComputo { id, nombre, estado: \"listo\"|\"usable\"|\"requiere_alex\"|\"no_disponible\", capacidad, detalle, siguiente_paso }`. Mira en `medidores.ts` el tipo de fila que usan los demás medidores (`FilaMedidor` o equivalente) y reutilízalo; no lo modifiques.\n\nHaz el módulo puro `src/lib/mando/medidor-colab.ts`: `filaColab(medio: MedioComputo | null | undefined): FilaMedidorCompatible` con: etiqueta «Colab»; si no hay medio → estado «sin dato» y texto «Aún no se ha comprobado Colab.»; `listo` → «Disponible» con la capacidad; `usable` → «Disponible con límites» más el detalle; `requiere_alex` → «Falta que Alex lo active» con `siguiente_paso`; `no_disponible` → «No disponible» con el detalle. NUNCA inventes porcentajes ni horas restantes: si no hay número real, el campo numérico va vacío/null según el tipo. Textos recortados a 120 caracteres.\nCriterios: los 4 estados y el caso nulo producen etiqueta y texto distintos; sin números inventados.\nPrueba (vitest) en `src/lib/mando/__tests__/medidor-colab.test.ts`. No conectes la fila a la interfaz (otra tarea).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 76,
+   "capacidad": "baja"
+  },
+  {
+   "id": "MV1214C",
+   "ola": "BKL1214",
+   "titulo": "Fuente «variaciones» del Multiverso (universos paralelos)",
+   "archivos": [
+    "src/lib/ramas4d/fuentes/variaciones.ts",
+    "src/lib/ramas4d/__tests__/fuentes-variaciones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-25) Los universos paralelos del Multiverso son las variaciones, versiones y bifurcaciones (variaciones públicas, ramas de un proyecto, versiones de una propuesta).\n\nYA EXISTE: architecture/multiverso-5d.md pide un adaptador por fuente, entre ellas «variaciones», y no existe: en src/lib/ramas4d/fuentes/ hay cerebros, conocimiento, creacion, educacion, entidades, eventos, gobierno, ia, metagenesis, procesos, senales y social. Modelo de ejemplo: src/lib/ramas4d/fuentes/creacion.ts (construirNodosCreacion + crearFuenteCreacion con cargador inyectable) y la interfaz Fuente en fuentes/tipos.ts. Las filas vienen de src/lib/variaciones/datos.ts (interface FilaVariacion: id, clave, familia, tipo, titulo, de_variacion, etiquetas, tema, autor, usos...). visiblePara y Observador están en src/lib/ramas4d/alcance.ts.\n\nQUÉ HACER: Crea `construirNodosVariaciones(filas: FilaVariacion[], observador, ahora)` → {nodos: Map, aristas}: un nodo por fila (id `var:<id>`, tipo 'variacion', formato 'cualquiera', ref `/variaciones?clave=<clave codificada>`, alcance 'publico', dueno = autor, capas ['variaciones', familia], etiquetas = etiquetas de la fila, tema, peso = min(1, usos/100)); un nodo de ancla por clave (id `clave:<clave>`, tipo 'capa') al que cada variación se une con arista 'variacion'; si de_variacion apunta a otra fila presente, arista 'deriva' de la hija a la madre. Solo aristas entre nodos existentes. Y `crearFuenteVariaciones(cargar?: (o: Observador) => Promise<FilaVariacion[]>): Fuente` con id 'variaciones', capa 'variaciones'; si no hay cargador devuelve vacío sin lanzar. No pidas contenido del payload: jamás lo pongas en el nodo.\n\nCRITERIOS DE ACEPTACIÓN: N filas generan N nodos de variación más un ancla por clave distinta; de_variacion presente crea una arista 'deriva'; de_variacion que apunta a una fila ausente no crea arista; el payload no aparece en ningún campo del nodo; sin cargador, leer() devuelve nodos vacíos; todos los nodos pasan validarNodo de modelo.ts.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/ramas4d/__tests__/fuentes-variaciones.test.ts con filas de ejemplo en memoria.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "PAS1214A",
+   "CNL1214D",
+   "MED1214A",
+   "PERF1214C",
+   "VAR1214A",
+   "MV1214C"
+  ]
+ }
+}
