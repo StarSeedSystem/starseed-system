@@ -108,8 +108,20 @@ def _cola_ruta_hoy() -> str:
     return os.path.join(RAIZ, "starseed_memory_root", "olas", COLA_PREFIJO + _fecha_hoy_aaaammdd() + ".json")
 
 
-def _cargar_estado() -> dict:
-    return _leer_json(ESTADO_RUTA, {})
+def _cargar_estado(para_escribir=False) -> dict:
+    if not os.path.exists(ESTADO_RUTA):
+        return {}
+    try:
+        from puente_io import leer_para_escribir, ErrorLecturaJSON
+        return leer_para_escribir(ESTADO_RUTA)
+    except ImportError:
+        return _leer_json(ESTADO_RUTA, {})
+    except Exception as error:
+        if para_escribir:
+            from puente_io import ErrorLecturaJSON
+            if isinstance(error, ErrorLecturaJSON) or isinstance(error, (OSError, ValueError)):
+                raise ErrorLecturaJSON("estado ilegible") from error
+        return {}
 
 
 def _guardar_estado(estado: dict) -> None:
@@ -367,7 +379,11 @@ def _generar_pulso(metricas: dict, hallazgos: list, experimentos_cerrados: list,
 
 
 def _pasada_interna(ahora: float, config: dict, seco: bool = False) -> dict:
-    """La pasada completa (sin cerrojo ni CLI). Devuelve dict con resultados."""
+    try:
+        estado_para_leer = _cargar_estado(para_escribir=True)
+    except Exception:
+        return {"ok": False, "motivo": "estado ilegible; no se escribe"}
+    
     # 1) Cargar fuentes
     fuentes = OM.cargar_fuentes(RAIZ, HOME, ahora, VENTANA_H_DEFECTO)
 
@@ -375,11 +391,11 @@ def _pasada_interna(ahora: float, config: dict, seco: bool = False) -> dict:
     metricas = OM.medir(fuentes, ahora, VENTANA_H_DEFECTO)
 
     # 3) Diagnosticar
-    historial_cambios = _cargar_historial_cambios(_cargar_estado())
+    historial_cambios = _cargar_historial_cambios(estado_para_leer)
     hallazgos = OR.diagnosticar(metricas, config, historial_cambios, int(ahora))
 
     # 4) Cerrar experimentos vencidos
-    exp_lineas = _cerrar_experimentos(_cargar_estado(), metricas, ahora, config)
+    exp_lineas = _cerrar_experimentos(estado_para_leer, metricas, ahora, config)
 
     # 5) Acciones de perilla (R1-R9 con Jev)
     accion_lineas = []
