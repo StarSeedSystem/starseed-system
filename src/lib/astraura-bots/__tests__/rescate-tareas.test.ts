@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TareaRescate } from "../rescate-tareas";
-import { aplicarRescate, clasificarAtascadas, TipoAccionRescate } from "../rescate-tareas";
+import type { TareaRescate, AccionRescate } from "../rescate-tareas";
+import { aplicarRescate, clasificarAtascadas } from "../rescate-tareas";
 
 type TareaMock = {
   id: string;
@@ -91,7 +91,7 @@ describe("aplicarRescate", () => {
     const tareas: TareaRescate[] = [
       { id: "t1", estado: "en-arranque", desde: ahora - 11 * 60 * 1000, intentos: 0 },
     ];
-    const acciones: TipoAccionRescate[] = [{ id: "t1", accion: "fallir-sin-reintento" }];
+    const acciones: AccionRescate[] = [{ id: "t1", accion: "fallir-sin-reintento" }];
     const resultado = aplicarRescate(tareas, acciones, ahora);
     expect(resultado).toEqual([
       { id: "t1", estado: "fallida", desde: expect.any(Number), intentos: 0, motivo: "arranque-atascado" },
@@ -102,7 +102,7 @@ describe("aplicarRescate", () => {
     const tareas: TareaRescate[] = [
       { id: "t1", estado: "en-cola", desde: ahora - 120 * 1000, intentos: 1 },
     ];
-    const acciones: TipoAccionRescate[] = [{ id: "t1", accion: "recoger" }];
+    const acciones: AccionRescate[] = [{ id: "t1", accion: "recoger" }];
     const resultado = aplicarRescate(tareas, acciones, ahora);
     expect(resultado).toEqual([
       { id: "t1", estado: "en-arranque", desde: ahora, intentos: 2 },
@@ -113,7 +113,7 @@ describe("aplicarRescate", () => {
     const original: TareaRescate[] = [
       { id: "t1", estado: "en-cola", desde: ahora - 120 * 1000, intentos: 1 },
     ];
-    const acciones: TipoAccionRescate[] = [{ id: "t1", accion: "recoger" }];
+    const acciones: AccionRescate[] = [{ id: "t1", accion: "recoger" }];
     const resultado = aplicarRescate(original, acciones, ahora);
     expect(original[0].estado).toBe("en-cola");
     expect(original[0].intentos).toBe(1);
@@ -125,7 +125,7 @@ describe("aplicarRescate", () => {
     const tareas: TareaRescate[] = [
       { id: "t1", estado: "en-cola", desde: ahora - 120 * 1000, intentos: 3 },
     ];
-    const acciones: TipoAccionRescate[] = [{ id: "t1", accion: "recoger" }];
+    const acciones: AccionRescate[] = [{ id: "t1", accion: "recoger" }];
     const resultado = aplicarRescate(tareas, acciones, ahora);
     expect(resultado).toEqual([
       { id: "t1", estado: "fallida", desde: ahora, intentos: 3, motivo: "sin-intentos" },
@@ -136,7 +136,7 @@ describe("aplicarRescate", () => {
     const tareas: TareaRescate[] = [
       { id: "t1", estado: "en-cola", desde: ahora - 120 * 1000, intentos: 1 },
     ];
-    const acciones: TipoAccionRescate[] = [{ id: "t1", accion: "recoger" }];
+    const acciones: AccionRescate[] = [{ id: "t1", accion: "recoger" }];
     const resultado1 = aplicarRescate(tareas, acciones, ahora);
     const resultado2 = aplicarRescate(resultado1, acciones, ahora);
     expect(resultado1).toEqual(resultado2);
@@ -146,7 +146,7 @@ describe("aplicarRescate", () => {
     const tareas: TareaRescate[] = [
       { id: "t1", estado: "en-cola", desde: ahora - 120 * 1000, intentos: 0 },
     ];
-    const acciones: TipoAccionRescate[] = [{ id: "t2", accion: "recoger" }];
+    const acciones: AccionRescate[] = [{ id: "t2", accion: "recoger" }];
     const resultado = aplicarRescate(tareas, acciones, ahora);
     expect(resultado).toEqual(tareas);
   });
@@ -155,7 +155,7 @@ describe("aplicarRescate", () => {
     const tareas: TareaRescate[] = [
       { id: "t1", estado: "hecha", desde: ahora - 100 * 60 * 1000, intentos: 0 },
     ];
-    const acciones: TipoAccionRescate[] = [
+    const acciones: AccionRescate[] = [
       { id: "t1", accion: "recoger" },
       { id: "t1", accion: "fallir-sin-reintento" },
     ];

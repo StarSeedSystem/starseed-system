@@ -1,3 +1,4 @@
+export type TipoAccionRescate = AccionRescate["accion"];
 export interface TareaRescate {
   id: string;
   estado: "en-cola" | "en-arranque" | "en-curso" | "hecha" | "fallida";
@@ -19,9 +20,9 @@ export interface TareaResultado {
 }
 
 export function clasificarAtascadas(
-  tareas: readonly TareaRescate,
+  tareas: TareaRescate[],
   ahora: number,
-): readonly AccionRescate[] {
+): AccionRescate[] {
   const resultado: AccionRescate[] = [];
 
   for (const tarea of tareas) {
@@ -40,10 +41,10 @@ export function clasificarAtascadas(
 }
 
 export function aplicarRescate(
-  tareas: readonly TareaRescate,
-  acciones: readonly AccionRescate[],
+  tareas: TareaRescate[],
+  acciones: AccionRescate[],
   ahora: number,
-): readonly TareaResultado[] {
+): TareaResultado[] {
   const resultado: TareaResultado[] = [];
 
   const accionesMap = new Map(
