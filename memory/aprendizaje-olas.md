@@ -9265,3 +9265,11 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `A060476A1` — pruebas en rojo: FAIL: test_un_hilo_con_un_sueno_sin_recoger_no_se_reutiliza_para_codigo (scripts.puente.test_cloudroom_suenos_creditos_1
+
+## 2026-12-15 11:08 · auto-1215-110322
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `A060476A1` — pruebas en rojo: FAIL: test_un_hilo_con_un_sueno_sin_recoger_no_se_reutiliza_para_codigo (scripts.puente.test_cloudroom_suenos_creditos_1
+- `A83B35FCE` — otra cosa
