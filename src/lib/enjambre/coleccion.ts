@@ -1,6 +1,6 @@
 /**
  * coleccion — manifiestos de colecciones para el Enjambre (ENJ1214C · 2026-11-10).
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ══════════════════════════════════════════════════════════════════════════════════════════
  * Una colección es un blob con mime `application/vnd.starseed.coleccion+json` que lista otros
  * blobs (imanes) y un canal de actualización `app/<sistema>/<canal>`.
  */
