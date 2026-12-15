@@ -11,6 +11,8 @@ import type {
   PermisoPiso,
   AsignacionPiso,
   CapaTransmision,
+  AmbitoEdificio,
+  Edificio,
 } from "./tipos";
 import { agregarPiso, crearEdificio } from "./modelo";
 import { AMBITOS_ENTIDAD } from "./tipos";
