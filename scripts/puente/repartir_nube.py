@@ -854,10 +854,38 @@ def envios_de_cadena(tid, envios):
     return sum(int(n or 0) for k, n in (envios or {}).items() if base_cadena(k) == base)
 
 
+#: (DIR1214, medido el 14-12 a las 19:40) Cuántas tareas prioritarias sin empezar guarda la Mac para sí durante
+#: `urgencia_tarea.ESPERA_MAC_S`. Antes las guardaba TODAS: con la ola BKL1214 (118 tareas, todas con prioridad) y la
+#: Mac en 2 trabajadores por memoria, 102 quedaban «urgente» 90 min sin que la nube ni Cloudroom pudieran cogerlas.
+RESERVA_URGENTE_MAC = int(os.environ.get("STARSEED_RESERVA_URGENTE_MAC", "4") or 4)
+
+
+def reservadas_para_la_mac(colas, progreso, n=None):
+    """PURA (DIR1214). Ids de las `n` tareas prioritarias sin empezar que la Mac se guarda (mayor prioridad primero y,
+    a igualdad, el orden de las colas). Las demás prioritarias pueden ir a la nube o a Cloudroom desde ya."""
+    n = RESERVA_URGENTE_MAC if n is None else max(0, int(n))
+    candidatas, vistas = [], set()
+    for _nombre, tareas in colas or []:
+        for t in tareas or []:
+            if not isinstance(t, dict) or not t.get("id"):
+                continue
+            tid = str(t["id"])
+            if tid in vistas:
+                continue
+            vistas.add(tid)
+            entrada = (progreso or {}).get(tid)
+            estado = entrada.get("estado") if isinstance(entrada, dict) else None
+            if estado in urgencia_tarea.SIN_EMPEZAR and urgencia_tarea.es_prioritaria(t):
+                candidatas.append((-urgencia_tarea.prioridad_de_tarea(t), len(candidatas), tid))
+    return {tid for _p, _i, tid in sorted(candidatas)[:n]}
+
+
 def motivo_fuera(tarea, progreso, asuntos_main, n_ola_actual, envios=None,
-                 max_archivos=MAX_ARCHIVOS_NUBE, max_envios=MAX_ENVIOS_NUBE, mismo_lote=(), ahora=None):
+                 max_archivos=MAX_ARCHIVOS_NUBE, max_envios=MAX_ENVIOS_NUBE, mismo_lote=(), ahora=None,
+                 reservadas=None):
     """PURA. None si la nube puede coger esta tarea; si no, la clave de MOTIVOS_FUERA del
-    primer filtro que la deja fuera. Es EL filtro de `elegir`: los dos no pueden discrepar."""
+    primer filtro que la deja fuera. Es EL filtro de `elegir`: los dos no pueden discrepar.
+    `reservadas` (DIR1214): si se da, solo esas prioritarias se quedan en la Mac por urgencia."""
     tid = str(tarea.get("id"))
     n_ola = numero_ola(str(tarea.get("ola") or ""))
     if n_ola_actual is not None and n_ola is not None and n_ola == n_ola_actual:
@@ -877,7 +905,7 @@ def motivo_fuera(tarea, progreso, asuntos_main, n_ola_actual, envios=None,
     # (AUT1116A, MEDIDO el 16-11) VOZ01, FRN01 y DSB01 («URGENTE») salieron a la nube a las 14:50 como
     # cualquier otra, porque la nube cogía todo lo que no estuviera en la tanda viva de la Mac; allí
     # quedaron horas. Lo urgente se queda en la Mac mientras la Mac pueda cogerlo (`retiene_la_mac`).
-    if urgencia_tarea.retiene_la_mac(tarea, entrada, ahora):
+    if urgencia_tarea.retiene_la_mac(tarea, entrada, ahora) and (reservadas is None or tid in reservadas):
         return "urgente"
     if es_solo_mac(tarea):
         return "solo-mac"
@@ -901,6 +929,7 @@ def elegir(colas, progreso, asuntos_main, ola_actual, tope=20, max_archivos=MAX_
     """
     salida, vistas = [], set()
     n_actual = numero_ola(str(ola_actual)) if ola_actual else None
+    reservadas = reservadas_para_la_mac(colas, progreso)
     for nombre, tareas in colas:
         for tarea in tareas:
             if not isinstance(tarea, dict) or not tarea.get("id"):
@@ -909,7 +938,7 @@ def elegir(colas, progreso, asuntos_main, ola_actual, tope=20, max_archivos=MAX_
             if tid in vistas:
                 continue
             if motivo_fuera(tarea, progreso, asuntos_main, n_actual, envios, max_archivos,
-                            max_envios, mismo_lote, ahora):
+                            max_envios, mismo_lote, ahora, reservadas=reservadas):
                 continue
             vistas.add(tid)
             candidata = dict(tarea)
@@ -954,6 +983,7 @@ def clasificar(colas, progreso, asuntos_main, ola_actual, envios=None,
                                               max_archivos=max_archivos, envios=envios,
                                               max_envios=max_envios, mismo_lote=mismo_lote, ahora=ahora)}
     n_actual = numero_ola(str(ola_actual)) if ola_actual else None
+    reservadas = reservadas_para_la_mac(colas, progreso)
     salida, vistas = {"elegibles": []}, set()
     for _nombre, tareas in colas:
         for tarea in tareas:
@@ -967,10 +997,10 @@ def clasificar(colas, progreso, asuntos_main, ola_actual, envios=None,
                 salida["elegibles"].append(tid)
                 continue
             motivo = motivo_fuera(tarea, progreso, asuntos_main, n_actual, envios, max_archivos, max_envios,
-                                  mismo_lote, ahora)
+                                  mismo_lote, ahora, reservadas=reservadas)
             if motivo == "agotada":
                 motivo = motivo_fuera(tarea, progreso, asuntos_main, n_actual, {}, max_archivos,
-                                      max_envios, mismo_lote, ahora) or "agotada"
+                                      max_envios, mismo_lote, ahora, reservadas=reservadas) or "agotada"
             if motivo in (None, "estado", "en-main"):
                 continue
             salida.setdefault(motivo, []).append(tid)
