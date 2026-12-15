@@ -62,7 +62,7 @@ export interface SenalesNavegador {
     redMedida?: boolean;
 }
 
-const OCULTO: Boton = { visible: false, habilitado: false, etiqueta: "", explica: "" };
+export const OCULTO: Boton = { visible: false, habilitado: false, etiqueta: "", explica: "" };
 
 /** PURA. Sistema del aparato a partir de lo que dice el navegador (iPad moderno se presenta como Mac con pantalla táctil). */
 export function soDesdeAgente(ua: string, plataforma = "", tactil = false): SO {
