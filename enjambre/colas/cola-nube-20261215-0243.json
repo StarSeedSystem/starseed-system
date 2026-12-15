@@ -1,0 +1,27 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "CON1214B",
+   "ola": "BKL1214",
+   "titulo": "Contactos: resumen del seguimiento por la API (solo conteos, sin datos personales)",
+   "archivos": [
+    "src/lib/alcance/seguimiento-servidor.ts",
+    "src/app/api/mando/alcance/seguimiento/route.ts",
+    "src/lib/alcance/__tests__/seguimiento-servidor.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (canal de contactos, 12-06-2026): ver el avance del seguimiento desde Génesis. Existe la ruta `src/app/api/mando/alcance/seguimiento/route.ts` (GET `?id`, POST leer|anotar-nota|anotar-recuerdo|marcar) y `src/lib/alcance/seguimiento-servidor.ts` (`rutasAlcance`, `leerVinculo`…). No hay manera de pedir el resumen de todos. Tras CON1214A existe `src/lib/alcance/embudo.ts` con `construirEmbudo(resumen)`.\n\nHaz:\n1. En `seguimiento-servidor.ts` añade `export async function resumenSeguimiento(deps): Promise<{ total: number; por_estado: Record<string, number> }>`. Usa las mismas dependencias inyectables y rutas que ya usa `leerVinculo` para listar el almacén de vínculos (lee primero cómo se estructura: carpeta de vínculos por id o un solo archivo). Cuenta por estado; no devuelve ni nombres, ni contactos, ni notas, ni ids de personas; lo ilegible se cuenta en `por_estado[\"ilegible\"]` sin lanzar; almacén ausente → `{total:0, por_estado:{}}`.\n2. En `route.ts`, GET con `?resumen=1` (sin `id`) devuelve `{ok:true, resumen, embudo: construirEmbudo(resumen)}` con el mismo guardián de acceso que el resto de la ruta; el comportamiento con `?id` no cambia.\nCriterios: con un almacén de prueba de 3 vínculos (2 «descubierto», 1 «colabora») el resumen es 3 / {descubierto:2, colabora:1}; el JSON de respuesta no contiene ningún campo de texto libre; con carpeta ausente devuelve ceros.\nPrueba (vitest) en `src/lib/alcance/__tests__/seguimiento-servidor.test.ts` con deps/fs falsos (sin disco real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "CON1214A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-021535.json": [
+   "CON1214B"
+  ]
+ }
+}
