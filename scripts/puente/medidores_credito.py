@@ -16,6 +16,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
+import dueno_servicio as DS
 import limites_claude
 import medidor_claude_terminal
 import medidor_codex_terminal
@@ -384,6 +385,15 @@ def main(argv=None) -> int:
     import sys
     args = list(sys.argv[1:] if argv is None else argv)
     ahora = datetime.now().astimezone()
+    nodo_actual = os.environ.get("STARSEED_NODO", "mac")
+    cfg = DS.leer_config()
+    latidos_dir = os.path.join(os.path.expanduser("~"), ".starseed", "latidos")
+    decision = DS.decidir("medidores-credito", nodo_actual, ahora.timestamp(), cfg, latidos_dir=latidos_dir)
+    if not decision["corro"]:
+        print(f"corre en {nodo_actual}", file=sys.stderr)
+        raise SystemExit(0)
+    if decision["corro"]:
+        DS.latido("medidores-credito", nodo_actual, latidos_dir)
     if not args or args[0] not in ("recoger", "ver"):
         print("uso: medidores_credito.py recoger [--solo claude,codex] | ver", file=sys.stderr)
         return 2
