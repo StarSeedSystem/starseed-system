@@ -38,7 +38,7 @@ describe("SelectorAvatar3d · Propuesta de avatar", () => {
       <SelectorAvatar3d
         entityId="pagina-democratica"
         entityKind="pagina"
-        rol="colaborador"
+        rol="miembro"
         gobierno="democratico"
         onChange={onProponer}
       />
@@ -60,7 +60,7 @@ describe("SelectorAvatar3d · Propuesta de avatar", () => {
       <SelectorAvatar3d
         entityId="mi-pagina"
         entityKind="pagina"
-        rol="colaborador"
+        rol="miembro"
         gobierno="democratico"
         onChange={onProponer}
       />
@@ -81,7 +81,7 @@ describe("SelectorAvatar3d · Propuesta de avatar", () => {
       <SelectorAvatar3d
         entityId="mi-pagina-2"
         entityKind="pagina"
-        rol="colaborador"
+        rol="miembro"
         gobierno="democratico"
       />
     );
