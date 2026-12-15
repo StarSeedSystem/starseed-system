@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 import { useAppearance } from "@/context/appearance-context";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -53,7 +55,8 @@ export function TypographySettings() {
     };
 
     return (
-        <div className="space-y-6">
+        <ConClave clave={claveDeAjuste("tipografia")}>
+            <div className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
                 <Card className="h-full">
                     <CardHeader>
@@ -225,5 +228,6 @@ export function TypographySettings() {
                 </CardContent>
             </Card>
         </div>
-    );
+  </ConClave>
+);
 }

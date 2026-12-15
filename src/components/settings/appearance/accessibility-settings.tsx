@@ -6,6 +6,8 @@ import {
   Accessibility, Contrast, Eye, EyeOff, Type, Hand, Volume2,
   ZoomIn, Activity, ShieldCheck, RotateCw, Music2,
 } from "lucide-react";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
@@ -79,31 +81,32 @@ export function AccessibilitySettings() {
     (k) => settings[k] !== DEFAULT_A11Y[k]
   ).length;
 
-  return (
-    <div className="space-y-5">
-      <Card className="bg-gradient-to-br from-emerald-500/10 via-background/40 to-primary/10 border-emerald-500/20">
-        <CardHeader className="flex flex-row items-start justify-between gap-3">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Accessibility className="h-5 w-5 text-emerald-400" />
-              Accesibilidad universal
-            </CardTitle>
-            <CardDescription className="leading-relaxed">
-              La estética y la libertad de uso son inseparables. Ajusta el sistema
-              a tu cuerpo, tu visión y tu ritmo. Todo guardado solo en tu equipo.
-            </CardDescription>
-          </div>
-          {activeOverrides > 0 && (
-            <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30">
-              {activeOverrides} ajuste{activeOverrides > 1 ? "s" : ""} activo
-              {activeOverrides > 1 ? "s" : ""}
-            </Badge>
-          )}
-        </CardHeader>
-      </Card>
+      return (
+    <ConClave clave={claveDeAjuste("accesibilidad")}>
+      <div className="space-y-5">
+        <Card className="bg-gradient-to-br from-emerald-500/10 via-background/40 to-primary/10 border-emerald-500/20">
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Accessibility className="h-5 w-5 text-emerald-400" />
+                Accesibilidad universal
+              </CardTitle>
+              <CardDescription className="leading-relaxed">
+                La estética y la libertad de uso son inseparables. Ajusta el sistema
+                a tu cuerpo, tu visión y tu ritmo. Todo guardado solo en tu equipo.
+              </CardDescription>
+            </div>
+            {activeOverrides > 0 && (
+              <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30">
+                {activeOverrides} ajuste{activeOverrides > 1 ? "s" : ""} activo
+                {activeOverrides > 1 ? "s" : ""}
+              </Badge>
+            )}
+          </CardHeader>
+        </Card>
 
-      {/* Visual */}
-      <div className="grid md:grid-cols-2 gap-4">
+        {/* Visual */}
+        <div className="grid md:grid-cols-2 gap-4">
         <Card className="bg-background/40 backdrop-blur-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center justify-between text-sm">
@@ -341,5 +344,6 @@ export function AccessibilitySettings() {
         </Button>
       </div>
     </div>
-  );
+  </ConClave>
+);
 }
