@@ -129,7 +129,7 @@ describe("Edificios - Sincronía (fusionarEdificios)", () => {
       permiso: "privado",
       creadoEn: ahora,
     };
-    const localConPieza = actualizarPiso(local, pisoId, { piezas: [piezaLocal] }, ahora);
+    const localConPieza = actualizarPiso(local, pisoId, { piezas: [piezaLocal] } as any, ahora);
 
     // Remoto: mismo piso, misma pieza (mismo ID), pero comando distinto y creadoEn posterior
     const piezaRemota = copiarPieza(piezaLocal, { nombre: "Bot Remoto", comando: "remoto", creadoEn: ahora + 1 });
@@ -165,7 +165,7 @@ describe("Edificios - Sincronía (fusionarEdificios)", () => {
 
     let local = agregarPiso(base, { nombre: "Piso A", funcion: "libre" }, ahora);
     let remoto = agregarPiso(base, { nombre: "Piso B", funcion: "libre" }, ahora + 1);
-    remoto = actualizarPiso(remoto, remoto.pisos[0].id, { piezas: [piezaHuerfana] }, ahora + 2);
+    remoto = actualizarPiso(remoto, remoto.pisos[0].id, { piezas: [piezaHuerfana] } as any, ahora + 2);
 
     const { edificio, conflictos } = fusionarEdificios(local, remoto);
 
