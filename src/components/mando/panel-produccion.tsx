@@ -1,6 +1,7 @@
 "use client";
 
 import { InterruptorAutopublicacion } from "@/components/mando/interruptor-autopublicacion";
+import { PanelBucleAutomejora } from "@/components/mando/bucle-automejora";
 import { useCallback, useEffect, useState } from "react";
 import {
     Check,
@@ -380,6 +381,11 @@ export function PanelProduccion() {
                 </form>
             ) : null}
 
+            {estado ? (
+                <div className="mt-3 space-y-3">
+                    <PanelBucleAutomejora />
+                </div>
+            ) : null}
             {estado ? (
                 <div className="mt-3 space-y-3">
                     <div>

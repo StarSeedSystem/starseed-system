@@ -51,8 +51,7 @@ const EXPLICACIONES: Record<string, string> = {
     "evaluando": "Se analizan los veredictos de cada prueba y se calcula si hay regresión.",
     "verde": "La versión pasó todas las pruebas; falta tu aprobación.",
     "analizando": "Modelos locales y reglas generan propuestas para arreglar fallos o mejorar.",
-    "esperando-integracion":
-        "Las tareas de automejora están lista para integrarse en main.",
+    "esperando-integracion": "Las tareas de automejora están lista para integrarse en main.",
 };
 
 const ACCIONES_DUENO: Record<string, string | null> = {
