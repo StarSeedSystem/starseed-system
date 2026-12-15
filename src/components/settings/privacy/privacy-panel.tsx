@@ -1,5 +1,8 @@
 "use client";
 
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
+
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -162,9 +165,10 @@ export function PrivacyPanel() {
   const totalSize = storageBreakdown.reduce((s, x) => s + x.size, 0);
 
   return (
-    <div className="space-y-6">
-      {/* Hero */}
-      <Card className="bg-gradient-to-br from-emerald-500/10 via-background/40 to-primary/10 border-emerald-500/20">
+    <ConClave clave={claveDeAjuste("privacidad")} className="contents">
+      <div className="space-y-6">
+        {/* Hero */}
+        <Card className="bg-gradient-to-br from-emerald-500/10 via-background/40 to-primary/10 border-emerald-500/20">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-emerald-400" />
@@ -314,6 +318,7 @@ export function PrivacyPanel() {
           </Button>
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </ConClave>
   );
 }

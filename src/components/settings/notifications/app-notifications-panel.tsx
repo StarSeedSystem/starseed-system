@@ -16,6 +16,9 @@
  */
 
 import React from "react";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
+
 import * as Lucide from "lucide-react";
 import { Bell, BellOff, MessageSquareDot, Package as PackageIcon, Play } from "lucide-react";
 import { toast } from "sonner";
@@ -117,8 +120,9 @@ export function AppNotificationsPanel() {
   }, []);
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:p-5 backdrop-blur-xl">
-      <div className="flex items-start gap-2 mb-3">
+    <ConClave clave={claveDeAjuste("notificaciones")} className="contents">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:p-5 backdrop-blur-xl">
+        <div className="flex items-start gap-2 mb-3">
         <span className="p-2 rounded-xl border border-sky-400/20 bg-sky-400/10 shrink-0">
           <Bell className="w-4 h-4 text-sky-300" />
         </span>
@@ -207,7 +211,8 @@ export function AppNotificationsPanel() {
           })}
         </div>
       )}
-    </div>
+      </div>
+    </ConClave>
   );
 }
 
