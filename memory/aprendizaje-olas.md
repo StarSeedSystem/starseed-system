@@ -9301,3 +9301,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A060476A1` — otra cosa: sustituida por SUP1215A (bb72c548fc, 15-12 11:40): el rojo era de las pruebas de Cloudroom, que leían el registro de sueños vivo de la Mac c
 - `A83B35FCE` — otra cosa: revisor: la publicación 21229bf71 ya salió: no queda nada que desbloquear
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-15 20:03 · mg-oracle-1215-1219
+
+**Lo que se pidió.** Formato sin programa conocido; puedes guardarlo tal cual.
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (TXP1214C, TRD1214C, TRD1214B, SES1214E, SES1214D, SES1214C). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `TXP1214C` — no escribió nada
+- `TRD1214C` — no escribió nada
+- `TRD1214B` — no escribió nada
+- `SES1214E` — no escribió nada
+- `SES1214D` — no escribió nada
+- `SES1214C` — no escribió nada
