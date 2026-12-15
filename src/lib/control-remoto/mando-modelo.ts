@@ -10,13 +10,13 @@ export interface Boton {
   tecla?: string;
 }
 
-export interface Mando {
+export interface MandoTipo {
   id: string;
   nombre: string;
   botones: readonly Boton[];
 }
 
-export function validarMando(m: Mando): { ok: true } | { ok: false; errores: string[] } {
+export function validarMando(m: MandoTipo): { ok: true } | { ok: false; errores: string[] } {
   const errores: string[] = [];
 
   if (!m.id || typeof m.id !== "string") {
@@ -64,6 +64,6 @@ export function validarMando(m: Mando): { ok: true } | { ok: false; errores: str
   return { ok: true };
 }
 
-export function nuevoMando(id: string, nombre: string, botones: readonly Boton[]): Mando {
+export function nuevoMando(id: string, nombre: string, botones: readonly Boton[]): MandoTipo {
   return { id, nombre, botones };
 }

@@ -1,5 +1,5 @@
 import {
-  type Mando,
+  type MandoTipo,
   type Boton,
   type TipoBoton,
   validarMando,
@@ -99,7 +99,7 @@ const trackpad = nuevoMando("trackpad", "Trackpad", [
   botonTecla("tp-scroll", "Desplazar", "scroll"),
 ]);
 
-export const PLANTILLAS: readonly Mando[] = [
+export const PLANTILLAS: readonly MandoTipo[] = [
   tvBasico,
   luces,
   impresora,
@@ -120,7 +120,7 @@ if (ids.size !== PLANTILLAS.length) {
   throw new Error("IDs de plantillas duplicados");
 }
 
-export function plantillaPorAparato(a: TipoAparato): Mando[] {
+export function plantillaPorAparato(a: TipoAparato): MandoTipo[] {
   const mapa: Record<TipoAparato, string[]> = {
     tv: ["tv-basico"],
     luces: ["luces"],
@@ -132,7 +132,7 @@ export function plantillaPorAparato(a: TipoAparato): Mando[] {
   return mapa[a].map((id) => PLANTILLAS.find((p) => p.id === id)!).filter(Boolean);
 }
 
-export function clonarPlantilla(id: string, nuevoId: string, nombre?: string): Mando | null {
+export function clonarPlantilla(id: string, nuevoId: string, nombre?: string): MandoTipo | null {
   const original = PLANTILLAS.find((p) => p.id === id);
   if (!original) return null;
   const botonesClonados = original.botones.map((b) => ({ ...b }));
@@ -146,7 +146,7 @@ function normalizar(texto: string): string {
     .toLowerCase();
 }
 
-export function buscarBotones(m: Mando, texto: string): Boton[] {
+export function buscarBotones(m: MandoTipo, texto: string): Boton[] {
   const t = normalizar(texto);
   return m.botones.filter((b) => normalizar(b.etiqueta).includes(t));
 }
