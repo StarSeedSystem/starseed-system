@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "AV1214A",
+   "ola": "BKL1214",
+   "titulo": "Proponer cambio de avatar desde el selector (montar PropuestaAvatar)",
+   "archivos": [
+    "src/components/avatares/selector-avatar-3d.tsx",
+    "src/components/avatares/__tests__/selector-avatar-propuesta.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11/25) El avatar de una entidad o bot puede cambiarse por propuesta y votación o confirmación, no solo elegirlo para uno mismo.\n\nYA EXISTE: src/components/avatares/propuesta-avatar.tsx existe (props actual, propuesto, ambito, rol, gobierno, botDeEntidad, motivo y un callback con la operación validada) y NO está montado en ningún sitio. selector-avatar-3d.tsx (≈ línea 69) todavía muestra «Proponer el cambio y votarlo o confirmarlo (AV1011J) todavía no está disponible» (const porQueSoloVer). La lógica de permisos está en src/lib/avatares/ (revisa cómo se calcula `porQueSoloVer`).\n\nQUÉ HACER: Cuando el selector está en modo solo-ver por no tener permiso directo pero SÍ puede proponer (ámbito de entidad o bot), muestra en su lugar `<PropuestaAvatar …>` con el avatar actual y el elegido, y al confirmar llama a una prop opcional `onProponer?(operacion)` (si no se pasa, solo cierra). Cambia el texto «todavía no está disponible» por «Puedes proponer el cambio; se aplica al aprobarse». Si no puede ni proponer, deja el texto actual de solo ver. No toques la lógica de selección directa.\n\nCRITERIOS DE ACEPTACIÓN: con permiso directo el selector sigue igual; sin permiso directo pero con derecho a proponer aparece PropuestaAvatar y el texto nuevo; el callback onProponer recibe la operación; sin derecho ninguno aparece solo-ver; la cadena «todavía no está disponible» ya no aparece en el archivo.\n\nPRUEBA QUE DEBES AÑADIR: src/components/avatares/__tests__/selector-avatar-propuesta.test.tsx con @testing-library/react.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "alta"
+  },
+  {
+   "id": "JEV1214B",
+   "ola": "BKL1214",
+   "titulo": "Informe: qué sistemas de MetaGenesis consultan Jev y Laya",
+   "archivos": [
+    "scripts/puente/cobertura_jev_laya.py",
+    "scripts/puente/test_cobertura_jev_laya.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-27) «Laya no se aplica a todos los sistemas»: el dueño quiere saber cuáles la usan y cuáles no.\n\nYA EXISTE: Hay scripts/puente/jev*.py, laya_a1.py, medidor_laya.py y los directores (scripts/puente/director*.py, director-*.py, agenda_directores.py). No existe ningún informe que diga qué director o sistema lee la libreta Jev o consulta a Laya antes de decidir.\n\nQUÉ HACER: Crea `escanear(raiz, patrones_sistema=('director*.py','director-*.py','agenda_*.py','ola_*.py'))` que recorre scripts/puente (ruta recibida, solo lectura) y para cada archivo detecta por texto si importa o menciona `jev_` o `laya` (import, from, o llamadas a jev_libreta/jev_captura/laya_a1/medidor_laya) y devuelve `[{sistema, usa_jev, usa_laya, lineas}]`. `resumen(filas)` cuenta cuántos usan cada uno y lista los que no usan ninguno. `a_markdown(filas)` genera una tabla ordenada por nombre con columnas Sistema / Jev / Laya y al final «Sin Laya: …». `main()` imprime el Markdown y acepta `--json`. No ejecuta ni importa ningún sistema escaneado, solo lee texto.\n\nCRITERIOS DE ACEPTACIÓN: con una carpeta temporal con tres archivos de ejemplo (uno que importa jev_libreta, uno que menciona laya_a1, uno sin nada) el escaneo devuelve las banderas correctas; resumen lista el tercero como «sin ninguno»; el Markdown contiene la línea «Sin Laya:» con los nombres correctos; archivos que no son .py se ignoran.\n\nPRUEBA QUE DEBES AÑADIR: scripts/puente/test_cobertura_jev_laya.py (pytest) con tmp_path.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "media"
+  },
+  {
+   "id": "ENJ1214A",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: adaptador de transporte sobre la malla (TransporteEnj)",
+   "archivos": [
+    "src/lib/enjambre/transporte-malla.ts",
+    "src/lib/enjambre/__tests__/transporte-malla.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió el «enjambre de datos»: archivos y actualizaciones repartidos por muchos pares como un torrent, con enlaces/imanes y sin servidor. El motor puro de src/lib/enjambre/ está completo (SesionEnjambre, protocolo, planificador, almacén) pero index.ts dice «NO está cableado a la app (ENJ1110B)» y nada fuera de la carpeta lo importa. architecture/enjambre-datos.md §15 fase E1 pide el adaptador de transporte.\n\nLee src/lib/enjambre/enjambre.ts (`SesionEnjambre`: `conectarPar(par, vias: ViaInfo[])`, `quitarPar`, `quitarVia`, `alMensaje(par, via, crudo)`, `tick()`), `OpcionesSesion` y la interfaz `TransporteEnj { enviar(par, via|null, msg: Record<string,unknown>): void }`; y protocolo.ts (`leerMensajeEnj`, `escribirMensajeEnj`).\n\nCrea src/lib/enjambre/transporte-malla.ts, módulo con dependencias INYECTADAS (no importes lib/malla/transporte-universal.ts):\n- `export interface PuertoMalla { enviarTexto(par: string, via: string | null, texto: string): boolean; alTexto(cb: (par: string, via: string | null, texto: string) => void): () => void }`.\n- `export function crearTransporteEnj(puerto: PuertoMalla): TransporteEnj`: `enviar` serializa con `escribirMensajeEnj` (JSON) y llama a puerto.enviarTexto; si devuelve false o lanza, no propaga (el motor reintenta por su planificador); límite de 256 KiB por mensaje (más → se descarta sin enviar).\n- `export function conectarSesion(sesion: Pick<SesionEnjambre,\"alMensaje\">, puerto: PuertoMalla): () => void`: se suscribe con puerto.alTexto, descarta textos que no empiecen por `{` o superen 300 KiB, parsea con JSON.parse en try/catch y llama a sesion.alMensaje(par, via, objeto); los errores del motor no escapan. Devuelve la función para desuscribir.\n- `export function viasDeEnlaces(enlaces: readonly { id: string; tipo: string; mbps?: number; costo?: boolean }[]): ViaInfo[]` (adapta a la forma real de `ViaInfo`; léela en src/lib/enjambre/planificador.ts o donde esté definida).\nCriterios: un mensaje enviado por el transporte llega como el mismo objeto al otro lado de un puerto falso emparejado (dos sesiones falsas con `vi.fn`); texto basura no llega al motor; mensajes > 256 KiB no se envían; desuscribir detiene la entrega.\nPrueba: src/lib/enjambre/__tests__/transporte-malla.test.ts (vitest) con puertos en memoria, sin sesión real si resulta pesado (usa un doble con `alMensaje: vi.fn()`).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "COL1214C",
+   "ola": "BKL1214",
+   "titulo": "Colmena: botones de ESTA neurona derivados de los nodos (modelo puro)",
+   "archivos": [
+    "src/lib/metagenesis/colmena-tarjeta.ts",
+    "src/lib/metagenesis/__tests__/colmena-esta-neurona.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (colmena): en el panel de neuronas, el bloque «Trabajar para el enjambre» debe mostrar los botones de ESTA neurona (conectar, desconectar sin perder trabajo, relevar). Hoy `src/components/cerebro/neuronas-panel.tsx` (~línea 1100) tiene una rama `colmenaData.nodo === null` que nunca se alcanza (pendiente COL1012J): no hay forma de saber qué nodo es esta neurona.\n\nQué existe: `src/lib/metagenesis/colmena-tarjeta.ts` exporta `neuronaDeNodo(n, ordenes, ahora)`, `botonesDeNodo`, `ordenDeBoton`, `porQueNoSePuedeMandar`; los tipos `NodoVista` (con `.nodo`: id del nodo) y `OrdenVista` salen de `src/lib/metagenesis/remoto-nodos.ts`.\n\nHaz en `colmena-tarjeta.ts` (puro): `export function botonesDeEstaNeurona(nodos: NodoVista[], idLocal: string | null, ordenes: OrdenVista[], ahora: number): { encontrada: boolean; nodo: NodoVista | null; botones: ReturnType<typeof botonesDeNodo>; explicacion: string | null }`. Reglas: si `idLocal` es null o vacío → `encontrada:false`, `botones:[]`, explicacion «Esta neurona aún no se ha identificado como nodo.»; si ningún nodo tiene ese id (comparación exacta tras recortar espacios) → `encontrada:false` y explicacion «Esta neurona todavía no aparece entre los nodos del enjambre.»; si existe → usa `botonesDeNodo` con ese nodo y sus órdenes pendientes (las de `ordenes` cuyo destino sea ese id; revisa en el tipo `OrdenVista` el nombre real del campo) y `explicacion:null`. No dupliques lógica ya existente: reutiliza las funciones del archivo. No toques el componente.\nPrueba (vitest) en `src/lib/metagenesis/__tests__/colmena-esta-neurona.test.ts`: id nulo, id ausente, id presente con una orden pendiente (los botones reflejan «en curso»), espacios alrededor del id.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214B",
+   "ola": "BKL1214",
+   "titulo": "Edificios: asignar pisos a nodos y capas (lógica pura, fase E4)",
+   "archivos": [
+    "src/lib/edificios/asignacion.ts",
+    "src/lib/edificios/__tests__/asignacion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): asignar pisos a nodos y capas de transmisión (fase E4). El tipo `Piso.asignacion { nodosIds, neuronasIds, capaTransmision }` y `actualizarPiso(...ParchePiso)` en `src/lib/edificios/modelo.ts` existen, pero NINGÚN componente ni módulo ayuda a asignar, así que no hay forma de usarlo desde la interfaz.\n\nQué existe: `src/lib/edificios/tipos.ts` define `CapaTransmision = \"organos\"|\"neuronas\"|\"nodos\"|\"agentes\"|\"procesos\"|\"senales\"`; `pisosDeNodo` en `modelo.ts`.\n\nHaz el módulo puro `src/lib/edificios/asignacion.ts`:\n- `CAPAS: { id: CapaTransmision; nombre: string; explicacion: string }[]` con las 6 capas y una frase en español sencillo cada una.\n- `asignar(piso: Piso, cambio: { nodosIds?: string[]; neuronasIds?: string[]; capaTransmision?: CapaTransmision | null }, disponibles: { nodosIds: string[]; neuronasIds: string[] }): { ok: true; parche: ParchePiso } | { ok: false; motivo: string }`: quita duplicados y espacios, rechaza ids que no estén en `disponibles` (motivo «El nodo X no existe.»), máximo 50 ids por lista, capa desconocida → rechazo; devuelve un parche listo para `actualizarPiso` que NO muta el piso.\n- `resumirAsignacion(piso: Piso): string` en español: «Sin asignar», «2 nodos, 1 neurona · capa nodos» (singular/plural correctos).\n- `pisosSinAsignar(e: Edificio): string[]` ids de pisos sin nodos, neuronas ni capa.\nCriterios: id inexistente rechazado; duplicados quitados; el piso original no cambia; los resúmenes con 0, 1 y varios.\nPrueba (vitest) en `src/lib/edificios/__tests__/asignacion.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214C",
+   "ola": "BKL1214",
+   "titulo": "Edificios: plan de ejecución de una pieza respetando permisos (fase E4)",
+   "archivos": [
+    "src/lib/edificios/ejecucion.ts",
+    "src/lib/edificios/__tests__/ejecucion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): que los pisos tengan piezas ejecutables (comandos, programas, bots, agentes, cerebros) y que ejecutarlas dependa de permisos. Hoy `src/lib/edificios/permisos.ts` exporta `puedeVer/puedeEditar/puedeEjecutarPiso(edificio, piso, ctx {usuarioId, esDueno, gruposUsuario})`, pero no existe quien convierta «ejecutar pieza» en una orden segura.\n\nQué existe: `PiezaEjecutable {id,pisoId,nombre,tipo comando|programa|bot|agente|cerebro,comando,permiso,creadoEn}` en `src/lib/edificios/tipos.ts`.\n\nHaz el módulo puro `src/lib/edificios/ejecucion.ts`:\n`planEjecucionPieza(e: Edificio, piezaId: string, ctx: ContextoPermisos): { ok: true; orden: { piezaId; pisoId; tipo; titulo: string; comando: string }; pideConfirmar: boolean } | { ok: false; motivo: string }`.\nReglas: pieza inexistente → «Esa pieza no existe.»; piso inexistente → «Su piso ya no existe.»; sin `puedeEjecutarPiso` → «No tienes permiso para ejecutar esto.»; `comando` vacío o solo espacios → «La pieza no tiene comando.»; comando con caracteres de control o más de 500 caracteres → rechazo; `pideConfirmar` = true si el tipo es `comando`/`programa` o el comando contiene `sudo`, `rm `, `curl` o `|` (lista simple, documentada). No ejecuta nada ni usa node:*. `titulo` = «Ejecutar {nombre} ({nombre del piso})».\nCriterios: dueño ejecuta; un extraño sin grupo no; comando vacío rechazado; `rm -rf x` pide confirmar; un bot con comando inofensivo no.\nPrueba (vitest) en `src/lib/edificios/__tests__/ejecucion.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "JEV1214B",
+   "COL1214C",
+   "EDF1214B",
+   "EDF1214C",
+   "ENJ1214A",
+   "AV1214A"
+  ]
+ }
+}
