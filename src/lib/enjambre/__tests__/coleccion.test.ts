@@ -64,7 +64,7 @@ describe("coleccion", () => {
     it("debe validar una colección correcta", () => {
       const resultado = validarColeccion(coleccionBase);
       expect(resultado.ok).toBe(true);
-      expect(resultado.coleccion.titulo).toBe("Colección de prueba");
+      expect((resultado as { ok: true; coleccion: Coleccion; }).coleccion.titulo).toBe("Colección de prueba");
     });
 
     it("debe rechazar título vacío", () => {
@@ -74,7 +74,7 @@ describe("coleccion", () => {
       };
       const resultado = validarColeccion(x);
       expect(resultado.ok).toBe(false);
-      expect(typeof resultado.error).toBe("string");
+      expect(typeof (resultado as { ok: false; error: string; }).error).toBe("string");
     });
 
     it("debe rechazar título demasiado largo (>120)", () => {
@@ -254,14 +254,14 @@ describe("coleccion", () => {
       const serializado = serializarColeccion(coleccionBase);
       const resultado = leerColeccion(serializado);
       expect(resultado.ok).toBe(true);
-      expect(resultado.coleccion.titulo).toBe("Colección de prueba");
+      expect((resultado as { ok: true; coleccion: Coleccion; }).coleccion.titulo).toBe("Colección de prueba");
     });
 
     it("debe rechazar colección > 1 MiB", () => {
       const grande = new Uint8Array(1_048_577); // 1 MiB + 1 byte
       const resultado = leerColeccion(grande);
       expect(resultado.ok).toBe(false);
-      expect(typeof resultado.error).toBe("string");
+      expect(typeof (resultado as { ok: false; error: string; }).error).toBe("string");
     });
 
     it("debe rechargar JSON inválido", () => {
@@ -360,13 +360,13 @@ describe("coleccion", () => {
   });
 
   describe("criterios de ida y vuelta", () => {
-    it("serializar→leer debe devolver la misma colección", () => {
-      const serializado = serializarColeccion(coleccionBase);
-      const resultado = leerColeccion(serializado);
-      expect(resultado.ok).toBe(true);
-      expect(resultado.coleccion.titulo).toBe(coleccionBase.titulo);
-      expect(resultado.coleccion.items.length).toBe(coleccionBase.items.length);
-    });
+  it("serializar→leer debe devolver la misma colección", () => {
+    const serializado = serializarColeccion(coleccionBase);
+    const resultado = leerColeccion(serializado);
+    expect(resultado.ok).toBe(true);
+    expect((resultado as { ok: true; coleccion: Coleccion; }).coleccion.titulo).toBe(coleccionBase.titulo);
+    expect((resultado as { ok: true; coleccion: Coleccion; }).coleccion.items.length).toBe(coleccionBase.items.length);
+  });
 
     it("debe rechazar nombre con '..' en validación", () => {
       const x: unknown = {

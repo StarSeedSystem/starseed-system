@@ -136,8 +136,8 @@ export function validarColeccion(x: unknown): { ok: true; coleccion: Coleccion }
   }
 
   // Validar canal si está presente
-  const canal = c.canal;
-  if (canal !== undefined && canal !== null && !canalValido(canal)) {
+  const canal = c.canal as string | undefined;
+  if (canal !== undefined && !canalValido(canal)) {
     return { ok: false, error: `canal inválido: debe tener formato "app/<sistema>/<canal>"` };
   }
 
@@ -145,7 +145,7 @@ export function validarColeccion(x: unknown): { ok: true; coleccion: Coleccion }
   const coleccion: Coleccion = {
     v: 1,
     titulo: titulo,
-    canal: canal !== undefined ? canal : undefined,
+    canal: canal !== undefined ? (canal as string) : undefined,
     creada: typeof c.creada === "number" ? c.creada : 0,
     items: items as ItemColeccion[],
   };
