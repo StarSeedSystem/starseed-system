@@ -24,6 +24,7 @@ import {
     type TipoArchivo,
 } from "./espacio-canal";
 import { tipoImagenBytes } from "./archivo-en-herramienta";
+import { normalizarConsulta, parsearGrep, agruparPorArchivo, type Coincidencia } from "./buscar-canal";
 
 export const TOPE_ENTRADAS = 500;
 export const TOPE_BYTES_ARCHIVO = 200 * 1024;
@@ -441,4 +442,37 @@ export async function arbolEspacio(
             topeNodos: TOPE_NODOS_ARBOL, topeHijos: TOPE_HIJOS_ARBOL,
         },
     };
+}
+
+/* ───────────────────────────────── Buscar ───────────────────────────────── */
+
+export async function buscarEspacio(canal: string, consulta: unknown, deps: DepsEspacio): Promise<Respuesta> {
+    if (!esCanalEspacio(canal)) return falla(400, "Canal desconocido.");
+    const q = normalizarConsulta(consulta);
+    if (q === null) return falla(400, "Escribe al menos 2 letras.");
+
+    const raicesRepo = raicesDe(canal).filter((r) => r.fuente === "repo");
+    if (raicesRepo.length === 0) {
+        return { status: 200, cuerpo: { ok: true, ver: "buscar", consulta: q, coincidencias: [], archivos: [], recortado: false, nota: "La capa de producción se busca desde la Biblioteca." } };
+    }
+
+    const rutas = raicesRepo.map((r) => r.ruta);
+    const args = ["grep", "-n", "-I", "-i", "-F", "--max-count=3", "-e", q, "--", ...rutas];
+
+    let salida = "";
+    try {
+        salida = await (deps.git ?? gitReal)(args, deps.raizRepo);
+    } catch (e) {
+        const err = e as { code?: number };
+        if (err.code === 1) {
+            return { status: 200, cuerpo: { ok: true, ver: "buscar", consulta: q, coincidencias: [], archivos: [], recortado: false } };
+        }
+        return { status: 200, cuerpo: { ok: true, ver: "buscar", consulta: q, coincidencias: [], archivos: [], recortado: false } };
+    }
+
+    const coincidencias = parsearGrep(salida, canal);
+    const recortado = coincidencias.length >= 50;
+    const archivos = agruparPorArchivo(coincidencias);
+
+    return { status: 200, cuerpo: { ok: true, ver: "buscar", consulta: q, coincidencias, archivos, recortado } };
 }

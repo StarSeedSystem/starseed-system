@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
     TOPE_BYTES_ARCHIVO,
     TOPE_ENTRADAS,
+    buscarEspacio,
     historialEspacio,
     leerArchivoEspacio,
     listarEspacio,
@@ -157,5 +158,86 @@ describe("historialEspacio", () => {
         const l = Array.from({ length: 30 }, (_, i) => `${String(i).padStart(40, "a")}\x1fA\x1f2026-01-01\x1fm${i}`).join("\n");
         expect(parsearHistorial(l)).toHaveLength(20);
         expect(parsearHistorial("no es sha\x1fA\x1fx\x1fy")).toEqual([]);
+    });
+});
+
+describe("buscarEspacio", () => {
+    it("niega canal no de espacio", async () => {
+        const r = await buscarEspacio("desconocido", "test", deps());
+        expect(r.status).toBe(400);
+        expect(r.cuerpo.ok).toBe(false);
+    });
+
+    it("niega consulta de 1 letra", async () => {
+        const r = await buscarEspacio("principal", "a", deps());
+        expect(r.status).toBe(400);
+        expect(r.cuerpo.error).toBe("Escribe al menos 2 letras.");
+    });
+
+    it("niega consulta con caracteres de control", async () => {
+        const r = await buscarEspacio("principal", "a\0b", deps());
+        expect(r.status).toBe(400);
+        expect(r.cuerpo.error).toBe("Escribe al menos 2 letras.");
+    });
+
+    it("ejecuta git grep con argumentos en lista (-F, -e, consulta como un elemento)", async () => {
+        const git = vi.fn(async () => "memory/state.md:1:Estado\nmemory/zeta.md:1:z\n");
+        const r = await buscarEspacio("principal", "test", { raizRepo: raiz, git });
+        expect(git).toHaveBeenCalledTimes(1);
+        const [args, cwd] = git.mock.calls[0] as unknown as [string[], string];
+        expect(cwd).toBe(raiz);
+        expect(args).toContain("-F");
+        expect(args).toContain("-e");
+        const eIdx = args.indexOf("-e");
+        expect(args[eIdx + 1]).toBe("test");
+        expect(args.slice(eIdx + 2)).toEqual(["--", "memory", "scripts"]);
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.ok).toBe(true);
+        expect(r.cuerpo.ver).toBe("buscar");
+        expect(r.cuerpo.consulta).toBe("test");
+    });
+
+    it("no incluye rutas de .env ni de otras raíces (solo fuente repo)", async () => {
+        const git = vi.fn(async () => "memory/.env.local:1:SECRETO=1\nmemory/state.md:1:Estado\nscripts/algo.py:1:test\n");
+        const r = await buscarEspacio("principal", "test", { raizRepo: raiz, git });
+        const coincidencias = r.cuerpo.coincidencias as Array<{ ruta: string }>;
+        expect(coincidencias.find((c) => c.ruta.includes(".env"))).toBeUndefined();
+        expect(coincidencias.find((c) => c.ruta.startsWith("scripts/"))).toBeUndefined();
+    });
+
+    it("sin coincidencias (git grep sale con código 1) devuelve 200 con listas vacías", async () => {
+        const git = vi.fn(async () => { const e = new Error("no matches"); (e as any).code = 1; throw e; });
+        const r = await buscarEspacio("principal", "noexiste", { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.ok).toBe(true);
+        expect(r.cuerpo.coincidencias).toEqual([]);
+        expect(r.cuerpo.archivos).toEqual([]);
+    });
+
+    it("si git falla por otro motivo, devuelve 200 vacío sin mostrar error ni rutas del disco", async () => {
+        const git = vi.fn(async () => { throw new Error("permiso denegado"); });
+        const r = await buscarEspacio("principal", "test", { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.ok).toBe(true);
+        expect(r.cuerpo.coincidencias).toEqual([]);
+        expect(JSON.stringify(r.cuerpo)).not.toContain("permiso denegado");
+    });
+
+    it("agrupa coincidencias por archivo y recorta a 50", async () => {
+        const lineas = Array.from({ length: 60 }, (_, i) => `memory/state.md:${i + 1}:test linea ${i}`).join("\n");
+        const git = vi.fn(async () => lineas);
+        const r = await buscarEspacio("principal", "test", { raizRepo: raiz, git });
+        expect(r.cuerpo.coincidencias).toHaveLength(50);
+        const archivos = r.cuerpo.archivos as Array<{ ruta: string; coincidencias: unknown[] }>;
+        expect(archivos).toHaveLength(1);
+        expect(archivos[0].coincidencias).toHaveLength(50);
+    });
+
+    it("consulta con inyección de shell (; rm -rf /) va literal a git grep", async () => {
+        const git = vi.fn(async () => "");
+        await buscarEspacio("principal", "; rm -rf /", { raizRepo: raiz, git });
+        const [args] = git.mock.calls[0] as unknown as [string[], string];
+        const eIdx = args.indexOf("-e");
+        expect(args[eIdx + 1]).toBe("; rm -rf /");
     });
 });
