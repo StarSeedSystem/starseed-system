@@ -190,7 +190,7 @@ describe("buscarEspacio", () => {
         expect(args).toContain("-e");
         const eIdx = args.indexOf("-e");
         expect(args[eIdx + 1]).toBe("test");
-        expect(args.slice(eIdx + 2)).toEqual(["--", "memory", "scripts"]);
+        expect(args.slice(eIdx + 2)).toEqual(["--", "memory", "architecture", ".claude/agents"]);
         expect(r.status).toBe(200);
         expect(r.cuerpo.ok).toBe(true);
         expect(r.cuerpo.ver).toBe("buscar");
