@@ -7,14 +7,12 @@
 // abre una sesión inmersiva de VR o AR usando la API WebXR del navegador.
 //
 // Flujo honesto:
-//   1. Detecta `navigator.xr`. Si no existe → UI de fallback clara (no soportado).
-//   2. `await navigator.xr.isSessionSupported('immersive-vr' | 'immersive-ar')`.
-//      Solo se ofrecen los modos realmente soportados.
-//   3. Al iniciar: `navigator.xr.requestSession(mode, {optionalFeatures:[…]})`,
+//   1. Usa `sondearNavegador()` para determinar soporte VR/AR.
+//   2. Al iniciar: `navigator.xr.requestSession(mode, {optionalFeatures:[…]})`,
 //      se monta un `THREE.WebGLRenderer({xr:true, alpha:true})` con
 //      `renderer.xr.enabled=true` y `renderer.xr.setSession(session)`.
-//   4. Bucle de render vía `renderer.setAnimationLoop`.
-//   5. "Salir" / fin de sesión → teardown limpio (end session, dispose, loop off).
+//   3. Bucle de render vía `renderer.setAnimationLoop`.
+//   4. "Salir" / fin de sesión → teardown limpio (end session, dispose, loop off).
 //
 // Dependencia única: three. SSR-safe: TODO acceso a WebGL / WebXR ocurre en
 // efectos o handlers (nunca en el cuerpo del módulo). Español.
@@ -27,20 +25,13 @@ import { Glasses, X, Loader2, AlertTriangle, Settings, Cpu } from "lucide-react"
 import type { CanvasBlock } from "@/lib/canvas/canvas";
 import { blockKindDef } from "@/lib/canvas/canvas";
 import { usePhysicsToggle, useManualPhysics } from "@/components/canvas/physics/rapier-wrapper";
+import { sondearNavegador } from "@/components/xr/shell/sondeo-navegador";
 
 type XRMode = "immersive-vr" | "immersive-ar";
 
-// El tipado de WebXR no siempre está en lib.dom; usamos accesos laxos pero
-// guardados para no romper compilación en entornos sin los tipos `XR*`.
-type XRSystemLike = {
-  isSessionSupported: (mode: string) => Promise<boolean>;
-  requestSession: (mode: string, opts?: Record<string, unknown>) => Promise<any>;
-};
-
-function getXR(): XRSystemLike | null {
+function getXR(): (navigator.xr & { requestSession: (mode: string, opts?: Record<string, unknown>) => Promise<any> }) | null {
   if (typeof navigator === "undefined") return null;
-  const xr = (navigator as unknown as { xr?: XRSystemLike }).xr;
-  return xr ?? null;
+  return (navigator as unknown as { xr?: navigator.XRSession }).xr ?? null;
 }
 
 // ── Textura de panel: dibuja título + tipo del bloque en un <canvas> ──────────
@@ -155,26 +146,21 @@ export default function XRView({
   // ── 1) Detección de capacidades (en efecto → SSR-safe) ──────────────────────
   useEffect(() => {
     let alive = true;
-    const xr = getXR();
-    if (!xr || typeof xr.isSessionSupported !== "function") {
-      setHasXR(false);
-      setSupported({ vr: false, ar: false });
-      return;
-    }
     (async () => {
-      let vr = false;
-      let ar = false;
       try {
-        vr = await xr.isSessionSupported("immersive-vr");
+        const datos = await sondearNavegador();
+        if (!alive) return;
+        if (!datos.tieneXR) {
+          setHasXR(false);
+          setSupported({ vr: false, ar: false });
+          return;
+        }
+        setSupported({ vr: datos.vr ?? false, ar: datos.ar ?? false });
       } catch {
-        vr = false;
+        if (!alive) return;
+        setHasXR(false);
+        setSupported({ vr: false, ar: false });
       }
-      try {
-        ar = await xr.isSessionSupported("immersive-ar");
-      } catch {
-        ar = false;
-      }
-      if (alive) setSupported({ vr, ar });
     })();
     return () => {
       alive = false;
