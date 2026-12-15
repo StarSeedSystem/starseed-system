@@ -20,9 +20,10 @@ describe("resumenSeguimiento", () => {
       { estado: "colabora" }
     ];
     vi.mocked(fs.readFile).mockImplementation((ruta) => {
-      if (ruta.endsWith("a.json")) return Promise.resolve(JSON.stringify(data[0]));
-      if (ruta.endsWith("b.json")) return Promise.resolve(JSON.stringify(data[1]));
-      if (ruta.endsWith("c.json")) return Promise.resolve(JSON.stringify(data[2]));
+      const path = ruta.toString();
+      if (path.endsWith("a.json")) return Promise.resolve(JSON.stringify(data[0]));
+      if (path.endsWith("b.json")) return Promise.resolve(JSON.stringify(data[1]));
+      if (path.endsWith("c.json")) return Promise.resolve(JSON.stringify(data[2]));
       return Promise.reject("File not found");
     });
 
