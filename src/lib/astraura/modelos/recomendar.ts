@@ -9,6 +9,7 @@ import type { PerfilNeurona } from "./perfil-neurona";
 import type { CasoUso, ModeloLocal, MotivoEncaje, Veredicto } from "./tipos";
 import { CASOS, ETIQUETA_CASO } from "./tipos";
 import { proveedorEsSinFiltros, proveedorSinFiltrosPermitido } from "./sin-filtros-nube";
+import { modelosDeServidorPropio } from "./servidor-propio";
 
 // pierdeHerramientas se reexporta para la interfaz (tarjetas de la Biblioteca).
 export { pierdeHerramientas };
