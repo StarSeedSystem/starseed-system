@@ -18,12 +18,12 @@ import {
     nombreProhibido,
     seAbreComoTexto,
     tipoDeArchivo,
-    visibleEnRaiz,
     type AnalisisRuta,
     type MedioArchivo,
     type TipoArchivo,
 } from "./espacio-canal";
 import { tipoImagenBytes } from "./archivo-en-herramienta";
+import { normalizarConsulta, parsearGrep, agruparPorArchivo, type Coincidencia } from "./buscar-canal";
 
 export const TOPE_ENTRADAS = 500;
 export const TOPE_BYTES_ARCHIVO = 200 * 1024;
@@ -441,4 +441,33 @@ export async function arbolEspacio(
             topeNodos: TOPE_NODOS_ARBOL, topeHijos: TOPE_HIJOS_ARBOL,
         },
     };
+}
+
+/* ───────────────────────────────── Buscar ───────────────────────────────── */
+
+export async function buscarEspacio(canal: string, consulta: unknown, deps: DepsEspacio): Promise<Respuesta> {
+    if (!esCanalEspacio(canal)) return falla(400, "Canal desconocido.");
+    const q = normalizarConsulta(consulta);
+    if (q === null) return falla(400, "Escribe al menos 2 letras.");
+    const raicesRepo = raicesDe(canal).filter((r) => r.fuente === "repo");
+    if (raicesRepo.length === 0) return { status: 200, cuerpo: { ok: true, ver: "buscar", consulta: q, coincidencias: [], archivos: [], recortado: false } };
+    const rutas = raicesRepo.map((r) => r.ruta);
+    try {
+        const salida = await (deps.git ?? gitReal)(["grep", "-n", "-I", "-i", "-F", "--max-count=3", "-e", q, "--", ...rutas], deps.raizRepo);
+        const coincidencias = parsearGrep(salida, canal);
+        const recortado = coincidencias.length >= 50;
+        return {
+            status: 200,
+            cuerpo: {
+                ok: true,
+                ver: "buscar",
+                consulta: q,
+                coincidencias,
+                archivos: agruparPorArchivo(coincidencias),
+                recortado,
+            },
+        };
+    } catch {
+        return { status: 200, cuerpo: { ok: true, ver: "buscar", consulta: q, coincidencias: [], archivos: [], recortado: false } };
+    }
 }

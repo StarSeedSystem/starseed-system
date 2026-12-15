@@ -9,7 +9,9 @@ import {
     leerArchivoEspacio,
     listarEspacio,
     parsearHistorial,
+    buscarEspacio,
 } from "../espacio-canal-servidor";
+import { Coincidencia } from "../buscar-canal";
 
 let raiz = "";
 let fuera = "";
@@ -157,5 +159,94 @@ describe("historialEspacio", () => {
         const l = Array.from({ length: 30 }, (_, i) => `${String(i).padStart(40, "a")}\x1fA\x1f2026-01-01\x1fm${i}`).join("\n");
         expect(parsearHistorial(l)).toHaveLength(20);
         expect(parsearHistorial("no es sha\x1fA\x1fx\x1fy")).toEqual([]);
+    });
+});
+
+describe("buscarEspacio", () => {
+    it("busca en las raíces repo del canal y agrupa por archivo", async () => {
+        const git = vi.fn(async (args: string[]) => {
+            expect(args).toContain("-F");
+            expect(args).toContain("-e");
+            const idx = args.indexOf("-e");
+            expect(args[idx + 1]).toBe("estado");
+            return "memory/state.md:1:# Estado\nmemory/state.md:2:línea 2\nmemory/diseno/reglas.md:5:estado del diseño";
+        });
+        const r = await buscarEspacio("principal", "estado", { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.ok).toBe(true);
+        expect(r.cuerpo.ver).toBe("buscar");
+        expect(r.cuerpo.consulta).toBe("estado");
+        const coincidencias = r.cuerpo.coincidencias as Coincidencia[];
+        expect(coincidencias.length).toBe(3);
+        const archivos = r.cuerpo.archivos as { ruta: string; coincidencias: Coincidencia[] }[];
+        expect(archivos.map((a) => a.ruta)).toEqual(["memory/state.md", "memory/diseno/reglas.md"]);
+    });
+
+    it("consulta de 1 letra devuelve 400", async () => {
+        const git = vi.fn();
+        const r = await buscarEspacio("principal", "a", { raizRepo: raiz, git });
+        expect(r.status).toBe(400);
+        expect(r.cuerpo.error).toBe("Escribe al menos 2 letras.");
+        expect(git).not.toHaveBeenCalled();
+    });
+
+    it("consulta con caracteres de control devuelve 400", async () => {
+        const git = vi.fn();
+        const r = await buscarEspacio("principal", "a\x00b", { raizRepo: raiz, git });
+        expect(r.status).toBe(400);
+        expect(git).not.toHaveBeenCalled();
+    });
+
+    it("consulta muy larga devuelve 400", async () => {
+        const git = vi.fn();
+        const r = await buscarEspacio("principal", "a".repeat(81), { raizRepo: raiz, git });
+        expect(r.status).toBe(400);
+        expect(git).not.toHaveBeenCalled();
+    });
+
+    it("canal no de espacio devuelve 400", async () => {
+        const git = vi.fn();
+        const r = await buscarEspacio("desconocido", "texto", { raizRepo: raiz, git });
+        expect(r.status).toBe(400);
+        expect(r.cuerpo.error).toBe("Canal desconocido.");
+        expect(git).not.toHaveBeenCalled();
+    });
+
+    it("sin coincidencias devuelve 200 con listas vacías", async () => {
+        const git = vi.fn(async () => { throw new Error("no matches"); });
+        const r = await buscarEspacio("principal", "xyz123", { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.coincidencias).toEqual([]);
+        expect(r.cuerpo.archivos).toEqual([]);
+        expect(r.cuerpo.recortado).toBe(false);
+    });
+
+    it("no busca en la capa de producción (solo raíces repo)", async () => {
+        const git = vi.fn(async (args: string[]) => {
+            const rutas = args.slice(args.indexOf("--") + 1);
+            expect(rutas.every((r) => r.startsWith("memory/") || r.startsWith("architecture/") || r.startsWith(".claude/"))).toBe(true);
+            expect(rutas.some((r) => r.startsWith("produccion-starseed"))).toBe(false);
+            return "";
+        });
+        const r = await buscarEspacio("audiovisual", "texto", { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+    });
+
+    it("la consulta con caracteres especiales va literal (inyección)", async () => {
+        const git = vi.fn(async (args: string[]) => {
+            const idx = args.indexOf("-e");
+            expect(args[idx + 1]).toBe("; rm -rf /");
+            return "";
+        });
+        await buscarEspacio("principal", "; rm -rf /", { raizRepo: raiz, git });
+        expect(git).toHaveBeenCalled();
+    });
+
+    it("archivos .env y prohibidos no aparecen en resultados", async () => {
+        const git = vi.fn(async () => "memory/.env.local:1:SECRETO=1\nmemory/state.md:1:estado");
+        const r = await buscarEspacio("principal", "estado", { raizRepo: raiz, git });
+        const coincidencias = r.cuerpo.coincidencias as Coincidencia[];
+        expect(coincidencias.some((c) => c.ruta.includes(".env"))).toBe(false);
+        expect(coincidencias.some((c) => c.ruta === "memory/state.md")).toBe(true);
     });
 });
