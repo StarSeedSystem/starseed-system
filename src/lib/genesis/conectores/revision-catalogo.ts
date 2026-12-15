@@ -1,3 +1,5 @@
+import { OpcionCatalogo } from "./catalogo-opciones";
+
 /**
  * REVISIÓN DE CATÁLOGO DE CONECTORES (Ola actual)
  * 

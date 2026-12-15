@@ -162,7 +162,7 @@ describe("marcarRevision", () => {
 
 describe("contarEstados", () => {
   it("debe contar los estados correctamente", () => {
-    const filas = [
+    const filas: { estado: "al-dia" | "a-revisar" | "sin-verificar" }[] = [
       { estado: "al-dia" },
       { estado: "a-revisar" },
       { estado: "sin-verificar" },
