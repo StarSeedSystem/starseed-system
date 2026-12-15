@@ -11,6 +11,8 @@ import React from "react";
 import { LayoutGrid, Palette, Sparkles, Rows3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppearance } from "@/context/appearance-context";
+import { ConClave } from "@/components/variaciones/con-clave";
+import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 
 const OPTS: Array<{ value: "theme" | "original"; label: string; desc: string; Icon: React.ComponentType<{ className?: string }> }> = [
     { value: "theme", label: "Adaptado al tema", desc: "Los widgets siguen el estilo y tema de tu perfil. Coherencia total.", Icon: Palette },
@@ -23,7 +25,8 @@ export function WidgetsDesignSettings() {
     const compact = config.widgets?.compact === true;
 
     return (
-        <div className="rounded-2xl border border-border/50 bg-card/30 p-4 mt-4">
+        <ConClave clave={claveDeAjuste("interfaz-widgets")}>
+            <div className="rounded-2xl border border-border/50 bg-card/30 p-4 mt-4">
             <h3 className="text-sm font-semibold flex items-center gap-2 mb-1">
                 <LayoutGrid className="w-4 h-4 text-primary" /> Diseño de los widgets
             </h3>
@@ -88,5 +91,6 @@ export function WidgetsDesignSettings() {
                 </span>
             </button>
         </div>
+        </ConClave>
     );
 }
