@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { VisorArchivoCapa } from "./visor-archivo-capa";
 import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
-import { migasDeRuta, rutaDeArchivo } from "@/lib/library/breadcrumbs";
+import { BreadcrumbItem, migasDeRuta, rutaDeArchivo } from "@/lib/library/breadcrumbs";
 
 export type CapaProduccionItemType = "folder" | "file";
 
