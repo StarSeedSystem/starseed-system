@@ -307,26 +307,8 @@ export const APP_CATALOG: StarseedApp[] = [
         open: { primary: "route", allowed: ["route", "tab"], route: "/contactos" },
     },
     {
-        id: "documentos",
-        name: "Documentos y presentaciones",
-        short: "Documentos",
-        description: "Escribe y presenta a la vez con otras personas: documentos tipo Word y diapositivas.",
-        icon: FileText,
-        accent: "#60A5FA",
-        category: "sistema",
-        status: "native",
-        open: { primary: "route", allowed: ["route", "tab"], route: "/documentos" },
-    },
-    {
-        id: "tabla",
-        name: "Tablas de datos",
-        short: "Tablas",
-        description: "Hojas de datos con tipos, fórmulas y CSV, editables celda a celda entre varias personas.",
-        icon: Table2,
-        accent: "#10B981",
-        category: "sistema",
-        status: "native",
-        open: { primary: "route", allowed: ["route", "tab"], route: "/tabla" },
+        requisitos: { ramMb: 4096, gpu: false, volumen: "laboratorio" },
+        open: { primary: "route", allowed: ["route"], route: "/laboratorio" },
     },
     {
         id: "dashboard-compartido",
@@ -348,6 +330,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#39FF14",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "por-bandas", "transmitida"],
+        requisitos: { ramMb: 8192, gpu: true, motores: ["gpu"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/juego" },
     },
     {
@@ -359,6 +343,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#EC4899",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "ramificada"],
+        requisitos: { ramMb: 2048, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/programa" },
     },
     {
@@ -370,6 +356,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#F97316",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "por-bandas", "ramificada"],
+        requisitos: { ramMb: 4096, gpu: true, motores: ["gpu"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/escena" },
     },
     {
@@ -381,6 +369,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#DC143C",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 2048, gpu: true },
         open: { primary: "route", allowed: ["route", "tab"], route: "/sala-xr" },
     },
     {
@@ -416,6 +406,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#C9A6FF",
         category: "utilidad",
         status: "native",
+        ejecucion: ["local", "montada"],
+        requisitos: { ramMb: 512, gpu: false, volumen: "archivos" },
         open: { primary: "route", allowed: ["route", "tab"], route: "/convertir" },
     },
     {
@@ -440,6 +432,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#00F0FF",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "por-bandas", "transmitida", "ramificada"],
+        requisitos: { ramMb: 8192, gpu: true, motores: ["gpu"], volumen: "sistema" },
         open: { primary: "route", allowed: ["route", "tab"], route: "/agent?tab=astraura-158" },
     },
     {
@@ -453,6 +447,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A855F7",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "ramificada"],
+        requisitos: { ramMb: 1024, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/imaginacion" },
     },
     {
@@ -531,17 +527,6 @@ export const APP_CATALOG: StarseedApp[] = [
     },
     // BOT1011Zf: Bots de Astraura.
     {
-        id: "bots-astral",
-        name: "Bots de Astraura",
-        short: "Bots",
-        description: "La orbe es el bot: bots personales, sincronizados y de grupo con sentidos, permisos y computadora en la nube.",
-        icon: Bot,
-        accent: "#A78BFA",
-        category: "sistema",
-        status: "native",
-        open: { primary: "route", allowed: ["route"], route: "/genesis#bots" },
-    },
-    {
         id: "immersive",
         name: "Espacio Inmersivo",
         short: "Inmersivo",
@@ -551,6 +536,8 @@ export const APP_CATALOG: StarseedApp[] = [
         category: "starseed",
         status: "native",
         vrCapable: true,
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 4096, gpu: true, motores: ["gpu"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/immersive" },
     },
 ];
