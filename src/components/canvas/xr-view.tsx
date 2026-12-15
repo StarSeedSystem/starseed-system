@@ -160,7 +160,7 @@ export default function XRView({
       const datos = await sondearNavegador();
       if (alive) {
         setHasXR(datos.tieneXR);
-        setSupported({ vr: datos.vr, ar: datos.ar });
+        setSupported({ vr: datos.vr ?? false, ar: datos.ar ?? false });
       }
     })();
     return () => {
