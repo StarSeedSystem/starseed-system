@@ -1,0 +1,121 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "JEV1214A",
+   "ola": "BKL1214",
+   "titulo": "Calibrar umbrales de Laya con desenlaces reales de la libreta",
+   "archivos": [
+    "scripts/puente/jev_calibrar.py",
+    "scripts/puente/test_jev_calibrar.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-15, 2026-11-27) Laya debe aprender de los desenlaces y su umbral debe recalibrarse con casos reales; Laya y Jev no se aplican todavía a todos los sistemas.\n\nYA EXISTE: scripts/puente/jev_libreta.py (construir, resumen, a_jsonl), jev_desenlaces.py (etiqueta_de: verdad|debil|sin_dato), jev_captura.py (estratos, confianza, quien, dominio). La versión TypeScript src/lib/astraura/laya/aprendizaje-laya.ts (MIN_CASOS_UMBRAL=30, umbralRecalibrado) existe, pero del lado de MetaGenesis nadie calcula umbrales con los datos de la libreta.\n\nQUÉ HACER: Crea `calibrar_umbrales(casos, minimo=30)` PURA: casos `{estrato, confianza (0..1), acierto (bool)}`; por estrato prueba umbrales 0.05..0.95 de 0.05 en 0.05 y elige el que da menos fallos entre las predicciones que lo superan; empate → más cobertura, luego umbral más bajo; con menos de `minimo` casos en el estrato devuelve `{estado:'faltan_datos', casos:n}` y NO inventa umbral. `casos_desde_libreta(libreta, acierta=lambda e: e.get('_desenlace',{}).get('verdad') is True)` toma solo entradas con etiqueta 'verdad' (usa etiqueta_de) y las convierte; documenta en el docstring esta simplificación. `escribir_umbrales(resultado, ruta)` escribe JSON con ensure_ascii=False en la ruta inyectada (por defecto un archivo dentro del directorio de datos del puente, nunca fuera). Sin red ni credenciales.\n\nCRITERIOS DE ACEPTACIÓN: con 40 casos sintéticos donde por encima de 0.7 siempre aciertan, el umbral elegido es 0.7; con 10 casos devuelve faltan_datos; el empate se resuelve por cobertura y luego por umbral bajo; casos 'debil' y 'sin_dato' se excluyen; escribir_umbrales crea el JSON en la ruta pasada (tmp_path de pytest).\n\nPRUEBA QUE DEBES AÑADIR: scripts/puente/test_jev_calibrar.py (pytest) con datos sintéticos y tmp_path.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 82,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214A",
+   "ola": "BKL1214",
+   "titulo": "Edificios: grafo 4D de un edificio (vista 3D, fase E3)",
+   "archivos": [
+    "src/lib/edificios/grafo4d.ts",
+    "src/lib/edificios/__tests__/grafo4d.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): los edificios son estructuras de pisos con permisos, y deben verse en 3D (fase E3: «vista 3D de los edificios»). Hoy `src/components/edificios/pisos-grafo.tsx` solo dibuja en 2D; ningún componente usa `src/lib/ramas4d`.\n\nQué existe: `src/lib/edificios/tipos.ts` (Edificio con pisos; Piso con `id`, `nombre`, `asignacion {nodosIds, neuronasIds, capaTransmision}`; PiezaEjecutable `{id,pisoId,nombre,tipo}`; vínculos entre pisos). `src/lib/ramas4d/modelo.ts` exporta `Nodo`, `Grafo4D`, `crearGrafo`, `anadirNodo`, `anadirArista`. Modelo a imitar: `grafoDeArbol` en `src/lib/canales/arbol-canal.ts` (lee sus firmas antes de escribir).\n\nHaz el módulo puro `src/lib/edificios/grafo4d.ts` con `export function grafoDeEdificio(e: Edificio): Grafo4D`: un nodo raíz (el edificio), un nodo por piso unido a la raíz, un nodo por pieza ejecutable unido a su piso, y una arista por cada vínculo entre pisos (omite los que apunten a pisos inexistentes). Usa `crearGrafo/anadirNodo/anadirArista`; los ids de nodo con prefijos `ed:`, `piso:`, `pieza:` (sin colisiones); etiqueta = nombre (recorta a 40 caracteres); determinista: mismo edificio, mismo grafo. Edificio vacío → solo la raíz. No cambies tipos ni componentes.\nCriterios: edificio con 2 pisos, 3 piezas y 1 vínculo → 6 nodos (1+2+3) y aristas esperadas; vínculo roto ignorado; dos llamadas dan el mismo resultado.\nPrueba (vitest) en `src/lib/edificios/__tests__/grafo4d.test.ts` (crea el Edificio de prueba con las funciones de `modelo.ts`: `crearEdificio`, `agregarPiso`…; comprueba sus nombres reales).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 82,
+   "capacidad": "media"
+  },
+  {
+   "id": "MV1214A",
+   "ola": "BKL1214",
+   "titulo": "Lista accesible del Multiverso (teclado y lector de pantalla)",
+   "archivos": [
+    "src/components/ramas4d/lista-accesible.tsx",
+    "src/components/ramas4d/__tests__/lista-accesible.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-25) «Mejorar mucho la UI y UX de las redes 3D»; el contrato del Multiverso exige un equivalente accesible: lista y árbol 2D navegable con teclado y lector de pantalla, mismos filtros.\n\nYA EXISTE: src/components/ramas4d/escena-ramas.tsx ya dice en su aria-label «La lista accesible está junto a la vista», pero esa lista no existe. Tipos en src/lib/ramas4d/modelo.ts (Grafo4D = {nodos: Map<string,Nodo>, aristas, ramas: Map<string,string[]>}; Nodo tiene id, tipo, titulo, formato, alcance, etiquetas). Filtros en src/lib/ramas4d/facetas.ts (filtrarPorFacetas, SeleccionFacetas). La página es src/components/multiverso/multiverso-5d.tsx.\n\nQUÉ HACER: Crea el componente `ListaAccesible({grafo, seleccionadoId, onSeleccionar, facetas?})`: un <ul role=\"tree\"> con un <li role=\"treeitem\"> por nodo raíz (los que no son hijo en grafo.ramas) y sus hijos anidados con role=\"group\", aria-level, aria-expanded y aria-selected. Teclado: flecha abajo/arriba mueven el foco, derecha expande o entra al primer hijo, izquierda colapsa o sube al padre, Enter/espacio llama onSeleccionar(id), Inicio/Fin van al primero/último. Cada ítem muestra título, tipo y formato como texto. Con `facetas` aplica filtrarPorFacetas antes de pintar. Sin dependencias nuevas; solo Tailwind con los tokens del tema (nada de colores sueltos).\n\nCRITERIOS DE ACEPTACIÓN: (1) con un grafo de 3 nodos (1 raíz, 2 hijos) se pintan 3 treeitem con aria-level 1 y 2; (2) ArrowDown mueve el foco al hijo; (3) ArrowRight sobre un nodo con hijos lo expande (aria-expanded=true) y ArrowLeft lo colapsa; (4) Enter llama onSeleccionar con el id; (5) con facetas que excluyen un nodo, ese nodo no aparece; (6) un grafo vacío muestra el texto «Todavía no hay nada que mostrar».\n\nPRUEBA QUE DEBES AÑADIR: src/components/ramas4d/__tests__/lista-accesible.test.tsx con @testing-library/react y vitest cubriendo los seis casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "PERF1214A",
+   "ola": "BKL1214",
+   "titulo": "Fondo WebGL respeta el modo de rendimiento",
+   "archivos": [
+    "src/components/ui/backgrounds/webgl-background.tsx",
+    "src/lib/perf/__tests__/ritmo-webgl-background.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-24) Aprobó que, si aparece otro bucle de animación que ignora el modo de rendimiento y se arregla sin tocar el diseño, la dirección lo corrija sin preguntarle; (2026-11-25) «eficiente» a 10 cuadros por segundo y «eco» a 30; «los directores y agentes no deben desactivar ni eliminar nada de los diseños ni de las funciones».\n\nYA EXISTE: src/lib/perf/ritmo-cuadros.ts exporta `crearRitmoCuadros()` → {pedir(cb), cancelar(), pasos()}: igual que requestAnimationFrame pero con el tope de cuadros del modo (alto/auto sin tope, eco 30, eficiente 10) y 1 cuadro/s en nodos sin pantalla; ya lo usan src/components/aurora/quantum-orb.tsx (línea ≈919) y aurora-orb.tsx. src/components/ui/backgrounds/webgl-background.tsx sigue pidiendo cuadros con `requestAnimationFrame` a pelo: dentro de `render` (≈ línea 195-206) hace `animationFrameId = requestAnimationFrame(render)` y arranca con `requestAnimationFrame(render)`.\n\nQUÉ HACER: Sustituye SOLO ese bucle: `const ritmo = crearRitmoCuadros();` dentro del efecto, `ritmo.pedir(bucle)` donde antes se llamaba requestAnimationFrame y `ritmo.cancelar()` donde antes se llamaba cancelAnimationFrame (también en la limpieza del efecto). Si la animación avanza con un paso fijo por cuadro, multiplícalo por `ritmo.pasos()` para que no vaya a cámara lenta. NO cambies el diseño, los colores, las opciones ni las props: solo el ritmo. Si el componente ya pausa con la pestaña oculta, conserva esa lógica.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa crearRitmoCuadros desde '@/lib/perf/ritmo-cuadros'; ya no queda ninguna llamada directa a requestAnimationFrame dentro del bucle principal; la limpieza llama a ritmo.cancelar(); tsc sin errores nuevos en el archivo.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/perf/__tests__/ritmo-webgl-background.test.ts: lee el archivo con fs.readFileSync y comprueba por texto que contiene `crearRitmoCuadros`, `ritmo.pedir(` y `ritmo.cancelar()` y que el bucle principal no usa `requestAnimationFrame(` directo (usa expresiones regulares sencillas); no hace falta renderizar WebGL.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "ENJ1214A",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: adaptador de transporte sobre la malla (TransporteEnj)",
+   "archivos": [
+    "src/lib/enjambre/transporte-malla.ts",
+    "src/lib/enjambre/__tests__/transporte-malla.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió el «enjambre de datos»: archivos y actualizaciones repartidos por muchos pares como un torrent, con enlaces/imanes y sin servidor. El motor puro de src/lib/enjambre/ está completo (SesionEnjambre, protocolo, planificador, almacén) pero index.ts dice «NO está cableado a la app (ENJ1110B)» y nada fuera de la carpeta lo importa. architecture/enjambre-datos.md §15 fase E1 pide el adaptador de transporte.\n\nLee src/lib/enjambre/enjambre.ts (`SesionEnjambre`: `conectarPar(par, vias: ViaInfo[])`, `quitarPar`, `quitarVia`, `alMensaje(par, via, crudo)`, `tick()`), `OpcionesSesion` y la interfaz `TransporteEnj { enviar(par, via|null, msg: Record<string,unknown>): void }`; y protocolo.ts (`leerMensajeEnj`, `escribirMensajeEnj`).\n\nCrea src/lib/enjambre/transporte-malla.ts, módulo con dependencias INYECTADAS (no importes lib/malla/transporte-universal.ts):\n- `export interface PuertoMalla { enviarTexto(par: string, via: string | null, texto: string): boolean; alTexto(cb: (par: string, via: string | null, texto: string) => void): () => void }`.\n- `export function crearTransporteEnj(puerto: PuertoMalla): TransporteEnj`: `enviar` serializa con `escribirMensajeEnj` (JSON) y llama a puerto.enviarTexto; si devuelve false o lanza, no propaga (el motor reintenta por su planificador); límite de 256 KiB por mensaje (más → se descarta sin enviar).\n- `export function conectarSesion(sesion: Pick<SesionEnjambre,\"alMensaje\">, puerto: PuertoMalla): () => void`: se suscribe con puerto.alTexto, descarta textos que no empiecen por `{` o superen 300 KiB, parsea con JSON.parse en try/catch y llama a sesion.alMensaje(par, via, objeto); los errores del motor no escapan. Devuelve la función para desuscribir.\n- `export function viasDeEnlaces(enlaces: readonly { id: string; tipo: string; mbps?: number; costo?: boolean }[]): ViaInfo[]` (adapta a la forma real de `ViaInfo`; léela en src/lib/enjambre/planificador.ts o donde esté definida).\nCriterios: un mensaje enviado por el transporte llega como el mismo objeto al otro lado de un puerto falso emparejado (dos sesiones falsas con `vi.fn`); texto basura no llega al motor; mensajes > 256 KiB no se envían; desuscribir detiene la entrega.\nPrueba: src/lib/enjambre/__tests__/transporte-malla.test.ts (vitest) con puertos en memoria, sin sesión real si resulta pesado (usa un doble con `alMensaje: vi.fn()`).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214B",
+   "ola": "BKL1214",
+   "titulo": "Edificios: asignar pisos a nodos y capas (lógica pura, fase E4)",
+   "archivos": [
+    "src/lib/edificios/asignacion.ts",
+    "src/lib/edificios/__tests__/asignacion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): asignar pisos a nodos y capas de transmisión (fase E4). El tipo `Piso.asignacion { nodosIds, neuronasIds, capaTransmision }` y `actualizarPiso(...ParchePiso)` en `src/lib/edificios/modelo.ts` existen, pero NINGÚN componente ni módulo ayuda a asignar, así que no hay forma de usarlo desde la interfaz.\n\nQué existe: `src/lib/edificios/tipos.ts` define `CapaTransmision = \"organos\"|\"neuronas\"|\"nodos\"|\"agentes\"|\"procesos\"|\"senales\"`; `pisosDeNodo` en `modelo.ts`.\n\nHaz el módulo puro `src/lib/edificios/asignacion.ts`:\n- `CAPAS: { id: CapaTransmision; nombre: string; explicacion: string }[]` con las 6 capas y una frase en español sencillo cada una.\n- `asignar(piso: Piso, cambio: { nodosIds?: string[]; neuronasIds?: string[]; capaTransmision?: CapaTransmision | null }, disponibles: { nodosIds: string[]; neuronasIds: string[] }): { ok: true; parche: ParchePiso } | { ok: false; motivo: string }`: quita duplicados y espacios, rechaza ids que no estén en `disponibles` (motivo «El nodo X no existe.»), máximo 50 ids por lista, capa desconocida → rechazo; devuelve un parche listo para `actualizarPiso` que NO muta el piso.\n- `resumirAsignacion(piso: Piso): string` en español: «Sin asignar», «2 nodos, 1 neurona · capa nodos» (singular/plural correctos).\n- `pisosSinAsignar(e: Edificio): string[]` ids de pisos sin nodos, neuronas ni capa.\nCriterios: id inexistente rechazado; duplicados quitados; el piso original no cambia; los resúmenes con 0, 1 y varios.\nPrueba (vitest) en `src/lib/edificios/__tests__/asignacion.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "media"
+  },
+  {
+   "id": "AUT1214D",
+   "ola": "BKL1214",
+   "titulo": "Automejora: vista del bucle para la sección de Génesis (modelo puro)",
+   "archivos": [
+    "src/lib/mando/bucle-automejora.ts",
+    "src/lib/mando/__tests__/bucle-automejora.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (automejora de pruebas en la malla, pieza V): ver en Génesis, en lenguaje claro, en qué paso va el bucle de automejora. El estado vive en `~/.starseed/produccion/bap-estado.json` con las fases espera-candidata, promoviendo, actualizando, precondiciones, probando, evaluando, verde, analizando, esperando-integracion y parado (architecture/automejora-pruebas-malla.md §7). Nada en `src/` lo interpreta.\n\nHaz el módulo puro `src/lib/mando/bucle-automejora.ts`:\n- `type FaseBucle` con esas 10 fases.\n- `vistaBucle(estado: unknown): { fase: FaseBucle | \"desconocida\"; titulo: string; explicacion: string; iteracion: number; maxIteraciones: 8; progreso: number; parado: boolean; motivoParo: string | null; accionDelDueno: string | null }`.\n- Títulos y explicaciones en español sencillo por fase (por ejemplo `verde` → «Todo en verde», «La versión pasó todas las pruebas; falta tu aprobación.»; `esperando-integracion` → accionDelDueno «Revisa y aprueba la versión cuando quieras.»; `parado` usa `motivo` del estado si es texto, si no «Se detuvo el bucle.»). `progreso` entre 0 y 1 según el orden de fases del camino feliz (espera-candidata 0 … esperando-integracion 1; analizando cuenta como evaluando; parado conserva el último conocido si viene en `estado.faseAnterior`, si no 0).\n- Entrada nula, texto o fase inventada → `fase: \"desconocida\"`, título «Sin datos del bucle», sin lanzar; `iteracion` negativa o no numérica → 0.\nCriterios: cada fase produce título distinto; verde pide acción del dueño; parado con motivo; entradas basura.\nPrueba (vitest) en `src/lib/mando/__tests__/bucle-automejora.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "baja"
+  },
+  {
+   "id": "PERF1214B",
+   "ola": "BKL1214",
+   "titulo": "Degradado líquido respeta el modo de rendimiento",
+   "archivos": [
+    "src/components/features/backgrounds/liquid-gradient/LiquidGradient.tsx",
+    "src/lib/perf/__tests__/ritmo-liquid-gradient.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-24) Aprobó que, si aparece otro bucle de animación que ignora el modo de rendimiento y se arregla sin tocar el diseño, la dirección lo corrija sin preguntarle; (2026-11-25) «eficiente» a 10 cuadros por segundo y «eco» a 30; «los directores y agentes no deben desactivar ni eliminar nada de los diseños ni de las funciones».\n\nYA EXISTE: src/lib/perf/ritmo-cuadros.ts exporta `crearRitmoCuadros()` → {pedir(cb), cancelar(), pasos()}: igual que requestAnimationFrame pero con el tope de cuadros del modo (alto/auto sin tope, eco 30, eficiente 10) y 1 cuadro/s en nodos sin pantalla; ya lo usan src/components/aurora/quantum-orb.tsx (línea ≈919) y aurora-orb.tsx. src/components/features/backgrounds/liquid-gradient/LiquidGradient.tsx sigue pidiendo cuadros con `requestAnimationFrame` a pelo: su función `animate` (≈ línea 114) hace `reqId = requestAnimationFrame(animate)`.\n\nQUÉ HACER: Sustituye SOLO ese bucle: `const ritmo = crearRitmoCuadros();` dentro del efecto, `ritmo.pedir(bucle)` donde antes se llamaba requestAnimationFrame y `ritmo.cancelar()` donde antes se llamaba cancelAnimationFrame (también en la limpieza del efecto). Si la animación avanza con un paso fijo por cuadro, multiplícalo por `ritmo.pasos()` para que no vaya a cámara lenta. NO cambies el diseño, los colores, las opciones ni las props: solo el ritmo. Si el componente ya pausa con la pestaña oculta, conserva esa lógica.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa crearRitmoCuadros desde '@/lib/perf/ritmo-cuadros'; ya no queda ninguna llamada directa a requestAnimationFrame dentro del bucle principal; la limpieza llama a ritmo.cancelar(); tsc sin errores nuevos en el archivo.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/perf/__tests__/ritmo-liquid-gradient.test.ts: lee el archivo con fs.readFileSync y comprueba por texto que contiene `crearRitmoCuadros`, `ritmo.pedir(` y `ritmo.cancelar()` y que el bucle principal no usa `requestAnimationFrame(` directo (usa expresiones regulares sencillas); no hace falta renderizar WebGL.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 78,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-021535.json": [
+   "EDF1214A",
+   "JEV1214A",
+   "AUT1214D",
+   "EDF1214B",
+   "ENJ1214A",
+   "MV1214A",
+   "PERF1214A",
+   "PERF1214B"
+  ]
+ }
+}
