@@ -12,7 +12,7 @@ describe("BKL1214 · LiquidGradient respeta el modo de rendimiento", () => {
   });
 
   it("crea una instancia de ritmo con crearRitmoCuadros()", () => {
-    expect(codigo).toMatch(/const\s+ritmo\s*=\s*crearRitmoCuadros\(\)/);
+    expect(codigo).toMatch(/ritmo\s*=\s*crearRitmoCuadros\(\)/);
   });
 
   it("usa ritmo.pedir() para el bucle de animación", () => {
@@ -20,11 +20,11 @@ describe("BKL1214 · LiquidGradient respeta el modo de rendimiento", () => {
   });
 
   it("usa ritmo.cancelar() en la limpieza del efecto", () => {
-    expect(codigo).toMatch(/ritmo\.cancelar\(\)/);
+    expect(codigo).toMatch(/ritmo\?\.cancelar\(\)/);
   });
 
   it("usa ritmo.pasos() para escalar el delta de tiempo", () => {
-    expect(codigo).toMatch(/ritmo\.pasos\(\)/);
+    expect(codigo).toMatch(/ritmo!?\.pasos\(\)/);
   });
 
   it("no usa requestAnimationFrame directo en el bucle principal", () => {

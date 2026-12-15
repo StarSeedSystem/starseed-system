@@ -26,6 +26,8 @@ export function LiquidGradient() {
         let onMouseMove: (e: MouseEvent) => void = () => {};
         let onResize: () => void = () => {};
 
+        let ritmo: ReturnType<typeof crearRitmoCuadros> | null = null;
+
         try {
             // Cleanup any existing children to prevent duplication
             while (containerRef.current.firstChild) {
@@ -111,10 +113,10 @@ export function LiquidGradient() {
         onResize();
 
         // declare animate inside try block
-        const ritmo = crearRitmoCuadros();
+        ritmo = crearRitmoCuadros();
         const animate = () => {
-            ritmo.pedir(animate);
-            const delta = clock.getDelta() * ritmo.pasos();
+            ritmo!.pedir(animate);
+            const delta = clock.getDelta() * ritmo!.pasos();
             uniforms.uTime.value += delta;
             touchTexture.update();
             renderer!.render(scene, camera);
@@ -128,7 +130,7 @@ export function LiquidGradient() {
         return () => {
             window.removeEventListener("mousemove", onMouseMove);
             window.removeEventListener("resize", onResize);
-            ritmo.cancelar();
+            ritmo?.cancelar();
             
             if (containerRef.current && renderer?.domElement) {
                 if (renderer.domElement.parentNode === containerRef.current) {
