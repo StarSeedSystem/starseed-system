@@ -5,6 +5,7 @@
  * `gen5/_catalogo/espacios.ts`); los portales son las rutas inmersivas que ya existen en el OS.
  */
 import type { Espacio } from "../gen5/_catalogo/espacios";
+import { sondearNavegador } from "@/components/xr/shell/sondeo-navegador";
 
 export type ClavePortal = "avatares" | "red3d" | "xr" | "sala";
 
@@ -46,14 +47,15 @@ export interface SoporteXR { api: boolean; vr: boolean; ar: boolean }
 
 let sondeoXR: Promise<SoporteXR> | null = null;
 
-/** Qué sabe hacer ESTE dispositivo (WebXR). Se pregunta una vez por pestaña. */
+/** Qué sabe hacer ESTE dispositivo (WebXR). Se pregunta una vez por pestaña usando el sondeo común. */
 export function detectarXR(): Promise<SoporteXR> {
     sondeoXR ??= (async () => {
-        const xr = typeof navigator !== "undefined" ? (navigator as Navigator & { xr?: { isSessionSupported?: (m: string) => Promise<boolean> } }).xr : undefined;
-        if (!xr?.isSessionSupported) return { api: false, vr: false, ar: false };
-        const pedir = (m: string) => xr.isSessionSupported!(m).catch(() => false);
-        const [vr, ar] = await Promise.all([pedir("immersive-vr"), pedir("immersive-ar")]);
-        return { api: true, vr, ar };
+        try {
+            const datos = await sondearNavegador();
+            return { api: datos.tieneXR, vr: datos.vr ?? false, ar: datos.ar ?? false };
+        } catch {
+            return { api: false, vr: false, ar: false };
+        }
     })();
     return sondeoXR;
 }
