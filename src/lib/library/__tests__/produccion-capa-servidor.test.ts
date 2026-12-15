@@ -100,6 +100,65 @@ describe("produccion-capa-servidor", () => {
         expect(archivo.driveLink).toBe(driveLink);
     });
 
+    it("devuelve tipo 'pdf' para archivos .pdf (minúsculas y mayúsculas)", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-pdf-"));
+        try {
+            mkdirSync(path.join(tmp, "docs"), { recursive: true });
+            writeFileSync(path.join(tmp, "docs", "documento.pdf"), "%PDF-1.4\n% test", "utf-8");
+            writeFileSync(path.join(tmp, "docs", "DOCUMENTO.PDF"), "%PDF-1.4\n% test upper", "utf-8");
+
+            const archLower = await leerArchivoCapaReal("docs/documento.pdf", { raizLocal: tmp });
+            expect(archLower.tipo).toBe("pdf");
+            expect(archLower.mime).toBe("application/pdf");
+
+            const archUpper = await leerArchivoCapaReal("docs/DOCUMENTO.PDF", { raizLocal: tmp });
+            expect(archUpper.tipo).toBe("pdf");
+            expect(archUpper.mime).toBe("application/pdf");
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
+    it("devuelve Content-Disposition: inline para raw de .pdf", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-pdf-raw-"));
+        try {
+            mkdirSync(path.join(tmp, "docs"), { recursive: true });
+            writeFileSync(path.join(tmp, "docs", "test.pdf"), "%PDF-1.4\n% raw test", "utf-8");
+
+            const raw = await leerRawArchivoCapaReal("docs/test.pdf", { raizLocal: tmp });
+            expect(raw).not.toBeNull();
+            expect(raw?.mime).toBe("application/pdf");
+            expect(raw?.nombre).toBe("test.pdf");
+            expect(raw?.buffer.toString("utf-8")).toContain("%PDF-1.4");
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
+    it("otros tipos no cambian: image, video, audio, markdown, json, text, gdoc", async () => {
+        const tmp = mkdtempSync(path.join(os.tmpdir(), "starseed-tipos-"));
+        try {
+            mkdirSync(path.join(tmp, "tipos"), { recursive: true });
+            writeFileSync(path.join(tmp, "tipos", "imagen.png"), "png", "utf-8");
+            writeFileSync(path.join(tmp, "tipos", "video.mp4"), "mp4", "utf-8");
+            writeFileSync(path.join(tmp, "tipos", "audio.mp3"), "mp3", "utf-8");
+            writeFileSync(path.join(tmp, "tipos", "doc.md"), "# md", "utf-8");
+            writeFileSync(path.join(tmp, "tipos", "data.json"), "{}", "utf-8");
+            writeFileSync(path.join(tmp, "tipos", "script.ts"), "const x = 1", "utf-8");
+            writeFileSync(path.join(tmp, "tipos", "doc.gdoc"), JSON.stringify({ doc_id: "123" }), "utf-8");
+
+            expect((await leerArchivoCapaReal("tipos/imagen.png", { raizLocal: tmp })).tipo).toBe("image");
+            expect((await leerArchivoCapaReal("tipos/video.mp4", { raizLocal: tmp })).tipo).toBe("video");
+            expect((await leerArchivoCapaReal("tipos/audio.mp3", { raizLocal: tmp })).tipo).toBe("audio");
+            expect((await leerArchivoCapaReal("tipos/doc.md", { raizLocal: tmp })).tipo).toBe("markdown");
+            expect((await leerArchivoCapaReal("tipos/data.json", { raizLocal: tmp })).tipo).toBe("json");
+            expect((await leerArchivoCapaReal("tipos/script.ts", { raizLocal: tmp })).tipo).toBe("text");
+            expect((await leerArchivoCapaReal("tipos/doc.gdoc", { raizLocal: tmp })).tipo).toBe("gdoc");
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    });
+
     it("rechaza rutas con salto de directorio o absolutas", async () => {
         expect(esRutaSeguraCapa("../etc/passwd")).toBe(false);
         expect(esRutaSeguraCapa("/Users/alex/.starseed")).toBe(false);
