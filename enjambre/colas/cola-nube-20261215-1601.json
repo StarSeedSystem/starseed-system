@@ -1,0 +1,79 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "TRD1214B",
+   "ola": "BKL1214",
+   "titulo": "Traductor: subtítulos en vivo para llamadas (segmentación y cola ordenada)",
+   "archivos": [
+    "src/lib/traductor/subtitulos-vivos.ts",
+    "src/lib/traductor/__tests__/subtitulos-vivos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió traducción en vivo durante las llamadas, con subtítulos. El contrato traductor-universal.md marca los subtítulos en vivo como pendientes; hoy no existe código que convierta el flujo de reconocimiento de voz en subtítulos estables y ordenados.\n\nCrea src/lib/traductor/subtitulos-vivos.ts, módulo PURO con reloj y traducción inyectados:\n- `export interface FragmentoVoz { id: number; texto: string; final: boolean; t: number }` (parciales cambian hasta ser final).\n- `export interface Subtitulo { id: number; original: string; traducido: string | null; estado: \"parcial\" | \"traduciendo\" | \"listo\" | \"error\"; t: number }`.\n- `export class ColaSubtitulos`: `constructor(traducir: (texto: string) => Promise<string>, opciones?: { maxVisibles?: number; minCaracteresParcial?: number })` (defaults 3 y 12);\n  `alFragmento(f: FragmentoVoz): void` — parciales solo actualizan `original` (no se traducen hasta que `final` o hasta que superen minCaracteresParcial y pasen 700 ms sin cambiar; esto último lo evalúa `tick(ahora)`); los finales se traducen UNA vez;\n  `tick(ahora: number): void`; `visibles(): Subtitulo[]` (los últimos maxVisibles por id ascendente, nunca fuera de orden aunque las traducciones terminen en otro orden);\n  `alTerminar(): Promise<void>` espera las traducciones pendientes.\n  Un error de traducir deja estado \"error\" y traducido null SIN romper la cola; no hay más de 2 traducciones simultáneas (las demás esperan).\n- `export function partirSubtitulo(texto: string, max = 42): string[]` (parte por palabras en líneas ≤ max, máximo 2 líneas; si no cabe, recorta con «…»).\nCriterios: orden estable con finales que terminan al revés; un parcial repetido no dispara dos traducciones; un error no bloquea los siguientes; máximo 2 en vuelo (compruébalo con un contador en el traductor falso); partirSubtitulo respeta 42 y 2 líneas.\nPrueba: src/lib/traductor/__tests__/subtitulos-vivos.test.ts (vitest) con traductor falso que devuelve promesas controladas.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 62,
+   "capacidad": "media"
+  },
+  {
+   "id": "TRD1214C",
+   "ola": "BKL1214",
+   "titulo": "Traductor: verificación de paquetes de idioma prestados por la malla",
+   "archivos": [
+    "src/lib/traductor/prestamo-paquetes.ts",
+    "src/lib/traductor/__tests__/prestamo-paquetes.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió que los modelos de traducción se puedan prestar entre neuronas por la malla (sin descargar de internet) y que cada neurona decida si los instala. src/lib/traductor/indice-paquetes.ts define `EntradaPaquete { id, par, bytes, hash, version, instaladoEn }` y src/lib/traductor/modelos-locales.ts tiene 10 pares con `verificado: false`. Falta el protocolo de préstamo y, sobre todo, la verificación ANTES de aceptar bytes de otro aparato.\n\nCrea src/lib/traductor/prestamo-paquetes.ts, módulo PURO (el hash se inyecta: `hashear: (b: Uint8Array) => Promise<string>`):\n- `export interface OfertaPaquete { v: 1; k: \"paquete-traductor\"; id: string; par: string; bytes: number; hash: string; version: string }` con `leerOferta(x: unknown): OfertaPaquete | null` (valida formas; par tipo `es-en`; bytes entero 1..8 GiB; hash hex de 64).\n- `export function coincideConCatalogo(o: OfertaPaquete, catalogo: readonly { id: string; par: string; hash: string; bytes: number; version: string }[]): { ok: boolean; motivo?: string }`: solo se acepta si la oferta coincide EXACTO en id, par, hash y bytes con una entrada del catálogo firmado local; si no, motivo «No coincide con el catálogo verificado».\n- `export function necesitoPaquete(o: OfertaPaquete, instalados: readonly EntradaPaquete[]): boolean` (false si ya hay misma versión o más nueva con el mismo hash).\n- `export async function verificarRecibido(o: OfertaPaquete, bytes: Uint8Array, hashear): Promise<{ ok: boolean; motivo?: string }>`: longitud igual a o.bytes y hash igual.\n- `export function pedirConfirmacion(o: OfertaPaquete, deNombre: string): { titulo: string; texto: string }` (español; incluye tamaño legible en MB/GB; la instalación NUNCA es automática).\nCriterios: oferta con hash distinto al del catálogo rechazada; bytes truncados rechazados; ya instalado → necesito false; oferta con campos inválidos → null; texto de confirmación menciona el tamaño.\nPrueba: src/lib/traductor/__tests__/prestamo-paquetes.test.ts (vitest) con un hash falso determinista.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 62,
+   "capacidad": "media"
+  },
+  {
+   "id": "TXP1214C",
+   "ola": "BKL1214",
+   "titulo": "Transmisiones/Filee: programas sugeridos para formatos desconocidos",
+   "archivos": [
+    "src/lib/conversion/programa-para-formato.ts",
+    "src/lib/conversion/__tests__/programa-para-formato.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-12) pidió que, al recibir un archivo de formato extraño, el sistema ofrezca abrirlo con programas adecuados y los ofrezca instalar bajo confirmación. src/lib/conversion/formatos.ts (192 líneas) conoce los formatos que Filee convierte, pero no existe nada que, para una extensión desconocida, proponga programas.\n\nCrea src/lib/conversion/programa-para-formato.ts, módulo PURO con una tabla estática:\n- `export interface ProgramaSugerido { nombre: string; plataformas: (\"windows\"|\"macos\"|\"linux\"|\"android\"|\"ios\"|\"web\")[]; libre: boolean; nota?: string }` (sin enlaces ni instaladores: solo nombres).\n- `export const TABLA_FORMATOS: Record<string, { descripcion: string; programas: ProgramaSugerido[] }>` con al menos 25 extensiones (minúsculas, sin punto): blend, kra, psd, xcf, svg, ai, dwg, dxf, stl, 3mf, step, gltf, glb, obj, fbx, mkv, flac, opus, ogg, epub, mobi, odt, ods, odp, 7z, rar, iso, torrent, sqlite, parquet, ipynb, md.\n- `export function extensionDe(nombre: string): string` (último segmento tras '.', minúsculas; vacío si no hay; \".tar.gz\" → \"gz\").\n- `export function sugerirProgramas(nombre: string, plataforma: ProgramaSugerido[\"plataformas\"][number]): { extension: string; conocido: boolean; descripcion: string; programas: ProgramaSugerido[]; puedeConvertirseEnFilee: boolean }`: filtra por plataforma, libres primero; para extensión desconocida devuelve conocido false, programas [] y descripcion «Formato sin programa conocido; puedes guardarlo tal cual.»; `puedeConvertirseEnFilee` se calcula importando la función/constante de formatos.ts que lista los formatos soportados (léela; si no hay una función exportada adecuada, exporta una mínima `esFormatoConvertible(ext)` en ESTE archivo con una lista literal de las extensiones que formatos.ts declara).\n- NUNCA instala ni ejecuta nada: el texto de la sugerencia debe decir «Quieres que te ayude a instalarlo?» solo como cadena; la instalación real exige confirmación y vive en otro módulo.\nCriterios: \"foto.PSD\" → extensión \"psd\" con al menos 2 programas; \".tar.gz\" → \"gz\"; plataforma ios filtra los de escritorio; extensión inexistente → conocido false.\nPrueba: src/lib/conversion/__tests__/programa-para-formato.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "SES1214C",
+   "ola": "BKL1214",
+   "titulo": "Sesiones en vivo: ramificar o duplicar una sesión",
+   "archivos": [
+    "src/lib/vivo/rama-sesion.ts",
+    "src/lib/vivo/__tests__/rama-sesion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-20) pidió que una sesión compartida se pueda continuar por separado sin perder el original («ramificar/duplicar»). El contrato §10 de architecture/sesiones-en-vivo-entidades-y-transmisiones.md lo lista y no hay código: src/lib/salas/sala.ts y plantillas-sala.ts modelan salas, y src/lib/vivo-entidad/estacion-de-sesion.ts la estación de sesión, pero nada crea una rama.\n\nCrea src/lib/vivo/rama-sesion.ts, módulo PURO:\n- `export interface SesionBase { id: string; nombre: string; anfitrion: string; miembros: string[]; contenido: unknown; version: number; ramaDe?: { sesionId: string; versionOrigen: number } }`.\n- `export function ramificar(s: SesionBase, nuevoId: string, quien: string, modo: \"solo-yo\" | \"mismos-miembros\"): SesionBase`: copia profunda del contenido (structuredClone; si contenido no es clonable, devuelve la misma referencia NO: lanza Error «Contenido no copiable»), nombre `${nombre} (copia)`, anfitrion = quien, miembros = [quien] o la lista original sin duplicados con quien primero, version 1, ramaDe = { sesionId: s.id, versionOrigen: s.version }. El original no cambia (no mutes).\n- `export function esRamaDe(r: SesionBase, original: SesionBase): boolean`.\n- `export function puedeRamificar(s: SesionBase, quien: string, permisos: { lectura: boolean; copiar: boolean }): { ok: boolean; motivo?: string }`: requiere miembro o permisos.copiar; sin lectura → «No tienes acceso a esta sesión.».\n- `export function nombreDeCopia(nombre: string, existentes: readonly string[]): string` («X (copia)», «X (copia 2)», …).\nCriterios: modificar el contenido de la rama no afecta al original; `modo: \"solo-yo\"` deja un miembro; ramaDe correcto; nombreDeCopia incrementa; sin permiso → ok false con motivo.\nPrueba: src/lib/vivo/__tests__/rama-sesion.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "SES1214E",
+   "ola": "BKL1214",
+   "titulo": "Sesiones en vivo: modo «hablan 4, miran el resto» con tope de vídeo",
+   "archivos": [
+    "src/lib/vivo/escala-sala.ts",
+    "src/lib/vivo/__tests__/escala-sala.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-20) pidió reuniones y eventos con muchos participantes: pocos hablan y el resto mira. architecture/sesiones-en-vivo-entidades-y-transmisiones.md §10 fija «hablan 4, miran el resto» y un tope de 8 con vídeo. No existe código; src/lib/salas/sala.ts solo guarda la lista de participantes.\n\nCrea src/lib/vivo/escala-sala.ts, módulo PURO:\n- `export const MAX_HABLANTES = 4`, `MAX_CON_VIDEO = 8`.\n- `export type Rol = \"habla\" | \"mira\"`; `export interface Participante { id: string; rol: Rol; conVideo: boolean; levantoMano?: number }`.\n- `export function modoDeSala(n: number): \"reunion\" | \"evento\"`: ≤ 8 reunion (todos pueden hablar), > 8 evento.\n- `export function asignarRoles(ps: readonly Participante[], anfitrion: string): Participante[]`: en modo evento el anfitrión y quien ya habla se conservan; los hablantes no pasan de 4 (los sobrantes pasan a \"mira\" por orden de llegada inverso); `conVideo` solo para quienes hablan y nunca más de MAX_CON_VIDEO.\n- `export function darLaPalabra(ps, id, anfitrionId: string): { ps: Participante[]; cedeA?: string }`: si ya hay 4 hablantes, el hablante más antiguo (menor posición en la lista; nunca el anfitrión) pasa a \"mira\" y su id va en `cedeA`; el nuevo habla.\n- `export function levantarMano(ps, id, ahora)` y `export function manosLevantadas(ps): string[]` (orden de llegada).\n- `export function textoModo(n: number): string` («Reunión de 6.» / «Evento: hablan 4, el resto mira.»).\nCriterios: 5.º hablante desplaza al más antiguo sin tocar al anfitrión; evento con 20 personas → 4 hablan y ≤ 8 con vídeo; en reunión ≤ 8 nadie es forzado a \"mira\"; funciones puras (no mutan la entrada).\nPrueba: src/lib/vivo/__tests__/escala-sala.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-121702.json": [
+   "SES1214E",
+   "TXP1214C",
+   "TRD1214B",
+   "TRD1214C",
+   "SES1214C"
+  ]
+ }
+}
