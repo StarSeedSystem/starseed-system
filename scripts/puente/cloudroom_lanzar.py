@@ -491,11 +491,14 @@ def reusar_modelo(run, cli, hilo, info, intentos, rechazados, errores, tid, maxi
 def titulos_reutilizables(env=None):
     """PURA (CLR1214A): fragmentos de título (en minúsculas) de hilos de la nube que NO abrió este lanzador pero que
     la persona dejó en desuso y se pueden reutilizar: el «Security sweep» de un bucle antiguo, los «pi» pendientes
-    desde el 05-12. `STARSEED_CLOUDROOM_REUSO_TITULOS` (separados por «|») sustituye la lista; vacío la apaga."""
+    desde el 05-12. `STARSEED_CLOUDROOM_REUSO_TITULOS` (separados por «|») sustituye la lista; vacío la apaga.
+    (DIR1214 noche) Por defecto NINGUNO: medido el 14-12, los «Security sweep» NO son de la nube sino hilos de la Mac
+    (entorno git-worktree en ~/.gui-cloudroom de la Mac) que nunca arrancaron por la carpeta 777; adoptarlos pone opencode
+    a trabajar en la Mac. Teleportarlos a la nube cuenta como hilo nuevo (tope de 10 al mes, HTTP 409/429)."""
     env = os.environ if env is None else env
     crudo = env.get("STARSEED_CLOUDROOM_REUSO_TITULOS")
     if crudo is None:
-        return ("security sweep",)
+        return ()
     return tuple(x.strip().lower() for x in str(crudo).split("|") if x.strip())
 
 

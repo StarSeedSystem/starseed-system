@@ -80,7 +80,9 @@ class Base(unittest.TestCase):
                    mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
                    mock.patch.object(MCR, "ESTADO_USO", os.path.join(self.dir, "uso.json")),
                    mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj",
-                                                "STARSEED_CLOUDROOM_CREDITOS_DIA": ""}),
+                                                "STARSEED_CLOUDROOM_CREDITOS_DIA": "",
+                                                # la adopción por título se prueba explícita (por defecto está apagada)
+                                                "STARSEED_CLOUDROOM_REUSO_TITULOS": "security sweep"}),
                    mock.patch.object(C.traer_nube, "_colas_por_id", lambda: dict(self.colas))]
         for p in parches:
             p.start()
@@ -544,6 +546,11 @@ class TopePorMaquinaYProveedor(Base):
         r = self.lanzar_suenos(self.cli([]))
         self.assertEqual([self.campo(o, "--machine") for o in self.spawns()], ["starseed-a1"])
         self.assertEqual(len(r["lanzadas"]), 1)
+
+    def test_por_defecto_no_se_adopta_ningun_hilo_ajeno(self):
+        # (DIR1214 noche) los «Security sweep» son hilos de la Mac, no de la nube: adoptarlos pondría opencode en la Mac
+        self.assertEqual(C.titulos_reutilizables({}), ())
+        self.assertEqual(C.titulos_reutilizables({"STARSEED_CLOUDROOM_REUSO_TITULOS": "a | B"}), ("a", "b"))
 
     def test_catalogo_por_proveedor(self):
         intentos = [("pi", "nvidia/mistral", "x")]
