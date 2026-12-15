@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "ENJ1214D",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: ajustes guardados (carga/guardado de starseed.enjambre.v1)",
+   "archivos": [
+    "src/lib/enjambre/ajustes-guardados.ts",
+    "src/lib/enjambre/__tests__/ajustes-guardados.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió control sobre cuánto aporta cada neurona al enjambre (subida, solo Wi‑Fi, solo cargando…). src/lib/enjambre/politica.ts ya define `AJUSTES_ENJAMBRE_POR_DEFECTO`, `interpretarAjustesEnjambre(x)` y `CLAVE_AJUSTES_ENJAMBRE = \"starseed.enjambre.v1\"`, pero NADIE los lee ni los guarda: falta la capa de persistencia (fase E3 de enjambre-datos.md §15).\n\nCrea src/lib/enjambre/ajustes-guardados.ts, siguiendo el patrón de almacén inyectable de src/lib/nfc/preferencias.ts:\n- `export interface AlmacenTexto { leer(k: string): string | null; escribir(k: string, v: string): void }`.\n- `export function cargarAjustes(a: AlmacenTexto): AjustesEnjambre` (JSON inválido, almacén que lanza o ausencia → defaults; pasa siempre por interpretarAjustesEnjambre).\n- `export function guardarAjustes(a: AlmacenTexto, ajustes: unknown): AjustesEnjambre` (interpreta, guarda JSON y devuelve lo guardado; try/catch silencioso en escribir).\n- `export function cambiarAjuste<K extends keyof AjustesEnjambre>(a, clave: K, valor: AjustesEnjambre[K]): AjustesEnjambre` (lee, cambia, guarda).\n- `export function restablecerAjustes(a): AjustesEnjambre`.\n- `export function resumenAjustes(aj: AjustesEnjambre): string[]` (frases en español legibles, p. ej. «Solo con Wi‑Fi», «Solo cargando», «Subida máxima 2 MB/s»; adapta a los campos reales de AjustesEnjambre: léelos en politica.ts).\nImporta los tipos/funciones de \"./politica\". No uses localStorage directamente.\nCriterios: ida y vuelta; valores fuera de rango se corrigen como lo hace interpretarAjustesEnjambre; almacén roto → defaults sin lanzar; restablecer vuelve a defaults; resumenAjustes no devuelve cadenas vacías.\nPrueba: src/lib/enjambre/__tests__/ajustes-guardados.test.ts (vitest) con almacén en memoria y otro que lanza excepciones.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "baja"
+  },
+  {
+   "id": "CRI1214A",
+   "ola": "BKL1214",
+   "titulo": "Reticulum: tramado HDLC/KISS para enlaces serie y Bluetooth",
+   "archivos": [
+    "src/lib/malla/conectores/reticulum-trama.ts",
+    "src/lib/malla/conectores/__tests__/reticulum-trama.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Alex decidió (2026-11-08) construir un «conector Reticulum propio sobre el protocolo público» en la malla cristalina. Hoy Reticulum es solo una etiqueta/detección en src/ai/astraura/mesh/transporte-bwp.ts; en src/lib/malla/conectores/ (registro, fichas, planificador-vias, protocolos-universales) no hay nada del formato de trama. Reticulum, sobre serie/RNode/Bluetooth, usa HDLC simplificado: FLAG 0x7E, ESC 0x7D, y el byte escapado se XOR con 0x20.\n\nCrea src/lib/malla/conectores/reticulum-trama.ts, módulo PURO:\n- `export const FLAG = 0x7e`, `ESC = 0x7d`, `XOR_ESC = 0x20`, `MTU_RETICULUM = 500`.\n- `export function tramar(carga: Uint8Array): Uint8Array`: FLAG + carga con los bytes 0x7E y 0x7D escapados (ESC, byte ^ 0x20) + FLAG. Lanza RangeError si carga.length > MTU_RETICULUM.\n- `export class DestramadorHdlc`: `constructor(maxTrama = 1024)`, método `alimentar(bytes: Uint8Array): Uint8Array[]` que acepta fragmentos arbitrarios (un byte a la vez incluido), devuelve las tramas completas encontradas, ignora tramas vacías (FLAG FLAG), descarta y reinicia si supera maxTrama o si ESC va seguido de un byte inválido (distinto de 0x5E y 0x5D), y conserva el estado parcial entre llamadas. Método `reiniciar()`.\n- `export function kissEnvolver(carga: Uint8Array, orden = 0x00, puerto = 0): Uint8Array`: formato KISS: FEND 0xC0, byte de orden ((puerto<<4) | (orden & 0x0F)), carga con FEND→0xDB 0xDC y FESC 0xDB→0xDB 0xDD, FEND final. Y `export function kissDesenvolver(bytes: Uint8Array): { orden: number; puerto: number; carga: Uint8Array }[]` con parser tolerante a fragmentos NO necesario (recibe un buffer completo).\nCriterios: tramar([0x7E,0x01,0x7D]) = [7E,7D,5E,01,7D,5D,7E]; ida y vuelta con 200 cargas aleatorias deterministas (generador propio con semilla); destramar byte a byte da lo mismo que en bloque; FLAG repetido no genera trama vacía; trama gigante se descarta y el siguiente paquete bueno se recupera; KISS ida y vuelta con bytes 0xC0 y 0xDB en la carga.\nPrueba: src/lib/malla/conectores/__tests__/reticulum-trama.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media"
+  },
+  {
+   "id": "HIS1214A",
+   "ola": "BKL1214",
+   "titulo": "Historial de eventos: resumen visible en Génesis (módulo puro)",
+   "archivos": [
+    "src/lib/mando/historial-eventos.ts",
+    "src/lib/mando/__tests__/historial-eventos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (historial de eventos de MetaGenesis): que todo lo que pasa quede registrado, condensado y consultable. `scripts/puente/historial_eventos.py` ya lo hace (condensar, guardar_parte, subir, pasada, lecciones, buscar) y deja un `indice.json`, pero nada en `src/` lo muestra en Génesis.\n\nHaz el módulo puro `src/lib/mando/historial-eventos.ts`:\n- Tipo `IndiceHistorial` con los campos reales del índice: LEE `scripts/puente/historial_eventos.py` (busca dónde se construye el índice: claves de cada parte como fecha/desde/hasta, bytes, eventos, ruta) y modela solo lo que de verdad escribe.\n- `resumirHistorial(indice: unknown, ahora: number): { partes: number; eventos: number; bytes: number; desde: string | null; hasta: string | null; ultimaPasada: string | null; texto: string; avisos: string[] }`: tolerante a entrada nula o corrupta (todo en 0 y texto «Aún no hay historial guardado.»); `bytes` formateados en el texto («2,4 MB»); `avisos` en español si hay más de 400 partes («Hay muchas partes; conviene podar las antiguas, con tu permiso.») o si la última pasada tiene más de 48 h («La última pasada del historial fue hace más de 2 días.»).\nCriterios: índice con 3 partes suma bien; sin índice texto amable; avisos solo cuando corresponden; nunca lanza ante `undefined`, números como texto, partes sin bytes.\nPrueba (vitest) en `src/lib/mando/__tests__/historial-eventos.test.ts` con un índice de ejemplo escrito a mano con las claves reales.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "baja"
+  },
+  {
+   "id": "GCA1214A",
+   "ola": "BKL1214",
+   "titulo": "Conectores abiertos: marcar qué fichas del catálogo hay que revisar (sin inventar datos)",
+   "archivos": [
+    "src/lib/genesis/conectores/revision-catalogo.ts",
+    "src/lib/genesis/conectores/__tests__/revision-catalogo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (conectores abiertos de Génesis): que cada conector del catálogo diga con honestidad de dónde viene, su licencia y cuándo se comprobó por última vez. Hoy `src/lib/genesis/conectores/catalogo-opciones.ts` rellena `licencia: null` y `verificado: null` en todas las opciones (tipo `OpcionCatalogo`, con `verificado: string | null`), así que la interfaz no puede decir cuáles están al día.\n\nHaz el módulo puro `src/lib/genesis/conectores/revision-catalogo.ts` (importa solo el tipo `OpcionCatalogo`):\n`marcarRevision(opciones: OpcionCatalogo[], fechas: Record<string, string>, hoy: string, maxDias = 90): { id: string; verificado: string | null; estado: \"al-dia\" | \"a-revisar\" | \"sin-verificar\"; diasDesde: number | null; texto: string }[]`.\n- `fechas`: id → fecha AAAA-MM-DD de la última comprobación REAL (la aportan archivos o personas; este módulo no las inventa).\n- Sin fecha o fecha mal formada → `sin-verificar`, `verificado: null`, texto «Sin verificar todavía.»; con fecha ≤ `maxDias` → `al-dia` («Verificado hace N días.»); más vieja → `a-revisar` («Hace N días de la última comprobación; conviene revisarla.»); fecha futura respecto a `hoy` → `sin-verificar` («Fecha no válida.»).\n- Cálculo de días con `Date.UTC` sobre AAAA-MM-DD (sin zona horaria local). Resultado en el mismo orden que `opciones`.\n- `contarEstados(filas)` → `{alDia, aRevisar, sinVerificar}`.\nCriterios: las tres rutas más fecha futura y mal formada; el módulo no modifica `opciones`; singular/plural en «1 día».\nPrueba (vitest) en `src/lib/genesis/conectores/__tests__/revision-catalogo.test.ts` con opciones mínimas construidas a mano (castea el tipo si hace falta).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "baja"
+  },
+  {
+   "id": "AV1214C",
+   "ola": "BKL1214",
+   "titulo": "UniMate: estado honesto «código publicado, sin adaptador»",
+   "archivos": [
+    "src/lib/avatares/adn/motores.ts",
+    "src/lib/avatares/adn/__tests__/canalizacion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11) Registrar los motores de animación de avatares con su estado real, sin prometer lo que aún no funciona.\n\nYA EXISTE: src/lib/avatares/adn/motores.ts (≈ líneas 138-140) marca UniMate como 'pesos-sin-codigo', pero su código de inferencia está publicado desde 2026-09-06; falta solo el adaptador propio. src/lib/avatares/adn/__tests__/canalizacion.test.ts (≈ líneas 18-20 y 36-39) fija el estado antiguo («código de inferencia aún no está publicado»). Los pesos son CC BY-NC.\n\nQUÉ HACER: Añade al tipo EstadoMotor el valor 'codigo-publicado-sin-adaptador', asígnalo a UniMate con la nota «Código publicado; falta el adaptador de StarSeed» y actualiza el texto de estado visible. UniMate NO debe elegirse por defecto ni por la canalización automática (sigue fuera de la lista de motores utilizables porque los pesos son no comerciales). Actualiza canalizacion.test.ts para reflejar el estado nuevo y añade la comprobación de que no se elige por defecto.\n\nCRITERIOS DE ACEPTACIÓN: motores.ts exporta el estado nuevo; UniMate lo usa; la selección por defecto sigue sin devolver UniMate; ningún texto afirma que el código no está publicado.\n\nPRUEBA QUE DEBES AÑADIR: Actualiza src/lib/avatares/adn/__tests__/canalizacion.test.ts con esos casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 64,
+   "capacidad": "baja"
+  },
+  {
+   "id": "AUD1214B",
+   "ola": "BKL1214",
+   "titulo": "Hoja de sonidos de la intro por tipo de animación",
+   "archivos": [
+    "scripts/puente/hoja_sonidos_intro.py",
+    "scripts/puente/test_hoja_sonidos_intro.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-19..28) La intro de canal debe llevar sonido pensado para cada animación (fluido, fusión, transformación, símbolo) y el sonido aprobado para el símbolo es «06 Semilla estelar».\n\nYA EXISTE: scripts/puente/director_audiovisual.py y arsenal_audiovisual.py manejan encargos audiovisuales y el starseed-estudio de skills; no hay una hoja de sonidos que ponga cada animación de la intro con su señal sonora y su momento.\n\nQUÉ HACER: Crea `hoja_de_sonidos(animaciones: list[dict]) -> list[dict]` PURA. Entrada: `[{tipo, inicio_s, duracion_s}]` con tipo en {fluido, fusion, transformacion, simbolo, entrada, salida}. Salida: `[{inicio_s, duracion_s, señal, descripcion, volumen_db}]` según la tabla: fluido → «agua cristalina continua» -18 dB; fusion → «barrido ascendente» -14 dB; transformacion → «pulso con cola» -12 dB; simbolo → «06 Semilla estelar» -10 dB; entrada → «aparición suave» -20 dB; salida → «caída lenta» -20 dB. Un tipo desconocido se omite y se anota en una lista de `avisos` devuelta por `con_avisos()`. Ordena por inicio_s y evita solapar dos señales de volumen alto (>-14 dB) a menos de 0.5 s: la segunda baja 3 dB. `a_csv(filas)` devuelve CSV con cabecera.\n\nCRITERIOS DE ACEPTACIÓN: el símbolo siempre usa «06 Semilla estelar»; el orden es por inicio; un tipo desconocido genera aviso y no aparece en la hoja; dos señales fuertes a 0.3 s: la segunda baja 3 dB; el CSV tiene cabecera y una fila por señal.\n\nPRUEBA QUE DEBES AÑADIR: scripts/puente/test_hoja_sonidos_intro.py (pytest).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 64,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "CRI1214A",
+   "ENJ1214D",
+   "GCA1214A",
+   "HIS1214A",
+   "AV1214C",
+   "AUD1214B"
+  ]
+ }
+}
