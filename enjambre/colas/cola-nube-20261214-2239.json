@@ -1,0 +1,94 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "XR1214B",
+   "ola": "BKL1214",
+   "titulo": "Marco VR del navegador usa el sondeo común de XR",
+   "archivos": [
+    "src/components/browser/vr-frame.tsx",
+    "src/components/browser/__tests__/vr-frame-sondeo.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-10, 2026-11-07) Un único sondeo de capacidades de navegador para toda la experiencia XR (VR/AR, inmersivo), sin que cada pantalla repita su propia detección.\n\nYA EXISTE: src/components/xr/shell/sondeo-navegador.ts exporta `sondearNavegador()` → DatosNavegador {ua, seguro, tieneXR, vr, ar, ofreceSesion, tactil, webgl2, ...} (con caché y tolerancia a navegadores sin WebXR). src/components/browser/vr-frame.tsx todavía llama a `navigator.xr.isSessionSupported` por su cuenta: ≈ líneas 46-55 comprueban immersive-vr con isSessionSupported dentro de un efecto.\n\nQUÉ HACER: Sustituye esa detección propia por `sondearNavegador()`: el efecto llama a sondearNavegador() y usa `vr` para decidir si ofrece entrar; limpia con una bandera `cancelado` para no actualizar estado tras desmontar. Conserva el mismo tipo de retorno y el mismo comportamiento visible cuando no hay WebXR (sin lanzar, mostrando el respaldo de siempre). No cambies nada más del archivo.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa sondearNavegador y ya no contiene `isSessionSupported`; con un sondeo simulado {tieneXR:true, vr:true, ar:false} el resultado refleja VR sí / AR no; con {tieneXR:false} el resultado es el de «sin soporte»; un sondeo que rechaza no hace lanzar al componente.\n\nPRUEBA QUE DEBES AÑADIR: src/components/browser/__tests__/vr-frame-sondeo.test.tsx con vi.mock('@/components/xr/shell/sondeo-navegador') devolviendo los tres casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "media"
+  },
+  {
+   "id": "RIA1214A",
+   "ola": "BKL1214",
+   "titulo": "Registrar el servidor de IA propio como origen de modelos de Astraura",
+   "archivos": [
+    "src/lib/astraura/modelos/servidor-propio.ts",
+    "src/lib/astraura/modelos/__tests__/servidor-propio.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-23) El servidor de IA propio (puerto 4480, ruta /v1) debe poder usarse como modelo dentro de Astraura, no solo existir en la pantalla de Recursos.\n\nYA EXISTE: src/lib/recursos-ia/enrutado.ts exporta `destinoDeIA(plan, asignaciones, inventario, capacidad)` → DestinoIA {via, neuronaId, baseUrl, motivo} con via ∈ 'local'|'malla-local'|'red-starseed'|'antena'|'internet'. Hoy solo lo usan pantallas y pruebas: ningún módulo de src/lib/astraura/modelos lo convierte en modelos elegibles (RIA1023D pendiente). El servidor vive en servicios/servidor-ia.\n\nQUÉ HACER: Crea `modelosDeServidorPropio(destino: DestinoIA, ids: readonly string[])` PURA: si `destino.baseUrl` es null/vacío o no es http(s) devuelve []; si no, un descriptor por id `{id: 'servidor-propio/<id>', nombre: id, baseUrl, neuronaId, via, motivo, local: via === 'local' || via === 'malla-local'}`; ids vacíos, repetidos o de más de 120 caracteres se descartan; máximo 50. `elegirModeloPropio(modelos, preferido?)` devuelve el preferido si existe, si no el primero, o null. No hagas ninguna petición de red: la lista de ids la recibe quien llama.\n\nCRITERIOS DE ACEPTACIÓN: con baseUrl null devuelve []; con destino local devuelve descriptores con local=true y prefijo servidor-propio/; ids repetidos aparecen una vez; más de 50 se recortan; elegirModeloPropio respeta el preferido y devuelve null si no hay modelos; una baseUrl con esquema ftp: devuelve [].\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura/modelos/__tests__/servidor-propio.test.ts.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "media"
+  },
+  {
+   "id": "MGB1214A",
+   "ola": "BKL1214",
+   "titulo": "Almacenamiento: explicar en qué se usan los 2 TB de Drive (módulo puro)",
+   "archivos": [
+    "src/lib/mando/drive-uso.ts",
+    "src/lib/mando/__tests__/drive-uso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (almacenamiento Maggabit, 25-11-2026): que se vea que el Drive de 2 TB «ya se usa pero no se explica en qué ni cómo». Hoy `src/lib/mando/almacenamiento.ts` define `CuotaDrive` (nula en macOS, con `MOTIVO_CUOTA_DRIVE_LOCAL`) pero ninguna parte de la interfaz detalla qué ocupa el espacio.\n\nHaz el módulo puro `src/lib/mando/drive-uso.ts`:\n`explicarUsoDrive(entrada: { cuota?: { usado: number; total: number } | null; carpetas?: { nombre: string; bytes: number }[] }): { resumen: string; filas: { nombre: string; bytes: number; porcentaje: number; para: string }[]; sinMedir: number; avisos: string[] }`.\nReglas:\n- `PARA_CARPETA`: diccionario exportado con la finalidad en español de las carpetas conocidas (busca en el repo, con grep sobre «Maggabit», «maggabox» y las carpetas que usan `scripts/puente/respaldo_maggabit*.py`, los nombres reales de carpetas de copias, cerebros y medios; incluye solo las que verifiques) y para las demás «Sin descripción todavía».\n- Porcentaje sobre el total medido (suma de carpetas); sin cuota o con total 0 → `resumen` «No se pudo medir la cuota del Drive; se muestra solo lo que ocupan las carpetas conocidas.»; con cuota → «Usas 0,8 TB de 2 TB (40 %).» (formatea con coma decimal, 1 decimal, unidades GB/TB).\n- Bytes negativos o no numéricos → se descartan y suman a `sinMedir`; filas ordenadas por bytes descendente; máximo 12 filas más una «Otras» agregada si hay más.\n- `avisos`: si `usado/total >= 0.9` «El Drive está casi lleno.»; si la suma de carpetas supera lo usado de la cuota «Las carpetas suman más de lo que dice la cuota; revisa la medición.».\nCriterios: formato de unidades, orden, fila «Otras», avisos, entradas rotas sin lanzar.\nPrueba (vitest) en `src/lib/mando/__tests__/drive-uso.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "baja"
+  },
+  {
+   "id": "VAR1214D",
+   "ola": "BKL1214",
+   "titulo": "Claves de variación en ajustes: fondo y widgets",
+   "archivos": [
+    "src/components/settings/appearance/background-settings.tsx",
+    "src/components/settings/appearance/widgets-design-settings.tsx",
+    "src/components/variaciones/__tests__/claves-en-ajustes-d.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-19) Cualquier elemento de StarSeed OS debe poder variarse con clic derecho: botones, ajustes, widgets, iconos del escritorio y del dock, con variaciones públicas que cualquiera pueda usar.\n\nYA EXISTE: `ConClave` (src/components/variaciones/con-clave.tsx) envuelve un bloque y le pone `data-ss-elemento=<clave>`; `claveDeAjuste(id)` está en src/lib/variaciones/claves-ajustes.ts; hoy solo se usa en src/app/(app)/cuenta/page.tsx (2 sitios). Los ids de ajuste existen en SETTINGS_SEARCH_INDEX (src/components/settings/settings-search.tsx). Estos paneles aún NO llevan clave, así que el clic derecho no ofrece variaciones: appearance/background-settings.tsx; appearance/widgets-design-settings.tsx.\n\nQUÉ HACER: Envuelve el contenido raíz de cada panel con `<ConClave clave={claveDeAjuste(\"<id>\")}>…</ConClave>` sin cambiar su aspecto ni su estructura interna: appearance/background-settings.tsx con claveDeAjuste(\"fondo\"); appearance/widgets-design-settings.tsx con claveDeAjuste(\"interfaz-widgets\"). Importa ConClave y claveDeAjuste, nada más.\n\nCRITERIOS DE ACEPTACIÓN: cada panel contiene `ConClave` y `claveDeAjuste(\"<id>\")` con el id indicado; el diseño no cambia (el envoltorio no añade márgenes ni contenedores con estilo propio, usa display: contents si necesita contenedor); tsc sin errores nuevos.\n\nPRUEBA QUE DEBES AÑADIR: src/components/variaciones/__tests__/claves-en-ajustes-d.test.tsx: prueba ESTÁTICA que lee cada archivo con fs.readFileSync y verifica por texto las dos importaciones y el id esperado; no hace falta renderizar.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "baja"
+  },
+  {
+   "id": "PRO1214B",
+   "ola": "BKL1214",
+   "titulo": "Adaptador WebHID para la Protomolécula (puerto inyectado)",
+   "archivos": [
+    "src/lib/protomolecula/adaptador-hid.ts",
+    "src/lib/protomolecula/__tests__/adaptador-hid.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-10..28) Controladores físicos para manejar la Protomolécula, entre ellos dispositivos HID (superficies de control, pedales).\n\nYA EXISTE: src/lib/protomolecula/adaptador-gamepad.ts: recibe un puerto inyectado, emite solo cambios y devuelve la función de desconexión. FuenteControl (tipos.ts) ya admite tipo 'hid' pero nada lo produce. NO uses navigator.hid directamente: el puerto lo inyecta quien llama.\n\nQUÉ HACER: Crea `conectarHid(puerto: {alRecibirInforme(cb:(informe:{idDispositivo:string; idInforme:number; datos:Uint8Array})=>void): ()=>void}, alCambiar:(fuente:FuenteControl, valor:number)=>void, mapa?: MapaHid)` donde `MapaHid = Record<string, {byte:number; invertir?:boolean; min?:number; max?:number}[]>` por idDispositivo. Cada informe se lee con el mapa de su dispositivo: valor = (datos[byte]-min)/(max-min) recortado a 0..1 (min 0 y max 255 por omisión; invertir → 1-valor); emite `{tipo:'hid', dispositivo: idDispositivo, byte}` solo si el valor cambia más de 0.01. Dispositivos sin mapa se ignoran; byte fuera de rango se ignora. Exporta también `mapaHidPorDefecto` vacío y la función pura `valorDeByte(b, cfg)`.\n\nCRITERIOS DE ACEPTACIÓN: byte 255 → 1, 0 → 0, 128 → ≈0.5; invertir funciona; un cambio menor a 0.01 no emite; dispositivo desconocido o byte fuera de datos no emite ni lanza; desconectar llama a la baja del puerto; dos dispositivos distintos no se mezclan.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/protomolecula/__tests__/adaptador-hid.test.ts con un puerto simulado.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  },
+  {
+   "id": "IMG1214B",
+   "ola": "BKL1214",
+   "titulo": "Explorador de modelos: detectar variantes nuevas por familia y recientes",
+   "archivos": [
+    "scripts/imagenes/explorador_modelos.py",
+    "scripts/imagenes/test_explorador_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-16) Que los generadores de imágenes estén al día: cuando salga una variante nueva (por ejemplo Qwen-Image-2.1-Turbo) debe detectarse y proponerse.\n\nYA EXISTE: scripts/imagenes/explorador_modelos.py consulta Hugging Face con `sort=likes` (≈ línea 215, obtener_modelos_tendencia) y decide con merece_entrar_al_catalogo; no distingue variantes nuevas dentro de una familia ya conocida ni ordena por fecha. Usa una función de red `_json(url)` que debe seguir siendo inyectable en las pruebas.\n\nQUÉ HACER: Añade (1) `obtener_modelos_recientes(limite=30, _json=_json)`: igual que obtener_modelos_tendencia pero con sort=lastModified&direction=-1 y filtro de imágenes; (2) `buscar_familia(familia, limite=20, _json=_json)` con el parámetro `search=`; (3) `variantes_nuevas(familia, resultados, conocidos)` PURA: de los resultados devuelve los modelos cuyo id contiene la familia (sin distinguir mayúsculas) y NO están en `conocidos`, con campo `sufijo` (lo que sigue a la familia, ej. '2.1-Turbo') y ordenados por lastModified descendente; (4) `informe_variantes(familias, conocidos, _json=_json)` que junta todo en un dict {familia: [variantes]}. Nada de red en las pruebas: las funciones reciben `_json` falso. No cambies el comportamiento existente ni el CLI.\n\nCRITERIOS DE ACEPTACIÓN: variantes_nuevas('Qwen-Image', [...]) devuelve solo ids de la familia no conocidos, con sufijo correcto y orden por fecha; una familia sin resultados devuelve []; obtener_modelos_recientes arma la URL con lastModified (se comprueba con el _json falso); informe_variantes agrupa por familia; las pruebas existentes siguen pasando.\n\nPRUEBA QUE DEBES AÑADIR: scripts/imagenes/test_explorador_modelos.py (pytest) con respuestas JSON de ejemplo.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "IMG1214B",
+   "RIA1214A",
+   "XR1214B",
+   "MGB1214A",
+   "VAR1214D",
+   "PRO1214B"
+  ]
+ }
+}
