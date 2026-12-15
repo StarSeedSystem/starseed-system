@@ -22,7 +22,7 @@ import urllib.request
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 # Importar el director_chat para enviar mensajes al Chat Director
 sys.path.append(str(Path(__file__).resolve().parents[2] / "scripts" / "puente"))
@@ -223,6 +223,93 @@ def obtener_modelos_tendencia(limite: int = 10) -> List[Dict]:
         print(f"Advertencia: no se pudo obtener modelos en tendencia de HF (status={status})", file=sys.stderr)
         return []
     return datos
+
+
+def obtener_modelos_recientes(limite: int = 30, _json: Callable = _json) -> List[Dict]:
+    """
+    Obtiene los modelos text-to-image más recientes de Hugging Face.
+    Usa la endpoint: /api/models?pipeline_tag=text-to-image&sort=lastModified&direction=-1&limit={limite}
+    El parámetro _json es inyectable para pruebas.
+    """
+    url = f"{HF_API}/models?pipeline_tag=text-to-image&sort=lastModified&direction=-1&limit={limite}"
+    status, _, datos = _json(url)
+    if status != 200 or not isinstance(datos, list):
+        print(f"Advertencia: no se pudo obtener modelos recientes de HF (status={status})", file=sys.stderr)
+        return []
+    return datos
+
+
+def buscar_familia(familia: str, limite: int = 20, _json: Callable = _json) -> List[Dict]:
+    """
+    Busca modelos de una familia específica en Hugging Face.
+    Usa el parámetro search= de la API.
+    El parámetro _json es inyectable para pruebas.
+    """
+    query = urllib.parse.quote(familia)
+    url = f"{HF_API}/models?pipeline_tag=text-to-image&search={query}&limit={limite}"
+    status, _, datos = _json(url)
+    if status != 200 or not isinstance(datos, list):
+        print(f"Advertencia: no se pudo buscar familia '{familia}' en HF (status={status})", file=sys.stderr)
+        return []
+    return datos
+
+
+def variantes_nuevas(familia: str, resultados: List[Dict], conocidos: set) -> List[Dict]:
+    """
+    FUNCIÓN PURA: De los resultados devuelve los modelos cuyo id contiene la familia
+    (sin distinguir mayúsculas) y NO están en `conocidos`, con campo `sufijo`
+    (lo que sigue a la familia, ej. '2.1-Turbo') y ordenados por lastModified descendente.
+    """
+    familia_lower = familia.lower()
+    variantes = []
+
+    for modelo in resultados:
+        model_id = modelo.get("modelId", "")
+        if not model_id:
+            continue
+
+        # Verificar si el modelId contiene la familia (case-insensitive)
+        if familia_lower not in model_id.lower():
+            continue
+
+        # Verificar si ya es conocido
+        if model_id in conocidos:
+            continue
+
+        # Extraer sufijo: lo que sigue a la familia en el modelId
+        # Buscar la posición de la familia en el modelId (case-insensitive)
+        idx = model_id.lower().find(familia_lower)
+        if idx == -1:
+            continue
+
+        # El sufijo empieza después de la familia
+        sufijo_start = idx + len(familia)
+        sufijo = model_id[sufijo_start:] if sufijo_start < len(model_id) else ""
+
+        # Si el sufijo empieza con separador (/, -, _), quitarlo
+        if sufijo and sufijo[0] in ("/", "-", "_"):
+            sufijo = sufijo[1:]
+
+        variante = {**modelo, "sufijo": sufijo}
+        variantes.append(variante)
+
+    # Ordenar por lastModified descendente
+    variantes.sort(key=lambda m: m.get("lastModified", ""), reverse=True)
+    return variantes
+
+
+def informe_variantes(familias: List[str], conocidos: set, _json: Callable = _json) -> Dict[str, List[Dict]]:
+    """
+    Junta todo en un dict {familia: [variantes]}.
+    Para cada familia, busca en HF y filtra las variantes nuevas.
+    El parámetro _json es inyectable para pruebas.
+    """
+    informe = {}
+    for familia in familias:
+        resultados = buscar_familia(familia, limite=20, _json=_json)
+        variantes = variantes_nuevas(familia, resultados, conocidos)
+        informe[familia] = variantes
+    return informe
 
 
 def obtener_info_modelo_hf(modelo_id: str) -> Optional[Dict]:
