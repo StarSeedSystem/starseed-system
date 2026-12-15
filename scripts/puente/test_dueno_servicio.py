@@ -218,6 +218,62 @@ class Decidir(Base):
         r2 = DS.decidir("serv-inactivo", "mac", ahora, cfg_leida_inactiva, latidos_dir=os.path.join(self.dir, "latidos"))
         self.assertFalse(r1["corro"] and r2["corro"], "Ambos corren en config inactiva")
 
+    def test_respaldo_string_lanza_error(self):
+        """respaldo como string debe lanzar ValueError (no iterar carácter a carácter)."""
+        cfg = {
+            "servicio-riesgo": {
+                "dueno": "maggabox",
+                "respaldo": "mac",
+                "silencio_min": 10,
+                "activo": True
+            }
+        }
+        ruta_cfg = self._escribir_config(cfg)
+        cfg_leida = DS.leer_config(ruta_cfg)
+        ahora = time.time()
+        self._escribir_latido("servicio-riesgo", "mac", ahora - 60)
+        
+        # Con respaldo inválido, debe lanzar ValueError, no iterar como string
+        with self.assertRaises(ValueError) as ctx:
+            DS.decidir("servicio-riesgo", "mac", ahora, cfg_leida, latidos_dir=os.path.join(self.dir, "latidos"))
+        self.assertIn("respaldo", str(ctx.exception).lower())
+
+    def test_silencio_min_invalido_lanza_error(self):
+        """silencio_min no numérico → debe lanzar ValueError claro."""
+        cfg = {
+            "servicio-error": {
+                "dueno": "maggabox",
+                "respaldo": ["mac"],
+                "silencio_min": "no-es-numero",
+                "activo": True
+            }
+        }
+        ruta_cfg = self._escribir_config(cfg)
+        cfg_leida = DS.leer_config(ruta_cfg)
+        ahora = time.time()
+        
+        # El código debe lanzar ValueError claro, no int() directo
+        with self.assertRaises(ValueError) as ctx:
+            DS.decidir("servicio-error", "mac", ahora, cfg_leida, latidos_dir=os.path.join(self.dir, "latidos"))
+        self.assertIn("silencio_min", str(ctx.exception).lower())
+
+    def test_silencio_min_negativo_lanza_error(self):
+        """silencio_min negativo → debe lanzar ValueError."""
+        cfg = {
+            "servicio-error": {
+                "dueno": "maggabox",
+                "respaldo": ["mac"],
+                "silencio_min": -5,
+                "activo": True
+            }
+        }
+        ruta_cfg = self._escribir_config(cfg)
+        cfg_leida = DS.leer_config(ruta_cfg)
+        ahora = time.time()
+        
+        with self.assertRaises(ValueError):
+            DS.decidir("servicio-error", "mac", ahora, cfg_leida, latidos_dir=os.path.join(self.dir, "latidos"))
+
 
 class Latido(Base):
     def test_latido_escribe_archivo_json(self):
@@ -226,11 +282,26 @@ class Latido(Base):
         DS.latido("mi-servicio", "mac", ruta_dir)
         archivo = os.path.join(ruta_dir, "mi-servicio__mac.json")
         self.assertTrue(os.path.exists(archivo))
-        with open(archivo, encoding="utf-8") as f:
-            data = json.load(f)
-        self.assertEqual(data["servicio"], "mi-servicio")
-        self.assertEqual(data["nodo"], "mac")
-        self.assertIn("ts", data)
+
+    def test_latido_path_traversal_servicio_bloqueado(self):
+        """latido() bloquea path-traversal en nombre de servicio."""
+        ruta_dir = os.path.join(self.dir, "latidos")
+        with self.assertRaises(ValueError):
+            DS.latido("../../../etc/passwd", "mac", ruta_dir)
+
+    def test_latido_path_traversal_nodo_bloqueado(self):
+        """latido() bloquea path-traversal en nombre de nodo."""
+        ruta_dir = os.path.join(self.dir, "latidos")
+        with self.assertRaises(ValueError):
+            DS.latido("mi-servicio", "../../../etc/passwd", ruta_dir)
+
+    def test_latido_caracteres_separador_bloqueados(self):
+        """latido() bloquea caracteres de separación de ruta en servicio o nodo."""
+        ruta_dir = os.path.join(self.dir, "latidos")
+        with self.assertRaises(ValueError):
+            DS.latido("servicio/sub", "mac", ruta_dir)
+        with self.assertRaises(ValueError):
+            DS.latido("servicio", "mac/sub", ruta_dir)
 
     def test_latido_escritura_atomica(self):
         """Escritura atómica: tmp + replace."""

@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -34,6 +35,50 @@ RAIZ_DEF = Path(__file__).parent.parent.parent
 CONFIG_DEF = RAIZ_DEF / "config" / "servicios-duenos.json"
 LATIDOS_DEF = RAIZ_DEF / "starseed_memory_root" / "latidos"
 NODO_DEFECTO = "mac"
+
+
+def _sanitizar_nombre(nombre: str, tipo: str) -> str:
+    """Sanitiza servicio o nodo para prevenir path-traversal.
+    
+    Raises:
+        ValueError: Si el nombre contiene caracteres prohibidos.
+    """
+    if not nombre:
+        raise ValueError(f"{tipo} vacío")
+    if ".." in nombre or "/" in nombre or "\\" in nombre:
+        raise ValueError(f"{tipo} contiene caracteres de ruta prohibidos: {nombre}")
+    if not re.match(r"^[a-zA-Z0-9_-]+$", nombre):
+        raise ValueError(f"{tipo} contiene caracteres no válidos: {nombre}")
+    return nombre
+
+
+def _validar_respaldo(respaldo: Any) -> list[str]:
+    """Valida que respaldo sea una lista de nodos válidos.
+    
+    Raises:
+        ValueError: Si respaldo no es una lista o contiene nodos inválidos.
+    """
+    if not isinstance(respaldo, list):
+        raise ValueError(f"respaldo debe ser una lista, recibido: {type(respaldo).__name__}")
+    for r in respaldo:
+        if not isinstance(r, str):
+            raise ValueError(f"respaldo contiene nodo no string: {r}")
+    return respaldo
+
+
+def _validar_silencio_min(silencio_min: Any) -> int:
+    """Valida y convierte silencio_min a entero.
+    
+    Raises:
+        ValueError: Si silencio_min no es convertible a entero positivo.
+    """
+    try:
+        valor = int(silencio_min)
+        if valor < 0:
+            raise ValueError("silencio_min debe ser no negativo")
+        return valor
+    except (TypeError, ValueError) as e:
+        raise ValueError(f"silencio_min debe ser un número entero válido: {silencio_min}") from e
 
 
 # ─────────────────────────────── Utilidades de E/S ───────────────────────────────
@@ -88,7 +133,13 @@ def leer_latidos(ruta_dir: Path | str) -> dict[str, dict[str, float]]:
 
 
 def latido(servicio: str, nodo: str, ruta_dir: Path | str) -> None:
-    """Escribe un latido para servicio+nodo con timestamp actual (escritura atómica)."""
+    """Escribe un latido para servicio+nodo con timestamp actual (escritura atómica).
+    
+    Raises:
+        ValueError: Si servicio o nodo contienen caracteres de ruta.
+    """
+    servicio = _sanitizar_nombre(servicio, "servicio")
+    nodo = _sanitizar_nombre(nodo, "nodo")
     ruta = Path(ruta_dir)
     archivo = ruta / f"{servicio}__{nodo}.json"
     _escribir_atomico(archivo, {"servicio": servicio, "nodo": nodo, "ts": time.time()})
@@ -105,6 +156,9 @@ def decidir(
 
     Returns:
         {"corro": bool, "motivo": str}
+    
+    Raises:
+        ValueError: Si la configuración tiene tipos inválidos (respaldo no lista, silencio_min no numérico).
     """
     # Servicio no declarado → solo mac
     if servicio not in cfg:
@@ -120,8 +174,8 @@ def decidir(
         return {"corro": False, "motivo": "config inactiva: solo mac lo corre"}
 
     dueno = s_cfg.get("dueno", "mac")
-    respaldo = s_cfg.get("respaldo", [])
-    silencio_min = int(s_cfg.get("silencio_min", 10))
+    respaldo = _validar_respaldo(s_cfg.get("respaldo", []))
+    silencio_min = _validar_silencio_min(s_cfg.get("silencio_min", 10))
 
     # Leer latidos
     latidos = leer_latidos(latidos_dir or LATIDOS_DEF)
