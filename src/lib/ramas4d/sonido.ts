@@ -78,9 +78,9 @@ export function planSonido(
 }
 
 export interface ContextoAudioSimulado {
-  createOscillator: ReturnType<typeof vi.fn>;
-  createGain: ReturnType<typeof vi.fn>;
-  createStereoPanner: ReturnType<typeof vi.fn>;
+  createOscillator: () => { type: string; frequency: { setValueAtTime: (value: number, time: number) => void }; connect: (target: unknown) => void; start: (time: number) => void; stop: (time: number) => void };
+  createGain: () => { gain: { setValueAtTime: (value: number, time: number) => void; exponentialRampToValueAtTime: (value: number, time: number) => void }; connect: (target: unknown) => void };
+  createStereoPanner: () => { pan: { setValueAtTime: (value: number, time: number) => void }; connect: (target: unknown) => void };
   currentTime: number;
   destination: unknown;
 }
