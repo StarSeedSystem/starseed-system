@@ -10,13 +10,17 @@ import { clasificarAtascadas, aplicarRescate } from "../rescate-tareas";
 import { bucleInicial, type EntradaRegistro, type EstadoBucle, type EventoBucle } from "../bucle";
 import type { AccionBot } from "../acciones";
 import type { Bot, Sentido } from "../tipos";
-import { MAX_PERSISTIDO, crearControlBucle } from "./control-bucle";
+import { MAX_PERSISTIDO, crearControlBucle, type ControlBucle } from "./control-bucle";
 import { crearPuenteSentidos, type ContextoPercibir, type DepsPuenteSentidos } from "./sentidos-puente";
+import { listar as listarRutinas, guardar as guardarRutina, suscribirRutinas } from "./almacen-rutinas";
 import type { DepsEjecutor } from "./ejecutor-acciones";
 import { crearAgenteMundoRef } from "@/lib/avatares/mundo/agente-mundo";
 
 export { MAX_PERSISTIDO, crearControlBucle };
 export const claveRegistro = (botId: string) => `starseed.astraura.bots.registro.${botId}.v1`;
+
+/** Intervalo de verificación de rutinas (1 min). */
+const INTERVALO_RUTINAS_MS = 60_000;
 
 export function leerRegistroLocal(botId: string): EntradaRegistro[] {
   if (typeof window === "undefined") return [];
@@ -60,6 +64,7 @@ export type ContextoBucle = ContextoPercibir & {
 
 export function useBucleBot(bot: Bot, ctx: ContextoBucle, deps?: DepsEjecutor) {
   const [estado, setEstado] = useState<EstadoBucle>(() => bucleInicial(bot.id));
+  const [rutinas, setRutinas] = useState(() => listarRutinas(bot.id));
   const depsRef = useRef<DepsEjecutor | undefined>(deps ?? ctx.ejecutor);
   depsRef.current = deps ?? ctx.ejecutor;
   const ctxRef = useRef(ctx);
@@ -116,12 +121,34 @@ export function useBucleBot(bot: Bot, ctx: ContextoBucle, deps?: DepsEjecutor) {
       },
     });
   }, []);
+  const guardarRutinaLocal = useCallback((r: import("../rutinas-bot").Rutina) => {
+    setRutinas((prev) => prev.map((x) => (x.id === r.id ? r : x)));
+    guardarRutina(r);
+  }, []);
   const firma = [bot.id, bot.nombre, bot.activo, bot.origen, bot.gobierno, bot.dueno.tipo,
     bot.dueno.id, bot.dueno.cuentaId, bot.sentidosHabilitados.join("|")].join("|");
   const control = useMemo(() => crearControlBucle({
     bot, ejecutar, percibir, guardar, alCambiar: setEstado,
     registroInicial: leerRegistroLocal(bot.id),
-  }), [firma, ejecutar, percibir, guardar]);
+    rutinas,
+    guardarRutina: guardarRutinaLocal,
+  }), [firma, ejecutar, percibir, guardar, rutinas, guardarRutinaLocal]);
   useEffect(() => { setEstado(control.estado()); }, [control]);
+  useEffect(() => {
+    const desuscribir = suscribirRutinas(() => setRutinas(listarRutinas(bot.id)));
+    return desuscribir;
+  }, [bot.id]);
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const tick = async () => {
+      const acciones = await control.verificarRutinas();
+      for (const accion of acciones) {
+        await control.proponer(accion);
+      }
+    };
+    tick();
+    timer = setInterval(tick, INTERVALO_RUTINAS_MS);
+    return () => { if (timer) clearInterval(timer); };
+  }, [control]);
   return { estado, control };
 }

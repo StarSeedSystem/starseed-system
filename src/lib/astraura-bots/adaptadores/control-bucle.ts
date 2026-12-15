@@ -10,6 +10,7 @@ import {
   type EntradaRegistro, type EstadoBucle, type EventoBucle,
 } from "../bucle";
 import { NIVEL_POR_DEFECTO, decidirAccion, type NivelBot } from "../permisos";
+import { debeEjecutar, registrarResultado, type Rutina, type ResultadoDebeEjecutar } from "../rutinas-bot";
 import type { Bot, RolBot, Sentido } from "../tipos";
 import type { ResultadoEjecucion } from "./ejecutor-acciones";
 import type { ResultadoPercibir } from "./sentidos-puente";
@@ -24,6 +25,10 @@ export interface DepsControlBucle {
   ahora?: () => number;
   alCambiar?: (estado: EstadoBucle) => void;
   registroInicial?: readonly EntradaRegistro[];
+  /** Rutinas del bot para ejecución periódica. */
+  rutinas?: readonly Rutina[];
+  /** Guarda una rutina actualizada (fallos, pausa, ultimaEjecucion). */
+  guardarRutina?: (rutina: Rutina) => void;
 }
 
 export interface ControlBucle {
@@ -36,6 +41,8 @@ export interface ControlBucle {
   encenderSentido(sentido: Sentido): Promise<EstadoBucle>;
   soltarSentido(sentido: Sentido): EstadoBucle;
   pausar(quien: string): EstadoBucle;
+  /** Verifica rutinas pendientes y devuelve acciones `tarea.crear` para las que toque ejecutar. */
+  verificarRutinas(): Promise<AccionBot[]>;
 }
 
 export function crearControlBucle(dep: DepsControlBucle): ControlBucle {
@@ -109,6 +116,38 @@ export function crearControlBucle(dep: DepsControlBucle): ControlBucle {
     },
     pausar(quien) {
       return paso({ tipo: "pausar", quien, at: ahora() });
+    },
+    async verificarRutinas(): Promise<AccionBot[]> {
+      const rutinas = dep.rutinas ?? [];
+      const guardarRutina = dep.guardarRutina;
+      if (!rutinas.length || !guardarRutina) return [];
+      const ahoraMs = ahora();
+      const acciones: AccionBot[] = [];
+      for (const rutina of rutinas) {
+        const resultado: ResultadoDebeEjecutar = debeEjecutar(rutina, ahoraMs);
+        if (resultado === false) continue;
+        const necesitaPersona = resultado === "saltar";
+        const registro = registrarResultado(rutina, { ok: !necesitaPersona, necesitaPersona }, ahoraMs);
+        guardarRutina(registro.rutina);
+        if (registro.aviso) {
+          paso({ tipo: "fallo", motivo: registro.aviso, at: ahoraMs });
+        }
+        if (resultado === "saltar") continue;
+        const accion: AccionBot = {
+          tipo: "tarea.crear",
+          args: {
+            titulo: `Rutina «${rutina.id}»`,
+            criterios: JSON.stringify([`Ejecutar rutina programada ${rutina.id}`]),
+            director: dep.bot.id,
+            origen: "poligenesis",
+          },
+        };
+        const { accion: valida, problemas } = validarAccion(accion);
+        if (valida && !problemas.length) {
+          acciones.push(valida);
+        }
+      }
+      return acciones;
     },
   };
 }
