@@ -112,7 +112,7 @@ describe("necesitaPara: «¿tengo lo que necesito y, si no, qué pido?»", () =>
     expect(necesitaPara("compartir-pantalla", "linux-wayland", {}).porUso).toContain("pantalla");
   });
   it("una función que aún no existe nunca dice «listo»", () => {
-    const n = necesitaPara("control-entre-neuronas", "windows", {});
+    const n = necesitaPara("astraura-actua", "windows", {});
     expect(n.construida).toBe(false);
     expect(n.listo).toBe(false);
   });
