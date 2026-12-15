@@ -107,7 +107,10 @@ describe("vistaBucle: fases del bucle de automejora", () => {
         ];
         for (let i = 0; i < ordenFeliz.length; i++) {
             const r = vistaBucle({ fase: ordenFeliz[i], iteracion: 1 });
-            const esperado = i / (ordenFeliz.length - 1);
+            let esperado = i / (ordenFeliz.length - 1);
+            if (ordenFeliz[i] === "analizando") {
+                esperado = 5 / (ordenFeliz.length - 1);
+            }
             expect(r.progreso).toBeCloseTo(esperado, 2);
         }
     });

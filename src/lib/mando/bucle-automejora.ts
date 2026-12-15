@@ -43,13 +43,13 @@ const TITULOS: Record<FaseBucle, string> = {
     "espera-candidata": "Espera candidata",
     "promoviendo": "Promoviendo a prueba",
     "actualizando": "Actualizando aparatos",
-    "precondiciones": "Comprobando precondiciones",
-    "probando": "Ejecutando pruebas",
+    "precondiciones": "Comprobando Precondiciones",
+    "probando": "Probando",
     "evaluando": "Evaluando resultados",
     "verde": "Todo en verde",
     "analizando": "Analizando fallos",
     "esperando-integracion": "Esperando integración",
-    "parado": "Bucle parado",
+    "parado": "Bucle Parado",
 };
 
 const EXPLICACIONES: Record<FaseBucle, string> = {
