@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "PER1214A",
+   "ola": "BKL1214",
+   "titulo": "Permisos: registro de funciones al día y accesibilidad Android pedida al instalar",
+   "archivos": [
+    "src/lib/nativa/permisos-registro.ts",
+    "src/lib/nativa/__tests__/permisos-registro.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-19) pidió que la app nativa pida TODOS los permisos al instalar (accesibilidad, notificaciones, cámara, micrófono, ubicación, archivos…) y que si se deniega se guíe a ajustes, para que Astraura y las neuronas controlen el dispositivo. src/lib/nativa/permisos-registro.ts está desactualizado: `FASE_ACTUAL = 1`; `accionDe` devuelve \"mas-adelante\" cuando `def.fase > FASE_ACTUAL`, y el permiso Android \"accesibilidad\" tiene fase mayor, por lo que NO se pide al instalar (contradice la petición). Además `FUNCIONES` (estado \"existe\" | \"a-medias\" | \"falta\") sigue marcando \"falta\" a \"astraura-actua\", \"control-entre-neuronas\" y \"centro-control-nativo\" aunque src/lib/control-remoto/ y el centro de control ya existen.\n\nEdita src/lib/nativa/permisos-registro.ts:\n1. Sube `FASE_ACTUAL` al valor que haga que TODOS los permisos de Android que hoy tienen fase > 1 se pidan en la instalación (lee las `def.fase` reales; no inventes fases nuevas) y comprueba qué hace `permisos-inicio.ts` con \"denegado\" (ya manda a ajustes: no lo cambies).\n2. Pon `estado: \"existe\"` en las funciones que ya tienen código (verifica con grep en src/lib/control-remoto, src/lib/astraura y src/components/neurona antes de cambiar cada una; si NO encuentras código real, déjala como está).\n3. Mantén `accionDe` sin cambios de firma.\nActualiza src/lib/nativa/__tests__/permisos-registro.test.ts: la prueba que afirma `defDe(\"android\",\"accesibilidad\").fase > FASE_ACTUAL` debe pasar a afirmar `<=` y que `accionDe` ya NO devuelve \"mas-adelante\" para accesibilidad; añade una prueba que recorre TODAS las defs de android y exige que ninguna devuelva \"mas-adelante\". Ejecuta `npx vitest run src/lib/nativa` y, si otras pruebas de esa carpeta dependían del valor viejo, ajusta SOLO los archivos declarados (si hace falta tocar otro, déjalo anotado en el mensaje de commit y no lo cambies).\nCriterios: `npx vitest run src/lib/nativa/__tests__/permisos-registro.test.ts` en verde; accesibilidad Android se pide al instalar; ningún permiso de macOS/Windows cambia de comportamiento sin que esté justificado en el test.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 88,
+   "capacidad": "media"
+  },
+  {
+   "id": "AUT1214D",
+   "ola": "BKL1214",
+   "titulo": "Automejora: vista del bucle para la sección de Génesis (modelo puro)",
+   "archivos": [
+    "src/lib/mando/bucle-automejora.ts",
+    "src/lib/mando/__tests__/bucle-automejora.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (automejora de pruebas en la malla, pieza V): ver en Génesis, en lenguaje claro, en qué paso va el bucle de automejora. El estado vive en `~/.starseed/produccion/bap-estado.json` con las fases espera-candidata, promoviendo, actualizando, precondiciones, probando, evaluando, verde, analizando, esperando-integracion y parado (architecture/automejora-pruebas-malla.md §7). Nada en `src/` lo interpreta.\n\nHaz el módulo puro `src/lib/mando/bucle-automejora.ts`:\n- `type FaseBucle` con esas 10 fases.\n- `vistaBucle(estado: unknown): { fase: FaseBucle | \"desconocida\"; titulo: string; explicacion: string; iteracion: number; maxIteraciones: 8; progreso: number; parado: boolean; motivoParo: string | null; accionDelDueno: string | null }`.\n- Títulos y explicaciones en español sencillo por fase (por ejemplo `verde` → «Todo en verde», «La versión pasó todas las pruebas; falta tu aprobación.»; `esperando-integracion` → accionDelDueno «Revisa y aprueba la versión cuando quieras.»; `parado` usa `motivo` del estado si es texto, si no «Se detuvo el bucle.»). `progreso` entre 0 y 1 según el orden de fases del camino feliz (espera-candidata 0 … esperando-integracion 1; analizando cuenta como evaluando; parado conserva el último conocido si viene en `estado.faseAnterior`, si no 0).\n- Entrada nula, texto o fase inventada → `fase: \"desconocida\"`, título «Sin datos del bucle», sin lanzar; `iteracion` negativa o no numérica → 0.\nCriterios: cada fase produce título distinto; verde pide acción del dueño; parado con motivo; entradas basura.\nPrueba (vitest) en `src/lib/mando/__tests__/bucle-automejora.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 80,
+   "capacidad": "baja"
+  },
+  {
+   "id": "PERF1214B",
+   "ola": "BKL1214",
+   "titulo": "Degradado líquido respeta el modo de rendimiento",
+   "archivos": [
+    "src/components/features/backgrounds/liquid-gradient/LiquidGradient.tsx",
+    "src/lib/perf/__tests__/ritmo-liquid-gradient.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-24) Aprobó que, si aparece otro bucle de animación que ignora el modo de rendimiento y se arregla sin tocar el diseño, la dirección lo corrija sin preguntarle; (2026-11-25) «eficiente» a 10 cuadros por segundo y «eco» a 30; «los directores y agentes no deben desactivar ni eliminar nada de los diseños ni de las funciones».\n\nYA EXISTE: src/lib/perf/ritmo-cuadros.ts exporta `crearRitmoCuadros()` → {pedir(cb), cancelar(), pasos()}: igual que requestAnimationFrame pero con el tope de cuadros del modo (alto/auto sin tope, eco 30, eficiente 10) y 1 cuadro/s en nodos sin pantalla; ya lo usan src/components/aurora/quantum-orb.tsx (línea ≈919) y aurora-orb.tsx. src/components/features/backgrounds/liquid-gradient/LiquidGradient.tsx sigue pidiendo cuadros con `requestAnimationFrame` a pelo: su función `animate` (≈ línea 114) hace `reqId = requestAnimationFrame(animate)`.\n\nQUÉ HACER: Sustituye SOLO ese bucle: `const ritmo = crearRitmoCuadros();` dentro del efecto, `ritmo.pedir(bucle)` donde antes se llamaba requestAnimationFrame y `ritmo.cancelar()` donde antes se llamaba cancelAnimationFrame (también en la limpieza del efecto). Si la animación avanza con un paso fijo por cuadro, multiplícalo por `ritmo.pasos()` para que no vaya a cámara lenta. NO cambies el diseño, los colores, las opciones ni las props: solo el ritmo. Si el componente ya pausa con la pestaña oculta, conserva esa lógica.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa crearRitmoCuadros desde '@/lib/perf/ritmo-cuadros'; ya no queda ninguna llamada directa a requestAnimationFrame dentro del bucle principal; la limpieza llama a ritmo.cancelar(); tsc sin errores nuevos en el archivo.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/perf/__tests__/ritmo-liquid-gradient.test.ts: lee el archivo con fs.readFileSync y comprueba por texto que contiene `crearRitmoCuadros`, `ritmo.pedir(` y `ritmo.cancelar()` y que el bucle principal no usa `requestAnimationFrame(` directo (usa expresiones regulares sencillas); no hace falta renderizar WebGL.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 78,
+   "capacidad": "media"
+  },
+  {
+   "id": "BOT1214C",
+   "ola": "BKL1214",
+   "titulo": "Rescate de tareas de bots atascadas",
+   "archivos": [
+    "src/lib/astraura-bots/rescate-tareas.ts",
+    "src/lib/astraura-bots/__tests__/rescate-tareas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P4.\n\nQUÉ HACER: Crea módulo PURO. `clasificarAtascadas(tareas, ahora)` con tareas `{id, estado:'en-cola'|'en-arranque'|'en-curso'|'hecha'|'fallida', desde:number, intentos:number}`: las 'en-arranque' desde hace más de 10 min → acción 'fallar-sin-reintento'; las 'en-cola' desde hace más de 60 s → acción 'recoger'; el resto no se toca. `aplicarRescate(tareas, acciones, ahora)` devuelve tareas nuevas (sin mutar) con estado 'fallida' y motivo 'arranque-atascado' o 'en-cola' → 'en-arranque' con `intentos+1`. Máximo 3 intentos: al cuarto pasa a 'fallida' con motivo 'sin-intentos'. Idempotente: aplicarlo dos veces seguidas no cambia nada más.\n\nCRITERIOS DE ACEPTACIÓN: los umbrales exactos (10 min / 60 s) clasifican bien en sus bordes; tareas hechas no se tocan; aplicar dos veces da el mismo resultado; no se muta la entrada; al superar 3 intentos falla con motivo sin-intentos.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/rescate-tareas.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 78,
+   "capacidad": "media"
+  },
+  {
+   "id": "APP1214A",
+   "ola": "BKL1214",
+   "titulo": "Apps en la malla: declarar ejecución y requisitos en el catálogo de apps",
+   "archivos": [
+    "src/components/dashboard/apps/app-catalog.ts",
+    "src/components/dashboard/apps/__tests__/app-catalog-ejecucion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-24) pidió que las apps pesadas (juegos, escena 3D, programas, XR, imaginación) se puedan abrir en otra neurona más potente y verse en la actual, y que el sistema ofrezca las opciones. La lógica existe: `StarseedApp` en src/components/dashboard/apps/launcher-types.ts tiene `ejecucion?: ModoEjecucion[]` y `requisitos?: RequisitosApp { ramMb?, gpu?, motores?, volumen? }`, y `comoAbrir` de src/lib/recursos/modos-app.ts los consume (por defecto `[\"local\"]`). PERO src/components/dashboard/apps/app-catalog.ts (39 apps) no declara ni `ejecucion` ni `requisitos` en ninguna, así que NINGUNA app ofrece abrirse en otra neurona.\n\nEdita src/components/dashboard/apps/app-catalog.ts: lee `ModoEjecucion` y `RequisitosApp` (launcher-types.ts) y `comoAbrir` (src/lib/recursos/modos-app.ts) para usar exactamente sus valores. Añade, SOLO donde tenga sentido y sin tocar ids, nombres, rutas ni iconos:\n- `ejecucion` con los modos remotos válidos para: juego, programa, escena, sala-xr, immersive, mundo-avatares, laboratorio, imaginacion, convertir, poligenesis, astraura-158 (según lo que cada una exige).\n- `requisitos` con cifras razonables y conservadoras (ramMb, gpu true/false, motores si el tipo lo define) para esas mismas apps.\n- Apps ligeras (mensajes, contactos, documentos, tabla, canales, radio, musica, clima, dashboard…) quedan sin cambios (siguen \"local\").\nPrueba nueva src/components/dashboard/apps/__tests__/app-catalog-ejecucion.test.ts (vitest): todas las apps con `ejecucion` incluyen siempre \"local\" o lo que `comoAbrir` considere base; todos los `requisitos.ramMb` son enteros positivos ≤ 65536; los ids siguen únicos; al menos 8 apps declaran `ejecucion`; `comoAbrir` (con una neurona remota potente simulada en el parámetro que corresponda; lee su firma) devuelve una opción remota para \"juego\" y solo \"local\" para \"mensajes\".\nCriterios: `npx vitest run src/components/dashboard/apps src/lib/recursos` en verde; no se cambia ninguna otra propiedad del catálogo.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 78,
+   "capacidad": "media"
+  },
+  {
+   "id": "MV1214C",
+   "ola": "BKL1214",
+   "titulo": "Fuente «variaciones» del Multiverso (universos paralelos)",
+   "archivos": [
+    "src/lib/ramas4d/fuentes/variaciones.ts",
+    "src/lib/ramas4d/__tests__/fuentes-variaciones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-25) Los universos paralelos del Multiverso son las variaciones, versiones y bifurcaciones (variaciones públicas, ramas de un proyecto, versiones de una propuesta).\n\nYA EXISTE: architecture/multiverso-5d.md pide un adaptador por fuente, entre ellas «variaciones», y no existe: en src/lib/ramas4d/fuentes/ hay cerebros, conocimiento, creacion, educacion, entidades, eventos, gobierno, ia, metagenesis, procesos, senales y social. Modelo de ejemplo: src/lib/ramas4d/fuentes/creacion.ts (construirNodosCreacion + crearFuenteCreacion con cargador inyectable) y la interfaz Fuente en fuentes/tipos.ts. Las filas vienen de src/lib/variaciones/datos.ts (interface FilaVariacion: id, clave, familia, tipo, titulo, de_variacion, etiquetas, tema, autor, usos...). visiblePara y Observador están en src/lib/ramas4d/alcance.ts.\n\nQUÉ HACER: Crea `construirNodosVariaciones(filas: FilaVariacion[], observador, ahora)` → {nodos: Map, aristas}: un nodo por fila (id `var:<id>`, tipo 'variacion', formato 'cualquiera', ref `/variaciones?clave=<clave codificada>`, alcance 'publico', dueno = autor, capas ['variaciones', familia], etiquetas = etiquetas de la fila, tema, peso = min(1, usos/100)); un nodo de ancla por clave (id `clave:<clave>`, tipo 'capa') al que cada variación se une con arista 'variacion'; si de_variacion apunta a otra fila presente, arista 'deriva' de la hija a la madre. Solo aristas entre nodos existentes. Y `crearFuenteVariaciones(cargar?: (o: Observador) => Promise<FilaVariacion[]>): Fuente` con id 'variaciones', capa 'variaciones'; si no hay cargador devuelve vacío sin lanzar. No pidas contenido del payload: jamás lo pongas en el nodo.\n\nCRITERIOS DE ACEPTACIÓN: N filas generan N nodos de variación más un ancla por clave distinta; de_variacion presente crea una arista 'deriva'; de_variacion que apunta a una fila ausente no crea arista; el payload no aparece en ningún campo del nodo; sin cargador, leer() devuelve nodos vacíos; todos los nodos pasan validarNodo de modelo.ts.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/ramas4d/__tests__/fuentes-variaciones.test.ts con filas de ejemplo en memoria.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "APP1214A",
+   "BOT1214C",
+   "PERF1214B",
+   "PER1214A",
+   "AUT1214D",
+   "MV1214C"
+  ]
+ }
+}
