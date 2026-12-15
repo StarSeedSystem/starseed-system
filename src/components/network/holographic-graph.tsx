@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, ShieldCheck, Activity } from "lucide-react";
+import { crearRitmoCuadros } from "@/lib/perf/ritmo-cuadros";
 
 // Types corresponding to the Living Graph ontology
 type NodeType = "USER" | "MPC_VALIDATOR" | "IPFS_NODE";
@@ -53,7 +54,6 @@ export function HolographicGraph() {
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
 
-        let animationFrameId: number;
         let nodes: Node[] = [];
         let packets: Packet[] = [];
 
@@ -121,7 +121,10 @@ export function HolographicGraph() {
         };
 
         // --- Core Loop ---
+        const ritmo = crearRitmoCuadros();
+
         const update = () => {
+            const pasos = ritmo.pasos();
             // Handle HiDPI
             const dpr = window.devicePixelRatio || 1;
             const width = canvas.width / dpr;
@@ -133,10 +136,10 @@ export function HolographicGraph() {
 
             // 1. Physics & Position Updates
             nodes.forEach(node => {
-                node.x += node.vx;
-                node.y += node.vy;
-                node.z += node.vz;
-                node.pulsePhase += 0.05;
+                node.x += node.vx * pasos;
+                node.y += node.vy * pasos;
+                node.z += node.vz * pasos;
+                node.pulsePhase += 0.05 * pasos;
 
                 // Wall Bounds (Box containment)
                 if (node.x < 0 || node.x > width) node.vx *= -1;
@@ -156,8 +159,8 @@ export function HolographicGraph() {
                     const force = (CONFIG.MOUSE_INFLUENCE_RADIUS - dist) / CONFIG.MOUSE_INFLUENCE_RADIUS;
                     const angle = Math.atan2(dy, dx);
                     // Push in 3D space loosely
-                    node.vx -= Math.cos(angle) * force * 0.1;
-                    node.vy -= Math.sin(angle) * force * 0.1;
+                    node.vx -= Math.cos(angle) * force * 0.1 * pasos;
+                    node.vy -= Math.sin(angle) * force * 0.1 * pasos;
                 }
             });
 
@@ -253,7 +256,7 @@ export function HolographicGraph() {
             // 5. Draw Packets
             const nextPackets: Packet[] = [];
             packets.forEach(pkt => {
-                pkt.progress += pkt.speed;
+                pkt.progress += pkt.speed * pasos;
                 if (pkt.progress < 1) {
                     const n1 = projected[pkt.from];
                     const n2 = projected[pkt.to];
@@ -281,7 +284,7 @@ export function HolographicGraph() {
                 packets: packets.length
             });
 
-            animationFrameId = requestAnimationFrame(update);
+            ritmo.pedir(update);
         };
 
         // Resize
@@ -310,7 +313,7 @@ export function HolographicGraph() {
         return () => {
             window.removeEventListener('resize', resize);
             container?.removeEventListener('mousemove', handleMouseMove);
-            cancelAnimationFrame(animationFrameId);
+            ritmo.cancelar();
         };
     }, [resetTrigger]);
 
