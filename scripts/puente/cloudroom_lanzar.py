@@ -459,7 +459,7 @@ def candidatos_reuso(info, intentos):
     - claude-code / codex u otro de pago: nunca un modelo que gaste la cuenta de la persona; se intenta pasarlo a
       opencode (si la CLI no lo permite, el hilo no se reutiliza).
     - pi u otro desconocido: los candidatos habituales de la nube (`intentos`)."""
-    prov = str((info or {}).get("provider") or (info or {}).get("harness") or "").strip().lower()
+    prov = str((info or {}).get("providerId") or (info or {}).get("provider") or (info or {}).get("harness") or "").strip().lower()
     if "opencode" in prov:
         return [(prov, m, "opencode") for m in modelos_opencode()]
     if prov and any(x in prov for x in _PROVEEDORES_DE_PAGO):
@@ -472,7 +472,7 @@ def reusar_modelo(run, cli, hilo, info, intentos, rechazados, errores, tid, maxi
     candidato del mismo proveedor, sin repetir lo ya rechazado. (proveedor, modelo) si valió; None si no. `errores` recibe
     el motivo de cada fallo. Un fallo que no es del modelo (el hilo) corta: se prueba otro hilo."""
     import medio_cloudroom as MCR
-    origen = str((info or {}).get("provider") or (info or {}).get("harness") or "").strip().lower()
+    origen = str((info or {}).get("providerId") or (info or {}).get("provider") or (info or {}).get("harness") or "").strip().lower()
     cands = [c for c in candidatos_reuso(info, intentos) if (origen, c[0], c[1]) not in rechazados]
     for h, m, _por in cands[:(maximo or CM.MAX_MODELOS_POR_TAREA)]:
         ok = MCR.actualizar_hilo(run=run, cli=cli, hilo=hilo, harness=h, modelo=m)
