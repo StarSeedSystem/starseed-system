@@ -460,10 +460,13 @@ def candidatos_reuso(info, intentos):
       opencode (si la CLI no lo permite, el hilo no se reutiliza).
     - pi u otro desconocido: los candidatos habituales de la nube (`intentos`)."""
     prov = str((info or {}).get("providerId") or (info or {}).get("provider") or (info or {}).get("harness") or "").strip().lower()
+    # (DIR1214 noche) El id real del proveedor en Cloudroom es «acp-opencode»: `--provider opencode` no existe y su
+    # «catálogo» sale vacío («Choose a model offered by opencode»), medido el 14-12 en los «Security sweep» de la nube.
+    harness_oc = PROVEEDOR_MAQUINA or "acp-opencode"
     if "opencode" in prov:
-        return [(prov, m, "opencode") for m in modelos_opencode()]
+        return [(prov if prov.startswith("acp-") else harness_oc, m, "opencode") for m in modelos_opencode()]
     if prov and any(x in prov for x in _PROVEEDORES_DE_PAGO):
-        return [("opencode", m, "opencode (de %s)" % prov) for m in modelos_opencode()]
+        return [(harness_oc, m, "opencode (de %s)" % prov) for m in modelos_opencode()]
     return list(intentos or [])
 
 

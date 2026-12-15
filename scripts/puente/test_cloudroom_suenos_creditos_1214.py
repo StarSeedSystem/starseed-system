@@ -547,9 +547,9 @@ class TopePorMaquinaYProveedor(Base):
 
     def test_catalogo_por_proveedor(self):
         intentos = [("pi", "nvidia/mistral", "x")]
-        for prov in ("opencode", "claude-code", "codex"):
+        for prov in ("opencode", "acp-opencode", "claude-code", "codex"):  # el id real es «acp-opencode»
             self.assertEqual([c[:2] for c in C.candidatos_reuso({"provider": prov}, intentos)],
-                             [(prov if prov == "opencode" else "opencode", "opencode/big-pickle")])
+                             [("acp-opencode", "opencode/big-pickle")])
         self.assertEqual(C.candidatos_reuso({"provider": "pi"}, intentos), intentos)
         with mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELOS_OPENCODE": "opencode/a|opencode/b"}):
             self.assertEqual([c[1] for c in C.candidatos_reuso({"provider": "opencode"}, [])],
@@ -563,7 +563,7 @@ class TopePorMaquinaYProveedor(Base):
         act = self.de("thread", "update")
         self.assertEqual(len(act), 1)
         self.assertEqual((self.campo(act[0], "--provider"), self.campo(act[0], "--model")),
-                         ("opencode", "opencode/big-pickle"))
+                         ("acp-opencode", "opencode/big-pickle"))
         self.assertNotIn("nvidia", " ".join(act[0]))
 
     def test_un_hilo_de_pago_se_pasa_a_opencode_y_si_no_se_puede_no_se_reutiliza(self):
@@ -580,7 +580,7 @@ class TopePorMaquinaYProveedor(Base):
         self.assertEqual(r["lanzadas"], [])
         self.assertEqual(self.de("thread", "tell"), [])
         for o in self.de("thread", "update"):  # nunca un modelo que gaste la cuenta de Claude o ChatGPT
-            self.assertEqual(self.campo(o, "--provider"), "opencode")
+            self.assertEqual(self.campo(o, "--provider"), "acp-opencode")
         self.assertEqual(len(self.de("thread", "update")), 1)  # el rechazo (proveedor→opencode) no se repite con el 2.º hilo
         self.assertTrue(any("no pude cambiar el modelo de ss1" in e for e in r["errores"]))
 
@@ -608,4 +608,4 @@ class TopePorMaquinaYProveedor(Base):
         self.assertEqual(r["lanzadas"], ["S1"])
         act = self.de("thread", "update")
         self.assertEqual((self.campo(act[0], "--provider"), self.campo(act[0], "--model")),
-                         ("opencode", "opencode/big-pickle"))
+                         ("acp-opencode", "opencode/big-pickle"))
