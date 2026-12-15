@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-15 05:15:35 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-15 07:28:25 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,25 +16,32 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 1 · integradas 2 |
-| HEAD | `94fc175bd5 chore(memoria): aprendizaje de la ola auto-1215-021535` |
-| Sin publicar | 15 commits |
+| HEAD | `afdba9fcf1 chore(memoria): aprendizaje de la ola auto-1215-051651` |
+| Sin publicar | 7 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1215-021535.json`, hace 10s)
+## Quién escribe ahora (latido de `cola-auto-1215-051651.json`, hace 13s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `PER1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 2 min | 122 s | 247176 |
-| `SEL1214C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 7 min | 408 s | 2935 |
-| `MGB1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 14 min | 812 s | 168654 |
-| `HIS1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 23 min | 1377 s | 16239 |
-| `ALC1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 68 min | 4070 s | 118566 |
-| `AV1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 77 min | 4606 s | 260018 |
-| `DMC1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 110 min | 6600 s | 32549 |
-| `BOT1214B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 115 min | 6910 s | 61452 |
-| `BOT1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 152 min | 9149 s | 20993 |
-| `BIB1215-As` | hecho | google/gemini-3.1-flash-tts-previe | 171 min | 10288 s | 24037 |
-| `COL1214A` | hecho | google/gemini-3.1-flash-tts-previe | 176 min | 10561 s | 79750 |
+| `MV1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 154 s | 149522 |
+| `RIA1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 17 min | 1026 s | 43190 |
+| `PER1214A` | hecho | freellmapi/auto | 33 min | 1980 s | 445412 |
+| `ENT-agentes-referencias-diseno-agentes-re-eb8699-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 52 min | 3093 s | 672 |
+| `SIN12156` | hecho | nim/minimaxai/minimax-m3.1-flash | 57 min | 3409 s | 440 |
+| `IRD12151` | hecho | nim/minimaxai/minimax-m3.1-flash | 58 min | 3506 s | 2279 |
+| `SIN12157` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 58 min | 3508 s | 445 |
+| `SIN12153` | hecho | nim/minimaxai/minimax-m3.1-flash | 60 min | 3593 s | 1495 |
+| `SIN12151` | hecho | nim/minimaxai/minimax-m3.1-flash | 60 min | 3611 s | 1077 |
+| `SIN12152` | hecho | nim/minimaxai/minimax-m3.1-flash | 61 min | 3640 s | 1012 |
+| `IRD12153` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 63 min | 3753 s | 1059 |
+| `JEV1214As` | hecho | freellmapi/auto | 66 min | 3987 s | 60731 |
+| `SIN12155` | hecho | nim/minimaxai/minimax-m3.1-flash | 69 min | 4128 s | 745 |
+| `IRD12152` | hecho | nim/minimaxai/minimax-m3.1-flash | 70 min | 4186 s | 1235 |
+| `SIN12154` | hecho | nim/minimaxai/minimax-m3.1-flash | 70 min | 4216 s | 443 |
+| `JEV1214A` | hecho | freellmapi/auto | 88 min | 5264 s | 34171 |
+| `DMC1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 108 min | 6480 s | 80131 |
+| `A65C0EAE1` | hecho | freellmapi/auto | 111 min | 6658 s | 40421 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
