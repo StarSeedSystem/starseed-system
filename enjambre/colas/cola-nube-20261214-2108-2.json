@@ -1,0 +1,86 @@
+{
+ "ola": "oracle-20261214",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "EDF1214D",
+   "ola": "BKL1214",
+   "titulo": "Edificios: más ámbitos y plantilla por tipo de entidad (fase E5)",
+   "archivos": [
+    "src/lib/edificios/tipos.ts",
+    "src/lib/edificios/plantillas.ts",
+    "src/lib/edificios/__tests__/plantillas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): cada página, grupo, comunidad, entidad, organización, proyecto, evento o publicación puede tener su propio edificio (fase E5). Hoy `AmbitoEdificio` es solo `genesis|poligenesis|metagenesis|libre` y `src/lib/edificios/plantillas.ts` tiene solo `edificioMetaGenesis`, `edificioGenesis`, `edificioPoliGenesis`.\n\nHaz:\n1. En `tipos.ts` amplía `AmbitoEdificio` con `\"pagina\"|\"grupo\"|\"comunidad\"|\"entidad\"|\"organizacion\"|\"proyecto\"|\"evento\"|\"publicacion\"` y exporta `AMBITOS_ENTIDAD` (esos 8). Comprueba con grep que ningún `switch` exhaustivo de otros archivos se rompe; si alguno existe, decláralo no incluido y deja el cambio compatible (no toques archivos fuera de la lista).\n2. En `plantillas.ts` añade `edificioDeEntidad(ambito, id, nombre, duenoId): Edificio` con 3 pisos fijos: «Lo público», «Quienes participan» y «Lo interno» (el tercero visible solo para el dueño, con los permisos que ya soporta `modelo.ts`), usando `crearEdificio`/`agregarPiso`. Ámbito fuera de `AMBITOS_ENTIDAD` → lanza Error en español. Ids deterministas a partir de ámbito+id.\n3. `guardado.ts` NO se toca: un edificio guardado con un ámbito nuevo debe seguir validando; la prueba lo demuestra con `serializar` y `deserializar`.\nCriterios: cada uno de los 8 ámbitos produce un edificio válido según `validarEdificio`; ida y vuelta por `serializar/deserializar` conserva el ámbito; ámbito `libre` lanza.\nPrueba (vitest): amplía `src/lib/edificios/__tests__/plantillas.test.ts` (si no existe, créala con el mismo estilo que las demás pruebas de la carpeta).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  },
+  {
+   "id": "BOT1214D",
+   "ola": "BKL1214",
+   "titulo": "Rutinas programadas de bots con límites y pausa",
+   "archivos": [
+    "src/lib/astraura-bots/rutinas-bot.ts",
+    "src/lib/astraura-bots/__tests__/rutinas-bot.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P5.\n\nQUÉ HACER: Crea módulo PURO. Rutina `{id, bot, cadaMs, ultimaEjecucion, fallosSeguidos, pausada}`. `crearRutina` impone mínimo cadaMs = 15 min; `puedeActivar(rutinas)` impide más de 20 rutinas activas por cuenta. `debeEjecutar(rutina, ahora)`: false si está pausada; si pasó más de 15 min de retraso sobre la hora prevista, SALTA esa ejecución (devuelve 'saltar') en lugar de acumular. `registrarResultado(rutina, {ok, necesitaPersona}, ahora)`: tras 3 fallos seguidos o si necesitaPersona → pausada con un único aviso (`aviso` solo la primera vez, no en llamadas repetidas); un éxito pone fallosSeguidos en 0.\n\nCRITERIOS DE ACEPTACIÓN: mínimo de 15 min impuesto; la rutina 21 se rechaza; retraso de más de 15 min → 'saltar'; 3 fallos pausan y dan un solo aviso; necesitaPersona pausa de inmediato; éxito reinicia el contador.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/rutinas-bot.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "DMC1214C",
+   "ola": "BKL1214",
+   "titulo": "Directores: ranking de remedios que no funcionan (propone desactivar, no desactiva)",
+   "archivos": [
+    "scripts/puente/mejora_remedios_logica.py",
+    "scripts/puente/test_mejora_remedios_logica.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (directores de mejora continua): que los directores mejoren de verdad, no que repitan para siempre lo que no funciona. `scripts/puente/director_flujo.py` registra en un libro cada intento de arreglo (remedio aplicado y resultado) pero nadie mide qué remedios fallan siempre.\n\nHaz el módulo PURO `scripts/puente/mejora_remedios_logica.py` (sin disco, sin red):\n- `resumir_remedios(libro: list[dict], ahora: float | None = None, ventana_dias: int = 14) -> dict[str, dict]`: cada entrada del libro es `{\"remedio\": str, \"resultado\": str, \"t\": float}` (resultado «ok»/«hecho»/«resuelto» cuenta como éxito, cualquier otro como fallo; entradas sin remedio o mal formadas se ignoran; con `ahora` se descartan las más viejas que la ventana). Devuelve `{remedio: {\"intentos\",\"exitos\",\"tasa\"}}` con `tasa` en 0..1 redondeada a 2 decimales.\n- `proponer_pausas(resumen: dict, minimo_intentos: int = 5, tasa_minima: float = 0.3) -> list[dict]`: remedios con `intentos >= minimo_intentos` y `tasa < tasa_minima` → `[{\"remedio\",\"intentos\",\"tasa\",\"propuesta\":\"pausar\",\"motivo\":\"…\"}]` ordenado de peor a mejor tasa; el motivo en español: «Falló X de Y intentos.». NO modifica nada: solo propone.\n- `proponer_destacados(resumen, minimo_intentos=5, tasa_minima=0.8)`: lo opuesto, para saber qué remedios sí funcionan.\nCriterios: 6 intentos con 1 éxito → propone pausar (tasa 0.17); 4 intentos con 0 éxitos → no propone (pocos datos); libro vacío → `{}` y `[]`.\nPrueba (pytest) en `scripts/puente/test_mejora_remedios_logica.py` con esos casos, la ventana de días y entradas rotas.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "baja"
+  },
+  {
+   "id": "VAR1214C",
+   "ola": "BKL1214",
+   "titulo": "Claves de variación en ajustes: accesibilidad y tipografía",
+   "archivos": [
+    "src/components/settings/appearance/accessibility-settings.tsx",
+    "src/components/settings/appearance/typography-settings.tsx",
+    "src/components/variaciones/__tests__/claves-en-ajustes-c.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-19) Cualquier elemento de StarSeed OS debe poder variarse con clic derecho: botones, ajustes, widgets, iconos del escritorio y del dock, con variaciones públicas que cualquiera pueda usar.\n\nYA EXISTE: `ConClave` (src/components/variaciones/con-clave.tsx) envuelve un bloque y le pone `data-ss-elemento=<clave>`; `claveDeAjuste(id)` está en src/lib/variaciones/claves-ajustes.ts; hoy solo se usa en src/app/(app)/cuenta/page.tsx (2 sitios). Los ids de ajuste existen en SETTINGS_SEARCH_INDEX (src/components/settings/settings-search.tsx). Estos paneles aún NO llevan clave, así que el clic derecho no ofrece variaciones: appearance/accessibility-settings.tsx; appearance/typography-settings.tsx.\n\nQUÉ HACER: Envuelve el contenido raíz de cada panel con `<ConClave clave={claveDeAjuste(\"<id>\")}>…</ConClave>` sin cambiar su aspecto ni su estructura interna: appearance/accessibility-settings.tsx con claveDeAjuste(\"accesibilidad\"); appearance/typography-settings.tsx con claveDeAjuste(\"tipografia\"). Importa ConClave y claveDeAjuste, nada más.\n\nCRITERIOS DE ACEPTACIÓN: cada panel contiene `ConClave` y `claveDeAjuste(\"<id>\")` con el id indicado; el diseño no cambia (el envoltorio no añade márgenes ni contenedores con estilo propio, usa display: contents si necesita contenedor); tsc sin errores nuevos.\n\nPRUEBA QUE DEBES AÑADIR: src/components/variaciones/__tests__/claves-en-ajustes-c.test.tsx: prueba ESTÁTICA que lee cada archivo con fs.readFileSync y verifica por texto las dos importaciones y el id esperado; no hace falta renderizar.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "baja"
+  },
+  {
+   "id": "BOT1214E",
+   "ola": "BKL1214",
+   "titulo": "Identificador idempotente para tareas de bots",
+   "archivos": [
+    "src/lib/astraura-bots/id-idempotente.ts",
+    "src/lib/astraura-bots/__tests__/id-idempotente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P9.\n\nQUÉ HACER: Crea módulo PURO con hash sin dependencias externas (implementa FNV-1a de 64 bits en BigInt o sha-256 vía una función inyectada `hash(texto)`; por defecto usa el algoritmo propio). `idDeTarea(sesion, llamada)` → cadena hexadecimal estable de 32 caracteres derivada de `sesion + '\\u0000' + llamada` (misma entrada → mismo id; separador evita colisiones 'a'+'bc' vs 'ab'+'c'). `registrarEnvio(indice: Map<string,string>, sesion, llamada, crear: () => string)`: si ya existe devuelve el id existente SIN llamar a crear; si no, crea, guarda y devuelve. Tope de 5000 entradas en el índice (se descarta la más antigua).\n\nCRITERIOS DE ACEPTACIÓN: mismos argumentos → mismo id; argumentos distintos → ids distintos incluido el caso del separador; dos envíos iguales llaman a crear una sola vez; el tope de 5000 descarta la más antigua; el id tiene 32 caracteres hex.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/id-idempotente.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "baja"
+  },
+  {
+   "id": "BOT1214F",
+   "ola": "BKL1214",
+   "titulo": "Notas de bot con control de revisión",
+   "archivos": [
+    "src/lib/astraura-bots/notas-revision.ts",
+    "src/lib/astraura-bots/__tests__/notas-revision.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P10.\n\nQUÉ HACER: Crea módulo PURO. Nota `{tema, texto, revision}`. `guardarNota(almacen: Map, {tema, texto, revisionEsperada})`: guarda el documento completo; si `revisionEsperada` no coincide con la revisión actual → NO guarda y devuelve `{ok:false, motivo:'revision-vieja', actual: textoActual, revision}` para que el bot reintente con lo último. Límites: tema 'perfil' máx 4096 bytes, cualquier otro tema máx 8192 bytes (cuenta bytes UTF-8, no caracteres); texto mayor → `{ok:false, motivo:'demasiado-grande'}`. Al guardar bien, revision+1. `leerNota(almacen, tema)` devuelve la nota o null. Máximo 50 temas por bot.\n\nCRITERIOS DE ACEPTACIÓN: guardado correcto sube la revisión; revisión vieja falla y devuelve el texto actual; perfil se limita a 4096 bytes y otros a 8192 contando bytes UTF-8 (un texto de 3000 emojis falla); más de 50 temas se rechaza; leer un tema inexistente da null.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/notas-revision.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 70,
+   "capacidad": "media"
+  }
+ ]
+}
