@@ -33,6 +33,7 @@ import type { AlmacenTrozos } from "./almacen";
 import { AlmacenCanales, type RegistroCanal } from "./canal";
 import type { VerificarBytes } from "./firmas";
 import { ContadorDia, EquidadGrupo, decidirServir, AJUSTES_ENJAMBRE_POR_DEFECTO, type AjustesEnjambre, type CapacidadNeurona, type Relacion } from "./politica";
+import { cargarAjustes, type AlmacenTexto } from "./ajustes-guardados";
 import { Planificador, SuperSembrador, type ModoPlan, type OpcionesSuper, type Peticion, type ViaPlan } from "./planificador";
 import { escribirMensajeEnj, idNeuronaValido, leerMensajeEnj, type MensajeEnj, type MsgAnuncio, type MsgCapa, type MsgNo, type MsgPide, type MsgTengo, type MsgTrozo } from "./protocolo";
 import { abrirTodo, idEnjambre, type ClaveSellado } from "./sellado-contenido";
@@ -61,6 +62,8 @@ export interface OpcionesSesion {
   almacen: AlmacenTrozos;
   transporte: TransporteEnj;
   reloj: () => number;
+  /** Almacén de texto donde viven los ajustes (p. ej. localStorage). Null = ajustes por defecto. */
+  ajustesAlmacen?: AlmacenTexto;
   /** Secreto del enjambre (ámbitos no públicos). */
   secreto?: Uint8Array | null;
   /** Clave de contenido, si esta neurona es miembro y quiere poder leerlo. Un relé ciego NO la tiene. */
@@ -152,7 +155,7 @@ export class SesionEnjambre {
     this.semilla = o.semilla;
     this.raizBytes = deHex(o.semilla.raiz)!;
     this.capa = new Array<Uint8Array | null>(g.nPiezas).fill(null);
-    this.ajustes = o.ajustes ?? AJUSTES_ENJAMBRE_POR_DEFECTO;
+    this.ajustes = o.ajustes ?? (o.ajustesAlmacen ? cargarAjustes(o.ajustesAlmacen) : AJUSTES_ENJAMBRE_POR_DEFECTO);
     this.eq = new EquidadGrupo(this.ajustes.ratioSuave);
     this.canales = o.canales ?? null;
     this.alCompletar = new Promise<void>((r) => (this.resolverCompleto = r));
