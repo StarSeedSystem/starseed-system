@@ -1,23 +1,22 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { verificarPatchReLU2 } from '../check-bitnet-patch';
+import { describe, it, expect, vi } from 'vitest';
+import * as fs from 'fs';
+import { verificarPatchReLU2 } from '@/lib/laboratorio/check-bitnet-patch';
 
-// Mock de fs antes de cada test
-beforeEach(() => {
-  vi.restoreAllMocks();
-});
+vi.mock('fs', () => ({
+  existsSync: vi.fn(),
+  readFileSync: vi.fn(),
+}));
 
-const mockExists = vi.fn();
-const mockReadFile = vi.fn();
+const mockExists = vi.spyOn(fs, 'existsSync');
+const mockReadFile = vi.spyOn(fs, 'readFileSync');
 
 describe('verificarPatchReLU2', () => {
   it('devuelve aplicado=false con perplejidad 5.38 si el archivo no existe', () => {
     mockExists.mockReturnValue(false);
-    ;(import('../check-bitnet-patch.ts')).then((mod) => {
-      const resultado = mod.verificarPatchReLU2('/fake/path');
-      expect(resultado.aplicado).toBe(false);
-      expect(resultado.perplejidad).toBe(5.38);
-      expect(resultado.notas[0]).toContain('Archivo no encontrado');
-    });
+    const resultado = verificarPatchReLU2('/fake/path');
+    expect(resultado.aplicado).toBe(false);
+    expect(resultado.perplejidad).toBe(5.38);
+    expect(resultado.notas[0]).toContain('Archivo no encontrado');
   });
 
   it('devuelve aplicado=true con perplejidad 5.38 si hay ReLU² en el código', () => {
@@ -30,13 +29,10 @@ describe('verificarPatchReLU2', () => {
         ...
       }
     `);
-    ;(import('../check-bitnet-patch.ts')).then((mod) => {
-      const resultado = mod.verificarPatchReLU2('/fake/path');
-      expect(resultado.aplicado).toBe(true);
-      expect(resultado.perplejidad).toBe(5.38);
-      expect(resultado.notas).toContain('Parche ReLU² aplicado correctamente');
-    });
-    mockReadFile.mockReset();
+    const resultado = verificarPatchReLU2('/fake/path');
+    expect(resultado.aplicado).toBe(true);
+    expect(resultado.perplejidad).toBe(5.38);
+    expect(resultado.notas).toContain('Parche ReLU² aplicado correctamente');
   });
 
   it('devuelve aplicado=false con perplejidad 40.9 si solo hay SiLU', () => {
@@ -49,14 +45,11 @@ describe('verificarPatchReLU2', () => {
         ...
       }
     `);
-    ;(import('../check-bitnet-patch.ts')).then((mod) => {
-      const resultado = mod.verificarPatchReLU2('/fake/path');
-      expect(resultado.aplicado).toBe(false);
-      expect(resultado.perplejidad).toBe(40.9);
-      expect(resultado.notas[0]).toContain('Se detectó SiLU en el código');
-      expect(resultado.notas[1]).toContain('perplejidad 40.9 vs 5.38');
-    });
-    mockReadFile.mockReset();
+    const resultado = verificarPatchReLU2('/fake/path');
+    expect(resultado.aplicado).toBe(false);
+    expect(resultado.perplejidad).toBe(40.9);
+    expect(resultado.notas[0]).toContain('Se detectó SiLU en el código');
+    expect(resultado.notas[1]).toContain('perplejidad 40.9 vs 5.38');
   });
 
   it('devuelve aplicado=false con perplejidad 40.9 si no hay patrón conocido', () => {
@@ -68,13 +61,10 @@ describe('verificarPatchReLU2', () => {
         ...
       }
     `);
-    ;(import('../check-bitnet-patch.ts')).then((mod) => {
-      const resultado = mod.verificarPatchReLU2('/fake/path');
-      expect(resultado.aplicado).toBe(false);
-      expect(resultado.perplejidad).toBe(40.9);
-      expect(resultado.notas[0]).toContain('No se encontró patrón ReLU² ni SiLU');
-    });
-    mockReadFile.mockReset();
+    const resultado = verificarPatchReLU2('/fake/path');
+    expect(resultado.aplicado).toBe(false);
+    expect(resultado.perplejidad).toBe(40.9);
+    expect(resultado.notas[0]).toContain('No se encontró patrón ReLU² ni SiLU');
   });
 
   it('detecta relu_sqr en mayúsculas', () => {
@@ -82,12 +72,9 @@ describe('verificarPatchReLU2', () => {
     mockReadFile.mockReturnValue(`
       FusedAct kernel; kernel.type = RELU_SQR;
     `);
-    ;(import('../check-bitnet-patch.ts')).then((mod) => {
-      const resultado = mod.verificarPatchReLU2('/fake/path');
-      expect(resultado.aplicado).toBe(true);
-      expect(resultado.perplejidad).toBe(5.38);
-    });
-    mockReadFile.mockReset();
+    const resultado = verificarPatchReLU2('/fake/path');
+    expect(resultado.aplicado).toBe(true);
+    expect(resultado.perplejidad).toBe(5.38);
   });
 
   it('detecta relu_sqr con guión bajo', () => {
@@ -95,11 +82,8 @@ describe('verificarPatchReLU2', () => {
     mockReadFile.mockReturnValue(`
       hidden_act: relu_sqr
     `);
-    ;(import('../check-bitnet-patch.ts')).then((mod) => {
-      const resultado = mod.verificarPatchReLU2('/fake/path');
-      expect(resultado.aplicado).toBe(true);
-      expect(resultado.perplejidad).toBe(5.38);
-    });
-    mockReadFile.mockReset();
+    const resultado = verificarPatchReLU2('/fake/path');
+    expect(resultado.aplicado).toBe(true);
+    expect(resultado.perplejidad).toBe(5.38);
   });
 });
