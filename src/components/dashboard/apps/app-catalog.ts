@@ -218,6 +218,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#22D3EE",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "ramificada"],
+        requisitos: { ramMb: 512, gpu: false },
         open: { primary: "route", allowed: ["route"], route: "/poligenesis" },
     },
     {
@@ -230,6 +232,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A855F7",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada", "por-bandas"],
+        requisitos: { ramMb: 2048, gpu: true },
         open: { primary: "route", allowed: ["route"], route: "/mundo-avatares" },
     },
     {
@@ -242,46 +246,50 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A78BFA",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "ramificada", "transmitida"],
+        requisitos: { ramMb: 2048, gpu: false, motores: ["bitnet-1.58"] },
         open: { primary: "route", allowed: ["route"], route: "/laboratorio" },
     },
-     {
-         id: "omnifrecuencias",
-         name: "Omnifrecuencias",
-         short: "Omni",
-         description: "Estudio de frecuencias funcionales: multi-tono, binaural, isocrónico y presets. Versión oficial en línea e instalable.",
-         icon: Waves,
-         iconUrl: "/app-icons/omnifrecuencias.png",
-         accent: "#22D3EE",
-         category: "starseed",
-         status: "native",
-         // (2026-09-25) Ruta y ventana abren la versión OFICIAL en línea (AppOficial); `href`
-         // es esa misma web, para «abrir en pestaña» y para quien la abra fuera del OS.
-         open: {
-             primary: "route",
-             allowed: ["route", "window", "tab"],
-             route: "/omnifrecuencias",
-             href: "https://omnifrecuencias.vercel.app",
-             embeddable: true,
-         },
-     },
-     {
-         // Protomolécula (PM1010F0I)
-         id: "protomolecula",
-         name: "Protomolécula",
-         short: "Protomolécula",
-         description: "Crea y edita imágenes, audio, 3D y más: a mano, por voz o con la IA. Las herramientas llegan por fases.",
-         icon: Atom,
-         accent: "#FF6B6B",
-         category: "starseed",
-         status: "native",
-         open: {
-             primary: "window",
-             allowed: ["window", "route", "tab", "popup"],
-             route: "/protomolecula",
-         },
-     },
+    {
+        id: "omnifrecuencias",
+        name: "Omnifrecuencias",
+        short: "Omni",
+        description: "Estudio de frecuencias funcionales: multi-tono, binaural, isocrónico y presets. Versión oficial en línea e instalable.",
+        icon: Waves,
+        iconUrl: "/app-icons/omnifrecuencias.png",
+        accent: "#22D3EE",
+        category: "starseed",
+        status: "native",
+        // (2026-09-25) Ruta y ventana abre la versión OFICIAL en línea (AppOficial); `href`
+        // es esa misma web, para «abrir en pestaña» y para quien la abra fuera del OS.
+        open: {
+            primary: "route",
+            allowed: ["route", "window", "tab"],
+            route: "/omnifrecuencias",
+            href: "https://omnifrecuencias.vercel.app",
+            embeddable: true,
+        },
+    },
+    {
+        // Protomolécula (PM1010F0I)
+        id: "protomolecula",
+        name: "Protomolécula",
+        short: "Protomolécula",
+        description: "Crea y edita imágenes, audio, 3D y más: a mano, por voz o con la IA. Las herramientas llegan por fases.",
+        icon: Atom,
+        accent: "#FF6B6B",
+        category: "starseed",
+        status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 2048, gpu: false },
+        open: {
+            primary: "window",
+            allowed: ["window", "route", "tab", "popup"],
+            route: "/protomolecula",
+        },
+    },
 
-     // ── Módulos nativos del sistema ──────────────────────────────
+    // ── Módulos nativos del sistema ──────────────────────────────
     {
         id: "messages",
         name: "Mensajes",
@@ -348,6 +356,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#39FF14",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 1024, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/juego" },
     },
     {
@@ -359,6 +369,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#EC4899",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 512, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/programa" },
     },
     {
@@ -370,6 +382,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#F97316",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada", "por-bandas"],
+        requisitos: { ramMb: 2048, gpu: true },
         open: { primary: "route", allowed: ["route", "tab"], route: "/escena" },
     },
     {
@@ -381,6 +395,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#DC143C",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada", "por-bandas", "montada"],
+        requisitos: { ramMb: 4096, gpu: true },
         open: { primary: "route", allowed: ["route", "tab"], route: "/sala-xr" },
     },
     {
@@ -416,6 +432,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#C9A6FF",
         category: "utilidad",
         status: "native",
+        ejecucion: ["local", "montada", "por-bandas"],
+        requisitos: { ramMb: 1024, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/convertir" },
     },
     {
@@ -440,6 +458,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#00F0FF",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "ramificada", "transmitida"],
+        requisitos: { ramMb: 4096, gpu: true, motores: ["bitnet-1.58"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/agent?tab=astraura-158" },
     },
     {
@@ -453,6 +473,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A855F7",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "ramificada", "transmitida"],
+        requisitos: { ramMb: 2048, gpu: false, motores: ["bitnet-1.58"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/imaginacion" },
     },
     {
