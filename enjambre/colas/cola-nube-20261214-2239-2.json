@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "XR1214C",
+   "ola": "BKL1214",
+   "titulo": "Gancho use-webxr usa el sondeo común de XR",
+   "archivos": [
+    "src/components/dashboard/apps/immersive/use-webxr.ts",
+    "src/components/dashboard/apps/immersive/use-webxr.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-10, 2026-11-07) Un único sondeo de capacidades de navegador para toda la experiencia XR (VR/AR, inmersivo), sin que cada pantalla repita su propia detección.\n\nYA EXISTE: src/components/xr/shell/sondeo-navegador.ts exporta `sondearNavegador()` → DatosNavegador {ua, seguro, tieneXR, vr, ar, ofreceSesion, tactil, webgl2, ...} (con caché y tolerancia a navegadores sin WebXR). src/components/dashboard/apps/immersive/use-webxr.ts todavía llama a `navigator.xr.isSessionSupported` por su cuenta: ≈ líneas 83-104 consultan isSessionSupported para immersive-vr e immersive-ar.\n\nQUÉ HACER: Sustituye esa detección propia por `sondearNavegador()`: el estado de soporte (vr, ar) sale de sondearNavegador(); la creación de la sesión (requestSession) NO se toca. Si no hay carpeta __tests__ junto al archivo, crea la prueba con ese nombre en la misma carpeta. Conserva el mismo tipo de retorno y el mismo comportamiento visible cuando no hay WebXR (sin lanzar, mostrando el respaldo de siempre). No cambies nada más del archivo.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa sondearNavegador y ya no contiene `isSessionSupported`; con un sondeo simulado {tieneXR:true, vr:true, ar:false} el resultado refleja VR sí / AR no; con {tieneXR:false} el resultado es el de «sin soporte»; un sondeo que rechaza no hace lanzar al componente.\n\nPRUEBA QUE DEBES AÑADIR: src/components/dashboard/apps/immersive/use-webxr.test.ts con vi.mock('@/components/xr/shell/sondeo-navegador') devolviendo los tres casos.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  },
+  {
+   "id": "ENJ1214C",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: colecciones (blob de manifiestos) para actualizar el sistema por el enjambre",
+   "archivos": [
+    "src/lib/enjambre/coleccion.ts",
+    "src/lib/enjambre/__tests__/coleccion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió que las apps y actualizaciones de StarSeed se repartan por el enjambre. El contrato enjambre-datos.md define una «colección»: un blob con mime `application/vnd.starseed.coleccion+json` que lista otros blobs (imanes) y un canal de actualización `app/<sistema>/<canal>`. No hay código de colecciones en src/lib/enjambre/ (revisa arbol.ts, iman.ts y sellado-contenido.ts para reutilizar las funciones de imán y hash).\n\nCrea src/lib/enjambre/coleccion.ts, módulo PURO:\n- `export const MIME_COLECCION = \"application/vnd.starseed.coleccion+json\"`.\n- `export interface ItemColeccion { nombre: string; iman: string; bytes: number; mime?: string }` y `export interface Coleccion { v: 1; titulo: string; canal?: string; creada: number; items: ItemColeccion[] }`.\n- `export function canalValido(c: string): boolean` (formato `app/<sistema>/<canal>`: minúsculas, dígitos, guion; cada parte 1..32).\n- `export function validarColeccion(x: unknown): { ok: true; coleccion: Coleccion } | { ok: false; error: string }`: título 1..120; 1..500 items; nombre 1..200 sin '/' ni '..' ni caracteres de control; bytes entero ≥ 0 y ≤ 64 GiB; iman con prefijo `starseed:` o el que defina iman.ts (usa su validador si existe); sin nombres repetidos.\n- `export function serializarColeccion(c: Coleccion): Uint8Array` (JSON con claves en orden fijo: determinista, UTF‑8) y `export function leerColeccion(bytes: Uint8Array): ReturnType<typeof validarColeccion>` (rechaza > 1 MiB).\n- `export function totalBytes(c: Coleccion): number` y `export function diferencia(vieja: Coleccion, nueva: Coleccion): { nuevos: ItemColeccion[]; cambiados: ItemColeccion[]; quitados: string[] }` (por nombre; cambiado = imán distinto).\nCriterios: ida y vuelta serializar→leer igual; nombre con '..' rechazado; canal \"app/starseed-os/estable\" válido y \"App/x\" no; diferencia detecta nuevo/cambiado/quitado; dos serializaciones del mismo objeto son idénticas byte a byte.\nPrueba: src/lib/enjambre/__tests__/coleccion.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  },
+  {
+   "id": "TRD1214A",
+   "ola": "BKL1214",
+   "titulo": "Traductor: traducir documentos .txt/.md/.srt conservando el formato",
+   "archivos": [
+    "src/lib/traductor/documentos.ts",
+    "src/lib/traductor/__tests__/documentos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió el traductor universal: voz, texto, imágenes y documentos, local y sin depender de nadie. src/lib/traductor/ tiene motor-local, modelos-locales, indice-paquetes, gestion-paquetes, servicio e historial, pero no hay traducción de documentos (architecture/traductor-universal.md lo lista como pendiente).\n\nCrea src/lib/traductor/documentos.ts, módulo PURO con la traducción INYECTADA:\n- `export type TraducirTexto = (textos: string[], de: string, a: string) => Promise<string[]>` (mismo orden y longitud).\n- `export type FormatoDoc = \"txt\" | \"md\" | \"srt\"` y `export function formatoDe(nombre: string): FormatoDoc | null`.\n- `export async function traducirDocumento(contenido: string, formato: FormatoDoc, de: string, a: string, traducir: TraducirTexto, opciones?: { lote?: number }): Promise<{ contenido: string; segmentos: number }>`:\n  • txt: traduce por párrafos (separados por línea en blanco) conservando los separadores y los saltos finales.\n  • md: NO traduce bloques de código (``` … ```), código en línea `x`, URL, enlaces (traduce el texto visible, no el destino) ni líneas con solo ![](…); conserva los marcadores `#`, `-`, `*`, `>`, `1.` al inicio de línea.\n  • srt: conserva números de bloque y líneas de tiempo `00:00:01,000 --> 00:00:03,000` intactas y traduce solo el texto; varias líneas de un mismo bloque se traducen juntas y se reparten en las mismas líneas por recuento de saltos.\n  • Lotes de `lote` segmentos (por defecto 20). Si `traducir` devuelve una longitud distinta, lanza Error «La traducción devolvió un número distinto de segmentos».\n- Fin de línea original (\\n o \\r\\n) se conserva.\nCriterios (usa un traductor falso que antepone «[es] »): md con bloque de código queda idéntico en el bloque; el enlace [texto](https://x.y) conserva la URL; el srt conserva exactamente los tiempos y la numeración; txt con \\r\\n conserva \\r\\n; error de longitud lanza.\nPrueba: src/lib/traductor/__tests__/documentos.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214E",
+   "ola": "BKL1214",
+   "titulo": "Edificios: fusionar dos copias de un edificio (sincronía, fase E5)",
+   "archivos": [
+    "src/lib/edificios/sincronia.ts",
+    "src/lib/edificios/__tests__/sincronia.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): los edificios deben sincronizarse entre sus dispositivos y con la nube (fase E5). Hoy `src/lib/edificios/guardado.ts` serializa/migra, pero no existe forma de unir dos copias editadas por separado.\n\nQué existe: tipos en `src/lib/edificios/tipos.ts` (cada Piso y Pieza tiene `creadoEn`; revisa si hay `actualizadoEn`: si NO existe en Piso, usa `creadoEn` y declara la limitación en el comentario de cabecera, no cambies tipos); `validarEdificio` en `modelo.ts`.\n\nHaz el módulo puro `src/lib/edificios/sincronia.ts`:\n`fusionarEdificios(local: Edificio, remoto: Edificio): { edificio: Edificio; conflictos: { id: string; tipo: \"piso\" | \"pieza\"; eligio: \"local\" | \"remoto\" }[] }`.\nReglas: solo se fusionan edificios con el mismo `id` (si no, lanza Error «No son el mismo edificio.»); unión de pisos por `id`; si un piso está en ambos gana el de fecha más reciente (empate → local) y se registra conflicto solo si difieren en contenido (comparación estructural con JSON estable); lo mismo para piezas; un piso presente solo en un lado se conserva; las piezas cuyo piso no exista tras fusionar se descartan; orden determinista (por id); el resultado debe pasar `validarEdificio`. No muta los argumentos.\nCriterios: unión simple sin conflictos; conflicto de un piso editado en ambos lados elige el más reciente; fusionar un edificio consigo mismo da lo mismo y 0 conflictos; ids distintos → Error.\nPrueba (vitest) en `src/lib/edificios/__tests__/sincronia.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  },
+  {
+   "id": "MV1214B",
+   "ola": "BKL1214",
+   "titulo": "Sonido espacial de eventos del Multiverso (núcleo puro)",
+   "archivos": [
+    "src/lib/ramas4d/sonido.ts",
+    "src/lib/ramas4d/__tests__/sonido.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-25) Cada vista del Multiverso guarda «sonido espacial» entre sus opciones de personalización ilimitada.\n\nYA EXISTE: src/components/ramas4d/personalizar-vista.tsx ya tiene el interruptor y el volumen (config.sonidoEspacial = {activo, volumen}) y src/lib/ramas4d/vistas.ts los guarda, pero NADA suena: no existe ningún motor de audio en src/lib/ramas4d. Los eventos viven en src/lib/ramas4d/modelo.ts (interface Evento: t, tipo, objetivo_id, es_arista, alcance).\n\nQUÉ HACER: Crea módulo PURO (sin AudioContext ni DOM): `planSonido(evento, posNodo, camara, opciones)` devuelve `{frecuenciaHz, ganancia, paneo, duracionMs, forma}` o null. Reglas: paneo = componente x de la posición relativa a la cámara normalizada a [-1,1]; ganancia baja con la distancia (1/(1+d/10)) y se multiplica por opciones.volumen (0..1); `opciones.activo=false` o volumen 0 → null; `opciones.movimientoReducido=true` → null salvo eventos de alcance 'privado' propio nunca suenan en ningún caso (devuelve null para alcance 'privado' si opciones.esPropio es false). Frecuencia por tipo de evento: nodo_creado 523, arista_creada 659, senal 392, otros 440; forma 'sine'. Además `limitarRafaga(planes, maxPorSegundo=8)` descarta los excedentes conservando los de mayor ganancia. Exporta también `reproducirPlan(ctx: Pick<BaseAudioContext,'createOscillator'|'createGain'|'createStereoPanner'|'currentTime'|'destination'>, plan)` que programa un oscilador con rampa de ataque 10 ms y caída exponencial; solo usa el ctx inyectado.\n\nCRITERIOS DE ACEPTACIÓN: planSonido devuelve null con activo=false, volumen 0 y alcance privado ajeno; paneo -1 para un nodo muy a la izquierda y +1 muy a la derecha; ganancia menor a mayor distancia; limitarRafaga nunca devuelve más de maxPorSegundo y conserva los más fuertes; reproducirPlan llama a createOscillator una vez con un ctx simulado.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/ramas4d/__tests__/sonido.test.ts con un ctx simulado (objetos con vi.fn).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media"
+  },
+  {
+   "id": "VOZ1214A",
+   "ola": "BKL1214",
+   "titulo": "Conectar la interrupción de voz al flujo de habla en streaming",
+   "archivos": [
+    "src/lib/aurora/streaming-voice.ts",
+    "src/lib/aurora/__tests__/streaming-voice.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-18, 2026-11-05) Conversación fluida con la voz: que Astraura se calle cuando la persona la interrumpe, sin cortar por ruidos.\n\nYA EXISTE: src/lib/aurora/tts-oss/conversacion-fluida.ts tiene `evaluarInterrupcion({hablando, bufferMs}, motor)` ya probada (14 pruebas) pero NO se usa en src/lib/aurora/streaming-voice.ts. En ese archivo la interfaz StreamingVoice (≈ línea 79) tiene `stop()` (≈ línea 388) y `createStreamingVoice` lleva cuenta de lo que se está hablando.\n\nQUÉ HACER: Añade a StreamingVoice el método `interrumpir(motor?: string, bufferMs?: number): boolean`: calcula `hablando` a partir del estado interno ya existente (revisa cómo se sabe que hay audio en cola o sonando), llama a evaluarInterrupcion({hablando, bufferMs: bufferMs ?? 0}, motor) y, si la decisión es cortar, llama a stop() y devuelve true; si no, no toca nada y devuelve false. No cambies el comportamiento de los métodos actuales.\n\nCRITERIOS DE ACEPTACIÓN: sin habla en curso interrumpir() devuelve false y no llama a stop; con habla en curso y decisión de cortar devuelve true y detiene el audio; el motor y el bufferMs se pasan a evaluarInterrupcion (se comprueba con vi.mock del módulo); las pruebas existentes de streaming-voice siguen en verde.\n\nPRUEBA QUE DEBES AÑADIR: Amplía src/lib/aurora/__tests__/streaming-voice.test.ts (si no existe, créalo con los mocks de audio ya usados en el repo).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "alta"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "EDF1214E",
+   "ENJ1214C",
+   "TRD1214A",
+   "XR1214C",
+   "MV1214B",
+   "VOZ1214A"
+  ]
+ }
+}
