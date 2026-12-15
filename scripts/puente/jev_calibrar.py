@@ -175,7 +175,7 @@ def escribir_umbrales(
         resultado: Dict con estado, umbrales y casos_por_estrato.
         ruta: Ruta del archivo de salida (se crea si no existe, se sobrescribe si existe).
     """
-    with open(ruta, "w", encoding="utf-8", ensure_ascii=False) as f:
+    with open(ruta, "w", encoding="utf-8") as f:
         json.dump(resultado, f, ensure_ascii=False, indent=2)
 
 
