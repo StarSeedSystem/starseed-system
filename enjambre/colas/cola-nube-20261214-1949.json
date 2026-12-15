@@ -1,0 +1,95 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "PERF1214D",
+   "ola": "BKL1214",
+   "titulo": "Grafo armónico 3D respeta el modo de rendimiento",
+   "archivos": [
+    "src/components/network/harmonic-graph-3d.tsx",
+    "src/lib/perf/__tests__/ritmo-harmonic-graph-3d.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-11-24) Aprobó que, si aparece otro bucle de animación que ignora el modo de rendimiento y se arregla sin tocar el diseño, la dirección lo corrija sin preguntarle; (2026-11-25) «eficiente» a 10 cuadros por segundo y «eco» a 30; «los directores y agentes no deben desactivar ni eliminar nada de los diseños ni de las funciones».\n\nYA EXISTE: src/lib/perf/ritmo-cuadros.ts exporta `crearRitmoCuadros()` → {pedir(cb), cancelar(), pasos()}: igual que requestAnimationFrame pero con el tope de cuadros del modo (alto/auto sin tope, eco 30, eficiente 10) y 1 cuadro/s en nodos sin pantalla; ya lo usan src/components/aurora/quantum-orb.tsx (línea ≈919) y aurora-orb.tsx. src/components/network/harmonic-graph-3d.tsx sigue pidiendo cuadros con `requestAnimationFrame` a pelo: su función `loop` (≈ línea 314) hace `animId = requestAnimationFrame(loop)`; mide el tiempo con performance.now().\n\nQUÉ HACER: Sustituye SOLO ese bucle: `const ritmo = crearRitmoCuadros();` dentro del efecto, `ritmo.pedir(bucle)` donde antes se llamaba requestAnimationFrame y `ritmo.cancelar()` donde antes se llamaba cancelAnimationFrame (también en la limpieza del efecto). Si la animación avanza con un paso fijo por cuadro, multiplícalo por `ritmo.pasos()` para que no vaya a cámara lenta. NO cambies el diseño, los colores, las opciones ni las props: solo el ritmo. Si el componente ya pausa con la pestaña oculta, conserva esa lógica.\n\nCRITERIOS DE ACEPTACIÓN: el archivo importa crearRitmoCuadros desde '@/lib/perf/ritmo-cuadros'; ya no queda ninguna llamada directa a requestAnimationFrame dentro del bucle principal; la limpieza llama a ritmo.cancelar(); tsc sin errores nuevos en el archivo.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/perf/__tests__/ritmo-harmonic-graph-3d.test.ts: lee el archivo con fs.readFileSync y comprueba por texto que contiene `crearRitmoCuadros`, `ritmo.pedir(` y `ritmo.cancelar()` y que el bucle principal no usa `requestAnimationFrame(` directo (usa expresiones regulares sencillas); no hace falta renderizar WebGL.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  },
+  {
+   "id": "MSG1214A",
+   "ola": "BKL1214",
+   "titulo": "Mensajes: canal de archivos entre cuentas distintas (vínculos consentidos)",
+   "archivos": [
+    "src/lib/network/archivos-entre-cuentas.ts",
+    "src/lib/network/__tests__/archivos-entre-cuentas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-07) pidió que los chats de neuronas lleven archivos de todo tipo por cualquier señal, «en toda la red privada y pública». architecture/archivos-malla-p2p.md §11 deja a medias el envío entre CUENTAS DISTINTAS: src/lib/network/archivos-malla.ts define `CanalArchivos { enviar(texto): boolean; ... }`, `ContextoRecepcion { mismaCuenta, etiquetaOrigen?, nodoId?, verificarPermiso? }` y `verificarPermisoArchivosPorDefecto()` que SIEMPRE deniega; y src/lib/network/vinculos-entre-cuentas.ts exporta `enviarAPar(vinculoId, data): boolean`, `onMensajeDePar(cb(vinculoId, data)): () => void`, `vinculosActivos(): PeerVinculo[]` con `PeerVinculo { vinculoId, deviceId, ownerOtro, permisos: {ia, archivos, capacidades}, canal }`. El comentario de archivos-malla.ts (línea ~90) describe el adaptador pero NO está escrito.\n\nCrea src/lib/network/archivos-entre-cuentas.ts con inyección de dependencias (no importes vinculos-entre-cuentas.ts directamente; recibe sus funciones):\n- `export interface DepsPar { enviarAPar(vinculoId: string, data: string): boolean; vinculos(): ReadonlyArray<{ vinculoId: string; ownerOtro: string; canal: string; permisos: { archivos: boolean } }> }`.\n- `export function canalArchivosDePar(vinculoId: string, deps: DepsPar): CanalArchivos` (solo `enviar`: devuelve false si el vínculo ya no está o su canal no es \"conectado\").\n- `export function permisoArchivosDeVinculo(vinculoId: string, deps: DepsPar): () => boolean`: true solo si el vínculo existe, canal \"conectado\" y permisos.archivos === true; se evalúa en cada llamada (el permiso puede revocarse).\n- `export function contextoRecepcionDePar(vinculoId: string, deps: DepsPar, etiqueta?: string): ContextoRecepcion` con mismaCuenta: false, nodoId = vinculoId, etiquetaOrigen y verificarPermiso = permisoArchivosDeVinculo(...). NUNCA mismaCuenta true.\n- `export function enrutarMensajePar(vinculoId: string, data: string, motor: Pick<MotorArchivos, \"manejarMensaje\">, deps: DepsPar): boolean`: ignora (false) si data no es texto JSON con campo `t` o `k` de archivos... ASEGÚRATE leyendo cómo archivos-malla.ts reconoce sus mensajes (busca el prefijo/tipo en `manejarMensaje`, línea ~3355) y reutiliza esa función de reconocimiento si es exportada; si no, descarta lo que no parsee como JSON objeto. Si el vínculo no existe, false; si no, llama a motor.manejarMensaje(canalArchivosDePar(...), data, contextoRecepcionDePar(...)) y devuelve true.\nImporta tipos con `import type` desde \"./archivos-malla\".\nCriterios: sin permiso archivos → verificarPermiso() false (la política por defecto lo deniega); revocar el permiso en deps cambia el resultado sin recrear nada; canal no conectado → enviar false; mensaje ajeno al protocolo no llega al motor; mismaCuenta siempre false.\nPrueba: src/lib/network/__tests__/archivos-entre-cuentas.test.ts (vitest) con un motor falso (vi.fn) y deps en memoria.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  },
+  {
+   "id": "ENJ1214B",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: decidir envío clásico o por enjambre según tamaño y destinatarios",
+   "archivos": [
+    "src/lib/enjambre/decidir-envio.ts",
+    "src/lib/enjambre/__tests__/decidir-envio.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió que los envíos pesados o a muchos usen el enjambre. architecture/enjambre-datos.md §15 (E2) fija: envíos 1:1 por el camino clásico hasta 8 MiB y por encima SIEMPRE por enjambre; a varios destinatarios, enjambre desde 2. Nada lo implementa: no existe ninguna función que decida.\n\nCrea src/lib/enjambre/decidir-envio.ts, módulo PURO:\n- `export const UMBRAL_CLASICO_BYTES = 8 * 1024 * 1024`.\n- `export interface EntradaEnvio { bytes: number; destinatarios: number; ambito: \"privado\"|\"grupo\"|\"comunidad\"|\"publico\"; ajustes?: { activo: boolean; soloWifi?: boolean }; hayWifi: boolean; esActualizacion?: boolean }` (usa el tipo `Ambito` de ./semilla si es exportado).\n- `export type Camino = \"clasico\" | \"enjambre\"`; `export interface Decision { camino: Camino; motivo: string }`.\n- `export function decidirEnvio(e: EntradaEnvio): Decision`: si ajustes.activo === false → clásico («El enjambre está apagado.»); si soloWifi y !hayWifi → clásico («Sin Wi‑Fi: se usa el envío directo.»); ámbito \"publico\" → enjambre siempre; esActualizacion → enjambre; destinatarios ≥ 2 → enjambre; bytes > UMBRAL → enjambre; si no clásico. Entradas inválidas (bytes no finitos o negativos, destinatarios < 1) → clásico con motivo «Datos de envío no válidos.».\n- `export function textoCamino(d: Decision): string` («Se enviará por el enjambre: <motivo>»).\nCriterios: 8 MiB exactos → clásico; 8 MiB + 1 → enjambre; 1 KiB a 3 destinatarios → enjambre; ajustes apagados gana a todo; público siempre enjambre salvo apagado; entrada inválida clásico.\nPrueba: src/lib/enjambre/__tests__/decidir-envio.test.ts (vitest), tabla de casos con `it.each`.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "baja"
+  },
+  {
+   "id": "CON1214A",
+   "ola": "BKL1214",
+   "titulo": "Contactos: embudo del seguimiento con porcentajes y «hoy toca» (módulo puro)",
+   "archivos": [
+    "src/lib/alcance/embudo.ts",
+    "src/lib/alcance/__tests__/embudo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (canal de contactos y difusión, 12-06-2026): ver cómo avanza cada persona o entidad desde que se descubre hasta que colabora. Existe `scripts/puente/alcance_seguimiento.py` con `ESTADOS_CADENA` (descubierto … colabora), laterales (en pausa, no interesa, baja), `resumen()` (total, por_estado, por_lista) y `proximos_pasos()`, y el panel `src/components/mando/panel-contactos-canal.tsx`; pero nada de `src/` muestra ese embudo.\n\nHaz el módulo puro `src/lib/alcance/embudo.ts`:\n- `ETAPAS: { id: string; nombre: string }[]` en el orden de la cadena (lee `ESTADOS_CADENA` de `alcance_seguimiento.py` para los ids reales y no los inventes) con nombres en español sencillo.\n- `construirEmbudo(resumen: { total?: number; por_estado?: Record<string, number> } | null | undefined): { etapas: { id; nombre; cantidad: number; porcentajeDelTotal: number; conversionDesdeAnterior: number | null }[]; laterales: { id; nombre; cantidad: number }[]; total: number; texto: string }`.\nReglas: cantidades no numéricas o negativas valen 0; `total` = `resumen.total` si es número válido, si no la suma; porcentajes enteros de 0 a 100 (0 si total es 0); `conversionDesdeAnterior` = cantidad/anterior en % (null en la primera etapa o si la anterior es 0); estados desconocidos se ignoran; `texto` = frase para el panel («12 personas en seguimiento; 3 ya colaboran.» / «Todavía no hay contactos en seguimiento.»).\n- `hoyToca(proximos: { id: string; estado: string; fechaToca?: string }[], hoy: string, limite = 5): typeof proximos` filtra los vencidos (`fechaToca <= hoy`, formato AAAA-MM-DD) por fecha ascendente y luego id.\nCriterios: cadena con 10/6/3/1 da 100/60/30/10 y conversiones 60/50/33; entrada nula → ceros y texto vacío-amable; laterales aparte.\nPrueba (vitest) en `src/lib/alcance/__tests__/embudo.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "baja"
+  },
+  {
+   "id": "VAR1214B",
+   "ola": "BKL1214",
+   "titulo": "Claves de variación en ajustes: privacidad y notificaciones",
+   "archivos": [
+    "src/components/settings/privacy/privacy-panel.tsx",
+    "src/components/settings/notifications/app-notifications-panel.tsx",
+    "src/components/variaciones/__tests__/claves-en-ajustes-b.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-19) Cualquier elemento de StarSeed OS debe poder variarse con clic derecho: botones, ajustes, widgets, iconos del escritorio y del dock, con variaciones públicas que cualquiera pueda usar.\n\nYA EXISTE: `ConClave` (src/components/variaciones/con-clave.tsx) envuelve un bloque y le pone `data-ss-elemento=<clave>`; `claveDeAjuste(id)` está en src/lib/variaciones/claves-ajustes.ts; hoy solo se usa en src/app/(app)/cuenta/page.tsx (2 sitios). Los ids de ajuste existen en SETTINGS_SEARCH_INDEX (src/components/settings/settings-search.tsx). Estos paneles aún NO llevan clave, así que el clic derecho no ofrece variaciones: privacy/privacy-panel.tsx; notifications/app-notifications-panel.tsx.\n\nQUÉ HACER: Envuelve el contenido raíz de cada panel con `<ConClave clave={claveDeAjuste(\"<id>\")}>…</ConClave>` sin cambiar su aspecto ni su estructura interna: privacy/privacy-panel.tsx con claveDeAjuste(\"privacidad\"); notifications/app-notifications-panel.tsx con claveDeAjuste(\"notificaciones\"). Importa ConClave y claveDeAjuste, nada más.\n\nCRITERIOS DE ACEPTACIÓN: cada panel contiene `ConClave` y `claveDeAjuste(\"<id>\")` con el id indicado; el diseño no cambia (el envoltorio no añade márgenes ni contenedores con estilo propio, usa display: contents si necesita contenedor); tsc sin errores nuevos.\n\nPRUEBA QUE DEBES AÑADIR: src/components/variaciones/__tests__/claves-en-ajustes-b.test.tsx: prueba ESTÁTICA que lee cada archivo con fs.readFileSync y verifica por texto las dos importaciones y el id esperado; no hace falta renderizar.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "baja"
+  },
+  {
+   "id": "EDF1214D",
+   "ola": "BKL1214",
+   "titulo": "Edificios: más ámbitos y plantilla por tipo de entidad (fase E5)",
+   "archivos": [
+    "src/lib/edificios/tipos.ts",
+    "src/lib/edificios/plantillas.ts",
+    "src/lib/edificios/__tests__/plantillas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): cada página, grupo, comunidad, entidad, organización, proyecto, evento o publicación puede tener su propio edificio (fase E5). Hoy `AmbitoEdificio` es solo `genesis|poligenesis|metagenesis|libre` y `src/lib/edificios/plantillas.ts` tiene solo `edificioMetaGenesis`, `edificioGenesis`, `edificioPoliGenesis`.\n\nHaz:\n1. En `tipos.ts` amplía `AmbitoEdificio` con `\"pagina\"|\"grupo\"|\"comunidad\"|\"entidad\"|\"organizacion\"|\"proyecto\"|\"evento\"|\"publicacion\"` y exporta `AMBITOS_ENTIDAD` (esos 8). Comprueba con grep que ningún `switch` exhaustivo de otros archivos se rompe; si alguno existe, decláralo no incluido y deja el cambio compatible (no toques archivos fuera de la lista).\n2. En `plantillas.ts` añade `edificioDeEntidad(ambito, id, nombre, duenoId): Edificio` con 3 pisos fijos: «Lo público», «Quienes participan» y «Lo interno» (el tercero visible solo para el dueño, con los permisos que ya soporta `modelo.ts`), usando `crearEdificio`/`agregarPiso`. Ámbito fuera de `AMBITOS_ENTIDAD` → lanza Error en español. Ids deterministas a partir de ámbito+id.\n3. `guardado.ts` NO se toca: un edificio guardado con un ámbito nuevo debe seguir validando; la prueba lo demuestra con `serializar` y `deserializar`.\nCriterios: cada uno de los 8 ámbitos produce un edificio válido según `validarEdificio`; ida y vuelta por `serializar/deserializar` conserva el ámbito; ámbito `libre` lanza.\nPrueba (vitest): amplía `src/lib/edificios/__tests__/plantillas.test.ts` (si no existe, créala con el mismo estilo que las demás pruebas de la carpeta).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 74,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "CON1214A",
+   "ENJ1214B",
+   "MSG1214A",
+   "PERF1214D",
+   "EDF1214D",
+   "VAR1214B"
+  ]
+ }
+}
