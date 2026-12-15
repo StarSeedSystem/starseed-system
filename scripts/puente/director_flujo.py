@@ -794,6 +794,28 @@ def aplicar_nube_ceder(foto, ahora, correr):
     return {"ok": r.returncode == 0, "runs": runs, "salida": (r.stdout or "")[-200:]}
 
 
+def aplicar_colab(ahora=None, decidir=None, lanzar=None, decir=None):
+    """Paso barato: si el verificador de Colab debe correr, lo lanza desacoplado y vuelve ya.
+
+    Nunca bloquea ni lanza dos a la vez (el cerrojo lo comprueba `debe_correr` y lo toma el propio trabajo).
+    `decidir()` -> (bool, motivo) y `lanzar()` -> pid se inyectan en pruebas. Devuelve {lanzado, motivo}.
+    """
+    try:
+        if decidir is None or lanzar is None:
+            import colab_verificador as CV
+            decidir = decidir or (lambda: CV.debe_correr(ahora=ahora))
+            lanzar = lanzar or CV.lanzar_en_segundo_plano
+        si, motivo = decidir()
+        if not si:
+            return {"lanzado": False, "motivo": motivo}
+        pid = lanzar()
+        (decir or _decir_real)("director-flujo: lancé el verificador de main en Colab (%s)" % motivo,
+                               quien="director-flujo", tipo="hecho")
+        return {"lanzado": True, "motivo": motivo, "pid": pid}
+    except Exception as e:  # noqa: BLE001 — un fallo de Colab nunca frena el ciclo
+        return {"lanzado": False, "motivo": "error %s" % type(e).__name__}
+
+
 def aplicar_reabrir_fantasma(foto, ahora, ruta=None):
     """Reabre los fantasmas: marca como pendiente SOLO las tareas en curso sin latido vivo.
 
@@ -1062,6 +1084,8 @@ def main(argv=None):
     aplicar = "--aplicar" in argv
     ver = "--ver" in argv or "-v" in argv
     res = turno(aplicar=aplicar)
+    if aplicar:
+        res["colab"] = aplicar_colab()
     if ver:
         import json as _json
         print(_json.dumps(res, ensure_ascii=False, default=str, indent=1))

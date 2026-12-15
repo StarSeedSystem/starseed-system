@@ -236,5 +236,30 @@ class LimpiarMediosTest(unittest.TestCase):
             L._set_rutas_para_test(antes_m, antes_b)
 
 
+class ColabVerificacionDetalleTest(unittest.TestCase):
+    def _leer(self):
+        return {"credencial": True, "suscripcion": "pro", "specs": [], "entornos": []}
+
+    def test_sin_verificar(self):
+        with tempfile.TemporaryDirectory() as raiz:
+            d = M.medio_colab_estado(leer=self._leer, ahora=1_800_000_000.0, raiz=raiz)
+        self.assertEqual(d["id"], "colab")
+        self.assertIn("sin verificar todavía", d["detalle"])
+        self.assertIn("trabajos hoy: 0", d["detalle"])
+
+    def test_con_verificacion(self):
+        import colab_verificador as CV
+        ahora = 1_800_000_000.0
+        with tempfile.TemporaryDirectory() as raiz:
+            CV.guardar_verificacion({"sha": "abc1234" + "0" * 33, "cuando": CV._iso(ahora - 7200), "ok": True,
+                                     "tsc": {"errores": 0, "primeros": []},
+                                     "vitest": {"archivos": 9, "pasan": 1520, "fallan": 3, "primeros": []}}, raiz)
+            CV.anotar_trabajo({"tipo": "verificacion-main", "sha": "abc1234", "t": ahora - 7200, "ok": True}, raiz)
+            d = M.medio_colab_estado(leer=self._leer, ahora=ahora, raiz=raiz)
+        self.assertIn("main abc1234 · tsc 0 · vitest 1520/1523 · hace 2 h", d["detalle"])
+        self.assertIn("trabajos hoy: 1", d["detalle"])
+        self.assertEqual(sorted(d), ["capacidad", "detalle", "estado", "id", "nombre", "siguiente_paso"])
+
+
 if __name__ == "__main__":
     unittest.main()

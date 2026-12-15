@@ -336,13 +336,20 @@ def sondear_cloudroom(sondear=None) -> dict:
                  "no pude sondearlo (%s)" % motivo, "comprueba scripts/puente/medio_cloudroom.py")
 
 
-def medio_colab_estado(leer=None, ahora=None) -> dict:
+def medio_colab_estado(leer=None, ahora=None, raiz=None) -> dict:
     """Colab como medio de proceso bajo demanda (2026-12-12): lo mide `medio_colab.estado_medio`.
     Sin sesión de Google devuelve `requiere_alex` con el comando exacto; nunca imprime la credencial."""
     try:
         import medio_colab
         d = medio_colab.estado_medio(leer=leer, ahora=ahora)
-        return medio(d["id"], d["nombre"], d["estado"], d.get("capacidad", ""), d.get("detalle", ""), d.get("siguiente_paso", ""))
+        detalle = d.get("detalle", "")
+        try:
+            import colab_verificador
+            detalle += " · última verificación: %s · trabajos hoy: %d" % (
+                colab_verificador.texto_ultima(raiz, ahora), colab_verificador.trabajos_de_hoy(raiz, ahora))
+        except Exception:  # noqa: BLE001 — sin el verificador el medidor sigue igual
+            pass
+        return medio(d["id"], d["nombre"], d["estado"], d.get("capacidad", ""), detalle, d.get("siguiente_paso", ""))
     except Exception as e:  # noqa: BLE001
         return medio("colab", "Google Colab", "no_disponible", "", "no pude medirlo (%s)" % type(e).__name__,
                      "comprueba scripts/puente/medio_colab.py")

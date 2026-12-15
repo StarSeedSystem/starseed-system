@@ -303,6 +303,31 @@ class TestRegistrarLibro(unittest.TestCase):
         self.assertEqual(datos["causa"], "disco")
 
 
+class ColabPasoTest(unittest.TestCase):
+    """El paso del verificador de Colab: lanza solo si toca y nunca rompe el ciclo."""
+
+    def test_lanza_si_debe(self):
+        lanzados, dichos = [], []
+        r = DF.aplicar_colab(decidir=lambda: (True, "main abc1234 sin verificar"),
+                             lanzar=lambda: lanzados.append(1) or 99,
+                             decir=lambda t, quien="", tipo="": dichos.append(t))
+        self.assertTrue(r["lanzado"])
+        self.assertEqual(lanzados, [1])
+        self.assertIn("Colab", dichos[0])
+
+    def test_no_lanza_si_no_debe(self):
+        lanzados = []
+        r = DF.aplicar_colab(decidir=lambda: (False, "ya verificado"), lanzar=lambda: lanzados.append(1))
+        self.assertFalse(r["lanzado"])
+        self.assertEqual(lanzados, [])
+
+    def test_un_fallo_no_rompe(self):
+        def roto():
+            raise OSError("sin disco")
+        r = DF.aplicar_colab(decidir=lambda: (True, "x"), lanzar=roto, decir=lambda *a, **k: None)
+        self.assertFalse(r["lanzado"])
+
+
 if __name__ == "__main__":
     import io
     unittest.main()
