@@ -5829,13 +5829,14 @@ def _parar_si_tsc_tras_reparar(tid, wt, log, modelo, t0):
     if errs and not roto:
         evento("aviso", tid, "la reparación de las pruebas dejó %d errores tsc → reparación" % antes)
         latir(tid, "escribiendo", modelo=modelo)
-        escribir(
+        rc_esc, _ = escribir(
             "Al arreglar las pruebas han quedado estos errores de TypeScript. Corrígelos sin cambiar lo que "
             "comprueban las pruebas ni tocar otros archivos:\n" + "\n".join(errs[:40]),
             modelo, wt, log, timeout=900, tid=tid,
         )
-        rc, errs = tsc(wt, log)
-        roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
+        if rc_esc == 0:
+            rc, errs = tsc(wt, log)
+            roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
         if not errs:
             latir(tid, "tests", modelo=modelo)
             rc, vout = vitest(wt, log)
