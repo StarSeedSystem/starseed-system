@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261214",
+ "tareas": [
+  {
+   "id": "PER1214A",
+   "ola": "BKL1214",
+   "titulo": "Permisos: registro de funciones al día y accesibilidad Android pedida al instalar",
+   "archivos": [
+    "src/lib/nativa/permisos-registro.ts",
+    "src/lib/nativa/__tests__/permisos-registro.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-19) pidió que la app nativa pida TODOS los permisos al instalar (accesibilidad, notificaciones, cámara, micrófono, ubicación, archivos…) y que si se deniega se guíe a ajustes, para que Astraura y las neuronas controlen el dispositivo. src/lib/nativa/permisos-registro.ts está desactualizado: `FASE_ACTUAL = 1`; `accionDe` devuelve \"mas-adelante\" cuando `def.fase > FASE_ACTUAL`, y el permiso Android \"accesibilidad\" tiene fase mayor, por lo que NO se pide al instalar (contradice la petición). Además `FUNCIONES` (estado \"existe\" | \"a-medias\" | \"falta\") sigue marcando \"falta\" a \"astraura-actua\", \"control-entre-neuronas\" y \"centro-control-nativo\" aunque src/lib/control-remoto/ y el centro de control ya existen.\n\nEdita src/lib/nativa/permisos-registro.ts:\n1. Sube `FASE_ACTUAL` al valor que haga que TODOS los permisos de Android que hoy tienen fase > 1 se pidan en la instalación (lee las `def.fase` reales; no inventes fases nuevas) y comprueba qué hace `permisos-inicio.ts` con \"denegado\" (ya manda a ajustes: no lo cambies).\n2. Pon `estado: \"existe\"` en las funciones que ya tienen código (verifica con grep en src/lib/control-remoto, src/lib/astraura y src/components/neurona antes de cambiar cada una; si NO encuentras código real, déjala como está).\n3. Mantén `accionDe` sin cambios de firma.\nActualiza src/lib/nativa/__tests__/permisos-registro.test.ts: la prueba que afirma `defDe(\"android\",\"accesibilidad\").fase > FASE_ACTUAL` debe pasar a afirmar `<=` y que `accionDe` ya NO devuelve \"mas-adelante\" para accesibilidad; añade una prueba que recorre TODAS las defs de android y exige que ninguna devuelva \"mas-adelante\". Ejecuta `npx vitest run src/lib/nativa` y, si otras pruebas de esa carpeta dependían del valor viejo, ajusta SOLO los archivos declarados (si hace falta tocar otro, déjalo anotado en el mensaje de commit y no lo cambies).\nCriterios: `npx vitest run src/lib/nativa/__tests__/permisos-registro.test.ts` en verde; accesibilidad Android se pide al instalar; ningún permiso de macOS/Windows cambia de comportamiento sin que esté justificado en el test.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 88,
+   "capacidad": "media"
+  },
+  {
+   "id": "AUT1214E",
+   "ola": "BKL1214",
+   "titulo": "Automejora: precondiciones de una ronda de pruebas (módulo puro)",
+   "archivos": [
+    "scripts/puente/bap_precondiciones.py",
+    "scripts/puente/test_bap_precondiciones.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (automejora de pruebas en la malla): que antes de cada ronda se compruebe que hay disco, que los dispositivos están vivos y actualizados y que no hay otra ronda en marcha, para que los resultados valgan. architecture/automejora-pruebas-malla.md §7 (estado «precondiciones»): disco libre ≥ 10 GB, dispositivos con censo vivo, diagnóstico activado, ninguna otra ronda en curso, y «aparato actualizado» (la capa instalada coincide con la compilación y el censo tiene menos de 120 s).\n\nHaz el módulo PURO `scripts/puente/bap_precondiciones.py` (sin disco, sin red, sin reloj propio):\n`evaluar_precondiciones(datos: dict, ahora: float) -> dict` con `datos` = `{\"disco_libre_bytes\": int|None, \"dispositivos\": [{\"id\",\"plataforma\",\"censo_t\": float|None,\"diagnostico\": bool,\"capa\": str|None,\"build\": str|None}], \"ronda_en_curso\": bool, \"plataformas_minimas\": [\"mac\",\"linux\",\"android\"]}`.\nDevuelve `{\"ok\": bool, \"faltas\": [{\"codigo\",\"texto\"}], \"dispositivos_listos\": [ids]}`.\nReglas y textos: disco ausente o < 10 GB → `disco` «Hace falta al menos 10 GB libres.»; `ronda_en_curso` → `ronda` «Ya hay otra ronda en marcha.»; un dispositivo está listo si `ahora - censo_t < 120`, `diagnostico` verdadero y `capa == build` (ambos no nulos); si tras evaluar falta alguna plataforma mínima entre los listos → `plataforma` «Falta un dispositivo listo de android.»; dispositivos con datos incompletos nunca cuentan como listos y no lanzan; `ok` solo sin faltas. Los códigos son fijos para que otras piezas los usen.\nCriterios: cada falta por separado; dos faltas a la vez; censo de 119 s vale y de 121 s no; capa distinta de build → no listo; entrada vacía → no ok sin lanzar.\nPrueba (pytest) en `scripts/puente/test_bap_precondiciones.py`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 86,
+   "capacidad": "media"
+  },
+  {
+   "id": "BOT1214B",
+   "ola": "BKL1214",
+   "titulo": "Pregunta de permiso con caducidad que cae en «denegada»",
+   "archivos": [
+    "src/lib/astraura-bots/pregunta-permiso.ts",
+    "src/lib/astraura-bots/__tests__/pregunta-permiso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P3.\n\nQUÉ HACER: Crea módulo PURO con reloj inyectado. `crearPregunta({id, cuenta, bot, accion, ahora, esperaMs = 110000})` → {estado:'pendiente', venceEn}. `responder(pregunta, {quien, cuenta, decision:'permitir'|'denegar', ahora})`: solo la misma cuenta puede responder (otra cuenta → error `no-autorizado`, estado intacto); una respuesta tardía a una pregunta caducada se ignora. `estadoActual(pregunta, ahora)`: si ahora ≥ venceEn y sigue pendiente → 'denegada' (nunca 'permitida' por silencio). `registro(pregunta)` devuelve una línea de registro sin datos personales (id, bot, acción, estado, ms de espera). La espera máxima aceptada es 115000 ms (se recorta).\n\nCRITERIOS DE ACEPTACIÓN: una pregunta sin respuesta pasa a 'denegada' al vencer; responder de otra cuenta falla; responder tras vencer no cambia el estado; esperaMs se recorta a 115000; el registro no contiene el nombre de la cuenta.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/pregunta-permiso.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 85,
+   "capacidad": "media"
+  },
+  {
+   "id": "DMC1214A",
+   "ola": "BKL1214",
+   "titulo": "Directores: el optimizador no debe pisar su estado si no pudo leerlo",
+   "archivos": [
+    "scripts/puente/director_optimizador.py",
+    "scripts/puente/test_director_optimizador_guardia_1214.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (directores de mejora continua, 12-12-2026): que ningún director pueda destruir estado compartido. En el análisis architecture/metagenesis-directores-analisis-1212.md se propuso el patrón de `scripts/puente/puente_io.py`: `leer_para_escribir(ruta, defecto)` lanza `ErrorLecturaJSON` si el archivo existe pero está dañado o ilegible, y `escribir_atomico(ruta, datos)` escribe de forma atómica.\n\nQué existe: `scripts/puente/director_optimizador.py` define `_cargar_estado()` (líneas ~111-116) como `_leer_json(ESTADO_RUTA, {})`, que devuelve `{}` ante CUALQUIER fallo, y `_guardar_estado(...)`. Si el archivo estaba bien pero hubo un fallo transitorio (permiso, JSON a medias), el optimizador sigue con `{}` y al guardar borra todo el historial.\n\nHaz:\n1. En `director_optimizador.py` importa `ErrorLecturaJSON` y `leer_para_escribir` de `puente_io` (con el mismo estilo de import que ya usan otros scripts de la carpeta, p. ej. `from puente_io import ...` dentro de try/except si el módulo se ejecuta suelto).\n2. `_cargar_estado()` usa `leer_para_escribir(ESTADO_RUTA, {})`. Si lanza `ErrorLecturaJSON`, la pasada que escribe estado debe abortar sin escribir: devuelve un resultado con `ok False` y `motivo` «estado ilegible; no se escribe» (revisa qué estructura devuelve hoy la función principal de pasada y respétala) y no llama a `_guardar_estado`. Las lecturas que son solo para mirar siguen tolerantes.\n3. Archivo ausente → se comporta como hoy (`{}`).\nCriterios: con un archivo de estado con JSON roto en un directorio temporal (monkeypatch de `ESTADO_RUTA`), la pasada no modifica el archivo (mismo contenido byte a byte) y devuelve ok False; con archivo ausente funciona y lo crea.\nPrueba (pytest) nueva `scripts/puente/test_director_optimizador_guardia_1214.py` usando `tmp_path` y monkeypatch; no toques carpetas reales.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 85,
+   "capacidad": "media"
+  },
+  {
+   "id": "AV1214A",
+   "ola": "BKL1214",
+   "titulo": "Proponer cambio de avatar desde el selector (montar PropuestaAvatar)",
+   "archivos": [
+    "src/components/avatares/selector-avatar-3d.tsx",
+    "src/components/avatares/__tests__/selector-avatar-propuesta.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11/25) El avatar de una entidad o bot puede cambiarse por propuesta y votación o confirmación, no solo elegirlo para uno mismo.\n\nYA EXISTE: src/components/avatares/propuesta-avatar.tsx existe (props actual, propuesto, ambito, rol, gobierno, botDeEntidad, motivo y un callback con la operación validada) y NO está montado en ningún sitio. selector-avatar-3d.tsx (≈ línea 69) todavía muestra «Proponer el cambio y votarlo o confirmarlo (AV1011J) todavía no está disponible» (const porQueSoloVer). La lógica de permisos está en src/lib/avatares/ (revisa cómo se calcula `porQueSoloVer`).\n\nQUÉ HACER: Cuando el selector está en modo solo-ver por no tener permiso directo pero SÍ puede proponer (ámbito de entidad o bot), muestra en su lugar `<PropuestaAvatar …>` con el avatar actual y el elegido, y al confirmar llama a una prop opcional `onProponer?(operacion)` (si no se pasa, solo cierra). Cambia el texto «todavía no está disponible» por «Puedes proponer el cambio; se aplica al aprobarse». Si no puede ni proponer, deja el texto actual de solo ver. No toques la lógica de selección directa.\n\nCRITERIOS DE ACEPTACIÓN: con permiso directo el selector sigue igual; sin permiso directo pero con derecho a proponer aparece PropuestaAvatar y el texto nuevo; el callback onProponer recibe la operación; sin derecho ninguno aparece solo-ver; la cadena «todavía no está disponible» ya no aparece en el archivo.\n\nPRUEBA QUE DEBES AÑADIR: src/components/avatares/__tests__/selector-avatar-propuesta.test.tsx con @testing-library/react.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "alta"
+  },
+  {
+   "id": "NEU1214B",
+   "ola": "BKL1214",
+   "titulo": "Neuronas: persistencia de la cola de sincronización sin enlace",
+   "archivos": [
+    "src/lib/neurons/almacen-sincronia-neurona.ts",
+    "src/lib/neurons/__tests__/almacen-sincronia-neurona.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que los cambios hechos con un aparato sin conexión se sincronicen cuando vuelva el enlace. src/lib/neurons/sincronia-neurona.ts ya tiene `encolarCambioSinEnlace` y `procesarColaSinEnlace`, pero la cola vive solo en memoria: si se cierra la app, se pierde (neuronas-aparatos.md NEU1126F-d3: «la cola debe persistirse»).\n\nCrea src/lib/neurons/almacen-sincronia-neurona.ts con almacén inyectable:\n- `export interface AlmacenTexto { leer(k: string): string | null; escribir(k: string, v: string): void; borrar?(k: string): void }`.\n- `export const claveSync = (neuronaId: string, aparatoId: string) que devuelve el texto \"starseed.neurona-sync.v1.\" seguido de neuronaId, un punto y aparatoId.\n- `export const MAX_COLA = 500`, `MAX_CONFLICTOS = 100`, `MAX_BYTES = 512 * 1024`.\n- `export function guardarEstadoSync(a: AlmacenTexto, e: EstadoNeuronaSync): boolean`: serializa; si el JSON supera MAX_BYTES, recorta primero la cola más antigua (conserva las últimas MAX_COLA) y los conflictos más viejos, y reintenta; false si aun así no cabe o el almacén lanza.\n- `export function cargarEstadoSync(a: AlmacenTexto, neuronaId: string, aparatoId: string): EstadoNeuronaSync`: si falta o está corrupto, `crearEstadoNeuronaSync(neuronaId, aparatoId)`; si el guardado es de otra neurona/aparato (ids no coinciden), también estado nuevo; sanea cada campo (timestamp finito, aparatoId texto) y descarta lo inválido; recorta cola y conflictos a los máximos.\n- `export function olvidarEstadoSync(a, neuronaId, aparatoId): void`.\nCriterios: guardar y cargar devuelve campos, cola y conflictos iguales; JSON corrupto → estado nuevo; ids ajenos → estado nuevo; cola de 800 elementos se recorta a 500 conservando los más recientes; almacén que lanza → guardar devuelve false sin excepción.\nPrueba: src/lib/neurons/__tests__/almacen-sincronia-neurona.test.ts (vitest) con almacén en memoria.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 84,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1214-191548.json": [
+   "NEU1214B",
+   "PER1214A",
+   "AUT1214E",
+   "BOT1214B",
+   "DMC1214A",
+   "AV1214A"
+  ]
+ }
+}
