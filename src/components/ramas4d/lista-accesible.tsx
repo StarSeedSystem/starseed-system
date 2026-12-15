@@ -161,7 +161,7 @@ export function ListaAccesible({ grafo, seleccionadoId, onSeleccionar, facetas }
         return (
           <li
             key={item.nodo.id}
-            ref={(el) => (itemsRef.current[index] = el)}
+            ref={(el) => { itemsRef.current[index] = el; }}
             role="treeitem"
             aria-level={item.nivel}
             aria-expanded={tieneHijos ? expandido : undefined}
