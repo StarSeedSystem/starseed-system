@@ -218,6 +218,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#22D3EE",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 256, gpu: false },
         open: { primary: "route", allowed: ["route"], route: "/poligenesis" },
     },
     {
@@ -230,6 +232,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A855F7",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 512, gpu: true, motores: ["threejs"] },
         open: { primary: "route", allowed: ["route"], route: "/mundo-avatares" },
     },
     {
@@ -242,6 +246,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A78BFA",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 1024, gpu: true },
         open: { primary: "route", allowed: ["route"], route: "/laboratorio" },
     },
      {
@@ -348,6 +354,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#39FF14",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 256, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/juego" },
     },
     {
@@ -359,6 +367,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#EC4899",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 128, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/programa" },
     },
     {
@@ -370,6 +380,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#F97316",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 512, gpu: true, motores: ["threejs"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/escena" },
     },
     {
@@ -381,6 +393,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#DC143C",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 1024, gpu: true, motores: ["webxr"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/sala-xr" },
     },
     {
@@ -416,6 +430,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#C9A6FF",
         category: "utilidad",
         status: "native",
+        ejecucion: ["local", "por-bandas"],
+        requisitos: { ramMb: 64, gpu: false },
         open: { primary: "route", allowed: ["route", "tab"], route: "/convertir" },
     },
     {
@@ -440,6 +456,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#00F0FF",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida", "ramificada"],
+        requisitos: { ramMb: 2048, gpu: true, motores: ["bitnet"] },
         open: { primary: "route", allowed: ["route", "tab"], route: "/agent?tab=astraura-158" },
     },
     {
@@ -453,6 +471,8 @@ export const APP_CATALOG: StarseedApp[] = [
         accent: "#A855F7",
         category: "sistema",
         status: "native",
+        ejecucion: ["local", "transmitida"],
+        requisitos: { ramMb: 512, gpu: true },
         open: { primary: "route", allowed: ["route", "tab"], route: "/imaginacion" },
     },
     {
