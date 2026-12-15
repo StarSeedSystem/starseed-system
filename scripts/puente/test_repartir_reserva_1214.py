@@ -3,6 +3,7 @@ import os
 import sys
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repartir_nube as RN  # noqa: E402
@@ -14,6 +15,11 @@ def _t(tid, prio, archivos=("src/x.ts",)):
 
 class ReservaUrgenteMac(unittest.TestCase):
     def setUp(self):
+        # La retención depende de `urgencia_tarea.MAC_LIBRE` (global del módulo, que otras pruebas o el entorno
+        # cambian): en la suite completa de la autopublicación valía False y estas pruebas fallaban (14-12 22:25).
+        libre = mock.patch.object(RN.urgencia_tarea, "MAC_LIBRE", True)
+        libre.start()
+        self.addCleanup(libre.stop)
         self.ahora = time.time()
         self.colas = [("cola-direccion-x.json", [_t("A%02d" % i, 60 + i) for i in range(10)])]
 
