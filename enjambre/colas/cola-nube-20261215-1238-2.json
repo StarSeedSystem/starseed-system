@@ -1,0 +1,22 @@
+{
+ "ola": "oracle-20261215",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "DR1215-1",
+   "ola": "Ola Imaginación 2026-12-15 · lo que el análisis nocturno encontró",
+   "titulo": "18 commits sin publicar",
+   "archivos": [],
+   "depende": [],
+   "prompt": "ORIGEN: esto lo escribió la Imaginación diaria —el análisis nocturno de Hermes— en `starseed_memory_root/dream/sugerencias-2026-12-15.md`, sección «riesgos». Texto literal del informe:\n\n  18 commits sin publicar — acumulados desde 14-dic: cada commit añade riesgo de conflicto y retrasa fixes de producción (Cloud Run, proxy `/api/ai/astraura-158`, vector visual orbe).\n\nANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. La Imaginación diaria la escriben modelos gratuitos leyendo registros, y a veces proponen algo que YA está hecho o que se entendió mal. Si al mirar el repo resulta que no aplica, no inventes trabajo: escribe en tu respuesta una línea `NO APLICA: <motivo>` y para.\n\nSi aplica: acota el cambio a lo mínimo que resuelva lo que dice el informe, y dilo en el commit. Máximo 3 archivos y 120 líneas por archivo. Las reglas de la casa están en `memory/workflow-actual.md` — léelas: el silencio no es aprobación, integrado no es aplicado, y si una prueba falla se arregla el código, no la prueba."
+  },
+  {
+   "id": "DR1214-2",
+   "ola": "Ola Imaginación 2026-12-14 · lo que el análisis nocturno encontró",
+   "titulo": "BitNet 2:4 sparse + spbitnet en neurona con GPU NVIDIA",
+   "archivos": [],
+   "depende": [],
+   "prompt": "ORIGEN: esto lo escribió la Imaginación diaria —el análisis nocturno de Hermes— en `starseed_memory_root/dream/sugerencias-2026-12-14.md`, sección «ideas nuevas». Texto literal del informe:\n\n  BitNet 2:4 sparse + spbitnet en neurona con GPU NVIDIA — (tarea pendiente) → reducir contención CPU (load average 15.67 en 8 núcleos) y liberar ciclos para el enjambre. Priorizar tras recompilar con parche ReLU² (`backend/scripts/check_bitnet_patch.sh`).\n\nANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. La Imaginación diaria la escriben modelos gratuitos leyendo registros, y a veces proponen algo que YA está hecho o que se entendió mal. Si al mirar el repo resulta que no aplica, no inventes trabajo: escribe en tu respuesta una línea `NO APLICA: <motivo>` y para.\n\nSi aplica: acota el cambio a lo mínimo que resuelva lo que dice el informe, y dilo en el commit. Máximo 3 archivos y 120 líneas por archivo. Las reglas de la casa están en `memory/workflow-actual.md` — léelas: el silencio no es aprobación, integrado no es aplicado, y si una prueba falla se arregla el código, no la prueba."
+  }
+ ]
+}
