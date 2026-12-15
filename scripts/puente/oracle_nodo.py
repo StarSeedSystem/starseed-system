@@ -1461,6 +1461,67 @@ def _escribir_texto(ruta, texto):
     os.replace(ruta + ".tmp", ruta)
 
 
+# ── puntos de control (COL1214B) ───────────────────────────────────────────────────────
+
+
+def _sh_por_defecto(args, cwd=None, timeout=60):
+    """Ejecutor por defecto: subprocess.run con cwd, capture_output, timeout."""
+    try:
+        r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    except Exception as e:
+        return 1, f"{type(e).__name__}: {e}"
+
+
+def _importar_modulo_enjambre(nombre):
+    """Importa un módulo de scripts/enjambre/ por ruta (no hay paquete instalable)."""
+    import importlib.util
+
+    ruta = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "enjambre", f"{nombre}.py"))
+    spec = importlib.util.spec_from_file_location(nombre, ruta)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"no se pudo cargar {nombre} desde {ruta}")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def enviar_puntos(tids=None, raiz=None, sh=None, ahora=None) -> dict:
+    """Envía los puntos de control al origen (git push sha:refs/heads/rama).
+
+    Carga `olas/puntos-control.json` con `puntos_control.cargar` (importa con
+    try/except para que el módulo siga cargando si falta), usa `sh` inyectable
+    (por defecto un envoltorio de `subprocess.run` con `cwd=raiz`,
+    `capture_output`, tiempo máximo 60 s) y delega en `puntos_envio.enviar`.
+
+    Nunca lanza: ante error devuelve
+    `{"enviados":[],"fallidos":[{"tid":"*","motivo":...}],"omitidos":0}`.
+    """
+    raiz = raiz or RAIZ
+    sh = sh or (lambda args: _sh_por_defecto(args, cwd=raiz))
+
+    try:
+        puntos_control = _importar_modulo_enjambre("puntos_control")
+    except Exception as e:
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": f"módulo puntos_control no disponible: {type(e).__name__}: {e}"}], "omitidos": 0}
+
+    try:
+        puntos_envio = _importar_modulo_enjambre("puntos_envio")
+    except Exception as e:
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": f"módulo puntos_envio no disponible: {type(e).__name__}: {e}"}], "omitidos": 0}
+
+    ruta_puntos = os.path.join(raiz, "starseed_memory_root", "olas", "puntos-control.json")
+    try:
+        puntos = puntos_control.cargar(ruta_puntos)
+    except Exception as e:
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": f"error al cargar puntos: {type(e).__name__}: {e}"}], "omitidos": 0}
+
+    try:
+        return puntos_envio.enviar(puntos, sh=sh, tids=tids, ahora=ahora)
+    except Exception as e:
+        return {"enviados": [], "fallidos": [{"tid": "*", "motivo": f"error en envío: {type(e).__name__}: {e}"}], "omitidos": 0}
+
+
 def enviar_estado(ahora=None):
     """Deja en el A1 el espejo del estado de la Mac en ``~/starseed-system/starseed_memory_root/
     espejo-mac/``, como mucho cada ESPEJO_INTERVALO_S y solo si la huella del paquete cambió.

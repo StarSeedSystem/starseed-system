@@ -77,6 +77,33 @@ def _sh(orden: List[str], tope: float = 20, cwd: Optional[str] = None) -> Tuple[
         return 127, type(e).__name__
 
 
+# ─── relevo (COL1214B) ────────────────────────────────────────────────────────────────────
+
+
+def relevo_listo(modulo) -> bool:
+    """True solo si `modulo` tiene `enviar_puntos` invocable y `puntos_envio` se importa.
+
+    Cualquier excepción → False.
+    """
+    try:
+        if not hasattr(modulo, "enviar_puntos") or not callable(getattr(modulo, "enviar_puntos")):
+            return False
+        import importlib.util
+
+        # puntos_envio está en scripts/enjambre/, no en el path estándar
+        ruta = os.path.normpath(
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "enjambre", "puntos_envio.py")
+        )
+        spec = importlib.util.spec_from_file_location("puntos_envio", ruta)
+        if spec is None or spec.loader is None:
+            return False
+        modulo_puntos = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo_puntos)
+        return True
+    except Exception:
+        return False
+
+
 # ─── identidad ───────────────────────────────────────────────────────────────────────────
 
 
@@ -745,8 +772,12 @@ def medir(modo: str, ahora: Optional[float] = None) -> Dict[str, Any]:
     salud["en_curso"] = en_curso
     salud["contenedor"] = contenedor
     salud["desconectando"] = desconectando_ahora(ahora)
-    # Falso mientras nadie sepa seguir la tarea de otro (COL1012E subir puntos al A1, G el líder, H al volver).
-    salud["relevo"] = False
+    # True solo si oracle_nodo tiene enviar_puntos invocable y puntos_envio se importa (COL1214B).
+    try:
+        import oracle_nodo as ON
+    except Exception:
+        ON = None
+    salud["relevo"] = relevo_listo(ON) if ON else False
 
     # Resumen de la cola viva (trabajando, esperando, libres) — usando la función pura de la lógica
     viva = cola_viva()

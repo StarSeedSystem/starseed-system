@@ -93,7 +93,8 @@ class TestColmenaLatido(Base):
         self.assertEqual(salud["en_curso"], [])  # no hay latidos- de la cola: nadie escribe
         self.assertEqual(sorted(salud["contenedor"]), ["activo", "agentes", "apto", "motivo"])
         self.assertIs(salud["desconectando"], False)
-        self.assertIs(salud["relevo"], False)  # honesto: nadie sigue aún las tareas de otro (COL1012E/G/H)
+        # relevo es True porque oracle_nodo tiene enviar_puntos y puntos_envio es importable (COL1214B)
+        self.assertIs(salud["relevo"], True)
 
     def test_latido_periodo_s_desde_variable_de_entorno(self):
         """El periodo_s puede ser sobrescrito por la variable de entorno STARSEED_NODO_LATIDO_S."""
@@ -236,7 +237,8 @@ class TestColmenaLatido(Base):
         self.assertEqual([e["id"] for e in pub["en_curso"]], ["T1"])
         self.assertTrue(pub["contenedor"]["apto"])
         self.assertEqual(pub["ram_total_mb"], 8192)
-        self.assertIs(pub["relevo"], False)
+        # relevo es True porque oracle_nodo tiene enviar_puntos y puntos_envio es importable (COL1214B)
+        self.assertIs(pub["relevo"], True)
 
 
 class TestMedidas(unittest.TestCase):
@@ -302,6 +304,201 @@ class TestMedidas(unittest.TestCase):
         with patch.object(M.sys, "platform", "win32"):
             os.environ.pop("TERMUX_VERSION", None)
             self.assertEqual(M.so_de_este_aparato(), "windows")
+
+
+# ── COL1214B: enviar_puntos y relevo_listo ──────────────────────────────────────────────
+
+
+class TestEnviarPuntos(unittest.TestCase):
+    """Pruebas de oracle_nodo.enviar_puntos (COL1214B)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="enviar-puntos-test-")
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.raiz = os.path.join(self.tmp, "repo")
+        self.olas = os.path.join(self.raiz, "starseed_memory_root", "olas")
+        os.makedirs(self.olas)
+
+    def _puntos_control(self, datos):
+        escribir(os.path.join(self.olas, "puntos-control.json"), datos)
+
+    def test_enviar_puntos_sin_puntos_control_devuelve_vacio(self):
+        """Sin archivo de puntos, devuelve estructura vacía sin lanzar."""
+        import oracle_nodo as ON
+
+        def sh_falso(args):
+            self.fail("sh no debe llamarse sin puntos")
+            return (0, "")
+
+        res = ON.enviar_puntos(raiz=self.raiz, sh=sh_falso)
+        self.assertEqual(res, {"enviados": [], "fallidos": [], "omitidos": 0})
+
+    def test_enviar_puntos_con_punto_valido_llama_sh_con_push(self):
+        """Un punto válido hace un push con sha:refs/heads/rama."""
+        import oracle_nodo as ON
+
+        self._puntos_control({"T1": {"rama": "ola/T1", "sha": "abc123def", "t": time.time()}})
+
+        llamados = []
+
+        def sh_falso(args):
+            llamados.append(args)
+            return (0, "ok")
+
+        res = ON.enviar_puntos(raiz=self.raiz, sh=sh_falso)
+        self.assertEqual(res["enviados"], ["T1"])
+        self.assertEqual(res["fallidos"], [])
+        self.assertEqual(len(llamados), 1)
+        self.assertEqual(llamados[0], ["git", "push", "origin", "abc123def:refs/heads/ola/T1"])
+
+    def test_enviar_puntos_filtra_por_tids(self):
+        """Si se pasa tids, solo envía esos."""
+        import oracle_nodo as ON
+
+        self._puntos_control({
+            "T1": {"rama": "ola/T1", "sha": "abc123def", "t": time.time()},
+            "T2": {"rama": "ola/T2", "sha": "def456789", "t": time.time()},
+        })
+
+        llamados = []
+
+        def sh_falso(args):
+            llamados.append(args)
+            return (0, "ok")
+
+        res = ON.enviar_puntos(tids=["T2"], raiz=self.raiz, sh=sh_falso)
+        self.assertEqual(res["enviados"], ["T2"])
+        self.assertEqual(len(llamados), 1)
+        self.assertEqual(llamados[0][3], "def456789:refs/heads/ola/T2")
+
+    def test_enviar_puntos_sh_falla_devuelve_fallido(self):
+        """Si sh falla, el tid va a fallidos con motivo recortado."""
+        import oracle_nodo as ON
+
+        self._puntos_control({"T1": {"rama": "ola/T1", "sha": "abc123def", "t": time.time()}})
+
+        def sh_falso(args):
+            return (1, "error: permiso denegado")
+
+        res = ON.enviar_puntos(raiz=self.raiz, sh=sh_falso)
+        self.assertEqual(res["enviados"], [])
+        self.assertEqual(len(res["fallidos"]), 1)
+        self.assertEqual(res["fallidos"][0]["tid"], "T1")
+        self.assertIn("permiso denegado", res["fallidos"][0]["motivo"])
+
+    def test_enviar_puntos_excepcion_en_sh_no_lanza(self):
+        """Cualquier excepción en sh se captura y va a fallidos."""
+        import oracle_nodo as ON
+
+        self._puntos_control({"T1": {"rama": "ola/T1", "sha": "abc123def", "t": time.time()}})
+
+        def sh_falso(args):
+            raise RuntimeError("boom")
+
+        res = ON.enviar_puntos(raiz=self.raiz, sh=sh_falso)
+        self.assertEqual(res["enviados"], [])
+        self.assertEqual(len(res["fallidos"]), 1)
+        self.assertEqual(res["fallidos"][0]["tid"], "T1")
+        self.assertIn("RuntimeError", res["fallidos"][0]["motivo"])
+
+    def test_enviar_puntos_puntos_mal_formados_se_omiten(self):
+        """Entradas con rama/sha inválidos (formato) van a omitidos; sin rama/sha se filtran antes."""
+        import oracle_nodo as ON
+
+        self._puntos_control({
+            "T1": {"rama": "ola/T1", "sha": "abc123def", "t": time.time()},        # válido
+            "T2": {"rama": "ola/T2", "sha": "ghijklmn", "t": time.time()},        # sha no hex -> omitido
+            "T3": {"rama": "ola/T3 con espacio", "sha": "abcdef123", "t": time.time()},  # rama con espacio -> omitido
+            "T4": {"rama": "ola/T4", "sha": "abcdef123", "t": time.time()},        # válido
+        })
+
+        llamados = []
+
+        def sh_falso(args):
+            llamados.append(args)
+            return (0, "ok")
+
+        res = ON.enviar_puntos(raiz=self.raiz, sh=sh_falso)
+        self.assertEqual(res["enviados"], ["T1", "T4"])
+        self.assertEqual(res["fallidos"], [])
+        self.assertEqual(res["omitidos"], 2)  # T2 y T3 por formato inválido
+        self.assertEqual(len(llamados), 2)
+
+    def test_enviar_puntos_puntos_viejos_se_omiten(self):
+        """Puntos con t > 7 días se filtran en plan_envio (no cuentan como omitidos)."""
+        import oracle_nodo as ON
+
+        ahora = time.time()
+        self._puntos_control({
+            "T1": {"rama": "ola/T1", "sha": "abc123def", "t": ahora - 8 * 86400},  # viejo -> filtrado en plan_envio
+            "T2": {"rama": "ola/T2", "sha": "def456789", "t": ahora - 3 * 86400},  # reciente -> válido
+        })
+
+        llamados = []
+
+        def sh_falso(args):
+            llamados.append(args)
+            return (0, "ok")
+
+        res = ON.enviar_puntos(raiz=self.raiz, sh=sh_falso, ahora=ahora)
+        self.assertEqual(res["enviados"], ["T2"])
+        self.assertEqual(res["omitidos"], 0)  # T1 se filtra en plan_envio, no en ramas_validas
+        self.assertEqual(len(llamados), 1)
+
+
+class TestRelevoListo(unittest.TestCase):
+    """Pruebas de nodo_metagenesis_medio.relevo_listo (COL1214B)."""
+
+    def test_relevo_listo_modulo_sin_enviar_puntos_devuelve_false(self):
+        """Módulo falso sin enviar_puntos → False."""
+        import nodo_metagenesis_medio as M
+
+        class ModuloFalso:
+            pass
+
+        self.assertFalse(M.relevo_listo(ModuloFalso()))
+
+    def test_relevo_listo_modulo_con_enviar_puntos_no_invocable_devuelve_false(self):
+        """Módulo con enviar_puntos que no es invocable → False."""
+        import nodo_metagenesis_medio as M
+
+        class ModuloFalso:
+            enviar_puntos = "no es función"
+
+        self.assertFalse(M.relevo_listo(ModuloFalso()))
+
+    def test_relevo_listo_modulo_con_enviar_puntos_y_puntos_envio_devuelve_true(self):
+        """Módulo con enviar_puntos invocable y puntos_envio importable → True."""
+        import nodo_metagenesis_medio as M
+
+        class ModuloFalso:
+            def enviar_puntos(self, **kwargs):
+                return {"enviados": [], "fallidos": [], "omitidos": 0}
+
+        with patch.dict("sys.modules", {"puntos_envio": object()}):
+            self.assertTrue(M.relevo_listo(ModuloFalso()))
+
+    def test_relevo_listo_excepcion_al_importar_puntos_envio_devuelve_false(self):
+        """Si falla la importación de puntos_envio → False."""
+        import nodo_metagenesis_medio as M
+
+        class ModuloFalso:
+            def enviar_puntos(self, **kwargs):
+                return {"enviados": [], "fallidos": [], "omitidos": 0}
+
+        with patch("importlib.util.spec_from_file_location", return_value=None):
+            self.assertFalse(M.relevo_listo(ModuloFalso()))
+
+    def test_relevo_listo_excepcion_generica_devuelve_false(self):
+        """Cualquier excepción → False."""
+        import nodo_metagenesis_medio as M
+
+        class ModuloRoto:
+            @property
+            def enviar_puntos(self):
+                raise RuntimeError("boom")
+
+        self.assertFalse(M.relevo_listo(ModuloRoto()))
 
 
 if __name__ == '__main__':
