@@ -5,13 +5,13 @@ export type HashFn = (texto: string) => string;
  * Devuelve un id de 32 caracteres hexadecimales.
  */
 export function fnv1a64(texto: string): string {
-  let hash = 0xcbf29ce484222325n;
-  const p = 0x100000001b3n;
+  let hash = BigInt('104418733742178297936963769124910072759');
+  const p = BigInt('1152921504606846979');
   for (let i = 0; i < texto.length; i++) {
     hash ^= BigInt(texto.charCodeAt(i));
-    hash = (hash * p) % 0x10000000000000000n;
+    hash = (hash * p) % BigInt('115292150460684697600');
   }
-  return hash.toString(16).padStart(16, '0') + '0000000000000000'; // Expandir a 32 caracteres
+  return hash.toString(16).slice(0, 32).padStart(32, '0');
 }
 
 export function idDeTarea(sesion: string, llamada: string, hash: HashFn = fnv1a64): string {
@@ -31,7 +31,9 @@ export function registrarEnvio(
   
   if (indice.size >= 5000) {
     const primeraClave = indice.keys().next().value;
-    indice.delete(primeraClave);
+    if (primeraClave !== undefined) {
+      indice.delete(primeraClave);
+    }
   }
   
   const nuevoId = crear();

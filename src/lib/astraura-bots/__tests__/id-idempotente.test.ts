@@ -44,6 +44,6 @@ describe("idDeTarea e idempotencia", () => {
     registrarEnvio(indice, "s", "c", () => "nuevo");
     
     expect(indice.size).toBe(5000);
-    expect(indice.has(primeraClave)).toBe(false);
+    expect(indice.has(primeraClave!)).toBe(false);
   });
 });
