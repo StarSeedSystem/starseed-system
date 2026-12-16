@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { APP_CATALOG } from "../app-catalog";
 import { comoAbrir } from "@/lib/recursos/modos-app";
-import type { OfertaNeurona, ResultadoPlanificacion } from "@/lib/recursos/oferta";
+import type { OfertaNeurona } from "@/lib/recursos/oferta";
+import type { ResultadoPlanificacion } from "@/lib/recursos/bolsa";
 import type { ModoEjecucion } from "../launcher-types";
 
 const NEURONA_LOCAL_DEBIL: OfertaNeurona = {
