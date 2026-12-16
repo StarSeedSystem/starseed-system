@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   accionesDisponibles,
   citarParaAstraura,
+  colorResaltadoSiguiente,
   debeElegirPersonalidad,
   opcionesLectura,
   viasCompartir,
@@ -21,13 +22,14 @@ const base: ContextoAcciones = {
 const ids = (c: ContextoAcciones) => accionesDisponibles(c).map((a) => a.id);
 
 describe("accionesDisponibles", () => {
-  it("texto de lectura: copiar, guardar, compartir, conversar, investigar, leer y seleccionar todo; sin cortar ni pegar", () => {
+  it("texto de lectura: copiar, guardar, compartir, conversar, investigar, resaltar, leer y seleccionar todo; sin cortar ni pegar", () => {
     expect(ids(base)).toEqual([
       "copiar",
       "biblioteca",
       "compartir",
       "conversar",
       "investigar",
+      "resaltar",
       "leer",
       "seleccionar-todo",
     ]);
@@ -72,6 +74,25 @@ describe("accionesDisponibles", () => {
       expect(a.etiqueta.length).toBeGreaterThan(3);
       expect(["principal", "mas"]).toContain(a.grupo);
     }
+  });
+
+  it("resaltar sale con texto no editable y antes de leer", () => {
+    const v = ids(base);
+    expect(v).toContain("resaltar");
+    expect(v.indexOf("resaltar")).toBeLessThan(v.indexOf("leer"));
+  });
+
+  it("resaltar NO sale en campo editable", () => {
+    expect(ids({ ...base, editable: true })).not.toContain("resaltar");
+  });
+
+  it("resaltar NO sale sin texto", () => {
+    expect(ids({ ...base, texto: "" })).not.toContain("resaltar");
+    expect(ids({ ...base, texto: "   " })).not.toContain("resaltar");
+  });
+
+  it("resaltar NO sale en campo de contraseña", () => {
+    expect(ids({ ...base, editable: true, esClave: true })).not.toContain("resaltar");
   });
 });
 
@@ -149,5 +170,21 @@ describe("opcionesLectura", () => {
   it("deja elegir solo si hay más de una", () => {
     expect(debeElegirPersonalidad(opcionesLectura(ps))).toBe(true);
     expect(debeElegirPersonalidad(opcionesLectura([ps[0]]))).toBe(false);
+  });
+});
+
+describe("colorResaltadoSiguiente", () => {
+  it("devuelve el primer color no usado", () => {
+    expect(colorResaltadoSiguiente(["amarillo"])).toBe("verde");
+    expect(colorResaltadoSiguiente(["amarillo", "verde"])).toBe("azul");
+    expect(colorResaltadoSiguiente(["amarillo", "verde", "azul"])).toBe("rosa");
+  });
+
+  it("vuelve a amarillo si todos están usados", () => {
+    expect(colorResaltadoSiguiente(["amarillo", "verde", "azul", "rosa"])).toBe("amarillo");
+  });
+
+  it("con lista vacía devuelve amarillo", () => {
+    expect(colorResaltadoSiguiente([])).toBe("amarillo");
   });
 });
