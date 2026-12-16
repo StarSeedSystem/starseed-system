@@ -12,7 +12,7 @@ export const MAX_ELEMENTOS = 50;
 export const MODOS = ["recibir", "emitir", "ambos"] as const;
 export type ModoCercania = (typeof MODOS)[number];
 
-export interface VinculoCercania { id: string; neuronaId: string; via: ViaAcercar; desde: number; revocado: boolean }
+export interface VinculoCercania { id: string; neuronaId: string; via: ViaAcercar; desde: number; revocado: boolean; hasta?: number }
 export interface PersonaCercana { neuronaId: string; nombre: string; via: ViaAcercar; vista: number }
 export interface TarjetaRecibida { id: string; neuronaId: string; titulo: string; tipo: string; en: number }
 export interface GrupoCercania { id: string; nombre: string; neuronaIds: string[]; en: number }
@@ -40,11 +40,17 @@ export function leerEstado(raw: string | null): EstadoCercania {
     const x: unknown = JSON.parse(raw);
     if (!x || typeof x !== "object" || Array.isArray(x) || (x as { version?: unknown }).version !== 1) return estadoPorDefecto();
     const o = x as Partial<EstadoCercania>;
+    const parseHasta = (v: unknown): number | undefined => {
+      if (typeof v === "number" && Number.isFinite(v)) return v;
+      return undefined;
+    };
+    const parseVinculos = (vinculos: unknown[]): VinculoCercania[] =>
+      lista<VinculoCercania>(vinculos).map((v) => ({ ...v, hasta: parseHasta((v as Record<string, unknown>).hasta) }));
     return {
       version: 1,
       activo: o.activo !== false,
       modo: MODOS.includes(o.modo as ModoCercania) ? (o.modo as ModoCercania) : "ambos",
-      vinculos: lista<VinculoCercania>(o.vinculos),
+      vinculos: parseVinculos(o.vinculos ?? []),
       conocidas: lista<PersonaCercana>(o.conocidas),
       tarjetas: lista<TarjetaRecibida>(o.tarjetas),
       grupos: lista<GrupoCercania>(o.grupos),
@@ -99,4 +105,49 @@ export function resumenCercania(e: EstadoCercania, registro: readonly RegistroEn
   const partes = [`${n} vínculo${n === 1 ? "" : "s"}`];
   if (p > 0) partes.push(`${p} pendiente${p === 1 ? "" : "s"}`);
   return partes.join(" · ");
+}
+
+/**
+ * Un vínculo está vigente si no está revocado y (no tiene fecha límite o no ha expirado).
+ */
+export const vinculoVigente = (v: VinculoCercania, ahora: number): boolean =>
+  !v.revocado && (v.hasta === undefined || ahora < v.hasta);
+
+/**
+ * Devuelve todos los vínculos activos y nocaducados.
+ */
+export function vinculosVigentes(e: EstadoCercania, ahora: number): VinculoCercania[] {
+  return e.vinculos.filter((v) => vinculoVigente(v, ahora));
+}
+
+/**
+ * Marca como revocado los vínculos cuya fecha límite ha expirado.
+ * Devuelve el nuevo estado y la lista de vínculos que caducaron en esta llamada.
+ * Es idempotente: no repite vínculos ya revocados.
+ */
+export function caducarVinculos(e: EstadoCercania, ahora: number): { estado: EstadoCercania; caducados: VinculoCercania[] } {
+  const caducados: VinculoCercania[] = [];
+  const vinculos = e.vinculos.map((v) => {
+    if (!v.revocado && v.hasta !== undefined && ahora >= v.hasta) {
+      caducados.push(v);
+      return { ...v, revocado: true };
+    }
+    return v;
+  });
+  return { estado: { ...e, vinculos }, caducados };
+}
+
+/**
+ * Extiende (o elimina) la fecha límite de un vínculo existente.
+ * Si hasta es undefined, elimina la caducidad. Si el id no existe, devuelve el estado sin cambios.
+ */
+export function extenderVinculo(e: EstadoCercania, id: string, nuevoHasta: number | undefined): EstadoCercania {
+  const idx = e.vinculos.findIndex((v) => v.id === id);
+  if (idx === -1) return e;
+  const v = e.vinculos[idx];
+  if (v.hasta === nuevoHasta) return e;
+  return {
+    ...e,
+    vinculos: e.vinculos.map((v, i) => (i === idx ? { ...v, hasta: nuevoHasta } : v)),
+  };
 }
