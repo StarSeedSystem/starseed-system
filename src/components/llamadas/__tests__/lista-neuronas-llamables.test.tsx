@@ -21,7 +21,7 @@ const filas: import("@/lib/llamadas/neuronas-llamables").FilaLlamable[] = [
   {
     id: "n2",
     nombre: "Luis",
-    podeLlamar: true,
+    puedeLlamar: true,
     motivo: "",
     mejorMedio: "enlace-local",
     tipos: ["audio", "video", "pantalla"],
@@ -29,7 +29,7 @@ const filas: import("@/lib/llamadas/neuronas-llamables").FilaLlamable[] = [
   {
     id: "n3",
     nombre: "Mara",
-    podeLlamar: false,
+    puedeLlamar: false,
     motivo: "Desconectada",
     mejorMedio: null,
     tipos: [],

@@ -12,9 +12,11 @@ import { empezarLlamada, hayLlamadaEnCurso } from "@/lib/llamadas/acciones";
 import { describirDuracion } from "@/lib/llamadas/formato";
 import { soportaLlamadas, soportaPantalla } from "@/lib/llamadas/medios";
 import { leerHistorial, puedeRellamar, resumenFila, type FilaHistorial } from "@/lib/llamadas/superficie/historial-llamadas";
+import type { FilaLlamable, NeuronaLlamable } from "@/lib/llamadas/neuronas-llamables";
 import type { TipoLlamada } from "@/lib/llamadas/tipos";
 import { invitablesDeChats } from "./superficie/deps-motor";
 import type { Invitable } from "@/lib/llamadas/superficie/grupo-invitar";
+import { ListaNeuronasLlamables } from "./lista-neuronas-llamables";
 
 const btn = "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-violet-300/30 bg-violet-400/15 px-3 py-1.5 text-[13px] text-violet-50 transition-colors duration-200 hover:bg-violet-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/80 disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -51,6 +53,17 @@ export function PaginaLlamadas() {
   const [historial, setHistorial] = useState<FilaHistorial[]>([]);
   const [cargando, setCargando] = useState(true);
   const pantallaOk = soportaPantalla();
+  const [filasNeuronas, setFilasNeuronas] = useState<FilaLlamable[]>([]);
+  const [cargandoNeuronas, setCargandoNeuronas] = useState(true);
+
+  useEffect(() => {
+    void import("@/lib/llamadas/neuronas-llamables").then((mod) => {
+      const { filasLlamables } = mod;
+      const neuronas: readonly NeuronaLlamable[] = [];
+      setFilasNeuronas(filasLlamables(neuronas));
+      setCargandoNeuronas(false);
+    });
+  }, []);
 
   useEffect(() => {
     let vivo = true;
@@ -89,29 +102,7 @@ export function PaginaLlamadas() {
       <section aria-labelledby="titulo-llamar" className="space-y-2">
         <h2 id="titulo-llamar" className="text-[15px] font-medium">Llamar</h2>
         {cargando ? <p className="text-[13px] text-white/60">Buscando tus chats…</p> : chats.length === 0 ? <p className="text-[13px] text-white/60">Aún no hay chats con quien llamar. Escribe a alguien desde Mensajes y vuelve.</p> : null}
-        <ul className="space-y-1.5">
-          {chats.map((c) => {
-            const tipoChat = c.clase === "grupo" ? "grupo" : "dm";
-            const base = { hiloId: c.id, titulo: c.nombre, miembros: c.miembrosIds, tipoChat } as const;
-            return (
-              <li key={c.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2">
-                <span className="min-w-0 flex-1 truncate text-[14px]">{c.nombre}<span className="ml-2 text-[11px] text-white/50">{c.clase === "grupo" ? `${c.miembros} personas` : "contacto"}</span></span>
-                <button type="button" className={btn} onClick={() => void llamar({ ...base, tipo: "audio" })} aria-label={`Llamada de voz con ${c.nombre}`}><Phone className="h-3.5 w-3.5" /> Voz</button>
-                <button type="button" className={btn} onClick={() => void llamar({ ...base, tipo: "video" })} aria-label={`Videollamada con ${c.nombre}`}><Video className="h-3.5 w-3.5" /> Vídeo</button>
-                <button
-                  type="button"
-                  className={btn}
-                  disabled={!pantallaOk}
-                  title={pantallaOk ? "Empieza una llamada de voz; luego pulsa S o «Compartir pantalla»" : "Este aparato no puede compartir la pantalla (Android y algunos motores web no lo ofrecen)."}
-                  onClick={() => void llamar({ ...base, tipo: "audio", aviso: "Llamada de voz iniciada: pulsa «Compartir pantalla» (S) cuando contesten." })}
-                  aria-label={`Compartir pantalla con ${c.nombre}`}
-                >
-                  <MonitorUp className="h-3.5 w-3.5" /> Pantalla
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <ListaNeuronasLlamables filas={filasNeuronas} onLlamar={([id, tipo]) => void llamar({ hiloId: id, titulo: "", miembros: [], tipo: tipo as TipoLlamada, tipoChat: "dm" })} cargando={cargandoNeuronas} />
       </section>
 
       <section aria-labelledby="titulo-historial" className="space-y-2">
