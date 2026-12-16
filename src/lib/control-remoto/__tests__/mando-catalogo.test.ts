@@ -29,27 +29,27 @@ describe("mando-catalogo", () => {
     it("incluye tv-basico con botones IR NEC", () => {
       const tv = PLANTILLAS.find((p) => p.id === "tv-basico");
       expect(tv).toBeDefined();
-      expect(tv?.botones.every((b) => b.tipo === "ir")).toBe(true);
-      expect(tv?.botones.every((b) => b.protocolo === "nec")).toBe(true);
-      expect(tv?.botones.every((b) => b.codigo?.startsWith("0x"))).toBe(true);
+      expect(tv?.botones.every((b) => b.accion.tipo === "ir")).toBe(true);
+      expect(tv?.botones.every((b) => b.accion.tipo === "ir" && b.accion.protocolo === "NEC")).toBe(true);
+      expect(tv?.botones.every((b) => b.accion.tipo === "ir" && b.accion.codigo)).toBe(true);
     });
 
     it("incluye luces con tipo comando", () => {
       const l = PLANTILLAS.find((p) => p.id === "luces");
       expect(l).toBeDefined();
-      expect(l?.botones.every((b) => b.tipo === "comando")).toBe(true);
+      expect(l?.botones.every((b) => b.accion.tipo === "comando")).toBe(true);
     });
 
     it("incluye impresora con tipo comando", () => {
       const i = PLANTILLAS.find((p) => p.id === "impresora");
       expect(i).toBeDefined();
-      expect(i?.botones.every((b) => b.tipo === "comando")).toBe(true);
+      expect(i?.botones.every((b) => b.accion.tipo === "comando")).toBe(true);
     });
 
     it("incluye robot-basico con ejes y comandos", () => {
       const r = PLANTILLAS.find((p) => p.id === "robot-basico");
       expect(r).toBeDefined();
-      const tipos = r?.botones.map((b) => b.tipo);
+      const tipos = r?.botones.map((b) => b.accion.tipo);
       expect(tipos).toContain("eje");
       expect(tipos).toContain("comando");
     });
@@ -58,15 +58,15 @@ describe("mando-catalogo", () => {
       const t = PLANTILLAS.find((p) => p.id === "teclado");
       expect(t).toBeDefined();
       expect(t?.botones.length).toBeGreaterThan(30);
-      expect(t?.botones.every((b) => b.tipo === "tecla")).toBe(true);
-      expect(t?.botones.some((b) => b.tecla === "a")).toBe(true);
-      expect(t?.botones.some((b) => b.tecla === "Enter")).toBe(true);
+      expect(t?.botones.every((b) => b.accion.tipo === "tecla")).toBe(true);
+      expect(t?.botones.some((b) => b.accion.tipo === "tecla" && b.accion.codigo === "a")).toBe(true);
+      expect(t?.botones.some((b) => b.accion.tipo === "tecla" && b.accion.codigo === "Enter")).toBe(true);
     });
 
     it("incluye trackpad con ejes y teclas", () => {
       const tp = PLANTILLAS.find((p) => p.id === "trackpad");
       expect(tp).toBeDefined();
-      const tipos = tp?.botones.map((b) => b.tipo);
+      const tipos = tp?.botones.map((b) => b.accion.tipo);
       expect(tipos).toContain("eje");
       expect(tipos).toContain("tecla");
     });
