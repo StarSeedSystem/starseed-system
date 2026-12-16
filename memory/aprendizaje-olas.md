@@ -9301,3 +9301,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A060476A1` — otra cosa: sustituida por SUP1215A (bb72c548fc, 15-12 11:40): el rojo era de las pruebas de Cloudroom, que leían el registro de sueños vivo de la Mac c
 - `A83B35FCE` — otra cosa: revisor: la publicación 21229bf71 ya salió: no queda nada que desbloquear
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-16 03:14 · relevo-oracle-a1-cd000b
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `APP1214A` — no escribió nada
