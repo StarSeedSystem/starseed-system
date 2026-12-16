@@ -117,3 +117,9 @@ export interface Edificio {
   creadoEn: number;
   actualizadoEn: number;
 }
+
+export interface ContextoPermisos {
+  usuarioId?: string;
+  esDueno?: boolean;
+  gruposUsuario?: string[];
+}
