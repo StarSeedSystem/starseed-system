@@ -30,7 +30,7 @@ import {
     // 2026-10-23: Convertir archivos (Filee).
     Replace,
 } from "lucide-react";
-import type { StarseedApp, LauncherCollection } from "./launcher-types";
+import type { StarseedApp, LauncherCollection, ModoEjecucion, RequisitosApp } from "./launcher-types";
 
 export const APP_CATALOG: StarseedApp[] = [
     // ── Apps de marca StarSeed ───────────────────────────────────
@@ -349,6 +349,8 @@ export const APP_CATALOG: StarseedApp[] = [
         category: "sistema",
         status: "native",
         open: { primary: "route", allowed: ["route", "tab"], route: "/juego" },
+        ejecucion: ["local", "transmitida", "ramificada"] as ModoEjecucion[],
+        requisitos: { ramMb: 1024, gpu: true, motores: ["r3f"], volumen: "juegos" } as RequisitosApp,
     },
     {
         id: "programa",
