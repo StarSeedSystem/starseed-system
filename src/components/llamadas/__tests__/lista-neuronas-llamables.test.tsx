@@ -53,14 +53,11 @@ describe("ListaNeuronasLlamables", () => {
   });
 
   it("muestra mensaje cuando no hay filas", () => {
-    const { unmount } = renderComponent();
-    unmount();
-    renderComponent(false);
     const { rerender } = render(
       <ListaNeuronasLlamables filas={[]} onLlamar={() => {}} cargando={false} />,
     );
     expect(screen.getByText("Aún no hay otras neuronas vinculadas.")).toBeInTheDocument();
-    rerender();
+    rerender(<ListaNeuronasLlamables filas={filas} onLlamar={() => {}} cargando={false} />);
   });
 
   it("renderiza 3 filas con sus botones correspondientes", () => {
