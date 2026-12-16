@@ -21,6 +21,7 @@ import {
   BookmarkPlus,
   Copy,
   Ellipsis,
+  Highlighter,
   Languages,
   MessageSquareQuote,
   ClipboardPaste,
@@ -77,6 +78,7 @@ const ICONOS: Record<IdAccionSeleccion, React.ReactNode> = {
   compartir: <Share2 className="h-4 w-4" aria-hidden />,
   conversar: <MessageSquareQuote className="h-4 w-4" aria-hidden />,
   investigar: <Search className="h-4 w-4" aria-hidden />,
+  resaltar: <Highlighter className="h-4 w-4" aria-hidden />,
   leer: <Volume2 className="h-4 w-4" aria-hidden />,
   "seleccionar-todo": <TextSelect className="h-4 w-4" aria-hidden />,
 };
