@@ -9408,3 +9408,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `VGR-121610-4d000b` — otra cosa: reabierto por director-flujo (fantasma de latido)
 - `SES1214C` — los tipos no compilan: 2 errores tsc (rama ola/SES1214C conservada)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-16 12:19 · auto-1216-112624
+
+**Lo que se pidió.** tsc sigue con N errores; rama … conservada
+
+**Resultado.** 1 de 6 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-121610-4d000b, RIM-diaria-arreglar-el-lector-637b19-v2). Es 33 % de la ola.
+- 2 tareas se fueron por lo mismo — la revisión lo rechazó (REAPLICAR-20261202-181000-d1-d3, REAPLICAR-20261202-181000-d1-d2). Es 33 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-121610-4d000b` — otra cosa: reabierto por director-flujo (fantasma de latido)
+- `SES1214C` — los tipos no compilan: 2 errores tsc (rama ola/SES1214C conservada)
+- `REAPLICAR-20261202-181000-d1-d3` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261202-181000-d1-d3 conservada)
+- `REAPLICAR-20261202-181000-d1-d2` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261202-181000-d1-d2 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
