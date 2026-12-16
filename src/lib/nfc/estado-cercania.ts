@@ -12,7 +12,7 @@ export const MAX_ELEMENTOS = 50;
 export const MODOS = ["recibir", "emitir", "ambos"] as const;
 export type ModoCercania = (typeof MODOS)[number];
 
-export interface VinculoCercania { id: string; neuronaId: string; via: ViaAcercar; desde: number; revocado: boolean }
+export interface VinculoCercania { id: string; neuronaId: string; via: ViaAcercar; desde: number; revocado: boolean; hasta?: number }
 export interface PersonaCercana { neuronaId: string; nombre: string; via: ViaAcercar; vista: number }
 export interface TarjetaRecibida { id: string; neuronaId: string; titulo: string; tipo: string; en: number }
 export interface GrupoCercania { id: string; nombre: string; neuronaIds: string[]; en: number }
@@ -33,6 +33,14 @@ export function estadoPorDefecto(): EstadoCercania {
 
 const lista = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
 
+function saneaVinculos(valor: unknown): VinculoCercania[] {
+  return lista<VinculoCercania>(valor).map((v) => {
+    const copia: VinculoCercania = { ...v };
+    if (typeof copia.hasta !== "number" || !Number.isFinite(copia.hasta)) delete copia.hasta;
+    return copia;
+  });
+}
+
 /** Lee el texto guardado; cualquier cosa rara devuelve el estado de fábrica. */
 export function leerEstado(raw: string | null): EstadoCercania {
   if (!raw) return estadoPorDefecto();
@@ -44,7 +52,7 @@ export function leerEstado(raw: string | null): EstadoCercania {
       version: 1,
       activo: o.activo !== false,
       modo: MODOS.includes(o.modo as ModoCercania) ? (o.modo as ModoCercania) : "ambos",
-      vinculos: lista<VinculoCercania>(o.vinculos),
+      vinculos: saneaVinculos(o.vinculos),
       conocidas: lista<PersonaCercana>(o.conocidas),
       tarjetas: lista<TarjetaRecibida>(o.tarjetas),
       grupos: lista<GrupoCercania>(o.grupos),
@@ -78,6 +86,40 @@ export const anadirVinculo = (e: EstadoCercania, v: Omit<VinculoCercania, "revoc
 export const revocarVinculo = (e: EstadoCercania, id: string): EstadoCercania =>
   ({ ...e, vinculos: e.vinculos.map((v) => (v.id === id ? { ...v, revocado: true } : v)) });
 export const vinculosActivos = (e: EstadoCercania): VinculoCercania[] => e.vinculos.filter((v) => !v.revocado);
+
+export const vinculoVigente = (v: VinculoCercania, ahora: number): boolean =>
+  !v.revocado && (v.hasta === undefined || ahora < v.hasta);
+
+export function vinculosVigentes(e: EstadoCercania, ahora: number): VinculoCercania[] {
+  return e.vinculos.filter((v) => vinculoVigente(v, ahora));
+}
+
+export function caducarVinculos(
+  e: EstadoCercania,
+  ahora: number,
+): { estado: EstadoCercania; caducados: VinculoCercania[] } {
+  const caducados: VinculoCercania[] = [];
+  const vinculos = e.vinculos.map((v) => {
+    const vencido = !v.revocado && v.hasta !== undefined && ahora >= v.hasta;
+    if (!vencido) return v;
+    const caducado: VinculoCercania = { ...v, revocado: true };
+    caducados.push(caducado);
+    return caducado;
+  });
+  return { estado: { ...e, vinculos }, caducados };
+}
+
+export function extenderVinculo(e: EstadoCercania, id: string, nuevoHasta: number | undefined): EstadoCercania {
+  if (!e.vinculos.some((v) => v.id === id)) return e;
+  const vinculos = e.vinculos.map((v) => {
+    if (v.id !== id) return v;
+    if (nuevoHasta !== undefined) return { ...v, hasta: nuevoHasta };
+    const copia: VinculoCercania = { ...v };
+    delete copia.hasta;
+    return copia;
+  });
+  return { ...e, vinculos };
+}
 
 export const anadirConocida = (e: EstadoCercania, p: PersonaCercana): EstadoCercania =>
   ({ ...e, conocidas: poner(e.conocidas, p, (x) => x.neuronaId) });
