@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-15 11:59:35 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 01:14:56 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,20 +12,28 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | Ola A-desbloqueo · publicacion-991401763 |
-| Agentes escribiendo | **0** |
-| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `e99cc4b084 chore(memoria): aprendizaje de la ola auto-1215-112713` |
-| Sin publicar | 6 commits |
-| Árbol | limpio |
+| Ola arriba | BKL1214 |
+| Agentes escribiendo | **2** |
+| En esta ola | integradas 85 · en curso 2 · esperando aprobación 0 · pendientes 17 |
+| Últimas 5 olas | en curso 2 · pendientes 17 · integradas 88 |
+| HEAD | `ea3ea07d57 BKL1214 · CNL1214C: Canales: ver una versión anterior de un archivo y compararl` |
+| Sin publicar | 27 commits |
+| Árbol | 1 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-auto-1215-112713.json`, hace 11s)
+## Quién escribe ahora (latido de `cola-auto-1215-210933.json`, hace 15s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `A83B35FCE` | hecho | freellmapi/auto | 3 min | 185 s | 107265 |
-| `A060476A1` | hecho | opencode/flint-v1.1-free | 27 min | 1608 s | 264197 |
+| `AV1214B` | escribiendo | freellmapi/auto | 10 min | 17 s | 118485 |
+| `CRU1214Ab` | tsc | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 208 s | 277145 |
+| `EDF1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 10 min | 614 s | 202813 |
+| `CNL1214C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 11 min | 641 s | 51957 |
+| `AE4AF7203` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 32 min | 1921 s | 21535 |
+| `CNL1214B` | hecho | openrouter/meta/muse-ember-1.1:fre | 35 min | 2086 s | 48280 |
+| `VGR-121501-4d000b` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 121 min | 7257 s | 17742 |
+| `CLR1205Cb` | hecho | claude/sonnet | 144 min | 8632 s | 257800 |
+| `CAN1130A-d2-d2c` | hecho | agy/gemini-4-neon-medium | 182 min | 10892 s | 31122 |
+| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 239 min | 14311 s | 10480 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
