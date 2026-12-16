@@ -7,6 +7,7 @@ import {
   filtrarPorTipoArchivo,
   filtrarPorFamiliaRepetida,
   filtrarPorTope,
+  normalizarPropuesta,
 } from "@/lib/mando/imaginacion-tipos";
 
 describe("imaginacion 2026-12-15", () => {
@@ -33,8 +34,10 @@ describe("imaginacion 2026-12-15", () => {
       hasta: "",
     };
     const normalizado = normalizarPropuesta(p);
-    expect(normalizado).toBeTruthy();
-    expect(normalizado.id).toBe("test-id");
+    expect(normalizado).not.toBeNull();
+    if (normalizado) {
+      expect(normalizado.id).toBe("test-id");
+    }
   });
 
   it("filtra por tipo de archivo", () => {
