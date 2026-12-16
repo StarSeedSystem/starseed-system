@@ -13,8 +13,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const SILU_PATTERN = /silu|SiLU/gi;
-const RELU2_PATTERN = /relu2|relu_sqr|RELU_SQR/gi;
+const SILU_PATTERN = /silu|SiLU/i;
+const RELU2_PATTERN = /relu2|relu_sqr|RELU_SQR/i;
 
 export interface ResultadoPatch {
     aplicado: boolean;

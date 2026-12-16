@@ -1,14 +1,21 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as fs from 'fs';
 import { verificarPatchReLU2 } from '@/lib/laboratorio/check-bitnet-patch';
 
-vi.mock('fs', () => ({
-  existsSync: vi.fn(),
-  readFileSync: vi.fn(),
+const { mockExists, mockReadFile } = vi.hoisted(() => ({
+  mockExists: vi.fn(),
+  mockReadFile: vi.fn(),
 }));
 
-const mockExists = vi.spyOn(fs, 'existsSync');
-const mockReadFile = vi.spyOn(fs, 'readFileSync');
+vi.mock('fs', () => ({
+  existsSync: mockExists,
+  readFileSync: mockReadFile,
+}));
+
+beforeEach(() => {
+  mockExists.mockReset();
+  mockReadFile.mockReset();
+});
 
 describe('verificarPatchReLU2', () => {
   it('devuelve aplicado=false con perplejidad 5.38 si el archivo no existe', () => {
@@ -55,7 +62,7 @@ describe('verificarPatchReLU2', () => {
   it('devuelve aplicado=false con perplejidad 40.9 si no hay patrón conocido', () => {
     mockExists.mockReturnValue(true);
     mockReadFile.mockReturnValue(`
-      // Código sin patrón ReLU ni SiLU
+      // Código sin patrón ReLU ni activación conocida
       void bitnet_matmul(...) {
         // Algunos kernels
         ...
