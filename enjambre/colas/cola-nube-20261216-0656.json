@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261216",
+ "tareas": [
+  {
+   "id": "SES1214E",
+   "ola": "BKL1214",
+   "titulo": "Sesiones en vivo: modo «hablan 4, miran el resto» con tope de vídeo",
+   "archivos": [
+    "src/lib/vivo/escala-sala.ts",
+    "src/lib/vivo/__tests__/escala-sala.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-20) pidió reuniones y eventos con muchos participantes: pocos hablan y el resto mira. architecture/sesiones-en-vivo-entidades-y-transmisiones.md §10 fija «hablan 4, miran el resto» y un tope de 8 con vídeo. No existe código; src/lib/salas/sala.ts solo guarda la lista de participantes.\n\nCrea src/lib/vivo/escala-sala.ts, módulo PURO:\n- `export const MAX_HABLANTES = 4`, `MAX_CON_VIDEO = 8`.\n- `export type Rol = \"habla\" | \"mira\"`; `export interface Participante { id: string; rol: Rol; conVideo: boolean; levantoMano?: number }`.\n- `export function modoDeSala(n: number): \"reunion\" | \"evento\"`: ≤ 8 reunion (todos pueden hablar), > 8 evento.\n- `export function asignarRoles(ps: readonly Participante[], anfitrion: string): Participante[]`: en modo evento el anfitrión y quien ya habla se conservan; los hablantes no pasan de 4 (los sobrantes pasan a \"mira\" por orden de llegada inverso); `conVideo` solo para quienes hablan y nunca más de MAX_CON_VIDEO.\n- `export function darLaPalabra(ps, id, anfitrionId: string): { ps: Participante[]; cedeA?: string }`: si ya hay 4 hablantes, el hablante más antiguo (menor posición en la lista; nunca el anfitrión) pasa a \"mira\" y su id va en `cedeA`; el nuevo habla.\n- `export function levantarMano(ps, id, ahora)` y `export function manosLevantadas(ps): string[]` (orden de llegada).\n- `export function textoModo(n: number): string` («Reunión de 6.» / «Evento: hablan 4, el resto mira.»).\nCriterios: 5.º hablante desplaza al más antiguo sin tocar al anfitrión; evento con 20 personas → 4 hablan y ≤ 8 con vídeo; en reunión ≤ 8 nadie es forzado a \"mira\"; funciones puras (no mutan la entrada).\nPrueba: src/lib/vivo/__tests__/escala-sala.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1216-054418.json": [
+   "SES1214E"
+  ]
+ }
+}
