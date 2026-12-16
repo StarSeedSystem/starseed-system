@@ -9352,3 +9352,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENT-agentes-referencias-diseno-agentes-re-4ef704-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-4ef704-v1.json
 - `ENT-agentes-referencias-diseno-agentes-re-3640ee-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-3640ee-v1.json
 - `ENT-agentes-referencias-diseno-agentes-re-87d813-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-87d813-v1.json
+
+## 2026-12-16 10:29 · auto-1216-095027
+
+**Lo que se pidió.** ramificar/duplicar
+
+**Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-121610-4d000b, RIM-diaria-arreglar-el-lector-637b19-v2). Es 50 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `SES1214C` — los tipos no compilan: 1 errores tsc (rama ola/SES1214C conservada)
+- `VGR-121610-4d000b` — otra cosa: reabierto por director-flujo (fantasma de latido)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
