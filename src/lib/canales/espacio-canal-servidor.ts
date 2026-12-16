@@ -25,6 +25,7 @@ import {
 } from "./espacio-canal";
 import { tipoImagenBytes } from "./archivo-en-herramienta";
 import { agruparPorArchivo, normalizarConsulta, parsearGrep, TOPE_COINCIDENCIAS } from "./buscar-canal";
+import { contarCambios, diffLineas } from "./propuesta-cambio";
 
 export const TOPE_ENTRADAS = 500;
 export const TOPE_BYTES_ARCHIVO = 200 * 1024;
@@ -325,6 +326,41 @@ export async function historialEspacio(canal: string, ruta: string, deps: DepsEs
     } catch {
         return { status: 200, cuerpo: { ok: true, ver: "historial", ruta: a.ruta, versiones: [] } };
     }
+}
+
+/* ────────────────────────────── Versión ────────────────────────────── */
+
+const SHA_REGEX = /^[0-9a-f]{7,64}$/i;
+
+export async function versionEspacio(canal: string, ruta: string, sha: unknown, deps: DepsEspacio): Promise<Respuesta> {
+    const a = analizarRuta(canal, ruta);
+    if (!a.ok) return NO_DISPONIBLE;
+    if (typeof sha !== "string" || !SHA_REGEX.test(sha)) return falla(400, "Versión no válida.");
+    if (a.raiz.fuente === "capa") {
+        return { status: 200, cuerpo: { ok: true, ver: "version", ruta: a.ruta, sha, nota: "Esta capa no usa GitHub" } };
+    }
+    try {
+        const salida = await (deps.git ?? gitReal)(["show", `${sha}:${a.ruta}`], deps.raizRepo);
+        const recortado = salida.length > TOPE_BYTES_ARCHIVO;
+        const texto = recortado ? salida.slice(0, TOPE_BYTES_ARCHIVO) : salida;
+        return { status: 200, cuerpo: { ok: true, ver: "version", ruta: a.ruta, sha, recortado, texto } };
+    } catch {
+        return falla(404, "Esa versión no tiene este archivo.");
+    }
+}
+
+/* ────────────────────────────── Comparar ────────────────────────────── */
+
+export async function compararEspacio(canal: string, ruta: string, sha: unknown, deps: DepsEspacio): Promise<Respuesta> {
+    const version = await versionEspacio(canal, ruta, sha, deps);
+    if (version.status !== 200) return version;
+    const ahora = await leerArchivoEspacio(canal, ruta, deps);
+    if (ahora.status !== 200) return ahora;
+    const antes = (version.cuerpo.texto as string) ?? "";
+    const despues = (ahora.cuerpo.texto as string) ?? "";
+    const lineas = diffLineas(antes, despues).slice(0, 2000);
+    const cambios = contarCambios(lineas);
+    return { status: 200, cuerpo: { ok: true, ver: "comparar", sha: version.cuerpo.sha, lineas, cambios } };
 }
 
 /* ──────────────────────────────── Búsqueda ─────────────────────────────── */

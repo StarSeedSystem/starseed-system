@@ -6,10 +6,12 @@ import {
     TOPE_BYTES_ARCHIVO,
     TOPE_ENTRADAS,
     buscarEspacio,
+    compararEspacio,
     historialEspacio,
     leerArchivoEspacio,
     listarEspacio,
     parsearHistorial,
+    versionEspacio,
 } from "../espacio-canal-servidor";
 
 let raiz = "";
@@ -264,5 +266,115 @@ describe("buscarEspacio", () => {
         const [args] = git.mock.calls[0] as unknown as [string[], string];
         expect(args).not.toContain("produccion-starseed");
         expect(r.cuerpo.nota).toBe("La capa de producción se busca desde la Biblioteca");
+    });
+});
+
+describe("versionEspacio y compararEspacio", () => {
+    const shaValido = "a".repeat(40);
+    const contenidoOriginal = "línea 1\nlínea 2\nlínea 3\n";
+    const contenidoModificado = "línea 1\nlínea 2 modificada\nlínea 3\n";
+
+    it("versionEspacio valida sha y rechaza formato inválido sin llamar a git", async () => {
+        const git = vi.fn();
+        const deps = { raizRepo: raiz, git };
+        for (const sha of ["abc;def", "abc def", "abc..def", "abc/def", ""]) {
+            const r = await versionEspacio("principal", "memory/state.md", sha, deps);
+            expect(r.status, `sha=${sha}`).toBe(400);
+            expect(r.cuerpo.error).toBe("Versión no válida.");
+        }
+        expect(git).not.toHaveBeenCalled();
+    });
+
+    it("versionEspacio niega rutas prohibidas sin llamar a git", async () => {
+        const git = vi.fn();
+        const deps = { raizRepo: raiz, git };
+        const r = await versionEspacio("principal", "memory/.env.local", shaValido, deps);
+        expect(r.status).toBe(403);
+        expect(git).not.toHaveBeenCalled();
+    });
+
+    it("versionEspacio en capa devuelve nota sin llamar a git", async () => {
+        const git = vi.fn();
+        const r = await versionEspacio("audiovisual", "produccion-starseed/algo.md", shaValido, { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.ok).toBe(true);
+        expect(r.cuerpo.ver).toBe("version");
+        expect(r.cuerpo.nota).toBe("Esta capa no usa GitHub");
+        expect(git).not.toHaveBeenCalled();
+    });
+
+    it("versionEspacio ejecuta git show <sha>:<ruta> y devuelve contenido", async () => {
+        const git = vi.fn(async (args) => {
+            expect(args).toEqual(["show", `${shaValido}:memory/state.md`]);
+            return contenidoOriginal;
+        });
+        const r = await versionEspacio("principal", "memory/state.md", shaValido, { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.ok).toBe(true);
+        expect(r.cuerpo.ver).toBe("version");
+        expect(r.cuerpo.sha).toBe(shaValido);
+        expect(r.cuerpo.texto).toBe(contenidoOriginal);
+        expect(r.cuerpo.recortado).toBe(false);
+    });
+
+    it("versionEspacio recorta contenido largo y avisa", async () => {
+        const largo = "x".repeat(TOPE_BYTES_ARCHIVO + 500);
+        const git = vi.fn(async () => largo);
+        const r = await versionEspacio("principal", "memory/state.md", shaValido, { raizRepo: raiz, git });
+        expect(r.cuerpo.recortado).toBe(true);
+        expect((r.cuerpo.texto as string).length).toBe(TOPE_BYTES_ARCHIVO);
+    });
+
+    it("versionEspacio devuelve 404 si git show falla (archivo no existe en ese commit)", async () => {
+        const git = vi.fn(async () => { throw new Error("fatal: path not found"); });
+        const r = await versionEspacio("principal", "memory/state.md", shaValido, { raizRepo: raiz, git });
+        expect(r.status).toBe(404);
+        expect(r.cuerpo.error).toBe("Esa versión no tiene este archivo.");
+    });
+
+    it("compararEspacio devuelve diff y conteo de cambios entre versión y actual", async () => {
+        const git = vi.fn(async (args) => {
+            if (args[0] === "show") return contenidoOriginal;
+            throw new Error("inesperado");
+        });
+        const deps = { raizRepo: raiz, git };
+        const r = await compararEspacio("principal", "memory/state.md", shaValido, deps);
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.ok).toBe(true);
+        expect(r.cuerpo.ver).toBe("comparar");
+        expect(r.cuerpo.sha).toBe(shaValido);
+        expect(r.cuerpo.lineas).toBeDefined();
+        // El archivo real es "# Estado\nlínea 2\n", la versión mock es "línea 1\nlínea 2\nlínea 3\n"
+        // Diff: quita "línea 1", "línea 3"; añade "# Estado"; igual "línea 2"
+        expect(r.cuerpo.cambios).toMatchObject({ anadidas: 1, quitadas: 2, total: 3 });
+        expect((r.cuerpo.lineas as Array<{ tipo: string }>).some((l) => l.tipo === "quita")).toBe(true);
+        expect((r.cuerpo.lineas as Array<{ tipo: string }>).some((l) => l.tipo === "anade")).toBe(true);
+    });
+
+    it("compararEspacio propaga error si versionEspacio falla", async () => {
+        const git = vi.fn(async () => { throw new Error("fatal"); });
+        const deps = { raizRepo: raiz, git };
+        const r = await compararEspacio("principal", "memory/state.md", shaValido, deps);
+        expect(r.status).toBe(404);
+        expect(r.cuerpo.error).toBe("Esa versión no tiene este archivo.");
+    });
+
+    it("compararEspacio propaga error si leerArchivoEspacio falla", async () => {
+        const git = vi.fn(async (args) => {
+            if (args[0] === "show") return contenidoOriginal;
+            throw new Error("inesperado");
+        });
+        const deps = { raizRepo: raiz, git };
+        const r = await compararEspacio("principal", "memory/no-existe.md", shaValido, deps);
+        expect(r.status).toBe(404);
+        expect(r.cuerpo.error).toBe("Ese archivo no existe.");
+    });
+
+    it("compararEspacio limita lineas a 2000", async () => {
+        const muchasLineas = Array.from({ length: 2500 }, (_, i) => `línea ${i}`).join("\n");
+        const git = vi.fn(async () => muchasLineas);
+        const deps = { raizRepo: raiz, git };
+        const r = await compararEspacio("principal", "memory/state.md", shaValido, deps);
+        expect((r.cuerpo.lineas as unknown[]).length).toBe(2000);
     });
 });

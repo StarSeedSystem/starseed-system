@@ -7,7 +7,7 @@
 import { guardianMando } from "@/lib/mando/guardian";
 import { raizDelProyecto } from "@/lib/mando/raiz";
 import { esCanalEspacio } from "@/lib/canales/espacio-canal";
-import { arbolEspacio, buscarEspacio, historialEspacio, leerArchivoEspacio, leerBytesEspacio, listarEspacio } from "@/lib/canales/espacio-canal-servidor";
+import { arbolEspacio, buscarEspacio, compararEspacio, historialEspacio, leerArchivoEspacio, leerBytesEspacio, listarEspacio, versionEspacio } from "@/lib/canales/espacio-canal-servidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,8 +54,11 @@ export async function GET(peticion: Request): Promise<Response> {
         const cuerpo = "cuerpo" in b ? b.cuerpo : { ok: false, error: "No pude abrir esa imagen." };
         return Response.json(cuerpo, { status: b.status, headers: cabeceras });
     }
+    const sha = q.get("sha") ?? "";
     const r =
-        ver === "archivo" ? await leerArchivoEspacio(canal, ruta, deps)
+        ver === "version" ? await versionEspacio(canal, ruta, sha, deps)
+        : ver === "comparar" ? await compararEspacio(canal, ruta, sha, deps)
+        : ver === "archivo" ? await leerArchivoEspacio(canal, ruta, deps)
         : ver === "historial" ? await historialEspacio(canal, ruta, deps)
         : ver === "lista" ? await listarEspacio(canal, ruta, deps)
         : { status: 400, cuerpo: { ok: false, error: "Vista desconocida." } };
