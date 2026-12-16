@@ -9574,3 +9574,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `PRD1201-08-09-FIN2-r1` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2-r1.json
 - `PRD1201-07-09-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-07-09-fin.json (ya estaba, de PRD1201-07-09-FIN-r1)
 - `PRD1201-08-09-FIN2` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2.json (ya estaba, de PRD1201-08-09-FIN2-r2)
+
+## 2026-12-16 14:50 · auto-1216-142237
+
+**Lo que se pidió.** pornografía del desastre
+
+**Resultado.** 0 de 4 integradas. 4 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — otra cosa (PRD1201-09-01-FIN2, PRD1201-08-09-FIN2-r1, PRD1201-07-09-FIN, PRD1201-08-09-FIN2). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `PRD1201-09-01-FIN2` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-01-fin2.json (ya estaba, de PRD1201-09-01-FIN2-r2)
+- `PRD1201-08-09-FIN2-r1` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2-r1.json
+- `PRD1201-07-09-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-07-09-fin.json (ya estaba, de PRD1201-07-09-FIN-r1)
+- `PRD1201-08-09-FIN2` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2.json (ya estaba, de PRD1201-08-09-FIN2-r2)
