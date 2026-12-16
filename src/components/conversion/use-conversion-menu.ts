@@ -28,6 +28,8 @@ export interface ConversionMenu {
     onConvertir: (a: string) => void;
     /** Abre /convertir con este archivo (todos los formatos, calidad, descargar). */
     onMas: () => void;
+    /** Nombre del archivo (con extensión) para sugerir programas alternativos. */
+    nombreArchivo: string;
 }
 
 /** Un archivo convertible: por URL o por su contenido de texto. */
@@ -113,5 +115,6 @@ export function useConversionMenu(
         etiqueta: etiquetaFormato,
         onConvertir,
         onMas,
+        nombreArchivo: nombre,
     };
 }
