@@ -73,6 +73,8 @@ describe("escala-sala", () => {
         crearParticipante("a"), crearParticipante("b"),
         crearParticipante("c"), crearParticipante("d"),
         crearParticipante("e"), crearParticipante("f"),
+        crearParticipante("g"), crearParticipante("h"),
+        crearParticipante("i"),
       ]
       const result = asignarRoles(ps, "a")
       const hablan = result.filter(p => p.rol === "habla")

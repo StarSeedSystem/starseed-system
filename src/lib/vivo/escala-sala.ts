@@ -56,13 +56,13 @@ export function asignarRoles(
 
     const mapaIdARol: Record<string, "habla" | "mira"> = {}
     hablantes.forEach((id) => { mapaIdARol[id] = "habla" })
-    nuevo.forEach((p) => {
+    ps.forEach((p) => {
       if (mapaIdARol[p.id] === undefined) {
         mapaIdARol[p.id] = "mira"
       }
     })
 
-    return nuevo.map((p) => ({ ...p, rol: mapaIdARol[p.id] }))
+    return ps.map((p): Participante => ({ ...p, rol: mapaIdARol[p.id] as Rol, conVideo: mapaIdARol[p.id] === "habla" }))
   }
 
   // Reunión: anfitrión empieza hablando, todos los demás en "mira"
@@ -106,18 +106,18 @@ export function darLaPalabra(
   }
 
   // Construir la nueva lista de participantes
-  const nuevaPs = ps.map((p, idx) => {
+  const nuevaPs: Participante[] = ps.map((p, idx) => {
     if (idx === idxNuevo) {
-      return { ...p, rol: "habla" }
+      return { ...p, rol: "habla" as Rol }
     }
     if (idx === idxAnfitrion) {
-      return { ...p, rol: "habla" }
+      return { ...p, rol: "habla" as Rol }
     }
     if (p.rol === "habla") {
       // Si ya hay 4 hablantes y este no es el anfitrión, pasa a mira
       const idsHablaActuales = ps.filter((p2) => p2.rol === "habla").map((p2) => p2.id)
       if (idsHablaActuales.length >= maxHablantes && p.id !== anfitrionId) {
-        return { ...p, rol: "mira" }
+        return { ...p, rol: "mira" as Rol }
       }
       // Si no hay tope, el que ya hablaba sigue hablando
       return p
