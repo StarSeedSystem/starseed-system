@@ -1,0 +1,29 @@
+{
+ "ola": "nube-20261216",
+ "tareas": [
+  {
+   "id": "CRU1214F",
+   "ola": "BKL1214",
+   "titulo": "Mando universal: panel de mandos en la interfaz",
+   "archivos": [
+    "src/components/control-remoto/mandos-panel.tsx",
+    "src/components/control-remoto/__tests__/mandos-panel.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-22) pidió que el control remoto universal tenga su propia interfaz con mandos y botones. Con `Mando`/`Boton` (src/lib/control-remoto/mando-modelo.ts, CRU1214A) y `PLANTILLAS` (mando-catalogo.ts, CRU1214B), crea el componente que los muestra. En src/components/control-remoto/ ya hay paneles de control entre neuronas; usa uno como referencia de estilo, sin copiar su lógica.\n\nCrea src/components/control-remoto/mandos-panel.tsx (\"use client\"), PRESENTACIONAL, sin red ni almacenamiento:\n- Props: `{ mandos: Mando[]; activoId: string | null; onElegir: (id: string) => void; onPulsar: (mandoId: string, botonId: string) => void; viasDisponibles: Via[]; vibrar?: boolean }`.\n- Muestra un `<select aria-label=\"Mando\">` con los mandos; el mando activo se dibuja como cuadrícula de `<button>` (etiqueta visible, `aria-label` = «<etiqueta> en <nombre del mando>»), con `data-boton-id`.\n- Si el mando no tiene ninguna vía en `viasDisponibles` (usa `viaPreferida`), muestra un aviso `role=\"status\"` «Este mando no tiene un medio disponible ahora.» y los botones aparecen desactivados.\n- Los botones de tipo \"eje\" no se pintan como botones de clic: se muestran como `<input type=\"range\">` con min/max de la acción, `aria-label` con la etiqueta, y al cambiar llaman a onPulsar con el id del botón (el valor lo gestiona otro módulo; no inventes parámetros extra).\n- Si `vibrar` y `navigator.vibrate` existe, vibra 10 ms al pulsar (guardado con typeof).\n- Sin mandos: «Aún no hay mandos. Crea uno desde una plantilla.».\n- Sin animaciones obligatorias; foco visible; objetivos táctiles ≥ 44 px (clase min-h-11 min-w-11).\nCriterios: renderiza la plantilla \"tv-basico\" con sus botones; clic llama a onPulsar(mandoId, botonId) correcto; sin vía → botones desactivados y aviso; cambio de select llama onElegir.\nPrueba: src/components/control-remoto/__tests__/mandos-panel.test.tsx con @testing-library/react.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "media",
+   "revisor_quitadas": [
+    "CRU1214A"
+   ],
+   "dependencias_ya_en_main": [
+    "CRU1214B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-210933.json": [
+   "CRU1214F"
+  ]
+ }
+}
