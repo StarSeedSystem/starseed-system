@@ -88,7 +88,8 @@ export const anadirVinculo = (e: EstadoCercania, v: Omit<VinculoCercania, "revoc
   ({ ...e, vinculos: poner(e.vinculos, { ...v, revocado: false }, (x) => x.id) });
 export const revocarVinculo = (e: EstadoCercania, id: string): EstadoCercania =>
   ({ ...e, vinculos: e.vinculos.map((v) => (v.id === id ? { ...v, revocado: true } : v)) });
-export const vinculosActivos = (e: EstadoCercania): VinculoCercania[] => e.vinculos.filter((v) => !v.revocado);
+export const vinculosActivos = (e: EstadoCercania, ahora: number = Date.now()): VinculoCercania[] =>
+  e.vinculos.filter((v) => !v.revocado && (v.hasta === undefined || ahora < v.hasta));
 
 export const vinculoVigente = (v: VinculoCercania, ahora: number): boolean => !v.revocado && (v.hasta === undefined || ahora < v.hasta);
 export function vinculosVigentes(e: EstadoCercania, ahora: number): VinculoCercania[];
