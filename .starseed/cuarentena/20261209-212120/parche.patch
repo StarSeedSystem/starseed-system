@@ -1,0 +1,17 @@
+---
+ a/src/lib/blender3d/accion-render.ts
++++ b/src/lib/blender3d/accion-render.ts
+@@ -1,4 +1,4 @@
+ /**
+  * Acción render_3d de Astraura — `architecture/blender-3d.md` §8 y §4.4. Módulo PURO:
+  * sin Node, red ni procesos. La IA PROPONE un trabajo 3D como DATO (nunca código) y
+  * el validador `validarTrabajo` decide; el guion de Blender lo genera la cola desde
+--- a/src/lib/blender3d/accion-render.ts
++++ b/src/lib/blender3d/accion-render.ts
+@@ -13,7 +13,7 @@ const COLORES: Record<string, [number, number, number]> = {
+ rojo: [0.87, 0.17, 0.15], naranja: [0.95, 0.5, 0.15], amarillo: [0.94, 0.8, 0.2], verde: [0.35, 0.7, 0.3],
++// TODO: Reaplicar cambios de main en cuarentena (DIR1121C)
+  turquesa: [0.2, 0.72, 0.66], cian: [0.24, 0.75, 0.85], azul: [0.33, 0.45, 0.75], violeta: [0.55, 0.35, 0.8],
+  morado: [0.45, 0.25, 0.7], rosa: [0.93, 0.5, 0.65], marron: [0.5, 0.33, 0.2], negro: [0.04, 0.04, 0.06],
+  blanco: [0.94, 0.94, 0.95], gris: [0.55, 0.55, 0.58], dorado: [0.83, 0.68, 0.22], plateado: [0.75, 0.77, 0.8];
+};
