@@ -9464,3 +9464,79 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `SES1214C` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=126) (rama ola/SES1214C conservada)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-16 13:52 · direccion-1201w
+
+**Lo que se pidió.** pornografía del desastre
+
+**Resultado.** 19 de 76 integradas. 57 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 55 tareas se fueron por lo mismo — otra cosa (IDA1201-14-00-VAR-e2, PRD1201-09-01-FIN2-r1, PRD1201-08-09-FIN2-r1, PRD1201-06-09-CRI, PRD1201-07-09-FIN, PRD1201-08-09-FIN2). Es 72 % de la ola.
+- 2 tareas se fueron por lo mismo — la revisión lo rechazó (CLR1201R, CAN1130A-d2-d2c). Es 3 % de la ola.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 17 tareas.
+- nim/minimaxai/minimax-m3.1-flash no integró ninguna de sus 5 tareas.
+- explabs/deepseek-v4.1-flash no integró ninguna de sus 5 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 2 tareas.
+- agy/gemini-4-neon-medium no integró ninguna de sus 2 tareas.
+- openrouter/meta/muse-ember-1.1:free integró 2 tareas sin fallar una.
+- claude/sonnet integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `IDA1201-14-00-VAR-e2` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/ida1201-14-00-var-e2.json (ya estaba)
+- `PRD1201-09-01-FIN2-r1` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-01-fin2-r1.json (ya estaba)
+- `PRD1201-08-09-FIN2-r1` — otra cosa: reasignada a la nube 20261216
+- `PRD1201-06-09-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-cri.json (ya estaba, de PRD1201-06-09-CRI-r1)
+- `PRD1201-07-09-FIN` — otra cosa: reasignada a la nube 20261216
+- `PRD1201-08-09-FIN2` — otra cosa: reasignada a la nube 20261216
+- `PRD1201-05-09-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-05-09-cri.json (ya estaba, de PRD1201-05-09-CRI-r1)
+- `PRD1201-03-ps-CRI-e3` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-03-ps-cri-e3.json (ya estaba)
+- `PRD1201-09-01-FIN2` — otra cosa: reasignada a la nube 20261216
+- `PRD1201-10-ps-FIN` — otra cosa: reasignada a la nube 20261216
+- `PRD1201-13-ps-INV-r1` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-inv-r1.json (ya estaba)
+- `PRD1201-04-09-FIN2` — otra cosa: reasignada a la nube 20261216
+- `MAL1201A-d1-d1c` — otra cosa: DIR1205F: sustituida por MAL1205B (trabajo retomado desde su rama el 05-12)
+- `GOB1201L` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `AGY1201C` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `A200F0A74` — otra cosa: revisor: la publicación 5269ec645 ya salió: no queda nada que desbloquear
+- `BIB1201C` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `MAT1201A` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `CLR1201N` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `IRD12013` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-01-3.json (ya estaba, de IRD12013-d1)
+- `ENT-agentes-critico-direccion-agentes-cri-b619b8-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-critico-direccion-agentes-critico-direccion-p-b619b8-v1.json
+- `ENT-agentes-redactor-alcance-agentes-reda-807589-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-redactor-alcance-agentes-redactor-alcance-prd-807589-v1.json
+- `ENT-agentes-redactor-alcance-agentes-reda-a5ac2f-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-redactor-alcance-agentes-redactor-alcance-prd-a5ac2f-v1.json
+- `ENT-agentes-redactor-alcance-agentes-reda-e65625-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-redactor-alcance-agentes-redactor-alcance-prd-e65625-v1.json
+- `ENT-agentes-redactor-alcance-agentes-reda-f38b1a-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-redactor-alcance-agentes-redactor-alcance-prd-f38b1a-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-d8abbe-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-d8abbe-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-f73137-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-f73137-v1.json
+- `ENT-agentes-director-audiovisual-agentes-1bf038-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-1bf038-v1.json
+- `ENT-agentes-director-audiovisual-agentes-30c72b-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-30c72b-v1.json
+- `ENT-agentes-director-audiovisual-agentes-387470-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-387470-v1.json
+- `ENT-agentes-director-audiovisual-agentes-3fc04b-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-3fc04b-v1.json
+- `ENT-agentes-director-audiovisual-agentes-42cb1d-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-42cb1d-v1.json
+- `ENT-agentes-director-audiovisual-agentes-5cdbdf-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-5cdbdf-v1.json
+- `ENT-agentes-director-audiovisual-agentes-6adab9-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-6adab9-v1.json
+- `ENT-agentes-director-audiovisual-agentes-6ea586-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-6ea586-v1.json
+- `ENT-agentes-director-audiovisual-agentes-759cf4-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-759cf4-v1.json
+- `ENT-agentes-director-audiovisual-agentes-c454bc-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-c454bc-v1.json
+- `ENT-agentes-director-audiovisual-agentes-d7ce48-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-d7ce48-v1.json
+- `ENT-agentes-director-audiovisual-agentes-e8fc5e-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-e8fc5e-v1.json
+- `ENT-agentes-director-audiovisual-agentes-f0f47d-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-f0f47d-v1.json
+- `ENT-agentes-director-audiovisual-agentes-f9b5ae-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-director-audiovisual-agentes-director-audiovi-f9b5ae-v1.json
+- `PRD1201-05-ps-CRI` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-05-ps-cri.json (ya estaba)
+- `PRD1201-08-ps-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-ps-cri.json (ya estaba)
+- `PRD1201-11-09-FIN` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-fin.json (ya estaba)
+- `PAZ1201-03-00-VAR-r1` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1201-03-00-var.json
+- `CLR1201R` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/CLR1201R conservada
+- `CAN1130A-d2-d2c` — la revisión lo rechazó: director: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona
+- `CLR1201Q` — otra cosa: DIR1205F: vuelve a sustituida (la reabrió por error el director de capacidad)
+- `PRD1201-08-ps-VAR-e6` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-ps-var.json
+- `PRD1201-09-02-CRI` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-02-cri.json (ya estaba)
+- `PRD1201-11-09-CRI-e7` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-cri-e7.json
+- `PRD1201-13-ps-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-cri.json (ya estaba)
+- `PRD1201-09-02-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-02-fin.json (ya estaba)
+- `PRD1201-13-ps-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-fin.json (ya estaba)
+- `PAZ1202-03-06-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-06-cri.json (ya estaba)
+- `PRD1201-06-09-FIN2-e8` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-fin2-e8.json
+- `ENT-agentes-gestor-relaciones-agentes-ges-3ba695-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-gestor-relaciones-agentes-gestor-relaciones-p-3ba695-v1.json
