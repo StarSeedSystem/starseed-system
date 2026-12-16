@@ -56,7 +56,7 @@ describe("mando-perfiles", () => {
       const largo = "x".repeat(70000);
       const r = importarMando(largo);
       expect(r.ok).toBe(false);
-      expect(r.errores).toContain("texto excede 64 KiB");
+      expect((r as { ok: false; errores: string[] }).errores).toContain("texto excede 64 KiB");
     });
   });
 
@@ -66,8 +66,8 @@ describe("mando-perfiles", () => {
       const json = JSON.stringify(m);
       const r = importarMando(json);
       expect(r.ok).toBe(true);
-      expect(r.mando.id).toBe("m1");
-      expect(r.mando.nombre).toBe("Control");
+      expect((r as { ok: true; mando: Mando }).mando.id).toBe("m1");
+      expect((r as { ok: true; mando: Mando }).mando.nombre).toBe("Control");
     });
 
     it("falla con JSON invalido", () => {
