@@ -1,5 +1,7 @@
 import type { EntradaPaquete } from "./indice-paquetes";
 
+export type { EntradaPaquete };
+
 export interface OfertaPaquete {
     v: 1;
     k: "paquete-traductor";
