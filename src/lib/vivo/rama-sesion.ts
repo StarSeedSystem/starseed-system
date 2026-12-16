@@ -58,14 +58,14 @@ export function ramificar(
     s: SesionBase,
     nuevoId: string,
     quien: string,
-    modo: "solo-yi" | "mismos-miembros",
+    modo: "solo-yo" | "mismos-miembros",
 ): SesionBase {
     const contenidoClonado = clonarContenido(s.contenido);
 
     const nombreNueva = `${s.nombre} (copia)`;
 
     const miembrosNueva =
-        modo === "solo-yi"
+        modo === "solo-yo"
             ? [quien]
             : [quien, ...s.miembros.filter((m) => m !== quien)];
 

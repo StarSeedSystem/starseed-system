@@ -77,7 +77,7 @@ describe("rama-sesion", () => {
     describe("ramificar", () => {
         test("crea una rama con copia profunda del contenido", () => {
             const s = crearSesionBase("origen-1", "Sesión Original", "anfitrion", ["a", "b"], { datos: "importantes" }, 3);
-            const r = ramificar(s, "rama-1", "nuevo-anfitrion", "solo-yi");
+            const r = ramificar(s, "rama-1", "nuevo-anfitrion", "solo-yo");
             expect(r.id).toBe("rama-1");
             expect(r.anfitrion).toBe("nuevo-anfitrion");
             expect(r.nombre).toBe("Sesión Original (copia)");
@@ -92,17 +92,28 @@ describe("rama-sesion", () => {
             expect(r.miembros).toEqual(["beto", "ana", "carla"]);
         });
 
+        test("lanza error cuando el contenido no es clonable", () => {
+            const contenidoNoClonable: Record<string, unknown> = {};
+            contenidoNoClonable.funcion = function () {};
+            Object.defineProperty(contenidoNoClonable, "simbolo", {
+                value: Symbol("test"),
+                enumerable: false,
+            });
+            const s = crearSesionBase("origen-1", "Sesión", "a", ["b"], contenidoNoClonable, 1);
+            expect(() => ramificar(s, "rama-1", "c", "solo-yo")).toThrow("Contenido no copiable");
+        });
+
         test("el original no cambia (no mutes)", () => {
             const contenidoOriginal = { datos: "origen" };
             const s = crearSesionBase("origen-1", "Sesión", "antiguo", ["x"], contenidoOriginal, 5);
-            ramificar(s, "rama-1", "nuevo", "solo-yi");
+            ramificar(s, "rama-1", "nuevo", "solo-yo");
             expect(s.contenido).toBe(contenidoOriginal);
         });
 
         test("el contenido de la rama es independiente del original", () => {
             const contenidoOriginal = { datos: "origen", numeros: [1, 2, 3] };
             const s = crearSesionBase("origen-1", "Sesión", "a", ["b"], contenidoOriginal, 1);
-            const r = ramificar(s, "rama-1", "c", "solo-yi");
+            const r = ramificar(s, "rama-1", "c", "solo-yo");
             (r.contenido as { datos: string; numeros: number[] }).datos = "rama";
             (r.contenido as { datos: string; numeros: number[] }).numeros.push(4);
             expect((s.contenido as { datos: string; numeros: number[] }).datos).toBe("origen");
@@ -111,13 +122,13 @@ describe("rama-sesion", () => {
 
         test("funciona con contenido primitivo", () => {
             const s = crearSesionBase("origen-1", "Sesión", "a", ["b"], "texto simple", 1);
-            const r = ramificar(s, "rama-1", "c", "solo-yi");
+            const r = ramificar(s, "rama-1", "c", "solo-yo");
             expect(r.contenido).toBe("texto simple");
         });
 
         test("funciona con arrays", () => {
             const s = crearSesionBase("origen-1", "Sesión", "a", ["b"], [1, 2, 3], 1);
-            const r = ramificar(s, "rama-1", "c", "solo-yi");
+            const r = ramificar(s, "rama-1", "c", "solo-yo");
             (r.contenido as number[]).push(4);
             expect((s.contenido as number[]).length).toBe(3);
             expect((r.contenido as number[]).length).toBe(4);
@@ -127,7 +138,7 @@ describe("rama-sesion", () => {
     describe("esRamaDe", () => {
         test("detecta si una sesión es rama de otra", () => {
             const original = crearSesionBase("origen-1", "Sesión", "a", ["b"]);
-            const rama = ramificar(original, "rama-1", "c", "solo-yi");
+            const rama = ramificar(original, "rama-1", "c", "solo-yo");
             const noRama = crearSesionBase("otro", "Sesión", "x", ["y"]);
             expect(esRamaDe(rama, original)).toBe(true);
             expect(esRamaDe(noRama, original)).toBe(false);
@@ -148,7 +159,7 @@ describe("rama-sesion", () => {
 
         test("false cuando la versionOrigen no coincide", () => {
             const original = crearSesionBase("origen-1", "Sesión", "a", ["b"], {}, 5);
-            const rama = ramificar(original, "rama-1", "c", "solo-yi");
+            const rama = ramificar(original, "rama-1", "c", "solo-yo");
             const otroOriginal = crearSesionBase("origen-2", "Sesión", "a", ["b"], {}, 9);
             expect(esRamaDe(rama, otroOriginal)).toBe(false);
         });
