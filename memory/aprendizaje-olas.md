@@ -9604,3 +9604,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `PRD1201-10-ps-FIN` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-10-ps-fin.json (ya estaba, de PRD1201-10-ps-FIN-r1)
 - `PRD1201-04-09-FIN2` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-04-09-fin2.json (ya estaba, de PRD1201-04-09-FIN2-r1)
+
+## 2026-12-16 15:21 · auto-1216-145442
+
+**Lo que se pidió.** pornografía del desastre
+
+**Resultado.** 2 de 2 integradas.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- puente integró 2 tareas sin fallar una.
