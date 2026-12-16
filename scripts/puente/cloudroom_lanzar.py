@@ -366,9 +366,30 @@ def repo_vinculado(datos, repo=None):
 
 def tope_mensual_vigente(uso, ahora):
     """PURA (AG4): la fecha «AAAA-MM-DD» hasta la que dura el tope mensual de hilos NUEVOS de la nube
-    (`tope_mensual_hasta` de cloudroom-uso.json) si aún no llegó; "" si no hay o ya pasó."""
+    (`tope_mensual_hasta` de cloudroom-uso.json) si aún no llega; "" si no hay o ya pasó."""
     hasta = str((uso or {}).get("tope_mensual_hasta") or "").strip()[:10]
     return hasta if hasta and hasta > time.strftime("%Y-%m-%d", time.localtime(ahora)) else ""
+
+
+def tope_mensual_hasta(error, ahora=None):
+    """PURA (CLR1205C): epoch hasta el que dura el tope mensual de hilos NUEVOS, o None.
+    El mensaje real: «HTTP 429: You started 10 new cloud threads this month (resets 2026-12-24)».
+    Sin fecha en el texto se calcula el día 24 del mes en curso (reinicio del plan gratis)."""
+    import calendar as _cal
+    from datetime import datetime as _dt, timezone as _tz
+
+    texto = str(error or "")
+    if "429" not in texto or not re.search(r"new cloud threads|hilos.*nuevo|this month", texto, re.I):
+        return None
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", texto)
+    if m:
+        try:
+            return _dt(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=_tz.utc).timestamp()
+        except ValueError:
+            return None
+    ref = _dt.fromtimestamp(float(ahora or 1704067200), _tz.utc)
+    dia = min(24, _cal.monthrange(ref.year, ref.month)[1])
+    return _dt(ref.year, ref.month, dia, tzinfo=_tz.utc).timestamp()
 
 
 def es_hilo_de_nube(hilo):
@@ -446,6 +467,19 @@ def ocupadas_maquina(nombre, registro):
 def hueco_maquina(nombre, registro, env=None):
     """PURA (CLR1214B): cuántos hilos más caben en la máquina `nombre` (tope `por_maquina`, código + sueños)."""
     return max(0, por_maquina(env) - ocupadas_maquina(nombre, registro))
+
+
+def capacidad_local(estado, env=None):
+    """PURA (CLR1214B): cuántas máquinas propias cuentan como capacidad local (0..2).
+    El estado viene inyectado (nunca se dan por hecho): ver `medio_cloudroom`."""
+    env = os.environ if env is None else env
+    try:
+        import medio_cloudroom as MC
+
+        maquinas = (estado or {}).get("maquinas_locales") or (estado or {}).get("maquinas") or []
+        return len(MC.maquinas_locales(maquinas))
+    except Exception:  # noqa: BLE001
+        return 0
 
 
 def modelos_opencode(env=None):

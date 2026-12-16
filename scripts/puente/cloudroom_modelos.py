@@ -497,35 +497,55 @@ def fallo_de_modelo(error):
 
 
 def clasificar_error(error):
-    """PURA: clasifica el error del CLI en tipo y motivo. Devuelve dict con:
-    - tipo: 'retirado' | 'cupo' | 'clave' | 'transitorio' | 'otro'
-    - motivo: descripción corta del problema
-    - reintentar: bool (se puede intentar con otro modelo del mismo harness)
-    - proximo_modelo: str o None (modelo alternativo sugerido)
-    """
+    """PURA: clasifica el error del CLI en tipo y motivo.
+    Tipos: 'retirado' | 'cupo' | 'tope_mensual' | 'clave' | 'otro'
+    Devuelve dict con: tipo, motivo, reintentar (bool) y, en 'tope_mensual', tope_hasta.
+    (CLR1205C) El 429 del tope mensual NO se reintenta: se apunta hasta cuándo dura y
+    el medio vive de los hilos reutilizables."""
     if not error:
         return {"tipo": "otro", "motivo": "", "reintentar": False, "proximo_modelo": None}
-    
+
     err_str = str(error).lower()
-    
+
+    hasta = tope_mensual_hasta(error)
+    if hasta is not None:
+        return {"tipo": "tope_mensual",
+                "motivo": "tope mensual de hilos nuevos alcanzado (429): vive de los reutilizables",
+                "reintentar": False, "proximo_modelo": None, "tope_hasta": hasta}
+
     if "404" in err_str or "model_retired" in err_str or "not found" in err_str:
         return {"tipo": "retirado", "motivo": "modelo retirado", "reintentar": True, "proximo_modelo": None}
-    
+
     if "410" in err_str or "end of life" in err_str or "fin de vida" in err_str:
         return {"tipo": "retirado", "motivo": "modelo de fin de vida (410)", "reintentar": True, "proximo_modelo": None}
-    
+
     if "429" in err_str or "too many requests" in err_str or "rate limit" in err_str:
         return {"tipo": "cupo", "motivo": "cupo agotado (429)", "reintentar": True, "proximo_modelo": None}
-    
+
     if "no api key" in err_str or "missing or malformed api key" in err_str:
         return {"tipo": "clave", "motivo": "clave de API no encontrada", "reintentar": False, "proximo_modelo": None}
-    
-    # (CLR1201Rs) `thread update` a veces devuelve HTTP 500 transitorio: se reintenta
-    # una vez a los 5 s (medido el 01-12 en thr_54ze9ttazb). 502/503 igual.
-    if "500" in err_str or "502" in err_str or "503" in err_str:
-        return {"tipo": "transitorio", "motivo": "error transitorio del servidor (5xx)",
-                "reintentar": True, "proximo_modelo": None}
+
     return {"tipo": "otro", "motivo": str(error), "reintentar": False, "proximo_modelo": None}
+
+
+def tope_mensual_hasta(error, ahora=None):
+    """PURA (CLR1205C): epoch hasta el que dura el tope mensual de hilos NUEVOS, o None.
+    El mensaje real: «HTTP 429: You started 10 new cloud threads this month (resets 2026-12-24)».
+    Sin fecha en el texto se calcula el día 24 del mes en curso (reinicio del plan gratis)."""
+    texto = str(error or "")
+    if "429" not in texto or not re.search(r"new cloud threads|hilos.*nuevo|this month", texto, re.I):
+        return None
+    import calendar as _cal
+    from datetime import datetime as _dt, timezone as _tz
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", texto)
+    if m:
+        try:
+            return _dt(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=_tz.utc).timestamp()
+        except ValueError:
+            return None
+    ref = _dt.fromtimestamp(float(ahora or 0) or 1704067200, _tz.utc)
+    dia = min(24, _cal.monthrange(ref.year, ref.month)[1])
+    return _dt(ref.year, ref.month, dia, tzinfo=_tz.utc).timestamp()
 
 
 #: (CLR1201Rs) Los hilos YA creados guardan en su sandbox un `~/.pi/agent/models.json` viejo:
