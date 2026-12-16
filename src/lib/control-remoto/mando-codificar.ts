@@ -39,7 +39,7 @@ export function parsearCodigoNec(hex: string): { direccion: number; comando: num
 }
 
 export function patronInfrarrojo(
-  a: Extract<Boton, { tipo: "ir" }>
+  a: Boton & { tipo: "ir" }
 ): { portadoraHz: 38000; duraciones: number[] } | null {
   if (a.protocolo !== "nec") return null;
   const parsed = parsearCodigoNec(a.codigo ?? "");
@@ -51,7 +51,7 @@ export function patronInfrarrojo(
 }
 
 export function lineaDeComando(
-  a: Extract<Boton, { tipo: "comando" }>
+  a: Boton & { tipo: "comando" }
 ): string | null {
   if (!a.codigo) return null;
   const recortado = a.codigo.trim();
@@ -70,11 +70,11 @@ export function paqueteDeBoton(
   | null {
   switch (b.tipo) {
     case "ir": {
-      const ir = patronInfrarrojo(b as Extract<Boton, { tipo: "ir" }>);
+      const ir = patronInfrarrojo(b as Boton & { tipo: "ir" });
       return ir ? { tipo: "ir", portadoraHz: ir.portadoraHz, duraciones: ir.duraciones } : null;
     }
     case "comando": {
-      const linea = lineaDeComando(b as Extract<Boton, { tipo: "comando" }>);
+      const linea = lineaDeComando(b as Boton & { tipo: "comando" });
       return linea ? { tipo: "linea", linea } : null;
     }
     case "tecla": {

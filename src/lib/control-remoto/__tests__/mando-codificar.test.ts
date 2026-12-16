@@ -62,7 +62,7 @@ describe("parsearCodigoNec", () => {
 
 describe("patronInfrarrojo", () => {
   it("devuelve patrón NEC para acción IR con protocolo nec", () => {
-    const accion: Extract<Boton, { tipo: "ir" }> = {
+    const accion: Boton & { tipo: "ir" } = {
       id: "test",
       etiqueta: "Test",
       tipo: "ir",
@@ -76,7 +76,7 @@ describe("patronInfrarrojo", () => {
   });
 
   it("devuelve null para protocolo no soportado", () => {
-    const accion: Extract<Boton, { tipo: "ir" }> = {
+    const accion: Boton & { tipo: "ir" } = {
       id: "test",
       etiqueta: "Test",
       tipo: "ir",
@@ -89,7 +89,7 @@ describe("patronInfrarrojo", () => {
 
 describe("lineaDeComando", () => {
   it("devuelve texto recortado con salto de línea", () => {
-    const accion: Extract<Boton, { tipo: "comando" }> = {
+    const accion: Boton & { tipo: "comando" } = {
       id: "test",
       etiqueta: "Test",
       tipo: "comando",
@@ -99,7 +99,7 @@ describe("lineaDeComando", () => {
   });
 
   it("devuelve null si hay caracteres de control", () => {
-    const accion: Extract<Boton, { tipo: "comando" }> = {
+    const accion: Boton & { tipo: "comando" } = {
       id: "test",
       etiqueta: "Test",
       tipo: "comando",
@@ -109,7 +109,7 @@ describe("lineaDeComando", () => {
   });
 
   it("devuelve null si supera 200 caracteres", () => {
-    const accion: Extract<Boton, { tipo: "comando" }> = {
+    const accion: Boton & { tipo: "comando" } = {
       id: "test",
       etiqueta: "Test",
       tipo: "comando",
@@ -131,8 +131,10 @@ describe("paqueteDeBoton", () => {
     const r = paqueteDeBoton(boton);
     expect(r).not.toBeNull();
     expect(r?.tipo).toBe("ir");
-    expect(r?.portadoraHz).toBe(38000);
-    expect(Array.isArray(r?.duraciones)).toBe(true);
+    if (r?.tipo === "ir") {
+      expect(r.portadoraHz).toBe(38000);
+      expect(Array.isArray(r.duraciones)).toBe(true);
+    }
   });
 
   it("devuelve paquete linea para botón tipo comando", () => {
@@ -145,7 +147,9 @@ describe("paqueteDeBoton", () => {
     const r = paqueteDeBoton(boton);
     expect(r).not.toBeNull();
     expect(r?.tipo).toBe("linea");
-    expect(typeof r?.linea).toBe("string");
+    if (r?.tipo === "linea") {
+      expect(typeof r.linea).toBe("string");
+    }
   });
 
   it("devuelve paquete tecla para botón tipo tecla", () => {
@@ -158,7 +162,9 @@ describe("paqueteDeBoton", () => {
     const r = paqueteDeBoton(boton);
     expect(r).not.toBeNull();
     expect(r?.tipo).toBe("tecla");
-    expect(r?.codigo).toBe("Enter");
+    if (r?.tipo === "tecla") {
+      expect(r.codigo).toBe("Enter");
+    }
   });
 
   it("devuelve paquete eje para botón tipo eje", () => {
