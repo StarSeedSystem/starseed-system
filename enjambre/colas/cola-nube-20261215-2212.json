@@ -1,0 +1,65 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "APP1214A",
+   "ola": "BKL1214",
+   "titulo": "Apps en la malla: declarar ejecución y requisitos en el catálogo de apps",
+   "archivos": [
+    "src/components/dashboard/apps/app-catalog.ts",
+    "src/components/dashboard/apps/__tests__/app-catalog-ejecucion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-24) pidió que las apps pesadas (juegos, escena 3D, programas, XR, imaginación) se puedan abrir en otra neurona más potente y verse en la actual, y que el sistema ofrezca las opciones. La lógica existe: `StarseedApp` en src/components/dashboard/apps/launcher-types.ts tiene `ejecucion?: ModoEjecucion[]` y `requisitos?: RequisitosApp { ramMb?, gpu?, motores?, volumen? }`, y `comoAbrir` de src/lib/recursos/modos-app.ts los consume (por defecto `[\"local\"]`). PERO src/components/dashboard/apps/app-catalog.ts (39 apps) no declara ni `ejecucion` ni `requisitos` en ninguna, así que NINGUNA app ofrece abrirse en otra neurona.\n\nEdita src/components/dashboard/apps/app-catalog.ts: lee `ModoEjecucion` y `RequisitosApp` (launcher-types.ts) y `comoAbrir` (src/lib/recursos/modos-app.ts) para usar exactamente sus valores. Añade, SOLO donde tenga sentido y sin tocar ids, nombres, rutas ni iconos:\n- `ejecucion` con los modos remotos válidos para: juego, programa, escena, sala-xr, immersive, mundo-avatares, laboratorio, imaginacion, convertir, poligenesis, astraura-158 (según lo que cada una exige).\n- `requisitos` con cifras razonables y conservadoras (ramMb, gpu true/false, motores si el tipo lo define) para esas mismas apps.\n- Apps ligeras (mensajes, contactos, documentos, tabla, canales, radio, musica, clima, dashboard…) quedan sin cambios (siguen \"local\").\nPrueba nueva src/components/dashboard/apps/__tests__/app-catalog-ejecucion.test.ts (vitest): todas las apps con `ejecucion` incluyen siempre \"local\" o lo que `comoAbrir` considere base; todos los `requisitos.ramMb` son enteros positivos ≤ 65536; los ids siguen únicos; al menos 8 apps declaran `ejecucion`; `comoAbrir` (con una neurona remota potente simulada en el parámetro que corresponda; lee su firma) devuelve una opción remota para \"juego\" y solo \"local\" para \"mensajes\".\nCriterios: `npx vitest run src/components/dashboard/apps src/lib/recursos` en verde; no se cambia ninguna otra propiedad del catálogo.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 78,
+   "capacidad": "media"
+  },
+  {
+   "id": "BOT1214D",
+   "ola": "BKL1214",
+   "titulo": "Rutinas programadas de bots con límites y pausa",
+   "archivos": [
+    "src/lib/astraura-bots/rutinas-bot.ts",
+    "src/lib/astraura-bots/__tests__/rutinas-bot.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PEDIDO DE MAGGASUKHA: (2026-10-11, 11-15, 11-19) Los bots de Astraura deben actuar con permisos claros, tareas que no se pierdan y cuentas que controla la persona.\n\nYA EXISTE: src/lib/astraura-bots/permisos.ts (decidirSentido, decidirAccion, decidirConfiguracion), tareas-bot.ts (Tarea), memoria-bot.ts. La propuesta está descrita en architecture/astraura-bots-fuentes-extra.md y NO está implementada (verificado: ningún archivo de src/lib/astraura-bots la contiene). Propuesta P5.\n\nQUÉ HACER: Crea módulo PURO. Rutina `{id, bot, cadaMs, ultimaEjecucion, fallosSeguidos, pausada}`. `crearRutina` impone mínimo cadaMs = 15 min; `puedeActivar(rutinas)` impide más de 20 rutinas activas por cuenta. `debeEjecutar(rutina, ahora)`: false si está pausada; si pasó más de 15 min de retraso sobre la hora prevista, SALTA esa ejecución (devuelve 'saltar') en lugar de acumular. `registrarResultado(rutina, {ok, necesitaPersona}, ahora)`: tras 3 fallos seguidos o si necesitaPersona → pausada con un único aviso (`aviso` solo la primera vez, no en llamadas repetidas); un éxito pone fallosSeguidos en 0.\n\nCRITERIOS DE ACEPTACIÓN: mínimo de 15 min impuesto; la rutina 21 se rechaza; retraso de más de 15 min → 'saltar'; 3 fallos pausan y dan un solo aviso; necesitaPersona pausa de inmediato; éxito reinicia el contador.\n\nPRUEBA QUE DEBES AÑADIR: src/lib/astraura-bots/__tests__/rutinas-bot.test.ts con vitest, reloj y almacenes inyectados (sin Date.now real).\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "EDF1214E",
+   "ola": "BKL1214",
+   "titulo": "Edificios: fusionar dos copias de un edificio (sincronía, fase E5)",
+   "archivos": [
+    "src/lib/edificios/sincronia.ts",
+    "src/lib/edificios/__tests__/sincronia.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (edificios, 12-05-2026): los edificios deben sincronizarse entre sus dispositivos y con la nube (fase E5). Hoy `src/lib/edificios/guardado.ts` serializa/migra, pero no existe forma de unir dos copias editadas por separado.\n\nQué existe: tipos en `src/lib/edificios/tipos.ts` (cada Piso y Pieza tiene `creadoEn`; revisa si hay `actualizadoEn`: si NO existe en Piso, usa `creadoEn` y declara la limitación en el comentario de cabecera, no cambies tipos); `validarEdificio` en `modelo.ts`.\n\nHaz el módulo puro `src/lib/edificios/sincronia.ts`:\n`fusionarEdificios(local: Edificio, remoto: Edificio): { edificio: Edificio; conflictos: { id: string; tipo: \"piso\" | \"pieza\"; eligio: \"local\" | \"remoto\" }[] }`.\nReglas: solo se fusionan edificios con el mismo `id` (si no, lanza Error «No son el mismo edificio.»); unión de pisos por `id`; si un piso está en ambos gana el de fecha más reciente (empate → local) y se registra conflicto solo si difieren en contenido (comparación estructural con JSON estable); lo mismo para piezas; un piso presente solo en un lado se conserva; las piezas cuyo piso no exista tras fusionar se descartan; orden determinista (por id); el resultado debe pasar `validarEdificio`. No muta los argumentos.\nCriterios: unión simple sin conflictos; conflicto de un piso editado en ambos lados elige el más reciente; fusionar un edificio consigo mismo da lo mismo y 0 conflictos; ids distintos → Error.\nPrueba (vitest) en `src/lib/edificios/__tests__/sincronia.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 68,
+   "capacidad": "media"
+  },
+  {
+   "id": "ENJ1214D",
+   "ola": "BKL1214",
+   "titulo": "Enjambre: ajustes guardados (carga/guardado de starseed.enjambre.v1)",
+   "archivos": [
+    "src/lib/enjambre/ajustes-guardados.ts",
+    "src/lib/enjambre/__tests__/ajustes-guardados.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-10) pidió control sobre cuánto aporta cada neurona al enjambre (subida, solo Wi‑Fi, solo cargando…). src/lib/enjambre/politica.ts ya define `AJUSTES_ENJAMBRE_POR_DEFECTO`, `interpretarAjustesEnjambre(x)` y `CLAVE_AJUSTES_ENJAMBRE = \"starseed.enjambre.v1\"`, pero NADIE los lee ni los guarda: falta la capa de persistencia (fase E3 de enjambre-datos.md §15).\n\nCrea src/lib/enjambre/ajustes-guardados.ts, siguiendo el patrón de almacén inyectable de src/lib/nfc/preferencias.ts:\n- `export interface AlmacenTexto { leer(k: string): string | null; escribir(k: string, v: string): void }`.\n- `export function cargarAjustes(a: AlmacenTexto): AjustesEnjambre` (JSON inválido, almacén que lanza o ausencia → defaults; pasa siempre por interpretarAjustesEnjambre).\n- `export function guardarAjustes(a: AlmacenTexto, ajustes: unknown): AjustesEnjambre` (interpreta, guarda JSON y devuelve lo guardado; try/catch silencioso en escribir).\n- `export function cambiarAjuste<K extends keyof AjustesEnjambre>(a, clave: K, valor: AjustesEnjambre[K]): AjustesEnjambre` (lee, cambia, guarda).\n- `export function restablecerAjustes(a): AjustesEnjambre`.\n- `export function resumenAjustes(aj: AjustesEnjambre): string[]` (frases en español legibles, p. ej. «Solo con Wi‑Fi», «Solo cargando», «Subida máxima 2 MB/s»; adapta a los campos reales de AjustesEnjambre: léelos en politica.ts).\nImporta los tipos/funciones de \"./politica\". No uses localStorage directamente.\nCriterios: ida y vuelta; valores fuera de rango se corrigen como lo hace interpretarAjustesEnjambre; almacén roto → defaults sin lanzar; restablecer vuelve a defaults; resumenAjustes no devuelve cadenas vacías.\nPrueba: src/lib/enjambre/__tests__/ajustes-guardados.test.ts (vitest) con almacén en memoria y otro que lanza excepciones.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 66,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-210933.json": [
+   "APP1214A",
+   "BOT1214D",
+   "EDF1214E",
+   "ENJ1214D"
+  ]
+ }
+}
