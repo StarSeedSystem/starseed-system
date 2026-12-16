@@ -1,13 +1,13 @@
 /**
  * /api/mando/canales/archivos · «Carpetas y archivos» de cada canal de dirección (solo lectura)
- * GET ?canal=principal|general|audiovisual|contactos &ruta=<ruta> &ver=lista|archivo|bytes|historial|arbol (arbol: [&raiz=<id>][&profundidad=1..4], sin ruta)
+ * GET ?canal=principal|general|audiovisual|contactos &ruta=<ruta> &ver=lista|archivo|bytes|historial|arbol|buscar (arbol: [&raiz=<id>][&profundidad=1..4], sin ruta; buscar: &q=<consulta>, sin ruta)
  * Misma puerta que el resto de `/api/mando/*` (`guardianMando`). Contrato:
  * `architecture/canales-espacios-de-trabajo-1212.md`. La lógica está en `espacio-canal-servidor.ts`.
  */
 import { guardianMando } from "@/lib/mando/guardian";
 import { raizDelProyecto } from "@/lib/mando/raiz";
 import { esCanalEspacio } from "@/lib/canales/espacio-canal";
-import { arbolEspacio, historialEspacio, leerArchivoEspacio, leerBytesEspacio, listarEspacio } from "@/lib/canales/espacio-canal-servidor";
+import { arbolEspacio, buscarEspacio, historialEspacio, leerArchivoEspacio, leerBytesEspacio, listarEspacio } from "@/lib/canales/espacio-canal-servidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +22,10 @@ export async function GET(peticion: Request): Promise<Response> {
     const cabeceras = { "Cache-Control": "no-store" };
     if (!esCanalEspacio(canal)) {
         return Response.json({ ok: false, error: "Canal desconocido." }, { status: 400, headers: cabeceras });
+    }
+    if (ver === "buscar") {
+        const r = await buscarEspacio(canal, q.get("q"), { raizRepo: raizDelProyecto() });
+        return Response.json(r.cuerpo, { status: r.status, headers: cabeceras });
     }
     if (ver === "arbol") {
         const prof = q.get("profundidad");

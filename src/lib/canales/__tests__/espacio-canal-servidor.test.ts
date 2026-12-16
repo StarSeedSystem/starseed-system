@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
     TOPE_BYTES_ARCHIVO,
     TOPE_ENTRADAS,
+    buscarEspacio,
     historialEspacio,
     leerArchivoEspacio,
     listarEspacio,
@@ -157,5 +158,111 @@ describe("historialEspacio", () => {
         const l = Array.from({ length: 30 }, (_, i) => `${String(i).padStart(40, "a")}\x1fA\x1f2026-01-01\x1fm${i}`).join("\n");
         expect(parsearHistorial(l)).toHaveLength(20);
         expect(parsearHistorial("no es sha\x1fA\x1fx\x1fy")).toEqual([]);
+    });
+});
+
+describe("buscarEspacio", () => {
+    it("llama a git grep una vez con -I -i -F --max-count=3 -e y devuelve coincidencias agrupadas", async () => {
+        const git = vi.fn(async () => "memory/state.md:2:línea 2\nmemory/state.md:10:otra\narchitecture/contrato.md:3:línea\n");
+        const r = await buscarEspacio("principal", "línea", { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.ok).toBe(true);
+        expect(r.cuerpo.ver).toBe("buscar");
+        expect(r.cuerpo.consulta).toBe("línea");
+        expect(git).toHaveBeenCalledTimes(1);
+        const [args, cwd] = git.mock.calls[0] as unknown as [string[], string];
+        expect(args[0]).toBe("grep");
+        expect(args).toContain("-n");
+        expect(args).toContain("-I");
+        expect(args).toContain("-i");
+        expect(args).toContain("-F");
+        expect(args).toContain("--max-count=3");
+        const iE = args.indexOf("-e");
+        expect(iE).toBeGreaterThanOrEqual(0);
+        expect(args[iE + 1]).toBe("línea");
+        expect(args).toContain("--");
+        // solo raíces repo del canal principal: memory, architecture, .claude/agents
+        expect(args).toContain("memory");
+        expect(args).toContain("architecture");
+        expect(args).toContain(".claude/agents");
+        expect(cwd).toBe(raiz);
+        const coinc = r.cuerpo.coincidencias as Array<{ ruta: string; linea: number }>;
+        expect(coinc).toHaveLength(3);
+        const arch = r.cuerpo.archivos as Array<{ ruta: string; coincidencias: unknown[] }>;
+        expect(arch.map((a) => a.ruta)).toEqual(["memory/state.md", "architecture/contrato.md"]);
+    });
+
+    it("la consulta con metacaracteres de shell va literal como un solo elemento tras -e", async () => {
+        const git = vi.fn(async () => "memory/state.md:1:x\n");
+        const consulta = "; rm -rf /";
+        await buscarEspacio("principal", consulta, { raizRepo: raiz, git });
+        const [args] = git.mock.calls[0] as unknown as [string[], string];
+        const iE = args.indexOf("-e");
+        expect(args[iE + 1]).toBe(consulta);
+        // ningún argumento separada la consulta ni la parte
+        expect(args.filter((a) => a.includes("rm -rf"))).toEqual([consulta]);
+    });
+
+    it("un solo carácter o consulta inválida da 400 sin llamar a git", async () => {
+        const d = deps();
+        const r = await buscarEspacio("principal", "a", d);
+        expect(r.status).toBe(400);
+        expect(r.cuerpo.error).toBe("Escribe al menos 2 letras.");
+        expect(d.git).not.toHaveBeenCalled();
+        expect((await buscarEspacio("principal", "", deps())).status).toBe(400);
+        expect((await buscarEspacio("principal", null, deps())).status).toBe(400);
+    });
+
+    it("canal desconocido da 400 sin llamar a git", async () => {
+        const d = deps();
+        expect((await buscarEspacio("inexistente", "hola", d)).status).toBe(400);
+        expect(d.git).not.toHaveBeenCalled();
+    });
+
+    it("sin coincidencias devuelve 200 vacío", async () => {
+        const r = await buscarEspacio("principal", "zzznada", deps());
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.coincidencias).toEqual([]);
+        expect(r.cuerpo.archivos).toEqual([]);
+        expect(r.cuerpo.recortado).toBe(false);
+    });
+
+    it("si git falla devuelve 200 vacío sin mostrar el error", async () => {
+        const git = async () => { throw new Error("fatal: /Users/alex secreto"); };
+        const r = await buscarEspacio("principal", "hola", { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        expect(r.cuerpo.coincidencias).toEqual([]);
+        expect(JSON.stringify(r.cuerpo)).not.toContain("secreto");
+        expect(JSON.stringify(r.cuerpo)).not.toContain("/Users");
+    });
+
+    it("descarta líneas de .env y de otra raíz no permitida", async () => {
+        const git = vi.fn(async () => [
+            "memory/state.md:2:ok línea",
+            "memory/.env.local:1:SECRETO=1 línea",
+            "scripts/puente/x.py:5:línea fuera del canal",
+            "memory/nota.md:3:otra línea",
+        ].join("\n"));
+        const r = await buscarEspacio("principal", "línea", { raizRepo: raiz, git });
+        const coinc = r.cuerpo.coincidencias as Array<{ ruta: string }>;
+        expect(coinc.map((c) => c.ruta)).toEqual(["memory/state.md", "memory/nota.md"]);
+        expect(JSON.stringify(r.cuerpo)).not.toContain("SECRETO");
+    });
+
+    it("recortado es true cuando hay el tope de coincidencias", async () => {
+        const salida = Array.from({ length: 60 }, () => "memory/state.md:1:línea").join("\n");
+        const git = vi.fn(async () => salida);
+        const r = await buscarEspacio("principal", "línea", { raizRepo: raiz, git });
+        expect(r.cuerpo.recortado).toBe(true);
+        expect((r.cuerpo.coincidencias as unknown[]).length).toBe(50);
+    });
+
+    it("la capa de producción no se busca: solo raíces repo y nota", async () => {
+        const git = vi.fn(async () => "memory/diseno/reglas.md:1:reglas\n");
+        const r = await buscarEspacio("audiovisual", "reglas", { raizRepo: raiz, git });
+        expect(r.status).toBe(200);
+        const [args] = git.mock.calls[0] as unknown as [string[], string];
+        expect(args).not.toContain("produccion-starseed");
+        expect(r.cuerpo.nota).toBe("La capa de producción se busca desde la Biblioteca");
     });
 });

@@ -24,6 +24,7 @@ import {
     type TipoArchivo,
 } from "./espacio-canal";
 import { tipoImagenBytes } from "./archivo-en-herramienta";
+import { agruparPorArchivo, normalizarConsulta, parsearGrep, TOPE_COINCIDENCIAS } from "./buscar-canal";
 
 export const TOPE_ENTRADAS = 500;
 export const TOPE_BYTES_ARCHIVO = 200 * 1024;
@@ -323,6 +324,49 @@ export async function historialEspacio(canal: string, ruta: string, deps: DepsEs
         return { status: 200, cuerpo: { ok: true, ver: "historial", ruta: a.ruta, versiones: parsearHistorial(salida) } };
     } catch {
         return { status: 200, cuerpo: { ok: true, ver: "historial", ruta: a.ruta, versiones: [] } };
+    }
+}
+
+/* ──────────────────────────────── Búsqueda ─────────────────────────────── */
+
+/**
+ * Búsqueda de texto (sin shell) en las raíces `repo` del canal: una sola llamada a
+ * `git grep -n -I -i -F --max-count=3 -e <consulta> -- <rutas>`.
+ * La capa de producción no se busca desde aquí: se busca desde la Biblioteca.
+ */
+export async function buscarEspacio(canal: string, consulta: unknown, deps: DepsEspacio): Promise<Respuesta> {
+    if (!esCanalEspacio(canal)) return falla(400, "Canal desconocido.");
+    const q = normalizarConsulta(consulta);
+    if (q === null) return falla(400, "Escribe al menos 2 letras.");
+    const todas = raicesDe(canal);
+    const rutas = todas.filter((r) => r.fuente === "repo").map((r) => r.ruta);
+    const tieneCapa = todas.some((r) => r.fuente === "capa");
+    const base = {
+        ok: true,
+        ver: "buscar" as const,
+        consulta: q,
+        nota: tieneCapa ? "La capa de producción se busca desde la Biblioteca" : undefined,
+    };
+    if (rutas.length === 0) {
+        return { status: 200, cuerpo: { ...base, coincidencias: [], archivos: [], recortado: false } };
+    }
+    try {
+        const salida = await (deps.git ?? gitReal)(
+            ["grep", "-n", "-I", "-i", "-F", "--max-count=3", "-e", q, "--", ...rutas],
+            deps.raizRepo,
+        );
+        const coincidencias = parsearGrep(salida, canal);
+        return {
+            status: 200,
+            cuerpo: {
+                ...base,
+                coincidencias,
+                archivos: agruparPorArchivo(coincidencias),
+                recortado: coincidencias.length >= TOPE_COINCIDENCIAS,
+            },
+        };
+    } catch {
+        return { status: 200, cuerpo: { ...base, coincidencias: [], archivos: [], recortado: false } };
     }
 }
 
