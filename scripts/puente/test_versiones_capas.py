@@ -50,10 +50,12 @@ class Registro(unittest.TestCase):
         subprocess.run(["git", "init", "-q"], cwd=raiz, check=True)
         ruta = V.ruta_por_defecto(raiz)
         self.assertTrue(V.asegurar_ignorado(ruta, raiz))
-        gi = open(os.path.join(raiz, ".gitignore")).read()
+        with open(os.path.join(raiz, ".gitignore")) as f:
+            gi = f.read()
         self.assertIn(V.RUTA_RELATIVA, gi.splitlines())
         self.assertTrue(V.asegurar_ignorado(ruta, raiz))  # ya ignorado: no duplica
-        self.assertEqual(open(os.path.join(raiz, ".gitignore")).read().count(V.RUTA_RELATIVA), 1)
+        with open(os.path.join(raiz, ".gitignore")) as f:
+            self.assertEqual(f.read().count(V.RUTA_RELATIVA), 1)
 
     def test_gitignore_fuera_de_un_repo_no_lanza(self):
         self.assertFalse(V.asegurar_ignorado(os.path.join(self.d, "x", "a.jsonl"), self.d))
@@ -65,7 +67,8 @@ class PeticionCompilar(unittest.TestCase):
         d = tempfile.mkdtemp()
         pid = V.pedir_compilacion(d, SHA, ["uno", "dos"], importante=False, ahora=1_800_000_000)
         ruta = os.path.join(d, "pruebas-peticiones", pid + ".json")
-        pet = json.load(open(ruta))
+        with open(ruta) as f:
+            pet = json.load(f)
         self.assertEqual((pet["accion"], pet["sha"], pet["origen"], pet["importante"]),
                          ("compilar", SHA, "autopublicacion", False))
         self.assertEqual(pet["cambios"], ["uno", "dos"])
