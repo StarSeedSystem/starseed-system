@@ -37,8 +37,9 @@ export function parsearCodigoNec(hex: string): { direccion: number; comando: num
 }
 
 export function patronInfrarrojo(
-  a: Extract<Boton, { tipo: "ir" }>
+  a: Boton
 ): { portadoraHz: 38000; duraciones: number[] } | null {
+  if (a.tipo !== "ir") return null;
   if (a.protocolo !== "nec") return null;
   if (!a.codigo) return null;
 
@@ -52,8 +53,9 @@ export function patronInfrarrojo(
 }
 
 export function lineaDeComando(
-  a: Extract<Boton, { tipo: "comando" }>
+  a: Boton
 ): string | null {
+  if (a.tipo !== "comando") return null;
   if (!a.codigo) return null;
 
   const recortado = a.codigo.trim();

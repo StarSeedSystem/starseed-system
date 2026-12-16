@@ -196,8 +196,10 @@ describe("mando-codificar", () => {
       const r = paqueteDeBoton(boton);
       expect(r).not.toBeNull();
       expect(r?.tipo).toBe("ir");
-      expect(r?.portadoraHz).toBe(38000);
-      expect(Array.isArray(r?.duraciones)).toBe(true);
+      if (r?.tipo === "ir") {
+        expect(r.portadoraHz).toBe(38000);
+        expect(Array.isArray(r.duraciones)).toBe(true);
+      }
     });
 
     it("devuelve paquete línea para botón tipo comando", () => {
@@ -210,7 +212,9 @@ describe("mando-codificar", () => {
       const r = paqueteDeBoton(boton);
       expect(r).not.toBeNull();
       expect(r?.tipo).toBe("linea");
-      expect(typeof r?.linea).toBe("string");
+      if (r?.tipo === "linea") {
+        expect(typeof r.linea).toBe("string");
+      }
     });
 
     it("devuelve paquete tecla para botón tipo tecla", () => {
@@ -223,7 +227,9 @@ describe("mando-codificar", () => {
       const r = paqueteDeBoton(boton);
       expect(r).not.toBeNull();
       expect(r?.tipo).toBe("tecla");
-      expect(r?.codigo).toBe("Enter");
+      if (r?.tipo === "tecla") {
+        expect(r.codigo).toBe("Enter");
+      }
     });
 
     it("devuelve paquete eje para botón tipo eje", () => {
