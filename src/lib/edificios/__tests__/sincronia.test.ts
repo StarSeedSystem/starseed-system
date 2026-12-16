@@ -169,7 +169,7 @@ describe("fusionarEdificios", () => {
     expect(resultado.edificio.pisos.map((p) => p.id)).toEqual(["piso-a", "piso-b", "piso-c"]);
   });
 
-  it("el resultado pasa validarEdificio", () => {
+  it("el resultado pasa validarEdificio", async () => {
     const { validarEdificio } = await import("../modelo");
     const local = {
       ...edificioBase("edf-1", "Test", AHORA),
