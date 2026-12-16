@@ -245,7 +245,7 @@ export function sugerirProgramas(
             conocido: false,
             descripcion: "Formato sin programa conocido; puedes guardarlo tal cual.",
             programas: [],
-            podeConvertirseEnFilee: esFormatoConvertible(ext),
+            puedeConvertirseEnFilee: esFormatoConvertible(ext),
         };
     }
 
@@ -262,6 +262,6 @@ export function sugerirProgramas(
         conocido: true,
         descripcion: entry.descripcion,
         programas,
-        podeConvertirseEnFilee: esFormatoConvertible(ext),
+        puedeConvertirseEnFilee: esFormatoConvertible(ext),
     };
 }
