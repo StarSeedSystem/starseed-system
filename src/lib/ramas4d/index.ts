@@ -7,6 +7,7 @@ export * from './sonido';
 export { fuenteCerebros, crearFuenteCerebros } from './fuentes/cerebros';
 export { fuenteConocimiento, crearFuenteConocimiento } from './fuentes/conocimiento';
 export { fuenteEducacion, crearFuenteEducacion } from './fuentes/educacion';
+export { construirNodosVariaciones, crearFuenteVariaciones } from './fuentes/variaciones';
 export {
   crearBusRamas4D,
   obtenerBusGlobal,
