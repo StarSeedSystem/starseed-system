@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 15:28:52 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 15:50:20 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,9 +16,9 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `a8eec16218 chore(memoria): aprendizaje de la ola auto-1216-142237` |
-| Sin publicar | 5 commits |
-| Árbol | 1 archivos sin commitear |
+| HEAD | `09d89d80b7 chore(memoria): aprendizaje de la ola auto-1216-142237` |
+| Sin publicar | 7 commits |
+| Árbol | limpio |
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
 
