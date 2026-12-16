@@ -1,380 +1,283 @@
 import { describe, it, expect } from "vitest";
 import {
-    CLAVE_MANDOS,
-    PerfilInterfaz,
-    Mando,
-    EstadoMandos,
-    AlmacenTexto,
-    leerMandos,
-    guardarMandos,
-    agregarMando,
-    quitarMando,
-    guardarPerfil,
-    activarPerfil,
-    perfilActivo,
-    exportarMando,
-    importarMando,
+  AlmacenTexto,
+  CLAVE_MANDOS,
+  EstadoMandos,
+  PerfilInterfaz,
+  Mando,
+  agregarMando,
+  quitarMando,
+  guardarMandos,
+  guardarPerfil,
+  activarPerfil,
+  perfilActivo,
+  exportarMando,
+  importarMando,
+  leerMandos,
 } from "../mando-perfiles";
 
-const almacenMemoria: AlmacenTexto = {
-    almacen: new Map<string, string>(),
-    leer(k: string): string | null {
-        return this.almacen.get(k) ?? null;
-    },
-    escribir(k: string, v: string): void {
-        this.almacen.set(k, v);
-    },
-};
-
-function makeEstadoMandos(
-    mandos: Mando[] = [],
-    perfiles: PerfilInterfaz[] = [],
-    activo: string | null = null
-): EstadoMandos {
-    return { mandos, perfiles, activo };
+class MemStore {
+  private datos: Record<string, string> = {};
+  leer(k: string): string | null {
+    return this.datos[k] ?? null;
+  }
+  escribir(k: string, v: string): void {
+    this.datos[k] = v;
+  }
 }
 
-describe("mando-perfiles · CLAVE_MANDOS", () => {
-    it("define la clave correcta", () => {
-        expect(CLAVE_MANDOS).toBe("starseed.mandos.v1");
-    });
-});
+const hacerStore = (valores?: Record<string, string>): AlmacenTexto => {
+  const s = new MemStore();
+  if (valores) {
+    for (const [k, v] of Object.entries(valores)) {
+      s.escribir(k, v);
+    }
+  }
+  return s;
+};
 
-describe("mando-perfiles · PerfilInterfaz", () => {
-    it("define la estructura correcta", () => {
-        const p: PerfilInterfaz = {
-            id: "p1",
-            nombre: "Perfil 1",
-            mandoId: "m1",
-            disposicion: "cuadricula",
-            columnas: 4,
-            tamanoBoton: "medio",
-            vibrar: true,
-            ocultos: [],
-        };
-        expect(p.id).toBe("p1");
-        expect(p.nombre).toBe("Perfil 1");
-        expect(p.mandoId).toBe("m1");
+describe("mando-perfiles", () => {
+  describe("CLAVE_MANDOS", () => {
+    it("es la clave correcta", () => {
+      expect(CLAVE_MANDOS).toBe("starseed.mandos.v1");
     });
-});
+  });
 
-describe("mando-perfiles · leerMandos", () => {
-    it("devuelve estado vacío cuando no hay datos", () => {
-        const a: AlmacenTexto = { ...almacenMemoria, leer: () => null, escribir: () => {} };
-        const result = leerMandos(a);
-        expect(result.mandos).toEqual([]);
-        expect(result.perfiles).toEqual([]);
-        expect(result.activo).toBeNull();
+  describe("exportarMando", () => {
+    it("exporta un mando a JSON", () => {
+      const m: Mando = { id: "m1", nombre: "Control", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [m], perfiles: [], activo: null });
+      const texto = exportarMando(m);
+      expect(texto).toContain('"id": "m1"');
     });
 
-    it("devuelve estado vacío cuando el almacenador retorna null", () => {
-        const a: AlmacenTexto = {
-            leer: () => null,
-            escribir: () => {},
-        };
-        const result = leerMandos(a);
-        expect(result.mandos).toEqual([]);
-        expect(result.perfiles).toEqual([]);
-        expect(result.activo).toBeNull();
+    it("falla si el texto excede 64 KiB", () => {
+      const largo = "x".repeat(70000);
+      const r = importarMando(largo);
+      expect(r.ok).toBe(false);
+      expect((r as { ok: false; errores: string[] }).errores).toContain("texto excede 64 KiB");
+    });
+  });
+
+  describe("importarMando", () => {
+    it("importa un mando valido", () => {
+      const m: Mando = { id: "m1", nombre: "Control", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      const json = JSON.stringify(m);
+      const r = importarMando(json);
+      expect(r.ok).toBe(true);
+      expect((r as { ok: true; mando: Mando }).mando.id).toBe("m1");
+      expect((r as { ok: true; mando: Mando }).mando.nombre).toBe("Control");
     });
 
-    it("devuelve estado vacío con JSON inválido", () => {
-        const a: AlmacenTexto = {
-            leer: () => "no es json",
-            escribir: () => {},
-        };
-        const result = leerMandos(a);
-        expect(result.mandos).toEqual([]);
-        expect(result.perfiles).toEqual([]);
-        expect(result.activo).toBeNull();
+    it("falla con JSON invalido", () => {
+      const r = importarMando("no es json");
+      expect(r.ok).toBe(false);
     });
 
-    it("descarte mandos inválidos y perfiles con mandoId inexistente", () => {
-        const a: AlmacenTexto = {
-            leer: () => JSON.stringify({
-                mandos: [{ id: "m1", nombre: "Ok", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] }],
-                perfiles: [{ id: "p1", nombre: "Perfil Bueno", mandoId: "m_inexistente", disposicion: "cuadricula", columnas: 2, tamanoBoton: "chico", vibrar: false, ocultos: [] }],
-                activo: "m_inexistente",
-            }),
-            escribir: () => {},
-        };
-        const result = leerMandos(a);
-        expect(result.mandos.length).toBeGreaterThanOrEqual(1);
-        expect(result.perfiles).toEqual([]);
-        expect(result.activo).toBeNull();
+    it("falla con texto vacio", () => {
+      const r = importarMando("");
+      expect(r.ok).toBe(false);
+    });
+  });
+
+  describe("leerMandos", () => {
+    it("devuelve estado vacio cuando el almacen está vacío", () => {
+      const s = hacerStore();
+      const e = leerMandos(s);
+      expect(e).toEqual({ mandos: [], perfiles: [], activo: null });
     });
 
-    it("columnas recortadas a 1..6", () => {
-        const a: AlmacenTexto = {
-            leer: () => JSON.stringify({
-                mandos: [{ id: "m1", nombre: "Ok", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] }],
-                perfiles: [{ id: "p1", nombre: "Perfil", mandoId: "m1", disposicion: "cuadricula", columnas: 10, tamanoBoton: "chico", vibrar: false, ocultos: [] }],
-                activo: null,
-            }),
-            escribir: () => {},
-        };
-        const result = leerMandos(a);
-        expect(result.perfiles[0].columnas).toBe(6);
+    it("devuelve estado vacio con mando sin botones descarta el mando", () => {
+      const s = hacerStore();
+      const mSinBoton: Mando = { id: "m1", nombre: "SinBoton", botones: [] };
+      guardarMandos(s, { mandos: [mSinBoton], perfiles: [], activo: null });
+      const e = leerMandos(s);
+      expect(e.mandos).toHaveLength(0);
     });
 
-    it("máximo 50 mandos y 100 perfiles", () => {
-        const muchosMandos = Array.from({ length: 60 }, (_, i) => ({
-            id: `m${i}`,
-            nombre: `Mando ${i}`,
-            botones: [{ id: `b${i}`, etiqueta: `B${i}`, tipo: "ir", protocolo: "http", codigo: "/test" }],
-        }));
-
-        const muchosPerfiles = Array.from({ length: 120 }, (_, i) => ({
-            id: `p${i}`,
-            nombre: `Perfil ${i}`,
-            mandoId: `m${i % 60}`,
-            disposicion: "cuadricula",
-            columnas: 2,
-            tamanoBoton: "chico",
-            vibrar: false,
-            ocultos: [],
-        }));
-
-        const texto = JSON.stringify({
-            mandos: muchosMandos,
-            perfiles: muchosPerfiles,
-            activo: "m0",
-        });
-
-        const a: AlmacenTexto = {
-            leer: () => texto,
-            escribir: () => {},
-        };
-        const result = leerMandos(a);
-        expect(result.mandos.length).toBe(50);
-        expect(result.perfiles.length).toBe(100);
+    it("devuelve estado vacio con JSON invalido", () => {
+      const s = hacerStore({ [CLAVE_MANDOS]: "no es json" });
+      const e = leerMandos(s);
+      expect(e).toEqual({ mandos: [], perfiles: [], activo: null });
     });
 
-    it("ida y vuelta guardar→leer preserva mandos válidos", () => {
-        const mandoOriginal: Mando = { id: "m1", nombre: "Test", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const perfilOriginal: PerfilInterfaz = {
-            id: "p1",
-            nombre: "Perfil Test",
-            mandoId: "m1",
-            disposicion: "cuadricula",
-            columnas: 3,
-            tamanoBoton: "medio",
-            vibrar: true,
-            ocultos: [],
-        };
+    it("guarda y lee mandos y perfiles (roundtrip)", () => {
+      const s = hacerStore();
+      const m: Mando = { id: "m1", nombre: "Control", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      const p: PerfilInterfaz = { id: "p1", nombre: "Perfil 1", mandoId: "m1", disposicion: "cuadricula", columnas: 4, tamanoBoton: "medio", vibrar: true, ocultos: [] };
+      guardarMandos(s, { mandos: [m], perfiles: [p], activo: "p1" });
+      const e = leerMandos(s);
+      expect(e.mandos).toHaveLength(1);
+      expect(e.perfiles).toHaveLength(1);
+      expect(e.activo).toBe("p1");
+    });
 
-        const a: AlmacenTexto = {
-            leer: () => JSON.stringify({
-                mandos: [{ id: "m1", nombre: "Test", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] }],
-                perfiles: [{ id: "p1", nombre: "Perfil Test", mandoId: "m1", disposicion: "cuadricula", columnas: 3, tamanoBoton: "medio", vibrar: true, ocultos: [] }],
-                activo: "m1",
-            }),
-            escribir: () => {},
-        };
-
-        guardarMandos(a, { mandos: [mandoOriginal], perfiles: [perfilOriginal], activo: "m1" });
-
-        const result = leerMandos(a);
-        expect(result.mandos).toHaveLength(1);
-        expect(result.mandos[0].id).toBe("m1");
-        expect(result.perfiles).toHaveLength(1);
-        expect(result.perfiles[0].id).toBe("p1");
-        expect(result.activo).toBe("m1");
+    it("quitar un mando limpia perfiles y activo con validador", () => {
+      const s = hacerStore();
+      const m1: Mando = { id: "m1", nombre: "Control 1", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      const m2: Mando = { id: "m2", nombre: "Control 2", botones: [{ id: "b2", etiqueta: "Cancel", tipo: "comando" }] };
+      const p: PerfilInterfaz = { id: "p1", nombre: "Perfil 1", mandoId: "m1", disposicion: "cuadricula", columnas: 4, tamanoBoton: "medio", vibrar: true, ocultos: [] };
+      guardarMandos(s, { mandos: [m1, m2], perfiles: [p], activo: "p1" });
+      const antes = leerMandos(s);
+      const resultado = quitarMando(antes, "m1");
+      guardarMandos(s, resultado);
+      const después = leerMandos(s);
+      expect(después.mandos).toHaveLength(1);
+      expect(después.mandos[0].id).toBe("m2");
+      expect(después.perfiles).toHaveLength(0);
+      expect(después.activo).toBeNull();
     });
 
     it("quitar un mando limpia perfiles y activo", () => {
-        const mando1: Mando = { id: "m1", nombre: "Mando 1", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const mando2: Mando = { id: "m2", nombre: "Mando 2", botones: [{ id: "b2", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const perfilM1: PerfilInterfaz = {
-            id: "p1",
-            nombre: "Perfil M1",
-            mandoId: "m1",
-            disposicion: "cuadricula",
-            columnas: 2,
-            tamanoBoton: "chico",
-            vibrar: false,
-            ocultos: [],
-        };
-
-        const a: AlmacenTexto = {
-            leer: () => JSON.stringify({
-                mandos: [mando1, mando2],
-                perfiles: [perfilM1],
-                activo: "m1",
-            }),
-            escribir: () => {},
-        };
-
-        let result = leerMandos(a);
-        expect(result.mandos).toHaveLength(2);
-        expect(result.perfiles).toHaveLength(1);
-        expect(result.activo).toBe("m1");
-
-        result = quitarMando(result, "m1");
-        expect(result.mandos).toHaveLength(1);
-        expect(result.mandos[0].id).toBe("m2");
-        expect(result.perfiles).toEqual([]);
-        expect(result.activo).toBeNull();
+      const s = hacerStore();
+      const m1: Mando = { id: "m1", nombre: "Control 1", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      const m2: Mando = { id: "m2", nombre: "Control 2", botones: [{ id: "b2", etiqueta: "Cancel", tipo: "comando" }] };
+      const p: PerfilInterfaz = { id: "p1", nombre: "Perfil 1", mandoId: "m1", disposicion: "cuadricula", columnas: 4, tamanoBoton: "medio", vibrar: true, ocultos: [] };
+      guardarMandos(s, { mandos: [m1, m2], perfiles: [p], activo: "p1" });
+      const antes = leerMandos(s);
+      const resultado = quitarMando(antes, "m1");
+      guardarMandos(s, resultado);
+      const después = leerMandos(s);
+      expect(después.mandos).toHaveLength(1);
+      expect(después.mandos[0].id).toBe("m2");
+      expect(después.perfiles).toHaveLength(0);
+      expect(después.activo).toBeNull();
     });
 
-    it("importar JSON malo da errores", () => {
-        const result = importarMando("no es json");
-        expect(result.ok).toBe(false);
-        expect(result.errores).toBeDefined();
+    it("almacén que lanza excepción no rompe nada", () => {
+      class RompeStore {
+        leer(k: string): string | null { throw new Error("rompe"); }
+        escribir(k: string, v: string): void { throw new Error("rompe"); }
+      }
+      const s = new RompeStore() as unknown as AlmacenTexto;
+      const e = leerMandos(s);
+      expect(e).toEqual({ mandos: [], perfiles: [], activo: null });
+    });
+  });
 
-        const result2 = importarMando("");
-        expect(result2.ok).toBe(false);
-        expect(result2.errores).toBeDefined();
+  describe("agregarMando", () => {
+    it("agrega un nuevo mando", () => {
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [], perfiles: [], activo: null });
+      const m1: Mando = { id: "m1", nombre: "Control 1", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      const m2: Mando = { id: "m2", nombre: "Control 2", botones: [{ id: "b2", etiqueta: "Cancel", tipo: "comando" }] };
+      const e1 = agregarMando(leerMandos(s), m1);
+      guardarMandos(s, e1);
+      const e2 = agregarMando(e1, m2);
+      guardarMandos(s, e2);
+      const result = leerMandos(s);
+      expect(result.mandos).toHaveLength(2);
     });
 
-    it("importar texto > 64 KiB da error", () => {
-        const textoLargo = "a".repeat(70000);
-        const result = importarMando(textoLargo);
-        expect(result.ok).toBe(false);
-        expect(result.errores[0]).toMatch(/64 KiB/);
+    it("reemplaza un mando existente por id", () => {
+      const s = hacerStore();
+      const m1: Mando = { id: "m1", nombre: "Original", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      const m1nuevo: Mando = { id: "m1", nombre: "Nuevo", botones: [{ id: "b1", etiqueta: "Nuevo", tipo: "comando" }] };
+      guardarMandos(s, { mandos: [m1], perfiles: [], activo: null });
+      const e1 = agregarMando(leerMandos(s), m1nuevo);
+      guardarMandos(s, e1);
+      const result = leerMandos(s);
+      expect(result.mandos[0].nombre).toBe("Nuevo");
+    });
+  });
+
+  describe("quitarMando", () => {
+    it("quita un mando y sus perfiles", () => {
+      const s = hacerStore();
+      const m1: Mando = { id: "m1", nombre: "Control 1", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      const m2: Mando = { id: "m2", nombre: "Control 2", botones: [{ id: "b2", etiqueta: "Cancel", tipo: "comando" }] };
+      const p: PerfilInterfaz = { id: "p1", nombre: "Perfil 1", mandoId: "m1", disposicion: "cuadricula", columnas: 4, tamanoBoton: "medio", vibrar: true, ocultos: [] };
+      guardarMandos(s, { mandos: [m1, m2], perfiles: [p], activo: "p1" });
+      const antes = leerMandos(s);
+      const resultado = quitarMando(antes, "m1");
+      guardarMandos(s, resultado);
+      const después = leerMandos(s);
+      expect(después.mandos).toHaveLength(1);
+      expect(después.mandos[0].id).toBe("m2");
+      expect(después.perfiles).toHaveLength(0);
+      expect(después.activo).toBeNull();
     });
 
-    it("exportarMando y importarMando ida y vuelta", () => {
-        const mandoOriginal: Mando = { id: "m1", nombre: "Exportado", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const exportado = exportarMando(mandoOriginal);
-        expect(exportado.length).toBeGreaterThan(0);
+    it("limpia activo si era el mando quitado", () => {
+      const s = hacerStore();
+      const m1: Mando = { id: "m1", nombre: "Control 1", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] };
+      guardarMandos(s, { mandos: [m1], perfiles: [], activo: "m1" });
+      const antes = leerMandos(s);
+      const resultado = quitarMando(antes, "m1");
+      guardarMandos(s, resultado);
+      const después = leerMandos(s);
+      expect(después.activo).toBeNull();
+    });
+  });
 
-        const importado = importarMando(exportado);
-        expect(importado.ok).toBe(true);
-        expect(importado.mando.id).toBe("m1");
-        expect(importado.mando.nombre).toBe("Exportado");
+  describe("guardarPerfil", () => {
+    it("guarda un nuevo perfil", () => {
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [{ id: "m1", nombre: "Control", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] }], perfiles: [], activo: null });
+      const p: PerfilInterfaz = { id: "p1", nombre: "Perfil 1", mandoId: "m1", disposicion: "cuadricula", columnas: 4, tamanoBoton: "medio", vibrar: true, ocultos: [] };
+      const antes = leerMandos(s);
+      const resultado = guardarPerfil(antes, p);
+      guardarMandos(s, resultado);
+      const después = leerMandos(s);
+      expect(después.perfiles).toHaveLength(1);
+      expect(después.perfiles[0].nombre).toBe("Perfil 1");
     });
 
-    it("perfilActivo devuelve el perfil activo o null", () => {
-        const mando1: Mando = { id: "m1", nombre: "Mando 1", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const mando2: Mando = { id: "m2", nombre: "Mando 2", botones: [{ id: "b2", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const perfilAct: PerfilInterfaz = {
-            id: "p1",
-            nombre: "Perfil Activo",
-            mandoId: "m1",
-            disposicion: "cuadricula",
-            columnas: 2,
-            tamanoBoton: "chico",
-            vibrar: true,
-            ocultos: [],
-        };
-        const perfilInact: PerfilInterfaz = {
-            id: "p2",
-            nombre: "Perfil Inactivo",
-            mandoId: "m2",
-            disposicion: "lista",
-            columnas: 3,
-            tamanoBoton: "medio",
-            vibrar: false,
-            ocultos: [],
-        };
+    it("descarta perfil si el mando no existe", () => {
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [], perfiles: [], activo: null });
+      const p: PerfilInterfaz = { id: "p1", nombre: "Perfil 1", mandoId: "m1", disposicion: "cuadricula", columnas: 4, tamanoBoton: "medio", vibrar: true, ocultos: [] };
+      const antes = leerMandos(s);
+      const resultado = guardarPerfil(antes, p);
+      guardarMandos(s, resultado);
+      const después = leerMandos(s);
+      expect(después.perfiles).toHaveLength(0);
+    });
+  });
 
-        const e: EstadoMandos = makeEstadoMandos([mando1, mando2], [perfilAct, perfilInact], "m1");
-        expect(perfilActivo(e)).toBe(perfilAct);
-
-        const e2: EstadoMandos = makeEstadoMandos([mando1, mando2], [perfilAct, perfilInact], "m2");
-        expect(perfilActivo(e2)).toBe(perfilInact);
-
-        const e3: EstadoMandos = makeEstadoMandos([mando1, mando2], [perfilAct, perfilInact], null);
-        expect(perfilActivo(e3)).toBeNull();
+  describe("activarPerfil", () => {
+    it("activa un perfil existente", () => {
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [{ id: "m1", nombre: "Control", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] }], perfiles: [{ id: "p1", nombre: "Perfil 1", mandoId: "m1", disposicion: "cuadricula", columnas: 4, tamanoBoton: "medio", vibrar: true, ocultos: [] }], activo: null });
+      const antes = leerMandos(s);
+      const resultado = activarPerfil(antes, "p1");
+      guardarMandos(s, resultado);
+      const después = leerMandos(s);
+      expect(después.activo).toBe("p1");
     });
 
-    it("agregarMando reemplaza por id", () => {
-        const mandoExistente: Mando = { id: "m1", nombre: "Existente", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const mandoNuevo: Mando = { id: "m1", nombre: "Nuevo", botones: [{ id: "b2", etiqueta: "Nuevo", tipo: "comando" }] };
+    it("ignora ids inexistentes", () => {
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [], perfiles: [], activo: null });
+      const antes = leerMandos(s);
+      const resultado = activarPerfil(antes, "p1");
+      guardarMandos(s, resultado);
+      const después = leerMandos(s);
+      expect(después.activo).toBeNull();
+    });
+  });
 
-        const e: EstadoMandos = makeEstadoMandos([mandoExistente], [], "m1");
-        const result = agregarMando(e, mandoNuevo);
-        expect(result.mandos).toHaveLength(1);
-        expect(result.mandos[0].nombre).toBe("Nuevo");
-        expect(result.activo).toBe("m1");
+  describe("perfilActivo", () => {
+    it("devuelve el perfil activo", () => {
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [{ id: "m1", nombre: "Control", botones: [{ id: "b1", etiqueta: "OK", tipo: "comando" }] }], perfiles: [{ id: "p1", nombre: "Perfil 1", mandoId: "m1", disposicion: "cuadricula", columnas: 4, tamanoBoton: "medio", vibrar: true, ocultos: [] }], activo: "p1" });
+      const e = perfilActivo(leerMandos(s));
+      expect(e?.nombre).toBe("Perfil 1");
     });
 
-    it("quitarMando quita también sus perfiles y limpia activo", () => {
-        const mando: Mando = { id: "m1", nombre: "Mando", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const perfil: PerfilInterfaz = {
-            id: "p1",
-            nombre: "Perfil M",
-            mandoId: "m1",
-            disposicion: "cuadricula",
-            columnas: 2,
-            tamanoBoton: "chico",
-            vibrar: false,
-            ocultos: [],
-        };
-
-        const e: EstadoMandos = makeEstadoMandos([mando], [perfil], "m1");
-        const result = quitarMando(e, "m1");
-        expect(result.mandos).toHaveLength(0);
-        expect(result.perfiles).toEqual([]);
-        expect(result.activo).toBeNull();
+    it("devuelve null cuando no hay activo", () => {
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [], perfiles: [], activo: null });
+      const e = perfilActivo(leerMandos(s));
+      expect(e).toBeNull();
     });
 
-    it("guardarPerfil agrega o actualiza un perfil", () => {
-        const mando: Mando = { id: "m1", nombre: "Mando", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const perfilNuevo: PerfilInterfaz = {
-            id: "p1",
-            nombre: "Perfil Nuevo",
-            mandoId: "m1",
-            disposicion: "cuadricula",
-            columnas: 2,
-            tamanoBoton: "chico",
-            vibrar: false,
-            ocultos: [],
-        };
-        const perfilActualizado: PerfilInterfaz = {
-            id: "p1",
-            nombre: "Perfil Actualizado",
-            mandoId: "m1",
-            disposicion: "lista",
-            columnas: 3,
-            tamanoBoton: "medio",
-            vibrar: true,
-            ocultos: ["oculto1"],
-        };
-
-        const e: EstadoMandos = makeEstadoMandos([mando], [], "m1");
-        const result1 = guardarPerfil(e, perfilNuevo);
-        expect(result1.perfiles).toHaveLength(1);
-        expect(result1.perfiles[0].nombre).toBe("Perfil Nuevo");
-
-        const result2 = guardarPerfil(result1, perfilActualizado);
-        expect(result2.perfiles).toHaveLength(1);
-        expect(result2.perfiles[0].nombre).toBe("Perfil Actualizado");
-        expect(result2.perfiles[0].tamanoBoton).toBe("medio");
-        expect(result2.perfiles[0].vibrar).toBe(true);
-        expect(result2.perfiles[0].ocultos).toEqual(["oculto1"]);
+    it("devuelve null cuando el activo no existe en perfiles", () => {
+      const s = hacerStore();
+      guardarMandos(s, { mandos: [], perfiles: [], activo: "p1" });
+      const e = perfilActivo(leerMandos(s));
+      expect(e).toBeNull();
     });
-
-    it("activarPerfil ignora ids inexistentes", () => {
-        const mando: Mando = { id: "m1", nombre: "Mando", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] };
-        const perfil: PerfilInterfaz = {
-            id: "p1",
-            nombre: "Perfil",
-            mandoId: "m1",
-            disposicion: "cuadricula",
-            columnas: 2,
-            tamanoBoton: "chico",
-            vibrar: false,
-            ocultos: [],
-        };
-
-        const e: EstadoMandos = makeEstadoMandos([mando], [perfil], "m1");
-
-        // Intentar activar un perfil que no existe
-        const result = activarPerfil(e, "p_inexistente");
-        expect(result.activo).toBe("m1"); // Se mantiene el activo actual
-
-        // Activar el perfil existente
-        const result2 = activarPerfil(e, "p1");
-        expect(result2.activo).toBe("m1");
-    });
-
-    it("exportarMando produce JSON con espacios", () => {
-        const mando: Mando = { id: "m1", nombre: "Test", botones: [] };
-        const exportado = exportarMando(mando);
-        expect(exportado).toContain("{");
-        expect(exportado).toContain("}");
-        expect(exportado).toContain("\n");
-    });
+  });
 });

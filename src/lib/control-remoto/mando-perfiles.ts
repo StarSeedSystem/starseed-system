@@ -1,6 +1,22 @@
-import { validarMando } from "./mando-modelo";
-
 export const CLAVE_MANDOS = "starseed.mandos.v1";
+
+export type TipoBoton = "ir" | "comando" | "eje" | "tecla";
+
+export interface Boton {
+  id: string;
+  etiqueta: string;
+  tipo: TipoBoton;
+  protocolo?: string;
+  codigo?: string;
+  eje?: "x" | "y";
+  tecla?: string;
+}
+
+export interface Mando {
+  id: string;
+  nombre: string;
+  botones: readonly Boton[];
+}
 
 export interface PerfilInterfaz {
   id: string;
@@ -11,20 +27,6 @@ export interface PerfilInterfaz {
   tamanoBoton: "chico" | "medio" | "grande";
   vibrar: boolean;
   ocultos: string[];
-}
-
-export interface Mando {
-  id: string;
-  nombre: string;
-  botones: readonly {
-    id: string;
-    etiqueta: string;
-    tipo: "ir" | "comando" | "eje" | "tecla";
-    protocolo?: string;
-    codigo?: string;
-    eje?: "x" | "y";
-    tecla?: string;
-  }[];
 }
 
 export interface EstadoMandos {
@@ -38,140 +40,232 @@ export interface AlmacenTexto {
   escribir(k: string, v: string): void;
 }
 
+function validarBoton(b: Boton, indice: number): string[] {
+  const errores: string[] = [];
+  if (!b.id || typeof b.id !== "string") {
+    errores.push(`botón ${indice}: id obligatorio`);
+  }
+  if (!b.etiqueta || typeof b.etiqueta !== "string") {
+    errores.push(`botón ${indice}: etiqueta obligatoria`);
+  }
+  if (!b.tipo || !["ir", "comando", "eje", "tecla"].includes(b.tipo)) {
+    errores.push(`botón ${indice}: tipo inválido`);
+  }
+  if (b.tipo === "eje" && (!b.eje || !["x", "y"].includes(b.eje))) {
+    errores.push(`botón ${indice}: eje inválido`);
+  }
+  return errores;
+}
+
+function validarMando(x: unknown): { ok: true; mando: Mando } | { ok: false; errores: string[] } {
+  const errores: string[] = [];
+
+  if (typeof x !== "object" || x === null) {
+    return { ok: false, errores: ["El mando debe ser un objeto"] };
+  }
+
+  const m = x as Partial<Mando>;
+
+  if (!m.id || typeof m.id !== "string") {
+    errores.push("id obligatorio");
+  }
+
+  if (!m.nombre || typeof m.nombre !== "string") {
+    errores.push("nombre obligatorio");
+  }
+
+  if (!Array.isArray(m.botones) || m.botones.length < 1) {
+    errores.push("debe haber al menos 1 botón");
+  } else {
+    if (m.botones.length > 64) {
+      errores.push("máximo 64 botones");
+    }
+    const ids = new Set<string>();
+    for (let i = 0; i < m.botones.length; i++) {
+      const errBoton = validarBoton(m.botones[i] as Boton, i);
+      errores.push(...errBoton);
+      if (ids.has((m.botones[i] as Boton).id)) {
+        errores.push(`botón ${i}: id duplicado`);
+      }
+      ids.add((m.botones[i] as Boton).id);
+    }
+  }
+
+  if (errores.length > 0) return { ok: false, errores };
+  return { ok: true, mando: m as Mando };
+}
+
+function validarPerfil(p: PerfilInterfaz): { ok: true } | { ok: false; errores: string[] } {
+  const errores: string[] = [];
+
+  if (!p.id || typeof p.id !== "string") {
+    errores.push("id obligatorio");
+  }
+  if (!p.nombre || typeof p.nombre !== "string") {
+    errores.push("nombre obligatorio");
+  }
+  if (!p.mandoId || typeof p.mandoId !== "string") {
+    errores.push("mandoId obligatorio");
+  }
+  if (!["cuadricula", "lista", "cruceta"].includes(p.disposicion)) {
+    errores.push("disposicion invalida");
+  }
+  if (p.columnas < 1 || p.columnas > 6) {
+    errores.push("columnas debe estar entre 1 y 6");
+  }
+  if (!["chico", "medio", "grande"].includes(p.tamanoBoton)) {
+    errores.push("tamanoBoton invalido");
+  }
+  if (typeof p.vibrar !== "boolean") {
+    errores.push("vibrar debe ser boolean");
+  }
+  if (!Array.isArray(p.ocultos)) {
+    errores.push("ocultos debe ser array");
+  }
+
+  if (errores.length > 0) return { ok: false, errores };
+  return { ok: true };
+}
+
+function leerJSON(a: AlmacenTexto): string | null {
+  try {
+    const v = a.leer(CLAVE_MANDOS);
+    if (v === null) return null;
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+function guardarJSON(a: AlmacenTexto, v: string): void {
+  try {
+    a.escribir(CLAVE_MANDOS, v);
+  } catch {}
+}
+
 export function leerMandos(a: AlmacenTexto): EstadoMandos {
   try {
-    const texto = a.leer(CLAVE_MANDOS);
-    if (!texto) return { mandos: [], perfiles: [], activo: null };
+    const raw = leerJSON(a);
+    if (raw === null) return { mandos: [], perfiles: [], activo: null };
 
-    const datos = JSON.parse(texto);
-    if (!datos || typeof datos !== "object") return { mandos: [], perfiles: [], activo: null };
+    let data: any;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return { mandos: [], perfiles: [], activo: null };
+    }
 
-    const mandosValidos: Mando[] = [];
-    const seenMandoIds = new Set<string>();
+    if (!data || typeof data !== "object") {
+      return { mandos: [], perfiles: [], activo: null };
+    }
 
-    for (const m of (datos.mandos || [])) {
-      const validacion = validarMando(m);
-      if (validacion.ok && !seenMandoIds.has(m.id)) {
-        seenMandoIds.add(m.id);
-        mandosValidos.push(m);
+    const mandos: Mando[] = [];
+    const perfiles: PerfilInterfaz[] = [];
+    let activo = data.activo ?? null;
+
+    if (Array.isArray(data.mandos)) {
+      const maxMandos = 50;
+      let count = 0;
+      for (const m of data.mandos) {
+        if (!m || typeof m !== "object") continue;
+        if (count >= maxMandos) break;
+        const vr = validarMando(m);
+        if (vr.ok) {
+          mandos.push({ id: m.id, nombre: m.nombre, botones: m.botones });
+          count++;
+        }
       }
     }
 
-    const mandosIds = new Set(mandosValidos.map((m) => m.id));
-
-    const perfilesValidos: PerfilInterfaz[] = [];
-    const seenPerfilIds = new Set<string>();
-
-    for (const p of (datos.perfiles || [])) {
-      if (
-        !p.id ||
-        typeof p.id !== "string" ||
-        seenPerfilIds.has(p.id)
-      ) {
-        continue;
-      }
-      seenPerfilIds.add(p.id);
-
-      if (!p.mandoId || !mandosIds.has(p.mandoId)) {
-        continue;
-      }
-
-      const columnas = Math.max(1, Math.min(6, p.columnas || 1));
-      const perfilRecortado: PerfilInterfaz = {
-        id: p.id,
-        nombre: p.nombre || "",
-        mandoId: p.mandoId,
-        disposicion: p.disposicion || "cuadricula",
-        columnas,
-        tamanoBoton: p.tamanoBoton || "chico",
-        vibrar: p.vibrar !== undefined ? p.vibrar : false,
-        ocultos: p.ocultos || [],
-      };
-      perfilesValidos.push(perfilRecortado);
-    }
-
-    const activoValido = datos.activo
-      ? mandosIds.has(datos.activo)
-        ? datos.activo
-        : null
-      : null;
-
-    const perfilesFiltrados: PerfilInterfaz[] = [];
-    const perfilesActivos = new Set(mandosValidos.map((m) => m.id));
-
-    for (const p of perfilesValidos) {
-      if (perfilesActivos.has(p.mandoId)) {
-        perfilesFiltrados.push(p);
+    if (Array.isArray(data.perfiles)) {
+      const maxPerfiles = 100;
+      let count = 0;
+      for (const p of data.perfiles) {
+        if (!p || typeof p !== "object") continue;
+        if (count >= maxPerfiles) break;
+        const vr = validarPerfil(p as PerfilInterfaz);
+        if (!vr.ok) continue;
+        const mandoExiste = mandos.some((x) => x.id === p.mandoId);
+        if (mandoExiste) {
+          perfiles.push({ id: p.id, nombre: p.nombre, mandoId: p.mandoId, disposicion: p.disposicion, columnas: Math.max(1, Math.min(6, p.columnas)), tamanoBoton: p.tamanoBoton, vibrar: p.vibrar, ocultos: p.ocultos });
+          count++;
+        }
       }
     }
 
-    return {
-      mandos: mandosValidos.length > 50 ? mandosValidos.slice(0, 50) : mandosValidos,
-      perfiles: perfilesFiltrados.length > 100 ? perfilesFiltrados.slice(0, 100) : perfilesFiltrados,
-      activo: activoValido,
-    };
+    if (typeof data.activo === "string" && !perfiles.some((x) => x.id === data.activo)) {
+      activo = null;
+    }
+
+    return { mandos, perfiles, activo };
   } catch {
     return { mandos: [], perfiles: [], activo: null };
   }
 }
 
-export function guardarMandos(_a: AlmacenTexto, e: EstadoMandos): void {
+export function guardarMandos(a: AlmacenTexto, e: EstadoMandos): void {
   try {
-    const datos = {
-      mandos: e.mandos.map((m) => ({ id: m.id, nombre: m.nombre, botones: m.botones })),
-      perfiles: e.perfiles,
+    const payload = {
+      mandos: e.mandos.map((m) => ({
+        id: m.id,
+        nombre: m.nombre,
+        botones: m.botones,
+      })),
+      perfiles: e.perfiles.map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        mandoId: p.mandoId,
+        disposicion: p.disposicion,
+        columnas: p.columnas,
+        tamanoBoton: p.tamanoBoton,
+        vibrar: p.vibrar,
+        ocultos: p.ocultos,
+      })),
       activo: e.activo,
     };
-    _a.escribir(CLAVE_MANDOS, JSON.stringify(datos));
-  } catch {
-    /* Silencioso */
-  }
+    guardarJSON(a, JSON.stringify(payload, null, 2));
+  } catch {}
 }
 
 export function agregarMando(e: EstadoMandos, m: Mando): EstadoMandos {
-  const mandos = e.mandos.filter((existing) => existing.id !== m.id);
-  mandos.push(m);
-  const perfiles = e.perfiles.filter(
-    (p) => p.mandoId !== m.id && !m.id.includes(p.mandoId)
-  );
-  const activo = e.activo === m.id ? m.id : e.activo;
-  return { mandos, perfiles, activo };
+  const yaExiste = e.mandos.some((x) => x.id === m.id);
+  if (yaExiste) return { ...e, mandos: e.mandos.map((x) => x.id === m.id ? m : x) };
+  return {
+    ...e,
+    mandos: [...e.mandos, m],
+    perfiles: e.perfiles.filter((p) => p.mandoId !== m.id),
+    activo: e.activo && e.activo !== m.id ? e.activo : m.id,
+  };
 }
 
 export function quitarMando(e: EstadoMandos, id: string): EstadoMandos {
-  const mandos = e.mandos.filter((m) => m.id !== id);
-  const perfiles = e.perfiles.filter((p) => p.mandoId !== id);
-  const activo =
-    e.activo === id ? null : (e.mandos.some((m) => m.id === id) ? id : e.activo);
-  return { mandos, perfiles, activo };
+  const nuevoMandos = e.mandos.filter((x) => x.id !== id);
+  const nuevosPerfiles = e.perfiles.filter((p) => p.mandoId !== id);
+  const nuevoActivo = e.activo === id ? null : e.activo;
+  return { mandos: nuevoMandos, perfiles: nuevosPerfiles, activo: nuevoActivo };
 }
 
 export function guardarPerfil(e: EstadoMandos, p: PerfilInterfaz): EstadoMandos {
-  const perfiles = [...e.perfiles];
-  const idx = perfiles.findIndex((existing) => existing.id === p.id);
-  if (idx >= 0) {
-    perfiles[idx] = p;
-  } else {
-    perfiles.push(p);
-  }
+  const mandoExiste = e.mandos.some((x) => x.id === p.mandoId);
+  if (!mandoExiste) return e;
+
+  const yaExiste = e.perfiles.some((x) => x.id === p.id);
+  const perfiles: PerfilInterfaz[] = yaExiste
+    ? e.perfiles.map((x) => x.id === p.id ? p : x)
+    : [...e.perfiles, p];
+
   return { ...e, perfiles };
 }
 
 export function activarPerfil(e: EstadoMandos, id: string): EstadoMandos {
-  const perfiles = [...e.perfiles];
-  for (const p of perfiles) {
-    if (p.id === id) {
-      return { ...e, activo: p.mandoId, perfiles };
-    }
-  }
-  return e;
+  const perfil = e.perfiles.find((p) => p.id === id);
+  if (!perfil) return e;
+  return { ...e, activo: id };
 }
 
 export function perfilActivo(e: EstadoMandos): PerfilInterfaz | null {
   if (!e.activo) return null;
-  const mando = e.mandos.find((m) => m.id === e.activo);
-  if (!mando) return null;
-  const perfil = e.perfiles.find((p) => p.mandoId === e.activo);
+  const perfil = e.perfiles.find((p) => p.id === e.activo);
   return perfil || null;
 }
 
@@ -179,51 +273,24 @@ export function exportarMando(m: Mando): string {
   return JSON.stringify(m, null, 2);
 }
 
-export function importarMando(texto: string): {
-  ok: true;
-  mando: Mando;
-} | {
-  ok: false;
-  errores: string[];
-} {
-  if (texto.length > 65536) {
-    return { ok: false, errores: ["Texto excede el límite de 64 KiB"] };
-  }
+export function importarMando(texto: string): { ok: true; mando: Mando } | { ok: false; errores: string[] } {
+  if (texto.length > 65536) return { ok: false, errores: ["texto excede 64 KiB"] };
 
+  let data: any;
   try {
-    const parsed = JSON.parse(texto);
-    let mandos: Mando[];
-
-    if (Array.isArray(parsed)) {
-      mandos = parsed;
-    } else if (parsed && typeof parsed === "object" && parsed !== null && "id" in parsed) {
-      mandos = [parsed as Mando];
-    } else {
-      return { ok: false, errores: ["Formato de texto no reconocido"] };
-    }
-
-    if (!Array.isArray(mandos) || mandos.length === 0) {
-      return { ok: false, errores: ["No hay mandos en el texto"] };
-    }
-
-    const resultado: Mando[] = [];
-    for (const m of mandos) {
-      const validacion = validarMando(m);
-      if (validacion.ok) {
-        resultado.push(m);
-      }
-    }
-
-    if (resultado.length === 0) {
-      return { ok: false, errores: ["Ningún mando válido en el texto"] };
-    }
-
-    if (resultado.length === 1) {
-      return { ok: true, mando: resultado[0] };
-    }
-
-    return { ok: false, errores: ["Múltiples mandos en el texto"] };
-  } catch (e) {
-    return { ok: false, errores: [(e as Error).message || "Error desconocido"] };
+    data = JSON.parse(texto);
+  } catch {
+    return { ok: false, errores: ["texto no es JSON valido"] };
   }
+
+  if (!data || typeof data !== "object") {
+    return { ok: false, errores: ["objeto invalido"] };
+  }
+
+  const vr = validarMando(data);
+  if (vr.ok) {
+    return { ok: true, mando: vr.mando };
+  }
+  return { ok: false, errores: vr.errores };
 }
+
