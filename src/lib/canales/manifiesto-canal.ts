@@ -1,5 +1,5 @@
-import { MemoryRootBranch, BranchTipo } from "@/lib/memorias/memory-root";
-import { BRANCH_TIPOS } from "@/lib/memory-sync/manifest";
+import { MemoryRootBranch } from "@/lib/memorias/memory-root";
+import { BranchTipo, BRANCH_TIPOS } from "@/lib/memory-sync/manifest";
 import { sha256Texto } from "./propuesta-cambio";
 import { nombreProhibido } from "./espacio-canal";
 

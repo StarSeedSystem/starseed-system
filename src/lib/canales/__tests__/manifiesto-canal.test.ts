@@ -42,7 +42,7 @@ describe("manifiestoDeCanal", () => {
             { ruta: "memory/dup.md", contenido: "segunda" },
         ]);
         expect(r.ramas).toHaveLength(1);
-        expect(r.ramas[0].contenido).not.toBeDefined();
+        expect("contenido" in r.ramas[0]).toBe(false);
         expect(r.ramas[0].hash).toBeDefined();
     });
 
