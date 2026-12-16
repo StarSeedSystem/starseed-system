@@ -328,6 +328,17 @@ export function normalizarReimaginacion(x: unknown): Reimaginacion | undefined {
 
 export const esAmbito = (x: unknown): x is AmbitoPropuesta => typeof x === "string" && AMBITO.test(x);
 export const normalizarAmbito = (x: unknown): AmbitoPropuesta => (esAmbito(x) ? x : "metagenesis");
+
+/** Normaliza una propuesta rellenando campos opcionales con sus valores por defecto. */
+export function normalizarPropuesta(p: PropuestaImaginacion): PropuestaNormalizada {
+  return {
+    ...p,
+    tipo: p.tipo ?? "codigo",
+    ambito: p.ambito ?? "metagenesis",
+    referencias: p.referencias ?? [],
+    version: p.version ?? 1,
+  };
+}
 /** `?ambito=` de la consulta: vacío o «todos» → «todos»; un ámbito válido → él; lo demás → null (petición mala). */
 export function leerAmbito(x: unknown): AmbitoPropuesta | "todos" | null {
   if (x === undefined || x === null || x === "" || x === "todos") return "todos";
