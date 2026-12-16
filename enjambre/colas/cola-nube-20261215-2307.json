@@ -1,0 +1,79 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "TRD1214C",
+   "ola": "BKL1214",
+   "titulo": "Traductor: verificación de paquetes de idioma prestados por la malla",
+   "archivos": [
+    "src/lib/traductor/prestamo-paquetes.ts",
+    "src/lib/traductor/__tests__/prestamo-paquetes.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-27) pidió que los modelos de traducción se puedan prestar entre neuronas por la malla (sin descargar de internet) y que cada neurona decida si los instala. src/lib/traductor/indice-paquetes.ts define `EntradaPaquete { id, par, bytes, hash, version, instaladoEn }` y src/lib/traductor/modelos-locales.ts tiene 10 pares con `verificado: false`. Falta el protocolo de préstamo y, sobre todo, la verificación ANTES de aceptar bytes de otro aparato.\n\nCrea src/lib/traductor/prestamo-paquetes.ts, módulo PURO (el hash se inyecta: `hashear: (b: Uint8Array) => Promise<string>`):\n- `export interface OfertaPaquete { v: 1; k: \"paquete-traductor\"; id: string; par: string; bytes: number; hash: string; version: string }` con `leerOferta(x: unknown): OfertaPaquete | null` (valida formas; par tipo `es-en`; bytes entero 1..8 GiB; hash hex de 64).\n- `export function coincideConCatalogo(o: OfertaPaquete, catalogo: readonly { id: string; par: string; hash: string; bytes: number; version: string }[]): { ok: boolean; motivo?: string }`: solo se acepta si la oferta coincide EXACTO en id, par, hash y bytes con una entrada del catálogo firmado local; si no, motivo «No coincide con el catálogo verificado».\n- `export function necesitoPaquete(o: OfertaPaquete, instalados: readonly EntradaPaquete[]): boolean` (false si ya hay misma versión o más nueva con el mismo hash).\n- `export async function verificarRecibido(o: OfertaPaquete, bytes: Uint8Array, hashear): Promise<{ ok: boolean; motivo?: string }>`: longitud igual a o.bytes y hash igual.\n- `export function pedirConfirmacion(o: OfertaPaquete, deNombre: string): { titulo: string; texto: string }` (español; incluye tamaño legible en MB/GB; la instalación NUNCA es automática).\nCriterios: oferta con hash distinto al del catálogo rechazada; bytes truncados rechazados; ya instalado → necesito false; oferta con campos inválidos → null; texto de confirmación menciona el tamaño.\nPrueba: src/lib/traductor/__tests__/prestamo-paquetes.test.ts (vitest) con un hash falso determinista.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 62,
+   "capacidad": "media"
+  },
+  {
+   "id": "NFC1214B",
+   "ola": "BKL1214",
+   "titulo": "NFC: caducidad y revocación de vínculos de cercanía",
+   "archivos": [
+    "src/lib/nfc/estado-cercania.ts",
+    "src/lib/nfc/__tests__/nfc1214b.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que los permisos de capacidades concedidos por NFC se puedan configurar con caducidad. El contrato nfc-neuronas.md §7 dice «los permisos de capacidades caducan si así se configura», pero src/lib/nfc/estado-cercania.ts define `VinculoCercania { id, neuronaId, via, desde, revocado }` sin fecha de fin: `vinculosActivos(e)` solo filtra `revocado`.\n\nEdita src/lib/nfc/estado-cercania.ts (módulo puro, no cambies nada existente que rompa las pruebas actuales de src/lib/nfc/__tests__/estado-cercania.test.ts):\n- Añade el campo OPCIONAL `hasta?: number` (epoch ms) a `VinculoCercania`. `anadirVinculo` ya recibe Omit<VinculoCercania,\"revocado\">: debe aceptar y conservar `hasta`.\n- `export const vinculoVigente = (v: VinculoCercania, ahora: number): boolean` = !revocado && (hasta === undefined || ahora < hasta).\n- `export function vinculosVigentes(e: EstadoCercania, ahora: number): VinculoCercania[]`.\n- `export function caducarVinculos(e: EstadoCercania, ahora: number): { estado: EstadoCercania; caducados: VinculoCercania[] }` que marca `revocado: true` los vencidos (sin borrarlos: queda el rastro) y devuelve cuáles caducaron en esta llamada (los ya revocados no se repiten).\n- `export function extenderVinculo(e, id, nuevoHasta: number | undefined): EstadoCercania` (undefined = sin caducidad); ignora ids que no existen.\n- `leerEstado` debe conservar `hasta` solo si es un número finito; si no, lo descarta.\n- `resumenCercania` NO cambia su salida actual cuando ningún vínculo tiene `hasta`.\nCriterios: los tests antiguos siguen verdes; un vínculo con hasta=1000 está vigente en 999 y no en 1000; caducarVinculos es idempotente; `hasta: \"x\"` guardado como texto se descarta al leer.\nPrueba: src/lib/nfc/__tests__/nfc1214b.test.ts (vitest) con esos casos. Ejecuta también `npx vitest run src/lib/nfc` y deja todo en verde.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "MAP1214B",
+   "ola": "BKL1214",
+   "titulo": "Mapa de señales: lector de escaneo Wi‑Fi nativo (nmcli) sin SSID ni MAC",
+   "archivos": [
+    "src/lib/senales/espectro/adaptadores/escaneo-wifi-texto.ts",
+    "src/lib/senales/espectro/adaptadores/__tests__/escaneo-wifi-texto.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-15) pidió un espectrómetro inteligente que reconozca las señales detectadas desde cualquier medio conectado a la neurona. architecture/mapa-de-senales.md §13.5 lista como no hecho: «Escaneo nativo de Wi-Fi». El adaptador src/lib/senales/espectro/adaptadores/wifi.ts ya acepta un escaneo inyectado `EscaneoWifi { canal?, frecuenciaMhz?, anchoMhz?, rssi? }` y NUNCA incluye SSID/BSSID, pero nadie convierte la salida de un comando real a esa forma.\n\nCrea src/lib/senales/espectro/adaptadores/escaneo-wifi-texto.ts, módulo PURO que parsea TEXTO (sin ejecutar nada):\n- `export function parsearNmcli(texto: string): EscaneoWifi[]`: salida de `nmcli -t -f CHAN,FREQ,SIGNAL,RATE dev wifi list` (modo terso, campos separados por ':' con '\\:' escapado; ejemplo de línea: `6:2437 MHz:78:130 Mbit/s`). FREQ = número seguido de « MHz». SIGNAL es porcentaje 0..100 y se convierte a dBm con la fórmula habitual de NetworkManager inversa: dbm = round(SIGNAL / 2 - 100) (100 % → -50, 0 % → -100). Ignora líneas vacías o con campos no numéricos; nunca lanza.\n- `export function parsearIw(texto: string): EscaneoWifi[]`: salida de `iw dev <if> scan` donde cada bloque empieza por `BSS ` y trae líneas `freq: 5180` (MHz) y `signal: -62.00 dBm`; el canal se deduce de `* primary channel: 36` si aparece. NO guardes el BSS (la MAC) ni `SSID:` en ningún objeto (descártalos al leer).\n- `export function parsearEscaneoWifi(texto: string): EscaneoWifi[]`: detecta el formato (si contiene líneas que empiezan por `BSS ` usa iw; si no, nmcli) y limita a 64 redes.\nImporta el tipo con `import type { EscaneoWifi } from \"./wifi\"`.\nCriterios: tres líneas nmcli de ejemplo dan canal, frecuenciaMhz y rssi esperados (78 % → -61); un bloque iw con SSID y MAC no deja rastro de ninguno al serializar con JSON.stringify; texto basura → []; más de 64 redes se recortan.\nPrueba: src/lib/senales/espectro/adaptadores/__tests__/escaneo-wifi-texto.test.ts (vitest) con los ejemplos como cadenas literales (sin ejecutar comandos).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "TXP1214C",
+   "ola": "BKL1214",
+   "titulo": "Transmisiones/Filee: programas sugeridos para formatos desconocidos",
+   "archivos": [
+    "src/lib/conversion/programa-para-formato.ts",
+    "src/lib/conversion/__tests__/programa-para-formato.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-12) pidió que, al recibir un archivo de formato extraño, el sistema ofrezca abrirlo con programas adecuados y los ofrezca instalar bajo confirmación. src/lib/conversion/formatos.ts (192 líneas) conoce los formatos que Filee convierte, pero no existe nada que, para una extensión desconocida, proponga programas.\n\nCrea src/lib/conversion/programa-para-formato.ts, módulo PURO con una tabla estática:\n- `export interface ProgramaSugerido { nombre: string; plataformas: (\"windows\"|\"macos\"|\"linux\"|\"android\"|\"ios\"|\"web\")[]; libre: boolean; nota?: string }` (sin enlaces ni instaladores: solo nombres).\n- `export const TABLA_FORMATOS: Record<string, { descripcion: string; programas: ProgramaSugerido[] }>` con al menos 25 extensiones (minúsculas, sin punto): blend, kra, psd, xcf, svg, ai, dwg, dxf, stl, 3mf, step, gltf, glb, obj, fbx, mkv, flac, opus, ogg, epub, mobi, odt, ods, odp, 7z, rar, iso, torrent, sqlite, parquet, ipynb, md.\n- `export function extensionDe(nombre: string): string` (último segmento tras '.', minúsculas; vacío si no hay; \".tar.gz\" → \"gz\").\n- `export function sugerirProgramas(nombre: string, plataforma: ProgramaSugerido[\"plataformas\"][number]): { extension: string; conocido: boolean; descripcion: string; programas: ProgramaSugerido[]; puedeConvertirseEnFilee: boolean }`: filtra por plataforma, libres primero; para extensión desconocida devuelve conocido false, programas [] y descripcion «Formato sin programa conocido; puedes guardarlo tal cual.»; `puedeConvertirseEnFilee` se calcula importando la función/constante de formatos.ts que lista los formatos soportados (léela; si no hay una función exportada adecuada, exporta una mínima `esFormatoConvertible(ext)` en ESTE archivo con una lista literal de las extensiones que formatos.ts declara).\n- NUNCA instala ni ejecuta nada: el texto de la sugerencia debe decir «Quieres que te ayude a instalarlo?» solo como cadena; la instalación real exige confirmación y vive en otro módulo.\nCriterios: \"foto.PSD\" → extensión \"psd\" con al menos 2 programas; \".tar.gz\" → \"gz\"; plataforma ios filtra los de escritorio; extensión inexistente → conocido false.\nPrueba: src/lib/conversion/__tests__/programa-para-formato.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "SES1214E",
+   "ola": "BKL1214",
+   "titulo": "Sesiones en vivo: modo «hablan 4, miran el resto» con tope de vídeo",
+   "archivos": [
+    "src/lib/vivo/escala-sala.ts",
+    "src/lib/vivo/__tests__/escala-sala.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-20) pidió reuniones y eventos con muchos participantes: pocos hablan y el resto mira. architecture/sesiones-en-vivo-entidades-y-transmisiones.md §10 fija «hablan 4, miran el resto» y un tope de 8 con vídeo. No existe código; src/lib/salas/sala.ts solo guarda la lista de participantes.\n\nCrea src/lib/vivo/escala-sala.ts, módulo PURO:\n- `export const MAX_HABLANTES = 4`, `MAX_CON_VIDEO = 8`.\n- `export type Rol = \"habla\" | \"mira\"`; `export interface Participante { id: string; rol: Rol; conVideo: boolean; levantoMano?: number }`.\n- `export function modoDeSala(n: number): \"reunion\" | \"evento\"`: ≤ 8 reunion (todos pueden hablar), > 8 evento.\n- `export function asignarRoles(ps: readonly Participante[], anfitrion: string): Participante[]`: en modo evento el anfitrión y quien ya habla se conservan; los hablantes no pasan de 4 (los sobrantes pasan a \"mira\" por orden de llegada inverso); `conVideo` solo para quienes hablan y nunca más de MAX_CON_VIDEO.\n- `export function darLaPalabra(ps, id, anfitrionId: string): { ps: Participante[]; cedeA?: string }`: si ya hay 4 hablantes, el hablante más antiguo (menor posición en la lista; nunca el anfitrión) pasa a \"mira\" y su id va en `cedeA`; el nuevo habla.\n- `export function levantarMano(ps, id, ahora)` y `export function manosLevantadas(ps): string[]` (orden de llegada).\n- `export function textoModo(n: number): string` («Reunión de 6.» / «Evento: hablan 4, el resto mira.»).\nCriterios: 5.º hablante desplaza al más antiguo sin tocar al anfitrión; evento con 20 personas → 4 hablan y ≤ 8 con vídeo; en reunión ≤ 8 nadie es forzado a \"mira\"; funciones puras (no mutan la entrada).\nPrueba: src/lib/vivo/__tests__/escala-sala.test.ts (vitest).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "media"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-210933.json": [
+   "TRD1214C",
+   "MAP1214B",
+   "NFC1214B",
+   "SES1214E",
+   "TXP1214C"
+  ]
+ }
+}
