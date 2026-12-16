@@ -97,6 +97,8 @@ export interface EntradaCrearPiso {
   vista?: VistaPiso;
   permisos?: Partial<PermisoPiso>;
   asignacion?: Partial<AsignacionPiso>;
+  creadoEn?: number;
+  actualizadoEn?: number;
 }
 
 export function agregarPiso(edificio: Edificio, entrada: EntradaCrearPiso, ahora: number = Date.now()): Edificio {
@@ -156,6 +158,7 @@ export interface ParchePiso {
   /** Lo que cambia el tablero 2D del piso (`PisoTablero.onActualizarPiso`): `actualizarPiso` ya lo extiende. */
   carpetas?: CarpetaDinamica[];
   archivos?: ArchivoDinamico[];
+  piezas?: PiezaEjecutable[];
 }
 
 export function actualizarPiso(edificio: Edificio, pisoId: string, parche: ParchePiso, ahora: number = Date.now()): Edificio {
