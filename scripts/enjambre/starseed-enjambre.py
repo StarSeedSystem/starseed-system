@@ -10391,6 +10391,7 @@ def ejecutar(t, intento=1):
     tsc_roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
     # Bucle de reparaciones tsc: hasta TOPE_REPARACIONES_TSC intentos totales
     # (1 inicial + TOPE_REPARACIONES_TSC - 1 reparaciones)
+    reparacion_intentada = False
     for intento_tsc in range(1, TOPE_REPARACIONES_TSC):
         if not (errs and not tsc_roto):
             break
@@ -10409,6 +10410,7 @@ def ejecutar(t, intento=1):
             # Escribir falló: no cuenta como reparación, para el bucle
             evento("aviso", tid, "escribir falló en reparación tsc (rc=%s) → sin más intentos" % rc_esc)
             break
+        reparacion_intentada = True
         rc, errs = tsc(wt, log)
         tsc_roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
     paso(
@@ -10421,20 +10423,25 @@ def ejecutar(t, intento=1):
     if errs:
         if not tsc_roto:
             _anotar_fallido(tid, modelo_ok)
+        # Si la reparación no se llegó a intentar (escribir falló), reportar eso en lugar de "tsc sigue con N errores"
+        if not reparacion_intentada:
+            nota_fallo = "modelo no pudo escribir la reparación tsc (rc=%s)" % rc_esc
+            mensaje_fallo = nota_fallo + "; rama ola/%s conservada" % tid
+        else:
+            nota_fallo = (errs[0][:150] if tsc_roto else "%d errores tsc" % len(errs))
+            mensaje_fallo = (errs[0][:150] if tsc_roto else "tsc sigue con %d errores" % len(errs)) + "; rama ola/%s conservada" % tid
         set_estado(
             tid,
             estado="fallo_tsc",
             modelo=modelo_ok,
             segundos=int(time.time() - t0),
-            nota=(errs[0][:150] if tsc_roto else "%d errores tsc" % len(errs))
-            + " (rama ola/%s conservada)" % tid,
+            nota=nota_fallo + " (rama ola/%s conservada)" % tid,
             fallo_lineas=[str(x)[:300] for x in errs[:20]],
         )
         evento(
             "fallo",
             tid,
-            (errs[0][:150] if tsc_roto else "tsc sigue con %d errores" % len(errs))
-            + "; rama ola/%s conservada" % tid,
+            mensaje_fallo,
         )
         limpiar_worktree(tid, borrar_rama=False)
         return
