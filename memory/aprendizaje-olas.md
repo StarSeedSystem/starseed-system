@@ -9540,3 +9540,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `PAZ1202-03-06-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-06-cri.json (ya estaba)
 - `PRD1201-06-09-FIN2-e8` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-fin2-e8.json
 - `ENT-agentes-gestor-relaciones-agentes-ges-3ba695-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-gestor-relaciones-agentes-gestor-relaciones-p-3ba695-v1.json
+
+## 2026-12-16 13:53 · auto-1216-135104
+
+**Lo que se pidió.** pornografía del desastre
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — otra cosa (IDA1201-14-00-VAR-e2, PRD1201-03-ps-CRI-e3, PRD1201-09-01-FIN2-r1, PRD1201-13-ps-INV-r1, PRD1201-06-09-CRI, PRD1201-05-09-CRI). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `IDA1201-14-00-VAR-e2` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/ida1201-14-00-var-e2.json (ya estaba)
+- `PRD1201-03-ps-CRI-e3` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-03-ps-cri-e3.json (ya estaba)
+- `PRD1201-09-01-FIN2-r1` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-01-fin2-r1.json (ya estaba)
+- `PRD1201-13-ps-INV-r1` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-inv-r1.json (ya estaba)
+- `PRD1201-06-09-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-06-09-cri.json (ya estaba, de PRD1201-06-09-CRI-r1)
+- `PRD1201-05-09-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-05-09-cri.json (ya estaba, de PRD1201-05-09-CRI-r1)
