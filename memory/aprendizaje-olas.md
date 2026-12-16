@@ -9301,3 +9301,54 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A060476A1` — otra cosa: sustituida por SUP1215A (bb72c548fc, 15-12 11:40): el rojo era de las pruebas de Cloudroom, que leían el registro de sueños vivo de la Mac c
 - `A83B35FCE` — otra cosa: revisor: la publicación 21229bf71 ya salió: no queda nada que desbloquear
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-16 05:43 · auto-1215-210933
+
+**Lo que se pidió.** variaciones
+
+**Resultado.** 13 de 49 integradas. 36 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 29 tareas se fueron por lo mismo — otra cosa (MV1214C, TRD1214B, MAP1214B, NFC1214B, SES1214E, DR1215-1). Es 59 % de la ola.
+- 3 tareas se fueron por lo mismo — pruebas en rojo (DR1214-2, CLR1205Cb, CAN1130A-d2-d2c). Es 6 % de la ola.
+- 3 tareas se fueron por lo mismo — la revisión lo rechazó (REAPLICAR-20261206-001153-d1b, TXP1214C, CRU1214C). Es 6 % de la ola.
+- nim/minimaxai/minimax-m3.1-flash no integró ninguna de sus 12 tareas.
+- agy/gemini-4-neon-medium no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MV1214C` — otra cosa: devuelta de la nube 20261215: su cola viajó a la nube hace 693 min y ningún run vivo la lleva y nadie la devolvía; no cuenta como envío
+- `TRD1214B` — otra cosa: director: reintento gratuito 1/8
+- `MAP1214B` — otra cosa: devuelta de la nube 20261215: su cola viajó a la nube hace 79 min y ningún run vivo la lleva y nadie la devolvía; no cuenta como envío
+- `NFC1214B` — otra cosa: devuelta de la nube 20261215: su cola viajó a la nube hace 79 min y ningún run vivo la lleva y nadie la devolvía; no cuenta como envío
+- `SES1214E` — otra cosa: devuelta de la nube 20261215: su cola viajó a la nube hace 78 min y ningún run vivo la lleva y nadie la devolvía; no cuenta como envío
+- `DR1214-2` — pruebas en rojo: vitest falla (rama conservada)
+- `DR1215-1` — otra cosa: intento 1
+- `SES1214C` — otra cosa: intento 1
+- `REAPLICAR-20261206-001153-d1b` — la revisión lo rechazó: no toco NINGUNO de los 3 archivos que declaraba (rama ola/REAPLICAR-20261206-001153-d1b conservada)
+- `CRU1214F` — otra cosa: intento 1
+- `LLA1214C` — otra cosa: intento 1
+- `CRU1214E` — otra cosa: continúa como CRU1214Eb desde la rama nube/49708261248 (traer_nube)
+- `ENT-agentes-referencias-diseno-agentes-re-b539be-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-b539be-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-206d56-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-206d56-v1.json
+- `TXP1214C` — la revisión lo rechazó: la nube la integró en su rama nube/49708455125 (04c390f7e · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `AV1214B` — otra cosa: intento 1
+- `EDF1214A` — otra cosa: intento 1
+- `CLR1205Cb` — pruebas en rojo: SyntaxError: invalid character '·' (U+00B7)
+- `CRU1214C` — la revisión lo rechazó: la nube la integró en su rama nube/49736421935 (bacef5a86 · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `CHT1206Ab` — los tipos no compilan: 2 errores tsc (rama ola/CHT1206Ab conservada)
+- `CAN1130A-d2-d2c` — pruebas en rojo: FAIL: test_canal_audiovisual_y_general_sincronizan_sin_duplicados (scripts.puente.test_sincronizador_direccion.TestTresC
+- `VGR-121501-4d000b` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `MGP1216-C13109` — otra cosa: NO APLICA: la puerta de publicación volvió a verde (publicado 8868082f52b7)
+- `ENT-agentes-referencias-diseno-agentes-re-a0f266-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-a0f266-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-9c057d-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-9c057d-v1.json
+- `IMG-diaria-formato-disperso-2-4-spbitnet-en` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-diaria-formato-disperso-2-4-spbitnet-en.json
+- `VGR-121602-4d000b` — otra cosa: intento 1
+- `IRD12161` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-16-1.json
+- `IRD12162` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-16-2.json
+- `IRD12163` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-16-3.json
+- `ENT-agentes-referencias-diseno-agentes-re-298f17-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-298f17-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-ab6dc3-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-ab6dc3-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-4ef704-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-4ef704-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-3640ee-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-3640ee-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-87d813-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-87d813-v1.json
