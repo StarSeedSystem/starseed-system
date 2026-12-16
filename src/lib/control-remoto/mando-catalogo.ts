@@ -1,75 +1,85 @@
 import {
-  type MandoTipo,
+  type TipoAparato,
+  type Via,
+  type AccionMando,
   type Boton,
-  type TipoBoton,
+  type Mando,
   validarMando,
   nuevoMando,
 } from "./mando-modelo";
 
-export type TipoAparato =
-  | "tv"
-  | "luces"
-  | "impresora"
-  | "robot"
-  | "teclado"
-  | "trackpad";
-
-function botonIr(id: string, etiqueta: string, codigo: string): Boton {
-  return { id, etiqueta, tipo: "ir", protocolo: "nec", codigo };
+function botonIr(id: string, etiqueta: string, protocolo: string, codigo: string): Boton {
+  return { id, etiqueta, accion: { tipo: "ir", protocolo, codigo } };
 }
 
-function botonComando(id: string, etiqueta: string): Boton {
-  return { id, etiqueta, tipo: "comando" };
+function botonComando(id: string, etiqueta: string, texto: string): Boton {
+  return { id, etiqueta, accion: { tipo: "comando", texto } };
 }
 
-function botonEje(id: string, etiqueta: string, eje: "x" | "y"): Boton {
-  return { id, etiqueta, tipo: "eje", eje };
+function botonEje(id: string, etiqueta: string, eje: "x" | "y" | "giro" | "velocidad", min: number, max: number): Boton {
+  return { id, etiqueta, accion: { tipo: "eje", eje, min, max } };
 }
 
-function botonTecla(id: string, etiqueta: string, tecla: string): Boton {
-  return { id, etiqueta, tipo: "tecla", tecla };
+function botonTecla(id: string, etiqueta: string, codigo: string): Boton {
+  return { id, etiqueta, accion: { tipo: "tecla", codigo } };
 }
 
-const tvBasico = nuevoMando("tv-basico", "TV Básico", [
-  botonIr("tv-power", "Encender", "0x1"),
-  botonIr("tv-mute", "Silenciar", "0x2"),
-  botonIr("tv-vol-up", "Volumen +", "0x3"),
-  botonIr("tv-vol-down", "Volumen -", "0x4"),
-  botonIr("tv-ch-up", "Canal +", "0x5"),
-  botonIr("tv-ch-down", "Canal -", "0x6"),
-  botonIr("tv-up", "Arriba", "0x7"),
-  botonIr("tv-down", "Abajo", "0x8"),
-  botonIr("tv-left", "Izquierda", "0x9"),
-  botonIr("tv-right", "Derecha", "0xA"),
-  botonIr("tv-ok", "Aceptar", "0xB"),
-  botonIr("tv-back", "Atrás", "0xC"),
-  botonIr("tv-home", "Inicio", "0xD"),
-]);
+const tvBasico = (() => {
+  const m = nuevoMando("tv-basico", "TV Básico", "tv");
+  m.botones = [
+    botonIr("tv-power", "Encender", "NEC", "1"),
+    botonIr("tv-mute", "Silenciar", "NEC", "2"),
+    botonIr("tv-vol-up", "Volumen +", "NEC", "3"),
+    botonIr("tv-vol-down", "Volumen -", "NEC", "4"),
+    botonIr("tv-ch-up", "Canal +", "NEC", "5"),
+    botonIr("tv-ch-down", "Canal -", "NEC", "6"),
+    botonIr("tv-up", "Arriba", "NEC", "7"),
+    botonIr("tv-down", "Abajo", "NEC", "8"),
+    botonIr("tv-left", "Izquierda", "NEC", "9"),
+    botonIr("tv-right", "Derecha", "NEC", "A"),
+    botonIr("tv-ok", "Aceptar", "NEC", "B"),
+    botonIr("tv-back", "Atrás", "NEC", "C"),
+    botonIr("tv-home", "Inicio", "NEC", "D"),
+  ];
+  return m;
+})();
 
-const luces = nuevoMando("luces", "Luces", [
-  botonComando("luces-on", "Encender"),
-  botonComando("luces-off", "Apagar"),
-  botonComando("luces-bright-up", "Brillo +"),
-  botonComando("luces-bright-down", "Brillo -"),
-  botonComando("luces-warm", "Color cálido"),
-  botonComando("luces-cool", "Color frío"),
-]);
+const luces = (() => {
+  const m = nuevoMando("luces", "Luces", "luces");
+  m.botones = [
+    botonComando("luces-on", "Encender", "on"),
+    botonComando("luces-off", "Apagar", "off"),
+    botonComando("luces-bright-up", "Brillo +", "brightness_up"),
+    botonComando("luces-bright-down", "Brillo -", "brightness_down"),
+    botonComando("luces-warm", "Color cálido", "warm"),
+    botonComando("luces-cool", "Color frío", "cool"),
+  ];
+  return m;
+})();
 
-const impresora = nuevoMando("impresora", "Impresora", [
-  botonComando("imp-pause", "Pausar"),
-  botonComando("imp-resume", "Reanudar"),
-  botonComando("imp-cancel", "Cancelar"),
-]);
+const impresora = (() => {
+  const m = nuevoMando("impresora", "Impresora", "impresora");
+  m.botones = [
+    botonComando("imp-pause", "Pausar", "pause"),
+    botonComando("imp-resume", "Reanudar", "resume"),
+    botonComando("imp-cancel", "Cancelar", "cancel"),
+  ];
+  return m;
+})();
 
-const robotBasico = nuevoMando("robot-basico", "Robot Básico", [
-  botonEje("robot-x", "Eje X", "x"),
-  botonEje("robot-y", "Eje Y", "y"),
-  botonEje("robot-giro", "Giro", "x"),
-  botonComando("robot-speed-up", "Velocidad +"),
-  botonComando("robot-speed-down", "Velocidad -"),
-  botonComando("robot-stop", "Parar"),
-  botonComando("robot-go", "Ir"),
-]);
+const robotBasico = (() => {
+  const m = nuevoMando("robot-basico", "Robot Básico", "robot");
+  m.botones = [
+    botonEje("robot-x", "Eje X", "x", -100, 100),
+    botonEje("robot-y", "Eje Y", "y", -100, 100),
+    botonEje("robot-giro", "Giro", "giro", -180, 180),
+    botonComando("robot-speed-up", "Velocidad +", "speed_up"),
+    botonComando("robot-speed-down", "Velocidad -", "speed_down"),
+    botonComando("robot-stop", "Parar", "stop"),
+    botonComando("robot-go", "Ir", "go"),
+  ];
+  return m;
+})();
 
 function generarTeclado(): Boton[] {
   const botones: Boton[] = [];
@@ -89,23 +99,43 @@ function generarTeclado(): Boton[] {
   return botones;
 }
 
-const teclado = nuevoMando("teclado", "Teclado", generarTeclado());
+const teclado = (() => {
+  const m = nuevoMando("teclado", "Teclado", "teclado");
+  m.botones = generarTeclado();
+  return m;
+})();
 
-const trackpad = nuevoMando("trackpad", "Trackpad", [
-  botonEje("tp-x", "Eje X", "x"),
-  botonEje("tp-y", "Eje Y", "y"),
-  botonTecla("tp-click-left", "Clic izquierdo", "click-left"),
-  botonTecla("tp-click-right", "Clic derecho", "click-right"),
-  botonTecla("tp-scroll", "Desplazar", "scroll"),
-]);
+const trackpad = (() => {
+  const m = nuevoMando("trackpad", "Trackpad", "trackpad");
+  m.botones = [
+    botonEje("tp-x", "Eje X", "x", -1, 1),
+    botonEje("tp-y", "Eje Y", "y", -1, 1),
+    botonTecla("tp-click-left", "Clic izquierdo", "click-left"),
+    botonTecla("tp-click-right", "Clic derecho", "click-right"),
+    botonTecla("tp-scroll", "Desplazar", "scroll"),
+  ];
+  return m;
+})();
 
-export const PLANTILLAS: readonly MandoTipo[] = [
+const proyector = (() => {
+  const m = nuevoMando("proyector", "Proyector", "proyector");
+  m.botones = [
+    botonComando("proj-on", "Encender", "on"),
+    botonComando("proj-off", "Apagar", "off"),
+    botonComando("proj-hdmi1", "HDMI 1", "hdmi1"),
+    botonComando("proj-hdmi2", "HDMI 2", "hdmi2"),
+  ];
+  return m;
+})();
+
+export const PLANTILLAS: readonly Mando[] = [
   tvBasico,
   luces,
   impresora,
   robotBasico,
   teclado,
   trackpad,
+  proyector,
 ] as const;
 
 for (const p of PLANTILLAS) {
@@ -120,7 +150,7 @@ if (ids.size !== PLANTILLAS.length) {
   throw new Error("IDs de plantillas duplicados");
 }
 
-export function plantillaPorAparato(a: TipoAparato): MandoTipo[] {
+export function plantillaPorAparato(a: TipoAparato): Mando[] {
   const mapa: Record<TipoAparato, string[]> = {
     tv: ["tv-basico"],
     luces: ["luces"],
@@ -128,15 +158,19 @@ export function plantillaPorAparato(a: TipoAparato): MandoTipo[] {
     robot: ["robot-basico"],
     teclado: ["teclado"],
     trackpad: ["trackpad"],
+    proyector: ["proyector"],
+    otro: [],
   };
   return mapa[a].map((id) => PLANTILLAS.find((p) => p.id === id)!).filter(Boolean);
 }
 
-export function clonarPlantilla(id: string, nuevoId: string, nombre?: string): MandoTipo | null {
+export function clonarPlantilla(id: string, nuevoId: string, nombre?: string): Mando | null {
   const original = PLANTILLAS.find((p) => p.id === id);
   if (!original) return null;
-  const botonesClonados = original.botones.map((b) => ({ ...b }));
-  return nuevoMando(nuevoId, nombre ?? original.nombre, botonesClonados);
+  const clonado = nuevoMando(nuevoId, nombre ?? original.nombre, original.aparato);
+  clonado.vias = [...original.vias];
+  clonado.botones = original.botones.map((b) => ({ ...b }));
+  return clonado;
 }
 
 function normalizar(texto: string): string {
@@ -146,7 +180,7 @@ function normalizar(texto: string): string {
     .toLowerCase();
 }
 
-export function buscarBotones(m: MandoTipo, texto: string): Boton[] {
+export function buscarBotones(m: Mando, texto: string): Boton[] {
   const t = normalizar(texto);
   return m.botones.filter((b) => normalizar(b.etiqueta).includes(t));
 }
