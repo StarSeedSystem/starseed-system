@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 12:48:47 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 12:53:31 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,15 +16,15 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `04c4fe781f chore(memoria): aprendizaje de la ola auto-1216-124414` |
-| Sin publicar | 13 commits |
+| HEAD | `1fb6ef239c chore(memoria): aprendizaje de la ola auto-1216-124915` |
+| Sin publicar | 15 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1216-124414.json`, hace 14s)
+## Quién escribe ahora (latido de `cola-auto-1216-124915.json`, hace 12s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `SES1214C` | hecho | agy/gemini-4-neon-medium | 3 min | 158 s | 653392 |
+| `SES1214C` | hecho | agy/gemini-4-neon-medium | 3 min | 161 s | 675406 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
