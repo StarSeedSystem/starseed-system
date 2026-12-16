@@ -33,16 +33,15 @@ export function leerOferta(x: unknown): OfertaPaquete | null {
     if (hash.length !== 64) return null;
     if (!/^[0-9a-f]{64}$/.test(hash)) return null;
 
-    const version = o.version;
-    if (typeof version !== "string") return null;
+    if (typeof o.version !== "string") return null;
 
     return {
         v: 1,
         k: "paquete-traductor",
-        id: o.id,
-        par: o.par,
-        bytes: o.bytes,
-        hash: o.hash,
+        id: o.id as string,
+        par: o.par as string,
+        bytes: o.bytes as number,
+        hash: o.hash as string,
         version: o.version,
     };
 }
