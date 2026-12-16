@@ -9352,3 +9352,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENT-agentes-referencias-diseno-agentes-re-4ef704-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-4ef704-v1.json
 - `ENT-agentes-referencias-diseno-agentes-re-3640ee-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-3640ee-v1.json
 - `ENT-agentes-referencias-diseno-agentes-re-87d813-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-87d813-v1.json
+
+## 2026-12-16 14:14 · mg-oracle-1216-0640
+
+**Lo que se pidió.** <etiqueta> en <nombre del mando>
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `CRU1214F` — no escribió nada
