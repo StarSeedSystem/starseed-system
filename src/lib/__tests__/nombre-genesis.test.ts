@@ -25,6 +25,7 @@ const PERMITIDOS = new Set([
   "lib/dock/__tests__/dock-defaults.test.ts",
   "lib/control-remoto/mando-modelo.ts",
   "lib/control-remoto/mando-catalogo.ts",
+  "lib/control-remoto/mando-perfiles.ts",
 ]);
 const NOMBRE_VIEJO = /[Pp]uente\s+de\s+[Mm]ando|Centro de Mando|(?<![\p{L}\p{N}_/.\-@])Mandos?(?![\p{L}\p{N}_@])(?! central de audio)/gu;
 

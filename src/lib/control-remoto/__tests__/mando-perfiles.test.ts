@@ -48,7 +48,7 @@ describe("mando-perfiles · PerfilInterfaz", () => {
             mandoId: "m1",
             disposicion: "cuadricula",
             columnas: 4,
-            tamanoBoton: "mediano",
+            tamanoBoton: "medio",
             vibrar: true,
             ocultos: [],
         };
@@ -158,7 +158,7 @@ describe("mando-perfiles · leerMandos", () => {
             mandoId: "m1",
             disposicion: "cuadricula",
             columnas: 3,
-            tamanoBoton: "mediano",
+            tamanoBoton: "medio",
             vibrar: true,
             ocultos: [],
         };
@@ -166,7 +166,7 @@ describe("mando-perfiles · leerMandos", () => {
         const a: AlmacenTexto = {
             leer: () => JSON.stringify({
                 mandos: [{ id: "m1", nombre: "Test", botones: [{ id: "b1", etiqueta: "OK", tipo: "ir", protocolo: "http", codigo: "/test" }] }],
-                perfiles: [{ id: "p1", nombre: "Perfil Test", mandoId: "m1", disposicion: "cuadricula", columnas: 3, tamanoBoton: "mediano", vibrar: true, ocultos: [] }],
+                perfiles: [{ id: "p1", nombre: "Perfil Test", mandoId: "m1", disposicion: "cuadricula", columnas: 3, tamanoBoton: "medio", vibrar: true, ocultos: [] }],
                 activo: "m1",
             }),
             escribir: () => {},
@@ -264,7 +264,7 @@ describe("mando-perfiles · leerMandos", () => {
             mandoId: "m2",
             disposicion: "lista",
             columnas: 3,
-            tamanoBoton: "mediano",
+            tamanoBoton: "medio",
             vibrar: false,
             ocultos: [],
         };
@@ -328,7 +328,7 @@ describe("mando-perfiles · leerMandos", () => {
             mandoId: "m1",
             disposicion: "lista",
             columnas: 3,
-            tamanoBoton: "mediano",
+            tamanoBoton: "medio",
             vibrar: true,
             ocultos: ["oculto1"],
         };
@@ -341,7 +341,7 @@ describe("mando-perfiles · leerMandos", () => {
         const result2 = guardarPerfil(result1, perfilActualizado);
         expect(result2.perfiles).toHaveLength(1);
         expect(result2.perfiles[0].nombre).toBe("Perfil Actualizado");
-        expect(result2.perfiles[0].tamanoBoton).toBe("mediano");
+        expect(result2.perfiles[0].tamanoBoton).toBe("medio");
         expect(result2.perfiles[0].vibrar).toBe(true);
         expect(result2.perfiles[0].ocultos).toEqual(["oculto1"]);
     });

@@ -224,6 +224,6 @@ export function importarMando(texto: string): {
 
     return { ok: false, errores: ["Múltiples mandos en el texto"] };
   } catch (e) {
-    return { ok: false, errores: [(e as Error).mensaje || "Error desconocido"] };
+    return { ok: false, errores: [(e as Error).message || "Error desconocido"] };
   }
 }
