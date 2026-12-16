@@ -136,7 +136,7 @@ describe("grafoDeEdificio - Grafo 4D de Edificio", () => {
   });
 
   it("es determinista: dos llamadas con mismo edificio producen mismo grafo", () => {
-    let edf = crearEdificio({ nombre: "Determinista", dueno: "maggasukha", ambito: "metagenesis", creadoEn: 1000, actualizadoEn: 1000 });
+    let edf = crearEdificio({ nombre: "Determinista", dueno: "maggasukha", ambito: "metagenesis" });
     edf = agregarPiso(edf, { nombre: "Piso 1", creadoEn: 1001, actualizadoEn: 1001 });
     edf = agregarPiso(edf, { nombre: "Piso 2", creadoEn: 1002, actualizadoEn: 1002 });
 
