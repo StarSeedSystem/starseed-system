@@ -1,0 +1,51 @@
+{
+ "ola": "nube-20261215",
+ "tareas": [
+  {
+   "id": "ALC1214A",
+   "ola": "BKL1214",
+   "titulo": "Cerebros: manifiesto de la carpeta de un canal compatible con la raíz de memoria",
+   "archivos": [
+    "src/lib/canales/manifiesto-canal.ts",
+    "src/lib/canales/__tests__/manifiesto-canal.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha pidió (almacenamientos y cerebros, 01-12-2026): que las carpetas de los canales y las memorias de MetaGenesis se sincronicen con el cerebro de la cuenta, en formatos universales. Hoy `src/lib/memorias/memory-root.ts` define `MemoryRoot` y `MemoryRootBranch {rama, tipo, archivo, scope, hash}` con `readMemoryManifest`, `src/lib/memorias/memory-root-merge.ts` tiene `mergeMemoryRoots`, y `src/lib/memory-sync/manifest.ts` define `BRANCH_TIPOS`; pero ningún módulo convierte los archivos de un canal en ramas de ese manifiesto.\n\nQué existe también: `sha256Texto` en `src/lib/canales/propuesta-cambio.ts` (puro) y `nombreProhibido`/`rutaPermitida` en `src/lib/canales/espacio-canal.ts`.\n\nHaz el módulo puro `src/lib/canales/manifiesto-canal.ts`:\n`manifiestoDeCanal(canal: string, archivos: { ruta: string; contenido: string }[]): { canal: string; ramas: MemoryRootBranch[]; omitidos: { ruta: string; motivo: string }[] }`.\nReglas: lee las firmas reales de `MemoryRootBranch` y `BRANCH_TIPOS` y usa exactamente esos campos y un tipo válido para archivos de canal (elige el existente más adecuado y documenta por qué en un comentario; no añadas tipos nuevos); `rama` = ruta normalizada con `/` y sin `..`; `hash` = `sha256Texto(contenido)`; `scope` el que corresponda a «canal» si existe en el tipo, si no el más cercano; descarta con motivo los nombres prohibidos (`nombreProhibido`), rutas con `..`, contenidos de más de 200 KB y binarios (presencia de NUL); orden determinista por ruta; sin duplicados (si una ruta se repite gana la última).\nCriterios: un `.env` va a omitidos; el mismo contenido da el mismo hash; el orden no depende del de entrada; resultado asignable a `MemoryRoot` (la prueba lo comprueba en tipos con un objeto que lo contenga).\nPrueba (vitest) en `src/lib/canales/__tests__/manifiesto-canal.test.ts`.\n\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 72,
+   "capacidad": "media"
+  },
+  {
+   "id": "NFC1214B",
+   "ola": "BKL1214",
+   "titulo": "NFC: caducidad y revocación de vínculos de cercanía",
+   "archivos": [
+    "src/lib/nfc/estado-cercania.ts",
+    "src/lib/nfc/__tests__/nfc1214b.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-26) pidió que los permisos de capacidades concedidos por NFC se puedan configurar con caducidad. El contrato nfc-neuronas.md §7 dice «los permisos de capacidades caducan si así se configura», pero src/lib/nfc/estado-cercania.ts define `VinculoCercania { id, neuronaId, via, desde, revocado }` sin fecha de fin: `vinculosActivos(e)` solo filtra `revocado`.\n\nEdita src/lib/nfc/estado-cercania.ts (módulo puro, no cambies nada existente que rompa las pruebas actuales de src/lib/nfc/__tests__/estado-cercania.test.ts):\n- Añade el campo OPCIONAL `hasta?: number` (epoch ms) a `VinculoCercania`. `anadirVinculo` ya recibe Omit<VinculoCercania,\"revocado\">: debe aceptar y conservar `hasta`.\n- `export const vinculoVigente = (v: VinculoCercania, ahora: number): boolean` = !revocado && (hasta === undefined || ahora < hasta).\n- `export function vinculosVigentes(e: EstadoCercania, ahora: number): VinculoCercania[]`.\n- `export function caducarVinculos(e: EstadoCercania, ahora: number): { estado: EstadoCercania; caducados: VinculoCercania[] }` que marca `revocado: true` los vencidos (sin borrarlos: queda el rastro) y devuelve cuáles caducaron en esta llamada (los ya revocados no se repiten).\n- `export function extenderVinculo(e, id, nuevoHasta: number | undefined): EstadoCercania` (undefined = sin caducidad); ignora ids que no existen.\n- `leerEstado` debe conservar `hasta` solo si es un número finito; si no, lo descarta.\n- `resumenCercania` NO cambia su salida actual cuando ningún vínculo tiene `hasta`.\nCriterios: los tests antiguos siguen verdes; un vínculo con hasta=1000 está vigente en 999 y no en 1000; caducarVinculos es idempotente; `hasta: \"x\"` guardado como texto se descarta al leer.\nPrueba: src/lib/nfc/__tests__/nfc1214b.test.ts (vitest) con esos casos. Ejecuta también `npx vitest run src/lib/nfc` y deja todo en verde.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  },
+  {
+   "id": "MAP1214B",
+   "ola": "BKL1214",
+   "titulo": "Mapa de señales: lector de escaneo Wi‑Fi nativo (nmcli) sin SSID ni MAC",
+   "archivos": [
+    "src/lib/senales/espectro/adaptadores/escaneo-wifi-texto.ts",
+    "src/lib/senales/espectro/adaptadores/__tests__/escaneo-wifi-texto.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (2026-11-15) pidió un espectrómetro inteligente que reconozca las señales detectadas desde cualquier medio conectado a la neurona. architecture/mapa-de-senales.md §13.5 lista como no hecho: «Escaneo nativo de Wi-Fi». El adaptador src/lib/senales/espectro/adaptadores/wifi.ts ya acepta un escaneo inyectado `EscaneoWifi { canal?, frecuenciaMhz?, anchoMhz?, rssi? }` y NUNCA incluye SSID/BSSID, pero nadie convierte la salida de un comando real a esa forma.\n\nCrea src/lib/senales/espectro/adaptadores/escaneo-wifi-texto.ts, módulo PURO que parsea TEXTO (sin ejecutar nada):\n- `export function parsearNmcli(texto: string): EscaneoWifi[]`: salida de `nmcli -t -f CHAN,FREQ,SIGNAL,RATE dev wifi list` (modo terso, campos separados por ':' con '\\:' escapado; ejemplo de línea: `6:2437 MHz:78:130 Mbit/s`). FREQ = número seguido de « MHz». SIGNAL es porcentaje 0..100 y se convierte a dBm con la fórmula habitual de NetworkManager inversa: dbm = round(SIGNAL / 2 - 100) (100 % → -50, 0 % → -100). Ignora líneas vacías o con campos no numéricos; nunca lanza.\n- `export function parsearIw(texto: string): EscaneoWifi[]`: salida de `iw dev <if> scan` donde cada bloque empieza por `BSS ` y trae líneas `freq: 5180` (MHz) y `signal: -62.00 dBm`; el canal se deduce de `* primary channel: 36` si aparece. NO guardes el BSS (la MAC) ni `SSID:` en ningún objeto (descártalos al leer).\n- `export function parsearEscaneoWifi(texto: string): EscaneoWifi[]`: detecta el formato (si contiene líneas que empiezan por `BSS ` usa iw; si no, nmcli) y limita a 64 redes.\nImporta el tipo con `import type { EscaneoWifi } from \"./wifi\"`.\nCriterios: tres líneas nmcli de ejemplo dan canal, frecuenciaMhz y rssi esperados (78 % → -61); un bloque iw con SSID y MAC no deja rastro de ninguno al serializar con JSON.stringify; texto basura → []; más de 64 redes se recortan.\nPrueba: src/lib/senales/espectro/adaptadores/__tests__/escaneo-wifi-texto.test.ts (vitest) con los ejemplos como cadenas literales (sin ejecutar comandos).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.",
+   "prioridad": 60,
+   "capacidad": "baja"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1215-180049.json": [
+   "ALC1214A",
+   "MAP1214B",
+   "NFC1214B"
+  ]
+ }
+}
