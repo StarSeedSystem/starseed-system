@@ -51,7 +51,7 @@ export function crearRutina(
 /** Devuelve true si la cuenta puede activar otra rutina (máx. 20 activas). */
 export function puedeActivar(rutinas: readonly Rutina[], cuentaId: string): boolean {
   const activas = rutinas.filter((r) => !r.pausada && r.bot.dueno.cuentaId === cuentaId);
-  return activas.length < MAX_RUTINAS_ACTIVAS;
+  return activas.length <= MAX_RUTINAS_ACTIVAS;
 }
 
 /**
@@ -83,7 +83,7 @@ export function registrarResultado(
   if (rutina.pausada) return rutina;
 
   let fallosSeguidos = rutina.fallosSeguidos;
-  let pausada = rutina.pausada;
+  let pausada: boolean = rutina.pausada;
   let aviso = rutina.aviso;
 
   if (resultado.ok) {

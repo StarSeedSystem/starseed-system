@@ -8,6 +8,7 @@ import {
   crearRutina,
   debeEjecutar,
   registrarResultado,
+  puedeActivar,
   type ResultadoRutina,
   type Rutina,
 } from "../rutinas-bot";
@@ -18,15 +19,14 @@ const bot = (cuentaId = "cuenta-A"): Pick<Bot, "id" | "dueno"> => ({
   dueno: { tipo: "perfil" as const, id: "perfil-1", cuentaId },
 });
 
-function sin<T>(r: T | { problemas: string[] }): T {
+function sin<T extends object>(r: T | { problemas: string[] }): T {
   if ("problemas" in r) throw new Error(r.problemas.join(" "));
   return r;
 }
 
 describe("crearRutina", () => {
   it("impone el mínimo de 15 min (900000 ms)", () => {
-    const r = crearRutina("r1", bot(), MIN_CADA_MS);
-    expect("problemas" in r).toBe(false);
+    const r = sin(crearRutina("r1", bot(), MIN_CADA_MS));
     expect(r.cadaMs).toBe(MIN_CADA_MS);
   });
   it("rechaza intervalos por debajo del mínimo", () => {
