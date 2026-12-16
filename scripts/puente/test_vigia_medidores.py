@@ -6,6 +6,7 @@ una tarea inventada por una prueba, con dos trabajadores parados. Todo estaba a 
 en los medidores y nadie los miraba.
 """
 import unittest
+import time
 import os
 
 import vigia_medidores as V
@@ -330,6 +331,88 @@ class LeerTokensDiezMin(unittest.TestCase):
             self.assertIsNone(V.leer_tokens_diez_min(ruta))
         finally:
             os.unlink(ruta)
+
+
+class AstrauraSinNube(unittest.TestCase):
+    def test_t_61_min_y_backend_vivo(self):
+        ahora = time.time() + 61 * 60
+        t = ahora - 61 * 60 - 30
+        problema = V.astraura_sin_nube({"t": t}, ahora, True)
+        self.assertIsNotNone(problema)
+        self.assertEqual(problema["tipo"], "astraura_sin_nube")
+        self.assertEqual(problema["remedio"], "avisar_astraura_sin_nube")
+
+    def test_t_59_min_no_problema(self):
+        ahora = time.time() + 59 * 60
+        t = ahora - 59 * 60 - 30
+        self.assertIsNone(V.astraura_sin_nube({"t": t}, ahora, True))
+
+    def test_backend_caido(self):
+        ahora = time.time()
+        t = ahora - 61 * 60 - 30
+        self.assertIsNone(V.astraura_sin_nube({"t": t}, ahora, False))
+
+    def test_json_vacio(self):
+        self.assertIsNone(V.astraura_sin_nube({}, time.time(), True))
+
+    def test_t_true(self):
+        self.assertIsNone(V.astraura_sin_nube({"t": True}, time.time(), True))
+
+    def test_none(self):
+        self.assertIsNone(V.astraura_sin_nube(None, time.time(), True))
+
+    def test_texto_estable(self):
+        t = time.time() - 61 * 60 - 30
+        ahora1 = time.time() + 1
+        ahora2 = time.time() + 125 * 60 + 1
+        p1 = V.astraura_sin_nube({"t": t}, ahora1, True)
+        p2 = V.astraura_sin_nube({"t": t}, ahora2, True)
+        self.assertIsNotNone(p1)
+        self.assertIsNotNone(p2)
+        self.assertEqual(p1["porque"], p2["porque"])
+
+    def test_leer_estado_tunel_tempfile(self):
+        import tempfile, json
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "tunel.json")
+            esperado = time.time() - 61 * 60
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump({"t": esperado}, f)
+            resultado = V.leer_estado_tunel(ruta)
+            self.assertIn("t", resultado)
+            self.assertAlmostEqual(resultado["t"], esperado, places=5)
+        self.assertEqual(V.leer_estado_tunel("/no/existe.json"), {})
+
+    def test_leer_estado_tunel_no_json(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            f.write("no es json")
+            ruta = f.name
+        try:
+            self.assertEqual(V.leer_estado_tunel(ruta), {})
+        finally:
+            os.unlink(ruta)
+
+    def test_backend_astraura_vivo_error(self):
+        with unittest.mock.patch.object(V.urllib.request, "urlopen", side_effect=OSError("x")):
+            self.assertFalse(V.backend_astraura_vivo())
+
+    def test_backend_astraura_vivo_ok(self):
+        mock_resp = unittest.mock.MagicMock()
+        mock_resp.status = 200
+        with unittest.mock.patch.object(V.urllib.request, "urlopen") as mock_open:
+            mock_open.return_value.__enter__ = lambda self: mock_resp
+            mock_open.return_value.__exit__ = lambda self, *a: None
+            self.assertTrue(V.backend_astraura_vivo())
+
+    def test_aplicar_astraura_sin_nube(self):
+        with unittest.mock.patch.object(V, "_avisar", side_effect=lambda texto, *a, **k: texto):
+            problema = {"clave": "astraura", "tipo": "astraura_sin_nube", "quien": "túnel de la Mac",
+                        "porque": "la web y la app no llegan a Astraura: su túnel no se publica desde las 14:30",
+                        "remedio": "avisar_astraura_sin_nube"}
+            resultado = V.aplicar({**problema, "remedio": "avisar_astraura_sin_nube"})
+            self.assertIn("AVISO · la web y la app no llegan a Astraura", resultado)
+            self.assertIn("com.starseed.astraura.tunnel", resultado)
 
 
 class LaCifraQueCuentaNoEsSoloLaDelInstante(unittest.TestCase):

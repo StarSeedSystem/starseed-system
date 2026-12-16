@@ -66,6 +66,13 @@ APROBACION_MIN = int(os.environ.get("STARSEED_VIGIA_APROBACION_MIN", "30"))
 #: Archivo del medidor de tokens por segundo (contiene también diez_minutos con la media de 10 min).
 TOKENS_POR_SEGUNDO = os.path.join(RAIZ, "starseed_memory_root", "mando", "tokens-por-segundo.json")
 
+#: Ruta al archivo de estado del túnel Astraura (se escribe al publicar el túnel).
+TUNEL_ASTRAURA = os.path.expanduser("~/.starseed/tunel-astraura.json")
+#: URL local del backend Astraura, o la del entorno.
+ASTRAURA_LOCAL = os.environ.get("ASTRAURA_LOCAL_URL") or "http://127.0.0.1:8000"
+#: Umbral máximo de segundos sin nube (60 min).
+NUBE_ASTRAURA_MAX_S = 60 * 60
+
 
 # ---------------------------------------------------------------------------
 # Diagnóstico: PURO. Entra lo que dicen los medidores, sale una lista de problemas.
@@ -95,6 +102,64 @@ def _hay_gasto(filas) -> bool:
                 except ValueError:
                     continue
     return False
+
+
+def astraura_sin_nube(estado, ahora, backend_vivo, umbral_s=NUBE_ASTRAURA_MAX_S):
+    """PURA: devuelve un problema si Astraura lleva más de umbral_s sin nube.
+
+    Devuelve None si `estado` no es un dict, si su `t` no es un número
+    (int o float, y no bool) o si `backend_vivo` es falso.
+    Si `ahora - t >= umbral_s`, devuelve el problema. Si no, None.
+    """
+    if not isinstance(estado, dict):
+        return None
+    t = estado.get("t")
+    if not isinstance(t, (int, float)) or isinstance(t, bool):
+        return None
+    if not backend_vivo:
+        return None
+    if ahora - t >= umbral_s:
+        import time as _time
+        porque = "la web y la app no llegan a Astraura: su túnel no se publica desde las %s (el backend local sí responde)" % _time.strftime("%H:%M", _time.localtime(t))
+        return {
+            "clave": "astraura", "tipo": "astraura_sin_nube", "quien": "túnel de la Mac",
+            "porque": porque,
+            "remedio": "avisar_astraura_sin_nube",
+        }
+    return None
+
+
+def leer_estado_tunel(ruta=None):
+    """PURA: lee el estado del túnel Astraura desde la ruta dada.
+
+    Si `ruta` es None, se resuelve a `TUNEL_ASTRAURA` al llamar (no como valor por defecto).
+    Devuelve el JSON leído, o `{}` si no existe o no se puede leer.
+    """
+    if ruta is None:
+        ruta = TUNEL_ASTRAURA
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+        if isinstance(datos, dict):
+            return datos
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def backend_astraura_vivo(url=None, timeout=3.0):
+    """PURA: comprueba si el backend local de Astraura responde.
+
+    Si `url` es None, usa `ASTRAURA_LOCAL`. True solo si la llamada a /api/ping
+    devuelve status == 200; False con cualquier excepción.
+    """
+    if url is None:
+        url = ASTRAURA_LOCAL
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/ping", timeout=timeout) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
 
 
 def leer_tokens_diez_min(ruta: str):
@@ -472,6 +537,12 @@ def aplicar(problema: dict) -> str:
         return _avisar("AVISO · el medidor de tokens da 0 con %s agente(s) trabajando: "
                        "hay una fuente sin contador que no está nombrada." % quien)
 
+    if remedio == "avisar_astraura_sin_nube":
+        # No hay arreglo automático: el monitor del túnel lo rehace solo.
+        # Si sigue avisando, hay que reiniciar el contenedor del túnel.
+        return _avisar("AVISO · " + str(problema.get("porque") or "Astraura sin nube") +
+                       ". El monitor del túnel lo rehace solo; si sigue, hay que reiniciar com.starseed.astraura.tunnel.")
+
     return "sin remedio conocido"
 
 
@@ -501,6 +572,12 @@ def una_pasada(aplicar_remedios=True) -> dict:
         sin_hueco = ""
     tokens_diez_min = leer_tokens_diez_min(TOKENS_POR_SEGUNDO)
     problemas = diagnosticar(medidores, nube_sin_hueco_porque=sin_hueco, tokens_diez_min=tokens_diez_min)
+    try:
+        sin_nube = astraura_sin_nube(leer_estado_tunel(), time.time(), backend_astraura_vivo())
+    except Exception as e:
+        print("vigia-medidores: astraura: %s: %s" % (type(e).__name__, e), flush=True)
+    if sin_nube is not None:
+        problemas.append(sin_nube)
     hechos = []
     if aplicar_remedios:
         for p in problemas:
