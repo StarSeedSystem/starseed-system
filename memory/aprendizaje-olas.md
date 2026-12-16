@@ -9454,3 +9454,13 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `SES1214C` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=126) (rama ola/SES1214C conservada)
+
+## 2026-12-16 12:53 · auto-1216-124915
+
+**Lo que se pidió.** ramificar/duplicar
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `SES1214C` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=126) (rama ola/SES1214C conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
