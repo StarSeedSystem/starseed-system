@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 12:53:31 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 14:27:49 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,19 +12,22 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | Ola A-desbloqueo · publicacion-991401763 |
+| Ola arriba | PRD1201 · Dirección audiovisual |
 | Agentes escribiendo | **0** |
-| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `1fb6ef239c chore(memoria): aprendizaje de la ola auto-1216-124915` |
-| Sin publicar | 15 commits |
-| Árbol | limpio |
+| En esta ola | integradas 0 · en curso 1 · esperando aprobación 0 · pendientes 2 |
+| Últimas 5 olas | en curso 1 · pendientes 2 · integradas 3 |
+| HEAD | `36aa569504 chore(memoria): aprendizaje de la ola auto-1216-142237` |
+| Sin publicar | 3 commits |
+| Árbol | 1 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-auto-1216-124915.json`, hace 12s)
+## Quién escribe ahora (latido de `cola-auto-1216-142237.json`, hace 14s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `SES1214C` | hecho | agy/gemini-4-neon-medium | 3 min | 161 s | 675406 |
+| `PRD1201-08-09-FIN2` | hecho |  | 0 min | 25 s | 99 |
+| `PRD1201-07-09-FIN` | hecho |  | 0 min | 28 s | 98 |
+| `PRD1201-08-09-FIN2-r1` | hecho | nim/minimaxai/minimax-m3.1-flash | 0 min | 28 s | 1429 |
+| `PRD1201-09-01-FIN2` | hecho |  | 4 min | 254 s | 99 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
