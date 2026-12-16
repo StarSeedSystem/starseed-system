@@ -27,9 +27,17 @@ export function extensionDe(nombre: string): string {
     const crudo = String(nombre ?? "").trim().toLowerCase();
     if (!crudo) return "";
     let f = crudo;
-    if (f.includes("/") && !f.includes(".")) f = f.split("/").pop() ?? "";
-    else if (f.includes(".")) f = f.slice(f.lastIndexOf(".") + 1);
-    f = f.replace(/^x-/, "").replace(/\+.*$/, "").replace(/[?#].*$/, "");
+
+    f = f.replace(/[?#].*$/, "");
+
+    if (f.includes("/")) {
+        f = f.split("/").pop() ?? "";
+    }
+
+    if (!f.includes(".")) return "";
+
+    f = f.slice(f.lastIndexOf(".") + 1);
+    f = f.replace(/^x-/, "").replace(/\+.*$/, "");
     return ID_FORMATO.test(f) ? f : "";
 }
 
