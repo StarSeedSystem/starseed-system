@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 20:46:03 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 21:34:39 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,9 +16,20 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `feded813a0 chore(memoria): recojo la contabilidad del enjambre antes de arrancar` |
-| Sin publicar | 2 commits |
+| HEAD | `2eb48a5907 chore(memoria): aprendizaje de la ola auto-1216-211045` |
+| Sin publicar | 8 commits |
 | Árbol | limpio |
+
+## Quién escribe ahora (latido de `cola-auto-1216-211045.json`, hace 26s)
+
+| tarea | fase | modelo | lleva | quieto | bytes |
+|---|---|---|---|---|---|
+| `ALC1214A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 4 min | 257 s | 139173 |
+| `ENT-agentes-estratega-difusion-agentes-es-716471-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 7 min | 425 s | 671 |
+| `ENT-agentes-estratega-difusion-agentes-es-9204a0-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 10 min | 615 s | 1481 |
+
+**Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
+Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
 
