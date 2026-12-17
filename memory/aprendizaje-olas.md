@@ -9659,3 +9659,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENT-agentes-estratega-difusion-agentes-es-9204a0-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-estratega-difusion-agentes-estratega-difusion-9204a0-v1.json · clo
 - `ENT-agentes-estratega-difusion-agentes-es-716471-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-estratega-difusion-agentes-estratega-difusion-716471-v1.json
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-16 23:03 · auto-1216-223945
+
+**Lo que se pidió.** Cloudroom es una parte importante para los contenedores de los agentes de MetaGenesis… no se está aprovechando como debería y los directores lo están ignorando y no lo están usando correctamente, integrando, conectando y sincronizando todas sus funciones y herramientas con MetaGenesis
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — pruebas en rojo (CLR1205Cb, CAN1130A-d2-d2c). Es 67 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `CLR1205Cb` — pruebas en rojo: SyntaxError: invalid character '·' (U+00B7)
+- `CAN1130A-d2-d2c` — pruebas en rojo: FAIL: test_canal_audiovisual_y_general_sincronizan_sin_duplicados (scripts.puente.test_sincronizador_direccion.TestTresC
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
