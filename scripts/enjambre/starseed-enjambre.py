@@ -11322,6 +11322,14 @@ def _hay_con_quien_escribir():
             print("puerta de pasarelas: %s" % linea.strip()[:120])
     # El renovador sale 0 cuando al menos una escribe, 1 cuando ninguna.
     if r.returncode == 1:
+        # Pero codex/antigravity/claude escriben en local sin pasarela HTTP:
+        # si están disponibles, el enjambre DEBE arrancar igual.
+        if codex_disponible():
+            return True
+        if _escritor_agy is not None and _escritor_agy.agy_disponible():
+            return True
+        if claude_disponible_ahora():
+            return True
         print(salida.strip()[:1500])
         return False
     return True
