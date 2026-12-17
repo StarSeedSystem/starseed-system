@@ -133,6 +133,50 @@ def _leer_json(ruta, defecto):
         return defecto
 
 
+def _hora_de_latido(valor):
+    """Época de un «t»/«mtime» de latido: número, o texto «AAAA-MM-DD HH:MM:SS» en hora local
+    (así lo escribe `starseed-enjambre.py`). None si no se entiende."""
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, (int, float)):
+        return float(valor) if valor > 0 else None
+    if isinstance(valor, str):
+        try:
+            return time.mktime(time.strptime(valor.strip()[:19], "%Y-%m-%d %H:%M:%S"))
+        except (ValueError, OverflowError):
+            return None
+    return None
+
+
+def latido_orquestador_fresco(olas, ahora):
+    """FLU1217A · ¿algún `latidos-*.json` de `olas` tiene un latido de menos de LATIDO_FRESCO_S?
+
+    Antes solo valía un número en `mtime`/`t`; el orquestador escribe «t» como texto y el director veía
+    «latido=False» siempre (desde el 12-12 relanzó al vigilante cada 5 min con el orquestador latiendo).
+    Si la hora del contenido no se entiende, se usa la fecha del archivo. Una hora vieja escrita dentro
+    manda sobre la fecha del archivo (tocar un archivo viejo no lo hace fresco)."""
+    try:
+        nombres = os.listdir(olas)
+    except OSError:
+        return False
+    for nombre in nombres:
+        if not (nombre.startswith("latidos-") and nombre.endswith(".json")):
+            continue
+        ruta = os.path.join(olas, nombre)
+        d = _leer_json(ruta, {})
+        hora = None
+        if isinstance(d, dict):
+            hora = _hora_de_latido(d.get("mtime")) or _hora_de_latido(d.get("t"))
+        if hora is None:
+            try:
+                hora = os.path.getmtime(ruta)
+            except OSError:
+                continue
+        if ahora - hora <= LATIDO_FRESCO_S:
+            return True
+    return False
+
+
 def _leer_jsonl(ruta):
     """Últimas líneas de un jsonl, una por una (no trae todo el archivo a memoria)."""
     salida = []
@@ -380,18 +424,8 @@ def leer_foto(ahora=None, leer=None):
                     break
     except Exception:
         pass
-    # Latido del orquestador: su archivo de latidos más reciente.
-    try:
-        for nombre in os.listdir(OLAS):
-            if nombre.startswith("latidos-") and nombre.endswith(".json"):
-                d = _leer_json(os.path.join(OLAS, nombre), {})
-                if isinstance(d, dict):
-                    mt = d.get("mtime") or d.get("t") or 0
-                    if isinstance(mt, (int, float)) and ahora - mt <= LATIDO_FRESCO_S:
-                        orq_latido_fresco = True
-                        break
-    except OSError:
-        pass
+    # Latido del orquestador: su archivo de latidos más reciente (FLU1217A: «t» es texto de hora local).
+    orq_latido_fresco = latido_orquestador_fresco(OLAS, ahora)
 
     cola_vacia = not listas and not en_curso
 
