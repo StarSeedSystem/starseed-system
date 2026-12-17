@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 23:38:40 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-17 00:39:32 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,8 +16,8 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `4868878e8c chore(memoria): recojo la contabilidad del enjambre antes de arrancar` |
-| Sin publicar | 10 commits |
+| HEAD | `c3270a8b65 feat(red): RAD1216 · radios por antena en el Router de Señales: canales, modula` |
+| Sin publicar | 7 commits |
 | Árbol | limpio |
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
