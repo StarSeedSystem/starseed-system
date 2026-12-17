@@ -2,8 +2,8 @@
  * Convierte los archivos de un canal en ramas del manifiesto de memoria (MemoryRootBranch).
  * Módulo puro: sin Node, sin red, sin disco.
  */
-import { MemoryRootBranch, BranchTipo } from "@/lib/memorias/memory-root";
-import { BRANCH_TIPOS } from "@/lib/memory-sync/manifest";
+import { MemoryRootBranch } from "@/lib/memorias/memory-root";
+import { BranchTipo, BRANCH_TIPOS } from "@/lib/memory-sync/manifest";
 import { sha256Texto } from "./propuesta-cambio";
 import { nombreProhibido, rutaPermitida } from "./espacio-canal";
 
