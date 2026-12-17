@@ -138,12 +138,12 @@ export function seccionPosicion(s: DetectedSignal): SeccionFicha {
     }
     default:
       datos.push(
-        dato("Cómo se colocó", s.quality == null ? "Sin posición ni métrica: radio fijo" : "Sin posición: colocada por calidad", "reglas del mapa", "declarado", p.detail),
+        dato("Cómo se colocó", !Number.isFinite(s.quality) ? "Sin posición ni métrica: radio fijo" : "Sin posición: colocada por calidad", "reglas del mapa", "declarado", p.detail),
         noMedido("Distancia", "ninguna", s.antenna === "account"
           ? "un aparato de tu cuenta no tiene posición medida: no hay GPS ni radio entre vosotros"
           : "no hay GPS ni métrica de radio de la que sacar metros"),
         noMedido("Rumbo", "ninguna", "sin posición: se sitúa dentro del sector de su antena"),
-        s.quality == null
+        !Number.isFinite(s.quality)
           ? dato("Qué significa el radio", "nada: es un radio fijo", "reglas del mapa", "declarado", "Ni distancia ni calidad: solo evita que se tape con otras marcas.")
           : dato("Qué significa el radio", "solo la calidad (más cerca = mejor)", "reglas del mapa", "declarado", s.qualityDetail),
         dato("Rango de precisión", "máximo (no expresable en metros)", "reglas del mapa", "no-medido", "El halo es la duda máxima y crece cuando la calidad cae."),
@@ -234,7 +234,7 @@ export function fichaDeSenal(s: DetectedSignal, ctx: ContextoFicha): FichaMapa {
 
   const sinRadio = s.antenna === "relay" || s.antenna === "account";
   const calidad: Dato[] = [
-    s.quality == null
+    !Number.isFinite(s.quality)
       ? noMedido("Calidad", "la fuente de la señal", s.qualityDetail)
       : dato("Calidad", porcentaje(s.quality), s.qualityDetail, sinRadio && !/latencia REAL/i.test(s.qualityDetail) ? "estimado" : "medido",
           sinRadio && !/latencia REAL/i.test(s.qualityDetail) ? "No es radio: se deriva de lo reciente que es el último aviso." : undefined),

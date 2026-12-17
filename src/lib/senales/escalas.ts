@@ -83,7 +83,8 @@ export function formatoMetros(m: number): string {
  * que el modelo es más burdo (×2 a ×3). Sin calidad se supone 0,35, igual que `placeByRf`.
  */
 export function factorError(antenna: AntennaKind, calidad: number | null): number {
-  const q = calidad == null ? 0.35 : acotar(calidad, 0, 1);
+  // Una calidad que no es un número finito (NaN de una fuente corrupta) cuenta como «sin métrica», igual que null.
+  const q = typeof calidad !== "number" || !Number.isFinite(calidad) ? 0.35 : acotar(calidad, 0, 1);
   return (antenna === "lora" ? 1.6 : 2.0) + (1 - q);
 }
 

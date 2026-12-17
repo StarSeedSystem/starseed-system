@@ -68,7 +68,8 @@ export const antenasDe = (m: MarcadorEscena): number => {
   return typeof n === "number" && n > 0 ? n : 1;
 };
 
-const radioMarca = (m: MarcadorEscena) => 1.5 + (m.senal.quality == null ? 0.3 : m.senal.quality * 1.2);
+const calidadValida = (q: number | null): q is number => typeof q === "number" && Number.isFinite(q);
+const radioMarca = (m: MarcadorEscena) => 1.5 + (calidadValida(m.senal.quality) ? m.senal.quality * 1.2 : 0.3);
 const anclajeDe = (cos: number): Anclaje => (cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle");
 
 /** Todos los textos que el plano querría dibujar; `rotulosVisibles` decide cuáles caben sin taparse. */
@@ -255,11 +256,11 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
       {modelo.marcadores.map((m) => {
         const p = pos(m);
         const sel = seleccionId === m.id;
-        const r = 1.5 + (m.senal.quality == null ? 0.3 : m.senal.quality * 1.2);
+        const r = radioMarca(m);
         const q = m.senal.quality;
         return (
           <g key={m.id} role="button" tabIndex={0} className="cursor-pointer"
-            aria-label={`${m.senal.label} · ${antenasDe(m) > 1 ? `${antenasDe(m)} antenas` : m.senal.antennaLabel} · calidad ${q == null ? "no medible" : `${Math.round(q * 100)} de 100`}${m.estado ? ` · ${TEXTO_ESTADO[m.estado]}` : ""}`}
+            aria-label={`${m.senal.label} · ${antenasDe(m) > 1 ? `${antenasDe(m)} antenas` : m.senal.antennaLabel} · calidad ${!calidadValida(q) ? "no medible" : `${Math.round(q * 100)} de 100`}${m.estado ? ` · ${TEXTO_ESTADO[m.estado]}` : ""}`}
             onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)}
             onMouseEnter={() => apuntar(m.id)} onMouseLeave={() => apuntar(null)} onFocus={() => apuntar(m.id)} onBlur={() => apuntar(null)}>
             <circle cx={p.x} cy={p.y} r={Math.max(3.2, r + 2)} fill="transparent" />

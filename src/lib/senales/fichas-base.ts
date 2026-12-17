@@ -28,7 +28,7 @@ export function haceTexto(at: number | null | undefined, ahora: number): string 
 }
 
 export function porcentaje(q: number | null): string {
-  return q == null ? "no medible" : `${Math.round(q * 100)} / 100`;
+  return q == null || !Number.isFinite(q) ? "no medible" : `${Math.round(q * 100)} / 100`;
 }
 
 export function bytesTexto(b: number | null | undefined): string {

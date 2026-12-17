@@ -91,7 +91,8 @@ export const FAMILIAS: readonly AntennaKind[] = ["lora", "relay", "account", "ip
 
 /** Color del núcleo por CALIDAD (fuerte / media / débil / sin métrica). */
 export function colorCalidad(q: number | null): string {
-  if (q == null) return "#8b8b9e";
+  // Una calidad que no es un número (NaN de una fuente corrupta) es «sin métrica»: nunca se pinta como débil.
+  if (!finito(q)) return "#8b8b9e";
   if (q >= 0.62) return "#34d399";
   if (q >= 0.34) return "#fbbf24";
   return "#fb7185";
@@ -99,7 +100,7 @@ export function colorCalidad(q: number | null): string {
 
 /** Etiqueta de la calidad en palabras (para la lista y los lectores de pantalla). */
 export function textoCalidad(q: number | null): string {
-  if (q == null) return "sin métrica";
+  if (!finito(q)) return "sin métrica";
   if (q >= 0.62) return "fuerte";
   if (q >= 0.34) return "media";
   return "débil";
@@ -197,7 +198,7 @@ export function radioHalo(s: DetectedSignal): number {
 
 /** Radio del marcador: crece con la calidad; sin métrica, el más pequeño. */
 export function radioMarcador(q: number | null): number {
-  return 0.2 + (q == null ? 0.05 : acotar(q, 0, 1) * 0.2);
+  return 0.2 + (!finito(q) ? 0.05 : acotar(q, 0, 1) * 0.2);
 }
 
 /** Saltos de malla que la fuente informó (métrica «Saltos»), o null si no hay dato. */
@@ -219,7 +220,7 @@ export function alturaDe(s: DetectedSignal, modo: ModoAltura, ahora: number): Al
     case "plano":
       return { y: 0, medida: true };
     case "calidad":
-      return s.quality == null ? { y: 0, medida: false } : { y: acotar(s.quality, 0, 1) * ALTURA_MAX, medida: true };
+      return !finito(s.quality) ? { y: 0, medida: false } : { y: acotar(s.quality, 0, 1) * ALTURA_MAX, medida: true };
     case "frescura": {
       if (s.lastHeard == null || !finito(s.lastHeard)) return { y: 0, medida: false };
       const f = 1 - Math.max(0, ahora - s.lastHeard) / VENTANA_FRESCURA_MS;
@@ -531,7 +532,7 @@ export function resumenMapa(senales: readonly DetectedSignal[]): ResumenMapa {
     if (s.starseed) r.conCuenta++;
     if (s.starseed?.ownAccount) r.tuyas++;
     if (s.compatible) r.compatibles++;
-    if (s.quality == null) r.sinCalidad++;
+    if (!finito(s.quality)) r.sinCalidad++;
     if (s.simulated) r.simuladas++;
   }
   return r;
@@ -607,7 +608,7 @@ export const ETIQUETA_MODO_POSICION: Record<DetectedSignal["placement"]["mode"],
 
 /** Línea corta de una señal para su etiqueta flotante y su fila de lista. */
 export function lineaResumen(s: DetectedSignal): string {
-  const q = s.quality == null ? "sin métrica" : `${Math.round(s.quality * 100)}/100`;
+  const q = !finito(s.quality) ? "sin métrica" : `${Math.round(s.quality * 100)}/100`;
   const d = s.placement.distanceM;
   const dist = d == null ? "sin distancia" : s.placement.mode === "rf" ? `≈${formatoMetros(d)}` : formatoMetros(d);
   return `${q} · ${dist} (${ETIQUETA_MODO_POSICION[s.placement.mode]})`;

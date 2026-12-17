@@ -41,6 +41,18 @@ export function generarClaveMalla(): string {
   return btoa(crudo).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/**
+ * Países de la UE (ISO 3166-1 alfa-2; lista oficial de Estados miembros de la UE) a los que se aplica el perfil «EU».
+ * Cualquier otro país que no tenga perfil propio en `PERFILES_WIFI` (hoy solo UE, EE. UU. y Japón) usa el perfil de la UE
+ * como referencia, y la pantalla lo dice en vez de presentarlo como la norma de ese país.
+ */
+const PAISES_UE = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
+
+/** Verdadero si la región tecleada no tiene un perfil legal propio (ni es de la UE): se usa el de la UE solo como referencia. */
+export function regionSinPerfilPropio(region: string): boolean {
+  return !PERFILES_WIFI[region] && !PAISES_UE.has(region);
+}
+
 /** Canales con su PIRE legal de una banda en la región (perfil EU si no consta). */
 function listaCanales(region: string, banda: BandaWifi): CanalWifi[] {
   const perfil = PERFILES_WIFI[region] ?? PERFILES_WIFI.EU;
@@ -275,6 +287,11 @@ export function RoutersMallaPanel({ tabla }: { tabla?: EntradaTabla[] }) {
               Región (país, dos letras)
               <input className={`w-14 ${SEL}`} value={region} onChange={(e) => setRegion(e.target.value)} />
             </label>
+            {regionSinPerfilPropio(region) && (
+              <span role="note" className="text-[12px] text-amber-200/90">
+                No hay perfil legal para «{region || "—"}» (solo UE, EE. UU. y Japón, con dos letras en mayúsculas): los canales y la potencia son los de la UE como referencia. Compruébalos con el regulador de tu país.
+              </span>
+            )}
             <button onClick={copiarClave} className="cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-[12px] text-amber-100 hover:bg-amber-500/25">
               Generar y copiar la clave de la malla
             </button>

@@ -162,9 +162,11 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
     const seq = { n: 0 };
     const run = () => {
       const my = ++seq.n;
+      // Si el navegador falla al sondear una antena, se conserva la última lista buena en vez de
+      // dejar un rechazo sin capturar (que en desarrollo abre la pantalla de error).
       void detectSignals(meshRef.current).then((r) => {
         if (alive && my === seq.n) setSignals(r);
-      });
+      }).catch(() => undefined);
     };
     run();
     const off = subscribeConnectivity(run);
@@ -348,7 +350,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
           toast("Sin NFC en este aparato: usa el respaldo (BLE o QR)");
         }
       }
-      setTimeout(() => void detectSignals(meshRef.current).then(setSignals), 600);
+      setTimeout(() => void detectSignals(meshRef.current).then(setSignals).catch(() => undefined), 600);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo completar la acción");
     } finally {
