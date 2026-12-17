@@ -138,6 +138,8 @@ export interface DepsSesionVoz {
   anotar?: (hito: string) => void;
   /** (VOZ1111J) Solo pruebas: no anunciar el formato «b1» (se comporta como un aparato 0.5.1-prueba.36). */
   comoAnterior?: boolean;
+  /** VOZ1216 · El carril que la persona forzó a mano para la voz (null: automático). Va en cada saludo. */
+  forzado?: () => string | null;
   /** (VOZ1111J) Silencio declarado (DTX) con un otro que hable «b1». Por defecto sí. */
   dtx?: boolean;
 }
@@ -487,7 +489,13 @@ export class SesionVozDatos {
   private saludar(): void {
     this.holasEnviadas++;
     // LLA1114B: con el anuncio de capacidades y la build (`capacidades.ts`); `comoAnterior` habla como un aparato anterior.
-    this.mandarControl({ k: "hola", codecs: this.soportados, ...(this.d.comoAnterior ? {} : { fmt: [...FORMATOS_VOZ], ...anuncioPropio() }) });
+    let forz: string | null = null;
+    try {
+      forz = this.d.comoAnterior ? null : (this.d.forzado?.() ?? null);
+    } catch {
+      forz = null;
+    }
+    this.mandarControl({ k: "hola", codecs: this.soportados, ...(this.d.comoAnterior ? {} : { fmt: [...FORMATOS_VOZ], ...anuncioPropio() }), ...(forz ? { forz } : {}) });
   }
 
   /**

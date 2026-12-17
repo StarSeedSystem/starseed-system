@@ -429,6 +429,14 @@ export class SelectorCarriles {
   }
 }
 
+/**
+ * VOZ1216 · Lo que dice la ventana cuando el otro aparato no puede llevar la voz por el carril que se forzó a mano
+ * («El otro aparato no puede llevar la voz por Bluetooth ahora»). Quien forzó no se queda sordo: la voz sigue por WebRTC.
+ */
+export function textoRechazoVozForzada(carril: Carril | null): string {
+  return `El otro aparato no puede llevar la voz por ${etiquetaCarril(carril)} ahora`;
+}
+
 /** Nombre corto para la persona: «Bluetooth», «Wi-Fi directo», «red local»… */
 export function etiquetaCarril(c: Carril | null): string {
   switch (c) {

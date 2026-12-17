@@ -278,6 +278,20 @@ WebRTC se cae. Segunda defensa en la ventana: el adaptador cae al último lienzo
 Con un solo par, la ventana enseña la línea «Voz: … · Vídeo: …» (`vista.textoCarriles`) bajo la del medio y en el
 panel «Medio»; forzar por flujo desde ese panel queda para más adelante (`forzarCarril` ya existe).
 
+**La voz no se va de WebRTC sana y nadie se queda sordo (VOZ1216, rama `voz1216`).** Ronda del 16-12 (Mac ⇄ tableta,
+0.6.1-prueba.87): la directora arrancó la voz por Bluetooth con WebRTC a 11 ms y 34 s de silencio; y quien forzó «Bluetooth
+rápido» sin ser directora se quedó sorda 80 s. Reglas:
+1. La voz se juzga con el AUDIO que entra por WebRTC (`extraerMetricasAudio`, `Par.perdidaAudioPct`), no con todas las pistas:
+   el vídeo pierde paquetes a ráfagas. Con la voz sana, el selector no la baja a otro carril (salvo forzado a mano).
+2. Quien sigue a la otra por datos mantiene el micro por WebRTC hasta que los datos suenan de verdad (audio útil sostenido
+   1 s); si en 3 s no hay audio útil (nada recibido, «bajo suelo») y WebRTC va bien, la voz vuelve a WebRTC con un «fin»
+   `carril:webrtc` y durante 30 s no acepta saludos no forzados. La directora que ignora un saludo no forzado contesta
+   `fin carril:webrtc`.
+3. El saludo lleva `forz` (carril forzado a mano; las versiones anteriores lo ignoran sin romperse): se respeta aunque se dirija
+   y se vaya en WebRTC. Si el otro no puede (enlace de otro tipo, sin micro) contesta `fin carril:rechazo`; quien forzó vuelve
+   a WebRTC, suelta el forzado y la ventana dice «El otro aparato no puede llevar la voz por Bluetooth ahora». Volver a
+   «Automático» devuelve la voz a WebRTC en los dos lados si va bien. Pruebas: `__tests__/voz1216.test.ts`.
+
 **Rollback explícito.** El cortés que cede hace `setLocalDescription({type:"rollback"})` antes de aceptar la oferta
 cruzada: con el rollback implícito, Chromium dejaba muda para siempre la pista de vídeo remota del cortés aunque se
 decodificaran los cuadros (banco: la tableta veía negro el vídeo de la Mac). Además, si tras responder quedan pistas

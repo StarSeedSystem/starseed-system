@@ -31,9 +31,9 @@ import { SesionVozDatos, type AudioVoz, type FabricaCodecs, type RelojVoz, type 
 import { decidirAccionMedio, ESPERA_ICE_MS, LIMITE_CONECTANDO_MS, MOTIVO_SIN_AUDIO, nivelCalidadVoz, TEXTO_CONTESTADA_CONECTANDO, TEXTO_VIDEO_BLE, textoCalidadVoz, textoMedioVoz } from "@/lib/llamadas/voz-datos/decision";
 import { anotarLlamada } from "@/lib/llamadas/voz-datos/diagnostico";
 import { RelojEstable } from "@/lib/llamadas/reloj-estable"; // LLA1113A
-import { leerControl } from "@/lib/llamadas/voz-datos/paquete";
+import { armarControl, leerControl } from "@/lib/llamadas/voz-datos/paquete";
 // (LLA1110D) Un carril estable por flujo (voz, vídeo, pantalla, señal) en vez de un único medio que saltaba.
-import { decidirCorteEnlace, decidirReintentoIce, esCarrilBle, esperaReintentoIce, etiquetaCarril, LimiteRegistro, MOTIVO_RECONEXION_AGOTADA, SelectorCarriles, SILENCIO_WEBRTC_MS, textoCarriles, soyDirector, type CambioCarril, type Carril, type Flujo, type MuestraCarril } from "@/lib/llamadas/carriles";
+import { decidirCorteEnlace, decidirReintentoIce, esCarrilBle, esperaReintentoIce, etiquetaCarril, LimiteRegistro, MOTIVO_RECONEXION_AGOTADA, SelectorCarriles, SILENCIO_WEBRTC_MS, textoCarriles, textoRechazoVozForzada, soyDirector, type CambioCarril, type Carril, type Flujo, type MuestraCarril } from "@/lib/llamadas/carriles";
 // (MLL1111C) Las señales de cambio de red del sistema (online/offline y Network Information): el paso de carril al instante.
 import { senalesDisponibles, vigilarSenalesRed, type SenalRed } from "@/lib/malla/senales-red";
 import { SesionVideoDatos } from "@/lib/llamadas/video-datos/sesion-video";
@@ -42,7 +42,7 @@ import { claseEscalada, debeEscalar, textoEscalada, TEXTO_PANTALLA_BLE, TEXTO_PA
 import { MENSAJE_CANAL_PRIVADO } from "@/lib/llamadas/temas";
 import { admision, evaluarDescripcion, reaccionIce, soyCortes } from "@/lib/llamadas/negociacion";
 import { elegirHablante, nivelRms, suavizarNivel, type HablanteVigente } from "@/lib/llamadas/hablante";
-import { calidadDesde, extraerMetricas, peorCalidad, perdidaEntre, type MetricasPar } from "@/lib/llamadas/calidad";
+import { calidadDesde, extraerMetricas, extraerMetricasAudio, peorCalidad, perdidaEntre, type MetricasAudio, type MetricasPar } from "@/lib/llamadas/calidad";
 import { desmarcarCamaraNoAbre, esPlataformaMovil, guardarPreferencia, marcarCamaraNoAbre, plataformaDe } from "@/lib/llamadas/camaras";
 import { getDeviceId } from "@/lib/network/device-registry";
 import { listarDispositivos, obtenerMedios, obtenerPantalla, obtenerPista, pararStream, resumenCamaras } from "@/lib/llamadas/medios";
@@ -225,6 +225,17 @@ function ufragDeCandidato(c: RTCIceCandidateInit): string | null {
     return / ufrag (\S+)/.exec(c.candidate ?? "")?.[1] ?? null;
 }
 
+/**
+ * (VOZ1216) Voz por el enlace de datos que no entrega audio útil (nada recibido, o «bajo suelo» con audio inventado) estando la
+ * de WebRTC sana: tras este tiempo la voz vuelve a WebRTC y se lo dice al otro. Fuente: la ronda del 16-12 (34 s de silencio en
+ * Bluetooth con WebRTC sano); 3 s es lo que pidió Maggasukha, un poco más que un saludo del enlace (1,5 s).
+ */
+const SIN_AUDIO_UTIL_MS = 3_000;
+/** (VOZ1216) Audio útil de los datos que debe llevar sostenido para callar el micro de WebRTC (evita parpadeos). */
+const DATOS_UTIL_SOSTENIDO_MS = 1_000;
+/** (VOZ1216) Tras devolver la voz a WebRTC, no se acepta otro saludo no forzado durante este tiempo (= enfriamiento de la voz en `carriles.ts`). */
+const SIN_SALUDOS_MS = 30_000;
+
 interface Par {
     id: string;
     pc: RTCPeerConnection;
@@ -243,6 +254,9 @@ interface Par {
     conexion: EstadoConexionPar;
     reinicios: number;
     metricas: MetricasPar | null;
+    /** VOZ1216 · Solo el audio que entra por WebRTC (la voz se juzga con esto, no con el vídeo): última lectura y pérdida reciente. */
+    audioWeb: MetricasAudio | null;
+    perdidaAudioPct: number | null;
     calidad: CalidadConexion;
     cadena: Promise<void>;
     /** (LLA1110D) Hubo que ofertar sin ruta IP: la oferta sale cuando aparece una (WebRTC queda quieto mientras). */
@@ -379,6 +393,19 @@ export class MotorLlamada {
     /** (LLA1110D) Por par: el carril del enlace de datos visto en el último tic y cuándo arrancó la voz por él. */
     private readonly carrilDatos = new Map<string, Carril | null>();
     private readonly vozDatosDesde = new Map<string, number>();
+    /**
+     * (VOZ1216) Por par: desde cuándo la voz por datos entrega audio útil (ha llegado audio y no va «bajo suelo»), o desde cuándo
+     * NO lo entrega estando activa. Con eso el micro no se calla en WebRTC hasta que los datos de verdad suenan, y si en
+     * `SIN_AUDIO_UTIL_MS` no mejora la voz vuelve a WebRTC.
+     */
+    private readonly datosUtilDesde = new Map<string, number>();
+    private readonly datosInutilDesde = new Map<string, number>();
+    /** (VOZ1216) Por par: el carril que el OTRO forzó a mano y yo llevo por su marca (no vuelvo a WebRTC por mi cuenta). */
+    private readonly forzadoPorOtro = new Map<string, string>();
+    /** (VOZ1216) Por par: hasta cuándo ignoro los saludos no forzados (acabo de devolver la voz a WebRTC por no oírse). */
+    private readonly sinSaludosHasta = new Map<string, number>();
+    /** (VOZ1216) El último aviso de «el otro aparato no puede…» que puso este motor (para retirarlo, y solo ese). */
+    private avisoRechazoVoz: string | null = null;
     /** (LLA1110D) Encender/apagar la cámara es UNA operación a la vez (dos toques seguidos ya no se pisan). */
     private camaraEnCurso: Promise<string | null> | null = null;
     /** LLA1113B: qué es lo que está en curso en la cola de la cámara (encender/apagar o cambiar). */
@@ -1402,6 +1429,8 @@ export class MotorLlamada {
             conexion: "conectando",
             reinicios: 0,
             metricas: null,
+            audioWeb: null,
+            perdidaAudioPct: null,
             calidad: "desconocida",
             cadena: Promise.resolve(),
             ofertaPendiente: false,
@@ -1763,6 +1792,10 @@ export class MotorLlamada {
         this.audioWebrtcPuesto.delete(id);
         this.carrilDatos.delete(id);
         this.vozDatosDesde.delete(id);
+        this.datosUtilDesde.delete(id);
+        this.datosInutilDesde.delete(id);
+        this.forzadoPorOtro.delete(id);
+        this.sinSaludosHasta.delete(id);
         this.cuadrosWeb.delete(id);
         this.otroVeWeb.delete(id);
         this.videoWebPinta.delete(id);
@@ -1976,8 +2009,13 @@ export class MotorLlamada {
 
     /**
      * (LLA1110D) Lo que el otro extremo dice de la voz por el enlace de datos: un «hola» la arranca aquí (salvo que yo
-     * sea el director y mi voz vaya bien por WebRTC: entonces el otro, sin oírme, vuelve solo a WebRTC); un «fin» con
+     * sea el director y mi voz vaya bien por WebRTC: entonces se lo digo al otro y vuelve solo a WebRTC); un «fin» con
      * motivo «carril:…» la para aquí también. Nunca la rearranca un «fin» ni un paquete de audio en vuelo.
+     *
+     * (VOZ1216) Un «hola» con la marca de FORZADO (la persona del otro lado eligió ese carril a mano) se respeta aunque yo
+     * dirija y vaya en WebRTC; si no puedo llevarlo (mi enlace no es de ese tipo, no tengo micro) contesto «carril:rechazo»
+     * y el otro se queda oyendo por WebRTC en vez de quedarse sordo. Un «fin» con «carril:rechazo» recibido aquí vuelve la
+     * voz a WebRTC, suelta el forzado y dice en palabras por qué.
      */
     private alControlVozAjeno(id: string, t: string) {
         if (typeof t !== "string" || !t.startsWith('{"t":"voz.c"')) return;
@@ -1987,11 +2025,34 @@ export class MotorLlamada {
         const sel = this.selectorDe(id);
         if (c.k === "hola") {
             if (this.vozDatos.has(id) || this.activandoDatos.has(id)) return;
-            if (par?.conexion === "conectado" && sel.carril("voz") === "webrtc" && soyDirector(this.miId, id)) {
-                if (this.limiteCarril.puede(`hola-ignorado:${id}`, Date.now())) anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz hola-ignorado motivo=director-en-webrtc`);
+            if (c.forz) {
+                void this.seguirVozForzada(id, c.forz);
+                return;
+            }
+            // (VOZ1216) La pausa de 30 s tras devolver la voz a WebRTC solo vale mientras WebRTC siga sana: si el audio se degrada
+            // de verdad, el saludo del otro se atiende (si no, quien sufre la mala voz espera 30 s en vano).
+            const enPausa = this.relojVoz().ahora() < (this.sinSaludosHasta.get(id) ?? 0) && this.vozWebrtcSana(id, par);
+            const calma = par?.conexion === "conectado" && sel.carril("voz") === "webrtc" && (soyDirector(this.miId, id) || enPausa);
+            if (calma) {
+                if (this.limiteCarril.puede(`hola-ignorado:${id}`, Date.now())) anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz hola-ignorado motivo=${soyDirector(this.miId, id) ? "director-en-webrtc" : "voz-devuelta-a-webrtc"}`);
+                // (VOZ1216) El otro tiene la voz por datos en marcha por su cuenta: se le dice que vuelva ya a WebRTC (no espera 8 saludos).
+                this.mandarControlVoz(id, "carril:webrtc");
                 return;
             }
             void this.activarVozDatos(id, "el-otro-saluda");
+        } else if (c.k === "fin" && c.m === "carril:rechazo") {
+            const forz = sel.forzado("voz");
+            // (VOZ1216) Un rechazo que llega cuando ya no hay carril forzado (la persona volvió a «Automático» o fue el otro quien
+            // forzó) es de un saludo viejo: no se para la voz que va bien ni se pone un aviso sin carril que nombrar.
+            if (!forz || forz === "webrtc") return;
+            this.pararVozDatos(id, "rechazo-del-otro");
+            this.forzadosCarril.delete("voz");
+            sel.forzar("voz", null);
+            const cambio = sel.fijar("voz", par?.conexion === "conectado" ? "webrtc" : null, this.relojVoz().ahora());
+            if (cambio) this.anotarCarril(id, { ...cambio, motivo: "rechazo-del-otro" });
+            this.avisoRechazoVoz = textoRechazoVozForzada(forz);
+            anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz forzado=${forz ?? "-"} rechazado-por-el-otro`);
+            this.set({ aviso: this.avisoRechazoVoz });
         } else if (c.k === "fin" && typeof c.m === "string" && c.m.startsWith("carril:")) {
             if (!this.vozDatos.has(id)) return;
             this.pararVozDatos(id, "sigue-al-otro");
@@ -2000,16 +2061,78 @@ export class MotorLlamada {
         }
     }
 
+    /** (VOZ1216) Manda un «fin» con ese motivo por el enlace de datos con ese par (sin sesión de voz propia). */
+    private mandarControlVoz(id: string, motivo: string) {
+        try {
+            this.opc.vozDatos?.transporteHacia(id)?.enviar(armarControl({ s: this.sesionId, k: "fin", m: motivo }));
+        } catch {
+            /* sin enlace: no hay a quién decírselo */
+        }
+    }
+
+    /**
+     * (VOZ1216) El otro forzó este carril para la voz: lo sigo (aunque yo dirija y mi WebRTC vaya bien) si mi enlace de datos es de
+     * esa clase, mi micro abre y no forcé yo otra cosa; si no, «carril:rechazo» y nadie se queda sordo.
+     */
+    private async seguirVozForzada(id: string, forz: string) {
+        const v = this.opc.vozDatos;
+        if (!v) return;
+        const sel = this.selectorDe(id);
+        let tr: TransporteVoz | null = null;
+        try {
+            tr = v.transporteHacia(id);
+        } catch {
+            tr = null;
+        }
+        const mio = this.carrilDeTransporte(tr);
+        const mioForz = sel.forzado("voz");
+        const mismaClase = mio !== null && (esCarrilBle(forz as Carril) ? esCarrilBle(mio) : mio === forz);
+        const contradice = mioForz !== null && mioForz !== "webrtc" && mioForz !== forz && !(esCarrilBle(mioForz) && esCarrilBle(forz as Carril));
+        const rechazar = (porque: string) => {
+            anotarLlamada("carril", v.neurona ?? null, `par=${id} flujo=voz hola-forzado=${forz} rechazado motivo=${porque}`);
+            this.mandarControlVoz(id, "carril:rechazo");
+        };
+        if (!mismaClase || mioForz === "webrtc" || contradice) {
+            rechazar(!mismaClase ? "mi-enlace-no-es-de-ese-tipo" : "yo-forze-otro-carril");
+            return;
+        }
+        this.forzadoPorOtro.set(id, forz);
+        const ok = await this.activarVozDatos(id, `forzado-por-el-otro:${forz}`);
+        if (!ok) {
+            this.forzadoPorOtro.delete(id);
+            rechazar("no-puedo-abrir-la-voz-por-datos");
+        }
+    }
+
     private anotarCarril(id: string, c: CambioCarril) {
         if (!this.limiteCarril.puede(`carril:${id}:${c.flujo}`, Date.now())) return;
         anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=${c.flujo} de=${c.de ?? "-"} a=${c.a ?? "-"} motivo=${c.motivo}${c.muestras ? ` muestras=[${c.muestras}]` : ""}`);
+    }
+
+    /** (VOZ1216) La calidad de la VOZ por WebRTC: solo el audio que entra (el vídeo pierde paquetes a ráfagas y no cuenta). */
+    private calidadVozWeb(par: Par): CalidadConexion {
+        return calidadDesde({ rttMs: par.metricas?.rttMs ?? null, perdidaPct: par.perdidaAudioPct, jitterMs: par.audioWeb?.jitterMs ?? null });
+    }
+
+    /** (VOZ1216) ¿La voz por WebRTC va bien AHORA (conectado, entra algo, y el audio ni se pierde ni tiene ida y vuelta o jitter altos)? */
+    private vozWebrtcSana(id: string, par: Par | undefined): boolean {
+        if (!par || par.conexion !== "conectado") return false;
+        const v = this.vidaWeb.get(id);
+        if (!v || v.bytes < 0) return false;
+        if (this.webrtcCallado(id) !== null) return false;
+        return this.calidadVozWeb(par) !== "mala";
     }
 
     /** El emisor de audio de WebRTC lleva el micro solo si la voz NO va por el enlace de datos (sin voz doble). */
     private aplicarAudioWebrtc(id: string) {
         const par = this.pares.get(id);
         if (!par) return;
-        const quiere = !this.vozDatos.get(id)?.estado().activa;
+        // (VOZ1216) El micro de WebRTC solo se calla cuando la voz por datos SUENA de verdad (audio útil sostenido) o cuando la de
+        // WebRTC no vale; mientras tanto sigue saliendo por WebRTC (si no, un Bluetooth que no entrega deja a los dos sordos).
+        const activa = !!this.vozDatos.get(id)?.estado().activa;
+        const utilDesde = this.datosUtilDesde.get(id);
+        const datosSuenan = utilDesde !== undefined && this.relojVoz().ahora() - utilDesde >= DATOS_UTIL_SOSTENIDO_MS;
+        const quiere = !activa || (this.vozWebrtcSana(id, par) && !datosSuenan);
         if (this.audioWebrtcPuesto.get(id) === quiere) return;
         this.audioWebrtcPuesto.set(id, quiere);
         this.ponerEnEmisor(par, "audio", quiere ? this.pistaAudio : null);
@@ -2029,8 +2152,33 @@ export class MotorLlamada {
         const ahora = reloj.ahora();
         const datosCarril = this.carrilDeTransporte(tr);
         this.carrilDatos.set(id, datosCarril);
-        const voz = this.vozDatos.get(id);
-        const ev = voz?.estado();
+        let voz = this.vozDatos.get(id);
+        let ev = voz?.estado();
+        // (VOZ1216) Voz por datos que no entrega audio útil con WebRTC sano: el micro sigue por WebRTC y, pasado `SIN_AUDIO_UTIL_MS`,
+        // la voz vuelve a WebRTC (salvo que alguien forzara el carril a mano: eso se respeta).
+        const sanaVoz = this.vozWebrtcSana(id, par);
+        if (ev?.activa) {
+            if (ev.recibiendo && !ev.sinVozRx && !ev.bajoSueloTx) {
+                if (!this.datosUtilDesde.has(id)) this.datosUtilDesde.set(id, ahora);
+                this.datosInutilDesde.delete(id);
+            } else {
+                this.datosUtilDesde.delete(id);
+                if (!this.datosInutilDesde.has(id)) this.datosInutilDesde.set(id, ahora);
+            }
+        } else {
+            this.datosUtilDesde.delete(id);
+            this.datosInutilDesde.delete(id);
+        }
+        const inutilDesde = this.datosInutilDesde.get(id);
+        if (ev?.activa && inutilDesde !== undefined && ahora - inutilDesde >= SIN_AUDIO_UTIL_MS && sanaVoz && sel.forzado("voz") === null && !this.forzadoPorOtro.has(id)) {
+            anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz de=${datosCarril ?? "-"} a=webrtc motivo=voz-por-datos-sin-audio-util sin-audio=${Math.round(ahora - inutilDesde)}ms rx=${ev.recibidas}paq${ev.sinVozRx ? " bajo-suelo-rx" : ""}${ev.bajoSueloTx ? " bajo-suelo-tx" : ""}`);
+            this.pararVozDatos(id, "carril:webrtc");
+            this.sinSaludosHasta.set(id, ahora + SIN_SALUDOS_MS);
+            sel.fijar("voz", "webrtc", ahora);
+            voz = undefined;
+            ev = undefined;
+            this.emitir();
+        }
         const muestras: MuestraCarril[] = [];
         const met = par.metricas;
         // (MLL1111C) Comprobación de vida: con la voz por WebRTC, si no entra nada en 1 s (400 ms tras un aviso de red del
@@ -2042,6 +2190,12 @@ export class MotorLlamada {
             rttMs: met?.rttMs ?? null,
             perdidaPct: par.calidad === "mala" ? 20 : met && met.recibidos + met.perdidos > 0 ? (100 * met.perdidos) / (met.recibidos + met.perdidos) : 0,
         });
+        // (VOZ1216) La VOZ se juzga con el audio que entra por WebRTC (no con el vídeo, que pierde paquetes a ráfagas): su carril de
+        // WebRTC lleva la pérdida del audio; la calidad «mala» del audio (ida y vuelta, pérdida o jitter) cuenta como 20 %.
+        const muestraVozWeb: MuestraCarril = {
+            ...muestras[0],
+            perdidaPct: this.calidadVozWeb(par) === "mala" ? Math.max(20, par.perdidaAudioPct ?? 0) : (par.perdidaAudioPct ?? 0),
+        };
         if (datosCarril && tr) {
             let abierto = false;
             try {
@@ -2069,7 +2223,11 @@ export class MotorLlamada {
         }
         muestras.push(...extras);
         const extra = new Set(extras.map((m) => m.carril));
+        // (VOZ1216) Con la voz por WebRTC sana el selector NO la baja a Bluetooth ni a otro carril (salvo que la persona lo forzara):
+        // el 16-12 la directora arrancó la voz por Bluetooth con WebRTC a 11 ms y sin pérdida de audio y la dejó 34 s en silencio.
+        const vozProtegida = sanaVoz && sel.forzado("voz") === null;
         const puede = (f: Flujo, c: Carril) => {
+            if (f === "voz" && c !== "webrtc" && vozProtegida && sel.carril("voz") === "webrtc") return false;
             if (extra.has(c)) return f === "datos";
             if (c === "webrtc") return true;
             if (c !== datosCarril) return false;
@@ -2088,9 +2246,11 @@ export class MotorLlamada {
             const c = sel.fijar("senal", senal, ahora);
             if (c) cambios.push({ ...c, motivo: senal ? "enlace-directo" : "servidor" });
         }
-        const flujos: Flujo[] = sel.carril("voz") ? ["voz", "video", "pantalla"] : ["video", "pantalla"];
+        const flujos: Flujo[] = ["video", "pantalla"];
         if (extras.length) flujos.push("datos");
-        for (const c of sel.actualizar(muestras, ahora, puede, flujos)) {
+        const cambiosSel = sel.actualizar(muestras, ahora, puede, flujos);
+        if (sel.carril("voz")) cambiosSel.unshift(...sel.actualizar([muestraVozWeb, ...muestras.slice(1)], ahora, puede, ["voz"]));
+        for (const c of cambiosSel) {
             cambios.push(c);
             if (c.flujo !== "voz") continue;
             // (MLL1111C) Conmutación de la voz: cuánto tardó en detectarse y con qué señal.
@@ -2142,10 +2302,27 @@ export class MotorLlamada {
 
     /** (LLA1110D) La persona fuerza el carril de un flujo (null: automático). Si el forzado no está arriba, manda lo automático. */
     forzarCarril(flujo: Flujo, carril: Carril | null): void {
+        const antes = this.forzadosCarril.get(flujo) ?? null;
         if (carril) this.forzadosCarril.set(flujo, carril);
         else this.forzadosCarril.delete(flujo);
         for (const s of this.selectores.values()) s.forzar(flujo, carril);
         anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `flujo=${flujo} forzado=${carril ?? "automatico"}`);
+        if (flujo === "voz") {
+            // (VOZ1216) Una elección nueva (o volver a «Automático») retira el aviso de rechazo de la vez anterior.
+            if (this.avisoRechazoVoz && this.e.aviso === this.avisoRechazoVoz) this.set({ aviso: null });
+            this.avisoRechazoVoz = null;
+            // (VOZ1216) De «forzado» a «Automático»: la voz que iba por datos por la fuerza del forzado, si WebRTC va bien, vuelve a
+            // WebRTC en los dos lados (el otro sigue el «fin»); desde ahí decide de nuevo la directora.
+            if (!carril && antes && antes !== "webrtc") {
+                for (const [id, par] of this.pares) {
+                    if (!this.vozDatos.get(id)?.estado().activa || !this.vozWebrtcSana(id, par)) continue;
+                    const sel = this.selectorDe(id);
+                    anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz de=${this.carrilDatos.get(id) ?? "-"} a=webrtc motivo=forzado-quitado`);
+                    this.pararVozDatos(id, "carril:webrtc");
+                    sel.fijar("voz", "webrtc", this.relojVoz().ahora());
+                }
+            }
+        }
         this.emitir();
     }
 
@@ -2166,9 +2343,12 @@ export class MotorLlamada {
         this.vigiladoEscucha.delete(id);
     }
 
-    private async activarVozDatos(id: string, motivo = "arranque"): Promise<void> {
+    /** @returns true si la voz por el enlace de datos con ese par quedó en marcha (o ya lo estaba). */
+    private async activarVozDatos(id: string, motivo = "arranque"): Promise<boolean> {
         const v = this.opc.vozDatos;
-        if (!v || this.cerrado || this.vozDatos.has(id) || this.activandoDatos.has(id)) return;
+        if (!v || this.cerrado) return false;
+        if (this.vozDatos.has(id)) return true;
+        if (this.activandoDatos.has(id)) return false;
         const neurona = v.neurona ?? null;
         let tr: TransporteVoz | null = null;
         try {
@@ -2176,16 +2356,16 @@ export class MotorLlamada {
         } catch {
             tr = null;
         }
-        if (!tr) return;
+        if (!tr) return false;
         this.activandoDatos.add(id);
         try {
             const audio = v.crearAudio(this.local);
             if (!audio) {
                 anotarLlamada("fallo", neurona, "este aparato no puede capturar audio para la voz por enlace de datos");
-                return;
+                return false;
             }
             const codecs = await v.codecs();
-            if (this.cerrado) return;
+            if (this.cerrado) return false;
             const s = new SesionVozDatos({
                 idLlamada: this.sesionId,
                 transporte: tr,
@@ -2193,13 +2373,18 @@ export class MotorLlamada {
                 codecs,
                 reloj: this.relojVoz(),
                 anotar: (h) => anotarLlamada("medio=enlace-datos", neurona, h),
+                // (VOZ1216) El saludo lleva la marca de FORZADO si la persona eligió a mano un carril de datos para la voz.
+                forzado: () => {
+                    const f = this.selectorDe(id).forzado("voz");
+                    return f && f !== "webrtc" ? f : null;
+                },
             });
             s.suscribir(() => this.emitir());
             const ok = await s.iniciar();
             if (!ok || this.cerrado) {
                 if (ok) s.detener();
                 else anotarLlamada("fallo", neurona, "no se pudo abrir el micrófono para la voz por enlace de datos");
-                return;
+                return false;
             }
             s.silenciar(!this.microOn);
             this.vozDatos.set(id, s);
@@ -2208,6 +2393,7 @@ export class MotorLlamada {
             anotarLlamada("medio=enlace-datos", neurona, `par=${id} codec=${e.codecTx} via=${e.medio.tipo}${e.medio.cifrada ? " cifrada" : " sin-cifrar"} motivo=${motivo}`);
             this.aplicarAudioWebrtc(id);
             this.emitir();
+            return true;
         } finally {
             this.activandoDatos.delete(id);
         }
@@ -2219,6 +2405,9 @@ export class MotorLlamada {
         if (!s) return;
         this.vozDatos.delete(id);
         this.vozDatosDesde.delete(id);
+        this.datosUtilDesde.delete(id);
+        this.datosInutilDesde.delete(id);
+        this.forzadoPorOtro.delete(id);
         try {
             s.detener(motivo);
         } catch {
@@ -2828,6 +3017,10 @@ export class MotorLlamada {
                 const m = extraerMetricas(informe as unknown as Iterable<Record<string, unknown>>);
                 const perdida = perdidaEntre(par.metricas, m);
                 par.metricas = m;
+                // VOZ1216: el audio solo, para decidir si la voz sigue en WebRTC.
+                const au = extraerMetricasAudio(informe as unknown as Iterable<Record<string, unknown>>);
+                par.perdidaAudioPct = perdidaEntre(par.audioWeb, au);
+                par.audioWeb = au;
                 const calidad = calidadDesde({ rttMs: m.rttMs, perdidaPct: perdida, jitterMs: m.jitterMs });
                 if (calidad !== par.calidad) {
                     par.calidad = calidad;

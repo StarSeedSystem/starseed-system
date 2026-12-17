@@ -54,6 +54,12 @@ export interface ControlVoz {
   /** LLA1114B · hola: capacidades de este código (`capacidades.ts`) y build que corre. Un aparato anterior no lo manda y lo ignora. */
   cap?: string[];
   web?: string;
+  /**
+   * VOZ1216 · hola: la persona FORZÓ a mano este carril para la voz («ble-l2cap»…). El otro lado lo respeta aunque dirija y su
+   * WebRTC vaya bien; si no puede, contesta con un «fin» de motivo `carril:rechazo`. Una versión anterior no conoce el campo
+   * y lo ignora (el saludo sigue siendo un saludo corriente).
+   */
+  forz?: string;
   /** (VOZ1111J) rep: lo que me llega de ti en la última ventana: % perdido, % tarde (tras su turno), kb/s de texto. */
   perd?: number;
   tarde?: number;
@@ -167,6 +173,8 @@ export function leerControl(texto: string): ControlVoz | null {
       if (cap) c.cap = cap;
       const web = sanearWeb(o.web);
       if (web) c.web = web;
+      // VOZ1216: el carril forzado a mano (solo nombres de carril: minúsculas, cifras y guion, corto).
+      if (typeof o.forz === "string" && /^[a-z0-9-]{1,16}$/.test(o.forz)) c.forz = o.forz;
     }
     const pct = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v * 10) / 10)) : undefined);
     if (o.k === "rep") {

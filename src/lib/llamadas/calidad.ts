@@ -63,8 +63,45 @@ export function extraerMetricas(entradas: Iterable<EntradaStats> | { forEach: (c
     return { rttMs, perdidos, recibidos, jitterMs };
 }
 
+/** VOZ1216 · Lo que entra de AUDIO (solo audio): paquetes perdidos y recibidos acumulados y el jitter, para juzgar la voz. */
+export interface MetricasAudio {
+    perdidos: number;
+    recibidos: number;
+    jitterMs: number | null;
+}
+
+/**
+ * VOZ1216 · Las métricas de solo el audio entrante. `extraerMetricas` suma TODAS las pistas (el vídeo pierde paquetes a
+ * ráfagas con cada fotograma clave) y sirve para el indicador de calidad de la llamada, pero NO para decidir si la voz sigue
+ * en WebRTC: con el vídeo perdiendo el 30 % y el audio limpio, la voz va bien (ronda del 16-12).
+ */
+export function extraerMetricasAudio(entradas: Iterable<EntradaStats> | { forEach: (cb: (v: EntradaStats) => void) => void }): MetricasAudio {
+    const lista: EntradaStats[] = [];
+    const forEach = (entradas as { forEach?: unknown } | null)?.forEach;
+    if (typeof forEach === "function") {
+        (entradas as { forEach: (cb: (v: EntradaStats) => void) => void }).forEach((v) => {
+            if (v && typeof v === "object") lista.push(v);
+        });
+    } else if (entradas) {
+        for (const v of entradas as Iterable<EntradaStats>) if (v && typeof v === "object") lista.push(v);
+    }
+    let perdidos = 0;
+    let recibidos = 0;
+    let jitterMs: number | null = null;
+    for (const s of lista) {
+        if (s.type !== "inbound-rtp") continue;
+        const kind = s.kind ?? s.mediaType;
+        if (kind !== "audio") continue;
+        perdidos += Math.max(0, num(s.packetsLost) ?? 0);
+        recibidos += Math.max(0, num(s.packetsReceived) ?? 0);
+        const j = num(s.jitter);
+        if (j !== null) jitterMs = Math.max(jitterMs ?? 0, Math.round(j * 1000));
+    }
+    return { perdidos, recibidos, jitterMs };
+}
+
 /** Porcentaje de pérdida entre dos muestras (la pérdida reciente, no la acumulada). */
-export function perdidaEntre(previo: MetricasPar | null, actual: MetricasPar): number | null {
+export function perdidaEntre(previo: Pick<MetricasPar, "perdidos" | "recibidos"> | null, actual: Pick<MetricasPar, "perdidos" | "recibidos">): number | null {
     const dp = actual.perdidos - (previo?.perdidos ?? 0);
     const dr = actual.recibidos - (previo?.recibidos ?? 0);
     const total = dp + dr;
