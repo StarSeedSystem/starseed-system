@@ -170,6 +170,7 @@ export function ArbolCanal({ canal, onAbrir }: Props) {
         setCargando(true);
         setError(null);
         plegadoInicial.current = false;
+        setPlegadas((prev) => (prev.size ? new Set() : prev));
         pedirArbol(canal, "", control.signal)
             .then((r) => setDatos(r))
             .catch((e: unknown) => {
@@ -199,11 +200,17 @@ export function ArbolCanal({ canal, onAbrir }: Props) {
     const jerarquia = useMemo(() => jerarquiaDe(items), [items]);
 
     // Con muchos elementos se parte plegado desde el tercer nivel: se lee mejor y se despliega a mano.
+    // Un efecto que reemplaza puede deshacer un clic hecho entre el pintado y el efecto (CI del 17-12).
     useEffect(() => {
         if (plegadoInicial.current || !datos) return;
         plegadoInicial.current = true;
-        if (items.length > UMBRAL_PLEGAR) setPlegadas(new Set(items.filter((i) => i.esCarpeta && i.nivel >= 3).map((i) => i.id)));
-        else setPlegadas(new Set());
+        if (items.length > UMBRAL_PLEGAR) {
+            setPlegadas((prev) => {
+                const sig = new Set(prev);
+                for (const i of items) if (i.esCarpeta && i.nivel >= 3) sig.add(i.id);
+                return sig;
+            });
+        }
     }, [datos, items]);
 
     const grafo = useMemo(
