@@ -158,6 +158,8 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
   let parado = false;
   const rutas = new Map<string, { relevo: string | null }>();
   const vetos = new Map<string, number>();
+  /** SIM1216: vetos «sin acuse» (blandos). Valen mientras haya otra ruta; si es la única, se reintenta por ella. */
+  const vetosBlandos = new Set<string>();
   const esperasAcuse = new Map<string, (r: "ok" | "no") => void>();
   const esperasFa = new Map<string, (r: "ok" | "no") => void>();
   const entregados = new VistosAcotados(8192, 30 * 60_000);
@@ -196,9 +198,11 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     return mejor;
   }
   const vetado = (destino: string, relevo: string) => (vetos.get(`${destino}|${relevo}`) ?? 0) > ahora();
-  function vetar(destino: string, relevo: string | null, ms: number, motivo: string): void {
+  function vetar(destino: string, relevo: string | null, ms: number, motivo: string, blando = false): void {
     if (!relevo) return;
     vetos.set(`${destino}|${relevo}`, ahora() + ms);
+    if (blando) vetosBlandos.add(`${destino}|${relevo}`);
+    else vetosBlandos.delete(`${destino}|${relevo}`);
     anotar(`veto destino=${nombre(destino)} relevo=${nombre(relevo)} ${Math.round(ms / 1000)}s motivo=${motivo.replace(/\s+/g, "-")}`);
   }
 
@@ -222,7 +226,10 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
       if (!c) continue;
       cands.push({ relevo: r.relevo, carril: c, tramos: [{ carril: c.tipo, kbps: c.kbps, rttMs: c.rttMs }, { carril: r.tramo.c, kbps: r.tramo.k, rttMs: r.tramo.l }] });
     }
-    const vetados = new Set(cands.filter((c) => c.relevo && vetado(destino, c.relevo)).map((c) => c.relevo as string));
+    let vetados = new Set(cands.filter((c) => c.relevo && vetado(destino, c.relevo)).map((c) => c.relevo as string));
+    // SIM1216: una trama sin acuse (se perdió una en el cable) vetaba al único relevo 12 s y el mensaje quedaba sin ruta
+    // aunque el relevo siguiera ahí. Un veto blando no deja sin ruta: si no queda otra, se reintenta por esa misma.
+    if (vetados.size && cands.every((c) => c.relevo && vetados.has(c.relevo)) && [...vetados].every((v) => vetosBlandos.has(`${destino}|${v}`))) vetados = new Set();
     const d = elegirRuta(cands, rutas.get(destino) ?? null, vetados);
     if (!d.ruta) return { ruta: null, motivo: d.motivo, cambia: d.cambia };
     const elegida = cands.find((c) => c.relevo === d.ruta?.relevo) ?? null;
@@ -561,7 +568,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
         continue;
       }
       intentos.push({ relevo: r.relevo, ok: false, detalle: `sin acuse en ${espera} ms` });
-      vetar(destino, r.relevo, VETO_SIN_ACUSE_MS, `sin acuse en ${espera} ms`);
+      vetar(destino, r.relevo, VETO_SIN_ACUSE_MS, `sin acuse en ${espera} ms`, true);
     }
     anotar(`agotado destino=${nombre(destino)} id=${sobre.id.slice(0, 12)} intentos=${intentos.length} ms=${ahora() - inicio}`);
     return fallo(intentos.length ? "ningún relevo entregó a tiempo" : "ninguna neurona de tu cuenta llega a esa neurona ahora");
@@ -597,7 +604,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
         }
         const res = await salida;
         if (res === "ok") return true;
-        if (res === "tiempo") vetar(destino, r.relevo, VETO_SIN_ACUSE_MS, "trama de archivo sin acuse");
+        if (res === "tiempo") vetar(destino, r.relevo, VETO_SIN_ACUSE_MS, "trama de archivo sin acuse", true);
       }
       return false;
     }

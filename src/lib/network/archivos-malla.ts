@@ -2222,7 +2222,11 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   function enviarOferta(id: string, canal: CanalArchivos, oferta: MsgOferta): void {
     const texto = JSON.stringify(ofertaQueCabe(canal, oferta));
     if (!canal.enviarConAcuse) {
-      canal.enviar(texto);
+      // (SIM1216) Antes el `false` de `enviar` se ignoraba: sin medio (corte, trama que no cabe) el remitente se quedaba
+      // en «esperando-aceptacion» para siempre y sin motivo. Ahora el primer intento sigue siendo síncrono y, si el canal
+      // lo rechaza, se reintenta con la misma política que los trozos y, agotada, falla con motivo honesto.
+      if (canal.enviar(texto)) return;
+      void reintentarOfertaSinAcuse(id, canal, oferta, texto);
       return;
     }
     const cada = Math.max(1, config.reenvioOfertaMs ?? 6_000);
@@ -2246,6 +2250,38 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       (t as { unref?: () => void }).unref?.();
     };
     void intentar();
+  }
+
+  /** (SIM1216) Reintenta una oferta que un canal SIN acuse rechazó (`enviar` → false); agotado el plazo, error honesto. */
+  async function reintentarOfertaSinAcuse(id: string, canal: CanalArchivos, oferta: MsgOferta, texto: string): Promise<void> {
+    const vigente = (): boolean => {
+      const e = estados.get(id);
+      return !!e && e.rol === "enviar" && e.fase === "esperando-aceptacion" && !cancelados.has(id) && ofertasEnviadas.get(id) === oferta;
+    };
+    for (let intento = 0; intento < reintentoConfig.maxIntentos; intento++) {
+      const espera = Math.min(reintentoConfig.esperaBaseMs * Math.pow(reintentoConfig.factorBackoff, intento), reintentoConfig.esperaMaximaMs);
+      await esperar(Math.max(0, espera));
+      if (!vigente()) return;
+      let ok = false;
+      try {
+        ok = canal.enviar(texto);
+      } catch {
+        ok = false;
+      }
+      if (ok) return;
+    }
+    if (!vigente()) return;
+    const e = estados.get(id);
+    if (!e) return;
+    emitir({
+      ...e,
+      fase: "error",
+      motivo: `Falló en el remitente: el canal no aceptó la oferta tras ${reintentoConfig.maxIntentos} reintentos (no hay medio disponible).`,
+      codigo: "canal-no-recupera",
+      lado: "remitente",
+      actualizadoMs: Date.now(),
+    });
+    hito(id, "fallo", "motivo=canal-no-recupera lado=remitente");
   }
 
   /** (ARC1108A) Quita la espera de verificación de una transferencia enviada. */
@@ -2600,9 +2636,48 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       emitir({ ...e, fase: "reintentando", motivo: `${textoErrorRemoto({ ...msg, lado })} Reanudando solo (${hechas + 1}/2)…`, codigo: msg.motivo, lado, actualizadoMs: Date.now() });
       canalPorId.set(msg.id, canalPorId.get(msg.id) ?? canal);
       (canalPorId.get(msg.id) ?? canal).enviar(JSON.stringify(oferta));
+      vigilarReanudacion(msg.id);
       return;
     }
     emitir({ ...e, fase: "error", motivo: textoErrorRemoto({ ...msg, lado }), codigo: msg.motivo, lado, actualizadoMs: Date.now() });
+  }
+
+  /**
+   * (SIM1216) La oferta de la reanudación automática también puede perderse (el canal la acepta y no llega). Sin esto el
+   * remitente se quedaba en «reintentando» para siempre. Si el receptor no contesta en la espera sin noticias, se manda la
+   * oferta otra vez (cuenta como una de las dos reanudaciones) y, agotadas, acaba en error con motivo.
+   */
+  function vigilarReanudacion(id: string): void {
+    limpiarVigia(id);
+    const e0 = estados.get(id);
+    if (!e0) return;
+    const ms = Math.max(1, esperaSinNoticias(e0.trozos, e0.tamano));
+    const t = setTimeout(() => {
+      vigias.delete(id);
+      const e = estados.get(id);
+      if (!e || e.rol !== "enviar" || e.fase !== "reintentando" || cancelados.has(id)) return;
+      const oferta = ofertasEnviadas.get(id);
+      const canal = canalPorId.get(id);
+      const hechas = reanudacionesAuto.get(id) ?? 0;
+      if (oferta && canal && hechas < 2) {
+        reanudacionesAuto.set(id, hechas + 1);
+        emitir({ ...e, motivo: `El receptor no contestó a la reanudación. Reanudando solo otra vez (${hechas + 1}/2)…`, actualizadoMs: Date.now() });
+        canal.enviar(JSON.stringify(oferta));
+        vigilarReanudacion(id);
+        return;
+      }
+      const s = Math.round(ms / 1000);
+      emitir({
+        ...e,
+        fase: "error",
+        motivo: textoErrorRemoto({ motivo: "sin-confirmacion", detalle: `no contestó a la reanudación en ${s} s (¿app cerrada, en segundo plano o sin memoria?)`, lado: "receptor" }),
+        codigo: "sin-confirmacion",
+        lado: "receptor",
+        actualizadoMs: Date.now(),
+      });
+    }, ms);
+    (t as { unref?: () => void }).unref?.();
+    vigias.set(id, { t, fase: "completa" });
   }
 
   /* ---------------- receptor ---------------- */
