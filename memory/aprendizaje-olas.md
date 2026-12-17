@@ -9673,3 +9673,16 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `CLR1205Cb` — pruebas en rojo: SyntaxError: invalid character '·' (U+00B7)
 - `CAN1130A-d2-d2c` — pruebas en rojo: FAIL: test_canal_audiovisual_y_general_sincronizan_sin_duplicados (scripts.puente.test_sincronizador_direccion.TestTresC
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-17 01:00 · auto-1217-003945
+
+**Lo que se pidió.** ideas nuevas
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (DR1217-1, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `DR1217-1` — otra cosa: reabierto por director-flujo (fantasma de latido)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
