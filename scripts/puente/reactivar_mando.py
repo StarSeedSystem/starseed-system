@@ -236,7 +236,7 @@ def paso_servicios(correr=_correr, plists_fn=_plists, historial=None, ahora=None
                               % (corto, len(relanzos_recientes(historial, etiqueta, ahora)),
                                  VENTANA_RELANZOS_S // 3600, salida))
                 continue
-            r = correr(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
+            r = correr(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)], tope_s=60)
             historial[etiqueta] = relanzos_recientes(historial, etiqueta, ahora) + [ahora]
             (relanzados if r.returncode == 0 else mal).append(
                 corto if r.returncode == 0 else "%s (%s)" % (corto, (r.stderr or "").strip()[:80]))
@@ -318,7 +318,7 @@ def paso_orquestador(correr=_correr):
         listas = -1
     if listas == 0:
         return {"paso": "Orquestador", "estado": "ok", "detalle": "parado y sin trabajo listo"}
-    r = correr(["launchctl", "kickstart", "-k", "gui/%d/com.starseed.vigilante" % os.getuid()])
+    r = correr(["launchctl", "kickstart", "-k", "gui/%d/com.starseed.vigilante" % os.getuid()], tope_s=60)
     return {"paso": "Orquestador", "estado": "reparado" if r.returncode == 0 else "fallo",
             "detalle": "no había ninguno vivo con %s tarea(s) lista(s): relancé el vigilante, que lo arranca"
             % ("varias" if listas < 0 else listas)}

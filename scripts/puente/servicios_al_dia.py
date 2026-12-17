@@ -197,7 +197,7 @@ def revisar(aplicar=True, ahora=None):
         estado.setdefault("ultimos", {})[nombre] = ahora
         _guardar(estado)
         r = subprocess.run(["launchctl", "kickstart", "-k", "gui/%d/com.starseed.%s" % (os.getuid(), nombre)],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=60)
         if r.returncode == 0:
             hechos.append("%s relanzado con el código nuevo (corría el de antes del último cambio)" % nombre)
         else:

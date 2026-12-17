@@ -846,7 +846,7 @@ def ejecutar(a: Dict[str, Any], medio: str, raiz: str, seco: bool,
         for s in args.get("servicios") or []:
             if medio == "mac":
                 etiqueta = s if s.startswith("com.starseed.") else "com.starseed." + s
-                rc, out = _sh(["launchctl", "kickstart", "-k", "gui/%d/%s" % (os.getuid(), etiqueta)], tope=30)
+                rc, out = _sh(["launchctl", "kickstart", "-k", "gui/%d/%s" % (os.getuid(), etiqueta)], tope=60)
             else:
                 rc, out = _sh(["systemctl", "--user", "restart", s], tope=60)
                 if rc != 0:
