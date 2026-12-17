@@ -9645,3 +9645,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `PRD1201-08-09-FIN2-r1` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2-r1.json
 - `PRD1201-07-09-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-07-09-fin.json (ya estaba, de PRD1201-07-09-FIN-r1)
 - `PRD1201-08-09-FIN2` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2.json (ya estaba, de PRD1201-08-09-FIN2-r2)
+
+## 2026-12-16 21:34 · auto-1216-211045
+
+**Lo que se pidió.** canal
+
+**Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — otra cosa (ENT-agentes-estratega-difusion-agentes-es-9204a0-v1, ENT-agentes-estratega-difusion-agentes-es-716471-v1, RIM-diaria-arreglar-el-lector-637b19-v2). Es 75 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-estratega-difusion-agentes-es-9204a0-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-estratega-difusion-agentes-estratega-difusion-9204a0-v1.json · clo
+- `ENT-agentes-estratega-difusion-agentes-es-716471-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-estratega-difusion-agentes-estratega-difusion-716471-v1.json
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
