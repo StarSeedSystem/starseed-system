@@ -21,6 +21,7 @@ import {
   type ResultadoCompatibilidad,
 } from "@/lib/network/routers-malla/compatibilidad-openwrt";
 import { RoutersMallaPanel } from "@/components/network/routers-malla-panel";
+import { RadiosAntenasPanel } from "@/components/network/radios-antenas-panel";
 import {
   getNetworkConfig,
   setNetworkConfig,
@@ -218,7 +219,9 @@ export function RouterCenter({ neuronId }: { neuronId?: string }) {
     }
     setStatus("Enviando configuración a OpenWISP…");
     const res = await owPushConfig(cfg.controllerUrl, owToken, cfg.deviceId, []);
-    setStatus(res.ok ? "Configuración enviada al controlador." : `Error al enviar: ${res.error ?? "?"}.`);
+    // Solo se asignan plantillas del controlador (aquí ninguna): la NetJSON generada arriba NO viaja con esta
+    // petición, así que no se dice que se envió la configuración.
+    setStatus(res.ok ? "Dispositivo actualizado en el controlador, sin plantillas: pega la NetJSON generada en OpenWISP." : `Error al enviar: ${res.error ?? "?"}.`);
   };
 
   const role = cfg?.role ?? "none";
@@ -376,6 +379,9 @@ export function RouterCenter({ neuronId }: { neuronId?: string }) {
         neuronId={id}
         onChange={() => setAntennas(listAntennas())}
       />
+
+      {/* Radios por antena: canal, modulación, ancho, potencia, uso, presets, espectrograma y fraccionado (RADUI1216) */}
+      <RadiosAntenasPanel neuronId={id} />
 
       {status && <p className="text-[12px] text-white/50">{status}</p>}
     </div>

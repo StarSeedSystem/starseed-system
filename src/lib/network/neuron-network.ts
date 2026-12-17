@@ -81,6 +81,11 @@ export interface NeuronNetworkConfig {
   deviceId?: string;
   /** Notas libres del usuario. */
   notes?: string;
+  /**
+   * Radios por antena (RADUI1216): canal, modulación, ancho, potencia y usos de cada antena, y el detector automático.
+   * Se valida y migra con `migrarRadios` (`@/lib/network/radios`); aquí solo se guarda tal cual, sin claves ni frases de red.
+   */
+  radios?: unknown;
 }
 
 export const DEFAULT_NETWORK_CONFIG: NeuronNetworkConfig = { role: "none" };
