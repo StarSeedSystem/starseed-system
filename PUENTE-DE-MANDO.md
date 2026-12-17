@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-17 01:22:34 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-17 06:58:08 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,19 +12,56 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | Ola A-desbloqueo · publicacion-991401763 |
-| Agentes escribiendo | **0** |
-| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `f95aecb9f5 chore(memoria): aprendizaje de la ola auto-1217-011032` |
-| Sin publicar | 8 commits |
-| Árbol | limpio |
+| Ola arriba | Sueños profundos 2026-12-17 |
+| Agentes escribiendo | **1** |
+| En esta ola | integradas 0 · en curso 1 · esperando aprobación 0 · pendientes 69 |
+| Últimas 5 olas | en curso 1 · pendientes 69 · integradas 3 |
+| HEAD | `ff6473c950 fix(malla): SIM1216b · tipos de dos pruebas del banco de simulación (CI en rojo` |
+| Sin publicar | 0 commits |
+| Árbol | 1 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-auto-1217-011032.json`, hace 19s)
+## Quién escribe ahora (latido de `cola-auto-1217-012255.json`, hace 17s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `CHT1206Ab` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 2 min | 103 s | 13055 |
+| `SA121729` | analizando | openrouter/nvidia/nemotron-3-ultra | 44 min | 60 s | 4453 |
+| `SA121728` | hecho | explabs/gpt-6-luna | 44 min | 2647 s | 1461 |
+| `SA121727` | hecho | xkiro/qwen/qwen3-coder-plus:free | 58 min | 3496 s | 344 |
+| `SA121726` | hecho | groq/qwen/qwen3.8-27b | 59 min | 3562 s | 1251 |
+| `SA121725` | hecho | openrouter/nvidia/nemotron-3.5-sup | 72 min | 4312 s | 993 |
+| `SA121724` | hecho | xkiro/qwen/qwen3.7-plus:free | 79 min | 4743 s | 277 |
+| `SA121723` | hecho | groq/openai/gpt-oss-120b | 81 min | 4831 s | 1766 |
+| `SA121722` | hecho | nim/minimaxai/minimax-m3.1-flash | 99 min | 5918 s | 3962 |
+| `SA121721` | hecho | freellmapi/auto | 136 min | 8160 s | 1745 |
+| `SA121720` | hecho | explabs/gpt-6-luna | 162 min | 9739 s | 1161 |
+| `SA121719` | hecho | nim/minimaxai/minimax-m3.1-flash | 175 min | 10488 s | 510 |
+| `SA121718` | hecho | freellmapi/auto | 178 min | 10653 s | 489 |
+| `SA121717` | hecho | explabs/deepseek-flash-latest | 179 min | 10737 s | 969 |
+| `SA121716` | hecho | xkiro/qwen/qwen3-coder-plus:free | 198 min | 11909 s | 514 |
+| `SA121715` | hecho | explabs/deepseek-v4.1-flash-1017 | 200 min | 12012 s | 5454 |
+| `SA12178` | hecho | xkiro/qwen/qwen3.7-plus:free | 239 min | 14324 s | 3426 |
+| `SA121714` | hecho | xkiro/qwen/qwen3.8-max:free | 242 min | 14512 s | 625 |
+| `SA121712` | hecho | freellmapi/auto | 244 min | 14657 s | 483 |
+| `SA121711` | hecho | nim/minimaxai/minimax-m3.1-flash | 244 min | 14661 s | 270 |
+| `SA121713` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 244 min | 14662 s | 1041 |
+| `SA12179` | hecho | xkiro/qwen/qwen3-coder-plus:free | 245 min | 14706 s | 796 |
+| `SA121710` | hecho | freellmapi/auto | 245 min | 14710 s | 563 |
+| `A503A40BC` | hecho | google/gemini-3.6-flash | 247 min | 14843 s | 23134 |
+| `SA12174` | hecho | freellmapi/auto | 266 min | 15942 s | 578 |
+| `SA12176` | hecho | xkiro/qwen/qwen3-coder-plus:free | 268 min | 16062 s | 1084 |
+| `SA12173` | hecho | freellmapi/auto | 268 min | 16094 s | 370 |
+| `SA12171` | hecho | xkiro/qwen/qwen3.7-plus:free | 269 min | 16110 s | 4204 |
+| `SA12172` | hecho | groq/openai/gpt-oss-120b | 269 min | 16130 s | 617 |
+| `SA12177` | hecho | freellmapi/auto | 270 min | 16178 s | 380 |
+| `SA12175` | hecho | freellmapi/auto | 271 min | 16232 s | 474 |
+| `CHT1206Ab` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 273 min | 16383 s | 209946 |
+| `SA121765` | hecho | xkiro/qwen/qwen3.8-max:free | 284 min | 17046 s | 1756 |
+| `SA121768` | hecho | freellmapi/auto | 288 min | 17263 s | 2218 |
+| `SA121767` | hecho | freellmapi/auto | 291 min | 17472 s | 1670 |
+| `SA121769` | hecho | xkiro/qwen/qwen3.7-plus:free | 294 min | 17634 s | 1380 |
+| `SA121764` | hecho | freellmapi/auto | 295 min | 17679 s | 800 |
+| `SA121766` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 295 min | 17692 s | 1457 |
+| `SA121770` | hecho | groq/openai/gpt-oss-120b | 295 min | 17692 s | 1137 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
