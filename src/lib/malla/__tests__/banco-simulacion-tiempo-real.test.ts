@@ -147,7 +147,7 @@ describe("SIM1216 · voz en vivo: cola de salida con el medio estrecho", () => {
   it("con un medio que no da el ancho, la cola nunca pasa de 240 ms y tira lo MÁS VIEJO (la voz de ahora importa más que la de hace un segundo)", () => {
     const cola = new ColaSalidaVoz({ maxMs: 240, msTrama: 20 });
     let tiradas = 0;
-    for (let q = 0; q < 100; q++) tiradas += cola.encolar({ q, n: 1, bytes: new Uint8Array(10), silencio: false });
+    for (let q = 0; q < 100; q++) tiradas += cola.encolar({ q, ts: q * 20, n: 1, bytes: new Uint8Array(10), silencio: false });
     expect(cola.unidadesEnCola).toBeLessThanOrEqual(12);
     expect(tiradas).toBeGreaterThan(80);
     expect(cola.mirar()[0].q).toBeGreaterThanOrEqual(88);

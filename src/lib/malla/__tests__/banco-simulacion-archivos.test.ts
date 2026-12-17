@@ -47,7 +47,7 @@ function pareja(canalA: CanalArchivos, canalB: CanalArchivos, cfg: ConfigMotorAr
     motorB,
     recibidos,
     async enviar(datos, nombre = "prueba.bin", tipo = "application/octet-stream") {
-      const r = await motorA.enviarArchivo(canalA, new Blob([datos]), nombre, { tipo: "dispositivo", id: "B" }, { tipoMime: tipo });
+      const r = await motorA.enviarArchivo(canalA, new Blob([new Uint8Array(datos)]), nombre, { tipo: "dispositivo", id: "B" }, { tipoMime: tipo });
       await esperarHasta(() => TERMINALES.has(motorA.estadoDe(r.id)?.fase ?? "") && (motorA.estadoDe(r.id)?.fase !== "completada" || recibidos.has(r.id)), 20_000);
       const e = motorA.estadoDe(r.id);
       const blob = recibidos.get(r.id);
