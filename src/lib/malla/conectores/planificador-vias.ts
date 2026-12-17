@@ -253,7 +253,28 @@ function rechazoPorContexto(v: ViaViva, dato: DatoVia, ctx: ContextoVias): strin
   if (a?.prohibidos?.some((p) => p === v.enlace.id || p === v.enlace.tipo || p === v.conectorId)) {
     return "la persona lo prohibió para este dato";
   }
-  if (a?.exigirCifrado && v.enlace.cifrado === "sin-cifrar") {
+
+  // Privacidad por capa: privado/interno solo acepta E2E (cifrado o propio); público acepta firmadas (pendiente, cifrado, propio)
+  const priv = dato.privacidad;
+  // Usamos la ficha del medio: conoce el cifrado por defecto (propio, no-dice) y respeta enlace.cifrado si está seteado (ej. sin-cifrar)
+  const cifradoFicha = f.cifrado;
+  const esE2E = cifradoFicha === "cifrado" || cifradoFicha === "propio";
+  const esFirmada = cifradoFicha === "cifrado" || cifradoFicha === "propio" || cifradoFicha === "pendiente";
+  const esSinCifrar = v.enlace.cifrado === "sin-cifrar" || cifradoFicha === "sin-cifrar";
+
+  if (priv === "privado" || priv === "interno") {
+    if (!esE2E) {
+      return esSinCifrar
+        ? "datos privados requieren cifrado de extremo a extremo (el otro lado no cifra)"
+        : "datos privados requieren cifrado de extremo a extremo (cifrado no verificado)";
+    }
+  } else if (priv === "publico") {
+    if (esSinCifrar && !esFirmada) {
+      // Lo público permite sin-cifrar (compatibilidad), pero no es ideal; el orden por rango decide
+    }
+  }
+
+  if (a?.exigirCifrado && esSinCifrar) {
     return "«Exigir cifrado» está activo y el otro lado todavía no cifra (app anterior)";
   }
   if (ctx.coste === "evitar-datos" && (f.coste === "datos" || f.coste === "servidor")) {
