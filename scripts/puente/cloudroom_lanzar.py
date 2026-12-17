@@ -463,6 +463,80 @@ def modelos_opencode(env=None):
     return vistos
 
 
+#: (CLR1217A) Las máquinas propias (Maggabox, A1) usan una RUEDA de modelos gratis de opencode. Medido el 17-12:
+#: con solo el predeterminado («opencode/big-pickle») 52 de 72 hilos de la Maggabox en 72 h acabaron en
+#: «Provider rate limit reached». Catálogo real: `room-cli provider models acp-opencode --machine starseed-maggabox`.
+MODELOS_MAQUINA_DEFECTO = (
+    "opencode/deepseek-v4.1-flash-free", "opencode/big-pickle", "opencode/nemotron-3.5-lightning-free",
+    "opencode/mimo-v2.6-flash-free", "opencode/flint-v1.1-free", "opencode/muse-ember-1.1-free",
+    "opencode/hy4-flash-free", "opencode/subq-savant-1.4-free", "opencode/tidepool-alpha-free",
+    "opencode/iceman-free", "opencode/nemotron-3.5-super-vl-free",
+)
+#: El modelo que el proveedor de opencode usa cuando no se pide ninguno.
+MODELO_OPENCODE_PREDETERMINADO = "opencode/big-pickle"
+#: Un modelo de máquina que cortó por cupo no se vuelve a pedir antes de esto.
+ENFRIADO_S = 30 * 60
+ENFRIADOS = os.path.expanduser("~/.starseed/cloudroom-enfriados.json")
+
+
+def modelos_maquina(clave, env=None, enfriados=None, ahora=None, maximo=None):
+    """PURA (CLR1217A): [(proveedor, modelo, por)] para un hilo en una máquina propia: modelos gratis de opencode
+    (`STARSEED_CLOUDROOM_MODELOS_MAQUINA` separados por `|`; si no, `MODELO_MAQUINA` y la rueda por defecto), sin
+    los enfriados (cupo en la última media hora; si están todos, la rueda entera), empezando en un punto que depende
+    de `clave` para repartir las tareas entre modelos. Como mucho `maximo` (por defecto los de una tarea)."""
+    import zlib
+
+    env = os.environ if env is None else env
+    crudo = env.get("STARSEED_CLOUDROOM_MODELOS_MAQUINA")
+    lista = [x.strip() for x in str(crudo).split("|") if x.strip()] if crudo else []
+    if not lista:
+        lista = ([MODELO_MAQUINA] if MODELO_MAQUINA else []) + list(MODELOS_MAQUINA_DEFECTO)
+    vistos = []
+    for m in lista:
+        if m not in vistos:
+            vistos.append(m)
+    ahora = time.time() if ahora is None else ahora
+    enfriados = enfriados or {}
+    frescos = [m for m in vistos if ahora - float(enfriados.get(m) or 0) >= ENFRIADO_S]
+    base = frescos or vistos
+    k = zlib.crc32(str(clave).encode("utf-8")) % len(base)
+    rueda = base[k:] + base[:k]
+    return [(PROVEEDOR_MAQUINA, m, "máquina propia") for m in rueda[:(maximo or CM.MAX_MODELOS_POR_TAREA)]]
+
+
+def leer_enfriados():
+    """{modelo: t} de los modelos de máquina que cortaron por cupo; {} si no hay archivo."""
+    try:
+        with open(ENFRIADOS, encoding="utf-8") as f:
+            datos = json.load(f)
+        return {str(k): float(v) for k, v in datos.items()} if isinstance(datos, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def enfriar(modelo, ahora=None):
+    """Anota que `modelo` (vacío = el predeterminado de opencode) cortó por cupo ahora. Escritura atómica."""
+    ahora = time.time() if ahora is None else ahora
+    datos = leer_enfriados()
+    datos[str(modelo or MODELO_OPENCODE_PREDETERMINADO)] = float(ahora)
+    datos = {k: v for k, v in datos.items() if ahora - v < 24 * 3600}
+    os.makedirs(os.path.dirname(ENFRIADOS) or ".", exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(ENFRIADOS) or ".", prefix=".enfriados-")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(datos, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, ENFRIADOS)
+
+
+def plan_reanudar_maquina(fila, enfriados, ahora, env=None):
+    """PURA (CLR1217A): (proveedor, modelo) con el que reanudar un hilo de máquina propia cortado: otro modelo de la
+    rueda que no sea el suyo ni esté enfriado; None si no queda ninguno."""
+    actual = str(fila.get("modelo") or MODELO_OPENCODE_PREDETERMINADO)
+    for h, m, _por in modelos_maquina(fila.get("tarea") or "", env=env, enfriados=enfriados, ahora=ahora, maximo=99):
+        if m != actual and ahora - float((enfriados or {}).get(m) or 0) >= ENFRIADO_S:
+            return h, m
+    return None
+
+
 _PROVEEDORES_DE_PAGO = ("claude", "anthropic", "codex", "openai", "chatgpt", "gpt")
 
 
@@ -1424,7 +1498,9 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                 return None
             if es_local_grupo:
                 # (CLR1214A) Una máquina propia solo tiene su proveedor local (acp-opencode), no el catálogo de la nube.
-                ordenes = [[(PROVEEDOR_MAQUINA, MODELO_MAQUINA, "máquina propia")] for _ in elegidas]
+                # (CLR1217A) Con una rueda de modelos gratis de opencode, sin los enfriados por cupo.
+                frios = leer_enfriados()
+                ordenes = [modelos_maquina(t["id"], enfriados=frios, ahora=ahora) for t in elegidas]
             else:
                 ordenes = CM.orden_por_tarea(len(elegidas), candidatos, CM.inicio_rueda(candidatos, registro), fijo)
                 ordenes = CM.repartir_por_tope(ordenes, CM.vivos_por_proveedor(abiertos(registro)), CM.simultaneos_declarados())
@@ -1719,8 +1795,14 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
             tid = str(f["tarea"])
             if tid not in cortes:
                 continue
-            plan = plan_reanudar(f, cortes[tid], candidatos, ocupados, topes, ahora,
-                                 instante_hilo((hilos or {}).get(str(f["hilo"]))))
+            if f.get("medio") == MEDIO_LOCAL:
+                # (CLR1217A) Máquina propia: su modelo se enfría y sigue con otro de la rueda de opencode.
+                if cortes[tid] == "cupo":
+                    enfriar(f.get("modelo"), ahora)
+                plan = plan_reanudar_maquina(f, leer_enfriados(), ahora)
+            else:
+                plan = plan_reanudar(f, cortes[tid], candidatos, ocupados, topes, ahora,
+                                     instante_hilo((hilos or {}).get(str(f["hilo"]))))
             nuevo = plan[1] if plan and plan[1] != f.get("modelo") else ""
             ok, err = _reanudar(run, cli, f, plan, mensaje_reanudar(f, cortes[tid], nuevo)) if plan else (False, "")
             if not ok:

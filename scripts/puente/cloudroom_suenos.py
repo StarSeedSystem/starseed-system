@@ -268,8 +268,13 @@ def construir_resultado(t, texto, modelo, raiz, ahora, segundos=0):
     citados = []
     for h in d["hallazgos"]:
         if isinstance(h, dict):
-            citados += [str(h.get("archivo") or "")] + [str(a) for a in ((h.get("propuesta") or {}).get("archivos") or [])
-                                                          if isinstance(h.get("propuesta"), dict)]
+            # (CLR1217B) «propuesta» puede venir como texto y sus «archivos» como texto: antes esto lanzaba
+            # AttributeError y tumbaba todo `seguir_suenos` (nadie recogía los sueños terminados).
+            prop = h.get("propuesta")
+            prop_archivos = prop.get("archivos") if isinstance(prop, dict) else None
+            if isinstance(prop_archivos, str):
+                prop_archivos = [prop_archivos]
+            citados += [str(h.get("archivo") or "")] + [str(a) for a in (prop_archivos if isinstance(prop_archivos, list) else [])]
     archivos = [a for a in dict.fromkeys(list(t.get("archivos") or []) + citados) if a and ".." not in a.split("/")]
     lineas = A.leer_archivos(archivos, lambda r: open(os.path.join(raiz, r), encoding="utf-8", errors="replace").read()
                              if os.path.isfile(os.path.join(raiz, r)) else None)
@@ -417,7 +422,9 @@ def lanzar_suenos(ids=None, seco=False, ahora=None, run=subprocess.run, cli=None
             MEDIO, nombre or "nube"), "t": ahora}})
         hilo, harness, modelo, error = "", "", "", ""
         if donde == "maquina":
-            harness, modelo = CL.PROVEEDOR_MAQUINA, CL.MODELO_MAQUINA
+            # (CLR1217A) Rueda de modelos gratis de opencode, sin los enfriados por cupo (antes: siempre el
+            # predeterminado, y 52 de 72 hilos acababan en «Provider rate limit reached»).
+            harness, modelo, _por = CL.modelos_maquina("S-" + tid, enfriados=CL.leer_enfriados(), ahora=ahora)[0]
             datos, error = CL._json_cli(run, CL.orden_spawn(cli, t, brief(t, fecha), harness, modelo,
                                                             CL.id_peticion("S-" + tid, n), proyecto, maquina=nombre),
                                         timeout=180, maximo=0)
@@ -499,6 +506,9 @@ def seguir_suenos(aplicar=True, ahora=None, run=subprocess.run, cli=None, raiz=N
             continue
         en_error = str((h or {}).get("status") or (h or {}).get("state") or "").strip().lower() in ("error", "failed")
         if en_error:
+            if fila.get("maquina") and CL.corte_de(CL._log_hilo(run, cli, hid)) == "cupo":
+                # (CLR1217A) Cortó por cupo en una máquina propia: ese modelo se enfría y el relanzamiento usa otro.
+                CL.enfriar(fila.get("modelo"), ahora)
             cambios_fila[(tid, hid)] = {"final": "error", "t_final": ahora}
             cambios_prog[tid] = {"estado": "pendiente", "medio": "", "nota": "el hilo del sueño acabó en error"}
             res["acciones"][tid] = "hilo en error: vuelve a pendiente"
@@ -508,8 +518,8 @@ def seguir_suenos(aplicar=True, ahora=None, run=subprocess.run, cli=None, raiz=N
             try:
                 resultado = construir_resultado(t, texto, modelo, raiz, ahora, ahora - float(fila.get("t") or ahora))
                 rel, n = escribir_resultado(t, resultado, raiz) if resultado else (None, 0)
-            except (OSError, ValueError) as e:
-                res["errores"].append("%s: %s" % (tid, e))
+            except Exception as e:  # noqa: BLE001 — (CLR1217B) una respuesta rara no tumba el seguimiento de todos
+                res["errores"].append("%s: %s: %s" % (tid, type(e).__name__, e))
                 cambios_fila[(tid, hid)] = {"final": "no_escrito"}
                 cambios_prog[tid] = {"estado": "pendiente", "medio": "", "nota": "sueño sin escribir: %s" % e}
                 continue

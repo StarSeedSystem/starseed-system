@@ -876,7 +876,10 @@ class ModoLocal(unittest.TestCase):
         self.assertEqual(r.get("maquina"), "starseed-maggabox")
         self.assertEqual(r.get("medio"), C.MEDIO_LOCAL)
         # (CLR1214A) en una máquina propia va el proveedor de la máquina, no el del catálogo de la nube
-        self.assertEqual(r["modelos"]["A"], "%s/predeterminado" % C.PROVEEDOR_MAQUINA)
+        # (CLR1217A) con un modelo gratis de opencode de la rueda de la máquina
+        prov, modelo = r["modelos"]["A"].split("/", 1)
+        self.assertEqual(prov, C.PROVEEDOR_MAQUINA)
+        self.assertIn(modelo, C.MODELOS_MAQUINA_DEFECTO)
         # Verificar que el registro tiene medio=cloudroom-local y gasto=0
         reg = C.leer_registro()
         self.assertEqual(reg[0]["medio"], C.MEDIO_LOCAL)

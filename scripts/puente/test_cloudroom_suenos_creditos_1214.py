@@ -168,9 +168,9 @@ class Suenos(Base):
         self.assertEqual(sorted(r["lanzadas"]), ["A", "B"])  # 1 por máquina propia; la Mac no cuenta
         spawns = self.spawns()
         self.assertEqual(sorted(self.campo(o, "--machine") for o in spawns), ["starseed-a1", "starseed-maggabox"])
-        for o in spawns:  # el proveedor de la máquina, sin el modelo de la nube, en solo lectura
+        for o in spawns:  # el proveedor de la máquina, un modelo gratis de opencode (CLR1217A), en solo lectura
             self.assertEqual(self.campo(o, "--provider"), "acp-opencode")
-            self.assertNotIn("--model", o)
+            self.assertIn(self.campo(o, "--model"), C.MODELOS_MAQUINA_DEFECTO)
             self.assertEqual(self.campo(o, "--new-environment"), "worktree")
             self.assertIn("SOLO LECTURA", o[-1])
         self.assertEqual(self.prog()["A"]["estado"], "reasignada")
@@ -310,10 +310,10 @@ class CodigoEnCloudroom(Base):
     def test_el_codigo_en_maquinas_usa_su_proveedor_y_no_el_de_la_rueda(self):
         r = self.lanzar(["A", "B"], uso={"tope_mensual_hasta": "2027-01-24"}, run=self.cli([]))
         self.assertEqual(r["lanzadas"], ["A", "B"])
-        for o in self.spawns():
+        for o in self.spawns():  # (CLR1217A) un modelo gratis de opencode de la rueda, nunca uno de la nube
             self.assertEqual(self.campo(o, "--provider"), "acp-opencode")
-            self.assertNotIn("--model", o)
-        self.assertEqual(r["modelos"]["A"], "acp-opencode/predeterminado")
+            self.assertIn(self.campo(o, "--model"), C.MODELOS_MAQUINA_DEFECTO)
+        self.assertIn(r["modelos"]["A"].split("/", 1)[1], C.MODELOS_MAQUINA_DEFECTO)
 
     def test_la_pausa_de_la_nube_no_para_las_maquinas_propias(self):
         reg = [{"tarea": "X1", "hilo": "p1", "t": AHORA - 7200, "final": "medio", "t_final": AHORA - 3600},
