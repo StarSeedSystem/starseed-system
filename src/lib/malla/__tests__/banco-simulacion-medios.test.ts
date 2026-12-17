@@ -100,13 +100,20 @@ describe("SIM1216 · malla LoRa/Meshtastic: tramas con CRC, trozos y reensamblad
     expect(m).toHaveLength(0);
   });
 
-  it("OBSERVACIÓN: tras un CRC malo la ventana se borra; el receptor ya no sabe que falta nada (no hay NACK de lo corrupto)", async () => {
+  it("trama con CRC malo: la ventana NO se borra y missingOf reporta todos los trozos para reenvío selectivo", async () => {
     const e = (await encodeMessage(cuerpo(400, 6), { cls: "P2", type: "message", msgId: 15 }))!;
     const rotos = e.frames.map((f) => Uint8Array.from(f));
     rotos[0][20] ^= 0x55;
     const r = new Reassembler();
     for (const f of rotos) await r.push(decodeFrame(f)!, 9, 1000);
-    expect(r.pendingCount).toBe(0);
+    expect(r.pendingCount).toBe(1);
+    expect(r.missingOf(9, 15)).toEqual([0, 1, 2]); // todos los índices (total 3 trozos para 400 bytes)
+    // reenvío selectivo de los trozos reportados completa el mensaje
+    const buenos = e.frames.map((f) => Uint8Array.from(f));
+    for (const idx of r.missingOf(9, 15)) {
+      const m = await r.push(decodeFrame(buenos[idx])!, 9, 1500);
+      if (m) expect(m.body).toEqual(cuerpo(400, 6));
+    }
     expect(r.missingOf(9, 15)).toEqual([]);
   });
 
