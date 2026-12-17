@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 21:44:50 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-16 23:03:53 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,9 +16,19 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `9289f3950e chore(memoria): recojo la contabilidad del enjambre antes de arrancar` |
-| Sin publicar | 7 commits |
+| HEAD | `8bbfa81ce7 chore(memoria): aprendizaje de la ola auto-1216-223945` |
+| Sin publicar | 9 commits |
 | Árbol | limpio |
+
+## Quién escribe ahora (latido de `cola-auto-1216-223945.json`, hace 12s)
+
+| tarea | fase | modelo | lleva | quieto | bytes |
+|---|---|---|---|---|---|
+| `CLR1205Cb` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 2 min | 100 s | 389585 |
+| `CAN1130A-d2-d2c` | hecho | openrouter/thinkingmachines/inklin | 11 min | 655 s | 54639 |
+
+**Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
+Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
 
