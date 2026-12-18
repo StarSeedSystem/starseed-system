@@ -1,0 +1,47 @@
+{
+  "ola": "Ola LIB1217B · Freefall (walidboulanouar/freefall) preinstalado en el catálogo de la Biblioteca",
+  "fecha": "2026-12-18",
+  "principio": "Maggasukha pidió añadir Freefall al catálogo de la Biblioteca: licencia MIT, preinstalado como módulo de Astraura y de la Protomolécula, autoactualizable por releases, plataformas reales (app macOS 14+, Linux x86_64 en vista previa, cerebro Python 3.11+, servidor MCP), uso en StarSeed (motor alternativo en Mac/Linux y MCP para directores; control directo nativo es la integración principal).",
+  "decisiones": [
+    "Freefall (walidboulanouar/freefall): control directo de escritorio por IA, MIT, preinstalado como módulo de Astraura y Protomolécula, autoactualizable por releases."
+  ],
+  "licencias_verificadas": {
+    "walidboulanouar/freefall": "MIT (API de GitHub, 2026-12-18)"
+  },
+  "paquetes": [
+    {
+      "id": "lib-walidboulanouar-freefall",
+      "repo": "walidboulanouar/freefall",
+      "nombre": "Freefall",
+      "titulo": "Control directo de escritorio por IA (MIT, macOS 14+/Linux preview, Python 3.11+, MCP)",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "0.1.0",
+      "fecha_version": "2026-12-18",
+      "estado": "activo",
+      "actividad": "Repo verificado en GitHub el 2026-12-18 · MIT · ★1.5k+",
+      "area": [
+        "agentes",
+        "astraura",
+        "metagenesis",
+        "libreria",
+        "referencias",
+        "control-directo",
+        "mcp"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "siempre",
+      "claude": "mcp",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código libre.",
+      "corre_aqui": false,
+      "que_es": "Control directo de escritorio por IA: órdenes instantáneas, planificador por líneas, modo ensayo/guía/segundo plano/conducir, seguridad (Esc×2, confirmaciones, sin campos de contraseña), acepta cualquier modelo (OpenAI, Anthropic, Gemini, OpenRouter, Ollama, vLLM, LM Studio), servidor MCP para agentes externos. GitHub: https://github.com/walidboulanouar/freefall",
+      "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217B). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). Motor alternativo en Mac/Linux vía `freefall serve` apuntando a modelos locales de StarSeed; servidor MCP para directores y agentes de MetaGenesis; el control directo nativo es la integración principal (cerebro portado a TypeScript en StarSeed).",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/control-directo-freefall-1217.md. App macOS 14+ sin firmar: pide «Abrir de todos modos» y permisos de Accesibilidad/Grabación de pantalla. Linux x86_64 solo en vista previa. Controla un solo equipo, un planificador a la vez.",
+      "requisitos": "Python 3.11+; macOS 14+ (app nativa) o Linux x86_64 (vista previa); permisos de Accesibilidad y Grabación de pantalla en macOS; modelos locales (Ollama/vLLM/LM Studio) o claves de proveedores externos para el cerebro."
+    }
+  ]
+}
