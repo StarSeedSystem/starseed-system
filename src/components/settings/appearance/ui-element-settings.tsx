@@ -841,7 +841,7 @@ export function UiElementSettings() {
                                     </div>
 
                                     <div className="space-y-3 pt-2">
-                                        <Label>Entrada de Herramientas (Trinity)</Label>
+                                        <Label>Entrada de Herramientas (Menú StarSeed)</Label>
                                         <div className="grid grid-cols-2 gap-2">
                                             {['fade', 'scale', 'slide', 'elastic'].map((mode) => (
                                                 <Button
