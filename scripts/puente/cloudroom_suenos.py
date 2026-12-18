@@ -421,14 +421,34 @@ def lanzar_suenos(ids=None, seco=False, ahora=None, run=subprocess.run, cli=None
         traer_nube._actualizar_progreso({tid: {"estado": "reasignada", "medio": MEDIO, "nota": "reasignada · %s (%s)" % (
             MEDIO, nombre or "nube"), "t": ahora}})
         hilo, harness, modelo, error = "", "", "", ""
+        res.setdefault("modelos", {})
         if donde == "maquina":
             # (CLR1217A) Rueda de modelos gratis de opencode, sin los enfriados por cupo (antes: siempre el
             # predeterminado, y 52 de 72 hilos acababan en «Provider rate limit reached»).
-            harness, modelo, _por = CL.modelos_maquina("S-" + tid, enfriados=CL.leer_enfriados(), ahora=ahora)[0]
-            datos, error = CL._json_cli(run, CL.orden_spawn(cli, t, brief(t, fecha), harness, modelo,
-                                                            CL.id_peticion("S-" + tid, n), proyecto, maquina=nombre),
-                                        timeout=180, maximo=0)
-            hilo = CL.id_hilo(datos)
+            # (SUP1218D) Si el modelo falla por no existir (HTTP 400 "is not offered by"), se prueba el
+            # siguiente de la rueda, hasta 3 en la misma pasada. El modelo rechazado se enfría 24 h.
+            enfriados = CL.leer_enfriados()
+            probar = CL.modelos_maquina("S-" + tid, enfriados=enfriados, ahora=ahora, maximo=3)
+            hilo = ""
+            fallidos = []
+            for k, (harness, modelo, _por) in enumerate(probar):
+                datos, error = CL._json_cli(run, CL.orden_spawn(cli, t, brief(t, fecha), harness, modelo,
+                                                                CL.id_peticion("S-" + tid, n, k), proyecto, maquina=nombre),
+                                            timeout=180, maximo=0)
+                hilo = CL.id_hilo(datos)
+                if hilo:
+                    break
+                fallidos.append("%s/%s" % (harness, modelo))
+                # Si el error es de modelo (incluye "is not offered by"), enfriar 24 h y probar el siguiente.
+                es_fallo_modelo = CM.fallo_de_modelo(error) or ("is not offered by" in (error or ""))
+                if not es_fallo_modelo:
+                    break
+                CL.enfriar(modelo, ahora, razon="modelo")
+            if not hilo:
+                probados = " (probados: %s)" % ", ".join(fallidos) if fallidos else ""
+                _devolver(tid, "Cloudroom no pudo ejecutar el sueño: %s%s" % (error or "sin hilo", probados))
+                res["errores"].append("%s: %s%s" % (tid, error or "sin hilo", probados))
+                continue
         else:
             import medio_cloudroom as MCR3
 
@@ -461,6 +481,7 @@ def lanzar_suenos(ids=None, seco=False, ahora=None, run=subprocess.run, cli=None
         registro.append(fila)
         res["lanzadas"].append(tid)
         res["destino"][tid] = ("maquina:%s" % nombre) if donde == "maquina" else "nube:%s" % hilo
+        res["modelos"][tid] = "%s/%s" % (harness, modelo)
         if donde == "nube":
             n_nube += 1
     if n_nube and real and not seco:

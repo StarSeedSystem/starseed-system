@@ -469,8 +469,8 @@ def modelos_opencode(env=None):
 MODELOS_MAQUINA_DEFECTO = (
     "opencode/deepseek-v4.1-flash-free", "opencode/big-pickle", "opencode/nemotron-3.5-lightning-free",
     "opencode/mimo-v2.6-flash-free", "opencode/flint-v1.1-free", "opencode/muse-ember-1.1-free",
-    "opencode/hy4-flash-free", "opencode/subq-savant-1.4-free", "opencode/tidepool-alpha-free",
-    "opencode/iceman-free", "opencode/nemotron-3.5-super-vl-free",
+    "opencode/hy4-flash-free", "opencode/subq-savant-1.4-free", "opencode/iceman-free",
+    "opencode/nemotron-3.5-super-vl-free",
 )
 #: El modelo que el proveedor de opencode usa cuando no se pide ninguno.
 MODELO_OPENCODE_PREDETERMINADO = "opencode/big-pickle"
@@ -482,8 +482,9 @@ ENFRIADOS = os.path.expanduser("~/.starseed/cloudroom-enfriados.json")
 def modelos_maquina(clave, env=None, enfriados=None, ahora=None, maximo=None):
     """PURA (CLR1217A): [(proveedor, modelo, por)] para un hilo en una máquina propia: modelos gratis de opencode
     (`STARSEED_CLOUDROOM_MODELOS_MAQUINA` separados por `|`; si no, `MODELO_MAQUINA` y la rueda por defecto), sin
-    los enfriados (cupo en la última media hora; si están todos, la rueda entera), empezando en un punto que depende
-    de `clave` para repartir las tareas entre modelos. Como mucho `maximo` (por defecto los de una tarea)."""
+    los enfriados (cupo en la última media hora; modelo no ofrecido en 24 h; si están todos, la rueda entera),
+    empezando en un punto que depende de `clave` para repartir las tareas entre modelos. Como mucho `maximo`
+    (por defecto los de una tarea)."""
     import zlib
 
     env = os.environ if env is None else env
@@ -497,7 +498,22 @@ def modelos_maquina(clave, env=None, enfriados=None, ahora=None, maximo=None):
             vistos.append(m)
     ahora = time.time() if ahora is None else ahora
     enfriados = enfriados or {}
-    frescos = [m for m in vistos if ahora - float(enfriados.get(m) or 0) >= ENFRIADO_S]
+    frescos = []
+    for m in vistos:
+        e = enfriados.get(m)
+        if not e:
+            frescos.append(m)
+            continue
+        # Formato nuevo: {"t": timestamp, "razon": "cupo"|"modelo"} | formato viejo: float timestamp
+        if isinstance(e, dict):
+            t = float(e.get("t") or 0)
+            razon = str(e.get("razon") or "cupo")
+            umbral = 24 * 3600 if razon == "modelo" else ENFRIADO_S
+        else:
+            t = float(e)
+            umbral = ENFRIADO_S
+        if ahora - t >= umbral:
+            frescos.append(m)
     base = frescos or vistos
     k = zlib.crc32(str(clave).encode("utf-8")) % len(base)
     rueda = base[k:] + base[:k]
@@ -505,21 +521,33 @@ def modelos_maquina(clave, env=None, enfriados=None, ahora=None, maximo=None):
 
 
 def leer_enfriados():
-    """{modelo: t} de los modelos de máquina que cortaron por cupo; {} si no hay archivo."""
+    """{modelo: {"t": timestamp, "razon": "cupo"|"modelo"} | float timestamp} de los modelos enfriados; {} si no hay archivo.
+    Formato nuevo (dict) incluye la razón para distinguir enfriado por cupo (30 min) de enfriado por modelo no ofrecido (24 h).
+    Formato viejo (float) se trata como enfriado por cupo."""
     try:
         with open(ENFRIADOS, encoding="utf-8") as f:
             datos = json.load(f)
-        return {str(k): float(v) for k, v in datos.items()} if isinstance(datos, dict) else {}
+        if not isinstance(datos, dict):
+            return {}
+        resultado = {}
+        for k, v in datos.items():
+            if isinstance(v, dict) and "t" in v:
+                resultado[str(k)] = {"t": float(v["t"]), "razon": str(v.get("razon", "cupo"))}
+            elif isinstance(v, (int, float)):
+                resultado[str(k)] = float(v)
+        return resultado
     except (OSError, ValueError, TypeError):
         return {}
 
 
-def enfriar(modelo, ahora=None):
-    """Anota que `modelo` (vacío = el predeterminado de opencode) cortó por cupo ahora. Escritura atómica."""
+def enfriar(modelo, ahora=None, razon="cupo"):
+    """Anota que `modelo` (vacío = el predeterminado de opencode) se enfría ahora. `razon`: "cupo" (30 min) o "modelo" (24 h). Escritura atómica."""
     ahora = time.time() if ahora is None else ahora
+    modelo = str(modelo or MODELO_OPENCODE_PREDETERMINADO)
     datos = leer_enfriados()
-    datos[str(modelo or MODELO_OPENCODE_PREDETERMINADO)] = float(ahora)
-    datos = {k: v for k, v in datos.items() if ahora - v < 24 * 3600}
+    datos[modelo] = {"t": float(ahora), "razon": razon}
+    # Limpiar entradas antiguas: 24 h para modelo, 30 min para cupo (pero mantenemos 24 h para simplificar)
+    datos = {k: v for k, v in datos.items() if _enfriado_vigente(v, ahora)}
     os.makedirs(os.path.dirname(ENFRIADOS) or ".", exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(ENFRIADOS) or ".", prefix=".enfriados-")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -527,12 +555,24 @@ def enfriar(modelo, ahora=None):
     os.replace(tmp, ENFRIADOS)
 
 
+def _enfriado_vigente(entrada, ahora):
+    """True si la entrada de enfriado sigue vigente según su razón."""
+    if isinstance(entrada, dict):
+        t = float(entrada.get("t") or 0)
+        razon = str(entrada.get("razon", "cupo"))
+        umbral = 24 * 3600 if razon == "modelo" else ENFRIADO_S
+    else:
+        t = float(entrada)
+        umbral = ENFRIADO_S
+    return ahora - t < umbral
+
+
 def plan_reanudar_maquina(fila, enfriados, ahora, env=None):
     """PURA (CLR1217A): (proveedor, modelo) con el que reanudar un hilo de máquina propia cortado: otro modelo de la
     rueda que no sea el suyo ni esté enfriado; None si no queda ninguno."""
     actual = str(fila.get("modelo") or MODELO_OPENCODE_PREDETERMINADO)
     for h, m, _por in modelos_maquina(fila.get("tarea") or "", env=env, enfriados=enfriados, ahora=ahora, maximo=99):
-        if m != actual and ahora - float((enfriados or {}).get(m) or 0) >= ENFRIADO_S:
+        if m != actual:
             return h, m
     return None
 
