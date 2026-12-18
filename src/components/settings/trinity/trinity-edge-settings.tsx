@@ -100,7 +100,7 @@ export function TrinityEdgeSettings() {
                 </CardTitle>
                 <CardDescription>
                     Controla cómo se comporta el dashboard al tocar y cómo se abren los
-                    menús Trinity en pantallas táctiles, sin gestos de borde del sistema.
+                    menús del Menú StarSeed en pantallas táctiles, sin gestos de borde del sistema.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-7">
@@ -225,7 +225,7 @@ export function TrinityEdgeSettings() {
                 <section className="space-y-4">
                     <div className="flex items-center gap-2">
                         <Compass className="w-4 h-4 text-primary" />
-                        <p className="text-sm font-semibold">Acceso Trinity por bordes</p>
+                        <p className="text-sm font-semibold">Acceso del Menú StarSeed por bordes</p>
                     </div>
 
                     {/* Modo global */}
@@ -249,7 +249,7 @@ export function TrinityEdgeSettings() {
                         })}
                     </div>
                     <p className="text-[11px] text-muted-foreground -mt-1">
-                        Auto = solo en pantallas táctiles o ventanas ≤1024px. Los sensores de ratón y el botón Trinity siguen activos en todos los casos.
+                        Auto = solo en pantallas táctiles o ventanas ≤1024px. Los sensores de ratón y el botón del Menú StarSeed siguen activos en todos los casos.
                     </p>
 
                     {/* Asa + deslizar por orilla */}

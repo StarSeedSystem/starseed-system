@@ -134,21 +134,21 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
     // Trinity
     {
         id: "trinity-dock",
-        label: "Trinity — botón flotante (dock)",
-        keywords: ["trinity", "dock", "fab", "boton flotante", "cardinal", "zenith", "horizon", "logic", "anchor"],
+        label: "Menú StarSeed — botón del Menú StarSeed (dock)",
+        keywords: ["menú starseed", "menu starseed", "trinity", "dock", "fab", "boton flotante", "cardinal", "zenith", "horizon", "logic", "anchor"],
         tab: "trinity",
-        description: "Visibilidad y posición del botón Trinity en móvil.",
+        description: "Visibilidad y posición del botón del Menú StarSeed en móvil.",
         icon: Compass,
-        category: "Trinity",
+        category: "Menú StarSeed",
     },
     {
         id: "trinity-bordes",
-        label: "Trinity — gestos de borde",
-        keywords: ["gestos", "bordes", "swipe", "deslizar", "asas", "edge access", "trinity tactil"],
+        label: "Menú StarSeed — gestos de borde",
+        keywords: ["gestos", "bordes", "swipe", "deslizar", "asas", "edge access", "menu starseed tactil", "trinity tactil"],
         tab: "trinity",
-        description: "Asas y deslizamiento desde los bordes para abrir los 4 nodos cardinales.",
+        description: "Asas y deslizamiento desde los bordes para abrir los 4 menús del Menú StarSeed.",
         icon: Compass,
-        category: "Trinity",
+        category: "Menú StarSeed",
     },
 
     // Aurora e IA
@@ -483,7 +483,7 @@ export function SettingsSearch({ onNavigate, className }: SettingsSearchProps) {
                         setOpen(true);
                     }}
                     onFocus={() => setOpen(true)}
-                    placeholder="Buscar en Ajustes… (p. ej. voz, Trinity, privacidad, export)"
+                    placeholder="Buscar en Ajustes… (p. ej. voz, Menú StarSeed, privacidad, export)"
                     aria-label="Buscar en Ajustes"
                     className="ss-crystal h-11 w-full rounded-full border-0 bg-transparent pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-text"
                 />
