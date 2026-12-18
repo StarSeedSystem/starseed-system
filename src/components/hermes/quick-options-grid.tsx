@@ -4,7 +4,7 @@
 /**
  * Quick Options Grid — el catálogo unificado de accesos rápidos del
  * sistema (Hermes, Sincrómetro, Memoria, perfiles, etc.). Se reutiliza en:
- *   - El OmniDock (Trinity Anchor)
+ *   - El OmniDock (dock del Menú StarSeed)
  *   - El menú Nexus
  *   - La página IA (/agent)
  * de modo que el usuario tenga las mismas opciones disponibles desde
