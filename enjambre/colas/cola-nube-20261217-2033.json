@@ -1,0 +1,36 @@
+{
+ "ola": "nube-20261217",
+ "tareas": [
+  {
+   "id": "DCK1217D",
+   "titulo": "Editor de funciones rápidas del dock",
+   "archivos": [
+    "src/components/layout/dock/editor-funciones-rapidas.tsx",
+    "src/components/layout/dock/__tests__/editor-funciones-rapidas-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nVentana para elegir del catálogo de `funciones-basicas.ts` qué funciones se ven, en qué zona del dock (izquierda, centro, derecha), su\norden (arrastrar), su icono y su acción; restaurar valores por defecto. Diseño StarSeed (Trinity Liquid Crystal), claro y centrado.\nPruebas: activar/desactivar, mover de zona, cambiar icono y restaurar.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "DCK1217A"
+   ]
+  },
+  {
+   "id": "MNU1217O",
+   "titulo": "Menú StarSeed (antes «menú Trinity»): textos de UIComponentsTab.tsx, design-files.ts",
+   "archivos": [
+    "src/components/design-canvas/tabs/UIComponentsTab.tsx",
+    "src/lib/design/design-files.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «cambia en todos los medios y contextos (incluyendo la guía, los ajustes y los contextos de producción) el nombre del\nmenú Trinidad a Menú StarSeed / multimenú general principal (en realidad no es trinidad porque son 4 menús)».\nQUÉ ES EL MENÚ: el multimenú de los 4 bordes — Zenith arriba (guía IA y explorador), Anchor abajo (el dock), Horizon a la izquierda\n(lienzo de creación) y Logic a la derecha (centro de control) —, el botón flotante que lo abre y sus gestos de borde.\nCAMBIA solo textos que ve la persona y textos de contexto/documentación que nombran ESE menú:\n· «menú Trinity», «menú Trinidad», «Menú Trinity» → «Menú StarSeed» (la primera vez en una pantalla o guía puede ir\n  «Menú StarSeed, el multimenú general principal»); «los 4 menús Trinity» → «los 4 menús del Menú StarSeed»;\n· «botón Trinity» → «botón del Menú StarSeed»; «Dock Trinity» → «Dock» (o «dock del Menú StarSeed»); «Trinity táctil» → «Menú StarSeed táctil»;\n· una pestaña, categoría o etiqueta de ajustes llamada «Trinity» que trata de ese menú → «Menú StarSeed».\nNO CAMBIES (no es el menú): la marca de diseño «Trinity Liquid Crystal» y sus estilos (paleta, estilo de widget «Trinity», iconografía\n«Trinity Custom», «Sistema Trinity» de diseño); la «Trinidad» del razonamiento de Astraura (Needle · Jev · BitNet · Laya); nombres de\ncomponentes, archivos, tipos, claves de almacenamiento, rutas (`/trinity`, `?tab=trinity`) ni eventos — cambiarlos rompería\nconfiguraciones guardadas de las cuentas. Bitácoras históricas fechadas tampoco se reescriben.\nSi en tus archivos no queda nada que sea el menú, responde NO APLICA.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1217-171107.json": [
+   "MNU1217O",
+   "DCK1217D"
+  ]
+ }
+}
