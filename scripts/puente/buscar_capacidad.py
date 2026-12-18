@@ -600,6 +600,41 @@ def texto_medio(m):
     return "%s: %s%s" % (nombre, estado, (" · " + detalle) if detalle else "")
 
 
+# Umbral de latido fresco para el nodo de MetaGenesis (10 min = 600 s), coherente con salud_medios.LATIDO_MAX_SEG.
+LATIDO_NODO_MAX_S = 10 * 60
+
+
+def texto_nodo_metagenesis(nodo: dict | None, ahora: float, salud: dict | None = None) -> str:
+    """PURA: texto de estado del nodo de MetaGenesis para el informe de capacidad.
+
+    - «vivo» solo si el latido tiene menos de LATIDO_NODO_MAX_S (10 min).
+    - Si no: «caído hace N min (motivo si se sabe)».
+    - `salud`: resultado opcional de `salud_medios.comprobar_latido_nodo` (reiniciado, journal, motivo).
+    """
+    if not isinstance(nodo, dict) or not nodo.get("vivo") or not nodo.get("latido"):
+        return "caído (sin latido)"
+    try:
+        latido = float(nodo["latido"])
+    except (TypeError, ValueError):
+        return "caído (latido inválido)"
+    edad_s = ahora - latido
+    if edad_s < LATIDO_NODO_MAX_S:
+        fase = nodo.get("fase") or "?"
+        g = nodo.get("guardian") or {}
+        guardian = ("guardián de main %s" % ("verde" if g.get("ok") else "ROJO")) if g.get("t") else "guardián sin pasada aún"
+        return "vivo (fase: %s, %s)" % (fase, guardian)
+    min_caido = int(edad_s / 60)
+    motivo = ""
+    if isinstance(salud, dict):
+        if salud.get("reiniciado"):
+            motivo = " · servicio reiniciado"
+        elif salud.get("journal"):
+            motivo = " · journal: %d línea(s)" % len(salud["journal"])
+        elif salud.get("motivo"):
+            motivo = " · %s" % salud["motivo"]
+    return "caído hace %d min%s" % (min_caido, motivo)
+
+
 #: (2026-10-22, ALT1022C) Lo que tarda como mucho el lanzador de sesiones de Claude en la nube.
 LANZAR_CLAUDE_S = 150
 

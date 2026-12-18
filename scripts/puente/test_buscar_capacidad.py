@@ -197,6 +197,78 @@ class Textos(unittest.TestCase):
         self.assertEqual(t, "Oracle Always Free: trabajando · %s · A1 RUNNING y orquestador anunciado por el bus hace 30 s"
                          % self.CAPACIDAD_ORACLE)
 
+    def test_texto_nodo_metagenesis_vivo_con_latido_fresco(self):
+        ahora = 1_000_000.0
+        nodo = {"vivo": True, "latido": ahora - 60, "fase": "escribiendo",
+                "guardian": {"t": ahora - 100, "ok": True}}
+        t = B.texto_nodo_metagenesis(nodo, ahora)
+        self.assertIn("vivo", t)
+        self.assertIn("escribiendo", t)
+        self.assertIn("verde", t)
+
+    def test_texto_nodo_metagenesis_vivo_con_guardian_rojo(self):
+        ahora = 1_000_000.0
+        nodo = {"vivo": True, "latido": ahora - 60, "fase": "guardian",
+                "guardian": {"t": ahora - 100, "ok": False}}
+        t = B.texto_nodo_metagenesis(nodo, ahora)
+        self.assertIn("vivo", t)
+        self.assertIn("ROJO", t)
+
+    def test_texto_nodo_metagenesis_caido_latido_viejo(self):
+        ahora = 1_000_000.0
+        nodo = {"vivo": True, "latido": ahora - 7000, "fase": "escribiendo"}
+        t = B.texto_nodo_metagenesis(nodo, ahora)
+        self.assertIn("caído hace", t)
+        self.assertIn("116 min", t)  # 7000/60 ≈ 116
+
+    def test_texto_nodo_metagenesis_caido_sin_latido(self):
+        ahora = 1_000_000.0
+        t = B.texto_nodo_metagenesis(None, ahora)
+        self.assertEqual(t, "caído (sin latido)")
+        t = B.texto_nodo_metagenesis({"vivo": False}, ahora)
+        self.assertEqual(t, "caído (sin latido)")
+        t = B.texto_nodo_metagenesis({"vivo": True, "latido": None}, ahora)
+        self.assertEqual(t, "caído (sin latido)")
+
+    def test_texto_nodo_metagenesis_caido_latido_invalido(self):
+        ahora = 1_000_000.0
+        t = B.texto_nodo_metagenesis({"vivo": True, "latido": "no-numero"}, ahora)
+        self.assertEqual(t, "caído (latido inválido)")
+
+    def test_texto_nodo_metagenesis_con_salud_reiniciado(self):
+        ahora = 1_000_000.0
+        nodo = {"vivo": True, "latido": ahora - 7000, "fase": "escribiendo"}
+        salud = {"reiniciado": True, "journal": [], "motivo": "servicio inactivo → reiniciado"}
+        t = B.texto_nodo_metagenesis(nodo, ahora, salud)
+        self.assertIn("caído hace", t)
+        self.assertIn("servicio reiniciado", t)
+
+    def test_texto_nodo_metagenesis_con_salud_journal(self):
+        ahora = 1_000_000.0
+        nodo = {"vivo": True, "latido": ahora - 7000, "fase": "escribiendo"}
+        salud = {"reiniciado": False, "journal": ["linea1", "linea2"], "motivo": "servicio activo, solo journal"}
+        t = B.texto_nodo_metagenesis(nodo, ahora, salud)
+        self.assertIn("caído hace", t)
+        self.assertIn("journal: 2 línea(s)", t)
+
+    def test_texto_nodo_metagenesis_con_salud_motivo(self):
+        ahora = 1_000_000.0
+        nodo = {"vivo": True, "latido": ahora - 7000, "fase": "escribiendo"}
+        salud = {"reiniciado": False, "journal": [], "motivo": "fallo al reiniciar: permiso denegado"}
+        t = B.texto_nodo_metagenesis(nodo, ahora, salud)
+        self.assertIn("caído hace", t)
+        self.assertIn("fallo al reiniciar", t)
+
+    def test_texto_nodo_metagenesis_umbral_10_min(self):
+        """El umbral es 10 min (600 s), no 45 min (2700 s)."""
+        ahora = 1_000_000.0
+        # 9 min 59 s = 599 s -> vivo
+        nodo_vivo = {"vivo": True, "latido": ahora - 599, "fase": "espera"}
+        self.assertIn("vivo", B.texto_nodo_metagenesis(nodo_vivo, ahora))
+        # 10 min 1 s = 601 s -> caído
+        nodo_caido = {"vivo": True, "latido": ahora - 601, "fase": "espera"}
+        self.assertIn("caído hace", B.texto_nodo_metagenesis(nodo_caido, ahora))
+
     def test_resumen(self):
         self.assertTrue(B.resumen(["a", "b"], 3).startswith("Busqué en todos los medios · 3 agente(s) más"))
         self.assertIn("no cabe más", B.resumen(["a"], 0))
