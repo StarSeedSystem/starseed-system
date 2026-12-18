@@ -22,7 +22,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Battery, Bot, CloudUpload, Gauge, Layers, LogIn, Moon, RadioTower, Settings, Sparkles, Sun, SunDim, Video, Zap, Leaf, SlidersHorizontal, Wand2 } from "lucide-react";
+import { Battery, Bot, CloudUpload, Gauge, Layers, LogIn, Moon, MousePointerClick, RadioTower, Settings, Sparkles, Sun, SunDim, Video, Zap, Leaf, SlidersHorizontal, Wand2 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import { useAppearance } from "@/context/appearance-context";
@@ -52,6 +52,7 @@ import { useGrabadora } from "../logic/use-grabadora";
 import { Cronometro } from "../logic/grabar/cronometro";
 import { rotuloDeFase } from "@/lib/grabacion/texto";
 import { etiquetaDelFondo } from "./smart-home-tab";
+import { useCursorFxConfig, setCursorFxConfig } from "@/components/desktop/cursor-fx";
 
 const AURORA_ENGINE_LABEL: Record<AuroraVoiceEngine, string> = {
     browser: "Navegador (respaldo)",
@@ -106,6 +107,10 @@ export function QuickSettingsTab() {
     const { config, updateSection, updateLocalDisplay } = useAppearance();
     const { controlador, estado: grabadora } = useGrabadora();
     const soporteGrabar = useMemo(() => controlador.soporte(), [controlador]);
+
+    const cursorFx = useCursorFxConfig();
+    const clickEnabled = cursorFx.click !== "none";
+    const lastClickKind = clickEnabled ? cursorFx.click : "liquid-ripple";
 
     const [mounted, setMounted] = useState(false);
     const [session, setSession] = useState<boolean | null>(null);
@@ -195,6 +200,14 @@ export function QuickSettingsTab() {
     const toggleTheme = useCallback(() => {
         setTheme(isDark ? "light" : "dark");
     }, [isDark, setTheme]);
+
+    const toggleClickFx = useCallback(() => {
+        if (clickEnabled) {
+            setCursorFxConfig({ click: "none" });
+        } else {
+            setCursorFxConfig({ click: lastClickKind });
+        }
+    }, [clickEnabled, lastClickKind]);
 
     const choosePerf = useCallback((m: PerfMode) => {
         setPerfModeState(m);
@@ -298,6 +311,15 @@ export function QuickSettingsTab() {
                         onClick={() => pedirSeccion("conexiones")}
                         titulo="Red externa, malla de neuronas y Bluetooth"
                         testId="pildora-conexiones"
+                    />
+                    <PildoraEstado
+                        icono={MousePointerClick}
+                        etiqueta="Animación de clic"
+                        estado={clickEnabled ? "Activada" : "Desactivada"}
+                        activa={clickEnabled}
+                        onClick={toggleClickFx}
+                        titulo="Activar o desactivar la animación al hacer clic"
+                        testId="pildora-click-fx"
                     />
                 </div>
                 <p role="status" aria-live="polite" className={cn("min-h-[1rem] px-1 text-[11px] leading-snug", syncMsg ? (syncMsg.ok ? "text-emerald-200" : "text-amber-200") : "text-transparent")}>
