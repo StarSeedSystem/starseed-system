@@ -6,7 +6,7 @@
  * geometría y sus colores con los datos de la marca, para que se puedan medir sin navegador:
  *   · el mismo reparto de círculos que dibuja el motor de la orbe (`centrosFlorDeLaVida`);
  *   · la envolvente mide 0,95·φ de los 1,69 que ve la cámara: ≈ 91 % del radio de la escena;
- *   · cada círculo toma el color de la Trinidad del lado en que cae, con las posiciones de la identidad:
+ *   · cada círculo toma el color del lado del Menú StarSeed en que cae, con las posiciones de la identidad:
  *     arriba Zenith (azur), derecha Logic (ámbar), abajo Anchor (carmesí), izquierda Horizon (esmeralda).
  */
 import { PALETAS } from "@/lib/protomolecula/orbe4d/coreografia";

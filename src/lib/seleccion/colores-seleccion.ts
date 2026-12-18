@@ -40,7 +40,7 @@ export interface ColorAsignadoUsuario {
 
 export const CLAVE_PREFERENCIA_SELECCION = "starseed.seleccion.preferencia.v1";
 
-/** Paleta armónica de alto contraste basada en la Trinidad StarSeed (Zenith, Horizon, Logic, Anchor + acentos seguros). */
+/** Paleta armónica de alto contraste basada en el Menú StarSeed (Zenith, Horizon, Logic, Anchor + acentos seguros). */
 export const PALETA_SELECCION_USUARIOS: readonly ColorSeleccionPreset[] = [
     { id: "zenith", nombre: "Zenith (Cian)", hex: "#007FFF", textoHex: "#FFFFFF" },
     { id: "horizon", nombre: "Horizon (Esmeralda)", hex: "#10B981", textoHex: "#03150E" },
