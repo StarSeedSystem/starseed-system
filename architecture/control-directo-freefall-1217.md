@@ -5,7 +5,7 @@ Petición de Maggasukha del 17-12-2026. Dirección: Claude (análisis y contrato
 
 ## 1. Lo que pidió
 
-**Dock.** En el dock inferior Trinity, a la izquierda y antes de todas las apps, van unas funciones básicas:
+**Dock.** En el dock inferior del Menú StarSeed (antes «menú Trinity»), a la izquierda y antes de todas las apps, van unas funciones básicas:
 
 - retroceder o regresar desde cualquier página, sitio, ventana o acción ejecutada (deshacer y rehacer);
 - historial del portapapeles;
