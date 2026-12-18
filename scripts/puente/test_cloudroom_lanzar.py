@@ -529,15 +529,19 @@ class Maquina(unittest.TestCase):
 
     def test_seguir_devuelve_por_fallo_del_medio_sin_gastar_la_tarea(self):
         json.dump({x: {"estado": "reasignada", "medio": "cloudroom"} for x in "AB"}, open(self.progreso, "w"))
-        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-1/ola/A"),
-                   fila("B", AHORA - 3600, hilo="hB", rama_pedida="nube/cr-1/ola/B")], open(C.REGISTRO, "w"))
+        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-1/ola/A", entorno="eA"),
+                   fila("B", AHORA - 3600, hilo="hB", rama_pedida="nube/cr-1/ola/B", entorno="eB")], open(C.REGISTRO, "w"))
         correr = self.falso([
             (lambda o: o[:2] == ["git", "ls-remote"], Hecho(out="")),
             (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps({"threads": [
                 {"id": "hA", "status": "completed", "lastMessage": {"text": "PENDIENTE-DE: el sandbox no es un repositorio Git"}},
                 {"id": "hB", "status": "completed", "environmentId": "eB"}]}))),
-            (lambda o: o[1:4] == ["environment", "diff-patch", "eB"], Hecho(rc=1, err="fatal: not a git repository")),
-            (lambda o: o[1:3] == ["environment", "diff-patch"], Hecho(out="")),
+            # diff-files para A (falla porque no hay repo git)
+            (lambda o: o[1:3] == ["environment", "diff-files"] and "eA" in o,
+             Hecho(rc=1, err="fatal: not a git repository")),
+            # diff-files para B (falla porque no hay repo git)
+            (lambda o: o[1:3] == ["environment", "diff-files"] and "eB" in o,
+             Hecho(rc=1, err="fatal: not a git repository")),
         ])
         r = C.seguir(ahora=AHORA, run=correr, traer=None, cli="room-cli")
         self.assertEqual(r["acciones"], {"A": "medio", "B": "medio"})
@@ -553,24 +557,40 @@ class Maquina(unittest.TestCase):
     def test_seguir_trae_lo_empujado_y_sube_el_diff_patch(self):
         json.dump({"A": {"estado": "reasignada", "medio": "cloudroom"}, "B": {"estado": "reasignada", "medio": "cloudroom"}},
                   open(self.progreso, "w"))
-        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-20261024/ola/A"),
-                   fila("B", AHORA - 3600, hilo="hB", rama_pedida="nube/cr-20261024/ola/B", base="base123", titulo="dos")],
+        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-20261024/ola/A", entorno="eA"),
+                   fila("B", AHORA - 3600, hilo="hB", rama_pedida="nube/cr-20261024/ola/B", base="base123", titulo="dos", entorno="eB")],
                   open(C.REGISTRO, "w"))
         diff = "diff --git a/x b/x\n"
+        diff_files_out = json.dumps({"files": [{"path": "x", "status": "modified"}]})
         correr = self.falso([
             (lambda o: o[:2] == ["git", "ls-remote"], Hecho(out="s\trefs/heads/nube/cr-20261024/ola/A\n")),
             (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps([{"id": "hA", "status": "idle"},
                                                                            {"id": "hB", "status": "idle", "environmentId": "eB"}]))),
-            (lambda o: o[1:3] == ["environment", "diff-patch"], Hecho(out=diff)),
-            (lambda o: o[:2] == ["git", "write-tree"], Hecho(out="arbol\n")),
+            # diff-files para B
+            (lambda o: o[1:3] == ["environment", "diff-files"] and "eB" in o,
+             Hecho(out=diff_files_out)),
+            # diff-patch para B
+            (lambda o: o[1:3] == ["environment", "diff-patch"] and "eB" in o and "--target" in o and "--path" in o,
+             Hecho(out=diff)),
+            (lambda o: o[:2] == ["git", "read-tree"], Hecho(out="arbol\n")),
+            (lambda o: o[:2] == ["git", "write-tree"], Hecho(out="arbol2\n")),
             (lambda o: o[:2] == ["git", "commit-tree"], Hecho(out="sha9\n")),
+            (lambda o: o[:4] == ["git", "push", "-q", "origin"], Hecho(out="")),
         ])
         traidas = []
         r = C.seguir(ahora=AHORA, run=correr, traer=lambda: traidas.append(1), cli="room-cli")
         self.assertEqual(r["acciones"], {"A": "traer", "B": "parche"})
         self.assertEqual(traidas, [1])
         hechas = [o for o, _ in self.ordenes]
-        self.assertIn(["room-cli", "environment", "diff-patch", "eB"], hechas)
+        # Verificar que se llamó diff-files y diff-patch con los flags correctos
+        diff_files_calls = [o for o in hechas if o[1:3] == ["environment", "diff-files"]]
+        self.assertEqual(len(diff_files_calls), 1)
+        diff_patch_calls = [o for o in hechas if o[1:3] == ["environment", "diff-patch"]]
+        self.assertEqual(len(diff_patch_calls), 1)
+        self.assertIn("--target", diff_patch_calls[0])
+        self.assertIn("all", diff_patch_calls[0])
+        self.assertIn("--path", diff_patch_calls[0])
+        self.assertIn("x", diff_patch_calls[0])
         self.assertIn(["git", "read-tree", "base123"], hechas)
         self.assertIn((["git", "apply", "--cached", "--whitespace=nowarn"], diff), self.ordenes)
         self.assertIn(["git", "push", "-q", "origin", "sha9:refs/heads/nube/cr-20261024/ola/B"], hechas)
@@ -1053,6 +1073,143 @@ class ProyectoDelRepo(unittest.TestCase):
         self.assertEqual(C.proyecto_del_repo(lista, "/y"), "")
         self.assertEqual(C.proyecto_del_repo(None, "/y"), "")
 
+
+
+class ParcheCloudroom(unittest.TestCase):
+    """Pruebas del nuevo flujo de diff-patch: diff-files + diff-patch con --target, y fallback SSH."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.ordenes = []
+        parches = [mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+                   mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+                   mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+                   mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+                   mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+                   mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+                   mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                       "A": ("cola-x.json", {"id": "A", "titulo": "tarea", "ola": "1024C", "prompt": "haz A"})})]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def falso(self, respuestas):
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            for clave, salida in respuestas:
+                if clave(orden):
+                    return salida
+            return Hecho()
+        return correr
+
+    def test_parche_normal_diff_files_mas_diff_patch(self):
+        """Flujo normal: diff-files lista archivos, diff-patch con --target y --path devuelve el parche."""
+        json.dump({"A": {"estado": "reasignada", "medio": "cloudroom"}}, open(self.progreso, "w"))
+        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-20261024/ola/A",
+                        base="base123", titulo="tarea", entorno="env-A")], open(C.REGISTRO, "w"))
+        diff = "diff --git a/src/x.py b/src/x.py\n--- a/src/x.py\n+++ b/src/x.py\n@@ -1 +1 @@\n-a\n+b\n"
+        diff_files_out = json.dumps({"files": [{"path": "src/x.py", "status": "modified"}]})
+        correr = self.falso([
+            (lambda o: o[:2] == ["git", "ls-remote"], Hecho(out="")),
+            (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps([{"id": "hA", "status": "idle", "environmentId": "env-A"}]))),
+            # diff-files con --target all --merge-base-branch main --json
+            (lambda o: o[1:3] == ["environment", "diff-files"] and "--target" in o and "all" in o and "--merge-base-branch" in o and "main" in o and "--json" in o,
+             Hecho(out=diff_files_out)),
+            # diff-patch con --target all --path src/x.py
+            (lambda o: o[1:3] == ["environment", "diff-patch"] and "--target" in o and "all" in o and "--path" in o and "src/x.py" in o,
+             Hecho(out=diff)),
+            (lambda o: o[:2] == ["git", "read-tree"], Hecho(out="arbol\n")),
+            (lambda o: o[:2] == ["git", "write-tree"], Hecho(out="arbol2\n")),
+            (lambda o: o[:2] == ["git", "commit-tree"], Hecho(out="sha9\n")),
+            (lambda o: o[:4] == ["git", "push", "-q", "origin"], Hecho(out="")),
+        ])
+        r = C.seguir(ahora=AHORA, run=correr, traer=None, cli="room-cli")
+        self.assertEqual(r["acciones"], {"A": "parche"})
+        hechas = [o for o, _ in self.ordenes]
+        # Verificar que se llamó diff-files con los flags correctos
+        diff_files_calls = [o for o in hechas if o[1:3] == ["environment", "diff-files"]]
+        self.assertEqual(len(diff_files_calls), 1)
+        self.assertIn("--target", diff_files_calls[0])
+        self.assertIn("all", diff_files_calls[0])
+        self.assertIn("--merge-base-branch", diff_files_calls[0])
+        self.assertIn("main", diff_files_calls[0])
+        self.assertIn("--json", diff_files_calls[0])
+        # Verificar que se llamó diff-patch con --target y --path
+        diff_patch_calls = [o for o in hechas if o[1:3] == ["environment", "diff-patch"]]
+        self.assertEqual(len(diff_patch_calls), 1)
+        self.assertIn("--target", diff_patch_calls[0])
+        self.assertIn("all", diff_patch_calls[0])
+        self.assertIn("--path", diff_patch_calls[0])
+        self.assertIn("src/x.py", diff_patch_calls[0])
+        # Verificar resultado final
+        self.assertIn(["git", "push", "-q", "origin", "sha9:refs/heads/nube/cr-20261024/ola/A"], hechas)
+
+    def test_parche_unavailable_fallback_ssh(self):
+        """Fallback SSH: diff-patch devuelve unavailable con workspacePath, se usa git diff por SSH."""
+        json.dump({"A": {"estado": "reasignada", "medio": "cloudroom"}}, open(self.progreso, "w"))
+        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-20261024/ola/A",
+                        base="base123", titulo="tarea", entorno="env-A")], open(C.REGISTRO, "w"))
+        diff = "diff --git a/src/x.py b/src/x.py\n--- a/src/x.py\n+++ b/src/x.py\n@@ -1 +1 @@\n-a\n+b\n"
+        diff_files_out = json.dumps({"files": [{"path": "src/x.py", "status": "modified"}]})
+        unavailable = json.dumps({"outcome": "unavailable", "failure": {"workspacePath": "/home/starseed/proyecto", "message": "no Git reader for linux-arm64"}})
+        correr = self.falso([
+            (lambda o: o[:2] == ["git", "ls-remote"], Hecho(out="")),
+            (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps([{"id": "hA", "status": "idle", "environmentId": "env-A"}]))),
+            # diff-files
+            (lambda o: o[1:3] == ["environment", "diff-files"] and "--target" in o and "all" in o and "--merge-base-branch" in o and "main" in o and "--json" in o,
+             Hecho(out=diff_files_out)),
+            # diff-patch devuelve unavailable
+            (lambda o: o[1:3] == ["environment", "diff-patch"] and "--target" in o and "all" in o and "--path" in o and "src/x.py" in o,
+             Hecho(out=unavailable)),
+            # SSH fallback: git -C /home/starseed/proyecto diff main...HEAD
+            (lambda o: o[:3] == ["git", "-C", "/home/starseed/proyecto"] and "diff" in o and "main...HEAD" in o,
+             Hecho(out=diff)),
+            # git diff HEAD (cambios no confirmados)
+            (lambda o: o[:3] == ["git", "-C", "/home/starseed/proyecto"] and "diff" in o and "HEAD" in o,
+             Hecho(out="")),
+            (lambda o: o[:2] == ["git", "read-tree"], Hecho(out="arbol\n")),
+            (lambda o: o[:2] == ["git", "write-tree"], Hecho(out="arbol2\n")),
+            (lambda o: o[:2] == ["git", "commit-tree"], Hecho(out="sha9\n")),
+            (lambda o: o[:4] == ["git", "push", "-q", "origin"], Hecho(out="")),
+        ])
+        r = C.seguir(ahora=AHORA, run=correr, traer=None, cli="room-cli")
+        self.assertEqual(r["acciones"], {"A": "parche"})
+        hechas = [o for o, _ in self.ordenes]
+        # Verificar que se intentó diff-patch y luego SSH
+        diff_patch_calls = [o for o in hechas if o[1:3] == ["environment", "diff-patch"]]
+        self.assertEqual(len(diff_patch_calls), 1)
+        ssh_calls = [o for o in hechas if o[:3] == ["git", "-C", "/home/starseed/proyecto"]]
+        self.assertEqual(len(ssh_calls), 2)  # diff main...HEAD + diff HEAD
+        self.assertIn("main...HEAD", " ".join(ssh_calls[0]))
+        self.assertIn("HEAD", " ".join(ssh_calls[1]))
+
+    def test_parche_error_falla_gracefully(self):
+        """Si tanto diff-patch como SSH fallan, la acción queda en 'esperar' con intentos_parche incrementado."""
+        json.dump({"A": {"estado": "reasignada", "medio": "cloudroom"}}, open(self.progreso, "w"))
+        json.dump([fila("A", AHORA - 3600, hilo="hA", rama_pedida="nube/cr-20261024/ola/A",
+                        base="base123", titulo="tarea", entorno="env-A", intentos_parche=0)], open(C.REGISTRO, "w"))
+        diff_files_out = json.dumps({"files": [{"path": "src/x.py", "status": "modified"}]})
+        unavailable = json.dumps({"outcome": "unavailable", "failure": {"workspacePath": "/home/starseed/proyecto", "message": "no Git reader for linux-arm64"}})
+        correr = self.falso([
+            (lambda o: o[:2] == ["git", "ls-remote"], Hecho(out="")),
+            (lambda o: o[1:3] == ["thread", "list"], Hecho(out=json.dumps([{"id": "hA", "status": "idle", "environmentId": "env-A"}]))),
+            # diff-files
+            (lambda o: o[1:4] == ["environment", "diff-files"] and "--target" in o and "--merge-base-branch" in o and "--json" in o,
+             Hecho(out=diff_files_out)),
+            # diff-patch devuelve unavailable
+            (lambda o: o[1:4] == ["environment", "diff-patch"] and "--target" in o and "--path" in o,
+             Hecho(out=unavailable)),
+            # SSH fallback falla
+            (lambda o: o[:3] == ["git", "-C", "/home/starseed/proyecto"] and "diff" in o and "main...HEAD" in o,
+             Hecho(rc=1, err="ssh: connect to host a1 port 22: Connection refused")),
+        ])
+        r = C.seguir(ahora=AHORA, run=correr, traer=None, cli="room-cli")
+        self.assertEqual(r["acciones"], {"A": "esperar"})
+        reg = C.leer_registro()
+        self.assertEqual(reg[0]["intentos_parche"], 1)
 
 
 class RazonamientoPi(unittest.TestCase):

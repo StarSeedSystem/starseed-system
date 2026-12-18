@@ -1716,23 +1716,110 @@ def subir_parche(parche, base, rama, mensaje, run=subprocess.run):
         shutil.rmtree(carpeta, ignore_errors=True)
 
 
-def _parche(fila, hilo, cli, run):
-    """(«subido», sha) | («vacio», "") | («error», motivo) del diff-patch de un hilo terminado."""
-    entorno = entorno_de(hilo) or fila.get("entorno") or fila["hilo"]
+def _diff_files(cli, entorno, run):
+    """Llama a `room-cli environment diff-files <entorno> --target all --merge-base-branch main --json`.
+    Devuelve (lista_de_paths, error) donde lista_de_paths es [] si no hay cambios o error."""
     try:
-        p = run([cli, "environment", "diff-patch", str(entorno)], cwd=traer_nube.RAIZ, capture_output=True,
-                text=True, timeout=120)
+        p = run([cli, "environment", "diff-files", str(entorno),
+                 "--target", "all", "--merge-base-branch", "main", "--json"],
+                cwd=traer_nube.RAIZ, capture_output=True, text=True, timeout=120)
         if p.returncode:
-            return "error", "diff-patch: %s" % (p.stderr or "falló").strip()[-200:]
-        parche = extraer_parche(p.stdout)
-        if not parche:
-            return "vacio", ""
-        mensaje = ("Ola %s · Cloudroom · %s: %s\n\nTraído del hilo %s con `environment diff-patch` (el agente no "
-                   "empujó su rama); entra por las puertas de traer_nube." % (sin_ola(fila.get("ola")) or "cloudroom",
-                   fila["tarea"], fila.get("titulo") or "", fila["hilo"]))
-        return "subido", subir_parche(parche, fila.get("base") or "origin/main", fila["rama_pedida"], mensaje, run)
+            return [], "diff-files: %s" % (p.stderr or "falló").strip()[-200:]
+        try:
+            datos = json.loads(p.stdout or "null")
+        except ValueError:
+            return [], "diff-files: salida no es JSON válido"
+        if not isinstance(datos, dict):
+            return [], "diff-files: formato inesperado"
+        files = datos.get("files", [])
+        paths = [str(f.get("path") or "") for f in files if isinstance(f, dict) and f.get("path")]
+        return paths, ""
     except (OSError, subprocess.SubprocessError, RuntimeError) as e:
-        return "error", str(e)[-200:] or type(e).__name__
+        return [], str(e)[-200:] or type(e).__name__
+
+
+def _diff_patch(cli, entorno, paths, run):
+    """Llama a `room-cli environment diff-patch <entorno> --target all --path <path>...`.
+    Devuelve (parche, error, unavailable_info) donde unavailable_info es dict si outcome=unavailable."""
+    try:
+        orden = [cli, "environment", "diff-patch", str(entorno), "--target", "all"]
+        for path in paths:
+            orden += ["--path", path]
+        p = run(orden, cwd=traer_nube.RAIZ, capture_output=True, text=True, timeout=120)
+        if p.returncode:
+            return "", "diff-patch: %s" % (p.stderr or "falló").strip()[-200:], None
+        texto = p.stdout or ""
+        # Verificar si es respuesta "unavailable" (A1 linux-arm64)
+        try:
+            datos = json.loads(texto)
+            if isinstance(datos, dict) and datos.get("outcome") == "unavailable":
+                failure = datos.get("failure", {})
+                if isinstance(failure, dict) and failure.get("workspacePath"):
+                    return "", "unavailable", {"workspacePath": failure["workspacePath"], "message": failure.get("message", "")}
+        except ValueError:
+            pass  # no es JSON, es el parche en texto
+        parche = extraer_parche(texto)
+        return parche, "", None
+    except (OSError, subprocess.SubprocessError, RuntimeError) as e:
+        return "", str(e)[-200:] or type(e).__name__, None
+
+
+def _parche_ssh_fallback(workspace_path, run):
+    """Fallback por SSH: git -C <workspacePath> diff main...HEAD + git diff HEAD.
+    Devuelve (parche_combinado, error)."""
+    try:
+        # diff main...HEAD (cambios confirmados vs main)
+        p1 = run(["git", "-C", workspace_path, "diff", "main...HEAD"],
+                 capture_output=True, text=True, timeout=60)
+        if p1.returncode:
+            return "", "git diff main...HEAD: %s" % (p1.stderr or "falló").strip()[-200:]
+        parche1 = p1.stdout or ""
+        # diff HEAD (cambios no confirmados)
+        p2 = run(["git", "-C", workspace_path, "diff", "HEAD"],
+                 capture_output=True, text=True, timeout=60)
+        if p2.returncode:
+            return "", "git diff HEAD: %s" % (p2.stderr or "falló").strip()[-200:]
+        parche2 = p2.stdout or ""
+        # Combinar: primero los commits, luego los cambios sueltos
+        combinado = ""
+        if parche1.strip():
+            combinado += parche1 if parche1.endswith("\n") else parche1 + "\n"
+        if parche2.strip():
+            combinado += parche2 if parche2.endswith("\n") else parche2 + "\n"
+        return combinado, ""
+    except (OSError, subprocess.SubprocessError, RuntimeError) as e:
+        return "", str(e)[-200:] or type(e).__name__
+
+
+def _parche(fila, hilo, cli, run):
+    """(«subido», sha) | («vacio», "") | («error», motivo) del diff-patch de un hilo terminado.
+    Nuevo flujo: diff-files → diff-patch con --target/--path → fallback SSH si unavailable."""
+    entorno = entorno_de(hilo) or fila.get("entorno") or fila["hilo"]
+    # 1. Obtener lista de archivos cambiados con diff-files
+    paths, err = _diff_files(cli, entorno, run)
+    if err:
+        return "error", "diff-files: %s" % err
+    if not paths:
+        return "vacio", ""
+    # 2. Obtener parche con diff-patch
+    parche, err, unavailable = _diff_patch(cli, entorno, paths, run)
+    if unavailable:
+        # 3. Fallback SSH si unavailable con workspacePath
+        ws_path = unavailable.get("workspacePath")
+        if ws_path:
+            parche, err = _parche_ssh_fallback(ws_path, run)
+            if err:
+                return "error", "ssh fallback: %s" % err
+        else:
+            return "error", "diff-patch unavailable sin workspacePath"
+    elif err:
+        return "error", err
+    if not parche:
+        return "vacio", ""
+    mensaje = ("Ola %s · Cloudroom · %s: %s\n\nTraído del hilo %s con `environment diff-patch` (el agente no "
+               "empujó su rama); entra por las puertas de traer_nube." % (sin_ola(fila.get("ola")) or "cloudroom",
+               fila["tarea"], fila.get("titulo") or "", fila["hilo"]))
+    return "subido", subir_parche(parche, fila.get("base") or "origin/main", fila["rama_pedida"], mensaje, run)
 
 
 def traer_en_fondo():
