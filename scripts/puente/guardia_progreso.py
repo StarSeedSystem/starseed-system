@@ -27,7 +27,7 @@ import time
 
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PROGRESO = os.path.join(RAIZ, "starseed_memory_root", "olas", "progreso.json")
-CERROJO = os.path.expanduser("~/.starseed/cerrojos/progreso.lock")
+CERROJO = os.path.join(os.path.dirname(PROGRESO), "progreso.lock")
 CARPETA = os.path.expanduser("~/.starseed/progreso-copias")
 #: Una copia como mucho cada media hora: las del último día y la última de cada uno de los 14 anteriores.
 CADA_S = 1800
