@@ -17,6 +17,8 @@ import {
   type AjusteAntenaUi, type ClaseAntena, type ConfigAntenaStarSeed, type ConfigRadioStarSeed, type DuenoAntena, type LecturaEspectro, type PrioridadUso,
   type RadiosGuardado, type UsoDato,
 } from "@/lib/network/radios";
+import { deducirPaisDesdeZona, regionesPorPais } from "@/lib/network/radios";
+import { PAISES_UE } from "@/lib/network/radios/persistencia-ui";
 import { AntenaTarjeta } from "./radios/antena-tarjeta";
 import { Espectrograma } from "./radios/espectrograma";
 import { Fraccionado } from "./radios/fraccionado";
@@ -57,10 +59,25 @@ function inventarioPropio(neuronaId: string) {
 let contador = 0;
 const nuevoId = () => `man:${Date.now().toString(36)}${(contador++).toString(36)}`;
 
+const PAISES_VALIDOS = ["MX", "US", "CA", "JP", "ES", "FR", "DE", "IT", "GB", "AU", "BR", "AR", "CN", "KR", "SA", "EG", "ZA", "NG", "NZ", "AE"] as const;
+type PaisValido = (typeof PAISES_VALIDOS)[number];
+const PAIS_DEFAULT = "ES" as const;
+
 interface Props {
   neuronId: string;
   /** Lector de lecturas reales del espectro; se puede inyectar en pruebas para no tocar red ni Supabase. */
   useLecturas?: UsarLecturasEspectro;
+}
+
+function obtenerPaisDeducido(country: string | undefined): string {
+  if (country) return country;
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const pais = deducirPaisDesdeZona(tz, navigator?.language?.slice(0, 2) as string | undefined);
+    return pais ?? PAIS_DEFAULT;
+  } catch {
+    return PAIS_DEFAULT;
+  }
 }
 
 export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro }: Props) {
@@ -69,6 +86,7 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
   const [notas, setNotas] = useState<string[]>([]);
   const [routers, setRouters] = useState<RouterBasico[]>([]);
   const [filtro, setFiltro] = useState(TODOS);
+  const [paisSeleccionado, setPaisSeleccionado] = useState<string>("");
   const [sim, setSim] = useState<{ lecturas: LecturaEspectro[]; t: number } | null>(null);
   const [nuevo, setNuevo] = useState<{ clase: ClaseAntena; etiqueta: string; dueno: string }>({ clase: "lora-subghz", etiqueta: "", dueno: "" });
   const [avisoGuardado, setAvisoGuardado] = useState<string | null>(null);
@@ -97,10 +115,14 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
       if (r.cambio) {
         try { setNetworkConfig(neuronId, { radios: r.valor }); } catch { /* sin almacenamiento */ }
       }
+      const pais = obtenerPaisDeducido(cfg.country);
+      setPaisSeleccionado(pais);
     } catch {
       const r = migrarRadios(undefined, { neuronaId: neuronId });
       ref.current = r.valor;
       setG(r.valor);
+      const pais = obtenerPaisDeducido(undefined);
+      setPaisSeleccionado(pais);
     }
     setRouters(leerRouters());
   }, [neuronId]);
@@ -223,6 +245,36 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
         {!g.detectorActivo && <p className="mt-2 text-[12px] text-amber-200/90" data-testid="aviso-detector-apagado">Con el detector apagado no se mira el espectro: salen valores conservadores o lo que fijaste a mano.</p>}
 
         <div className="mt-3 flex flex-wrap gap-2">
+          <label className="block min-w-[150px] flex-1 text-[12px] text-white/60">País de la neurona
+            <select aria-label="País de la neurona" className={selectCls} value={paisSeleccionado} onChange={(e) => {
+              const nuevoPais = e.target.value as string;
+              setPaisSeleccionado(nuevoPais);
+              const reg = regionesPorPais(nuevoPais || undefined);
+              modificar((v) => {
+                const radio = { ...v, config: { ...v.config, country: nuevoPais || undefined, regionLora: reg.regionLora, regionWifi: reg.regionWifi } };
+                setNetworkConfig(neuronId, { radios: radio.config });
+                return radio;
+              });
+            }}>
+              <option value="MX">México (MX)</option>
+              <option value="US">Estados Unidos (US)</option>
+              <option value="CA">Canadá (CA)</option>
+              <option value="JP">Japón (JP)</option>
+              <option value="ES">España (ES)</option>
+              <option value="FR">Francia (FR)</option>
+              <option value="DE">Alemania (DE)</option>
+              <option value="IT">Italia (IT)</option>
+              <option value="GB">Reino Unido (GB)</option>
+              <option value="AU">Australia (AU)</option>
+              <option value="BR">Brasil (BR)</option>
+              <option value="AR">Argentina (AR)</option>
+              <option value="CN">China (CN)</option>
+              <option value="KR">Corea (KR)</option>
+              <option value="EG">Egipto (EG)</option>
+              <option value="ZA">Sudáfrica (ZA)</option>
+              <option value="ES">UE (Europa)</option>
+            </select>
+          </label>
           <label className="block min-w-[150px] flex-1 text-[12px] text-white/60">Región LoRa de la neurona
             <select aria-label="Región LoRa" className={selectCls} value={g.config.regionLora} onChange={(e) => modificarConfig({ regionLora: e.target.value })}>
               {Object.keys(REGION_BANDS).filter((k) => k !== "UNSET" && k !== "LORA_24").map((k) => <option key={k} value={k}>{k.replace("_", " ")} · {REGION_BANDS[k].freqStartMhz}–{REGION_BANDS[k].freqEndMhz} MHz</option>)}

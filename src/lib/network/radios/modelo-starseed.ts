@@ -74,6 +74,8 @@ export interface ConfigRadioStarSeed {
   automatico: boolean;
   regionLora: string;
   regionWifi: "EU" | "US" | "JP";
+  /** País ISO-3166 alpha-2 (MX, US, ES, JP…). Sin país: EU por defecto. */
+  country?: string;
   indicativo?: string | null;
   antenas: ConfigAntenaStarSeed[];
   /** Interfaces de Reticulum que no son de radio (AutoInterface, TCP, I2P…). */
@@ -81,8 +83,13 @@ export interface ConfigRadioStarSeed {
   habilitarTransporteReticulum?: boolean;
 }
 
-export function configPorDefecto(neuronaId: string, regionLora: string, regionWifi: "EU" | "US" | "JP"): ConfigRadioStarSeed {
-  return { version: 1, neuronaId, automatico: true, regionLora, regionWifi, antenas: [] };
+export function configPorDefecto(
+  neuronaId: string,
+  regionLora: string,
+  regionWifi: "EU" | "US" | "JP",
+  country?: string,
+): ConfigRadioStarSeed {
+  return { version: 1, neuronaId, automatico: true, regionLora, regionWifi, country, antenas: [] };
 }
 
 export interface ValidacionConfig { ok: boolean; errores: string[]; avisos: string[] }

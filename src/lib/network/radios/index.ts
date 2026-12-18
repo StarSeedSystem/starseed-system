@@ -15,3 +15,4 @@ export * from "./modelo-starseed";
 export * from "./manual";
 export * from "./persistencia-ui";
 export * from "./lecturas-fuentes";
+export * from "./deducir-pais";

@@ -8,10 +8,11 @@
  * Módulo PURO: sin React, sin red, sin `localStorage`.
  */
 
-import { regionLoraDe, regionWifiDe, claseDeAntenaExistente } from "./perfiles-antena";
+import { regionLoraDe, regionWifiDe, claseDeAntenaExistente, regionesPorPais } from "./perfiles-antena";
 import { configPorDefecto, type ConfigAntenaStarSeed, type ConfigRadioStarSeed, type PilaRadio } from "./modelo-starseed";
 import type { ResultadoDetector } from "./detector";
 import { CAMPOS_AJUSTE, repartoPorUsoDe, type AjusteAntenaUi } from "./manual";
+import { deducirPaisDesdeZona } from "./deducir-pais";
 import { CLASES_ANTENA, USOS_DATO, type CapaMalla, type ClaseAntena, type UsoDato } from "./tipos";
 
 export const VERSION_RADIOS = 1 as const;
@@ -43,7 +44,7 @@ export interface RadiosGuardado {
 export const DUENO_NEURONA: DuenoAntena = { tipo: "neurona", id: "", etiqueta: "Esta neurona" };
 
 const REG_WIFI_POR_PAIS: Record<string, "EU" | "US" | "JP"> = { US: "US", CA: "US", MX: "US", JP: "JP" };
-const PAISES_UE = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE GB NO CH IS LI".split(" "));
+export const PAISES_UE = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE GB NO CH IS LI".split(" "));
 
 /** Región por defecto a partir del país de la neurona (ISO-3166 alpha-2). Sin país conocido: Europa, y se avisa. */
 export function regionesPorPais(pais: string | undefined): { regionLora: string; regionWifi: "EU" | "US" | "JP"; conocida: boolean } {
@@ -110,6 +111,16 @@ export interface EntradaMigracion {
 
 export interface ResultadoMigracion { valor: RadiosGuardado; notas: string[]; cambio: boolean }
 
+export function obtenerPaisDesdeZona(pais: string | undefined, idioma?: string): string | undefined {
+  if (pais && typeof pais === "string") return pais.trim().toUpperCase().slice(0, 2);
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return deducirPaisDesdeZona(tz, idioma);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Devuelve siempre un `RadiosGuardado` válido. `bruto` puede ser undefined (neurona sin nada guardado), una versión
  * distinta o datos rotos: se conserva lo que se entiende y se anota lo demás. Las antenas del inventario se añaden y
@@ -117,9 +128,11 @@ export interface ResultadoMigracion { valor: RadiosGuardado; notas: string[]; ca
  */
 export function migrarRadios(bruto: unknown, e: EntradaMigracion): ResultadoMigracion {
   const notas: string[] = [];
-  const reg = regionesPorPais(e.pais);
+  const pais = e.pais;
+  const reg = regionesPorPais(pais);
+  const configBase = configPorDefecto(e.neuronaId, reg.regionLora, reg.regionWifi, pais);
   const base: RadiosGuardado = {
-    version: VERSION_RADIOS, config: configPorDefecto(e.neuronaId, reg.regionLora, reg.regionWifi), ajustes: {}, duenos: {}, prioridades: {}, detectorActivo: true,
+    version: VERSION_RADIOS, config: configBase, ajustes: {}, duenos: {}, prioridades: {}, detectorActivo: true,
   };
   let v = base;
   let hayBruto = false;
@@ -157,10 +170,11 @@ export function migrarRadios(bruto: unknown, e: EntradaMigracion): ResultadoMigr
           prioridades[id] = o;
         }
       }
+      const countryFromStorage = typeof c.country === "string" ? c.country : pais;
       v = {
         version: VERSION_RADIOS,
         config: {
-          version: 1, neuronaId: e.neuronaId, automatico: c.automatico !== false, regionLora, regionWifi,
+          version: 1, neuronaId: e.neuronaId, automatico: c.automatico !== false, regionLora, regionWifi, country: countryFromStorage,
           indicativo: typeof c.indicativo === "string" ? c.indicativo : null, antenas,
           habilitarTransporteReticulum: c.habilitarTransporteReticulum === true,
         },
