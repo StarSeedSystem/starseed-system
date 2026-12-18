@@ -514,6 +514,12 @@ def leer_enfriados():
         return {}
 
 
+def es_rechazo_de_modelo(error):
+    """PURA (CLR1218A): ¿Cloudroom rechazó el MODELO al abrir el hilo? («HTTP 400: Model "opencode/x" is not …»)."""
+    e = str(error or "")
+    return "400" in e and 'Model "' in e
+
+
 def enfriar(modelo, ahora=None):
     """Anota que `modelo` (vacío = el predeterminado de opencode) cortó por cupo ahora. Escritura atómica."""
     ahora = time.time() if ahora is None else ahora
