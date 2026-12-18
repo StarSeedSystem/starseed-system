@@ -32,10 +32,71 @@ import {
     Download,
     Store,
     BookOpen,
-    Music
+    Music,
+    MousePointerClick,
+    ToggleLeft,
+    ToggleRight
 } from "lucide-react";
 import { MarketplaceView } from "./board/marketplace-view";
 import { MediaControlWidget } from "@/components/dashboard/widgets/media/media-control-widget";
+import { useCursorFxConfig, setCursorFxConfig } from "@/components/desktop/cursor-fx";
+import { clickAnimationEnabled, getClickAnimationToggleState, toggleClickAnimation } from "./click-animation-toggle";
+
+function ClickAnimationToggle() {
+    const cfg = useCursorFxConfig();
+    const { enabled, currentAnimation } = getClickAnimationToggleState(cfg);
+
+    const handleToggle = () => {
+        const patch = toggleClickAnimation(cfg);
+        setCursorFxConfig(patch);
+    };
+
+    return (
+        <div className="flex items-center justify-center gap-4 p-4 rounded-xl border border-amber-500/10 bg-amber-950/5">
+            <div className="flex flex-col items-center gap-2 min-w-[160px]">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    {enabled ? "Activada" : "Desactivada"}
+                </span>
+                <span className="text-sm font-mono text-amber-300/80">
+                    {enabled ? currentAnimation : "none"}
+                </span>
+            </div>
+            <button
+                type="button"
+                onClick={handleToggle}
+                aria-label={enabled ? "Desactivar animación de clic" : "Activar animación de clic"}
+                aria-pressed={enabled}
+                className={cn(
+                    "relative h-10 w-20 rounded-full transition-all duration-300 flex items-center p-1 cursor-pointer",
+                    enabled
+                        ? "bg-emerald-500/60 shadow-[0_0_20px_rgba(16,185,129,0.4)]"
+                        : "bg-slate-600/60"
+                )}
+            >
+                <span
+                    className={cn(
+                        "h-8 w-8 rounded-full bg-white shadow-lg transition-transform duration-300 flex items-center justify-center",
+                        enabled ? "translate-x-10" : "translate-x-0"
+                    )}
+                >
+                    {enabled ? (
+                        <ToggleRight className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                        <ToggleLeft className="h-4 w-4 text-slate-400" />
+                    )}
+                </span>
+            </button>
+            <div className="flex flex-col items-center gap-2 min-w-[160px] text-right">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Estado
+                </span>
+                <span className="text-sm font-mono text-white/60">
+                    {enabled ? "ON" : "OFF"}
+                </span>
+            </div>
+        </div>
+    );
+}
 
 export function ControlPanel() {
     const {
@@ -274,10 +335,24 @@ export function ControlPanel() {
 
                             {/* WIDGETS CONTENT (AMBER) */}
                             <TabsContent value="widgets" className="flex-1 p-6 data-[state=active]:animate-in data-[state=active]:fade-in-50 data-[state=active]:zoom-in-[0.98]">
-                                <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-center gap-2 border border-amber-500/10 rounded-md bg-amber-950/5">
-                                    <Settings2 className="h-12 w-12 opacity-20 text-amber-500" />
-                                    <p className="text-amber-500/60">Configuración Lógica del Sistema.</p>
-                                </div>
+                                <ScrollArea className="flex-1 space-y-6">
+                                    <section className="space-y-3" aria-labelledby="click-animation-heading">
+                                        <h3 id="click-animation-heading" className="flex items-center gap-2 text-sm font-semibold text-amber-400 uppercase tracking-wide">
+                                            <MousePointerClick className="h-4 w-4" />
+                                            Animación de clic
+                                        </h3>
+                                        <ClickAnimationToggle />
+                                    </section>
+                                    <section className="space-y-3 border-t border-amber-500/10 pt-6" aria-labelledby="system-settings-heading">
+                                        <h3 id="system-settings-heading" className="flex items-center gap-2 text-sm font-semibold text-amber-400 uppercase tracking-wide">
+                                            <Settings2 className="h-4 w-4" />
+                                            Configuración Lógica del Sistema
+                                        </h3>
+                                        <p className="text-muted-foreground text-sm text-center py-8">
+                                            Próximamente: más ajustes de sistema.
+                                        </p>
+                                    </section>
+                                </ScrollArea>
                             </TabsContent>
                         </Tabs>
                     </>
