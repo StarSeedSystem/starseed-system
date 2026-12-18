@@ -54,7 +54,7 @@ export function trinityFabAutoEligible(): boolean {
 /**
  * Flag global informativo: el Orbe de Aurora (aurora-widget) es el ACCESO
  * TRINITY UNIVERSAL — vive en el layout RAÍZ y existe en TODAS las rutas
- * (mantener pulsado el orbe abre el menú Trinity centrado). Por eso este FAB
+ * (mantener pulsado el orbe abre el Menú StarSeed centrado). Por eso este FAB
  * clásico CEDE SIEMPRE por defecto y solo se renderiza si el usuario lo fuerza
  * expresamente a "on" en Ajustes. El flag/evento se conservan para cualquier
  * superficie que quiera saber si el orbe está montado.
@@ -92,7 +92,7 @@ const NODES: Array<{
 }> = [
         { edge: "zenith", label: "Zenith · Guía IA y explorador", color: "#007FFF", Icon: Sparkles, petalClass: "petalN" },
         { edge: "logic", label: "Logic · Centro de control", color: "#FFBF00", Icon: Settings2, petalClass: "petalE" },
-        { edge: "anchor", label: "Anchor · Dock Trinity", color: "#DC143C", Icon: LayoutGrid, petalClass: "petalS" },
+        { edge: "anchor", label: "Anchor · Dock", color: "#DC143C", Icon: LayoutGrid, petalClass: "petalS" },
         { edge: "horizon", label: "Horizon · Lienzo de creación", color: "#39FF14", Icon: Layout, petalClass: "petalW" },
     ];
 
@@ -392,8 +392,8 @@ export function TrinityFab() {
                 // solo opacidad — ver src/styles/starseed-materials.css)
                 className={cn(styles.core, "ss-neon-breathe", "ss-neon-breathe--trinity")}
                 aria-expanded={open}
-                aria-label={open ? "Cerrar pétalos Trinity" : "Abrir pétalos Trinity"}
-                title="Trinity"
+                aria-label={open ? "Cerrar pétalos del Menú StarSeed" : "Abrir pétalos del Menú StarSeed"}
+                title="Menú StarSeed"
                 onClick={(e) => {
                     // Solo teclado (Enter/Espacio → detail 0): el tap táctil/ratón
                     // ya se gestiona en pointerup para no duplicar el toggle.

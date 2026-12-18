@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Panel de Ajustes → pestaña "Trinity": visibilidad del botón flotante
+ * Panel de Ajustes → pestaña "Menú StarSeed": visibilidad del botón flotante
  * TrinityFab (acceso a los 4 menús cardinales en pantallas táctiles).
  * Archivo nuevo e independiente — NO toca settings/appearance/**.
  * SOP: architecture/integracion-portal-starseed-os.md · "Trinity Móvil · Bloque 2".

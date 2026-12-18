@@ -4,7 +4,7 @@
  * Panel Espacios y Nodos — Genesis (ESP1205 · LIM1206).
  * ─────────────────────────────────────────────────────────────────────────────
  * Muestra el estado de los espacios dedicados y los nodos (Mac, Maggabox, A1, Cloudroom).
- * Estética: cristal líquido Trinity (Zenith/Azure, Horizon/Emerald, Logic/Amber, Anchor/Crimson).
+ * Estética: cristal líquido del Menú StarSeed (Zenith/Azure, Horizon/Emerald, Logic/Amber, Anchor/Crimson).
  * Sin tablas crudas: cada nodo y cada espacio en tarjetas cristalinas.
  * cursor-pointer en todo lo clicable.
  */
@@ -57,7 +57,7 @@ function estadoClase(estado: string): string {
     return mapa[estado] || "text-white/60";
 }
 
-// Mapeo de colores por nodo (Trinity)
+// Mapeo de colores por nodo (del Menú StarSeed)
 const COLORS_NODO = {
     mac: "amber",        // Logic/Amber #FFBF00
     maggabox: "emerald", // Horizon/Emerald #39FF14

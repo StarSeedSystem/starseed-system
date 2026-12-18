@@ -192,7 +192,7 @@ export function AuroraWidget() {
 
   // Mini-popover anclado al orbe.
   const [open, setOpen] = useState(false);
-  // Menú Trinity CENTRADO en pantalla.
+  // Menú StarSeed CENTRADO en pantalla.
   const [trinityOpen, setTrinityOpen] = useState(false);
   // Panel de charla en directo (manos libres) de la orbe cuántica.
   const [liveTalkOpen, setLiveTalkOpen] = useState(false);
@@ -310,20 +310,20 @@ export function AuroraWidget() {
     startY: number;
     pointerType: string;  // 'touch' | 'pen' | 'mouse' — distingue hold táctil de clic derecho
     longTimer: ReturnType<typeof setTimeout> | null;
-    longFired: boolean;   // menú Trinity abierto en modo deslizar-para-abrir
+    longFired: boolean;   // Menú StarSeed abierto en modo deslizar-para-abrir
     moved: boolean;       // superó el slop → arrastre de reposición
     aim: Cardinal | null; // dirección enganchada (con histéresis) al deslizar
     target: HTMLElement | null; // elemento con el pointer capture (para liberar)
   } | null>(null);
 
   // Marca de tiempo del último gesto TÁCTIL/lápiz sobre el orbe. Sirve para que
-  // el menú contextual (contextmenu) — que en móvil lo SINTETIZA un mantener
-  // pulsado — NO abra el Exocórtex: el hold es Trinity, no clic derecho. El
+// el menú contextual (contextmenu) — que en móvil lo SINTETIZA un mantener
+// pulsado — NO abra el Exocórtex: el hold es Menú StarSeed, no clic derecho. El
   // Exocórtex solo se abre por clic derecho REAL de ratón, el botón del
   // resumido o el evento remoto.
   const lastTouchGestureRef = useRef(0);
 
-  // ¿Hay un deslizar-para-abrir EN CURSO? El overlay del menú Trinity se vuelve
+  // ¿Hay un deslizar-para-abrir EN CURSO? El overlay del Menú StarSeed se vuelve
   // pasivo (pointer-events:none) para que jamás robe la captura del orbe.
   const [draggingOpen, setDraggingOpen] = useState(false);
 
@@ -359,7 +359,7 @@ export function AuroraWidget() {
   // cerramos: nunca deben coexistir.
   useEffect(() => { if (fullChatOpen) setOpen(false); }, [fullChatOpen]);
 
-  // Escape cierra popover y menú Trinity.
+  // Escape cierra popover y Menú StarSeed.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onKey = (e: KeyboardEvent) => {
@@ -386,7 +386,7 @@ export function AuroraWidget() {
     };
   }, [hidden]);
 
-  // El popover y el menú Trinity no conviven (una superficie a la vez).
+  // El popover y el Menú StarSeed no conviven (una superficie a la vez).
   useEffect(() => { if (open) setTrinityOpen(false); }, [open]);
   useEffect(() => { if (trinityOpen) setOpen(false); }, [trinityOpen]);
 
@@ -805,7 +805,7 @@ export function AuroraWidget() {
 
   // ── Anclaje del REPRODUCTOR RESUMIDO al orbe ──────────────────────────────
   // DESPLAZADO con margen EXTRA respecto al orbe: el resumido nunca debe cubrir
-  // el área del orbe ni interceptar su mantener-pulsado (Trinity). Usamos una
+  // el área del orbe ni interceptar su mantener-pulsado (Menú StarSeed). Usamos una
   // separación mayor que el popover/globo (radio del orbe + colchón amplio) para
   // que su rectángulo quede claramente al lado/encima, con hueco libre sobre el
   // orbe. Además el propio componente lleva pointer-events:none en su envoltorio
@@ -840,8 +840,8 @@ export function AuroraWidget() {
     conversation.length > 0;
 
   // El REPRODUCTOR DE CONVERSACIÓN es la ÚNICA superficie de Aurora anclada al
-  // orbe (salvo que esté descartado, oculto el orbe, o abierto el popover/menú
-  // Trinity). Y SIEMPRE cede ante el CHAT COMPLETO: si el Exocórtex está
+// orbe (salvo que esté descartado, oculto el orbe, o abierto el popover/Menú
+// StarSeed). Y SIEMPRE cede ante el CHAT COMPLETO: si el Exocórtex está
   // abierto, la conversación se lee allí y el resumido NO se monta (nada de
   // chat duplicado).
   const miniPlayerActive = (conversationStarted || miniForced) && !miniDismissed && !fullChatOpen;

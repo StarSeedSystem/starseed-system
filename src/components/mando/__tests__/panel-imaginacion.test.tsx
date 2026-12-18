@@ -50,9 +50,9 @@ afterEach(() => {
 
 describe("utilidades puras", () => {
     it("leerReferencias: una URL https por línea con título opcional; lo demás se dice por línea", () => {
-        expect(leerReferencias("Paleta Trinity — https://ejemplo.org/paleta\nhttps://dribbble.com/x | Dribbble\n\n")).toEqual({
+        expect(leerReferencias("Paleta StarSeed — https://ejemplo.org/paleta\nhttps://dribbble.com/x | Dribbble\n\n")).toEqual({
             referencias: [
-                { titulo: "Paleta Trinity", url: "https://ejemplo.org/paleta" },
+                { titulo: "Paleta StarSeed", url: "https://ejemplo.org/paleta" },
                 { titulo: "Dribbble", url: "https://dribbble.com/x" },
             ],
             errores: [],
@@ -221,12 +221,12 @@ describe("PanelImaginacion", () => {
         expect(posts).toHaveLength(0);
 
         fireEvent.change(within(formulario).getByLabelText("Qué cambiar"), { target: { value: "  más contraste  " } });
-        fireEvent.change(refs, { target: { value: "Paleta Trinity — https://ejemplo.org/paleta" } });
+        fireEvent.change(refs, { target: { value: "Paleta StarSeed — https://ejemplo.org/paleta" } });
         fireEvent.click(pedir);
         await waitFor(() => expect(posts).toHaveLength(1));
         expect(posts[0]).toEqual({
             accion: "reimaginar", id: "a", notas: "más contraste",
-            referencias: [{ titulo: "Paleta Trinity", url: "https://ejemplo.org/paleta" }],
+            referencias: [{ titulo: "Paleta StarSeed", url: "https://ejemplo.org/paleta" }],
         });
         expect(await screen.findByText(/«Cabecera»: pedida otra versión/)).toBeInTheDocument();
         expect(alCambio).toHaveBeenCalled();

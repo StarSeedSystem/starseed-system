@@ -1057,7 +1057,7 @@ function CuentaContent() {
             />
           </ConClave>
           <ConClave clave={claveDeAjuste("trinity-dock")}>
-            <QuickLink href="/settings?tab=trinity" icon={Compass} label="Trinity" description="Botón flotante y gestos de borde" />
+            <QuickLink href="/settings?tab=trinity" icon={Compass} label="Menú StarSeed" description="Botón flotante y gestos de borde" />
           </ConClave>
         </div>
         {/* Interruptor del botón de guía flotante (default ON; se aplica en vivo). */}
