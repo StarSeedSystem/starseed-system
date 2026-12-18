@@ -29,6 +29,36 @@ export const CALMA_PARA_SUBIR_MS = 6000;
 export const FRACCION_VIDEO = 0.5;
 /** Sin medida del enlace se asume el orden de magnitud del Bluetooth LE entre móvil y ordenador. */
 export const KBPS_ENLACE_SUPUESTO = 160;
+/** Tamaño máximo de fragmento de vídeo en enlaces solo-Bluetooth (1 KiB) para que la voz pase entre trozos. */
+export const MAX_FRAGMENTO_VIDEO_BLUETOOTH_BYTES = 1024;
+
+/** Informe de calidad de voz que el receptor envía al emisor (LLA1111B/LLA1117). */
+export interface InformeCalidadVoz {
+  /** Paquetes de voz que llegaron tarde (ms de retraso sobre lo esperado). */
+  tardias: number;
+  /** Fracción de voz «inventada» por ocultación de pérdidas (0–1). */
+  inventado: number;
+  /** Cuándo cambió por última vez el estado de estabilidad (ms, 0 = sin datos previos). */
+  desdeCambio: number;
+}
+
+/** Umbral de tardías (ms) a partir del cual el vídeo debe pausarse. */
+export const UMBRAL_TARDIAS_PAUSA = 500;
+/** Umbral de inventado (fracción 0–1) a partir del cual el vídeo debe pausarse. */
+export const UMBRAL_INVENTADO_PAUSA = 0.3;
+/** Segundos que la voz debe estar estable (bajo umbrales) antes de reanudar el vídeo. */
+export const VOZ_ESTABLE_PARA_REANUDAR_S = 3;
+
+/** Decide si el vídeo debe pausarse según el informe de calidad de voz del otro lado. */
+export function debePausarVideoPorVoz(informe: InformeCalidadVoz): boolean {
+  return informe.tardias > UMBRAL_TARDIAS_PAUSA || informe.inventado > UMBRAL_INVENTADO_PAUSA;
+}
+
+/** Decide si la voz lleva bastante tiempo estable para permitir que el vídeo inicie o reanude. */
+export function vozEstableParaVideo(informe: InformeCalidadVoz, ahora: number): boolean {
+  if (informe.desdeCambio === 0) return true; // sin historial previo: se permite empezar
+  return ahora - informe.desdeCambio >= VOZ_ESTABLE_PARA_REANUDAR_S * 1000 && !debePausarVideoPorVoz(informe);
+}
 
 export interface EstadoColas {
   /** Bytes de voz esperando salir por el enlace. */

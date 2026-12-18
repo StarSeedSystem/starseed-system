@@ -3,7 +3,7 @@
  * y códec por sentido. Sin WebCodecs (jsdom no lo tiene): códecs y enlaces falsos, reloj manual.
  */
 import { describe, expect, it } from "vitest";
-import { ControlAdaptativo, hayHueco, presupuestoVideoKbps, techoDePerfiles, UMBRAL_COLA_VIDEO_BYTES, UMBRAL_VOZ_HUECO_BYTES } from "../adaptacion";
+import { ControlAdaptativo, hayHueco, presupuestoVideoKbps, techoDePerfiles, UMBRAL_COLA_VIDEO_BYTES, UMBRAL_VOZ_HUECO_BYTES, MAX_FRAGMENTO_VIDEO_BLUETOOTH_BYTES, InformeCalidadVoz, debePausarVideoPorVoz, vozEstableParaVideo } from "../adaptacion";
 import { armarControlVideo, armarFragmento, esTextoVideo, fragmentar, leerControlVideo, leerFragmento, mtuSana, ReensambladorVideo, ESPERA_FRAGMENTOS_MS, MTU_VIDEO_DEFECTO } from "../paquete";
 import { elegirCodecVideo, SesionVideoDatos } from "../sesion-video";
 import { PERFILES_VIDEO, type CodecVideo, type CodificadorVideo, type DecodificadorVideo, type FabricaVideo, type FrameCodificado, type FuenteVideo, type ImagenDecodificada, type PerfilVideo, type SalidaVideo, type TransporteVideo } from "../tipos";
@@ -348,6 +348,34 @@ describe("adaptación de la calidad", () => {
     expect(hayHueco({ vozBytes: UMBRAL_VOZ_HUECO_BYTES, videoBytes: 0, ocupado: false })).toBe(false);
     expect(hayHueco({ vozBytes: 0, videoBytes: UMBRAL_COLA_VIDEO_BYTES, ocupado: false })).toBe(false);
     expect(hayHueco({ vozBytes: 0, videoBytes: 0, ocupado: true })).toBe(false);
+  });
+});
+
+/* ══════════════════════════════════ Bluetooth: adaptación por informe de voz ══════════════════════════════════ */
+
+describe("adaptación Bluetooth por informe de calidad de voz", () => {
+  it("el fragmento de vídeo en solo-Bluetooth no pasa de 1 KiB", () => {
+    expect(MAX_FRAGMENTO_VIDEO_BLUETOOTH_BYTES).toBe(1024);
+  });
+
+  it("el vídeo se pausa si el informe del otro tiene muchas tardías o mucho inventado", () => {
+    // Umbral: tardías > 500 o inventado > 30 %
+    expect(debePausarVideoPorVoz({ tardias: 100, inventado: 0.1 })).toBe(false);
+    expect(debePausarVideoPorVoz({ tardias: 600, inventado: 0.1 })).toBe(true);
+    expect(debePausarVideoPorVoz({ tardias: 100, inventado: 0.4 })).toBe(true);
+    expect(debePausarVideoPorVoz({ tardias: 600, inventado: 0.4 })).toBe(true);
+  });
+
+  it("el vídeo no vuelve hasta que la voz lleve N segundos estable (tardías < umbral e inventado < umbral)", () => {
+    const ahora = 10_000;
+    // Voz inestable: tardías altas
+    expect(vozEstableParaVideo({ tardias: 600, inventado: 0.1, desdeCambio: ahora - 2000 }, ahora)).toBe(false);
+    // Voz estable por 3 s
+    expect(vozEstableParaVideo({ tardias: 100, inventado: 0.05, desdeCambio: ahora - 3000 }, ahora)).toBe(true);
+    // Voz estable pero solo 2 s
+    expect(vozEstableParaVideo({ tardias: 100, inventado: 0.05, desdeCambio: ahora - 2000 }, ahora)).toBe(false);
+    // Sin informe previo (inicio de llamada): la voz debe estar estable desde el principio
+    expect(vozEstableParaVideo({ tardias: 100, inventado: 0.05, desdeCambio: 0 }, ahora)).toBe(true);
   });
 });
 
