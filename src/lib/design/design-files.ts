@@ -475,7 +475,7 @@ const CURATED_SPECS: FullSpec[] = [
     },
     {
         id: "trinity-nexus", nombre: "Trinity Nexus", estilo: "equilibrado",
-        descripcion: "Los cuatro ejes Trinity en armonía: Zenith azur, Horizon lima, Logic ámbar y Anchor carmesí sobre base violeta.",
+        descripcion: "Los cuatro ejes del Menú StarSeed en armonía: Zenith azur, Horizon lima, Logic ámbar y Anchor carmesí sobre base violeta.",
         light: { bg: V(255, 30, 97), fg: V(258, 28, 13), primary: V(210, 100, 50), secondary: V(111, 90, 45), accent: V(45, 100, 50), border: V(258, 20, 86) },
         dark: { bg: V(255, 40, 6), fg: V(220, 28, 96), primary: V(210, 100, 60), secondary: V(111, 85, 52), accent: V(45, 100, 55), border: V(258, 28, 22) },
         radius: 1.25, material: "ss-crystal", motion: 1.1,
@@ -511,7 +511,7 @@ const CURATED_SPECS: FullSpec[] = [
     },
     {
         id: "anchor-crimson", nombre: "Anchor Crimson", estilo: "anchor", tipo: "paleta", categoria: "paletas",
-        descripcion: "Paleta del eje Anchor (Sur) — carmesí del sistema #DC143C: estabilidad y acceso raíz del dock Trinity.",
+        descripcion: "Paleta del eje Anchor (Sur) — carmesí del sistema #DC143C: estabilidad y acceso raíz del dock del Menú StarSeed.",
         light: { bg: V(348, 35, 97), fg: V(348, 45, 14), primary: V(348, 83, 47), secondary: V(4, 78, 52), accent: V(340, 70, 45), border: V(348, 28, 85) },
         dark: { bg: V(348, 42, 6), fg: V(350, 30, 96), primary: V(348, 85, 58), secondary: V(4, 82, 58), accent: V(340, 72, 52), border: V(348, 32, 22) },
         radius: 1.25, motion: 1,
