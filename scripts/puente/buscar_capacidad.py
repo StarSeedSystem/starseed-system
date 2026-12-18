@@ -1387,26 +1387,73 @@ def _guardar(datos):
         pass
 
 
-def _tomar_candado() -> bool:
-    """Intenta tomar el candado para ejecución exclusiva. Devuelve True si lo consiguió."""
+def _pid_vivo(pid) -> bool:
+    """¿Sigue vivo el proceso `pid`? (CAP1217A)"""
     try:
-        os.makedirs(os.path.dirname(CANDADO), exist_ok=True)
-        fd = os.open(CANDADO, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        with os.fdopen(fd, "w") as f:
-            f.write(str(os.getpid()))
-        return True
-    except FileExistsError:
+        pid = int(pid)
+    except (TypeError, ValueError):
         return False
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
     except OSError:
         return False
+    return True
+
+
+def _pid_del_candado():
+    try:
+        with open(CANDADO, encoding="utf-8") as f:
+            return int(f.read().strip() or "0")
+    except (OSError, ValueError):
+        return None
+
+
+def _tomar_candado() -> bool:
+    """Intenta tomar el candado para ejecución exclusiva. Devuelve True si lo consiguió.
+    (CAP1217A) Un candado de un proceso muerto (o ilegible) se retoma: el del 21-11 bloqueó el botón semanas."""
+    for _ in range(2):
+        try:
+            os.makedirs(os.path.dirname(CANDADO), exist_ok=True)
+            fd = os.open(CANDADO, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            with os.fdopen(fd, "w") as f:
+                f.write(str(os.getpid()))
+            return True
+        except FileExistsError:
+            if _pid_vivo(_pid_del_candado()):
+                return False
+            try:
+                os.remove(CANDADO)  # huérfano: se quita y se vuelve a intentar una vez
+            except OSError:
+                return False
+        except OSError:
+            return False
+    return False
 
 
 def _liberar_candado() -> None:
-    """Libera el candado."""
+    """Libera el candado, solo si es de este proceso."""
+    if _pid_del_candado() not in (None, os.getpid()):
+        return
     try:
         os.remove(CANDADO)
     except OSError:
         pass
+
+
+def busqueda_viva(estado: dict, ahora: float) -> bool:
+    """(CAP1217A) ¿Hay de verdad otra búsqueda corriendo? En curso, reciente y con su proceso vivo. Una búsqueda que
+    murió a medias dejaba `en_curso` y el botón no hacía nada durante 15 min."""
+    if not (estado or {}).get("en_curso"):
+        return False
+    if ahora - _epoca(estado.get("visto")) > RESULTADO_VIGENTE_S:
+        return False
+    return _pid_vivo(estado.get("pid"))
 
 
 def _guardar_estado_parcial(estado_prev: dict, lineas: list, sumados: int, hechas: list, error: str | None = None, en_curso: bool = True) -> None:
@@ -1420,6 +1467,7 @@ def _guardar_estado_parcial(estado_prev: dict, lineas: list, sumados: int, hecha
         "resumen": "\n".join(["· " + l for l in lineas if l]) if lineas else "En curso…",
         "error": error,
         "en_curso": en_curso,
+        "pid": os.getpid(),
     }
     try:
         tmp = ESTADO + ".tmp"
@@ -1880,17 +1928,15 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
         candado_tomado = _tomar_candado()
         if not candado_tomado:
             estado_actual = _leer_json(ESTADO, {})
-            if estado_actual.get("en_curso"):
-                ya = time.time() - _epoca(estado_actual.get("visto"))
-                if ya <= RESULTADO_VIGENTE_S:
-                    return {
-                        "ok": True,
-                        "resumen": "Otra búsqueda en curso…",
-                        "lineas": estado_actual.get("lineas", []),
-                        "sumados": estado_actual.get("sumados", 0),
-                        "hechas": estado_actual.get("hechas", []),
-                        "en_curso": True,
-                    }
+            if busqueda_viva(estado_actual, time.time()):
+                return {
+                    "ok": True,
+                    "resumen": "Otra búsqueda en curso…",
+                    "lineas": estado_actual.get("lineas", []),
+                    "sumados": estado_actual.get("sumados", 0),
+                    "hechas": estado_actual.get("hechas", []),
+                    "en_curso": True,
+                }
             # Candado huérfano: forzar y continuar
 
     estado_prev = _leer_json(ESTADO, {})
@@ -2262,6 +2308,8 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
             "preguntas": preguntas,
             "sugerencias_potentes": sugerencias_result,
         }
+        if candado_tomado:
+            _liberar_candado()  # (CAP1217A) antes solo se soltaba en el `except`
         return resultado
     except Exception as e:  # noqa: BLE001
         # Error no capturado: guardar en estado para que el medidor lo muestre
