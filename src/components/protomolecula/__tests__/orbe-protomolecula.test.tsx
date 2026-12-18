@@ -44,7 +44,7 @@ describe("Orbe 4D de la Protomolécula", () => {
   });
   afterEach(() => { cleanup(); window.localStorage.clear(); });
 
-  it("con una cortina Trinity abierta pasa detrás de ella (z 80) y vuelve delante al cerrarla", async () => {
+  it("con una cortina Horizon abierta pasa detrás de ella (z 80) y vuelve delante al cerrarla", async () => {
     const { rerender } = render(<PerimeterProvider><ConCortina borde="horizon" /><OrbeProtomolecula /></PerimeterProvider>);
     await waitFor(() => expect(crear).toHaveBeenCalled());
     const caja = screen.getByTestId("protomolecula-orbe");

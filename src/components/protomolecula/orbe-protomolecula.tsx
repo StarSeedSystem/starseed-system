@@ -7,7 +7,7 @@
  * hacia cualquier diseño 3D generado.
  *
  * Se arrastra como la de Astraura y tiene SU zona para soltarla y apagarla (el borde izquierdo, el lado de
- * la creación). Se enciende y se apaga también desde el lienzo de creación de la Trinidad izquierda, desde
+ * la creación). Se enciende y se apaga también desde el lienzo de creación de Horizon (izquierda), desde
  * su propio panel y pidiéndoselo a Astraura; la preferencia viaja con la cuenta a todas las neuronas.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -415,8 +415,8 @@ export function OrbeProtomolecula() {
         <div
           data-testid="protomolecula-orbe"
           data-tapada={tapada ? "si" : undefined}
-          // Con una cortina Trinity abierta, la orbe pasa detrás de ella y de su velo (z 89–90): antes quedaba
-          // encima del título del Centro de Creación. La cortina Horizon la enseña en su propia tarjeta.
+           // Con una cortina Horizon abierta, la orbe pasa detrás de ella y de su velo (z 89–90): antes quedaba
+           // encima del título del Centro de Creación. La cortina Horizon la enseña en su propia tarjeta.
           className={cn("fixed", tapada ? "z-[80]" : "z-[1000]")}
           style={{ left: pos.x, top: pos.y, width: medidas.diana, height: medidas.diana }}>
           {sinWebGL ? (
