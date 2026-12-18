@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-18 05:16:18 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-18 08:03:48 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,45 +12,34 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | 1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D |
-| Agentes escribiendo | **3** |
-| En esta ola | integradas 4 · en curso 1 · esperando aprobación 0 · pendientes 10 |
-| Últimas 7 olas | en curso 3 · pendientes 23 · integradas 14 |
-| HEAD | `16e934f91c 1217e · Dirección autosupervisada: arreglar sola lo que hoy solo pausaba (urgen` |
-| Sin publicar | 10 commits |
-| Árbol | 1 archivos sin commitear |
+| Ola arriba | 1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios |
+| Agentes escribiendo | **2** |
+| En esta ola | integradas 9 · en curso 0 · esperando aprobación 1 · pendientes 4 |
+| Últimas 5 olas | en curso 0 · pendientes 4 · integradas 12 |
+| HEAD | `3d5acd9f6c 1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general princi` |
+| Sin publicar | 26 commits |
+| Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1217-232701.json`, hace 18s)
+## Quién escribe ahora (latido de `cola-auto-1218-052912.json`, hace 13s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `DCK1217D` | tests | nvidia/nvidia/nemotron-3-ultra-550 | 1 min | 60 s | 254908 |
-| `MNU1217E` | escribiendo | nvidia/nvidia/nemotron-3-ultra-550 | 5 min | 130 s | 56544 |
-| `VIG1217A` | escribiendo | freellmapi/auto | 25 min | 280 s | 595877 |
-| `EST1217A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 8 min | 453 s | 115165 |
-| `NUB1217B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 51 min | 3030 s | 384201 |
-| `MNU1217N` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 52 min | 3135 s | 18532 |
-| `MNU1217A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 66 min | 3953 s | 208642 |
-| `A301B4E98` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 93 min | 5608 s | 44707 |
-| `A91B91F49` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 109 min | 6531 s | 19302 |
-| `VGR-121802-9c3301` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 144 min | 8619 s | 74038 |
-| `NUB1217A-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 146 min | 8775 s | 79406 |
-| `VOZ1217A-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 165 min | 9914 s | 19306 |
-| `SUP1217Z2s` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 208 min | 12487 s | 79070 |
-| `SUP1217Z2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 244 min | 14623 s | 116929 |
-| `ENT-agentes-referencias-diseno-agentes-re-716add-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 266 min | 15973 s | 671 |
-| `ENT-agentes-referencias-diseno-agentes-re-ada603-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 269 min | 16157 s | 671 |
-| `ENT-agentes-referencias-diseno-agentes-re-8faf08-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 271 min | 16269 s | 671 |
-| `SUP1217Z1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 278 min | 16706 s | 51350 |
-| `ENT-agentes-referencias-diseno-agentes-re-47773d-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 285 min | 17089 s | 671 |
-| `ENT-agentes-referencias-diseno-agentes-re-f31033-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 286 min | 17177 s | 672 |
-| `ENT-agentes-referencias-diseno-agentes-re-03602e-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 288 min | 17274 s | 1481 |
-| `CLR1217C-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 292 min | 17502 s | 116194 |
-| `NUB1217A-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 302 min | 18134 s | 186804 |
-| `CDA1217C` | hecho | claude/sonnet | 312 min | 18718 s | 70470 |
-| `CLR1217C-d1` | hecho | freellmapi/auto | 321 min | 19269 s | 133258 |
-| `CLR1217C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 322 min | 19293 s | 95201 |
-| `NUB1217A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 342 min | 20526 s | 104622 |
+| `SIM1217E` | escribiendo | nvidia/nvidia/nemotron-3-ultra-550 | 0 min | 28 s | 143 |
+| `ENC1205REF` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 176 s | 95158 |
+| `MNU1217K` | esperando aprobación | freellmapi/auto | 3 min | 199 s | 120076 |
+| `A61A02C96` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 12 min | 698 s | 1025 |
+| `MNU1217J` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 21 min | 1265 s | 20709 |
+| `MNU1217I` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 25 min | 1489 s | 28785 |
+| `MNU1217F` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 60 min | 3610 s | 93073 |
+| `MNU1217H` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 61 min | 3664 s | 15027 |
+| `MNU1217G` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 76 min | 4574 s | 16169 |
+| `MNU1217C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 94 min | 5635 s | 19952 |
+| `MNU1217B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 95 min | 5727 s | 27330 |
+| `MNU1217D` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 96 min | 5784 s | 18683 |
+| `VIG1217A` | hecho | claude/sonnet | 113 min | 6752 s | 818320 |
+| `A16A9639F` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 113 min | 6779 s | 9803 |
+| `VGR-121802-9c3301` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 125 min | 7527 s | 125979 |
+| `CDA1217E` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 128 min | 7684 s | 41974 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
