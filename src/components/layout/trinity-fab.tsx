@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * TrinityFab — botón flotante de acceso a los 4 menús cardinales Trinity
+ * TrinityFab — botón flotante de acceso a los 4 menús cardinales del Menú StarSeed
  * (Zenith=guía IA, Horizon=lienzo de creación, Logic=centro de control,
  * Anchor=OmniDock) para pantallas táctiles, donde los gestos de borde del
  * sistema (atrás, control center…) impiden usar los sensores de perímetro.
