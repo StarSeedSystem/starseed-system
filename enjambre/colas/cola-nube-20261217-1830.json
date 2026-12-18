@@ -1,0 +1,102 @@
+{
+ "ola": "nube-20261217",
+ "tareas": [
+  {
+   "id": "NAT1217B",
+   "titulo": "Diagnóstico nativo del control directo (entrada sobre la propia neurona, portapapeles del sistema, motor Freefall)",
+   "archivos": [
+    "architecture/control-directo-nativo-1217.md"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nSolo diagnóstico, sin compilar ni tocar Rust/Kotlin: lee `native/src-tauri/src/control_entrada*.rs`, `control_neuronas_macos.rs`,\n`control_entrada_linux.rs`, `android/ControlEntradaStarSeed.kt` y `src/lib/control-remoto/nativo-comandos.ts`, y responde con evidencia\n(archivo y línea): ¿se puede inyectar entrada en la PROPIA neurona con los comandos actuales o solo en sesiones remotas aceptadas?\n¿qué comando nativo mínimo falta por sistema (macOS, Linux, Windows, Android)? ¿cómo leer el portapapeles del sistema en cada uno y con qué\nlímites? ¿cómo correr el cerebro de Freefall (`freefall serve`) como motor alternativo en Mac y Linux apuntado a modelos locales? Termina\ncon la lista de cambios nativos que necesitarían una compilación aprobada por Maggasukha.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "SIM1217B",
+   "titulo": "Radio: una trama con CRC malo pide reenvío en vez de borrar la ventana de reensamblado",
+   "archivos": [
+    "src/lib/malla/__tests__/banco-simulacion-medios.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nDel banco SIM1216, caso OBSERVACIÓN de banco-simulacion-medios.test.ts: con CRC malo la ventana de reensamblado se borra y `missingOf`\ndevuelve vacío. Localiza el módulo de reensamblado que usa ese caso (léelo desde la prueba), arréglalo para que pida lo que falta, y\nconvierte la observación en prueba que pasa. Si el arreglo necesita otro archivo, añádelo como máximo uno (total ≤ 3) y dilo en el commit.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "SIM1217E",
+   "titulo": "Banco de simulación: TURN, Wi-Fi Aware y AWDL modelados por capa",
+   "archivos": [
+    "src/lib/malla/__tests__/banco-simulacion-medios-extra-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nEl banco SIM1216 dejó sin modelar TURN, Wi-Fi Aware y AWDL. Con las funciones reales del sistema (las que use src/lib/llamadas y\nsrc/lib/malla para esos medios; si un medio no existe en el código, la prueba lo dice como «no modelado» y no lo inventa), añade casos de\ncada medio en capa pública y privada, con pérdida, corte a mitad y vuelta. Solo pruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "DCK1217A",
+   "titulo": "Dock: catálogo y colocación de las funciones básicas (atrás, deshacer, rehacer, portapapeles, editar)",
+   "archivos": [
+    "src/lib/dock/funciones-basicas.ts",
+    "src/lib/dock/__tests__/funciones-basicas-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nMaggasukha (17-12): en el dock inferior Trinity, a la izquierda y antes de todas las apps, funciones básicas: retroceder/regresar desde\ncualquier página, ventana o acción (deshacer/rehacer), historial del portapapeles y un editor de funciones rápidas. Por defecto a la\nizquierda, pero se pueden acomodar en cualquier zona del dock y editar sus iconos y funciones.\nMódulo PURO (sin React): catálogo de funciones (id, etiqueta, icono de lucide, acción: «atras» | «adelante» | «deshacer» | «rehacer» |\n«portapapeles» | «editor» | «control-directo» | «captura» | «buscar» | «nota-rapida»), la configuración por perfil (cuáles están\nvisibles, en qué zona: «izquierda» | «centro» | «derecha», orden, icono propio) con valores por defecto (atrás, deshacer, rehacer,\nportapapeles y editor a la izquierda), cargar/guardar validando lo leído (mismo patrón que `loadDockConfig` de\n`src/components/layout/dock-config.ts`) y mover/reordenar. Pruebas de los valores por defecto, la validación y el movimiento entre zonas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "CDA1217D",
+   "titulo": "Control directo: ejecutor (dentro del OS, esta neurona y otra neurona)",
+   "archivos": [
+    "src/lib/control-directo/ejecutor.ts",
+    "src/lib/control-directo/__tests__/ejecutor-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nConvierte órdenes de la gramática en acciones según el destino: (a) dentro de StarSeed OS → bus del Mausbot\n(`src/lib/mausbot/cursor-agente.ts`) sobre elementos del DOM; (b) esta neurona fuera del OS → comandos nativos de Tauri ya existentes\n(`src/lib/control-remoto/nativo-comandos.ts`); si el comando actual solo admite sesiones remotas, devuelve «capacidad no disponible»\ncon el motivo (eso lo resuelve NAT1217B, no lo inventes); (c) otra neurona → el canal del control remoto (`src/lib/control-remoto/`\norden/canal). Sin efectos al importar; todo inyectable para probar. Pruebas con dobles de cada destino.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "CDA1217G",
+   "titulo": "Control directo: destinos (otras neuronas, nodos, servidores) y permisos por función",
+   "archivos": [
+    "src/lib/control-directo/destinos.ts",
+    "src/lib/control-directo/__tests__/destinos-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nLista de destinos: esta neurona, neuronas de la cuenta, nodos y servidores públicos o privados visibles (de la lista, sin escribir ids\nsalvo los privados). Permiso por función (ver, guiar, actuar, terminal, ajustes) sobre los niveles del control remoto; el otro lado da\nsu consentimiento como hoy; un nodo público solo presta dentro de un contenedor aislado y un voto de comunidad nunca anula el permiso del\ndueño de un aparato personal. Medio: el más directo automático (misma lógica multiantena del control remoto), fijable a mano.\nPruebas de permisos y de la elección de medio.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "LIB1217B",
+   "titulo": "Librería: Freefall preinstalado y autoactualizable (MIT)",
+   "archivos": [
+    "config/repos-libreria-1217b.json",
+    "src/lib/library/__tests__/repos-1217b.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nAñade walidboulanouar/freefall al catálogo de la Librería con el mismo formato que los catálogos previos (mira\n`config/repos-libreria-1213.json` y su prueba en `src/lib/library/__tests__/`): licencia MIT, preinstalado como módulo de Astraura y de\nla Protomolécula, autoactualizable por releases, plataformas reales (app de macOS 14+, Linux x86_64 en vista previa, cerebro en Python\n3.11+, servidor MCP), y su uso en StarSeed (motor alternativo en Mac/Linux y MCP para directores; el control directo nativo es la\nintegración principal). Comprueba cómo se cargan los catálogos (`src/lib/library/defaults-seed.ts`) para que de verdad aparezca.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "SIM1217A",
+   "titulo": "Archivos por la malla: un trozo corrupto se vuelve a pedir en vez de tirar toda la transferencia",
+   "archivos": [
+    "src/lib/network/archivos-malla.ts",
+    "src/lib/malla/__tests__/banco-simulacion-archivos.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLo encontró el banco SIM1216 (architecture/pruebas/simulacion-malla-1216.md): un trozo con SHA-256 malo hace fallar todo el envío.\nHaz que ese trozo se vuelva a pedir (con tope de reintentos) y el archivo llegue íntegro; quita el «todo» correspondiente del banco y\nconviértelo en prueba que pasa. Además: con 50 % de pérdida, que los dos extremos acaben en el mismo estado final (hoy A queda en error y B\nsigue «transfiriendo»).\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1217-171107.json": [
+   "SIM1217B",
+   "SIM1217E",
+   "SIM1217A",
+   "CDA1217D",
+   "DCK1217A",
+   "CDA1217G",
+   "NAT1217B",
+   "LIB1217B"
+  ]
+ }
+}
