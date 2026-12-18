@@ -82,7 +82,7 @@ export interface CapituloGuia {
 
 export const CAPITULOS_GUIA: readonly CapituloGuia[] = [
   { id: "bienvenida", titulo: "Bienvenida", resumen: "Qué es StarSeed OS." },
-  { id: "trinity", titulo: "Trinity y gestos", resumen: "El orbe, los cuatro menús y cómo se abren." },
+  { id: "trinity", titulo: "Menú StarSeed y gestos", resumen: "El orbe, los cuatro menús del Menú StarSeed y cómo se abren." },
   { id: "sistema", titulo: "El sistema", resumen: "Protomolécula, malla, capas de conciencia, neuronas y cerebro." },
   { id: "red", titulo: "La red", resumen: "Los tres pilares: política, educación y cultura." },
   { id: "libreria", titulo: "Librería y Biblioteca", resumen: "El catálogo de la red y lo que tú guardas." },
@@ -206,8 +206,8 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     id: "orbe",
     capitulo: "trinity",
     titulo: "El Orbe de Aurora",
-    texto: "Aurora vive en el orbe flotante, presente en todas las pantallas. Un TOQUE activa o para su voz; MANTENER pulsado abre el menú Trinity centrado y, sin soltar, DESLIZAS hacia una opción para abrirla; ARRASTRA el orbe para moverlo (o llévalo arriba para ocultarlo). Con clic derecho abres su chat completo en el Exocórtex.",
-    voz: "Este es mi orbe. Tócame para activar o parar mi voz; mantén pulsado para abrir el menú Trinity y desliza hacia una opción; arrástrame para moverme.",
+    texto: "Aurora vive en el orbe flotante, presente en todas las pantallas. Un TOQUE activa o para su voz; MANTENER pulsado abre el Menú StarSeed, el multimenú general principal, centrado y, sin soltar, DESLIZAS hacia una opción para abrirla; ARRASTRA el orbe para moverlo (o llévalo arriba para ocultarlo). Con clic derecho abres su chat completo en el Exocórtex.",
+    voz: "Este es mi orbe. Tócame para activar o parar mi voz; mantén pulsado para abrir el Menú StarSeed y desliza hacia una opción; arrástrame para moverme.",
     demo: "orbe",
     acento: "aurora",
     pregunta: "Aurora, abre tu chat en el Exocórtex",
@@ -215,9 +215,9 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   {
     id: "trinity-zenith",
     capitulo: "trinity",
-    titulo: "Trinity · Zenith (arriba)",
-    texto: "Zenith es tu guía de IA y el Exocórtex: la cortina superior donde Aurora piensa contigo, con acceso a su chat, sentidos y contexto. Es el nodo azul del norte. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde superior.",
-    voz: "Arriba está Zenith, el nodo azul: mi Exocórtex, donde pienso contigo. Ábrelo desde el menú Trinity o deslizando desde el borde superior.",
+    titulo: "Menú StarSeed · Zenith (arriba)",
+    texto: "Zenith es tu guía de IA y el Exocórtex: la cortina superior donde Aurora piensa contigo, con acceso a su chat, sentidos y contexto. Es el nodo azul del norte. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde superior.",
+    voz: "Arriba está Zenith, el nodo azul: mi Exocórtex, donde pienso contigo. Ábrelo desde el Menú StarSeed o deslizando desde el borde superior.",
     demo: "trinity-zenith",
     acento: "zenith",
     borde: "zenith",
