@@ -10,7 +10,7 @@
  *
  *   1) ASAS DE BORDE — una píldora fina, no intrusiva, centrada en cada
  *      orilla (color cardinal). Un toque abre/cierra ese menú. Longitud,
- *      grosor y opacidad en reposo se ajustan en Ajustes → Trinity.
+ *      grosor y opacidad en reposo se ajustan en Ajustes → Menú StarSeed.
  *
  *   2) DESLIZAR DESDE LA ORILLA — empezar el dedo en los ~28px del borde y
  *      arrastrar hacia dentro: en cuanto el gesto demuestra intención (unos
@@ -57,7 +57,7 @@ type Edge = Exclude<PerimeterEdge, null>;
 
 const EDGE_META: Record<Edge, { side: "top" | "bottom" | "left" | "right"; color: string; label: string }> = {
     zenith: { side: "top", color: "#007FFF", label: "Zenith · Guía IA y explorador" },
-    anchor: { side: "bottom", color: "#DC143C", label: "Anchor · Dock Trinity" },
+    anchor: { side: "bottom", color: "#DC143C", label: "Anchor · Dock" },
     horizon: { side: "left", color: "#39FF14", label: "Horizon · Lienzo de creación" },
     logic: { side: "right", color: "#FFBF00", label: "Logic · Centro de control" },
 };

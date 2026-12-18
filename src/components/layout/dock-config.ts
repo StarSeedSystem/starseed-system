@@ -1,6 +1,6 @@
 // src/components/layout/dock-config.ts
 /**
- * Configuración persistente del OmniDock (Trinity Anchor) — el usuario
+ * Configuración persistente del OmniDock (Anchor del Menú StarSeed) — el usuario
  * puede añadir, quitar y reordenar items. Los items "Hermes" son
  * predeterminados y se ofrecen como opciones añadibles. Lo mismo aplica
  * al Nexus y a /agent: el catálogo de "opciones rápidas" es el mismo y

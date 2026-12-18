@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * DockDeslizable — el contenedor del OmniDock (Trinity Anchor, abajo) con gestos.
+ * DockDeslizable — el contenedor del OmniDock (Anchor del Menú StarSeed, abajo) con gestos.
  * ─────────────────────────────────────────────────────────────────────────────
  * Mismo motor que las cortinas: el dock sube siguiendo al dedo cuando el gesto
  * nace en el borde inferior, y se cierra arrastrándolo hacia abajo desde su
