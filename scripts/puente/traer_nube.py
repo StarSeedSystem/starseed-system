@@ -757,7 +757,13 @@ def dueno_de_sueltos(rama, por_tid):
 def inventario_nube_ola():
     """[{rama, tid, commits:[{sha, asunto, tipo, nuevo, vacio, archivos}], fecha}] de las ramas
     nube-ola/* del remoto con algo que main no tenga. Solo ramas de las últimas 48h."""
-    _git(["fetch", "-q", "origin", "+refs/heads/nube-ola/*:refs/remotes/origin/nube-ola/*"], timeout=300)
+    try:
+        import sin_red_en_pruebas as SIN_RED
+        en_pruebas = SIN_RED.en_pruebas()
+    except Exception:
+        en_pruebas = False
+    if not en_pruebas:
+        _git(["fetch", "-q", "origin", "+refs/heads/nube-ola/*:refs/remotes/origin/nube-ola/*"], timeout=300)
     _, salida = _git(["for-each-ref", "--format=%(refname:short)|%(committerdate:iso8601)",
                       "refs/remotes/origin/nube-ola/"])
     filas = []
@@ -1397,6 +1403,7 @@ def _revisar(aplicar, espera_integrar_s):
             e["motivo"] = "archivar → la cadena sigue viva en %s" % suc
 
     traidas, reparadas, esperando, superadas_nuevas = [], [], [], []
+    recuperadas_ahora = []
     if aplicar:
         # (RESC1031A) Las cadenas de rescate de más de 2 niveles (RT×3…RT×7, nacidas antes del 19-10)
         # salen del enjambre gratuito: «bloqueada» para el carril de alta capacidad.
