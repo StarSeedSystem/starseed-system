@@ -1735,6 +1735,10 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   // (ARC1108B) Receptor: SHA-256 de cada trozo calculado al recibirlo y el último latido mandado.
   const hashesPorId = new Map<string, Array<ArrayBuffer | undefined>>();
   const latidos = new Map<string, { n: number; at: number; t?: ReturnType<typeof setTimeout> }>();
+  // (SIM1217A) Reintentos por corrupción de integridad (raíz no coincide): mapa id -> nº de reintentos completos.
+  const reintentosCorrupcion = new Map<string, number>();
+  /** Tope de reintentos completos por corrupción antes de dar por fallida la transferencia. */
+  const MAX_REINTENTOS_CORRUPCION = 3;
   // Resonancia (§5.6): confianza por neurona y veredictos antivirus de la red.
   const confianzaNodos = new Map<string, number>();
   const veredictosRed: VeredictoCompartido[] = [];
@@ -2366,6 +2370,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
         const detalle = late
           ? `sin noticias suyas en ${s} s, cuando avisaba cada pocos segundos (¿app cerrada, en segundo plano o sin memoria?)`
           : `sin respuesta en ${s} s tras mandar el último trozo (¿app cerrada o sin memoria?)`;
+        // (SIM1217A) Avisar al receptor para que ambos extremos converjan en "error".
+        notificarRemitenteSeRinde(id, "sin-confirmacion", detalle);
         emitir({
           ...actual2,
           fase: "error",
@@ -2622,6 +2628,17 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
    * el archivo se queda para «Reintentar» y, si solo faltaban trozos, se reanuda solo (dos veces como
    * mucho) desde el primero que falta: el receptor ya lo aceptó y no vuelve a preguntar.
    */
+  /**
+   * (SIM1217A) El remitente notifica al receptor que se rinde (máximos reintentos agotados).
+   * Envía `archivo.error` con `lado: "remitente"` para que el receptor también pase a "error".
+   */
+  function notificarRemitenteSeRinde(id: string, codigo: string, detalle: string): void {
+    const canal = canalPorId.get(id);
+    if (canal) {
+      canal.enviar(JSON.stringify({ t: "archivo.error", id, motivo: codigo, detalle, lado: "remitente" } satisfies MsgError));
+    }
+  }
+
   function manejarErrorRemoto(canal: CanalArchivos, msg: MsgError): void {
     const e = estados.get(msg.id);
     if (!e) return;
@@ -2639,6 +2656,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       vigilarReanudacion(msg.id);
       return;
     }
+    // (SIM1217A) Si el remitente se rinde, avisar al receptor para que ambos terminen en "error".
+    if (e.rol === "enviar") notificarRemitenteSeRinde(msg.id, msg.motivo, textoErrorRemoto({ ...msg, lado }));
     emitir({ ...e, fase: "error", motivo: textoErrorRemoto({ ...msg, lado }), codigo: msg.motivo, lado, actualizadoMs: Date.now() });
   }
 
@@ -2667,10 +2686,13 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
         return;
       }
       const s = Math.round(ms / 1000);
+      const detalle = `no contestó a la reanudación en ${s} s (¿app cerrada, en segundo plano o sin memoria?)`;
+      // (SIM1217A) Avisar al receptor para que ambos extremos converjan en "error".
+      notificarRemitenteSeRinde(id, "sin-confirmacion", detalle);
       emitir({
         ...e,
         fase: "error",
-        motivo: textoErrorRemoto({ motivo: "sin-confirmacion", detalle: `no contestó a la reanudación en ${s} s (¿app cerrada, en segundo plano o sin memoria?)`, lado: "receptor" }),
+        motivo: textoErrorRemoto({ motivo: "sin-confirmacion", detalle, lado: "receptor" }),
         codigo: "sin-confirmacion",
         lado: "receptor",
         actualizadoMs: Date.now(),
@@ -3302,27 +3324,76 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       avanzar("verificando", 0);
       let todos = true;
       for (let i = 0; i < estado.trozos && todos; i++) if (!hashes[i]) todos = false;
-      const integridadMal = async () => {
+
+      /**
+       * (SIM1217A) Intenta reintentar un trozo corrupto.
+        * Devuelve true si se pidió el reintento (y hay que esperar a que llegue), false si se agotaron los reintentos.
+        */
+
+       const integridadMal = async () => {
         // Trama que no supera la autoverificación: pesa contra la neurona que la envió (§5.6).
         aplicarEventoA(id, "trama-corrupta");
         await fallarRecepcion(canal, id, "hash-no-coincide", `llegaron los ${estado.trozos} trozos, guardados en ${almacen.tipo ?? "el almacenamiento"}, pero su SHA-256 no es el del original`, { limpiar: true });
       };
+
+      /**
+       * (SIM1217A) Cuando la raíz no coincide, pide reenvío de todos los trozos (desde 0).
+       * Devuelve true si se reintentó y la raíz ahora coincide, false si se agotaron reintentos o falló.
+       */
+      const reintentarPorCorrupcion = async (): Promise<boolean> => {
+        const n = (reintentosCorrupcion.get(id) ?? 0) + 1;
+        if (n > MAX_REINTENTOS_CORRUPCION) return false;
+        reintentosCorrupcion.set(id, n);
+        const oferta = ofertasEntrantes.get(id);
+        if (!oferta) return false;
+        // Limpiar trozos recibidos y hashes para forzar su re-recepción.
+        recibidosPorId.set(id, new Set<number>());
+        hashesPorId.set(id, []);
+        // Pedir reenvío desde el principio (como si faltaran todos los trozos).
+        const huecos: Array<[number, number]> = [[0, estado.trozos - 1]];
+        const modo = modoPorId.get(id) ?? "base64";
+        const rutaRecibida = sanearRutaEnlace(canal.rutaMedida?.());
+        canal.enviar(JSON.stringify({ t: "archivo.aceptar", id, modo, acuses: 1, huecos, ...(rutaRecibida ? { rutaEnlace: rutaRecibida } : {}) } satisfies MsgAceptar));
+        emitir({ ...estados.get(id)!, fase: "transfiriendo", progreso: 0, motivo: `Reintentando por corrupción (${n}/${MAX_REINTENTOS_CORRUPCION})…`, actualizadoMs: Date.now() });
+        // Esperar a que lleguen todos los trozos de nuevo.
+        for (let espera = 0; espera < 200; espera++) {
+          if (cancelados.has(id)) return false;
+          const tenidos = recibidosPorId.get(id) ?? new Set<number>();
+          if (tenidos.size >= estado.trozos) break;
+          await esperar(100);
+        }
+        // Recalcular hashes de lo recibido y verificar raíz.
+        const nuevosHashes = hashesPorId.get(id) ?? [];
+        if (esperado && (await raizDeHashes(nuevosHashes.slice(0, estado.trozos) as ArrayBuffer[])) === esperado) {
+          // Copiar los hashes actualizados para que unirVerificado los use.
+          for (let i = 0; i < estado.trozos; i++) hashes[i] = nuevosHashes[i];
+          return true;
+        }
+        return false;
+      };
+
+      // 1) Verificación rápida por raíz de hashes (lo que llegó, sin releer almacén).
       if (todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
-        await integridadMal();
-        return;
+        const ok = await reintentarPorCorrupcion();
+        if (!ok) { await integridadMal(); return; }
       }
       // 2) Una sola pasada por el almacén: une el archivo y comprueba que cada trozo quedó bien guardado.
       avanzar("ensamblando", 0);
-      const unido = await unirVerificado(id, estado, hashes, (pct) => avanzar("ensamblando", pct));
+      let unido = await unirVerificado(id, estado, hashes, (pct) => avanzar("ensamblando", pct));
       if (cancelados.has(id)) return;
       if ("fallo" in unido) {
-        await fallarRecepcion(canal, id, "almacen-receptor", unido.fallo, { limpiar: true });
-        return;
+        // Fallo en un trozo específico durante la relectura: reintentar todo por corrupción.
+        const ok = await reintentarPorCorrupcion();
+        if (!ok) { await fallarRecepcion(canal, id, "almacen-receptor", unido.fallo, { limpiar: true }); return; }
+        // Re-ejecutar unirVerificado para obtener el blob correcto.
+        unido = await unirVerificado(id, estado, hashes, (pct) => avanzar("ensamblando", pct));
+        if (cancelados.has(id)) return;
+        if ("fallo" in unido) { await fallarRecepcion(canal, id, "almacen-receptor", unido.fallo, { limpiar: true }); return; }
       }
       // Trozos de una sesión anterior (sin hash al recibir): la raíz, ahora que están todos.
       if (!todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
-        await integridadMal();
-        return;
+        const ok = await reintentarPorCorrupcion();
+        if (!ok) { await integridadMal(); return; }
       }
       const blob = unido.blob;
       if (blob.size !== estado.tamano) {
