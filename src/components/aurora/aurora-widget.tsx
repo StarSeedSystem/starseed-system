@@ -52,7 +52,7 @@ const CapaPantallaBot = dynamic(() => import("@/components/astraura-bots/capa-pa
  *
  * Gestos del orbe (SOLO redondo, sin satélites):
  *   · TAP            → activar/parar la voz (o reintentar si quedó no disponible).
- *   · MANTENER       → MENÚ TRINITY CENTRADO en pantalla (backdrop cristalino):
+  *   · MANTENER       → MENÚ STARSEED CENTRADO en pantalla (backdrop cristalino):
  *     PULSADO          orbe grande al centro y las 4 opciones en cruz; SIN
  *                      SOLTAR, deslizar hacia una opción la resalta y al SOLTAR
  *                      se abre (usePerimeter().setActiveEdge). Soltar al centro
@@ -80,7 +80,7 @@ const CapaPantallaBot = dynamic(() => import("@/components/astraura-bots/capa-pa
  */
 
 /**
- * Nodos cardinales Trinity del menú centrado. Mapa de la ESTRELLA del orbe:
+ * Nodos cardinales del Menú StarSeed centrado. Mapa de la ESTRELLA del orbe:
  *   · arriba    = azul     → Zenith  (Guía IA · Exocórtex)
  *   · abajo     = rojo     → Anchor  (Dock)
  *   · izquierda = verde    → Horizon (Creación)
@@ -442,7 +442,7 @@ export function AuroraWidget() {
     };
     gesture.current = g;
 
-    // Pulsación prolongada → MENÚ TRINITY CENTRADO + modo deslizar-para-abrir.
+      // Pulsación prolongada → MENÚ STARSEED CENTRADO + modo deslizar-para-abrir.
     g.longTimer = setTimeout(() => {
       if (!gesture.current || gesture.current.id !== e.pointerId) return;
       if (gesture.current.moved) return; // si ya arrastra para mover, no abre
@@ -1137,7 +1137,7 @@ export function AuroraWidget() {
       </AnimatePresence>
 
       {/* ══════════════════════════════════════════════════════════════════
-          MENÚ TRINITY CENTRADO — overlay cristalino a pantalla completa:
+          MENÚ STARSEED CENTRADO — overlay cristalino a pantalla completa:
           orbe/estrella grande al centro y las 4 opciones en cruz. Sin soltar,
           DESLIZAR resalta (glow líquido + crecimiento); SOLTAR abre. Soltar al
           centro deja el menú abierto para tocar. Fuera / Escape cierran.
@@ -1155,10 +1155,10 @@ export function AuroraWidget() {
             {/* Backdrop cristalino (toca fuera para cerrar). Mientras el
                 deslizar-para-abrir está EN CURSO se vuelve pasivo: así no roba
                 la captura del orbe y el gesto continúo funciona en móvil y ratón. */}
-            <button
-              type="button"
-              aria-label="Cerrar menú Trinity"
-              onClick={() => setTrinityOpen(false)}
+              <button
+                type="button"
+                aria-label="Cerrar Menú StarSeed"
+                onClick={() => setTrinityOpen(false)}
               className={cn(
                 "absolute inset-0 h-full w-full cursor-default backdrop-blur-2xl",
                 draggingOpen && "pointer-events-none",
@@ -1313,16 +1313,16 @@ export function AuroraWidget() {
             title={!supported
               ? "Tu navegador no soporta voz · toca para opciones · clic derecho abre el chat en el Exocórtex"
               : voiceUnavailable
-                ? "Voz no disponible · toca para reintentar · mantén pulsado para el menú Trinity"
+                ? "Voz no disponible · toca para reintentar · mantén pulsado para el Menú StarSeed"
                 : needsMicPermission
-                  ? "Toca para dar permiso de micrófono · mantén pulsado para el menú Trinity · clic derecho abre el chat"
+                  ? "Toca para dar permiso de micrófono · mantén pulsado para el Menú StarSeed · clic derecho abre el chat"
                   : noSttHere
                     ? `${capabilities.note} · toca para abrir el chat · clic derecho abre el chat en el Exocórtex`
                     : visSpeaking
-                      ? "Hablando… (toca para interrumpir) · mantén pulsado para el menú Trinity · arrástrame para moverme"
+                      ? "Hablando… (toca para interrumpir) · mantén pulsado para el Menú StarSeed · arrástrame para moverme"
                       : visListening
-                        ? "Escuchando… (toca para parar) · mantén pulsado para el menú Trinity · arrástrame para moverme"
-                        : "Hablar con Aurora (toca) · mantén pulsado para el menú Trinity · clic derecho abre el chat en el Exocórtex"}
+                        ? "Escuchando… (toca para parar) · mantén pulsado para el Menú StarSeed · arrástrame para moverme"
+                        : "Hablar con Aurora (toca) · mantén pulsado para el Menú StarSeed · clic derecho abre el chat en el Exocórtex"}
             className={cn(
               "relative rounded-full flex items-center justify-center touch-none cursor-pointer",
               "transition-transform active:scale-95",
