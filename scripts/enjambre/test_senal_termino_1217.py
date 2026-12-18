@@ -21,6 +21,32 @@ def _eventos_path(tmpdir: Path) -> Path:
     return tmpdir / "starseed_memory_root" / "olas" / "eventos.jsonl"
 
 
+def _setup_test_repo(tmpdir: Path) -> Path:
+    """Crea un repo git limpio con directorio de colas en .gitignore y devuelve la ruta del archivo de cola."""
+    # Inicializar repo git
+    subprocess.run(["git", "init"], cwd=tmpdir, capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.email", "test@test.com"], cwd=tmpdir, capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=tmpdir, capture_output=True, check=True)
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "Initial"], cwd=tmpdir, capture_output=True, check=True)
+    
+    # Crear directorio de colas y añadir a .gitignore
+    colas_dir = tmpdir / "enjambre" / "colas"
+    colas_dir.mkdir(parents=True)
+    (tmpdir / ".gitignore").write_text("enjambre/colas/\n")
+    subprocess.run(["git", "add", ".gitignore"], cwd=tmpdir, capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-m", "Add gitignore"], cwd=tmpdir, capture_output=True, check=True)
+    
+    # Crear archivo de cola
+    cola_file = colas_dir / "cola-test.json"
+    cola_file.write_text(json.dumps([{
+        "id": "TEST123",
+        "titulo": "Tarea de prueba",
+        "archivos": ["test.ts"],
+        "prompt": "Escribe hola mundo"
+    }]))
+    return cola_file
+
+
 def test_sigterm_escribe_evento():
     """El orquestador escribe evento 'terminado_por_senal' al recibir SIGTERM."""
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -36,19 +62,13 @@ def test_sigterm_escribe_evento():
         eventos_file.parent.mkdir(parents=True, exist_ok=True)
         (tmpdir / "starseed_memory_root" / "olas" / "logs").mkdir(parents=True, exist_ok=True)
 
-        # Crear archivo de cola mínimo
-        cola_file = tmpdir / "cola-test.json"
-        cola_file.write_text(json.dumps([{
-            "id": "TEST123",
-            "titulo": "Tarea de prueba",
-            "archivos": ["test.ts"],
-            "prompt": "Escribe hola mundo"
-        }]))
+        # Crear repo y archivo de cola en directorio gitignored
+        cola_file = _setup_test_repo(tmpdir)
 
         # Lanzar orquestador en background
         orquestador = Path(__file__).parent / "starseed-enjambre.py"
         proc = subprocess.Popen(
-            [sys.executable, str(orquestador), str(cola_file), "--workers", "1"],
+            [sys.executable, "-u", str(orquestador), str(cola_file), "--workers", "1"],
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -56,8 +76,8 @@ def test_sigterm_escribe_evento():
         )
 
         try:
-            # Dar tiempo a que arranque
-            time.sleep(2)
+            # Dar tiempo a que arranque y registre manejadores
+            time.sleep(5)
 
             # Verificar que está vivo
             assert proc.poll() is None, "El orquestador debería estar corriendo"
@@ -96,21 +116,22 @@ def test_sigterm_escribe_evento():
 
             assert evento_terminacion is not None, "No se encontró evento 'terminado_por_senal'"
 
-            # Verificar campos requeridos
-            assert "pid" in evento_terminacion, "Falta PID en el evento"
-            assert "senal" in evento_terminacion, "Falta señal en el evento"
-            assert evento_terminacion["senal"] == "SIGTERM", f"Señal incorrecta: {evento_terminacion['senal']}"
-            assert "arbol_procesos" in evento_terminacion, "Falta árbol de procesos en el evento"
-            assert isinstance(evento_terminacion["arbol_procesos"], str), "arbol_procesos debe ser string"
-            assert "PID" in evento_terminacion["arbol_procesos"], "El árbol debe contener la cabecera PID"
-            assert "PPID" in evento_terminacion["arbol_procesos"], "El árbol debe contener PPID"
-            assert "ELAPSED" in evento_terminacion["arbol_procesos"] or "ETIME" in evento_terminacion["arbol_procesos"], "El árbol debe contener ELAPSED/ETIME"
+            # Verificar campos requeridos (están en datos)
+            assert "datos" in evento_terminacion, "Falta datos en el evento"
+            assert "pid" in evento_terminacion["datos"], "Falta PID en el evento"
+            assert "senal" in evento_terminacion["datos"], "Falta señal en el evento"
+            assert evento_terminacion["datos"]["senal"] == "SIGTERM", f"Señal incorrecta: {evento_terminacion['datos']['senal']}"
+            assert "arbol_procesos" in evento_terminacion["datos"], "Falta árbol de procesos en el evento"
+            assert isinstance(evento_terminacion["datos"]["arbol_procesos"], str), "arbol_procesos debe ser string"
+            assert "PID" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener la cabecera PID"
+            assert "PPID" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener PPID"
+            assert "ELAPSED" in evento_terminacion["datos"]["arbol_procesos"] or "ETIME" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener ELAPSED/ETIME"
 
             print("✓ Test pasó: evento 'terminado_por_senal' escrito correctamente")
-            print(f"  PID: {evento_terminacion['pid']}")
-            print(f"  Señal: {evento_terminacion['senal']}")
+            print(f"  PID: {evento_terminacion['datos']['pid']}")
+            print(f"  Señal: {evento_terminacion['datos']['senal']}")
             print(f"  Árbol de procesos (primeras líneas):")
-            for l in evento_terminacion["arbol_procesos"].splitlines()[:5]:
+            for l in evento_terminacion["datos"]["arbol_procesos"].splitlines()[:5]:
                 print(f"    {l}")
 
         finally:
@@ -135,7 +156,9 @@ def test_sigint_escribe_evento():
         env["STARSEED_DONDE"] = "test"
         (tmpdir / "starseed_memory_root" / "olas" / "logs").mkdir(parents=True, exist_ok=True)
 
-        cola_file = tmpdir / "cola-test.json"
+        # Crear repo y archivo de cola en directorio gitignored
+        cola_file = _setup_test_repo(tmpdir)
+        # Cambiar ID para el segundo test
         cola_file.write_text(json.dumps([{
             "id": "TEST456",
             "titulo": "Tarea de prueba SIGINT",
@@ -145,7 +168,7 @@ def test_sigint_escribe_evento():
 
         orquestador = Path(__file__).parent / "starseed-enjambre.py"
         proc = subprocess.Popen(
-            [sys.executable, str(orquestador), str(cola_file), "--workers", "1"],
+            [sys.executable, "-u", str(orquestador), str(cola_file), "--workers", "1"],
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -153,7 +176,7 @@ def test_sigint_escribe_evento():
         )
 
         try:
-            time.sleep(2)
+            time.sleep(5)
             assert proc.poll() is None
 
             # Enviar SIGINT
@@ -177,8 +200,9 @@ def test_sigint_escribe_evento():
                     break
 
             assert evento_terminacion is not None, "No se encontró evento 'terminado_por_senal' para SIGINT"
-            assert evento_terminacion["senal"] == "SIGINT", f"Señal incorrecta: {evento_terminacion['senal']}"
-            assert "arbol_procesos" in evento_terminacion, "Falta árbol de procesos en el evento"
+            assert "datos" in evento_terminacion, "Falta datos en el evento"
+            assert evento_terminacion["datos"]["senal"] == "SIGINT", f"Señal incorrecta: {evento_terminacion['datos']['senal']}"
+            assert "arbol_procesos" in evento_terminacion["datos"], "Falta árbol de procesos en el evento"
 
             print("✓ Test pasó: evento 'terminado_por_senal' para SIGINT escrito correctamente")
 

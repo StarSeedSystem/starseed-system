@@ -11671,6 +11671,14 @@ def main():
         else None
     )
     tareas = [t for t in cola if (not solo or t["id"] in solo)]
+    # Crear directorios ANTES de registrar manejadores de señal para que el
+    # manejador pueda escribir el evento de terminación aunque la señal
+    # llegue durante la inicialización.
+    os.makedirs(OLAS, exist_ok=True)
+    os.makedirs(LOGS, exist_ok=True)
+    # Registrar manejadores de señal LO MÁS PRONTO POSIBLE para capturar SIGTERM
+    # durante la inicialización (antes de validar pasarelas, git, etc.).
+    _registrar_manejadores_senal()
     # (2026-09-23) El cambio pedido desde el Puente llega al agente (cambio_pedido.py):
     # sin esto, «Reintentar con un cambio» relanzaba el MISMO prompt.
     try:
@@ -11702,9 +11710,6 @@ def main():
             "Mira: python3 scripts/puente/renovador-pasarelas.py"
         )
         sys.exit(3)
-    os.makedirs(OLAS, exist_ok=True)
-    os.makedirs(LOGS, exist_ok=True)
-    _registrar_manejadores_senal()
     reparar_node_modules()
     barrer_agentes_huerfanos()
     validar_modelos()
