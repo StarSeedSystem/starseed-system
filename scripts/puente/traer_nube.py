@@ -284,6 +284,125 @@ def siguiente_id(tid, conocidos):
     return base + letra
 
 
+# ── nube-ola: recuperación de trabajo de la nube que no se integró (NUB1217A) ──────
+
+#: Prefijo de las ramas nube-ola que empuja el workflow enjambre-nube.yml
+PREFIJO_NUBE_OLA = "nube-ola/"
+#: Ventana de tiempo para considerar ramas recientes (48 horas en segundos)
+VENTANA_NUBE_OLA_S = 48 * 3600
+#: Estados en los que NO se recupera la tarea (ya decidida u ocupada)
+_ESTADOS_NO_RECUPERAR = {"commit", "hecho", "integrada", "sustituida", "descartada", "duplicada", "rechazada",
+                         "informe", "en_curso", "esperando_aprobacion"}
+
+
+def run_de_rama(rama):
+    """PURA. El run de GitHub de una rama `nube/<run>[/…]` o `nube-ola/<run>/ola/<id>`,
+    o None si es de otro medio (`nube/cr-<fecha>/ola/<ID>` de Cloudroom, `nube/a1-…` del A1,
+    `nube/mg-…` de la Maggabox)."""
+    partes = str(rama or "").split("/")
+    if len(partes) > 1 and partes[0] == "nube" and partes[1].isdigit():
+        return partes[1]
+    if len(partes) > 1 and partes[0] == "nube-ola" and partes[1].isdigit():
+        return partes[1]
+    return None
+
+
+def es_rama_nube_ola(rama):
+    """PURA. ¿Es una rama con formato `nube-ola/<run>/ola/<id>` válida?"""
+    if not isinstance(rama, str):
+        return False
+    partes = rama.split("/")
+    return (len(partes) == 4 and partes[0] == "nube-ola"
+            and partes[1].isdigit()
+            and partes[2] == "ola"
+            and partes[3] != "")
+
+
+def _parse_fecha(fecha):
+    """PURA: convierte fecha ISO 8601 o epoch a epoch float."""
+    if isinstance(fecha, (int, float)):
+        return float(fecha)
+    if not isinstance(fecha, str):
+        return 0.0
+    try:
+        # ISO 8601 con zona: 2026-12-17T10:00:00+00:00 o 2026-12-17 10:00:00+00:00
+        from datetime import datetime
+        fecha = fecha.strip()
+        if "T" in fecha:
+            return datetime.fromisoformat(fecha.replace("Z", "+00:00")).timestamp()
+        # Formato git: 2026-12-17 10:00:00+00:00
+        return datetime.fromisoformat(fecha).timestamp()
+    except (ValueError, AttributeError):
+        return 0.0
+
+
+def filtrar_ramas_nube_ola_recientes(ramas, ahora, recuperadas=None):
+    """PURA. De una lista de [{rama, tid, fecha, ...}], devuelve solo las de `nube-ola/`
+    de las últimas 48h, una por tarea (la más nueva), saltando las ya recuperadas.
+    `ramas`: lista de dicts con claves 'rama' (str), 'tid' (str), 'fecha' (epoch float o ISO str).
+    `recuperadas`: set de nombres de rama ya recuperados en pasadas anteriores.
+    Devuelve lista filtrada y ordenada por fecha descendente (más nueva primero)."""
+    recuperadas = recuperadas or set()
+    por_tid = {}
+    for r in ramas:
+        rama = r.get("rama")
+        tid = r.get("tid")
+        fecha_raw = r.get("fecha")
+        if not (rama and tid and fecha_raw is not None):
+            continue
+        if not es_rama_nube_ola(rama):
+            continue
+        if rama in recuperadas:
+            continue
+        fecha = _parse_fecha(fecha_raw)
+        if fecha == 0.0:
+            continue
+        if ahora - fecha > VENTANA_NUBE_OLA_S:
+            continue
+        actual = por_tid.get(tid)
+        if actual is None or fecha > _parse_fecha(actual.get("fecha", 0)):
+            por_tid[tid] = r
+    # Ordenar por fecha descendente
+    return sorted(por_tid.values(), key=lambda x: _parse_fecha(x.get("fecha", 0)), reverse=True)
+
+
+def seleccionar_tareas_nube_ola(tareas, progreso, libre_para=None):
+    """PURA. De las tareas candidatas (ya filtradas por `filtrar_ramas_nube_ola_recientes`),
+    elige cuáles recuperar según su estado en `progreso`.
+    Recupera si el estado NO está en _ESTADOS_NO_RECUPERAR, o si está en 'reasignada'
+    y tiene `libre_para[tid]` (motivo por el que la reasignación ya no la retiene).
+    Devuelve lista de dicts con: rama, tid, accion='recuperar', motivo, estado_nuevo='pendiente_aprobacion'."""
+    libre_para = libre_para or {}
+    salida = []
+    for t in tareas:
+        tid = t.get("tid")
+        rama = t.get("rama")
+        if not tid or not rama:
+            continue
+        entrada = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
+        estado = (entrada.get("estado") or "").lower()
+        if estado in _ESTADOS_NO_RECUPERAR:
+            continue
+        if estado == "reasignada" and tid not in libre_para:
+            continue
+        # Verificar que la rama aporta trabajo nuevo (no solo commits viejos)
+        commits = t.get("commits") or []
+        if not any(c.get("nuevo") or c.get("tipo") == "ola" for c in commits
+                   if c.get("tipo") in ("salvavidas", "ola", "otro")):
+            continue
+        motivo = "trabajo de la nube recuperado de %s" % rama
+        if estado == "reasignada" and tid in libre_para:
+            motivo += " (reasignación liberada: %s)" % libre_para[tid]
+        salida.append({
+            "rama": rama,
+            "tid": tid,
+            "accion": "recuperar",
+            "motivo": motivo,
+            "estado_nuevo": "pendiente_aprobacion",
+        })
+    return salida
+
+
 REPARACIONES_MAX = 3
 
 
@@ -485,12 +604,15 @@ def tarea_reparacion(original, nuevo_id, rama, shas, archivos, motivo):
     return t
 
 
-def texto_informe(traidas, reparadas, superadas_nuevas, esperando):
+def texto_informe(traidas, reparadas, superadas_nuevas, esperando, recuperadas=None):
     """PURA: el parte para el Chat Director (vacío si no pasó nada nuevo)."""
     partes = []
     if traidas:
         partes.append("Traído a main desde la nube (tsc y pruebas relacionadas en verde en la Mac): %s."
                       % ", ".join("%s (%s)" % (t["tid"], t["rama"]) for t in traidas))
+    if recuperadas:
+        partes.append("Recuperado de nube-ola y puesto en «pendiente_aprobacion» para que el aprobador lo decida: %s."
+                      % ", ".join("%s (%s)" % (r["tid"], r["rama"]) for r in recuperadas))
     if reparadas:
         partes.append("A reparar desde su rama, como tarea sucesora: %s."
                       % ", ".join("%s → %s (%s)" % (r["tid"], r["nuevo"], r["motivo"]) for r in reparadas))
@@ -623,12 +745,28 @@ def dueno_de_sueltos(rama, por_tid):
     rama de la cola entera (`nube/a1-<fecha>-<hora>`) a veces solo trae «chore(memoria): aprendizaje de
     la ola …», que no es de ninguna tarea. Antes eso daba una fila con id None y `traer_nube` moría
     en `base_de(None)` en CADA pasada (74 veces desde el 11-10 01:02 UTC): nada de la nube ni del A1
-    se reparaba y el trabajo del A1 no llegaba a main."""
+    se reparaba y el trabajo del A1 no llegaba a main.
+    (NUB1217A) También maneja ramas `nube-ola/<run>/ola/<ID>`."""
     m = re.search(r"/ola/([^/]+)$", rama) or re.search(
         r"^nube/(?:a1|mg)-\d{8}-\d{6}-([A-Za-z0-9][A-Za-z0-9-]*)$", rama)
     if m:
         return m.group(1)
     return next(iter(por_tid), None)
+
+
+def inventario_nube_ola():
+    """[{rama, tid, commits:[{sha, asunto, tipo, nuevo, vacio, archivos}], fecha}] de las ramas
+    nube-ola/* del remoto con algo que main no tenga. Solo ramas de las últimas 48h."""
+    _git(["fetch", "-q", "origin", "+refs/heads/nube-ola/*:refs/remotes/origin/nube-ola/*"], timeout=300)
+    _, salida = _git(["for-each-ref", "--format=%(refname:short)|%(committerdate:iso8601)",
+                      "refs/remotes/origin/nube-ola/"])
+    filas = []
+    for linea in salida.splitlines():
+        if "|" not in linea:
+            continue
+        ref, fecha = linea.split("|", 1)
+        filas += filas_de_ref(ref, ref.replace("origin/", "", 1), fecha.strip())
+    return filas
 
 
 def inventario():
@@ -1211,6 +1349,44 @@ def _revisar(aplicar, espera_integrar_s):
                 accion, motivo = decidir(tid, fila["commits"], en_main, entrada_p.get("estado"), cola_t, libre=libre,
                                          tarea=tarea_t)
         entradas.append(dict(fila, accion=accion, motivo=motivo, clave=clave))
+
+    # NUB1217A: recuperar trabajo de ramas nube-ola/<run>/ola/<id> que la nube empujó
+    # pero que nadie recogió (tareas que no se integraron dentro del run).
+    recuperadas_antes = set(estado.get("nube_ola_recuperadas") or [])
+    ahora_ts = time.time()
+    try:
+        filas_ola = inventario_nube_ola()
+    except Exception:  # noqa: BLE001 — si falla el fetch, se intenta en la próxima pasada
+        filas_ola = []
+    filas_ola = filtrar_ramas_nube_ola_recientes(filas_ola, ahora_ts, recuperadas_antes)
+    # Calcular libre_para para tareas reasignadas (mismo criterio que arriba)
+    libre_para = {}
+    for f in filas_ola:
+        tid = f.get("tid")
+        if not tid:
+            continue
+        entrada_p = progreso.get(tid) if isinstance(progreso.get(tid), dict) else {}
+        if VR.es_reasignada_a_la_nube(entrada_p):
+            run = VR.run_de_la_nota(entrada_p.get("nota"))
+            vivo = _vivo(run) if run and run_de_rama(f["rama"]) != run else None
+            libre = libre_de_su_reasignacion(f["rama"], entrada_p, vivo, ahora_ts)
+            if libre:
+                libre_para[tid] = libre
+    seleccionadas = seleccionar_tareas_nube_ola(filas_ola, progreso, libre_para)
+    for s in seleccionadas:
+        clave = "%s|%s" % (s["rama"], s["tid"])
+        # Evitar duplicados con lo que ya trajo inventario()
+        if not any(e["clave"] == clave for e in entradas):
+            entradas.append({
+                "rama": s["rama"],
+                "tid": s["tid"],
+                "commits": next((f["commits"] for f in filas_ola if f["rama"] == s["rama"]), []),
+                "fecha": next((f["fecha"] for f in filas_ola if f["rama"] == s["rama"]), ""),
+                "accion": "recuperar",
+                "motivo": s["motivo"],
+                "clave": clave,
+                "estado_nuevo": s["estado_nuevo"],
+            })
     entradas = elegir_por_tarea(entradas)
 
     # TRN1106A: si una tarea tiene sucesora viva, archivar en lugar de traer/reparar
@@ -1274,6 +1450,23 @@ def _revisar(aplicar, espera_integrar_s):
             hechas_antes[e["clave"]] = {"accion": "reparada", "nuevo": nuevo, "t": time.strftime("%Y-%m-%d %H:%M:%S"),
                                         "rescate": "reparada con la lectura de CAP1025A"}
             reparadas.append({"tid": e["tid"], "nuevo": nuevo, "motivo": e["motivo"][:160]})
+        # NUB1217A: tareas recuperadas de nube-ola — se marcan "pendiente_aprobacion"
+        # para que aprobador_automatico.py las decida con sus puertas (ya acepta `rama` en la entrada).
+        recuperadas_ahora = []
+        for e in [x for x in entradas if x["accion"] == "recuperar"]:
+            _actualizar_progreso({
+                e["tid"]: {
+                    "estado": "pendiente_aprobacion",
+                    "rama": e["rama"],
+                    "nota": e["motivo"],
+                }
+            })
+            hechas_antes[e["clave"]] = {"accion": "recuperada", "t": time.strftime("%Y-%m-%d %H:%M:%S")}
+            recuperadas_ahora.append({"tid": e["tid"], "rama": e["rama"]})
+        # Actualizar el set de ramas ya recuperadas para no repetirlas
+        if recuperadas_ahora:
+            recuperadas_antes.update(r["rama"] for r in recuperadas_ahora)
+            estado["nube_ola_recuperadas"] = sorted(recuperadas_antes)
         # (2026-10-25, CAP1025A) Lo que una pasada antigua tomó por «a medias» siendo una integración de la nube.
         try:
             rescate = rescatar(hechas_antes, asuntos, aplicar=True, espera_integrar_s=espera_integrar_s)
@@ -1286,7 +1479,9 @@ def _revisar(aplicar, espera_integrar_s):
         elif e["accion"] == "superada" and e["clave"] not in anunciadas:
             superadas_nuevas.append({"rama": e["rama"], "tid": e["tid"], "motivo": e["motivo"]})
 
-    texto = texto_informe(traidas, reparadas, superadas_nuevas, esperando if (traidas or reparadas) else [])
+    texto = texto_informe(traidas, reparadas, superadas_nuevas,
+                          esperando if (traidas or reparadas or recuperadas_ahora) else [],
+                          recuperadas_ahora if recuperadas_ahora else None)
     if aplicar:
         estado.update(
             visto=time.strftime("%Y-%m-%d %H:%M:%S"), ramas=hechas_antes,
@@ -1298,7 +1493,8 @@ def _revisar(aplicar, espera_integrar_s):
         if texto:
             _avisar("Traer la nube:\n" + texto)
     return {"traidas": traidas, "reparadas": reparadas, "esperando": esperando,
-            "superadas_nuevas": superadas_nuevas, "texto": texto,
+            "superadas_nuevas": superadas_nuevas, "recuperadas": recuperadas_ahora,
+            "texto": texto,
             "plan": [{k: e[k] for k in ("rama", "tid", "accion", "motivo")} for e in entradas]}
 
 
