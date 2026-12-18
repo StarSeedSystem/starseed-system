@@ -281,7 +281,25 @@ def registrar_resultado(historial, medio_id, area, exito, segundos):
     return nuevo
 
 
-def tope_de_silencio(bytes_trabajo, colgado_s=300, orientacion_s=900, log_creciendo=False):
+# Modelos que piensan largo entre escrituras (nemotron-3-ultra, nemotron-3-super, etc.).
+# Estos modelos necesitan tope largo (ORIENTACION_S = 900 s) SIEMPRE, independientemente
+# de si ya escribieron o si el registro crece. Los modelos rápidos usan la lógica original.
+_MODELOS_LENTOS = {
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nvidia/nemotron-3-super-120b-a12b",
+    "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
+    "opencode/nemotron-3.5-lightning-free",
+}
+
+
+def _es_modelo_lento(modelo: str | None) -> bool:
+    """Devuelve True si el modelo está en la lista de modelos lentos conocidos."""
+    if not modelo:
+        return False
+    return modelo in _MODELOS_LENTOS
+
+
+def tope_de_silencio(bytes_trabajo, colgado_s=300, orientacion_s=900, log_creciendo=False, modelo=None):
     """Cuántos segundos sin tocar el worktree se le consienten a un agente.
 
     POR QUÉ (2026-09-14, medido en el log de p324A). El vigilante mataba a cualquier agente
@@ -321,8 +339,14 @@ def tope_de_silencio(bytes_trabajo, colgado_s=300, orientacion_s=900, log_crecie
     Orientarse deja rastro: cada lectura, cada listado, cada búsqueda escribe en el registro.
     Un registro plano no es un agente orientándose, es un modelo que no ha contestado. Así
     que la regla queda en una sola línea, y es la misma para todos: manda el registro.
+
+    EST1217A (2026-12-17): Los modelos lentos conocidos (nemotron-3-ultra, nemotron-3-super)
+    reciben SIEMPRE el tope largo (orientacion_s = 900 s), independientemente de bytes_trabajo
+    o log_creciendo. Esto evita que se los corte mientras piensan entre escrituras.
     """
     _entero_no_negativo(bytes_trabajo)  # valida la entrada aunque ya no ramifique por ella
+    if _es_modelo_lento(modelo):
+        return orientacion_s
     return orientacion_s if log_creciendo else colgado_s
 
 

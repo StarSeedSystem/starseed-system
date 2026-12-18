@@ -75,6 +75,7 @@ from medios import (
     repartir,
     vencer_arriendos,
     ordenar_medios,
+    _es_modelo_lento,
 )
 
 # Qué pasarelas caben para un prompt de este tamaño. Fuera del archivo para poder probar la
@@ -8921,33 +8922,47 @@ def vigilante():
             # vuelve a ser el bueno: ahí sí, cinco minutos parado es estar colgado.
             # ¿Ha dicho algo hace poco, aunque no haya escrito? Medio tope corto de
             # margen basta para distinguir «verificando» de «colgado».
+            # EST1217A: pasar el modelo para que tope_de_silencio aplique tope largo a modelos lentos.
             log_fresco = (t - d.get("avance_log", 0)) < max(60, COLGADO_S / 2)
+            modelo = d.get("modelo")
             tope_silencio = tope_de_silencio(
-                d.get("bytes_trabajo", 0), COLGADO_S, ORIENTACION_S, log_fresco
+                d.get("bytes_trabajo", 0), COLGADO_S, ORIENTACION_S, log_fresco, modelo=modelo
             )
             if fase in ("escribiendo", "completando") and quieto > tope_silencio:
                 with PROCESOS_LOCK:
                     p = PROCESOS.get(tid)
                 d["avance"] = t
+                # EST1217A: si es modelo lento y ya escribió (bytes_trabajo > 0), no matamos:
+                # pasamos a fase "completando" para que vaya a puertas (tsc/vitest/revisión).
                 if p and p.poll() is None:
-                    evento(
-                        "estancado",
-                        tid,
-                        "%d s sin crecer en bytes con %s (tope %d s, %s): medio COLGADO → vence su arriendo y reorganizo"
-                        % (
-                            quieto,
-                            d.get("modelo", "?"),
-                            tope_silencio,
-                            "aún no había escrito nada"
-                            if not d.get("bytes_trabajo")
-                            else "ya había escrito",
-                        ),
-                    )
-                    CORTADOS.add(tid)
-                    try:
-                        matar_grupo(p)
-                    except Exception:
-                        pass
+                    if _es_modelo_lento(modelo) and d.get("bytes_trabajo", 0) > 0:
+                        evento(
+                            "estancado",
+                            tid,
+                            "%d s sin crecer en bytes con %s (tope %d s, modelo lento con trabajo): paso a puertas sin reorganizar"
+                            % (quieto, modelo, tope_silencio),
+                        )
+                        # Transición a fase "completando" para activar puertas; no cuenta como corte.
+                        latir(tid, "completando", modelo=modelo)
+                    else:
+                        evento(
+                            "estancado",
+                            tid,
+                            "%d s sin crecer en bytes con %s (tope %d s, %s): medio COLGADO → vence su arriendo y reorganizo"
+                            % (
+                                quieto,
+                                d.get("modelo", "?"),
+                                tope_silencio,
+                                "aún no había escrito nada"
+                                if not d.get("bytes_trabajo")
+                                else "ya había escrito",
+                            ),
+                        )
+                        CORTADOS.add(tid)
+                        try:
+                            matar_grupo(p)
+                        except Exception:
+                            pass
         _volcar_latidos()
         try:
             revisar_puntos_control(time.time())
