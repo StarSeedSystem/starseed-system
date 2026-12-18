@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Clipboard, Copy, Pin, PinOff, Trash2, X, Search, PauseCircle, PlayCircle, RotateCcw, type LucideIcon } from "lucide-react";
-import type { ForwardRefExoticComponent, RefAttributes } from "react";
+import type { ForwardRefExoticComponent, SVGProps } from "react";
 import { cn } from "@/lib/utils";
 import { crearPortapapelesStore, type EntradaPortapapeles, type PortapapelesStore } from "@/lib/dock/portapapeles";
 
@@ -17,7 +17,7 @@ const MARGEN = 8;
 const SEPARACION = 12;
 const ALTO_MAX_ITEM = 80;
 
-function IconoTipo(tipo: EntradaPortapapeles["tipo"]): ForwardRefExoticComponent<RefAttributes<SVGSVGElement>> {
+function IconoTipo(tipo: EntradaPortapapeles["tipo"]): ForwardRefExoticComponent<SVGProps<SVGSVGElement>> {
   switch (tipo) {
     case "url":
       return Clipboard;
@@ -65,7 +65,7 @@ function FilaEntrada({
         )}
         aria-hidden
       >
-        <IconoTipo(entrada.tipo) className="size-5" />
+        {(() => { const Icono = IconoTipo(entrada.tipo); return <Icono className="size-5" />; })()}
       </span>
       <div className="min-w-0 flex-1 flex flex-col gap-1">
         <div className="flex items-center gap-1.5 min-w-0">
