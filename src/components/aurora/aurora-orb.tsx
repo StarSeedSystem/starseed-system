@@ -801,7 +801,7 @@ export function AuroraOrb({
           esquina de la orbe sin tocar la estructura existente. En el widget
           flotante la orbe vive dentro de un <button> real (arrastrable):
           el propio componente detiene la propagación de sus punteros/clic
-          para no disparar ese arrastre ni el menú Trinity. No pinta nada si
+           para no disparar ese arrastre ni el Menú StarSeed. No pinta nada si
           el backend 1.58 no responde (cero ruido). */}
       <Astraura158PresenceDot />
     </>

@@ -546,11 +546,11 @@ export function AuroraMiniPlayer({
 
   return (
     <AnimatePresence>
-      {/* ENVOLTORIO POSICIONAL (motion, para conservar la animación de salida) —
-          fijo y anclado al orbe, pero pointer-events:none: NUNCA intercepta
-          punteros. Así, aunque el rectángulo del resumido llegara a rozar el
-          orbe, el mantener-pulsado (Trinity) y el resto de gestos del orbe
-          SIEMPRE los recibe el orbe. Solo la TARJETA interior es interactiva. */}
+       {/* ENVOLTORIO POSICIONAL (motion, para conservar la animación de salida) —
+           fijo y anclado al orbe, pero pointer-events:none: NUNCA intercepta
+           punteros. Así, aunque el rectángulo del resumido llegara a rozar el
+           orbe, el mantener-pulsado (Menú StarSeed) y el resto de gestos del orbe
+           SIEMPRE los recibe el orbe. Solo la TARJETA interior es interactiva. */}
       <motion.div
         key="aurora-mini-player"
         ref={outerRef}
