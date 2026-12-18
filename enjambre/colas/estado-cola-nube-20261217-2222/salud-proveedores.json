@@ -1,0 +1,72 @@
+{
+ "groq": {
+  "ultimo_429": "2026-12-17 17:21:22",
+  "estado": "vivo",
+  "t": "2026-12-17 22:22:00",
+  "desde": "2026-12-17 16:43:44"
+ },
+ "xkiro": {
+  "estado": "vivo",
+  "t": "2026-12-17 22:21:59",
+  "desde": "2026-12-17 16:40:53",
+  "ultimo_429": "2026-12-17 16:48:58",
+  "sin_cupo_hasta": "2026-12-18 18:00:13",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2026-12-17 22:22:00",
+  "desde": "2026-12-17 16:40:53"
+ },
+ "aihubmix": {
+  "estado": "vivo",
+  "t": "2026-12-17 16:48:03",
+  "desde": "2026-12-17 16:40:53",
+  "sin_cupo_hasta": "2026-12-18 16:48:59",
+  "motivo": "contenido: Sorry, to prevent abuse of free resources, accounts that have not been recharged"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2026-12-17 22:22:00",
+  "desde": "2026-12-17 16:40:55",
+  "ultimo_429": "2026-12-17 17:07:21",
+  "sin_cupo_hasta": "2026-12-18 18:00:02",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2026-12-17 22:22:00",
+  "desde": "2026-12-17 16:40:56",
+  "sin_cupo_hasta": "2026-12-18 16:49:03",
+  "motivo": "http error 402: payment required",
+  "ultimo_429": "2026-12-17 16:49:04"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2026-12-17 22:22:00",
+  "desde": "2026-12-17 16:40:56"
+ },
+ "explabs": {
+  "estado": "vivo",
+  "t": "2026-12-17 22:22:00",
+  "desde": "2026-12-17 16:40:56"
+ },
+ "llm7": {
+  "estado": "caido",
+  "t": "2026-12-17 16:43:01",
+  "desde": "2026-12-17 16:43:01"
+ },
+ "codex": {
+  "sin_cupo_hasta": "2026-12-22 20:12:30",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "ultimo_revisor_ok": "freellmapi/auto",
+ "google": {
+  "sin_cupo_hasta": "2026-12-18 02:00:13",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "opencode": {
+  "sin_cupo_hasta": "2026-12-17 22:39:18",
+  "motivo": "sonda de escritura: cupo del día agotado (429)"
+ }
+}
