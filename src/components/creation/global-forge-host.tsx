@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // FRAGUA GLOBAL — host universal de la Fragua de Widgets (SOP §2, Adenda 63).
 //
-// Antes, el evento 'starseed:open-forge' (cortina Trinity "Centro de Creación",
+// Antes, el evento 'starseed:open-forge' (Menú StarSeed «Centro de Creación»,
 // botón de la Fragua en /crear, Aurora…) SOLO lo escuchaba el Dashboard
 // (src/components/dashboard/dashboard-layout.tsx): fuera de /dashboard la
 // Fragua no abría. Este host vive en el layout RAÍZ y abre la MISMA
