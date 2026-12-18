@@ -20,7 +20,7 @@ import { BotonCerrar } from "@/components/ui/boton-cerrar";
  *
  * Permite editar cualquier sección del programa:
  *  - Diseño (apariencia, tokens, layout)
- *  - Disposición (orden, posición, tamaño de elementos)
+  *  - Disposición y Menú StarSeed (orden, posición, tamaño de elementos)
  *  - Funcionamiento (props, comportamiento)
  *  - Características personalizables con código o IA
  *  - Biblioteca (importar widgets, plugins, templates)
@@ -35,7 +35,7 @@ type Section =
   | { id: "design"; label: "Apariencia & Estilos"; icon: typeof Type; route: "/settings"; tab: "appearance" }
   | { id: "estudio"; label: "Estudio de Diseño"; icon: typeof Palette; route: "/estudio"; tab: "" }
   | { id: "dashboard"; label: "Dashboard & Widgets"; icon: typeof LayoutDashboard; route: "/dashboard"; tab: "edit" }
-  | { id: "layout"; label: "Disposición & Trinity"; icon: typeof Layout; route: "/trinity"; tab: "lab" }
+  | { id: "layout"; label: "Disposición y Menú StarSeed"; icon: typeof Layout; route: "/trinity"; tab: "lab" }
   | { id: "profile"; label: "Perfil & Identidad"; icon: typeof Settings; route: "/settings"; tab: "profile" }
   | { id: "ai"; label: "IA & Modelos"; icon: typeof Sparkles; route: "/settings"; tab: "ai" }
   | { id: "privacy"; label: "Privacidad"; icon: typeof Settings; route: "/settings"; tab: "privacy" }
@@ -47,7 +47,7 @@ const SECTIONS: Section[] = [
   { id: "design", label: "Apariencia & Estilos", icon: Type, route: "/settings", tab: "appearance" },
   { id: "estudio", label: "Estudio de Diseño", icon: Palette, route: "/estudio", tab: "" },
   { id: "dashboard", label: "Dashboard & Widgets", icon: LayoutDashboard, route: "/dashboard", tab: "edit" },
-  { id: "layout", label: "Disposición & Trinity", icon: Layout, route: "/trinity", tab: "lab" },
+  { id: "layout", label: "Disposición y Menú StarSeed", icon: Layout, route: "/trinity", tab: "lab" },
   { id: "profile", label: "Perfil & Identidad", icon: Settings, route: "/settings", tab: "profile" },
   { id: "ai", label: "IA & Modelos", icon: Sparkles, route: "/settings", tab: "ai" },
   { id: "privacy", label: "Privacidad", icon: Settings, route: "/settings", tab: "privacy" },
@@ -160,7 +160,7 @@ export function UniversalEditor({ open, onClose }: UniversalEditorProps) {
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="¿Qué quieres editar? (ej. dashboard, perfil, trinity, IA...)"
+                  placeholder="¿Qué quieres editar? (ej. dashboard, perfil, menú starseed, IA...)"
                   className="pl-10 bg-background/60 border-white/10 h-12"
                 />
               </div>
