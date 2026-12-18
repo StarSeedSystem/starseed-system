@@ -340,7 +340,7 @@ export interface AppearanceConfig {
             animationSpeed: "slow" | "normal" | "fast";
         };
         /**
-         * Densidad del OmniDock y las cortinas Trinity: "comfortable" (tamaño
+         * Densidad del OmniDock y las cortinas del Menú StarSeed: "comfortable" (tamaño
          * histórico) o "compact" (icono/padding reducido, más accesos visibles
          * a la vez). Opcional → configs guardadas siguen siendo válidas.
          * Consumido por omni-dock.tsx (clases de tamaño de DockItem).
@@ -361,7 +361,7 @@ export interface AppearanceConfig {
          */
         showEdgeIndicators?: boolean;
         /**
-         * Interacción táctil del dashboard (Trinity Móvil · Bloque 1).
+         * Interacción táctil del dashboard (Menú StarSeed Móvil · Bloque 1).
          * Opcional → las configs guardadas siguen siendo válidas (deepMerge
          * rellena con los valores por defecto). SOP: integracion-portal-starseed-os.md.
          */
@@ -372,10 +372,10 @@ export interface AppearanceConfig {
             haptics: boolean;
         };
         /**
-         * Trinity Edge Access (Bloque 4): apertura de los 4 menús cardinales
+         * Menú StarSeed Edge Access (Bloque 4): apertura de los 4 menús cardinales
          * en táctil mediante asas de borde no intrusivas + deslizamiento desde
          * cada orilla. Todo opcional y configurable; nada sustituye a los
-         * sensores de borde (ratón) ni al TrinityFab.
+         * sensores de borde (ratón) ni al botón del Menú StarSeed.
          */
         edgeAccess?: {
             /** habilita asas + gestos de borde (auto = solo en puntero grueso/≤1024px). */
@@ -683,16 +683,16 @@ const defaultConfig: AppearanceConfig = {
         // Indicadores sutiles de borde: desactivados por defecto (no intrusivo
         // por defecto; el usuario los activa si los quiere).
         showEdgeIndicators: false,
-        // Pulsación mantenida de 3 s antes de armar el arrastre en táctil:
-        // así el scroll del dashboard es el gesto natural y los widgets no se
-        // mueven por accidente. Configurable en Ajustes → Trinity.
+         // Pulsación mantenida de 3 s antes de armar el arrastre en táctil:
+         // así el scroll del dashboard es el gesto natural y los widgets no se
+         // mueven por accidente. Configurable en Ajustes → Menú StarSeed.
         touch: {
             holdMs: 3000,
             haptics: true,
         },
-        // Acceso por bordes en táctil: asas no intrusivas + deslizar desde la
-        // orilla. Por defecto "auto" (solo táctil/≤1024px) con las 4 orillas
-        // activas. Los sensores de ratón y el FAB siguen intactos.
+         // Acceso por bordes en táctil: asas no intrusivas + deslizar desde la
+         // orilla. Por defecto "auto" (solo táctil/≤1024px) con las 4 orillas
+         // activas. Los sensores de ratón y el botón del Menú StarSeed siguen intactos.
         edgeAccess: {
             mode: "auto",
             edges: {
