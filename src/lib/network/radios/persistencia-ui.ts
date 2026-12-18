@@ -45,13 +45,34 @@ export const DUENO_NEURONA: DuenoAntena = { tipo: "neurona", id: "", etiqueta: "
 const REG_WIFI_POR_PAIS: Record<string, "EU" | "US" | "JP"> = { US: "US", CA: "US", MX: "US", JP: "JP" };
 const PAISES_UE = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE GB NO CH IS LI".split(" "));
 
-/** Región por defecto a partir del país de la neurona (ISO-3166 alpha-2). Sin país conocido: Europa, y se avisa. */
+/** Mapeo de prefijo de zona horaria → { país ISO-3166, región LoRa, región Wi-Fi }. */
+const HUSOS_POR_PAIS: Record<string, { pais: string; regionLora: string; regionWifi: "EU" | "US" | "JP" }> = {
+  America: { pais: "US", regionLora: "US", regionWifi: "US" },
+  Europe: { pais: "EU", regionLora: "EU_868", regionWifi: "EU" },
+  "Asia/Tokyo": { pais: "JP", regionLora: "JP", regionWifi: "JP" },
+};
+
+/** Región por defecto a partir del país de la neurona (ISO-3166 alpha-2) o zona horaria. Sin país conocido: Europa, y se avisa. */
 export function regionesPorPais(pais: string | undefined): { regionLora: string; regionWifi: "EU" | "US" | "JP"; conocida: boolean } {
-  const p = (pais ?? "").trim().toUpperCase();
-  if (p === "US" || p === "CA" || p === "MX") return { regionLora: "US", regionWifi: "US", conocida: true };
-  if (p === "JP") return { regionLora: "JP", regionWifi: "JP", conocida: true };
-  if (PAISES_UE.has(p)) return { regionLora: "EU_868", regionWifi: "EU", conocida: true };
-  return { regionLora: "EU_868", regionWifi: REG_WIFI_POR_PAIS[p] ?? "EU", conocida: false };
+  const p = (pais ?? "").trim();
+  if (!p) return { regionLora: "EU_868", regionWifi: "EU", conocida: false };
+
+  // Si es una zona horaria IANA (contiene "/"), deducir país
+  if (p.includes("/")) {
+  const h = HUSOS_POR_PAIS[p];
+  if (h) return { regionLora: h.regionLora, regionWifi: h.regionWifi, conocida: true };
+  const pref = p.split("/")[0];
+  const h2 = HUSOS_POR_PAIS[pref];
+  if (h2) return { regionLora: h2.regionLora, regionWifi: h2.regionWifi, conocida: true };
+  return { regionLora: "EU_868", regionWifi: REG_WIFI_POR_PAIS[p.split("/")[0]] ?? "EU", conocida: false };
+  }
+
+  // País ISO-3166 directo
+  const iso = p.toUpperCase();
+  if (iso === "US" || iso === "CA" || iso === "MX") return { regionLora: "US", regionWifi: "US", conocida: true };
+  if (iso === "JP") return { regionLora: "JP", regionWifi: "JP", conocida: true };
+  if (PAISES_UE.has(iso)) return { regionLora: "EU_868", regionWifi: "EU", conocida: true };
+  return { regionLora: "EU_868", regionWifi: REG_WIFI_POR_PAIS[iso] ?? "EU", conocida: false };
 }
 
 export interface AntenaInventario { id: string; kind: string; label: string; band?: string; neuronId?: string }
