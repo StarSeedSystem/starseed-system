@@ -204,6 +204,12 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "enfriamiento_s": 25 * 60,
         "descripcion": "Director de resultados: mide lo que llega a main, aparta lo que falla igual y avisa",
     },
+    "salud_medios": {
+        "ritmo_s": 5 * 60,  # cada 5 min (SUP1217Z1)
+        "disparadores": ["periodico", "latido_viejo", "disco_bajo", "servicio_caido"],
+        "enfriamiento_s": 3 * 60,
+        "descripcion": "Director de salud de medios: reanima A1 y libera disco (latido, systemctl, npm cache, worktrees)",
+    },
     "lista": {
         "ritmo_s": LISTA_RITMO_S,  # cada 6 horas
         "disparadores": ["periodico", "muchas_pendientes"],
@@ -230,6 +236,7 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
 #: disparo (sin último disparo registrado)» y nunca llegaban a ejecutar su comprobación.
 DIRECTORES_ARRANQUE_PRIMERO = frozenset({
     "presidente", "produccion", "pruebas", "verificacion", "diseno", "protectores", "supervisores",
+    "salud_medios",
 })
 
 
