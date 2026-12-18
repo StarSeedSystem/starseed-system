@@ -6091,12 +6091,13 @@ def vitest(cwd, log):
     tocados = _tocados_por_la_tarea(cwd, log)
     orden = _orden_de_vitest(cwd, tocados)
     with SEM_PESADO, cerrojo("pesado"):
-        # Timeout dinámico: 300s base + 0.5s por archivo de test (máx 600s)
-        # Fix VGR-121802: 180-181s era insuficiente en Mac de 8GB bajo carga (TIMEOUT 180/181s observados)
+        # Timeout dinámico: 600s base + 0.5s por archivo de test (máx 1200s)
+        # Fix VGR-121802: 180-181s era insuficiente → 300s/600s
+        # Fix VGR-121815: 300-600s sigue siendo insuficiente en Mac 8GB carga extrema → 600s/1200s
         n_tests = len([f for f in tocados if f.endswith(".test.ts") or f.endswith(".test.tsx")])
         if n_tests == 0:
             n_tests = len([f for f in tocados if "test" in f.lower() and f.endswith(".ts")])
-        vitest_timeout = min(600, 300 + n_tests // 2)
+        vitest_timeout = min(1200, 600 + n_tests // 2)
         rc, out = sh(
             orden,
             cwd=cwd,
@@ -6248,10 +6249,12 @@ def orden_de_pruebas(directorio, python_bin="python3", archivos=None, raiz=None,
 #: sobra en 120 s; una carpeta ENTERA no: scripts/puente son 2813 pruebas y tardan ~370 s
 #: (medido). El plazo de 120 s sobre la carpeta entera era lo que dejaba sin salida a toda tarea
 #: de Python (rc=124 «TIMEOUT 120s» con un cambio de una línea).
+#: Fix VGR-121802: 120s → 900s carpeta entera, 1200s máx
+#: Fix VGR-121815: 900s/1200s insuficiente en Mac 8GB carga extrema (TIMEOUT 900s observado AF3015D14) → 1800s/2400s
 PLAZO_PUERTA_PY_S = 120
-PLAZO_PUERTA_PY_COMPLETA_S = 900
+PLAZO_PUERTA_PY_COMPLETA_S = 1800
 SEGUNDOS_POR_PRUEBA_PY = 40
-PLAZO_PUERTA_PY_MAX_S = 1200
+PLAZO_PUERTA_PY_MAX_S = 2400
 #: Límite de archivos de prueba para correr la carpeta entera (DIR1205B): si hay más,
 #: corren solo las pruebas de alcance (hermanas + importadoras directas) con plazo proporcional.
 TOPE_CARPETA_ENTERA_ARCHIVOS = 150
