@@ -44,10 +44,10 @@ import { CLAVE_DISENOS } from "@/lib/mausbot/disenos";
 
 /** Claves de preferencia que viajan con la cuenta. Aditivo: ampliar sin migración. */
 export const SYNCED_KEYS = [
-    "appearance-config-v2",      // apariencia completa (incluye tema del sistema + Trinity táctil)
+    "appearance-config-v2",      // apariencia completa (incluye tema del sistema + Menú StarSeed táctil)
     "starseed.dock.items.v2",    // OmniDock personalizado (v2 = clave real de dock-config.ts; la v1 nunca sincronizaba)
-    "os.trinity.fab",            // visibilidad del botón Trinity
-    "os.trinity.fab.pos",        // posición del botón Trinity
+    "os.trinity.fab",            // visibilidad del botón del Menú StarSeed
+    "os.trinity.fab.pos",        // posición del botón del Menú StarSeed
     "starseed_user_memory",      // memoria del Exocórtex (intereses/rasgos)
     // ── Astraura Intelligence (ola 2026-07): la MISMA inteligencia en OS,
     //    Nexus y Café, en todos los dispositivos de la cuenta. Las claves API

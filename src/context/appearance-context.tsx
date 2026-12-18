@@ -355,13 +355,13 @@ export interface AppearanceConfig {
         /**
          * Indicadores sutiles de borde (Bloque 4 extendido): una franja muy
          * tenue con el color cardinal de cada nodo, visible en reposo tanto
-         * con ratón (perimeter-interface) como en táctil (trinity-edge-access),
+         * con ratón (perimeter-interface) como en táctil (menú-starseed-edge-access),
          * para que el usuario sepa dónde está cada acceso sin tener que pasar
          * el cursor. Opcional y por defecto desactivado (no intrusivo por defecto).
          */
         showEdgeIndicators?: boolean;
         /**
-         * Interacción táctil del dashboard (Trinity Móvil · Bloque 1).
+         * Interacción táctil del dashboard (Menú StarSeed Móvil · Bloque 1).
          * Opcional → las configs guardadas siguen siendo válidas (deepMerge
          * rellena con los valores por defecto). SOP: integracion-portal-starseed-os.md.
          */
@@ -372,7 +372,7 @@ export interface AppearanceConfig {
             haptics: boolean;
         };
         /**
-         * Trinity Edge Access (Bloque 4): apertura de los 4 menús cardinales
+         * Menú StarSeed Edge Access (Bloque 4): apertura de los 4 menús cardinales
          * en táctil mediante asas de borde no intrusivas + deslizamiento desde
          * cada orilla. Todo opcional y configurable; nada sustituye a los
          * sensores de borde (ratón) ni al TrinityFab.
@@ -685,12 +685,12 @@ const defaultConfig: AppearanceConfig = {
         showEdgeIndicators: false,
         // Pulsación mantenida de 3 s antes de armar el arrastre en táctil:
         // así el scroll del dashboard es el gesto natural y los widgets no se
-        // mueven por accidente. Configurable en Ajustes → Trinity.
+        // mueven por accidente. Configurable en Ajustes → Menú StarSeed.
         touch: {
             holdMs: 3000,
             haptics: true,
         },
-        // Acceso por bordes en táctil: asas no intrusivas + deslizar desde la
+        // Acceso por bordes del Menú StarSeed en táctil: asas no intrusivas + deslizar desde la
         // orilla. Por defecto "auto" (solo táctil/≤1024px) con las 4 orillas
         // activas. Los sensores de ratón y el FAB siguen intactos.
         edgeAccess: {
