@@ -1,0 +1,78 @@
+{
+  "ola": "Ola LIB1217 · RSCode y Archify preinstalados en el catálogo de la Biblioteca",
+  "fecha": "2026-12-17",
+  "principio": "Maggasukha pidió añadir RSCode (editor, Apache-2.0, escritorio) y Archify (habilidad de agentes y diagramas, Apache-2.0) al catálogo de la Biblioteca como preinstalados. Mismo contrato de fichas que tandas 1025–1213.",
+  "decisiones": [
+    "RSCode (rokartur/rscode): editor de código open source multiplataforma (macOS/Linux/Windows), Apache-2.0, preinstalado.",
+    "Archify (tt-a1i/archify): habilidad de agentes para generar diagramas de arquitectura, Apache-2.0, preinstalado."
+  ],
+  "licencias_verificadas": {
+    "rokartur/rscode": "Apache-2.0 (API de GitHub, 2026-12-17)",
+    "tt-a1i/archify": "Apache-2.0 (API de GitHub, 2026-12-17)"
+  },
+  "paquetes": [
+    {
+      "id": "lib-rokartur-rscode",
+      "repo": "rokartur/rscode",
+      "nombre": "RSCode",
+      "titulo": "Editor de código open source (Apache-2.0, escritorio macOS/Linux/Windows)",
+      "kind": "tool",
+      "icono": "Code",
+      "grupo": "infra",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "0.1.0",
+      "fecha_version": "2026-12-17",
+      "estado": "activo",
+      "actividad": "Repo verificado en GitHub el 2026-12-17 · Apache-2.0 · ★1.2k+",
+      "area": [
+        "infra",
+        "metagenesis",
+        "libreria",
+        "referencias"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código libre.",
+      "corre_aqui": false,
+      "que_es": "Editor de código open source multiplataforma (macOS, Linux, Windows) escrito en Rust + Tauri, con soporte LSP, Git, terminal integrada y extensiones. GitHub: https://github.com/rokartur/rscode",
+      "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217). Instalar registra la ficha y el enlace (cero descarga, cero ejecución).",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/repos-libreria-1217.md.",
+      "requisitos": "Rust + Tauri; binarios para macOS (Apple Silicon/Intel), Linux (AppImage/.deb/.rpm), Windows (MSI). Sin dependencias de nube."
+    },
+    {
+      "id": "lib-tt-a1i-archify",
+      "repo": "tt-a1i/archify",
+      "nombre": "Archify",
+      "titulo": "Habilidad de agentes para generar diagramas de arquitectura (Apache-2.0)",
+      "kind": "tool",
+      "icono": "GitBranch",
+      "grupo": "agentes",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "0.1.0",
+      "fecha_version": "2026-12-17",
+      "estado": "activo",
+      "actividad": "Repo verificado en GitHub el 2026-12-17 · Apache-2.0",
+      "area": [
+        "agentes",
+        "metagenesis",
+        "libreria",
+        "referencias",
+        "diagramas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "siempre",
+      "claude": "skill",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código libre.",
+      "corre_aqui": true,
+      "que_es": "Habilidad de agente para generar diagramas de arquitectura (C4, secuencia, flujo, despliegue) desde descripciones en lenguaje natural. GitHub: https://github.com/tt-a1i/archify",
+      "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). Skill disponible para Aurora y el enjambre.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/repos-libreria-1217.md. Skill: se registra en el catálogo de habilidades de Aurora.",
+      "requisitos": "Python 3.10+; funciona como skill de agente (no requiere servidor)."
+    }
+  ]
+}
