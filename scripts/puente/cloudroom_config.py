@@ -146,7 +146,7 @@ def leer_estado_cupo(ahora: Optional[float] = None) -> Tuple[int, int, int]:
         and ahora - float(x.get("t", 0)) <= CICLO_DIAS * 86400
     ]
 
-    usados = len(filtro_30d)
+    usados = min(len(filtro_30d), CUPO_GRATIS)
     quedan = max(0, CUPO_GRATIS - usados)
     return (usados, quedan, CUPO_GRATIS)
 

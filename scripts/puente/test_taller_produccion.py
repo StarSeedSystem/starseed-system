@@ -271,7 +271,8 @@ class Higgsfield1201(unittest.TestCase):
                     salida = cmd[-1]
                     if isinstance(salida, str) and salida.endswith(".mp4"):
                         os.makedirs(os.path.dirname(salida), exist_ok=True)
-                        open(salida, "wb").write(b"v")
+                        with open(salida, "wb") as f:
+                            f.write(b"v")
                 class R:
                     returncode = 0
                     stdout = ""
