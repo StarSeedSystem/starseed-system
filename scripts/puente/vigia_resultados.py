@@ -101,6 +101,25 @@ def runs_desde(runs, desde):
     return quedan
 
 
+def runs_con_ramas(salida_ls_remote):
+    """PURA (VIG1218A): ids de las tandas que dejaron trabajo en ramas `nube-ola/<run>/…` (salida de `git ls-remote`).
+
+    El workflow marca en rojo «cero commits» si nada llega a `nube/<run>`, pero el trabajo de cada tarea se empuja a
+    `nube-ola/<run>/ola/<id>` y `traer_nube` lo recupera: esa tanda produjo."""
+    ids = set()
+    for linea in str(salida_ls_remote or "").splitlines():
+        _, _, ref = linea.partition("\t")
+        m = re.match(r"refs/heads/nube-ola/(\d+)/", ref.strip())
+        if m:
+            ids.add(m.group(1))
+    return ids
+
+
+def anotar_ramas(runs, con_ramas):
+    """PURA (VIG1218A): marca `dejo_ramas` en las tandas cuyo id está en `con_ramas`."""
+    return [dict(r, dejo_ramas=str((r or {}).get("databaseId") or "") in con_ramas) for r in runs or []]
+
+
 def marca_reanudada(ruta):
     """El epoch de la última reanudación a mano de la nube (campo `reanudada` del archivo de pausa), o None."""
     try:
@@ -149,8 +168,10 @@ def medir(eventos, commits, runs, ahora) -> dict:
     return {"h2": _ventana(evs, commits, ahora - 2 * 3600), "h6": _ventana(evs, commits, desde),
             "sin_cambios": sorted(t for t, c in por_tarea.items()
                                   if c["inicio"] >= 5 and c["sin_cambios"] >= 5 and not c["commit"]),
-            # El workflow falla el job con «cero commits»: un run en rojo no entregó nada.
-            "nube_sin_commits": len(ultimas) >= 10 and all(r["conclusion"] == "failure" for r in ultimas),
+            # El workflow falla el job con «cero commits»: un run en rojo no entregó nada… salvo que dejara su
+            # trabajo en ramas nube-ola (VIG1218A): eso se recupera y cuenta como producido.
+            "nube_sin_commits": len(ultimas) >= 10 and all(r["conclusion"] == "failure" and not r.get("dejo_ramas")
+                                                            for r in ultimas),
             "parado_min": int(parado // 60),
             "parado_por": max(set(porques), key=porques.count) if porques else "",
             "hoy": hoy, "arranques_hoy": arranques_hoy}
@@ -363,10 +384,13 @@ def reunir(ahora):
     log = _sh(["git", "log", "main", "--since=3.days", "--format=%ct%x09%s"])
     commits = [(float(t), a) for t, _, a in (l.partition("\t") for l in log.splitlines()) if t]
     runs = _json_o(_sh(["gh", "run", "list", "--workflow", "enjambre-nube.yml", "--limit", "20",
-                        "--json", "conclusion,createdAt"]), [])
+                        "--json", "databaseId,conclusion,createdAt"]), [])
     import repartir_nube as RN
 
     runs = runs_desde(runs, marca_reanudada(RN.PAUSA_NUBE))  # (FLU1217B) lo de antes de reanudar no cuenta
+    # (VIG1218A) Las tandas que dejaron ramas nube-ola produjeron aunque el workflow diga «cero commits».
+    runs = anotar_ramas(runs, runs_con_ramas(_sh(["git", "ls-remote", "--heads", "origin", "refs/heads/nube-ola/*"],
+                                                 timeout=90)))
     sesion, cupo = _claude()
     # El servicio corre en la copia principal: ahí lo que está sin commit es de alguien que no debía.
     sucio = curacion_logica.clasificar_arbol_sucio(_sh(["git", "status", "--porcelain"]).splitlines())
