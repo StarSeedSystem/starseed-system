@@ -96,6 +96,8 @@ describe("capas-modelos: CapaEnjambre", () => {
   it("reparte tarea grande en subtareas con agentes rápidos en paralelo", () => {
     const capa: CapaEnjambre = {
       tipo: "enjambre",
+      modelo: "enjambre",
+      objetivoMs: 0,
       maxAgentesParalelos: 5,
       permiteAgentesPrestados: true,
       soloEquipo: false,
@@ -108,6 +110,8 @@ describe("capas-modelos: CapaEnjambre", () => {
   it("respeta la opción 'nada sale del equipo' con soloEquipo: true", () => {
     const capa: CapaEnjambre = {
       tipo: "enjambre",
+      modelo: "enjambre",
+      objetivoMs: 0,
       maxAgentesParalelos: 3,
       permiteAgentesPrestados: false,
       soloEquipo: true,
@@ -135,7 +139,7 @@ describe("capas-modelos: configurarCapa", () => {
     expect(planificador.tipo).toBe("planificador");
     expect(planificador.modelo).toBe("jev-local");
 
-    const enjambre = configurarCapa("enjambre", { maxAgentesParalelos: 4, soloEquipo: true });
+    const enjambre = configurarCapa("enjambre", { maxAgentesParalelos: 4, soloEquipo: true }) as CapaEnjambre;
     expect(enjambre.tipo).toBe("enjambre");
     expect(enjambre.maxAgentesParalelos).toBe(4);
     expect(enjambre.soloEquipo).toBe(true);
