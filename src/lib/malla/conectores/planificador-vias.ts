@@ -253,7 +253,18 @@ function rechazoPorContexto(v: ViaViva, dato: DatoVia, ctx: ContextoVias): strin
   if (a?.prohibidos?.some((p) => p === v.enlace.id || p === v.enlace.tipo || p === v.conectorId)) {
     return "la persona lo prohibió para este dato";
   }
-  if (a?.exigirCifrado && v.enlace.cifrado === "sin-cifrar") {
+  // Capa de privacidad: privado/interno exigen cifrado E2E en el enlace; público viaja firmado (con o sin cifrado).
+  const priv = dato.privacidad;
+  const cifrado = v.enlace.cifrado;
+  if (priv === "privado" || priv === "interno") {
+    if (cifrado === "sin-cifrar") {
+      return `dato ${priv}: el enlace no cifra de extremo a extremo (app anterior)`;
+    }
+    if (cifrado === "pendiente") {
+      return `dato ${priv}: el cifrado del enlace aún no está listo`;
+    }
+  }
+  if (a?.exigirCifrado && cifrado === "sin-cifrar") {
     return "«Exigir cifrado» está activo y el otro lado todavía no cifra (app anterior)";
   }
   if (ctx.coste === "evitar-datos" && (f.coste === "datos" || f.coste === "servidor")) {
