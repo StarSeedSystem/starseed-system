@@ -348,7 +348,6 @@ export class Reassembler {
 
     if (entry.frames.some((f) => f === null)) return null; // aún faltan trozos
 
-    this.pending.delete(key);
     // Reconstruir payload completo y verificar CRC.
     const totalLen = entry.frames.reduce((n, f) => n + (f ? f.payload.length : 0), 0);
     const full = new Uint8Array(totalLen);
@@ -358,7 +357,14 @@ export class Reassembler {
       full.set(f.payload, off);
       off += f.payload.length;
     }
-    if (crc16(full) !== frame.crc) return null; // corrupto → descartar en silencio
+    if (crc16(full) !== frame.crc) {
+      // CRC malo: no borrar la ventana. Limpiamos los trozos para que missingOf()
+      // devuelva todos los índices y la capa de arriba pida reenvío selectivo.
+      entry.frames.fill(null);
+      return null;
+    }
+
+    this.pending.delete(key);
 
     let bodyBytes: Uint8Array | null = full;
     if (frame.flags.deflate) bodyBytes = await inflateRaw(full);
