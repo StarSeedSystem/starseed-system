@@ -1052,6 +1052,7 @@ ACCIONES_DIRECTOR_EN_FONDO: dict[str, list[tuple[str, list[str]]]] = {
     "diseno": [("director-diseno.py", ["--una-vez", "--seco"])],
     "protectores": [("guardia_config_raiz.py", ["revisar"]), ("verificar_accesos.py", [])],
     "supervisores": [("sanador_sesiones.py", ["comprobar"])],
+    "salud_medios": [("salud_medios.py", ["--una-vez"])],
 }
 
 #: De dónde se lee el pulso (y sus claves preferidas) de la pasada anterior.
@@ -1060,7 +1061,7 @@ PULSOS_DIRECTOR: dict[str, tuple[str, tuple[str, ...]]] = {
                    ("t", "ultimo_informe")),
     "produccion": (os.path.join(RAIZ, "starseed_memory_root", "mando", "produccion-estado.json"),
                    ("t", "estado")),
-    "pruebas": ("~/.starseed/produccion/pruebas-director-estado.json", ("t", "pasada")),
+    "pruebas": ("~/.starseed/produccion/pruebas-directo-estado.json", ("t", "pasada")),
     "verificacion": (os.path.join(RAIZ, "starseed_memory_root", "olas", "revisor-bloqueadas.json"),
                      ("t", "resumen")),
     "diseno": ("~/.starseed/diseno/estado.json", ("ultimo_informe", "ultima_tendencia")),
@@ -1068,6 +1069,7 @@ PULSOS_DIRECTOR: dict[str, tuple[str, tuple[str, ...]]] = {
                                  "verificacion-accesos.json"), ("resumen",)),
     "supervisores": (os.path.join(RAIZ, "starseed_memory_root", "salud", "estado.json"),
                      ("ts", "vivas", "caidas")),
+    "salud_medios": (os.path.expanduser("~/.starseed/salud-medios.json"), ("hecho", "t")),
 }
 
 

@@ -7,15 +7,24 @@ Se ejecuta desde la agenda de directores cada 5 min.
 """
 from __future__ import annotations
 
+import argparse
 import json
+import os
+import subprocess
+import sys
 import time
 from typing import Any, Callable
 
 # Umbrales
 LATIDO_MAX_SEG = 10 * 60          # 10 min
-DISCO_MIN_GB = 3.0                # 3 GB libres
+DISCO_MIN_GB = 5.0                # 5 GB libres
 HOST_A1 = "starseed-a1"
 SERVICIO_MEDIO = "starseed-medio"
+
+# Rutas y tiempos
+PULSO_RUTA = os.path.expanduser("~/.starseed/salud-medios.json")
+LIMPIEZA_MINIMA_S = 6 * 3600      # 6 h entre limpiezas
+AVISO_MINIMO_S = 6 * 3600         # 6 h entre avisos
 
 
 # ── Lógica pura ────────────────────────────────────────────────────────────────
@@ -239,49 +248,224 @@ def ejecutar_salud_medios(
     return acciones
 
 
-if __name__ == "__main__":
-    # Modo standalone para pruebas manuales: usa subprocess real
-    import subprocess
-    
-    def _ssh_real(host: str, cmd: str) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", host, cmd],
-            capture_output=True, text=True, timeout=30
-        )
-    
-    def _room_cli_real(args: list[str]) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            ["room-cli", *args, "--json"],
-            capture_output=True, text=True, timeout=60
-        )
-    
-    def _publicar_real(msg: str, de: str | None = None, tipo: str | None = None) -> None:
-        print(f"[{de or '?'}/{tipo or '?'}] {msg}")
-    
-    estado = {}
+# ── Funciones auxiliares para main() ────────────────────────────────────────
+
+def _escribir_pulso_atomico(datos: dict[str, Any]) -> None:
+    """Escribe el pulso atómicamente en ~/.starseed/salud-medios.json."""
+    os.makedirs(os.path.dirname(PULSO_RUTA), exist_ok=True)
+    tmp = PULSO_RUTA + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(datos, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, PULSO_RUTA)
+
+
+def _leer_pulso() -> dict[str, Any]:
+    """Lee el pulso anterior si existe."""
     try:
-        # Leer latido del archivo de estado del nodo
-        with open("/var/lib/starseed/nodo/estado.json", encoding="utf-8") as f:
-            nodo_estado = json.load(f)
-        estado["latido"] = nodo_estado.get("latido", 0)
+        with open(PULSO_RUTA, encoding="utf-8") as f:
+            return json.load(f)
     except (OSError, json.JSONDecodeError):
-        estado["latido"] = 0
-    
-    # Leer disco libre (df /home/starseed)
+        return {}
+
+
+def _ssh_desde_oracle(orden: str, timeout: int = 60) -> tuple[int, str]:
+    """Adapta oracle_nodo.ssh a la firma ssh_run(host, cmd) -> (rc, stdout)."""
     try:
-        df = subprocess.run(["df", "-BG", "/home/starseed"], capture_output=True, text=True, timeout=10)
-        for linea in (df.stdout or "").splitlines()[1:]:
-            partes = linea.split()
-            if len(partes) >= 4 and partes[-1] == "/home/starseed":
-                libre = partes[3].replace("G", "")
-                estado["disco_libre_gb"] = float(libre)
-                break
+        import oracle_nodo
+        rc, salida = oracle_nodo.ssh(orden, timeout=timeout)
+        return rc, salida
     except Exception:
-        estado["disco_libre_gb"] = 100.0
+        return 1, "oracle_nodo no disponible"
+
+
+def _estado_desde_oracle() -> dict[str, Any]:
+    """Obtiene latido y disco_libre_gb desde oracle_nodo.estado(guardar=False)."""
+    try:
+        import oracle_nodo
+        _estado_a1, nodo, _servicios = oracle_nodo.estado(guardar=False)
+        estado = {}
+        if isinstance(nodo, dict):
+            latido = nodo.get("latido")
+            if isinstance(latido, (int, float)):
+                estado["latido"] = latido
+            disco = nodo.get("disco_libre_gb")
+            if isinstance(disco, (int, float)):
+                estado["disco_libre_gb"] = float(disco)
+        return estado
+    except Exception:
+        return {}
+
+
+def _limpiar_caches_descargas(ssh_run: Callable[[str, str], tuple[int, str]], seco: bool) -> bool:
+    """Vacía SOLO cachés de descargas (npm y pip) para usuarios starseed y ubuntu."""
+    if seco:
+        return True
+    usuarios = ("starseed", "ubuntu")
+    ok = True
+    for usuario in usuarios:
+        # npm cache clean --force
+        cmd_npm = f"sudo -n -u {usuario} -H npm cache clean --force"
+        rc, _ = ssh_run(HOST_A1, cmd_npm)
+        if rc != 0:
+            ok = False
+        # python3 -m pip cache purge
+        cmd_pip = f"sudo -n -u {usuario} -H python3 -m pip cache purge"
+        rc, _ = ssh_run(HOST_A1, cmd_pip)
+        if rc != 0:
+            ok = False
+    return ok
+
+
+def _publicar_aviso_director(mensaje: str, seco: bool) -> None:
+    """Publica aviso en el Chat Director via director_chat.publicar."""
+    if seco:
+        return
+    try:
+        import director_chat
+        director_chat.publicar(
+            mensaje,
+            de="director-salud-medios",
+            rol="director",
+            tipo="aviso",
+            canal="mando",
+        )
+    except Exception:
+        pass
+
+
+def _construir_mensaje_acciones(acciones: dict[str, Any], disco_libre_gb: float | None) -> str:
+    """Construye mensaje de resumen para el Chat Director."""
+    latido = acciones.get("latido", {})
+    disco = acciones.get("disco", {})
     
-    ejecutar_salud_medios(
-        estado,
-        ssh_run=_ssh_real,
-        room_cli_run=_room_cli_real,
-        publicar=_publicar_real,
+    hay_acciones = (
+        latido.get("reiniciado") or
+        latido.get("journal") or
+        disco.get("npm_cache_limpiado") or
+        disco.get("worktrees_limpiados")
     )
+    
+    if not hay_acciones:
+        return ""
+    
+    lineas = ["🩺 **Director de salud de medios**"]
+    
+    if latido.get("reiniciado"):
+        lineas.append(f"• A1: servicio `{SERVICIO_MEDIO}` reiniciado (latido > 10 min)")
+    elif latido.get("journal"):
+        lineas.append(f"• A1: latido > 10 min, servicio activo · journal: {len(latido['journal'])} líneas")
+    
+    if disco.get("npm_cache_limpiado"):
+        lineas.append("• A1: `npm cache clean --force` ejecutado")
+    
+    wt = disco.get("worktrees_limpiados") or []
+    if wt:
+        lineas.append(f"• A1: `node_modules` borrados en {len(wt)} worktree(s) inactivo(s): {', '.join(wt)}")
+    
+    if disco_libre_gb is not None:
+        lineas.append(f"• A1: disco libre {disco_libre_gb:.1f} GB")
+    
+    return "\n".join(lineas)
+
+
+# ── Main ────────────────────────────────────────────────────────────────────
+
+def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada CLI.
+    
+    --una-vez: ejecuta una pasada real (limpia y avisa si hace falta).
+    --seco: solo dice qué haría (no limpia, no reinicia, no publica).
+    """
+    parser = argparse.ArgumentParser(description="Director de salud de medios (SUP1218C)")
+    parser.add_argument("--una-vez", action="store_true", help="Ejecuta una pasada real")
+    parser.add_argument("--seco", action="store_true", help="Solo dice qué haría (dry-run)")
+    args = parser.parse_args(argv)
+    
+    if not args.una_vez and not args.seco:
+        parser.print_help()
+        return 0
+    
+    ahora = time.time()
+    pulso_previo = _leer_pulso()
+    ultima_limpieza = float(pulso_previo.get("ultima_limpieza") or 0)
+    ultimo_aviso = float(pulso_previo.get("ultimo_aviso") or 0)
+    
+    # Obtener estado del A1 vía oracle_nodo
+    estado = _estado_desde_oracle()
+    latido = estado.get("latido")
+    disco_libre_gb = estado.get("disco_libre_gb")
+    
+    # Preparar ssh_run que usa oracle_nodo.ssh
+    def ssh_run(host: str, cmd: str) -> tuple[int, str]:
+        return _ssh_desde_oracle(cmd, timeout=60)
+    
+    # room_cli_run dummy (no se usa en la nueva lógica de limpieza)
+    def room_cli_run(args: list[str]) -> tuple[int, str]:
+        return 0, "{}"
+    
+    # Ejecutar comprobación de latido (solo lectura, no cambia nada)
+    latido_res = {}
+    if latido is not None:
+        latido_res = comprobar_latido_nodo(estado, ssh_run=ssh_run, ahora=ahora)
+    
+    # Ejecutar limpieza de disco si hace falta
+    disco_res = {"npm_cache_limpiado": False, "worktrees_limpiados": []}
+    limpieza_hecha = False
+    aviso_enviado = False
+    
+    if disco_libre_gb is not None and disco_libre_gb < DISCO_MIN_GB:
+        # Verificar si toca limpiar (cada 6 h como máximo)
+        if ahora - ultima_limpieza >= LIMPIEZA_MINIMA_S:
+            if not args.seco:
+                limpieza_hecha = _limpiar_caches_descargas(ssh_run, seco=False)
+                if limpieza_hecha:
+                    disco_res["npm_cache_limpiado"] = True
+                    ultima_limpieza = ahora
+            else:
+                disco_res["npm_cache_limpiado"] = True  # en seco decimos que limpiaríamos
+                limpieza_hecha = True
+        
+        # Verificar si tras limpiar (o si no tocaba limpiar) sigue bajo y toca avisar
+        if ahora - ultimo_aviso >= AVISO_MINIMO_S:
+            if not args.seco:
+                mensaje = _construir_mensaje_acciones({"latido": latido_res, "disco": disco_res}, disco_libre_gb)
+                if mensaje:
+                    _publicar_aviso_director(mensaje, seco=False)
+                    aviso_enviado = True
+                    ultimo_aviso = ahora
+    
+    # Construir línea de resumen para el pulso
+    partes_hecho = []
+    if latido_res.get("reiniciado"):
+        partes_hecho.append("latido: reiniciado servicio")
+    elif latido_res.get("journal"):
+        partes_hecho.append(f"latido: journal {len(latido_res['journal'])} líneas")
+    if disco_res.get("npm_cache_limpiado"):
+        partes_hecho.append("disco: limpié cachés npm/pip")
+    if not partes_hecho:
+        partes_hecho.append("sin acciones")
+    hecho_linea = "; ".join(partes_hecho)
+    
+    # Escribir pulso atómico
+    pulso_nuevo = {
+        "t": ahora,
+        "hecho": hecho_linea,
+        "disco_libre_gb": disco_libre_gb,
+        "latido_min": round((ahora - latido) / 60, 1) if latido is not None else None,
+        "ultima_limpieza": ultima_limpieza if limpieza_hecha else ultima_limpieza,
+        "ultimo_aviso": ultimo_aviso if aviso_enviado else ultimo_aviso,
+    }
+    _escribir_pulso_atomico(pulso_nuevo)
+    
+    if args.seco:
+        print(f"[SECO] {hecho_linea}")
+        if disco_libre_gb is not None:
+            print(f"[SECO] disco libre: {disco_libre_gb:.1f} GB (umbral {DISCO_MIN_GB} GB)")
+        if latido is not None:
+            print(f"[SECO] latido: hace {(ahora - latido) / 60:.1f} min")
+    
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
