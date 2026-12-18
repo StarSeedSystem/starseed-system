@@ -115,7 +115,7 @@ describe("destinos · DestinoControl", () => {
       nivelPermiso: "terminal",
       medioPreferido: "red-local",
       requiereConsentimiento: false,
-    });
+    };
     expect(destino.tipo).toBe("servidor-privado");
   });
 });
@@ -191,27 +191,40 @@ describe("destinos · permisoPermiteAccion", () => {
 
   it("permite guiar con nivel guiar", () => {
     expect(permisoPermiteAccion("guiar", "guiar")).toBe(true);
-    expect(permisoPermiteAccion("guiar", "actuar")).toBe(true);
+    expect(permisoPermiteAccion("guiar", "ver")).toBe(true);
   });
 
   it("permite actuar con nivel actuar", () => {
     expect(permisoPermiteAccion("actuar", "actuar")).toBe(true);
-    expect(permisoPermiteAccion("actuar", "terminal")).toBe(true);
+    expect(permisoPermiteAccion("actuar", "guiar")).toBe(true);
+    expect(permisoPermiteAccion("actuar", "ver")).toBe(true);
   });
 
   it("permite terminal con nivel terminal", () => {
     expect(permisoPermiteAccion("terminal", "terminal")).toBe(true);
-    expect(permisoPermiteAccion("terminal", "ajustes")).toBe(true);
+    expect(permisoPermiteAccion("terminal", "actuar")).toBe(true);
+    expect(permisoPermiteAccion("terminal", "guiar")).toBe(true);
+    expect(permisoPermiteAccion("terminal", "ver")).toBe(true);
   });
 
   it("permite ajustes con nivel ajustes", () => {
     expect(permisoPermiteAccion("ajustes", "ajustes")).toBe(true);
+    expect(permisoPermiteAccion("ajustes", "terminal")).toBe(true);
+    expect(permisoPermiteAccion("ajustes", "actuar")).toBe(true);
+    expect(permisoPermiteAccion("ajustes", "guiar")).toBe(true);
+    expect(permisoPermiteAccion("ajustes", "ver")).toBe(true);
   });
 
   it("deniega acción si nivel insuficiente", () => {
     expect(permisoPermiteAccion("ver", "guiar")).toBe(false);
+    expect(permisoPermiteAccion("ver", "actuar")).toBe(false);
+    expect(permisoPermiteAccion("ver", "terminal")).toBe(false);
+    expect(permisoPermiteAccion("ver", "ajustes")).toBe(false);
     expect(permisoPermiteAccion("guiar", "actuar")).toBe(false);
+    expect(permisoPermiteAccion("guiar", "terminal")).toBe(false);
+    expect(permisoPermiteAccion("guiar", "ajustes")).toBe(false);
     expect(permisoPermiteAccion("actuar", "terminal")).toBe(false);
+    expect(permisoPermiteAccion("actuar", "ajustes")).toBe(false);
     expect(permisoPermiteAccion("terminal", "ajustes")).toBe(false);
   });
 });

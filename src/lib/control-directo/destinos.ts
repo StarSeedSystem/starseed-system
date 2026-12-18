@@ -14,7 +14,7 @@ export type TipoDestino =
   | "servidor-publico"
   | "servidor-privado";
 
-export type NivelPermiso = Nivel | "guiar" | "terminal" | "ajustes";
+export type NivelPermiso = Nivel | "guiar" | "actuar" | "terminal" | "ajustes";
 
 export type MedioTransporte =
   | "bluetooth"
