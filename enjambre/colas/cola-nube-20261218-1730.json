@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "SUP1218C",
+   "importancia": "capacidad",
+   "titulo": "El director de salud de los medios se conecta de verdad: lee el A1, limpia solo cachés de descargas y avisa antes de que se llene",
+   "archivos": [
+    "scripts/puente/salud_medios.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/test_salud_medios_1217.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 150 líneas nuevas o cambiadas por archivo; nada de claves, IP ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red, y una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Solo Python de la biblioteca estándar; corre solo las pruebas (`python3 -m pytest -q …`) de lo que tocas.\n\nMedido el 18-12 (supervisión, 63.ª pasada): `salud_medios.py` (SUP1217Z1) está en main, pero nadie lo llama. La agenda dice en cada pasada «salud_medios: sin acción propia todavía», porque `ACCIONES_DIRECTOR_EN_FONDO` de `scripts/puente/autocuracion_mando.py` no lo tiene. Y corrido a mano en la Mac no hace nada: su bloque `__main__` lee `/var/lib/starseed/nodo/estado.json` y `df /home/starseed` de la PROPIA máquina, que son rutas del A1. Mientras, el disco del A1 bajó de 7,8 a 3,7 GB libres en 12 h (el 17-12 se llenó y ese medio estuvo 2 h 30 min caído).\n\nArreglo:\n(1) `salud_medios.py`: sustituye el bloque `__main__` por `def main(argv=None) -> int` con `--una-vez` (de verdad) y `--seco` (solo dice qué haría: ni reinicia, ni limpia, ni publica). El estado sale de `oracle_nodo.estado(guardar=False)` (módulo de la misma carpeta; comprueba qué devuelve) y sus claves `latido` y `disco_libre_gb` del nodo. Si el A1 no contesta o falta un dato, no hace nada con ese dato: lo desconocido no es 0 ni 100. El ssh es `oracle_nodo.ssh(orden, timeout=60)`, que devuelve `(rc, salida)`: adáptalo a la firma `ssh_run` que ya usan las funciones, y nunca imprimas la IP.\n(2) Limpieza: con menos de 5 GB libres (`DISCO_MIN_GB = 5.0`) vacía SOLO cachés de descargas, que se rehacen solas, con la orden de cada herramienta: `npm cache clean --force` y `python3 -m pip cache purge`, para los usuarios `starseed` y `ubuntu` (`sudo -n -u <usuario> -H …`; la de pip de `ubuntu` ocupa 3,9 GB). Nada de `rm`. Quita el paso que busca `node_modules` en `/home/starseed/worktrees`: esa carpeta no existe en el A1 (los hilos de Cloudroom viven en otra); no adivines otra ruta. Como mucho una limpieza cada 6 h.\n(3) Aviso: si tras limpiar siguen quedando menos de 5 GB, un mensaje en el chat de los directores con la función que ya usa el módulo (`publicar`; la real es `director_chat.publicar`, mira su firma), como mucho uno cada 6 h y con los GB libres. Nada de un mensaje en cada pasada.\n(4) Pulso: cada pasada de verdad escribe `~/.starseed/salud-medios.json` (escritura atómica) con `t`, `hecho` (una línea), `disco_libre_gb`, `latido_min` y la hora de la última limpieza y del último aviso; de ahí salen los topes de 6 h.\n(5) `autocuracion_mando.py`: añade `\"salud_medios\": [(\"salud_medios.py\", [\"--una-vez\"])]` a `ACCIONES_DIRECTOR_EN_FONDO` y `\"salud_medios\": (\"~/.starseed/salud-medios.json\", (\"hecho\", \"t\"))` a `PULSOS_DIRECTOR`. Nada más en ese archivo.\n\nPruebas en `test_salud_medios_1217.py`, con dobles para ssh, estado, chat y reloj, y las rutas en un temporal (nunca la carpeta personal de quien las corre): A1 sin respuesta = no hace nada; 3,7 GB = limpia una vez y no repite antes de 6 h; tras limpiar con 4 GB = un aviso, y no otro a los 5 min; `--seco` no llama a ninguna orden que cambie algo; ninguna orden contiene `rm `; y `ACCIONES_DIRECTOR_EN_FONDO` tiene `salud_medios` con un guion que existe. Ajusta las pruebas viejas del paso que se quita. Corre también `scripts/puente/test_autocuracion*.py` que hablen de la agenda.",
+   "ola": "1218 · Seguimiento de la supervisión",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-113603.json": [
+   "SUP1218C"
+  ]
+ }
+}
