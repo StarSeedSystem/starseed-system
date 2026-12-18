@@ -57,7 +57,7 @@ import { LimiteDeFallo } from "@/components/sistema/limite-de-fallo"; // SEN1128
 // rutas, igual que ConfirmProvider (Adenda 137). Ver command-palette.tsx.
 import { CommandPalette } from "@/components/layout/command-palette";
 // Aurora GLOBAL: provider + orbe viven en el layout RAÍZ para que el orbe (y el
-// acceso Trinity que ofrece) exista en TODAS las rutas — dashboard (main),
+// acceso al Menú StarSeed que ofrece) exista en TODAS las rutas — dashboard (main),
 // login, onboarding… — y para que el ZenithCurtain (Exocórtex) quede DENTRO del
 // árbol del provider. Ambos son defensivos sin sesión.
 import { AuroraProvider } from "@/components/aurora/aurora-provider";
@@ -452,19 +452,19 @@ export default function RootLayout({
                         <GlobalEditorHost />
                         <SplineWatermarkCover />
                         <PerimeterInterface />
-                        {/* Trinity Móvil · Bloque 4 — asas de borde + deslizar desde
+                        {/* Menú StarSeed Móvil · Bloque 4 — asas de borde + deslizar desde
                             cada orilla para abrir los menús cardinales en táctil.
                             Decide por sí mismo si renderizarse (auto/on/off). */}
                         <SoloFueraDeMinima><TrinityEdgeAccess /></SoloFueraDeMinima>
-                        {/* ORBE de Aurora: acceso universal a la voz + menú
-                             Trinity centrado, presente en todas las rutas. */}
+                        {/* ORBE de Aurora: acceso universal a la voz + Menú
+                             StarSeed centrado, presente en todas las rutas. */}
                          <AuroraWidget />
                          {/* ORBE de Protomolécula: función universal de creación y edición */}
                          <OrbeProtomolecula />
-                         {/* Guía dinámica de bienvenida/ayuda: tour vivo que
-                             presenta y resalta orbe, menús Trinity, Escritorio,
-                             Dashboard, Astraura, Perfil, Cerebros y Librería.
-                             Arranca sola la primera vez; reabrible siempre. */}
+                          {/* Guía dinámica de bienvenida/ayuda: tour vivo que
+                              presenta y resalta orbe, menús del Menú StarSeed, Escritorio,
+                              Dashboard, Astraura, Perfil, Cerebros y Librería.
+                              Arranca sola la primera vez; reabrible siempre. */}
                          <SoloFueraDeMinima><AuroraGuide /></SoloFueraDeMinima>
                         {/* Iniciación de cuentas nuevas + alta corta de neurona
                             (Adenda 188): global, en CUALQUIER medio/ruta — antes

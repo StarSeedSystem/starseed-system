@@ -38,7 +38,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
  * cuyo efecto corre aunque el diálogo esté cerrado: el diálogo de `usePrompt`
  * (ConfirmProvider, montado siempre en el layout raíz) dejaba
  * `body[data-ss-modal="1"]` puesto PARA SIEMPRE, y globals.css escondía las
- * asas de borde, el botón Trinity y el acceso a la guía en todo el OS; y los
+ * asas de borde, el botón del Menú StarSeed y el acceso a la guía en todo el OS; y los
  * popups de primera ejecución esperaban un «primer plano libre» que no llegaba.
  */
 function RegistroModalAbierto() {
@@ -66,7 +66,7 @@ const DialogContent = React.forwardRef<
   const { config } = useAppearance();
   const isPrimary = config.themeStore.activeMode === 'primary';
 
-  // Adenda 188: mientras este diálogo esté ABIERTO, el dock Trinity se repliega
+  // Adenda 188: mientras este diálogo esté ABIERTO, el Dock se repliega
   // a sus esquinas y el modal manda en la pantalla (ver RegistroModalAbierto).
 
   return (
