@@ -1060,10 +1060,6 @@ class IdPeticion(unittest.TestCase):
         self.assertTrue(largo.endswith("-12-4"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ProyectoDelRepo(unittest.TestCase):
     def test_elige_el_proyecto_cuya_fuente_es_el_repo(self):
         lista = [{"id": "proj_a", "sources": [{"path": "/x/otro"}]},
@@ -1224,3 +1220,242 @@ class RazonamientoPi(unittest.TestCase):
             self.assertNotIn("--reasoning-level", C.orden_spawn("r", {"id": "X"}, "b", "codex", "gpt-6-luna", "p"))
         finally:
             CM.pi_declarados = original
+
+
+class DiffFilesTests(unittest.TestCase):
+    """Pruebas unitarias para _diff_files (TDD: escribir pruebas que fallen)."""
+
+    def test_diff_files_normal(self):
+        """_diff_files lista los paths con --target all --merge-base-branch main --json."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': json.dumps({"files": [{"path": "src/x.py", "status": "modified"}]}),
+            'stderr': ''
+        })()
+        paths, err = C._diff_files("room-cli", "env-123", run)
+        self.assertEqual(paths, ["src/x.py"])
+        self.assertEqual(err, "")
+        run.assert_called_once()
+        call_args = run.call_args[0][0]
+        self.assertEqual(call_args[1:4], ["environment", "diff-files", "env-123"])
+        self.assertIn("--target", call_args)
+        self.assertIn("all", call_args)
+        self.assertIn("--merge-base-branch", call_args)
+        self.assertIn("main", call_args)
+        self.assertIn("--json", call_args)
+
+    def test_diff_files_sin_cambios(self):
+        """_diff_files devuelve [] si no hay archivos."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': json.dumps({"files": []}),
+            'stderr': ''
+        })()
+        paths, err = C._diff_files("room-cli", "env-123", run)
+        self.assertEqual(paths, [])
+        self.assertEqual(err, "")
+
+    def test_diff_files_maneja_dict_anidado_en_files(self):
+        """_diff_files no falla si 'files' es un dict anidado o valores no-serializables."""
+        run = mock.MagicMock()
+        # Caso 1: files como dict en lugar de lista
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': json.dumps({"files": {"src/x.py": {"status": "modified"}}}),
+            'stderr': ''
+        })()
+        paths, err = C._diff_files("room-cli", "env-123", run)
+        self.assertEqual(paths, [])  # No debería fallar, pero no hay paths válidos
+        # Caso 2: lista con objetos que no son dict
+        run.return_value.stdout = json.dumps({"files": ["no es un dict", None, 123]})
+        paths, err = C._diff_files("room-cli", "env-123", run)
+        self.assertEqual(paths, [])
+
+    def test_diff_files_error_cli(self):
+        """_diff_files devuelve error si el CLI falla."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 1,
+            'stdout': '',
+            'stderr': 'error: required option --target <target> not specified'
+        })()
+        paths, err = C._diff_files("room-cli", "env-123", run)
+        self.assertEqual(paths, [])
+        self.assertIn("error:", err)
+
+    def test_diff_files_salida_no_json(self):
+        """_diff_files maneja salida no JSON."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': "no json here",
+            'stderr': ''
+        })()
+        paths, err = C._diff_files("room-cli", "env-123", run)
+        self.assertEqual(err, "diff-files: salida no es JSON válido")
+
+    def test_diff_files_formato_inesperado(self):
+        """_diff_files maneja formato inesperado (no dict ni lista)."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': json.dumps("no es un dict"),
+            'stderr': ''
+        })()
+        paths, err = C._diff_files("room-cli", "env-123", run)
+        self.assertEqual(err, "diff-files: formato inesperado")
+
+
+class DiffPatchTests(unittest.TestCase):
+    """Pruebas unitarias para _diff_patch y _parche (TDD)."""
+
+    def test_diff_patch_normal(self):
+        """_diff_patch devuelve el parche con --target all --path <path>..."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n",
+            'stderr': ''
+        })()
+        parche, err, unavailable = C._diff_patch("room-cli", "env-123", ["src/x.py"], run)
+        self.assertIn("diff --git", parche)
+        self.assertEqual(err, "")
+        self.assertIsNone(unavailable)
+
+    def test_diff_patch_unavailable_con_workspacePath(self):
+        """_diff_patch devuelve unavailable_info cuando el resultado es unavailable."""
+        run = mock.MagicMock()
+        unavailable_json = json.dumps({
+            "outcome": "unavailable",
+            "failure": {"workspacePath": "/path/to/workspace", "message": "no Git reader"}
+        })
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': unavailable_json,
+            'stderr': ''
+        })()
+        parche, err, unavailable = C._diff_patch("room-cli", "env-123", ["src/x.py"], run)
+        self.assertEqual(parche, "")
+        self.assertEqual(err, "unavailable")
+        self.assertEqual(unavailable["workspacePath"], "/path/to/workspace")
+
+    def test_diff_patch_json_vacio_no_falla(self):
+        """_diff_patch maneja JSON vacío sin lanzar excepción."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': "{}",
+            'stderr': ''
+        })()
+        parche, err, unavailable = C._diff_patch("room-cli", "env-123", ["src/x.py"], run)
+        # JSON vacío → no es unavailable → extraer_parche devuelve ""
+        self.assertEqual(parche, "")
+
+    def test_diff_patch_salida_vacia(self):
+        """_diff_patch maneja stdout vacío."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': "",
+            'stderr': ''
+        })()
+        parche, err, unavailable = C._diff_patch("room-cli", "env-123", ["src/x.py"], run)
+        self.assertEqual(parche, "")
+
+    def test_diff_patch_error_cli(self):
+        """_diff_patch devuelve error si el CLI falla."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 1,
+            'stdout': '',
+            'stderr': 'error: required option --path not specified'
+        })()
+        parche, err, unavailable = C._diff_patch("room-cli", "env-123", ["src/x.py"], run)
+        self.assertEqual(parche, "")
+        self.assertIn("error:", err)
+
+    def test_diff_patch_multiples_paths(self):
+        """_diff_patch pasa todos los paths al CLI."""
+        run = mock.MagicMock()
+        diff = "diff --git a/x b/x"
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': diff,
+            'stderr': ''
+        })()
+        parche, err, unavailable = C._diff_patch("room-cli", "env-123", ["src/x.py", "src/y.py"], run)
+        self.assertIn(diff, parche)
+        call_args = run.call_args[0][0]
+        # Verificar que ambos paths están en la llamada
+        self.assertIn("src/x.py", call_args)
+        self.assertIn("src/y.py", call_args)
+
+
+class ParcheSSHFallbackTests(unittest.TestCase):
+    """Pruebas para el fallback SSH de _parche."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def test_parche_ssh_fallback_dos_diffs(self):
+        """_parche_ssh_fallback combina diff main...HEAD y diff HEAD."""
+        run = mock.MagicMock()
+        # Primer git diff
+        run.return_value = type('obj', (object,), {
+            'returncode': 0,
+            'stdout': 'diff main...HEAD\n',
+            'stderr': ''
+        })()
+        parche, err = C._parche_ssh_fallback("/tmp/test-ws", run)
+        self.assertIn("diff main...HEAD", parche)
+        self.assertEqual(err, "")
+
+    def test_parche_ssh_fallback_git_error(self):
+        """_parche_ssh_fallback devuelve error si git falla."""
+        run = mock.MagicMock()
+        run.return_value = type('obj', (object,), {
+            'returncode': 1,
+            'stdout': '',
+            'stderr': 'fatal: not a git repository'
+        })()
+        parche, err = C._parche_ssh_fallback("/tmp/test-ws", run)
+        self.assertEqual(parche, "")
+        self.assertIn("fatal:", err)
+
+
+class IntegracionTests(unittest.TestCase):
+    """Pruebas de integración para el flujo completo de parche."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.ordenes = []
+        parches = [
+            mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+            mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+            mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+            mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+            mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+            mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+            mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+            mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+            mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                "A": ("cola-x.json", {"id": "A", "titulo": "tarea", "ola": "1024C", "prompt": "haz A"})})]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def falso(self, respuestas):
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            for clave, salida in respuestas:
+                if clave(orden):
+                    return salida
+            return Hecho()
+        return correr
+
+
+if __name__ == "__main__":
+    unittest.main()

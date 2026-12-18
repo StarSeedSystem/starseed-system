@@ -1725,13 +1725,18 @@ def _diff_files(cli, entorno, run):
                 cwd=traer_nube.RAIZ, capture_output=True, text=True, timeout=120)
         if p.returncode:
             return [], "diff-files: %s" % (p.stderr or "falló").strip()[-200:]
+        texto = p.stdout or ""
+        if not texto.strip():
+            return [], "diff-files: salida vacía"
         try:
-            datos = json.loads(p.stdout or "null")
+            datos = json.loads(texto)
         except ValueError:
             return [], "diff-files: salida no es JSON válido"
         if not isinstance(datos, dict):
             return [], "diff-files: formato inesperado"
         files = datos.get("files", [])
+        if not isinstance(files, list):
+            return [], "diff-files: 'files' no es una lista"
         paths = [str(f.get("path") or "") for f in files if isinstance(f, dict) and f.get("path")]
         return paths, ""
     except (OSError, subprocess.SubprocessError, RuntimeError) as e:
@@ -1750,14 +1755,15 @@ def _diff_patch(cli, entorno, paths, run):
             return "", "diff-patch: %s" % (p.stderr or "falló").strip()[-200:], None
         texto = p.stdout or ""
         # Verificar si es respuesta "unavailable" (A1 linux-arm64)
-        try:
-            datos = json.loads(texto)
-            if isinstance(datos, dict) and datos.get("outcome") == "unavailable":
-                failure = datos.get("failure", {})
-                if isinstance(failure, dict) and failure.get("workspacePath"):
-                    return "", "unavailable", {"workspacePath": failure["workspacePath"], "message": failure.get("message", "")}
-        except ValueError:
-            pass  # no es JSON, es el parche en texto
+        if texto.strip():
+            try:
+                datos = json.loads(texto)
+                if isinstance(datos, dict) and datos.get("outcome") == "unavailable":
+                    failure = datos.get("failure", {})
+                    if isinstance(failure, dict) and failure.get("workspacePath"):
+                        return "", "unavailable", {"workspacePath": failure["workspacePath"], "message": failure.get("message", "")}
+            except ValueError:
+                pass  # no es JSON, es el parche en texto
         parche = extraer_parche(texto)
         return parche, "", None
     except (OSError, subprocess.SubprocessError, RuntimeError) as e:
