@@ -84,6 +84,43 @@ def _ventana(eventos, commits, desde):
                          for e in puertas}}
 
 
+def runs_desde(runs, desde):
+    """PURA (FLU1217B): las tandas creadas desde `desde` (epoch); sin marca, todas. Una tanda sin fecha se queda."""
+    if not desde:
+        return list(runs or [])
+    quedan = []
+    for r in runs or []:
+        c = str((r or {}).get("createdAt") or "")
+        try:
+            t = time.mktime(time.strptime(c[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+        except ValueError:
+            quedan.append(r)
+            continue
+        if t >= desde:
+            quedan.append(r)
+    return quedan
+
+
+def marca_reanudada(ruta):
+    """El epoch de la última reanudación a mano de la nube (campo `reanudada` del archivo de pausa), o None."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            v = json.load(f).get("reanudada")
+        return float(v) if v else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def reanudar_nube(motivo, ahora=None):
+    """(FLU1217B) Quita la pausa de la nube y deja la marca para que las tandas de antes no la vuelvan a pausar."""
+    import repartir_nube as RN
+    import revisor_bloqueadas as RB
+
+    ahora = time.time() if ahora is None else ahora
+    RB._escribir(RN.PAUSA_NUBE, {"motivo": "reanudada a mano: %s" % motivo, "reanudada": ahora,
+                                 "hasta": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora - 1))})
+
+
 def medir(eventos, commits, runs, ahora) -> dict:
     """PURA. `commits` = [(epoch, asunto)] de main; `runs` = tandas de la nube, la más nueva primero."""
     evs = sorted((dict(e, _t=_epoch(e.get("t"))) for e in eventos if isinstance(e, dict)), key=lambda e: e["_t"])
@@ -326,7 +363,10 @@ def reunir(ahora):
     log = _sh(["git", "log", "main", "--since=3.days", "--format=%ct%x09%s"])
     commits = [(float(t), a) for t, _, a in (l.partition("\t") for l in log.splitlines()) if t]
     runs = _json_o(_sh(["gh", "run", "list", "--workflow", "enjambre-nube.yml", "--limit", "20",
-                        "--json", "conclusion"]), [])
+                        "--json", "conclusion,createdAt"]), [])
+    import repartir_nube as RN
+
+    runs = runs_desde(runs, marca_reanudada(RN.PAUSA_NUBE))  # (FLU1217B) lo de antes de reanudar no cuenta
     sesion, cupo = _claude()
     # El servicio corre en la copia principal: ahí lo que está sin commit es de alguien que no debía.
     sucio = curacion_logica.clasificar_arbol_sucio(_sh(["git", "status", "--porcelain"]).splitlines())

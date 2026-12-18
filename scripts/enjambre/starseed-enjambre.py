@@ -5493,6 +5493,21 @@ def tsc_con_reparaciones(cwd, log, modelo, tid):
 TSC_SIN_TERMINAR = "tsc no terminó"
 
 
+def nota_fallo_tsc(errs, tsc_roto, reparacion_intentada, rc_esc, tid):
+    """PURA (FLU1217B): (nota, mensaje) de una puerta tsc que no pasó. Un tsc que no terminó dice su motivo
+    (no culpa al modelo); una escritura fallida dice su rc; una reparación que no bastó, cuántos errores quedan."""
+    if tsc_roto:
+        nota = str(errs[0])[:150]
+        mensaje = nota
+    elif not reparacion_intentada:
+        nota = "modelo no pudo escribir la reparación tsc (rc=%s)" % rc_esc
+        mensaje = nota
+    else:
+        nota = "%d errores tsc" % len(errs)
+        mensaje = "tsc sigue con %d errores" % len(errs)
+    return nota, mensaje + "; rama ola/%s conservada" % tid
+
+
 def tsc_sin_terminar(rc, salida, errores):
     """PURA: el motivo si tsc acabó mal SIN listar errores (memoria, tiempo, aborto), o None."""
     if rc == 0 or errores:
@@ -10391,6 +10406,8 @@ def ejecutar(t, intento=1):
     tsc_roto = bool(errs) and str(errs[0]).startswith(TSC_SIN_TERMINAR)
     # Bucle de reparaciones tsc: hasta TOPE_REPARACIONES_TSC intentos totales
     # (1 inicial + TOPE_REPARACIONES_TSC - 1 reparaciones)
+    # (FLU1217B) Si tsc no terminó el bucle sale sin escribir: rc_esc tiene que existir igual.
+    rc_esc = None
     reparacion_intentada = False
     for intento_tsc in range(1, TOPE_REPARACIONES_TSC):
         if not (errs and not tsc_roto):
@@ -10423,13 +10440,7 @@ def ejecutar(t, intento=1):
     if errs:
         if not tsc_roto:
             _anotar_fallido(tid, modelo_ok)
-        # Si la reparación no se llegó a intentar (escribir falló), reportar eso en lugar de "tsc sigue con N errores"
-        if not reparacion_intentada:
-            nota_fallo = "modelo no pudo escribir la reparación tsc (rc=%s)" % rc_esc
-            mensaje_fallo = nota_fallo + "; rama ola/%s conservada" % tid
-        else:
-            nota_fallo = (errs[0][:150] if tsc_roto else "%d errores tsc" % len(errs))
-            mensaje_fallo = (errs[0][:150] if tsc_roto else "tsc sigue con %d errores" % len(errs)) + "; rama ola/%s conservada" % tid
+        nota_fallo, mensaje_fallo = nota_fallo_tsc(errs, tsc_roto, reparacion_intentada, rc_esc, tid)
         set_estado(
             tid,
             estado="fallo_tsc",
