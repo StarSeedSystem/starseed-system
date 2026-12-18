@@ -526,12 +526,18 @@ def _escribir_json_atomico(ruta, datos):
     os.replace(tmp, ruta)
 
 
+def _cerrojo_para_progreso(ruta_progreso):
+    """Deriva la ruta del cerrojo a partir de la ruta de progreso.json (mismo directorio, nombre .lock)."""
+    return os.path.splitext(ruta_progreso)[0] + ".lock"
+
+
 def marcar_adelantada(tid, ahora_txt=None):
     """`adelantar` en progreso.json: prioridad_logica la pone la primera en la próxima
     selección (tanda nueva o reparto a la nube). Solo toca ESA entrada."""
     import guardia_progreso
 
-    with guardia_progreso.cerrojo():  # (SUP1207A) sin él, pisaba lo que otro escribiera entre la lectura y la escritura
+    cerrojo_ruta = _cerrojo_para_progreso(PROGRESO)
+    with guardia_progreso.cerrojo(ruta=cerrojo_ruta):  # (SUP1207A) sin él, pisaba lo que otro escribiera entre la lectura y la escritura
         progreso = _leer_json(PROGRESO, None)
         if not isinstance(progreso, dict):
             return False
