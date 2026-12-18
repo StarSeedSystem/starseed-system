@@ -136,6 +136,45 @@ class SeleccionarTareasParaRecuperar(unittest.TestCase):
         resultado = T.seleccionar_tareas_nube_ola(tareas, progreso, libre_para={})
         self.assertEqual(resultado, [])
 
+    def test_tipo_otro_con_nuevo_true_se_detecta(self):
+        """tipo='otro' con nuevo=True debe detectarse como trabajo nuevo (riesgo identificado en revisión)."""
+        from datetime import datetime, timezone
+        ahora = time.time()
+        fecha = datetime.fromtimestamp(ahora, tz=timezone.utc).isoformat()
+        progreso = {"TASK1": {"estado": "pendiente"}}
+        tareas = [
+            {"rama": "nube-ola/111/ola/TASK1", "tid": "TASK1", "commits": [c("otro", nuevo=True)], "fecha": fecha},
+        ]
+        resultado = T.seleccionar_tareas_nube_ola(tareas, progreso, libre_para={})
+        self.assertEqual(len(resultado), 1)
+        self.assertEqual(resultado[0]["tid"], "TASK1")
+        self.assertEqual(resultado[0]["accion"], "recuperar")
+
+    def test_tipo_otro_sin_nuevo_no_se_detecta(self):
+        """tipo='otro' con nuevo=False NO debe detectarse como trabajo nuevo."""
+        from datetime import datetime, timezone
+        ahora = time.time()
+        fecha = datetime.fromtimestamp(ahora, tz=timezone.utc).isoformat()
+        progreso = {"TASK1": {"estado": "pendiente"}}
+        tareas = [
+            {"rama": "nube-ola/111/ola/TASK1", "tid": "TASK1", "commits": [c("otro", nuevo=False)], "fecha": fecha},
+        ]
+        resultado = T.seleccionar_tareas_nube_ola(tareas, progreso, libre_para={})
+        self.assertEqual(resultado, [])
+
+    def test_mixto_salvavidas_y_otro_con_nuevo(self):
+        """Mezcla de salvavidas y otro con nuevo=True debe recuperarse."""
+        from datetime import datetime, timezone
+        ahora = time.time()
+        fecha = datetime.fromtimestamp(ahora, tz=timezone.utc).isoformat()
+        progreso = {"TASK1": {"estado": "pendiente"}}
+        tareas = [
+            {"rama": "nube-ola/111/ola/TASK1", "tid": "TASK1", "commits": [c("salvavidas", nuevo=False), c("otro", nuevo=True)], "fecha": fecha},
+        ]
+        resultado = T.seleccionar_tareas_nube_ola(tareas, progreso, libre_para={})
+        self.assertEqual(len(resultado), 1)
+        self.assertEqual(resultado[0]["tid"], "TASK1")
+
 
 class InventarioNubeOla(unittest.TestCase):
     """Integración: inventario de ramas nube-ola (simulado sin red)."""
@@ -168,6 +207,57 @@ class InventarioNubeOla(unittest.TestCase):
         self.assertEqual([c["tipo"] for c in filas[0]["commits"]], ["salvavidas", "ola"])
         # TASK2 solo salvavidas
         self.assertEqual([c["tipo"] for c in filas[1]["commits"]], ["salvavidas"])
+
+    @mock.patch.object(T, "_git")
+    @mock.patch("sin_red_en_pruebas.en_pruebas")
+    def test_inventario_nube_ola_refspec_correcto(self, mock_en_pruebas, mock_git):
+        """El fetch usa refspec que solo trae nube-ola/*, no otras ramas."""
+        mock_en_pruebas.return_value = False  # Forzar fetch real
+        mock_git.side_effect = [
+            (0, ""),  # fetch
+            (0, ""),  # for-each-ref vacío
+        ]
+        T.inventario_nube_ola()
+        # Verificar que la primera llamada es fetch con el refspec correcto
+        args_fetch = mock_git.call_args_list[0][0][0]
+        self.assertIn("fetch", args_fetch)
+        # El refspec debe ser exactamente para nube-ola/*
+        refspec_encontrado = False
+        for arg in args_fetch:
+            if arg.startswith("+refs/heads/nube-ola/") and ":refs/remotes/origin/nube-ola/" in arg:
+                refspec_encontrado = True
+                self.assertEqual(arg, "+refs/heads/nube-ola/*:refs/remotes/origin/nube-ola/*")
+        self.assertTrue(refspec_encontrado, "refspec correcto no encontrado en fetch")
+
+    @mock.patch.object(T, "_git")
+    def test_inventario_nube_ola_sin_ramas_remotas_no_falla(self, mock_git):
+        """Si no hay ramas nube-ola remotas, no debe fallar."""
+        mock_git.side_effect = [
+            (0, ""),  # fetch
+            (0, ""),  # for-each-ref vacío
+        ]
+        filas = T.inventario_nube_ola()
+        self.assertEqual(filas, [])
+
+    @mock.patch.object(T, "_git")
+    def test_inventario_nube_ola_filtra_formato_invalido(self, mock_git):
+        """Ramas con formato inválido en nube-ola/* se ignoran."""
+        mock_git.side_effect = [
+            (0, "refs/remotes/origin/nube-ola/123/ola/TASK1|2026-12-17 10:00:00\nrefs/remotes/origin/nube-ola/invalida|2026-12-17 11:00:00"),
+            # cherry para TASK1
+            (0, "+ abc123"),
+            # log para TASK1
+            (0, "abc123\x1fsalvavidas · TASK1: trabajo\x1f\x1e"),
+            # diff-tree para abc123
+            (0, "a.ts\n"),
+            # cherry para invalida (se procesa pero da tid=None)
+            (0, ""),
+            # log para invalida
+            (0, ""),
+        ]
+        filas = T.inventario_nube_ola()
+        self.assertEqual(len(filas), 1)
+        self.assertEqual(filas[0]["tid"], "TASK1")
 
 
 if __name__ == "__main__":
