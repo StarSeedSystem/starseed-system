@@ -614,11 +614,11 @@ export function UIComponentsTab({ state, dispatch, selectedElement }: Props) {
                         onChange={v => updateNav({ menuItemPadding: v })} color="cyan" onHighlight={handleHighlight} />
                 </div>
 
-                {/* ─── TRINITY SETTINGS ─── */}
+                {/* ─── MENÚ STARSEED SETTINGS ─── */}
                 <div className="mt-3 bg-gradient-to-br from-purple-500/5 to-cyan-500/5 rounded-2xl p-4 border border-purple-500/10 space-y-4">
                     <div className="flex items-center gap-2 mb-1">
                         <div className="w-2 h-2 rounded-full bg-gradient-to-r from-purple-400 to-cyan-400 animate-pulse" />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/60">Interfaz Trinidad</span>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/60">Interfaz del Menú StarSeed</span>
                     </div>
                     <OptionChips
                         options={[
@@ -629,7 +629,7 @@ export function UIComponentsTab({ state, dispatch, selectedElement }: Props) {
                         value={state.nav.trinityStyle}
                         onChange={v => updateNav({ trinityStyle: v })}
                         color="purple"
-                        label="Estilo Trinity"
+                        label="Estilo del Menú StarSeed"
                         id="trinityStyle"
                         onHighlight={handleHighlight}
                     />
