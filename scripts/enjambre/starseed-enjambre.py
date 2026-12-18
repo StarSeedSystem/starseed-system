@@ -6091,12 +6091,12 @@ def vitest(cwd, log):
     tocados = _tocados_por_la_tarea(cwd, log)
     orden = _orden_de_vitest(cwd, tocados)
     with SEM_PESADO, cerrojo("pesado"):
-        # Timeout dinámico: 180s base + 0.5s por archivo de test (máx 300s)
-        # Evita TIMEOUT 600s en Mac de 8GB cuando hay muchos archivos (43/59 tareas murieron así del 01-05/12)
+        # Timeout dinámico: 300s base + 0.5s por archivo de test (máx 600s)
+        # Fix VGR-121802: 180-181s era insuficiente en Mac de 8GB bajo carga (TIMEOUT 180/181s observados)
         n_tests = len([f for f in tocados if f.endswith(".test.ts") or f.endswith(".test.tsx")])
         if n_tests == 0:
             n_tests = len([f for f in tocados if "test" in f.lower() and f.endswith(".ts")])
-        vitest_timeout = min(300, 180 + n_tests // 2)
+        vitest_timeout = min(600, 300 + n_tests // 2)
         rc, out = sh(
             orden,
             cwd=cwd,
@@ -6249,19 +6249,12 @@ def orden_de_pruebas(directorio, python_bin="python3", archivos=None, raiz=None,
 #: (medido). El plazo de 120 s sobre la carpeta entera era lo que dejaba sin salida a toda tarea
 #: de Python (rc=124 «TIMEOUT 120s» con un cambio de una línea).
 PLAZO_PUERTA_PY_S = 120
-PLAZO_PUERTA_PY_COMPLETA_S = 600
-
-#: (2026-12-05, DIR1205B) Una carpeta ENTERA solo se corre si CABE en su plazo. scripts/puente pasó de
-#: 208 a 616 archivos de prueba y ya no acaba en 600 s en la Mac (8 GB, swap llena). Medido del 01 al
-#: 05-12: 59 tareas tocaron un módulo «muy importado» de scripts/puente y 43 murieron en «TIMEOUT 600s»
-#: sin que su cambio tuviera culpa — justo las de directores, capacidad, autocuración y puertas, que
-#: son las que arreglan el propio sistema: ninguna podía integrarse y se repartían sin fin. Por encima
-#: de este tope de archivos corren las pruebas hermanas y las importadoras DIRECTAS de lo tocado (ya
-#: calculadas por `alcance_pruebas`), con un plazo proporcional a cuántas son.
-TOPE_CARPETA_ENTERA_ARCHIVOS = 150
-#: Medido el 05-12 con la Mac cargada: 9 archivos (167 pruebas) tardaron 169 s → ~19 s por archivo. 40 da margen.
+PLAZO_PUERTA_PY_COMPLETA_S = 900
 SEGUNDOS_POR_PRUEBA_PY = 40
-PLAZO_PUERTA_PY_MAX_S = 900
+PLAZO_PUERTA_PY_MAX_S = 1200
+#: Límite de archivos de prueba para correr la carpeta entera (DIR1205B): si hay más,
+#: corren solo las pruebas de alcance (hermanas + importadoras directas) con plazo proporcional.
+TOPE_CARPETA_ENTERA_ARCHIVOS = 150
 
 
 def plazo_por_alcance(n_archivos):

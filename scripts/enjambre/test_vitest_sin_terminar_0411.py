@@ -198,10 +198,11 @@ class ConGithubTest(unittest.TestCase):
                 self.assertEqual((rc, self.llamadas), (local[0], ["base"]))
 
     def test_timeout_dinamico_es_menor_que_600s(self):
-        """Verifica que el timeout dinámico de vitest principal es menor a 600s (era el bug original)."""
+        """Verifica que el timeout dinámico de vitest principal es menor a 600s (era el bug original).
+        Fix VGR-121802: base 300s, max 600s (era 180s base, 300s max)."""
         fuente = inspect.getsource(enjambre.vitest)
-        # Buscar la línea que calcula el timeout dinámico
-        self.assertIn("vitest_timeout = min(300, 180 + n_tests // 2)", fuente)
+        # Buscar la línea que calcula el timeout dinámico (fix VGR-121802)
+        self.assertIn("vitest_timeout = min(600, 300 + n_tests // 2)", fuente)
         # Verificar que el timeout principal de vitest usa la variable dinámica, no 600 hardcodeado
         self.assertIn("timeout=vitest_timeout", fuente)
 
