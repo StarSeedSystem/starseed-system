@@ -1,0 +1,61 @@
+{
+ "ola": "nube-20261217",
+ "tareas": [
+  {
+   "id": "DCK1217C",
+   "titulo": "Portapapeles: historial local seguro con panel",
+   "archivos": [
+    "src/lib/dock/portapapeles.ts",
+    "src/components/layout/dock/panel-portapapeles.tsx",
+    "src/lib/dock/__tests__/portapapeles-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nHistorial del portapapeles: almacén puro (portapapeles.ts) con límite de elementos, fijar, borrar uno, borrar todo, pausar, volver a\ncopiar; guarda en el almacén seguro que ya usa el OS (busca `safe-storage`), nunca en claro en localStorage. EXCLUYE lo copiado desde\ncampos de contraseña o marcados como seguros y el texto con forma de clave o token (prefijos típicos de claves de API, JWT, cadenas\nlargas de base64/hex sin espacios). Recoge copias dentro de StarSeed (evento `copy`) y, si existe la lectura del portapapeles del sistema,\nsolo con la app en primer plano. Panel compacto con búsqueda, fijados arriba y botón de pausa. Pruebas del almacén y de los filtros.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "GEN1217A",
+   "titulo": "Genesis desde cualquier cuenta: opciones Genesis, PoliGenesis y MetaGenesis (esta solo para desarrolladores)",
+   "archivos": [
+    "src/components/chats-genesis/pestana-genesis.tsx",
+    "src/components/mando/metagenesis-accesos.tsx",
+    "src/components/chats-genesis/__tests__/pestana-genesis-opciones-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «al abrir Genesis desde mi cuenta (o cualquiera excepto para MetaGenesis) deben aparecer todas las opciones de Genesis,\nPoliGenesis y MetaGenesis (MetaGenesis incluida para los desarrolladores)». Al abrir Genesis se ven las tres entradas con su nombre y para\nqué sirve cada una; MetaGenesis solo para cuentas con rol de desarrollo (usa el permiso que ya exista en metagenesis-accesos), y abre en\nventana nueva como ya hace el resto. Pruebas: cuenta normal ve Genesis y PoliGenesis; cuenta de desarrollo ve además MetaGenesis.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "RAD1217A",
+   "titulo": "Radios: la región sale del país real de la neurona y se puede elegir el país",
+   "archivos": [
+    "src/lib/network/radios/persistencia-ui.ts",
+    "src/components/network/radios-antenas-panel.tsx",
+    "src/components/network/__tests__/radios-pais-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nProbado en la app de la Mac el 17-12: Router › Radios por antena sale con «EU 868» y «Europa (UE)» aunque la neurona está en México;\n`cfg.country` no se puede editar (el campo «País / LAN CIDR» guarda el CIDR). `regionesPorPais` ya sabe MX→US. Haz: si no hay país guardado,\ndedúcelo de la zona horaria / idioma del aparato (America/Mexico_City → MX, etc.; lo desconocido queda «sin país» y se dice); añade en el panel\nun selector de país que guarde `country` de la neurona. Pruebas: México da LoRa US 902–928 y Wi-Fi US; elegir otro país cambia las regiones.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "RAD1217B",
+   "titulo": "Espectrograma con el escaneo real del propio aparato en la app nativa",
+   "archivos": [
+    "src/components/network/use-lecturas-espectro.ts",
+    "src/lib/network/radios/lecturas-fuentes.ts",
+    "src/components/network/__tests__/lecturas-nativas-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nEn la app nativa el espectrograma dice «Sin lecturas reales» porque solo lee el radio de Genesis local o señales publicadas. La pestaña\n«Antenas y señales» ya detecta señales del aparato (mira src/components/mesh/use-detected-signals.ts y src/ai/astraura/mesh/native-access.ts).\nLleva esas lecturas reales (Wi-Fi con canal/frecuencia y RSSI, BLE con RSSI) a las fuentes del espectrograma, con su fuente y hora. Sin datos\nsigue diciendo que no hay lecturas. Pruebas con lecturas inyectadas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1217-171107.json": [
+   "DCK1217C",
+   "GEN1217A",
+   "RAD1217A",
+   "RAD1217B"
+  ]
+ }
+}
