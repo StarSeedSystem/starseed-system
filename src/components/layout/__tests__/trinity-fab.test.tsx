@@ -27,7 +27,7 @@ describe("TrinityFab · gestos y pointer events iOS", () => {
                 <TrinityFab />
             </PerimeterProvider>
         );
-        const fabGroup = screen.getByRole("group", { name: /Acceso Trinity/i });
+        const fabGroup = screen.getByRole("group", { name: /Acceso al Menú StarSeed/i });
         expect(fabGroup).toBeInTheDocument();
     });
 
@@ -37,7 +37,7 @@ describe("TrinityFab · gestos y pointer events iOS", () => {
                 <TrinityFab />
             </PerimeterProvider>
         );
-        const fabGroup = screen.getByRole("group", { name: /Acceso Trinity/i });
+        const fabGroup = screen.getByRole("group", { name: /Acceso al Menú StarSeed/i });
         fireEvent.pointerDown(fabGroup, { pointerId: 7, clientX: 100, clientY: 100 });
         expect(fabGroup.setPointerCapture).toHaveBeenCalledWith(7);
     });
@@ -48,8 +48,8 @@ describe("TrinityFab · gestos y pointer events iOS", () => {
                 <TrinityFab />
             </PerimeterProvider>
         );
-        const fabGroup = screen.getByRole("group", { name: /Acceso Trinity/i });
-        const coreButton = screen.getByRole("button", { name: /Abrir pétalos Trinity/i });
+        const fabGroup = screen.getByRole("group", { name: /Acceso al Menú StarSeed/i });
+        const coreButton = screen.getByRole("button", { name: /Abrir pétalos del Menú StarSeed/i });
 
         fireEvent.pointerDown(fabGroup, { pointerId: 1, clientX: 100, clientY: 100 });
         fireEvent.pointerUp(fabGroup, { pointerId: 1, clientX: 100, clientY: 100 });
@@ -66,7 +66,7 @@ describe("TrinityFab · gestos y pointer events iOS", () => {
                 <TrinityFab />
             </PerimeterProvider>
         );
-        const fabGroup = screen.getByRole("group", { name: /Acceso Trinity/i });
+        const fabGroup = screen.getByRole("group", { name: /Acceso al Menú StarSeed/i });
 
         fireEvent.pointerDown(fabGroup, { pointerId: 1, clientX: 100, clientY: 100 });
 
@@ -74,7 +74,7 @@ describe("TrinityFab · gestos y pointer events iOS", () => {
             vi.advanceTimersByTime(300);
         });
 
-        const coreButton = screen.getByRole("button", { name: /Cerrar pétalos Trinity/i });
+        const coreButton = screen.getByRole("button", { name: /Cerrar pétalos del Menú StarSeed/i });
         expect(coreButton.getAttribute("aria-expanded")).toBe("true");
         expect(selectStartSpy).not.toHaveBeenCalled();
 
@@ -87,7 +87,7 @@ describe("TrinityFab · gestos y pointer events iOS", () => {
                 <TrinityFab />
             </PerimeterProvider>
         );
-        const fabGroup = screen.getByRole("group", { name: /Acceso Trinity/i });
+        const fabGroup = screen.getByRole("group", { name: /Acceso al Menú StarSeed/i });
 
         fireEvent.pointerDown(fabGroup, { pointerId: 5, clientX: 100, clientY: 100 });
         fireEvent.pointerCancel(fabGroup, { pointerId: 5 });
