@@ -72,7 +72,7 @@ El tema deja de ser una opción escondida y pasa a ser el lenguaje visual por de
 - **Shell del dashboard translúcido bajo materia:** el layout del grupo `(main)` (`src/app/(main)/layout.tsx`) recibe clases estables `os-main-shell` / `os-main-scroll`; bajo `body[data-materia]` su `bg-background` opaco pasa a transparente para que el canvas global Materia Viva respire detrás de los widgets. Fuera de materia, el comportamiento es exactamente el anterior.
 
 ## OmniDock responsive (fix 2026-06-11)
-El dock Trinity (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones de 56px + gaps + padding ≈ 745px > viewport, y con `overflow-visible` los extremos quedaban cortados fuera de pantalla. Fix en `src/components/layout/omni-dock.tsx` **sin quitar ninguna función**:
+El dock del Menú StarSeed (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones de 56px + gaps + padding ≈ 745px > viewport, y con `overflow-visible` los extremos quedaban cortados fuera de pantalla. Fix en `src/components/layout/omni-dock.tsx` **sin quitar ninguna función**:
 - La píldora de cristal conserva su borde/fondo intactos; dentro, un strip con clase `omni-dock-strip` (definida en `globals.css`) que en `<1024px` activa scroll horizontal con `scroll-snap` (snap-center por item), scrollbar oculta, **máscara de degradado** en ambos bordes como pista visual de que hay más items, y `overscroll-behavior-x: contain`.
 - Items `shrink-0` con tamaño táctil compacto en `<lg` (48px ≥ mínimo táctil de 44px, gaps reducidos — así los 12 items por defecto caben enteros en 768px sin scroll) y `safe-area-inset-bottom` en el wrapper para móviles con notch/gesture bar.
 - En `≥1024px` (lg) todo queda como estaba: overflow visible, tamaños 64px, tooltips intactos. (El breakpoint es lg y no sm porque con los 11 items por defecto a 64px el contenido mide ~897px — también desbordaba en tablets 640–1023px, verificado empíricamente con Playwright a 768px.)
@@ -127,7 +127,7 @@ El dock Trinity (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones
 - Sin dependencias nuevas; UI con el kit existente (`WidgetShell`) + Tailwind; sparkline como SVG inline (stroke `#9FE870`, relleno degradado sutil).
 - El widget es de **solo lectura** en v1 (no escribe en `wallets` ni `economy_ledger`).
 
-## Trinity Móvil (v1 · 2026-06-11)
+## Menú StarSeed móvil, el multimenú general principal (v1 · 2026-06-11)
 
 > Tres bloques para que el OS sea plenamente usable en pantallas táctiles sin chocar con los gestos del sistema operativo del dispositivo. SOP escrito ANTES del código (regla dorada). Ningún comportamiento de escritorio cambia; ninguna función se elimina.
 
@@ -152,10 +152,10 @@ El dock Trinity (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones
 - **Diseño:** botón circular cristal líquido 56 px con anillo cónico de los 4 colores cardinales (N azul `#007FFF`, E ámbar `#FFBF00`, S carmesí `#DC143C`, O lima `#39FF14`) y sigil central de 4 puntos en cruz. Al tocar, despliega 4 pétalos-gema (44 px) en cruz con stagger líquido; cada uno con su icono lucide (Sparkles=Zenith, Layout=Horizon, Settings2=Logic, LayoutGrid=Anchor) y aria-label.
 - **Posición:** bottom-right por defecto, sobre `env(safe-area-inset-bottom)` y por encima del área del dock; **draggable** con pointer events (umbral 10 px distingue tap de drag) y al soltar se ancla al borde izquierdo o derecho más cercano; posición persistida en `localStorage 'os.trinity.fab.pos'`. z-index 85: sobre el dock (70), bajo las cortinas (90+).
 - **Visibilidad:** preferencia `localStorage 'os.trinity.fab'` = `'auto' | 'on' | 'off'` (default `auto`). En `auto`: visible si `(pointer: coarse)` **o** viewport ≤1024 px; en desktop fino >1024 no se renderiza (return null). Reacciona en vivo a `resize`, `matchMedia.change`, evento `storage` y al CustomEvent `starseed:trinity-fab-pref` (mismo tab).
-- **Ajustes:** nuevo panel `src/components/settings/trinity/trinity-fab-settings.tsx` (carpeta nueva — NO se toca `settings/appearance/**`), pestaña "Trinity" añadida a la página existente `/settings` (`src/app/(main)/settings/page.tsx`): selector Auto/Visible/Oculto con explicación de los 4 nodos cardinales y estado en vivo ("se muestra ahora en este dispositivo: sí/no").
+- **Ajustes:** nuevo panel `src/components/settings/trinity/trinity-fab-settings.tsx` (carpeta nueva — NO se toca `settings/appearance/**`), pestaña "Menú StarSeed" (antes "Trinity") añadida a la página existente `/settings` (`src/app/(main)/settings/page.tsx`): selector Auto/Visible/Oculto con explicación de los 4 nodos cardinales y estado en vivo ("se muestra ahora en este dispositivo: sí/no").
 - **Notas de implementación:** al abrirse anclado a un borde, el núcleo se desplaza ~64px hacia el centro para que el pétalo lateral no caiga fuera del viewport (verificado a 390: pétalo E pasaba de right=416 a right=375). `globals.css` fuerza `button { border-radius: var(--radius) !important }` (forma orgánica global) → el módulo declara `border-radius: 9999px !important` (clase > selector de elemento a igual importancia) para que núcleo y pétalos sean gemas circulares.
 
-### Bloque 3 — Los 4 menús Trinity completos en pantallas chicas (320–768)
+### Bloque 3 — Los 4 menús del Menú StarSeed completos en pantallas chicas (320–768)
 
 **Auditoría empírica (Playwright táctil, viewports 320/360/390/768) — hallazgos:**
 1. **Logic (E) ROTO en móvil — trampa de containing block:** en `side-curtains.tsx`, el panel Logic es un `motion.div` con `animate={{ x: 0, y: "-50%" }}`; ese transform residual convierte al wrapper (que en móvil mide `w-auto` ≈ 2px pegado al borde derecho) en **containing block** de cualquier descendiente `position: fixed`. El `ControlCenter` móvil usaba `fixed inset-0` → quedaba confinado a esa franja de 2px y su contenido se derramaba FUERA del viewport (a 320px: root l=320 r=322, 86 elementos entre x=321 y x=577 — invisibles). El botón X de cierre tampoco era tocable.
@@ -173,9 +173,9 @@ El dock Trinity (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones
 - **Bloque 3 (320/360/390/768):** tras el fix de Logic, **0 elementos desbordados** en Anchor/Logic/Horizon en todos los anchos y `document.scrollWidth == viewport` siempre; en Zenith solo queda un rect "fuera" del div decorativo de rayos `w-[600px]`, clipado por el `overflow-hidden` del curtain (sin efecto visual). Logic pasó de franja de 2 px fuera de pantalla a fullscreen real en móvil y conserva su panel flotante 420/460 px en ≥768. Capturas: `os2-{zenith,horizon,logic,anchor}-390.png` y `os2-logic-320.png` (peor caso arreglado).
 - **Type-check:** `npx tsc --noEmit --incremental` = 153 errores, exactamente los preexistentes (0 nuevos; ninguno en los archivos nuevos). El TS2322 de `grid-area.tsx` es previo: los tipos de RGL v2 no declaran `isDraggable`/`draggableHandle` en `Responsive` aunque el runtime los acepta.
 
-## Trinity Móvil · Bloque 4 — Acceso por bordes + pulsación configurable (v2 · 2026-06-13)
+## Menú StarSeed móvil · Bloque 4 — Acceso por bordes + pulsación configurable (v2 · 2026-06-13)
 
-> Amplía el Bloque 1 (pulsación) y el Bloque 2 (FAB) con lo pedido por Alex: que la pulsación para mover widgets sea de **3 s y configurable**, y que los 4 menús Trinity se abran en táctil con **asas de borde no intrusivas** y **deslizando desde cada orilla**, todo ajustable. SOP antes que código; nada se elimina; el escritorio (ratón) no cambia.
+> Amplía el Bloque 1 (pulsación) y el Bloque 2 (FAB) con lo pedido por Alex: que la pulsación para mover widgets sea de **3 s y configurable**, y que los 4 menús del Menú StarSeed se abran en táctil con **asas de borde no intrusivas** y **deslizando desde cada orilla**, todo ajustable. SOP antes que código; nada se elimina; el escritorio (ratón) no cambia.
 
 ### Modelo de configuración (aditivo, `appearance-context.tsx`)
 Se añaden dos sub-objetos **opcionales** a `config.trinity` (deepMerge rellena las configs guardadas, que siguen siendo válidas byte a byte):
@@ -183,17 +183,17 @@ Se añaden dos sub-objetos **opcionales** a `config.trinity` (deepMerge rellena 
 - `trinity.edgeAccess`: `{ mode: "auto"|"on"|"off" (auto), edges: { zenith|horizon|logic|anchor: { handle, swipe } } (todas true), handleLength % (28), handleThickness px (5), handleOpacity 0–1 (0.22), swipeThreshold px (56) }`.
 
 ### Pulsación mantenida configurable
-`use-touch-drag-arming.ts` pasa de constante `HOLD_MS=320` a `useTouchDragArming(enabled, { holdMs, haptics })` con refs vivas (no re-suscribe listeners al cambiar el ajuste). `grid-area.tsx` lee `config.trinity.touch`. Default 3000 ms (literal "3 segundos"); ajustable 300–4000 ms en Ajustes → Trinity → "Gestos y bordes táctiles". Toda la mecánica del Bloque 1 intacta (cancelar por movimiento >10px, vibración, entrega del gesto a RGL, fallback iOS).
+`use-touch-drag-arming.ts` pasa de constante `HOLD_MS=320` a `useTouchDragArming(enabled, { holdMs, haptics })` con refs vivas (no re-suscribe listeners al cambiar el ajuste). `grid-area.tsx` lee `config.trinity.touch`. Default 3000 ms (literal "3 segundos"); ajustable 300–4000 ms en Ajustes → Menú StarSeed → "Gestos y bordes táctiles". Toda la mecánica del Bloque 1 intacta (cancelar por movimiento >10px, vibración, entrega del gesto a RGL, fallback iOS).
 
 ### Acceso por bordes (`trinity-edge-access.tsx` + `.module.css`, montado en `app/layout.tsx`)
 Componente nuevo bajo `PerimeterProvider`. No duplica lógica: ambas vías hacen toggle con el MISMO `usePerimeter().setActiveEdge`. Solo escucha eventos touch (ratón intacto). `mode` auto = `(pointer:coarse)` o ≤1024px.
 - **Asas:** una píldora fina por orilla (color cardinal), centrada, longitud/grosor/opacidad configurables; `handleOpacity` baja en reposo ("no intrusivo") y sube al tocar/activar. Tap = toggle de ese menú. z-index 84 (bajo FAB 85 y cortinas 90+).
 - **Deslizar:** `touchstart` en los 24px de la orilla → si el dedo avanza hacia dentro ≥ `swipeThreshold` (y el gesto no es demasiado paralelo al borde) abre el menú con vibración + destello (`swipeGhost`). Bloqueado si ya hay un menú abierto.
-- **Ajustes:** `src/components/settings/trinity/trinity-edge-settings.tsx`, en la pestaña Trinity (junto al panel del FAB): slider de pulsación + háptica, modo global, asa/deslizar por orilla, y apariencia de las asas. Usa `updateConfig` (deepMerge → preserva hermanos anidados).
+- **Ajustes:** `src/components/settings/trinity/trinity-edge-settings.tsx`, en la pestaña Menú StarSeed (junto al panel del FAB): slider de pulsación + háptica, modo global, asa/deslizar por orilla, y apariencia de las asas. Usa `updateConfig` (deepMerge → preserva hermanos anidados).
 
 **Invariantes:** sensores de borde de ratón, FAB, dock y cortinas sin cambios; todo es opcional y desactivable; ninguna opción previa se retira.
 
-## Trinity · Bloque 5 — Motor de gestos unificado y cierre común (v3 · 2026-09-25)
+## Menú StarSeed · Bloque 5 — Motor de gestos unificado y cierre común (v3 · 2026-09-25)
 
 > Alex: «ni el arrastre para abrir o cerrar los menús de los lados ni el botón de cierre funcionan en los del menú Trinidad… tampoco son estéticos».
 
@@ -212,7 +212,7 @@ Componente nuevo bajo `PerimeterProvider`. No duplica lógica: ambas vías hacen
   - Superior (Zenith): el arrastre solo nace en la cabecera y en el tirador inferior (`data-agarre-panel`), para no robar el scroll del chat; tocar el tirador no cierra (está sobre el final del chat).
 - **Apertura desde el borde siguiendo al puntero:** dedo → `TrinityEdgeAccess` (Touch Events pasivos en `window`, banda de 28 px); ratón/lápiz → sensores de borde y asas (`useArrastreDesdeBorde`, captura en el propio sensor, que no tiene hijos). El sensor de la cortina abierta se aparta (`pointer-events: none`); con el dedo, tocar el borde con otra cortina abierta es «tocar fuera».
 - **Dock (Anchor):** `DockDeslizable` con el mismo hook (lado abajo, solo desde su agarre); el carril lleva `touch-pan-x` y el arrastre de ratón del carril cede los movimientos verticales. Punto «estás aquí» compartido (`layoutId`) que se desliza entre iconos.
-- **Globales:** `html { overscroll-behavior-x: none }` solo con puntero táctil (el borde es de Trinity; sin «atrás» por arrastre). El cinturón de modales pasa de `[class*="trinity-curtains_"]` a `[data-tirador-cortina]` y `[data-trinity-sensor]`.
+- **Globales:** `html { overscroll-behavior-x: none }` solo con puntero táctil (el borde es del Menú StarSeed; sin «atrás» por arrastre). El cinturón de modales pasa de `[class*="trinity-curtains_"]` a `[data-tirador-cortina]` y `[data-trinity-sensor]`.
 
 ### Movimiento y transiciones entre páginas, pasos y ventanas
 - **Un solo nivel de movimiento** (`src/lib/movimiento/nivel.ts` + `useNivelMovimiento`): «completo» (resortes con 3D), «suave» (`data-perf` mid/eco: sin 3D) y «mínimo» (`prefers-reduced-motion` o Ajustes → Accesibilidad: solo fundidos; el arrastre directo sigue 1:1). Preajustes en `transiciones.ts`, curva CSS `--ss-curva-resorte` (`linear()` con respaldo bezier).
