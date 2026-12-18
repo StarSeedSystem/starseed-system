@@ -173,7 +173,7 @@ export function TrinityTab({ state, dispatch }: Props) {
                     <Sparkles className="w-5 h-5 text-cyan-400" />
                 </div>
                 <div>
-                    <h3 className="text-base font-semibold text-white">Interfaz Trinidad</h3>
+                    <h3 className="text-base font-semibold text-white">Menú StarSeed</h3>
                     <p className="text-xs text-white/60">Sistema bio-inspirado y fluido</p>
                 </div>
             </div>
@@ -181,9 +181,9 @@ export function TrinityTab({ state, dispatch }: Props) {
             {/* ── Info Note ── */}
             <div className="flex gap-3 p-3 rounded-xl border border-cyan-500/25 bg-cyan-500/5">
                 <Info className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-                <p className="text-[11px] text-white/60 leading-relaxed">
-                    Los ajustes de esta sección se reflejan en <span className="text-cyan-400 font-medium">tiempo real</span> en la Vista Previa del Lienzo. Desplázate hacia abajo en la preview para ver el panel Trinity activo.
-                </p>
+                    <p className="text-[11px] text-white/60 leading-relaxed">
+                        Los ajustes de esta sección se reflejan en <span className="text-cyan-400 font-medium">tiempo real</span> en la Vista Previa del Lienzo. Desplázate hacia abajo en la preview para ver el panel del Menú StarSeed activo.
+                    </p>
             </div>
 
             {/* ── 1. Física & Energía ── */}
@@ -230,11 +230,11 @@ export function TrinityTab({ state, dispatch }: Props) {
                 </div>
             </div>
 
-            {/* ── 2. Paneles Trinity ── */}
+            {/* ── 2. Paneles del Menú StarSeed ── */}
             <div className="space-y-4">
                 <SectionHeader
                     icon={<Layout className="w-3 h-3 text-purple-400" />}
-                    label="Paneles Trinity"
+                    label="Paneles del Menú StarSeed"
                 />
                 <div className="bg-white/3 rounded-2xl p-4 border border-white/5 space-y-4">
                     <ToggleRow
