@@ -48,7 +48,7 @@ const NODE_LEGEND = [
     { color: "#007FFF", name: "Zenith", role: "Guía IA y explorador universal (norte)", Icon: Sparkles },
     { color: "#39FF14", name: "Horizon", role: "Lienzo de creación y pizarras (oeste)", Icon: Layout },
     { color: "#FFBF00", name: "Logic", role: "Centro de control del sistema (este)", Icon: Settings2 },
-    { color: "#DC143C", name: "Anchor", role: "Dock Trinity de navegación (sur)", Icon: LayoutGrid },
+    { color: "#DC143C", name: "Anchor", role: "Dock del Menú StarSeed (sur)", Icon: LayoutGrid },
 ];
 
 export function TrinityFabSettings() {
@@ -77,11 +77,11 @@ export function TrinityFabSettings() {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Compass className="w-5 h-5 text-primary" />
-                    Botón Trinity flotante
+                    Botón del Menú StarSeed
                 </CardTitle>
                 <CardDescription>
                     En móvil, los gestos desde los bordes chocan con los del sistema
-                    (atrás, centro de control…). El botón Trinity despliega los 4 nodos
+                    (atrás, centro de control…). El botón del Menú StarSeed despliega los 4 nodos
                     cardinales en cruz para abrir cualquier menú con un toque. Puedes
                     arrastrarlo y se ancla al borde más cercano.
                 </CardDescription>
