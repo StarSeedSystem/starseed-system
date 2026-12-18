@@ -259,6 +259,7 @@ jobs:
           fi
 
       - name: Enjambre
+        continue-on-error: true
         run: |
           set -a; . ~/.starseed/env; set +a
           test -f "${{ inputs.cola }}" || { echo "::error::no existe la cola ${{ inputs.cola }}"; exit 1; }
