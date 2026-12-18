@@ -5,10 +5,16 @@
  * Es la vista ligera para móviles y equipos modestos, el mini radar de los paneles y la red de
  * seguridad si el navegador no abre WebGL. Sin barrido giratorio ni ondas de adorno: lo único que
  * late es lo que se oyó hace menos de 30 s, y se detiene con `prefers-reduced-motion`.
+ *
+ * Mejoras SEN1217R:
+ * - zoom (escala del viewBox)
+ * - tooltip hover con info de neurona, cuenta, perfil, medio, intensidad
+ * - agrupación por aparato con medios/antenas desplegables
  */
 
-import { useMemo } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { ANTENNA_SECTOR } from "@/ai/astraura/mesh/signals";
 import { TEXTO_ESTADO } from "@/lib/senales/aparatos";
 import { ESTILO_ENLACE, valorEnlace } from "@/lib/senales/enlaces";
@@ -21,6 +27,7 @@ import { CAPA_POR_ID, COLOR_DESCONOCIDO, tramoDe, tramoDeCalidad } from "@/lib/s
 import { horaDe } from "@/lib/senales/geo/ficha-geo";
 import type { MarcaGeo } from "@/lib/senales/geo/marcas";
 import { TrazosIcono } from "./icono-2d";
+import type { MedioMapa } from "@/lib/senales/tipos-vivo";
 
 const C = 50;
 const R = 45;
@@ -150,9 +157,22 @@ export interface VistaPlanaProps {
   centro?: CentroNeurona | null;
   descripcion: string;
   className?: string;
+  /** Factor de zoom (0.5 a 2). */
+  zoom?: number;
+  /** Callback para mostrar info al hacer hover. */
+  onHoverInfo?: (info: { id: string; datos: Record<string, string> } | null) => void;
+  /** Set de IDs de dispositivos expandidos. */
+  dispositivosExpandidos?: Set<string>;
+  /** Callback para alternar dispositivo expandido. */
+  onAlternarDispositivo?: (id: string) => void;
+  /** Lista de aparatos con sus medios para la vista agrupada. */
+  aparatosConMedios?: Array<{ aparato: MarcadorEscena; medios: MedioMapa[] }>;
 }
 
-export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccionar, onApuntar, reducido, alto = 300, mini = false, etiquetaCentro, centro = null, descripcion, className }: VistaPlanaProps) {
+export function VistaPlana({
+  modelo, seleccionId, apuntadaId = null, onSeleccionar, onApuntar, reducido, alto = 300, mini = false, etiquetaCentro, centro = null, descripcion, className,
+  zoom = 1, onHoverInfo, dispositivosExpandidos = new Set(), onAlternarDispositivo, aparatosConMedios = [],
+}: VistaPlanaProps) {
   const alternar = (id: string) => onSeleccionar(seleccionId === id ? null : id);
   const tecla = (id: string) => (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternar(id); }
@@ -172,8 +192,47 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
     ) : null;
   };
 
+  // Calcular viewBox escalado para zoom
+  const viewBoxSize = 100 / zoom;
+  const viewBoxOffset = (viewBoxSize - 100) / 2;
+  const viewBox = `${-viewBoxOffset} ${-viewBoxOffset} ${viewBoxSize} ${viewBoxSize}`;
+
+  // Mapa rápido de marcadores por ID
+  const marcadoresPorId = useMemo(() => new Map(modelo.marcadores.map((m) => [m.id, m])), [modelo.marcadores]);
+
+  // Handler para hover con info detallada
+  const handleMouseEnter = (m: MarcadorEscena, e: React.MouseEvent<SVGGElement>) => {
+    apuntar(m.id);
+    if (onHoverInfo) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const datos: Record<string, string> = {
+        nombre: m.senal.label,
+        x: String(rect.left + rect.width / 2),
+        y: String(rect.top),
+      };
+      if (m.esAparato) {
+        datos.neurona = m.senal.starseed?.name ?? m.senal.label;
+        datos.cuenta = m.cuenta === "propia" ? "Mi cuenta" : m.cuenta === "otra" ? "Otra cuenta" : "Sin cuenta StarSeed";
+        datos.perfil = m.senal.starseed?.deviceKind ?? "desconocido";
+        const q = m.senal.quality;
+        datos.intensidad = calidadValida(q) ? `${Math.round(q * 100)}%` : "no medible";
+        // Medio del primer medio asociado
+        const medio = modelo.medios.find((med) => med.medio.padreId === m.id);
+        if (medio) datos.medio = `${medio.medio.tipo} · ${medio.medio.etiqueta}`;
+      }
+      onHoverInfo({ id: m.id, datos });
+    }
+  };
+  const handleMouseLeave = () => {
+    apuntar(null);
+    onHoverInfo?.(null);
+  };
+
+  // Si hay aparatosConMedios, usar vista agrupada; si no, vista plana original
+  const usarVistaAgrupada = aparatosConMedios.length > 0 && !mini;
+
   return (
-    <svg viewBox="0 0 100 100" style={{ height: alto }} className={cn("w-full", className)} role="group" aria-label={descripcion}>
+    <svg viewBox={viewBox} style={{ height: alto }} className={cn("w-full", className)} role="group" aria-label={descripcion}>
       <defs>
         <radialGradient id="ss-plano-fondo" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.10" />
@@ -237,50 +296,152 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
         );
       })}
 
-      {/* Medios abiertos: satélites de su aparato */}
-      {modelo.medios.map((m) => {
-        const color = m.medio.visible ? COLOR_ESTADO.activa : COLOR_ESTADO["segundo-plano"];
-        const x = mx(m.x), y = mx(m.z);
-        return (
-          <g key={m.id} role="button" tabIndex={0} className="cursor-pointer" opacity={m.tenue ? 0.45 : 1}
-            aria-label={`Medio ${m.medio.etiqueta}, ${m.medio.visible ? "a la vista" : "en segundo plano"}`}
-            onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)} onMouseEnter={() => apuntar(m.id)} onMouseLeave={() => apuntar(null)}>
-            <line x1={mx(m.padre.x)} y1={mx(m.padre.z)} x2={x} y2={y} stroke="#c084fc" strokeOpacity={0.4} strokeWidth={0.3} />
-            <circle cx={x} cy={y} r={3} fill="transparent" />
-            <polygon points={`${x},${y - 1.5} ${x + 1.5},${y} ${x},${y + 1.5} ${x - 1.5},${y}`} fill={color} stroke={seleccionId === m.id ? "#fff" : "#c084fc"} strokeWidth={seleccionId === m.id ? 0.6 : 0.35} />
-          </g>
-        );
-      })}
+      {usarVistaAgrupada ? (
+        /* Vista agrupada: una entrada por aparato con medios/antenas desplegables */
+        <>
+          {/* Medios abiertos: satélites de su aparato (solo los de aparatos expandidos) */}
+          {aparatosConMedios.flatMap(({ aparato, medios }) => {
+            const expandido = dispositivosExpandidos.has(aparato.id);
+            if (!expandido || medios.length === 0) return [];
+            return medios.map((med) => {
+              const color = med.visible ? COLOR_ESTADO.activa : COLOR_ESTADO["segundo-plano"];
+              const pPadre = pos(aparato);
+              // Posición orbital alrededor del aparato
+              const angle = -Math.PI / 2; // arriba
+              const orbitR = 8;
+              const x = pPadre.x + Math.cos(angle) * orbitR;
+              const y = pPadre.y + Math.sin(angle) * orbitR;
+              return (
+                <g key={med.id} role="button" tabIndex={0} className="cursor-pointer" opacity={0.8}
+                  aria-label={`Medio ${med.etiqueta}, ${med.visible ? "a la vista" : "en segundo plano"}`}
+                  onClick={() => alternar(`medio:${med.id}`)} onKeyDown={tecla(`medio:${med.id}`)}
+                  onMouseEnter={() => apuntar(`medio:${med.id}`)} onMouseLeave={() => apuntar(null)}>
+                  <line x1={pPadre.x} y1={pPadre.y} x2={x} y2={y} stroke="#c084fc" strokeOpacity={0.4} strokeWidth={0.3} />
+                  <circle cx={x} cy={y} r={3} fill="transparent" />
+                  <polygon points={`${x},${y - 1.5} ${x + 1.5},${y} ${x},${y + 1.5} ${x - 1.5},${y}`} fill={color} stroke="#c084fc" strokeWidth={0.35} />
+                  <text x={x} y={y - 4} fontSize={1.8} textAnchor="middle" fill="#cbd5e1" fontWeight={600}>{med.etiqueta.slice(0, 12)}</text>
+                </g>
+              );
+            });
+          })}
 
-      {/* Señales */}
-      {modelo.marcadores.map((m) => {
-        const p = pos(m);
-        const sel = seleccionId === m.id;
-        const r = radioMarca(m);
-        const q = m.senal.quality;
-        return (
-          <g key={m.id} role="button" tabIndex={0} className="cursor-pointer"
-            aria-label={`${m.senal.label} · ${antenasDe(m) > 1 ? `${antenasDe(m)} antenas` : m.senal.antennaLabel} · calidad ${!calidadValida(q) ? "no medible" : `${Math.round(q * 100)} de 100`}${m.estado ? ` · ${TEXTO_ESTADO[m.estado]}` : ""}`}
-            onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)}
-            onMouseEnter={() => apuntar(m.id)} onMouseLeave={() => apuntar(null)} onFocus={() => apuntar(m.id)} onBlur={() => apuntar(null)}>
-            <circle cx={p.x} cy={p.y} r={Math.max(3.2, r + 2)} fill="transparent" />
-            {m.reciente && !reducido && !m.tenue && <circle className="ss-signal-ping" cx={p.x} cy={p.y} r={2} fill="none" stroke={m.colorNucleo} strokeWidth={0.4} strokeOpacity={0.55} />}
-            {sel && <circle cx={p.x} cy={p.y} r={r + 2} fill="none" stroke="#fff" strokeWidth={0.6} strokeOpacity={0.9} />}
-            <Icono id={m.icono} x={p.x} y={p.y} m={r * 1.35} relleno={m.colorNucleo} borde={m.simulada ? "#fbbf24" : m.colorContorno} opacidad={m.tenue ? 0.45 : 1} />
-            {m.avatarUrl && <FotoSvg clave={m.id} url={m.avatarUrl} x={p.x - r * 1.25} y={p.y - r * 1.55} r={1.7} color={m.colorContorno} />}
-            {(m.colorEstado ?? (m.conCuenta ? "#ffffff" : null)) && (
-              <circle cx={p.x + r * 0.9} cy={p.y - r * 0.9} r={m.colorEstado ? 0.95 : 0.55} fill={m.colorEstado ?? "#ffffff"} opacity={m.tenue ? 0.6 : 0.95} />
-            )}
-            {antenasDe(m) > 1 && (
-              <g pointerEvents="none" data-testid={`antenas-${m.id}`}>
-                <circle cx={p.x + r * 1.05} cy={p.y + r * 1.05} r={1.35} fill="#0b1220" stroke={m.colorContorno} strokeWidth={0.3} />
-                <text x={p.x + r * 1.05} y={p.y + r * 1.05 + 0.75} fontSize={1.9} fontWeight={700} textAnchor="middle" fill="#f8fafc">{antenasDe(m)}</text>
+          {/* Aparatos como entradas principales */}
+          {aparatosConMedios.map(({ aparato, medios }) => {
+            const expandido = dispositivosExpandidos.has(aparato.id);
+            const p = pos(aparato);
+            const sel = seleccionId === aparato.id;
+            const r = radioMarca(aparato);
+            const q = aparato.senal.quality;
+            return (
+              <g key={aparato.id} role="button" tabIndex={0} className="cursor-pointer"
+                aria-label={`${aparato.senal.label} · ${TEXTO_ESTADO[aparato.estado ?? "en-linea"]} · ${medios.length} medio${medios.length !== 1 ? "s" : ""}${expandido ? " (desplegado)" : " (plegado)"}`}
+                onClick={() => onAlternarDispositivo?.(aparato.id)}
+                onKeyDown={tecla(aparato.id)}
+                onMouseEnter={(e) => handleMouseEnter(aparato, e)}
+                onMouseLeave={handleMouseLeave}
+                onFocus={(e) => handleMouseEnter(aparato, e)}
+                onBlur={handleMouseLeave}>
+                <circle cx={p.x} cy={p.y} r={Math.max(3.2, r + 2)} fill="transparent" />
+                {aparato.reciente && !reducido && !aparato.tenue && <circle className="ss-signal-ping" cx={p.x} cy={p.y} r={2} fill="none" stroke={aparato.colorNucleo} strokeWidth={0.4} strokeOpacity={0.55} />}
+                {sel && <circle cx={p.x} cy={p.y} r={r + 2} fill="none" stroke="#fff" strokeWidth={0.6} strokeOpacity={0.9} />}
+                <Icono id={aparato.icono} x={p.x} y={p.y} m={r * 1.35} relleno={aparato.colorNucleo} borde={aparato.simulada ? "#fbbf24" : aparato.colorContorno} opacidad={aparato.tenue ? 0.45 : 1} />
+                {aparato.avatarUrl && <FotoSvg clave={aparato.id} url={aparato.avatarUrl} x={p.x - r * 1.25} y={p.y - r * 1.55} r={1.7} color={aparato.colorContorno} />}
+                {(aparato.colorEstado ?? (aparato.conCuenta ? "#ffffff" : null)) && (
+                  <circle cx={p.x + r * 0.9} cy={p.y - r * 0.9} r={aparato.colorEstado ? 0.95 : 0.55} fill={aparato.colorEstado ?? "#ffffff"} opacity={aparato.tenue ? 0.6 : 0.95} />
+                )}
+                {antenasDe(aparato) > 1 && (
+                  <g pointerEvents="none" data-testid={`antenas-${aparato.id}`}>
+                    <circle cx={p.x + r * 1.05} cy={p.y + r * 1.05} r={1.35} fill="#0b1220" stroke={aparato.colorContorno} strokeWidth={0.3} />
+                    <text x={p.x + r * 1.05} y={p.y + r * 1.05 + 0.75} fontSize={1.9} fontWeight={700} textAnchor="middle" fill="#f8fafc">{antenasDe(aparato)}</text>
+                  </g>
+                )}
+                {/* Indicador de desplegable */}
+                {medios.length > 0 && (
+                  <g transform={`translate(${p.x + r + 2}, ${p.y - r - 2})`}>
+                    {expandido ? <ChevronDown className="h-3 w-3 text-sky-300" /> : <ChevronRight className="h-3 w-3 text-white/50" />}
+                  </g>
+                )}
+                {rotulo(`m:${aparato.id}`, aparato.colorContorno, 0.95)}
               </g>
-            )}
-            {rotulo(`m:${m.id}`, m.colorContorno, 0.95)}
-          </g>
-        );
-      })}
+            );
+          })}
+
+          {/* Señales sueltas (no aparatos) */}
+          {modelo.marcadores.filter((m) => !m.esAparato).map((m) => {
+            const p = pos(m);
+            const sel = seleccionId === m.id;
+            const r = radioMarca(m);
+            const q = m.senal.quality;
+            return (
+              <g key={m.id} role="button" tabIndex={0} className="cursor-pointer"
+                aria-label={`${m.senal.label} · ${m.senal.antennaLabel} · calidad ${!calidadValida(q) ? "no medible" : `${Math.round(q * 100)} de 100`}`}
+                onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)}
+                onMouseEnter={(e) => handleMouseEnter(m, e)}
+                onMouseLeave={handleMouseLeave}
+                onFocus={(e) => handleMouseEnter(m, e)}
+                onBlur={handleMouseLeave}>
+                <circle cx={p.x} cy={p.y} r={Math.max(3.2, r + 2)} fill="transparent" />
+                {m.reciente && !reducido && !m.tenue && <circle className="ss-signal-ping" cx={p.x} cy={p.y} r={2} fill="none" stroke={m.colorNucleo} strokeWidth={0.4} strokeOpacity={0.55} />}
+                {sel && <circle cx={p.x} cy={p.y} r={r + 2} fill="none" stroke="#fff" strokeWidth={0.6} strokeOpacity={0.9} />}
+                <Icono id={m.icono} x={p.x} y={p.y} m={r * 1.35} relleno={m.colorNucleo} borde={m.simulada ? "#fbbf24" : m.colorContorno} opacidad={m.tenue ? 0.45 : 1} />
+                {m.avatarUrl && <FotoSvg clave={m.id} url={m.avatarUrl} x={p.x - r * 1.25} y={p.y - r * 1.55} r={1.7} color={m.colorContorno} />}
+                {rotulo(`m:${m.id}`, m.colorContorno, 0.95)}
+              </g>
+            );
+          })}
+        </>
+      ) : (
+        /* Vista plana original: todas las señales planas */
+        <>
+          {/* Medios abiertos: satélites de su aparato */}
+          {modelo.medios.map((m) => {
+            const color = m.medio.visible ? COLOR_ESTADO.activa : COLOR_ESTADO["segundo-plano"];
+            const x = mx(m.x), y = mx(m.z);
+            return (
+              <g key={m.id} role="button" tabIndex={0} className="cursor-pointer" opacity={m.tenue ? 0.45 : 1}
+                aria-label={`Medio ${m.medio.etiqueta}, ${m.medio.visible ? "a la vista" : "en segundo plano"}`}
+                onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)} onMouseEnter={() => apuntar(m.id)} onMouseLeave={() => apuntar(null)}>
+                <line x1={mx(m.padre.x)} y1={mx(m.padre.z)} x2={x} y2={y} stroke="#c084fc" strokeOpacity={0.4} strokeWidth={0.3} />
+                <circle cx={x} cy={y} r={3} fill="transparent" />
+                <polygon points={`${x},${y - 1.5} ${x + 1.5},${y} ${x},${y + 1.5} ${x - 1.5},${y}`} fill={color} stroke={seleccionId === m.id ? "#fff" : "#c084fc"} strokeWidth={seleccionId === m.id ? 0.6 : 0.35} />
+              </g>
+            );
+          })}
+
+          {/* Señales */}
+          {modelo.marcadores.map((m) => {
+            const p = pos(m);
+            const sel = seleccionId === m.id;
+            const r = radioMarca(m);
+            const q = m.senal.quality;
+            return (
+              <g key={m.id} role="button" tabIndex={0} className="cursor-pointer"
+                aria-label={`${m.senal.label} · ${antenasDe(m) > 1 ? `${antenasDe(m)} antenas` : m.senal.antennaLabel} · calidad ${!calidadValida(q) ? "no medible" : `${Math.round(q * 100)} de 100`}${m.estado ? ` · ${TEXTO_ESTADO[m.estado]}` : ""}`}
+                onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)}
+                onMouseEnter={(e) => handleMouseEnter(m, e)}
+                onMouseLeave={handleMouseLeave}
+                onFocus={(e) => handleMouseEnter(m, e)}
+                onBlur={handleMouseLeave}>
+                <circle cx={p.x} cy={p.y} r={Math.max(3.2, r + 2)} fill="transparent" />
+                {m.reciente && !reducido && !m.tenue && <circle className="ss-signal-ping" cx={p.x} cy={p.y} r={2} fill="none" stroke={m.colorNucleo} strokeWidth={0.4} strokeOpacity={0.55} />}
+                {sel && <circle cx={p.x} cy={p.y} r={r + 2} fill="none" stroke="#fff" strokeWidth={0.6} strokeOpacity={0.9} />}
+                <Icono id={m.icono} x={p.x} y={p.y} m={r * 1.35} relleno={m.colorNucleo} borde={m.simulada ? "#fbbf24" : m.colorContorno} opacidad={m.tenue ? 0.45 : 1} />
+                {m.avatarUrl && <FotoSvg clave={m.id} url={m.avatarUrl} x={p.x - r * 1.25} y={p.y - r * 1.55} r={1.7} color={m.colorContorno} />}
+                {(m.colorEstado ?? (m.conCuenta ? "#ffffff" : null)) && (
+                  <circle cx={p.x + r * 0.9} cy={p.y - r * 0.9} r={m.colorEstado ? 0.95 : 0.55} fill={m.colorEstado ?? "#ffffff"} opacity={m.tenue ? 0.6 : 0.95} />
+                )}
+                {antenasDe(m) > 1 && (
+                  <g pointerEvents="none" data-testid={`antenas-${m.id}`}>
+                    <circle cx={p.x + r * 1.05} cy={p.y + r * 1.05} r={1.35} fill="#0b1220" stroke={m.colorContorno} strokeWidth={0.3} />
+                    <text x={p.x + r * 1.05} y={p.y + r * 1.05 + 0.75} fontSize={1.9} fontWeight={700} textAnchor="middle" fill="#f8fafc">{antenasDe(m)}</text>
+                  </g>
+                )}
+                {rotulo(`m:${m.id}`, m.colorContorno, 0.95)}
+              </g>
+            );
+          })}
+        </>
+      )}
 
       {/* Antenas propias de esta neurona (referencia de qué puede oír y emitir) */}
       {modelo.antenas.map((a) => (
