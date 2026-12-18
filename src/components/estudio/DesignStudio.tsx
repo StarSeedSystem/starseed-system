@@ -41,7 +41,7 @@ import { ThemeMixerPanel } from "@/components/design/theme-mixer-panel";
 // Fondo + CAPAS de fondo (Adenda 68 · D). `BackgroundSettings` existía pero
 // estaba HUÉRFANO: ninguna ruta lo montaba, así que "Ajustes → Apariencia →
 // Fondo" no existía de verdad en el OS (el fondo solo se podía cambiar desde
-// widgets y desde la pestaña Hogar de Trinity — que es justo por donde se
+// widgets y desde la pestaña Hogar del Menú StarSeed — que es justo por donde se
 // coló Audiomorphic). Aquí queda por fin accesible: /estudio → "Fondo".
 import { BackgroundSettings } from "@/components/settings/appearance/background-settings";
 import { AvisoSesion } from "@/components/auth/aviso-sesion";
