@@ -3517,6 +3517,40 @@ def _cadena_padres():
     return salida
 
 
+def _manejador_senal(signum, frame):
+    """Manejador de SIGTERM/SIGINT: escribe evento 'terminado_por_senal' y sale.
+    
+    Registra el PID, la señal recibida y el árbol de procesos padre antes de terminar.
+    """
+    nombre_senal = signal.Signals(signum).name if hasattr(signal, "Signals") else str(signum)
+    pid = os.getpid()
+    arbol = _cadena_padres()
+    try:
+        evento(
+            "terminado_por_senal",
+            "",
+            "Orquestador terminado por %s (PID %d)" % (nombre_senal, pid),
+            datos={
+                "pid": pid,
+                "senal": nombre_senal,
+                "arbol_padres": arbol,
+            },
+        )
+    except Exception:
+        pass
+    FIN.set()
+    sys.exit(128 + signum)
+
+
+def _registrar_manejadores_senal():
+    """Registra manejadores para SIGTERM y SIGINT."""
+    try:
+        signal.signal(signal.SIGTERM, _manejador_senal)
+        signal.signal(signal.SIGINT, _manejador_senal)
+    except Exception:
+        pass
+
+
 def medio_de_lanzamiento():
     """DESDE DÓNDE se están usando las APIs: quién lanzó este orquestador. Lo pidió Maggasukha:
     «cada agente debe decir su servidor de desarrollo: hermes, claude, la terminal…».
@@ -11643,6 +11677,7 @@ def main():
         workers, max(1, int(os.environ.get("STARSEED_CAPACIDAD_CODEX", str(workers))))
     )
     anunciar_medios_locales()
+    _registrar_manejadores_senal()
     threading.Thread(target=vigilante, daemon=True).start()
     threading.Thread(target=supervisor_proveedores, daemon=True).start()
     # La cola entera viaja en el bus: Genesis de la OTRA máquina no tiene este
