@@ -6,7 +6,7 @@
  * Complementa (NO reemplaza) al OnboardingWizard: mientras el wizard crea la
  * CUENTA (identidad/@handle/correo/recuperación), esta guía es un TOUR VIVO de
  * la interfaz — presenta y RESALTA cada capacidad clave del sistema operativo
- * social: el Orbe de Aurora, los cuatro menús Trinity, el Escritorio, el
+ * social: el Orbe de Aurora, los 4 menús del Menú StarSeed, el Escritorio, el
  * Dashboard, Astraura (agente + memorias de cerebros), el Perfil, los
  * Cerebros/Servidores y la Librería. Explica el FUNCIONAMIENTO de cada zona en
  * español y, en cada paso, ofrece "Ir/mostrar" (te lleva o abre esa superficie)
@@ -1289,7 +1289,7 @@ const lastCmdTsRef = useRef<number>(0);
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           {[
                             { Icon: MousePointerClick, t: "Tocar · voz" },
-                            { Icon: Hand, t: "Mantener · Trinity" },
+                            { Icon: Hand, t: "Mantener · Menú StarSeed" },
                             { Icon: Move, t: "Arrastrar · mover" },
                           ].map(({ Icon, t }) => (
                             <span
@@ -1304,7 +1304,7 @@ const lastCmdTsRef = useRef<number>(0);
 
                       {/* Acciones del paso: "Ir/mostrar" (acompañar) + "Hazlo por mí".
                           Sin cuenta modo GUÍA invitado (§5): «Hazlo por mí» no se le ofrece nunca;
-                          «Ir» solo si la zona anda sin cuenta (bordes Trinity, escritorio). Lo que
+                          «Ir» solo si la zona anda sin cuenta (bordes del Menú StarSeed, escritorio). Lo que
                           no puede hacerse sustituye por «Disponible al entrar». */}
                       {(step.go || step.doIt) && (
                         <div className="mt-3.5 flex flex-wrap items-center gap-2">

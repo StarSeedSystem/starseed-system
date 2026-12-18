@@ -586,7 +586,7 @@ function CuentaContent() {
         icon: Palette,
         title: "Personalización",
         summary: `${desktopsInfo.count} escritorio${desktopsInfo.count === 1 ? "" : "s"}${desktopsInfo.active ? ` · activo: ${desktopsInfo.active}` : ""}`,
-        keywords: "apariencia tema escritorios trinity personalizacion diseno",
+        keywords: "apariencia tema escritorios menú-starseed personalizacion diseno",
         accent: "text-violet-400",
         accentBg: "bg-violet-400/10 border-violet-400/20",
       },
@@ -1042,7 +1042,7 @@ function CuentaContent() {
       <section id="personalizacion" className="scroll-mt-6 pt-2 space-y-3">
         <div>
           <h2 className="text-base font-semibold mb-1">Personalización</h2>
-          <p className="text-xs text-muted-foreground">Apariencia, tus escritorios y la navegación Trinity.</p>
+          <p className="text-xs text-muted-foreground">Apariencia, tus escritorios y la navegación del Menú StarSeed.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <ConClave clave={claveDeAjuste("tema-apariencia")}>
@@ -1057,7 +1057,7 @@ function CuentaContent() {
             />
           </ConClave>
           <ConClave clave={claveDeAjuste("trinity-dock")}>
-            <QuickLink href="/settings?tab=trinity" icon={Compass} label="Trinity" description="Botón flotante y gestos de borde" />
+            <QuickLink href="/settings?tab=trinity" icon={Compass} label="Menú StarSeed" description="Botón del Menú StarSeed y gestos de borde" />
           </ConClave>
         </div>
         {/* Interruptor del botón de guía flotante (default ON; se aplica en vivo). */}
