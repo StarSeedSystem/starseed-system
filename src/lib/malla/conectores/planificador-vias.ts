@@ -247,11 +247,21 @@ function claseDeDato(t: TipoDato): ClaseEnvio {
   return "mensaje";
 }
 
+function esCifradoE2E(ficha: FichaCapacidades): boolean {
+  return ficha.cifrado === "cifrado" || ficha.cifrado === "propio";
+}
+
 function rechazoPorContexto(v: ViaViva, dato: DatoVia, ctx: ContextoVias): string | null {
   const f = v.ficha;
   const a = ctx.ajustes;
   if (a?.prohibidos?.some((p) => p === v.enlace.id || p === v.enlace.tipo || p === v.conectorId)) {
     return "la persona lo prohibió para este dato";
+  }
+  // Capa privada/interno: SOLO vías con cifrado E2E (cifrado="cifrado" o "propio" WebRTC DTLS).
+  // Capa pública: vías firmadas (cifrado, propio, pendiente, no-dice); solo "sin-cifrar" se rechaza con exigirCifrado.
+  const requiereE2E = dato.privacidad === "privado" || dato.privacidad === "interno";
+  if (requiereE2E && !esCifradoE2E(f)) {
+    return "dato privado/interno: requiere cifrado de extremo a extremo (E2E) y esta vía no lo proporciona";
   }
   if (a?.exigirCifrado && v.enlace.cifrado === "sin-cifrar") {
     return "«Exigir cifrado» está activo y el otro lado todavía no cifra (app anterior)";
