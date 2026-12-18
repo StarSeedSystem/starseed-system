@@ -3519,25 +3519,63 @@ def _cadena_padres():
 
 def _manejador_senal(signum, frame):
     """Manejador de SIGTERM/SIGINT: escribe evento 'terminado_por_senal' y sale.
-    
-    Registra el PID, la señal recibida y el árbol de procesos padre antes de terminar.
+
+    Registra el PID, la señal recibida y el árbol de procesos (ps -eo pid,ppid,etime,args)
+    con claves tachadas antes de terminar.
     """
     nombre_senal = signal.Signals(signum).name if hasattr(signal, "Signals") else str(signum)
     pid = os.getpid()
-    arbol = _cadena_padres()
+
+    # Obtener árbol de procesos completo
+    arbol_ps = ""
     try:
-        evento(
-            "terminado_por_senal",
-            "",
-            "Orquestador terminado por %s (PID %d)" % (nombre_senal, pid),
-            datos={
-                "pid": pid,
-                "senal": nombre_senal,
-                "arbol_padres": arbol,
-            },
+        r = subprocess.run(
+            ["ps", "-eo", "pid,ppid,etime,args"],
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
+        arbol_ps = r.stdout
+    except Exception:
+        arbol_ps = "no se pudo obtener"
+
+    # Tachar claves del árbol (valores de variables *_KEY del entorno)
+    try:
+        valores = []
+        for k, v in ENV.items():
+            if k.endswith("_KEY") and v and len(v) >= 8:
+                valores.append(v.encode())
+        for k, v in os.environ.items():
+            if k.endswith("_KEY") and v and len(v) >= 8:
+                valores.append(v.encode())
+        arbol_bytes = arbol_ps.encode()
+        for val in valores:
+            arbol_bytes = arbol_bytes.replace(val, b"***")
+        arbol_ps = arbol_bytes.decode(errors="replace")
     except Exception:
         pass
+
+    # Escribir evento directamente (evitar llamadas bloqueantes de evento())
+    try:
+        fila = {
+            "t": ahora(),
+            "quien": "enjambre",
+            "tipo": "terminado_por_senal",
+            "tarea": "",
+            "texto": "Orquestador terminado por %s (PID %d)" % (nombre_senal, pid),
+            "categoria": "fallo",
+            "donde": os.environ.get("STARSEED_DONDE", "nube"),
+            "datos": {
+                "pid": pid,
+                "senal": nombre_senal,
+                "arbol_procesos": arbol_ps,
+            },
+        }
+        with open(EVENTOS, "a", encoding="utf-8") as f:
+            f.write(json.dumps(fila, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
     FIN.set()
     sys.exit(128 + signum)
 
@@ -3547,8 +3585,9 @@ def _registrar_manejadores_senal():
     try:
         signal.signal(signal.SIGTERM, _manejador_senal)
         signal.signal(signal.SIGINT, _manejador_senal)
-    except Exception:
-        pass
+        print(f"[enjambre] Manejadores de señal registrados (PID={os.getpid()})", flush=True)
+    except Exception as e:
+        print(f"[enjambre] Error registrando manejadores: {e}", flush=True)
 
 
 def medio_de_lanzamiento():
@@ -11605,6 +11644,7 @@ def reparar_node_modules():
 
 # ── director ────────────────────────────────────────────────────────────────
 def main():
+    print(f"[enjambre] main() started (PID={os.getpid()})", flush=True)
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(1)
@@ -11664,6 +11704,7 @@ def main():
         sys.exit(3)
     os.makedirs(OLAS, exist_ok=True)
     os.makedirs(LOGS, exist_ok=True)
+    _registrar_manejadores_senal()
     reparar_node_modules()
     barrer_agentes_huerfanos()
     validar_modelos()
@@ -11677,7 +11718,6 @@ def main():
         workers, max(1, int(os.environ.get("STARSEED_CAPACIDAD_CODEX", str(workers))))
     )
     anunciar_medios_locales()
-    _registrar_manejadores_senal()
     threading.Thread(target=vigilante, daemon=True).start()
     threading.Thread(target=supervisor_proveedores, daemon=True).start()
     # La cola entera viaja en el bus: Genesis de la OTRA máquina no tiene este
