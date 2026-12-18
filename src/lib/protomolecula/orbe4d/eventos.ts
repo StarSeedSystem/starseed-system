@@ -14,7 +14,7 @@
  *   La orbe llama a `preventDefault()` cuando lo atiende (así quien avisa sabe si alguien lo vio).
  *
  * La zona de apagado es SUYA (no la de Astraura, que está arriba al centro): el borde izquierdo, el lado
- * de la creación en la Trinidad (Horizon), que es también donde se vuelve a encender.
+ * de la creación del Menú StarSeed (Horizon), que es también donde se vuelve a encender.
  */
 import { medidasOrbe } from "../orbe-bus";
 import { ESTILOS_VALIDOS, estiloValido, type Estilo, type IdForma } from "./coreografia";

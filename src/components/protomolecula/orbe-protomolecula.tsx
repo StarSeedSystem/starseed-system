@@ -7,7 +7,7 @@
  * hacia cualquier diseño 3D generado.
  *
  * Se arrastra como la de Astraura y tiene SU zona para soltarla y apagarla (el borde izquierdo, el lado de
- * la creación). Se enciende y se apaga también desde el lienzo de creación de la Trinidad izquierda, desde
+ * la creación). Se enciende y se apaga también desde el lienzo de creación del Menú StarSeed (Horizon), desde
  * su propio panel y pidiéndoselo a Astraura; la preferencia viaja con la cuenta a todas las neuronas.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
