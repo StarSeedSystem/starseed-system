@@ -80,6 +80,7 @@ class Base(unittest.TestCase):
                    mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
                    mock.patch.object(MCR, "ESTADO_USO", os.path.join(self.dir, "uso.json")),
                    mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj",
+                                                "STARSEED_CLOUDROOM_SOLO_SUENOS": "",  # CLR1217D: el A1 «solo sueños» se prueba aparte
                                                 "STARSEED_CLOUDROOM_CREDITOS_DIA": "",
                                                 # la adopción por título se prueba explícita (por defecto está apagada)
                                                 "STARSEED_CLOUDROOM_REUSO_TITULOS": "security sweep"}),

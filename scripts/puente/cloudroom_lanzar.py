@@ -663,6 +663,16 @@ def maquinas_conectadas(datos, permitir_mac=False):
     return remotas + sorted(otras_ssh) + locales
 
 
+def maquinas_solo_suenos(env=None):
+    """PURA (CLR1217D): máquinas propias que solo reciben sueños, nunca código (`STARSEED_CLOUDROOM_SOLO_SUENOS`,
+    separadas por comas; por defecto el A1)."""
+    env = os.environ if env is None else env
+    crudo = env.get("STARSEED_CLOUDROOM_SOLO_SUENOS")
+    if crudo is None:
+        crudo = "starseed-a1"
+    return {x.strip() for x in str(crudo).split(",") if x.strip()}
+
+
 def es_tarea_pequena(tarea, max_archivos=3):
     """PURA: ¿la tarea es pequeña (≤ `max_archivos` archivos) y no urgente?"""
     if not isinstance(tarea, dict):
@@ -1336,7 +1346,11 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
 
     # Verificar máquinas locales conectadas (A1, Maggabox, Mac si registrada)
     maqs_raw = _maqs()
-    disponibles = maquinas_conectadas(maqs_raw, permitir_mac=True)
+    # (CLR1217D) El CÓDIGO no va a las máquinas «solo sueños» (el A1): cada hilo de código hace su `npm ci` (2 GB por
+    # worktree) y el 17-12 llenó el disco del A1 (96 de 96 GB), lo dejó sin memoria (OOM y reinicio) y tumbó su medio
+    # del enjambre. Los sueños (solo lectura, sin dependencias) sí van.
+    solo_suenos = maquinas_solo_suenos()
+    disponibles = [m for m in maquinas_conectadas(maqs_raw, permitir_mac=True) if m not in solo_suenos]
     # (AG4) Sin hilos NUEVOS de nube (cupo del día a 0, tope mensual de la cuenta o repo sin vincular) se
     # trabaja con lo que ya está abierto: hilos ociosos reutilizables y las máquinas PROPIAS (no la Mac, que
     # está en su tope). Antes: con `hoy == 0` todo iba a UNA máquina y sin ninguna no pasaba nada, y con
@@ -1372,7 +1386,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         res["tope_mensual_hasta"] = tope_mes
     if repo_motivo:
         res["repo_nube"] = repo_motivo
-    propias = maquinas_conectadas(maqs_raw, permitir_mac=False)
+    propias = [m for m in maquinas_conectadas(maqs_raw, permitir_mac=False) if m not in solo_suenos]
     hilos_libres = []
     info_hilos = {}  # (CLR1214B) id → fila de `thread list`: de ahí sale el proveedor del hilo reutilizado
     if maquina and maquina != "cloud":

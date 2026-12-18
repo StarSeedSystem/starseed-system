@@ -93,7 +93,7 @@ class HilosReutilizables(unittest.TestCase):
                    mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
                    mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
                    mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
-                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj", "STARSEED_CLOUDROOM_SOLO_SUENOS": ""}),
                    mock.patch.object(C.traer_nube, "_colas_por_id", lambda: dict(cola))]
         for p in parches:
             p.start()
@@ -204,7 +204,7 @@ class MaquinasPropias(unittest.TestCase):
                    mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
                    mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
                    mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
-                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj", "STARSEED_CLOUDROOM_SOLO_SUENOS": ""}),
                    mock.patch.object(C.traer_nube, "_colas_por_id", lambda: dict(cola))]
         for p in parches:
             p.start()
@@ -291,7 +291,7 @@ class CreditosPorTarea(unittest.TestCase):
                    mock.patch.object(C.CM, "MEDIDORES", os.path.join(dir, "medidores.json")),
                    mock.patch.object(C.CM, "LIMITES", os.path.join(dir, "limites.json")),
                    mock.patch.object(C.CM, "SALUD", os.path.join(dir, "salud.json")),
-                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj", "STARSEED_CLOUDROOM_SOLO_SUENOS": ""}),
                    mock.patch.object(C.traer_nube, "_colas_por_id", lambda: dict(cola))]
         for p in parches:
             p.start()
@@ -338,7 +338,7 @@ class CreditosPorTarea(unittest.TestCase):
                    mock.patch.object(C.CM, "MEDIDORES", os.path.join(dir, "medidores.json")),
                    mock.patch.object(C.CM, "LIMITES", os.path.join(dir, "limites.json")),
                    mock.patch.object(C.CM, "SALUD", os.path.join(dir, "salud.json")),
-                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj", "STARSEED_CLOUDROOM_SOLO_SUENOS": ""}),
                    mock.patch.object(C.traer_nube, "_colas_por_id", lambda: dict(cola))]
         for p in parches:
             p.start()
@@ -396,7 +396,7 @@ class CuarentaYDosNueveEnLanzamiento(unittest.TestCase):
                    mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
                    mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
                    mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
-                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj", "STARSEED_CLOUDROOM_SOLO_SUENOS": ""}),
                    mock.patch.object(C.traer_nube, "_colas_por_id", lambda: dict(cola))]
         for p in parches:
             p.start()
@@ -461,7 +461,7 @@ class RepoVinculadoDiario(unittest.TestCase):
                    mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
                    mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
                    mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
-                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj", "STARSEED_CLOUDROOM_SOLO_SUENOS": ""}),
                    mock.patch.object(C.traer_nube, "_colas_por_id", lambda: dict(cola))]
         for p in parches:
             p.start()
