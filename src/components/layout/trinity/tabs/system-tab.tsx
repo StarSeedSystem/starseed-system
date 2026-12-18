@@ -4,11 +4,22 @@
  * Sección «Sistema» del Centro de Control: la cuenta y este aparato, cada entrada con su destino REAL
  * (ver `logic/datos-sistema.ts`). Al pulsar, el panel se cierra con su animación y se abre la página.
  */
+import { useCallback } from "react";
+import { MousePointerClick } from "lucide-react";
 import { GRUPOS_SISTEMA } from "../logic/datos-sistema";
 import { useIrCerrando } from "../logic/use-ir-cerrando";
+import { PildoraEstado } from "../logic/pildora-estado";
+import { useCursorFxConfig, setCursorFxConfig } from "@/components/desktop/cursor-fx";
 
 export function SystemTab() {
     const ir = useIrCerrando();
+    const cursorFx = useCursorFxConfig();
+    const clickHabilitado = cursorFx.click !== "none";
+
+    const alternarAnimacionClic = useCallback(() => {
+        const nuevoEstado = clickHabilitado ? "none" : cursorFx.click;
+        setCursorFxConfig({ click: nuevoEstado as "none" | "liquid-ripple" | "star-burst" | "neon-bubble" });
+    }, [clickHabilitado, cursorFx.click]);
 
     return (
         <div className="space-y-5 pt-1" data-testid="seccion-sistema">
@@ -43,6 +54,23 @@ export function SystemTab() {
                     </ul>
                 </section>
             ))}
+
+            <section aria-labelledby="animacion-clic-sistema">
+                <h3 id="animacion-clic-sistema" className="m-0 border-b border-amber-300/15 pb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200/80">
+                    Animación de clic
+                </h3>
+                <div className="mt-3">
+                    <PildoraEstado
+                        icono={MousePointerClick}
+                        etiqueta="Animación de clic"
+                        estado={clickHabilitado ? "Activada" : "Desactivada"}
+                        activa={clickHabilitado}
+                        onClick={alternarAnimacionClic}
+                        titulo={clickHabilitado ? "Desactivar animación de clic" : "Activar animación de clic"}
+                        testId="pildora-animacion-clic"
+                    />
+                </div>
+            </section>
         </div>
     );
 }

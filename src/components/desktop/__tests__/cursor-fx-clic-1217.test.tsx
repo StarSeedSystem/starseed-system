@@ -9,6 +9,7 @@ import {
     verifyTimingConsistency,
     type ClickFxKind,
 } from "@/lib/desktop/cursor-fx-timing";
+import { sonAnimacionesClicHabilitadas, type CursorFxConfig } from "@/components/desktop/cursor-fx";
 
 const KINDS: ClickFxKind[] = ["liquid-ripple", "star-burst", "neon-bubble"];
 
@@ -41,5 +42,21 @@ describe("cursor-fx timing constants", () => {
 
     it("verifyTimingConsistency does not throw when TTL >= duration", () => {
         expect(() => verifyTimingConsistency()).not.toThrow();
+    });
+});
+
+describe("sonAnimacionesClicHabilitadas", () => {
+    it("returns true when click option is not 'none'", () => {
+        expect(sonAnimacionesClicHabilitadas({ cursor: "system", click: "liquid-ripple" })).toBe(true);
+        expect(sonAnimacionesClicHabilitadas({ cursor: "system", click: "star-burst" })).toBe(true);
+        expect(sonAnimacionesClicHabilitadas({ cursor: "system", click: "neon-bubble" })).toBe(true);
+    });
+
+    it("returns false when click option is 'none'", () => {
+        expect(sonAnimacionesClicHabilitadas({ cursor: "system", click: "none" })).toBe(false);
+    });
+
+    it("returns true with undefined config (uses default)", () => {
+        expect(sonAnimacionesClicHabilitadas(undefined as unknown as CursorFxConfig)).toBe(true);
     });
 });

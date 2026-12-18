@@ -84,6 +84,11 @@ export interface CursorFxConfig {
     click: ClickFxOption;
 }
 
+export function sonAnimacionesClicHabilitadas(config?: CursorFxConfig): boolean {
+    const cfg = config ?? readConfig();
+    return cfg.click !== "none";
+}
+
 const LS_KEY = "starseed.cursorfx.v1";
 const FX_EVENT = "starseed:cursorfx";
 const DEFAULT_CONFIG: CursorFxConfig = { cursor: "system", click: "liquid-ripple" };
