@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Interruptor de la orbe de la Protomolécula para el lienzo de creación (Trinidad izquierda, Horizon).
+ * Interruptor de la orbe de la Protomolécula para el lienzo de creación (Menú StarSeed / Horizon).
  * Una sola puerta (`fijarOrbeActivada`) para encenderla o apagarla aquí o pedírselo a Astraura desde
  * cualquier medio, y un botón «Abrir» que pide abrir su lienzo. Escucha los cambios de fuera para
  * reflejarlos al instante (Astraura, otra neurona, otra pestaña).
