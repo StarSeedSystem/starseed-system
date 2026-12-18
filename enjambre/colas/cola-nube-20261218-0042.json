@@ -1,0 +1,29 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "CDA1217E",
+   "titulo": "Control directo: bucle de sesión (planificador en flujo, decisor, compuerta, ejecutor, parada y pausa)",
+   "archivos": [
+    "src/lib/control-directo/sesion.ts",
+    "src/lib/control-directo/__tests__/sesion-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nUne A–D: una sesión recibe la petición (texto o voz ya transcrita), prueba primero las instantáneas, si no pide al planificador que\nescriba una orden por línea y ejecuta cada línea en cuanto llega (pasando por la compuerta), consulta al decisor («¿hecho?», «¿riesgoso?»,\n«¿plan viejo?»), y se para con Esc dos veces o se pausa con la entrada de la persona. Registra los tiempos de cada acción (observación,\ninferencia, envío, respuesta). Pruebas con un planificador falso que escribe en flujo.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": [],
+   "revisor_quitadas": [
+    "CDA1217A",
+    "CDA1217D"
+   ],
+   "dependencias_ya_en_main": [
+    "CDA1217B",
+    "CDA1217C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1217-232701.json": [
+   "CDA1217E"
+  ]
+ }
+}
