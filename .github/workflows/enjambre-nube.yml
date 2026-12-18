@@ -76,7 +76,9 @@ jobs:
       # job termina y la Mac la recoge. Esperar dos horas a un humano que no existe no es
       # prudencia: es tirar el medio entero.
       STARSEED_ESPERA_APROBACION_S: "600"
-      NODE_OPTIONS: --max-old-space-size=6144
+      # (2026-12-18) 18-12: con 6144 el tsc de la puerta moría sin memoria y la nube daba 0 commits;
+      # es el mismo valor que ci.yml y comprobar-nube.yml
+      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       # (2026-10-13) Topes por paso: lo normal es 5 s (checkout) y 2-3 s (setup-node, con la caché de
       # npm). El run 38478394570 llevaba 9 min en «setup-node» y, sin tope, un cuelgue de la caché
