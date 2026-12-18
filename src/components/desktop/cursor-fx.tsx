@@ -34,6 +34,14 @@ import { sanearSvg, svgADataUrl } from "@/lib/dock/iconos/sanear-svg";
 import { MausbotAjustes } from "@/components/mausbot/mausbot-ajustes";
 import { CursorDisenosPanel } from "./cursor-disenos-panel";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS, PREFIJO_CURSOR_MAUSBOT } from "./desktop-listings";
+import {
+    CLICK_FX_DURATION_MS,
+    CLICK_FX_TTL_MS,
+    CLEANUP_BUFFER_MS,
+    cleanupTimeoutMs,
+    cssDuration,
+    type ClickFxKind,
+} from "@/lib/desktop/cursor-fx-timing";
 
 // ── Config + store mínimo ────────────────────────────────────────
 type CursorMausbotOption = `${typeof PREFIJO_CURSOR_MAUSBOT}${CuerpoId}`;
@@ -273,11 +281,8 @@ interface ClickEffect {
 }
 
 const MAX_EFFECTS = 24;
-const EFFECT_TTL: Record<Exclude<ClickFxOption, "none">, number> = {
-    "liquid-ripple": 750,
-    "star-burst": 700,
-    "neon-bubble": 850,
-};
+/** Re-exported for internal use; single source of truth lives in cursor-fx-timing.ts. */
+const EFFECT_TTL: Record<Exclude<ClickFxOption, "none">, number> = CLICK_FX_TTL_MS;
 
 // Un solo host activo aunque se monte dos veces (página + orquestador global futuro).
 let hostActive = false;
@@ -348,7 +353,7 @@ export function CursorFxHost(): React.ReactElement | null {
             });
             window.setTimeout(() => {
                 setEffects((list) => list.filter((fx) => fx.id !== id));
-            }, EFFECT_TTL[kind] + 80);
+            }, cleanupTimeoutMs(kind as ClickFxKind));
         };
         window.addEventListener("pointerdown", onDown, { capture: true, passive: true });
         return () => window.removeEventListener("pointerdown", onDown, { capture: true } as EventListenerOptions);
@@ -357,7 +362,7 @@ export function CursorFxHost(): React.ReactElement | null {
     if (!mounted || !isPrimary) return null;
 
     return (
-        <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] overflow-hidden">
+        <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] overflow-visible">
             <style>{CLICK_FX_CSS}</style>
             {effects.map((fx) => (
                 <ClickFxNode key={fx.id} fx={fx} />
@@ -423,7 +428,7 @@ const CLICK_FX_CSS = `
   border:2px solid rgba(255,255,255,.85);
   transform:translate(-50%,-50%) scale(.3); opacity:.9;
   box-shadow:0 0 12px rgba(102,227,255,.45);
-  animation:ss-cfx-ripple .72s cubic-bezier(.22,.85,.35,1) forwards;
+  animation:ss-cfx-ripple ${cssDuration("liquid-ripple")} cubic-bezier(.22,.85,.35,1) forwards;
 }
 @keyframes ss-cfx-ripple{
   from{transform:translate(-50%,-50%) scale(.3);opacity:.9}
@@ -434,7 +439,7 @@ const CLICK_FX_CSS = `
   position:absolute; left:0; top:0;
   transform:translate(-50%,-50%) scale(.3); opacity:0;
   filter:drop-shadow(0 0 8px rgba(102,227,255,.8));
-  animation:ss-cfx-starburst .68s cubic-bezier(.2,.9,.3,1) forwards;
+  animation:ss-cfx-starburst ${cssDuration("star-burst")} cubic-bezier(.2,.9,.3,1) forwards;
 }
 @keyframes ss-cfx-starburst{
   0%{transform:translate(-50%,-50%) scale(.3) rotate(0deg);opacity:0}
@@ -459,7 +464,7 @@ const CLICK_FX_CSS = `
   background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.5), rgba(34,211,238,.12) 55%, rgba(168,85,247,.14));
   transform:translate(-50%,-50%) scale(.35); opacity:.95;
   box-shadow:0 0 14px rgba(57,255,20,.35), inset 0 0 8px rgba(255,255,255,.25);
-  animation:ss-cfx-bubble .82s cubic-bezier(.3,.7,.4,1) forwards;
+  animation:ss-cfx-bubble ${cssDuration("neon-bubble")} cubic-bezier(.3,.7,.4,1) forwards;
 }
 @keyframes ss-cfx-bubble{
   0%{transform:translate(-50%,-50%) scale(.35);opacity:.95}
