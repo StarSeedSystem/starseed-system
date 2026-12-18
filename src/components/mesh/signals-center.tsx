@@ -350,7 +350,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
           toast("Sin NFC en este aparato: usa el respaldo (BLE o QR)");
         }
       }
-      setTimeout(() => void detectSignals(meshRef.current).then(setSignals).catch(() => undefined), 600);
+      setTimeout(() => detectSignals(meshRef.current).then(setSignals).catch(() => undefined), 600);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo completar la acción");
     } finally {
