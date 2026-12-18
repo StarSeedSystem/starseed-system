@@ -469,6 +469,10 @@ export function antenasPropias(fuentes: readonly FuenteAntena[]): AntenaPropia[]
 
 /* ── Filtros, resumen y etiquetas ──────────────────────────────────────────── */
 
+export type MedioFiltro = "lora" | "wifi" | "bluetooth" | "celular" | "malla" | "internet" | "serial" | "relay" | "account";
+export type CapaFiltro = "propia" | "publica" | "comunidad" | "privada" | "externa";
+export interface RangoKhz { minKhz: number | null; maxKhz: number | null; }
+
 export interface FiltrosMapa {
   /** Familias de antena ocultas. */
   ocultas: readonly AntennaKind[];
@@ -476,6 +480,12 @@ export interface FiltrosMapa {
   cuenta: FiltroCuenta;
   /** Quita los aparatos de tu cuenta que ahora están desconectados. */
   ocultarDesconectados: boolean;
+  /** Filtra por medio de transmisión (mapea a AntennaKind). */
+  medios: readonly MedioFiltro[];
+  /** Filtra por rango de frecuencia en kHz (usa metrics de la señal). */
+  frecuencia: RangoKhz;
+  /** Filtra por capa de red (derivado de StarseedIdentity). */
+  capas: readonly CapaFiltro[];
 }
 
 /** Aparato (de la cuenta o enlace directo) que ahora mismo está desconectado, según lo medido. */
@@ -485,17 +495,73 @@ function aparatoDesconectado(s: DetectedSignal, vivo: VivoMapa | null): boolean 
   return e ? e === "desconectada" : s.starseed?.online === false;
 }
 
+const MEDIO_A_ANTENNA: Record<MedioFiltro, AntennaKind | AntennaKind[]> = {
+  lora: "lora",
+  wifi: "ip",
+  bluetooth: "ble",
+  celular: "ip",
+  malla: "lora",
+  internet: "ip",
+  serial: "serial",
+  relay: "relay",
+  account: "account",
+};
+
+function antenaDeMedio(medio: MedioFiltro): AntennaKind | AntennaKind[] {
+  return MEDIO_A_ANTENNA[medio] ?? medio;
+}
+
+function frecuenciaDeSenal(s: DetectedSignal): number | null {
+  for (const m of s.metrics) {
+    const label = m.label.toLowerCase();
+    if (label.includes("frec") || label.includes("frequency") || label.includes("mhz") || label.includes("khz") || label.includes("ghz")) {
+      const match = m.value.match(/([\d.]+)\s*(khz|mhz|ghz)/i);
+      if (match) {
+        const val = parseFloat(match[1]);
+        const unit = match[2].toLowerCase();
+        if (unit === "khz") return val;
+        if (unit === "mhz") return val * 1000;
+        if (unit === "ghz") return val * 1_000_000;
+      }
+    }
+  }
+  return null;
+}
+
+function capaDeSenal(s: DetectedSignal): CapaFiltro | null {
+  if (!s.starseed) return "externa";
+  if (s.starseed.ownAccount) return "propia";
+  if (s.starseed.publico) return "publica";
+  if (s.starseed.capabilities?.includes("community")) return "comunidad";
+  if (s.starseed.capabilities?.includes("private")) return "privada";
+  return "externa";
+}
+
+function enRangoKhz(valor: number | null, rango: RangoKhz): boolean {
+  if (valor === null) return true;
+  if (rango.minKhz !== null && valor < rango.minKhz) return false;
+  if (rango.maxKhz !== null && valor > rango.maxKhz) return false;
+  return true;
+}
+
 export function filtrarSenales(
   senales: readonly DetectedSignal[],
   f: FiltrosMapa,
   vivo: VivoMapa | null = null,
 ): DetectedSignal[] {
   const ocultas = new Set(f.ocultas);
+  const mediosSet = new Set(f.medios.flatMap((m) => {
+    const a = antenaDeMedio(m);
+    return Array.isArray(a) ? a : [a];
+  }));
   return senales.filter(
     (s) =>
       !ocultas.has(s.antenna) &&
+      (mediosSet.size === 0 || mediosSet.has(s.antenna)) &&
       (f.cuenta === "todas" || cuentaDe(s) === f.cuenta) &&
-      !(f.ocultarDesconectados && aparatoDesconectado(s, vivo)),
+      !(f.ocultarDesconectados && aparatoDesconectado(s, vivo)) &&
+      enRangoKhz(frecuenciaDeSenal(s), f.frecuencia) &&
+      (f.capas.length === 0 || f.capas.includes(capaDeSenal(s) ?? "externa")),
   );
 }
 
