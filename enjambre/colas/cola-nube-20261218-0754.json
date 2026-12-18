@@ -1,0 +1,115 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "LIB1217B",
+   "titulo": "Librería: Freefall preinstalado y autoactualizable (MIT)",
+   "archivos": [
+    "config/repos-libreria-1217b.json",
+    "src/lib/library/__tests__/repos-1217b.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nAñade walidboulanouar/freefall al catálogo de la Librería con el mismo formato que los catálogos previos (mira\n`config/repos-libreria-1213.json` y su prueba en `src/lib/library/__tests__/`): licencia MIT, preinstalado como módulo de Astraura y de\nla Protomolécula, autoactualizable por releases, plataformas reales (app de macOS 14+, Linux x86_64 en vista previa, cerebro en Python\n3.11+, servidor MCP), y su uso en StarSeed (motor alternativo en Mac/Linux y MCP para directores; el control directo nativo es la\nintegración principal). Comprueba cómo se cargan los catálogos (`src/lib/library/defaults-seed.ts`) para que de verdad aparezca.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "DCK1217B",
+   "titulo": "Historial universal de acciones: atrás, deshacer y rehacer desde cualquier página, ventana o acción",
+   "archivos": [
+    "src/lib/navegacion/historial-acciones.ts",
+    "src/lib/navegacion/use-historial-acciones.ts",
+    "src/lib/navegacion/__tests__/historial-acciones-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nUn diario PURO (historial-acciones.ts) de lo que pasa en el OS: cambio de ruta, ventana abierta/cerrada, sección, y acción reversible\n(cada una puede traer `deshacer()` y `rehacer()`). Operaciones: registrar, atras (vuelve al estado anterior: ruta o ventana), deshacer y\nrehacer (sobre la última acción reversible), con tope de tamaño y sin duplicar entradas seguidas iguales. El hook conecta el router de\nNext y un evento de ventana `starseed:accion` (detail con tipo, etiqueta y, si hay, la forma de deshacer) para que cualquier parte del\nOS registre sus acciones. Pruebas del diario (atras, deshacer, rehacer, tope, rama nueva tras deshacer borra el rehacer).\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "DCK1217C",
+   "titulo": "Portapapeles: historial local seguro con panel",
+   "archivos": [
+    "src/lib/dock/portapapeles.ts",
+    "src/components/layout/dock/panel-portapapeles.tsx",
+    "src/lib/dock/__tests__/portapapeles-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nHistorial del portapapeles: almacén puro (portapapeles.ts) con límite de elementos, fijar, borrar uno, borrar todo, pausar, volver a\ncopiar; guarda en el almacén seguro que ya usa el OS (busca `safe-storage`), nunca en claro en localStorage. EXCLUYE lo copiado desde\ncampos de contraseña o marcados como seguros y el texto con forma de clave o token (prefijos típicos de claves de API, JWT, cadenas\nlargas de base64/hex sin espacios). Recoge copias dentro de StarSeed (evento `copy`) y, si existe la lectura del portapapeles del sistema,\nsolo con la app en primer plano. Panel compacto con búsqueda, fijados arriba y botón de pausa. Pruebas del almacén y de los filtros.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "CDA1217F",
+   "titulo": "La orbe: pulsar activa el control directo; mantener abre el menú de siempre",
+   "archivos": [
+    "src/components/aurora/control-directo-overlay.tsx",
+    "src/components/aurora/aurora-widget.tsx",
+    "src/components/aurora/__tests__/orbe-control-directo-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nPulsar la orbe flotante de Astraura activa el control directo (escucha, compañero visible donde va a actuar, modo actual, destino,\nbotón parar); mantener pulsada abre lo que hoy abre la orbe. La primera vez arranca en «ensayo». Configurable (qué hace pulsar y qué hace\nmantener). Siempre visible que Astraura está actuando y sobre qué neurona. Toca lo mínimo de aurora-widget.tsx. Pruebas de pulsar,\nmantener y parar.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CDA1217E"
+   ]
+  },
+  {
+   "id": "GUI1217A",
+   "titulo": "Guía de introducción: «Control directo de Astraura»",
+   "archivos": [
+    "src/components/onboarding/demo-control-directo.tsx",
+    "src/components/onboarding/guia-completa-ui.tsx",
+    "src/components/onboarding/__tests__/demo-control-directo-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nPaso nuevo en la guía completa: qué hace pulsar la orbe, las capas de modelos (locales primero, malla, servidores, externos), los modos\n(ensayo, guía, fondo, conducir), la seguridad (Esc dos veces, tu entrada gana, confirmaciones, contraseñas nunca), el control de otras\nneuronas con permisos, el portapapeles y las funciones básicas del dock, y dónde se configura todo. Demostración en modo ensayo (sin\nactuar). Pruebas de que el paso aparece y se puede recorrer.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "SEN1217R",
+   "titulo": "Radares de señales en 2D: mejor diseño, más funciones y desplegables",
+   "archivos": [
+    "src/components/mesh/signals-radar.tsx",
+    "src/components/mesh/mapa-senales/vista-plana.tsx",
+    "src/components/mesh/__tests__/signals-radar-2d-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «las gráficas de los radares de señales déjalas 2D mejoradas de diseño y funciones y desplegable». El radar\n(`SignalsRadar`, vista plana) se queda en 2D siempre. Mejoras: anillos de distancia rotulados, leyenda de medios y colores, una entrada\npor aparato con sus antenas desplegables (petición del 29-11), información al pasar o tocar (neurona, cuenta, perfil activo, medio,\nintensidad), filtros por medio, frecuencia y capa, acercar y alejar, y el radar entero plegable y desplegable (recuerda su estado).\nPruebas de plegar/desplegar, filtros y una entrada por aparato.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "SEN1217M",
+   "titulo": "Mapa de señales: arreglar el fallo de React Three Fiber y quitar el mensaje del fallo",
+   "archivos": [
+    "src/components/mesh/mapa-senales/mapa-senales.tsx",
+    "src/components/mesh/mapa-senales/escena-3d.tsx",
+    "src/components/mesh/mapa-senales/__tests__/mapa-sin-aviso-r3f-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): quitar el mensaje «El mapa 3D dejó de pintar (R3F: Hooks can only be used within the Canvas component!), así que se\nmuestra el plano con las mismas señales.» (mapa-senales.tsx, línea ~111). Además arregla la causa: algún componente usa `useThree` o\n`useFrame` fuera de `<Canvas>` en escena-3d.tsx (o lo renderiza un portal o una copia distinta de @react-three/fiber); busca cuál y\ncorrígelo. Si un fallo futuro obliga a mostrar el plano, se cambia en silencio (se apunta en la consola o el registro, no como aviso\npara la persona). Pruebas: el texto ya no aparece y la escena monta sin el error.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "MNU1217E",
+   "titulo": "Menú StarSeed (antes «menú Trinity»): textos de guia-completa.ts, aurora-guide.tsx, page.tsx",
+   "archivos": [
+    "src/lib/onboarding/guia-completa.ts",
+    "src/components/onboarding/aurora-guide.tsx",
+    "src/app/(app)/cuenta/page.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «cambia en todos los medios y contextos (incluyendo la guía, los ajustes y los contextos de producción) el nombre del\nmenú Trinidad a Menú StarSeed / multimenú general principal (en realidad no es trinidad porque son 4 menús)».\nQUÉ ES EL MENÚ: el multimenú de los 4 bordes — Zenith arriba (guía IA y explorador), Anchor abajo (el dock), Horizon a la izquierda\n(lienzo de creación) y Logic a la derecha (centro de control) —, el botón flotante que lo abre y sus gestos de borde.\nCAMBIA solo textos que ve la persona y textos de contexto/documentación que nombran ESE menú:\n· «menú Trinity», «menú Trinidad», «Menú Trinity» → «Menú StarSeed» (la primera vez en una pantalla o guía puede ir\n  «Menú StarSeed, el multimenú general principal»); «los 4 menús Trinity» → «los 4 menús del Menú StarSeed»;\n· «botón Trinity» → «botón del Menú StarSeed»; «Dock Trinity» → «Dock» (o «dock del Menú StarSeed»); «Trinity táctil» → «Menú StarSeed táctil»;\n· una pestaña, categoría o etiqueta de ajustes llamada «Trinity» que trata de ese menú → «Menú StarSeed».\nNO CAMBIES (no es el menú): la marca de diseño «Trinity Liquid Crystal» y sus estilos (paleta, estilo de widget «Trinity», iconografía\n«Trinity Custom», «Sistema Trinity» de diseño); la «Trinidad» del razonamiento de Astraura (Needle · Jev · BitNet · Laya); nombres de\ncomponentes, archivos, tipos, claves de almacenamiento, rutas (`/trinity`, `?tab=trinity`) ni eventos — cambiarlos rompería\nconfiguraciones guardadas de las cuentas. Bitácoras históricas fechadas tampoco se reescriben.\nSi en tus archivos no queda nada que sea el menú, responde NO APLICA.\nEn la guía de introducción explica el Menú StarSeed como el multimenú general principal con sus 4 menús (Zenith, Anchor/dock, Horizon y Logic), cómo se abre (botón flotante, gestos de borde, mantener pulsada la orbe) y que el dock lleva a la izquierda las funciones básicas (atrás, deshacer, rehacer, portapapeles, editor).\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-052912.json": [
+   "DCK1217C",
+   "MNU1217E",
+   "DCK1217B",
+   "LIB1217B",
+   "GUI1217A",
+   "SEN1217M",
+   "SEN1217R",
+   "CDA1217F"
+  ]
+ }
+}
