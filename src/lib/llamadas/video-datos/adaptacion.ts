@@ -30,6 +30,77 @@ export const FRACCION_VIDEO = 0.5;
 /** Sin medida del enlace se asume el orden de magnitud del Bluetooth LE entre móvil y ordenador. */
 export const KBPS_ENLACE_SUPUESTO = 160;
 
+/** VOZ1217A: MTU máximo en solo-Bluetooth para que la voz cuele entre fragmentos de vídeo (≤ 1 KiB). */
+export const MTU_BLUETOOTH_MAX = 1024;
+
+/** VOZ1217A: configuración del modo solo-Bluetooth (voz primero, vídeo espera). */
+export interface ModoBluetoothOnly {
+  /** El vídeo arranca en pausa y no captura hasta que la voz esté estable. */
+  videoIniciaPausado: boolean;
+  /** La voz tiene prioridad absoluta; el vídeo no empieza hasta que la voz lleva N s estable. */
+  vozPrimero: boolean;
+  /** Segundos que la voz debe estar estable (sin tardías/inventado altos) antes de activar el vídeo. */
+  segundosVozEstableParaVideo: number;
+}
+
+/** VOZ1217A: modo solo-Bluetooth por defecto. */
+export const MODO_BLUETOOTH_ONLY: ModoBluetoothOnly = {
+  videoIniciaPausado: true,
+  vozPrimero: true,
+  segundosVozEstableParaVideo: 5,
+};
+
+/** VOZ1217A: informe de calidad de voz del otro lado (lo que recibe el par remoto). */
+export interface InformeVozRemoto {
+  /** Porcentaje de paquetes de voz que llegaron tarde (tardías). */
+  tardiasPct: number;
+  /** Porcentaje de audio «inventado» (ocultado por jitter buffer). */
+  inventadoPct: number;
+}
+
+/** VOZ1217A: valida que un objeto es un InformeVozRemoto correcto. */
+export function tipoInformeVozRemoto(x: unknown): x is InformeVozRemoto {
+  if (!x || typeof x !== "object") return false;
+  const o = x as Record<string, unknown>;
+  return (
+    typeof o.tardiasPct === "number" &&
+    Number.isFinite(o.tardiasPct) &&
+    o.tardiasPct >= 0 &&
+    o.tardiasPct <= 100 &&
+    typeof o.inventadoPct === "number" &&
+    Number.isFinite(o.inventadoPct) &&
+    o.inventadoPct >= 0 &&
+    o.inventadoPct <= 100
+  );
+}
+
+/** VOZ1217A: umbrales por defecto para pausar el vídeo por calidad de voz remota. */
+export const UMBRAL_TARDIAS_ALTO = 20;
+export const UMBRAL_INVENTADO_ALTO = 50;
+
+/** VOZ1217A: decide si el vídeo debe pausarse según el informe de voz del otro lado. */
+export function debePausarVideoPorVozRemoto(
+  informe: InformeVozRemoto,
+  opciones: { tardiasAlto?: number; inventadoAlto?: number } = {}
+): boolean {
+  const tAlto = opciones.tardiasAlto ?? UMBRAL_TARDIAS_ALTO;
+  const iAlto = opciones.inventadoAlto ?? UMBRAL_INVENTADO_ALTO;
+  return informe.tardiasPct > tAlto || informe.inventadoPct > iAlto;
+}
+
+/** VOZ1217A: decide si el vídeo puede reanudarse (voz estable N segundos). */
+export function puedeReanudarVideoPorVozRemoto(
+  informe: InformeVozRemoto,
+  segundosEstable: number,
+  opciones: { segundosEstables?: number; tardiasAlto?: number; inventadoAlto?: number } = {}
+): boolean {
+  const sReq = opciones.segundosEstables ?? MODO_BLUETOOTH_ONLY.segundosVozEstableParaVideo;
+  const tAlto = opciones.tardiasAlto ?? UMBRAL_TARDIAS_ALTO;
+  const iAlto = opciones.inventadoAlto ?? UMBRAL_INVENTADO_ALTO;
+  if (segundosEstable < sReq) return false;
+  return informe.tardiasPct <= tAlto && informe.inventadoPct <= iAlto;
+}
+
 export interface EstadoColas {
   /** Bytes de voz esperando salir por el enlace. */
   vozBytes: number;

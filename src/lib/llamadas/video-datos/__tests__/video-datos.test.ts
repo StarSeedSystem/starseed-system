@@ -3,7 +3,7 @@
  * y códec por sentido. Sin WebCodecs (jsdom no lo tiene): códecs y enlaces falsos, reloj manual.
  */
 import { describe, expect, it } from "vitest";
-import { ControlAdaptativo, hayHueco, presupuestoVideoKbps, techoDePerfiles, UMBRAL_COLA_VIDEO_BYTES, UMBRAL_VOZ_HUECO_BYTES } from "../adaptacion";
+import { ControlAdaptativo, hayHueco, presupuestoVideoKbps, techoDePerfiles, UMBRAL_COLA_VIDEO_BYTES, UMBRAL_VOZ_HUECO_BYTES, tipoInformeVozRemoto, debePausarVideoPorVozRemoto, puedeReanudarVideoPorVozRemoto, MODO_BLUETOOTH_ONLY, MTU_BLUETOOTH_MAX } from "../adaptacion";
 import { armarControlVideo, armarFragmento, esTextoVideo, fragmentar, leerControlVideo, leerFragmento, mtuSana, ReensambladorVideo, ESPERA_FRAGMENTOS_MS, MTU_VIDEO_DEFECTO } from "../paquete";
 import { elegirCodecVideo, SesionVideoDatos } from "../sesion-video";
 import { PERFILES_VIDEO, type CodecVideo, type CodificadorVideo, type DecodificadorVideo, type FabricaVideo, type FrameCodificado, type FuenteVideo, type ImagenDecodificada, type PerfilVideo, type SalidaVideo, type TransporteVideo } from "../tipos";
@@ -348,6 +348,65 @@ describe("adaptación de la calidad", () => {
     expect(hayHueco({ vozBytes: UMBRAL_VOZ_HUECO_BYTES, videoBytes: 0, ocupado: false })).toBe(false);
     expect(hayHueco({ vozBytes: 0, videoBytes: UMBRAL_COLA_VIDEO_BYTES, ocupado: false })).toBe(false);
     expect(hayHueco({ vozBytes: 0, videoBytes: 0, ocupado: true })).toBe(false);
+  });
+});
+
+/* ══════════════════════════════════ Bluetooth-only (VOZ1217A) ══════════════════════════════════ */
+
+describe("modo Bluetooth-only: vídeo por voz", () => {
+  it("el MTU en solo-Bluetooth no pasa de 1 KiB para que la voz cuele entre fragmentos", () => {
+    expect(MTU_BLUETOOTH_MAX).toBe(1024);
+  });
+
+  it("tipoInformeVozRemoto valida los campos tardiasPct e inventadoPct", () => {
+    expect(tipoInformeVozRemoto({ tardiasPct: 5, inventadoPct: 10 })).toBe(true);
+    expect(tipoInformeVozRemoto({ tardiasPct: 0, inventadoPct: 0 })).toBe(true);
+    expect(tipoInformeVozRemoto({ tardiasPct: 100, inventadoPct: 99 })).toBe(true);
+    expect(tipoInformeVozRemoto({ tardiasPct: -1, inventadoPct: 10 })).toBe(false);
+    expect(tipoInformeVozRemoto({ tardiasPct: 5, inventadoPct: 101 })).toBe(false);
+    expect(tipoInformeVozRemoto({ tardiasPct: 5 })).toBe(false);
+    expect(tipoInformeVozRemoto(null)).toBe(false);
+    expect(tipoInformeVozRemoto("no")).toBe(false);
+  });
+
+  it("debePausarVideoPorVozRemoto: pausa si tardías supera el umbral alto", () => {
+    // Umbral por defecto: tardías > 20% O inventado > 50%
+    expect(debePausarVideoPorVozRemoto({ tardiasPct: 15, inventadoPct: 10 })).toBe(false);
+    expect(debePausarVideoPorVozRemoto({ tardiasPct: 25, inventadoPct: 10 })).toBe(true);
+    expect(debePausarVideoPorVozRemoto({ tardiasPct: 10, inventadoPct: 40 })).toBe(false);
+    expect(debePausarVideoPorVozRemoto({ tardiasPct: 10, inventadoPct: 60 })).toBe(true);
+    // Ambos altos
+    expect(debePausarVideoPorVozRemoto({ tardiasPct: 30, inventadoPct: 70 })).toBe(true);
+  });
+
+  it("debePausarVideoPorVozRemoto: con umbrales personalizados", () => {
+    const opts = { tardiasAlto: 10, inventadoAlto: 30 };
+    expect(debePausarVideoPorVozRemoto({ tardiasPct: 5, inventadoPct: 20 }, opts)).toBe(false);
+    expect(debePausarVideoPorVozRemoto({ tardiasPct: 15, inventadoPct: 20 }, opts)).toBe(true);
+    expect(debePausarVideoPorVozRemoto({ tardiasPct: 5, inventadoPct: 40 }, opts)).toBe(true);
+  });
+
+  it("puedeReanudarVideoPorVozRemoto: solo reanuda si la voz está estable N segundos", () => {
+    const base = { tardiasPct: 2, inventadoPct: 5 };
+    // Necesita 5 s estable por defecto
+    expect(puedeReanudarVideoPorVozRemoto(base, 4)).toBe(false);
+    expect(puedeReanudarVideoPorVozRemoto(base, 5)).toBe(true);
+    expect(puedeReanudarVideoPorVozRemoto(base, 10)).toBe(true);
+    // Si la voz se degrada, reinicia el contador
+    expect(puedeReanudarVideoPorVozRemoto({ tardiasPct: 25, inventadoPct: 5 }, 10)).toBe(false);
+  });
+
+  it("puedeReanudarVideoPorVozRemoto: con umbral de estabilidad personalizado", () => {
+    const base = { tardiasPct: 2, inventadoPct: 5 };
+    expect(puedeReanudarVideoPorVozRemoto(base, 3, { segundosEstables: 3 })).toBe(true);
+    expect(puedeReanudarVideoPorVozRemoto(base, 2, { segundosEstables: 3 })).toBe(false);
+  });
+
+  it("MODO_BLUETOOTH_ONLY indica que el vídeo arranca pausado y espera voz estable", () => {
+    expect(MODO_BLUETOOTH_ONLY.videoIniciaPausado).toBe(true);
+    expect(MODO_BLUETOOTH_ONLY.vozPrimero).toBe(true);
+    expect(typeof MODO_BLUETOOTH_ONLY.segundosVozEstableParaVideo).toBe("number");
+    expect(MODO_BLUETOOTH_ONLY.segundosVozEstableParaVideo).toBeGreaterThan(0);
   });
 });
 
