@@ -1429,10 +1429,10 @@ export function CanvasPreview({ state, selectedElement, onSelectElement }: Canva
 
                 {/* ─── TRINITY LIVE PREVIEW ─── */}
                 <motion.div key={`${ui.lastAnimTrigger}-trinity`} {...getAnimationProps(14)} className="contents">
-                    <FamilyWrapper id="trinity" label="✦ Interfaz Trinidad" selected={selectedElement === "trinity"} onSelect={() => select("trinity")} palette={palette} state={state}>
+                    <FamilyWrapper id="trinity" label="✦ Menú StarSeed, el multimenú general principal" selected={selectedElement === "trinity"} onSelect={() => select("trinity")} palette={palette} state={state}>
                         <div className="space-y-3">
                             <p className="text-[9px] text-white/40 leading-relaxed">
-                                Vista previa interactiva del sistema Trinity. Los ajustes del panel izquierdo se reflejan aquí en tiempo real.
+                                Vista previa interactiva del Menú StarSeed. Los ajustes del panel izquierdo se reflejan aquí en tiempo real.
                             </p>
                             <TrinityPreviewSection state={state} />
                         </div>
