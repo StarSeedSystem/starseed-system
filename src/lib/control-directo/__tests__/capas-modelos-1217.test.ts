@@ -13,7 +13,7 @@ import {
   obtenerModeloParaCapa,
   repartirEnjambre,
   tipoPrivacidadCapa,
-  type ConfiguracionCapa,
+  type ConfiguracionCapaBase,
   type ModeloCapa,
   type TareaEnjambre,
   type AgenteDisponible,
