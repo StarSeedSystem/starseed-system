@@ -2,7 +2,7 @@
 
 /*
  * Ajustes → Perfil → "Sincronizar con mi cuenta StarSeed".
- * Sube/baja las preferencias (apariencia, dock, Trinity, memoria) a la cuenta
+ * Sube/baja las preferencias (apariencia, dock, Menú StarSeed, memoria) a la cuenta
  * soberana compartida por todo el ecosistema. Opt-in y tolerante a fallos:
  * si no hay sesión o falta la tabla, lo dice sin romper nada.
  * SOP: architecture/integracion-portal-starseed-os.md · "Sincronización de preferencias".
@@ -133,7 +133,7 @@ export function AccountSyncPanel() {
                 </CardTitle>
                 <CardDescription>
                     Tu identidad soberana es la misma en Nexus, Café y StarSeed OS. Lleva tu
-                    apariencia, dock, gestos Trinity y memoria del Exocórtex a la cuenta para
+                    apariencia, dock, gestos del Menú StarSeed y memoria del Exocórtex a la cuenta para
                     recuperarlos en cualquier dispositivo. Tus datos solo te pertenecen a ti.
                 </CardDescription>
             </CardHeader>
@@ -186,8 +186,8 @@ export function AccountSyncPanel() {
                 <details className="text-[11px] text-muted-foreground">
                     <summary className="cursor-pointer hover:text-foreground transition-colors">¿Qué se sincroniza?</summary>
                     <ul className="mt-2 grid gap-1 pl-1">
-                        <li>· Apariencia completa (tema del sistema, fondos, vidrio, tipografía, Trinity táctil)</li>
-                        <li>· OmniDock personalizado y botón Trinity (posición y visibilidad)</li>
+                        <li>· Apariencia completa (tema del sistema, fondos, vidrio, tipografía, Menú StarSeed táctil)</li>
+                        <li>· OmniDock personalizado y botón del Menú StarSeed (posición y visibilidad)</li>
                         <li>· Memoria del Exocórtex (intereses y rasgos para la guía con IA)</li>
                         <li className="opacity-60 font-mono">{SYNCED_KEYS.length} claves · cifradas en tránsito · solo tu fila (RLS)</li>
                     </ul>

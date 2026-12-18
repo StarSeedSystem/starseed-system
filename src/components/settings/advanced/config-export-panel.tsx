@@ -146,7 +146,7 @@ export function ConfigExportPanel() {
         const confirmed = await confirm({
             title: "Restablecer todo a valores de fábrica",
             description:
-                "Esto borrará permanentemente tu apariencia, dock, Trinity, memoria del Exocórtex y el resto de preferencias sincronizadas en ESTE dispositivo. Esta acción no se puede deshacer. ¿Quieres continuar?",
+                "Esto borrará permanentemente tu apariencia, dock, Menú StarSeed, memoria del Exocórtex y el resto de preferencias sincronizadas en ESTE dispositivo. Esta acción no se puede deshacer. ¿Quieres continuar?",
             destructive: true,
         });
         if (!confirmed) return;
@@ -175,7 +175,7 @@ export function ConfigExportPanel() {
                 </CardTitle>
                 <CardDescription>
                     A diferencia de la exportación de tema (solo apariencia), esto descarga
-                    o restaura TODAS tus preferencias del sistema — apariencia, dock, Trinity,
+                    o restaura TODAS tus preferencias del sistema — apariencia, dock, Menú StarSeed,
                     Aurora, neuronas, biblioteca y memoria del Exocórtex — en un único archivo
                     JSON portátil.
                 </CardDescription>
@@ -235,7 +235,7 @@ export function ConfigExportPanel() {
                         <ShieldAlert className="w-4 h-4 text-destructive/80 shrink-0 mt-0.5" />
                         <p className="text-[11px] text-muted-foreground leading-relaxed">
                             Restablecer borra permanentemente todas tus preferencias locales
-                            (apariencia, dock, Trinity, Aurora, memoria) en este dispositivo. No
+                            (apariencia, dock, Menú StarSeed, Aurora, memoria) en este dispositivo. No
                             afecta a otros dispositivos ni a copias ya sincronizadas en tu cuenta.
                         </p>
                     </div>
@@ -259,8 +259,8 @@ export function ConfigExportPanel() {
                         ¿Qué incluye el archivo exportado?
                     </summary>
                     <ul className="mt-2 grid gap-1 pl-1">
-                        <li>· Apariencia completa (tema, fondos, cristal, tipografía, Trinity táctil)</li>
-                        <li>· OmniDock personalizado y botón Trinity (posición y visibilidad)</li>
+                        <li>· Apariencia completa (tema, fondos, cristal, tipografía, Menú StarSeed táctil)</li>
+                        <li>· OmniDock personalizado y botón del Menú StarSeed (posición y visibilidad)</li>
                         <li>· Aurora: voz, canales, visión y neuronas (dispositivos)</li>
                         <li>· Biblioteca instalada, réplicas propias y ramas publicadas</li>
                         <li>· Memoria del Exocórtex (intereses y rasgos)</li>
