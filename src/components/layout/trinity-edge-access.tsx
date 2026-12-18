@@ -57,7 +57,7 @@ type Edge = Exclude<PerimeterEdge, null>;
 
 const EDGE_META: Record<Edge, { side: "top" | "bottom" | "left" | "right"; color: string; label: string }> = {
     zenith: { side: "top", color: "#007FFF", label: "Zenith · Guía IA y explorador" },
-    anchor: { side: "bottom", color: "#DC143C", label: "Anchor · Dock Trinity" },
+    anchor: { side: "bottom", color: "#DC143C", label: "Anchor · Dock" },
     horizon: { side: "left", color: "#39FF14", label: "Horizon · Lienzo de creación" },
     logic: { side: "right", color: "#FFBF00", label: "Logic · Centro de control" },
 };

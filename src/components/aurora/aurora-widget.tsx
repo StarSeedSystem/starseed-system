@@ -192,7 +192,7 @@ export function AuroraWidget() {
 
   // Mini-popover anclado al orbe.
   const [open, setOpen] = useState(false);
-  // Menú Trinity CENTRADO en pantalla.
+  // Menú StarSeed CENTRADO en pantalla.
   const [trinityOpen, setTrinityOpen] = useState(false);
   // Panel de charla en directo (manos libres) de la orbe cuántica.
   const [liveTalkOpen, setLiveTalkOpen] = useState(false);
@@ -310,7 +310,7 @@ export function AuroraWidget() {
     startY: number;
     pointerType: string;  // 'touch' | 'pen' | 'mouse' — distingue hold táctil de clic derecho
     longTimer: ReturnType<typeof setTimeout> | null;
-    longFired: boolean;   // menú Trinity abierto en modo deslizar-para-abrir
+    longFired: boolean;   // Menú StarSeed abierto en modo deslizar-para-abrir
     moved: boolean;       // superó el slop → arrastre de reposición
     aim: Cardinal | null; // dirección enganchada (con histéresis) al deslizar
     target: HTMLElement | null; // elemento con el pointer capture (para liberar)
@@ -323,7 +323,7 @@ export function AuroraWidget() {
   // resumido o el evento remoto.
   const lastTouchGestureRef = useRef(0);
 
-  // ¿Hay un deslizar-para-abrir EN CURSO? El overlay del menú Trinity se vuelve
+  // ¿Hay un deslizar-para-abrir EN CURSO? El overlay del Menú StarSeed se vuelve
   // pasivo (pointer-events:none) para que jamás robe la captura del orbe.
   const [draggingOpen, setDraggingOpen] = useState(false);
 
@@ -359,7 +359,7 @@ export function AuroraWidget() {
   // cerramos: nunca deben coexistir.
   useEffect(() => { if (fullChatOpen) setOpen(false); }, [fullChatOpen]);
 
-  // Escape cierra popover y menú Trinity.
+  // Escape cierra popover y Menú StarSeed.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onKey = (e: KeyboardEvent) => {
@@ -386,7 +386,7 @@ export function AuroraWidget() {
     };
   }, [hidden]);
 
-  // El popover y el menú Trinity no conviven (una superficie a la vez).
+  // El popover y el Menú StarSeed no conviven (una superficie a la vez).
   useEffect(() => { if (open) setTrinityOpen(false); }, [open]);
   useEffect(() => { if (trinityOpen) setOpen(false); }, [trinityOpen]);
 
@@ -1157,7 +1157,7 @@ export function AuroraWidget() {
                 la captura del orbe y el gesto continúo funciona en móvil y ratón. */}
             <button
               type="button"
-              aria-label="Cerrar menú Trinity"
+              aria-label="Cerrar Menú StarSeed"
               onClick={() => setTrinityOpen(false)}
               className={cn(
                 "absolute inset-0 h-full w-full cursor-default backdrop-blur-2xl",
@@ -1313,16 +1313,16 @@ export function AuroraWidget() {
             title={!supported
               ? "Tu navegador no soporta voz · toca para opciones · clic derecho abre el chat en el Exocórtex"
               : voiceUnavailable
-                ? "Voz no disponible · toca para reintentar · mantén pulsado para el menú Trinity"
+                ? "Voz no disponible · toca para reintentar · mantén pulsado para el Menú StarSeed"
                 : needsMicPermission
-                  ? "Toca para dar permiso de micrófono · mantén pulsado para el menú Trinity · clic derecho abre el chat"
+                  ? "Toca para dar permiso de micrófono · mantén pulsado para el Menú StarSeed · clic derecho abre el chat"
                   : noSttHere
                     ? `${capabilities.note} · toca para abrir el chat · clic derecho abre el chat en el Exocórtex`
                     : visSpeaking
-                      ? "Hablando… (toca para interrumpir) · mantén pulsado para el menú Trinity · arrástrame para moverme"
+                      ? "Hablando… (toca para interrumpir) · mantén pulsado para el Menú StarSeed · arrástrame para moverme"
                       : visListening
-                        ? "Escuchando… (toca para parar) · mantén pulsado para el menú Trinity · arrástrame para moverme"
-                        : "Hablar con Aurora (toca) · mantén pulsado para el menú Trinity · clic derecho abre el chat en el Exocórtex"}
+                        ? "Escuchando… (toca para parar) · mantén pulsado para el Menú StarSeed · arrástrame para moverme"
+                        : "Hablar con Aurora (toca) · mantén pulsado para el Menú StarSeed · clic derecho abre el chat en el Exocórtex"}
             className={cn(
               "relative rounded-full flex items-center justify-center touch-none cursor-pointer",
               "transition-transform active:scale-95",

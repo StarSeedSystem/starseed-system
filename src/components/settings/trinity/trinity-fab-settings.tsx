@@ -77,11 +77,11 @@ export function TrinityFabSettings() {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Compass className="w-5 h-5 text-primary" />
-                    Botón Trinity flotante
+                    Botón del Menú StarSeed flotante
                 </CardTitle>
                 <CardDescription>
                     En móvil, los gestos desde los bordes chocan con los del sistema
-                    (atrás, centro de control…). El botón Trinity despliega los 4 nodos
+                    (atrás, centro de control…). El botón del Menú StarSeed despliega los 4 nodos
                     cardinales en cruz para abrir cualquier menú con un toque. Puedes
                     arrastrarlo y se ancla al borde más cercano.
                 </CardDescription>

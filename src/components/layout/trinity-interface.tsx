@@ -129,7 +129,7 @@ export function TrinityFloatingInterface() {
                                         transition={{ type: "spring", stiffness: 320, damping: 26 }}
                                         className="flex items-center gap-1.5 rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl px-2 py-1.5 shadow-xl"
                                         role="group"
-                                        aria-label="Facetas Trinity: Zenith, Horizon y Logic"
+                                        aria-label="Facetas del Menú StarSeed: Zenith, Horizon y Logic"
                                     >
                                         <FacetChip
                                             label="Zenith"
@@ -227,7 +227,7 @@ export function TrinityFloatingInterface() {
                                 <FloatingButton
                                     onClick={() => setExpanded(!isExpanded)}
                                     icon={isExpanded ? <X className="w-8 h-8" /> : <TrinitySigil />}
-                                    label={isExpanded ? "Cerrar Trinity" : "Abrir Trinity"}
+                                    label={isExpanded ? "Cerrar Menú StarSeed" : "Abrir Menú StarSeed"}
                                     showLabel={false}
                                     color="neutral"
                                     size="large" // Main trigger is larger

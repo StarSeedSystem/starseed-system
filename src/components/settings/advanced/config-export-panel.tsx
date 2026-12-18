@@ -259,8 +259,8 @@ export function ConfigExportPanel() {
                         ¿Qué incluye el archivo exportado?
                     </summary>
                     <ul className="mt-2 grid gap-1 pl-1">
-                        <li>· Apariencia completa (tema, fondos, cristal, tipografía, Trinity táctil)</li>
-                        <li>· OmniDock personalizado y botón Trinity (posición y visibilidad)</li>
+                        <li>· Apariencia completa (tema, fondos, cristal, tipografía, Menú StarSeed táctil)</li>
+                        <li>· OmniDock personalizado y botón del Menú StarSeed (posición y visibilidad)</li>
                         <li>· Aurora: voz, canales, visión y neuronas (dispositivos)</li>
                         <li>· Biblioteca instalada, réplicas propias y ramas publicadas</li>
                         <li>· Memoria del Exocórtex (intereses y rasgos)</li>

@@ -152,7 +152,7 @@ gcloud builds submit --config cloudbuild.yaml \
 `GCP_PROJECT_ID` (def. `gen-lang-client-0222660240`) · `GCS_BUCKET` (def. `starseed-os-334237619848`) · `GCP_SA_KEY_JSON` (solo Vercel; secreto de servidor, **nunca** `NEXT_PUBLIC_*`).
 
 ## 14. Correcciones de interfaz
-- **Dock Trinity (lado derecho)**: en tablet/escritorio las apps se salen de la pantalla y no se pueden deslizar
+- **Dock (lado derecho)**: en tablet/escritorio las apps se salen de la pantalla y no se pueden deslizar
   → carril con scroll real (y sombras/flechas), nunca contenido inalcanzable.
 - **Secciones seleccionadas cortadas por arriba** → anclar top+bottom dentro del viewport (`svh`), nunca altura
   fija anclada a un solo borde (misma regla que la Adenda 63 §15).

@@ -249,7 +249,7 @@ export function TrinityEdgeSettings() {
                         })}
                     </div>
                     <p className="text-[11px] text-muted-foreground -mt-1">
-                        Auto = solo en pantallas táctiles o ventanas ≤1024px. Los sensores de ratón y el botón Trinity siguen activos en todos los casos.
+                        Auto = solo en pantallas táctiles o ventanas ≤1024px. Los sensores de ratón y el botón del Menú StarSeed siguen activos en todos los casos.
                     </p>
 
                     {/* Asa + deslizar por orilla */}

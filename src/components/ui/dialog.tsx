@@ -38,7 +38,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
  * cuyo efecto corre aunque el diálogo esté cerrado: el diálogo de `usePrompt`
  * (ConfirmProvider, montado siempre en el layout raíz) dejaba
  * `body[data-ss-modal="1"]` puesto PARA SIEMPRE, y globals.css escondía las
- * asas de borde, el botón Trinity y el acceso a la guía en todo el OS; y los
+ * asas de borde, el botón del Menú StarSeed y el acceso a la guía en todo el OS; y los
  * popups de primera ejecución esperaban un «primer plano libre» que no llegaba.
  */
 function RegistroModalAbierto() {
