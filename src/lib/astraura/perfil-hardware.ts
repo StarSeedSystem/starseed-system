@@ -88,7 +88,7 @@ export interface DondeRazona {
   bitnet: "local" | "vecino" | "nube" | "ninguno";
 }
 
-/** Dónde razona cada capa de la Trinidad según el perfil medido. */
+/** Dónde razona cada capa del menú StarSeed según el perfil medido. */
 export function dondeRazona(p: PerfilHardware): DondeRazona {
   const needle = NATIVAS.has(p.plataforma) ? "local" : "backend";
   let bitnet: DondeRazona["bitnet"];

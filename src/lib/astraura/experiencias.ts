@@ -1,4 +1,4 @@
-// Experiencias del razonador (Trinidad: Needle · Jev · BitNet) en el OS.
+// Experiencias del razonador (menú StarSeed: Needle · Jev · BitNet) en el OS.
 // Mismo formato que scripts/puente/experiencias.py de Genesis. Se guardan en
 // IndexedDB (nunca localStorage: son muchas) detrás de la interfaz Almacen.
 

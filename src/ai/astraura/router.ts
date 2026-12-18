@@ -123,7 +123,7 @@ import { ajustesCapasEntidadGuardados } from "@/lib/astraura/use-capas-entidad";
 import type { AjustesCapasEntidad } from "@/lib/astraura/capas-entidad";
 // (Ola 223) Caché LRU de respuestas repetidas (cuota-cero para prompts idénticos).
 import { claveCache, esCacheElegible, leerCache, guardarCache } from "./cache-respuestas";
-// Capacidades de red (Trinidad de razonamiento: reflejo con Needle · deliberación con BitNet)
+// Capacidades de red (menú StarSeed: reflejo con Needle · deliberación con BitNet)
 import {
   elegirDeliberador,
   elegirReflejo,
