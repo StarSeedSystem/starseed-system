@@ -70,6 +70,11 @@ function usePulsoRitmo() {
     if (!tocaActualizarPulso(clock.elapsedTime, ultimo.current)) return;
     ultimo.current = clock.elapsedTime;
   });
+}
+
+/** Componente que ejecuta el ritmo de pulso DENTRO del Canvas (R3F hooks solo funcionan ahí). */
+function PulsoRitmo() {
+  usePulsoRitmo();
   return null;
 }
 
@@ -255,7 +260,6 @@ function GestorEtiquetas({ marcadores, candidatas, prioritarias, onVisibles }: {
 }
 
 export default function Escena3D(p: EscenaProps) {
-  usePulsoRitmo();
   const sel = p.marcadores.find((m) => m.id === p.seleccionId) ?? null;
   const selMedio = p.medios.find((m) => m.id === p.seleccionId) ?? null;
   const foco: [number, number, number] | null = sel
@@ -291,6 +295,7 @@ export default function Escena3D(p: EscenaProps) {
           });
         }}
       >
+        <PulsoRitmo />
         <ambientLight intensity={0.9} />
         <directionalLight position={[6, 12, 8]} intensity={1.6} />
         <Suelo />

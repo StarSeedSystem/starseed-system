@@ -425,11 +425,13 @@ describe("Mapa 3D de señales reales · preferencias y plano", () => {
     expect(screen.getByText(/no puede abrir WebGL/)).toBeInTheDocument();
   });
 
-  test("si el lienzo pierde el contexto WebGL, cae al plano con el motivo y se puede reintentar", () => {
+  test("si el lienzo pierde el contexto WebGL, cae al plano EN SILENCIO y se puede reintentar", () => {
     render(<MapaSenales compacto={false} />);
     fireEvent.click(screen.getByTestId("perder-contexto"));
     expect(screen.queryByTestId("escena")).not.toBeInTheDocument();
-    expect(screen.getByText(/perdió el contexto WebGL/)).toBeInTheDocument();
+    expect(screen.queryByText(/perdió el contexto WebGL/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/El mapa 3D dejó de pintar/)).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Mapa 3D de señales/ })).toBeInTheDocument();
     vista(/Mapa 3D/);
     expect(screen.getByTestId("escena")).toBeInTheDocument();
   });
