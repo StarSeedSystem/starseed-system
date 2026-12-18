@@ -1,9 +1,9 @@
 "use client";
 
 /*
- * TrinityFab — botón flotante de acceso a los 4 menús cardinales Trinity
+ * TrinityFab — botón flotante de acceso a los 4 menús cardinales del Menú StarSeed
  * (Zenith=guía IA, Horizon=lienzo de creación, Logic=centro de control,
- * Anchor=OmniDock) para pantallas táctiles, donde los gestos de borde del
+ * Anchor=dock del Menú StarSeed) para pantallas táctiles, donde los gestos de borde del
  * sistema (atrás, control center…) impiden usar los sensores de perímetro.
  *
  * - NO duplica lógica: cada pétalo hace toggle con el MISMO
@@ -53,8 +53,8 @@ export function trinityFabAutoEligible(): boolean {
 
 /**
  * Flag global informativo: el Orbe de Aurora (aurora-widget) es el ACCESO
- * TRINITY UNIVERSAL — vive en el layout RAÍZ y existe en TODAS las rutas
- * (mantener pulsado el orbe abre el menú Trinity centrado). Por eso este FAB
+ * UNIVERSAL AL MENÚ STARSEED — vive en el layout RAÍZ y existe en TODAS las rutas
+ * (mantener pulsado el orbe abre el Menú StarSeed centrado). Por eso este FAB
  * clásico CEDE SIEMPRE por defecto y solo se renderiza si el usuario lo fuerza
  * expresamente a "on" en Ajustes. El flag/evento se conservan para cualquier
  * superficie que quiera saber si el orbe está montado.
@@ -92,7 +92,7 @@ const NODES: Array<{
 }> = [
         { edge: "zenith", label: "Zenith · Guía IA y explorador", color: "#007FFF", Icon: Sparkles, petalClass: "petalN" },
         { edge: "logic", label: "Logic · Centro de control", color: "#FFBF00", Icon: Settings2, petalClass: "petalE" },
-        { edge: "anchor", label: "Anchor · Dock Trinity", color: "#DC143C", Icon: LayoutGrid, petalClass: "petalS" },
+        { edge: "anchor", label: "Anchor · Dock del Menú StarSeed", color: "#DC143C", Icon: LayoutGrid, petalClass: "petalS" },
         { edge: "horizon", label: "Horizon · Lienzo de creación", color: "#39FF14", Icon: Layout, petalClass: "petalW" },
     ];
 
@@ -309,7 +309,7 @@ export function TrinityFab() {
         setOpen(false);
     }, [activeEdge, setActiveEdge]);
 
-    // El Orbe de Aurora es el acceso Trinity UNIVERSAL (todas las rutas): este
+    // El Orbe de Aurora es el acceso universal al Menú StarSeed (todas las rutas): este
     // FAB CEDE SIEMPRE por defecto ("auto" y "off" no se renderizan) y solo
     // aparece si el usuario lo fuerza expresamente a "on" en Ajustes.
     const visible = mounted && pref === "on";
@@ -329,7 +329,7 @@ export function TrinityFab() {
             ref={rootRef}
             data-trinity-fab
             role="group"
-            aria-label="Acceso Trinity (Zenith, Horizon, Logic, Anchor)"
+            aria-label="Acceso al Menú StarSeed (Zenith, Horizon, Logic, Anchor)"
             className={cn(styles.root, dragOffset && styles.rootDragging, open && styles.open)}
             style={{
                 bottom: `calc(${pos.bottom}px + env(safe-area-inset-bottom, 0px))`,
@@ -341,7 +341,7 @@ export function TrinityFab() {
             onPointerDown={onPointerDown}
             onContextMenu={(e) => {
                 // iOS/Android: el long-press sobre el orbe es la selección radial
-                // de Trinity, NO el menú contextual del navegador ni el callout
+                // del Menú StarSeed, NO el menú contextual del navegador ni el callout
                 // de selección de texto. Lo bloqueamos por completo.
                 e.preventDefault();
                 e.stopPropagation();
@@ -392,8 +392,8 @@ export function TrinityFab() {
                 // solo opacidad — ver src/styles/starseed-materials.css)
                 className={cn(styles.core, "ss-neon-breathe", "ss-neon-breathe--trinity")}
                 aria-expanded={open}
-                aria-label={open ? "Cerrar pétalos Trinity" : "Abrir pétalos Trinity"}
-                title="Trinity"
+                aria-label={open ? "Cerrar pétalos del Menú StarSeed" : "Abrir pétalos del Menú StarSeed"}
+                title="Menú StarSeed"
                 onClick={(e) => {
                     // Solo teclado (Enter/Espacio → detail 0): el tap táctil/ratón
                     // ya se gestiona en pointerup para no duplicar el toggle.
