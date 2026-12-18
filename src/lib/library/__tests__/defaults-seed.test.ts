@@ -14,6 +14,7 @@ import { IDS_SIEMBRA_1101 } from "../repos-1101";
 import { IDS_SIEMBRA_1104 } from "../repos-1104";
 import { IDS_SIEMBRA_1205 } from "../repos-1205";
 import { IDS_SIEMBRA_1213 } from "../repos-1213-ids";
+import { IDS_SIEMBRA_1217 } from "../repos-1217-ids";
 
 const SIEMPRE_2A = [
   "lib-vikunja",
@@ -44,6 +45,12 @@ const SIEMPRE_4A = [
   "lib-localsend",
 ] as const;
 
+const SIEMPRE_1217 = [
+  "lib-walidboulanouar-freefall",
+  "lib-rokartur-rscode",
+  "lib-tt-a1i-archify",
+] as const;
+
 const MANUAL_2A = [
   "lib-ruview",
   "lib-tirreno",
@@ -59,14 +66,15 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 }
 
 describe("defaults-seed · 2.ª tanda con «preinstalar: siempre»", () => {
-  it("la versión está en 29 (Ola 1028 · LNN1028I2 · parte 2 de 3 + ARS1205 + tanda 1213) y mantiene las siete «siempre» de la 2.ª tanda", () => {
-    expect(SEED_VERSION).toBe(29);
+  it("la versión está en 30 (Ola LIB1217) y mantiene las siete «siempre» de la 2.ª tanda", () => {
+    expect(SEED_VERSION).toBe(30);
+    expect(SEED_VERSION).toBeGreaterThanOrEqual(29);
     for (const id of SIEMPRE_2A) {
       expect(RECOMMENDED_PACKAGE_IDS).toContain(id);
     }
-    // Los `lib-` sembrados son los de la 2.ª tanda más los de las tandas 1025, 1026, 1027, 1027b, 1028, 1101, 1104, 1205, 1213 (que llegan de su JSON) y las «siempre» de la 3.ª y 4.ª tanda.
+    // Los `lib-` sembrados son los de la 2.ª tanda más los de las tandas 1025, 1026, 1027, 1027b, 1028, 1101, 1104, 1205, 1213, 1217 (que llegan de su JSON) y las «siempre» de la 3.ª y 4.ª tanda.
     const deLasTandas = RECOMMENDED_PACKAGE_IDS.filter((id) => id.startsWith("lib-"));
-    const esperados = [...SIEMPRE_2A, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_1213, ...SIEMPRE_3A, ...SIEMPRE_4A].filter((id) => id.startsWith("lib-"));
+    const esperados = [...SIEMPRE_2A, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_1213, ...IDS_SIEMBRA_1217, ...SIEMPRE_3A, ...SIEMPRE_4A].filter((id) => id.startsWith("lib-"));
     expect(deLasTandas.sort()).toEqual(Array.from(new Set(esperados)).sort());
   });
 
@@ -291,5 +299,40 @@ describe("defaults-seed · tanda 1027 (OpenMausBot, Insomnia y Colibri) · remac
       expect(f.payload.downloadable, f.id).toBeUndefined();
       expect(String(f.payload.route ?? ""), f.id).toBe("");
     }
+  });
+});
+
+describe("defaults-seed · tanda 1217 (Freefall, RSCode y Archify)", () => {
+  it("las 3 fichas de 1217 están en la recomendación sin duplicados", () => {
+    expect([...IDS_SIEMBRA_1217]).toEqual([...SIEMPRE_1217]);
+    expect(new Set(RECOMMENDED_PACKAGE_IDS).size).toBe(RECOMMENDED_PACKAGE_IDS.length);
+    for (const id of SIEMPRE_1217) {
+      expect(RECOMMENDED_PACKAGE_IDS).toContain(id);
+    }
+  });
+
+  it("una cuenta nueva recibe las 3 fichas de 1217", () => {
+    const plan = selectSeedIds({
+      currentVersion: 29,
+      seedVersion: SEED_VERSION,
+      recommendedIds: RECOMMENDED_PACKAGE_IDS,
+      catalog: SIEMPRE_1217.map((id) => ({ id })),
+      alreadyOffered: [],
+      installedIds: [],
+    });
+    expect(plan.sort()).toEqual([...SIEMPRE_1217].sort());
+  });
+
+  it("una cuenta que ya tenía 1217 y una desinstaló no la recupera", () => {
+    const plan = selectSeedIds({
+      currentVersion: 29,
+      seedVersion: SEED_VERSION,
+      recommendedIds: RECOMMENDED_PACKAGE_IDS,
+      catalog: SIEMPRE_1217.map((id) => ({ id })),
+      alreadyOffered: ["lib-walidboulanouar-freefall"],
+      installedIds: ["lib-walidboulanouar-freefall"],
+    });
+    expect(plan).not.toContain("lib-walidboulanouar-freefall");
+    expect(plan.sort()).toEqual(["lib-rokartur-rscode", "lib-tt-a1i-archify"].sort());
   });
 });
