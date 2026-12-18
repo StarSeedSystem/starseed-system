@@ -1,0 +1,103 @@
+{
+ "ola": "nube-20261217",
+ "tareas": [
+  {
+   "id": "NAT1217B",
+   "titulo": "Diagnóstico nativo del control directo (entrada sobre la propia neurona, portapapeles del sistema, motor Freefall)",
+   "archivos": [
+    "architecture/control-directo-nativo-1217.md"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nSolo diagnóstico, sin compilar ni tocar Rust/Kotlin: lee `native/src-tauri/src/control_entrada*.rs`, `control_neuronas_macos.rs`,\n`control_entrada_linux.rs`, `android/ControlEntradaStarSeed.kt` y `src/lib/control-remoto/nativo-comandos.ts`, y responde con evidencia\n(archivo y línea): ¿se puede inyectar entrada en la PROPIA neurona con los comandos actuales o solo en sesiones remotas aceptadas?\n¿qué comando nativo mínimo falta por sistema (macOS, Linux, Windows, Android)? ¿cómo leer el portapapeles del sistema en cada uno y con qué\nlímites? ¿cómo correr el cerebro de Freefall (`freefall serve`) como motor alternativo en Mac y Linux apuntado a modelos locales? Termina\ncon la lista de cambios nativos que necesitarían una compilación aprobada por Maggasukha.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "SIM1217E",
+   "titulo": "Banco de simulación: TURN, Wi-Fi Aware y AWDL modelados por capa",
+   "archivos": [
+    "src/lib/malla/__tests__/banco-simulacion-medios-extra-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nEl banco SIM1216 dejó sin modelar TURN, Wi-Fi Aware y AWDL. Con las funciones reales del sistema (las que use src/lib/llamadas y\nsrc/lib/malla para esos medios; si un medio no existe en el código, la prueba lo dice como «no modelado» y no lo inventa), añade casos de\ncada medio en capa pública y privada, con pérdida, corte a mitad y vuelta. Solo pruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "LIB1217B",
+   "titulo": "Librería: Freefall preinstalado y autoactualizable (MIT)",
+   "archivos": [
+    "config/repos-libreria-1217b.json",
+    "src/lib/library/__tests__/repos-1217b.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nAñade walidboulanouar/freefall al catálogo de la Librería con el mismo formato que los catálogos previos (mira\n`config/repos-libreria-1213.json` y su prueba en `src/lib/library/__tests__/`): licencia MIT, preinstalado como módulo de Astraura y de\nla Protomolécula, autoactualizable por releases, plataformas reales (app de macOS 14+, Linux x86_64 en vista previa, cerebro en Python\n3.11+, servidor MCP), y su uso en StarSeed (motor alternativo en Mac/Linux y MCP para directores; el control directo nativo es la\nintegración principal). Comprueba cómo se cargan los catálogos (`src/lib/library/defaults-seed.ts`) para que de verdad aparezca.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "SIM1217A",
+   "titulo": "Archivos por la malla: un trozo corrupto se vuelve a pedir en vez de tirar toda la transferencia",
+   "archivos": [
+    "src/lib/network/archivos-malla.ts",
+    "src/lib/malla/__tests__/banco-simulacion-archivos.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLo encontró el banco SIM1216 (architecture/pruebas/simulacion-malla-1216.md): un trozo con SHA-256 malo hace fallar todo el envío.\nHaz que ese trozo se vuelva a pedir (con tope de reintentos) y el archivo llegue íntegro; quita el «todo» correspondiente del banco y\nconviértelo en prueba que pasa. Además: con 50 % de pérdida, que los dos extremos acaben en el mismo estado final (hoy A queda en error y B\nsigue «transfiriendo»).\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "SIM1217C",
+   "titulo": "Planificador multitrayecto: respeta la clase de privacidad de cada capa",
+   "archivos": [
+    "src/lib/malla/canal-multitrayecto-vias.ts",
+    "src/lib/malla/__tests__/banco-simulacion-capas-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nDel banco SIM1216: `planificarVias` trata igual lo privado y lo público (solo `exigirCifrado` rechaza enlaces sin cifrar). Haz que la capa\nprivada solo use vías cifradas de extremo a extremo y que la pública pueda usar vías firmadas; pruebas por capa (pública/privada) con\nvarias vías.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "AUD1217A",
+   "titulo": "Auditoría: qué medios y herramientas usa de verdad MetaGenesis y cuáles se quedan abiertos sin uso",
+   "archivos": [
+    "architecture/auditoria-medios-1217.md",
+    "starseed_memory_root/olas/cola-auditoria-medios-1217.json"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12) reclama que Cloudroom y quizá otras herramientas no se aprovechan (directores, agentes, bots, canales y sus medios).\nMide desde lo que hay en el disco y en los registros de las últimas 48 h (sin tocar red de terceros ni claves): Cloudroom (hilos por máquina\n—Mac, Maggabox, A1— y nube, con `room-cli thread list --json` y `room-cli usage`), Google Colab, Oracle A1, Maggabox, GitHub Actions,\nAntigravity, Hermes, Codex, NotebookLM y la flota gratuita. Para cada uno: si se usó, cuánto, qué lo frena y qué hay que cablear. Escribe el\ninforme y una cola con tareas pequeñas (formato de las colas de starseed_memory_root/olas, ≤ 3 archivos por tarea) para cablear lo que falte.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "MGX1217P",
+   "titulo": "Plan de rediseño de MetaGenesis: menos ventanas, menús ordenados y opciones inteligentes",
+   "archivos": [
+    "architecture/metagenesis-rediseno-1217.md",
+    "starseed_memory_root/olas/cola-rediseno-metagenesis-1217.json"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «MetaGenesis está muy confuso con tantas ventanas y pestañas en primer plano. Rediséñalo todo con mejor acomodo de los\nmenús y opciones de cada tema, con mejores acomodos, nombres y títulos más estéticos, entendibles, balanceados e intuitivos, con más y mejores\nopciones más inteligentes como plugins, herramientas, habilidades, conexiones, proyectos, chats como Astraura, contextos, y mapas mejor\ndiseñados». Analiza la página actual (src/components/mando/: centro-mando.tsx, navegacion-pestanas-metagenesis.tsx, espacio/, flujos/…)\ny escribe el plan: arquitectura de información (secciones y subsecciones con nombres claros), qué se agrupa o se esconde tras un menú, cómo\nquedan Dirección, Agentes, Tareas, Canales (espacio de trabajo tipo IDE), Herramientas (plugins, habilidades, conexiones), Proyectos, Chats\n(como Astraura), Contextos y Mapas; diseño para pantallas chicas (sin textos cortados, menús largos como lista). Después escribe la cola de\nseguimiento con tareas pequeñas (≤ 3 archivos cada una, con sus pruebas) en el orden en que se hacen.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "IDE1217P",
+   "titulo": "Plan: RSCode (VS Code en Rust) y Archify en StarSeed OS (IDE de MetaGenesis, Genesis, lienzos, Astraura, Protomolécula y Biblioteca)",
+   "archivos": [
+    "architecture/ide-rscode-archify-1217.md",
+    "starseed_memory_root/olas/cola-ide-rscode-archify-1217.json"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12) pidió instalar en StarSeed OS https://github.com/rokartur/rscode («Visual Studio Code, rebuilt in Rust», Apache-2.0,\napps de escritorio macOS/Linux/Windows, usa ajustes y extensiones de VS Code) para el IDE profesional de MetaGenesis y las opciones de\nproducción de Genesis, la edición y generación de contenido desde los lienzos de creación universal, Astraura y la Protomolécula, para\nmanipular todo desde el código en cualquier capa pública o privada; y https://github.com/tt-a1i/archify (habilidad de agentes, Apache-2.0:\nconvierte ideas, planes o código en diagramas interactivos HTML) para mejorar la organización visual en todos los medios, incluida la\nBiblioteca para cualquier archivo. Los dos deben venir preinstalados en la Biblioteca. Escribe el plan honesto: qué se integra cómo (RSCode\ncomo app nativa que se abre desde StarSeed en escritorio, y en web/Android un editor compatible con los ajustes de VS Code; Archify como\nhabilidad preinstalada de los agentes y vista de diagramas en la Biblioteca y los mapas de MetaGenesis), licencias, tamaño, qué no se puede\n(p. ej. RSCode no corre dentro de una web). Después la cola de seguimiento con tareas pequeñas (≤ 3 archivos, con pruebas).\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1217-171107.json": [
+   "AUD1217A",
+   "MGX1217P",
+   "SIM1217C",
+   "IDE1217P",
+   "SIM1217E",
+   "SIM1217A",
+   "NAT1217B",
+   "LIB1217B"
+  ]
+ }
+}
