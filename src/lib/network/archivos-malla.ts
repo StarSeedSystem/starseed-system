@@ -1735,6 +1735,9 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   // (ARC1108B) Receptor: SHA-256 de cada trozo calculado al recibirlo y el último latido mandado.
   const hashesPorId = new Map<string, Array<ArrayBuffer | undefined>>();
   const latidos = new Map<string, { n: number; at: number; t?: ReturnType<typeof setTimeout> }>();
+  // (SIM1217A) Reintentos por hash malo por trozo: evita bucles infinitos si el trozo sigue llegando corrupto.
+  const reintentosHashMalo = new Map<string, Map<number, number>>();
+  const MAX_REINTENTOS_HASH_MALO = 3;
   // Resonancia (§5.6): confianza por neurona y veredictos antivirus de la red.
   const confianzaNodos = new Map<string, number>();
   const veredictosRed: VeredictoCompartido[] = [];
@@ -2834,6 +2837,26 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       canalPorId.set(msg.id, canal);
       return;
     }
+    // (SIM1217A) Si la oferta ya fue aceptada (fase "transfiriendo" o posterior) y el «aceptar» se perdió,
+    // el remitente reenvía la oferta: re-enviamos el «aceptar» con los mismos huecos para que continúe.
+    const estadoExistente = estados.get(msg.id);
+    if (preguntada && estadoExistente && estadoExistente.rol === "recibir" && estadoExistente.fase !== "pendiente-aceptar" && estadoExistente.fase !== "rechazada" && estadoExistente.fase !== "cancelada" && estadoExistente.fase !== "error" && preguntada.sha256 === msg.sha256 && preguntada.tamano === msg.tamano) {
+      canalPorId.set(msg.id, canal);
+      const tenidos = recibidosPorId.get(msg.id) ?? new Set<number>();
+      const huecos = huecosDe(tenidos, msg.trozos);
+      const rutaRecibida = sanearRutaEnlace(canal.rutaMedida?.());
+      canal.enviar(
+        JSON.stringify({
+          t: "archivo.aceptar",
+          id: msg.id,
+          modo: modoPorId.get(msg.id) ?? "base64",
+          acuses: 1,
+          ...(huecos ? { huecos } : {}),
+          ...(rutaRecibida ? { rutaEnlace: rutaRecibida } : {}),
+        } satisfies MsgAceptar),
+      );
+      return;
+    }
     const ctx: ContextoRecepcion = contexto ?? { mismaCuenta: false };
     // Una oferta nueva es un intento nuevo, aunque repita el id de uno cancelado (reintento).
     cancelados.delete(msg.id);
@@ -3255,144 +3278,221 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     try {
       actualizarFase(id, "verificando");
       mandarProgreso(id, faseLatido);
-      // (2026-10-10 · transporte universal) Por VARIOS enlaces a la vez (`canal-multitrayecto.ts`)
-      // el «fin» puede llegar antes que el último trozo de otro camino: se espera a tenerlos todos.
-      // (ARC1108B) Mientras sigan llegando (o guardándose) se sigue esperando; se rinde tras 15 s SIN
-      // avance (antes, 15 s en total: con un almacén lento eso no bastaba).
-      for (let ultimoAvance = Date.now(), visto = recibidosPorId.get(id)?.size ?? 0; (recibidosPorId.get(id)?.size ?? 0) < estado.trozos; ) {
-        if (cancelados.has(id)) return;
-        if (fallosAlmacen.has(id) && (escrituras.get(id)?.size ?? 0) === 0) break;
-        const n = recibidosPorId.get(id)?.size ?? 0;
-        if (n !== visto) {
-          visto = n;
-          ultimoAvance = Date.now();
-        }
-        if (Date.now() - ultimoAvance >= ESPERA_FALTANTES_MS) break;
-        // Guardando lo que ya llegó, o esperando lo que aún viene por otro camino: el latido lo distingue.
-        faseLatido = (escrituras.get(id)?.size ?? 0) > 0 ? "recibiendo" : "esperando-trozos";
-        await esperar(50);
-      }
-      // (ARC1108A) Y a que terminen TODAS las escrituras: nunca se verifica a medio guardar.
-      await esperarEscrituras(id);
-      if (cancelados.has(id)) return;
-      const fallo = fallosAlmacen.get(id);
-      if (fallo) {
-        await fallarRecepcion(canal, id, "almacen-receptor", fallo, { limpiar: true });
-        return;
-      }
-      const tenidos = recibidosPorId.get(id) ?? new Set<number>();
-      const faltan: number[] = [];
-      for (let i = 0; i < estado.trozos; i++) if (!tenidos.has(i)) faltan.push(i);
-      if (faltan.length) {
-        // Se conservan los trozos: el remitente reanuda desde el primero que falta.
-        await fallarRecepcion(
-          canal,
-          id,
-          "faltan-trozos",
-          `llegaron ${estado.trozos - faltan.length} de ${estado.trozos} trozos (falta el ${faltan[0]}${faltan.length > 1 ? ` y ${faltan.length - 1} más` : ""})`,
-          { limpiar: false, desde: faltan[0] },
-        );
-        return;
-      }
-      // AUD1117·F7: están todos los trozos y guardados: UNA línea de recepción, sin nombre ni contenido.
-      emisorMalla().archivo("recibido", id, estado.rutaEnlace ?? estado.via ?? null, estado.tamano);
       const esperado = hashesEsperados.get(id);
       const hashes = hashesPorId.get(id) ?? [];
       // (ARC1108B) 1) Lo que LLEGÓ, sin releer nada: el SHA-256 de cada trozo se calculó al recibirlo.
-      avanzar("verificando", 0);
       let todos = true;
       for (let i = 0; i < estado.trozos && todos; i++) if (!hashes[i]) todos = false;
-      const integridadMal = async () => {
-        // Trama que no supera la autoverificación: pesa contra la neurona que la envió (§5.6).
-        aplicarEventoA(id, "trama-corrupta");
-        await fallarRecepcion(canal, id, "hash-no-coincide", `llegaron los ${estado.trozos} trozos, guardados en ${almacen.tipo ?? "el almacenamiento"}, pero su SHA-256 no es el del original`, { limpiar: true });
-      };
-      if (todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
-        await integridadMal();
-        return;
-      }
-      // 2) Una sola pasada por el almacén: une el archivo y comprueba que cada trozo quedó bien guardado.
-      avanzar("ensamblando", 0);
-      const unido = await unirVerificado(id, estado, hashes, (pct) => avanzar("ensamblando", pct));
-      if (cancelados.has(id)) return;
-      if ("fallo" in unido) {
-        await fallarRecepcion(canal, id, "almacen-receptor", unido.fallo, { limpiar: true });
-        return;
-      }
-      // Trozos de una sesión anterior (sin hash al recibir): la raíz, ahora que están todos.
-      if (!todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
-        await integridadMal();
-        return;
-      }
-      const blob = unido.blob;
-      if (blob.size !== estado.tamano) {
-        await fallarRecepcion(canal, id, "almacen-receptor", `el archivo ensamblado mide ${blob.size} B y no los ${estado.tamano} B anunciados`, { limpiar: true });
-        return;
-      }
-      blobsRecibidos.set(id, blob);
-      // Integridad verificada por la neurona origen: la confianza sube.
-      aplicarEventoA(id, "firma-ok");
-      const hecho = estados.get(id);
-      if (hecho) emitir({ ...hecho, fase: "completada", motivo: motivoPrevio, actualizadoMs: Date.now() });
-      hito(id, "verificado", `rol=recibir bytes=${blob.size}`); // ARC1110A
-      // AUD1117·F7: el SHA-256 coincidió: UNA línea por verificación correcta.
-      emisorMalla().archivo("hash-ok", id, estado.rutaEnlace ?? estado.via ?? null, blob.size);
-      olvidarLatido(id);
-      canal.enviar(JSON.stringify({ t: "archivo.ok", id } satisfies MsgOk));
 
-      // Análisis de seguridad (cuarentena hasta aceptar y analizar si así se eligió).
-      let analisis: ResultadoAnalisisSeguridad | undefined;
-      if (ofrecerAnalisisSeguridad && (analisisSeguridadAutomatico || /* la persona lo pidió via UI */ false)) {
-        try {
-          const arrayBuffer = await blob.arrayBuffer();
-          const contenido = new Uint8Array(arrayBuffer);
-          const extension = estado.nombre.split(".").pop() ? `.${estado.nombre.split(".").pop()}` : "";
-          // Escribir a archivo temporal en OPFS para antivirus.
-          let rutaTemporal = "";
+      /**
+       * (SIM1217A) Identifica trozos con hash malo y pide su re-transmisión.
+       * Si algún trozo supera MAX_REINTENTOS_HASH_MALO, falla la transferencia.
+       */
+      async function pedirReenvioTrozosCorruptos(hashesLocales: Array<ArrayBuffer | undefined>): Promise<boolean> {
+        const reintentos = reintentosHashMalo.get(id) ?? new Map<number, number>();
+        const huecos: Array<[number, number]> = [];
+        let algunTrozoConReintentosDisponibles = false;
+        for (let i = 0; i < estado.trozos; i++) {
+          if (!hashesLocales[i]) continue; // sin hash = se verificará en unirVerificado
+          const cuenta = reintentos.get(i) ?? 0;
+          if (cuenta < MAX_REINTENTOS_HASH_MALO) {
+            huecos.push([i, i]);
+            reintentos.set(i, cuenta + 1);
+            algunTrozoConReintentosDisponibles = true;
+          }
+        }
+        if (!algunTrozoConReintentosDisponibles) {
+          // Todos los trozos con hash malo superaron el tope: fallar
+          aplicarEventoA(id, "trama-corrupta");
+          await fallarRecepcion(
+            canal,
+            id,
+            "hash-no-coincide",
+            `llegaron los ${estado.trozos} trozos, guardados en ${almacen.tipo ?? "el almacenamiento"}, pero su SHA-256 no es el del original (tope de reintentos por hash malo alcanzado)`,
+            { limpiar: true },
+          );
+          return false;
+        }
+        reintentosHashMalo.set(id, reintentos);
+        // Limpiar los trozos malos del almacenamiento para que se re-escriban
+        for (const [a, b] of huecos) {
+          for (let i = a; i <= b; i++) {
+            try {
+              await almacen.limpiar(`${id}:${i}`).catch(() => undefined);
+            } catch {
+              /* ignorar */
+            }
+          }
+        }
+        // Quitar de recibidos para que se cuenten de nuevo
+        const tenidos = recibidosPorId.get(id);
+        if (tenidos) {
+          for (const [a, b] of huecos) {
+            for (let i = a; i <= b; i++) tenidos.delete(i);
+          }
+        }
+        // Quitar hashes de los trozos pedidos
+        for (const [a, b] of huecos) {
+          for (let i = a; i <= b; i++) hashesLocales[i] = undefined;
+        }
+        // Enviar archivo.aceptar con huecos
+        const rutaRecibida = sanearRutaEnlace(canal.rutaMedida?.());
+        canal.enviar(
+          JSON.stringify({
+            t: "archivo.aceptar",
+            id,
+            modo: modoPorId.get(id) ?? "base64",
+            acuses: 1,
+            huecos,
+            ...(rutaRecibida ? { rutaEnlace: rutaRecibida } : {}),
+          } satisfies MsgAceptar),
+        );
+        actualizarFase(id, "reintentando", `Hash malo en ${huecos.length} trozo(s). Pidiendo re-transmisión…`);
+        return true;
+      }
+
+      // Bucle principal: esperar trozos → verificar hash → si falla y hay reintentos, repetir
+      while (true) {
+        // (2026-10-10 · transporte universal) Por VARIOS enlaces a la vez (`canal-multitrayecto.ts`)
+        // el «fin» puede llegar antes que el último trozo de otro camino: se espera a tenerlos todos.
+        // (ARC1108B) Mientras sigan llegando (o guardándose) se sigue esperando; se rinde tras 15 s SIN
+        // avance (antes, 15 s en total: con un almacén lento eso no bastaba).
+        for (let ultimoAvance = Date.now(), visto = recibidosPorId.get(id)?.size ?? 0; (recibidosPorId.get(id)?.size ?? 0) < estado.trozos; ) {
+          if (cancelados.has(id)) return;
+          if (fallosAlmacen.has(id) && (escrituras.get(id)?.size ?? 0) === 0) break;
+          const n = recibidosPorId.get(id)?.size ?? 0;
+          if (n !== visto) {
+            visto = n;
+            ultimoAvance = Date.now();
+          }
+          if (Date.now() - ultimoAvance >= ESPERA_FALTANTES_MS) break;
+          // Guardando lo que ya llegó, o esperando lo que aún viene por otro camino: el latido lo distingue.
+          faseLatido = (escrituras.get(id)?.size ?? 0) > 0 ? "recibiendo" : "esperando-trozos";
+          mandarProgreso(id, faseLatido);
+          await esperar(50);
+        }
+        // (ARC1108A) Y a que terminen TODAS las escrituras: nunca se verifica a medio guardar.
+        await esperarEscrituras(id);
+        if (cancelados.has(id)) return;
+        const fallo = fallosAlmacen.get(id);
+        if (fallo) {
+          await fallarRecepcion(canal, id, "almacen-receptor", fallo, { limpiar: true });
+          return;
+        }
+        const tenidos = recibidosPorId.get(id) ?? new Set<number>();
+        const faltan: number[] = [];
+        for (let i = 0; i < estado.trozos; i++) if (!tenidos.has(i)) faltan.push(i);
+        if (faltan.length) {
+          // Se conservan los trozos: el remitente reanuda desde el primero que falta.
+          await fallarRecepcion(
+            canal,
+            id,
+            "faltan-trozos",
+            `llegaron ${estado.trozos - faltan.length} de ${estado.trozos} trozos (falta el ${faltan[0]}${faltan.length > 1 ? ` y ${faltan.length - 1} más` : ""})`,
+            { limpiar: false, desde: faltan[0] },
+          );
+          return;
+        }
+        // AUD1117·F7: están todos los trozos y guardados: UNA línea de recepción, sin nombre ni contenido.
+        emisorMalla().archivo("recibido", id, estado.rutaEnlace ?? estado.via ?? null, estado.tamano);
+        // (ARC1108B) 1) Lo que LLEGÓ, sin releer nada: el SHA-256 de cada trozo se calculó al recibirlo.
+        avanzar("verificando", 0);
+        todos = true;
+        for (let i = 0; i < estado.trozos && todos; i++) if (!hashes[i]) todos = false;
+
+        if (todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
+          const seguir = await pedirReenvioTrozosCorruptos(hashes);
+          if (!seguir) return;
+          // Volver al inicio del bucle para esperar los trozos re-enviados
+          continue;
+        }
+        // 2) Una sola pasada por el almacén: une el archivo y comprueba que cada trozo quedó bien guardado.
+        avanzar("ensamblando", 0);
+        const unido = await unirVerificado(id, estado, hashes, (pct) => avanzar("ensamblando", pct));
+        if (cancelados.has(id)) return;
+        if ("fallo" in unido) {
+          await fallarRecepcion(canal, id, "almacen-receptor", unido.fallo, { limpiar: true });
+          return;
+        }
+        // Trozos de una sesión anterior (sin hash al recibir): la raíz, ahora que están todos.
+        if (!todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
+          const seguir = await pedirReenvioTrozosCorruptos(hashes);
+          if (!seguir) return;
+          continue;
+        }
+        const blob = unido.blob;
+        if (blob.size !== estado.tamano) {
+          await fallarRecepcion(canal, id, "almacen-receptor", `el archivo ensamblado mide ${blob.size} B y no los ${estado.tamano} B anunciados`, { limpiar: true });
+          return;
+        }
+        // ÉXITO: hash verificado, archivo íntegro
+        blobsRecibidos.set(id, blob);
+        // Integridad verificada por la neurona origen: la confianza sube.
+        aplicarEventoA(id, "firma-ok");
+        const hecho = estados.get(id);
+        if (hecho) emitir({ ...hecho, fase: "completada", motivo: motivoPrevio, actualizadoMs: Date.now() });
+        hito(id, "verificado", `rol=recibir bytes=${blob.size}`); // ARC1110A
+        // AUD1117·F7: el SHA-256 coincidió: UNA línea por verificación correcta.
+        emisorMalla().archivo("hash-ok", id, estado.rutaEnlace ?? estado.via ?? null, blob.size);
+        olvidarLatido(id);
+        canal.enviar(JSON.stringify({ t: "archivo.ok", id } satisfies MsgOk));
+
+        // Análisis de seguridad (cuarentena hasta aceptar y analizar si así se eligió).
+        let analisis: ResultadoAnalisisSeguridad | undefined;
+        if (ofrecerAnalisisSeguridad && (analisisSeguridadAutomatico || /* la persona lo pidió via UI */ false)) {
           try {
-            const nav = navigator as unknown as { storage?: { getDirectory(): Promise<FileSystemDirectoryHandle> } };
-            if (nav.storage?.getDirectory) {
-              const raiz = await nav.storage.getDirectory();
-              const dir = await raiz.getDirectoryHandle("cuarentena", { create: true });
-              const archivo = await dir.getFileHandle(`${id}${extension}`, { create: true });
-              const writable = await archivo.createWritable();
-              await writable.write(contenido);
-              await writable.close();
-              rutaTemporal = `opfs:/cuarentena/${id}${extension}`;
-            } else {
+            const arrayBuffer = await blob.arrayBuffer();
+            const contenido = new Uint8Array(arrayBuffer);
+            const extension = estado.nombre.split(".").pop() ? `.${estado.nombre.split(".").pop()}` : "";
+            // Escribir a archivo temporal en OPFS para antivirus.
+            let rutaTemporal = "";
+            try {
+              const nav = navigator as unknown as { storage?: { getDirectory(): Promise<FileSystemDirectoryHandle> } };
+              if (nav.storage?.getDirectory) {
+                const raiz = await nav.storage.getDirectory();
+                const dir = await raiz.getDirectoryHandle("cuarentena", { create: true });
+                const archivo = await dir.getFileHandle(`${id}${extension}`, { create: true });
+                const writable = await archivo.createWritable();
+                await writable.write(contenido);
+                await writable.close();
+                rutaTemporal = `opfs:/cuarentena/${id}${extension}`;
+              } else {
+                rutaTemporal = `memoria:${id}${extension}`;
+              }
+            } catch {
               rutaTemporal = `memoria:${id}${extension}`;
             }
+            const archivoParaAnalisis: ArchivoParaAnalisis = {
+              nombre: estado.nombre,
+              tamaño: estado.tamano,
+              extension,
+              contenido,
+              rutaTemporal,
+            };
+            analisis = await analizarSeguridad(archivoParaAnalisis);
+            if (!analisis.seguro && analisisSeguridadAutomatico) {
+              // Si el análisis automático detecta riesgo, no entregar y avisar.
+              const motivo = `Análisis de seguridad: ${analisis.riesgos.map((r) => r.descripcion).join("; ")}`;
+              emitir({ ...(estados.get(id) as EstadoTransferencia), fase: "rechazada", motivo, codigo: "seguridad", lado: "receptor" });
+              await almacen.limpiar(id).catch(() => undefined);
+              blobsRecibidos.delete(id);
+              return;
+            }
           } catch {
-            rutaTemporal = `memoria:${id}${extension}`;
+            // Si falla el análisis, continuar sin él (no bloquear).
           }
-          const archivoParaAnalisis: ArchivoParaAnalisis = {
-            nombre: estado.nombre,
-            tamaño: estado.tamano,
-            extension,
-            contenido,
-            rutaTemporal,
-          };
-          analisis = await analizarSeguridad(archivoParaAnalisis);
-          if (!analisis.seguro && analisisSeguridadAutomatico) {
-            // Si el análisis automático detecta riesgo, no entregar y avisar.
-            const motivo = `Análisis de seguridad: ${analisis.riesgos.map((r) => r.descripcion).join("; ")}`;
-            emitir({ ...(estados.get(id) as EstadoTransferencia), fase: "rechazada", motivo, codigo: "seguridad", lado: "receptor" });
-            await almacen.limpiar(id).catch(() => undefined);
-            blobsRecibidos.delete(id);
-            return;
-          }
-        } catch {
-          // Si falla el análisis, continuar sin él (no bloquear).
         }
-      }
 
-      config.onCompletado?.(estados.get(id) as EstadoTransferencia, blob, analisis);
-      await almacen.limpiar(id).catch(() => undefined);
-      recibidosPorId.delete(id);
-      hashesEsperados.delete(id);
-      hashesPorId.delete(id);
-      ofertasEntrantes.delete(id);
-      escrituras.delete(id);
+        config.onCompletado?.(estados.get(id) as EstadoTransferencia, blob, analisis);
+        await almacen.limpiar(id).catch(() => undefined);
+        recibidosPorId.delete(id);
+        hashesEsperados.delete(id);
+        hashesPorId.delete(id);
+        ofertasEntrantes.delete(id);
+        escrituras.delete(id);
+        reintentosHashMalo.delete(id);
+        break; // Salir del bucle while(true) en éxito
+      }
     } catch (e) {
       await fallarRecepcion(canal, id, "fallo-verificacion", e instanceof Error ? e.message : String(e), { limpiar: false }).catch(() => undefined);
     } finally {

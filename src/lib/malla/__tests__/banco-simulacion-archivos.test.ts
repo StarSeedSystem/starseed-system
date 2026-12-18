@@ -26,7 +26,7 @@ interface Pareja {
   motorA: MotorArchivos;
   motorB: MotorArchivos;
   recibidos: Map<string, Blob>;
-  enviar(datos: Uint8Array, nombre?: string, tipo?: string): Promise<{ id: string; fase: string; motivo?: string; integro: boolean }>;
+  enviar(datos: Uint8Array, nombre?: string, tipo?: string, timeoutMs?: number): Promise<{ id: string; fase: string; motivo?: string; integro: boolean }>;
 }
 
 /** A (remitente) y B (receptor, acepta solo) con los motores reales, por el canal que se dé (ya sellado o multitrayecto si hace falta). */
@@ -46,9 +46,9 @@ function pareja(canalA: CanalArchivos, canalB: CanalArchivos, cfg: ConfigMotorAr
     motorA,
     motorB,
     recibidos,
-    async enviar(datos, nombre = "prueba.bin", tipo = "application/octet-stream") {
+    async enviar(datos, nombre = "prueba.bin", tipo = "application/octet-stream", timeoutMs = 20_000) {
       const r = await motorA.enviarArchivo(canalA, new Blob([new Uint8Array(datos)]), nombre, { tipo: "dispositivo", id: "B" }, { tipoMime: tipo });
-      await esperarHasta(() => TERMINALES.has(motorA.estadoDe(r.id)?.fase ?? "") && (motorA.estadoDe(r.id)?.fase !== "completada" || recibidos.has(r.id)), 20_000);
+      await esperarHasta(() => TERMINALES.has(motorA.estadoDe(r.id)?.fase ?? "") && (motorA.estadoDe(r.id)?.fase !== "completada" || recibidos.has(r.id)), timeoutMs);
       const e = motorA.estadoDe(r.id);
       const blob = recibidos.get(r.id);
       return { id: r.id, fase: e?.fase ?? "?", motivo: e?.motivo, integro: !!blob && blob.size === datos.byteLength && sha(await blob.arrayBuffer()) === sha(datos) };
@@ -147,31 +147,141 @@ describe("SIM1216 · archivos con pérdida silenciosa de trozos (5 %, 20 %, 50 %
 /* ══════════════════════════ Salto malicioso ══════════════════════════ */
 
 describe("SIM1216 · un salto malicioso que altera los datos en tránsito", () => {
-  it("trozo en base64 alterado a mitad de camino: el receptor lo DETECTA (SHA-256) en los dos extremos y nunca entrega el archivo alterado", async () => {
+  it("trozo en base64 alterado a mitad de camino (transitorio): el receptor detecta el hash malo, pide re-transmisión y el archivo llega íntegro (SIM1217A)", async () => {
     let n = 0;
     const alterarUno = (d: Parameters<NonNullable<FallosCable["alterar"]>>[0]) => (++n === 5 ? corromperTrozoBase64(d) : d);
     const { p, enlace } = conEnlace({ alterar: alterarUno });
     const datos = bytesDePrueba(120_000, 9);
     const r = await p.enviar(datos);
     expect(enlace.a.estadisticas().alterados).toBe(1);
-    expect(r.fase).toBe("error");
-    expect(r.motivo ?? "").toMatch(/SHA-256|integridad/i);
-    expect(p.recibidos.size).toBe(0);
-    // El receptor también lo anota como error (no queda «transfiriendo»).
-    await esperarHasta(() => p.motorB.listaTransferencias().some((t) => t.fase === "error"), 3000);
-    expect(p.motorB.listaTransferencias().some((t) => t.fase === "error")).toBe(true);
-  }, 30_000);
+    expect(r.fase, `motivo: ${r.motivo}`).toBe("completada");
+    expect(r.integro).toBe(true);
+    expect(p.recibidos.size).toBe(1);
+    // El receptor también termina completado.
+    await esperarHasta(() => p.motorB.listaTransferencias().some((t) => t.fase === "completada"), 3000);
+    expect(p.motorB.listaTransferencias().some((t) => t.fase === "completada")).toBe(true);
+  }, 60_000);
 
-  it("trozos binarios alterados (enlace directo de datos): detectado, no se entrega corrupto", async () => {
+  it("trozo binario alterado (transitorio): el receptor detecta el hash malo, pide re-transmisión y el archivo llega íntegro (SIM1217A)", async () => {
     let n = 0;
     const { p, enlace } = conEnlace({ alterar: (d) => (++n === 3 ? corromperTrozoBinario(d) : d) }, {}, { binario: true, tamanoTrozo: 16 * 1024 });
     const datos = bytesDePrueba(180_000, 10);
     const r = await p.enviar(datos);
     expect(enlace.a.estadisticas().alterados).toBe(1);
+    expect(r.fase, `motivo: ${r.motivo}`).toBe("completada");
+    expect(r.integro).toBe(true);
+    expect(p.recibidos.size).toBe(1);
+  }, 60_000);
+});
+
+/* ══════════════════════════ Trozo corrupto se re-pide (SIM1217A) ══════════════════════════ */
+
+describe("SIM1217A · trozo corrupto: se vuelve a pedir y el archivo llega íntegro", () => {
+  it("un trozo base64 corrupto: el receptor detecta el hash malo, pide SOLO ese trozo y el archivo termina completo e íntegro", async () => {
+    let n = 0;
+    const alterarUno = (d: Parameters<NonNullable<FallosCable["alterar"]>>[0]) => (++n === 7 ? corromperTrozoBase64(d) : d);
+    const { p, enlace } = conEnlace({ alterar: alterarUno });
+    const datos = bytesDePrueba(120_000, 19);
+    const r = await p.enviar(datos);
+    expect(enlace.a.estadisticas().alterados).toBe(1);
+    expect(r.fase, `motivo: ${r.motivo}`).toBe("completada");
+    expect(r.integro).toBe(true);
+    expect(p.recibidos.size).toBe(1);
+    // El receptor también termina completado.
+    await esperarHasta(() => p.motorB.listaTransferencias().some((t) => t.fase === "completada"), 3000);
+    expect(p.motorB.listaTransferencias().some((t) => t.fase === "completada")).toBe(true);
+  }, 60_000);
+
+  it("un trozo binario corrupto: el receptor detecta el hash malo, pide SOLO ese trozo y el archivo termina completo e íntegro", async () => {
+    let n = 0;
+    const { p, enlace } = conEnlace({ alterar: (d) => (++n === 5 ? corromperTrozoBinario(d) : d) }, {}, { binario: true, tamanoTrozo: 16 * 1024 });
+    const datos = bytesDePrueba(180_000, 20);
+    const r = await p.enviar(datos);
+    expect(enlace.a.estadisticas().alterados).toBe(1);
+    expect(r.fase, `motivo: ${r.motivo}`).toBe("completada");
+    expect(r.integro).toBe(true);
+    expect(p.recibidos.size).toBe(1);
+  }, 60_000);
+
+  it("varios trozos corruptos en distintas posiciones: todos se re-piden y el archivo llega íntegro", async () => {
+    let n = 0;
+    const alterarVarios = (d: Parameters<NonNullable<FallosCable["alterar"]>>[0]) => {
+      n++;
+      return (n === 3 || n === 8 || n === 14) ? corromperTrozoBase64(d) : d;
+    };
+    const { p, enlace } = conEnlace({ alterar: alterarVarios });
+    const datos = bytesDePrueba(200_000, 21);
+    const r = await p.enviar(datos);
+    expect(enlace.a.estadisticas().alterados).toBe(3);
+    expect(r.fase, `motivo: ${r.motivo}`).toBe("completada");
+    expect(r.integro).toBe(true);
+    expect(p.recibidos.size).toBe(1);
+  }, 60_000);
+
+  it("trozo corrupto que supera el tope de reintentos: falla con motivo honesto y no entrega archivo incompleto", async () => {
+    const { p, enlace } = conEnlace({
+      alterar: (d) => corromperTrozoBase64(d), // todos los trozos corruptos
+    }, {}, { semilla: 99 });
+    const datos = bytesDePrueba(50_000, 22);
+    const r = await p.enviar(datos);
+    expect(enlace.a.estadisticas().alterados).toBeGreaterThan(0);
     expect(r.fase).toBe("error");
+    expect(r.motivo ?? "").toMatch(/hash|integridad|reintentos/i);
     expect(r.integro).toBe(false);
     expect(p.recibidos.size).toBe(0);
-  }, 30_000);
+  }, 60_000);
+});
+
+/* ══════════════════════════ Pérdida 50 % en TODOS los mensajes (SIM1217A) ══════════════════════════ */
+
+// Config con timeouts más realistas para pérdida 50 % en control: permite que los reintentos funcionen.
+const CFG_50PCT_CONTROL: ConfigMotorArchivos = {
+  ...CFG_RAPIDA,
+  tamanoChunkBase64: 8192, // trozos más grandes = menos trozos
+  esperaTrozosFaltantesMs: 3000,
+  intervaloLatidoMs: 200,
+  esperaSinNoticiasMs: 10000,
+  esperaVerificacionMs: () => 20000,
+  reintento: { maxIntentos: 10, esperaBaseMs: 10, jitterMs: 2, esperaMaximaMs: 1000 },
+};
+
+function conEnlaceConfig(cfg: ConfigMotorArchivos, f: FallosCable = {}, vuelta: FallosCable = {}, extra: { binario?: boolean; tamanoTrozo?: number; semilla?: number } = {}) {
+  const enlace = crearEnlaceSim({ ida: f, vuelta, ...extra });
+  return { enlace, p: pareja(enlace.a, enlace.b, cfg) };
+}
+
+describe("SIM1217A · pérdida 50 % en todos los mensajes (control + trozos): ambos extremos acaban en el mismo estado", () => {
+  it("pérdida 50 % en todo (oferta, aceptar, trozos, fin, ok): ambos extremos terminan completada o ambos error, nunca estados distintos", async () => {
+    const { p, enlace } = conEnlaceConfig(CFG_50PCT_CONTROL, { perdida: 0.5, soloTrozos: false, latenciaMs: 2 }, { perdida: 0.5, latenciaMs: 2 }, { semilla: 42 });
+    const datos = bytesDePrueba(50_000, 30);
+    const r = await p.enviar(datos, "prueba.bin", "application/octet-stream", 90_000);
+    // Verificar que ambos extremos están en el mismo estado final
+    const estadoA = p.motorA.estadoDe(r.id);
+    const estadosB = p.motorB.listaTransferencias().filter((t) => t.id === r.id);
+    const estadoB = estadosB[0];
+    expect(estadoA).toBeDefined();
+    expect(estadoB).toBeDefined();
+    // Ambos deben estar en el mismo estado terminal
+    const fasesTerminales = new Set(["completada", "error", "rechazada", "cancelada"]);
+    expect(fasesTerminales.has(estadoA!.fase)).toBe(true);
+    expect(fasesTerminales.has(estadoB!.fase)).toBe(true);
+    expect(estadoA!.fase).toBe(estadoB!.fase);
+  }, 150_000);
+
+  it("pérdida 50 % en todo con archivo más grande: consistencia de estados", async () => {
+    const { p, enlace } = conEnlaceConfig(CFG_50PCT_CONTROL, { perdida: 0.5, soloTrozos: false, latenciaMs: 3 }, { perdida: 0.5, latenciaMs: 3 }, { semilla: 43 });
+    const datos = bytesDePrueba(100_000, 31);
+    const r = await p.enviar(datos, "prueba.bin", "application/octet-stream", 150_000);
+    const estadoA = p.motorA.estadoDe(r.id);
+    const estadosB = p.motorB.listaTransferencias().filter((t) => t.id === r.id);
+    const estadoB = estadosB[0];
+    expect(estadoA).toBeDefined();
+    expect(estadoB).toBeDefined();
+    const fasesTerminales = new Set(["completada", "error", "rechazada", "cancelada"]);
+    expect(fasesTerminales.has(estadoA!.fase)).toBe(true);
+    expect(fasesTerminales.has(estadoB!.fase)).toBe(true);
+    expect(estadoA!.fase).toBe(estadoB!.fase);
+  }, 200_000);
 });
 
 /* ══════════════════════════ Corte del medio a mitad ══════════════════════════ */
