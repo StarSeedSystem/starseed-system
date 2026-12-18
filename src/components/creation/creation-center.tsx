@@ -2,7 +2,7 @@
 
 // src/components/creation/creation-center.tsx
 // ─────────────────────────────────────────────────────────────────────────────
-// CENTRO DE CREACIÓN (/crear) — página completa de la cortina Trinity Horizon
+// CENTRO DE CREACIÓN (/crear) — página completa de la cortina del Menú StarSeed
 // (SOP: architecture/centro-creacion-sync-permisos.md §2). Cuatro áreas:
 //
 //   · Lienzo Universal  (?area=lienzo)   → publicaciones específicas por bloques
@@ -50,7 +50,7 @@ type AreaId = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar";
 const AREAS: Array<{ id: AreaId; label: string; desc: string; icon: LucideIcon }> = [
     { id: "lienzo", label: "Lienzo Universal", desc: "Publicaciones por bloques", icon: Sparkles },
     // Editor Universal ENTRE «Lienzo Universal» y «Fragua de Widgets» (Adenda
-    // 71-ter · I3): mismo evento global que la cortina Trinity ('starseed:open-editor').
+    // 71-ter · I3): mismo evento global que la cortina del Menú StarSeed ('starseed:open-editor').
     { id: "editor", label: "Editor Universal", desc: "Edita cualquier sección del OS", icon: Pencil },
     { id: "fragua", label: "Fragua de Widgets", desc: "Widgets generados con IA", icon: Hammer },
     { id: "pizarras", label: "Pizarras", desc: "Espacio de trabajo ilimitado", icon: Presentation },
@@ -221,7 +221,7 @@ export function CreationCenter() {
                     Centro de Creación
                 </h1>
                 <p className="text-sm text-white/45">
-                    El eje Horizon del sistema Trinity: crea publicaciones, widgets,
+                    El eje Horizon del Menú StarSeed: crea publicaciones, widgets,
                     pizarras y entidades desde un solo lugar.
                 </p>
             </header>

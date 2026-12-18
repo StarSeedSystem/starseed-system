@@ -617,7 +617,7 @@ function PublishPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar; searchParams no cambia tras la carga inicial de esta página
     }, []);
 
-    // ── Precarga desde ?area= (Adenda 63 §2): la cortina Trinity y /crear
+    // ── Precarga desde ?area= (Adenda 63 §2): la cortina del Menú StarSeed y /crear
     // navegan aquí con /publish?area=politica|educacion|cultura|biblioteca para
     // preseleccionar la sección destino y su primer tipo especializado. ──
     useEffect(() => {
