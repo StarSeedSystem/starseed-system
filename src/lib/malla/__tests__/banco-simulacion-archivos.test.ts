@@ -142,36 +142,67 @@ describe("SIM1216 · archivos con pérdida silenciosa de trozos (5 %, 20 %, 50 %
     expect(r.integro).toBe(false);
     expect(p.recibidos.size).toBe(0);
   }, 60_000);
+
+  it("pérdida 50 % en TODOS los mensajes (control + trozos): ambos extremos acaban en el mismo estado final", async () => {
+    const { p, enlace } = conEnlace({ perdida: 0.5, latenciaMs: 2 }, { perdida: 0.5, latenciaMs: 2 }, { semilla: 11 });
+    const datos = bytesDePrueba(100_000, 8);
+    const r = await p.enviar(datos);
+    // Ambos extremos deben terminar en el mismo estado (ambos "completada" o ambos "error")
+    const estadoA = p.motorA.estadoDe(r.id)?.fase;
+    const estadoB = p.motorB.listaTransferencias().find((t) => t.id === r.id)?.fase;
+    expect(estadoA).toBe(estadoB);
+    // Si completó, debe ser íntegro
+    if (estadoA === "completada") {
+      expect(r.integro).toBe(true);
+      expect(p.recibidos.size).toBe(1);
+    }
+  }, 120_000);
+
+  for (const semilla of [1, 2, 3, 5, 7, 11, 13, 17, 19, 23]) {
+    it(`pérdida 50 % en TODOS (semilla ${semilla}): estados consistentes`, async () => {
+      const { p } = conEnlace({ perdida: 0.5, latenciaMs: 2 }, { perdida: 0.5, latenciaMs: 2 }, { semilla });
+      const datos = bytesDePrueba(80_000, semilla);
+      const r = await p.enviar(datos);
+      const estadoA = p.motorA.estadoDe(r.id)?.fase;
+      const estadoB = p.motorB.listaTransferencias().find((t) => t.id === r.id)?.fase;
+      expect(estadoA).toBe(estadoB);
+    }, 120_000);
+  }
 });
 
 /* ══════════════════════════ Salto malicioso ══════════════════════════ */
 
 describe("SIM1216 · un salto malicioso que altera los datos en tránsito", () => {
-  it("trozo en base64 alterado a mitad de camino: el receptor lo DETECTA (SHA-256) en los dos extremos y nunca entrega el archivo alterado", async () => {
+  it("trozo en base64 alterado a mitad de camino: el receptor lo DETECTA (SHA-256), lo vuelve a pedir y el archivo llega ÍNTEGRO", async () => {
     let n = 0;
     const alterarUno = (d: Parameters<NonNullable<FallosCable["alterar"]>>[0]) => (++n === 5 ? corromperTrozoBase64(d) : d);
     const { p, enlace } = conEnlace({ alterar: alterarUno });
     const datos = bytesDePrueba(120_000, 9);
     const r = await p.enviar(datos);
     expect(enlace.a.estadisticas().alterados).toBe(1);
-    expect(r.fase).toBe("error");
-    expect(r.motivo ?? "").toMatch(/SHA-256|integridad/i);
-    expect(p.recibidos.size).toBe(0);
-    // El receptor también lo anota como error (no queda «transfiriendo»).
-    await esperarHasta(() => p.motorB.listaTransferencias().some((t) => t.fase === "error"), 3000);
-    expect(p.motorB.listaTransferencias().some((t) => t.fase === "error")).toBe(true);
-  }, 30_000);
+    // Con reintento de trozo corrupto, el archivo debe llegar completo e íntegro
+    expect(r.fase, `motivo: ${r.motivo}`).toBe("completada");
+    expect(r.integro).toBe(true);
+    expect(p.recibidos.size).toBe(1);
+    // El receptor también termina completado (no queda «transfiriendo» ni «error»).
+    await esperarHasta(() => p.motorB.listaTransferencias().some((t) => t.fase === "completada"), 5000);
+    expect(p.motorB.listaTransferencias().some((t) => t.fase === "completada")).toBe(true);
+  }, 60_000);
 
-  it("trozos binarios alterados (enlace directo de datos): detectado, no se entrega corrupto", async () => {
+  it("trozos binarios alterados (enlace directo de datos): detectado, se vuelve a pedir y el archivo llega ÍNTEGRO", async () => {
     let n = 0;
     const { p, enlace } = conEnlace({ alterar: (d) => (++n === 3 ? corromperTrozoBinario(d) : d) }, {}, { binario: true, tamanoTrozo: 16 * 1024 });
     const datos = bytesDePrueba(180_000, 10);
     const r = await p.enviar(datos);
     expect(enlace.a.estadisticas().alterados).toBe(1);
-    expect(r.fase).toBe("error");
-    expect(r.integro).toBe(false);
-    expect(p.recibidos.size).toBe(0);
-  }, 30_000);
+    // Con reintento de trozo corrupto, el archivo debe llegar completo e íntegro
+    expect(r.fase, `motivo: ${r.motivo}`).toBe("completada");
+    expect(r.integro).toBe(true);
+    expect(p.recibidos.size).toBe(1);
+    // El receptor también termina completado.
+    await esperarHasta(() => p.motorB.listaTransferencias().some((t) => t.fase === "completada"), 5000);
+    expect(p.motorB.listaTransferencias().some((t) => t.fase === "completada")).toBe(true);
+  }, 60_000);
 });
 
 /* ══════════════════════════ Corte del medio a mitad ══════════════════════════ */

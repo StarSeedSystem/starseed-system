@@ -1716,11 +1716,15 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     fase: "completa" | "gracia";
   }
   const vigias = new Map<string, VigiaInfo>();
+  const vigiasReceptor = new Map<string, ReturnType<typeof setTimeout>>();
   const reanudacionesAuto = new Map<string, number>();
+  const reintentosHash = new Map<string, number>();
+  const reintentosHashRemitente = new Map<string, number>();
   const esperaVerificacion = config.esperaVerificacionMs ?? ((trozos: number, bytes?: number) => 90_000 + Math.ceil((bytes ?? trozos * TAM_TROZO_POR_DEFECTO) / TAM_TROZO_POR_DEFECTO) * 100);
   const esperaSinNoticias = (trozos: number, bytes: number): number =>
     config.esperaSinNoticiasMs ?? (config.esperaVerificacionMs ? config.esperaVerificacionMs(trozos, bytes) : 45_000);
   const ESPERA_FALTANTES_MS = config.esperaTrozosFaltantesMs ?? 15_000;
+  const TIEMPO_MAXIMO_RECEPTOR_MS = config.esperaVerificacionMs ?? 45_000;
   const INTERVALO_LATIDO_MS = Math.max(50, config.intervaloLatidoMs ?? 4_000);
   const VENTANA_VUELO_BYTES = Math.max(64 * 1024, config.ventanaVueloBytes ?? 8 * 1024 * 1024);
   /** El receptor acusa lo guardado al menos cada MiB (y cada segundo): siempre muy por debajo de la ventana. */
@@ -2215,73 +2219,53 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
 
   /**
    * (BLE1108B) Manda la oferta. Por un canal que acusa, la repite cada `reenvioOfertaMs` mientras nadie
-   * conteste (acepto, rechazo o cancelo): antes se mandaba UNA vez y, si el otro aún no tenía ligado el
-   * enlace o la trama no cabía, la ventana de «aceptar» no aparecía hasta que alguien reintentaba, minutos
-   * después. Sin acuse, UNA vez, como siempre.
+   * conteste (acepto, rechazo o cancelo). Sin acuse, también reintenta periódicamente hasta recibir
+   * respuesta o agotar un tiempo máximo: así la pérdida del cable no deja la oferta en el limbo.
    */
   function enviarOferta(id: string, canal: CanalArchivos, oferta: MsgOferta): void {
     const texto = JSON.stringify(ofertaQueCabe(canal, oferta));
-    if (!canal.enviarConAcuse) {
-      // (SIM1216) Antes el `false` de `enviar` se ignoraba: sin medio (corte, trama que no cabe) el remitente se quedaba
-      // en «esperando-aceptacion» para siempre y sin motivo. Ahora el primer intento sigue siendo síncrono y, si el canal
-      // lo rechaza, se reintenta con la misma política que los trozos y, agotada, falla con motivo honesto.
-      if (canal.enviar(texto)) return;
-      void reintentarOfertaSinAcuse(id, canal, oferta, texto);
-      return;
-    }
     const cada = Math.max(1, config.reenvioOfertaMs ?? 6_000);
+    const maxIntentos = 12;
     const esperando = () => {
       const e = estados.get(id);
       return !!e && e.rol === "enviar" && e.fase === "esperando-aceptacion" && !cancelados.has(id) && ofertasEnviadas.get(id) === oferta;
     };
     let veces = 0;
     const intentar = async (): Promise<void> => {
-      if (!esperando() || veces >= 12) return;
+      if (!esperando()) return;
+      if (veces >= maxIntentos) {
+        const e = estados.get(id);
+        if (e && e.rol === "enviar" && e.fase === "esperando-aceptacion") {
+          emitir({
+            ...e,
+            fase: "error",
+            motivo: `Falló en el remitente: la oferta no fue contestada tras ${maxIntentos} intentos (el receptor no respondió).`,
+            codigo: "sin-respuesta-oferta",
+            lado: "receptor",
+            actualizadoMs: Date.now(),
+          });
+          canal.enviar(JSON.stringify({ t: "archivo.cancelar", id } satisfies MsgCancelar));
+        }
+        return;
+      }
       veces++;
       let ok = false;
       try {
-        ok = await canal.enviarConAcuse!(texto);
+        if (canal.enviarConAcuse) {
+          ok = await canal.enviarConAcuse!(texto);
+        } else {
+          ok = canal.enviar(texto);
+        }
       } catch {
         ok = false;
       }
       if (!esperando()) return;
       if (!ok) await (canal.esperarListo?.() ?? Promise.resolve(true)).catch(() => false);
+      // Si el canal no acusa, no sabemos si llegó: programamos reintento salvo que ya haya respuesta.
       const t = setTimeout(() => void intentar(), ok ? cada : Math.min(cada, 1_000));
       (t as { unref?: () => void }).unref?.();
     };
     void intentar();
-  }
-
-  /** (SIM1216) Reintenta una oferta que un canal SIN acuse rechazó (`enviar` → false); agotado el plazo, error honesto. */
-  async function reintentarOfertaSinAcuse(id: string, canal: CanalArchivos, oferta: MsgOferta, texto: string): Promise<void> {
-    const vigente = (): boolean => {
-      const e = estados.get(id);
-      return !!e && e.rol === "enviar" && e.fase === "esperando-aceptacion" && !cancelados.has(id) && ofertasEnviadas.get(id) === oferta;
-    };
-    for (let intento = 0; intento < reintentoConfig.maxIntentos; intento++) {
-      const espera = Math.min(reintentoConfig.esperaBaseMs * Math.pow(reintentoConfig.factorBackoff, intento), reintentoConfig.esperaMaximaMs);
-      await esperar(Math.max(0, espera));
-      if (!vigente()) return;
-      let ok = false;
-      try {
-        ok = canal.enviar(texto);
-      } catch {
-        ok = false;
-      }
-      if (ok) return;
-    }
-    if (!vigente()) return;
-    const e = estados.get(id);
-    if (!e) return;
-    emitir({
-      ...e,
-      fase: "error",
-      motivo: `Falló en el remitente: el canal no aceptó la oferta tras ${reintentoConfig.maxIntentos} reintentos (no hay medio disponible).`,
-      codigo: "canal-no-recupera",
-      lado: "remitente",
-      actualizadoMs: Date.now(),
-    });
-    hito(id, "fallo", "motivo=canal-no-recupera lado=remitente");
   }
 
   /** (ARC1108A) Quita la espera de verificación de una transferencia enviada. */
@@ -2289,6 +2273,37 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     const info = vigias.get(id);
     if (info !== undefined) clearTimeout(info.t);
     vigias.delete(id);
+  }
+
+  /** Inicia o reinicia el temporizador global del receptor: si la transferencia no termina en TIEMPO_MAXIMO_RECEPTOR_MS, el receptor pasa a error y avisa al remitente. */
+  function iniciarVigiaReceptor(id: string): void {
+    const prev = vigiasReceptor.get(id);
+    if (prev !== undefined) clearTimeout(prev);
+    const t = setTimeout(() => {
+      vigiasReceptor.delete(id);
+      const actual = estados.get(id);
+      if (!actual || actual.rol !== "recibir" || actual.fase === "completada" || actual.fase === "error" || actual.fase === "cancelada" || actual.fase === "rechazada") return;
+      const canal = canalPorId.get(id);
+      emitir({
+        ...actual,
+        fase: "error",
+        motivo: `Falló en este aparato (receptor): tiempo máximo de transferencia agotado (${Math.round(TIEMPO_MAXIMO_RECEPTOR_MS / 1000)} s sin completarse).`,
+        codigo: "timeout-receptor",
+        lado: "receptor",
+        actualizadoMs: Date.now(),
+      });
+      if (canal) {
+        canal.enviar(JSON.stringify({ t: "archivo.cancelar", id } satisfies MsgCancelar));
+      }
+    }, TIEMPO_MAXIMO_RECEPTOR_MS);
+    (t as { unref?: () => void }).unref?.();
+    vigiasReceptor.set(id, t);
+  }
+
+  function limpiarVigiaReceptor(id: string): void {
+    const prev = vigiasReceptor.get(id);
+    if (prev !== undefined) clearTimeout(prev);
+    vigiasReceptor.delete(id);
   }
 
   /** (ARC1108B) Olvida lo que el remitente sabía del receptor de una transferencia (latido, guardados, huecos). */
@@ -2355,6 +2370,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
           lado: "receptor",
           actualizadoMs: Date.now(),
         });
+        canal.enviar(JSON.stringify({ t: "archivo.cancelar", id } satisfies MsgCancelar));
         return;
       }
       const graciaMs = Math.min(10_000, Math.max(1, Math.round(ms / 2)));
@@ -2374,6 +2390,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
           lado: "receptor",
           actualizadoMs: Date.now(),
         });
+        canal.enviar(JSON.stringify({ t: "archivo.cancelar", id } satisfies MsgCancelar));
       }, graciaMs);
       (t2 as { unref?: () => void }).unref?.();
       vigias.set(id, { t: t2, fase: "gracia" });
@@ -2613,14 +2630,15 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     intentosReintento.delete(msg.id);
     ofertasEnviadas.delete(msg.id);
     reanudacionesAuto.delete(msg.id);
+    reintentosHashRemitente.delete(msg.id);
     tamanoTrozoPorId.delete(msg.id);
     olvidarRemitente(msg.id);
   }
 
   /**
    * (ARC1108A) Error que manda el otro lado. La burbuja dice DÓNDE falló y por qué (no un código suelto),
-   * el archivo se queda para «Reintentar» y, si solo faltaban trozos, se reanuda solo (dos veces como
-   * mucho) desde el primero que falta: el receptor ya lo aceptó y no vuelve a preguntar.
+   * el archivo se queda para «Reintentar» y, si solo faltaban trozos o falló el hash, se reanuda solo
+   * (dos veces como mucho) desde el principio: el receptor ya lo aceptó y no vuelve a preguntar.
    */
   function manejarErrorRemoto(canal: CanalArchivos, msg: MsgError): void {
     const e = estados.get(msg.id);
@@ -2634,6 +2652,16 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     if (e.rol === "enviar" && msg.motivo === "faltan-trozos" && oferta && archivosEnvio.has(msg.id) && hechas < 2 && !cancelados.has(msg.id)) {
       reanudacionesAuto.set(msg.id, hechas + 1);
       emitir({ ...e, fase: "reintentando", motivo: `${textoErrorRemoto({ ...msg, lado })} Reanudando solo (${hechas + 1}/2)…`, codigo: msg.motivo, lado, actualizadoMs: Date.now() });
+      canalPorId.set(msg.id, canalPorId.get(msg.id) ?? canal);
+      (canalPorId.get(msg.id) ?? canal).enviar(JSON.stringify(oferta));
+      vigilarReanudacion(msg.id);
+      return;
+    }
+    // Reintento por hash no coincidente (trozo corrupto): reenviar la oferta desde el principio.
+    const hechasHash = reintentosHashRemitente.get(msg.id) ?? 0;
+    if (e.rol === "enviar" && msg.motivo === "hash-no-coincide" && oferta && archivosEnvio.has(msg.id) && hechasHash < 2 && !cancelados.has(msg.id)) {
+      reintentosHashRemitente.set(msg.id, hechasHash + 1);
+      emitir({ ...e, fase: "reintentando", motivo: `${textoErrorRemoto({ ...msg, lado })} Reenviando por hash no coincidente (${hechasHash + 1}/2)…`, codigo: msg.motivo, lado, actualizadoMs: Date.now() });
       canalPorId.set(msg.id, canalPorId.get(msg.id) ?? canal);
       (canalPorId.get(msg.id) ?? canal).enviar(JSON.stringify(oferta));
       vigilarReanudacion(msg.id);
@@ -3302,10 +3330,20 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       avanzar("verificando", 0);
       let todos = true;
       for (let i = 0; i < estado.trozos && todos; i++) if (!hashes[i]) todos = false;
+      const MAX_REINTENTOS_HASH = 2;
       const integridadMal = async () => {
         // Trama que no supera la autoverificación: pesa contra la neurona que la envió (§5.6).
         aplicarEventoA(id, "trama-corrupta");
-        await fallarRecepcion(canal, id, "hash-no-coincide", `llegaron los ${estado.trozos} trozos, guardados en ${almacen.tipo ?? "el almacenamiento"}, pero su SHA-256 no es el del original`, { limpiar: true });
+        const reintentos = (reintentosHash.get(id) ?? 0) + 1;
+        reintentosHash.set(id, reintentos);
+        if (reintentos <= MAX_REINTENTOS_HASH) {
+          // Pedir reenvío completo desde el principio: limpiar lo recibido (incluye trozo corrupto)
+          // para que se vuelva a recibir entero.
+          await fallarRecepcion(canal, id, "hash-no-coincide", `llegaron los ${estado.trozos} trozos, guardados en ${almacen.tipo ?? "el almacenamiento"}, pero su SHA-256 no es el del original (reintento ${reintentos}/${MAX_REINTENTOS_HASH})`, { limpiar: true, desde: 0 });
+        } else {
+          // Agotados los reintentos: fallar definitivamente y limpiar.
+          await fallarRecepcion(canal, id, "hash-no-coincide", `llegaron los ${estado.trozos} trozos, guardados en ${almacen.tipo ?? "el almacenamiento"}, pero su SHA-256 no es el del original tras ${MAX_REINTENTOS_HASH} reintentos`, { limpiar: true });
+        }
       };
       if (todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
         await integridadMal();
@@ -3324,6 +3362,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
         await integridadMal();
         return;
       }
+      // Hash verificado: limpiar contador de reintentos de hash.
+      reintentosHash.delete(id);
       const blob = unido.blob;
       if (blob.size !== estado.tamano) {
         await fallarRecepcion(canal, id, "almacen-receptor", `el archivo ensamblado mide ${blob.size} B y no los ${estado.tamano} B anunciados`, { limpiar: true });
@@ -3423,6 +3463,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     canal?.enviar(JSON.stringify({ t: "archivo.cancelar", id } satisfies MsgCancelar));
     actualizarFase(id, "cancelada");
     intentosReintento.delete(id);
+    reintentosHashRemitente.delete(id);
   }
 
   /* ---------------- despacho ---------------- */
