@@ -1,4 +1,4 @@
-import type { SkillCapability } from "@/ai/astraura/skills";
+import type { SkillCapability, Nivel } from "@/ai/astraura/skills";
 import { validarOrden, ACCIONES_DESTRUCTIVAS, type OrdenCreacion } from "@/lib/creacion/ordenes";
 
 export interface HerramientaAstrauraCreacion {
@@ -68,6 +68,7 @@ export const HERRAMIENTAS_ASTRAURA_CREACION: readonly SkillCapability[] = [
     id: "centro-creacion-listar",
     label: "Listar herramientas de creación",
     defaultOn: true,
+    nivel: "ver" as Nivel,
     systemPrompt:
       "Lista todas las herramientas de creación disponibles en el Centro de Creación. Muestra el nombre, área, descripción y cómo acceder a cada una. Esta herramienta no requiere parámetros y devuelve el catálogo completo ordenado por área.",
     routing: {},
@@ -76,6 +77,7 @@ export const HERRAMIENTAS_ASTRAURA_CREACION: readonly SkillCapability[] = [
     id: "centro-creacion-abrir",
     label: "Abrir herramienta de creación",
     defaultOn: true,
+    nivel: "controlar" as Nivel,
     systemPrompt:
       "Abre una herramienta de creación por su id. Parámetros: id (identificador único de la herramienta) y ventana (boolean, opcional, si se abre en ventana aparte o pestaña). Si la herramienta requiere nivel de control, solicita el nivel necesario antes de proceder.",
     routing: {},
@@ -84,6 +86,7 @@ export const HERRAMIENTAS_ASTRAURA_CREACION: readonly SkillCapability[] = [
     id: "centro-creacion-cerrar",
     label: "Cerrar herramienta de creación",
     defaultOn: true,
+    nivel: "controlar" as Nivel,
     systemPrompt:
       "Cierra una herramienta de creación por su id. Parámetro: id (identificador único). Solo cierra herramientas que no tienen acciones destructivas pendientes o sin confirmar.",
     routing: {},
@@ -92,6 +95,7 @@ export const HERRAMIENTAS_ASTRAURA_CREACION: readonly SkillCapability[] = [
     id: "centro-creacion-accion",
     label: "Ejecutar acción en herramienta",
     defaultOn: true,
+    nivel: "modificar" as Nivel,
     systemPrompt:
       "Ejecuta una acción destructiva o no destructiva en una herramienta de creación. Parámetros: id (identificador), nombre de la acción (ej. 'borrar', 'publicar', 'vaciar'), y datos adicionales. Acciones como 'borrar', 'eliminar', 'vaciar', 'publicar', 'cerrar-todo' piden confirmación directa antes de ejecutarse.",
     routing: {},
@@ -101,5 +105,5 @@ export const HERRAMIENTAS_ASTRAURA_CREACION: readonly SkillCapability[] = [
 /** Obtiene el nivel mínimo requerido para una herramienta Astraura. */
 export function nivelMinimoParaHerramienta(herramientaId: string): string | undefined {
   const herramienta = HERRAMIENTAS_ASTRAURA_CREACION.find((h) => h.id === herramientaId);
-  return herramienta ? undefined : undefined;
+  return herramienta ? herramienta.nivel : undefined;
 }

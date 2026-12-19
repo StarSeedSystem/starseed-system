@@ -20,6 +20,8 @@
  */
 
 import { getInstalledFunctionIds, getInstalledPackageIds } from "@/lib/library/packages";
+import type { Nivel } from "./control-remoto/niveles";
+export type { Nivel };
 import { HERRAMIENTAS_ASTRAURA_VIVO } from "@/lib/astraura/chat-herramientas";
 import { PRODUCTIVITY_SKILLS } from "./habilidades/productividad";
 import {
@@ -58,6 +60,11 @@ export interface SkillCapability {
    * y sigue siendo filtrable por chat/personalidad con `only` en skillsSystemPrompt.
    */
   defaultOn?: boolean;
+  /**
+   * Nivel mínimo de control remoto requerido para esta capacidad (ver, controlar,
+   * modificar, administrar), según architecture/control-remoto-entre-neuronas.md.
+   */
+  nivel?: Nivel;
   /**
    * Ruta (relativa a la raíz del repo) del SKILL.md completo cuando la
    * capacidad proviene de una habilidad de ingeniería. El prompt lleva el

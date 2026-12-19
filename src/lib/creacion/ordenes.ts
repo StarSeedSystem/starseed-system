@@ -3,6 +3,7 @@
 // Puro: sin red, sin disco, sin node:*. La ruta /api/creacion/orden valida con esto y entrega la orden al host.
 
 import { nivelMinimo, rangoNivel, type Nivel } from "@/lib/control-remoto/niveles";
+import { nivelMinimoParaHerramienta } from "@/lib/creacion/astraura-herramientas";
 
 export type OrdenCreacion =
   | { readonly tipo: "listar" }
@@ -28,9 +29,22 @@ const MAX_DATOS = 4000;
 
 /** Nivel que exige cada tipo de orden (`control-remoto/niveles.ts`). */
 export function nivelExigido(o: OrdenCreacion): Nivel {
-  if (o.tipo === "listar") return "ver";
-  if (o.tipo === "accion") return ACCIONES_DESTRUCTIVAS.includes(o.nombre) ? "administrar" : "modificar";
-  return "controlar";
+  let exigido: Nivel;
+  if (o.tipo === "listar") exigido = "ver";
+  else if (o.tipo === "accion") exigido = ACCIONES_DESTRUCTIVAS.includes(o.nombre) ? "administrar" : "modificar";
+  else exigido = "controlar";
+
+  if (o.tipo !== "listar" && o.id) {
+    const nivelHerramienta = nivelMinimoParaHerramienta(o.id);
+    if (nivelHerramienta) {
+      const prioridad: Record<Nivel, number> = { ver: 0, controlar: 1, modificar: 2, administrar: 3 };
+      const req = prioridad[nivelHerramienta as keyof typeof prioridad];
+      const curr = prioridad[exigido];
+      if (req > curr) exigido = nivelHerramienta as Nivel;
+    }
+  }
+
+  return exigido;
 }
 
 function esObjeto(x: unknown): x is Record<string, unknown> {

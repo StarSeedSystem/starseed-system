@@ -34,8 +34,8 @@ describe("Herramientas Astraura de creación", () => {
       expect(resultado.nombre).toBe("Abrir");
       expect(resultado.tipo).toBe("abrir");
       expect(resultado.orden?.tipo).toBe("abrir");
-      expect(resultado.orden?.id).toBe("test-abrir");
-      expect(resultado.orden?.ventana).toBe(true);
+      expect((resultado.orden as { id: string; ventana: boolean }).id).toBe("test-abrir");
+      expect((resultado.orden as { id: string; ventana: boolean }).ventana).toBe(true);
     });
 
     it("crea una herramienta de tipo cerrar", () => {
@@ -50,7 +50,7 @@ describe("Herramientas Astraura de creación", () => {
       expect(resultado.nombre).toBe("Cerrar");
       expect(resultado.tipo).toBe("cerrar");
       expect(resultado.orden?.tipo).toBe("cerrar");
-      expect(resultado.orden?.id).toBe("test-cerrar");
+      expect((resultado.orden as { id: string }).id).toBe("test-cerrar");
     });
 
     it("crea una herramienta de tipo accion", () => {
@@ -67,8 +67,8 @@ describe("Herramientas Astraura de creación", () => {
       expect(resultado.nombre).toBe("Accion");
       expect(resultado.tipo).toBe("accion");
       expect(resultado.orden?.tipo).toBe("accion");
-      expect(resultado.orden?.nombre).toBe("publicar");
-      expect(resultado.orden?.datos).toEqual({ clave: "valor" });
+      expect((resultado.orden as { nombre: string }).nombre).toBe("publicar");
+      expect((resultado.orden as { datos: Record<string, unknown> }).datos).toEqual({ clave: "valor" });
     });
 
     it("no lanza error para orden valida con nombre válido", () => {
@@ -101,8 +101,13 @@ describe("Herramientas Astraura de creación", () => {
   });
 
   describe("nivelMinimoParaHerramienta", () => {
-    it("devuelve undefined para herramientas existentes", () => {
+    it("devuelve el nivel mínimo para herramientas existentes", () => {
       const resultado = nivelMinimoParaHerramienta("centro-creacion-listar");
+      expect(resultado).toBe("ver");
+    });
+
+    it("devuelve undefined para herramientas inexistentes", () => {
+      const resultado = nivelMinimoParaHerramienta("herramienta-inexistente");
       expect(resultado).toBeUndefined();
     });
   });
