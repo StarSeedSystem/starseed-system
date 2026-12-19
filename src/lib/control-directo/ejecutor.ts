@@ -19,6 +19,7 @@ import {
 import type { AccionAgente, NivelBot } from "@/lib/mausbot/cursor-agente";
 import { definicion as obtenerDefinicion, capacidadesDeNivel, type Args, type Nivel, type DefAccion } from "@/lib/control-remoto/niveles";
 import type { RespuestaOrden } from "@/lib/control-remoto/orden";
+import type { EjecutorFn } from "./sesion";
 
 // ── Tipos de la gramática Freefall ────────────────────────────────────────────────
 
@@ -84,8 +85,8 @@ export interface PuertoNativo {
 
 export interface PuertoCanalRemoto {
   mandarOrden: (para: string, nombre: string, args: Args, opciones?: { nivel?: Nivel; sesion?: string | null; esperaMs?: number }) => Promise<RespuestaOrden>;
-  abrirSesion: (para: string, nivel: Nivel) => Promise<{ ok: boolean; token?: string; motivo?: string }>;
-  leerEstado: (para: string) => Promise<RespuestaOrden>;
+  abrirSesion?: (para: string, nivel: Nivel) => Promise<{ ok: boolean; token?: string; motivo?: string }>;
+  leerEstado?: (para: string) => Promise<RespuestaOrden>;
 }
 
 export interface PuertosEjecucion {
@@ -105,6 +106,35 @@ export function __setPuertosMock(puertos: PuertosEjecucion): void {
 /** Resetea a puertos reales (llama en afterEach de tests). */
 export function __resetPuertos(): void {
   _puertos = {};
+}
+
+/**
+ * Puertos reales, cargados al usarse (nada al importar). Sin puerto nativo a propósito: el comando
+ * actual solo admite sesiones remotas y el ejecutor lo dice como «capacidad no disponible» (NAT1217B).
+ */
+function puertosReales(): PuertosEjecucion {
+  return {
+    mausbot: {
+      puedeActuar: async (p) => (await import("@/lib/mausbot/cursor-agente")).puedeActuar(p),
+      anunciarAccion: (a) => void import("@/lib/mausbot/cursor-agente").then((m) => m.anunciarAccion(a)),
+    },
+    canalRemoto: {
+      mandarOrden: async (para, nombre, args, o) => (await import("@/lib/control-remoto/canal")).mandarOrden(para, nombre, args, o),
+    },
+  };
+}
+
+/** Ejecutor para `SesionControl`: cada acción de la sesión pasa por `ejecutarOrden` con el destino dado. */
+export function ejecutorDeSesion(ctx: ContextoEjecucion, puertos?: PuertosEjecucion): EjecutorFn {
+  return async (accion) => {
+    const orden = {
+      tipo: accion.tipo, objetivo: accion.objetivo, texto: accion.texto ?? "", tecla: accion.objetivo,
+      desde: accion.objetivo, hasta: accion.texto ?? "", url: accion.objetivo, direccion: "abajo",
+    } as unknown as OrdenGramatica;
+    const r = await ejecutarOrden(orden, ctx, puertos);
+    if (!r.ok) throw new Error(r.motivo ?? "Orden rechazada");
+    return { ok: r.ejecutado };
+  };
 }
 
 // ── Funciones puras de mapeo gramática → acciones ────────────────────────────────
@@ -268,7 +298,7 @@ export async function ejecutarOrden(
   }
 
   // 3. Ejecutar según destino
-  const puertosEfectivos = puertos ?? _puertos;
+  const puertosEfectivos = puertos ?? (Object.keys(_puertos).length ? _puertos : puertosReales());
 
   switch (ctx.destino) {
     case "os":

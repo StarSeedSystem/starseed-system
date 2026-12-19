@@ -461,7 +461,7 @@ describe("ejecutor · destino otra neurona (canal remoto)", () => {
   });
 
   it("falla si acción no existe en vocabulario remoto", async () => {
-    const orden: OrdenGramatica = { tipo: "accion-inexistente", objetivo: "#btn" } as OrdenGramatica;
+    const orden: OrdenGramatica = { tipo: "accion-inexistente", objetivo: "#btn" } as unknown as OrdenGramatica;
     const res = await ejecutarOrden(orden, ctxBase);
 
     expect(res.ok).toBe(false);
@@ -478,7 +478,7 @@ describe("ejecutor · destino otra neurona (canal remoto)", () => {
   });
 
   it("propaga error si canal remoto devuelve fallo", async () => {
-    canalMock.mandarOrden.mockResolvedValueOnce({ tipo: "respuesta", nonce: "abc", ok: false, motivo: "sin-sesion" });
+    vi.mocked(canalMock.mandarOrden).mockResolvedValueOnce({ tipo: "respuesta", nonce: "abc", ok: false, motivo: "sin-sesion" });
     const orden: OrdenGramatica = { tipo: "click", objetivo: "#btn" };
     const res = await ejecutarOrden(orden, ctxBase);
 
