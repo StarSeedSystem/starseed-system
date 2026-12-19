@@ -14,10 +14,12 @@
 // Filosofía: SSR-safe, nunca lanza, [] ante cualquier fallo. No inventa datos:
 // si `fetchEvents` cae al ejemplo (isSample) NO se incluye — el calendario solo
 // muestra eventos reales por esta vía (los de ejemplo ya viven en la semilla).
+// Usa `asignarLayer` de agendar.ts para consistencia de capas según origen.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { fetchEvents, type OsEvent } from "@/lib/os-social";
 import type { CalendarItem, CalendarLayer } from "@/contexts/calendar-context";
+import { asignarLayer, type Origen } from "@/lib/calendario/agendar";
 
 /** 'YYYY-MM-DD' (local) desde un ISO. Defensivo. */
 function isoToLocalDate(iso: string): string {
@@ -38,16 +40,14 @@ function isoToLocalTime(iso: string): string | undefined {
     return `${h}:${m}`;
 }
 
-/** Mapea el `kind` textual de un os_event → capa del calendario. */
-function kindToLayer(kind: string | null | undefined): CalendarLayer {
+/** Mapea el `kind` textual de un os_event → origen del calendario. */
+function kindToOrigen(kind: string | null | undefined): Origen {
     const t = (kind ?? "").toLowerCase().trim();
-    if (t.includes("asamble") || t.includes("polít") || t.includes("politic")) return "politica";
-    if (t.includes("cultur") || t.includes("arte") || t.includes("celebra") || t.includes("exposic"))
-        return "cultura";
-    if (t.includes("taller") || t.includes("educ") || t.includes("clase") || t.includes("curso"))
-        return "educacion";
-    if (t.includes("bien") || t.includes("medit") || t.includes("salud")) return "bienestar";
-    return "cultura"; // por defecto los encuentros sociales caen en cultura.
+    if (t.includes("asamble") || t.includes("polít") || t.includes("politic")) return "asambleas";
+    if (t.includes("cultur") || t.includes("arte") || t.includes("celebra") || t.includes("exposic")) return "eventos";
+    if (t.includes("taller") || t.includes("educ") || t.includes("clase") || t.includes("curso")) return "eventos";
+    if (t.includes("bien") || t.includes("medit") || t.includes("salud")) return "eventos";
+    return "eventos"; // por defecto los encuentros sociales caen en eventos.
 }
 
 /** Convierte un `OsEvent` real (con fecha) a `CalendarItem`. */
@@ -55,13 +55,15 @@ function osEventToCalendarItem(ev: OsEvent): CalendarItem | null {
     if (!ev.startsAt) return null; // sin fecha no se puede ubicar en el calendario.
     const date = isoToLocalDate(ev.startsAt);
     const time = isoToLocalTime(ev.startsAt);
+    const origen = kindToOrigen(ev.kind);
+    const layer = asignarLayer(origen);
     return {
         id: `os-ev-${ev.id}`,
         title: ev.title,
         description: ev.description || undefined,
         date,
         time,
-        layer: kindToLayer(ev.kind),
+        layer,
         visibility: "publico",
         location: ev.placeLabel || ev.location || undefined,
         attendees: ev.attendeeCount || undefined,

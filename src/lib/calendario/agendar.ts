@@ -84,3 +84,41 @@ export function desagendar(id: string): { id: string; accion: "remover" } {
   const idLimpio = id?.trim() ?? "";
   return { id: idLimpio, accion: "remover" };
 }
+
+/** Nombre del evento personalizado para agendar. */
+export const EVENTO_AGENDAR = "starseed:calendario:agendar";
+
+/** Nombre del evento personalizado para desagendar. */
+export const EVENTO_DESAGENDAR = "starseed:calendario:desagendar";
+
+/** Detalle del evento de agendar. */
+export interface AgendarEventDetail {
+  item: CalendarItem;
+  origen: Origen;
+}
+
+/** Detalle del evento de desagendar. */
+export interface DesagendarEventDetail {
+  id: string;
+}
+
+/**
+ * Agenda un item emitiendo un evento del navegador que el proveedor escucha.
+ * No escribe directamente en el store: delega al CalendarProvider vía evento.
+ * Es la entrada única para TODO el OS (proyectos, eventos, gobernanza, recordatorios, widgets, astraura).
+ */
+export function agendar(item: AgendarItem, origen: Origen): void {
+  if (typeof window === "undefined") return;
+  const { item: calendarItem } = crearItem(item, origen);
+  window.dispatchEvent(new CustomEvent<AgendarEventDetail>(EVENTO_AGENDAR, { detail: { item: calendarItem, origen } }));
+}
+
+/**
+ * Desagenda un item emitiendo un evento del navegador que el proveedor escucha.
+ * No elimina directamente del store: delega al CalendarProvider vía evento.
+ */
+export function desagendarConEvento(id: string): void {
+  if (typeof window === "undefined") return;
+  const { id: idLimpio } = desagendar(id);
+  window.dispatchEvent(new CustomEvent<DesagendarEventDetail>(EVENTO_DESAGENDAR, { detail: { id: idLimpio } }));
+}
