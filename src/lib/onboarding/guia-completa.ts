@@ -71,7 +71,7 @@ export function origenDeDemo(clave: ClaveDemo): "paso" | "sistema" | "red" {
 /* ─────────────────────────────────── Capítulos ─────────────────────────────────── */
 
 export type CapituloId =
-  | "bienvenida" | "trinity" | "sistema" | "red" | "libreria" | "genesis" | "personalizacion" | "espacio" | "cuenta";
+  | "bienvenida" | "trinity" | "sistema" | "red" | "centro-creacion" | "calendario" | "libreria" | "genesis" | "personalizacion" | "espacio" | "cuenta" | "pruebas";
 
 export interface CapituloGuia {
   id: CapituloId;
@@ -85,10 +85,13 @@ export const CAPITULOS_GUIA: readonly CapituloGuia[] = [
   { id: "trinity", titulo: "Trinity y gestos", resumen: "El orbe, los cuatro menús y cómo se abren." },
   { id: "sistema", titulo: "El sistema", resumen: "Protomolécula, malla, capas de conciencia, neuronas y cerebro." },
   { id: "red", titulo: "La red", resumen: "Los tres pilares: política, educación y cultura." },
+  { id: "centro-creacion", titulo: "Centro de Creación", resumen: "Pestañas editables, ventanas, clic derecho para editar/versionar, Astraura y Protomolécula." },
+  { id: "calendario", titulo: "Calendario", resumen: "App Calendario y calendarios externos (iCal, CalDAV, Google, Microsoft)." },
   { id: "libreria", titulo: "Librería y Biblioteca", resumen: "El catálogo de la red y lo que tú guardas." },
   { id: "genesis", titulo: "Genesis y PoliGenesis", resumen: "Pedir cambios del sistema, tú o tu grupo." },
   { id: "personalizacion", titulo: "Personalización segura", resumen: "Cambiarlo todo, con un núcleo que nada quita." },
   { id: "espacio", titulo: "Tu espacio", resumen: "Escritorio, dashboard, Astraura, perfil y cerebro." },
+  { id: "pruebas", titulo: "Pruebas", resumen: "Tabla de pruebas de MetaGenesis con registro, aprobación y notas." },
   { id: "cuenta", titulo: "Tu cuenta", resumen: "Crear una cuenta, entrar o explorar sin ella." },
 ];
 
@@ -294,8 +297,111 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   deTema(tema(TEMAS_RED, "pilar-educacion"), "red", "pilar-educacion", "zenith", "Ir a Educación"),
   deTema(tema(TEMAS_RED, "pilar-cultura"), "red", "pilar-cultura", "horizon", "Ir a Cultura"),
 
+  /* ── Centro de Creación ── */
+  {
+    id: "centro-creacion",
+    capitulo: "centro-creacion",
+    titulo: "Centro de Creación",
+    texto: "El Centro de Creación (Trinity · Horizon) reúne todas tus herramientas creativas en pestañas editables: Lienzo, Editor, Fragua de widgets, Pizarras, Publicación, Estudio de diseño, Escenas 3D, Documentos, Tablas, Conversor, Diseños y Proyectos. Cada herramienta abre como pestaña del centro o como ventana movible desde cualquier parte. Clic derecho sobre cualquier elemento: «Editar» si es tuyo; si no, «Crear versión alternativa» privada o pública. Astraura y la Protomolécula controlan el centro en pantalla o por detrás con órdenes remotas.",
+    voz: "El Centro de Creación es tu lienzo: pestañas editables, ventanas, clic derecho para editar o versionar, y Astraura con la Protomolécula a tu mando.",
+    demo: "trinity-horizon",
+    acento: "horizon",
+    ruta: "/crear",
+    irEtiqueta: "Abrir Centro de Creación",
+    pregunta: "Aurora, abre el Centro de Creación",
+  },
+  {
+    id: "disenos-proyectos",
+    capitulo: "centro-creacion",
+    titulo: "Diseños y Proyectos · colaboración en vivo",
+    texto: "Los Diseños son temas, estilos e identidades gráficas como proyectos propios o vinculados: tokens de color, tipografía, radios, espaciado y movimiento. Se aplican al OS o a una página/proyecto y se publican en la Biblioteca. Los Proyectos integran páginas, mensajes, apps, archivos, bibliotecas, canales, cerebros y neuronas; pueden ser privados o públicos, de un perfil, página, grupo o área (política, educación, cultura). Fechas e hitos se sincronizan con el calendario. Colaboración en tiempo real: varias personas editan a la vez con presencia por área y registro de acciones en vivo. Astraura y la Protomolécula crean, resumen, añaden áreas, tareas y vinculan diseños.",
+    voz: "Diseños y Proyectos: tus identidades gráficas y espacios de trabajo compartidos, con colaboración en vivo, fechas en el calendario y control por Astraura.",
+    demo: null,
+    acento: "horizon",
+    puntos: [
+      "Tokens de diseño: colores, tipografías, radios, espaciado, movimiento",
+      "Proyectos con permisos, participantes, hitos y áreas de trabajo",
+      "Colaboración en vivo con presencia y registro de acciones",
+      "Sincronización de fechas con el calendario",
+      "Control por Astraura y Protomolécula",
+    ],
+    ruta: "/crear?area=disenos",
+    irEtiqueta: "Ver Diseños y Proyectos",
+    pregunta: "Aurora, muéstrame mis diseños y proyectos",
+  },
+
+  /* ── Calendario ── */
+  {
+    id: "calendario-app",
+    capitulo: "calendario",
+    titulo: "App Calendario",
+    texto: "La app Calendario (/calendario) es una página independiente con el mismo calendario que ves en el Hub, tu perfil, páginas, grupos y eventos. Abre desde el calendario del Hub («Abrir como app»), widgets o enlaces con ?fecha= o ?vista=. Va en el dock por defecto. Muestra todos los tipos: convencional (mes, semana, día, agenda), astrológico, lunar, gobernanza, eventos del OS, recordatorios, alarmas, edificios, órdenes de malla, proyectos y calendarios externos. El modo de reserva es gregoriano; un modo desconocido dibuja la rejilla convencional.",
+    voz: "El Calendario es tu app independiente: mes, semana, agenda, astrológico, lunar, gobernanza, proyectos y calendarios externos, todo en uno.",
+    demo: null,
+    acento: "logic",
+    ruta: "/calendario",
+    irEtiqueta: "Abrir Calendario",
+    pregunta: "Aurora, abre el Calendario",
+  },
+  {
+    id: "calendarios-externos",
+    capitulo: "calendario",
+    titulo: "Calendarios externos (iCal, CalDAV, Google, Microsoft)",
+    texto: "Importa archivos .ics, suscríbete por URL (webcal:// o https:// con límites de tamaño y tiempo) y exporta tu calendario. El analizador puro (src/lib/calendario/ics.ts) soporta VEVENT, RRULE diaria/semanal/mensual/anual y VALARM para recordatorios. CalDAV en dos sentidos con Nextcloud, iCloud, Fastmail, Proton (Bridge): guardas usuario y contraseña de aplicación en tu bóveda, nunca en código. Google y Microsoft usan OAuth solo si configuras credenciales de cliente en variables de entorno; sin ellas, la interfaz dice qué falta y no finge conexión.",
+    voz: "Calendarios externos: importa .ics, suscríbete por URL, CalDAV en dos sentidos, Google y Microsoft con OAuth propio. Tú controlas las credenciales en tu bóveda.",
+    demo: null,
+    acento: "zenith",
+    puntos: [
+      "Importar/exportar .ics (VEVENT, RRULE, VALARM)",
+      "Suscripción por URL con límites de tamaño y tiempo",
+      "CalDAV bidireccional: Nextcloud, iCloud, Fastmail, Proton Bridge",
+      "Google y Microsoft OAuth solo con credenciales propias",
+      "Credenciales en tu bóveda, nunca en código ni registros",
+    ],
+    pregunta: "Aurora, ¿cómo conecto mi calendario externo?",
+  },
+
   /* ── Librería y Biblioteca · Genesis · Personalización ── */
   deTema(tema(TEMAS_RED, "libreria-biblioteca"), "libreria", "libreria-biblioteca", "zenith", "Abrir la Librería"),
+
+  /* ── Reseñas y reportes de la Biblioteca ── */
+  {
+    id: "resenas-reportes",
+    capitulo: "libreria",
+    titulo: "Reseñas y reportes de la Biblioteca",
+    texto: "Reseñas por versión (src/lib/library/resenas.ts): {paqueteId, version, estrellas 1–5, texto, autor, fecha} con media por versión y total. Compatible con ratings.ts (la estrella local pasa a ser tu reseña de la versión instalada). Reportes privados (src/lib/library/reportes.ts): fallo o mal uso, van al mantenedor de esa versión (cola de errores de MetaGenesis y Chat Director), nunca aparecen en comentarios públicos. Visor de versiones: oficiales, últimas pruebas públicas (latest-prueba.json) y réplicas con ramas; instalar la elegida pasa por el flujo de siempre. StarSeed OS muestra la última versión pública y la oficial como «beta» (OS_CANAL = \"beta\").",
+    voz: "Reseñas y reportes: valoras versiones, dejas reportes privados que no son públicos, y ves el visor con ramas oficiales y de prueba.",
+    demo: null,
+    acento: "logic",
+    puntos: [
+      "Reseñas por versión: estrellas 1–5, texto, autor, fecha",
+      "Reportes privados: fallo o mal uso, solo al mantenedor",
+      "Visor de versiones: oficiales, réplicas y ramas",
+      "StarSeed OS: última versión pública como beta",
+    ],
+    pregunta: "Aurora, ¿cómo dejo una reseña o reporte?",
+  },
+
+  /* ── Tabla de pruebas de MetaGenesis ── */
+  {
+    id: "tabla-pruebas",
+    capitulo: "pruebas",
+    titulo: "Tabla de pruebas de MetaGenesis",
+    texto: "Modelo Prueba (src/lib/pruebas/tabla-pruebas.ts): {id, titulo, tipo, area, plataforma, version, capa?, estado, resultado, aprobacion|null, notas[], observacionesFuturas, evidencia[], registradaPor, fecha}. Tipos: unitaria, integración, extremo a extremo, malla por capa, aparato, rendimiento, seguridad, accesibilidad, visual, manual, nativa, IA. Estados: pendiente, en curso, superada, fallida, bloqueada. Almacén: ~/.starseed/produccion/pruebas-tabla.jsonl, solo se añade (cada cambio es una línea). Llena sola con comprobaciones de prueba, rondas de aparatos, puertas del enjambre (tsc, vitest, pytest) y catálogo de la malla. Aprobar SOLO del dueño desde su sesión.",
+    voz: "Tabla de pruebas: cada prueba tiene su tipo, área, versión, estado y resultado; se registra y aprueba solo por el dueño.",
+    demo: null,
+    acento: "zenith",
+    puntos: [
+      "Tipos: unitaria, integración, extremo a extremo, etc.",
+      "Estados: pendiente, en curso, superada, fallida, bloqueada",
+      "Almacén en archivo JSONL, solo append",
+      "Llena sola con comprobaciones y puertas",
+      "Aprobar solo desde sesión del dueño",
+    ],
+    pregunta: "Aurora, ¿cómo registro una prueba en la tabla?",
+  },
+
+  /* ── Genesis y Personalización ── */
   deTema(tema(TEMAS_RED, "genesis"), "genesis", "genesis", "horizon", "Abrir Genesis"),
   deTema(tema(TEMAS_RED, "personalizacion-segura"), "personalizacion", "personalizacion-segura", "anchor", "Ver qué puedo personalizar"),
 
