@@ -137,7 +137,9 @@ mod pruebas {
                                 }
                                 None => json!({ "id": id, "ok": false, "error": error }),
                             };
-                            fs::write(puente.join(format!("{PREFIJO_RESPUESTA}{id}.json")), r.to_string()).unwrap();
+                            // Como `CapasAndroid.kt`: temporal y renombrado. Con un `fs::write` directo, `bajar` podía
+                            // leer el archivo recién creado y aún vacío («EOF while parsing a value»; CI del 19-12).
+                            escribir_atomico(&puente, &format!("{PREFIJO_RESPUESTA}{id}.json"), &r.to_string()).unwrap();
                             let _ = fs::remove_file(e.path());
                             return;
                         }
