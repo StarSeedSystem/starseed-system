@@ -26,7 +26,8 @@ describe("propiedad de elementos", () => {
                 if (attr === "data-ss-dueno") return "usuario-1";
                 if (attr === "data-ss-entidad") return "proyecto:123";
                 return null;
-            }
+            },
+            closest: () => null,
         };
         const resultado = verificarPropiedad({
             elemento: el as unknown as Element,

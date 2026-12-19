@@ -1,3 +1,5 @@
+import { claveDesdeElemento } from "@/lib/variaciones/clave-elemento";
+
 export interface OpcionesPropiedad {
     dueno?: string | null;
     cuentaId?: string | null;
@@ -10,14 +12,17 @@ export interface ResultadoPropiedad {
     requiereAlternativa: boolean;
     entidad?: string | null;
     dueno?: string | null;
+    claveVariacion?: string | null;
 }
 
 export function verificarPropiedad(opciones: OpcionesPropiedad): ResultadoPropiedad {
     let dueno = opciones.dueno;
     let entidad = opciones.entidad;
+    let claveVariacion: string | null = null;
 
     if (opciones.elemento) {
         const el = opciones.elemento;
+        claveVariacion = claveDesdeElemento(el);
         let current: Element | null = el;
         while (current) {
             if (!dueno) {
@@ -38,8 +43,9 @@ export function verificarPropiedad(opciones: OpcionesPropiedad): ResultadoPropie
 
     return {
         puedeEditar,
-        requiereAlternativa,
-        entidad: entidad ?? null,
-        dueno: dueno ?? null,
+      requiereAlternativa,
+      entidad: entidad ?? null,
+      dueno: dueno ?? null,
+      claveVariacion,
     };
 }
