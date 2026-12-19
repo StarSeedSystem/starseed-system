@@ -176,4 +176,22 @@ describe("ArbolCanal", () => {
         expect(await screen.findByRole("button", { name: /^b, carpeta, plegada con 1 elementos/ })).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "hondo.md" })).not.toBeInTheDocument();
     });
+
+    it("con muchos elementos el plegado inicial pliega y un clic la despliega sin deshacerla", async () => {
+        const nodos = [{ raizId: "memorias", ruta: "memory/a", nombre: "a", esCarpeta: true, tipo: "carpeta", cargada: true },
+            { raizId: "memorias", ruta: "memory/a/b", nombre: "b", esCarpeta: true, tipo: "carpeta", cargada: true },
+            { raizId: "memorias", ruta: "memory/a/b/hondo.md", nombre: "hondo.md", esCarpeta: false, tipo: "texto" }];
+        for (let i = 0; i < 90; i++) nodos.push({ raizId: "memorias", ruta: `memory/a/f${i}.md`, nombre: `f${i}.md`, esCarpeta: false, tipo: "texto" });
+        simular({ ...respuesta, raices: [{ ...respuesta.raices[0], nodos }], total: nodos.length });
+        render(<ArbolCanal canal="principal" />);
+        // El efecto de plegado inicial pliega «b» (nivel ≥ 3): hondo.md no se ve.
+        expect(await screen.findByRole("button", { name: /^b, carpeta, plegada con 1 elementos/ })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "hondo.md" })).not.toBeInTheDocument();
+        // Pulsar «b» la despliega: el efecto no deshace el clic (actualización funcional).
+        fireEvent.click(screen.getByRole("button", { name: /^b, carpeta/ }));
+        expect(screen.getByRole("button", { name: "hondo.md" })).toBeInTheDocument();
+        // Volver a pulsar «b» la vuelve a plegar.
+        fireEvent.click(screen.getByRole("button", { name: /^b, carpeta/ }));
+        expect(screen.queryByRole("button", { name: "hondo.md" })).not.toBeInTheDocument();
+    });
 });
