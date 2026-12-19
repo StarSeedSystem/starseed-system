@@ -289,9 +289,15 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     ALL_LAYERS.reduce((acc, l) => ({ ...acc, [l]: true }), {} as Record<CalendarLayer, boolean>)
   );
   const [activeAlert, setActiveAlert] = useState<ActiveAlert | null>(null);
-  const [sincrometroMode, setSincrometroModeState] = useState<SincrometroMode>(loadInitialMode);
+  const [sincrometroMode, setSincrometroModeState] = useState<SincrometroMode>('gregoriano');
   // Set de "itemId::reminderId" ya disparados (no se persiste — sólo sesión).
   const firedAlertsRef = useRef<Set<string>>(new Set());
+
+  // Leer modo guardado en useEffect tras montar para evitar mismatch servidor/cliente
+  useEffect(() => {
+    const stored = loadInitialMode();
+    setSincrometroModeState(stored);
+  }, []);
 
   // ── Eventos reales (Supabase) ──────────────────────────────────────────────
   // ADITIVO: los eventos de la tabla `events` se MEZCLAN con la semilla local
@@ -631,7 +637,7 @@ export function useCalendar(): CalendarContextValue {
   if (!ctx) {
     return {
       items: [],
-      visibleLayers: {} as Record<CalendarLayer, boolean>,
+      visibleLayers: ALL_LAYERS.reduce((acc, l) => ({ ...acc, [l]: true }), {} as Record<CalendarLayer, boolean>),
       toggleLayer: () => undefined as any,
       setAllLayers: () => undefined as any,
       addItem: () => undefined as any,
@@ -648,7 +654,7 @@ export function useCalendar(): CalendarContextValue {
       snoozeAlert: () => undefined as any,
       markAlertFired: () => undefined as any,
       isAlertFired: () => false,
-      sincrometroMode: 'off' as any,
+      sincrometroMode: 'gregoriano',
       setSincrometroMode: () => undefined as any,
     };
   }

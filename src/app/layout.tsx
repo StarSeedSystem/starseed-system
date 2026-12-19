@@ -40,6 +40,8 @@ import { BoardProvider } from "@/context/board-context";
 import { UserProvider } from "@/context/user-context";
 import { NotificationsProvider } from "@/context/notifications-context";
 import { AccountProvider } from "@/context/account-context";
+import { CalendarProvider } from "@/contexts/calendar-context";
+import { AlarmScheduler, ActiveAlertModal } from "@/components/calendar";
 
 import { OmniDock } from "@/components/layout/omni-dock";
 import { EntornoMontaje } from "@/components/entorno/entorno-montaje";
@@ -395,9 +397,13 @@ export default function RootLayout({
                               enfoque por cambio de ruta (RouteFocus). display:contents
                               (clase `contents`) ⇒ no genera caja ni altera el layout
                               de las páginas; solo sirve de ancla de foco (tabIndex=-1). */}
-                          <div id="main-content" tabIndex={-1} className="contents">
-                            {children}
-                          </div>
+                          <CalendarProvider>
+                            <div id="main-content" tabIndex={-1} className="contents">
+                              {children}
+                            </div>
+                            <AlarmScheduler />
+                            <ActiveAlertModal />
+                          </CalendarProvider>
                         </SystemSelectionProvider>
                         <ZenithCurtain />
                         <SideCurtains />
