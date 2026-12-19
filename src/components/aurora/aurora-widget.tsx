@@ -23,6 +23,7 @@ import {
   type AuroraMiniPlayerAnchor,
   type AuroraProactive,
 } from "./aurora-mini-player";
+import { ControlDirectoOverlay } from "./control-directo-overlay";
 import {
   readOrbHidden,
   setOrbHidden as setOrbHiddenBus,
@@ -189,6 +190,11 @@ export function AuroraWidget() {
   const ruta = usePathname();
   // La orbe es el cuerpo del bot predeterminado: expresa su emoción y personalidad (BOT1011D2).
   useExpresionBot(useBotPredeterminado());
+
+  // Estado del overlay de control directo.
+  const [controlDirectoAbierto, setControlDirectoAbierto] = useState(false);
+  const [modoControl, setModoControl] = useState<"ensayo" | "guia" | "segundo-plano" | "conducir">("ensayo");
+  const [destinoControl, setDestinoControl] = useState<string>("—");
 
   // Mini-popover anclado al orbe.
   const [open, setOpen] = useState(false);
@@ -425,7 +431,7 @@ export function AuroraWidget() {
     // puntero llegan al orbe aunque el overlay del menú se monte encima.
     try { target.setPointerCapture?.(e.pointerId); } catch { /* */ }
     // Puntero táctil/lápiz: marca el instante para que un contextmenu sintético
-    // (mantener pulsado en móvil) NO abra el Exocórtex — ese hold es Trinity.
+    // (mantener pulsado en móvil) NOabra el Exocórtex — ese hold es Trinity.
     if (e.pointerType === "touch" || e.pointerType === "pen") {
       lastTouchGestureRef.current = Date.now();
     }
@@ -463,6 +469,8 @@ export function AuroraWidget() {
       setDraggingOpen(true);
       setTrinityOpen(true);
     }, LONG_PRESS_MS);
+
+    // Usar onPointerUp directamente en el componente orbe en el JSX es mejor.
   }, []);
 
   const onOrbPointerMove = useCallback((e: React.PointerEvent) => {
@@ -903,7 +911,20 @@ export function AuroraWidget() {
 
   return (
     <>
-      {/* ══════════════════════════════════════════════════════════════════
+      <ControlDirectoOverlay
+        abierta={controlDirectoAbierto}
+        toggle={() => setControlDirectoAbierto(false)}
+        cerrar={() => {
+          setControlDirectoAbierto(false);
+          setModoControl("ensayo");
+          setDestinoControl("—");
+        }}
+        modo={modoControl}
+        setModo={setModoControl}
+        destino={destinoControl}
+        setDestino={setDestinoControl}
+      />
+      {/* ═════════════════════════════════════════════════════════════════
           REPRODUCTOR DE CONVERSACIÓN — la ÚNICA superficie de Aurora anclada al
           orbe: historial de la sesión (Tú/Aurora), chip de ruta, transporte
           ampliado (⏮ ▶ ⏹ ⏭ + micrófono), swipe→historial, iluminación reactiva
