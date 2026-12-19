@@ -185,3 +185,106 @@ export class ControlAdaptativo {
     return this.idx !== antes ? this.perfil() : null;
   }
 }
+
+/**
+ * Control de adaptación para enlaces solo-Bluetooth (LLA1117A / VOZ1217A).
+ * 
+ * Reglas:
+ * 1. El vídeo sale en trozos ≤ 1 KiB (TAMANO_MAXIMO_FRAGMENTO_BLUETOOTH) para que la voz pase entre trozos.
+ * 2. El vídeo se pausa cuando el informe de voz remoto (tardías/inventado) pasa el umbral.
+ * 3. No reanuda hasta que la voz lleve N segundos estable (calidad "buena").
+ * 4. La llamada empieza con solo voz; el vídeo espera a que la voz esté estable.
+ */
+export class ControlBluetooth {
+  private calidad: CalidadVozRemota = "buena";
+  private pausado = false;
+  private vozEstableDesde = 0;
+  private readonly umbralPausa: "regular" | "mala";
+  private readonly requeridoEstableMs: number;
+  private readonly mtuVideo: number;
+
+  constructor(opts: { umbralPausa?: "regular" | "mala"; requeridoEstableMs?: number } = {}) {
+    this.umbralPausa = opts.umbralPausa ?? "regular";
+    this.requeridoEstableMs = opts.requeridoEstableMs ?? 5000;
+    this.mtuVideo = TAMANO_MAXIMO_FRAGMENTO_BLUETOOTH;
+  }
+
+  /** Tamaño máximo de fragmento de vídeo para este enlace (1 KiB en Bluetooth). */
+  get mtu(): number {
+    return this.mtuVideo;
+  }
+
+  /** ¿Está el vídeo en pausa por calidad de voz remota? */
+  get estaPausado(): boolean {
+    return this.pausado;
+  }
+
+  /** Recibe el informe de calidad de voz del otro extremo y actualiza el estado. */
+  recibirInforme(informe: InformeVozRemoto, ahora: number): void {
+    this.calidad = evaluarCalidadVozRemota(informe);
+    const debePausar = debePausarVideoPorVozRemota(this.calidad, this.umbralPausa);
+    if (debePausar && !this.pausado) {
+      this.pausado = true;
+      this.vozEstableDesde = 0;
+    } else if (!debePausar && this.pausado) {
+      // Voz buena de nuevo: empieza a contar estabilidad
+      if (this.calidad === "buena") {
+        if (!this.vozEstableDesde) this.vozEstableDesde = ahora;
+      } else {
+        this.vozEstableDesde = 0;
+      }
+    } else if (this.pausado && this.calidad === "buena") {
+      // Ya en pausa, voz buena: sigue contando
+      if (!this.vozEstableDesde) this.vozEstableDesde = ahora;
+    } else if (this.pausado && this.calidad !== "buena") {
+      // En pausa y voz no buena: resetea contador
+      this.vozEstableDesde = 0;
+    }
+  }
+
+  /** Comprueba si se puede reanudar el vídeo (voz estable el tiempo requerido). */
+  private comprobarReanudar(ahora: number): void {
+    if (!this.pausado) return;
+    if (this.vozEstableDesde && puedeReanudarVideo(ahora - this.vozEstableDesde, this.requeridoEstableMs)) {
+      this.pausado = false;
+      this.vozEstableDesde = 0;
+    }
+  }
+
+  /** Un paso por segundo: evalúa si reanudar. Devuelve true si cambió de estado. */
+  tic(ahora: number): boolean {
+    const antes = this.pausado;
+    this.comprobarReanudar(ahora);
+    return this.pausado !== antes;
+  }
+
+  /** Fuerza pausa (p. ej. al empezar la llamada: vídeo espera a voz estable). */
+  pausar(): void {
+    this.pausado = true;
+    this.vozEstableDesde = 0;
+  }
+
+  /** Indica que la voz local está estable (para arranque: vídeo espera a voz). */
+  vozLocalEstable(ahora: number, estable: boolean): void {
+    if (estable) {
+      if (!this.vozEstableDesde) this.vozEstableDesde = ahora;
+    } else {
+      this.vozEstableDesde = 0;
+    }
+  }
+
+  /** ¿Puede empezar el vídeo? (voz estable el tiempo requerido y no pausado por remoto). */
+  puedeEmpezarVideo(ahora: number): boolean {
+    return !this.pausado && this.vozEstableDesde > 0 && puedeReanudarVideo(ahora - this.vozEstableDesde, this.requeridoEstableMs);
+  }
+
+  /** Estado actual para diagnóstico/registro. */
+  estado(): { calidad: CalidadVozRemota; pausado: boolean; vozEstableMs: number; mtu: number } {
+    return {
+      calidad: this.calidad,
+      pausado: this.pausado,
+      vozEstableMs: this.vozEstableDesde ? Date.now() - this.vozEstableDesde : 0,
+      mtu: this.mtuVideo,
+    };
+  }
+}
