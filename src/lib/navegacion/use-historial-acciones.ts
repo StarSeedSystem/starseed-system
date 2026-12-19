@@ -9,12 +9,12 @@ import {
   type EntradaHistorial,
 } from "./historial-acciones";
 
-interface ConfigHook {
+export interface ConfigHook {
   tope?: number;
   habilitado?: boolean;
 }
 
-interface UseHistorialAccionesRetorno {
+export interface UseHistorialAccionesRetorno {
   historial: HistorialAcciones;
   registrarAccion: (accion: Omit<Accion, "timestamp">) => void;
   irAtras: () => EntradaHistorial | null;
