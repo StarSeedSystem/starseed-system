@@ -182,7 +182,7 @@ function expandirRecurrencia(
     return resultados.length > 0 ? resultados : [item];
 }
 
-export function leerIcs(texto: string, opciones: OpcionesLeerIcs = {}): CalendarItem[] {
+export function leerIcs(texto: string, opciones?: OpcionesLeerIcs): CalendarItem[] {
     const lineas = desplegarLineas(texto).split("\n");
     const items: CalendarItem[] = [];
     let enEvento = false;
