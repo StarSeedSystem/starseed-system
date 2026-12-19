@@ -17,7 +17,11 @@ describe("disenos", () => {
   });
 
   it("valida contraste AA", () => {
-    expect(validarContrasteAA("#000", "#fff")).toBe(true);
-    expect(validarContrasteAA("#fff", "#000")).toBe(true);
+    // Blanco sobre negro (contraste alto)
+    expect(validarContrasteAA("#ffffff", "#000000")).toBe(true);
+    // Negro sobre blanco (contraste alto)
+    expect(validarContrasteAA("#000000", "#ffffff")).toBe(true);
+    // Gris claro sobre blanco (contraste bajo)
+    expect(validarContrasteAA("#aaaaaa", "#ffffff")).toBe(false);
   });
 });

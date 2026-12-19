@@ -65,7 +65,19 @@ export function crearDiseno(
  * Implementación simplificada de contraste.
  */
 export function validarContrasteAA(textoHex: string, fondoHex: string): boolean {
-  return true;
+  // Conversión simple a luminancia relativa (fórmula estándar)
+  const getLuminance = (hex: string) => {
+    const rgb = parseInt(hex.slice(1), 16);
+    const r = ((rgb >> 16) & 0xff) / 255;
+    const g = ((rgb >> 8) & 0xff) / 255;
+    const b = (rgb & 0xff) / 255;
+    const a = [r, g, b].map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  };
+  const l1 = getLuminance(textoHex);
+  const l2 = getLuminance(fondoHex);
+  const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  return ratio >= 4.5;
 }
 
 /**

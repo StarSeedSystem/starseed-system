@@ -796,7 +796,7 @@ interface AppearanceContextType {
     resetLocalDisplay?: () => void;
     addCustomFont: (font: CustomFont) => void;
     removeCustomFont: (name: string) => void;
-    // Theme Actions
+    /* Theme Actions */
     saveTheme: (name: string) => void;
     loadTheme: (id: string) => void;
     deleteTheme: (id: string) => void;
