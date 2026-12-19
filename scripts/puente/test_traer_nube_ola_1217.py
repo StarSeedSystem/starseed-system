@@ -22,6 +22,15 @@ def c(tipo, nuevo=True, vacio=False):
     return {"tipo": tipo, "nuevo": nuevo, "vacio": vacio}
 
 
+def hace(horas):
+    """La fecha de una rama de hace `horas`, como la da `git for-each-ref` (committerdate:iso8601).
+
+    (SUP1219A) Aquí no vale una fecha fija: desde TRA1219A el inventario solo lee las ramas de las últimas 48 h según el
+    reloj de verdad. Con «2026-12-17 10:00» estas pruebas caducaron el 19-12 a las 10:00 y a las 11:00, y la publicación
+    se quedó bloqueada con las puertas del puente en rojo."""
+    return time.strftime("%Y-%m-%d %H:%M:%S +0000", time.gmtime(time.time() - horas * 3600))
+
+
 def progreso_base():
     return {
         "TASK1": {"estado": "pendiente"},
@@ -183,7 +192,7 @@ class InventarioNubeOla(unittest.TestCase):
     def test_inventario_nube_ola_lee_ramas(self, mock_git):
         # Simular git for-each-ref para nube-ola/*
         mock_git.side_effect = [
-            (0, "refs/remotes/origin/nube-ola/123/ola/TASK1|2026-12-17 10:00:00\nrefs/remotes/origin/nube-ola/456/ola/TASK2|2026-12-17 11:00:00"),
+            (0, "refs/remotes/origin/nube-ola/123/ola/TASK1|%s\nrefs/remotes/origin/nube-ola/456/ola/TASK2|%s" % (hace(3), hace(2))),
             # cherry para TASK1
             (0, "+ abc123\n+ def456"),
             # log para TASK1
@@ -243,7 +252,7 @@ class InventarioNubeOla(unittest.TestCase):
     def test_inventario_nube_ola_filtra_formato_invalido(self, mock_git):
         """Ramas con formato inválido en nube-ola/* se ignoran."""
         mock_git.side_effect = [
-            (0, "refs/remotes/origin/nube-ola/123/ola/TASK1|2026-12-17 10:00:00\nrefs/remotes/origin/nube-ola/invalida|2026-12-17 11:00:00"),
+            (0, "refs/remotes/origin/nube-ola/123/ola/TASK1|%s\nrefs/remotes/origin/nube-ola/invalida|%s" % (hace(3), hace(2))),
             # cherry para TASK1
             (0, "+ abc123"),
             # log para TASK1
