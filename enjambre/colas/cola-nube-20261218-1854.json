@@ -1,0 +1,64 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "VGR-121815-9c3301",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: TIMEOUT de una puerta en 5 tareas distintas",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: TIMEOUT de una puerta en 5 tareas distintas.\nTareas afectadas: A717E2E26, AF3015D14, MNU1217Js, REAPLICAR-20261202-181000-d2, SUP1218C.\nEvidencia:\n2026-12-18 11:12:34 REAPLICAR-20261202-181000-d2 vitest no terminó (TIMEOUT 180s): la Mac no da abasto, no es un fallo de la tarea; rama ola/REAPLICAR-20261202-181000-d2 conservada\n2026-12-18 11:01:22 MNU1217Js reabierta por el director: director: fallo del medio (vitest no terminó (TIMEOUT 180s): la Mac no da abasto, no es): reintento sin gastar intento 1/6\n2026-12-18 13:07:46 AF3015D14 reabierta por el director: director: fallo del medio (TIMEOUT 900s: las pruebas de Python no terminaron a tiempo (): reintento sin gastar intento 1/6\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo."
+  },
+  {
+   "id": "A717E2E26",
+   "ola": "Ola A-desbloqueo · publicacion-d2aa741dc",
+   "titulo": "URGENTE · Desbloquear la publicación (d2aa741dc)",
+   "archivos": [
+    "scripts/enjambre/test_senal_termino_1217.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-d2aa741dc",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `scripts/enjambre/test_senal_termino_1217.py`, línea 104.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> estador = Path(__file__).parent / \"starseed-enjambre.py\"\n>             proc = subprocess.Popen(\n>                 [sys.executable, \"-u\", str(orquestador), str(cola_file), \"--workers\", \"1\"],\n>                 env=env,\n>                 stdout=subprocess.PIPE,\n>                 stderr=subprocess.PIPE,\n>                 start_new_session=True,\n>             )\n> \n>             try:\n>                 # Dar tiempo a que ar\n> […]\n> sertionError: No se creó el archivo de eventos en /var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-47612-8798/tmp9zrv912c/starseed_memory_root/olas/eventos.jsonl\n> E               assert False\n> E                +  where False = exists()\n> E                +    where exists = PosixPath('/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-47612-8798/tmp9zrv912c/starseed_memory_root/olas/eventos.jsonl').exists\n> \n> scripts/enjambre/test_senal_termino_1217.py:104: AssertionError\n> ----------------------------- Captured stdout call -----------------------------\n> Exit code: -15\n> =========================== short test summary info ============================\n> FAILED scripts/enjambre/test_senal_termino_1217.py::test_sigterm_escribe_evento\n> 1 failed, 1066 passed, 91 subtests passed in 516.06s (0:08:36)\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "id": "CAL1218B",
+   "titulo": "URGENTE · La rejilla del calendario se dibuja siempre (modo desconocido = convencional)",
+   "archivos": [
+    "src/components/calendar/unified-calendar.tsx",
+    "src/components/calendar/sincrometro-mode-switcher.tsx",
+    "src/components/calendar/__tests__/rejilla-siempre-1218.test.tsx"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMedido por la dirección el 18-12 (contrato §0.1): `CalendarProvider` solo vive en `src/app/(app)/app-providers.tsx`, que NO\nse monta (el layout de `(app)` monta `app-globals.tsx`). Sin proveedor, `useCalendar()` devuelve la reserva con\n`sincrometroMode: 'off'`, `items: []`, `visibleLayers: {}` y `UnifiedCalendar` no dibuja la rejilla en NINGUNA superficie\n(Hub, perfil, página, grupo, evento, cultura). En starseed-os.vercel.app/hub?tab=calendar la pestaña abre sin rejilla.\n\nContrato §1 «Robustez». En `UnifiedCalendar`, normaliza el modo: si no es 'astrologico' ni 'lunar', dibuja la rejilla\nconvencional (42 celdas) — hoy con 'off' no dibuja nada. El selector de modo marca como activo el modo normalizado. Prueba\ncon @testing-library: sin proveedor y con un proveedor de modo raro se ven 42 botones de día con el título «Abrir AAAA-MM-DD»\ny el selector tiene uno activo.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218a · Calendarios y globales sin montar (urgente)",
+   "depende": [],
+   "urgente": true
+  },
+  {
+   "id": "SUP1218C",
+   "importancia": "capacidad",
+   "titulo": "El director de salud de los medios se conecta de verdad: lee el A1, limpia solo cachés de descargas y avisa antes de que se llene",
+   "archivos": [
+    "scripts/puente/salud_medios.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/test_salud_medios_1217.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 150 líneas nuevas o cambiadas por archivo; nada de claves, IP ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red, y una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Solo Python de la biblioteca estándar; corre solo las pruebas (`python3 -m pytest -q …`) de lo que tocas.\n\nMedido el 18-12 (supervisión, 63.ª pasada): `salud_medios.py` (SUP1217Z1) está en main, pero nadie lo llama. La agenda dice en cada pasada «salud_medios: sin acción propia todavía», porque `ACCIONES_DIRECTOR_EN_FONDO` de `scripts/puente/autocuracion_mando.py` no lo tiene. Y corrido a mano en la Mac no hace nada: su bloque `__main__` lee `/var/lib/starseed/nodo/estado.json` y `df /home/starseed` de la PROPIA máquina, que son rutas del A1. Mientras, el disco del A1 bajó de 7,8 a 3,7 GB libres en 12 h (el 17-12 se llenó y ese medio estuvo 2 h 30 min caído).\n\nArreglo:\n(1) `salud_medios.py`: sustituye el bloque `__main__` por `def main(argv=None) -> int` con `--una-vez` (de verdad) y `--seco` (solo dice qué haría: ni reinicia, ni limpia, ni publica). El estado sale de `oracle_nodo.estado(guardar=False)` (módulo de la misma carpeta; comprueba qué devuelve) y sus claves `latido` y `disco_libre_gb` del nodo. Si el A1 no contesta o falta un dato, no hace nada con ese dato: lo desconocido no es 0 ni 100. El ssh es `oracle_nodo.ssh(orden, timeout=60)`, que devuelve `(rc, salida)`: adáptalo a la firma `ssh_run` que ya usan las funciones, y nunca imprimas la IP.\n(2) Limpieza: con menos de 5 GB libres (`DISCO_MIN_GB = 5.0`) vacía SOLO cachés de descargas, que se rehacen solas, con la orden de cada herramienta: `npm cache clean --force` y `python3 -m pip cache purge`, para los usuarios `starseed` y `ubuntu` (`sudo -n -u <usuario> -H …`; la de pip de `ubuntu` ocupa 3,9 GB). Nada de `rm`. Quita el paso que busca `node_modules` en `/home/starseed/worktrees`: esa carpeta no existe en el A1 (los hilos de Cloudroom viven en otra); no adivines otra ruta. Como mucho una limpieza cada 6 h.\n(3) Aviso: si tras limpiar siguen quedando menos de 5 GB, un mensaje en el chat de los directores con la función que ya usa el módulo (`publicar`; la real es `director_chat.publicar`, mira su firma), como mucho uno cada 6 h y con los GB libres. Nada de un mensaje en cada pasada.\n(4) Pulso: cada pasada de verdad escribe `~/.starseed/salud-medios.json` (escritura atómica) con `t`, `hecho` (una línea), `disco_libre_gb`, `latido_min` y la hora de la última limpieza y del último aviso; de ahí salen los topes de 6 h.\n(5) `autocuracion_mando.py`: añade `\"salud_medios\": [(\"salud_medios.py\", [\"--una-vez\"])]` a `ACCIONES_DIRECTOR_EN_FONDO` y `\"salud_medios\": (\"~/.starseed/salud-medios.json\", (\"hecho\", \"t\"))` a `PULSOS_DIRECTOR`. Nada más en ese archivo.\n\nPruebas en `test_salud_medios_1217.py`, con dobles para ssh, estado, chat y reloj, y las rutas en un temporal (nunca la carpeta personal de quien las corre): A1 sin respuesta = no hace nada; 3,7 GB = limpia una vez y no repite antes de 6 h; tras limpiar con 4 GB = un aviso, y no otro a los 5 min; `--seco` no llama a ninguna orden que cambie algo; ninguna orden contiene `rm `; y `ACCIONES_DIRECTOR_EN_FONDO` tiene `salud_medios` con un guion que existe. Ajusta las pruebas viejas del paso que se quita. Corre también `scripts/puente/test_autocuracion*.py` que hablen de la agenda.",
+   "ola": "1218 · Seguimiento de la supervisión",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-113603.json": [
+   "SUP1218C",
+   "VGR-121815-9c3301",
+   "CAL1218B",
+   "A717E2E26"
+  ]
+ }
+}
