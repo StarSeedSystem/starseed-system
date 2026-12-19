@@ -2,7 +2,7 @@
 // Lógica pura para abrir herramientas de creación como ventanas de escritorio.
 // Sin red, sin disco, sin node:*.
 
-import type { DesktopWindow, DesktopWindowContentRef } from "@/components/desktop/desktop-store";
+import type { DesktopWindow } from "@/components/desktop/desktop-store";
 
 export const EVENTO_CREACION_ABRIR = "starseed:creacion:abrir";
 
@@ -12,21 +12,19 @@ export interface DatosAbrirHerramienta {
   readonly datos?: Record<string, unknown>;
 }
 
-export interface VentanaCreacion extends DesktopWindow {
-  contentRef: DesktopWindowContentRef & { type: "creacion" };
+/** Ventana flotante propia del host de creación (el escritorio no conoce el tipo "creacion"). */
+export interface VentanaCreacion extends Omit<DesktopWindow, "contentRef"> {
+  contentRef: { type: "creacion"; ref: string; name?: string };
 }
 
 export function abrirHerramientaCreacion(
   id: string,
   opciones: { ventana: boolean; datos?: Record<string, unknown> } = { ventana: false }
 ): CustomEvent<DatosAbrirHerramienta> {
-  const detail: DatosAbrirHerramienta = {
-    id,
-    ventana: opciones.ventana ?? false,
-  };
-  if (opciones.datos !== undefined) {
-    detail.datos = opciones.datos;
-  }
+  const detail: DatosAbrirHerramienta =
+    opciones.datos !== undefined
+      ? { id, ventana: opciones.ventana ?? false, datos: opciones.datos }
+      : { id, ventana: opciones.ventana ?? false };
   return new CustomEvent(EVENTO_CREACION_ABRIR, { detail });
 }
 

@@ -27,6 +27,12 @@ describe("ventanas de creación", () => {
       expect(evento.detail.datos).toBeUndefined();
     });
 
+    it("no incluye la clave datos cuando no se proporcionan", () => {
+      const evento = abrirHerramientaCreacion("editor");
+      expect(Object.keys(evento.detail)).toEqual(["id", "ventana"]);
+      expect(evento.detail.ventana).toBe(false);
+    });
+
     it("usa datos undefined si no se proporcionan", () => {
       const evento = abrirHerramientaCreacion("fragua", { ventana: true });
       expect(evento.detail.datos).toBeUndefined();
