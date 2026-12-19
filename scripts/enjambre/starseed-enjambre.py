@@ -2890,6 +2890,18 @@ def _vigia_de_disco(cwd, proceso, tid):
         return None
 
 
+def _vigia_de_memoria(cmd, proceso):
+    """(SUP1219M) Vigila lo que ocupan las pruebas de Python: una de SAL1219B llegó a 7 GB en 80 s. None si no aplica."""
+    try:
+        import guardia_memoria as _gm
+
+        if not _gm.es_prueba_de_python(cmd):
+            return None
+        return _gm.VigiaMemoria(proceso.pid, matar=lambda: matar_grupo(proceso)).__enter__()
+    except Exception:  # noqa: BLE001 — sin guardia, la puerta corre como siempre
+        return None
+
+
 def _cerrar_vigia(vigia):
     if vigia is not None:
         try:
@@ -3152,6 +3164,7 @@ def sh(cmd, cwd=ROOT, timeout=120, env=None, log=None):
     def ejecutar():
         p = None
         vigia = None
+        vigia_mem = None
         try:
             p = subprocess.Popen(
                 _con_tope_de_disco(cmd) if _en_wt else cmd,
@@ -3166,11 +3179,15 @@ def sh(cmd, cwd=ROOT, timeout=120, env=None, log=None):
             )
             if _en_wt:
                 vigia = _vigia_de_disco(cwd, p, os.path.basename(cwd))
+            vigia_mem = _vigia_de_memoria(cmd, p)
             try:
                 stdout, stderr = p.communicate(timeout=timeout)
             finally:
                 _cerrar_vigia(vigia)
+                _cerrar_vigia(vigia_mem)
             out = (stdout or "") + (stderr or "")
+            if getattr(vigia_mem, "disparo", None):
+                out = "MEMORIA-TAREA la prueba %s\n%s" % (vigia_mem.disparo["motivo"], out[-4000:])
             if getattr(vigia, "disparo", None):
                 out += "\nGUARDIA DE DISCO: " + vigia.disparo["motivo"]
         except subprocess.TimeoutExpired:
@@ -6171,6 +6188,8 @@ def _primera_linea_error(salida):
     # «del medio» la reintentaba sin gastar intento, una y otra vez. `_puerta_python` marca ese caso
     # con «TIMEOUT-TAREA» y aquí se dice como lo que es: fallo de la tarea (clase tarea:pruebas).
     for l in lineas:
+        if l.startswith("MEMORIA-TAREA "):  # (SUP1219M) la cortó la guardia de memoria: es de la tarea, como un bucle
+            return l[len("MEMORIA-TAREA "):][:120]
         if l.startswith("TIMEOUT-TAREA "):
             partes = l.split(" ", 2)
             plazo = partes[1] if len(partes) > 1 else ""
