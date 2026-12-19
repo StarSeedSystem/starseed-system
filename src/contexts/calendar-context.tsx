@@ -299,19 +299,6 @@ function loadPersonalItems(): CalendarItem[] {
   return [];
 }
 
-function loadInitialMode(): SincrometroMode {
-  if (typeof window === 'undefined') return 'gregoriano';
-  try {
-    const stored = window.localStorage.getItem(SINCROMETRO_MODE_KEY);
-    if (stored === 'gregoriano' || stored === 'astrologico' || stored === 'lunar') {
-      return stored;
-    }
-  } catch {
-    /* ignore: SSR or storage disabled */
-  }
-  return 'gregoriano';
-}
-
 export function CalendarProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CalendarItem[]>(seedItems);
   const [visibleLayers, setVisibleLayers] = useState<Record<CalendarLayer, boolean>>(
