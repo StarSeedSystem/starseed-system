@@ -59,7 +59,7 @@ describe("disenos — gestión de temas y estilos", () => {
     });
 
     it("rechaza tokens sin vars", () => {
-      const sinVars: TokensDiseno = { materialClass: "ss-crystal" };
+      const sinVars: unknown = { materialClass: "ss-crystal" };
       expect(tokensValidos(sinVars)).toBe(false);
     });
 
