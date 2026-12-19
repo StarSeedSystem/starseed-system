@@ -23,7 +23,8 @@ import {
   type EstadisticasVersion,
 } from "@/lib/library/resenas";
 import { useLibComments, type LibComment } from "@/lib/library/item-comments";
-import { currentUserRef } from "@/lib/sync/entity-state";
+import { currentUserRef, type EntityRef } from "@/lib/sync/entity-state";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 
 export interface ResenasPanelProps {
   /** Id del paquete/app. */
@@ -262,7 +263,7 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
   const [autorId, setAutorId] = useState<string | null>(null);
 
   const { comments, loading: commentsLoading, add: addComment, edit: editComment, remove: removeComment } = useLibComments(
-    entityRef,
+    entityRef as EntityRef | null,
     versionSeleccionada !== "todas" ? `${paqueteId}@${versionSeleccionada}` : null
   );
 
@@ -426,7 +427,7 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
         ) : versionSeleccionada === "todas" ? (
           <p className="text-sm text-muted-foreground text-center py-4">Selecciona una versión concreta para escribir tu reseña.</p>
         ) : (
-          <p className="text-sm text-muted-foreground text-center py-4">Inicia sesión para escribir una reseña.</p>
+          <AvisoSesion texto="Inicia sesión para escribir una reseña" compacto />
         )}
       </div>
 
