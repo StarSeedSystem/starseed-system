@@ -91,6 +91,9 @@ export const PERIODO_INFORME_MS = 2000;
 
 const ORDEN_PREFERIDO: readonly CodecVideo[] = ["vp8", "h264", "jpeg"];
 const ETIQUETA: Record<CodecVideo, string> = { vp8: "VP8", h264: "H.264", jpeg: "JPEG" };
+const MAX_FRAGMENTO_KB = 1;
+const UMBRAL_INVENTADO = 50;
+const TIEMPO_ESTABLE_VOZ_MS = 2000;
 
 /** El mejor códec que yo codifico y el otro decodifica (null si no hay ninguno en común). */
 export function elegirCodecVideo(codificables: readonly CodecVideo[], decodificablesDelOtro: readonly CodecVideo[] | null | undefined): CodecVideo | null {
@@ -495,12 +498,17 @@ export class SesionVideoDatos {
    * LLA1111Q: la voz acaba de encolar un texto: lo que el vídeo tenga listo entra en el carril AHORA, en la misma
    * escritura. Sin voz (micro en silencio), sale solo cuando lo más viejo ya esperó 1,5 ciclos del emisor.
    */
+  private ultimaVozEstable = 0;
+
   private conLaVoz(audio: boolean): void {
     if (!this.activa || this.enConLaVoz) return;
     this.enConLaVoz = true;
     try {
       const ahora = this.d.reloj.ahora();
-      if (audio) this.ultimaVozEn = ahora;
+      if (audio) {
+        this.ultimaVozEn = ahora;
+        this.ultimaVozEstable = ahora;
+      }
       this.soltarControlesJunto();
       if (this.salidaPendiente.length && this.d.transporte.abierto()) this.vaciarSalida(ahora, true);
     } finally {
@@ -990,6 +998,24 @@ export class SesionVideoDatos {
       this.finRecibido = true;
       this.avisar();
     }
+  }
+
+  /** LLA1217A-d2: retorna true si la voz es lo suficientemente estable para reanudar vídeo. */
+  private vozEstable(): boolean {
+    if (this.perdidaReceptor === null) return true;
+    const perdidaPorc = this.perdidaReceptor * 100;
+    return perdidaPorc <= UMBRAL_INVENTADO;
+  }
+
+  /** LLA1217A-d2: pausa el vídeo si la voz no es estable hace más de N ms. */
+  private pausadoPorCalidadVoz(): boolean {
+    if (!this.reparto) return false;
+    if (!this.vozEstable()) {
+      if (this.ultimaVozEstable === 0) return false;
+      const hace = this.d.reloj.ahora() - this.ultimaVozEstable;
+      return hace > TIEMPO_ESTABLE_VOZ_MS;
+    }
+    return false;
   }
 
   /** Para todo y avisa al otro. Idempotente. */
