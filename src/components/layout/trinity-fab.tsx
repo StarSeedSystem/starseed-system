@@ -1,9 +1,9 @@
 "use client";
 
 /*
- * TrinityFab — botón flotante de acceso a los 4 menús cardinales Trinity
+ * MenúStarSeedFab — botón flotante de acceso a los 4 menús cardinales Menú StarSeed
  * (Zenith=guía IA, Horizon=lienzo de creación, Logic=centro de control,
- * Anchor=OmniDock) para pantallas táctiles, donde los gestos de borde del
+ * Anchor=Dock) para pantallas táctiles, donde los gestos de borde del
  * sistema (atrás, control center…) impiden usar los sensores de perímetro.
  *
  * - NO duplica lógica: cada pétalo hace toggle con el MISMO
@@ -13,7 +13,7 @@
  * - Draggable: se ancla al borde izquierdo/derecho más cercano; posición
  *   persistida en 'os.trinity.fab.pos'.
  *
- * SOP: architecture/integracion-portal-starseed-os.md · "Trinity Móvil · Bloque 2".
+ * SOP: architecture/integracion-portal-starseed-os.md · "Menú StarSeed Móvil · Bloque 2".
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -92,7 +92,7 @@ const NODES: Array<{
 }> = [
         { edge: "zenith", label: "Zenith · Guía IA y explorador", color: "#007FFF", Icon: Sparkles, petalClass: "petalN" },
         { edge: "logic", label: "Logic · Centro de control", color: "#FFBF00", Icon: Settings2, petalClass: "petalE" },
-        { edge: "anchor", label: "Anchor · Dock Trinity", color: "#DC143C", Icon: LayoutGrid, petalClass: "petalS" },
+        { edge: "anchor", label: "Anchor · Dock", color: "#DC143C", Icon: LayoutGrid, petalClass: "petalS" },
         { edge: "horizon", label: "Horizon · Lienzo de creación", color: "#39FF14", Icon: Layout, petalClass: "petalW" },
     ];
 
@@ -329,7 +329,7 @@ export function TrinityFab() {
             ref={rootRef}
             data-trinity-fab
             role="group"
-            aria-label="Acceso Trinity (Zenith, Horizon, Logic, Anchor)"
+            aria-label="Acceso Menú StarSeed (Zenith, Horizon, Logic, Anchor)"
             className={cn(styles.root, dragOffset && styles.rootDragging, open && styles.open)}
             style={{
                 bottom: `calc(${pos.bottom}px + env(safe-area-inset-bottom, 0px))`,
@@ -357,7 +357,7 @@ export function TrinityFab() {
             {open && (
                 <button
                     type="button"
-                    aria-label="Cerrar acceso Trinity"
+                    aria-label="Cerrar acceso Menú StarSeed"
                     className={styles.scrim}
                     onPointerDown={(e) => { e.stopPropagation(); setOpen(false); }}
                 />
@@ -392,8 +392,8 @@ export function TrinityFab() {
                 // solo opacidad — ver src/styles/starseed-materials.css)
                 className={cn(styles.core, "ss-neon-breathe", "ss-neon-breathe--trinity")}
                 aria-expanded={open}
-                aria-label={open ? "Cerrar pétalos Trinity" : "Abrir pétalos Trinity"}
-                title="Trinity"
+                aria-label={open ? "Cerrar pétalos Menú StarSeed" : "Abrir pétalos Menú StarSeed"}
+                title="Menú StarSeed"
                 onClick={(e) => {
                     // Solo teclado (Enter/Espacio → detail 0): el tap táctil/ratón
                     // ya se gestiona en pointerup para no duplicar el toggle.

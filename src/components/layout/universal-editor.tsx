@@ -47,7 +47,7 @@ const SECTIONS: Section[] = [
   { id: "design", label: "Apariencia & Estilos", icon: Type, route: "/settings", tab: "appearance" },
   { id: "estudio", label: "Estudio de Diseño", icon: Palette, route: "/estudio", tab: "" },
   { id: "dashboard", label: "Dashboard & Widgets", icon: LayoutDashboard, route: "/dashboard", tab: "edit" },
-  { id: "layout", label: "Disposición & Trinity", icon: Layout, route: "/trinity", tab: "lab" },
+  { id: "layout", label: "Disposición & Menú StarSeed", icon: Layout, route: "/trinity", tab: "lab" },
   { id: "profile", label: "Perfil & Identidad", icon: Settings, route: "/settings", tab: "profile" },
   { id: "ai", label: "IA & Modelos", icon: Sparkles, route: "/settings", tab: "ai" },
   { id: "privacy", label: "Privacidad", icon: Settings, route: "/settings", tab: "privacy" },
