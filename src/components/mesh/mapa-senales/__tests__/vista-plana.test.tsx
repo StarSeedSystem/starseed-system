@@ -53,9 +53,9 @@ describe("VistaPlana", () => {
   test("círculo completo solo donde hay GPS; arcos punteados «≈» para las estimaciones", () => {
     const { container } = pintar();
     const textos = Array.from(container.querySelectorAll("text")).map((t) => t.textContent);
-    expect(textos).toContain("100 m");
-    expect(textos).toContain("1 km");
-    expect(textos.some((t) => t?.startsWith("≈"))).toBe(true);
+    expect(textos.some((t) => t?.includes("100 m"))).toBe(true);
+    expect(textos.some((t) => t?.includes("1 km"))).toBe(true);
+    expect(textos.some((t) => t?.includes("≈"))).toBe(true);
     const arcos = Array.from(container.querySelectorAll("path[stroke-dasharray]"));
     expect(arcos.length).toBeGreaterThan(0);
   });

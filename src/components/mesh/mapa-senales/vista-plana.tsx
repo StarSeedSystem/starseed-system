@@ -27,20 +27,17 @@ const R = 45;
 const K = R / RADIO_ESCENA;
 const mx = (x: number) => C + x * K;
 
-/** Cuña SVG del sector de una antena. */
 function cuna(center: number, half: number): string {
   const a0 = center - half, a1 = center + half;
   const p = (a: number) => `${(C + Math.cos(a) * R).toFixed(2)} ${(C + Math.sin(a) * R).toFixed(2)}`;
   return `M ${C} ${C} L ${p(a0)} A ${R} ${R} 0 ${half > Math.PI / 2 ? 1 : 0} 1 ${p(a1)} Z`;
 }
 
-/** Arco de un anillo estimado: solo el trozo de su sector. */
 function arco(r: number, a0: number, a1: number): string {
   const p = (a: number) => `${(C + Math.cos(a) * r).toFixed(2)} ${(C + Math.sin(a) * r).toFixed(2)}`;
   return `M ${p(a0)} A ${r} ${r} 0 0 1 ${p(a1)}`;
 }
 
-/** Un icono de tipo de señal (rejilla de 12) centrado en (x, y) con la mitad de lado `m`. */
 function Icono({ id, x, y, m, relleno, borde, opacidad }: { id: MarcadorEscena["icono"]; x: number; y: number; m: number; relleno: string; borde: string; opacidad: number }) {
   return (
     <g transform={`translate(${(x - m).toFixed(2)} ${(y - m).toFixed(2)}) scale(${((m * 2) / 12).toFixed(4)})`} opacity={opacidad}>
@@ -49,7 +46,6 @@ function Icono({ id, x, y, m, relleno, borde, opacidad }: { id: MarcadorEscena["
   );
 }
 
-/** Foto redonda dentro del SVG (recortada por un círculo). `clave` hace único el recorte. */
 function FotoSvg({ clave, url, x, y, r, color }: { clave: string; url: string; x: number; y: number; r: number; color: string }) {
   const id = `ss-foto-${clave.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
   return (
@@ -62,7 +58,6 @@ function FotoSvg({ clave, url, x, y, r, color }: { clave: string; url: string; x
   );
 }
 
-/** (RAD1129) Cuántas antenas reúne la marca de un aparato (`marcasPorAparato`); 1 si es una señal suelta. */
 export const antenasDe = (m: MarcadorEscena): number => {
   const n = (m as MarcadorEscena & { nAntenas?: number }).nAntenas;
   return typeof n === "number" && n > 0 ? n : 1;
@@ -72,12 +67,18 @@ const calidadValida = (q: number | null): q is number => typeof q === "number" &
 const radioMarca = (m: MarcadorEscena) => 1.5 + (calidadValida(m.senal.quality) ? m.senal.quality * 1.2 : 0.3);
 const anclajeDe = (cos: number): Anclaje => (cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle");
 
-/** Todos los textos que el plano querría dibujar; `rotulosVisibles` decide cuáles caben sin taparse. */
+function etiquetaAnillo(fraccion: number, real: boolean): string {
+  if (real) {
+    const m = Math.round(fraccion * RADIO_ESCENA);
+    return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`;
+  }
+  return `≈${Math.round(fraccion * RADIO_ESCENA)} m`;
+}
+
 function construirRotulos(
   modelo: ModeloMapa, seleccionId: string | null, apuntadaId: string | null, mini: boolean, etiquetaCentro?: string, centro?: CentroNeurona | null,
 ): { rotulos: Rotulo[]; reservadas: Caja[] } {
   const rotulos: Rotulo[] = [];
-  // Reservado: el punto de «Tú» y el cuerpo de cada marca; los nombres buscan sitio libre (arriba, abajo…).
   const reservadas: Caja[] = [centro ? { x0: C - 5, x1: C + 5, y0: C - 5, y1: C + 5 } : { x0: C - 3.6, x1: C + 3.6, y0: C - 3.6, y1: C + 3.6 }];
   const debajo = (x: number, y: number, r: number): Posicion => ({ x, y: y + r + 3.4, anclaje: "middle" });
   for (const m of modelo.medios) reservadas.push({ x0: mx(m.x) - 1.9, x1: mx(m.x) + 1.9, y0: mx(m.z) - 1.9, y1: mx(m.z) + 1.9 });
@@ -86,16 +87,12 @@ function construirRotulos(
     const x = mx(m.x), y = mx(m.z);
     reservadas.push({ x0: x - r - 0.3, x1: x + r + 0.3, y0: y - r - 0.3, y1: y + r + 0.3 });
     const fuerte = seleccionId === m.id || apuntadaId === m.id;
-    // Con nombre: los aparatos (de tu cuenta, de otra o con varias antenas). Lo suelto sin cuenta, solo al elegirlo.
     if (!fuerte && (mini || !(m.esAparato || m.conCuenta || antenasDe(m) > 1))) continue;
-    // Elegido o apuntado: nombre y enlace. El resto de aparatos, solo el nombre (cabe más sin taparse).
     const enlace = fuerte && m.esAparato && m.enlaceMapa ? ` · ${valorEnlace(m.enlaceMapa, m.estado)}` : "";
     const largo = fuerte ? 24 : antenasDe(m) > 1 || m.conCuenta ? 20 : 16;
     const texto = m.senal.label.length > largo ? `${m.senal.label.slice(0, largo - 1)}…` : m.senal.label;
     rotulos.push({
-      // (RAD1129) El nombre de un aparato pesa más que el rótulo de un anillo: sin él no se sabe qué marca es cuál.
       id: `m:${m.id}`, x, y: y - r - 1.9, texto: `${texto}${enlace}`, anclaje: "middle", tam: 2.4, prioridad: fuerte ? 100 : antenasDe(m) > 1 || m.conCuenta ? 90 : 70,
-      // Arriba, debajo, a un lado o en diagonal: donde quepa sin tapar otra marca.
       alternativas: [
         debajo(x, y, r),
         { x: x + r + 1.6, y: y + 0.8, anclaje: "start" }, { x: x - r - 1.6, y: y + 0.8, anclaje: "end" },
@@ -114,12 +111,19 @@ function construirRotulos(
     const ang = sec ? (a.desdeRad! + a.hastaRad!) / 2 : 0.37;
     const r = a.fraccion * R;
     const half = sec ? (a.hastaRad! - a.desdeRad!) / 2 : 0;
-    // El nombre del anillo va sobre su línea; si ahí hay una marca, prueba otros puntos del mismo anillo.
-    // Los arcos «≈» tienen menos sitio posible (solo su sector) y son los que avisan de que es una estimación: van antes.
     const donde = (g: number, sube = 0.6): Posicion => ({ x: C + Math.cos(g) * r + 0.8, y: C + Math.sin(g) * r - sube, anclaje: "start" });
     const angulos = sec ? [-0.5, 0.5, -0.92, 0.92].map((f) => ang + f * half) : [-0.37, 0.9, -0.9, 2.2, -2.2, Math.PI];
     const otros = [...angulos.map((g) => donde(g)), ...angulos.map((g) => donde(g, 1.5))];
-    rotulos.push({ id: `anillo:${a.id}`, x: C + Math.cos(ang) * r + 0.8, y: C + Math.sin(ang) * r - 0.6, texto: a.etiqueta, anclaje: "start", tam: 2.3, prioridad: sec ? 88 : 85, alternativas: otros });
+    rotulos.push({
+      id: `anillo:${a.id}`,
+      x: C + Math.cos(ang) * r + 0.8,
+      y: C + Math.sin(ang) * r - 0.6,
+      texto: a.etiqueta + " " + etiquetaAnillo(a.fraccion, a.real),
+      anclaje: "start",
+      tam: 2.3,
+      prioridad: sec ? 88 : 85,
+      alternativas: otros,
+    });
   }
   const textoYo = centro
     ? `${centro.nombreNeurona.slice(0, 22)}${centro.nombrePerfil ? ` · ${centro.nombrePerfil.slice(0, 16)}` : ""}`
@@ -141,18 +145,17 @@ export interface VistaPlanaProps {
   onSeleccionar: (id: string | null) => void;
   onApuntar?: (id: string | null) => void;
   reducido: boolean;
-  /** Alto del SVG en px. */
   alto?: number;
-  /** Sin rótulos de sectores ni de anillos (mini radar). */
   mini?: boolean;
   etiquetaCentro?: string;
-  /** ESTA neurona (nombre, foto y datos): el centro del radar. Sin ella se dibuja el punto «Tú» de siempre. */
   centro?: CentroNeurona | null;
   descripcion: string;
   className?: string;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
 }
 
-export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccionar, onApuntar, reducido, alto = 300, mini = false, etiquetaCentro, centro = null, descripcion, className }: VistaPlanaProps) {
+export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccionar, onApuntar, reducido, alto = 300, mini = false, etiquetaCentro, centro = null, descripcion, className, isExpanded }: VistaPlanaProps) {
   const alternar = (id: string) => onSeleccionar(seleccionId === id ? null : id);
   const tecla = (id: string) => (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternar(id); }
@@ -184,7 +187,6 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
       </defs>
       <circle cx={C} cy={C} r={R} fill="url(#ss-plano-fondo)" stroke="#38bdf8" strokeOpacity={0.3} strokeWidth={0.35} />
 
-      {/* Sectores por familia de antena */}
       {modelo.sectores.map((s) => {
         const sec = ANTENNA_SECTOR[s.familia];
         return (
@@ -197,7 +199,6 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
       <line x1={C} y1={C - R} x2={C} y2={C + R} stroke="#94a3b8" strokeOpacity={0.1} strokeWidth={0.3} />
       <line x1={C - R} y1={C} x2={C + R} y2={C} stroke="#94a3b8" strokeOpacity={0.1} strokeWidth={0.3} />
 
-      {/* Anillos: círculo = GPS real · arco punteado «≈» = distancia estimada solo en el sector de su antena */}
       {modelo.anillos.map((a) => {
         const r = a.fraccion * R;
         const sec = a.desdeRad !== null && a.hastaRad !== null;
@@ -214,7 +215,6 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
       })}
       {rotulo("norte", "#fbbf24")}
 
-      {/* Halos de precisión: cuánto NO se sabe de esa posición */}
       <g clipPath="url(#ss-plano-disco)">
         {modelo.marcadores.map((m) => {
           const p = pos(m);
@@ -227,7 +227,6 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
         })}
       </g>
 
-      {/* Enlaces reales hasta ti */}
       {modelo.marcadores.filter((m) => m.enlaceMapa).map((m) => {
         const e = ESTILO_ENLACE[m.enlaceMapa!.clase];
         const p = pos(m);
@@ -237,13 +236,12 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
         );
       })}
 
-      {/* Medios abiertos: satélites de su aparato */}
       {modelo.medios.map((m) => {
         const color = m.medio.visible ? COLOR_ESTADO.activa : COLOR_ESTADO["segundo-plano"];
         const x = mx(m.x), y = mx(m.z);
         return (
           <g key={m.id} role="button" tabIndex={0} className="cursor-pointer" opacity={m.tenue ? 0.45 : 1}
-            aria-label={`Medio ${m.medio.etiqueta}, ${m.medio.visible ? "a la vista" : "en segundo plano"}`}
+            aria-label={`Medio ${m.medio.etiqueta}, ${m.medio.visible ? "a la vista" : "en segundo plano"} · intensidad ${Math.round(((m.senal?.quality ?? 0)) * 100)}%`}
             onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)} onMouseEnter={() => apuntar(m.id)} onMouseLeave={() => apuntar(null)}>
             <line x1={mx(m.padre.x)} y1={mx(m.padre.z)} x2={x} y2={y} stroke="#c084fc" strokeOpacity={0.4} strokeWidth={0.3} />
             <circle cx={x} cy={y} r={3} fill="transparent" />
@@ -252,15 +250,15 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
         );
       })}
 
-      {/* Señales */}
       {modelo.marcadores.map((m) => {
         const p = pos(m);
         const sel = seleccionId === m.id;
         const r = radioMarca(m);
         const q = m.senal.quality;
+        const intensidad = m.senal.quality ?? 0;
         return (
           <g key={m.id} role="button" tabIndex={0} className="cursor-pointer"
-            aria-label={`${m.senal.label} · ${antenasDe(m) > 1 ? `${antenasDe(m)} antenas` : m.senal.antennaLabel} · calidad ${!calidadValida(q) ? "no medible" : `${Math.round(q * 100)} de 100`}${m.estado ? ` · ${TEXTO_ESTADO[m.estado]}` : ""}`}
+            aria-label={`Señal ${m.senal.label} · ${antenasDe(m) > 1 ? `${antenasDe(m)} antenas` : m.senal.antennaLabel} · calidad ${!calidadValida(q) ? "no medible" : `${Math.round(q * 100)} de 100`} ${m.estado ? `· ${TEXTO_ESTADO[m.estado]}` : ""} · intensidad ${Math.round(intensidad * 100)}%`}
             onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)}
             onMouseEnter={() => apuntar(m.id)} onMouseLeave={() => apuntar(null)} onFocus={() => apuntar(m.id)} onBlur={() => apuntar(null)}>
             <circle cx={p.x} cy={p.y} r={Math.max(3.2, r + 2)} fill="transparent" />
@@ -282,7 +280,6 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
         );
       })}
 
-      {/* Antenas propias de esta neurona (referencia de qué puede oír y emitir) */}
       {modelo.antenas.map((a) => (
         <g key={a.kind}>
           <line x1={C} y1={C} x2={mx(a.x)} y2={mx(a.z)} stroke={a.color} strokeOpacity={0.14} strokeWidth={0.3} />
@@ -291,7 +288,6 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
         </g>
       ))}
 
-      {/* Tú: esta neurona, con su foto y su nombre */}
       <g role="button" tabIndex={0} className="cursor-pointer" aria-label={centro ? `Tú, esta neurona · ${centro.nombreNeurona}` : "Tú, esta neurona"} onClick={() => alternar("yo")} onKeyDown={tecla("yo")}>
         <circle cx={C} cy={C} r={centro ? 6 : 5} fill="transparent" />
         {seleccionId === "yo" && <circle cx={C} cy={C} r={centro ? 5.6 : 5} fill="none" stroke="#fff" strokeWidth={0.6} />}
@@ -316,7 +312,6 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
   );
 }
 
-/** (AUD1117) Sitio de una marca en el esquema sin base: reparto por relación, no por coordenadas. */
 export function posicionEnEsquema(indice: number, total: number, radio = 30): { x: number; y: number } {
   const n = Math.max(1, total);
   const ang = -Math.PI / 2 + (2 * Math.PI * indice) / n;
@@ -338,10 +333,6 @@ export interface EsquemaSenalesPlanoProps {
   className?: string;
 }
 
-/**
- * (AUD1117) Esquema plano de la malla para cuando la base geográfica no carga: las MISMAS marcas de
- * Señales, colocadas por relación alrededor de «Tú». No hay teselas ni coordenadas que inventar.
- */
 export function EsquemaSenalesPlano({ marcas, seleccionId, onSeleccionar, alto = 300, descripcion, className }: EsquemaSenalesPlanoProps) {
   const yo = marcas.find((m) => m.esYo) ?? null;
   const otros = marcas.filter((m) => !m.esYo);

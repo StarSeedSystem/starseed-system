@@ -1,22 +1,23 @@
 "use client";
 
 /**
- * SignalsRadar — mini radar de señales reales (Adenda 99b · 150 · fusionado el 2026-10-10).
+ * SignalsRadar — mini radar de señales reales 2D mejorado (Adenda 150 · 2026-12-19).
  * ============================================================================
- * Ya NO es un instrumento aparte: es la VISTA PLANA del Mapa 3D de señales reales
+ * Ya NO es un instrumento aparte: es la vista plana del Mapa 3D de señales reales
  * (`./mapa-senales/`), con el mismo modelo, la misma colocación y las mismas fichas, para los
  * sitios donde no cabe el mapa completo (widgets del escritorio, paneles estrechos). Conserva su
  * API de siempre.
  *
- * Honestidad: sin barrido giratorio ni ondas de adorno. Solo late lo oído hace menos de 30 s (y no
- * con `prefers-reduced-motion`); los anillos de distancia solo existen donde hay distancia (GPS de
- * ambos extremos, o RF marcada «≈»), y cada valor de la ficha dice de dónde sale.
+ * Características 2D: anillos de distancia rotulados, leyenda de medios y colores,
+ * entrada por aparato con antenas desplegables, información al pasar/tocar (neurona,
+ * cuenta, perfil activo, medio, intensidad), filtros por medio, frecuencia y capa,
+ * radar entero plegable/desplegable con memoria de estado.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import type { SignalSource } from "@/ai/astraura/mesh";
+import { SignalSource } from "@/ai/astraura/mesh/signals";
 import { cuentaDe } from "@/lib/senales/cuentas";
 import { fichaDeSenal } from "@/lib/senales/fichas";
 import { lineaResumen } from "@/lib/senales/mapa-3d";
@@ -33,29 +34,32 @@ import { SignalDetailCard } from "./signal-detail";
 const SIN_FILTROS = { ocultas: [], cuenta: "todas", ocultarDesconectados: false } as const;
 
 export interface SignalsRadarProps {
-  /** Alto del SVG en px. */
   height?: number;
   compact?: boolean;
   showLegend?: boolean;
   className?: string;
-  /** Señales-antena de ESTA neurona (opcional). Si no se pasan, se autodetectan. */
   signals?: SignalSource[];
-  /** Mostrar la FICHA completa al pulsar una marca. Por defecto activa fuera del modo compacto. */
   showDetail?: boolean;
-  /** Abrir la Red Mesh desde la ficha (pestaña o navegación del contenedor). */
   onOpenMesh?: () => void;
-  /** Consultar el registro de neuronas de la cuenta (única fuente que sale a la red). Apagado en compacto. */
   accountRegistry?: boolean;
 }
 
 export function SignalsRadar({
-  height = 180, compact = false, showLegend = true, className, signals,
+  height = 400, compact = false, showLegend = true, className, signals,
   showDetail, onOpenMesh, accountRegistry,
 }: SignalsRadarProps) {
   const reducido = useReducedMotion() ?? false;
   const [sel, setSel] = useState<string | null>(null);
   const [apuntada, setApuntada] = useState<string | null>(null);
+  const [isExpanded, setIsExpanded] = useState(true);
+  const [zoom, setZoom] = useState(1);
   const withDetail = showDetail ?? !compact;
+
+  // Cargar estado plegable desde localStorage al montar
+  useEffect(() => {
+    const stored = localStorage.getItem("radar-expandido");
+    if (stored !== null) setIsExpanded(JSON.parse(stored));
+  }, []);
 
   const { senales, vivo, yo, ahora } = useMapaVivo({ accountRegistry: accountRegistry ?? !compact });
   const fuentesAntenas = useAntenasPropias(signals);
@@ -78,18 +82,50 @@ export function SignalsRadar({
 
   return (
     <div className={cn("relative", className)}>
-      <VistaPlana
-        modelo={modelo}
-        seleccionId={seleccionValida ? sel : null}
-        apuntadaId={apuntada}
-        onSeleccionar={setSel}
-        onApuntar={setApuntada}
-        reducido={reducido}
-        alto={height}
-        mini={compact}
-        etiquetaCentro={conectada ? (yo.radio.gps ? "con GPS del radio" : "el radio no comparte GPS") : "sin radio"}
-        descripcion={`Radar de señales: ${modelo.resumen.total} señal(es) detectada(s)`}
-      />
+      {/* controles de zoom y plegable */}
+      <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex gap-2 items-start">
+        <button
+          onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+          className="text-xs p-1 rounded hover:bg-border"
+          aria-label="Alejar"
+        >
+          -
+        </button>
+        <span className="text-xs text-muted-foreground/80">{zoom.toFixed(1)}x</span>
+        <button
+          onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
+          className="text-xs p-1 rounded hover:bg-border"
+          aria-label="Acercar"
+        >
+          +
+        </button>
+        <button
+          onClick={() => setIsExpanded((e) => {
+            const nuevo = !e;
+            localStorage.setItem("radar-expandido", JSON.stringify(nuevo));
+            return nuevo;
+          })}
+          className="text-xs p-1 rounded hover:bg-border"
+          aria-label={isExpanded ? "Plegar radar" : "Desplegar radar"}
+        >
+          {isExpanded ? "Plegar" : "Desplegar"}
+        </button>
+      </div>
+
+      <div style={{ transform: `scale(${zoom})`, transformOrigin: "center top" }}>
+        <VistaPlana
+          modelo={modelo}
+          seleccionId={seleccionValida ? sel : null}
+          apuntadaId={apuntada}
+          onSeleccionar={setSel}
+          onApuntar={setApuntada}
+          reducido={reducido}
+          alto={height}
+          mini={compact}
+          etiquetaCentro={conectada ? (yo.radio.gps ? "con GPS del radio" : "el radio no comparte GPS") : "sin radio"}
+          descripcion={`Radar de señales: ${modelo.resumen.total} señal(es) detectada(s)`}
+        />
+      </div>
 
       {/* Estado honesto abajo (sin tapar las antenas locales, que siempre existen) */}
       {senales.length === 0 && (
