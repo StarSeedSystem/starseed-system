@@ -333,4 +333,16 @@ describe("Señales · estados límite", () => {
     expect(screen.getByTestId("detected-panel")).toBeInTheDocument();
     expect(huerfanos).toEqual([]);
   });
+
+  it("relectura tras acción se cancela al desmontar antes de 600 ms", async () => {
+    const { unmount } = await montar();
+    h.detectSignals.mockResolvedValue(SIGNALS);
+    pulsar("Conectar radio");
+    await waitFor(() => expect(h.connect).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Conectar radio" })).not.toBeDisabled());
+    unmount();
+    h.detectSignals.mockClear();
+    await new Promise((r) => setTimeout(r, 700));
+    expect(h.detectSignals).not.toHaveBeenCalled();
+  });
 });
