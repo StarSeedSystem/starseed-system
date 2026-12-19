@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "A88D91C8A",
+   "ola": "Ola A-desbloqueo · publicacion-4d848d307",
+   "titulo": "URGENTE · Desbloquear la publicación (4d848d307)",
+   "archivos": [
+    "scripts/enjambre/test_senal_termino_1217.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-4d848d307",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `scripts/enjambre/test_senal_termino_1217.py`, línea 104.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> estador = Path(__file__).parent / \"starseed-enjambre.py\"\n>             proc = subprocess.Popen(\n>                 [sys.executable, \"-u\", str(orquestador), str(cola_file), \"--workers\", \"1\"],\n>                 env=env,\n>                 stdout=subprocess.PIPE,\n>                 stderr=subprocess.PIPE,\n>                 start_new_session=True,\n>             )\n> \n>             try:\n>                 # Dar tiempo a que ar\n> […]\n> sertionError: No se creó el archivo de eventos en /var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-83420-5dd1/tmpxof5b43_/starseed_memory_root/olas/eventos.jsonl\n> E               assert False\n> E                +  where False = exists()\n> E                +    where exists = PosixPath('/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-83420-5dd1/tmpxof5b43_/starseed_memory_root/olas/eventos.jsonl').exists\n> \n> scripts/enjambre/test_senal_termino_1217.py:104: AssertionError\n> ----------------------------- Captured stdout call -----------------------------\n> Exit code: -15\n> =========================== short test summary info ============================\n> FAILED scripts/enjambre/test_senal_termino_1217.py::test_sigterm_escribe_evento\n> 1 failed, 1074 passed, 91 subtests passed in 284.99s (0:04:44)\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-212006.json": [
+   "A88D91C8A"
+  ]
+ }
+}
