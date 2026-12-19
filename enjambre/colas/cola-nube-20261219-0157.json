@@ -1,0 +1,42 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "CAL1218G",
+   "titulo": "Calendarios externos: importar .ics, suscribirse por URL y exportar el propio",
+   "archivos": [
+    "src/components/calendar/external-calendar-connectors.tsx",
+    "src/app/api/calendario/suscripcion/route.ts",
+    "src/lib/calendario/suscripciones.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §1.1. (1) `suscripciones.ts`: lista de suscripciones de la persona (id, nombre, url, color, cada cuánto refrescar,\núltima lectura, error), guardada en clave local sincronizada; función que trae, lee con `leerIcs` y entrega entradas de capa\n'externo' con `origenExterno` (solo lectura). (2) Ruta del servidor `GET /api/calendario/suscripcion?url=` que acepta solo\n`https://` o `webcal://` (convertido a https), rechaza direcciones privadas o locales, corta a 2 MB y 10 s y devuelve el texto.\n(3) En `external-calendar-connectors.tsx`: «Importar .ics», «Suscribirse por URL», «Exportar mi calendario (.ics)» y la lista de\nsuscripciones con refrescar/quitar; Google/Proton dejan de decir «enabled: false» sin más: dicen qué falta (§1.1). Prueba\nde la ruta (sin red: `fetch` doble) y de las suscripciones.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218a · Calendarios y globales sin montar (urgente)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CAL1218F",
+    "CAL1218E"
+   ]
+  },
+  {
+   "id": "CAL1218H",
+   "titulo": "CalDAV en los dos sentidos (Nextcloud, iCloud, Fastmail, Proton Bridge)",
+   "archivos": [
+    "src/lib/calendario/caldav.ts",
+    "src/app/api/calendario/caldav/route.ts",
+    "src/lib/calendario/__tests__/caldav.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §1.1. `caldav.ts` puro con transporte inyectable: descubrir calendarios (PROPFIND principal → calendar-home-set),\nlistar eventos de una ventana (REPORT calendar-query) y crear/editar/borrar (PUT/DELETE con ETag). La ruta del servidor recibe\nla orden y las credenciales de la persona en el cuerpo (nunca en la URL, nunca en registros; tacha en errores), rechaza hosts\nprivados y devuelve JSON. Las credenciales se guardan en la bóveda de cuenta existente (búscala:\n`grep -rn \"boveda\\|vault\" src/lib/connectors | head`), no en el código. Google y Microsoft: solo si existen sus variables de\nentorno de cliente OAuth; si no, la ruta responde «falta que el dueño configure el cliente OAuth» (sin fingir). Pruebas con\ntransporte doble y respuestas XML reales de ejemplo.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218a · Calendarios y globales sin montar (urgente)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CAL1218F"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-212006.json": [
+   "CAL1218G",
+   "CAL1218H"
+  ]
+ }
+}
