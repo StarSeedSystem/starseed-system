@@ -1045,7 +1045,7 @@ def _ultimo_pulso_optimizador() -> str:
 # esté aquí no finge una revisión: la agenda dice «sin acción propia todavía» y no lo
 # cuenta como hecho.
 ACCIONES_DIRECTOR_EN_FONDO: dict[str, list[tuple[str, list[str]]]] = {
-    "presidente": [("cartero_director.py", ["--una-vez"])],
+    "presidente": [("cartero_director.py", ["--una-once"])],
     "produccion": [("director-produccion.py", ["--una-vez", "--seco"])],
     "pruebas": [("director_pruebas.py", ["pasada"])],
     "verificacion": [("revisor_bloqueadas.py", ["--seco"])],
@@ -1053,14 +1053,15 @@ ACCIONES_DIRECTOR_EN_FONDO: dict[str, list[tuple[str, list[str]]]] = {
     "protectores": [("guardia_config_raiz.py", ["revisar"]), ("verificar_accesos.py", [])],
     "supervisores": [("sanador_sesiones.py", ["comprobar"])],
     "vigia_mando": [("vigia_mando.py", ["revisar", "--aplicar"])],
+    "salud_medios": [("salud_medios.py", ["--una-once"])],
 }
 
 #: De dónde se lee el pulso (y sus claves preferidas) de la pasada anterior.
 PULSOS_DIRECTOR: dict[str, tuple[str, tuple[str, ...]]] = {
     "presidente": (os.path.join(RAIZ, "starseed_memory_root", "mando", "director", "cartero-estado.json"),
                    ("t", "ultimo_informe")),
-    "produccion": (os.path.join(RAIZ, "starseed_memory_root", "mando", "produccion-estado.json"),
-                   ("t", "estado")),
+    "produccion": (os.path.expanduser("~/.starseed/produccion/autopublicar-estado.json"),
+                   ("fase", "actualizado")),
     "pruebas": ("~/.starseed/produccion/pruebas-director-estado.json", ("t", "pasada")),
     "verificacion": (os.path.join(RAIZ, "starseed_memory_root", "olas", "revisor-bloqueadas.json"),
                      ("t", "resumen")),
@@ -1069,6 +1070,8 @@ PULSOS_DIRECTOR: dict[str, tuple[str, tuple[str, ...]]] = {
                                  "verificacion-accesos.json"), ("resumen",)),
     "supervisores": (os.path.join(RAIZ, "starseed_memory_root", "salud", "estado.json"),
                      ("ts", "vivas", "caidas")),
+    "salud_medios": (os.path.expanduser("~/.starseed/salud-medios.json"),
+                     ("hecho", "t")),
     "vigia_mando": ("~/.starseed/vigia-mando.json", ("resultado", "t")),
 }
 

@@ -510,48 +510,63 @@ def ejecutar_salud_medios(
 
 
 if __name__ == "__main__":
-    # Modo standalone para pruebas manuales: usa subprocess real
+    import types
     import subprocess
+    import argparse
+    import sys
     
-    def _ssh_real(host: str, cmd: str) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", host, cmd],
-            capture_output=True, text=True, timeout=30
-        )
+    parser = argparse.ArgumentParser(description="Director de salud de los medios")
+    parser.add_argument("--una-once", action="store_true", help="Ejecutar una sola vez")
+    parser.add_argument("--seco", action="store_true", help="Modo seco: sin publicar en chat director")
+    args = parser.parse_args()
     
-    def _room_cli_real(args: list[str]) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            ["room-cli", *args, "--json"],
-            capture_output=True, text=True, timeout=60
-        )
-    
-    def _publicar_real(msg: str, de: str | None = None, tipo: str | None = None) -> None:
-        print(f"[{de or '?'}/{tipo or '?'}] {msg}")
-    
+    # Obtener estado desde oracle_nodo
     estado = {}
     try:
-        # Leer latido del archivo de estado del nodo
-        with open("/var/lib/starseed/nodo/estado.json", encoding="utf-8") as f:
-            nodo_estado = json.load(f)
-        estado["latido"] = nodo_estado.get("latido", 0)
-    except (OSError, json.JSONDecodeError):
-        estado["latido"] = 0
+        from scripts.puente import oracle_nodo
+        estado_a1, nodo, servicios = oracle_nodo.estado(guardar=False)
+        latido = nodo.get("latido")
+        disco_libre_gb = nodo.get("disco_libre_gb")
+        if latido is None or disco_libre_gb is None:
+            print("No se pudieron obtener latido o disco_libre_gb del nodo A1")
+            sys.exit(1)
+        estado["latido"] = latido
+        estado["disco_libre_gb"] = disco_libre_gb
+    except Exception as e:
+        print(f"Error obteniendo estado del A1: {e}")
+        sys.exit(1)
     
-    # Leer disco libre (df /home/starseed)
-    try:
-        df = subprocess.run(["df", "-BG", "/home/starseed"], capture_output=True, text=True, timeout=10)
-        for linea in (df.stdout or "").splitlines()[1:]:
-            partes = linea.split()
-            if len(partes) >= 4 and partes[-1] == "/home/starseed":
-                libre = partes[3].replace("G", "")
-                estado["disco_libre_gb"] = float(libre)
-                break
-    except Exception:
-        estado["disco_libre_gb"] = 100.0
+    def _ssh_oracle(host: str, cmd: str) -> tuple[int, str]:
+        """Usa oracle_nodo.ssh: devuelve (rc, salida tachada sin IP)."""
+        return oracle_nodo.ssh(cmd)
+    
+    def _room_cli_oracle(args: list[str]) -> any:
+        """Ejecuta room-cli con los argumentos dados."""
+        import subprocess
+        try:
+            proc = subprocess.run(
+                ["room-cli", *args, "--json"],
+                capture_output=True, text=True, timeout=60
+            )
+            class _RoomCliProc:
+                returncode = proc.returncode
+                stdout = proc.stdout or ""
+                stderr = proc.stderr or ""
+            return _RoomCliProc()
+        except Exception:
+            class _SinSsh:
+                returncode = 1
+                stdout = ""
+                stderr = "room-cli error"
+            return _SinSsh()
+    
+    def _publicar_oracle(msg: str, de: str | None = None, tipo: str | None = None) -> None:
+        tipo_real = "hecho" if not args.seco else "aviso"
+        print(f"[{de or 'director-salud-medios'}/{tipo_real}] {msg}")
     
     ejecutar_salud_medios(
         estado,
-        ssh_run=_ssh_real,
-        room_cli_run=_room_cli_real,
-        publicar=_publicar_real,
+        ssh_run=_ssh_oracle,
+        room_cli_run=_room_cli_oracle,
+        publicar=_publicar_oracle,
     )
