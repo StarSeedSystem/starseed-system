@@ -83,8 +83,8 @@ export function esDisenoCreacionValido(d: unknown): ResultadoDiseno {
   if (typeof x.descripcion !== "string") return mal("El diseño necesita una descripción");
   if (typeof x.autor !== "string" || !x.autor.trim()) return mal("El diseño necesita un autor");
   if (typeof x.version !== "string" || !x.version.trim()) return mal("El diseño necesita una versión");
-  if (!tipoOrigenValido(x.origen)) return mal(`Origen inválido: ${x.origen}. Válidos: ${ORIGENES_VALIDOS.join(", ")}`);
-  if (!tipoVisibilidadValido(x.visibilidad)) return mal(`Visibilidad inválida: ${x.visibilidad}. Válidas: ${VISIBILIDADES_VALIDAS.join(", ")}`);
+  if (typeof x.origen !== "string" || !tipoOrigenValido(x.origen)) return mal(`Origen inválido: ${String(x.origen)}. Válidos: ${ORIGENES_VALIDOS.join(", ")}`);
+  if (typeof x.visibilidad !== "string" || !tipoVisibilidadValido(x.visibilidad)) return mal(`Visibilidad inválida: ${String(x.visibilidad)}. Válidas: ${VISIBILIDADES_VALIDAS.join(", ")}`);
   if (!x.tokens || typeof x.tokens !== "object") return mal("El diseño necesita tokens");
   if (!x.tokens.vars || typeof x.tokens.vars !== "object" || Object.keys(x.tokens.vars).length === 0) return mal("Los tokens necesitan al menos una variable CSS");
   if (typeof x.fechaCreacion !== "number" || !Number.isFinite(x.fechaCreacion) || x.fechaCreacion <= 0) return mal("fechaCreación inválida");
