@@ -6096,7 +6096,9 @@ def vitest(cwd, log):
         n_tests = len([f for f in tocados if f.endswith(".test.ts") or f.endswith(".test.tsx")])
         if n_tests == 0:
             n_tests = len([f for f in tocados if "test" in f.lower() and f.endswith(".ts")])
-        vitest_timeout = min(600, 300 + n_tests // 2)
+        VITEST_TIMEOUT_BASE = int(os.environ.get("STARSEED_VITEST_TIMEOUT_BASE", "600"))
+        VITEST_TIMEOUT_MAX = int(os.environ.get("STARSEED_VITEST_TIMEOUT_MAX", "1200"))
+        vitest_timeout = min(VITEST_TIMEOUT_MAX, VITEST_TIMEOUT_BASE + n_tests * 2)
         rc, out = sh(
             orden,
             cwd=cwd,
