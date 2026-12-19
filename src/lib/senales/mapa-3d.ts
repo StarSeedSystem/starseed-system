@@ -336,6 +336,8 @@ export interface MedioEscena {
   /** Posición del aparato al que orbita (para la línea fina que los une). */
   padre: { x: number; y: number; z: number };
   tenue: boolean;
+  /** Señal del aparato padre (si existe). */
+  senal?: DetectedSignal;
 }
 
 /** Radio (unidades de escena) de la órbita de los medios alrededor de su aparato / de «Tú». */
@@ -352,13 +354,13 @@ export function construirMedios(medios: readonly MedioMapa[], marcadores: readon
   for (const m of medios) porPadre.set(m.padreId, [...(porPadre.get(m.padreId) ?? []), m]);
   const out: MedioEscena[] = [];
   for (const [padreId, lista] of porPadre) {
-    const base = padreId === "yo"
-      ? { x: 0, y: 0.2, z: 0, tenue: false }
-      : (() => {
-          const p = marcadores.find((m) => m.id === padreId);
-          return p ? { x: p.x, y: p.y + p.radio + 0.05, z: p.z, tenue: p.tenue } : null;
-        })();
-    if (!base) continue;
+    const padre = padreId === "yo"
+      ? null
+      : marcadores.find((m) => m.id === padreId);
+    const base = padre
+      ? { x: padre.x, y: padre.y + padre.radio + 0.05, z: padre.z, tenue: padre.tenue, senal: padre.senal }
+      : { x: 0, y: 0.2, z: 0, tenue: false };
+    if (!padre && padreId !== "yo") continue;
     const r = padreId === "yo" ? ORBITA_MEDIO_YO : ORBITA_MEDIO;
     const n = lista.length;
     lista.forEach((medio, i) => {
@@ -367,6 +369,7 @@ export function construirMedios(medios: readonly MedioMapa[], marcadores: readon
         id: medio.id, medio,
         x: base.x + Math.cos(a) * r, y: base.y, z: base.z + Math.sin(a) * r,
         padre: { x: base.x, y: base.y, z: base.z }, tenue: base.tenue,
+        senal: base.senal,
       });
     });
   }

@@ -12,6 +12,7 @@ interface RadarSignals2DProps {
   frecuenciaFiltro?: number;
   /** Filtro por capa. */
   capaFiltro?: string;
+  className?: string;
 }
 
 export function RadarSignals2D({
