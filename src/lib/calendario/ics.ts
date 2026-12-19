@@ -70,6 +70,8 @@ function expandirRecurrencia(
     const untilMatch = rruleTexto.match(/UNTIL=(\d{8}T?\d*Z?)/i);
     const byDay = rruleTexto.match(/BYDAY=([^;]+)/i)?.[1]?.split(",");
 
+    console.log('[DEBUG expandirRecurrencia]', { itemId: item.id, freq, interval, count, byDay, ventana, itemDate: item.date, itemTime: item.time });
+
     if (!freq) return [item];
 
     const inicio = new Date(`${item.date}T${item.time ?? "00:00"}`);
@@ -80,9 +82,19 @@ function expandirRecurrencia(
     const resultados: CalendarItem[] = [];
     let contador = 0;
 
+    // Siempre incluir el DTSTART como primera instancia
+    const fechaInicioStr = inicio.toISOString().split("T")[0];
+    console.log('[DEBUG] fechaInicioStr:', fechaInicioStr, 'ventana.desde:', ventana.desde, 'ventana.hasta:', ventana.hasta);
+    if (fechaInicioStr >= ventana.desde && fechaInicioStr <= ventana.hasta) {
+        resultados.push({ ...item, id: `${item.id}-${contador}`, date: fechaInicioStr });
+        contador++;
+        console.log('[DEBUG] Added DTSTART instance');
+    }
+
     switch (freq) {
         case "DAILY": {
             let actual = new Date(inicio);
+            actual.setDate(actual.getDate() + interval);
             while (actual <= maxFecha && actual <= finVentana && contador < limite) {
                 const fechaStr = actual.toISOString().split("T")[0];
                 if (fechaStr >= ventana.desde) {
@@ -98,15 +110,13 @@ function expandirRecurrencia(
                 const diasSemana = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
                 const objetivos = byDay.map((d) => diasSemana.indexOf(d)).filter((i) => i >= 0).sort((a, b) => a - b);
                 if (objetivos.length > 0) {
-                    // Encontrar el lunes de la semana del inicio
-                    let semanaInicio = new Date(inicio);
-                    semanaInicio.setDate(semanaInicio.getDate() - semanaInicio.getDay()); // Domingo de esa semana
-                    // Avanzar al primer día objetivo de esa semana
+                    // Generar instancias semanales a partir de la semana siguiente al DTSTART
+                    let semanaBase = new Date(inicio);
+                    semanaBase.setDate(semanaBase.getDate() + (7 - semanaBase.getDay())); // Siguiente domingo
                     for (let semana = 0; semana < 52 * interval && contador < limite; semana++) {
                         for (const obj of objetivos) {
-                            const fechaEvento = new Date(semanaInicio);
+                            const fechaEvento = new Date(semanaBase);
                             fechaEvento.setDate(fechaEvento.getDate() + obj);
-                            if (fechaEvento < inicio) continue; // Saltar días antes del inicio
                             if (fechaEvento > maxFecha || fechaEvento > finVentana) break;
                             const fechaStr = fechaEvento.toISOString().split("T")[0];
                             if (fechaStr >= ventana.desde) {
@@ -114,11 +124,11 @@ function expandirRecurrencia(
                                 contador++;
                             }
                         }
-                        semanaInicio.setDate(semanaInicio.getDate() + 7 * interval);
+                        semanaBase.setDate(semanaBase.getDate() + 7 * interval);
                     }
                 } else {
-                    // Sin BYDAY, repetir cada 7 días en el mismo día de la semana
                     let actual = new Date(inicio);
+                    actual.setDate(actual.getDate() + 7 * interval);
                     while (actual <= maxFecha && actual <= finVentana && contador < limite) {
                         const fechaStr = actual.toISOString().split("T")[0];
                         if (fechaStr >= ventana.desde) {
@@ -130,6 +140,7 @@ function expandirRecurrencia(
                 }
             } else {
                 let actual = new Date(inicio);
+                actual.setDate(actual.getDate() + 7 * interval);
                 while (actual <= maxFecha && actual <= finVentana && contador < limite) {
                     const fechaStr = actual.toISOString().split("T")[0];
                     if (fechaStr >= ventana.desde) {
@@ -143,6 +154,7 @@ function expandirRecurrencia(
         }
         case "MONTHLY": {
             let actual = new Date(inicio);
+            actual.setMonth(actual.getMonth() + interval);
             while (actual <= maxFecha && actual <= finVentana && contador < limite) {
                 const fechaStr = actual.toISOString().split("T")[0];
                 if (fechaStr >= ventana.desde) {
@@ -155,6 +167,7 @@ function expandirRecurrencia(
         }
         case "YEARLY": {
             let actual = new Date(inicio);
+            actual.setFullYear(actual.getFullYear() + interval);
             while (actual <= maxFecha && actual <= finVentana && contador < limite) {
                 const fechaStr = actual.toISOString().split("T")[0];
                 if (fechaStr >= ventana.desde) {
@@ -214,10 +227,13 @@ export function leerIcs(texto: string, opciones: OpcionesLeerIcs = {}): Calendar
                     sourceRef: eventoActual.sourceRef,
                 };
 
+                console.log('[DEBUG leerIcs END:VEVENT]', { hasRrule: !!rruleTexto, rruleTexto, hasVentana: !!opciones.ventana, ventana: opciones.ventana });
                 if (rruleTexto && opciones.ventana) {
                     const expandidos = expandirRecurrencia(base, rruleTexto, opciones.ventana);
+                    console.log('[DEBUG] expandidos length:', expandidos.length);
                     items.push(...expandidos);
                 } else {
+                    console.log('[DEBUG] Pushing base only');
                     items.push(base);
                 }
             }
