@@ -253,8 +253,20 @@ function rechazoPorContexto(v: ViaViva, dato: DatoVia, ctx: ContextoVias): strin
   if (a?.prohibidos?.some((p) => p === v.enlace.id || p === v.enlace.tipo || p === v.conectorId)) {
     return "la persona lo prohibió para este dato";
   }
-  if (a?.exigirCifrado && v.enlace.cifrado === "sin-cifrar") {
-    return "«Exigir cifrado» está activo y el otro lado todavía no cifra (app anterior)";
+  // Privacidad: interno/privado solo E2E (cifrado); público permite firmadas (todo menos sin-cifrar).
+  // exigirCifrado=true fuerza E2E para todas las clases.
+  const priv = dato.privacidad;
+  const cif = v.enlace.cifrado;
+  if (a?.exigirCifrado) {
+    if (cif !== "cifrado") {
+      return "«Exigir cifrado» está activo: requiere cifrado de extremo a extremo";
+    }
+  } else if (priv === "privado" || priv === "interno") {
+    if (cif !== "cifrado") {
+      return `dato ${priv}: requiere cifrado de extremo a extremo (el enlace está ${cif ?? "sin información de cifrado"})`;
+    }
+  } else if (priv === "publico" && cif === "sin-cifrar") {
+    return "dato público: no se permite enlace sin cifrar ni firmar";
   }
   if (ctx.coste === "evitar-datos" && (f.coste === "datos" || f.coste === "servidor")) {
     return f.coste === "servidor" ? "se evita el servidor por coste (hay que gastar datos)" : "se evita gastar el plan de datos";

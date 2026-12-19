@@ -13,11 +13,11 @@ function via(p: Partial<EnlaceDisponible> & Pick<EnlaceDisponible, "id" | "tipo"
   return { conectorId: enlace.tipo, enlace, ficha: fichaDeTipo(enlace.tipo, enlace) };
 }
 const ctx: ContextoVias = { bateria: null, coste: "libre" };
-const dato = (o: Partial<DatoVia> = {}): DatoVia => ({ tipo: "mensaje", bytes: 100, urgencia: "normal", privacidad: "interno", destino: { syncDeviceId: "B" }, ...o });
+const dato = (o: Partial<DatoVia> = {}): DatoVia => ({ tipo: "mensaje", bytes: 100, urgencia: "normal", privacidad: "publico", destino: { syncDeviceId: "B" }, ...o });
 
 const local = via({ id: "local:1", tipo: "local", rttMs: 5, capacidadKbps: 20_000, admite: { mensaje: true, archivo: true, flujo: true } });
-const nativo = via({ id: "nativo:1", tipo: "nativo", capacidadKbps: 4400, ruta: "misma-red-local" });
-const ble = via({ id: "ble:1", tipo: "ble", capacidadKbps: 300, maxBytes: 20 * MB });
+const nativo = via({ id: "nativo:1", tipo: "nativo", capacidadKbps: 4400, ruta: "misma-red-local", cifrado: "cifrado" });
+const ble = via({ id: "ble:1", tipo: "ble", capacidadKbps: 300, maxBytes: 20 * MB, cifrado: "cifrado" });
 const lora = via({ id: "lora", tipo: "lora", alcanza: { difusion: true }, maxBytes: 200, admite: { mensaje: true, archivo: false, flujo: false } });
 const rele = via({ id: "rele", tipo: "rele", alcanza: { difusion: true }, sinInternet: false, admite: { mensaje: true, archivo: false, flujo: false } });
 
