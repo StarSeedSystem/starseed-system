@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Atom } from "lucide-react";
+import { Atom, Code } from "lucide-react";
 import { APP_CATALOG, APP_COLLECTIONS, getApp, resolveApps } from "./app-catalog";
 
 describe("Catálogo de apps · BOT1011Zf", () => {
@@ -54,5 +54,31 @@ describe("Catálogo de apps · PM1010F0I (Protomolécula)", () => {
       expect(res).toHaveLength(1);
       expect(res[0].id).toBe("protomolecula");
     }
+  });
+});
+
+describe("Catálogo de apps · Ola 1217 (RSCode)", () => {
+  it("existe la app rscode con ruta /ide/rscode y color #007FFF", () => {
+    const app = getApp("rscode");
+    expect(app).toBeDefined();
+    expect(app!.name).toBe("RSCode");
+    expect(app!.status).toBe("native");
+    expect(app!.category).toBe("sistema");
+    expect(app!.icon).toBe(Code);
+    expect(app!.open).toEqual({
+      primary: "route",
+      allowed: ["route", "window", "tab"],
+      route: "/ide/rscode",
+    });
+  });
+
+  it("rscode está en la colección sistema", () => {
+    expect(APP_COLLECTIONS.sistema).toContain("rscode");
+  });
+
+  it("resolveApps resuelve 'rscode' en colección sistema", () => {
+    const res = resolveApps(["rscode"], "sistema");
+    expect(res).toHaveLength(1);
+    expect(res[0].id).toBe("rscode");
   });
 });

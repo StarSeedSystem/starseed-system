@@ -29,6 +29,8 @@ import {
     Atom,
     // 2026-10-23: Convertir archivos (Filee).
     Replace,
+    // Ola 1217: RSCode
+    Code,
 } from "lucide-react";
 import type { StarseedApp, LauncherCollection } from "./launcher-types";
 
@@ -575,6 +577,21 @@ export const APP_CATALOG: StarseedApp[] = [
         requisitos: { ramMb: 2048, gpu: true },
         open: { primary: "route", allowed: ["route", "tab"], route: "/immersive" },
     },
+    {
+        // Ola 1217: RSCode — editor nativo de escritorio (macOS/Linux/Windows).
+        // En web/Android se abre el editor compatible /ide/web.
+        id: "rscode",
+        name: "RSCode",
+        short: "RSCode",
+        description: "Editor de código open source (Rust + Tauri) con LSP, Git, terminal y extensiones. Versión nativa para escritorio; en web usa /ide/web.",
+        icon: Code,
+        accent: "#007FFF",
+        category: "sistema",
+        status: "native",
+        ejecucion: ["local"],
+        requisitos: { ramMb: 512 },
+        open: { primary: "route", allowed: ["route", "window", "tab"], route: "/ide/rscode" },
+    },
 ];
 
 const CATALOG_INDEX: Record<string, StarseedApp> = Object.fromEntries(
@@ -589,7 +606,7 @@ export function getApp(id: string): StarseedApp | undefined {
 export const APP_COLLECTIONS: Record<LauncherCollection, string[]> = {
     // 'starseed' = folder de inicio por defecto (marca + módulos clave)
     starseed: ["nexus", "cafe", "audiomorphic", "omnifrecuencias", "red-mesh", "senales", "canales", "estaciones", "fundamento", "messages", "contactos", "network", "musica", "clima", "imaginacion", "protomolecula"],
-    sistema: ["messages", "contactos", "documentos", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula"],
+    sistema: ["messages", "contactos", "documentos", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula", "rscode"],
     media: ["musica", "radio", "estaciones", "omnifrecuencias", "audiomorphic", "immersive", "camara", "galeria"],
     custom: [],
 };

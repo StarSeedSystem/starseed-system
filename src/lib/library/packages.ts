@@ -90,15 +90,18 @@ import { FICHAS_REPOS_1101 } from "./repos-1101";
 // Tanda del 2026-11-04 (Ola 1104 · pedido de Alex): EGM, OpenUI, BAMA, MotionSites y DeepTutor.
  // Contrato: architecture/repos-libreria-1104.md.
  import { FICHAS_REPOS_1104 } from "./repos-1104";
-  // Tanda del 2026-12-05 (Ola ARS1205 · Arsenal audiovisual: 17 repos de MetaGenesis).
+// Tanda del 2026-12-05 (Ola ARS1205 · Arsenal audiovisual: 17 repos de MetaGenesis).
   // Contrato: architecture/arsenal-audiovisual-1205.md.
   import { FICHAS_REPOS_1205 } from "./repos-1205";
   // Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram.
   // Contrato en architecture. Carga perezosa: NO entra estático aquí
   // (el JSON pesa ~500 KB y no cuelga del layout raíz). Se cablea en LIB1213B:
   // la ruta de actualizaciones y la Librería la piden con await import() dinámico.
+  // Tanda del 2026-12-17 (Ola LIB1217): RSCode y Archify preinstalados.
+  // Contrato: architecture/repos-libreria-1217.md.
+  import { FICHAS_REPOS_1217 } from "./repos-1217";
   // Traductor Universal (TRA1116-APP-F1): app con ruta /traductor.
- import { PAQUETE_TRADUCTOR, IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
+  import { PAQUETE_TRADUCTOR, IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 // Repo builtin externo de la Ola 1020: 14 repos verificados con upstream y canal
 // para que la Biblioteca autobúsque sus releases/tags/commits.
 import { REPO_EXTERNOS_1020, REPOS_YA_PRESENTES } from "./repos-externos-1020";
@@ -1118,6 +1121,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1104,
     /* ── Tanda del 2026-12-05 (Ola ARS1205): Arsenal audiovisual — 17 repos de MetaGenesis ── */
     ...FICHAS_REPOS_1205,
+    /* ── Tanda del 2026-12-17 (Ola LIB1217): RSCode y Archify preinstalados ── */
+    ...FICHAS_REPOS_1217,
     /* ── Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram ── */
     /* Carga perezosa en LIB1213B: no entra estático en packages.ts (JSON ~500 KB).
        La ruta de actualizaciones y la Librería la piden con await import() dinámico. */

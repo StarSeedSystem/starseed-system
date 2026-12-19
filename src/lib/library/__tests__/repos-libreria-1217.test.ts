@@ -18,16 +18,16 @@ import {
 
 const RAIZ = path.resolve(__dirname, "../../../..");
 
-// Catálogo actual de la Biblioteca (sin la tanda 1217).
+// Catálogo actual de la Biblioteca (CON la tanda 1217 integrada).
 const PACKAGES: LibraryPackage[] = allPackages();
 
 describe("tanda 1217 · RSCode y Archify (2 fichas, importación estática)", () => {
-    it("son 2 fichas con ids únicos, sin chocar con los de packages.ts", () => {
+    it("son 2 fichas con ids únicos, integradas en el catálogo principal", () => {
         expect(FICHAS_REPOS_1217).toHaveLength(2);
         const ids = FICHAS_REPOS_1217.map((p) => p.id);
         expect(new Set(ids).size).toBe(ids.length);
         for (const id of ids) {
-            expect(PACKAGES.filter((p) => p.id === id), id).toHaveLength(0);
+            expect(PACKAGES.filter((p) => p.id === id), id).toHaveLength(1);
         }
     });
 

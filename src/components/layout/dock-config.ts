@@ -15,7 +15,7 @@ import {
   CalendarClock, GitBranch, Sparkles, Zap, Wrench, Plug, Eye, HardDrive, Boxes,
   Camera, Images, RadioTower, Antenna, Radio, Rss, AudioLines, Cast, Gauge,
   Smile, FlaskConical, BookUser, FileText, Table2, Gamepad2, Box, Glasses,
-  Atom,
+  Atom, Code,
 } from 'lucide-react';
 // Garantía de botones predeterminados con la VERSIÓN DENTRO DEL PAYLOAD
 // (Adenda 149 · tanda 3). El módulo es puro y sin dependencias: lo comparten
@@ -88,7 +88,9 @@ export type DockIconKey =
   // ── Apps en vivo (2026-09-28) ──
   | 'FileText' | 'Table2' | 'Gamepad2' | 'Box' | 'Glasses' | 'Cast'
   // ── Protomolécula (Ola 1010P) ──
-  | 'Atom';
+  | 'Atom'
+  // ── RSCode (Ola 1217) ──
+  | 'Code';
 
 /**
  * Mapa iconKey → componente de lucide-react. Fuente ÚNICA de verdad: la usan
@@ -103,6 +105,7 @@ export const DOCK_ICON_MAP: Record<DockIconKey, React.ComponentType<{ className?
   CalendarClock, GitBranch, Sparkles, Zap, Wrench, Plug, Eye, HardDrive, Boxes,
   Camera, Images, RadioTower, Antenna, Radio, Rss, AudioLines, Gauge, Smile,
   FlaskConical, BookUser, FileText, Table2, Gamepad2, Box, Glasses, Cast, Atom,
+  Code,
 };
 
 /** Icono de respaldo defensivo (DOCK_ICON_MAP es total: no debería usarse). */
@@ -292,6 +295,8 @@ export const DOCK_PRESETS: DockItemConfig[] = [
   // Ola 237: Laboratorio de Astraura — el genoma de nueve capas fásicas, del
   // núcleo ternario 1,58 bits al contexto. Nada escribe en el OS sin confirmación.
   { id: 'laboratorio',   label: 'Laboratorio de Astraura', iconKey: 'FlaskConical', path: '/laboratorio',          color: 'purple',  enabled: true,  origin: 'preset' },
+  // Ola 1217: RSCode — editor nativo de escritorio (solo desktop).
+  { id: 'rscode',        label: 'RSCode',                  iconKey: 'Code',         path: '/ide/rscode',           color: 'cyan',    enabled: true,  origin: 'preset' },
 ];
 
 /**

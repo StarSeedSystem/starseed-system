@@ -38,3 +38,22 @@ describe("dock · red-feed retirado", () => {
     expect(loadDockConfig().some((i) => i.id === "red-feed")).toBe(false);
   });
 });
+
+describe("dock · Ola 1217 (RSCode)", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("el catálogo de presets incluye rscode con icono Code y ruta /ide/rscode", () => {
+    const rscode = DOCK_PRESETS.find((p) => p.id === "rscode");
+    expect(rscode).toBeDefined();
+    expect(rscode!.iconKey).toBe("Code");
+    expect(rscode!.path).toBe("/ide/rscode");
+    expect(rscode!.color).toBe("cyan");
+    expect(rscode!.enabled).toBe(true);
+    expect(rscode!.origin).toBe("preset");
+  });
+
+  it("loadDockConfig incluye rscode en presets vivos", () => {
+    const cargado = loadDockConfig();
+    expect(cargado.some((i) => i.id === "rscode" && i.enabled)).toBe(true);
+  });
+});
