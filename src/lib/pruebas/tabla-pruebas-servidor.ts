@@ -201,7 +201,7 @@ export function aplicarEvento(pruebas: readonly Prueba[], evento: EventoTabla): 
 }
 
 export function plegarEventos(eventos: readonly EventoTabla[]): Prueba[] {
-    return eventos.reduce((acc, e) => aplicarEvento(acc, e), []);
+    return eventos.reduce((acc, e) => aplicarEvento(acc, e), [] as Prueba[]);
 }
 
 export function carpetaPruebas(): string {

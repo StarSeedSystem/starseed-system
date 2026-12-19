@@ -7,7 +7,7 @@ import {
     leerTablaPruebas,
     escribirEventoTabla,
 } from "@/lib/pruebas/tabla-pruebas-servidor";
-import type { EventoTabla, AccionTabla, Prueba } from "@/lib/pruebas/tabla-pruebas-servidor";
+import type { EventoTabla, AccionTabla, Prueba, EstadoPrueba, ResultadoPrueba } from "@/lib/pruebas/tabla-pruebas-servidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ function accionValida(cuerpo: unknown): AccionTabla | { error: string } {
             typeof prueba.registradaPor !== "string") {
             return { error: "Faltan campos obligatorios en la prueba." };
         }
-        return { tipo: "registrar", prueba: prueba as AccionTabla["prueba"] };
+        return { tipo: "registrar", prueba: prueba as Omit<Prueba, "fecha"> };
     }
 
     if (tipo === "cambiar-estado") {
@@ -41,7 +41,7 @@ function accionValida(cuerpo: unknown): AccionTabla | { error: string } {
         if (resultado && !["bien", "falla", "pendiente"].includes(resultado)) {
             return { error: "Resultado no válido." };
         }
-        return { tipo: "cambiar-estado", id: o.id, estado: o.estado as AccionTabla["estado"], resultado: resultado as AccionTabla["resultado"] };
+        return { tipo: "cambiar-estado", id: o.id, estado: o.estado as EstadoPrueba, resultado: resultado as ResultadoPrueba | undefined };
     }
 
     if (tipo === "anotar") {
