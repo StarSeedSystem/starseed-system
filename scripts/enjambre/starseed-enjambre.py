@@ -3995,6 +3995,16 @@ def cerradas_en_disco(cada_s=30, ruta=None):
     return _CERRADAS_DISCO["ids"]
 
 
+def _recien_soltada(en_memoria, en_disco):
+    """PURA (SUP1219B): ¿la acaba de soltar ESTE orquestador y el disco aún tiene su propio «en_curso» de antes?
+
+    Sin esto, la marca «reasignada» no llegaba nunca al disco: «en memoria reasignada → manda el disco» devolvía la
+    tarea al «en_curso» que este mismo proceso escribió al empezarla, y se quedaba así para siempre, sin nadie
+    (19-12: nueve tareas, hasta 6 h). Si la lleva ya otro medio, su «en_curso» es más nuevo y manda el disco."""
+    return (en_disco.get("estado") == "en_curso"
+            and str(en_memoria.get("t") or "") > str(en_disco.get("t") or ""))
+
+
 def fusionar_progreso(memoria, disco, propias):
     """Funde dos fotos sin permitir que una tarea cerrada vuelva a `en_curso`.
 
@@ -4009,7 +4019,8 @@ def fusionar_progreso(memoria, disco, propias):
             continue
         estado = valor.get("estado") if isinstance(valor, dict) else ""
         en_memoria = salida.get(tid)
-        prestada = isinstance(en_memoria, dict) and en_memoria.get("estado") == "reasignada"
+        prestada = (isinstance(en_memoria, dict) and en_memoria.get("estado") == "reasignada"
+                    and not _recien_soltada(en_memoria, valor))
         # (AF26FCCD1 + RST06c) Un rechazo mecánico no es irreversible en una tarea MÍA: si no,
         # `guardar_prog` revertía a «rechazada» el «pendiente» de la reapertura. En una ajena
         # manda el disco, como siempre: otro medio la cerró y este orquestador no la reabre.
@@ -7920,6 +7931,28 @@ def refrescar_proveedores(quien="director"):
         return 0
 
 
+#: (SUP1219B) Destinos de «soltar» que no son un medio: nadie recoge la tarea ni la devuelve.
+DESTINOS_SIN_MEDIO = frozenset({"agentes-ia"})
+
+
+def _soltar_sin_medio(tid, proceso, fase, quien):
+    """(SUP1219B, 2026-12-19) «Soltar» hacia «agentes-ia» (la orden de la consola, Telegram y los chats de Genesis).
+
+    Eso no es un medio: la tarea se cortaba, entraba en SOLTADAS («aquí no se vuelve a ejecutar») y no la seguía nadie.
+    Ahora hace lo que quiere quien la pide —quitarla de un escritor parado— sin perderla: si está escribiendo, se
+    corta ESE escritor y la tarea sigue con el siguiente de la rotación (como cuando el vigilante ve un colgado); en
+    cualquier otra fase no se toca."""
+    if fase in ("escribiendo", "completando") and proceso is not None and proceso.poll() is None:
+        CORTADOS.add(tid)
+        try:
+            matar_grupo(proceso)
+        except Exception:
+            pass
+        evento("reenrutado", tid, "la soltó %s: corto este escritor y sigue con el siguiente de la rotación" % quien)
+        return
+    evento("aviso", tid, "la soltó %s, pero ningún medio de fuera la recoge: sigue aquí (%s)" % (quien, fase or "en la cola"))
+
+
 def atender_control():
     """Aplica las órdenes externas. Lo llama el vigilante cada 20 s."""
     entregar_mensajes()
@@ -8009,6 +8042,9 @@ def atender_control():
                     (" · con %s" % modelo_pedido) if tid in REASIGNADOS else "",
                 ),
             )
+            continue
+        if accion == "soltar" and str(orden.get("donde") or "") in DESTINOS_SIN_MEDIO:
+            _soltar_sin_medio(tid, p, fase, str(orden.get("quien") or "?")[:32])
             continue
         if accion == "soltar":
             SOLTADAS.add(tid)

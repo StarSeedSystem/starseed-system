@@ -117,8 +117,9 @@ def documento():
                 tid, v.get("fase", ""), (v.get("modelo") or "")[:34],
                 (ahora - v.get("desde", ahora)) / 60, ahora - v.get("avance", ahora), v.get("bytes", 0)))
         A("")
-        A("**Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**")
-        A("Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.")
+        # (SUP1219B) Antes aconsejaba soltar la que llevara 300 s quieta: Hermes lo hizo 107 veces en una noche.
+        A("**Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.")
+        A("El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.")
         A("")
     A("## Cómo dirige cada IDE (idéntico en los cuatro)")
     A("")
@@ -126,7 +127,7 @@ def documento():
     A("starseed-puente estado                # foto viva")
     A("starseed-puente agentes               # quién escribe y desde hace cuánto")
     A("starseed-puente aprobar  <id> [...]   # desbloquea la puerta humana")
-    A("starseed-puente soltar   <id> [...]   # la tarea pasa a un agente del IDE")
+    A("starseed-puente soltar   <id> [...]   # la quita de su escritor (una viva, no: ya lo hace el orquestador)")
     A("starseed-puente reasignar <id> <modelo>")
     A("starseed-puente puertas               # tsc · vitest · build · sin publicar")
     A("```")

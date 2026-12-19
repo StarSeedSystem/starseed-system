@@ -12,7 +12,7 @@ el chat de Antigravity o esta sesión de Claude— ve y dirige exactamente lo mi
   starseed-puente olas [n]               # últimas n olas con su recuento
   starseed-puente aprobar  <id> [...]    # desbloquea tareas en la puerta humana
   starseed-puente rechazar <id> [...]
-  starseed-puente soltar   <id> [...]    # la tarea se va a otro motor (agente IA)
+  starseed-puente soltar   <id> [...]    # la quita de su escritor (una viva, no: el orquestador ya corta las colgadas)
   starseed-puente reasignar <id> <modelo>
   starseed-puente cola                   # qué cola corre y qué queda
   starseed-puente puertas                # tsc · vitest · build · sin publicar
@@ -327,8 +327,7 @@ def cmd_agentes():
         print("%-8s %-16s %-30s %7.1fm %7.0fs %10d" % (
             tid, v.get("fase", ""), (v.get("modelo") or "")[:30],
             (ahora - v.get("desde", ahora)) / 60, ahora - v.get("avance", ahora), v.get("bytes", 0)))
-    print("\nQuieto > 300 s con los bytes parados = API colgada, no modelo lento.")
-    print("Suéltala y dásela a un agente IA:  starseed-puente soltar <id>")
+    print("\n%s" % QUIEN_CORTA_LAS_COLGADAS)
 
 
 def cmd_olas(n=6):
@@ -380,6 +379,69 @@ def _solo_las_que_esperan_decision(accion, ids, quien):
         decir("orden «%s» NO escrita para %s: ya no esperan decisión"
               % (accion, ", ".join(tid for tid, _ in ignoradas)), quien, "aviso")
     return validas
+
+
+#: (SUP1219B) Lo que tiene que saber quien mire una tarea «quieta» (persona o agente).
+QUIEN_CORTA_LAS_COLGADAS = (
+    "Estar quieta no es estar colgada: un escritor gratuito puede pensar 5-15 min sin escribir un byte. El orquestador\n"
+    "ya corta él solo la que se cuelga (15 min sin escribir si aún no tocó nada o su modelo es lento; 5 min después) y\n"
+    "pasa al siguiente escritor. No hace falta hacer nada: soltar una tarea viva tira lo que lleva escrito.")
+#: (SUP1219B) Un latido más viejo que esto ya no dice quién trabaja (el vigilante del orquestador lo escribe cada 20 s).
+LATIDO_FRESCO_S = 180
+#: (SUP1219B) Fases del latido en las que nadie trabaja ya en la tarea.
+FASES_SIN_NADIE = frozenset({"", "hecho", "esperando aprobación"})
+
+
+def separar_para_soltar(ids, latidos, conocidas, edad_latido_s):
+    """PURA (SUP1219B): (sueltas, vivas, desconocidas) de una orden «soltar».
+
+    `vivas`: las que el orquestador lleva ahora mismo, según un latido fresco. `desconocidas`: lo que no es una tarea
+    (el 19-12 llegaron «--de», «hermes», «t», «cola»…); con `conocidas` None no se sabe y no se aparta ninguna."""
+    sueltas, vivas, desconocidas = [], [], []
+    fresco = edad_latido_s is not None and edad_latido_s <= LATIDO_FRESCO_S
+    for tid in dict.fromkeys(ids or ()):
+        fila = (latidos or {}).get(tid)
+        fase = str((fila or {}).get("fase") or "") if isinstance(fila, dict) else ""
+        if fresco and fase not in FASES_SIN_NADIE:
+            vivas.append(tid)
+        elif conocidas is not None and tid not in conocidas and not isinstance(fila, dict):
+            desconocidas.append(tid)
+        else:
+            sueltas.append(tid)
+    return sueltas, vivas, desconocidas
+
+
+def cmd_soltar(args):
+    """`soltar <id>…`. (SUP1219B, 2026-12-19) Una tarea VIVA no se suelta desde aquí.
+
+    Una pasada automática de Hermes (cada 5 min) soltaba la que llevara más de 300 s sin bytes: 107 cortes en una
+    noche, casi todos a escritores lentos a mitad de trabajo, y la tarea quedaba «en curso» sin nadie. Quien de verdad
+    quiera cortar a un escritor vivo (una persona) añade `--forzar`: la tarea sigue con el siguiente."""
+    ids, saltar = [], False
+    for a in args:
+        if saltar:
+            saltar = False
+        elif a == "--de":
+            saltar = True  # «--de hermes»: quien lo pide, no una tarea
+        elif not a.startswith("--"):
+            ids.append(a)
+    _, latido, mt = cola_viva()
+    latidos = (latido or {}).get("tareas") or {}
+    progreso = leer_json_entero(os.path.join(OLAS, "progreso.json"))
+    sueltas, vivas, desconocidas = separar_para_soltar(
+        ids, latidos, set(progreso) | set(latidos) if progreso else None, time.time() - mt if mt else None)
+    if "--forzar" in args:
+        sueltas, vivas = sueltas + vivas, []
+    for tid in desconocidas:
+        print("%s: no conozco esa tarea; no escribo la orden." % tid)
+    for tid in vivas:
+        v = latidos[tid]
+        print("%s sigue viva (%s, %s): no la suelto." % (tid, v.get("fase"), v.get("modelo") or "sin modelo aún"))
+    if vivas:
+        print(QUIEN_CORTA_LAS_COLGADAS)
+    if not sueltas:
+        return 0
+    return orden("soltar", sueltas, {"donde": "agentes-ia"})
 
 
 def orden(accion, ids, extra=None):
@@ -563,7 +625,7 @@ def main():
         print(cola or "sin cola viva")
     elif c == "aprobar": return orden("aprobar", a[1:])
     elif c == "rechazar": return orden("rechazar", a[1:])
-    elif c == "soltar": return orden("soltar", a[1:], {"donde": "agentes-ia"})
+    elif c == "soltar": return cmd_soltar(a[1:])
     elif c == "reasignar":
         if len(a) < 3: print("uso: reasignar <id> <modelo>"); return 1
         return orden("reasignar", [a[1]], {"modelo": a[2]})
