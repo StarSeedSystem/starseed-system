@@ -16,6 +16,8 @@ export interface Subtitulo {
 export class ColaSubtitulos {
   private subtitulos: Record<number, Subtitulo> = {};
   private siguienteId = 0;
+  private maxVisibles: number;
+  private minCaracteresParcial: number;
 
   constructor(
     private traducir: (texto: string) => Promise<string>,
