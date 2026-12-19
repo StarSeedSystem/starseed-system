@@ -240,6 +240,26 @@ export function defaultTipoFor(dest: CreationDest): string {
     return TIPOS_POR_DEST[dest]?.[0]?.id ?? "publicacion";
 }
 
+// ── Áreas del Centro de Creación ───────────────────────────────────────────────
+
+export type AreaId = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar" | "entidades";
+
+export const AREAS: Array<{ id: AreaId; label: string; desc: string; icon: string }> = [
+    { id: "lienzo", label: "Lienzo Universal", desc: "Publicaciones por bloques", icon: "Sparkles" },
+    { id: "editor", label: "Editor Universal", desc: "Edita cualquier sección del OS", icon: "Pencil" },
+    { id: "fragua", label: "Fragua de Widgets", desc: "Widgets generados con IA", icon: "Hammer" },
+    { id: "pizarras", label: "Pizarras", desc: "Espacio de trabajo ilimitado", icon: "Presentation" },
+    { id: "publicar", label: "Zona de Publicación", desc: "Publicar por contexto", icon: "Send" },
+    { id: "entidades", label: "Creadores", desc: "Crear proyectos, grupos, páginas", icon: "Layers" },
+];
+
+export function parseAreaParam(raw: string | null): AreaId {
+    const k = (raw ?? "").trim().toLowerCase();
+    const validAreas: AreaId[] = ["lienzo", "editor", "fragua", "pizarras", "publicar", "entidades"];
+    if (validAreas.includes(k)) return k;
+    return "lienzo";
+}
+
 // ── Catálogo de ETIQUETAS MÚLTIPLES (Adenda 66 §6) ───────────────────────────
 //
 // El "tipo" de publicación deja de ser único: una creación lleva VARIAS
