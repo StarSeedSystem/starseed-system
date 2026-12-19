@@ -958,20 +958,36 @@ def _prestada(progreso, tid):
     return isinstance(e, dict) and e.get("estado") == "reasignada" and e.get("medio") in (MEDIO, MEDIO_LOCAL)
 
 
+def _libre(progreso, tid):
+    """PURA (SUP1219J): nadie lleva la tarea ahora: se puede seguir con el hilo que ya trabaja en ella."""
+    e = progreso.get(tid) if isinstance(progreso, dict) else None
+    if not isinstance(e, dict):
+        return False
+    return e.get("estado") in RN.ESTADOS_REPARTIBLES and e.get("medio") in (None, "", MEDIO, MEDIO_LOCAL)
+
+
 def decidir(fila, ramas, hilos, progreso, ahora, gracia_h=GRACIA_H, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H):
     """PURA: qué hacer con un hilo abierto: «traer» | «parche» | «devolver» | «medio» | «esperar» | «olvidar».
 
     Devuelve tupla `(decision, causa)` donde `causa` es cadena explicando por qué se olvida
     (solo cuando decision es «olvidar»), o None para las demás decisiones."""
     tid = str(fila["tarea"])
+    edad = ahora - _t(fila)
+    hilo = hilos.get(str(fila["hilo"])) if hilos is not None else None
     if not _prestada(progreso, tid):
-        return "olvidar", "tarea no prestada a Cloudroom"
+        # (SUP1219J) De 140 hilos de código, 133 acabaron «olvidados» a los pocos minutos y ninguno entregó: el
+        # orquestador de la Mac pisaba la marca del préstamo con su copia, aquí se daba la máquina por libre con el
+        # agente dentro y entraba otro. La Maggabox (3,9 GB) llegó a tener tres opencode a la vez y los siguientes ni
+        # arrancaban («JSON-RPC request timed out: thread/start»). Un hilo vivo ocupa su sitio hasta que acabe, y si
+        # la tarea sigue libre, lo que entregue se aprovecha.
+        if estado_hilo(hilo) == "trabajando" and edad <= gracia_h * 3600:
+            return "esperar", None
+        if hilo is None or not _libre(progreso, tid):
+            return "olvidar", "tarea no prestada a Cloudroom"
     if ramas is None:
         return "esperar", None
     if fila.get("rama_pedida") in ramas or any(r.startswith("nube/cr-") and r.endswith("/ola/" + tid) for r in ramas):
         return "traer", None
-    edad = ahora - _t(fila)
-    hilo = hilos.get(str(fila["hilo"])) if hilos is not None else None
     if hilos is not None and estado_hilo(hilo) == "terminado":
         medio_roto = sin_repo(texto_final(hilo))
         if int(fila.get("intentos_parche") or 0) >= 3:
@@ -1188,6 +1204,55 @@ def _devolver(cambios):
             p[tid] = dict(p[tid], **cambios[tid])
         if tocadas:
             traer_nube._escribir_json(traer_nube.PROGRESO, p)
+    return tocadas
+
+
+def _represtar(filas, ahora):
+    """(SUP1219J) Vuelve a marcar el préstamo de las tareas que siguen LIBRES y tienen su hilo trabajando. → ids."""
+    hechas = []
+    with traer_nube._Cerrojo("progreso", 60):
+        p = traer_nube._progreso_para_escribir()
+        for f in filas:
+            tid = str(f["tarea"])
+            if _libre(p, tid):
+                maquina = f.get("maquina") if f.get("medio") == MEDIO_LOCAL else ""
+                p[tid] = dict(p[tid], **marca(f.get("modelo") or "predeterminado", ahora, f.get("harness") or "", maquina or ""))
+                hechas.append(tid)
+        if hechas:
+            traer_nube._escribir_json(traer_nube.PROGRESO, p)
+    return hechas
+
+
+def avisar_a_la_tanda(por_id, olas=None, procesos=None):
+    """(SUP1219J) Escribe {id: orden} en el control de la cola viva de la Mac que tenga cada tarea → ids avisados.
+    Nunca lanza: sin el aviso, la próxima pasada de `seguir` vuelve a marcar el préstamo."""
+    if not por_id:
+        return []
+    olas = olas or traer_nube.OLAS
+    try:
+        if procesos is None:
+            procesos = subprocess.run(["ps", "-axo", "args="], capture_output=True, text=True, timeout=20).stdout
+        t, ordenes = time.strftime("%Y-%m-%d %H:%M:%S"), {}
+        for cola, ids in RN.colas_de_la_tanda_viva(procesos, olas):
+            suyas = {tid: dict(por_id[tid], quien="cloudroom", t=t) for tid in ids if tid in por_id}
+            if suyas:
+                ordenes[cola] = suyas
+        return RN.soltar_en_la_mac(ordenes, olas)
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def soltar_de_la_tanda(prestamos, **kw):
+    """(SUP1219J) «Estas las lleva un hilo»: {id: medio}. Es la orden «soltar» que ya usan GitHub y el A1; sin ella la
+    Mac las seguía teniendo «pendiente» en memoria y al guardar borraba la marca del préstamo. Con `solo_si_libre`: si
+    ya las está trabajando, no corta a nadie."""
+    return avisar_a_la_tanda({tid: {"accion": "soltar", "donde": "Cloudroom", "medio": medio, "solo_si_libre": True}
+                              for tid, medio in (prestamos or {}).items()}, **kw)
+
+
+def reabrir_en_la_tanda(ids, motivo, **kw):
+    """(SUP1219J) «Estas vuelven»: sin esta orden la Mac, que las soltó, no las retomaría hasta la tanda siguiente."""
+    return avisar_a_la_tanda({str(tid): {"accion": "reabrir", "motivo": motivo} for tid in ids or ()}, **kw)
 
 
 def _reutilizar_hilos_existentes(cli, registro, ahora, res):
@@ -1644,6 +1709,8 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                 fila["modelos_rechazados"] = fallidos
             _registrar(lambda reg, fila=fila: reg.append(fila))
             registro.append(fila)  # (AG4) lo que ya lleva un hilo no se reparte otra vez en la misma pasada
+            if run is subprocess.run:
+                soltar_de_la_tanda({tid: fila.get("medio") or MEDIO})  # (SUP1219J) la Mac deja de tenerla por suya
             try:
                 import enrutador_directores as _ENR  # noqa: PLC0415
                 if run is subprocess.run:
@@ -1881,14 +1948,21 @@ def traer_en_fondo():
     return autocuracion_mando._traer_en_fondo()
 
 
-def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, cli=None):
+def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, cli=None, soltar=None, reabrir=None):
     """Mira los hilos abiertos y, con `aplicar`, trae, sube el diff-patch, devuelve u olvida.
-    Devuelve {"acciones": {tid: acción}, "errores": [...]}."""
+    Devuelve {"acciones": {tid: acción}, "errores": [...]}. `soltar` y `reabrir`: avisos a la tanda viva (por defecto,
+    solo con el room-cli de verdad: las pruebas no escriben en el control del orquestador)."""
     ahora = time.time() if ahora is None else ahora
+    soltar = soltar or (soltar_de_la_tanda if run is subprocess.run else (lambda _p: []))
+    reabrir = reabrir or (reabrir_en_la_tanda if run is subprocess.run else (lambda _ids, _motivo: []))
     registro, progreso = leer_registro(), traer_nube._progreso()
     filas, huer = abiertos(registro), huerfanas(progreso, registro, ahora)
     res = {"acciones": {}, "errores": [], "olvidadas": 0, "creditos_olvidados": 0}
     if not filas and not huer:
+        return res
+    if not progreso:
+        # (SUP1219J) Sin progreso.json (a medio escribir, o corriendo desde un worktree) todo parecería «no prestado».
+        res["errores"].append("no pude leer el progreso: no decido nada sobre los hilos esta vez")
         return res
     try:
         ramas = ramas_de(_git(run, ["ls-remote", "origin", "refs/heads/nube/cr-*"], timeout=120))
@@ -1921,6 +1995,13 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
     res["acciones"] = acciones
     if not aplicar:
         return res
+    # (SUP1219J) El hilo trabaja y la tarea aparece libre: se perdió la marca. Se vuelve a poner y se avisa a la tanda.
+    sin_marca = [f for f in filas if acciones[str(f["tarea"])] == "esperar" and _libre(progreso, str(f["tarea"]))
+                 and estado_hilo((hilos or {}).get(str(f["hilo"]))) == "trabajando"]
+    if sin_marca:
+        otra_vez = set(_represtar(sin_marca, ahora))
+        soltar({str(f["tarea"]): f.get("medio") or MEDIO for f in sin_marca if str(f["tarea"]) in otra_vez})
+        res["represtadas"] = sorted(otra_vez)
     cambios, finales = {}, {}
     if cortes:
         nombres = nombres_nube(run, cli)
@@ -2002,7 +2083,9 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
     for tid in huer:
         cambios.setdefault(tid, {"estado": "pendiente", "medio": "", "nota": "devuelta: prestada a Cloudroom sin hilo en el registro"})
     if cambios:
-        _devolver(cambios)
+        devueltas = [tid for tid in _devolver(cambios) if acciones.get(tid) in ("devolver", FALLO_MEDIO)]
+        if devueltas:
+            reabrir(devueltas, "Cloudroom la devolvió sin entregar")
     # (CRM1024K) Lo que se vio del hilo en esta pasada: lo lee el medidor «Agentes» de Genesis para no
     # pintar «escribiendo» un hilo parado (basta de ilusiones).
     for f in filas:

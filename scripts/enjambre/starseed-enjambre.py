@@ -3904,7 +3904,7 @@ def guardar_prog(prog):
             print("[%s] progreso.json no se pudo leer entero: no lo piso con la copia de memoria"
                   % ahora()[11:19], flush=True)
             return False
-        fundido = fusionar_progreso(prog, disco, MIAS)
+        fundido = fusionar_progreso(prog, disco, MIAS, globals().get("SOLTADAS") or ())
         prog.clear()
         prog.update(fundido)
         if fundido == disco:
@@ -4005,21 +4005,26 @@ def _recien_soltada(en_memoria, en_disco):
             and str(en_memoria.get("t") or "") > str(en_disco.get("t") or ""))
 
 
-def fusionar_progreso(memoria, disco, propias):
+def fusionar_progreso(memoria, disco, propias, soltadas=()):
     """Funde dos fotos sin permitir que una tarea cerrada vuelva a `en_curso`.
 
     (2026-10-23) Una tarea propia que en memoria está `reasignada` la lleva OTRO medio: este
     orquestador no la trabaja, así que lo que dice el disco es más nuevo. Sin esto, AV1011F y
     SP092936 (prestadas al carril de Claude en la nube cuando entraron en la tanda) volvían a
     «reasignada» en cada guardado aunque el carril ya las hubiera devuelto a `pendiente`, y
-    traer_nube no traía sus ramas («la tarea está reasignada ahora mismo»)."""
+    traer_nube no traía sus ramas («la tarea está reasignada ahora mismo»).
+
+    `soltadas` (SUP1219J): las que este proceso soltó a otro medio. Tras la primera fusión su copia en memoria puede
+    volver a decir `pendiente` (era lo que había en el disco al soltarla), pero ya no son suyas: manda el disco. Sin
+    esto borraba una y otra vez la marca del préstamo de Cloudroom."""
     salida = dict(memoria)
     for tid, valor in disco.items():
         if not isinstance(valor, dict):
             continue
         estado = valor.get("estado") if isinstance(valor, dict) else ""
         en_memoria = salida.get(tid)
-        prestada = (isinstance(en_memoria, dict) and en_memoria.get("estado") == "reasignada"
+        prestada = (isinstance(en_memoria, dict)
+                    and (en_memoria.get("estado") == "reasignada" or tid in (soltadas or ()))
                     and not _recien_soltada(en_memoria, valor))
         # (AF26FCCD1 + RST06c) Un rechazo mecánico no es irreversible en una tarea MÍA: si no,
         # `guardar_prog` revertía a «rechazada» el «pendiente» de la reapertura. En una ajena
@@ -8070,6 +8075,12 @@ def atender_control():
         if accion == "soltar" and str(orden.get("donde") or "") in DESTINOS_SIN_MEDIO:
             _soltar_sin_medio(tid, p, fase, str(orden.get("quien") or "?")[:32])
             continue
+        if accion == "soltar" and orden.get("solo_si_libre") and (
+                (p and p.poll() is None) or (PROG.get(tid) or {}).get("estado") == "en_curso"):
+            # (SUP1219J) Cloudroom avisa de lo que se lleva, pero si aquí ya se está trabajando no se corta.
+            evento("aviso", tid, "%s también la lleva; aquí ya se está trabajando (%s) y no la corto"
+                   % (str(orden.get("donde") or "otro medio")[:40], fase or "en marcha"))
+            continue
         if accion == "soltar":
             SOLTADAS.add(tid)
             donde = str(orden.get("donde") or "otro servidor")
@@ -8082,6 +8093,8 @@ def atender_control():
             # (2026-10-13) Con el medio: sin él, `reclamar_varadas` y el vigía de runs no sabían que
             # era de la nube y, si su run moría, la tarea quedaba «reasignada» para siempre.
             medio_nuevo = "nube" if donde.startswith("nube") else ("oracle" if donde.startswith("oracle") else ("maggabox" if donde.startswith("maggabox") else None))
+            if orden.get("medio") in ("cloudroom", "cloudroom-local", "cloudroom-suenos"):
+                medio_nuevo = orden["medio"]  # (SUP1219J) sin el medio, `seguir` no la reconocía como suya
             set_estado(
                 tid, estado="reasignada", nota="movida a %s desde Genesis" % donde,
                 **({"medio": medio_nuevo} if medio_nuevo else {})

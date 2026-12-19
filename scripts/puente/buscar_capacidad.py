@@ -782,7 +782,7 @@ def cloudroom(aplicar, elegibles, ahora, cr=None, sondear=None):
             medio = uso.sondear(hay_trabajo=decision["abrir"], **({"leer_extra": True} if con_suenos else {}))
         else:
             medio = sondear()
-        seguido, suenos_seguido, suenos_lanzado = None, None, None
+        seguido, suenos_seguido, suenos_lanzado, recogido = None, None, None, ""
         if aplicar:
             # También en reposo: sin hilos abiertos solo devuelve las tareas huérfanas (cuentas locales).
             try:
@@ -794,6 +794,13 @@ def cloudroom(aplicar, elegibles, ahora, cr=None, sondear=None):
                     suenos_seguido = CS.seguir_suenos(aplicar=True, ahora=ahora)
                 except Exception as e:  # noqa: BLE001
                     suenos_seguido = {"acciones": {}, "errores": ["no pude seguir los sueños (%s)" % type(e).__name__]}
+                try:
+                    # (SUP1219J) Las copias de los hilos ya entregados llenaban el disco del A1 (49 · 9,9 GB el 19-12).
+                    import cloudroom_archivar
+
+                    recogido = cloudroom_archivar.texto(cloudroom_archivar.pasada(ahora=ahora))
+                except Exception:  # noqa: BLE001 — recoger copias nunca frena el reparto
+                    recogido = ""
         if isinstance(medio, dict) and medio.get("reposo"):
             return 0, texto_cloudroom({"lanzadas": [], "motivo": "en reposo, app cerrada (%s)" % decision["motivo"]},
                                       seguido, aplicado=aplicar), []
@@ -814,7 +821,8 @@ def cloudroom(aplicar, elegibles, ahora, cr=None, sondear=None):
     ids = [str(i) for i in lanzado.get("lanzadas") or []] if aplicar else []
     ids_suenos = [str(i) for i in (suenos_lanzado or {}).get("lanzadas") or []] if aplicar else []
     return (len(ids) + len(ids_suenos),
-            texto_cloudroom(lanzado, seguido, aplicado=aplicar, suenos=suenos_lanzado, suenos_seguido=suenos_seguido),
+            texto_cloudroom(lanzado, seguido, aplicado=aplicar, suenos=suenos_lanzado, suenos_seguido=suenos_seguido)
+            + (" · " + recogido if recogido else ""),
             ids + ids_suenos)
 
 

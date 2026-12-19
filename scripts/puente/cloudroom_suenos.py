@@ -477,9 +477,11 @@ def lanzar_suenos(ids=None, seco=False, ahora=None, run=subprocess.run, cli=None
             continue
         fila = {"tarea": tid, "hilo": hilo, "t": ahora, "medio": "maquina" if donde == "maquina" else "nube",
                 "maquina": nombre if donde == "maquina" else "", "harness": harness, "modelo": modelo,
-                "titulo": t.get("titulo") or "", "gasto": 0}
+                "titulo": t.get("titulo") or "", "gasto": 0, "definicion": t}
         _registrar(lambda reg, fila=fila: reg.append(fila))
         registro.append(fila)
+        if real:
+            CL.soltar_de_la_tanda({tid: MEDIO})  # (SUP1219J) la Mac hacía a la vez el mismo sueño
         res["lanzadas"].append(tid)
         res["destino"][tid] = ("maquina:%s" % nombre) if donde == "maquina" else "nube:%s" % hilo
         if donde == "nube":
@@ -515,14 +517,27 @@ def seguir_suenos(aplicar=True, ahora=None, run=subprocess.run, cli=None, raiz=N
         return res
     hilos = CL.hilos_por_id(datos)
     colas = traer_nube._colas_por_id()
+    if not colas and not all(isinstance(f.get("definicion"), dict) for f in filas):
+        # (SUP1219J) Sin ninguna cola legible (un worktree, un disco ahogado) no se cierra nada como «sin_tarea».
+        res["errores"].append("no pude leer las colas: no cierro ningún sueño esta vez")
+        return res
     cambios_fila, cambios_prog = {}, {}
     for fila in filas:
         tid, hid = str(fila["tarea"]), str(fila["hilo"])
+        # (SUP1219J) La definición va también en la fila: 17 de 83 sueños se cerraron como «sin_tarea» con su informe
+        # escrito en el hilo, porque en esa pasada su cola no se pudo leer, y la tarea quedaba prestada a nadie.
         t = (colas.get(tid) or (None, None))[1]
+        if not isinstance(t, dict):
+            t = fila.get("definicion")
         h = hilos.get(hid)
         estado = CL.estado_hilo(h) if h else "perdido"
         if not isinstance(t, dict):
-            cambios_fila[(tid, hid)] = {"final": "sin_tarea"}
+            if estado == "trabajando" and ahora - float(fila.get("t") or ahora) <= GRACIA_H * 3600:
+                # Cerrarla ahora daría la máquina por libre con su opencode dentro (~2,4 GB de los 3,9 de la Maggabox).
+                res["acciones"][tid] = "sigue trabajando (su cola no se lee ahora)"
+                continue
+            cambios_fila[(tid, hid)] = {"final": "sin_tarea", "t_final": ahora}
+            cambios_prog[tid] = {"estado": "pendiente", "medio": "", "nota": "su cola no se pudo leer al recoger el sueño"}
             res["acciones"][tid] = "la tarea ya no está en ninguna cola"
             continue
         en_error = str((h or {}).get("status") or (h or {}).get("state") or "").strip().lower() in ("error", "failed")
@@ -574,12 +589,17 @@ def seguir_suenos(aplicar=True, ahora=None, run=subprocess.run, cli=None, raiz=N
     if aplicar and (cambios_fila or cambios_prog):
         if cambios_prog:
             traer_nube._actualizar_progreso(cambios_prog)
+            vuelven = [tid for tid, c in cambios_prog.items() if c.get("estado") == "pendiente"]
+            if vuelven and run is subprocess.run:
+                CL.reabrir_en_la_tanda(vuelven, "el sueño vuelve de Cloudroom sin informe")  # (SUP1219J)
 
         def aplicar_filas(registro):
             for x in registro:
                 c = cambios_fila.get((str(x.get("tarea")), str(x.get("hilo"))))
                 if c and not x.get("final"):
                     x.update(c)
+                if x.get("final"):
+                    x.pop("definicion", None)  # (SUP1219J) solo hace falta mientras está abierta
         _registrar(aplicar_filas)
     return res
 
