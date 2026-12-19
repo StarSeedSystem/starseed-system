@@ -69,6 +69,7 @@ import { useInstalaciones } from "@/lib/instalaciones/instalaciones-store";
 import { destinosDeApp } from "@/lib/instalaciones/destinos";
 import { DondeEstaInstalada } from "@/components/library/donde-esta-instalada";
 import { appPorId, type AppParaInstalar } from "@/lib/instalaciones/plan";
+import { ResenasPanel } from "@/components/library/resenas-panel";
 import type {
   ListingMediaItem,
   ListingVersion,
@@ -677,6 +678,15 @@ export function AppFilePage({ item, open, onOpenChange, seccionExtra }: AppFileP
             >
               Ver en {current.sourceLabel || "el origen"} <ExternalLink className="h-3 w-3" />
             </a>
+          )}
+
+          {/* Valoraciones y comentarios por versión */}
+          {(current.versions && current.versions.length > 0) && (
+            <ResenasPanel
+              paqueteId={current.id}
+              versionInstalada={current.versions[0]?.version}
+              entityRef={{ kind: "library-item", id: current.id }}
+            />
           )}
         </div>
       </DialogContent>
