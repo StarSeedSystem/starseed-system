@@ -253,10 +253,10 @@ export const AREAS: Array<{ id: AreaId; label: string; desc: string; icon: strin
     { id: "entidades", label: "Creadores", desc: "Crear proyectos, grupos, páginas", icon: "Layers" },
 ];
 
-export function parseAreaParam(raw: string | null): AreaId {
+export function parseAreaParam(raw: string | null | undefined): AreaId {
     const k = (raw ?? "").trim().toLowerCase();
     const validAreas: AreaId[] = ["lienzo", "editor", "fragua", "pizarras", "publicar", "entidades"];
-    if (validAreas.includes(k)) return k;
+    if (validAreas.includes(k as AreaId)) return k as AreaId;
     return "lienzo";
 }
 
