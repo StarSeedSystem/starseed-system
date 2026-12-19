@@ -77,6 +77,11 @@ const ClicDerechoGlobal = dynamic(
   () => import("@/components/variaciones/clic-derecho-global").then((m) => m.ClicDerechoGlobal),
   { ssr: false },
 );
+// Ventanas flotantes del Centro de Creación (contrato §4.2): escucha `starseed:creacion:abrir`
+// y abre la herramienta desde cualquier parte del OS con `abrirHerramientaCreacion(id, {ventana: true})`.
+const HostVentanasCreacion = dynamic(() => import("@/components/creacion/host-ventanas-creacion"), {
+  ssr: false,
+});
 const VariacionesHost = dynamic(() => import("@/components/variaciones/variaciones-host").then((m) => m.VariacionesHost), {
   ssr: false,
 });
@@ -132,6 +137,7 @@ export default function AppGlobals() {
       {/* Ola 1019V: clic derecho global de variaciones + anfitrión de la ventana «Variaciones públicas». */}
       <ClicDerechoGlobal />
       <VariacionesHost />
+      <LimiteDeFallo seccion="global/ventanas-creacion" variante="invisible"><HostVentanasCreacion /></LimiteDeFallo>
       {/* NEU1126E (parte 2): la ventana de neurona («comparte neurona» / «aparato nuevo») en toda la
           app; antes solo existía dentro de Ajustes › Neuronas y por eso nunca salía. */}
       <LimiteDeFallo seccion="global/ventana-neurona" variante="invisible"><VentanaNeuronaGlobal /></LimiteDeFallo>

@@ -26,6 +26,7 @@ import { LienzoComposer } from "@/components/creation/lienzo-composer";
 import { QuickPublisher } from "@/components/creation/quick-publisher";
 import { PizarrasPanel } from "@/components/creation/pizarras-panel";
 import { PestanaPublicacion } from "@/components/creacion/pestana-publicacion";
+import { abrirHerramientaCreacion } from "@/lib/creacion/ventanas";
 import {
     parseDestParam,
     type CreationDest,
@@ -233,12 +234,12 @@ export function CreationCenter() {
                     const Icon = a.icon;
                     const active = area === a.id;
                     return (
+                      <div key={a.id} className="relative">
                         <button
-                            key={a.id}
                             type="button"
                             onClick={() => switchArea(a.id)}
                             className={cn(
-                                "flex flex-col items-start gap-1 rounded-2xl border p-3 sm:p-4 text-left transition-all duration-200 cursor-pointer",
+                                "flex h-full w-full flex-col items-start gap-1 rounded-2xl border p-3 sm:p-4 text-left transition-all duration-200 cursor-pointer",
                                 active
                                     ? "border-emerald-400/50 bg-emerald-500/10 text-emerald-100 shadow-[0_0_22px_rgba(16,185,129,0.12)]"
                                     : "border-white/10 bg-white/[0.03] text-white/55 hover:bg-white/[0.06] hover:text-white/85",
@@ -250,6 +251,15 @@ export function CreationCenter() {
                                 {a.desc}
                             </span>
                         </button>
+                        <button
+                            type="button"
+                            onClick={() => window.dispatchEvent(abrirHerramientaCreacion(a.id, { ventana: true }))}
+                            className="absolute right-2 top-2 rounded-lg px-1.5 py-0.5 text-[10px] text-white/45 hover:bg-white/10 hover:text-white/85 cursor-pointer transition-colors"
+                            title={`Abrir ${a.label} en una ventana`}
+                        >
+                            En ventana
+                        </button>
+                      </div>
                     );
                 })}
             </nav>
