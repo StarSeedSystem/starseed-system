@@ -97,11 +97,13 @@ import { CategoryPicker } from "@/components/library/category-picker";
 // Valoración local (estrellas) + contador de uso — módulo nuevo, aditivo.
 import {
   getRating,
+  getResenas,
   getUsageCount,
   getUsageMap,
   setRating as saveRating,
   recordUsage,
 } from "@/lib/library/ratings";
+import { mediaPorVersion, mediaTotal, resenasDe } from "@/lib/library/resenas";
 import {
   Dialog,
   DialogContent,
@@ -422,6 +424,26 @@ function StarRatingInput({ pkgId, size = "sm" }: { pkgId: string; size?: "sm" | 
         {value ? `Tu valoración: ${value}/5` : "Sin valorar"}
       </span>
     </div>
+  );
+}
+
+/** Resumen de reseñas de un paquete: media de la versión y total. Sin reseñas, lo dice. */
+export function ResenasResumen({ pkgId, version }: { pkgId: string; version: string }) {
+  const [todas, setTodas] = useState<ReturnType<typeof getResenas>>([]);
+  useEffect(() => {
+    setTodas(getResenas());
+    return subscribeLibrary(() => setTodas(getResenas()));
+  }, [pkgId]);
+  const deVersion = mediaPorVersion(todas, pkgId, version);
+  const total = mediaTotal(todas, pkgId);
+  if (total === null) {
+    return <p className="text-xs text-muted-foreground">Sin reseñas</p>;
+  }
+  return (
+    <p className="text-xs text-muted-foreground" data-testid="resenas-resumen">
+      {deVersion !== null ? `Versión ${version}: ${deVersion}/5` : `Versión ${version}: sin reseñas`}
+      {" · "}Total: {total}/5 ({resenasDe(todas, pkgId).length})
+    </p>
   );
 }
 
@@ -1214,6 +1236,7 @@ function PackageDetailSheet({
               <UsageBadge pkgId={pkg.id} />
             </div>
             <StarRatingInput pkgId={pkg.id} size="md" />
+            <ResenasResumen pkgId={pkg.id} version={pkg.version} />
           </div>
 
           {/* Fuente IA: transparencia del catálogo (why + limits + modelos) */}
