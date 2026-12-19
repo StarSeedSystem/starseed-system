@@ -253,7 +253,12 @@ export function leerIcs(texto: string, opciones?: OpcionesLeerIcs): CalendarItem
         }
 
         if (l.startsWith("SUMMARY:")) {
-            (enAlarma ? alarmaActual : eventoActual).title = extraerValor(l).replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\:/g, ":").replace(/\\n/g, "\n");
+            const valor = extraerValor(l).replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\:/g, ":").replace(/\\n/g, "\n");
+            if (enAlarma) {
+                alarmaActual.label = valor;
+            } else {
+                eventoActual.title = valor;
+            }
         } else if (l.startsWith("DESCRIPTION:")) {
             const desc = extraerValor(l).replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\:/g, ":").replace(/\\n/g, "\n");
             if (enAlarma) alarmaActual.label = desc;
