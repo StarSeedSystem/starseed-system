@@ -46,6 +46,10 @@ import {
 import { listOsEventsForCalendar } from '@/lib/events/os-events-calendar';
 import { listVotingDeadlines } from '@/lib/events/governance-calendar';
 import { onTableChange } from '@/lib/realtime/realtime';
+import {
+  leerTodasLasSuscripciones,
+  obtenerItemsExternos,
+} from '@/lib/calendario/suscripciones';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 export type CalendarLayer =
@@ -431,6 +435,31 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       }
     };
   }, [reloadRemoteEvents]);
+
+  // Cargar suscripciones externas al montar (solo cliente)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let mounted = true;
+    (async () => {
+      try {
+        const resultados = await leerTodasLasSuscripciones();
+        if (!mounted) return;
+        const itemsExternos = obtenerItemsExternos(resultados);
+        if (itemsExternos.length === 0) return;
+        setItems((prev) => {
+          const existentes = new Set(prev.map((it) => it.id));
+          const nuevos = itemsExternos.filter((it) => !existentes.has(it.id));
+          if (nuevos.length === 0) return prev;
+          return [...prev, ...nuevos];
+        });
+      } catch {
+        /* degradación silenciosa: sin suscripciones externas */
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const setSincrometroMode = useCallback((mode: SincrometroMode) => {
     setSincrometroModeState(mode);
