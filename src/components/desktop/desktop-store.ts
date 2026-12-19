@@ -23,6 +23,7 @@ import {
     REF_AJUSTES, REF_SUGERENCIAS, normalizarDestino, normalizarFormato,
     type DesktopFormato, type DesktopVentanaDestino,
 } from "./desktop-tipos";
+import { emitirAccionVentana } from "@/lib/navegacion";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
 export type DesktopIconKind =
@@ -1298,6 +1299,30 @@ export function openWindow(
     opts?: OpenWindowOptions,
 ): string {
     let resultId = newId("win");
+    let etiqueta = "Ventana";
+    switch (contentRef.type) {
+        case "app":
+            etiqueta = contentRef.name || "App";
+            break;
+        case "widget":
+            etiqueta = contentRef.name || "Widget";
+            break;
+        case "browser":
+            etiqueta = contentRef.name || "Navegador";
+            break;
+        case "file":
+            etiqueta = contentRef.name || "Archivo";
+            break;
+        case "folder":
+            etiqueta = contentRef.name || "Carpeta";
+            break;
+        case "ajustes":
+            etiqueta = "Ajustes";
+            break;
+        case "sugerencias":
+            etiqueta = "Sugerencias";
+            break;
+    }
     mutateDesktop(desktopId, (d) => {
         const dedupe = !opts?.allowDuplicate && contentRef.type !== "browser";
         const existing = dedupe
@@ -1334,13 +1359,46 @@ export function openWindow(
         // Si hay mosaico activo, la ventana nueva entra en él (no se queda suelta).
         return reconcileTiling({ ...d, windows: [...d.windows, win] });
     });
+    if (typeof window !== "undefined") {
+        emitirAccionVentana({ tipo: "ventana", etiqueta, datos: { ventanaId: resultId, accion: "abrir" } });
+    }
     return resultId;
 }
 
 export function closeWindow(desktopId: string, winId: string): void {
-    mutateDesktop(desktopId, (d) =>
-        reconcileTiling({ ...d, windows: d.windows.filter((w) => w.id !== winId) }),
-    );
+    let etiqueta = "Ventana";
+    mutateDesktop(desktopId, (d) => {
+        const win = d.windows.find((w) => w.id === winId);
+        if (win) {
+            switch (win.contentRef.type) {
+                case "app":
+                    etiqueta = win.contentRef.name || "App";
+                    break;
+                case "widget":
+                    etiqueta = win.contentRef.name || "Widget";
+                    break;
+                case "browser":
+                    etiqueta = win.contentRef.name || "Navegador";
+                    break;
+                case "file":
+                    etiqueta = win.contentRef.name || "Archivo";
+                    break;
+                case "folder":
+                    etiqueta = win.contentRef.name || "Carpeta";
+                    break;
+                case "ajustes":
+                    etiqueta = "Ajustes";
+                    break;
+                case "sugerencias":
+                    etiqueta = "Sugerencias";
+                    break;
+            }
+        }
+        return reconcileTiling({ ...d, windows: d.windows.filter((w) => w.id !== winId) });
+    });
+    if (typeof window !== "undefined") {
+        emitirAccionVentana({ tipo: "ventana", etiqueta, datos: { ventanaId: winId, accion: "cerrar" } });
+    }
 }
 
 export function focusWindow(desktopId: string, winId: string): void {

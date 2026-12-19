@@ -32,6 +32,7 @@ import { GlobalEnvironment } from "@/components/ui/global-environment";
 import { PerimeterProvider } from "@/context/perimeter-context";
 import { PerimeterInterface } from "@/components/layout/perimeter-interface";
 import { TrinityEdgeAccess } from "@/components/layout/trinity-edge-access";
+import { HistorialProvider } from "@/components/navegacion/historial-provider";
 import { ZenithCurtain } from "@/components/layout/zenith-curtain";
 import { SideCurtains } from "@/components/layout/side-curtains";
 import { ControlPanelProvider } from "@/context/control-panel-context";
@@ -363,6 +364,7 @@ export default function RootLayout({
                   <SidebarProvider>
                     <ControlPanelProvider>
                       <PerimeterProvider>
+                        <HistorialProvider>
                         {/* Aurora envuelve TODO el árbol visible (incluido el
                             ZenithCurtain/Exocórtex) y monta su orbe universal. */}
                         <AuroraProvider>
@@ -501,6 +503,7 @@ export default function RootLayout({
                             apariencia; fuera de él tumbaba las apps instaladas al abrirse. */}
                         <AvisoActualizacion />
                         </AuroraProvider>
+                        </HistorialProvider>
                       </PerimeterProvider>
                     </ControlPanelProvider>
                   </SidebarProvider>
