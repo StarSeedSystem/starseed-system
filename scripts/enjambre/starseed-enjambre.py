@@ -8082,7 +8082,9 @@ ESPERA_429_S = int(
 )  # 429: esperar y reintentar el mismo modelo
 ESPERA_PROVEEDOR_S = int(
     os.environ.get("STARSEED_ESPERA_PROVEEDOR_S", "2700")
-)  # todo caído: esperar hasta 45 min
+)  # todo caído: esperar hasta 45 min (Mac); en nube se usa NUBE_ESPERA_PROVEEDOR_S
+# NUB1218B: en la nube, si en 5 min ningún escritor tiene cupo, la tarea vuelve a la cola
+NUBE_ESPERA_PROVEEDOR_S = int(os.environ.get("STARSEED_NUBE_ESPERA_PROVEEDOR_S", "300"))
 # Tope de UNA llamada de escritura de opencode (2026-09-06, Ola 261): NIM iba a 5-10 tok/s y
 # un archivo de 300 líneas tardaba 8-20 min; el corte fijo de 1500 s mataba escrituras largas
 # legítimas. Ahora se configura y también sirve de base al umbral de estancamiento.
@@ -10106,11 +10108,17 @@ def ejecutar(t, intento=1):
                 break
     # Sin cambios y SIN ningún intento real porque todo estaba caído/saturado: esperar a que
     # vuelva algún proveedor (hasta ESPERA_PROVEEDOR_S) en vez de dar la tarea por perdida.
+    # NUB1218B: en la nube, timeout de 5 min (NUBE_ESPERA_PROVEEDOR_S) y la tarea vuelve a la cola.
+    en_nube = os.environ.get("STARSEED_DONDE") == "nube"
+    espera_proveedor_s = NUBE_ESPERA_PROVEEDOR_S if en_nube else ESPERA_PROVEEDOR_S
+    max_rondas = 1 if en_nube else 3
+    t_espera_total = time.time()
+    
     while (
         not cambios
         and intentos_reales == 0
         and apartados
-        and ronda < 3
+        and ronda < max_rondas
         and not FIN.is_set()
     ):
         ronda += 1
@@ -10118,16 +10126,17 @@ def ejecutar(t, intento=1):
         evento(
             "aviso",
             tid,
-            "todos los proveedores útiles están caídos (%s) → espero hasta %d min a que vuelva alguno (ronda %d/3)"
+            "todos los proveedores útiles están caídos (%s) → espero hasta %d min a que vuelva alguno (ronda %d/%d)"
             % (
                 ", ".join(sorted({proveedor_de(m) for m in apartados})),
-                ESPERA_PROVEEDOR_S // 60,
+                espera_proveedor_s // 60,
                 ronda,
+                max_rondas,
             ),
         )
         t_esp = time.time()
         vueltos = []
-        while time.time() - t_esp < ESPERA_PROVEEDOR_S and not FIN.is_set():
+        while time.time() - t_esp < espera_proveedor_s and not FIN.is_set():
             # (2026-10-06) Se mira TODA la rotación, no solo los apartados de esta tarea:
             # un proveedor que estaba vetado (MUERTOS) cuando arrancó la tarea nunca entraba
             # en `apartados`, y al volver nadie lo veía. Los vetos ahora caducan y una orden
@@ -10152,6 +10161,19 @@ def ejecutar(t, intento=1):
             if vueltos:
                 break
             FIN.wait(30)
+        
+        # NUB1218B: en la nube, si se agotó el tiempo total de espera, devolver tarea a la cola
+        if en_nube and time.time() - t_espera_total >= NUBE_ESPERA_PROVEEDOR_S:
+            proveedores_caidos = sorted({proveedor_de(m) for m in apartados})
+            motivo = "nube: %d s sin proveedores disponibles (%s)" % (
+                NUBE_ESPERA_PROVEEDOR_S, ", ".join(proveedores_caidos)
+            )
+            evento("aviso", tid, motivo)
+            set_estado(tid, estado="fallo", modelo="-", segundos=int(time.time() - t0),
+                       nota=motivo + " — la tarea vuelve a la cola")
+            limpiar_worktree(tid, borrar_rama=False)
+            return
+        
         if not vueltos:
             break
         evento(
