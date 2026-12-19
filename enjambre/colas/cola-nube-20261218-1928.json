@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "SUP1218D",
+   "ola": "1218 · Seguimiento de la supervisión",
+   "depende": [],
+   "titulo": "Cloudroom · un sueño cuyo modelo ya no existe prueba el siguiente de la rueda, en vez de volver a la cola con el mismo",
+   "archivos": [
+    "scripts/puente/cloudroom_suenos.py",
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_sueno_modelo_1218.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 150 líneas nuevas o cambiadas por archivo; nada de claves, IP ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red, y una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Solo Python de la biblioteca estándar; corre solo las pruebas (`python3 -m pytest -q …`) de lo que tocas.\n\nMedido el 18-12 (supervisión, 63.ª pasada): los sueños SA120122 y SIN12187 vuelven a «pendiente» con «Cloudroom no pudo ejecutar el sueño: Error: Failed to create thread: HTTP 400: Model \"opencode/tidepool-alpha-free\" is not offered by acp-opencode». Ese modelo está en `MODELOS_MAQUINA_DEFECTO` (`scripts/puente/cloudroom_lanzar.py`) y opencode ya no lo ofrece. `modelos_maquina(clave, …)` empieza la rueda en un punto que depende de la clave de la tarea, así que el mismo sueño elige siempre el mismo modelo muerto y no sale nunca. Las TAREAS ya lo resuelven: en el bucle `for k, (h, m, _por) in enumerate(probar)` de `cloudroom_lanzar.py`, si `CM.fallo_de_modelo(err)` es cierto se prueba el siguiente. Los sueños no.\n\nArreglo:\n(1) En `scripts/puente/cloudroom_suenos.py`, donde se lanza el sueño y se escribe esa nota: si el error es de modelo (`cloudroom_modelos.fallo_de_modelo`; si todavía no reconoce «is not offered by», trátalo también como tal aquí), prueba el siguiente modelo de `modelos_maquina` para esa clave, hasta 3 en la misma pasada, y solo si fallan los 3 devuelve el sueño a «pendiente» con los tres nombres en la nota. Un error que no es de modelo sigue como hoy: no se insiste.\n(2) El modelo rechazado por no existir se aparta 24 h con lo que ya hay para los enfriados (`leer_enfriados`, `enfriar`, `modelos_maquina`), sin cambiar los 30 min de los que cortan por cupo: guarda la marca de forma que `modelos_maquina` lo salte ese tiempo. Si quedan todos apartados, la rueda entera, como ahora.\n(3) Quita `opencode/tidepool-alpha-free` de `MODELOS_MAQUINA_DEFECTO`. No cambies el orden del resto.\n\nPruebas nuevas en `scripts/puente/test_cloudroom_sueno_modelo_1218.py`, con un `run` de mentira y las rutas en un temporal (nunca `~/.starseed`): el primer modelo da ese HTTP 400 y el segundo abre el hilo = el sueño queda lanzado con el segundo; los tres fallan = «pendiente» con los tres en la nota; un error de red = un solo intento; y tras el rechazo `modelos_maquina` no devuelve ese modelo a las 2 h y sí a las 25 h. Corre también `scripts/puente/test_cloudroom_maquina_modelos_1217.py` y las `scripts/puente/test_cloudroom_suenos*.py`."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-113603.json": [
+   "SUP1218D"
+  ]
+ }
+}
