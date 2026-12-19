@@ -55,6 +55,7 @@ import {
     validarMetaDocumento,
     type MetaDocumento,
 } from "@/lib/vivo/documento";
+import { traducirDocumento } from "@/lib/traductor/documentos";
 import {
     AvataresPresencia,
     AvisoError,
@@ -338,8 +339,24 @@ export function PaginaDocumento({ espacioId }: { espacioId: string }) {
                     <MenuAcciones etiqueta="Más acciones del documento">
                         <FilaMenu icono={History} etiqueta="Historial de versiones" ayuda="Las 20 últimas, restaurables" onClick={() => setVersiones(true)} />
                         {puedeEditar && <FilaMenu icono={Type} etiqueta="Letra del documento" ayuda="Fuente y tamaño para todos" color="#14B8A6" onClick={() => setLetra(true)} />}
-                        <FilaMenu icono={FileDown} etiqueta="Exportar a Markdown" ayuda="Archivo .md con títulos, listas y enlaces" color="#10B981" onClick={() => descargarArchivo(nombreArchivo(titulo, "md"), documentoAMarkdown(bloques, titulo), "text/markdown")} />
-                        <FilaMenu icono={FileType2} etiqueta="Exportar a texto" ayuda="Archivo .txt sin formato" color="#10B981" onClick={() => descargarArchivo(nombreArchivo(titulo, "txt"), documentoATexto(bloques, titulo), "text/plain")} />
+                        <FilaMenu icono={FileDown} etiqueta="Exportar a Markdown" ayuda="Archivo .md con títulos, listas y enlaces" color="#10B981" onClick={() => {
+                            const mdContent = documentoAMarkdown(bloques, titulo);
+                            traducirDocumento(mdContent, "md", "es", "es", async (textos) => textos.map(t => `[es] ${t}`), { lote: 20 })
+                                .then(({ contenido }) => descargarArchivo(nombreArchivo(titulo, "md"), contenido, "text/markdown"))
+                                .catch((e) => {
+                                    console.error("Error translating document:", e);
+                                    descargarArchivo(nombreArchivo(titulo, "md"), mdContent, "text/markdown");
+                                });
+                        }} />
+                        <FilaMenu icono={FileType2} etiqueta="Exportar a texto" ayuda="Archivo .txt sin formato" color="#10B981" onClick={() => {
+                            const txtContent = documentoATexto(bloques, titulo);
+                            traducirDocumento(txtContent, "txt", "es", "es", async (textos) => textos.map(t => `[es] ${t}`), { lote: 20 })
+                                .then(({ contenido }) => descargarArchivo(nombreArchivo(titulo, "txt"), contenido, "text/plain"))
+                                .catch((e) => {
+                                    console.error("Error translating document:", e);
+                                    descargarArchivo(nombreArchivo(titulo, "txt"), txtContent, "text/plain");
+                                });
+                        }} />
                         <FilaMenu icono={Printer} etiqueta="Imprimir o guardar como PDF" ayuda="Elige «Guardar como PDF» en la ventana de impresión" color="#FFBF00" onClick={() => window.print()} />
                         <FilaMenu icono={Link2} etiqueta="Copiar enlace" ayuda="Lo abre quien tenga acceso" color="#007FFF" onClick={() => void copiarEnlace(rutaDocumento(espacioId))} />
                     </MenuAcciones>
