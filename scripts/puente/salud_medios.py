@@ -516,7 +516,7 @@ if __name__ == "__main__":
     import sys
     
     parser = argparse.ArgumentParser(description="Director de salud de los medios")
-    parser.add_argument("--una-once", action="store_true", help="Ejecutar una sola vez")
+    parser.add_argument("--una-vez", action="store_true", help="Ejecutar una sola vez")
     parser.add_argument("--seco", action="store_true", help="Modo seco: sin publicar en chat director")
     args = parser.parse_args()
     
