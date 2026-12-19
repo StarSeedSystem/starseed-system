@@ -14,10 +14,22 @@
  * Bluetooth) el reparto lo lleva `reparto.ts`: voz y vídeo en el mismo carril, tasa medida y pausa con histéresis. El
  * hueco de «todo o nada» (`UMBRAL_VOZ_HUECO_BYTES`) dejaba el vídeo parado mientras el micro estaba abierto.
  */
-import { KBPS_VOZ_RESERVADOS, PERFILES_VIDEO, type PerfilVideo } from "./tipos";
+import { KBPS_VOZ_RESERVADOS, PERFIL_PANTALLA_LIGERA, PERFILES_VIDEO, PERFILES_VIDEO_REPARTO, type PerfilVideo } from "./tipos";
+
+/** MTU máximo para fragmentos de vídeo en Bluetooth BLE: ≤ 1 KiB para que la voz pueda pasar entre trozos. */
+export const MTU_VIDEO_BLE_BYTES = 1024;
+
+/** Presupuesto máximo de vídeo para un enlace BLE de baja capacidad. */
+export const UMBRAL_VIDEO_BLE_KBPS = 30;
+
+/** Umbral de latencia de voz para considerarla estable en un enlace BLE (ms). */
+export const UMBRAL_LATENCIA_VOZ_MS = 500;
 
 /** Bytes de la cola propia del vídeo a partir de los cuales no se mete otro fotograma. */
 export const UMBRAL_COLA_VIDEO_BYTES = 4 * 1024;
+
+/** Umbral de bytes de voz para considerar que está transmitiendo (ms). */
+export const UMBRAL_VOZ_TRANSMITIDO_BYTES = 100;
 /**
  * Más voz que esto en cola y el vídeo espera (LLA1110C: igual que «ocupado» del Bluetooth, 2 KiB ≈ 250 ms de voz;
  * antes 700 B, que con el acuse por escritura de la Mac cerraba el hueco casi siempre).
@@ -150,3 +162,107 @@ export class ControlAdaptativo {
     return this.idx !== antes ? this.perfil() : null;
   }
 }
+
+/** Estado del vídeo en un enlace Bluetooth BLE. */
+export interface VideoBlePermitido {
+  /** El vídeo está permitido enviarse. */
+  permitido: boolean;
+  /** kbps máximo que el vídeo puede tener. */
+  kbpsPermitido: number;
+  /** Por qué no se permite (si procede). */
+  motivo?: string;
+}
+
+/**
+ * Calcula si el vídeo puede enviarse en un enlace BLE de baja capacidad.
+ * La voz tiene prioridad: si ocupa más del 70% del ancho de banda, el vídeo se niega.
+ */
+export function videoBlePermitido(capacidadKbps: number, vozKbps: number): VideoBlePermitido {
+  const umbral = capacidadKbps * 0.7;
+  if (vozKbps >= umbral) {
+    return {
+      permitido: false,
+      kbpsPermitido: 0,
+      motivo: "voz-ocupada",
+    };
+  }
+  const kbpsVideo = Math.max(0, Math.min(UMBRAL_VIDEO_BLE_KBPS, Math.max(1, capacidadKbps - vozKbps)));
+  return {
+    permitido: kbpsVideo > 0,
+    kbpsPermitido: kbpsVideo,
+  };
+}
+
+/** Tipo de estado de la voz en un enlace BLE. */
+export type TipoEstadoVozBle = "estable" | "tardia" | "inventada" | "reciente";
+
+/**
+ * Determina el estado de la voz en un enlace Bluetooth BLE.
+ * Basado en la latencia de transmisión y la cantidad de bytes en cola.
+ */
+export function tipoEstadoVozBle(estado: {
+  vozBytes: number;
+  ultimaVozEn: number;
+  ahora: number;
+}): TipoEstadoVozBle {
+  const { vozBytes, ultimaVozEn, ahora } = estado;
+  const tiempoDesdeUltimaVoz = ahora - ultimaVozEn;
+
+  if (vozBytes === 0 && tiempoDesdeUltimaVoz > UMBRAL_LATENCIA_VOZ_MS) {
+    return "inventada";
+  }
+
+  if (vozBytes > 0 && tiempoDesdeUltimaVoz > UMBRAL_LATENCIA_VOZ_MS) {
+    return "tardia";
+  }
+
+  if (vozBytes > UMBRAL_VOZ_TRANSMITIDO_BYTES && vozBytes < UMBRAL_LATENCIA_VOZ_MS && tiempoDesdeUltimaVoz < UMBRAL_LATENCIA_VOZ_MS) {
+    return "reciente";
+  }
+
+  return "estable";
+}
+
+/** Resultado del control de degradación del vídeo para BLE. */
+export interface VideoBleDegradado {
+  /** El vídeo debe pausarse. */
+  debePausar: boolean;
+  /** Se alcanzó el umbral de degradación. */
+  umbralAlcanzado: boolean;
+  /** Motivo (si procede). */
+  motivo?: string;
+}
+
+/**
+ * Determina si el vídeo debe degradarse o pausarse en un enlace BLE.
+ * Se pausa cuando la voz es tardia o inventada significativamente.
+ */
+export function videoBleDegradado(estadoVoz: TipoEstadoVozBle, retrasoMs: number): VideoBleDegradado {
+  const umbralTardiaMs = UMBRAL_LATENCIA_VOZ_MS;
+  const umbralInventadaMs = UMBRAL_LATENCIA_VOZ_MS * 4;
+  const umbralTardiaFinalMs = umbralTardiaMs + retrasoMs;
+
+  if (estadoVoz === "tardia" && retrasoMs > umbralTardiaFinalMs) {
+    return {
+      debePausar: true,
+      umbralAlcanzado: true,
+      motivo: "voz-tardia",
+    };
+  }
+
+  if (estadoVoz === "inventada" && retrasoMs > umbralInventadaMs) {
+    return {
+      debePausar: true,
+      umbralAlcanzado: true,
+      motivo: "voz-inventada",
+    };
+  }
+
+  return {
+    debePausar: false,
+    umbralAlcanzado: false,
+  };
+}
+
+/** Alias exportado para compatibilidad con pruebas. */
+export const estadoVozBle = tipoEstadoVozBle;
