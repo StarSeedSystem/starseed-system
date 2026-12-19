@@ -23,7 +23,7 @@ import {
   type EstadisticasVersion,
 } from "@/lib/library/resenas";
 import { useLibComments, type LibComment } from "@/lib/library/item-comments";
-import { currentUserRef } from "@/lib/sync/entity-state";
+import { currentUserRef, type EntityRef } from "@/lib/sync/entity-state";
 
 export interface ResenasPanelProps {
   /** Id del paquete/app. */
@@ -262,7 +262,7 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
   const [autorId, setAutorId] = useState<string | null>(null);
 
   const { comments, loading: commentsLoading, add: addComment, edit: editComment, remove: removeComment } = useLibComments(
-    entityRef,
+    entityRef as EntityRef | null,
     versionSeleccionada !== "todas" ? `${paqueteId}@${versionSeleccionada}` : null
   );
 
