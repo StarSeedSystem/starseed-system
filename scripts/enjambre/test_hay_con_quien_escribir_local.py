@@ -86,9 +86,10 @@ class HayConQuienEscribirTest(unittest.TestCase):
         mock_result.stderr = ""
         mock_run.return_value = mock_result
 
-        with patch("enjambre.codex_disponible", return_value=False):
-            with patch("enjambre._escritor_agy", None):
-                with patch("enjambre.claude_disponible_ahora", return_value=False):
+        # patch.object (no la ruta "enjambre.X"): otras pruebas reemplazan sys.modules["enjambre"].
+        with patch.object(enjambre, "codex_disponible", return_value=False):
+            with patch.object(enjambre, "_escritor_agy", None):
+                with patch.object(enjambre, "claude_disponible_ahora", return_value=False):
                     resultado = enjambre._hay_con_quien_escribir()
                     self.assertFalse(resultado, "nadie puede escribir → no arrancar")
 
