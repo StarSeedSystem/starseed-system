@@ -423,19 +423,33 @@ def lanzar_suenos(ids=None, seco=False, ahora=None, run=subprocess.run, cli=None
         hilo, harness, modelo, error = "", "", "", ""
         if donde == "maquina":
             # (CLR1217A) Rueda de modelos gratis de opencode, sin los enfriados por cupo (antes: siempre el
-            # predeterminado, y 52 de 72 hilos acababan en «Provider rate limit reached»).
+            # predeterminado, y 52 de 72 hilos acabaron en «Provider rate limit reached»).
             # (CLR1218A) Si Cloudroom rechaza el modelo al abrir el hilo, se enfría y se prueba el siguiente de la rueda.
+            modelos_probados = []
             for k, (harness, modelo, _por) in enumerate(
                     CL.modelos_maquina("S-" + tid, enfriados=CL.leer_enfriados(), ahora=ahora)):
+                if k >= 3:
+                    break
+                modelos_probados.append(modelo)
                 # Otra petición por modelo: la misma clave podría devolver el alta rechazada.
                 peticion = CL.id_peticion("S-" + tid if not k else "S-%s-m%d" % (tid, k), n)
                 datos, error = CL._json_cli(run, CL.orden_spawn(cli, t, brief(t, fecha), harness, modelo,
                                                                 peticion, proyecto, maquina=nombre),
                                             timeout=180, maximo=0)
                 hilo = CL.id_hilo(datos)
-                if hilo or not CL.es_rechazo_de_modelo(error):
+                if hilo:
                     break
-                CL.enfriar(modelo, ahora)
+                if CM.fallo_de_modelo(error) or "is not offered by" in str(error).lower():
+                    CL.enfriar(modelo, ahora)
+                    continue
+                # Error que no es de modelo: no se insiste, volver a pendiente con el error actual.
+                modelos_probados = []
+                break
+            if not hilo and modelos_probados:
+                nombres = ", ".join(modelos_probados[:3])
+                _devolver(tid, "Cloudroom no pudo ejecutar el sueño: modelos agotados %s" % nombres)
+                res["errores"].append("%s: modelos agotados" % tid)
+                continue
         else:
             import medio_cloudroom as MCR3
 

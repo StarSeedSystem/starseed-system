@@ -469,8 +469,7 @@ def modelos_opencode(env=None):
 MODELOS_MAQUINA_DEFECTO = (
     "opencode/deepseek-v4.1-flash-free", "opencode/big-pickle", "opencode/nemotron-3.5-lightning-free",
     "opencode/mimo-v2.6-flash-free", "opencode/flint-v1.1-free", "opencode/muse-ember-1.1-free",
-    "opencode/hy4-flash-free", "opencode/subq-savant-1.4-free", "opencode/tidepool-alpha-free",
-    "opencode/iceman-free", "opencode/nemotron-3.5-super-vl-free",
+    "opencode/hy4-flash-free", "opencode/subq-savant-1.4-free", "opencode/iceman-free", "opencode/nemotron-3.5-super-vl-free",
 )
 #: El modelo que el proveedor de opencode usa cuando no se pide ninguno.
 MODELO_OPENCODE_PREDETERMINADO = "opencode/big-pickle"
