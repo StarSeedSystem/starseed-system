@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-18 08:03:48 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-18 21:38:34 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,34 +12,20 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | 1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios |
-| Agentes escribiendo | **2** |
-| En esta ola | integradas 9 · en curso 0 · esperando aprobación 1 · pendientes 4 |
-| Últimas 5 olas | en curso 0 · pendientes 4 · integradas 12 |
-| HEAD | `3d5acd9f6c 1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general princi` |
-| Sin publicar | 26 commits |
+| Ola arriba | Ola A-desbloqueo · publicacion-991401763 |
+| Agentes escribiendo | **0** |
+| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
+| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
+| HEAD | `4d848d3077 1218a · Calendarios y globales sin montar (urgente) · CAL1218A: URGENTE · Monta` |
+| Sin publicar | 8 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1218-052912.json`, hace 13s)
+## Quién escribe ahora (latido de `cola-auto-1218-212006.json`, hace 4s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `SIM1217E` | escribiendo | nvidia/nvidia/nemotron-3-ultra-550 | 0 min | 28 s | 143 |
-| `ENC1205REF` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 176 s | 95158 |
-| `MNU1217K` | esperando aprobación | freellmapi/auto | 3 min | 199 s | 120076 |
-| `A61A02C96` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 12 min | 698 s | 1025 |
-| `MNU1217J` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 21 min | 1265 s | 20709 |
-| `MNU1217I` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 25 min | 1489 s | 28785 |
-| `MNU1217F` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 60 min | 3610 s | 93073 |
-| `MNU1217H` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 61 min | 3664 s | 15027 |
-| `MNU1217G` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 76 min | 4574 s | 16169 |
-| `MNU1217C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 94 min | 5635 s | 19952 |
-| `MNU1217B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 95 min | 5727 s | 27330 |
-| `MNU1217D` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 96 min | 5784 s | 18683 |
-| `VIG1217A` | hecho | claude/sonnet | 113 min | 6752 s | 818320 |
-| `A16A9639F` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 113 min | 6779 s | 9803 |
-| `VGR-121802-9c3301` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 125 min | 7527 s | 125979 |
-| `CDA1217E` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 128 min | 7684 s | 41974 |
+| `CAL1218A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 5 min | 270 s | 189682 |
+| `NUB1218B` | hecho | openrouter/thinkingmachines/inklin | 10 min | 579 s | 189248 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
