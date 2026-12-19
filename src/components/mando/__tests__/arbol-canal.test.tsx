@@ -80,13 +80,13 @@ describe("ArbolCanal", () => {
         const carpeta = await screen.findByRole("button", { name: /^diseno, carpeta/ });
         expect(screen.getByRole("button", { name: "reglas.md" })).toBeInTheDocument();
         fireEvent.click(carpeta);
-        expect(screen.queryByRole("button", { name: "reglas.md" })).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /^diseno, carpeta, plegada con 1 elementos/ })).toHaveAttribute("aria-expanded", "false");
+        await waitFor(() => expect(screen.queryByRole("button", { name: "reglas.md" })).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole("button", { name: /^diseno, carpeta, plegada con 1 elementos/ })).toHaveAttribute("aria-expanded", "false"));
         expect(onAbrir).not.toHaveBeenCalled();
         fireEvent.click(within(screen.getByRole("region", { name: "Lo seleccionado" })).getByRole("button", { name: "Abrir aquí" }));
         expect(onAbrir).toHaveBeenCalledWith("memorias", "memory/diseno");
         fireEvent.click(screen.getByRole("button", { name: /^diseno, carpeta/ }));
-        expect(screen.getByRole("button", { name: "reglas.md" })).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole("button", { name: "reglas.md" })).toBeInTheDocument());
     });
 
     it("conmutar a 3D con WebGL monta el visor y pulsar un nodo abre el archivo", async () => {
