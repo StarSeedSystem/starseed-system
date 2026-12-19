@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { LienzoComposer } from "@/components/creation/lienzo-composer";
 import { QuickPublisher } from "@/components/creation/quick-publisher";
 import { PizarrasPanel } from "@/components/creation/pizarras-panel";
+import { PestanaPublicacion } from "@/components/creacion/pestana-publicacion";
 import {
     parseDestParam,
     type CreationDest,
@@ -259,7 +260,7 @@ export function CreationCenter() {
                 {area === "editor" && <EditorPanel />}
                 {area === "fragua" && <FraguaPanel />}
                 {area === "pizarras" && <PizarrasPanel />}
-                {area === "publicar" && <QuickPublisher initialDest={dest ?? undefined} />}
+                {area === "publicar" && <PestanaPublicacion initialDest={dest ?? undefined} />}
             </div>
 
             {/* Crear entidades (siempre visible) */}
