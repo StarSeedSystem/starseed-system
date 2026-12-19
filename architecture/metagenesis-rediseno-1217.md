@@ -86,38 +86,40 @@ La información se reorganiza en **8 áreas principales** con agrupación lógic
 
 ## Mapeo de pestañas antiguas → nuevas áreas
 
-| Antiguo | Nueva área | Comentario |
-|---------|-----------|------------|
-| Procesos | Dirección | Se mantiene, ahora primerá en la lista |
-| Director | Dirección | Se mantiene, agrupa supervisión |
-| Olas e informes | Dirección | Agregado a Dirección |
-| Commits pendientes | Publicación | Agregado a Proyectos |
-| Publicar | Proyectos | Agregado a Proyectos |
-| Actualizaciones | Publicación | Agregado a Publicaciones |
-| Flota | Medios | Agregado a Herramientas |
-| Novedades de modelos | Medios | Agregado a Habilidades |
-| Higgsfield | Herramientas | Nueva ubicación dedicada |
-| Neurona | Agentes | Movido a Agentes → Entornos |
-| Servidor 1.58 | Agentes | Movido a Agentes → Entornos |
-| Producción audiovisual | Proyectos | Agregado a Proyectos |
-| Voces | Agentes | Movido a Agentes → Contextos |
-| Aprendizaje | Agentes | Movido a Agentes → Contextos |
-| Astra | Agentes | Área principal, antes en configuración |
-| Taller del agente | Herramientas | Nueva área consolidada |
-| Áreas | Agentes | Área de listing, antes dispersa |
-| Contextos | Agentes | Nueva área de contexto |
-| Memorias | Agentes | Antiguo panel, mantenido como subárea |
-| Entornos | Agentes | Antiguo panel, mantenido como subárea |
-| Reportes | Dirección | Agregado a Dirección |
-| Chat | Canales | Área principal de comunicación |
-| Canales StarSeed | Canales | Ampliada sección Astraura |
-| MetaGeminis | Comunidad | Agregado a Proyectos |
-| Oficina 3D | Mapas | Movido a Mapas → Espacios |
-| Espacios y nodos | Mapas | Nueva sub-área consolidada |
-| Capas | Infraestructura | Agregado a Mapas |
-| Recursos de red | Infraestructura | Agregado a Mapas |
-| Directores | Ajustes | Movido a Ajustes → General |
-| General | Ajustes | Nueva área consolidada |
+| Antiguo | Nueva área | Subárea | Comentario |
+|---------|-----------|---------|------------|
+| Procesos | Dirección | — | Primero en la lista |
+| Director | Dirección | — | Supervisión de directores |
+| Olas e informes | Dirección | — | Estado del enjambre |
+| Commits pendientes | Proyectos | — | Trabajo sin publicar |
+| Publicar | Proyectos | — | Diálogo de publicación |
+| Actualizaciones | Proyectos | Publicaciones | Cómo llegan capas a neuronas |
+| Flota | Herramientas | — | Modelos y recursos instalados |
+| Novedades de modelos | Herramientas | — | Vigía diario de modelos |
+| Higgsfield | Herramientas | — | Créditos, propuestas, paquetes |
+| Neurona | Agentes | Entornos | Salud de la neurona local |
+| Servidor 1.58 | Agentes | Entornos | Estado del motor local |
+| Producción audiovisual | Proyectos | — | Canales multimedia |
+| Voces | Agentes | Contextos | Configuración de voz |
+| Aprendizaje | Agentes | Contextos | Memoria histórica |
+| Astra | Agentes | — | Panel principal, orquestación |
+| Taller del agente | Agentes | — | Habilidades, tools, MCPs |
+| Áreas | Agentes | — | Responsabilidades por área |
+| Contextos | Agentes | — | Perfiles activos |
+| Memorias | Agentes | — | Grafo sináptico, historiales |
+| Entornos | Agentes | — | Nodos, espacios de trabajo |
+| Reportes | Dirección | — | Informes del enjambre |
+| Chat | Canales | — | Hilo principal conversación |
+| Canales StarSeed | Canales | Astraura | Comunicación tipo chat director |
+| MetaGeminis | Proyectos | — | Agente social, cola de tareas |
+| Oficina 3D | Mapas | Espacios | Visualización 3D |
+| Espacios y nodos | Mapas | Espacios | Estado hardware nodos |
+| Capas | Mapas | — | Estructura de actualizaciones |
+| Recursos de red | Mapas | — | Ofertas, préstamos, réplicas |
+| Directores | Ajustes | General | Configuración de directores |
+| General | Ajustes | — | Tema, idioma, comportamiento |
+| Accesos | Ajustes | General | Control de acceso, tokens |
+| Túnel MetaGenesis | Ajustes | General | Estado del túnel de sincronización |
 
 ## Paleta y tokens visuales
 
