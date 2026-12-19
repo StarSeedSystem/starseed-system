@@ -3558,6 +3558,7 @@ def _manejador_senal(signum, frame):
 
     # Escribir evento directamente (evitar llamadas bloqueantes de evento())
     try:
+        os.makedirs(os.path.dirname(EVENTOS), exist_ok=True)
         fila = {
             "t": ahora(),
             "quien": "enjambre",
