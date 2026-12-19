@@ -1,0 +1,35 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "SAL1219D",
+   "titulo": "Arranque escalonado: que los ~40 servicios de StarSeed no arranquen a la vez al encender la Mac",
+   "archivos": [
+    "scripts/puente/lanzador-tcc.py",
+    "scripts/puente/test_arranque_escalonado_1219.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMedido por la dirección (Claude) el 19-12 tras el reinicio a mano de Maggasukha (04:22):\n· eventos.jsonl de 03:47 a 04:23: el disco bajó a 1,9 GB («parada la escritura» de CAL1218J), luego 3,5–5,5 GB; el orquestador\n  siguió vivo pero «no arranca ninguna tarea nueva» → 0 agentes en la Mac; 18 tareas integradas en ramas nube/* esperando a\n  `traer_nube` (sus puertas corren en la Mac) y main sin empujes desde las 01:56;\n· la causa del disco es el intercambio de macOS (/System/Volumes/VM): con 8 GB de RAM llegó a ~9 GB de intercambio; nada lo\n  baja salvo liberar memoria. A los 7 min del reinicio ya había 4 GB de intercambio: BitNet llama-server 1,1 GB y tts-server\n  0,9 GB arrancan solos, más el servidor next del Mando (NODE_OPTIONS=--max-old-space-size=3072) y ~40 servicios a la vez\n  (carga media 364 al minuto 2);\n· la app decía «No se pudo leer el detalle» en el medidor de agentes: `/api/mando/medidores` no contestaba con la Mac\n  ahogada (tras el reinicio contesta en 0,3–4 s);\n· `guardia-memoria.py` solo congela motores «si el orquestador está vivo y queda poca memoria», y sin enjambre los reanuda a\n  los 15 min: con el enjambre parado por disco, los motores volvían y el intercambio crecía más (espiral).\nRegla: sin borrar datos; reiniciar solo servicios propios de StarSeed; nada de cerrar Hermes, Cloudroom ni apps del dueño.\n\nAl encender, los servicios de launchd arrancan a la vez (carga 364). En `lanzador-tcc.py` (lo usan los servicios de StarSeed para\narrancar): si el sistema lleva encendido menos de 10 min (`sysctl kern.boottime`), espera un retardo estable por servicio\n(crc32 del nombre → 0–240 s) y, para los marcados como pesados (`--pesado`), además espera a que la carga media de 1 min baje de\n8 (tope 6 min). Opcional por variable de entorno para desactivarlo. Pruebas puras del retardo y de la espera.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1219a · La Mac se ahogó: memoria, intercambio, disco y Mando (urgente)",
+   "depende": []
+  },
+  {
+   "id": "CRE1218D",
+   "titulo": "Adaptadores perezosos: cada herramienta dispersa se puede pintar dentro del centro",
+   "archivos": [
+    "src/lib/creacion/adaptadores.tsx",
+    "src/lib/creacion/__tests__/adaptadores.test.tsx"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nHoy la creación está dispersa (contrato §0.4): /crear (Lienzo, Editor, Fragua, Pizarras, Publicación), /estudio\n(DesignStudio), /design-canvas, /pizarra, /pizarras, /protomolecula, /escena, /tabla, /documento/[id], /presentacion/[id],\n/convertir, /publicar, /publish, `GlobalForgeHost`, `GlobalEditorHost`, `lienzo-composer`, `quick-publisher`,\n`social-crosspost`, `src/lib/library/puente-herramientas-creativas.ts`. Nada de eso se borra: se reúne y mejora.\n\nContrato §4.1. Mapa id → componente con `next/dynamic` (`ssr: false`) para DesignStudio, DesignIntegrationCanvas, CanvasBoard\n(pizarra), PanelProtomoleculaAutonomo, LanzadorEscenas, ListaTablas, Conversor, documentos y presentaciones de `src/lib/vivo`,\nLienzoComposer, QuickPublisher, Fragua (evento 'starseed:open-forge') y Editor universal ('starseed:open-editor'). Lee cada\npágina actual para importar lo mismo que ella. Prueba: cada herramienta del registro con ruta tiene adaptador.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218c · Centro de Creación único: registro, pestañas, ventanas, control y migración",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CRE1218A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-043139.json": [
+   "CRE1218D"
+  ]
+ }
+}
