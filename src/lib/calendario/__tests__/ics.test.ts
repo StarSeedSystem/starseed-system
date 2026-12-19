@@ -36,7 +36,7 @@ DTSTART;TZID=America/Mexico_City:20261220T100000
 DTEND;TZID=America/Mexico_City:20261220T110000
 RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE,FR;COUNT=10
 SUMMARY:Reunión semanal del equipo
-DESCRIPTION:Revisi\\,on de avances y bloqueos\\nPróximos pasos
+DESCRIPTION:Revisión de avances y bloqueos\\nPróximos pasos
 LOCATION:Oficina principal, Sala 3
 UID:abc123-def456-ghi789@google.com
 SEQUENCE:0
