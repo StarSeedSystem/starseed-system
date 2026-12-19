@@ -4,28 +4,33 @@
  * architecture/variaciones-publicas.md). Escucha en TODO el documento `contextmenu` (ratón),
  * la pulsación larga (táctil, patrón de use-context-trigger.ts) y el teclado (tecla de menú y
  * Mayúsculas+F10). Con menú propio (data-ss-menu-propio), en el menú del texto, en campos de
- * texto o con Mayúsculas no hace nada; si hay clave de elemento muestra «Variaciones públicas»,
- * «Publicar mi variación» y «Copiar enlace al elemento». Se monta UNA vez en AppGlobals;
- * la clave nombra el TIPO, nunca datos privados. */
+ * texto o con Mayúsculas no hace nada; si hay clave de propiedad muestra «Editar» (si es tuyo)
+ * o «Crear versión alternativa» (si no), junto con «Variaciones públicas», «Publicar mi variación»
+ * y «Copiar enlace al elemento». Se monta UNA vez en AppGlobals; la clave nombra el TIPO,
+ * nunca datos privados. */
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Layers, Link2, Upload } from "lucide-react";
+import { Layers, Link2, Upload, Edit3, GitBranch } from "lucide-react";
 import { abrirVariaciones } from "./variaciones-bus";
 import { claveDesdeElemento } from "@/lib/variaciones/clave-elemento";
+import { extraerClavePropiedad, puedeEditar, type AccionPropiedad } from "@/lib/creacion/propiedad";
 import { esEditable, posicionMenu } from "@/components/traduccion/menu-texto";
+import { uidActual } from "@/lib/consumo/usuario";
+import { activeProfileId } from "@/lib/profiles/profiles";
 
-/** Duración de la pulsación larga, desplazamiento que la cancela y tamaño del menú (3 dianas de 44 px). */
+/** Duración de la pulsación larga, desplazamiento que la cancela y tamaño del menú (4 dianas de 44 px). */
 export const LARGO_MILIS = 500;
 export const DESPLAZAMIENTO_PX = 10;
-const ANCHO = 224; const ALTO = 3 * 44 + 8;
+const ANCHO = 224;
+const ALTO_BASE = 4 * 44 + 8;
 
-/** Decide si el clic derecho abre la ventana de variaciones por el anfitrión global. */
+/** Decide si el clic derecho abre el menú global. Usa la clave de propiedad (atributos data-ss-entidad/data-ss-id/data-ss-dueno o fallback a variaciones). */
 export function abreMenuPropio(ev: { defaultPrevented?: boolean; shiftKey?: boolean }, objetivo: Element | null): boolean {
   if (!objetivo || ev.defaultPrevented || ev.shiftKey) return false;
   if (esEditable(objetivo)) return false;
   if (objetivo.closest("[data-ss-menu-propio], [data-menu-texto]")) return false;
-  return claveDesdeElemento(objetivo) !== null;
+  return extraerClavePropiedad(objetivo) !== null;
 }
 
 /** Enlace público al elemento sobre la base dada: `?elemento=<clave>`, el TIPO y nada más. */
@@ -42,15 +47,37 @@ export async function copiarEnlace(texto: string, portapapeles?: { writeText(t: 
 }
 
 export function ClicDerechoGlobal() {
-  const [menu, setMenu] = useState<{ x: number; y: number; clave: string } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; clave: string; accion: AccionPropiedad; claveVar: string | null } | null>(null);
   const [montado, setMontado] = useState(false);
-  const refMenu = useRef<HTMLDivElement>(null); const cron = useRef<ReturnType<typeof setTimeout> | null>(null); const inicio = useRef<{ x: number; y: number } | null>(null);
+  const [cuentaActual, setCuentaActual] = useState<string | null>(null);
+  const [perfilActual, setPerfilActual] = useState<string | null>(null);
+  const refMenu = useRef<HTMLDivElement>(null);
+  const cron = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inicio = useRef<{ x: number; y: number } | null>(null);
+
   useEffect(() => setMontado(true), []);
+
+  useEffect(() => {
+    let activo = true;
+    uidActual().then((uid) => { if (activo) setCuentaActual(uid); });
+    const pid = activeProfileId();
+    if (pid) setPerfilActual(pid);
+    const alCambioPerfil = () => { const p = activeProfileId(); if (p) setPerfilActual(p); };
+    window.addEventListener("starseed:profile-active", alCambioPerfil);
+    return () => {
+      activo = false;
+      window.removeEventListener("starseed:profile-active", alCambioPerfil);
+    };
+  }, []);
+
   useEffect(() => {
     const abrirEn = (x: number, y: number, objetivo: Element): boolean => {
-      const clave = claveDesdeElemento(objetivo); if (!clave) return false;
-      const pos = posicionMenu(x, y, ANCHO, ALTO, { ancho: window.innerWidth, alto: window.innerHeight });
-      setMenu({ x: pos.izquierda, y: pos.arriba, clave });
+      const claveProp = extraerClavePropiedad(objetivo);
+      if (!claveProp) return false;
+      const claveVar = claveDesdeElemento(objetivo);
+      const accion = puedeEditar(claveProp, cuentaActual ?? "", perfilActual ?? "");
+      const pos = posicionMenu(x, y, ANCHO, ALTO_BASE, { ancho: window.innerWidth, alto: window.innerHeight });
+      setMenu({ x: pos.izquierda, y: pos.arriba, clave: `${claveProp.entidad}:${claveProp.id}`, accion, claveVar });
       return true;
     };
     const limpiarCron = () => { if (cron.current) clearTimeout(cron.current); cron.current = null; };
@@ -61,7 +88,6 @@ export function ClicDerechoGlobal() {
     const alTecla = (ev0: Event) => {
       const ev = ev0 as KeyboardEvent; const diana = ev.target instanceof Element ? ev.target : null;
       if (!diana || (ev.key !== "ContextMenu" && !(ev.shiftKey && ev.key === "F10"))) return;
-      // Mayúsculas solo chapa el clic del ratón; el Mayúsculas+F10 es un atajo que las pide él.
       if (!abreMenuPropio({ defaultPrevented: ev.defaultPrevented }, diana)) return;
       const r = diana.getBoundingClientRect();
       if (abrirEn(r.left + r.width / 2, r.top + r.height / 2, diana)) ev.preventDefault();
@@ -92,16 +118,22 @@ export function ClicDerechoGlobal() {
       for (const [tipo, al, bandera] of oyentes) document.removeEventListener(tipo, al, bandera);
       limpiarCron();
     };
-  }, []);
+  }, [cuentaActual, perfilActual]);
 
   if (!montado || !menu) return null;
+
+  const esPropietario = menu.accion === "editar";
   const acciones = [
-    { etiqueta: "Variaciones públicas", Icono: Layers, alPulsar: () => abrirVariaciones(menu.clave) },
-    { etiqueta: "Publicar mi variación", Icono: Upload, alPulsar: () => abrirVariaciones(menu.clave, { publicar: true }) },
+    ...(esPropietario
+      ? [{ etiqueta: "Editar", Icono: Edit3, alPulsar: () => { window.dispatchEvent(new CustomEvent("starseed:open-editor")); } }]
+      : [{ etiqueta: "Crear versión alternativa", Icono: GitBranch, alPulsar: () => { if (menu.claveVar) abrirVariaciones(menu.claveVar, { publicar: false }); } }]),
+    { etiqueta: "Variaciones públicas", Icono: Layers, alPulsar: () => { if (menu.claveVar) abrirVariaciones(menu.claveVar); } },
+    { etiqueta: "Publicar mi variación", Icono: Upload, alPulsar: () => { if (menu.claveVar) abrirVariaciones(menu.claveVar, { publicar: true }); } },
     { etiqueta: "Copiar enlace al elemento", Icono: Link2, alPulsar: () => void copiarEnlace(enlaceElemento(menu.clave, window.location.href)) },
   ];
+
   return createPortal(
-    <div ref={refMenu} data-ss-menu-propio="" role="menu" aria-label="Menú de variaciones del elemento"
+    <div ref={refMenu} data-ss-menu-propio="" role="menu" aria-label="Menú StarSeed"
       style={{ left: menu.x, top: menu.y }}
       className="fixed z-[1200] w-56 rounded-2xl border border-border bg-popover/95 p-1 text-popover-foreground shadow-lg shadow-black/50 backdrop-blur-[16px] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.15)]"
     >
