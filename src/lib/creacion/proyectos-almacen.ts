@@ -20,12 +20,13 @@ import {
     type AreaTrabajoProyecto,
     type ProyectoInput,
     type Proyecto,
+    type ProyectoUpdate,
 } from "./proyectos-puro";
 
 export {
     type VisibilidadProyecto, type TipoProyecto, type RolParticipante,
     type PermisoProyecto, type ParticipanteProyecto, type HitoProyecto,
-    type AreaTrabajoProyecto, type ProyectoInput, type Proyecto, type EntityRef,
+    type AreaTrabajoProyecto, type ProyectoInput, type Proyecto, type ProyectoUpdate, type EntityRef,
     puedeLeer, puedeEscribir, puedeAdministrar,
 };
 

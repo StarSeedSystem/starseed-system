@@ -58,6 +58,8 @@ export interface Proyecto extends ProyectoInput {
     archivado: boolean;
 }
 
+export type ProyectoUpdate = Omit<Proyecto, "id" | "version" | "creadoEn" | "slug" | "ownerRef">;
+
 export function generarId(): string {
     return `proy-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
 }

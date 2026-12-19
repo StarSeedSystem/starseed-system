@@ -12,6 +12,7 @@ import {
     puedeAdministrar,
     type Proyecto,
     type ProyectoInput,
+    type ProyectoUpdate,
     type VisibilidadProyecto,
     type RolParticipante,
 } from "../proyectos-puro";
@@ -120,6 +121,7 @@ describe("proyectos-puro.ts - lógica pura de proyectos", () => {
 
         it("no permite cambiar id, slug, version, creadoEn, ownerRef, archivado", () => {
             const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            // Test con campos protegidos: se ignoran aunque se pasen.
             const actualizado = actualizarProyectoPuro(proyecto, {
                 id: "proy-falso",
                 slug: "slug-falso",
@@ -127,7 +129,7 @@ describe("proyectos-puro.ts - lógica pura de proyectos", () => {
                 creadoEn: "2020-01-01T00:00:00.000Z",
                 ownerRef: { kind: "user", id: "otro" },
                 archivado: true,
-            }, ahora);
+            } as Partial<Proyecto>, ahora);
 
             expect(actualizado.id).toBe(proyecto.id);
             expect(actualizado.slug).toBe(proyecto.slug);
