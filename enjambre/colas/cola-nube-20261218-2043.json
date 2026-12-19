@@ -1,0 +1,89 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "SUP1218B",
+   "titulo": "Señales · la relectura de las radios se cancela al cerrar la pantalla (rojo suelto de la CI de main del 18-12)",
+   "archivos": [
+    "src/components/mesh/signals-center.tsx",
+    "src/components/mesh/__tests__/signals-center-pestanas.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 150 líneas nuevas o cambiadas por archivo; nada de claves, IP ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red, y una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza porque el producto se llama Genesis); córrela también.\n\nMedido el 18-12 (supervisión, 63.ª pasada): la CI de main (run 50339603445, sha 125ea109d1) acabó en rojo con los 2906 archivos de prueba en verde, por un error sin capturar: «TypeError: Cannot read properties of undefined (reading 'then')» en `Timeout._onTimeout src/components/mesh/signals-center.tsx:353:53`, originado en `src/components/mesh/__tests__/signals-center-pestanas.test.tsx`. La CI del candidato con el mismo sha pasó: depende del tiempo.\n\nMecanismo: la función de las acciones de las tarjetas de antena termina con `setTimeout(() => detectSignals(meshRef.current).then(setSignals).catch(() => undefined), 600);` y nadie cancela ese temporizador. Si la pantalla se cierra antes de 600 ms, salta con el componente ya desmontado: en la prueba, el `detectSignals` simulado ya está reiniciado y devuelve undefined; a una persona le lee las radios para una pantalla que ya no existe.\n\nArreglo, solo en `src/components/mesh/signals-center.tsx`:\n(1) Junto a `meshRef`, dos refs: `const montadaRef = useRef(true);` y `const relecturaRef = useRef<ReturnType<typeof setTimeout> | null>(null);`.\n(2) Un `useEffect` con `[]` que ponga `montadaRef.current = true` y que en su limpieza ponga `false` y cancele `relecturaRef.current` si lo hay.\n(3) En lugar de ese `setTimeout`: si `montadaRef.current`, cancela la relectura pendiente y guarda la nueva en `relecturaRef.current`; al saltar, la pone a null, llama a `detectSignals(meshRef.current)` y solo hace `setSignals` si `montadaRef.current` sigue en true (con su `.catch`). `montadaRef` hace falta porque la función espera (`await`) antes de llegar ahí, y la pantalla puede cerrarse durante esa espera. No pongas un `return`: el `finally` que suelta `busy` tiene que seguir igual.\nNo cambies nada más: ni los 600 ms, ni las tarjetas, ni el radar, ni el mapa.\n\nPrueba nueva en `signals-center-pestanas.test.tsx`, con los dobles que ya hay: pulsa una acción de una tarjeta, espera a que termine, desmonta con `cleanup()`, vacía el registro de `h.detectSignals` (`mockClear`), deja pasar más de 600 ms (reloj simulado o real, pero que falle SIEMPRE sin tu arreglo) y exige que `h.detectSignals` no se haya llamado. Si usas reloj simulado, devuelve el real en un `finally`. Las pruebas que ya hay siguen en verde sin tocarlas.\n\nComprueba: `for i in $(seq 10); do NODE_ENV=test ./node_modules/.bin/vitest run src/components/mesh/__tests__/signals-center-pestanas.test.tsx || echo ROJO; done` (10 de 10, ningún «ROJO» ni «Unhandled»).",
+   "ola": "1218 · Seguimiento de la supervisión",
+   "depende": []
+  },
+  {
+   "id": "LIB1218A",
+   "titulo": "Reseñas por versión en la Biblioteca (estrellas y texto, media por versión)",
+   "archivos": [
+    "src/lib/library/resenas.ts",
+    "src/lib/library/__tests__/resenas.test.ts",
+    "src/lib/library/ratings.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §3 «Reseñas por versión». `Resena {paqueteId, version, estrellas 1–5, texto, autor, fecha, editada?}` con\nfunciones puras (`mediaPorVersion`, `mediaTotal`, `resenasDe(paquete, version?)`, `miResena`) y persistencia local + cuenta\n(clave sincronizada). Lo público se publica por el canal de comentarios de entidad (`item-comments.ts`) con un prefijo de tipo\npara distinguirlo. `ratings.ts` sigue funcionando: tu estrella local pasa a ser tu reseña de la versión instalada (migración\nsin pérdida). Nada de medias inventadas: si no hay reseñas, dice «sin reseñas».\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218b · Tabla de pruebas de MetaGenesis y Biblioteca (reseñas, reportes, versiones, beta)",
+   "depende": []
+  },
+  {
+   "id": "LIB1218C",
+   "titulo": "Reportes privados de fallo o mal uso que van a quien mantiene esa versión",
+   "archivos": [
+    "src/lib/library/reportes.ts",
+    "src/app/api/biblioteca/reportes/route.ts",
+    "src/lib/library/__tests__/reportes.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §3 «Reportes privados». `Reporte {paqueteId, version, tipo: fallo|mal-uso, plataforma, descripcion, pasos?,\nregistros? (solo si la persona marca aceptar), contacto?}`. La ruta valida, recorta (10 KB por campo), tacha claves y correos\nen registros, y lo entrega a los mantenedores de ESA versión (campo del manifiesto del paquete; si es StarSeed OS, una línea en\n`starseed_memory_root/olas/reportes-biblioteca.jsonl` que la dirección lee y un aviso por `director_chat` vía la función que\nya usan otras rutas, si existe). NUNCA se guarda en los comentarios ni se lee desde la ficha pública. Pruebas de validación,\ntachado y destino.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218b · Tabla de pruebas de MetaGenesis y Biblioteca (reseñas, reportes, versiones, beta)",
+   "depende": []
+  },
+  {
+   "id": "LIB1218E",
+   "titulo": "Visor de versiones con ramas no oficiales (pruebas públicas, réplicas, ramas)",
+   "archivos": [
+    "src/lib/library/ramas-version.ts",
+    "src/components/library/visor-versiones.tsx",
+    "src/lib/library/__tests__/ramas-version.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §3 «Visor de versiones». `ramas-version.ts` puro: une versiones oficiales, la última prueba pública\n(`latest-prueba.json`, la misma fuente que usa `versiones-os.tsx`), réplicas públicas (variaciones públicas del paquete) y ramas,\ncon etiqueta (Oficial · beta, Prueba pública, Réplica pública, Rama), fecha, autor y si es instalable. `visor-versiones.tsx`\nlas enseña con filtro por tipo e «Instalar esta» por el flujo de instalación de siempre. Pruebas del modelo.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218b · Tabla de pruebas de MetaGenesis y Biblioteca (reseñas, reportes, versiones, beta)",
+   "depende": []
+  },
+  {
+   "id": "CDA1217F",
+   "titulo": "La orbe: pulsar activa el control directo; mantener abre el menú de siempre",
+   "archivos": [
+    "src/components/aurora/control-directo-overlay.tsx",
+    "src/components/aurora/aurora-widget.tsx",
+    "src/components/aurora/__tests__/orbe-control-directo-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nPulsar la orbe flotante de Astraura activa el control directo (escucha, compañero visible donde va a actuar, modo actual, destino,\nbotón parar); mantener pulsada abre lo que hoy abre la orbe. La primera vez arranca en «ensayo». Configurable (qué hace pulsar y qué hace\nmantener). Siempre visible que Astraura está actuando y sobre qué neurona. Toca lo mínimo de aurora-widget.tsx. Pruebas de pulsar,\nmantener y parar.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CDA1217E"
+   ]
+  },
+  {
+   "id": "SUP1218D",
+   "ola": "1218 · Seguimiento de la supervisión",
+   "depende": [],
+   "titulo": "Cloudroom · un sueño cuyo modelo ya no existe prueba el siguiente de la rueda, en vez de volver a la cola con el mismo",
+   "archivos": [
+    "scripts/puente/cloudroom_suenos.py",
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_sueno_modelo_1218.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 150 líneas nuevas o cambiadas por archivo; nada de claves, IP ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red, y una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Solo Python de la biblioteca estándar; corre solo las pruebas (`python3 -m pytest -q …`) de lo que tocas.\n\nMedido el 18-12 (supervisión, 63.ª pasada): los sueños SA120122 y SIN12187 vuelven a «pendiente» con «Cloudroom no pudo ejecutar el sueño: Error: Failed to create thread: HTTP 400: Model \"opencode/tidepool-alpha-free\" is not offered by acp-opencode». Ese modelo está en `MODELOS_MAQUINA_DEFECTO` (`scripts/puente/cloudroom_lanzar.py`) y opencode ya no lo ofrece. `modelos_maquina(clave, …)` empieza la rueda en un punto que depende de la clave de la tarea, así que el mismo sueño elige siempre el mismo modelo muerto y no sale nunca. Las TAREAS ya lo resuelven: en el bucle `for k, (h, m, _por) in enumerate(probar)` de `cloudroom_lanzar.py`, si `CM.fallo_de_modelo(err)` es cierto se prueba el siguiente. Los sueños no.\n\nArreglo:\n(1) En `scripts/puente/cloudroom_suenos.py`, donde se lanza el sueño y se escribe esa nota: si el error es de modelo (`cloudroom_modelos.fallo_de_modelo`; si todavía no reconoce «is not offered by», trátalo también como tal aquí), prueba el siguiente modelo de `modelos_maquina` para esa clave, hasta 3 en la misma pasada, y solo si fallan los 3 devuelve el sueño a «pendiente» con los tres nombres en la nota. Un error que no es de modelo sigue como hoy: no se insiste.\n(2) El modelo rechazado por no existir se aparta 24 h con lo que ya hay para los enfriados (`leer_enfriados`, `enfriar`, `modelos_maquina`), sin cambiar los 30 min de los que cortan por cupo: guarda la marca de forma que `modelos_maquina` lo salte ese tiempo. Si quedan todos apartados, la rueda entera, como ahora.\n(3) Quita `opencode/tidepool-alpha-free` de `MODELOS_MAQUINA_DEFECTO`. No cambies el orden del resto.\n\nPruebas nuevas en `scripts/puente/test_cloudroom_sueno_modelo_1218.py`, con un `run` de mentira y las rutas en un temporal (nunca `~/.starseed`): el primer modelo da ese HTTP 400 y el segundo abre el hilo = el sueño queda lanzado con el segundo; los tres fallan = «pendiente» con los tres en la nota; un error de red = un solo intento; y tras el rechazo `modelos_maquina` no devuelve ese modelo a las 2 h y sí a las 25 h. Corre también `scripts/puente/test_cloudroom_maquina_modelos_1217.py` y las `scripts/puente/test_cloudroom_suenos*.py`."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-113603.json": [
+   "LIB1218C",
+   "LIB1218E",
+   "CDA1217F",
+   "SUP1218B",
+   "SUP1218D",
+   "LIB1218A"
+  ]
+ }
+}
