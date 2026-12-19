@@ -278,5 +278,43 @@ class Pasada(BASE.Base):
         self.assertEqual(self.ordenes, [])
 
 
+class DescansoDeUnaMaquina(BASE.Base):
+    """SUP1219K: 37 hilos seguidos de la Maggabox acabaron en error y cada préstamo le quitaba la tarea a los demás."""
+
+    @staticmethod
+    def racha(n, ultimo_h=1.0, **extra):
+        return [fila("F%d" % i, "thr_fallo%03d" % i, ultimo_h + n - i, final="devuelta", t_final=AHORA - (ultimo_h + n - 1 - i) * H, **extra)
+                for i in range(n)]
+
+    def test_seis_fallos_seguidos_la_paran_tres_horas(self):
+        self.assertIn("descansa hasta las", C.descanso_maquina(self.racha(6), "starseed-maggabox", AHORA))
+        self.assertEqual(C.descanso_maquina(self.racha(5), "starseed-maggabox", AHORA), "")
+        self.assertEqual(C.descanso_maquina(self.racha(6, ultimo_h=3.1), "starseed-maggabox", AHORA), "")  # toca probar con uno
+        self.assertEqual(C.descanso_maquina(self.racha(6), "starseed-a1", AHORA), "")
+        self.assertEqual(C.descanso_maquina(self.racha(6, medio="maquina"), "starseed-maggabox", AHORA), "")  # sueños: no cuentan
+
+    def test_una_entrega_corta_la_racha(self):
+        filas = self.racha(6)
+        filas[3]["final"] = "parche"
+        self.assertEqual(C.descanso_maquina(filas, "starseed-maggabox", AHORA), "")
+
+    def lanzar(self, **kw):
+        json.dump(self.racha(6), open(C.REGISTRO, "w"))
+        self.poner(BASE.codigo("A"))
+        return C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, cli="room-cli", uso={"tope_mensual_hasta": "2027-01-24"}, **kw)
+
+    def test_mientras_descansa_no_recibe_codigo_y_lo_dice(self):
+        solo = [m for m in BASE.MAQUINAS if m["name"] == "starseed-maggabox"]
+        r = self.lanzar(run=self.cli([], maquinas=solo))
+        self.assertEqual((r["lanzadas"], self.spawns()), ([], []))
+        self.assertIn("starseed-maggabox descansa hasta las", r["motivo"])
+        r = self.lanzar(run=self.cli([]))  # con otra máquina propia libre, va a esa
+        self.assertEqual([self.campo(o, "--machine") for o in self.spawns()], ["starseed-a1"])
+
+    def test_pedirla_por_su_nombre_la_prueba_ya(self):
+        r = self.lanzar(run=self.cli([]), maquina="starseed-maggabox")
+        self.assertEqual((r["lanzadas"], [self.campo(o, "--machine") for o in self.spawns()]), (["A"], ["starseed-maggabox"]))
+
+
 if __name__ == "__main__":
     unittest.main()

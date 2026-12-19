@@ -443,6 +443,29 @@ def ocupadas_maquina(nombre, registro):
     return codigo + suenos
 
 
+#: (SUP1219K) Hilos de código seguidos sin entregar nada para que una máquina propia descanse, y cuánto descansa.
+FALLOS_PARA_DESCANSAR = int(os.environ.get("STARSEED_CLOUDROOM_FALLOS_DESCANSO") or 6)
+DESCANSO_MAQUINA_H = float(os.environ.get("STARSEED_CLOUDROOM_DESCANSO_H") or 3)
+
+
+def descanso_maquina(registro, nombre, ahora, fallos=None, horas=None):
+    """PURA (SUP1219K): «la máquina descansa hasta las HH:MM…» si sus últimos hilos de CÓDIGO no entregaron nada; "" si no.
+
+    Medido el 19-12: 37 hilos seguidos de la Maggabox (3,9 GB de memoria) acabaron en error («thread/start» sin
+    respuesta) y cada préstamo le quitaba la tarea a los demás. Pasado el descanso entra UN hilo de prueba: si entrega,
+    la racha se corta; si no, vuelve a descansar. Los sueños (solo lectura) no cuentan ni se frenan."""
+    fallos, horas = FALLOS_PARA_DESCANSAR if fallos is None else fallos, DESCANSO_MAQUINA_H if horas is None else horas
+    cerrados = sorted((x for x in _filas(registro) if x.get("maquina") == nombre and x.get("medio") == MEDIO_LOCAL and x.get("final")),
+                      key=lambda x: float(x.get("t_final") or _t(x)))[-max(1, fallos):]
+    if fallos <= 0 or len(cerrados) < fallos or any(x["final"] in ("traida", "parche") for x in cerrados):
+        return ""
+    hasta = float(cerrados[-1].get("t_final") or _t(cerrados[-1])) + horas * 3600
+    if ahora >= hasta:
+        return ""
+    return "%s descansa hasta las %s: sus últimos %d hilos de código no entregaron nada" % (
+        nombre, time.strftime("%H:%M", time.localtime(hasta)), fallos)
+
+
 def hueco_maquina(nombre, registro, env=None):
     """PURA (CLR1214B): cuántos hilos más caben en la máquina `nombre` (tope `por_maquina`, código + sueños)."""
     return max(0, por_maquina(env) - ocupadas_maquina(nombre, registro))
@@ -1447,7 +1470,10 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     # worktree) y el 17-12 llenó el disco del A1 (96 de 96 GB), lo dejó sin memoria (OOM y reinicio) y tumbó su medio
     # del enjambre. Los sueños (solo lectura, sin dependencias) sí van.
     solo_suenos = maquinas_solo_suenos()
-    disponibles = [m for m in maquinas_conectadas(maqs_raw, permitir_mac=True) if m not in solo_suenos]
+    descansan = {m: d for m in maquinas_conectadas(maqs_raw, permitir_mac=False) for d in [descanso_maquina(registro, m, ahora)] if d}
+    if maquina and maquina != "cloud":
+        descansan = {}  # (SUP1219K) quien pide una máquina por su nombre la quiere probar ya
+    disponibles = [m for m in maquinas_conectadas(maqs_raw, permitir_mac=True) if m not in solo_suenos and m not in descansan]
     # (AG4) Sin hilos NUEVOS de nube (cupo del día a 0, tope mensual de la cuenta o repo sin vincular) se
     # trabaja con lo que ya está abierto: hilos ociosos reutilizables y las máquinas PROPIAS (no la Mac, que
     # está en su tope). Antes: con `hoy == 0` todo iba a UNA máquina y sin ninguna no pasaba nada, y con
@@ -1483,7 +1509,9 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         res["tope_mensual_hasta"] = tope_mes
     if repo_motivo:
         res["repo_nube"] = repo_motivo
-    propias = [m for m in maquinas_conectadas(maqs_raw, permitir_mac=False) if m not in solo_suenos]
+    propias = [m for m in maquinas_conectadas(maqs_raw, permitir_mac=False) if m not in solo_suenos and m not in descansan]
+    if descansan:
+        res["descansan"] = descansan
     hilos_libres = []
     info_hilos = {}  # (CLR1214B) id → fila de `thread list`: de ahí sale el proveedor del hilo reutilizado
     if maquina and maquina != "cloud":
@@ -1503,6 +1531,9 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
             info_hilos.update(hilos_por_id(datos_hilos))
             if hilos_libres:
                 res["hilos_reutilizables"] = len(hilos_libres)
+        if not propias and not hilos_libres and descansan:
+            res["motivo"] = "; ".join(descansan.values())
+            return res
         if not propias and not hilos_libres:
             res["motivo"] = (("sin hilos nuevos de nube (%s) y ni hilos ociosos ni máquinas propias conectadas"
                               % (repo_motivo or "tope mensual hasta %s" % tope_mes)) if (repo_motivo or tope_mes)
