@@ -1,0 +1,47 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "AUD1217A",
+   "titulo": "Auditoría: qué medios y herramientas usa de verdad MetaGenesis y cuáles se quedan abiertos sin uso",
+   "archivos": [
+    "architecture/auditoria-medios-1217.md",
+    "starseed_memory_root/olas/cola-auditoria-medios-1217.json"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12) reclama que Cloudroom y quizá otras herramientas no se aprovechan (directores, agentes, bots, canales y sus medios).\nMide desde lo que hay en el disco y en los registros de las últimas 48 h (sin tocar red de terceros ni claves): Cloudroom (hilos por máquina\n—Mac, Maggabox, A1— y nube, con `room-cli thread list --json` y `room-cli usage`), Google Colab, Oracle A1, Maggabox, GitHub Actions,\nAntigravity, Hermes, Codex, NotebookLM y la flota gratuita. Para cada uno: si se usó, cuánto, qué lo frena y qué hay que cablear. Escribe el\ninforme y una cola con tareas pequeñas (formato de las colas de starseed_memory_root/olas, ≤ 3 archivos por tarea) para cablear lo que falte.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "GEN1217As",
+   "titulo": "Genesis desde cualquier cuenta: opciones Genesis, PoliGenesis y MetaGenesis (esta solo para desarrolladores) · lo que faltó: src/components/chats-genesis/pestana-genesis.tsx, src/components/mando/metagenesis-accesos.tsx",
+   "archivos": [
+    "src/components/chats-genesis/pestana-genesis.tsx",
+    "src/components/mando/metagenesis-accesos.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de GEN1217A, que ya está integrada (sha 5f2152cd65b4). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/chats-genesis/pestana-genesis.tsx, src/components/mando/metagenesis-accesos.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Genesis desde cualquier cuenta: opciones Genesis, PoliGenesis y MetaGenesis (esta solo para desarrolladores)\n\n--- encargo original, como contexto ---\nComprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «al abrir Genesis desde mi cuenta (o cualquiera excepto para MetaGenesis) deben aparecer todas las opciones de Genesis,\nPoliGenesis y MetaGenesis (MetaGenesis incluida para los desarrolladores)». Al abrir Genesis se ven las tres entradas con su nombre y para\nqué sirve cada una; MetaGenesis solo para cuentas con rol de desarrollo (usa el permiso que ya exista en metagenesis-accesos), y abre en\nventana nueva como ya hace el resto. Pruebas: cuenta normal ve Genesis y PoliGenesis; cuenta de desarrollo ve además MetaGenesis.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": [],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "RSC1219D",
+   "titulo": "Mando universal: codificación de infrarrojo NEC y comandos a luces/impresoras",
+   "archivos": [
+    "src/lib/control-remoto/mando-codificar.ts",
+    "src/lib/control-remoto/__tests__/mando-codificar.test.ts"
+   ],
+   "ola": "1219 · Rescate: constaban integradas y no estaban en main",
+   "depende": [],
+   "prompt": "(Es CRU1214Cb con id nuevo.) RESCATE (supervisión del 19-12): esta tarea constaba como integrada y NO está en main. Su rama ya lleva el trabajo de un intento anterior: pártelo de ahí, no lo reescribas. Termina lo que las puertas digan (tipos, pruebas u objeción del revisor).\n\nMaggasukha (2026-11-22) pidió controlar televisores y otros aparatos desde la neurona. Con el modelo `Boton`/`AccionMando` de src/lib/control-remoto/mando-modelo.ts (CRU1214A) falta convertir un botón en la señal concreta.\n\nCrea src/lib/control-remoto/mando-codificar.ts, módulo PURO (no emite nada; solo calcula):\n- `export function codificarNec(direccion: number, comando: number): number[]` : duraciones en microsegundos del protocolo NEC estándar: cabecera 9000 espacio 4500; 32 bits LSB primero (direccion, ~direccion, comando, ~comando, cada uno 8 bits); bit 0 = 560 pulso + 560 espacio; bit 1 = 560 pulso + 1690 espacio; terminador 560 pulso. Total 67 valores. Lanza RangeError si algún valor no es entero 0..255.\n- `export function parsearCodigoNec(hex: string): { direccion: number; comando: number } | null`: acepta 4 dígitos hex (AACC) con o sin 0x; otro → null.\n- `export function patronInfrarrojo(a: Extract<AccionMando, { tipo: \"ir\" }>): { portadoraHz: 38000; duraciones: number[] } | null`: solo protocolo \"nec\" soportado (otro → null).\n- `export function lineaDeComando(a: Extract<AccionMando, { tipo: \"comando\" }>): string | null`: texto + \"\\n\" tras recortar; null si hay caracteres de control o supera 200.\n- `export function paqueteDeBoton(b: Boton): { tipo: \"ir\"; portadoraHz: number; duraciones: number[] } | { tipo: \"linea\"; linea: string } | { tipo: \"tecla\"; codigo: string } | { tipo: \"eje\" } | null`.\nCriterios: codificarNec(0x00, 0x08) tiene 67 elementos, empieza por [9000, 4500] y termina con 560; el bit 1 usa 1690; parsearCodigoNec(\"0x00FF\") → {0,255}; protocolo \"rc5\" → null; texto con '\\u0007' → null.\nPrueba: src/lib/control-remoto/__tests__/mando-codificar.test.ts (vitest) con la cuenta de elementos y bits comprobados a mano.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/49736421935`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 49783058771) falla «tsc»: ot exist on type 'Boton'.\n2026-12-16T11:17:19.7927198Z ##[error]src/lib/control-remoto/mando-codificar.ts(76,13): error TS2339: Property 'tipo' does not exist on type 'Boton'.\n2026-12-16T11:17:19.7928505Z ##[error]src/lib/control-remoto/mando-codificar.ts(88,14): error TS2339: Property 'tecla' does not exist on type 'Boton'.\n2026-12-16T11:17:19.7929774Z ##[error]src/lib/control-remoto/mando-codificar.ts(89,41): error TS2339: Property 'tecla' does not exist on type 'Boton'.\n2026-12-16T11:17:19.7931274Z ##[error]src/lib/control-remoto/mando-codificar.ts(92,14): error TS2339: Property 'eje' does not exist on type 'Boton'.\n2026-12-16T11:17:20.3971971Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/49736421935:refs/remotes/origin/nube/49736421935\"` y `git cherry-pick --no-commit 1c218b7011d2 bacef5a86cdc`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/control-remoto/__tests__/mando-codificar.test.ts, src/lib/control-remoto/mando-codificar.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-165338.json": [
+   "AUD1217A",
+   "RSC1219D",
+   "GEN1217As"
+  ]
+ }
+}
