@@ -269,6 +269,35 @@ const seedItems: CalendarItem[] = [];
 const CalendarContext = createContext<CalendarContextValue | null>(null);
 
 const SINCROMETRO_MODE_KEY = 'starseed.sincrometro.mode.v1';
+const CALENDAR_ITEMS_KEY = 'starseed.calendario.items.v1';
+
+function loadInitialMode(): SincrometroMode {
+  if (typeof window === 'undefined') return 'gregoriano';
+  try {
+    const stored = window.localStorage.getItem(SINCROMETRO_MODE_KEY);
+    if (stored === 'gregoriano' || stored === 'astrologico' || stored === 'lunar') {
+      return stored;
+    }
+  } catch {
+    /* ignore: SSR or storage disabled */
+  }
+  return 'gregoriano';
+}
+
+function loadPersonalItems(): CalendarItem[] {
+  try {
+    const stored = window.localStorage.getItem(CALENDAR_ITEMS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => ({ ...item, id: `${item.id}-pers` }));
+      }
+    }
+  } catch {
+    /* ignore: storage disabled or corrupted */
+  }
+  return [];
+}
 
 function loadInitialMode(): SincrometroMode {
   if (typeof window === 'undefined') return 'gregoriano';
@@ -288,6 +317,14 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   const [visibleLayers, setVisibleLayers] = useState<Record<CalendarLayer, boolean>>(
     ALL_LAYERS.reduce((acc, l) => ({ ...acc, [l]: true }), {} as Record<CalendarLayer, boolean>)
   );
+
+  // Cargar ítems propios desde localStorage al montar (línea clave para persistencia)
+  useEffect(() => {
+    const stored = loadPersonalItems();
+    if (stored.length > 0) {
+      setItems(stored);
+    }
+  }, []);
   const [activeAlert, setActiveAlert] = useState<ActiveAlert | null>(null);
   const [sincrometroMode, setSincrometroModeState] = useState<SincrometroMode>('gregoriano');
   // Set de "itemId::reminderId" ya disparados (no se persiste — sólo sesión).

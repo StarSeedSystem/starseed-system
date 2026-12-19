@@ -46,6 +46,7 @@ import { CLAVE_DISENOS } from "@/lib/mausbot/disenos";
 export const SYNCED_KEYS = [
     "appearance-config-v2",      // apariencia completa (incluye tema del sistema + Menú StarSeed táctil)
     "starseed.dock.items.v2",    // OmniDock personalizado (v2 = clave real de dock-config.ts; la v1 nunca sincronizaba)
+    "starseed.calendario.items.v1", // ítems de calendario propios (persistencia local versionada; línea clave CAL1218E)
     "os.trinity.fab",            // visibilidad del botón Trinity
     "os.trinity.fab.pos",        // posición del botón Trinity
     "starseed_user_memory",      // memoria del Exocórtex (intereses/rasgos)
