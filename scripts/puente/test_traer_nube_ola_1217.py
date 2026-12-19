@@ -259,19 +259,24 @@ class InventarioNubeOla(unittest.TestCase):
     @mock.patch.object(T, "_git")
     def test_inventario_nube_ola_filtra_formato_invalido(self, mock_git):
         """Ramas con formato inválido en nube-ola/* se ignoran."""
-        mock_git.side_effect = [
-            (0, "refs/remotes/origin/nube-ola/123/ola/TASK1|%s\nrefs/remotes/origin/nube-ola/invalida|%s" % (hace(3), hace(2))),
-            # cherry para TASK1
-            (0, "+ abc123"),
-            # log para TASK1
-            (0, "abc123\x1fsalvavidas · TASK1: trabajo\x1f\x1e"),
-            # diff-tree para abc123
-            (0, "a.ts\n"),
-            # cherry para invalida (se procesa pero da tid=None)
-            (0, ""),
-            # log para invalida
-            (0, ""),
-        ]
+        refs = ("refs/remotes/origin/nube-ola/123/ola/TASK1|%s\nrefs/remotes/origin/nube-ola/invalida|%s"
+                % (hace(3), hace(2)))
+
+        def git_por_orden(args, **_):
+            # Responde por la orden, no por el turno: un `fetch` de más no desplaza las respuestas.
+            if args[0] == "for-each-ref":
+                return (0, refs)
+            if args[0] == "cherry":
+                return (0, "+ abc123" if args[-1].endswith("TASK1") else "")
+            if args[0] == "log":
+                if args[-1].endswith("TASK1"):
+                    return (0, "abc123\x1fsalvavidas · TASK1: trabajo\x1f\x1e")
+                return (0, "")
+            if args[0] == "diff-tree":
+                return (0, "a.ts\n")
+            return (0, "")
+
+        mock_git.side_effect = git_por_orden
         filas = T.inventario_nube_ola()
         self.assertEqual(len(filas), 1)
         self.assertEqual(filas[0]["tid"], "TASK1")
