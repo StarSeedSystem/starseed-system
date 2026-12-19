@@ -28,6 +28,11 @@ class HayConQuienEscribirTest(unittest.TestCase):
         enjambre.OLAS = os.path.join(self.dir, "olas")
         os.makedirs(enjambre.OLAS, exist_ok=True)
         sys.argv = ["starseed-enjambre.py", os.path.join(self.dir, "cola-prueba.json")]
+        # Si el entorno (CI, autopublicación) salta la puerta, la función devuelve True siempre.
+        entorno = patch.dict(os.environ)
+        entorno.start()
+        self.addCleanup(entorno.stop)
+        os.environ.pop("STARSEED_SIN_PUERTA_PASARELAS", None)
 
     def tearDown(self):
         enjambre.ROOT, enjambre.OLAS, sys.argv[:] = self.antes[0], self.antes[1], self.antes[2]
