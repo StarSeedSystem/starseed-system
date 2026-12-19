@@ -1,0 +1,308 @@
+import { describe, it, expect } from "vitest";
+import {
+    generarId,
+    generarSlug,
+    crearProyectoPuro,
+    actualizarProyectoPuro,
+    archivarProyectoPuro,
+    agregarParticipantePuro,
+    quitarParticipantePuro,
+    puedeLeer,
+    puedeEscribir,
+    puedeAdministrar,
+    type Proyecto,
+    type ProyectoInput,
+    type VisibilidadProyecto,
+    type RolParticipante,
+} from "../proyectos-puro";
+
+describe("proyectos-puro.ts - lógica pura de proyectos", () => {
+    const ownerRef = { kind: "user" as const, id: "user-123" };
+    const entidadPadre = { kind: "profile" as const, id: "profile-456" };
+    const ahora = "2026-12-18T23:00:00.000Z";
+
+    const proyectoBase: ProyectoInput = {
+        nombre: "Proyecto Test",
+        descripcion: "Descripción de prueba",
+        tipo: "personal",
+        visibilidad: "privada",
+        ownerRef,
+        entidadPadre,
+        areasTrabajo: [],
+        hitos: [],
+        participantes: [],
+        permisos: { lectura: [], escritura: [], admin: ["user-123"] },
+        disenoVinculado: null,
+        ajustes: { notificaciones: true, calendario: true },
+    };
+
+    describe("generarId", () => {
+        it("genera ID con prefijo proy-", () => {
+            const id = generarId();
+            expect(id).toMatch(/^proy-[a-z0-9-]+$/);
+        });
+
+        it("genera IDs únicos en llamadas sucesivas", () => {
+            const ids = new Set(Array.from({ length: 100 }, () => generarId()));
+            expect(ids.size).toBe(100);
+        });
+    });
+
+    describe("generarSlug", () => {
+        it("genera slug en minúsculas sin acentos", () => {
+            const slug = generarSlug("Mi Proyecto Épico");
+            expect(slug).toMatch(/^mi-proyecto-epico-[a-z0-9]{4}$/);
+        });
+
+        it("maneja caracteres especiales", () => {
+            const slug = generarSlug("Proyecto @#$% Test!");
+            expect(slug).toMatch(/^proyecto-test-[a-z0-9]{4}$/);
+        });
+
+        it("genera slugs únicos para el mismo nombre", () => {
+            const slugs = new Set(Array.from({ length: 50 }, () => generarSlug("Mismo Nombre")));
+            expect(slugs.size).toBe(50);
+        });
+    });
+
+    describe("crearProyectoPuro", () => {
+        it("crea proyecto con todos los campos requeridos", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            expect(proyecto.id).toMatch(/^proy-/);
+            expect(proyecto.slug).toMatch(/^proyecto-test-/);
+            expect(proyecto.nombre).toBe("Proyecto Test");
+            expect(proyecto.creadoEn).toBe(ahora);
+            expect(proyecto.actualizadoEn).toBe(ahora);
+            expect(proyecto.version).toBe(1);
+            expect(proyecto.archivado).toBe(false);
+            expect(proyecto.ownerRef).toBe(ownerRef);
+        });
+
+        it("usa visibilidad pública correctamente", () => {
+            const publico = { ...proyectoBase, visibilidad: "publica" as VisibilidadProyecto };
+            const proyecto = crearProyectoPuro(publico, ahora);
+            expect(proyecto.visibilidad).toBe("publica");
+        });
+
+        it("incluye participantes si se proporcionan", () => {
+            const conParticipantes = {
+                ...proyectoBase,
+                visibilidad: "compartida" as VisibilidadProyecto,
+                participantes: [{ userId: "user-789", rol: "editor" as RolParticipante, agregadoEn: ahora }],
+            };
+            const proyecto = crearProyectoPuro(conParticipantes, ahora);
+            expect(proyecto.participantes).toHaveLength(1);
+            expect(proyecto.participantes[0].userId).toBe("user-789");
+        });
+
+        it("establece permisos por defecto con owner como admin", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            expect(proyecto.permisos.admin).toContain("user-123");
+        });
+    });
+
+    describe("actualizarProyectoPuro", () => {
+        it("actualiza campos y incrementa versión", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            const actualizado = actualizarProyectoPuro(proyecto, {
+                nombre: "Nombre Actualizado",
+                descripcion: "Nueva descripción",
+            }, "2026-12-18T23:30:00.000Z");
+
+            expect(actualizado.nombre).toBe("Nombre Actualizado");
+            expect(actualizado.descripcion).toBe("Nueva descripción");
+            expect(actualizado.version).toBe(2);
+            expect(actualizado.actualizadoEn).toBe("2026-12-18T23:30:00.000Z");
+            expect(actualizado.id).toBe(proyecto.id);
+            expect(actualizado.slug).toBe(proyecto.slug);
+            expect(actualizado.creadoEn).toBe(proyecto.creadoEn);
+        });
+
+        it("no permite cambiar id, slug, version, creadoEn, ownerRef, archivado", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            const actualizado = actualizarProyectoPuro(proyecto, {
+                id: "proy-falso",
+                slug: "slug-falso",
+                version: 999,
+                creadoEn: "2020-01-01T00:00:00.000Z",
+                ownerRef: { kind: "user", id: "otro" },
+                archivado: true,
+            }, ahora);
+
+            expect(actualizado.id).toBe(proyecto.id);
+            expect(actualizado.slug).toBe(proyecto.slug);
+            expect(actualizado.version).toBe(2);
+            expect(actualizado.creadoEn).toBe(proyecto.creadoEn);
+            expect(actualizado.ownerRef).toBe(proyecto.ownerRef);
+            expect(actualizado.archivado).toBe(false);
+        });
+    });
+
+    describe("archivarProyectoPuro", () => {
+        it("marca proyecto como archivado e incrementa versión", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            const archivado = archivarProyectoPuro(proyecto, "2026-12-18T23:45:00.000Z");
+
+            expect(archivado.archivado).toBe(true);
+            expect(archivado.version).toBe(2);
+            expect(archivado.actualizadoEn).toBe("2026-12-18T23:45:00.000Z");
+            expect(archivado.id).toBe(proyecto.id);
+        });
+    });
+
+    describe("agregarParticipantePuro / quitarParticipantePuro", () => {
+        it("agrega participante a proyecto", () => {
+            const proyecto = crearProyectoPuro({ ...proyectoBase, visibilidad: "compartida", participantes: [] }, ahora);
+            const actualizado = agregarParticipantePuro(proyecto, { userId: "user-999", rol: "viewer" }, "2026-12-18T23:10:00.000Z");
+
+            expect(actualizado.participantes).toHaveLength(1);
+            expect(actualizado.participantes[0].userId).toBe("user-999");
+            expect(actualizado.participantes[0].rol).toBe("viewer");
+            expect(actualizado.participantes[0].agregadoEn).toBe("2026-12-18T23:10:00.000Z");
+            expect(actualizado.version).toBe(2);
+        });
+
+        it("no duplica participante existente", () => {
+            const proyecto = crearProyectoPuro({
+                ...proyectoBase,
+                visibilidad: "compartida",
+                participantes: [{ userId: "user-999", rol: "editor", agregadoEn: ahora }],
+            }, ahora);
+            const actualizado = agregarParticipantePuro(proyecto, { userId: "user-999", rol: "viewer" }, ahora);
+
+            expect(actualizado.participantes).toHaveLength(1);
+            expect(actualizado.participantes[0].rol).toBe("editor");
+            expect(actualizado.version).toBe(1);
+        });
+
+        it("quita participante existente", () => {
+            const proyecto = crearProyectoPuro({
+                ...proyectoBase,
+                visibilidad: "compartida",
+                participantes: [{ userId: "user-999", rol: "editor", agregadoEn: ahora }],
+            }, ahora);
+            const actualizado = quitarParticipantePuro(proyecto, "user-999", "2026-12-18T23:20:00.000Z");
+
+            expect(actualizado.participantes).toHaveLength(0);
+            expect(actualizado.version).toBe(2);
+        });
+
+        it("no falla al quitar participante inexistente", () => {
+            const proyecto = crearProyectoPuro({ ...proyectoBase, visibilidad: "compartida", participantes: [] }, ahora);
+            const actualizado = quitarParticipantePuro(proyecto, "user-inexistente", ahora);
+
+            expect(actualizado.participantes).toHaveLength(0);
+            expect(actualizado.version).toBe(2);
+        });
+    });
+
+    describe("permisos - puedeLeer", () => {
+        it("proyecto público lo puede leer cualquiera", () => {
+            const publico = crearProyectoPuro({ ...proyectoBase, visibilidad: "publica" }, ahora);
+            expect(puedeLeer(publico, "user-otro")).toBe(true);
+            expect(puedeLeer(publico, "user-123")).toBe(true);
+        });
+
+        it("proyecto privado solo lo lee owner y admins", () => {
+            const privado = crearProyectoPuro(proyectoBase, ahora);
+            expect(puedeLeer(privado, "user-123")).toBe(true);
+            expect(puedeLeer(privado, "user-otro")).toBe(false);
+        });
+
+        it("proyecto privado con permisos de lectura", () => {
+            const privado = crearProyectoPuro({
+                ...proyectoBase,
+                permisos: { lectura: ["user-456"], escritura: [], admin: ["user-123"] },
+            }, ahora);
+            expect(puedeLeer(privado, "user-456")).toBe(true);
+            expect(puedeLeer(privado, "user-789")).toBe(false);
+        });
+
+        it("participantes pueden leer proyecto compartido", () => {
+            const compartido = crearProyectoPuro({
+                ...proyectoBase,
+                visibilidad: "compartida",
+                participantes: [{ userId: "user-999", rol: "viewer", agregadoEn: ahora }],
+            }, ahora);
+            expect(puedeLeer(compartido, "user-999")).toBe(true);
+        });
+    });
+
+    describe("permisos - puedeEscribir", () => {
+        it("owner puede escribir", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            expect(puedeEscribir(proyecto, "user-123")).toBe(true);
+        });
+
+        it("admin puede escribir", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            expect(puedeEscribir(proyecto, "user-123")).toBe(true);
+        });
+
+        it("usuario con permiso escritura puede escribir", () => {
+            const proyecto = crearProyectoPuro({
+                ...proyectoBase,
+                permisos: { lectura: [], escritura: ["user-456"], admin: ["user-123"] },
+            }, ahora);
+            expect(puedeEscribir(proyecto, "user-456")).toBe(true);
+        });
+
+        it("participante editor puede escribir", () => {
+            const proyecto = crearProyectoPuro({
+                ...proyectoBase,
+                visibilidad: "compartida",
+                participantes: [{ userId: "user-999", rol: "editor", agregadoEn: ahora }],
+            }, ahora);
+            expect(puedeEscribir(proyecto, "user-999")).toBe(true);
+        });
+
+        it("participante viewer NO puede escribir", () => {
+            const proyecto = crearProyectoPuro({
+                ...proyectoBase,
+                visibilidad: "compartida",
+                participantes: [{ userId: "user-999", rol: "viewer", agregadoEn: ahora }],
+            }, ahora);
+            expect(puedeEscribir(proyecto, "user-999")).toBe(false);
+        });
+
+        it("usuario sin permisos no puede escribir", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            expect(puedeEscribir(proyecto, "user-otro")).toBe(false);
+        });
+    });
+
+    describe("permisos - puedeAdministrar", () => {
+        it("owner puede administrar", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            expect(puedeAdministrar(proyecto, "user-123")).toBe(true);
+        });
+
+        it("admin puede administrar", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            expect(puedeAdministrar(proyecto, "user-123")).toBe(true);
+        });
+
+        it("participante admin puede administrar", () => {
+            const proyecto = crearProyectoPuro({
+                ...proyectoBase,
+                visibilidad: "compartida",
+                participantes: [{ userId: "user-999", rol: "admin", agregadoEn: ahora }],
+            }, ahora);
+            expect(puedeAdministrar(proyecto, "user-999")).toBe(true);
+        });
+
+        it("participante editor NO puede administrar", () => {
+            const proyecto = crearProyectoPuro({
+                ...proyectoBase,
+                visibilidad: "compartida",
+                participantes: [{ userId: "user-999", rol: "editor", agregadoEn: ahora }],
+            }, ahora);
+            expect(puedeAdministrar(proyecto, "user-999")).toBe(false);
+        });
+
+        it("usuario sin permisos no puede administrar", () => {
+            const proyecto = crearProyectoPuro(proyectoBase, ahora);
+            expect(puedeAdministrar(proyecto, "user-otro")).toBe(false);
+        });
+    });
+});
