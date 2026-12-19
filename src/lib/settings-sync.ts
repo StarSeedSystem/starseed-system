@@ -91,6 +91,7 @@ export const SYNCED_KEYS = [
     "starseed.mausbot.v1",              // (Ola MBT1027) config del Mausbot — src/lib/mausbot/config.ts
     "starseed.mausbot.disenos.v1",      // (Ola MBT1027) diseños propios del Mausbot — src/lib/mausbot/disenos.ts
     "starseed.creacion.disenos.v1",     // (DIS1218B) diseños del Centro de Creación — src/lib/creacion/disenos-almacen.ts
+    "starseed.creacion.pestanas.v1",    // (CRE1218B) pestañas del Centro de Creación por cuenta — src/lib/creacion/pestanas.ts
     "starseed.aurora.chatlog.v1",        // registro de conversación con Aurora — aurora-chat-log.ts
     "starseed.dock.folders.v1",          // folders del OmniDock — dock-config.ts
     "starseed.dock.iconos.v1",           // (Ola 1025U · V1b) plantilla de iconos del perfil (forma, fondo, glifo) — lib/dock/iconos/almacen.ts
