@@ -85,7 +85,10 @@ class Estado(B.Base):
         self.assertEqual(C.leer_enfriados(), {})
         C.enfriar("opencode/big-pickle", AHORA)
         C.enfriar("", AHORA + 1)  # el predeterminado de opencode cuenta como big-pickle
-        self.assertEqual(C.leer_enfriados(), {"opencode/big-pickle": AHORA + 1})
+        enfriados = C.leer_enfriados()
+        self.assertIn("opencode/big-pickle", enfriados)
+        self.assertEqual(enfriados["opencode/big-pickle"]["t"], AHORA + 1)
+        self.assertEqual(enfriados["opencode/big-pickle"]["tipo"], "cupo")
 
     def test_el_codigo_en_maquinas_pide_un_modelo_de_la_rueda(self):
         C.enfriar("opencode/deepseek-v4.1-flash-free", AHORA)
