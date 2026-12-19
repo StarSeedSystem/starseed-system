@@ -490,6 +490,16 @@ def _version_key_gemini(nombre):
     return tuple(key)
 
 
+#: (GEM1219A) Marcas de modelos que no escriben texto (voz, imagen, audio en vivo, incrustaciones).
+NO_TEXTO = ("tts", "image", "audio", "live", "embedding", "imagen", "veo")
+
+
+def es_modelo_de_texto(nombre):
+    """PURA (GEM1219A): ¿el modelo escribe texto? Fuera los de voz, imagen, audio en vivo e incrustaciones."""
+    n = str(nombre or "").lower()
+    return bool(n) and not any(marca in n for marca in NO_TEXTO)
+
+
 def gemini_gratuitos(datos, n=10):
     """Mejores modelos gratuitos de Gemini: flash > flash-lite; pro solo si es gratis.
 
@@ -511,6 +521,9 @@ def gemini_gratuitos(datos, n=10):
         # Solo modelos que generan contenido
         metodos = m.get("supportedGenerationMethods") or []
         if "generateContent" not in metodos:
+            continue
+        # (GEM1219A) …y de TEXTO: la API dice generateContent también de los de voz e imagen.
+        if not es_modelo_de_texto(nombre):
             continue
         # Prioridad: flash > flash-lite > pro (solo si parece gratis)
         if "flash" in lower and "lite" not in lower:
