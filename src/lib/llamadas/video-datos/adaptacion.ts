@@ -30,6 +30,41 @@ export const FRACCION_VIDEO = 0.5;
 /** Sin medida del enlace se asume el orden de magnitud del Bluetooth LE entre móvil y ordenador. */
 export const KBPS_ENLACE_SUPUESTO = 160;
 
+/** Tamaño máximo de fragmento de vídeo en enlaces solo-Bluetooth (1 KiB). */
+export const TAMANO_MAXIMO_FRAGMENTO_BLUETOOTH = 1024;
+
+/** Informe de calidad de voz recibido del otro extremo. */
+export interface InformeVozRemoto {
+  /** Número de tramas tardías en la última ventana. */
+  tardias: number;
+  /** Fracción de audio «inventado» (concealment) en la última ventana (0–1). */
+  inventado: number;
+}
+
+/** Modo del enlace para adaptación específica. */
+export type ModoEnlace = "bluetooth-solo" | "compartido" | "otro";
+
+/** Nivel de calidad de voz remota. */
+export type CalidadVozRemota = "buena" | "regular" | "mala";
+
+/** Evalúa la calidad de voz remota a partir de tardías e inventado. */
+export function evaluarCalidadVozRemota(informe: InformeVozRemoto): CalidadVozRemota {
+  if (informe.tardias < 10 && informe.inventado < 0.05) return "buena";
+  if (informe.tardias < 50 && informe.inventado < 0.3) return "regular";
+  return "mala";
+}
+
+/** Decide si hay que pausar el vídeo según la calidad de voz remota y el umbral configurado. */
+export function debePausarVideoPorVozRemota(calidad: CalidadVozRemota, umbral: "regular" | "mala" = "regular"): boolean {
+  if (umbral === "mala") return calidad === "mala";
+  return calidad === "regular" || calidad === "mala";
+}
+
+/** Comprueba si se puede reanudar el vídeo: la voz debe llevar `requeridoMs` ms estable (calidad "buena"). */
+export function puedeReanudarVideo(tiempoVozEstableMs: number, requeridoMs: number): boolean {
+  return tiempoVozEstableMs >= requeridoMs;
+}
+
 export interface EstadoColas {
   /** Bytes de voz esperando salir por el enlace. */
   vozBytes: number;

@@ -3,7 +3,7 @@
  * y códec por sentido. Sin WebCodecs (jsdom no lo tiene): códecs y enlaces falsos, reloj manual.
  */
 import { describe, expect, it } from "vitest";
-import { ControlAdaptativo, hayHueco, presupuestoVideoKbps, techoDePerfiles, UMBRAL_COLA_VIDEO_BYTES, UMBRAL_VOZ_HUECO_BYTES } from "../adaptacion";
+import { ControlAdaptativo, hayHueco, presupuestoVideoKbps, techoDePerfiles, UMBRAL_COLA_VIDEO_BYTES, UMBRAL_VOZ_HUECO_BYTES, evaluarCalidadVozRemota, debePausarVideoPorVozRemota, puedeReanudarVideo, TAMANO_MAXIMO_FRAGMENTO_BLUETOOTH, type InformeVozRemoto, type ModoEnlace } from "../adaptacion";
 import { armarControlVideo, armarFragmento, esTextoVideo, fragmentar, leerControlVideo, leerFragmento, mtuSana, ReensambladorVideo, ESPERA_FRAGMENTOS_MS, MTU_VIDEO_DEFECTO } from "../paquete";
 import { elegirCodecVideo, SesionVideoDatos } from "../sesion-video";
 import { PERFILES_VIDEO, type CodecVideo, type CodificadorVideo, type DecodificadorVideo, type FabricaVideo, type FrameCodificado, type FuenteVideo, type ImagenDecodificada, type PerfilVideo, type SalidaVideo, type TransporteVideo } from "../tipos";
@@ -348,6 +348,32 @@ describe("adaptación de la calidad", () => {
     expect(hayHueco({ vozBytes: UMBRAL_VOZ_HUECO_BYTES, videoBytes: 0, ocupado: false })).toBe(false);
     expect(hayHueco({ vozBytes: 0, videoBytes: UMBRAL_COLA_VIDEO_BYTES, ocupado: false })).toBe(false);
     expect(hayHueco({ vozBytes: 0, videoBytes: 0, ocupado: true })).toBe(false);
+  });
+
+  it("evalúa la calidad de voz remota: tardías e inventado determinan el nivel", () => {
+    expect(evaluarCalidadVozRemota({ tardias: 5, inventado: 0.02 })).toBe("buena");
+    expect(evaluarCalidadVozRemota({ tardias: 20, inventado: 0.1 })).toBe("regular");
+    expect(evaluarCalidadVozRemota({ tardias: 50, inventado: 0.3 })).toBe("mala");
+    expect(evaluarCalidadVozRemota({ tardias: 100, inventado: 0.8 })).toBe("mala");
+  });
+
+  it("decide pausar vídeo si la calidad de voz remota pasa el umbral", () => {
+    expect(debePausarVideoPorVozRemota("buena", "regular")).toBe(false);
+    expect(debePausarVideoPorVozRemota("regular", "regular")).toBe(true);
+    expect(debePausarVideoPorVozRemota("mala", "regular")).toBe(true);
+    expect(debePausarVideoPorVozRemota("regular", "mala")).toBe(false);
+    expect(debePausarVideoPorVozRemota("mala", "mala")).toBe(true);
+  });
+
+  it("permite reanudar vídeo solo tras N segundos de voz estable", () => {
+    expect(puedeReanudarVideo(0, 5000)).toBe(false);
+    expect(puedeReanudarVideo(3000, 5000)).toBe(false);
+    expect(puedeReanudarVideo(5000, 5000)).toBe(true);
+    expect(puedeReanudarVideo(10000, 5000)).toBe(true);
+  });
+
+  it("el fragmento máximo en Bluetooth es 1 KiB", () => {
+    expect(TAMANO_MAXIMO_FRAGMENTO_BLUETOOTH).toBe(1024);
   });
 });
 
