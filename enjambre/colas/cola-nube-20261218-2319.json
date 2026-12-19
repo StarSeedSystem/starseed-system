@@ -1,0 +1,21 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "CDA1217D",
+   "titulo": "Control directo: ejecutor (dentro del OS, esta neurona y otra neurona)",
+   "archivos": [
+    "src/lib/control-directo/ejecutor.ts",
+    "src/lib/control-directo/__tests__/ejecutor-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nConvierte órdenes de la gramática en acciones según el destino: (a) dentro de StarSeed OS → bus del Mausbot\n(`src/lib/mausbot/cursor-agente.ts`) sobre elementos del DOM; (b) esta neurona fuera del OS → comandos nativos de Tauri ya existentes\n(`src/lib/control-remoto/nativo-comandos.ts`); si el comando actual solo admite sesiones remotas, devuelve «capacidad no disponible»\ncon el motivo (eso lo resuelve NAT1217B, no lo inventes); (c) otra neurona → el canal del control remoto (`src/lib/control-remoto/`\norden/canal). Sin efectos al importar; todo inyectable para probar. Pruebas con dobles de cada destino.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-212006.json": [
+   "CDA1217D"
+  ]
+ }
+}
