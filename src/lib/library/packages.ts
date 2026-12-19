@@ -65,6 +65,13 @@ import { applyTheme as applyThemePack } from "@/lib/design/theme-engine";
 // para que aparezcan en la Biblioteca y el Mezclador los liste como fuentes.
 import { DESIGN_ELEMENTS, type DesignElementKind } from "@/lib/design/design-elements";
 import { REPO_DECISIONES } from "./fuentes-decision";
+// Diseños de la cuenta (Centro de Creación, DIS1218B): se publican como paquetes "design" y se instalan desde aquí.
+import {
+  disenoPorId,
+  empaquetarDisenoParaBiblioteca,
+  instalarDisenoDesdeBiblioteca,
+  listarDisenos,
+} from "@/lib/creacion/disenos-almacen";
 // Fuentes de IA locales que se descargan (TurboFieldfare): viven en un módulo sin "use client"
 // para que /api/library/actualizaciones pueda comprobar su upstream.
 import { FICHAS_IA_LOCALES } from "./fuentes-ia-locales";
@@ -2437,6 +2444,16 @@ export function listRepos(): LibraryRepo[] {
   ];
   // El repo local del usuario solo se lista si tiene réplicas (evita ruido).
   if (mine.packages.length) base.push(mine);
+  // Diseños guardados en la cuenta: salen como paquetes "design" (visibilidad privada/pública/malla en el payload).
+  const disenos = listarDisenos();
+  if (disenos.length) {
+    base.push({
+      id: "starseed-creacion",
+      name: "Mis diseños (Centro de Creación)",
+      builtin: false,
+      packages: disenos.map(empaquetarDisenoParaBiblioteca),
+    });
+  }
   return [...base, ...readExternalRepos()];
 }
 
@@ -2780,6 +2797,15 @@ export async function install(pkg: LibraryPackage): Promise<InstallResult> {
                  exista o no el paquete "instalado". ── */
       case "design":
       case "animation": {
+        // Diseño del Centro de Creación (tokens propios): se guarda en la cuenta; uno ya propio no se duplica.
+        if (pkg.kind === "design" && typeof pkg.payload.tokens === "object" && pkg.payload.tokens !== null) {
+          if (!disenoPorId(pkg.id)) {
+            const res = instalarDisenoDesdeBiblioteca(pkg, pkg.author || "Tú");
+            if (!res.ok) return { ok: false, message: res.motivo };
+          }
+          registerInstalled(pkg);
+          return { ok: true, message: `Diseño «${pkg.name}» guardado en tus diseños del Centro de Creación.` };
+        }
         if (pkg.kind === "design" && typeof pkg.payload.themeId === "string" && pkg.payload.themeId) {
           const themeId = pkg.payload.themeId;
           const applied = applyThemePack(themeId, "auto");

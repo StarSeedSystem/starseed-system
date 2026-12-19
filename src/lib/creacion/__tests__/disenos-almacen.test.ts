@@ -151,7 +151,7 @@ describe("disenos-almacen — almacenamiento de diseños de creación", () => {
     });
 
     it("devuelve array vacío si el almacenamiento no está disponible", () => {
-      const lista = listarDisenos(null);
+      const lista = listarDisenos(null as unknown as AlmacenDisenosCreacion);
       expect(lista).toEqual([]);
     });
   });
@@ -183,7 +183,7 @@ describe("disenos-almacen — almacenamiento de diseños de creación", () => {
     });
 
     it("rechaza si no hay almacenamiento disponible", () => {
-      const res = guardarDiseno(disenoBase, null);
+      const res = guardarDiseno(disenoBase, null as unknown as AlmacenDisenosCreacion);
       expect(res.ok).toBe(false);
       if (!res.ok) expect((res as { ok: false; motivo: string }).motivo).toContain("almacenamiento");
     });
@@ -226,7 +226,7 @@ describe("disenos-almacen — almacenamiento de diseños de creación", () => {
     });
 
     it("rechaza si no hay almacenamiento disponible", () => {
-      const res = borrarDiseno(disenoBase.id, null);
+      const res = borrarDiseno(disenoBase.id, null as unknown as AlmacenDisenosCreacion);
       expect(res.ok).toBe(false);
       if (!res.ok) expect((res as { ok: false; motivo: string }).motivo).toContain("almacenamiento");
     });
@@ -245,8 +245,8 @@ describe("disenos-almacen — almacenamiento de diseños de creación", () => {
     it("devuelve el diseño por su id", () => {
       guardarDiseno(disenoBase, almacen);
       const encontrado = disenoPorId(disenoBase.id, almacen);
-      expect(encontrado.id).toBe(disenoBase.id);
-      expect(encontrado.nombre).toBe(disenoBase.nombre);
+      expect(encontrado?.id).toBe(disenoBase.id);
+      expect(encontrado?.nombre).toBe(disenoBase.nombre);
     });
 
     it("devuelve undefined si no existe", () => {
@@ -314,7 +314,7 @@ describe("disenos-almacen — almacenamiento de diseños de creación", () => {
 
     it("rechaza si no hay almacenamiento disponible", () => {
       const paquete = empaquetarDisenoParaBiblioteca(disenoBase);
-      const res = instalarDisenoDesdeBiblioteca(paquete, "usuario-test", null);
+      const res = instalarDisenoDesdeBiblioteca(paquete, "usuario-test", null as unknown as AlmacenDisenosCreacion);
       expect(res.ok).toBe(false);
       if (!res.ok) expect((res as { ok: false; motivo: string }).motivo).toContain("almacenamiento");
     });
