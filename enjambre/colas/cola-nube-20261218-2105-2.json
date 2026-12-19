@@ -1,0 +1,74 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "MNU1217P",
+   "titulo": "Menú StarSeed (antes «menú Trinity»): textos de README.md, 03-composicion.md, 04-movimiento.md",
+   "archivos": [
+    "starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/README.md",
+    "starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/03-composicion.md",
+    "starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/04-movimiento.md"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «cambia en todos los medios y contextos (incluyendo la guía, los ajustes y los contextos de producción) el nombre del\nmenú Trinidad a Menú StarSeed / multimenú general principal (en realidad no es trinidad porque son 4 menús)».\nQUÉ ES EL MENÚ: el multimenú de los 4 bordes — Zenith arriba (guía IA y explorador), Anchor abajo (el dock), Horizon a la izquierda\n(lienzo de creación) y Logic a la derecha (centro de control) —, el botón flotante que lo abre y sus gestos de borde.\nCAMBIA solo textos que ve la persona y textos de contexto/documentación que nombran ESE menú:\n· «menú Trinity», «menú Trinidad», «Menú Trinity» → «Menú StarSeed» (la primera vez en una pantalla o guía puede ir\n  «Menú StarSeed, el multimenú general principal»); «los 4 menús Trinity» → «los 4 menús del Menú StarSeed»;\n· «botón Trinity» → «botón del Menú StarSeed»; «Dock Trinity» → «Dock» (o «dock del Menú StarSeed»); «Trinity táctil» → «Menú StarSeed táctil»;\n· una pestaña, categoría o etiqueta de ajustes llamada «Trinity» que trata de ese menú → «Menú StarSeed».\nNO CAMBIES (no es el menú): la marca de diseño «Trinity Liquid Crystal» y sus estilos (paleta, estilo de widget «Trinity», iconografía\n«Trinity Custom», «Sistema Trinity» de diseño); la «Trinidad» del razonamiento de Astraura (Needle · Jev · BitNet · Laya); nombres de\ncomponentes, archivos, tipos, claves de almacenamiento, rutas (`/trinity`, `?tab=trinity`) ni eventos — cambiarlos rompería\nconfiguraciones guardadas de las cuentas. Bitácoras históricas fechadas tampoco se reescriben.\nSi en tus archivos no queda nada que sea el menú, responde NO APLICA.\nEs el sistema de diseño que leen los agentes al producir. La «Trinidad cardinal» describe el color de los bordes del menú: llámala «el Menú StarSeed cardinal: cuatro bordes» (Zenith, Anchor, Horizon, Logic) y conserva la función de cada color. La marca «Trinity Liquid Crystal» no se toca.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios",
+   "depende": []
+  },
+  {
+   "id": "MNU1217Q",
+   "titulo": "Menú StarSeed (antes «menú Trinity»): textos de README.md, preview.html, integracion-portal-starseed-os.md",
+   "archivos": [
+    "starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/components/KitMovil/README.md",
+    "starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/components/KitMovil/preview.html",
+    "architecture/integracion-portal-starseed-os.md"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «cambia en todos los medios y contextos (incluyendo la guía, los ajustes y los contextos de producción) el nombre del\nmenú Trinidad a Menú StarSeed / multimenú general principal (en realidad no es trinidad porque son 4 menús)».\nQUÉ ES EL MENÚ: el multimenú de los 4 bordes — Zenith arriba (guía IA y explorador), Anchor abajo (el dock), Horizon a la izquierda\n(lienzo de creación) y Logic a la derecha (centro de control) —, el botón flotante que lo abre y sus gestos de borde.\nCAMBIA solo textos que ve la persona y textos de contexto/documentación que nombran ESE menú:\n· «menú Trinity», «menú Trinidad», «Menú Trinity» → «Menú StarSeed» (la primera vez en una pantalla o guía puede ir\n  «Menú StarSeed, el multimenú general principal»); «los 4 menús Trinity» → «los 4 menús del Menú StarSeed»;\n· «botón Trinity» → «botón del Menú StarSeed»; «Dock Trinity» → «Dock» (o «dock del Menú StarSeed»); «Trinity táctil» → «Menú StarSeed táctil»;\n· una pestaña, categoría o etiqueta de ajustes llamada «Trinity» que trata de ese menú → «Menú StarSeed».\nNO CAMBIES (no es el menú): la marca de diseño «Trinity Liquid Crystal» y sus estilos (paleta, estilo de widget «Trinity», iconografía\n«Trinity Custom», «Sistema Trinity» de diseño); la «Trinidad» del razonamiento de Astraura (Needle · Jev · BitNet · Laya); nombres de\ncomponentes, archivos, tipos, claves de almacenamiento, rutas (`/trinity`, `?tab=trinity`) ni eventos — cambiarlos rompería\nconfiguraciones guardadas de las cuentas. Bitácoras históricas fechadas tampoco se reescriben.\nSi en tus archivos no queda nada que sea el menú, responde NO APLICA.\nEn architecture/ solo cambia el texto vigente (descripciones y guías), no las citas de Maggasukha ni los hallazgos fechados.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios",
+   "depende": []
+  },
+  {
+   "id": "GEN1217A",
+   "titulo": "Genesis desde cualquier cuenta: opciones Genesis, PoliGenesis y MetaGenesis (esta solo para desarrolladores)",
+   "archivos": [
+    "src/components/chats-genesis/pestana-genesis.tsx",
+    "src/components/mando/metagenesis-accesos.tsx",
+    "src/components/chats-genesis/__tests__/pestana-genesis-opciones-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «al abrir Genesis desde mi cuenta (o cualquiera excepto para MetaGenesis) deben aparecer todas las opciones de Genesis,\nPoliGenesis y MetaGenesis (MetaGenesis incluida para los desarrolladores)». Al abrir Genesis se ven las tres entradas con su nombre y para\nqué sirve cada una; MetaGenesis solo para cuentas con rol de desarrollo (usa el permiso que ya exista en metagenesis-accesos), y abre en\nventana nueva como ya hace el resto. Pruebas: cuenta normal ve Genesis y PoliGenesis; cuenta de desarrollo ve además MetaGenesis.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "GUI1217A",
+   "titulo": "Guía de introducción: «Control directo de Astraura»",
+   "archivos": [
+    "src/components/onboarding/demo-control-directo.tsx",
+    "src/components/onboarding/guia-completa-ui.tsx",
+    "src/components/onboarding/__tests__/demo-control-directo-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nPaso nuevo en la guía completa: qué hace pulsar la orbe, las capas de modelos (locales primero, malla, servidores, externos), los modos\n(ensayo, guía, fondo, conducir), la seguridad (Esc dos veces, tu entrada gana, confirmaciones, contraseñas nunca), el control de otras\nneuronas con permisos, el portapapeles y las funciones básicas del dock, y dónde se configura todo. Demostración en modo ensayo (sin\nactuar). Pruebas de que el paso aparece y se puede recorrer.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "DCK1217B",
+   "titulo": "Historial universal de acciones: atrás, deshacer y rehacer desde cualquier página, ventana o acción",
+   "archivos": [
+    "src/lib/navegacion/historial-acciones.ts",
+    "src/lib/navegacion/use-historial-acciones.ts",
+    "src/lib/navegacion/__tests__/historial-acciones-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nUn diario PURO (historial-acciones.ts) de lo que pasa en el OS: cambio de ruta, ventana abierta/cerrada, sección, y acción reversible\n(cada una puede traer `deshacer()` y `rehacer()`). Operaciones: registrar, atras (vuelve al estado anterior: ruta o ventana), deshacer y\nrehacer (sobre la última acción reversible), con tope de tamaño y sin duplicar entradas seguidas iguales. El hook conecta el router de\nNext y un evento de ventana `starseed:accion` (detail con tipo, etiqueta y, si hay, la forma de deshacer) para que cualquier parte del\nOS registre sus acciones. Pruebas del diario (atras, deshacer, rehacer, tope, rama nueva tras deshacer borra el rehacer).\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-113603.json": [
+   "DCK1217B",
+   "GEN1217A",
+   "GUI1217A",
+   "MNU1217P",
+   "MNU1217Q"
+  ]
+ }
+}
