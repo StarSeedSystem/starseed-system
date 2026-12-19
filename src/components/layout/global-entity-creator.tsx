@@ -13,8 +13,8 @@ function EntityCreatorLogic() {
 
     useEffect(() => {
         const createParam = searchParams.get("createEntity");
-        if (createParam === "page" || createParam === "group" || createParam === "event") {
-            setType(createParam);
+        if (createParam === "page" || createParam === "group" || createParam === "event" || createParam === "proyecto") {
+            setType(createParam as EntityEditorType);
             setOpen(true);
         } else {
             setOpen(false);
