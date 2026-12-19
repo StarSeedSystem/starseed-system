@@ -21,7 +21,8 @@ import { useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Cloud, CalendarClock, Plus } from 'lucide-react';
+import { Cloud, CalendarClock, Plus, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 import { useCalendar, LAYER_META, type CalendarItem } from '@/contexts/calendar-context';
 import {
   getLunarPhaseForISO,
