@@ -269,6 +269,32 @@ const seedItems: CalendarItem[] = [];
 const CalendarContext = createContext<CalendarContextValue | null>(null);
 
 const SINCROMETRO_MODE_KEY = 'starseed.sincrometro.mode.v1';
+const CALENDARIO_ITEMS_KEY = 'starseed.calendario.items.v1';
+
+function loadPersistedItems(): CalendarItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const stored = window.localStorage.getItem(CALENDARIO_ITEMS_KEY);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    // Solo cargamos entradas propias (no 'externa') — las externas las rehace su conector
+    return parsed.filter((it: CalendarItem) => it.layer !== 'externa');
+  } catch {
+    return [];
+  }
+}
+
+function savePersistedItems(items: CalendarItem[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    // Solo guardamos entradas propias (no 'externa')
+    const ownItems = items.filter((it) => it.layer !== 'externa');
+    window.localStorage.setItem(CALENDARIO_ITEMS_KEY, JSON.stringify(ownItems));
+  } catch {
+    /* ignore: storage disabled or quota exceeded */
+  }
+}
 
 function loadInitialMode(): SincrometroMode {
   if (typeof window === 'undefined') return 'gregoriano';
@@ -284,7 +310,11 @@ function loadInitialMode(): SincrometroMode {
 }
 
 export function CalendarProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CalendarItem[]>(seedItems);
+  const [items, setItems] = useState<CalendarItem[]>(() => {
+    // Estado inicial: semilla + persistidos locales (sin 'externa')
+    const persisted = loadPersistedItems();
+    return [...seedItems, ...persisted];
+  });
   const [visibleLayers, setVisibleLayers] = useState<Record<CalendarLayer, boolean>>(
     ALL_LAYERS.reduce((acc, l) => ({ ...acc, [l]: true }), {} as Record<CalendarLayer, boolean>)
   );
@@ -293,11 +323,36 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   // Set de "itemId::reminderId" ya disparados (no se persiste — sólo sesión).
   const firedAlertsRef = useRef<Set<string>>(new Set());
 
+  // Cargar items persistidos al montar (cliente only) — antes de eventos remotos
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const persisted = loadPersistedItems();
+    if (persisted.length > 0) {
+      setItems((prev) => {
+        const seen = new Set<string>(prev.map((it) => it.id));
+        const merged = [...prev];
+        for (const it of persisted) {
+          if (!seen.has(it.id)) {
+            seen.add(it.id);
+            merged.push(it);
+          }
+        }
+        return merged;
+      });
+    }
+  }, []);
+
   // Leer modo guardado en useEffect tras montar para evitar mismatch servidor/cliente
   useEffect(() => {
     const stored = loadInitialMode();
     setSincrometroModeState(stored);
   }, []);
+
+  // Persistir items propios (no 'externa') en localStorage tras cada cambio
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    savePersistedItems(items);
+  }, [items]);
 
   // ── Eventos reales (Supabase) ──────────────────────────────────────────────
   // ADITIVO: los eventos de la tabla `events` se MEZCLAN con la semilla local

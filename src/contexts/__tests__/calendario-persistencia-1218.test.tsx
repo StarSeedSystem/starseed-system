@@ -179,7 +179,7 @@ describe("calendario persistencia 1218", () => {
   it("actualizar una entrada propia persiste el cambio", () => {
     const itemsHistory: ReturnType<typeof useCalendar>["items"][] = [];
 
-    function WrapperWithUpdate() {
+    function WrapperWithUpdate({ onItems }: { onItems: (items: ReturnType<typeof useCalendar>["items"]) => void }) {
       const { items, addItem, updateItem } = useCalendar();
       onItems(items);
       return (

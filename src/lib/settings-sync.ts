@@ -49,6 +49,7 @@ export const SYNCED_KEYS = [
     "os.trinity.fab",            // visibilidad del botón Trinity
     "os.trinity.fab.pos",        // posición del botón Trinity
     "starseed_user_memory",      // memoria del Exocórtex (intereses/rasgos)
+    "starseed.calendario.items.v1", // entradas propias del calendario (sin capa 'externa') — persistencia y sync cuenta
     // ── Astraura Intelligence (ola 2026-07): la MISMA inteligencia en OS,
     //    Nexus y Café, en todos los dispositivos de la cuenta. Las claves API
     //    NUNCA viajan (starseed.ai.providers queda local por diseño).
