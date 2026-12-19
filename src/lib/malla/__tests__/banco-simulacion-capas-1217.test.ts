@@ -38,8 +38,8 @@ describe("SIM1217C · planificador: capa privada solo usa vías E2E, pública us
   // Enlaces de prueba con diferentes estados de cifrado
   const sinCifrar = via({ id: "nativo:viejo", tipo: "nativo", cifrado: "sin-cifrar", capacidadKbps: 20_000 });
   const pendiente = via({ id: "nativo:pendiente", tipo: "nativo", cifrado: "pendiente", capacidadKbps: 15_000 });
-  const propio = via({ id: "local:webrtc", tipo: "local", cifrado: "propio", capacidadKbps: 25_000, admite: { mensaje: true, archivo: true, flujo: true } });
-  const noDice = via({ id: "cuenta:turn", tipo: "cuenta", cifrado: "no-dice", capacidadKbps: 3_000, ruta: "reenviado-turn" });
+  const propio = via({ id: "local:webrtc", tipo: "local", capacidadKbps: 25_000, admite: { mensaje: true, archivo: true, flujo: true } });
+  const noDice = via({ id: "cuenta:turn", tipo: "cuenta", capacidadKbps: 3_000, ruta: "reenviado-turn" });
   const cifradoE2E = via({ id: "nativo:nuevo", tipo: "nativo", cifrado: "cifrado", capacidadKbps: 10_000 });
 
   it("CAPA PRIVADA: solo acepta cifrado E2E (cifrado), rechaza sin-cifrar/pendiente/propio/no-dice", () => {
