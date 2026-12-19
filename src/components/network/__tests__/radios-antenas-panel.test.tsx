@@ -28,7 +28,7 @@ const sinLecturas = () => VACIO;
 const conLecturas = () => CON_LECTURAS;
 
 function montar(useLecturas: () => LecturasEspectroEstado = sinLecturas) {
-  return render(<RadiosAntenasPanel neuronId="n1" useLecturas={useLecturas} />);
+  return render(<RadiosAntenasPanel neuronId="n1" useLecturas={useLecturas} aparato={{ zona: "Europe/Madrid", idioma: "es-ES" }} />);
 }
 function añadir(clase: string, nombre: string) {
   fireEvent.change(screen.getByLabelText("Tipo de antena nueva"), { target: { value: clase } });

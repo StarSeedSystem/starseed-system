@@ -54,6 +54,35 @@ export function regionesPorPais(pais: string | undefined): { regionLora: string;
   return { regionLora: "EU_868", regionWifi: REG_WIFI_POR_PAIS[p] ?? "EU", conocida: false };
 }
 
+/** Países que el selector ofrece (ISO-3166 alpha-2). Un código guardado que no esté aquí se conserva y se muestra tal cual. */
+export const PAISES_RADIO: readonly { codigo: string; nombre: string }[] = [
+  { codigo: "MX", nombre: "México" }, { codigo: "US", nombre: "Estados Unidos" }, { codigo: "CA", nombre: "Canadá" },
+  { codigo: "ES", nombre: "España" }, { codigo: "FR", nombre: "Francia" }, { codigo: "DE", nombre: "Alemania" },
+  { codigo: "IT", nombre: "Italia" }, { codigo: "PT", nombre: "Portugal" }, { codigo: "GB", nombre: "Reino Unido" },
+  { codigo: "JP", nombre: "Japón" }, { codigo: "AR", nombre: "Argentina" }, { codigo: "CO", nombre: "Colombia" },
+  { codigo: "CL", nombre: "Chile" }, { codigo: "PE", nombre: "Perú" }, { codigo: "BR", nombre: "Brasil" },
+];
+
+const ZONA_PAIS: Record<string, string> = {
+  "america/mexico_city": "MX", "america/cancun": "MX", "america/monterrey": "MX", "america/merida": "MX", "america/tijuana": "MX",
+  "america/chihuahua": "MX", "america/hermosillo": "MX", "america/mazatlan": "MX", "america/matamoros": "MX", "america/ciudad_juarez": "MX",
+  "america/new_york": "US", "america/chicago": "US", "america/denver": "US", "america/los_angeles": "US", "america/phoenix": "US",
+  "america/toronto": "CA", "america/vancouver": "CA", "america/edmonton": "CA", "america/argentina/buenos_aires": "AR",
+  "america/bogota": "CO", "america/santiago": "CL", "america/lima": "PE", "america/sao_paulo": "BR", "europe/madrid": "ES",
+  "europe/paris": "FR", "europe/berlin": "DE", "europe/rome": "IT", "europe/lisbon": "PT", "europe/london": "GB", "asia/tokyo": "JP",
+};
+
+/**
+ * País (ISO-3166 alpha-2) deducido de la zona horaria y, si no basta, de la región del idioma del aparato («es-MX» → MX).
+ * Zona e idioma desconocidos: `undefined` («sin país»), nunca una suposición.
+ */
+export function paisDelAparato(zona?: string, idioma?: string): string | undefined {
+  const porZona = ZONA_PAIS[(zona ?? "").trim().toLowerCase()];
+  if (porZona) return porZona;
+  const r = /^[a-z]{2,3}[-_]([A-Za-z]{2})$/.exec((idioma ?? "").trim());
+  return r ? r[1].toUpperCase() : undefined;
+}
+
 export interface AntenaInventario { id: string; kind: string; label: string; band?: string; neuronId?: string }
 
 /** Una antena del inventario → antena de radio (id «inv:<id>»); null si su tipo no es una clase que se sepa configurar. */
