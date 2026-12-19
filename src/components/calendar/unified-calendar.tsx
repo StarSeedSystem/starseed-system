@@ -141,6 +141,13 @@ export function UnifiedCalendar({
     sincrometroMode,
   } = useCalendar();
 
+  // Normaliza el modo: si no es 'astrologico' ni 'lunar', usa 'gregoriano' (convencional).
+  // Esto garantiza que la rejilla siempre se dibuje, incluso sin proveedor (modo 'off')
+  // o con un modo desconocido/futuro.
+  const normalizedMode = (sincrometroMode === 'astrologico' || sincrometroMode === 'lunar')
+    ? sincrometroMode
+    : 'gregoriano';
+
   const now = new Date();
   const [cursor, setCursor] = useState<{ year: number; month: number }>({
     year: now.getFullYear(),
@@ -226,8 +233,8 @@ export function UnifiedCalendar({
       </div>
 
       {/* Pista contextual del modo activo: signo zodiacal / fase lunar */}
-      {sincrometroMode !== 'gregoriano' && (
-        <SincrometroContextHint todayISO={todayISO} mode={sincrometroMode} />
+      {normalizedMode !== 'gregoriano' && (
+        <SincrometroContextHint todayISO={todayISO} mode={normalizedMode} />
       )}
 
       {connectorsOpen && <ExternalCalendarConnectors />}
@@ -275,23 +282,23 @@ export function UnifiedCalendar({
       )}
 
       <div className={cn('grid gap-4', showAgenda ? 'lg:grid-cols-4 xl:grid-cols-5' : 'grid-cols-1')}>
-        {/* Vista principal — depende del modo */}
+        {/* Vista principal — depende del modo normalizado */}
         <div className={cn(showAgenda && 'lg:col-span-3 xl:col-span-4')}>
-          {sincrometroMode === 'astrologico' && (
+          {normalizedMode === 'astrologico' && (
             <SincrometroAstrological
               year={cursor.year}
               todayISO={todayISO}
               onSelectDate={setSelectedDate}
             />
           )}
-          {sincrometroMode === 'lunar' && (
+          {normalizedMode === 'lunar' && (
             <SincrometroLunar
               referenceISO={`${cursor.year}-${String(cursor.month + 1).padStart(2, '0')}-15`}
               todayISO={todayISO}
               onSelectDate={setSelectedDate}
             />
           )}
-          {sincrometroMode === 'gregoriano' && (
+          {normalizedMode === 'gregoriano' && (
           <Card className="liquid-glass-panel border-white/10 overflow-hidden h-full">
             <CardContent className="p-3 md:p-5">
             <div className="flex items-center justify-between mb-4">
@@ -489,7 +496,7 @@ function SincrometroContextHint({
   mode,
 }: {
   todayISO: string;
-  mode: 'gregoriano' | 'astrologico' | 'lunar';
+  mode: 'astrologico' | 'lunar';
 }) {
   if (mode === 'astrologico') {
     const sign = getZodiacForISO(todayISO);
