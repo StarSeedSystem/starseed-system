@@ -26,6 +26,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import type { SincrometroMode } from '@/lib/sincrometro/types';
 import {
   ChevronLeft,
   ChevronRight,
@@ -78,6 +79,10 @@ interface UnifiedCalendarProps {
    * histórico, sin cambios para el resto de consumidores).
    */
   realOnly?: boolean;
+  /** Fecha inicial para abrir el calendario (formato YYYY-MM-DD). */
+  initialDate?: string;
+  /** Modo inicial del sincrómetro. */
+  initialMode?: SincrometroMode;
   className?: string;
 }
 
@@ -130,6 +135,8 @@ export function UnifiedCalendar({
   title = 'Sincrómetro Unificado',
   subtitle = 'Eventos, recordatorios, alarmas y logs del sistema en una sola superficie. Misma data, tres modos de leer el tiempo: convencional, astrológico y lunar.',
   realOnly = false,
+  initialDate,
+  initialMode,
   className,
 }: UnifiedCalendarProps) {
   const {
@@ -139,6 +146,7 @@ export function UnifiedCalendar({
     setAllLayers,
     aiContextSnapshot,
     sincrometroMode,
+    setSincrometroMode,
   } = useCalendar();
 
   // Normaliza el modo: si no es 'astrologico' ni 'lunar', usa 'gregoriano' (convencional).
@@ -149,13 +157,22 @@ export function UnifiedCalendar({
     : 'gregoriano';
 
   const now = new Date();
-  const [cursor, setCursor] = useState<{ year: number; month: number }>({
-    year: now.getFullYear(),
-    month: now.getMonth(),
-  });
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const initialCursor = initialDate
+    ? (() => {
+        const d = new Date(initialDate + 'T00:00:00');
+        return { year: d.getFullYear(), month: d.getMonth() };
+      })()
+    : { year: now.getFullYear(), month: now.getMonth() };
+
+  const [cursor, setCursor] = useState<{ year: number; month: number }>(initialCursor);
+  const [selectedDate, setSelectedDate] = useState<string | null>(initialDate ?? null);
   const [layersOpen, setLayersOpen] = useState(false);
   const [connectorsOpen, setConnectorsOpen] = useState(false);
+
+  // Aplicar modo inicial si se proporciona
+  if (initialMode && sincrometroMode !== initialMode) {
+    setSincrometroMode(initialMode);
+  }
 
   const grid = useMemo(() => buildMonthGrid(cursor.year, cursor.month), [cursor]);
   const todayISO = toISODate(now);

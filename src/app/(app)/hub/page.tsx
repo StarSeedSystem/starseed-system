@@ -19,9 +19,10 @@ import {
     Sparkles, Send, TrendingUp, BarChart3, Library, Terminal,
     Users2, AlertCircle, ChevronDown, Check, PlusCircle, Calendar,
     Scale, HelpCircle, ArrowUpRight, Play, CheckSquare, Network,
-    Map as MapIcon, Compass
+    Map as MapIcon, Compass, ExternalLink
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { SectionTabs, type SectionTabItem } from "@/components/ui/section-tabs";
 import { studyGroups, politicalParties, userBadges } from "@/lib/data";
@@ -1934,6 +1935,7 @@ export default function HubPage() {
 
 function HubCalendarPanel() {
     const { items, shareItem } = useCalendar();
+    const router = useRouter();
     const todayISO = new Date().toISOString().slice(0, 10);
 
     const upcomingPublic = items
@@ -1946,12 +1948,23 @@ function HubCalendarPanel() {
         .sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))
         .slice(0, 5);
 
+    const handleOpenAsApp = () => {
+        router.push('/calendario');
+    };
+
     return (
         <div className="flex flex-col gap-6">
             <UnifiedCalendar
                 title="Calendario del Hub"
                 subtitle="Un único calendario coherente con la Agenda de la Red. Filtra capas, abre un día para añadir/editar/eliminar entradas y comparte públicamente lo que quieras federar."
             />
+            <Button
+                variant="outline"
+                className="btn-pill border-primary/30 text-primary hover:bg-primary/10 self-start"
+                onClick={handleOpenAsApp}
+            >
+                <ExternalLink className="w-4 h-4 mr-1.5" /> Abrir como app
+            </Button>
 
             <div className="grid md:grid-cols-2 gap-4">
                 <Card className="liquid-glass-panel border-white/10">
