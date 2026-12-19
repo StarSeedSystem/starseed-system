@@ -46,6 +46,13 @@ import {
 import { listOsEventsForCalendar } from '@/lib/events/os-events-calendar';
 import { listVotingDeadlines } from '@/lib/events/governance-calendar';
 import { onTableChange } from '@/lib/realtime/realtime';
+import {
+  CALENDAR_ITEMS_KEY,
+  isOwnItem,
+  loadOwnItems,
+  mergeWithOwnItems,
+  saveOwnItems,
+} from '@/lib/calendario/persistencia';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 export type CalendarLayer =
@@ -109,6 +116,8 @@ export interface CalendarItem {
   reminders?: EventReminder[];
   /** Origen para integraciones con la Red (ej. id de propuesta, post…). */
   sourceRef?: string;
+  /** Origen externo (google-calendar, caldav, ics…). Si presente, el ítem es de solo lectura y no se persiste en localStorage. */
+  origenExterno?: string;
   createdAt?: string;
   /** Marcado por la IA como relevante (priorizado en sugerencias). */
   aiHighlight?: boolean;
@@ -299,6 +308,15 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     setSincrometroModeState(stored);
   }, []);
 
+  // Cargar entradas propias persistidas en localStorage (clave versionada)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const ownItems = loadOwnItems();
+    if (ownItems.length > 0) {
+      setItems((prev) => mergeWithOwnItems(prev, ownItems));
+    }
+  }, []);
+
   // ── Eventos reales (Supabase) ──────────────────────────────────────────────
   // ADITIVO: los eventos de la tabla `events` se MEZCLAN con la semilla local
   // (`communityEvents` + recordatorios/logs). Si no hay sesión o red, la lista
@@ -401,7 +419,11 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     };
     // 1) Inserción optimista en local: la UI reacciona al instante y, si no hay
     //    sesión/red, el evento sigue existiendo (comportamiento histórico).
-    setItems((prev) => [...prev, newItem]);
+    setItems((prev) => {
+      const next = [...prev, newItem];
+      saveOwnItems(next);
+      return next;
+    });
 
     // 2) ADITIVO: intentamos PERSISTIR el evento en Supabase (tabla `events`).
     //    Es best-effort: si falla (sin sesión, sin red, RLS…), el ítem local
@@ -468,17 +490,27 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateItem: CalendarContextValue['updateItem'] = useCallback((id, patch) => {
-    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+    setItems((prev) => {
+      const next = prev.map((it) => (it.id === id ? { ...it, ...patch } : it));
+      saveOwnItems(next);
+      return next;
+    });
   }, []);
 
   const removeItem: CalendarContextValue['removeItem'] = useCallback((id) => {
-    setItems((prev) => prev.filter((it) => it.id !== id));
+    setItems((prev) => {
+      const next = prev.filter((it) => it.id !== id);
+      saveOwnItems(next);
+      return next;
+    });
   }, []);
 
   const shareItem: CalendarContextValue['shareItem'] = useCallback((id) => {
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, visibility: it.visibility === 'red' ? 'publico' : 'red' } : it))
-    );
+    setItems((prev) => {
+      const next = prev.map((it) => (it.id === id ? { ...it, visibility: it.visibility === 'red' ? 'publico' : 'red' } : it));
+      saveOwnItems(next);
+      return next;
+    });
   }, []);
 
   const addReminder: CalendarContextValue['addReminder'] = useCallback((itemId, reminder) => {
@@ -486,36 +518,42 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       id: `rmd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       ...reminder,
     };
-    setItems((prev) =>
-      prev.map((it) =>
+    setItems((prev) => {
+      const next = prev.map((it) =>
         it.id === itemId
           ? { ...it, reminders: [...(it.reminders ?? []), newReminder] }
           : it
-      )
-    );
+      );
+      saveOwnItems(next);
+      return next;
+    });
   }, []);
 
   const updateReminder: CalendarContextValue['updateReminder'] = useCallback((itemId, reminderId, patch) => {
-    setItems((prev) =>
-      prev.map((it) =>
+    setItems((prev) => {
+      const next = prev.map((it) =>
         it.id === itemId
           ? {
               ...it,
               reminders: (it.reminders ?? []).map((r) => (r.id === reminderId ? { ...r, ...patch } : r)),
             }
           : it
-      )
-    );
+      );
+      saveOwnItems(next);
+      return next;
+    });
   }, []);
 
   const removeReminder: CalendarContextValue['removeReminder'] = useCallback((itemId, reminderId) => {
-    setItems((prev) =>
-      prev.map((it) =>
+    setItems((prev) => {
+      const next = prev.map((it) =>
         it.id === itemId
           ? { ...it, reminders: (it.reminders ?? []).filter((r) => r.id !== reminderId) }
           : it
-      )
-    );
+      );
+      saveOwnItems(next);
+      return next;
+    });
     // Si snooze, también limpiar el "fired" anterior para que pueda volver a disparar.
     firedAlertsRef.current.delete(`${itemId}::${reminderId}`);
   }, []);
@@ -555,8 +593,8 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     // pero antes del evento, el scheduler volverá a dispararlo en el próximo
     // tick.
     firedAlertsRef.current.delete(`${itemId}::${reminderId}`);
-    setItems((prev) =>
-      prev.map((it) => {
+    setItems((prev) => {
+      const next = prev.map((it) => {
         if (it.id !== itemId) return it;
         return {
           ...it,
@@ -575,8 +613,10 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
             return { ...r, leadMinutes: newLead };
           }),
         };
-      })
-    );
+      });
+      saveOwnItems(next);
+      return next;
+    });
     setActiveAlert(null);
   }, []);
 
