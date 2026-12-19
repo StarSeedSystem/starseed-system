@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "CRE1218Nb",
+   "titulo": "Herramientas creativas nativas de la Biblioteca enlazadas a su área del centro",
+   "archivos": [
+    "src/lib/creacion/herramientas-nativas.ts",
+    "src/lib/library/puente-herramientas-creativas.ts",
+    "src/lib/creacion/__tests__/herramientas-nativas.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.6. Cada `HerramientaCreativa` (Inkscape, Penpot, Krita, Blender, Kdenlive, Olive, Natron, OpenTimelineIO,\nHyperFrames, FFmpeg, Audacity, tldraw, Excalidraw) declara su área del centro (diseño, foto, vídeo, audio, 3D, pizarras) y cómo\nse abre (web incrustada, lanzador nativo si está instalada —puente nativo existente, sin compilar nada—, o CLI por el servidor),\ny se registra en el registro del centro con ajustes por persona, Protomolécula, Astraura, agentes y bots. Si no está instalada,\nel botón lleva a su ficha de la Biblioteca. Pruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/50481941731`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging src/lib/library/puente-herramientas-creativas.ts\nCONFLICT (content): Merge conflict in src/lib/library/puente-herramientas-creativas.ts\nerror: could not apply a3f9846c43... salvavidas · CRE1218N: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/50481941731:refs/remotes/origin/nube/50481941731\"` y `git cherry-pick --no-commit a3f9846c438a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/creacion/__tests__/herramientas-nativas.test.ts, src/lib/creacion/herramientas-nativas.ts, src/lib/library/puente-herramientas-creativas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "1218c · Centro de Creación único: registro, pestañas, ventanas, control y migración",
+   "depende": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/50481941731",
+   "dependencias_ya_en_main": [
+    "CRE1218A"
+   ]
+  }
+ ]
+}
