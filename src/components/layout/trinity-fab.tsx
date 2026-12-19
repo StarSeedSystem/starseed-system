@@ -13,7 +13,7 @@
  * - Draggable: se ancla al borde izquierdo/derecho más cercano; posición
  *   persistida en 'os.trinity.fab.pos'.
  *
- * SOP: architecture/integracion-portal-starseed-os.md · "Trinity Móvil · Bloque 2".
+ * SOP: architecture/integracion-portal-starseed-os.md · "Menú StarSeed Móvil · Bloque 2".
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";

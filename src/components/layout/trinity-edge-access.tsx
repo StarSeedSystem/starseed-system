@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * TrinityEdgeAccess — Trinity Móvil · Bloque 4.
+ * TrinityEdgeAccess — Menú StarSeed Móvil · Bloque 4.
  * ----------------------------------------------------------------------
  * En pantallas táctiles abrir los 4 menús cardinales con los SENSORES de
  * perímetro (hover/dwell de ratón) es imposible, y los gestos de borde del
@@ -25,10 +25,10 @@
  *
  * No duplica lógica: ambas vías hacen toggle con el MISMO
  * `usePerimeter().setActiveEdge` que usan los sensores de ratón, el
- * TrinityFab y los atajos. El ratón nunca pasa por aquí (solo eventos
+ * Menú StarSeed FAB y los atajos. El ratón nunca pasa por aquí (solo eventos
  * touch). Nada de esto sustituye a los sensores existentes ni al FAB.
  *
- * SOP: architecture/integracion-portal-starseed-os.md · "Trinity Móvil · Bloque 4".
+ * SOP: architecture/integracion-portal-starseed-os.md · "Menú StarSeed Móvil · Bloque 4".
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";

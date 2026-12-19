@@ -508,7 +508,7 @@ export function OmniDock() {
 
     return (
         <>
-        {/* Trinity Móvil · Bloque 2 — FAB de acceso a los 4 menús cardinales.
+        {/* Menú StarSeed móvil · Bloque 2 — FAB de acceso a los 4 menús cardinales.
             Se monta aquí (mismo árbol que el dock, layout raíz) para existir en
             todas las páginas. Él mismo decide si renderizarse (auto/on/off). */}
         <TrinityFab />

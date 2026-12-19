@@ -1,12 +1,12 @@
 "use client";
 
 /*
- * Ajustes → Trinity → "Gestos y bordes táctiles".
+ * Ajustes → Menú StarSeed → "Gestos y bordes táctiles".
  * Controla la pulsación mantenida del dashboard (Bloque 1) y el acceso por
  * bordes: asas + deslizamiento desde cada orilla (Bloque 4). Todo aditivo:
  * escribe en config.trinity.touch / config.trinity.edgeAccess vía updateConfig
  * (deepMerge, preserva el resto). No toca settings/appearance/**.
- * SOP: architecture/integracion-portal-starseed-os.md · "Trinity Móvil".
+ * SOP: architecture/integracion-portal-starseed-os.md · "Menú StarSeed Móvil".
  */
 
 import React from "react";

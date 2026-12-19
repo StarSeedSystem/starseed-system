@@ -1,7 +1,7 @@
 'use client';
 
 /*
- * Trinity Móvil · Bloque 1 — arrastre táctil por pulsación mantenida para el
+ * Menú StarSeed Móvil · Bloque 1 — arrastre táctil por pulsación mantenida para el
  * grid del dashboard (react-grid-layout v2 + react-draggable).
  *
  * Mecánica (documentada primero en architecture/integracion-portal-starseed-os.md):
@@ -9,7 +9,7 @@
  *    si el target casa con el handle, hace `preventDefault()` → mata el scroll.
  *  - Este hook intercepta los touchstart en FASE DE CAPTURA sobre el contenedor
  *    del grid y los detiene (`stopPropagation`) antes de que lleguen a
- *    DraggableCore → el navegador scrollea libre.
+ *    DraggableCore → el navegador scrollee libre.
  *  - Si el dedo se mantiene ~320 ms sin moverse >10 px, el widget se ARMA:
  *    vibración háptica, elevación visual y re-despacho de un TouchEvent
  *    sintético con el Touch vivo para que react-grid-layout inicie su drag
@@ -23,7 +23,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { claveDesdeElemento } from "@/lib/variaciones/clave-elemento";
 
-const DEFAULT_HOLD_MS = 3000; // pulsación mantenida por defecto (configurable en Ajustes → Trinity)
+const DEFAULT_HOLD_MS = 3000; // pulsación mantenida por defecto (configurable en Ajustes → Menú StarSeed)
 const SLOP_PX = 10;           // movimiento que cancela el armado (gana el scroll)
 const FALLBACK_ARMED_MS = 4000; // gracia si el navegador no soporta new TouchEvent()
 
