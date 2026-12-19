@@ -7,9 +7,16 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import comprobaciones_prueba as C  # noqa: E402
+
+# Importar tabla_pruebas para verificar la tabla de pruebas
+try:
+    import tabla_pruebas as TP  # noqa: E402
+except Exception:
+    TP = None
 
 #: El mismo ejemplo que lee la prueba de TypeScript (src/lib/mando/__tests__/lanzamientos-pruebas.test.ts).
 EJEMPLO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "lib", "mando", "__tests__",
@@ -56,6 +63,46 @@ class Logica(unittest.TestCase):
             crudo = json.load(f)
         d = C.normalizar(crudo)
         self.assertEqual(C.resumen(d["pruebas"]["36"]), {"total": 4, "bien": 2, "falla": 1, "pendiente": 1})
+
+    def test_registrar_tambien_en_tabla_pruebas(self):
+        """PRU1218D: registrar comprobación también la añade a pruebas-tabla.jsonl con id estable."""
+        if TP is None:
+            self.skipTest("tabla_pruebas no disponible")
+        dir_tmp = tempfile.mkdtemp()
+        os.environ["STARSEED_PRODUCCION_DIR"] = dir_tmp
+        try:
+            d, ids = C.registrar(None, "prueba36", ["Tres llamadas Bluetooth"], aparato="Mac",
+                                 sha="A8051EA953", t="T")
+            self.assertEqual(ids, ["c1"])
+
+            # Verificar que se escribió en la tabla de pruebas
+            eventos = TP._leer_jsonl(TP.ruta_tabla())
+            self.assertEqual(len(eventos), 1)
+            ev = eventos[0]
+            self.assertEqual(ev["accion"]["tipo"], "registrar")
+            prueba = ev["accion"]["prueba"]
+            self.assertEqual(prueba["tipo"], "aparato")
+            self.assertEqual(prueba["area"], "prueba-36")
+            self.assertEqual(prueba["plataforma"], "Mac")
+            self.assertIn("origen: comprobacion 36.c1", prueba["observacionesFuturas"][0])
+            # id estable determinista
+            self.assertEqual(prueba["id"], TP._id_estable("comp", "36", "c1"))
+        finally:
+            os.environ.pop("STARSEED_PRODUCCION_DIR", None)
+
+    def test_registrar_no_duplica_en_tabla_pruebas(self):
+        """PRU1218D: registrar la misma comprobación dos veces no duplica en la tabla de pruebas."""
+        if TP is None:
+            self.skipTest("tabla_pruebas no disponible")
+        dir_tmp = tempfile.mkdtemp()
+        os.environ["STARSEED_PRODUCCION_DIR"] = dir_tmp
+        try:
+            d, _ = C.registrar(None, "36", ["Llamada"], aparato="Mac", sha="A8051EA953", t="T")
+            d, _ = C.registrar(d, "36", ["Llamada"], aparato="Mac", sha="A8051EA953", t="T")  # duplicado por texto
+            eventos = TP._leer_jsonl(TP.ruta_tabla())
+            self.assertEqual(len(eventos), 1)
+        finally:
+            os.environ.pop("STARSEED_PRODUCCION_DIR", None)
 
 
 class Comando(unittest.TestCase):

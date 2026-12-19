@@ -27,6 +27,12 @@ import os
 import re
 import sys
 
+# Importar tabla_pruebas para registrar comprobaciones en la tabla de pruebas
+try:
+    import tabla_pruebas as TP
+except Exception:  # pragma: no cover - si no está disponible
+    TP = None
+
 ESTADOS = ("pendiente", "bien", "falla")
 # PRB1111W · Señales: el vocabulario fijo con el que el banco de pruebas (banco_pruebas.py) propone «bien» o «falla»
 # leyendo los registros de los aparatos. Una comprobación puede llevar una (`senal`); el banco NUNCA la marca.
@@ -98,7 +104,8 @@ def normalizar(datos):
 
 
 def registrar(datos, prueba, textos, aparato="", version="", sha="", quien="director", t=None, senal=""):
-    """PURA: añade las comprobaciones (un texto repetido no se duplica) → (datos, ids nuevos)."""
+    """PURA: añade las comprobaciones (un texto repetido no se duplica) → (datos, ids nuevos).
+    También registra cada comprobación nueva en la tabla de pruebas (pruebas-tabla.jsonl)."""
     datos = normalizar(datos)
     n = numero_de_prueba(prueba)
     if n is None:
@@ -124,6 +131,29 @@ def registrar(datos, prueba, textos, aparato="", version="", sha="", quien="dire
             nueva["senal"] = senal
         p["comprobaciones"].append(nueva)
         nuevos.append(cid)
+
+        # Registrar en la tabla de pruebas (PRU1218D: comprobaciones_prueba.py registra cada comprobación nueva al crearla)
+        if TP is not None:
+            try:
+                id_estable = TP._id_estable("comp", str(n), cid)
+                ver = f"{version}-{sha[:8]}" if sha else (version or "sin-version")
+                TP.registrar(
+                    id=id_estable,
+                    titulo=f"Comprobación {n}.{cid}: {texto[:100]}",
+                    tipo="aparato",
+                    area=f"prueba-{n}",
+                    plataforma=aparato or "desconocido",
+                    version=ver,
+                    estado="pendiente",
+                    resultado="pendiente",
+                    notas=[],
+                    observaciones_futuras=[f"origen: comprobacion {n}.{cid}"],
+                    registrada_por="comprobaciones_prueba",
+                )
+            except Exception:
+                # No fallar si la tabla de pruebas no está disponible
+                pass
+
     return datos, nuevos
 
 
