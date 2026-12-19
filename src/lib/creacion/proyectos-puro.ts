@@ -94,10 +94,11 @@ export function crearProyectoPuro(input: ProyectoInput, ahora: string = new Date
 
 export function actualizarProyectoPuro(
     proyecto: Proyecto,
-    cambios: Partial<Omit<Proyecto, "id" | "slug" | "version" | "creadoEn" | "ownerRef">>,
+    cambios: Partial<Proyecto>,
     ahora: string = new Date().toISOString()
 ): Proyecto {
-    const { id, slug, version, creadoEn, ownerRef, archivado, ...permitido } = cambios as any;
+    // Campos protegidos: se ignoran aunque lleguen en los cambios.
+    const { id, slug, version, creadoEn, ownerRef, archivado, actualizadoEn, ...permitido } = cambios;
     return {
         ...proyecto,
         ...permitido,
@@ -125,15 +126,13 @@ export function agregarParticipantePuro(
 
     return actualizarProyectoPuro(proyecto, {
         participantes: [...proyecto.participantes, { ...participante, agregadoEn: ahora }],
-        ahora,
-    });
+    }, ahora);
 }
 
 export function quitarParticipantePuro(proyecto: Proyecto, userId: string, ahora: string = new Date().toISOString()): Proyecto {
     return actualizarProyectoPuro(proyecto, {
         participantes: proyecto.participantes.filter((p) => p.userId !== userId),
-        ahora,
-    });
+    }, ahora);
 }
 
 export function puedeLeer(proyecto: Proyecto, userId: string): boolean {

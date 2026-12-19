@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
     try {
         const u = await userRef(); if (!u) return err("Sesión requerida", 401);
-        const { proyectoId, accion, ...c } = await req.json() as { proyectoId: string; accion?: string } & Partial<ProyectoInput>;
+        const { proyectoId, accion, ...c } = await req.json() as { proyectoId: string; accion?: string; archivado?: boolean } & Partial<ProyectoInput>;
         if (!proyectoId) return err("Falta proyectoId", 400);
         const p = await obtenerProyecto(proyectoId, u); if (!p) return err("No encontrado", 404);
         if (accion === "quitar-participante") {

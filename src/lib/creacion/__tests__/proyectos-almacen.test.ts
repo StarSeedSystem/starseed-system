@@ -162,6 +162,17 @@ describe("proyectos-puro.ts - lógica pura de proyectos", () => {
             expect(actualizado.version).toBe(2);
         });
 
+        it("usa la hora dada en actualizadoEn y no filtra un campo 'ahora'", () => {
+            const proyecto = crearProyectoPuro({ ...proyectoBase, visibilidad: "compartida", participantes: [] }, ahora);
+            const hora = "2026-12-18T23:10:00.000Z";
+            const actualizado = agregarParticipantePuro(proyecto, { userId: "user-999", rol: "viewer" }, hora);
+            expect(actualizado.actualizadoEn).toBe(hora);
+            expect("ahora" in actualizado).toBe(false);
+            const sin = quitarParticipantePuro(actualizado, "user-999", "2026-12-18T23:20:00.000Z");
+            expect(sin.actualizadoEn).toBe("2026-12-18T23:20:00.000Z");
+            expect("ahora" in sin).toBe(false);
+        });
+
         it("no duplica participante existente", () => {
             const proyecto = crearProyectoPuro({
                 ...proyectoBase,
