@@ -96,6 +96,15 @@ export function referenciaValida(
 }
 
 /** Mezclar dos conjuntos de tokens (para variaciones o herencia) */
+function hashKey(key: string): number {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) {
+    h = (h << 5) - h + key.charCodeAt(i);
+    h = h & h; // Convert to 32bit integer
+  }
+  return h;
+}
+
 export function mezclarTokens(
   tokens1: TokensDiseno,
   tokens2: TokensDiseno,
@@ -111,8 +120,10 @@ export function mezclarTokens(
     const v1 = vars1[key];
     const v2 = vars2[key];
     if (v1 && v2) {
-      // Mezcla simple: preferir v2 con peso, caer a v1 si está vacío
-      mergedVars[key] = Math.random() < peso2 ? v2 : v1;
+      // Elección determinista: usa hash de la clave para decidir
+      // Si hash es par → v1, si es impar → v2
+      const decisor = hashKey(key) % 2;
+      mergedVars[key] = decisor === 0 ? v1 : v2;
     } else if (v1) {
       mergedVars[key] = v1;
     } else if (v2) {
