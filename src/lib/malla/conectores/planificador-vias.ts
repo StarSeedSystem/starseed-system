@@ -256,6 +256,10 @@ function rechazoPorContexto(v: ViaViva, dato: DatoVia, ctx: ContextoVias): strin
   if (a?.exigirCifrado && v.enlace.cifrado === "sin-cifrar") {
     return "«Exigir cifrado» está activo y el otro lado todavía no cifra (app anterior)";
   }
+  const privacidad = dato.privacidad;
+  if (privacidad === "privado" && v.enlace.cifrado === "sin-cifrar") {
+    return "la capa privada solo usa vías cifradas de extremo a extremo";
+  }
   if (ctx.coste === "evitar-datos" && (f.coste === "datos" || f.coste === "servidor")) {
     return f.coste === "servidor" ? "se evita el servidor por coste (hay que gastar datos)" : "se evita gastar el plan de datos";
   }
