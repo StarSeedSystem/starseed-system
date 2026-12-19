@@ -1244,7 +1244,7 @@ endurecer tipos de harmonic-graph-3d; rotar tokens del chat.
 ## Adenda 33 — 2026-06-18 · MemoryBrain3D (visor fiel) + Cerebro en Trinity + OmniDock (commit 8cb82ae, vivo)
 
 **Resumen:** El cerebro 3D ahora replica el visor real `starseed-memory-3d.html`, con más ajustes, datos
-OS interconectados y chat IA; disponible en AI Studio y en una pestaña del Exocórtex del menú Trinity.
+OS interconectados y chat IA; disponible en AI Studio y en una pestaña del Menú StarSeed, el multimenú general principal.
 El dock inferior muestra nombres, iconos rediseñados y la sección activa.
 
 ### Hecho
