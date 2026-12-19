@@ -29,6 +29,7 @@ export type OrdenGramatica =
   | { tipo: "drag"; desde: string; hasta: string }
   | { tipo: "scroll"; objetivo: string; direccion: "arriba" | "abajo" | "izquierda" | "derecha"; cantidad?: number }
   | { tipo: "open"; url: string }
+  | { tipo: "hover"; objetivo: string }
   | { tipo: "point"; objetivo: string }
   | { tipo: "inspect"; objetivo: string }
   | { tipo: "say"; texto: string }
@@ -43,7 +44,9 @@ export type OrdenGramatica =
   | { tipo: "escribir-credenciales"; objetivo: string }
   | { tipo: "cerrar-app"; objetivo: string }
   | { tipo: "cerrar-ventana"; objetivo: string }
-  | { tipo: "cerrar-pestana"; objetivo: string };
+  | { tipo: "cerrar-pestana"; objetivo: string }
+  | { tipo: "volumen"; nivel?: number }
+  | { tipo: "brillo"; nivel?: number };
 
 export type DestinoEjecucion = "os" | "neurona-propia" | "otra-neurona";
 
@@ -106,7 +109,7 @@ export function __resetPuertos(): void {
 
 // ── Funciones puras de mapeo gramática → acciones ────────────────────────────────
 
-export function ordenAMausbot(orden: OrdenGramatica, deviceId: string, nivel: NivelBot, reversible: boolean): AccionAgente | null {
+export function ordenAMausbot(orden: OrdenGramatica, deviceId: string, nivel: NivelBot, reversible: boolean): Omit<AccionAgente, "ts"> | null {
   const base = { deviceId, nivel, reversible, etiqueta: "" as string, rect: { x: 0, y: 0, width: 0, height: 0 } as DOMRect };
 
   switch (orden.tipo) {
@@ -118,6 +121,15 @@ export function ordenAMausbot(orden: OrdenGramatica, deviceId: string, nivel: Ni
       return { ...base, tipo: "scroll", etiqueta: `Scroll ${orden.direccion} en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
     case "hover":
       return { ...base, tipo: "hover", etiqueta: `Hover en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
+    case "enviar":
+    case "borrar":
+    case "pagar":
+    case "comprar":
+    case "escribir-credenciales":
+    case "cerrar-app":
+    case "cerrar-ventana":
+    case "cerrar-pestana":
+      return { ...base, tipo: "click", etiqueta: `${orden.tipo} en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
     case "point":
       return { ...base, tipo: "hover", etiqueta: `Señala ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
     case "inspect":
@@ -146,9 +158,9 @@ export function ordenANativo(orden: OrdenGramatica): { nombre: string; args: Arg
     case "scroll":
       return { nombre: "gesto", args: { dedos: [{ id: 0, puntos: [[0.5, 0.3, 0], [0.5, 0.7, 300]] }], sigue: false } };
     case "volumen":
-      return { nombre: "volumen", args: { flujo: "multimedia", nivel: 0.5 } };
+      return { nombre: "volumen", args: { flujo: "multimedia", nivel: orden.nivel ?? 0.5 } };
     case "brillo":
-      return { nombre: "brillo", args: { nivel: 0.5 } };
+      return { nombre: "brillo", args: { nivel: orden.nivel ?? 0.5 } };
     default:
       return null;
   }
@@ -162,6 +174,7 @@ function nombreControlRemoto(tipoGramatica: OrdenGramatica["tipo"]): string | nu
     drag: "gesto",
     scroll: "gesto",
     open: null,
+    hover: null,
     point: null,
     inspect: null,
     say: null,
@@ -177,6 +190,8 @@ function nombreControlRemoto(tipoGramatica: OrdenGramatica["tipo"]): string | nu
     "cerrar-app": null,
     "cerrar-ventana": null,
     "cerrar-pestana": null,
+    volumen: null,
+    brillo: null,
   };
   return mapa[tipoGramatica] ?? null;
 }
@@ -184,9 +199,8 @@ function nombreControlRemoto(tipoGramatica: OrdenGramatica["tipo"]): string | nu
 export function ordenACanalRemoto(orden: OrdenGramatica, definicion: DefAccion): { nombre: string; args: Args } | null {
   const nombreRemoto = nombreControlRemoto(orden.tipo);
   if (!nombreRemoto) return null;
-  const defRemoto = obtenerDefinicion(nombreRemoto);
-  if (!defRemoto) return null;
-  const validado = defRemoto.validar(orden as unknown as Args);
+  const nativo = ordenANativo(orden);
+  const validado = definicion.validar((nativo?.args ?? {}) as Args);
   if (!validado) return null;
   return { nombre: nombreRemoto, args: validado };
 }
@@ -346,7 +360,7 @@ async function ejecutarEnOtraNeurona(
 
   const nombreRemoto = nombreControlRemoto(orden.tipo);
   if (!nombreRemoto) {
-    return { ok: false, accion: orden, destino: "otra-neurona", ejecutado: false, motivo: `Acción ${orden.tipo} no mapeable a control remoto` };
+    return { ok: false, accion: orden, destino: "otra-neurona", ejecutado: false, motivo: `Acción ${orden.tipo} no existe en vocabulario de control remoto (no mapeable)` };
   }
 
   const defAccion = obtenerDefinicion(nombreRemoto);
