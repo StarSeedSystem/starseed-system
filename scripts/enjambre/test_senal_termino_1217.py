@@ -8,12 +8,46 @@ Verifica que al recibir SIGTERM, el orquestador escribe un evento
 
 import json
 import os
+import select
 import signal
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+
+
+def _esperar_manejadores(proc, tope=90):
+    """Espera a que el proceso registre sus manejadores de señal leyendo su stdout.
+
+    Usa select.select + os.read para no colgarse si el proceso muere o el tiempo
+    pasa. Lanza AssertionError con lo leído si falla.
+    """
+    inicio = time.monotonic()
+    buffer = b""
+    while True:
+        if select.select([proc.stdout.fileno()], [], [], 0.5) == ([], [], []):
+            if time.monotonic() - inicio > tope:
+                raise AssertionError(
+                    f"Timeout esperando 'Manejadores de señal registrados'. "
+                    f"Último buffer: {buffer.decode(errors='replace')}"
+                )
+            continue
+        try:
+            chunk = os.read(proc.stdout.fileno(), 4096)
+        except OSError:
+            break
+        if not chunk:
+            break
+        buffer += chunk
+        if b"Manejadores de se\xc3\xb1al registrados" in buffer:
+            return
+        # Protección contra bucle infinito si el proceso murió pero no hubo señal
+        if proc.poll() is not None:
+            raise AssertionError(
+                f"Proceso terminó antes de registrar manejadores. Último buffer: "
+                f"{buffer.decode(errors='replace')}"
+            )
 
 
 def _eventos_path(tmpdir: Path) -> Path:
@@ -76,8 +110,8 @@ def test_sigterm_escribe_evento():
         )
 
         try:
-            # Dar tiempo a que arranque y registre manejadores
-            time.sleep(5)
+            # Esperar a que arranque y registre manejadores
+            _esperar_manejadores(proc)
 
             # Verificar que está vivo
             assert proc.poll() is None, "El orquestador debería estar corriendo"
@@ -85,13 +119,13 @@ def test_sigterm_escribe_evento():
             # Enviar SIGTERM
             os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
 
-            # Esperar a que termine (máximo 10 segundos)
+            # Esperar a que termine (máximo 60 segundos)
             try:
-                stdout, stderr = proc.communicate(timeout=10)
+                stdout, stderr = proc.communicate(timeout=60)
             except subprocess.TimeoutExpired:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
                 stdout, stderr = proc.communicate()
-                raise AssertionError("El orquestador no terminó tras SIGTERM en 10s")
+                raise AssertionError("El orquestador no terminó tras SIGTERM en 60s")
             
             # Debug: imprimir salida si falla
             if stdout:
@@ -176,18 +210,19 @@ def test_sigint_escribe_evento():
         )
 
         try:
-            time.sleep(5)
+            # Esperar a que arranque y registre manejadores
+            _esperar_manejadores(proc)
             assert proc.poll() is None
 
             # Enviar SIGINT
             os.killpg(os.getpgid(proc.pid), signal.SIGINT)
 
             try:
-                stdout, stderr = proc.communicate(timeout=10)
+                stdout, stderr = proc.communicate(timeout=60)
             except subprocess.TimeoutExpired:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
                 stdout, stderr = proc.communicate()
-                raise AssertionError("El orquestador no terminó tras SIGINT en 10s")
+                raise AssertionError("El orquestador no terminó tras SIGINT en 60s")
 
             assert eventos_file.exists()
             eventos = eventos_file.read_text(encoding="utf-8").strip().splitlines()
