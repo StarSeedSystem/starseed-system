@@ -174,6 +174,7 @@ ROOT = os.environ.get("STARSEED_ROOT") or _raiz_por_defecto()
 MEM = os.path.join(ROOT, "starseed_memory_root")
 OLAS = os.path.join(MEM, "olas")
 LOGS = os.path.join(OLAS, "logs")
+os.makedirs(OLAS, exist_ok=True)
 WT_BASE = os.environ.get("STARSEED_WT") or (
     os.path.expanduser("~/Documents/starseed-wt")
     if "/Documents/" in ROOT
