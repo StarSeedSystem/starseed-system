@@ -176,7 +176,8 @@ def _destino_remoto(destino: str, host: str = DEST_HOST) -> str:
 
 def _rsync_args(origen: str, destino: str, exclusiones: List[str], host: str = DEST_HOST) -> List[str]:
     """PURA: argv de rsync remoto de un DIRECTORIO (destino en la Maggabox)."""
-    args = ["rsync", "-az", "--delete", "--info=progress2", "-e", _transporte_ssh()]
+    # (ALM1219B) Sin `--info=progress2`: el rsync de macOS es openrsync y no lo conoce (fallaban todas las carpetas).
+    args = ["rsync", "-az", "--delete", "-e", _transporte_ssh()]
     for ex in exclusiones:
         args.extend(["--exclude", ex])
     args.extend([origen.rstrip("/") + "/", _destino_remoto(destino, host).rstrip("/") + "/"])
