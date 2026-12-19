@@ -1,0 +1,53 @@
+{
+  "ola": "CRE1218P · Centro de Creación · Herramientas nativas: cableado y registro (análisis 1218c)",
+  "fecha": "2026-12-19",
+  "principio": "Cada tarea escribe un módulo puro NUEVO y pequeño (≤3 archivos, ≤120 líneas por escritura). El cableado va en su propia tarea. Nada de claves ni rutas de disco en el código. Tests deterministas con vitest (NODE_ENV=test).",
+  "tareas": [
+    {
+      "id": "CRE1218P-puente-nativo",
+      "ola": "CRE1218P",
+      "titulo": "Puente genérico app-nativa-puente (CLI, Python, tubería, MCP)",
+      "archivos": [
+        "src/lib/creacion/puente-nativo.ts"
+      ],
+      "depende": [],
+      "prompt": "Crea `src/lib/creacion/puente-nativo.ts` (módulo puro, ≤120 líneas) con la función `abrirHerramientaNativa(id: string, args: string[], opciones: { neurona?: string; tubería?: boolean; mcp?: boolean; python?: string }): Promise<{ pid: number; salida: AsyncIterable<string> }>`. Exporta `HERRAMIENTAS_NATIVAS: ReadonlyMap<string, { binario: string; argsBase: string[]; entorno: Record<string, string> }>` con las 17 herramientas del análisis (GIMP, Krita, darktable, RawTherapee, Inkscape, Kdenlive, Shotcut, Olive, Natron, Blender, Audacity, Ardour, LMMS, OBS Studio, HyperFrames, FFmpeg, Penpot). Cada entrada define el binario Flatpak/cli, args base y variables de entorno (ej. `FLATPAK_ID`). No ejecutes nada: solo define tipos y mapa. Tests en `src/lib/creacion/__tests__/puente-nativo.test.ts`."
+    },
+    {
+      "id": "CRE1218P-registro-herramientas",
+      "ola": "CRE1218P",
+      "titulo": "Registro de herramientas de creación (HerramientaCreacion)",
+      "archivos": [
+        "src/lib/creacion/registro.ts"
+      ],
+      "depende": [
+        "CRE1218P-puente-nativo"
+      ],
+      "prompt": "Crea `src/lib/creacion/registro.ts` (módulo puro, ≤120 líneas) que exporta `HERRAMIENTAS_CREACION: readonly HerramientaCreacion[]` con las 17 herramientas del análisis. Cada `HerramientaCreacion` (id, nombre, icono, area, ruta?, cargar() perezosa, ventana: boolean, origen: 'os'|'biblioteca'|'cuenta'|'nodo-publico', visibilidad: 'privada'|'publica'|'malla', permisos, ajustes) mapea a las áreas del centro: 'raster', 'vector', 'foto-raw', 'video', 'vfx', '3d', 'audio-edicion', 'audio-daw', 'audio-produccion', 'transmision', 'motion', 'conversion'. `origen` = 'biblioteca' para todas. `ventana` = true. `visibilidad` = 'publica'. `permisos` = ['ejecutar-local'] para app-nativa-puente, ['http'] para Penpot/HyperFrames. Incluye `cargar()` que importa dinámicamente el puente nativo. Tests en `src/lib/creacion/__tests__/registro.test.ts`."
+    },
+    {
+      "id": "CRE1218P-pestanas-centro",
+      "ola": "CRE1218P",
+      "titulo": "Pestañas por defecto del Centro de Creación",
+      "archivos": [
+        "src/lib/creacion/pestanas.ts"
+      ],
+      "depende": [
+        "CRE1218P-registro-herramientas"
+      ],
+      "prompt": "Crea `src/lib/creacion/pestanas.ts` (módulo puro, ≤120 líneas) que exporta `PESTANAS_POR_DEFECTO: readonly PestanaCreacion[]` con 6 pestañas que agrupan las 17 herramientas por área: 1) 'Raster y Pintura' (GIMP, Krita), 2) 'Vector y Diseño' (Inkscape, Penpot), 3) 'Fotografía RAW' (darktable, RawTherapee), 4) 'Vídeo y VFX' (Kdenlive, Shotcut, Olive, Natron), 5) '3D y Modelado' (Blender), 6) 'Audio' (Audacity, Ardour, LMMS), 7) 'Transmisión y Grabación' (OBS Studio), 8) 'Motion y Conversión' (HyperFrames, FFmpeg). Cada `PestanaCreacion`: id, nombre, icono, herramientaIds[], orden, visible. Incluye `guardarPestanas(cuentaId, pestanas)` y `leerPestanas(cuentaId)` que usan clave sincronizada `creacion:pestanas:<cuentaId>`. Tests en `src/lib/creacion/__tests__/pestanas.test.ts`."
+    },
+    {
+      "id": "CRE1218P-flujos-trabajo",
+      "ola": "CRE1218P",
+      "titulo": "Documento de flujos de trabajo por área del centro",
+      "archivos": [
+        "architecture/centro-creacion-flujos.md"
+      ],
+      "depende": [
+        "CRE1218P-pestanas-centro"
+      ],
+      "prompt": "Escribe `architecture/centro-creacion-flujos.md` (≤200 líneas) documentando 8 flujos de trabajo típicos del Centro de Creación, uno por pestaña: 1) Retoque fotográfico (GIMP/Krita → darktable/RawTherapee → exportar), 2) Diseño vectorial/UI (Inkscape/Penpot → SVG → FigCraft/VectorCraft), 3) Revelado RAW batch (darktable-cli / RawTherapee-cli + perfiles .pp3), 4) Montaje de vídeo (Kdenlive/Shotcut → MLT XML → melt → FFmpeg), 5) VFX compositing (Natron → OpenFX → Blender para 3D), 6) Producción musical (Ardour + LMMS + Surge XT → FFmpeg audio), 7) Transmisión en directo (OBS Studio + obs-websocket + MediaMTX), 8) Motion graphics código (HyperFrames CLI/SDK → HTML/CSS → MP4/WebM). Cada flujo: pasos, herramientas, formatos de intercambio, control remoto (MCP/CLI/HTTP). Sin código, solo documentación."
+    }
+  ]
+}
