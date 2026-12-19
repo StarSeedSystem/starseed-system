@@ -1,0 +1,48 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "RAD1217B",
+   "titulo": "Espectrograma con el escaneo real del propio aparato en la app nativa",
+   "archivos": [
+    "src/components/network/use-lecturas-espectro.ts",
+    "src/lib/network/radios/lecturas-fuentes.ts",
+    "src/components/network/__tests__/lecturas-nativas-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nEn la app nativa el espectrograma dice «Sin lecturas reales» porque solo lee el radio de Genesis local o señales publicadas. La pestaña\n«Antenas y señales» ya detecta señales del aparato (mira src/components/mesh/use-detected-signals.ts y src/ai/astraura/mesh/native-access.ts).\nLleva esas lecturas reales (Wi-Fi con canal/frecuencia y RSSI, BLE con RSSI) a las fuentes del espectrograma, con su fuente y hora. Sin datos\nsigue diciendo que no hay lecturas. Pruebas con lecturas inyectadas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": []
+  },
+  {
+   "id": "SEN1217M",
+   "titulo": "Mapa de señales: arreglar el fallo de React Three Fiber y quitar el mensaje del fallo",
+   "archivos": [
+    "src/components/mesh/mapa-senales/mapa-senales.tsx",
+    "src/components/mesh/mapa-senales/escena-3d.tsx",
+    "src/components/mesh/mapa-senales/__tests__/mapa-sin-aviso-r3f-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): quitar el mensaje «El mapa 3D dejó de pintar (R3F: Hooks can only be used within the Canvas component!), así que se\nmuestra el plano con las mismas señales.» (mapa-senales.tsx, línea ~111). Además arregla la causa: algún componente usa `useThree` o\n`useFrame` fuera de `<Canvas>` en escena-3d.tsx (o lo renderiza un portal o una copia distinta de @react-three/fiber); busca cuál y\ncorrígelo. Si un fallo futuro obliga a mostrar el plano, se cambia en silencio (se apunta en la consola o el registro, no como aviso\npara la persona). Pruebas: el texto ya no aparece y la escena monta sin el error.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  },
+  {
+   "id": "SEN1217R",
+   "titulo": "Radares de señales en 2D: mejor diseño, más funciones y desplegables",
+   "archivos": [
+    "src/components/mesh/signals-radar.tsx",
+    "src/components/mesh/mapa-senales/vista-plana.tsx",
+    "src/components/mesh/__tests__/signals-radar-2d-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «las gráficas de los radares de señales déjalas 2D mejoradas de diseño y funciones y desplegable». El radar\n(`SignalsRadar`, vista plana) se queda en 2D siempre. Mejoras: anillos de distancia rotulados, leyenda de medios y colores, una entrada\npor aparato con sus antenas desplegables (petición del 29-11), información al pasar o tocar (neurona, cuenta, perfil activo, medio,\nintensidad), filtros por medio, frecuencia y capa, acercar y alejar, y el radar entero plegable y desplegable (recuerda su estado).\nPruebas de plegar/desplegar, filtros y una entrada por aparato.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-212006.json": [
+   "RAD1217B",
+   "SEN1217M",
+   "SEN1217R"
+  ]
+ }
+}
