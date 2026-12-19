@@ -302,6 +302,19 @@ describe("Señales · acciones de las tarjetas de antena", () => {
   });
 });
 
+describe("Señales · relectura cancelada al desmontar", () => {
+  it("la relectura de 600 ms tras una acción no se ejecuta si la pantalla se cierra antes", async () => {
+    await montar();
+    pulsar("Conectar radio");
+    await waitFor(() => expect(h.connect).toHaveBeenCalledWith("serial"));
+    await waitFor(() => expect(h.detectSignals).toHaveBeenCalledTimes(1));
+    h.detectSignals.mockClear();
+    cleanup();
+    await new Promise((r) => setTimeout(r, 700));
+    expect(h.detectSignals).not.toHaveBeenCalled();
+  });
+});
+
 describe("Señales · estados límite", () => {
   it("transporte BWP: sin radio dice «sin vínculo»; con radio serie conectado dice «en línea»", async () => {
     h.mesh = { ...MESH, status: "idle" };
