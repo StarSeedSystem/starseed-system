@@ -47,7 +47,7 @@ export interface UsageEntry {
   lastUsedAt: number;
 }
 
-function isClient(): boolean {
+export function isClient(): boolean {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 }
 
