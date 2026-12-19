@@ -67,6 +67,8 @@ interface EntityEditorDialogProps {
     mode: "create" | "edit";
     /** Tipo inicial al crear (por defecto "page"). Ignorado al editar. */
     defaultType?: EntityEditorType;
+    /** Kind inicial al crear (por defecto según el tipo). Ignorado al editar. */
+    initialKind?: string;
     /** Entidad a editar (obligatoria en modo "edit"). */
     entity?: EditableEntity;
     /** Callback tras guardar con éxito (p.ej. refetch). Si no, se usa router.refresh(). */
@@ -359,6 +361,7 @@ export function EntityEditorDialog({
     onOpenChange,
     mode,
     defaultType = "page",
+    initialKind,
     entity,
     onSaved,
     navigateOnCreate = true,
@@ -439,11 +442,12 @@ export function EntityEditorDialog({
             setType(defaultType);
             setName("");
             setKind(
-                defaultType === "page"
+                initialKind ??
+                (defaultType === "page"
                     ? "pagina"
                     : defaultType === "group"
                       ? "colectivo"
-                      : "encuentro",
+                      : "encuentro"),
             );
             setDescription("");
             setTags("");
@@ -455,7 +459,7 @@ export function EntityEditorDialog({
             setOrganizerSlug("");
             setPlace(null);
         }
-    }, [open, isEdit, entity, defaultType]);
+    }, [open, isEdit, entity, defaultType, initialKind]);
 
     // Al cambiar de tipo en modo crear, ajusta el kind por defecto.
     const handleTypeChange = (next: string) => {
