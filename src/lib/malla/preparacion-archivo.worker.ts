@@ -26,7 +26,7 @@ ctx.onmessage = (e) => {
     alProgreso: (pct) => ctx.postMessage({ t: "progreso", pct }),
     cancelado: () => cancelar,
   }).then((r) => {
-    if (r.ok) ctx.postMessage({ t: "listo", raiz: r.raiz });
+    if (r.ok) ctx.postMessage({ t: "listo", raiz: r.raiz, hashesTrozos: r.hashes });
     else ctx.postMessage({ t: "error", cancelado: r.cancelado, motivo: r.motivo });
   });
 };

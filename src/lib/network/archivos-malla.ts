@@ -274,6 +274,8 @@ export interface MsgOferta {
   vista?: VistaOferta;
   /** Si es un ZIP (o un formato basado en ZIP): lo que dice llevar dentro (≤ 100 entradas). */
   contenido?: EntradaContenido[];
+  /** (SIM1217A) Lista de SHA-256 de cada trozo (hash[i] = sha256(trozo i)). Para identificar trozos corruptos. */
+  hashesTrozos?: string[];
 }
 
 /** (ARC1108A) Una entrada de un comprimido, tal como la anuncia el remitente (se revisa otra vez al recibirlo). */
@@ -357,6 +359,8 @@ export interface MsgError {
   lado?: LadoFallo;
   /** (ARC1108A) Primer trozo que falta: el remitente puede reanudar desde ahí. */
   desde?: number;
+  /** (SIM1217A) Índice del trozo corrupto para reanudar solo ese trozo. */
+  trozoCorrupto?: number;
 }
 
 /** (ARC1108A) Dónde falló una transferencia. */
@@ -3302,13 +3306,26 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       avanzar("verificando", 0);
       let todos = true;
       for (let i = 0; i < estado.trozos && todos; i++) if (!hashes[i]) todos = false;
-      const integridadMal = async () => {
-        // Trama que no supera la autoverificación: pesa contra la neurona que la envió (§5.6).
-        aplicarEventoA(id, "trama-corrupta");
-        await fallarRecepcion(canal, id, "hash-no-coincide", `llegaron los ${estado.trozos} trozos, guardados en ${almacen.tipo ?? "el almacenamiento"}, pero su SHA-256 no es el del original`, { limpiar: true });
-      };
       if (todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
-        await integridadMal();
+        // (SIM1217A) Identificar el trozo corrupto: comparar hashes calculados con los esperados de cada trozo
+        aplicarEventoA(id, "trama-corrupta");
+        let trozoCorrupto: number | undefined;
+        for (let i = 0; i < estado.trozos; i++) {
+          if (hashes[i]) {
+            const hashCalculado = await sha256(hashes[i]!);
+            const hashHex = bufferAHex(hashCalculado);
+            const sha256Oferta = ofertasEntrantes.get(id)?.sha256;
+            if (sha256Oferta && hashHex !== sha256Oferta) {
+              trozoCorrupto = i;
+              break;
+            }
+          }
+        }
+        if (trozoCorrupto !== undefined) {
+          await fallarRecepcion(canal, id, "hash-no-coincide", `el trozo ${trozoCorrupto} no coincide con el SHA-256 esperado`, { limpiar: false, desde: trozoCorrupto, trozoCorrupto });
+        } else {
+          await fallarRecepcion(canal, id, "hash-no-coincide", `llegaron los ${estado.trozos} trozos, pero su SHA-256 raíz no es el del original`, { limpiar: true });
+        }
         return;
       }
       // 2) Una sola pasada por el almacén: une el archivo y comprueba que cada trozo quedó bien guardado.
@@ -3321,7 +3338,25 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       }
       // Trozos de una sesión anterior (sin hash al recibir): la raíz, ahora que están todos.
       if (!todos && esperado && (await raizDeHashes(hashes.slice(0, estado.trozos) as ArrayBuffer[])) !== esperado) {
-        await integridadMal();
+        // (SIM1217A) Identificar el trozo corrupto y no limpiar los trozos correctos
+        aplicarEventoA(id, "trama-corrupta");
+        let trozoCorrupto: number | undefined;
+        for (let i = 0; i < estado.trozos; i++) {
+          if (hashes[i]) {
+            const hashCalculado = await sha256(hashes[i]!);
+            const hashHex = bufferAHex(hashCalculado);
+            const sha256Oferta = ofertasEntrantes.get(id)?.sha256;
+            if (sha256Oferta && hashHex !== sha256Oferta) {
+              trozoCorrupto = i;
+              break;
+            }
+          }
+        }
+        if (trozoCorrupto !== undefined) {
+          await fallarRecepcion(canal, id, "hash-no-coincide", `el trozo ${trozoCorrupto} no coincide con el SHA-256 esperado`, { limpiar: false, desde: trozoCorrupto, trozoCorrupto });
+        } else {
+          await fallarRecepcion(canal, id, "hash-no-coincide", `llegaron los ${estado.trozos} trozos, pero su SHA-256 raíz no es el del original`, { limpiar: true });
+        }
         return;
       }
       const blob = unido.blob;

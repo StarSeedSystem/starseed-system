@@ -309,3 +309,22 @@ describe("SIM1216 · reanudación automática cuando la oferta que la pide tambi
     expect(r.integro).toBe(true);
   }, 40_000);
 });
+
+/* ══════════════════════════ SIM1217A: Trozo corrupto con SHA-256 malo ══════════════════════════ */
+
+describe("SIM1217A · trozo corrupto con SHA-256 malo: debe volver a pedirse", () => {
+  it("un trozo alterado con SHA-256 malo se vuelve a pedir y el archivo llega íntegro", async () => {
+    let nTrozoAlterado = 0;
+    const alterarTrozo = (d: Parameters<NonNullable<FallosCable["alterar"]>>[0]) => {
+      const i = ++nTrozoAlterado;
+      if (i === 5) return corromperTrozoBase64(d);
+      return d;
+    };
+    const { p, enlace } = conEnlace({ alterar: alterarTrozo });
+    const datos = bytesDePrueba(150_000, 42);
+    const r = await p.enviar(datos);
+    expect(enlace.a.estadisticas().alterados).toBe(1);
+    expect(r.fase, `motivo: ${r.motivo}`).toBe("completada");
+    expect(r.integro).toBe(true);
+  }, 30_000);
+});

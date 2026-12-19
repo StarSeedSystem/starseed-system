@@ -23,7 +23,7 @@ export interface OpcionesPreparacion {
   usarWorker?: boolean;
 }
 
-export type ResultadoPreparacion = ({ ok: true; raiz: string } | { ok: false; cancelado: boolean; motivo: string }) & { via: "worker" | "hilo"; ms: number };
+export type ResultadoPreparacion = ({ ok: true; raiz: string; hashes?: string[] } | { ok: false; cancelado: boolean; motivo: string }) & { via: "worker" | "hilo"; ms: number };
 
 /**
  * Cede el turno al hilo principal SIN depender de `setTimeout` (que el navegador frena a ≥4 s en segundo plano y las
@@ -98,7 +98,7 @@ function enWorker(archivo: Blob, tamTrozo: number, trozos: number, o: OpcionesPr
       }
     }, 250);
     w.onmessage = (e: MessageEvent) => {
-      const d = e.data as { t?: string; pct?: number; raiz?: string; cancelado?: boolean; motivo?: string } | null;
+      const d = e.data as { t?: string; pct?: number; raiz?: string; hashesTrozos?: string[]; cancelado?: boolean; motivo?: string } | null;
       if (!d) return;
       vivo = true;
       if (d.t === "progreso" && typeof d.pct === "number") {
@@ -107,7 +107,7 @@ function enWorker(archivo: Blob, tamTrozo: number, trozos: number, o: OpcionesPr
         } catch {
           /* informativo */
         }
-      } else if (d.t === "listo" && typeof d.raiz === "string") fin({ ok: true, raiz: d.raiz });
+      } else if (d.t === "listo" && typeof d.raiz === "string") fin({ ok: true, raiz: d.raiz, hashes: d.hashesTrozos });
       else if (d.t === "error") fin(d.cancelado ? { ok: false, cancelado: true, motivo: "cancelado" } : null);
     };
     w.onerror = () => fin(null);

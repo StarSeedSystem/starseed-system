@@ -24,7 +24,7 @@ export interface OpcionesHashPorBloques {
   bloqueBytes?: number;
 }
 
-export type ResultadoHash = { ok: true; raiz: string } | { ok: false; cancelado: boolean; motivo: string };
+export type ResultadoHash = { ok: true; raiz: string; hashes?: string[] } | { ok: false; cancelado: boolean; motivo: string };
 
 function aHex(buf: ArrayBuffer | Uint8Array): string {
   const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
@@ -62,7 +62,12 @@ export async function hashearPorBloques(archivo: Blob, tamTrozo: number, trozos:
       if (opts.ceder) await opts.ceder();
     }
     if (opts.cancelado?.()) return { ok: false, cancelado: true, motivo: "cancelado" };
-    return { ok: true, raiz: aHex(await subtle.digest("SHA-256", hashes)) };
+    const raiz = aHex(await subtle.digest("SHA-256", hashes));
+    const hashesLista: string[] = [];
+    for (let i = 0; i < trozos; i++) {
+      hashesLista.push(aHex(hashes.slice(i * 32, (i + 1) * 32)));
+    }
+    return { ok: true, raiz, hashes: hashesLista };
   } catch (e) {
     return { ok: false, cancelado: false, motivo: e instanceof Error ? e.message || "error de lectura" : "error de lectura" };
   }
