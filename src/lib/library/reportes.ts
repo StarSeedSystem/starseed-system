@@ -61,7 +61,7 @@ function validarReporte(reporte: unknown): reporte is Reporte {
     const r = reporte as Partial<Reporte>;
     if (typeof r.paqueteId !== "string" || r.paqueteId.trim().length === 0) return false;
     if (typeof r.version !== "string" || r.version.trim().length === 0) return false;
-    if (!["fallo", "mal-uso"].includes(r.tipo)) return false;
+    if (r.tipo && !["fallo", "mal-uso"].includes(r.tipo)) return false;
     if (typeof r.plataforma !== "string" || r.plataforma.trim().length === 0) return false;
     if (typeof r.descripcion !== "string" || r.descripcion.trim().length === 0) return false;
     if (r.pasos !== undefined && r.pasos !== null && typeof r.pasos !== "string") return false;
@@ -72,7 +72,9 @@ function validarReporte(reporte: unknown): reporte is Reporte {
             const entries = Object.entries(r.registros as Record<string, unknown>);
             for (const [key, value] of entries) {
                 if (typeof key !== "string") return false;
-                if (value !== null && typeof value === "string" && value.length > TAMANIO_MAX) ;
+                if (value !== null && typeof value === "string" && value.length > TAMANIO_MAX) {
+                    // valor mayor al máximo permitidos se puede ignorar o registrar
+                }
             }
         }
     }
@@ -112,7 +114,7 @@ const formatearParaEntregaInterno = (reporte: Reporte): { reporteLimpio: Reporte
             : undefined,
         contacto: reporte.contacto ? limpiarCampo(reporte.contacto) : undefined,
     };
-    return { reporteLimpio, ocultos };
+    return { reporteLimpio, camposOcultos: ocultos };
 };
 
 /** Construye línea JSONL para biblioteca. */

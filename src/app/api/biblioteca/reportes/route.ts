@@ -13,6 +13,7 @@
  *
  * Respuesta: `{ ok: true }` o `{ ok: false, error: "mensaje" }`.
  */
+import { NextRequest } from "next/server";
 import { validarReporte, formatearParaEntrega, Reporte } from "@/lib/library/reportes";
 
 const MAX_PAYLOAD = 5 * 1024 * 1024; // 5 MB máximo por petición
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
             // Intentavisar por director_chat si la función existe
             try {
+                // @ts-ignore
                 const directorChat = await import("@/lib/director-chat");
                 if (directorChat && typeof directorChat.avisarNuevoReporte === "function") {
                     directorChat.avisarNuevoReporte(reporteLimpio);
