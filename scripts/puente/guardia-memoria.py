@@ -26,6 +26,7 @@ hubiera parado él mismo.
 
 import importlib.util, json, os, re, signal, subprocess, sys, time
 import urllib.request
+import shutil
 
 RAIZ = os.environ.get("STARSEED_ROOT") or "/Users/alex/Documents/starseed-os-main"
 INTERVALO_S = int(os.environ.get("STARSEED_GUARDIA_S", "45"))
@@ -288,7 +289,9 @@ def swap_pct():
     try:
         s = subprocess.run(
             ["sysctl", "-n", "vm.swapusage"],
-            capture_output=True, text=True, timeout=5
+            capture_output=True,
+            text=True,
+            timeout=5
         ).stdout
         # Ejemplo: "x = 123456 / 9876543" (bytes usados / bytes totales)
         partes = s.split("/")
@@ -300,6 +303,83 @@ def swap_pct():
     except Exception:
         pass
     return 0.0
+
+
+def leer_intercambio_gb():
+    """Intercambio usado en GB (macOS sysctl vm.swapusage).
+
+    Formato real: "total = 7168.00M  used = 6549.50M  free = 618.50M  (encrypted)"
+    """
+    try:
+        s = subprocess.run(
+            ["sysctl", "-n", "vm.swapusage"],
+            capture_output=True,
+            text=True,
+            timeout=5
+        ).stdout
+        partes = s.split()
+        for i, parte in enumerate(partes):
+            if parte == "used" and i + 2 < len(partes) and partes[i + 1] == "=":
+                valor_str = partes[i + 2]
+                if valor_str.endswith("G"):
+                    return float(valor_str.rstrip("G"))
+                elif valor_str.endswith("M"):
+                    return float(valor_str.rstrip("M")) / 1024
+    except Exception:
+        pass
+    return 0.0
+
+
+def leer_disco_libre_gb(ruta="/"):
+    """Disco libre en GB (shutil.disk_usage)."""
+    try:
+        total, usado, libre = shutil.disk_usage(ruta)
+        return round(libre / (1024 ** 3), 2)
+    except Exception:
+        pass
+    return 0.0
+
+
+# Umbrales para el criterio de intercambio/disco (SAL1219A)
+INTERCAMBIO_NO_REANUDAR_GB = float(os.environ.get("STARSEED_INTERCAMBIO_NO_REANUDAR_GB", "3.0"))
+DISCO_NO_REANUDAR_GB = float(os.environ.get("STARSEED_DISCO_NO_REANUDAR_GB", "8.0"))
+INTERCAMBIO_REANUDAR_GB = float(os.environ.get("STARSEED_INTERCAMBIO_REANUDAR_GB", "1.5"))
+DISCO_REANUDAR_GB = float(os.environ.get("STARSEED_DISCO_REANUDAR_GB", "10.0"))
+
+
+def no_reanudar_por_recursos(intercambio_gb, disco_libre_gb):
+    """PURA: ¿no reanudar motores por intercambio/disco crítico?
+
+    Reglas (SAL1219A):
+      - Intercambio > 3 GB O disco < 8 GB: no reanudar (aunque no haya enjambre)
+      - Solo se reanuda cuando intercambio < 1.5 GB Y disco > 10 GB
+    """
+    if intercambio_gb > INTERCAMBIO_NO_REANUDAR_GB:
+        return True
+    if disco_libre_gb < DISCO_NO_REANUDAR_GB:
+        return True
+    return False
+
+
+def puede_reanudar_por_recursos(intercambio_gb, disco_libre_gb):
+    """PURA: ¿hay holgura suficiente para reanudar motores?"""
+    return intercambio_gb < INTERCAMBIO_REANUDAR_GB and disco_libre_gb > DISCO_REANUDAR_GB
+
+
+_ultimo_aviso_recursos = None
+
+
+def debe_avisar_recursos():
+    """PURA: ¿toca avisar al Chat Director? (máximo una vez por hora)."""
+    global _ultimo_aviso_recursos
+    ahora = time.time()
+    if _ultimo_aviso_recursos is None:
+        _ultimo_aviso_recursos = ahora
+        return True
+    if ahora - _ultimo_aviso_recursos >= 3600:  # 1 hora
+        _ultimo_aviso_recursos = ahora
+        return True
+    return False
 
 
 def congelado_min(motor):
@@ -359,8 +439,8 @@ def accion_para(motor, congelado_min, swap_pct):
 
 
 def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, presion=None,
-            minutos=None):
-    """Que hacer, pura: lista de (motor, 'congelar'|'descongelar').
+            minutos=None, intercambio_gb=None, disco_libre_gb=None):
+    """Que hacer, pura: lista de (motor, 'congelar'|'descongelar'|'reevaluar'|'matar').
 
     `congelados` son los motores que el guardia tiene marcados Y verificados como
     parados (estado «T») en este ciclo — nunca solo porque quede un archivo en /tmp.
@@ -377,6 +457,9 @@ def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, 
       · Si hay presión de kernel (`presion >= 2`), se trata como si faltara memoria:
         un motor ya congelado pasa a «reevaluar» y uno suelto se congela con las mismas
         condiciones de bajo memoria.
+      · (SAL1219A) Sin enjambre: si intercambio > 3 GB O disco < 8 GB → no reanuda;
+        tts-server se mata, llama-server se reevalúa (pedir dormir). Solo se reanuda
+        cuando intercambio < 1.5 GB Y disco > 10 GB.
     """
     acciones = []
     if conversando:
@@ -389,11 +472,25 @@ def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, 
         if motor not in congelados:
             if orquestador_vivo and libre_mb < CONGELAR_BAJO_MB:
                 acciones.append((motor, "congelar"))
-        elif not orquestador_vivo and libre_mb > REANUDAR_SOBRE_MB:
-            acciones.append((motor, "descongelar"))
-        elif not orquestador_vivo and (minutos or {}).get(motor, 0) > REANUDAR_SIN_ENJAMBRE_MIN:
-            # (2026-10-31) Sin enjambre no hay a quién darle la RAM, y congelado no la suelta.
-            acciones.append((motor, "descongelar"))
+        elif not orquestador_vivo:
+            # Sin enjambre: criterio de intercambio/disco (SAL1219A)
+            if intercambio_gb is not None and disco_libre_gb is not None:
+                if no_reanudar_por_recursos(intercambio_gb, disco_libre_gb):
+                    # Recursos críticos: no reanuda, mata tts, reevaluar llama
+                    if motor == "tts-server":
+                        acciones.append((motor, "matar"))
+                    else:
+                        acciones.append((motor, "reevaluar"))
+                elif puede_reanudar_por_recursos(intercambio_gb, disco_libre_gb):
+                    # Holgura real: reanuda
+                    acciones.append((motor, "descongelar"))
+                # En zona intermedia: no hace nada (histeresis)
+            elif libre_mb > REANUDAR_SOBRE_MB:
+                # Comportamiento original si no hay datos de intercambio/disco
+                acciones.append((motor, "descongelar"))
+            elif (minutos or {}).get(motor, 0) > REANUDAR_SIN_ENJAMBRE_MIN:
+                # (2026-10-31) Sin enjambre no hay a quién darle la RAM, y congelado no la suelta.
+                acciones.append((motor, "descongelar"))
         elif orquestador_vivo and libre_mb < CONGELAR_BAJO_MB:
             # (2026-10-11) Ya congelado y sigue faltando memoria: se REEVALÚA con
             # `accion_para`. Antes nunca se volvía a mirar un motor congelado, así que
@@ -446,8 +543,21 @@ def main():
             conversando = _conv.activa(_conv.leer_concesion())
             libre = libres_mb()
             presion = presion_nucleo()
+            intercambio_gb = leer_intercambio_gb()
+            disco_libre_gb = leer_disco_libre_gb()
             acciones = decidir(orq, libre, congelados, vivos, conversando, presion,
-                               {m: congelado_min(m) for m in congelados})
+                               {m: congelado_min(m) for m in congelados},
+                               intercambio_gb, disco_libre_gb)
+            # Aviso al Chat Director si recursos críticos (máx. 1/hora)
+            if not orq and (intercambio_gb > INTERCAMBIO_NO_REANUDAR_GB or disco_libre_gb < DISCO_NO_REANUDAR_GB):
+                if debe_avisar_recursos():
+                    _p.decir(
+                        "Recursos críticos sin enjambre: intercambio %.1f GB, disco libre %.1f GB. "
+                        "Motores no se reanudan; tts-server se mata, BitNet se duerme."
+                        % (intercambio_gb, disco_libre_gb),
+                        "guardia",
+                        "aviso",
+                    )
             # (1102) Recién arrancado no se congela: un llama-server parado mientras carga el modelo queda a
             # medias y su gestor lo mata y lo recarga. Por pid: el de Ollama nace a menudo y no libra al viejo.
             edades = {m: _edades(motores[m]) for m in vivos}
@@ -484,7 +594,44 @@ def main():
                 print("conversación: %s" % _conv.aplicar(), flush=True)
 
             for motor, accion in acciones:
-                if accion == "congelar":
+                if accion == "matar":
+                    # Sin enjambre y recursos críticos: matar tts-server, pedir dormir a BitNet
+                    if motor == "tts-server":
+                        parados = {p for p, e in motores[motor].items() if "T" in e}
+                        hechos = set()
+                        for pid in parados:
+                            try:
+                                os.kill(pid, signal.SIGKILL)
+                                hechos.add(pid)
+                            except Exception:
+                                pass
+                        guardar_marca(motor, leer_marca(motor) - hechos)
+                        if hechos:
+                            _p.decir(
+                                "%s matado por recursos críticos (intercambio %.1f GB, disco %.1f GB): "
+                                "pids %s. Se relanza a demanda." %
+                                (motor, intercambio_gb, disco_libre_gb, ", ".join(map(str, sorted(hechos)))),
+                                "guardia",
+                                "aviso",
+                            )
+                    elif motor == "llama-server":
+                        # Pedir dormir al gestor de Astraura
+                        ok_sueno, dormido = pedir_dormir_bitnet(URL_ASTRAURA)
+                        if ok_sueno:
+                            _p.decir(
+                                "BitNet pedido a dormir por recursos críticos (intercambio %.1f GB, disco %.1f GB). "
+                                "Gestor dice: %s. Desperta con próximo mensaje."
+                                % (intercambio_gb, disco_libre_gb, "dormido" if dormido else "en uso"),
+                                "guardia",
+                                "aviso",
+                            )
+                        else:
+                            print(
+                                "guardia: gestor Astraura no respondió al sueño de BitNet; "
+                                "se mantiene congelado.",
+                                flush=True,
+                            )
+                elif accion == "congelar":
                     # Decisión pura por motor: tts-server -> SIGKILL; llama-server ->
                     # SIGSTOP salvo que lleve >20 min congelado con swap >=80 %.
                     cong_min = congelado_min(motor)
