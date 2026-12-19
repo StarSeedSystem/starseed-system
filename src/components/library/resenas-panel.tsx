@@ -367,7 +367,7 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
       {/* Selector de versión */}
       <div className="flex items-center gap-3">
         <Label htmlFor="version-select" className="text-sm font-medium shrink-0">Versión:</Label>
-        <Select value={versionSeleccionada} onValueChange={setVersionSeleccionada} className="w-full max-w-xs">
+        <Select value={versionSeleccionada} onValueChange={(value: string) => setVersionSeleccionada(value)} className="w-full max-w-xs">
           <SelectTrigger id="version-select" className="cursor-pointer">
             <SelectValue placeholder="Todas las versiones" />
           </SelectTrigger>
