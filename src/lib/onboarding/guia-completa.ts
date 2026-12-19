@@ -82,7 +82,7 @@ export interface CapituloGuia {
 
 export const CAPITULOS_GUIA: readonly CapituloGuia[] = [
   { id: "bienvenida", titulo: "Bienvenida", resumen: "Qué es StarSeed OS." },
-  { id: "trinity", titulo: "Menú StarSeed y gestos", resumen: "El orbe, los cuatro menús del Menú StarSeed y cómo se abren." },
+  { id: "trinity", titulo: "Trinity y gestos", resumen: "El orbe, los cuatro menús del Menú StarSeed y cómo se abren." },
   { id: "sistema", titulo: "El sistema", resumen: "Protomolécula, malla, capas de conciencia, neuronas y cerebro." },
   { id: "red", titulo: "La red", resumen: "Los tres pilares: política, educación y cultura." },
   { id: "libreria", titulo: "Librería y Biblioteca", resumen: "El catálogo de la red y lo que tú guardas." },
