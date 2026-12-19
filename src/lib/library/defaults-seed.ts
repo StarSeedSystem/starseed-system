@@ -67,6 +67,7 @@ import { IDS_SIEMBRA_1101 } from "./repos-1101";
 import { IDS_SIEMBRA_1104 } from "./repos-1104";
 import { IDS_SIEMBRA_1205 } from "./repos-1205";
 import { IDS_SIEMBRA_1213 } from "./repos-1213-ids";
+import { IDS_SIEMBRA_1217B } from "./repos-1217b";
 import { IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 
 /** Marca de estado de la siembra (viaja con la cuenta vía SYNCED_KEYS). */
@@ -463,9 +464,15 @@ const IDS_SIEMBRA_1020D: string[] = [
  * Instalar cada una SOLO registra su ficha/enlace: cero descarga, cero ejecución,
  * cero clave. Las otras 291 quedan «manual» hasta que el enjambre anote requisitos
  * por neurona (§5 del contrato). Contrato: architecture/repos-libreria-1213.md.
+ *
+ * (SEED_VERSION 29b · Ola LIB1217B · freefall preinstalado y autoactualizable)
+ * 1 ficha ligera con licencia libre (`preinstalar: "siempre"` en
+ * `config/repos-libreria-1217b.json`, ids en el módulo pequeño `repos-1217b-ids.ts`).
+ * Instalar SOLO registra su ficha/enlace: cero descarga, cero ejecución,
+ * cero clave. Contrato: architecture/repos-libreria-1217b.md.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
-  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_TRADUCTOR, ...IDS_SIEMBRA_1213]),
+  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_TRADUCTOR, ...IDS_SIEMBRA_1213, ...IDS_SIEMBRA_1217B]),
 );
 
 /**

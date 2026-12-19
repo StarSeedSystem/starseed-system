@@ -1,0 +1,43 @@
+{
+  "ola": "Ola LIB1217B · freefall preinstalado y autoactualizable",
+  "fecha": "2026-12-19",
+  "principio": "Maggasukha pidió añadir freefall (walidboulanouar/freefall) al catálogo de la Biblioteca con licencia MIT, preinstalado como módulo de Astraura y de la Protomolécula, autoactualizable por releases.",
+  "licencias_verificadas": {
+    "walidboulanouar/freefall": "MIT (API de GitHub, 2026-12-19)"
+  },
+  "decisiones": [
+    "Freefall (walidboulanouar/freefall): control directo de Astraura con órdenes instantáneas, gramática click/type/press/drag/scroll/open/point/inspect/say/done, modos Ensayo/Guía/Segundo plano/Conducir, planificador por capas (Laya/Jev/Bonsai), compuerta de seguridad, plataformas macOS 14+, Linux x86_64 vista previa, cerebro Python 3.11+, servidor MCP compatible OpenAI. MIT."
+  ],
+  "paquetes": [
+    {
+      "id": "lib-walidboulanouar-freefall",
+      "repo": "walidboulanouar/freefall",
+      "nombre": "freefall",
+      "titulo": "Control directo de Astraura (Freefall) — órdenes instantáneas y nativas",
+      "kind": "tool",
+      "icono": "MousePointer",
+      "grupo": "agentes",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "0.1.0",
+      "fecha_version": "2026-12-19",
+      "estado": "activo",
+      "area": [
+        "agentes",
+        "metagenesis",
+        "libreria",
+        "referencias"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código libre.",
+      "corre_aqui": false,
+      "que_es": "Control directo de Astraura: órdenes instantáneas sin modelo (~1 ms), gramática de click/type/press/drag/scroll/open/point/inspect/say/done, modos Ensayo/Guía/Segundo plano/Conducir, modelo de decisión rápido (Needle/BitNet), planificador por capas (Laya/Jev/Bonsai), servidores StarSeed y proveedores externos, compuerta de seguridad con permisos por función. Preinstalado como módulo de Astraura y de la Protomolécula, autoactualizable por releases. Plataformas: app de macOS 14+, Linux x86_64 vista previa, cerebro Python 3.11+, servidor MCP.",
+      "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217B). Instalar registra la ficha y el enlace (cero descarga, cero ejecución).",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/repos-libreria-1217b.md.",
+      "requisitos": "Python 3.11+; modelos locales primero; macOS 14+ / Linux x86_64; servidores MCP compatibles con OpenAI."
+    }
+  ]
+}
