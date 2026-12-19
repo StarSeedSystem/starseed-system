@@ -48,8 +48,8 @@ export function anunciarAccion(accion: Omit<AccionAgente, "ts">): void {
  * y la anuncia en el bus `starseed:mausbot-agente`.
  * Devuelve siempre `true` para no bloquear el flujo (efectos secundarios controlados).
  */
-export function crearDomHandlerParaEjecutor(): ((accion: import("../ejecutor").AccionGramatica) => Promise<boolean>) {
-  return async (accion: import("../ejecutor").AccionGramatica): Promise<boolean> => {
+export function crearDomHandlerParaEjecutor(): ((accion: any) => Promise<boolean>) {
+  return async (accion: any): Promise<boolean> => {
     if (accion.tipo === "click") {
       const etiqueta = accion.etiqueta || "clic";
       const rect: DOMRect | { x: number; y: number; width: number; height: number } = {
@@ -59,21 +59,19 @@ export function crearDomHandlerParaEjecutor(): ((accion: import("../ejecutor").A
         height: 0,
       };
       anunciarAccion({
-        tipo: "click" as const,
+        tipo: "click",
         rect,
         etiqueta,
         reversible: false,
         deviceId: "astraura-freefall",
-        ts: Date.now(),
       });
     } else if (accion.tipo === "type") {
       anunciarAccion({
-        tipo: "type" as const,
+        tipo: "type",
         rect: { x: 0, y: 0, width: 0, height: 0 },
         etiqueta: accion.texto || "",
         reversible: false,
         deviceId: "astraura-freefall",
-        ts: Date.now(),
       });
     }
     // press, scroll, open, say, done: pasar sin acción (modo ensayo/guía behavior)

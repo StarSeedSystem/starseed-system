@@ -113,24 +113,24 @@ describe("esOrdenRiesgosa", () => {
 
 describe("ejecutarOrdenControl", () => {
   it("simula modo ensayo", async () => {
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "click" },
       { destino: "dom", modo: "ensayo" }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(true);
     expect(result.mensaje).toContain("simulado");
   });
 
   it("simula modo guia", async () => {
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "type", texto: "hola" },
       { destino: "dom", modo: "guia" }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(true);
   });
 
   it("evita accion riesgosa sin confirmar en modo conducir", async () => {
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "open", url: "https://ejemplo.com" },
       {
         destino: "dom",
@@ -138,13 +138,13 @@ describe("ejecutarOrdenControl", () => {
         esRiesgoso: true,
         nivel: "proponer",
       }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.requiereConfirmacion).toBe(true);
     expect(result.ok).toBe(false);
   });
 
   it("permite accion riesgosa con nivel aplicar en modo conducir", async () => {
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "open", url: "https://ejemplo.com" },
       {
         destino: "dom",
@@ -152,18 +152,18 @@ describe("ejecutarOrdenControl", () => {
         esRiesgoso: true,
         nivel: "aplicar",
       }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(true);
   });
 
   it("usa domHandler inyectado", async () => {
     const domHandler = (_accion: AccionGramatica) =>
       Promise.resolve(true);
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "click" },
       { destino: "dom" },
       { domHandler }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(true);
     expect(result.destino).toBe("dom");
   });
@@ -171,11 +171,11 @@ describe("ejecutarOrdenControl", () => {
   it("usa nativoHandler inyectado", async () => {
     const nativoHandler = (_accion: AccionGramatica) =>
       Promise.resolve(true);
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "click" },
       { destino: "nativo" },
       { nativoHandler }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(true);
     expect(result.destino).toBe("nativo");
   });
@@ -183,47 +183,47 @@ describe("ejecutarOrdenControl", () => {
   it("usa remotoHandler inyectado", async () => {
     const remotoHandler = (_accion: AccionGramatica, _deviceId?: string) =>
       Promise.resolve(true);
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "click" },
       { destino: "remoto" },
       { remotoHandler }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(true);
     expect(result.destino).toBe("remoto");
   });
 
   it("retorna error para destino desconocido", async () => {
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "click" },
       { destino: "desconocido" as any }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(false);
     expect(result.mensaje).toContain("desconocido");
   });
 
   it("usa domHandler por defecto cuando no se inyecta (conecta a Mausbot)", async () => {
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "click", x: 10, y: 20, etiqueta: "boton test" },
       { destino: "dom", modo: "conducir", nivel: "aplicar" }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(true);
     expect(result.destino).toBe("dom");
   });
 
   it("usa nativoHandler por defecto (capaz o capacidad no disponible)", async () => {
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "press", tecla: "enter" },
       { destino: "nativo", modo: "conducir", nivel: "aplicar" }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(false);
     expect(result.mensaje).toBe("capacidad no disponible");
   });
 
   it("usa remotoHandler por defecto (sin deviceId devuelve capacidad no disponible)", async () => {
-    const result = await ejecutarOrdenControl(
+    const result: ResultadoEjecucion = await ejecutarOrdenControl(
       { tipo: "press", tecla: "enter" },
       { destino: "remoto", modo: "conducir", nivel: "aplicar" }
-    ) as Promise<ResultadoEjecucion>;
+    );
     expect(result.ok).toBe(false);
     expect(result.mensaje).toBe("capacidad no disponible");
   });
