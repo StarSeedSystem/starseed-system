@@ -188,6 +188,14 @@ class SeleccionarTareasParaRecuperar(unittest.TestCase):
 class InventarioNubeOla(unittest.TestCase):
     """Integración: inventario de ramas nube-ola (simulado sin red)."""
 
+    def setUp(self):
+        # Sin `fetch` real: si `en_pruebas()` diera False (otra prueba lo toca, o el corredor no
+        # registra su resultado), el fetch se comería la primera respuesta simulada de `_git` y el
+        # inventario saldría con filas de menos.
+        parche = mock.patch("sin_red_en_pruebas.en_pruebas", return_value=True)
+        parche.start()
+        self.addCleanup(parche.stop)
+
     @mock.patch.object(T, "_git")
     def test_inventario_nube_ola_lee_ramas(self, mock_git):
         # Simular git for-each-ref para nube-ola/*
