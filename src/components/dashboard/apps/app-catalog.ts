@@ -505,7 +505,7 @@ export const APP_CATALOG: StarseedApp[] = [
         id: "musica",
         name: "Música",
         short: "Música",
-        description: "Reproductor con biblioteca, listas y playback. Control en el menú Trinidad.",
+        description: "Reproductor con biblioteca, listas y playback. Control en el Menú StarSeed.",
         icon: Music,
         iconUrl: "/app-icons/musica.png",
         accent: "#F472B6",
