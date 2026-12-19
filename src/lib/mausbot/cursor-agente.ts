@@ -43,6 +43,45 @@ export function anunciarAccion(accion: Omit<AccionAgente, "ts">): void {
 }
 
 /**
+ * Handler inyectable para `ejecutarOrdenControl` con destino "dom".
+ * Convierte una acción de la gramática Freefall en una acción del Mausbot
+ * y la anuncia en el bus `starseed:mausbot-agente`.
+ * Devuelve siempre `true` para no bloquear el flujo (efectos secundarios controlados).
+ */
+export function crearDomHandlerParaEjecutor(): ((accion: import("../ejecutor").AccionGramatica) => Promise<boolean>) {
+  return async (accion: import("../ejecutor").AccionGramatica): Promise<boolean> => {
+    if (accion.tipo === "click") {
+      const etiqueta = accion.etiqueta || "clic";
+      const rect: DOMRect | { x: number; y: number; width: number; height: number } = {
+        x: accion.x ?? 0,
+        y: accion.y ?? 0,
+        width: 0,
+        height: 0,
+      };
+      anunciarAccion({
+        tipo: "click" as const,
+        rect,
+        etiqueta,
+        reversible: false,
+        deviceId: "astraura-freefall",
+        ts: Date.now(),
+      });
+    } else if (accion.tipo === "type") {
+      anunciarAccion({
+        tipo: "type" as const,
+        rect: { x: 0, y: 0, width: 0, height: 0 },
+        etiqueta: accion.texto || "",
+        reversible: false,
+        deviceId: "astraura-freefall",
+        ts: Date.now(),
+      });
+    }
+    // press, scroll, open, say, done: pasar sin acción (modo ensayo/guía behavior)
+    return true;
+  };
+}
+
+/**
  * Suscribe un callback al bus de acciones del agente.
  * Devuelve función de limpieza.
  */

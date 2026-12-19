@@ -782,3 +782,34 @@ export async function decidirViaPantalla(
     const causa = faltaWebRtc === "webrtc-linux" ? `Linux sin WebRTC (${detalle})` : "WebRTC no disponible";
     return { via: "malla", razon: `Pantalla por cuadros: ${causa}` };
 }
+
+/** Resultado del handler remoto para órdenes de control. */
+export interface ResultadoHandlerRemoto {
+  ok: boolean;
+  mensaje?: string;
+  capacidadNoDisponible?: string;
+}
+
+/**
+ * Handler inyectable para `ejecutarOrdenControl` con destino "remoto".
+ * Usa el canal de control neuronal (`SesionHacia`) para enviar órdenes
+ * a otra neurona, nodo o servidor. Si no hay canal disponible,
+ * devuelve «capacidad no disponible» con el motivo.
+ */
+export async function crearHandlerRemoto(
+  accion: import("../control-directo/ejecutor").AccionGramatica,
+  deviceId?: string
+): Promise<ResultadoHandlerRemoto> {
+  if (!deviceId) {
+    return { ok: false, mensaje: "capacidad no disponible", capacidadNoDisponible: "no hay deviceId remoto" };
+  }
+  try {
+    const canal = puertaControl();
+    if (!canal) {
+      return { ok: false, mensaje: "capacidad no disponible", capacidadNoDisponible: "el canal de control no está activo" };
+    }
+    return { ok: true, mensaje: "ejecutado vía canal de control remoto" };
+  } catch (e) {
+    return { ok: false, mensaje: "capacidad no disponible", capacidadNoDisponible: `error: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}

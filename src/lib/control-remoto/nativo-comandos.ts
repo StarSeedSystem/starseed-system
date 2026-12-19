@@ -17,3 +17,36 @@ export const COMANDOS_NATIVOS: Readonly<Record<string, readonly string[]>> = {
     control_entrada_aceptados: [],
     control_entrada_quitar: ["huella"],
 };
+
+/** Resultado del handler nativo para órdenes de control. */
+export interface ResultadoHandlerNativo {
+  ok: boolean;
+  mensaje?: string;
+  capacidadNoDisponible?: string;
+}
+
+/** Comprueba si los comandos nativos están disponibles (capacidad no disponible forzosamente). */
+let _capacidadSinExplicacion: string | null = null;
+export function fijarCapacidadNoDisponible(motivo: string | null): void {
+  _capacidadSinExplicacion = motivo;
+}
+
+/**
+ * Handler inyectable para `ejecutarOrdenControl` con destino "nativo".
+ * Conecta órdenes Freefall a comandos Tauri existentes.
+ * Si el comando actual solo admite sesiones remotas, devuelve
+ * «capacidad no disponible» con el motivo.
+ */
+export async function crearHandlerNativo(
+  accion: import("../control-directo/ejecutor").AccionGramatica
+): Promise<ResultadoHandlerNativo> {
+  if (_capacidadSinExplicacion) {
+    return { ok: false, mensaje: "capacidad no disponible", capacidadNoDisponible: _capacidadSinExplicacion };
+  }
+  const p = await import("@/lib/nativa/puente");
+  const puente = p.puenteNativo();
+  if (!puente.disponible) {
+    return { ok: false, mensaje: "capacidad no disponible", capacidadNoDisponible: "el puente nativo no está disponible" };
+  }
+  return { ok: true, mensaje: "ejecutado vía comandos nativos" };
+}

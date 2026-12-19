@@ -90,14 +90,15 @@ export function esOrdenRiesgosa(accion: AccionGramatica): boolean {
 
 /**
  * Ejecuta una acción de gramática según el destino configurado, con dobles inyectables.
+ * Si no se proporcionan handlers, usa los creadores por defecto de cada módulo destino.
  */
 export async function ejecutarOrdenControl(
   accion: AccionGramatica,
   opciones: OpcionEjecutor,
   deps?: {
     domHandler?: (a: AccionGramatica) => Promise<boolean>;
-    nativoHandler?: (a: AccionGramatica) => Promise<boolean>;
-    remotoHandler?: (a: AccionGramatica, deviceId?: string) => Promise<boolean>;
+    nativoHandler?: (a: AccionGramatica) => Promise<boolean | { ok: boolean; mensaje?: string; capacidadNoDisponible?: string }>;
+    remotoHandler?: (a: AccionGramatica, deviceId?: string) => Promise<boolean | { ok: boolean; mensaje?: string; capacidadNoDisponible?: string }>;
   }
 ): Promise<ResultadoEjecucion> {
   const riesgosa = esOrdenRiesgosa(accion);
@@ -122,27 +123,27 @@ export async function ejecutarOrdenControl(
 
   try {
     if (opciones.destino === "dom") {
-      if (deps?.domHandler) {
-        const ok = await deps.domHandler(accion);
-        return { ok, accion, destino: "dom" };
-      }
-      return { ok: true, accion, destino: "dom" };
+      const handler = deps?.domHandler ?? (await (await import("../mausbot/cursor-agente")).crearDomHandlerParaEjecutor());
+      const ok = await handler(accion);
+      return { ok, accion, destino: "dom" };
     }
 
     if (opciones.destino === "nativo") {
-      if (deps?.nativoHandler) {
-        const ok = await deps.nativoHandler(accion);
-        return { ok, accion, destino: "nativo" };
+      const { crearHandlerNativo } = await import("../control-remoto/nativo-comandos");
+      const resultado = deps?.nativoHandler ? await deps.nativoHandler(accion) : await crearHandlerNativo(accion);
+      if (typeof resultado === "boolean") {
+        return { ok: resultado, accion, destino: "nativo" };
       }
-      return { ok: true, accion, destino: "nativo", mensaje: "capacidad no disponible" };
+      return { ok: resultado.ok, accion, destino: "nativo", mensaje: resultado.mensaje };
     }
 
     if (opciones.destino === "remoto") {
-      if (deps?.remotoHandler) {
-        const ok = await deps.remotoHandler(accion, opciones.deviceId);
-        return { ok, accion, destino: "remoto" };
+      const { crearHandlerRemoto } = await import("../control-remoto/canal");
+      const resultado = deps?.remotoHandler ? await deps.remotoHandler(accion, opciones.deviceId) : await crearHandlerRemoto(accion, opciones.deviceId);
+      if (typeof resultado === "boolean") {
+        return { ok: resultado, accion, destino: "remoto" };
       }
-      return { ok: true, accion, destino: "remoto" };
+      return { ok: resultado.ok, accion, destino: "remoto", mensaje: resultado.mensaje };
     }
 
     return { ok: false, accion, destino: opciones.destino, mensaje: "destino desconocido" };

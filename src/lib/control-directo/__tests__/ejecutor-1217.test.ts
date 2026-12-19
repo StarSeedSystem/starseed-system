@@ -200,4 +200,31 @@ describe("ejecutarOrdenControl", () => {
     expect(result.ok).toBe(false);
     expect(result.mensaje).toContain("desconocido");
   });
+
+  it("usa domHandler por defecto cuando no se inyecta (conecta a Mausbot)", async () => {
+    const result = await ejecutarOrdenControl(
+      { tipo: "click", x: 10, y: 20, etiqueta: "boton test" },
+      { destino: "dom", modo: "conducir", nivel: "aplicar" }
+    ) as Promise<ResultadoEjecucion>;
+    expect(result.ok).toBe(true);
+    expect(result.destino).toBe("dom");
+  });
+
+  it("usa nativoHandler por defecto (capaz o capacidad no disponible)", async () => {
+    const result = await ejecutarOrdenControl(
+      { tipo: "press", tecla: "enter" },
+      { destino: "nativo", modo: "conducir", nivel: "aplicar" }
+    ) as Promise<ResultadoEjecucion>;
+    expect(result.ok).toBe(false);
+    expect(result.mensaje).toBe("capacidad no disponible");
+  });
+
+  it("usa remotoHandler por defecto (sin deviceId devuelve capacidad no disponible)", async () => {
+    const result = await ejecutarOrdenControl(
+      { tipo: "press", tecla: "enter" },
+      { destino: "remoto", modo: "conducir", nivel: "aplicar" }
+    ) as Promise<ResultadoEjecucion>;
+    expect(result.ok).toBe(false);
+    expect(result.mensaje).toBe("capacidad no disponible");
+  });
 });
