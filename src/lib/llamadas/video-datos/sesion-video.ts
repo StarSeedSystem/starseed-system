@@ -14,7 +14,7 @@
  * Contrato: architecture/llamadas-telefonia.md § «Vídeo ligero por enlace de datos» y § «Reparto voz/vídeo».
  */
 import type { RelojVoz } from "@/lib/llamadas/voz-datos/sesion";
-import { ControlAdaptativo, motivoSinHueco, techoDePerfiles } from "./adaptacion";
+import { ControlAdaptativo, MTU_VIDEO_BLE_BYTES, motivoSinHueco, techoDePerfiles } from "./adaptacion";
 import { CLAVE_MIN_MS, cicloRepartoMs, ControlReparto, CosteEscalon, Cubeta, MedidorEnlace, mtuParaVentana, muestraDeTransporte, SUELO_KBPS, sueloMedido, textoEnlace, ventanaBytes, ventanaParaTasa, type ResumenEnlace } from "./reparto";
 import { armarControlVideo, armarFragmento, esTextoVideo, fragmentar, leerControlVideo, leerFragmento, mtuSana, ReensambladorVideo } from "./paquete";
 import {
@@ -88,6 +88,64 @@ export const TEXTO_VIDEO_EN_PAUSA = "Vídeo en pausa: la señal solo alcanza par
 export const PERIODO_MARCAPASOS_MS = 20;
 /** LLA1111B: cada cuánto informa el receptor de lo que le llega (ms). */
 export const PERIODO_INFORME_MS = 2000;
+
+/** VOZ1217A: el informe de voz del otro (% de paquetes tardíos) a partir del cual el vídeo se pausa. */
+export const VOZ_TARDE_PAUSA_PCT = 10;
+/** Por debajo de esto la voz del otro cuenta como estable. */
+export const VOZ_TARDE_ESTABLE_PCT = 3;
+/** Segundos seguidos de voz estable antes de empezar o de volver a mandar vídeo. */
+export const VOZ_ESTABLE_S = 8;
+/** Sin ningún informe de voz del otro en tanto tiempo (app antigua) el vídeo sale igual. */
+export const VOZ_SIN_INFORME_S = 20;
+/** Un informe de voz con más edad que esto ya no cuenta como estable. */
+export const VOZ_INFORME_CADUCA_MS = 6000;
+
+/** Lee el informe de voz del otro (`voz.c` + `rep`). Es dato del otro aparato: se sanea. Null si no lo es. */
+export function leerInformeVozOtro(texto: string, idLlamada: string): { tarde: number; corte: boolean } | null {
+  if (!texto.startsWith('{"t":"voz.c"') || texto.length > 400) return null;
+  try {
+    const o = JSON.parse(texto) as Record<string, unknown>;
+    if (o.t !== "voz.c" || o.k !== "rep" || o.s !== idLlamada) return null;
+    const tarde = typeof o.tarde === "number" && Number.isFinite(o.tarde) ? Math.max(0, Math.min(100, o.tarde)) : 0;
+    return { tarde, corte: o.corte === 1 };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * VOZ1217A · la voz manda: en un enlace solo-Bluetooth el vídeo espera a que la voz del otro lleve `VOZ_ESTABLE_S` s
+ * estable, se pausa en cuanto su informe dice «tarde» o «corte», y no vuelve hasta otros `VOZ_ESTABLE_S` s estables.
+ * Puro: el reloj lo da quien lo usa.
+ */
+export class GuardiaVozOtro {
+  private bloqueado = true;
+  private estableDesde: number | null = null;
+  private ultimoEn: number | null = null;
+  constructor(private readonly creadaEn: number) {}
+
+  informe(ahora: number, inf: { tarde: number; corte: boolean }): void {
+    this.ultimoEn = ahora;
+    if (inf.corte || inf.tarde >= VOZ_TARDE_PAUSA_PCT) {
+      this.bloqueado = true;
+      this.estableDesde = null;
+    } else if (inf.tarde <= VOZ_TARDE_ESTABLE_PCT) {
+      this.estableDesde ??= ahora;
+    } else {
+      this.estableDesde = null;
+    }
+  }
+
+  /** ¿El vídeo debe estar quieto ahora? */
+  bloquea(ahora: number): boolean {
+    if (this.ultimoEn !== null && ahora - this.ultimoEn > VOZ_INFORME_CADUCA_MS) this.estableDesde = null;
+    if (!this.bloqueado) return false;
+    const estable = this.estableDesde !== null && ahora - this.estableDesde >= VOZ_ESTABLE_S * 1000;
+    const sinInforme = this.ultimoEn === null && ahora - this.creadaEn >= VOZ_SIN_INFORME_S * 1000;
+    if (estable || sinInforme) this.bloqueado = false;
+    return this.bloqueado;
+  }
+}
 
 const ORDEN_PREFERIDO: readonly CodecVideo[] = ["vp8", "h264", "jpeg"];
 const ETIQUETA: Record<CodecVideo, string> = { vp8: "VP8", h264: "H.264", jpeg: "JPEG" };
@@ -194,6 +252,9 @@ export class SesionVideoDatos {
   private ultimoLogReparto = 0;
   private motivoCambio = "inicio";
   private pausadoOtro = false;
+  /* VOZ1217A: la voz del otro manda en el enlace solo-Bluetooth (con reparto). */
+  private readonly guardiaVoz: GuardiaVozOtro | null = null;
+  private vozPausa = false;
   private txVentanaFotos = 0;
   private txVentanaDesde = 0;
   private txFpsReal = 0;
@@ -226,6 +287,8 @@ export class SesionVideoDatos {
       const anunciado = t.capacidadKbps?.() ?? null;
       const inicial = anunciado ? Math.max(2 * SUELO_KBPS, Math.min(40, Math.round(anunciado / 3) - 10)) : 30;
       this.reparto = new ControlReparto(max, inicial);
+      this.guardiaVoz = new GuardiaVozOtro(deps.reloj.ahora());
+      this.vozPausa = true; // la llamada empieza con la voz: el vídeo espera a que la del otro esté estable
       this.ctrl = new ControlAdaptativo(this.escalera, techoDePerfiles(this.reparto.objetivoKbps, this.escalera));
     } else {
       this.ctrl = new ControlAdaptativo(this.escalera, 0);
@@ -259,7 +322,7 @@ export class SesionVideoDatos {
   private textoEstado(p: PerfilVideo): string {
     if (!this.reparto) return textoPerfil(p, this.codecTx);
     const enviando = !!this.fuente && !!this.codecTx;
-    if ((enviando && this.reparto.estado === "pausa") || (!enviando && this.pausadoOtro)) return TEXTO_VIDEO_EN_PAUSA;
+    if ((enviando && (this.reparto.estado === "pausa" || this.vozPausa)) || (!enviando && this.pausadoOtro)) return TEXTO_VIDEO_EN_PAUSA;
     const etiqueta = (c: CodecVideo | null) => (c ? ` · ${ETIQUETA[c]}` : "");
     if (enviando) return `${p.w}×${p.h} · ${this.txFpsReal} fps · ${this.txKbpsReal} kbps${etiqueta(this.codecTx)}`;
     if (this.recibidosRx > 0 && this.ultimoW) return `${this.ultimoW}×${this.ultimoH} · ${this.rxFpsReal} fps${etiqueta(this.codecRx)}`;
@@ -269,7 +332,7 @@ export class SesionVideoDatos {
   estado(): EstadoVideoDatos {
     const p = this.ctrl.perfil();
     const i = this.ctrl.indice;
-    const pausado = this.reparto?.estado === "pausa";
+    const pausado = this.reparto?.estado === "pausa" || this.vozPausa;
     const nivelReparto = (): "buena" | "regular" | "mala" => {
       const k = this.reparto?.objetivoKbps ?? 0;
       return pausado || (this.pausadoOtro && !this.fuente) ? "mala" : k >= 75 ? "buena" : k >= 30 ? "regular" : "mala";
@@ -433,6 +496,11 @@ export class SesionVideoDatos {
     const t = this.d.transporte;
     if (!t.abierto()) return;
     const ahora = this.d.reloj.ahora();
+    // VOZ1217A: la voz del otro manda: con su informe en «tarde» (o sin voz estable aún) el vídeo no se captura.
+    if (this.reparto && this.vozFrena(ahora)) {
+      this.descartar("pausa");
+      return;
+    }
     // Un fotograma anterior aún sale a trozos por la cola del enlace: no se captura otro encima.
     if (this.salidaPendiente.length) {
       this.vaciarSalida(ahora);
@@ -597,7 +665,7 @@ export class SesionVideoDatos {
     if (!this.activa || !this.codecTx) return;
     const ahora = this.d.reloj.ahora();
     this.txCod++;
-    if (this.reparto?.estado === "pausa") {
+    if (this.reparto?.estado === "pausa" || this.vozPausa) {
       // Lo que el códec aún soltaba al pausar: no sale (al reanudar va un clave).
       this.txCapSinSalida = 0;
       this.descartar("pausa");
@@ -631,7 +699,8 @@ export class SesionVideoDatos {
     const q = this.seqTx++;
     // LLA1111B: con reparto, cada fragmento cabe en una ventana del carril (nunca tapa a la voz más de una escritura).
     const mtuEnlace = this.d.transporte.mtu?.() ?? null;
-    const mtu = this.reparto ? Math.min(mtuEnlace ?? Infinity, mtuParaVentana(this.ventana())) : mtuEnlace;
+    // VOZ1217A: trozos de ≤ 1 KiB en texto para que la voz pase entre uno y otro (14 KB de golpe la dejaban tarde).
+    const mtu = this.reparto ? Math.min(mtuEnlace ?? Infinity, mtuParaVentana(Math.min(this.ventana(), MTU_VIDEO_BLE_BYTES))) : mtuEnlace;
     const frags = fragmentar(this.d.idLlamada, q, this.codecTx, f, mtu);
     if (!frags) {
       this.descartar("trocear");
@@ -658,7 +727,10 @@ export class SesionVideoDatos {
     const ahora = this.d.reloj.ahora();
     // Saludo hasta oír al otro.
     if (!this.holaRecibido && this.holasEnviadas < 8) this.saludar();
-    if (this.reparto) this.pasoReparto(ahora);
+    if (this.reparto) {
+      this.vozFrena(ahora); // VOZ1217A: la voz del otro se mira cada segundo aunque el tic esté ocupado
+      this.pasoReparto(ahora);
+    }
     const nuevo = this.reparto ? null : this.ctrl.tic(ahora, this.d.transporte.capacidadKbps?.() ?? null);
     if (nuevo) {
       this.d.anotar?.(`video-datos perfil=${textoPerfil(nuevo, this.codecTx)}`);
@@ -762,7 +834,7 @@ export class SesionVideoDatos {
         this.d.anotar?.(`video-datos pausa motivo=${cambio.motivo} cabe=${r.maxKbps ?? "?"}kbps voz=${r.vozKbps}kbps ${textoEnlace(r)} ciclo=${cicloRepartoMs(r.modelo)} calma-pedida=${rep.calmaPedidaS}s`);
       } else if (cambio.estado === "activo" && antes === "pausa") {
         this.forzarClave = true;
-        this.d.transporte.enviar(armarControlVideo({ s: this.d.idLlamada, k: "sigue" }));
+        if (!this.vozPausa) this.d.transporte.enviar(armarControlVideo({ s: this.d.idLlamada, k: "sigue" }));
         this.d.anotar?.(`video-datos sigue motivo=${cambio.motivo} cabe=${r.maxKbps ?? "?"}kbps voz=${r.vozKbps}kbps ${textoEnlace(r)} ciclo=${cicloRepartoMs(r.modelo)}`);
       }
       this.avisar();
@@ -888,7 +960,30 @@ export class SesionVideoDatos {
     return dec;
   }
 
+  /** VOZ1217A: pausa o reanuda el vídeo según la voz del otro. True = el vídeo debe quedarse quieto. */
+  private vozFrena(ahora: number): boolean {
+    const b = this.guardiaVoz?.bloquea(ahora) ?? false;
+    if (b === this.vozPausa) return b;
+    this.vozPausa = b;
+    if (b) {
+      this.salidaPendiente = [];
+      this.salidaTocada = false;
+      this.cubeta.vaciar();
+      this.d.transporte.enviar(armarControlVideo({ s: this.d.idLlamada, k: "pausa", m: "voz-tarde" }));
+    } else {
+      this.forzarClave = true;
+      this.d.transporte.enviar(armarControlVideo({ s: this.d.idLlamada, k: "sigue" }));
+    }
+    this.d.anotar?.(`video-datos ${b ? "pausa" : "sigue"} motivo=voz-del-otro`);
+    this.avisar();
+    return b;
+  }
+
   private alTexto(texto: string): void {
+    if (this.guardiaVoz) {
+      const inf = leerInformeVozOtro(texto, this.d.idLlamada);
+      if (inf) this.guardiaVoz.informe(this.d.reloj.ahora(), inf);
+    }
     if (!esTextoVideo(texto)) return;
     const c = leerControlVideo(texto);
     if (c) {
