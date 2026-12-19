@@ -3,7 +3,8 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  * Convierte lo que ya mide el OS en `LecturaEspectro`:
  *   · el escaneo de Wi-Fi de la Mac (`/api/mando/radio-local`, solo en la propia Mac): canal + banda + RSSI + ruido;
- *   · las señales del espectrómetro (publicadas por la malla y de los adaptadores): `lecturasDeSenales` (cascada.ts).
+ *   · las señales del espectrómetro (publicadas por la malla y de los adaptadores): `lecturasDeSenales` (cascada.ts);
+ *   · las señales BLE de la app nativa: `lecturasDeSenalesBluetooth` (nuevo, usa RSSI y frecuencia central ISM 2,4 GHz).
  * No inventa nada: una red sin canal o sin banda no da frecuencia y se salta; una lectura sin RSSI no tiene potencia.
  * Módulo PURO.
  */
@@ -12,8 +13,12 @@ import type { RadioLocal } from "@/lib/mando/radio-local-tipos";
 import type { SenalEspectro } from "@/lib/senales/espectro/tipos";
 import { lecturasDeSenales } from "./cascada";
 import type { LecturaEspectro } from "./tipos";
+import { DetectedSignal } from "@/ai/astraura/mesh/signals";
+
+const FRECUENCIA_BLE_KHZ = 2_400_000; // frecuencia central ISM 2,4 GHz para Bluetooth LE
 
 export const FUENTE_WIFI_SISTEMA = "escaneo de Wi-Fi del sistema";
+export const FUENTE_BLE_DIRECTO = "Bluetooth directo";
 
 /**
  * Frecuencia central (kHz) de un canal Wi-Fi.
@@ -61,4 +66,29 @@ export function juntarLecturas(
       : { id: "senales-publicadas", etiqueta: "Señales publicadas por la malla", estado: "no-disponible", motivo: entrada.senalesMotivo ?? `no se pudo leer (${entrada.senalesEstado})`, lecturas: 0 },
   ];
   return { lecturas: [...delSistema, ...deSenales], fuentes };
+}
+
+/** Convierte una señal BLE `DetectedSignal` a `SenalEspectro` usando la frecuencia central ISM 2,4 GHz. */
+function señalBleASenalEspectro(senal: DetectedSignal): SenalEspectro {
+  return {
+    id: `ble:${senal.id}`,
+    medio: "bluetooth",
+    banda: "2,4 GHz",
+    frecuenciaKhz: FRECUENCIA_BLE_KHZ,
+    anchoKhz: null,
+    fuerzaDbm: senal.rssi,
+    calidad: senal.quality,
+    origen: "medida",
+    capa: "comunidad",
+    fuente: FUENTE_BLE_DIRECTO,
+    medidoEn: senal.lastHeard ?? Date.now(),
+    zona: null,
+    vinculo: undefined,
+    compatibles: [],
+  };
+}
+
+/** Convierte un array de señales BLE `DetectedSignal[]` a `LecturaEspectro[]`. */
+export function lecturasDeSenalesBluetooth(senales: readonly DetectedSignal[]): LecturaEspectro[] {
+  return lecturasDeSenales(senales.map(señalBleASenalEspectro));
 }
