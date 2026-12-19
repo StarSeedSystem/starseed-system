@@ -3,6 +3,7 @@
 import { createContext, useContext, ReactNode, useEffect, useRef } from "react";
 import { useHistorialAcciones } from "@/lib/navegacion";
 import type { Accion } from "@/lib/navegacion";
+import { RegistroDeRutas } from "./registro-de-rutas";
 
 interface HistorialContextType {
   irAtras: () => void;
@@ -24,7 +25,7 @@ const defaultContext: HistorialContextType = {
 const HistorialContext = createContext<HistorialContextType | null>(null);
 
 export function HistorialProvider({ children }: { children: ReactNode }) {
-  const { irAtras, deshacer, rehacer, registrarAccion } = useHistorialAcciones({ tope: 50, habilitado: true });
+  const { historial, irAtras, deshacer, rehacer, registrarAccion } = useHistorialAcciones({ tope: 50, habilitado: true });
   
   const ref = useRef({ 
     irAtras: () => { irAtras(); }, 
@@ -43,6 +44,7 @@ export function HistorialProvider({ children }: { children: ReactNode }) {
 
   return (
     <HistorialContext.Provider value={ref.current}>
+      <RegistroDeRutas historial={historial} />
       {children}
     </HistorialContext.Provider>
   );

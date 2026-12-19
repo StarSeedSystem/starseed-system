@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
 import {
   crearHistorialAcciones,
   type HistorialAcciones,
@@ -26,11 +25,7 @@ export function useHistorialAcciones(
   config: ConfigHook = {}
 ): UseHistorialAccionesRetorno {
   const { tope = 50, habilitado = true } = config;
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const historialRef = useRef<HistorialAcciones | null>(null);
-  const ultimaRutaRef = useRef<string>("");
-  const inicializadoRef = useRef(false);
 
   if (!historialRef.current) {
     historialRef.current = crearHistorialAcciones({ tope });
@@ -61,31 +56,8 @@ export function useHistorialAcciones(
     historial.rehacer();
   }, [historial, habilitado]);
 
-  useEffect(() => {
-    if (!habilitado) return;
-
-    const rutaCompleta = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : "");
-
-    if (!inicializadoRef.current) {
-      inicializadoRef.current = true;
-      ultimaRutaRef.current = rutaCompleta;
-      historial.registrar({
-        tipo: "ruta",
-        etiqueta: pathname === "/" ? "Inicio" : pathname,
-        datos: { ruta: rutaCompleta },
-      });
-      return;
-    }
-
-    if (rutaCompleta !== ultimaRutaRef.current) {
-      historial.registrar({
-        tipo: "ruta",
-        etiqueta: pathname === "/" ? "Inicio" : pathname,
-        datos: { ruta: rutaCompleta },
-      });
-      ultimaRutaRef.current = rutaCompleta;
-    }
-  }, [pathname, searchParams, historial, habilitado]);
+  // Las rutas las apunta <RegistroDeRutas/> (components/navegacion): leer la búsqueda de la URL aquí, en un proveedor que
+  // envuelve todo el OS, tumbaba el build de producción (SUP1219E).
 
   useEffect(() => {
     if (!habilitado) return;
