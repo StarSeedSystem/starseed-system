@@ -1,14 +1,16 @@
 {
-  "ola": "Ola LIB1217 · RSCode y Archify preinstalados en el catálogo de la Biblioteca",
+  "ola": "Ola LIB1217 · RSCode, Archify y Freefall preinstalados en el catálogo de la Biblioteca",
   "fecha": "2026-12-17",
-  "principio": "Maggasukha pidió añadir RSCode (editor, Apache-2.0, escritorio) y Archify (habilidad de agentes y diagramas, Apache-2.0) al catálogo de la Biblioteca como preinstalados. Mismo contrato de fichas que tandas 1025–1213.",
+  "principio": "Maggasukha pidió añadir RSCode (editor, Apache-2.0, escritorio), Archify (habilidad de agentes y diagramas, Apache-2.0) y Freefall (control directo de Astraura, MIT, autoactualizable) al catálogo de la Biblioteca como preinstalados. Mismo contrato de fichas que tandas 1025–1213.",
   "decisiones": [
     "RSCode (rokartur/rscode): editor de código open source multiplataforma (macOS/Linux/Windows), Apache-2.0, preinstalado.",
-    "Archify (tt-a1i/archify): habilidad de agentes para generar diagramas de arquitectura, Apache-2.0, preinstalado."
+    "Archify (tt-a1i/archify): habilidad de agentes para generar diagramas de arquitectura, Apache-2.0, preinstalado.",
+    "Freefall (walidboulanouar/freefall): cerebro de control directo de Astraura, MIT, preinstalado como módulo de Astraura y de la Protomolécula y autoactualizable por releases."
   ],
   "licencias_verificadas": {
     "rokartur/rscode": "Apache-2.0 (API de GitHub, 2026-12-17)",
-    "tt-a1i/archify": "Apache-2.0 (API de GitHub, 2026-12-17)"
+    "tt-a1i/archify": "Apache-2.0 (API de GitHub, 2026-12-17)",
+    "walidboulanouar/freefall": "MIT (API de GitHub, 2026-12-17)"
   },
   "paquetes": [
     {
@@ -73,6 +75,39 @@
       "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). Skill disponible para Aurora y el enjambre.",
       "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/repos-libreria-1217.md. Skill: se registra en el catálogo de habilidades de Aurora.",
       "requisitos": "Python 3.10+; funciona como skill de agente (no requiere servidor)."
+    },
+    {
+      "id": "lib-walidboulanouar-freefall",
+      "repo": "walidboulanouar/freefall",
+      "nombre": "Freefall",
+      "titulo": "Control directo de Astraura: cerebro que planifica y ejecuta órdenes al instante (MIT)",
+      "kind": "tool",
+      "icono": "MousePointerClick",
+      "grupo": "agentes",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "0.1.0",
+      "fecha_version": "2026-12-17",
+      "estado": "activo",
+      "actividad": "Repo verificado en GitHub el 2026-12-17 · MIT",
+      "area": [
+        "astraura",
+        "protomolecula",
+        "agentes",
+        "metagenesis",
+        "libreria",
+        "control-directo"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "mcp",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código libre.",
+      "corre_aqui": false,
+      "que_es": "El cerebro de control directo del equipo: la pantalla y la voz alimentan un planificador que escribe una orden por línea, un decisor rápido responde preguntas cerradas y órdenes instantáneas (~1 ms) sin modelo; gramática click/type/press/drag/scroll/open/point/inspect/say/done, modos ensayo/guía/segundo plano/conducir, Esc dos veces lo para todo, confirma antes de lo que no se deshace y nunca lee campos de contraseña; acepta cualquier modelo compatible con OpenAI y trae servidor MCP. GitHub: https://github.com/walidboulanouar/freefall",
+      "nota": "Preinstalado como módulo de Astraura y de la Protomolécula (Ola LIB1217), autoactualizable por releases. En StarSeed OS es el motor alternativo del control directo (Mac y Linux) y su servidor MCP sirve a los directores; la integración principal es la «Caída libre» nativa del contrato architecture/control-directo-freefall-1217.md.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La app de macOS va sin firmar (pide «Abrir de todos modos» y permisos de Accesibilidad y Grabación de pantalla) y Linux x86_64 es vista previa. Sin Android ni Windows; controla un solo equipo con un planificador cada vez. La instalación real la hacen los nodos de MetaGenesis según architecture/repos-libreria-1217.md.",
+      "requisitos": "App de macOS 14+ sin firmar o Linux x86_64 (vista previa); cerebro en Python 3.11+ y servidor MCP. Sin Android ni Windows."
     }
   ]
 }
