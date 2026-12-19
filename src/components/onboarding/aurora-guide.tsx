@@ -6,7 +6,7 @@
  * Complementa (NO reemplaza) al OnboardingWizard: mientras el wizard crea la
  * CUENTA (identidad/@handle/correo/recuperación), esta guía es un TOUR VIVO de
  * la interfaz — presenta y RESALTA cada capacidad clave del sistema operativo
- * social: el Orbe de Aurora, los cuatro menús Trinity, el Escritorio, el
+ * social: el Orbe de Aurora, los cuatro menús del Menú StarSeed, el Escritorio, el
  * Dashboard, Astraura (agente + memorias de cerebros), el Perfil, los
  * Cerebros/Servidores y la Librería. Explica el FUNCIONAMIENTO de cada zona en
  * español y, en cada paso, ofrece "Ir/mostrar" (te lleva o abre esa superficie)

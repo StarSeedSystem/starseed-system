@@ -130,7 +130,7 @@ describe("el catálogo de la guía completa", () => {
   it("tiene los nueve capítulos pedidos, en orden", () => {
     expect(CAPITULOS_GUIA.map((c) => c.titulo)).toEqual([
       "Bienvenida",
-      "Trinity y gestos",
+      "Menú StarSeed y gestos",
       "El sistema",
       "La red",
       "Librería y Biblioteca",
