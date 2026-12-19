@@ -367,7 +367,7 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     voz: "Gestión de tus diseños y temas.",
     demo: null,
     acento: "horizon",
-    ruta: "/disenos",
+    ruta: "/library?tab=disenos",
     irEtiqueta: "Abrir Diseños",
   },
   {
@@ -378,7 +378,7 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     voz: "Tus proyectos en colaboración.",
     demo: null,
     acento: "horizon",
-    ruta: "/proyectos",
+    ruta: "/crear?area=pizarras",
     irEtiqueta: "Abrir Proyectos",
   },
   {
@@ -389,7 +389,7 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     voz: "Gestiona tu tiempo y calendario.",
     demo: null,
     acento: "logic",
-    ruta: "/calendario",
+    ruta: "/recordatorios",
     irEtiqueta: "Abrir Calendario",
   },
   {
