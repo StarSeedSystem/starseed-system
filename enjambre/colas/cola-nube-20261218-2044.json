@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "LIB1218A",
+   "titulo": "Reseñas por versión en la Biblioteca (estrellas y texto, media por versión)",
+   "archivos": [
+    "src/lib/library/resenas.ts",
+    "src/lib/library/__tests__/resenas.test.ts",
+    "src/lib/library/ratings.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §3 «Reseñas por versión». `Resena {paqueteId, version, estrellas 1–5, texto, autor, fecha, editada?}` con\nfunciones puras (`mediaPorVersion`, `mediaTotal`, `resenasDe(paquete, version?)`, `miResena`) y persistencia local + cuenta\n(clave sincronizada). Lo público se publica por el canal de comentarios de entidad (`item-comments.ts`) con un prefijo de tipo\npara distinguirlo. `ratings.ts` sigue funcionando: tu estrella local pasa a ser tu reseña de la versión instalada (migración\nsin pérdida). Nada de medias inventadas: si no hay reseñas, dice «sin reseñas».\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218b · Tabla de pruebas de MetaGenesis y Biblioteca (reseñas, reportes, versiones, beta)",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-113603.json": [
+   "LIB1218A"
+  ]
+ }
+}
