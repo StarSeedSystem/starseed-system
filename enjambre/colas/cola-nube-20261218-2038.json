@@ -1,0 +1,81 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "CRE1218P",
+   "titulo": "Análisis: editores profesionales de foto, vídeo y audio de la Biblioteca para el centro",
+   "archivos": [
+    "architecture/creacion-herramientas-nativas-1218.md",
+    "config/creacion-herramientas-1218.json"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.6. Revisa los repos de la Biblioteca (`src/lib/library/repos-*.ts`, `config/repos-libreria-*.json`) y los\nconocidos (GIMP, Krita, darktable, RawTherapee, Inkscape, Penpot, Kdenlive, Shotcut, Olive, Natron, Blender, Audacity, Ardour,\nLMMS, OBS Studio, HyperFrames, FFmpeg). Para cada uno: licencia, plataformas, peso, modo de integración posible (web incrustada,\nlanzador nativo, CLI en servidor), qué área del centro cubre, y si exige compilar o reinstalar StarSeed OS (eso requiere el visto\nbueno de Maggasukha y se marca). Nada de los 24 repos excluidos ni de las 14 herramientas de doble uso. Escribe el documento y\nel JSON (lista para cola de seguimiento, tareas de ≤ 3 archivos). No instales nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218c · Centro de Creación único: registro, pestañas, ventanas, control y migración",
+   "depende": []
+  },
+  {
+   "id": "DIS1218A",
+   "titulo": "Modelo de Diseños: temas, estilos e identidades gráficas con tokens, referencias y recursos",
+   "archivos": [
+    "src/lib/creacion/disenos.ts",
+    "src/lib/creacion/__tests__/disenos.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.4. `Diseno {id, nombre, tipo: tema|estilo|identidad, tokens {colores, tipografias, radios, espaciado, sombras,\nmovimiento}, referencias[] y recursos[] (cualquier formato: archivo de la Biblioteca, URL, archivo de canal), vinculos[]\n(proyecto, perfil, página, grupo, agente, bot, cerebro), visibilidad, version, autor}`. Funciones puras: crear, editar, versionar,\nvalidar contraste (AA) de los pares texto/fondo, convertir tokens a variables CSS compatibles con el sistema de apariencia\n(`src/context/appearance-context*`, léelo) y aplicar a un ámbito (OS, página, proyecto). Pruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218d · Centro de Creación: Diseños, Proyectos y colaboración en vivo",
+   "depende": []
+  },
+  {
+   "id": "PRY1218A",
+   "titulo": "Modelo de Proyectos: dueño, visibilidad, participantes, permisos, vínculos, áreas y presentación",
+   "archivos": [
+    "src/lib/creacion/proyectos.ts",
+    "src/lib/creacion/__tests__/proyectos.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.5. `Proyecto` del contrato: privado/público; dueño (perfil, página, grupo, entidad federativa, área política |\neducación | cultura); personal o compartido; participantes con rol y permisos (ver, comentar, editar, administrar); fechas e hitos;\ntipo y ajustes; vínculos tipados (página, mensaje, publicación, app, archivo, biblioteca, carpeta, canal, estación, cerebro, nodo,\nneurona); diseños vinculados; presentación (página propia, app o por defecto de su tipo y área); áreas de trabajo con pizarras y\nresponsables. Integra lo que sirva de `src/lib/proyectos/openproject.ts` (léelo). Funciones puras con comprobación de permisos.\nPruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218d · Centro de Creación: Diseños, Proyectos y colaboración en vivo",
+   "depende": []
+  },
+  {
+   "id": "GUI1218B",
+   "titulo": "Guía de introducción y ajustes: Centro de Creación, Calendario, Diseños, Proyectos, tabla de pruebas y reseñas",
+   "archivos": [
+    "src/lib/onboarding/guia-completa.ts",
+    "src/lib/onboarding/__tests__/guia-creacion-1218.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §1, §2, §3 y §4. Añade a la guía completa entradas claras: el Centro de Creación (pestañas editables, ventanas, clic derecho\neditar/versionar, Astraura y Protomolécula), Diseños y Proyectos (colaboración en vivo), la app Calendario (y calendarios externos),\nreseñas y reportes de la Biblioteca, y la tabla de pruebas de MetaGenesis. Que el buscador de ajustes encuentre «calendario»,\n«centro de creación», «diseños», «proyectos». Prueba de que existen las entradas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218d · Centro de Creación: Diseños, Proyectos y colaboración en vivo",
+   "depende": []
+  },
+  {
+   "id": "PRU1218A",
+   "titulo": "Modelo puro de la tabla de pruebas (tipos, estados, filtros, orden, resumen)",
+   "archivos": [
+    "src/lib/pruebas/tabla-pruebas.ts",
+    "src/lib/pruebas/__tests__/tabla-pruebas.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §2 «Modelo». Tipos `Prueba`, `TipoPrueba` (unitaria, integracion, e2e, malla-capa, aparato, rendimiento, seguridad,\naccesibilidad, visual, manual, nativa, ia), `EstadoPrueba` (pendiente, en-curso, superada, fallida, bloqueada), `Aprobacion\n{por, fecha}`, `Nota {autor, fecha, texto, paraFuturas: boolean}`. Funciones puras: `aplicarEvento(pruebas, evento)` (el almacén\nes una lista de eventos: registrar, cambiar-estado, anotar, aprobar, desaprobar), `filtrar(pruebas, filtro)` (estado, tipo,\nárea, plataforma, versión, aprobadas, con notas, completadas = superada|fallida), `ordenar`, `resumen` (cuántas por estado y\ntipo, % superadas) y `aCsv`. Aprobar el funcionamiento es SOLO del dueño desde su sesión (como `aprobada_por_dueno`): ni agentes, ni directores, ni órdenes, ni pruebas automáticas marcan una prueba como aprobada. Pruebas de cada función.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218b · Tabla de pruebas de MetaGenesis y Biblioteca (reseñas, reportes, versiones, beta)",
+   "depende": []
+  },
+  {
+   "id": "CAL1218F",
+   "titulo": "Analizador y exportador iCalendar (.ics) puro",
+   "archivos": [
+    "src/lib/calendario/ics.ts",
+    "src/lib/calendario/__tests__/ics.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §1.1. Módulo puro (sin red ni React): `leerIcs(texto) → CalendarItem[]` (VEVENT con SUMMARY, DESCRIPTION, LOCATION,\nDTSTART/DTEND en fecha, UTC y TZID; RRULE FREQ=DAILY|WEEKLY|MONTHLY|YEARLY con INTERVAL, COUNT, UNTIL y BYDAY básico,\nexpandida a una ventana de fechas que se pasa; VALARM TRIGGER relativo → recordatorios; líneas plegadas y escapes) y\n`escribirIcs(items, nombre) → string` válido (CRLF, plegado a 75 octetos, UID estable). Usa los tipos de\n`src/contexts/calendar-context.tsx` (impórtalos como tipo). Pruebas con ejemplos reales de Google y Nextcloud escritos a\nmano en la prueba.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218a · Calendarios y globales sin montar (urgente)",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-113603.json": [
+   "PRY1218A",
+   "PRU1218A",
+   "CAL1218F",
+   "DIS1218A",
+   "CRE1218P",
+   "GUI1218B"
+  ]
+ }
+}
