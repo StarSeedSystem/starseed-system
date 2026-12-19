@@ -25,19 +25,19 @@
 import { TEMAS_RED } from "./guia-temas-red";
 import { TEMAS_SISTEMA, temaPorClave, type TemaGuia } from "./guia-temas-sistema";
 
-/* ─────────────────────────────── Acentos Trinity ─────────────────────────────── */
+/* ─────────────────────────────── Acentos Menú StarSeed ─────────────────────────────── */
 
-/** Los cuatro nodos Trinity y el centro (Aurora): el acento de cada paso. */
-export const ACENTOS_TRINITY = {
+/** Los cuatro nodos del Menú StarSeed y el centro (Aurora): el acento de cada paso. */
+export const ACENTOS_MENU_STARSEED = {
   zenith: "#007FFF",
   horizon: "#39FF14",
   logic: "#FFBF00",
   anchor: "#DC143C",
   aurora: "#C9A8FF",
 } as const;
-export type AcentoTrinity = keyof typeof ACENTOS_TRINITY;
-/** Los cuatro bordes que abre Trinity (el centro no es un borde). */
-export type BordeTrinity = Exclude<AcentoTrinity, "aurora">;
+export type AcentoMenuStarSeed = keyof typeof ACENTOS_MENU_STARSEED;
+/** Los cuatro bordes que abre el Menú StarSeed (el centro no es un borde). */
+export type BordeMenuStarSeed = Exclude<AcentoMenuStarSeed, "aurora">;
 
 /* ─────────────────────────────────── Demos ─────────────────────────────────── */
 
@@ -71,7 +71,7 @@ export function origenDeDemo(clave: ClaveDemo): "paso" | "sistema" | "red" {
 /* ─────────────────────────────────── Capítulos ─────────────────────────────────── */
 
 export type CapituloId =
-  | "bienvenida" | "trinity" | "sistema" | "red" | "libreria" | "genesis" | "personalizacion" | "espacio" | "cuenta";
+  | "bienvenida" | "menustarseed" | "sistema" | "red" | "libreria" | "genesis" | "personalizacion" | "espacio" | "cuenta";
 
 export interface CapituloGuia {
   id: CapituloId;
@@ -82,7 +82,7 @@ export interface CapituloGuia {
 
 export const CAPITULOS_GUIA: readonly CapituloGuia[] = [
   { id: "bienvenida", titulo: "Bienvenida", resumen: "Qué es StarSeed OS." },
-  { id: "trinity", titulo: "Trinity y gestos", resumen: "El orbe, los cuatro menús y cómo se abren." },
+  { id: "menustarseed", titulo: "Menú StarSeed y gestos", resumen: "El orbe, los cuatro menús y cómo se abren." },
   { id: "sistema", titulo: "El sistema", resumen: "Protomolécula, malla, capas de conciencia, neuronas y cerebro." },
   { id: "red", titulo: "La red", resumen: "Los tres pilares: política, educación y cultura." },
   { id: "libreria", titulo: "Librería y Biblioteca", resumen: "El catálogo de la red y lo que tú guardas." },
@@ -118,15 +118,15 @@ export interface PasoGuia {
   voz: string;
   /** Animación del paso; `null` si el paso es de lectura (bienvenida, qué es, cuenta). */
   demo: ClaveDemo | null;
-  acento: AcentoTrinity;
+  acento: AcentoMenuStarSeed;
   /** Ideas clave en lista corta (las del tema en la SOP). */
   puntos?: readonly string[];
   /** Tarjetas con título y texto (el paso «Qué es StarSeed OS»). */
   tarjetas?: readonly TarjetaPaso[];
   /** Ruta REAL a la que lleva «Ir». Necesita cuenta. */
   ruta?: string;
-  /** Borde Trinity que abre «Ir» (no necesita cuenta). */
-  borde?: BordeTrinity;
+  /** Borde del Menú StarSeed que abre «Ir» (no necesita cuenta). */
+  borde?: BordeMenuStarSeed;
   /** Texto del botón «Ir». */
   irEtiqueta?: string;
   /** La frase para pedírselo a Aurora. */
@@ -143,7 +143,7 @@ function deTema(
   tema: TemaGuia,
   capitulo: CapituloId,
   demo: ClaveDemo,
-  acento: AcentoTrinity,
+  acento: AcentoMenuStarSeed,
   irEtiqueta: string,
 ): PasoGuia {
   return {
@@ -201,23 +201,23 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     ],
   },
 
-  /* ── Trinity y gestos ── */
+  /* ── Menú StarSeed y gestos ── */
   {
     id: "orbe",
-    capitulo: "trinity",
+    capitulo: "menustarseed",
     titulo: "El Orbe de Aurora",
-    texto: "Aurora vive en el orbe flotante, presente en todas las pantallas. Un TOQUE activa o para su voz; MANTENER pulsado abre el menú Trinity centrado y, sin soltar, DESLIZAS hacia una opción para abrirla; ARRASTRA el orbe para moverlo (o llévalo arriba para ocultarlo). Con clic derecho abres su chat completo en el Exocórtex.",
-    voz: "Este es mi orbe. Tócame para activar o parar mi voz; mantén pulsado para abrir el menú Trinity y desliza hacia una opción; arrástrame para moverme.",
+    texto: "Aurora vive en el orbe flotante, presente en todas las pantallas. Un TOQUE activa o para su voz; MANTENER pulsado abre el Menú StarSeed centrado y, sin soltar, DESLIZAS hacia una opción para abrirla; ARRASTRA el orbe para moverlo (o llévalo arriba para ocultarlo). Con clic derecho abres su chat completo en el Exocórtex.",
+    voz: "Este es mi orbe. Tócame para activar o parar mi voz; mantén pulsado para abrir el Menú StarSeed y desliza hacia una opción; arrástrame para moverme.",
     demo: "orbe",
     acento: "aurora",
     pregunta: "Aurora, abre tu chat en el Exocórtex",
   },
   {
-    id: "trinity-zenith",
-    capitulo: "trinity",
-    titulo: "Trinity · Zenith (arriba)",
-    texto: "Zenith es tu guía de IA y el Exocórtex: la cortina superior donde Aurora piensa contigo, con acceso a su chat, sentidos y contexto. Es el nodo azul del norte. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde superior.",
-    voz: "Arriba está Zenith, el nodo azul: mi Exocórtex, donde pienso contigo. Ábrelo desde el menú Trinity o deslizando desde el borde superior.",
+    id: "menustarseed-zenith",
+    capitulo: "menustarseed",
+    titulo: "Menú StarSeed · Zenith (arriba)",
+    texto: "Zenith es tu guía de IA y el Exocórtex: la cortina superior donde Aurora piensa contigo, con acceso a su chat, sentidos y contexto. Es el nodo azul del norte. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde superior.",
+    voz: "Arriba está Zenith, el nodo azul: mi Exocórtex, donde pienso contigo. Ábrelo desde el Menú StarSeed o deslizando desde el borde superior.",
     demo: "trinity-zenith",
     acento: "zenith",
     borde: "zenith",
@@ -225,10 +225,10 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     pregunta: "Aurora, abre Zenith",
   },
   {
-    id: "trinity-horizon",
-    capitulo: "trinity",
-    titulo: "Trinity · Horizon (izquierda)",
-    texto: "Horizon es el lienzo de Creación: el nodo verde del oeste. Desde aquí generas y das forma a ideas, contenidos y espacios. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde izquierdo.",
+    id: "menustarseed-horizon",
+    capitulo: "menustarseed",
+    titulo: "Menú StarSeed · Horizon (izquierda)",
+    texto: "Horizon es el lienzo de Creación: el nodo verde del oeste. Desde aquí generas y das forma a ideas, contenidos y espacios. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde izquierdo.",
     voz: "A la izquierda, Horizon, el nodo verde: tu lienzo de creación para dar forma a ideas y contenidos. Ábrelo desde el borde izquierdo.",
     demo: "trinity-horizon",
     acento: "horizon",
@@ -237,10 +237,10 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     pregunta: "Aurora, abre Horizon",
   },
   {
-    id: "trinity-logic",
-    capitulo: "trinity",
-    titulo: "Trinity · Logic (derecha)",
-    texto: "Logic es el control del sistema: el nodo ámbar del este. Reúne ajustes, paneles y el mando de lo que ocurre en el OS. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde derecho.",
+    id: "menustarseed-logic",
+    capitulo: "menustarseed",
+    titulo: "Menú StarSeed · Logic (derecha)",
+    texto: "Logic es el control del sistema: el nodo ámbar del este. Reúne ajustes, paneles y el mando de lo que ocurre en el OS. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde derecho.",
     voz: "A la derecha, Logic, el nodo ámbar: el control del sistema, con ajustes y paneles. Ábrelo desde el borde derecho.",
     demo: "trinity-logic",
     acento: "logic",
@@ -249,10 +249,10 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     pregunta: "Aurora, abre Logic",
   },
   {
-    id: "trinity-anchor",
-    capitulo: "trinity",
-    titulo: "Trinity · Anchor (abajo)",
-    texto: "Anchor es tu dock y acceso raíz: el nodo carmesí del sur. Desde el OmniDock saltas entre las apps y secciones del sistema. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde inferior.",
+    id: "menustarseed-anchor",
+    capitulo: "menustarseed",
+    titulo: "Menú StarSeed · Anchor (abajo)",
+    texto: "Anchor es tu dock y acceso raíz: el nodo carmesí del sur. Desde el OmniDock saltas entre las apps y secciones del sistema. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde inferior.",
     voz: "Abajo, Anchor, el nodo carmesí: tu dock y acceso raíz para saltar entre apps y secciones. Ábrelo desde el borde inferior.",
     demo: "trinity-anchor",
     acento: "anchor",
@@ -279,7 +279,7 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     demo: "gestos-hibridos",
     acento: "horizon",
     borde: "horizon",
-    irEtiqueta: "Probar con Horizon",
+    irEtiqueta: "Probar con el Menú StarSeed",
     pregunta: "Aurora, ¿cómo cierro los menús?",
   },
 
@@ -493,7 +493,7 @@ export function vozDelPaso(paso: PasoGuia, entrada?: PerfilTexto): string {
 const RUTAS_SIN_CUENTA: readonly string[] = ["/escritorios"];
 
 /**
- * ¿«Ir» de este paso necesita cuenta? Las rutas, salvo las que se usan sin ella; abrir un borde Trinity,
+ * ¿«Ir» de este paso necesita cuenta? Las rutas, salvo las que se usan sin ella; abrir un borde del Menú StarSeed,
  * no. Sin cuenta, la guía lo sustituye por «Disponible al entrar» (`architecture/guias-introduccion.md` §5).
  */
 export function irNecesitaCuenta(paso: PasoGuia): boolean {
