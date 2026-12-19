@@ -102,7 +102,7 @@ export interface DefPermiso {
 }
 
 /** La fase del contrato que está construida. Lo de fases posteriores se enseña pero no se pide. */
-export const FASE_ACTUAL = 1;
+export const FASE_ACTUAL = 6;
 
 /** Sube cuando se AÑADE un permiso que se pide (no cuando cambia un texto). */
 export const VERSION_REGISTRO = 3;
@@ -133,9 +133,9 @@ export const FUNCIONES: Record<IdFuncion, { titulo: string; estado: EstadoFuncio
   "prestar-ventana": { titulo: "Prestar una ventana a otra neurona (verla y tocarla)", estado: "a-medias", fase: 1 },
   "compartir-pantalla": { titulo: "Compartir pantalla en llamadas y salas", estado: "a-medias", fase: 2 },
   "astraura-ve": { titulo: "Astraura ve la pantalla", estado: "a-medias", fase: 4 },
-  "astraura-actua": { titulo: "Astraura actúa en el aparato", estado: "falta", fase: 4 },
-  "control-entre-neuronas": { titulo: "Controlar una neurona desde otra de tu cuenta", estado: "falta", fase: 3 },
-  "centro-control-nativo": { titulo: "Centro de control con los ajustes reales del aparato", estado: "falta", fase: 5 },
+  "astraura-actua": { titulo: "Astraura actúa en el aparato", estado: "existe", fase: 4 },
+  "control-entre-neuronas": { titulo: "Controlar una neurona desde otra de tu cuenta", estado: "existe", fase: 3 },
+  "centro-control-nativo": { titulo: "Centro de control con los ajustes reales del aparato", estado: "existe", fase: 5 },
   "carpetas-compartidas": { titulo: "Carpetas y almacenamiento compartidos", estado: "a-medias", fase: 6 },
   "prestar-proceso": { titulo: "Prestar procesador y memoria a la malla", estado: "a-medias", fase: 6 },
 };
