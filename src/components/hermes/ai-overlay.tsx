@@ -204,7 +204,7 @@ export function AiOverlay() {
       { match: /\b(notificaciones|notificacion)\b/, path: '/notifications', label: 'Notificaciones' },
       { match: /\b(perfil|profile)\b/, path: '/profile/starseeduser', label: 'Perfil' },
       { match: /\b(red|network|nodos)\b/, path: '/network', label: 'La Red' },
-      { match: /\b(sincr[oó]metro|calendario)\b/, path: '/hub?tab=calendar', label: 'Sincrómetro' },
+      { match: /\b(sincr[oó]metro|calendario)\b/, path: '/calendario', label: 'Calendario' },
       { match: /\b(ai.setup|setup.ia|sentidos|mcps?)\b/, path: '/ai-setup', label: 'IA · Setup' },
     ];
     if (/\b(abre|ve a|navega|lleva|ir a|llevame|ll[eé]vame)\b/.test(t)) {
