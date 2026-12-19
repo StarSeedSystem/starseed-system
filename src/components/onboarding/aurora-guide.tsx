@@ -1289,7 +1289,7 @@ const lastCmdTsRef = useRef<number>(0);
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           {[
                             { Icon: MousePointerClick, t: "Tocar · voz" },
-                            { Icon: Hand, t: "Mantener · Trinity" },
+                            { Icon: Hand, t: "Mantener · Menú StarSeed" },
                             { Icon: Move, t: "Arrastrar · mover" },
                           ].map(({ Icon, t }) => (
                             <span
