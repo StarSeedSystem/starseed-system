@@ -425,13 +425,17 @@ describe("Mapa 3D de señales reales · preferencias y plano", () => {
     expect(screen.getByText(/no puede abrir WebGL/)).toBeInTheDocument();
   });
 
-  test("si el lienzo pierde el contexto WebGL, cae al plano con el motivo y se puede reintentar", () => {
+  test("si el lienzo pierde el contexto WebGL, cae al plano y se registra en consola (sin aviso al usuario)", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(<MapaSenales compacto={false} />);
     fireEvent.click(screen.getByTestId("perder-contexto"));
     expect(screen.queryByTestId("escena")).not.toBeInTheDocument();
-    expect(screen.getByText(/perdió el contexto WebGL/)).toBeInTheDocument();
+    // El mensaje ya no se muestra al usuario (se registra en consola)
+    expect(screen.queryByText(/perdió el contexto WebGL/)).not.toBeInTheDocument();
+    expect(warnSpy).toHaveBeenCalledWith("[MapaSenales] Fallo en el lienzo 3D:", "el navegador perdió el contexto WebGL");
     vista(/Mapa 3D/);
     expect(screen.getByTestId("escena")).toBeInTheDocument();
+    warnSpy.mockRestore();
   });
 
   test("«soloPlano» (superficies ligeras) no ofrece 3D ni toca WebGL", () => {

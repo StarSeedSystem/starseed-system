@@ -104,15 +104,17 @@ export function MapaSenales({ className, onOpenMesh, compacto: compactoForzado, 
   const ocultasSinDato = useMemo(() => filtrarConCuenta(red.senales, filtroSenales).ocultasSinDato, [red.senales, filtroSenales]);
 
   const quiere3d = prefs.vista === "3d" && !soloPlano && !vistaEspectro;
-  const aviso = quiere3d
-    ? webgl === false
-      ? "Este navegador no puede abrir WebGL, así que se muestra el plano con las mismas señales."
-      : fallo
-        ? `El mapa 3D dejó de pintar (${fallo}), así que se muestra el plano con las mismas señales.`
-        : null
+  const aviso = quiere3d && webgl === false
+    ? "Este navegador no puede abrir WebGL, así que se muestra el plano con las mismas señales."
     : null;
   const en3d = quiere3d && webgl === true && !fallo;
   const esperando = !hidratado || (quiere3d && webgl === null);
+
+  useEffect(() => {
+    if (fallo) {
+      console.warn("[MapaSenales] Fallo en el lienzo 3D:", fallo);
+    }
+  }, [fallo]);
 
   const totalSenales = red.senales.length;
   const otrasCuentas = red.otrasCuentasPublicando;
