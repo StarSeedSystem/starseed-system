@@ -21,7 +21,8 @@ import { useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Cloud, CalendarClock, Plus } from 'lucide-react';
+import { Cloud, CalendarClock, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 import { useCalendar, LAYER_META, type CalendarItem } from '@/contexts/calendar-context';
 import {
   getLunarPhaseForISO,
@@ -178,8 +179,17 @@ export function SincrometroDayCard({
 
         {/* Agenda del día */}
         <div className="space-y-1">
-          <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold flex items-center gap-1">
-            <CalendarClock className="w-3 h-3" /> Agenda · {events.length}
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold flex items-center justify-between">
+            <div className="flex items-center gap-1">
+              <CalendarClock className="w-3 h-3" /> Agenda · {events.length}
+            </div>
+            <Link
+              href={`/calendario?fecha=${iso}`}
+              className="hover:text-primary transition-colors"
+              title="Abrir en Calendario"
+            >
+              <ExternalLink className="w-3 h-3" />
+            </Link>
           </div>
           {events.length === 0 ? (
             <p className="text-[11px] text-muted-foreground/60 italic">Sin eventos.</p>
