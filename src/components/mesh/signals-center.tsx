@@ -177,7 +177,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
       const my = ++seq.n;
       // Si el navegador falla al sondear una antena, se conserva la última lista buena en vez de
       // dejar un rechazo sin capturar (que en desarrollo abre la pantalla de error).
-      void detectSignals(meshRef.current).then((r) => {
+      void Promise.resolve(detectSignals(meshRef.current)).then((r) => {
         if (alive && my === seq.n) setSignals(r);
       }).catch(() => undefined);
     };
@@ -367,7 +367,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
         if (relecturaRef.current) clearTimeout(relecturaRef.current);
         relecturaRef.current = setTimeout(() => {
           relecturaRef.current = null;
-          void detectSignals(meshRef.current).then((r) => {
+          void Promise.resolve(detectSignals(meshRef.current)).then((r) => {
             if (montadaRef.current) setSignals(r);
           }).catch(() => undefined);
         }, 600);
