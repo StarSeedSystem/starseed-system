@@ -41,6 +41,7 @@ import { UserProvider } from "@/context/user-context";
 import { NotificationsProvider } from "@/context/notifications-context";
 import { AccountProvider } from "@/context/account-context";
 import { CalendarProvider } from "@/contexts/calendar-context";
+import { StoriesProvider } from "@/contexts/stories-context";
 import { AlarmScheduler, ActiveAlertModal } from "@/components/calendar";
 
 import { OmniDock } from "@/components/layout/omni-dock";
@@ -148,7 +149,7 @@ import { FileRequestListener } from "@/components/files/file-request-listener";
 // sync que el dashboard. Sin UI hasta que llega el evento.
 import { GlobalForgeHost } from "@/components/creation/global-forge-host";
 // Editor Universal GLOBAL (Adenda 71-ter · I3): escucha 'starseed:open-editor'
-// (disparado desde el Centro de Creación de Trinity) y abre la MISMA
+// (disparado desde el Centro de Creación de StarSeed) y abre la MISMA
 // UniversalEditor en CUALQUIER ruta, aunque la ventana Exocórtex esté cerrada.
 import { GlobalEditorHost } from "@/components/creation/global-editor-host";
 // Alarmas propias del usuario (invitaciones a eventos, recordatorios…):
@@ -398,11 +399,13 @@ export default function RootLayout({
                               (clase `contents`) ⇒ no genera caja ni altera el layout
                               de las páginas; solo sirve de ancla de foco (tabIndex=-1). */}
                           <CalendarProvider>
-                            <div id="main-content" tabIndex={-1} className="contents">
-                              {children}
-                            </div>
-                            <AlarmScheduler />
-                            <ActiveAlertModal />
+                            <StoriesProvider>
+                              <div id="main-content" tabIndex={-1} className="contents">
+                                {children}
+                              </div>
+                              <AlarmScheduler />
+                              <ActiveAlertModal />
+                            </StoriesProvider>
                           </CalendarProvider>
                         </SystemSelectionProvider>
                         <ZenithCurtain />

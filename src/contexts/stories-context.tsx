@@ -73,50 +73,13 @@ interface StoriesContextValue {
 const StoriesContext = createContext<StoriesContextValue | null>(null);
 const STORAGE_KEY = 'starseed.stories.v1';
 
-function loadStories(): Story[] {
+export function loadStories(): Story[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* noop */ }
-  // Semilla con historias de ejemplo para los perfiles canónicos
-  const now = Date.now();
-  return [
-    {
-      id: 'story-seed-1',
-      ownerKind: 'profile',
-      ownerId: 'starseeduser',
-      ownerLabel: 'Tú',
-      media: 'text',
-      content: 'Bienvenido al sistema de historias temporales del SOSD ✦',
-      caption: 'Configura el TTL de cada historia desde 1 hora hasta 30 días.',
-      background: { from: '#7c3aed', via: '#0ea5e9', to: '#10b981' },
-      createdAt: new Date(now - 60_000).toISOString(),
-      expiresAt: new Date(now + 12 * 60 * 60 * 1000).toISOString(),
-      archived: false,
-      category: 'Sistema',
-      categoryColor: '#a78bfa',
-      viewedBy: [],
-      visibility: 'red',
-    },
-    {
-      id: 'story-seed-2',
-      ownerKind: 'hub',
-      ownerId: 'hub-conexiones',
-      ownerLabel: 'Hub',
-      media: 'text',
-      content: 'Asamblea Ontocrática mañana 17:00',
-      caption: 'Vota la nueva Ley de Soberanía de Datos.',
-      background: { from: '#0ea5e9', to: '#7c3aed' },
-      createdAt: new Date(now - 30 * 60_000).toISOString(),
-      expiresAt: new Date(now + 24 * 60 * 60 * 1000).toISOString(),
-      archived: false,
-      category: 'Gobernanza',
-      categoryColor: '#38bdf8',
-      viewedBy: [],
-      visibility: 'red',
-    },
-  ];
+  return [];
 }
 
 function persist(items: Story[]) {
