@@ -14,7 +14,7 @@
  */
 
 import { useSyncExternalStore, type ComponentType } from "react";
-import { BellRing, Bot, Building2, ListTodo, MessageSquare, MessagesSquare, Send, Users } from "lucide-react";
+import { BellRing, Bot, Building2, Code2, ListTodo, MessageSquare, MessagesSquare, Send, UserCog, Users, Users2 } from "lucide-react";
 
 import { nombreDeChat, type CatalogoCanon } from "@/lib/chats-genesis/canon";
 import type { VinculoChat } from "@/lib/chats-genesis/tipos";
@@ -80,6 +80,11 @@ export const NOMBRE_GRUPO: Record<GrupoChats, string> = {
 export const ID_DIRECCION = "direccion";
 export const ID_AGENTE_GENESIS = "genesis:agente";
 
+/** IDs de las tres entradas principales de nivel (GEN1217A). */
+export const ID_GENESIS_INICIO = "genesis:inicio";
+export const ID_POLIGENESIS_INICIO = "poligenesis:inicio";
+export const ID_METAGENESIS_CONSOLA = "metagenesis:consola";
+
 /**
  * Los tres puentes. GEN1114F: sin nombre aquí; el nombre es el del catálogo (`nombreDeChat` con su clave de
  * transporte) y, sin catálogo, el de GEN1113 marcado como provisional (`ALIAS_GEN1113`, de la biblioteca).
@@ -115,6 +120,35 @@ export function idDeEntradaVinculo(v: VinculoChat): string {
 /** Las entradas de la lista, en orden (puro). `acceso` null = no se pudo comprobar. */
 export function entradasDeLista(acceso: AccesoMeta | null, entidades: readonly EntidadLista[], vinculos: readonly VinculoChat[], catalogo: CatalogoCanon | null = null): EntradaChat[] {
     const salida: EntradaChat[] = [];
+
+    // GEN1217A: tres entradas principales de nivel (Genesis, PoliGenesis, MetaGenesis)
+    salida.push({
+        id: ID_GENESIS_INICIO,
+        grupo: "genesis",
+        etiqueta: "Genesis (mi cuenta)",
+        ayuda: "Tu cuenta: perfil, páginas, apariencia, dock, tableros y agentes.",
+        icono: UserCog,
+        acento: "text-emerald-300",
+    });
+    salida.push({
+        id: ID_POLIGENESIS_INICIO,
+        grupo: "poligenesis",
+        etiqueta: "PoliGenesis",
+        ayuda: "Los grupos y páginas que gestionas, con su rol y su modo de gobierno.",
+        icono: Users2,
+        acento: "text-fuchsia-300",
+    });
+    if (acceso?.miembro) {
+        salida.push({
+            id: ID_METAGENESIS_CONSOLA,
+            grupo: "metagenesis",
+            etiqueta: "MetaGenesis",
+            ayuda: "El código del OS: olas, enjambre, publicación. Solo desarrolladores.",
+            icono: Code2,
+            acento: "text-violet-300",
+        });
+    }
+
     if (acceso?.miembro) {
         const dir = nombreDeChat(catalogo, "direccion");
         salida.push({ id: ID_DIRECCION, grupo: "metagenesis", etiqueta: dir.nombre, provisional: dir.provisional, ayuda: "Dirección · Todo · Conversación · Informes · Enjambre · Usos", icono: MessagesSquare, acento: "text-violet-300" });

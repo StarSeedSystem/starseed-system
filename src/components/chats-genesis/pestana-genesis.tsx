@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Bot, ExternalLink, MessageSquare } from "lucide-react";
+import { Bot, ExternalLink, MessageSquare, Users2 } from "lucide-react";
 
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { misEntidades } from "@/lib/genesis/entidades";
@@ -46,10 +46,13 @@ import { HiloPuente } from "./hilo-puente";
 import { GenesisChatView } from "./genesis-chat-view";
 import { GenesisPersonal } from "./genesis-personal";
 import { PoliGenesisPanel } from "./poligenesis-panel";
-import { alClicMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
+import { alClicMetaGenesis, abrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import {
     ID_AGENTE_GENESIS,
     ID_DIRECCION,
+    ID_GENESIS_INICIO,
+    ID_POLIGENESIS_INICIO,
+    ID_METAGENESIS_CONSOLA,
     ListaChatsGenesis,
     TEXTO_FASE_2,
     entradasDeLista,
@@ -262,6 +265,21 @@ export function PestanaGenesis({ cliente, clienteCanon, clienteAparatos }: Pesta
     const entradas = useMemo(() => entradasDeLista(acceso, entidades, prefs.vinculos, catalogo), [acceso, entidades, prefs.vinculos, catalogo]);
     const porDefecto = acceso?.miembro ? ID_DIRECCION : ID_AGENTE_GENESIS;
     const valor = elegida && entradas.some((e) => e.id === elegida) ? elegida : porDefecto;
+
+    // GEN1217A: al elegir MetaGenesis, abre en ventana nueva y no cambia la selección
+    useEffect(() => {
+        if (valor === ID_METAGENESIS_CONSOLA && acceso?.miembro) {
+            void abrirMetaGenesis("/metagenesis");
+            const anterior = leerSeleccion();
+            if (anterior && anterior !== ID_METAGENESIS_CONSOLA) {
+                setElegida(anterior);
+                guardarSeleccion(anterior);
+            } else {
+                setElegida(porDefecto);
+                guardarSeleccion(porDefecto);
+            }
+        }
+    }, [valor, acceso?.miembro, porDefecto]);
     const elegir = useCallback((id: string) => {
         setElegida(id);
         guardarSeleccion(id);
@@ -389,6 +407,36 @@ function Panel({ valor, cliente, acceso, comprobando, prefs, prefsLeidas, entida
     if (valor.startsWith("v:")) {
         const v = prefs.vinculos.find((x) => idDeEntradaVinculo(x) === valor);
         if (v) return <PanelVinculo vinculo={v} />;
+    }
+    if (valor === ID_POLIGENESIS_INICIO) {
+        const primera = entidades.find((e) => e.rango >= 2);
+        if (primera) {
+            return <PoliGenesisPanel entidad={primera} vinculos={prefs.vinculos.filter((x) => x.nivel === "poligenesis" && x.entidad === primera.id && x.en.includes("genesis"))} onElegir={onElegir} onCrearChat={() => {}} />;
+        }
+        return (
+            <section className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2 sm:p-4">
+                <header className="flex items-center gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.03]" aria-hidden="true">
+                        <Users2 className="size-5 text-fuchsia-300" />
+                    </span>
+                    <h2 className="text-base font-semibold text-white">PoliGenesis</h2>
+                </header>
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center px-4">
+                    <div className="grid size-16 place-items-center rounded-xl border border-white/10 bg-white/[0.03]" aria-hidden="true">
+                        <Users2 className="size-8 text-white/30" />
+                    </div>
+                    <div className="max-w-sm space-y-2">
+                        <h3 className="text-lg font-semibold text-white">No gestionas ningún grupo ni página</h3>
+                        <p className="text-[13px] leading-relaxed text-white/60">
+                            Hace falta ser la cuenta dueña o tener rol de colaboración o de gestión.
+                        </p>
+                    </div>
+                    <Link href="/hub" className="inline-flex cursor-pointer items-center gap-1 text-emerald-300 hover:underline">
+                        Ir al Hub de comunidades <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                    </Link>
+                </div>
+            </section>
+        );
     }
     if (valor.startsWith("poli:")) {
         const e = entidades.find((x) => `poli:${x.id}` === valor);
