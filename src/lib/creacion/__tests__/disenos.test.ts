@@ -116,7 +116,7 @@ it("rechaza objeto sin vars como objeto", () => {
     });
 
     it("rechaza referencia sin id", () => {
-      const sinId: DisenoReferencia = {
+      const sinId: unknown = {
         tipo: "url",
         valor: "https://example.com",
       };
@@ -124,7 +124,7 @@ it("rechaza objeto sin vars como objeto", () => {
     });
 
     it("rechaza referencia con tipo inválido", () => {
-      const invalidRef: DisenoReferencia = {
+      const invalidRef: unknown = {
         id: "ref-004",
         tipo: "invalid",
         valor: "https://example.com",
@@ -172,7 +172,9 @@ it("rechaza objeto sin vars como objeto", () => {
       const t1: TokensDiseno = { vars: { "--c": "1" } };
       const t2: TokensDiseno = { vars: { "--c": "2" } };
       const m = mezclarTokens(t1, t2);
-      expect(m.vars).toHaveProperty("--c", "1" || "2");
+      expect(["1", "2"]).toContain(m.vars["--c"]);
+      // Determinista: dos mezclas iguales dan lo mismo.
+      expect(mezclarTokens(t1, t2).vars["--c"]).toBe(m.vars["--c"]);
     });
   });
 });
