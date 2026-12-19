@@ -31,6 +31,15 @@ def hace(horas):
     return time.strftime("%Y-%m-%d %H:%M:%S +0000", time.gmtime(time.time() - horas * 3600))
 
 
+def git_sin_fetch(respuestas):
+    """`side_effect` de `_git` que contesta el `fetch` con (0, "") sin gastar respuesta.
+
+    (A2389A) En la suite entera el parche de `en_pruebas()` puede no llegar y el inventario hace el `fetch`: con una
+    lista simple, el fetch se comía el `for-each-ref` y el inventario salía vacío («0 != 2»)."""
+    cola = list(respuestas)
+    return lambda args, *a, **k: (0, "") if args and args[0] == "fetch" else cola.pop(0)
+
+
 def progreso_base():
     return {
         "TASK1": {"estado": "pendiente"},
@@ -199,7 +208,7 @@ class InventarioNubeOla(unittest.TestCase):
     @mock.patch.object(T, "_git")
     def test_inventario_nube_ola_lee_ramas(self, mock_git):
         # Simular git for-each-ref para nube-ola/*
-        mock_git.side_effect = [
+        mock_git.side_effect = git_sin_fetch([
             (0, "refs/remotes/origin/nube-ola/123/ola/TASK1|%s\nrefs/remotes/origin/nube-ola/456/ola/TASK2|%s" % (hace(3), hace(2))),
             # cherry para TASK1
             (0, "+ abc123\n+ def456"),
@@ -215,7 +224,7 @@ class InventarioNubeOla(unittest.TestCase):
             (0, "ghi789\x1fsalvavidas · TASK2: trabajo\x1f\x1e"),
             # diff-tree para ghi789
             (0, "c.ts\n"),
-        ]
+        ])
         filas = T.inventario_nube_ola()
         self.assertEqual(len(filas), 2)
         self.assertEqual(filas[0]["tid"], "TASK1")
