@@ -1,5 +1,25 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mediaPorVersion, mediaTotal, resenasDe, miResena, Resena } from "../resenas";
+import { getResenas, setRating, AUTOR_LOCAL, RATINGS_KEY } from "../ratings";
+
+const INSTALLED_KEY = "starseed.library.installed.v1";
+
+function montarAlmacen(): Map<string, string> {
+  const datos = new Map<string, string>();
+  vi.stubGlobal("window", {
+    localStorage: {
+      getItem: (k: string) => datos.get(k) ?? null,
+      setItem: (k: string, v: string) => void datos.set(k, v),
+      removeItem: (k: string) => void datos.delete(k),
+    },
+    dispatchEvent: () => true,
+  });
+  return datos;
+}
+
+function instalar(datos: Map<string, string>, id: string, version: string): void {
+  datos.set(INSTALLED_KEY, JSON.stringify({ [id]: { installedAt: 1, version, kind: "app" } }));
+}
 
 const mockResenas: Resena[] = [
   { paqueteId: "p1", version: "1.0.0", estrellas: 5, texto: "Genial", autor: "a1", fecha: 1000 },
@@ -28,5 +48,42 @@ describe("resenas.ts", () => {
   it("miResena encuentra la reseña del autor", () => {
     expect(miResena(mockResenas, "p1", "1.0.0", "a1")?.estrellas).toBe(5);
     expect(miResena(mockResenas, "p1", "1.0.0", "a3")).toBeUndefined();
+  });
+});
+
+describe("ratings.ts · la estrella local es la reseña de la versión instalada", () => {
+  let datos: Map<string, string>;
+
+  beforeEach(() => {
+    datos = montarAlmacen();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("migra sin pérdida la valoración antigua a la versión instalada", () => {
+    instalar(datos, "p1", "1.0.0");
+    datos.set(RATINGS_KEY, JSON.stringify({ p1: { stars: 4, ratedAt: 1234 } }));
+
+    const [resena] = getResenas();
+    expect(resena).toMatchObject({
+      paqueteId: "p1",
+      version: "1.0.0",
+      estrellas: 4,
+      fecha: 1234,
+      autor: AUTOR_LOCAL,
+    });
+    expect(JSON.parse(datos.get(RATINGS_KEY) as string).p1.version).toBe("1.0.0");
+  });
+
+  it("setRating guarda tu reseña de la versión instalada con su texto", () => {
+    instalar(datos, "p2", "2.0.0");
+    setRating("p2", 5, "Funciona muy bien");
+
+    const [resena] = getResenas();
+    expect(resena.version).toBe("2.0.0");
+    expect(resena.estrellas).toBe(5);
+    expect(resena.texto).toBe("Funciona muy bien");
   });
 });

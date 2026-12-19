@@ -28,8 +28,14 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
+import type { Resena } from "./resenas";
+
 export const RATINGS_KEY = "starseed.library.ratings.v1";
 export const USAGE_KEY = "starseed.library.usage.v1";
+/** Clave del registro de instalados (misma que packages.ts). */
+const INSTALLED_KEY = "starseed.library.installed.v1";
+/** Autor de la reseña que vive en este dispositivo/cuenta. */
+export const AUTOR_LOCAL = "local";
 /** Mismo evento que packages.ts (LIBRARY_EVENT): un único canal para la UI. */
 const LIBRARY_EVENT = "starseed:library";
 
@@ -38,6 +44,14 @@ export interface RatingEntry {
   stars: number;
   /** Marca de tiempo de la última valoración. */
   ratedAt: number;
+  /** Versión instalada a la que pertenece la estrella (reseña por versión). */
+  version?: string;
+  /** Texto libre de la reseña (opcional). */
+  texto?: string;
+  /** Autor de la reseña local. */
+  autor?: string;
+  /** ¿Se editó después de crearla? */
+  editada?: boolean;
 }
 
 export interface UsageEntry {
@@ -81,18 +95,61 @@ function emitLibraryEvent(): void {
 
 /* ═══════════════════════════ Valoraciones ═══════════════════════════ */
 
+/** Versión instalada de un paquete, leída del registro de instalados. */
+function versionInstalada(id: string): string | undefined {
+  const raw = readJson<unknown>(INSTALLED_KEY);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const entry = (raw as Record<string, unknown>)[id];
+  if (!entry || typeof entry !== "object") return undefined;
+  const version = (entry as Record<string, unknown>).version;
+  return typeof version === "string" && version.trim() ? version.trim() : undefined;
+}
+
 function readRatingsMap(): Record<string, RatingEntry> {
   const raw = readJson<unknown>(RATINGS_KEY);
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: Record<string, RatingEntry> = {};
+  let migrado = false;
   for (const [id, entry] of Object.entries(raw as Record<string, unknown>)) {
     if (!entry || typeof entry !== "object") continue;
     const e = entry as Record<string, unknown>;
     const stars = typeof e.stars === "number" ? Math.round(e.stars) : 0;
     if (stars < 1 || stars > 5) continue;
-    out[id] = { stars, ratedAt: typeof e.ratedAt === "number" ? e.ratedAt : Date.now() };
+    const guardada = typeof e.version === "string" && e.version.trim() ? e.version.trim() : undefined;
+    const version = guardada ?? versionInstalada(id);
+    if (version && version !== guardada) migrado = true;
+    out[id] = {
+      stars,
+      ratedAt: typeof e.ratedAt === "number" ? e.ratedAt : Date.now(),
+      version,
+      texto: typeof e.texto === "string" ? e.texto : undefined,
+      autor: typeof e.autor === "string" && e.autor.trim() ? e.autor : AUTOR_LOCAL,
+      editada: typeof e.editada === "boolean" ? e.editada : undefined,
+    };
+    if (out[id].autor === AUTOR_LOCAL && e.autor !== AUTOR_LOCAL) migrado = true;
   }
+  // Migración sin pérdida: la estrella local antigua pasa a ser la reseña de
+  // la versión instalada, conservando estrellas y fecha originales.
+  if (migrado && isClient()) writeJson(RATINGS_KEY, out);
   return out;
+}
+
+/**
+ * Tus reseñas locales por versión (una por paquete: la de la versión instalada).
+ * Alimenta las funciones puras de `resenas.ts` (`mediaPorVersion`, `resenasDe`…).
+ */
+export function getResenas(): Resena[] {
+  return Object.entries(readRatingsMap())
+    .filter(([, entry]) => !!entry.version)
+    .map(([paqueteId, entry]) => ({
+      paqueteId,
+      version: entry.version as string,
+      estrellas: entry.stars,
+      texto: entry.texto ?? "",
+      autor: entry.autor ?? AUTOR_LOCAL,
+      fecha: entry.ratedAt,
+      editada: entry.editada,
+    }));
 }
 
 /** Mapa completo de valoraciones (defensivo). */
@@ -105,12 +162,25 @@ export function getRating(id: string): number | undefined {
   return readRatingsMap()[id]?.stars;
 }
 
-/** Guarda/actualiza tu valoración (1–5 estrellas) de un paquete. */
-export function setRating(id: string, stars: number): void {
+/**
+ * Guarda/actualiza tu valoración (1–5 estrellas) de un paquete. Si el paquete
+ * está instalado, la estrella queda como tu reseña de esa versión (y admite
+ * texto); si no, sigue funcionando como valoración local del paquete.
+ */
+export function setRating(id: string, stars: number, texto?: string): void {
   if (!isClient() || !id) return;
   const clamped = Math.max(1, Math.min(5, Math.round(stars)));
   const map = readRatingsMap();
-  map[id] = { stars: clamped, ratedAt: Date.now() };
+  const prev = map[id];
+  const version = versionInstalada(id) ?? prev?.version;
+  map[id] = {
+    stars: clamped,
+    ratedAt: Date.now(),
+    version,
+    texto: texto !== undefined ? texto.trim() : prev?.texto,
+    autor: prev?.autor ?? AUTOR_LOCAL,
+    editada: prev ? true : undefined,
+  };
   writeJson(RATINGS_KEY, map);
   emitLibraryEvent();
 }
