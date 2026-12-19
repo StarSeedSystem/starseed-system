@@ -3518,6 +3518,12 @@ def _cadena_padres():
     return salida
 
 
+def _ruta_eventos() -> str:
+    """Ruta del archivo de eventos según el entorno actual (STARSEED_ROOT)."""
+    root = os.environ.get("STARSEED_ROOT") or _raiz_por_defecto()
+    return os.path.join(root, "starseed_memory_root", "olas", "eventos.jsonl")
+
+
 def _manejador_senal(signum, frame):
     """Manejador de SIGTERM/SIGINT: escribe evento 'terminado_por_senal' y sale.
 
@@ -3572,7 +3578,9 @@ def _manejador_senal(signum, frame):
                 "arbol_procesos": arbol_ps,
             },
         }
-        with open(EVENTOS, "a", encoding="utf-8") as f:
+        eventos_path = _ruta_eventos()
+        os.makedirs(os.path.dirname(eventos_path), exist_ok=True)
+        with open(eventos_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(fila, ensure_ascii=False) + "\n")
     except Exception:
         pass
