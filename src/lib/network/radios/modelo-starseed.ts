@@ -74,6 +74,8 @@ export interface ConfigRadioStarSeed {
   automatico: boolean;
   regionLora: string;
   regionWifi: "EU" | "US" | "JP";
+  /** País de la neurona (ISO-3166 alpha-2), deducido de zona horaria o idioma si no se guarda. */
+  country?: string;
   indicativo?: string | null;
   antenas: ConfigAntenaStarSeed[];
   /** Interfaces de Reticulum que no son de radio (AutoInterface, TCP, I2P…). */

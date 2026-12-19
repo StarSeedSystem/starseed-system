@@ -45,6 +45,19 @@ export const DUENO_NEURONA: DuenoAntena = { tipo: "neurona", id: "", etiqueta: "
 const REG_WIFI_POR_PAIS: Record<string, "EU" | "US" | "JP"> = { US: "US", CA: "US", MX: "US", JP: "JP" };
 const PAISES_UE = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE GB NO CH IS LI".split(" "));
 
+/** Mapeo de zona horaria IANA → país (ISO-3166 alpha-2). Basado en datos de IANA tzdb. */
+const ZONA_HORARIA_A_PAIIS: Record<string, string> = {
+  "America/Mexico_City": "MX", "America/Chicago": "US", "America/New_York": "US", "America/Los_Angeles": "US",
+  "Europe/London": "GB", "Europe/Paris": "FR", "Europe/Berlin": "DE", "Europe/Madrid": "ES", "Europe/Rome": "IT",
+  "Europe/Zurich": "CH", "Europe/Helsinki": "FI", "Europe/Stockholm": "SE", "Europe/Oslo": "NO", "Europe/Copenhagen": "DK",
+  "Europe/Brussels": "BE", "Europe/Brussels": "BE", "Europe/Amsterdam": "NL", "Europe/Prague": "CZ", "Europe/Warsaw": "PL",
+  "Europe/Vienna": "AT", "Europe/Dublin": "IE", "Europe/Lisbon": "PT", "Europe/Bucharest": "RO", "Europe/Budapest": "HU",
+  "Europe/Zagreb": "HR", "Europe/Sofia": "BG", "Europe/Tallinn": "EE", "Europe/Riga": "LV", "Europe/Vilnius": "LT",
+  "Europe/Athens": "GR", "Europe/Helsinki": "FI", "Europe/Monaco": "MC", "Asia/Tokyo": "JP", "Asia/Taipei": "TW",
+  "Asia/Shanghai": "CN", "Asia/Seoul": "KR", "Asia/Dubai": "AE", "Asia/Kolkata": "IN",
+  "Australia/Sydney": "AU", "Australia/Melbourne": "AU",
+};
+
 /** Región por defecto a partir del país de la neurona (ISO-3166 alpha-2). Sin país conocido: Europa, y se avisa. */
 export function regionesPorPais(pais: string | undefined): { regionLora: string; regionWifi: "EU" | "US" | "JP"; conocida: boolean } {
   const p = (pais ?? "").trim().toUpperCase();
@@ -105,10 +118,20 @@ function limpiarAjuste(x: unknown): AjusteAntenaUi {
 export interface EntradaMigracion {
   neuronaId: string;
   pais?: string;
+  zonaHoraria?: string;
   inventario?: readonly AntenaInventario[];
 }
 
 export interface ResultadoMigracion { valor: RadiosGuardado; notas: string[]; cambio: boolean }
+
+/** Deduce el país de la zona horaria IANA o devuelve el provisto. */
+export function paisDeZonaHoraria(zona: string | undefined, paisYa: string | undefined): { pais: string | undefined; aviso: string | undefined } {
+  if (paisYa) return { pais: paisYa, aviso: undefined };
+  if (!zona) return { pais: undefined, aviso: "Sin país: se usan regiones UE por defecto." };
+  const p = ZONA_HORARIA_A_PAIIS[zona];
+  if (!p) return { pais: undefined, aviso: `Zona horaria '${zona}' no tiene país asignado: se usan regiones UE por defecto.` };
+  return { pais: p, aviso: undefined };
+}
 
 /**
  * Devuelve siempre un `RadiosGuardado` válido. `bruto` puede ser undefined (neurona sin nada guardado), una versión
@@ -118,8 +141,10 @@ export interface ResultadoMigracion { valor: RadiosGuardado; notas: string[]; ca
 export function migrarRadios(bruto: unknown, e: EntradaMigracion): ResultadoMigracion {
   const notas: string[] = [];
   const reg = regionesPorPais(e.pais);
+  const { pais, aviso } = paisDeZonaHoraria(e.zonaHoraria, e.pais);
+  if (aviso) notas.push(aviso);
   const base: RadiosGuardado = {
-    version: VERSION_RADIOS, config: configPorDefecto(e.neuronaId, reg.regionLora, reg.regionWifi), ajustes: {}, duenos: {}, prioridades: {}, detectorActivo: true,
+    version: VERSION_RADIOS, config: { ...configPorDefecto(e.neuronaId, reg.regionLora, reg.regionWifi), country: pais }, ajustes: {}, duenos: {}, prioridades: {}, detectorActivo: true,
   };
   let v = base;
   let hayBruto = false;
@@ -157,10 +182,11 @@ export function migrarRadios(bruto: unknown, e: EntradaMigracion): ResultadoMigr
           prioridades[id] = o;
         }
       }
+      const countryGuardado = typeof c.country === "string" && c.country.trim() ? c.country.trim().toUpperCase() : pais;
       v = {
         version: VERSION_RADIOS,
         config: {
-          version: 1, neuronaId: e.neuronaId, automatico: c.automatico !== false, regionLora, regionWifi,
+          version: 1, neuronaId: e.neuronaId, automatico: c.automatico !== false, regionLora, regionWifi, country: countryGuardado,
           indicativo: typeof c.indicativo === "string" ? c.indicativo : null, antenas,
           habilitarTransporteReticulum: c.habilitarTransporteReticulum === true,
         },

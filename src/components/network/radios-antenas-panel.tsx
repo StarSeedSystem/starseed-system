@@ -17,6 +17,14 @@ import {
   type AjusteAntenaUi, type ClaseAntena, type ConfigAntenaStarSeed, type ConfigRadioStarSeed, type DuenoAntena, type LecturaEspectro, type PrioridadUso,
   type RadiosGuardado, type UsoDato,
 } from "@/lib/network/radios";
+
+function obtenerZonaHoraria(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
 import { AntenaTarjeta } from "./radios/antena-tarjeta";
 import { Espectrograma } from "./radios/espectrograma";
 import { Fraccionado } from "./radios/fraccionado";
@@ -90,7 +98,7 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
   const cargar = useCallback(() => {
     try {
       const cfg = getNetworkConfig(neuronId);
-      const r = migrarRadios(ref.current ?? cfg.radios, { neuronaId: neuronId, pais: cfg.country, inventario: inventarioPropio(neuronId) });
+      const r = migrarRadios(ref.current ?? cfg.radios, { neuronaId: neuronId, pais: cfg.country, zonaHoraria: obtenerZonaHoraria(), inventario: inventarioPropio(neuronId) });
       ref.current = r.valor;
       setG(r.valor);
       setNotas(r.notas);
@@ -98,7 +106,7 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
         try { setNetworkConfig(neuronId, { radios: r.valor }); } catch { /* sin almacenamiento */ }
       }
     } catch {
-      const r = migrarRadios(undefined, { neuronaId: neuronId });
+      const r = migrarRadios(undefined, { neuronaId: neuronId, zonaHoraria: obtenerZonaHoraria() });
       ref.current = r.valor;
       setG(r.valor);
     }
