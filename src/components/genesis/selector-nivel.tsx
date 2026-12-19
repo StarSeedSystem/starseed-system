@@ -4,10 +4,10 @@
  * SelectorNivelGenesis — la entrada de /genesis con sus tres niveles (2026-10-10, contrato
  * architecture/genesis-niveles-malla-universal-estaciones.md §A):
  *   · Mi Genesis (cada persona) · PoliGenesis (grupos y páginas) · MetaGenesis (desarrolladores).
- * MetaGenesis solo aparece si la página está abierta en esta máquina (bucle local) o si la cuenta
- * es miembro (`miAccesoMetaGenesis`). Los enlaces viejos `/genesis?pestana=…` (y `?ambito=`)
- * siguen abriendo MetaGenesis para quien tiene acceso. La consola de MetaGenesis se carga a
- * demanda: quien no la usa no la descarga.
+ * Las tres opciones siempre se ven con su nombre y descripción. MetaGenesis solo es accesible
+ * para cuentas con rol de desarrollo (usa el permiso de metagenesis-accesos) o en esta máquina.
+ * Al clicar MetaGenesis con acceso, se abre en ventana nueva vía `abrirMetaGenesis`.
+ * Los enlaces viejos `/genesis?pestana=…` (y `?ambito=`) siguen abriendo MetaGenesis para quien tiene acceso.
  */
 
 import { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ import { Code2, Loader2, UserCog, Users2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { abiertoEnLaMac } from "@/lib/metagenesis/remoto";
+import { abrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import { MiGenesis } from "./mi-genesis";
 
 const PoliGenesis = dynamic(() => import("./poligenesis").then((m) => m.PoliGenesis), { ssr: false });
@@ -80,20 +81,23 @@ export function SelectorNivelGenesis() {
         }
         const decidir = (acceso: boolean) => {
             setMeta(acceso);
-            const quiere = pedido ?? guardado ?? (acceso ? "meta" : "mi");
+            const quiere = pedido ?? guardado ?? "mi";
             if (quiere === "meta" && !acceso) {
                 if (pedido === "meta") setAviso("MetaGenesis es el Genesis de los desarrolladores del OS y tu cuenta no tiene acceso. Aquí tienes tu Genesis.");
                 setNivel("mi");
-            } else if (quiere === "meta") {
-                // La consola de MetaGenesis es una sola: /metagenesis (la versión nueva).
-                navegacion.ir(urlConsolaMetaGenesis(window.location.search));
-            } else setNivel(quiere);
+            } else {
+                setNivel(quiere);
+            }
         };
         if (abiertoEnLaMac(window.location.hostname, window.location.port)) return decidir(true);
         void miAccesoMetaGenesis().then((a) => decidir(a?.miembro === true));
     }, []);
 
     const elegir = (n: NivelGenesis) => {
+        if (n === "meta" && meta !== true) {
+            setAviso("MetaGenesis es el Genesis de los desarrolladores del OS y tu cuenta no tiene acceso. Pide acceso a un dueño en Ajustes › Accesos.");
+            return;
+        }
         setNivel(n);
         setAviso(null);
         try {
@@ -105,9 +109,11 @@ export function SelectorNivelGenesis() {
         } catch {
             /* la elección vale igual para esta visita */
         }
+        if (n === "meta") {
+            void abrirMetaGenesis(urlConsolaMetaGenesis(window.location.search));
+        }
     };
 
-    const visibles = NIVELES.filter((n) => n.id !== "meta" || meta === true);
     const actual = NIVELES.find((n) => n.id === nivel);
 
     return (
@@ -118,17 +124,22 @@ export function SelectorNivelGenesis() {
                     <p className="mt-1 text-sm text-muted-foreground">{actual?.que ?? "Cambia tu sistema con un agente que propone y tú decides."}</p>
                 </div>
                 <div role="tablist" aria-label="Nivel de Genesis" className="flex flex-wrap gap-2">
-                    {visibles.map((n) => (
+                    {NIVELES.map((n) => (
                         <button
                             key={n.id}
                             type="button"
                             role="tab"
                             aria-selected={nivel === n.id}
+                            aria-disabled={n.id === "meta" && meta !== true}
                             onClick={() => elegir(n.id)}
                             data-testid={`genesis-nivel-${n.id}`}
                             className={cn(
-                                "flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors duration-200",
-                                nivel === n.id ? "border-emerald-300/60 bg-emerald-500/15 text-white" : "border-white/15 text-white/65 hover:border-white/30 hover:text-white",
+                                "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors duration-200",
+                                n.id === "meta" && meta !== true
+                                    ? "cursor-not-allowed opacity-50 border-white/10 text-white/40"
+                                    : nivel === n.id
+                                    ? "cursor-pointer border-emerald-300/60 bg-emerald-500/15 text-white"
+                                    : "cursor-pointer border-white/15 text-white/65 hover:border-white/30 hover:text-white",
                             )}
                         >
                             <n.Icono className="h-4 w-4" aria-hidden /> {n.nombre}
