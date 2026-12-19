@@ -133,6 +133,8 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
   }), [tarjetaCerca]);
   const meshRef = useRef(mesh);
   meshRef.current = mesh;
+  const montadaRef = useRef(true);
+  const relecturaRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Señales unifica TODO en pestañas (Adenda 101): «Antenas y señales» + «Red
   // Mesh» (la página Red Mesh integrada como pestaña, sin duplicar ajustes).
@@ -141,6 +143,17 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
   // Arranca la malla en cualquier superficie donde aparezca Señales (página,
   // barra superior, Centro de Control) — antes lo hacía la pestaña «Internet».
   useEffect(() => { startMeshSubsystem(); }, []);
+
+  useEffect(() => {
+    montadaRef.current = true;
+    return () => {
+      montadaRef.current = false;
+      if (relecturaRef.current !== null) {
+        clearTimeout(relecturaRef.current);
+        relecturaRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -350,7 +363,17 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
           toast("Sin NFC en este aparato: usa el respaldo (BLE o QR)");
         }
       }
-      setTimeout(() => detectSignals(meshRef.current).then(setSignals).catch(() => undefined), 600);
+      if (montadaRef.current) {
+        if (relecturaRef.current !== null) {
+          clearTimeout(relecturaRef.current);
+        }
+        relecturaRef.current = setTimeout(() => {
+          if (montadaRef.current) {
+            detectSignals(meshRef.current).then(setSignals).catch(() => undefined);
+          }
+          relecturaRef.current = null;
+        }, 600);
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo completar la acción");
     } finally {

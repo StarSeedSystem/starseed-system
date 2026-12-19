@@ -333,4 +333,14 @@ describe("Señales · estados límite", () => {
     expect(screen.getByTestId("detected-panel")).toBeInTheDocument();
     expect(huerfanos).toEqual([]);
   });
+
+  it("no llama a detectSignals si la pantalla se desmonta antes de 600 ms", async () => {
+    await montar();
+    h.detectSignals.mockClear();
+    pulsar("Conectar radio");
+    await waitFor(() => expect(h.connect).toHaveBeenCalled());
+    cleanup();
+    await new Promise((r) => setTimeout(r, 700));
+    expect(h.detectSignals).not.toHaveBeenCalled();
+  });
 });
