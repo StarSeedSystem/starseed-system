@@ -80,8 +80,9 @@ describe("ArbolCanal", () => {
         const carpeta = await screen.findByRole("button", { name: /^diseno, carpeta/ });
         expect(screen.getByRole("button", { name: "reglas.md" })).toBeInTheDocument();
         fireEvent.click(carpeta);
+        const carpetaPlegada = await screen.findByRole("button", { name: /^diseno, carpeta, plegada con 1 elementos/ });
         expect(screen.queryByRole("button", { name: "reglas.md" })).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /^diseno, carpeta, plegada con 1 elementos/ })).toHaveAttribute("aria-expanded", "false");
+        expect(carpetaPlegada).toHaveAttribute("aria-expanded", "false");
         expect(onAbrir).not.toHaveBeenCalled();
         fireEvent.click(within(screen.getByRole("region", { name: "Lo seleccionado" })).getByRole("button", { name: "Abrir aquí" }));
         expect(onAbrir).toHaveBeenCalledWith("memorias", "memory/diseno");
