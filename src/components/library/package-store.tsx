@@ -96,12 +96,15 @@ import { vinculoDe, instalableEnAmbito } from "@/lib/library/vincular";
 import { CategoryPicker } from "@/components/library/category-picker";
 // Valoración local (estrellas) + contador de uso — módulo nuevo, aditivo.
 import {
+  AUTOR_LOCAL,
   getRating,
+  getResenas,
   getUsageCount,
   getUsageMap,
   setRating as saveRating,
   recordUsage,
 } from "@/lib/library/ratings";
+import { mediaPorVersion, mediaTotal, resenasDe, miResena, type Resena } from "@/lib/library/resenas";
 import {
   Dialog,
   DialogContent,
@@ -421,6 +424,74 @@ function StarRatingInput({ pkgId, size = "sm" }: { pkgId: string; size?: "sm" | 
       <span className="text-xs text-muted-foreground">
         {value ? `Tu valoración: ${value}/5` : "Sin valorar"}
       </span>
+    </div>
+  );
+}
+
+/**
+ * Reseñas por versión de la ficha. Lee tus reseñas locales (la estrella de
+ * `ratings.ts` ya es la reseña de la versión instalada), muestra la media de la
+ * versión que se está viendo y la total. Sin reseñas lo dice tal cual: nunca
+ * inventa una media.
+ */
+export function PackageReviews({
+  pkgId,
+  version,
+  versionInstalada,
+}: {
+  pkgId: string;
+  version: string;
+  versionInstalada?: string;
+}) {
+  const [resenas, setResenas] = useState<Resena[]>([]);
+
+  useEffect(() => {
+    setResenas(getResenas());
+    return subscribeLibrary(() => setResenas(getResenas()));
+  }, []);
+
+  const mediaVersion = mediaPorVersion(resenas, pkgId, version);
+  const mediaGlobal = mediaTotal(resenas, pkgId);
+  const deLaVersion = resenasDe(resenas, pkgId, version);
+  const mia = miResena(resenas, pkgId, versionInstalada ?? version, AUTOR_LOCAL);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span className="text-muted-foreground">Reseñas de v{version}:</span>
+        {mediaVersion === null ? (
+          <span className="text-muted-foreground">sin reseñas</span>
+        ) : (
+          <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden />
+            {mediaVersion.toFixed(1)}/5 · {deLaVersion.length}
+          </span>
+        )}
+        <span className="text-[10px] text-muted-foreground">
+          {mediaGlobal === null ? "sin reseñas en total" : `media total ${mediaGlobal.toFixed(1)}/5`}
+        </span>
+      </div>
+      {deLaVersion.length > 0 && (
+        <ul className="space-y-1.5">
+          {deLaVersion.map((r) => (
+            <li key={`${r.autor}-${r.fecha}`} className="rounded-xl border border-white/10 bg-black/20 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-white/80">
+                  {r.autor === AUTOR_LOCAL ? "Tú" : r.autor}
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
+                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden /> {r.estrellas}/5
+                </span>
+              </div>
+              {r.texto && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-300">{r.texto}</p>}
+              {r.editada && <p className="mt-0.5 text-[9px] italic text-muted-foreground">(editada)</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {mia && versionInstalada && versionInstalada !== version && (
+        <p className="text-[10px] text-muted-foreground">Tu reseña es de la versión instalada v{versionInstalada}.</p>
+      )}
     </div>
   );
 }
@@ -1214,6 +1285,7 @@ function PackageDetailSheet({
               <UsageBadge pkgId={pkg.id} />
             </div>
             <StarRatingInput pkgId={pkg.id} size="md" />
+            <PackageReviews pkgId={pkg.id} version={pkg.version} versionInstalada={entry?.version} />
           </div>
 
           {/* Fuente IA: transparencia del catálogo (why + limits + modelos) */}
