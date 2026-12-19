@@ -1,0 +1,56 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "ola": "1218a · Calendarios y globales sin montar (urgente)",
+   "id": "CAL1218D-d3",
+   "titulo": "Todas las superficies de calendario abren con la rejilla (Hub, perfil, página, grupo, evento, cultura, edificios, recordatorios) (parte 3 de 3)",
+   "archivos": [
+    "src/app/(app)/recordatorios/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §1. Inventario y prueba: localiza con grep TODAS las superficies que enseñan un calendario (`UnifiedCalendar`, el\nbloque «calendario» de `piso-tablero.tsx`, `/recordatorios`, el widget del Sincrómetro si existe, la categoría «Calendarios»\nde la tienda) y haz que cada una abra el calendario real del proveedor (el bloque de edificios hoy solo lo nombra: que\nabra `/calendario` o pinte `UnifiedCalendar` compacto; `/recordatorios` debe leer/escribir el mismo proveedor). Prueba de\nhumo que renderiza cada superficie de calendario dentro de `CalendarProvider` y encuentra la rejilla o la agenda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.\n\n## PARTE 3 DE 3 (la dirección dividió CAL1218D: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: src/app/(app)/recordatorios/page.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAL1218D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "CAL1218D-d2"
+   ]
+  },
+  {
+   "id": "CRE1218F",
+   "titulo": "Montar el host de ventanas de creación una vez en todo el OS",
+   "archivos": [
+    "src/app/layout.tsx",
+    "src/app/__tests__/host-creacion-montado-1218.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.2. Monta `<HostVentanasCreacion />` una sola vez como hermano de `{children}` en el layout raíz, cargado con\n`next/dynamic` sin SSR. Prueba sobre el código del layout.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218c · Centro de Creación único: registro, pestañas, ventanas, control y migración",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CRE1218E",
+    "HIS1218A"
+   ]
+  },
+  {
+   "id": "RSC1219C",
+   "titulo": "Mapa de señales: lector de escaneo Wi‑Fi nativo (nmcli) sin SSID ni MAC",
+   "archivos": [
+    "src/lib/senales/espectro/adaptadores/escaneo-wifi-texto.ts",
+    "src/lib/senales/espectro/adaptadores/__tests__/escaneo-wifi-texto.test.ts"
+   ],
+   "ola": "1219 · Rescate: constaban integradas y no estaban en main",
+   "depende": [],
+   "prompt": "(Es MAP1214B con id nuevo.) RESCATE (supervisión del 19-12): esta tarea constaba como integrada y NO está en main. Su rama ya lleva el trabajo de un intento anterior: pártelo de ahí, no lo reescribas. Termina lo que las puertas digan (tipos, pruebas u objeción del revisor).\n\nMaggasukha (2026-11-15) pidió un espectrómetro inteligente que reconozca las señales detectadas desde cualquier medio conectado a la neurona. architecture/mapa-de-senales.md §13.5 lista como no hecho: «Escaneo nativo de Wi-Fi». El adaptador src/lib/senales/espectro/adaptadores/wifi.ts ya acepta un escaneo inyectado `EscaneoWifi { canal?, frecuenciaMhz?, anchoMhz?, rssi? }` y NUNCA incluye SSID/BSSID, pero nadie convierte la salida de un comando real a esa forma.\n\nCrea src/lib/senales/espectro/adaptadores/escaneo-wifi-texto.ts, módulo PURO que parsea TEXTO (sin ejecutar nada):\n- `export function parsearNmcli(texto: string): EscaneoWifi[]`: salida de `nmcli -t -f CHAN,FREQ,SIGNAL,RATE dev wifi list` (modo terso, campos separados por ':' con '\\:' escapado; ejemplo de línea: `6:2437 MHz:78:130 Mbit/s`). FREQ = número seguido de « MHz». SIGNAL es porcentaje 0..100 y se convierte a dBm con la fórmula habitual de NetworkManager inversa: dbm = round(SIGNAL / 2 - 100) (100 % → -50, 0 % → -100). Ignora líneas vacías o con campos no numéricos; nunca lanza.\n- `export function parsearIw(texto: string): EscaneoWifi[]`: salida de `iw dev <if> scan` donde cada bloque empieza por `BSS ` y trae líneas `freq: 5180` (MHz) y `signal: -62.00 dBm`; el canal se deduce de `* primary channel: 36` si aparece. NO guardes el BSS (la MAC) ni `SSID:` en ningún objeto (descártalos al leer).\n- `export function parsearEscaneoWifi(texto: string): EscaneoWifi[]`: detecta el formato (si contiene líneas que empiezan por `BSS ` usa iw; si no, nmcli) y limita a 64 redes.\nImporta el tipo con `import type { EscaneoWifi } from \"./wifi\"`.\nCriterios: tres líneas nmcli de ejemplo dan canal, frecuenciaMhz y rssi esperados (78 % → -61); un bloque iw con SSID y MAC no deja rastro de ninguno al serializar con JSON.stringify; texto basura → []; más de 64 redes se recortan.\nPrueba: src/lib/senales/espectro/adaptadores/__tests__/escaneo-wifi-texto.test.ts (vitest) con los ejemplos como cadenas literales (sin ejecutar comandos).\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-165338.json": [
+   "CRE1218F",
+   "CAL1218D-d3",
+   "RSC1219C"
+  ]
+ }
+}
