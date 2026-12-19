@@ -46,6 +46,50 @@ export interface ResenasMap {
   [paqueteId: string]: ResenasPorVersion;
 }
 
+/** Reseña «plana» (una fila por reseña) para las funciones puras de media. */
+export interface ResenaPlana {
+  paqueteId: string;
+  version: string;
+  /** 1–5. */
+  estrellas: number;
+  texto: string;
+  autor: string;
+  /** Marca de tiempo (ms). */
+  fecha: number;
+  editada?: boolean;
+}
+
+function mediaDe(lista: ResenaPlana[]): number | null {
+  if (lista.length === 0) return null;
+  const suma = lista.reduce((acc, r) => acc + r.estrellas, 0);
+  return Math.round((suma / lista.length) * 10) / 10;
+}
+
+/** Reseñas de un paquete; si se indica versión, solo las de esa versión. */
+export function resenasDe(todas: ResenaPlana[], paqueteId: string, version?: string): ResenaPlana[] {
+  return todas.filter((r) => r.paqueteId === paqueteId && (version === undefined || r.version === version));
+}
+
+/** Media de una versión (1 decimal). `null` = «sin reseñas»: nunca se inventa. */
+export function mediaPorVersion(todas: ResenaPlana[], paqueteId: string, version: string): number | null {
+  return mediaDe(resenasDe(todas, paqueteId, version));
+}
+
+/** Media de todas las versiones de un paquete. `null` = «sin reseñas». */
+export function mediaTotal(todas: ResenaPlana[], paqueteId: string): number | null {
+  return mediaDe(resenasDe(todas, paqueteId));
+}
+
+/** Tu reseña de una versión, si la escribiste. */
+export function miResena(
+  todas: ResenaPlana[],
+  paqueteId: string,
+  version: string,
+  autor: string,
+): ResenaPlana | undefined {
+  return resenasDe(todas, paqueteId, version).find((r) => r.autor === autor);
+}
+
 function isClient(): boolean {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 }
