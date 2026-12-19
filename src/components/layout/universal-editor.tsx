@@ -35,7 +35,7 @@ type Section =
   | { id: "design"; label: "Apariencia & Estilos"; icon: typeof Type; route: "/settings"; tab: "appearance" }
   | { id: "estudio"; label: "Estudio de Diseño"; icon: typeof Palette; route: "/estudio"; tab: "" }
   | { id: "dashboard"; label: "Dashboard & Widgets"; icon: typeof LayoutDashboard; route: "/dashboard"; tab: "edit" }
-  | { id: "layout"; label: "Disposición & Trinity"; icon: typeof Layout; route: "/trinity"; tab: "lab" }
+  | { id: "layout"; label: "Disposición & Menú StarSeed"; icon: typeof Layout; route: "/trinity"; tab: "lab" }
   | { id: "profile"; label: "Perfil & Identidad"; icon: typeof Settings; route: "/settings"; tab: "profile" }
   | { id: "ai"; label: "IA & Modelos"; icon: typeof Sparkles; route: "/settings"; tab: "ai" }
   | { id: "privacy"; label: "Privacidad"; icon: typeof Settings; route: "/settings"; tab: "privacy" }
