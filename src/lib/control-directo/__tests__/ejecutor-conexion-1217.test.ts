@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { ejecutarOrden, ejecutorDeSesion, __resetPuertos, type ContextoEjecucion } from "../ejecutor";
+import { ejecutarOrden, ejecutorDeSesion, __resetPuertos, __setPuertosMock, type ContextoEjecucion } from "../ejecutor";
+import { SesionControl, crearPlanificadorFalso } from "../sesion";
+import { pasarCompuerta } from "../compuerta";
 
 const ctxOS: ContextoEjecucion = { destino: "os", modo: "conducir", nivelDestino: "controlar", dispositivoId: "d1" };
 
@@ -28,5 +30,22 @@ describe("ejecutor · conexión con SesionControl y puertos reales", () => {
   it("sin puertos inyectados el destino os llega al Mausbot real", async () => {
     const r = await ejecutarOrden({ tipo: "click", objetivo: "#x" }, ctxOS);
     expect(r.motivo).not.toMatch(/Puerto Mausbot no disponible/);
+  });
+
+  it("SesionControl sin ejecutor propio usa el ejecutor del OS hacia el Mausbot", async () => {
+    const anunciarAccion = vi.fn();
+    __setPuertosMock({ mausbot: { puedeActuar: async () => ({ ok: true, requiereConfirmacion: false }), anunciarAccion } });
+    const sesion = new SesionControl({
+      planificador: crearPlanificadorFalso([]),
+      decisor: async () => ({ esParaMi: true, yaHecho: false, esRiesgoso: false, planViejo: false }),
+      compuerta: async (a, c) => pasarCompuerta(a, c),
+      modo: "conducir",
+      nivelDestino: "controlar",
+      destino: { destino: "os", dispositivoId: "d1" },
+    });
+    const r = await sesion.iniciar("click #guardar");
+    expect(r.estado).toBe("completada");
+    expect(anunciarAccion).toHaveBeenCalledTimes(1);
+    expect(anunciarAccion.mock.calls[0][0]).toMatchObject({ deviceId: "d1", tipo: "click" });
   });
 });

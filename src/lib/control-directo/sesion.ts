@@ -5,6 +5,7 @@
  */
 
 import type { ModoCompuerta, NivelDestino, AccionControl, ContextoCompuerta } from "./compuerta";
+import { ejecutorDeSesion, type ContextoEjecucion } from "./ejecutor";
 
 export const tipoEventoSesion = {
   inicio: "inicio",
@@ -97,7 +98,9 @@ export interface ConfiguracionSesion {
   planificador: Planificador;
   decisor: DecisorFn;
   compuerta: CompuertaFn;
-  ejecutor: EjecutorFn;
+  /** Sin ejecutor propio, la sesión usa el del OS (`ejecutorDeSesion`) hacia `destino` (por defecto, dentro del OS). */
+  ejecutor?: EjecutorFn;
+  destino?: Pick<ContextoEjecucion, "destino" | "neuronaDestino" | "dispositivoId">;
   modo: ModoCompuerta;
   nivelDestino: NivelDestino;
   dobleEscActivo?: boolean;
@@ -127,6 +130,7 @@ export interface ResultadoSesion {
 
 export class SesionControl {
   private config: ConfiguracionSesion;
+  private ejecutor: EjecutorFn;
   private estado: EstadoSesion = "iniciada";
   private ordenesEjecutadas: OrdenEjecucion[] = [];
   private tiemposPorOrden: TiemposAccion[] = [];
@@ -135,6 +139,14 @@ export class SesionControl {
 
   constructor(config: ConfiguracionSesion) {
     this.config = config;
+    this.ejecutor = config.ejecutor ?? ejecutorDeSesion({
+      ...(config.destino ?? { destino: "os" }),
+      modo: config.modo,
+      nivelDestino: config.nivelDestino,
+      confirmacionPorDestino: config.confirmacionPorDestino,
+      dobleEscActivo: config.dobleEscActivo,
+      entradaUsuarioActiva: config.entradaUsuarioActiva,
+    });
   }
 
   async iniciar(peticion: string): Promise<ResultadoSesion> {
@@ -241,7 +253,7 @@ export class SesionControl {
     }
 
     try {
-      const resultado = await this.config.ejecutor(accion);
+      const resultado = await this.ejecutor(accion);
       this.ordenesEjecutadas[indiceOrden].ejecutada = true;
       if (resultado.tiempos) {
         this.ordenesEjecutadas[indiceOrden].tiempos = resultado.tiempos;
