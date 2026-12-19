@@ -41,6 +41,7 @@ import { BoardProvider } from "@/context/board-context";
 import { UserProvider } from "@/context/user-context";
 import { NotificationsProvider } from "@/context/notifications-context";
 import { AccountProvider } from "@/context/account-context";
+import { GlobalEntityCreator } from "@/components/layout/global-entity-creator";
 import { CalendarProvider } from "@/contexts/calendar-context";
 import { StoriesProvider } from "@/contexts/stories-context";
 import { AlarmScheduler, ActiveAlertModal } from "@/components/calendar";
@@ -405,9 +406,10 @@ export default function RootLayout({
                               <div id="main-content" tabIndex={-1} className="contents">
                                 {children}
                               </div>
-                              <AlarmScheduler />
-                              <ActiveAlertModal />
                             </StoriesProvider>
+                            <GlobalEntityCreator />
+                            <AlarmScheduler />
+                            <ActiveAlertModal />
                           </CalendarProvider>
                         </SystemSelectionProvider>
                         <ZenithCurtain />
