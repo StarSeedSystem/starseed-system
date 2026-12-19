@@ -1,0 +1,206 @@
+{
+  "ola": "CRE1218P · Herramientas nativas de creación: registro, pestañas, ventanas, control y migración",
+  "fecha": "2026-12-19",
+  "principio": "Cada tarea escribe un módulo puro NUEVO y pequeño (≤ 3 archivos, ≤ 120 líneas por archivo). El cableado va en su propia tarea. Las 17 herramientas analizadas en architecture/creacion-herramientas-nativas-1218.md se integran en el Centro de Creación único (§4.1–4.5 del contrato 1218) sin recompilar el OS. Ninguna requiere el visto bueno de Maggasukha.",
+  "tareas": [
+    {
+      "id": "cre1218p-foto-raster",
+      "ola": "CRE1218P",
+      "titulo": "Registro de editores de foto raster (GIMP, Krita, darktable, RawTherapee)",
+      "archivos": [
+        "src/lib/creacion/registro.ts",
+        "src/lib/creacion/pestanas.ts"
+      ],
+      "depende": [],
+      "prompt": "Añade al registro `HerramientaCreacion` las 4 herramientas de foto raster: GIMP (id: gimp, área: foto, icono: Image, ventana: true, origen: biblioteca), Krita (krita, foto, Brush, true, biblioteca), darktable (darktable, foto, Aperture, true, biblioteca), RawTherapee (rawtherapee, foto, Settings, true, biblioteca). Cada una con `cargar()` perezosa que abre el binario instalado vía `desktop-store` (evento `starseed:creacion:abrir`). Añade pestaña «Foto» en `pestanas.ts` (por defecto tras «Editor universal») que las agrupa. Tipos estrictos, sin `any`, español con acentos."
+    },
+    {
+      "id": "cre1218p-vector",
+      "ola": "CRE1218P",
+      "titulo": "Registro de editores vectoriales (Inkscape, Penpot)",
+      "archivos": [
+        "src/lib/creacion/registro.ts",
+        "src/lib/creacion/pestanas.ts"
+      ],
+      "depende": [],
+      "prompt": "Añade al registro Inkscape (id: inkscape, área: vector, icono: PenTool, ventana: true, origen: biblioteca) y Penpot (penpot, vector, Layout, ventana: false, origen: biblioteca, carga web incrustada). Penpot usa `cargar()` que devuelve componente React con iframe a la URL autoalojada (configurable por usuario). Añade pestaña «Vector» en `pestanas.ts` que las agrupa. Respeta `puente-herramientas-creativas.ts` (ya las lista). Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-video-timeline",
+      "ola": "CRE1218P",
+      "titulo": "Registro de editores de vídeo timeline (Kdenlive, Shotcut, Olive)",
+      "archivos": [
+        "src/lib/creacion/registro.ts",
+        "src/lib/creacion/pestanas.ts"
+      ],
+      "depende": [],
+      "prompt": "Añade Kdenlive (kdenlive, video, Clapperboard, true, biblioteca), Shotcut (shotcut, video, Scissors, true, biblioteca), Olive (olive, video, Film, true, biblioteca). Cada una con `cargar()` perezosa vía `desktop-store`. Añade pestaña «Vídeo» en `pestanas.ts` que las agrupa. Respeta `puente-herramientas-creativas.ts`. Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-video-composicion",
+      "ola": "CRE1218P",
+      "titulo": "Registro de composición nodal y 3D (Natron, Blender)",
+      "archivos": [
+        "src/lib/creacion/registro.ts",
+        "src/lib/creacion/pestanas.ts"
+      ],
+      "depende": [],
+      "prompt": "Añade Natron (natron, video, Layers, true, biblioteca) y Blender (blender, 3d, Box, true, biblioteca). Blender añade `mcp: 'blender'` en `ajustes` para activar el MCP `ahujasid/mcp-for-blender` (ya en repos-libreria-1205.json). Añade pestaña «3D y VFX» en `pestanas.ts` que las agrupa. Respeta `puente-herramientas-creativas.ts` y `repo-blender` en `repos-os.ts`. Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-audio",
+      "ola": "CRE1218P",
+      "titulo": "Registro de editores de audio (Audacity, Ardour, LMMS)",
+      "archivos": [
+        "src/lib/creacion/registro.ts",
+        "src/lib/creacion/pestanas.ts"
+      ],
+      "depende": [],
+      "prompt": "Añade Audacity (audacity, audio, Mic, true, biblioteca), Ardour (ardour, audio, Music, true, biblioteca), LMMS (lmms, audio, Piano, true, biblioteca). Cada una con `cargar()` perezosa vía `desktop-store`. Añade pestaña «Audio» en `pestanas.ts` que las agrupa. Respeta `puente-herramientas-creativas.ts` (ya lista Audacity). Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-captura-streaming",
+      "ola": "CRE1218P",
+      "titulo": "Registro de captura y streaming (OBS Studio)",
+      "archivos": [
+        "src/lib/creacion/registro.ts",
+        "src/lib/creacion/pestanas.ts"
+      ],
+      "depende": [],
+      "prompt": "Añade OBS Studio (obs-studio, video, Monitor, true, biblioteca) con `ajustes: { websocket: true }` para activar `obs-websocket` (puerto 4455). Añade a pestaña «Vídeo» o crea «Captura» en `pestanas.ts`. Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-web-embebida",
+      "ola": "CRE1218P",
+      "titulo": "Registro de herramientas web incrustadas (Penpot, HyperFrames)",
+      "archivos": [
+        "src/lib/creacion/registro.ts",
+        "src/lib/creacion/pestanas.ts"
+      ],
+      "depende": [
+        "cre1218p-vector"
+      ],
+      "prompt": "Completa Penpot (ya en cre1218p-vector) con `cargar()` que lee `config.penpotUrl` del usuario (clave sincronizada) e incrusta iframe. Añade HyperFrames (hyperframes, video, Zap, false, biblioteca) con `cargar()` que importa el componente React `HyperFramesCanvas` (lazy) desde `@/components/creacion/HyperFramesCanvas`. Ambas en pestaña «Vector» (Penpot) y «Motion» (HyperFrames) en `pestanas.ts`. Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-cli-servidor",
+      "ola": "CRE1218P",
+      "titulo": "API de órdenes CLI en servidor (FFmpeg, rawtherapee-cli, kdenlive_render, natronRenderer, blender -b)",
+      "archivos": [
+        "src/app/api/creacion/orden/route.ts",
+        "src/lib/creacion/ordenes.ts"
+      ],
+      "depende": [
+        "cre1218p-foto-raster",
+        "cre1218p-video-timeline",
+        "cre1218p-video-composicion"
+      ],
+      "prompt": "Crea `src/lib/creacion/ordenes.ts` con tipos `OrdenCreacion` (abrir, cerrar, listar, ejecutar) y `EjecutarCLI { herramienta: string, args: string[], trabajoId?: string }`. Crea route `POST /api/creacion/orden` (solo servidor, `export const runtime = 'nodejs'`) que valida `control-remoto/niveles.ts` (nivel `controlar` mínimo) y ejecuta la CLI en la neurona del usuario vía `desktop-store` (evento `starseed:creacion:ejecutar`). Mapea herramientas a binarios: ffmpeg, rawtherapee-cli, kdenlive_render, natronRenderer, blender -b. Sin `any`, español, cursor-pointer en botones."
+    },
+    {
+      "id": "cre1218p-mcp-conectores",
+      "ola": "CRE1218P",
+      "titulo": "Listado de MCP disponibles en el Centro (Blender, Penpot, OpenScreen)",
+      "archivos": [
+        "src/lib/creacion/mcp.ts",
+        "src/components/creacion/ConectoresMCP.tsx"
+      ],
+      "depende": [
+        "cre1218p-video-composicion",
+        "cre1218p-web-embebida"
+      ],
+      "prompt": "Crea `src/lib/creacion/mcp.ts` con `MCPConexion { id, nombre, herramientaIds, puerto, estado: 'disponible' | 'conectado' | 'error' }` y `listarMCPs()` que lee `config/repos-libreria-1205.json` (blender-mcp) y `config/repos-libreria-1020c.json` (penpot). Crea componente `ConectoresMCP` (client) que muestra tarjetas con botón «Conectar» (cursor-pointer) y estado. Usa `starseed-puente` para leer MCP activos. Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-habilidades-agentes",
+      "ola": "CRE1218P",
+      "titulo": "Pestaña de habilidades de agentes (HyperFrames skills, Video ShotCraft, Rough Cut, Storyboard, Lemo-Opuscar)",
+      "archivos": [
+        "src/lib/creacion/habilidades.ts",
+        "src/components/creacion/HabilidadesAgentes.tsx"
+      ],
+      "depende": [],
+      "prompt": "Crea `src/lib/creacion/habilidades.ts` con `HabilidadAgente { id, nombre, repo, descripcion, instalada: boolean, cli: string }` listando skills de `config/skills-seleccion-1213.json` (hyperframes-registry, hyperframes-cli, ffmpeg, hyperframes-creative, video-shotcraft, rough-cut, b-roll, motion-graphics-catalogo, storyboard, lemo-opuscar). Crea componente `HabilidadesAgentes` (client) con lista instalable, botón «Instalar en IDE» (cursor-pointer) que usa `starseed-puente` para instalar skill local. Pestaña «Habilidades» en `pestanas.ts`. Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-clic-derecho",
+      "ola": "CRE1218P",
+      "titulo": "Menú contextual clic derecho: «Editar» / «Crear versión alternativa»",
+      "archivos": [
+        "src/lib/creacion/propiedad.ts",
+        "src/components/creacion/MenuContextoCreacion.tsx"
+      ],
+      "depende": [
+        "cre1218p-foto-raster",
+        "cre1218p-vector",
+        "cre1218p-video-timeline",
+        "cre1218p-video-composicion",
+        "cre1218p-audio",
+        "cre1218p-captura-streaming"
+      ],
+      "prompt": "Crea `src/lib/creacion/propiedad.ts` con `esMio(elementoId, usuarioId): boolean` y `crearVersionAlternativa(elementoId, publica: boolean): Promise<VersionAlternativa>`. Crea componente `MenuContextoCreacion` (client, `onContextMenu` nativo) que muestra «Editar» si `esMio` (abre herramienta registrada), si no «Crear versión alternativa privada» y «Crear versión alternativa pública» (usa sistema de variaciones públicas existente). Integra en superficies del Centro (`lienzo-universal`, `pizarras`, `protomolecula`). Tipos estrictos, sin `any`, español con acentos."
+    },
+    {
+      "id": "cre1218p-disenos",
+      "ola": "CRE1218P",
+      "titulo": "Módulo de diseños (temas, estilos, identidades gráficas)",
+      "archivos": [
+        "src/lib/creacion/disenos.ts",
+        "src/components/creacion/SelectorDisenos.tsx"
+      ],
+      "depende": [],
+      "prompt": "Crea `src/lib/creacion/disenos.ts` con `Diseno { id, nombre, tokens: { colores, tipografias, radios, espaciado, movimiento }, referencias: string[], recursos: Recurso[], visibilidad: 'privada' | 'publica' | 'malla' }` y funciones `aplicarDiseno(disenoId, ambito: 'os' | 'pagina' | 'proyecto')`, `publicarEnBiblioteca(disenoId)`. Crea componente `SelectorDisenos` (client) para elegir/aplicar diseños. Pestaña «Diseños» en `pestanas.ts`. Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-proyectos",
+      "ola": "CRE1218P",
+      "titulo": "Módulo de proyectos (integra openproject, vincula calendario, vivo)",
+      "archivos": [
+        "src/lib/creacion/proyectos.ts",
+        "src/components/creacion/ProyectosPanel.tsx"
+      ],
+      "depende": [
+        "cre1218p-disenos"
+      ],
+      "prompt": "Crea `src/lib/creacion/proyectos.ts` extendiendo `src/lib/proyectos/openproject.ts`: `ProyectoCreacion { id, tipo, entidadPadre, permisos, participantes, hitos[], areasTrabajo: Pizarra[], disenovinculados: string[] }` y `sincronizarCalendario(proyectoId)` que usa `agendar()` de `src/lib/calendario/agendar.ts` (capa «proyectos»). Crea `ProyectosPanel` (client) con lista, crear, editar, vincular pizarra/diseño. Pestaña «Proyectos» en `pestanas.ts`. Colaboración en tiempo real vía `src/lib/vivo/`. Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-ventanas",
+      "ola": "CRE1218P",
+      "titulo": "Ventanas movibles desde cualquier parte (desktop-store + evento global)",
+      "archivos": [
+        "src/components/desktop/desktop-store.ts",
+        "src/lib/creacion/ventanas.ts"
+      ],
+      "depende": [
+        "cre1218p-foto-raster",
+        "cre1218p-vector",
+        "cre1218p-video-timeline",
+        "cre1218p-video-composicion",
+        "cre1218p-audio",
+        "cre1218p-captura-streaming"
+      ],
+      "prompt": "Extiende `desktop-store.ts` con tipo de contenido `'creacion'` y `abrirHerramientaCreacion(id, { ventana: true, x, y, ancho, alto })` que emite `starseed:creacion:abrir`. Crea `src/lib/creacion/ventanas.ts` con `abrirHerramientaCreacion(id, opciones?)` (pestaña por defecto, ventana si `ventana: true`), `cerrarVentanaCreacion(ventanaId)`, `listarVentanasCreacion()`. Host global `GlobalCreacionHost` montado una vez en layout raíz. Astraura/Protomolécula usan `/api/creacion/orden` (ya en cre1218p-cli-servidor). Tipos estrictos, sin `any`."
+    },
+    {
+      "id": "cre1218p-migracion",
+      "ola": "CRE1218P",
+      "titulo": "Migración de rutas viejas a pestañas del Centro (/crear, /estudio, /design-canvas, /pizarra, etc.)",
+      "archivos": [
+        "src/middleware.ts",
+        "src/app/crear/[[...ruta]]/page.tsx"
+      ],
+      "depende": [
+        "cre1218p-foto-raster",
+        "cre1218p-vector",
+        "cre1218p-video-timeline",
+        "cre1218p-video-composicion",
+        "cre1218p-audio",
+        "cre1218p-captura-streaming",
+        "cre1218p-web-embebida",
+        "cre1218p-ventanas"
+      ],
+      "prompt": "En `middleware.ts` intercepta rutas viejas (`/crear`, `/estudio`, `/design-canvas`, `/pizarra`, `/pizarras`, `/protomolecula`, `/escena`, `/tabla`, `/documento/[id]`, `/presentacion/[id]`, `/convertir`, `/publicar`, `/publish`, `/lienzo-composer`, `/quick-publisher`, `/social-crosspost`) y redirige a `/crear?herramienta=<id>&ventana=false` preservando query params. En `/crear/[[...ruta]]/page.tsx` (catch-all) lee `herramienta` y `ventana` y monta el Centro con la pestaña/ventana abierta. Migración de docks guardados: script único que añade «Centro de Creación» y «Calendario» a docks existentes (una sola vez). Tipos estrictos, sin `any`."
+    }
+  ]
+}
