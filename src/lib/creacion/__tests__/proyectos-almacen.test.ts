@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
     generarId,
     generarSlug,
@@ -182,7 +182,7 @@ describe("proyectos-puro.ts - lógica pura de proyectos", () => {
             const actualizado = agregarParticipantePuro(proyecto, { userId: "user-999", rol: "viewer" }, ahora);
 
             expect(actualizado.participantes).toHaveLength(1);
-            expect(actualizado.participantes[0].rol).toBe("editor");
+            expect(actualizado.participantes?.[0].rol).toBe("editor");
             expect(actualizado.version).toBe(1);
         });
 
@@ -315,5 +315,67 @@ describe("proyectos-puro.ts - lógica pura de proyectos", () => {
             const proyecto = crearProyectoPuro(proyectoBase, ahora);
             expect(puedeAdministrar(proyecto, "user-otro")).toBe(false);
         });
+    });
+});
+
+// La API (route.ts) lee cada proyecto con obtenerProyecto del almacén de entidades.
+const memoria = vi.hoisted(() => ({ filas: new Map<string, unknown>(), uid: null as string | null }));
+vi.mock("@/lib/sync/entity-state", () => ({
+    getEntityState: async (r: { kind: string; id: string }, k: string) => {
+        const v = memoria.filas.get(`${r.kind}:${r.id}|${k}`);
+        return v === undefined ? null : { value: v };
+    },
+    setEntityStateChecked: async (r: { kind: string; id: string }, k: string, v: unknown) => {
+        memoria.filas.set(`${r.kind}:${r.id}|${k}`, v);
+        return { error: null };
+    },
+}));
+vi.mock("@/lib/consumo/usuario", () => ({ uidActual: async () => memoria.uid }));
+vi.mock("@/utils/supabase/server", () => ({
+    createClient: async () => ({
+        auth: { getUser: async () => ({ data: { user: memoria.uid ? { id: memoria.uid } : null } }) },
+    }),
+}));
+
+describe("API de proyectos · usa obtenerProyecto", () => {
+    const pedir = (q: string) => new Request(`http://localhost/api/creacion/proyectos?${q}`) as never;
+
+    beforeEach(() => { memoria.filas.clear(); memoria.uid = "dueno-1"; });
+
+    it("participantes: lee el proyecto guardado y devuelve su lista", async () => {
+        const { crearProyecto, obtenerProyecto } = await import("../proyectos-almacen");
+        const { GET } = await import("@/app/api/creacion/proyectos/route");
+        const p = await crearProyecto({
+            nombre: "Huerto", descripcion: "Común", tipo: "otro", visibilidad: "privada",
+            ownerRef: { kind: "user", id: "dueno-1" },
+            participantes: [{ userId: "ana", rol: "editor", agregadoEn: "2026-12-18T00:00:00.000Z" }],
+        });
+        expect((await obtenerProyecto(p.id))?.nombre).toBe("Huerto");
+
+        const res = await GET(pedir(`accion=participantes&proyectoId=${p.id}`));
+        expect(res.status).toBe(200);
+        expect((await res.json()).data.map((x: { userId: string }) => x.userId)).toEqual(["ana"]);
+    });
+
+    it("participantes: 404 si el proyecto no existe", async () => {
+        const { GET } = await import("@/app/api/creacion/proyectos/route");
+        const res = await GET(pedir("accion=participantes&proyectoId=no-existe"));
+        expect(res.status).toBe(404);
+    });
+
+    it("DELETE: solo el dueño archiva su proyecto", async () => {
+        const { crearProyecto, obtenerProyecto } = await import("../proyectos-almacen");
+        const { DELETE } = await import("@/app/api/creacion/proyectos/route");
+        const p = await crearProyecto({
+            nombre: "Taller", descripcion: "Grupo", tipo: "educacion", visibilidad: "compartida",
+            ownerRef: { kind: "user", id: "dueno-1" },
+        });
+        const del = () => DELETE(new Request(`http://localhost/x?proyectoId=${p.id}`, { method: "DELETE" }) as never);
+        memoria.uid = "intrusa";
+        // Sin el dueño como referencia, la intrusa no encuentra el proyecto en su propio almacén.
+        expect((await del()).status).toBe(404);
+        memoria.uid = "dueno-1";
+        expect((await del()).status).toBe(200);
+        expect((await obtenerProyecto(p.id))?.archivado).toBe(true);
     });
 });

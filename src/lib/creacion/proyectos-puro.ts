@@ -121,17 +121,17 @@ export function agregarParticipantePuro(
     participante: Omit<ParticipanteProyecto, "agregadoEn">,
     ahora: string = new Date().toISOString()
 ): Proyecto {
-    const yaExiste = proyecto.participantes.some((p) => p.userId === participante.userId);
+    const yaExiste = (proyecto.participantes ?? []).some((p) => p.userId === participante.userId);
     if (yaExiste) return proyecto;
 
     return actualizarProyectoPuro(proyecto, {
-        participantes: [...proyecto.participantes, { ...participante, agregadoEn: ahora }],
+        participantes: [...(proyecto.participantes ?? []), { ...participante, agregadoEn: ahora }],
     }, ahora);
 }
 
 export function quitarParticipantePuro(proyecto: Proyecto, userId: string, ahora: string = new Date().toISOString()): Proyecto {
     return actualizarProyectoPuro(proyecto, {
-        participantes: proyecto.participantes.filter((p) => p.userId !== userId),
+        participantes: (proyecto.participantes ?? []).filter((p) => p.userId !== userId),
     }, ahora);
 }
 

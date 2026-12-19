@@ -25,7 +25,7 @@ import {
 export {
     type VisibilidadProyecto, type TipoProyecto, type RolParticipante,
     type PermisoProyecto, type ParticipanteProyecto, type HitoProyecto,
-    type AreaTrabajoProyecto, type ProyectoInput, type Proyecto,
+    type AreaTrabajoProyecto, type ProyectoInput, type Proyecto, type EntityRef,
     puedeLeer, puedeEscribir, puedeAdministrar,
 };
 
