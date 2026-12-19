@@ -138,24 +138,24 @@ export function quitarParticipantePuro(proyecto: Proyecto, userId: string, ahora
 export function puedeLeer(proyecto: Proyecto, userId: string): boolean {
     if (proyecto.visibilidad === "publica") return true;
     if (proyecto.ownerRef.id === userId) return true;
-    if (proyecto.permisos.lectura.includes(userId)) return true;
-    if (proyecto.permisos.escritura.includes(userId)) return true;
-    if (proyecto.permisos.admin.includes(userId)) return true;
-    if (proyecto.participantes.some((p) => p.userId === userId)) return true;
+    if (proyecto.permisos?.lectura?.includes(userId)) return true;
+    if (proyecto.permisos?.escritura?.includes(userId)) return true;
+    if (proyecto.permisos?.admin?.includes(userId)) return true;
+    if (proyecto.participantes?.some((p) => p.userId === userId)) return true;
     return false;
 }
 
 export function puedeEscribir(proyecto: Proyecto, userId: string): boolean {
     if (proyecto.ownerRef.id === userId) return true;
-    if (proyecto.permisos.escritura.includes(userId)) return true;
-    if (proyecto.permisos.admin.includes(userId)) return true;
-    const participante = proyecto.participantes.find((p) => p.userId === userId);
+    if (proyecto.permisos?.escritura?.includes(userId)) return true;
+    if (proyecto.permisos?.admin?.includes(userId)) return true;
+    const participante = proyecto.participantes?.find((p) => p.userId === userId);
     return participante?.rol === "editor" || participante?.rol === "admin";
 }
 
 export function puedeAdministrar(proyecto: Proyecto, userId: string): boolean {
     if (proyecto.ownerRef.id === userId) return true;
-    if (proyecto.permisos.admin.includes(userId)) return true;
-    const participante = proyecto.participantes.find((p) => p.userId === userId);
+    if (proyecto.permisos?.admin?.includes(userId)) return true;
+    const participante = proyecto.participantes?.find((p) => p.userId === userId);
     return participante?.rol === "admin";
 }
