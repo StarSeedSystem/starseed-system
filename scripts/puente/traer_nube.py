@@ -336,6 +336,25 @@ def _parse_fecha(fecha):
         return 0.0
 
 
+#: (TRA1219A) Ventanas del inventario: nube-ola (trabajo suelto de tareas) 48 h; nube/<run> (entregas) 7 días.
+HORAS_NUBE_OLA = 48
+HORAS_NUBE = 7 * 24
+
+
+def ref_reciente(fecha, ahora, horas):
+    """PURA (TRA1219A): ¿la rama tiene un commit de las últimas `horas`? Sin fecha legible no se descarta.
+
+    Acepta la fecha de `git for-each-ref` (`2026-12-19 03:23:45 -0600`) y las ISO de `_parse_fecha`."""
+    t = _parse_fecha(fecha)
+    if not t:
+        try:
+            from datetime import datetime
+            t = datetime.strptime(str(fecha).strip(), "%Y-%m-%d %H:%M:%S %z").timestamp()
+        except ValueError:
+            return True
+    return ahora - t <= horas * 3600
+
+
 def filtrar_ramas_nube_ola_recientes(ramas, ahora, recuperadas=None):
     """PURA. De una lista de [{rama, tid, fecha, ...}], devuelve solo las de `nube-ola/`
     de las últimas 48h, una por tarea (la más nueva), saltando las ya recuperadas.
@@ -767,10 +786,14 @@ def inventario_nube_ola():
     _, salida = _git(["for-each-ref", "--format=%(refname:short)|%(committerdate:iso8601)",
                       "refs/remotes/origin/nube-ola/"])
     filas = []
+    ahora = time.time()
     for linea in salida.splitlines():
         if "|" not in linea:
             continue
         ref, fecha = linea.split("|", 1)
+        # (TRA1219A) Antes se leían las 11 781 ramas (git cherry + log + diff-tree cada una): horas por pasada.
+        if not ref_reciente(fecha.strip(), ahora, HORAS_NUBE_OLA):
+            continue
         filas += filas_de_ref(ref, ref.replace("origin/", "", 1), fecha.strip())
     return filas
 
@@ -782,10 +805,13 @@ def inventario():
     _, salida = _git(["for-each-ref", "--format=%(refname:short)|%(committerdate:iso8601)",
                       "refs/remotes/origin/nube/"])
     filas = []
+    ahora = time.time()
     for linea in salida.splitlines():
         if "|" not in linea:
             continue
         ref, fecha = linea.split("|", 1)
+        if not ref_reciente(fecha.strip(), ahora, HORAS_NUBE):  # (TRA1219A) 2 379 ramas nube/*: solo las de 7 días
+            continue
         filas += filas_de_ref(ref, ref.replace("origin/", "", 1), fecha.strip())
     return filas
 
