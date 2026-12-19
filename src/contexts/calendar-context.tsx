@@ -507,7 +507,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
 
   const shareItem: CalendarContextValue['shareItem'] = useCallback((id) => {
     setItems((prev) => {
-      const next = prev.map((it) => (it.id === id ? { ...it, visibility: it.visibility === 'red' ? 'publico' : 'red' } : it));
+      const next = prev.map<CalendarItem>((it) => (it.id === id ? { ...it, visibility: it.visibility === 'red' ? 'publico' : 'red' } : it));
       saveOwnItems(next);
       return next;
     });

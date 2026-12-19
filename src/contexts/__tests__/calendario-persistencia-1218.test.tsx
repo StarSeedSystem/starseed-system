@@ -17,13 +17,11 @@ function renderWithProvider(children: React.ReactNode) {
 
 describe('Calendario persistencia (1218)', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     localStorage.clear();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
   });
