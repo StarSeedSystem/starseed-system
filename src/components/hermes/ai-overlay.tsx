@@ -74,6 +74,32 @@ const STORAGE_KEY   = 'starseed.ai-overlay.history.v1';
 const POS_KEY       = 'starseed.ai-overlay.position.v1';
 const SENSES_KEY    = 'starseed.ai-overlay.senses.v1';
 
+const RUTAS_NAVEGACION: { match: RegExp; path: string; label: string }[] = [
+  { match: /\b(dashboard|inicio|tablero)\b/, path: '/dashboard', label: 'Dashboard' },
+  { match: /\bhub\b/, path: '/hub', label: 'Hub' },
+  { match: /\b(cerebro|grafica viva|memoria viva)\b/, path: '/network/graph', label: 'Cerebro' },
+  { match: /\b(ai studio|estudio.*ia|pagina.*ia|agente)\b/, path: '/agent', label: 'Astraura AI' },
+  { match: /\b(ajustes|configuracion|settings)\b/, path: '/settings', label: 'Ajustes' },
+  { match: /\b(biblioteca|library)\b/, path: '/library', label: 'Biblioteca' },
+  { match: /\b(notificaciones|notificacion)\b/, path: '/notifications', label: 'Notificaciones' },
+  { match: /\b(perfil|profile)\b/, path: '/profile/starseeduser', label: 'Perfil' },
+  { match: /\b(red|network|nodos)\b/, path: '/network', label: 'La Red' },
+  { match: /\b(sincr[oó]metro|calendario)\b/, path: '/calendario', label: 'Calendario' },
+  { match: /\b(ai.setup|setup.ia|sentidos|mcps?)\b/, path: '/ai-setup', label: 'IA · Setup' },
+];
+
+export interface DestinoDeOrden {
+  path: string;
+  label: string;
+}
+
+export function destinoDeOrden(text: string): DestinoDeOrden | null {
+  const t = text.toLowerCase().trim();
+  if (!/\b(abre|ve a|navega|lleva|ir a|llevame|ll[eé]vame)\b/.test(t)) return null;
+  const ruta = RUTAS_NAVEGACION.find((r) => r.match.test(t));
+  return ruta ? { path: ruta.path, label: ruta.label } : null;
+}
+
 export function AiOverlay() {
   const router = useRouter();
   const { config, updateSection } = useAppearance();
@@ -194,26 +220,10 @@ export function AiOverlay() {
     const t = text.toLowerCase().trim();
 
     // Navigation
-    const routes: { match: RegExp; path: string; label: string }[] = [
-      { match: /\b(dashboard|inicio|tablero)\b/, path: '/dashboard', label: 'Dashboard' },
-      { match: /\bhub\b/, path: '/hub', label: 'Hub' },
-      { match: /\b(cerebro|grafica viva|memoria viva)\b/, path: '/network/graph', label: 'Cerebro' },
-      { match: /\b(ai studio|estudio.*ia|pagina.*ia|agente)\b/, path: '/agent', label: 'Astraura AI' },
-      { match: /\b(ajustes|configuracion|settings)\b/, path: '/settings', label: 'Ajustes' },
-      { match: /\b(biblioteca|library)\b/, path: '/library', label: 'Biblioteca' },
-      { match: /\b(notificaciones|notificacion)\b/, path: '/notifications', label: 'Notificaciones' },
-      { match: /\b(perfil|profile)\b/, path: '/profile/starseeduser', label: 'Perfil' },
-      { match: /\b(red|network|nodos)\b/, path: '/network', label: 'La Red' },
-      { match: /\b(sincr[oó]metro|calendario)\b/, path: '/calendario', label: 'Calendario' },
-      { match: /\b(ai.setup|setup.ia|sentidos|mcps?)\b/, path: '/ai-setup', label: 'IA · Setup' },
-    ];
-    if (/\b(abre|ve a|navega|lleva|ir a|llevame|ll[eé]vame)\b/.test(t)) {
-      for (const r of routes) {
-        if (r.match.test(t)) {
-          router.push(r.path);
-          return `Abriendo ${r.label}.`;
-        }
-      }
+    const destino = destinoDeOrden(t);
+    if (destino) {
+      router.push(destino.path);
+      return `Abriendo ${destino.label}.`;
     }
 
     // Memory: remember / forget
