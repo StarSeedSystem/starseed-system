@@ -26,6 +26,7 @@ import { LienzoComposer } from "@/components/creation/lienzo-composer";
 import { QuickPublisher } from "@/components/creation/quick-publisher";
 import { PizarrasPanel } from "@/components/creation/pizarras-panel";
 import { PestanaPublicacion } from "@/components/creacion/pestana-publicacion";
+import { PestanaCreadores } from "@/components/creacion/pestana-creadores";
 import { abrirHerramientaCreacion } from "@/lib/creacion/ventanas";
 import {
     parseDestParam,
@@ -47,7 +48,7 @@ import { EntityCreationRow } from "@/components/creation/creation-fields";
 
 // ── Áreas ────────────────────────────────────────────────────────────────────
 
-type AreaId = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar";
+type AreaId = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar" | "entidades";
 
 const AREAS: Array<{ id: AreaId; label: string; desc: string; icon: LucideIcon }> = [
     { id: "lienzo", label: "Lienzo Universal", desc: "Publicaciones por bloques", icon: Sparkles },
@@ -61,7 +62,7 @@ const AREAS: Array<{ id: AreaId; label: string; desc: string; icon: LucideIcon }
 
 function parseAreaParam(raw: string | null): AreaId {
     const k = (raw ?? "").trim().toLowerCase();
-    if (k === "fragua" || k === "pizarras" || k === "publicar" || k === "lienzo" || k === "editor") return k;
+    if (k === "fragua" || k === "pizarras" || k === "publicar" || k === "lienzo" || k === "editor" || k === "entidades") return k;
     return "lienzo";
 }
 
@@ -271,6 +272,7 @@ export function CreationCenter() {
                 {area === "fragua" && <FraguaPanel />}
                 {area === "pizarras" && <PizarrasPanel />}
                 {area === "publicar" && <PestanaPublicacion initialDest={dest ?? undefined} />}
+                {area === "entidades" && <PestanaCreadores />}
             </div>
 
             {/* Crear entidades (siempre visible) */}
