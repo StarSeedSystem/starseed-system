@@ -40,6 +40,7 @@ import {
 } from "@/lib/aurora/aurora-orb-bus";
 import type { CapaActiva } from "@/lib/astraura-bots/capa-pantalla";
 import { EVENTO_CAPA_BOT, capasPanelAhora, retirarCapaPanel } from "@/lib/astraura-bots/adaptadores/ejecutor-acciones";
+import { ControlDirectoOverlay } from "./control-directo-overlay";
 
 // Orbes hermanas de los demás bots abiertos (BOT1011C2): perezosas y sin SSR; esta orbe es la del predeterminado.
 const OrbesBots = dynamic(() => import("@/components/astraura-bots/orbes-bots").then((m) => m.OrbesBots), { ssr: false });
@@ -234,6 +235,15 @@ export function AuroraWidget() {
   // tamaño del orbe (48px en vez de 60px) y si su posición X se pega al borde
   // lateral más cercano (como una burbuja de chat) en vez de quedar libre.
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  // Control directo de Astraura (Freefall).
+  // Se activa con un toque simple sobre el orbe; se muestra un overlay con
+  // el modo actual, destino y un botón de parar. La primera vez arranca en
+  // modo "ensayo". Mantener pulsada abre el menú Trinity (comportamiento actual).
+  const [directoActivo, setDirectoActivo] = useState(false);
+  const [modoDirecto, setModoDirecto] = useState<"ensayo" | "guia" | "fondo" | "conducir">("ensayo");
+  const [nivelDestino, setNivelDestino] = useState<"ver" | "controlar" | "modificar" | "administrar">("ver");
+  const [neuronaActiva, setNeuronaActiva] = useState("neurona actual");
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
     const mq = window.matchMedia("(max-width: 639px)");
@@ -527,6 +537,16 @@ export function AuroraWidget() {
         }
       }
       // Soltó al centro: el menú queda abierto para tocar una opción.
+      return;
+    }
+
+    // Toque simple sobre el orbe (sin hold largo, sin arrastre) → activar
+    // control directo de Astraura.
+    if (!g.moved && !g.longFired) {
+      setDirectoActivo(true);
+      setModoDirecto("ensayo");
+      setNivelDestino("ver");
+      setNeuronaActiva("neurona actual");
       return;
     }
 
@@ -1370,6 +1390,16 @@ export function AuroraWidget() {
           </button>
         </div>
       </div>
+
+      <ControlDirectoOverlay
+        abierto={directoActivo}
+        modo={modoDirecto}
+        nivelDestino={nivelDestino}
+        neuronaActiva={neuronaActiva}
+        onCerrar={() => setDirectoActivo(false)}
+        onParar={() => setDirectoActivo(false)}
+      />
+
     </>
   );
 }
