@@ -132,7 +132,7 @@ describe("guía · deslizar la tarjeta para pasar de paso", () => {
         for (let i = 1; i <= 6; i++) { reloj += 16; fireEvent.pointerMove(tarjeta, p(100 + i * 20)); }
         reloj += 16;
         fireEvent.pointerUp(tarjeta, p(220));
-        await waitFor(() => expect(screen.getByText("Trinity · Anchor (abajo)")).toBeTruthy());
+        await waitFor(() => expect(screen.getByText("Menú StarSeed · Anchor (abajo)")).toBeTruthy());
 
         // La X común de la guía la cierra.
         const cerrar = screen.getAllByRole("button", { name: "Cerrar la guía" }).find((b) => b.hasAttribute("data-boton-cerrar"));
@@ -141,6 +141,6 @@ describe("guía · deslizar la tarjeta para pasar de paso", () => {
         fireEvent.pointerDown(cerrar as HTMLElement, p(400));
         fireEvent.pointerUp(cerrar as HTMLElement, p(400));
         fireEvent.click(cerrar as HTMLElement);
-        await waitFor(() => expect(screen.queryByText("Trinity · Anchor (abajo)")).toBeNull());
+        await waitFor(() => expect(screen.queryByText("Menú StarSeed · Anchor (abajo)")).toBeNull());
     });
 });
