@@ -63,8 +63,8 @@ describe("disenos — gestión de temas y estilos", () => {
       expect(tokensValidos(sinVars)).toBe(false);
     });
 
-    it("rechaza objeto sin vars como objeto", () => {
-      expect(tokensValidos({} as any)).toBe(false);
+it("rechaza objeto sin vars como objeto", () => {
+      expect(tokensValidos({})).toBe(false);
     });
   });
 

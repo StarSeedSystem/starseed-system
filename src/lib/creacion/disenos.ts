@@ -96,13 +96,16 @@ export function referenciaValida(
 }
 
 /** Mezclar dos conjuntos de tokens (para variaciones o herencia) */
-function hashKey(key: string): number {
+function decisorPeso(peso: number, clave: string): boolean {
+  // Respetar el peso cuando no es el valor por defecto
+  if (peso > 0.5) return true;
+  if (peso < 0.5) return false;
+  // Peso 0.5: decisión determinista por nombre de clave
   let h = 0;
-  for (let i = 0; i < key.length; i++) {
-    h = (h << 5) - h + key.charCodeAt(i);
-    h = h & h; // Convert to 32bit integer
+  for (let i = 0; i < clave.length; i++) {
+    h = (h << 5) - h + clave.charCodeAt(i);
   }
-  return h;
+  return (h % 2) === 0;
 }
 
 export function mezclarTokens(
@@ -120,10 +123,8 @@ export function mezclarTokens(
     const v1 = vars1[key];
     const v2 = vars2[key];
     if (v1 && v2) {
-      // Elección determinista: usa hash de la clave para decidir
-      // Si hash es par → v1, si es impar → v2
-      const decisor = hashKey(key) % 2;
-      mergedVars[key] = decisor === 0 ? v1 : v2;
+      // Usar el decisor de peso: true → v2, false → v1
+      mergedVars[key] = decisorPeso(peso2, key) ? v2 : v1;
     } else if (v1) {
       mergedVars[key] = v1;
     } else if (v2) {
