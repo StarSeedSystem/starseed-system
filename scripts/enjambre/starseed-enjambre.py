@@ -11772,6 +11772,64 @@ def reparar_node_modules():
     return r
 
 
+# ── un orquestador por tarea ────────────────────────────────────────────────
+def _leer_procesos():
+    try:
+        return subprocess.run(["ps", "-axo", "pid=,ppid=,args="], capture_output=True, text=True, timeout=20).stdout
+    except Exception:  # noqa: BLE001 — sin `ps` se arranca como siempre
+        return ""
+
+
+def colas_de_otros(procesos, yo, mi_padre):
+    """PURA: [(pid, ruta de la cola)] de los demás orquestadores vivos. Mi padre no cuenta: `demonio.py` me lanza con mi
+    misma orden en sus argumentos."""
+    salida = []
+    for linea in (procesos or "").splitlines():
+        p = linea.split(None, 2)
+        if len(p) < 3 or not p[0].isdigit() or int(p[0]) in (yo, mi_padre) or "demonio.py" in p[2]:
+            continue
+        trozos = p[2].split()
+        i = next((k for k, x in enumerate(trozos[:6]) if os.path.basename(x) == "starseed-enjambre.py"), None)
+        if i is not None and "python" in os.path.basename(trozos[0]).lower() and i + 1 < len(trozos) and trozos[i + 1].endswith(".json"):
+            salida.append((int(p[0]), trozos[i + 1]))
+    return salida
+
+
+def _ids_de_la_cola(ruta):
+    try:
+        with open(ruta if os.path.isabs(ruta) else os.path.join(ROOT, ruta), encoding="utf-8") as f:
+            d = json.load(f)
+        return {str(t["id"]) for t in (d if isinstance(d, list) else d.get("tareas") or []) if isinstance(t, dict) and t.get("id")}
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
+def sin_lo_de_otro_orquestador(tareas, procesos=_leer_procesos, ids_de=_ids_de_la_cola, espera_s=60, dormir=time.sleep):
+    """(SUP1219P, 2026-12-19) (tareas que quedan, motivo para no arrancar o "").
+
+    Un trabajo programado de Hermes arranca a ratos `cola-311-puente-verificable.json` a mano. El 19-12 a las 13:20 eran dos
+    orquestadores en la Mac de 8 GB con 31 de sus 50 tareas repetidas: dos memorias que se pisan el progreso y hasta cinco
+    escritores de más. Lo que ya gobierna otro orquestador vivo se queda con él; si es la mayoría, este no arranca. Al
+    relevarlo (el viejo aún cerrando) se espera hasta un minuto antes de decidir."""
+    mias = {str(t["id"]) for t in tareas}
+    yo, padre, esperado = os.getpid(), os.getppid(), 0
+    while True:
+        otros = [(pid, ids_de(cola) & mias, cola) for pid, cola in colas_de_otros(procesos(), yo, padre)]
+        otros = [x for x in otros if x[1]]
+        if not otros or esperado >= espera_s:
+            break
+        dormir(5)
+        esperado += 5
+    suyas = set().union(*(x[1] for x in otros)) if otros else set()
+    if not suyas:
+        return tareas, ""
+    quien = ", ".join("%s (PID %d)" % (os.path.basename(c), pid) for pid, _ids, c in otros)
+    if 2 * len(suyas) >= len(mias):
+        return [], "no arranco: %d de mis %d tareas ya las lleva otro orquestador vivo: %s" % (len(suyas), len(mias), quien)
+    print("[enjambre] %d tareas se quedan con el otro orquestador: %s" % (len(suyas), quien), flush=True)
+    return [t for t in tareas if str(t["id"]) not in suyas], ""
+
+
 # ── director ────────────────────────────────────────────────────────────────
 def main():
     print(f"[enjambre] main() started (PID={os.getpid()})", flush=True)
@@ -11792,6 +11850,8 @@ def main():
     workers = (
         int(sys.argv[sys.argv.index("--workers") + 1])
         if "--workers" in sys.argv
+        else int(sys.argv[sys.argv.index("--trabajadores") + 1])  # (SUP1219P) quien lo pedía así recibía 5
+        if "--trabajadores" in sys.argv
         else int(os.environ.get("STARSEED_WORKERS", "5"))
     )
     _WORKERS_TANDA["n"] = workers
@@ -11801,6 +11861,11 @@ def main():
         else None
     )
     tareas = [t for t in cola if (not solo or t["id"] in solo)]
+    if not solo and "--aunque-haya-otro" not in sys.argv:
+        tareas, motivo = sin_lo_de_otro_orquestador(tareas)
+        if motivo:
+            print("[enjambre] " + motivo, flush=True)
+            sys.exit(6)
     # Crear directorios ANTES de registrar manejadores de señal para que el
     # manejador pueda escribir el evento de terminación aunque la señal
     # llegue durante la inicialización.
