@@ -338,6 +338,23 @@ def ya_arreglado(motivo, cambios):
     return next((c for c in cambios if c == ruta or c.endswith("/" + ruta) or c.rsplit("/", 1)[-1] == base), None)
 
 
+#: (SUP1219F) Estados de progreso.json en los que una tarea de desbloqueo todavía puede traer el arreglo.
+EN_MARCHA = frozenset({"pendiente", "en_curso", "reasignada", "integrada", "pendiente_aprobacion", "esperando_aprobacion",
+                       "fallo", "fallo_tests", "fallo_tsc", "sin_cambios"})
+
+
+def ya_la_lleva(archivos, hechas, estados):
+    """PURA (SUP1219F). La tarea de desbloqueo, todavía en marcha, que toca alguno de estos `archivos`; o None.
+
+    La misma causa tumba un candidato tras otro y cada candidato tiene su clave: el 19-12 hubo cuatro URGENTES a la vez,
+    con Claude escribiendo en todas, para las mismas dos pruebas. `hechas`: lo anotado por la pasada; `estados`: id → estado."""
+    for h in (hechas or {}).values():
+        if (isinstance(h, dict) and h.get("accion") == "tarea abierta" and set(h.get("archivos") or ()) & set(archivos or ())
+                and (estados or {}).get(h.get("tarea")) in EN_MARCHA):
+            return h.get("tarea")
+    return None
+
+
 # ── la pasada (medios inyectados) ────────────────────────────────────────────────────────────────────────────────
 def pasada_desbloqueo(med, est, ahora):
     """Una decisión por pasada de la autopublicación. Devuelve el estado con `desbloqueo` actualizado:
@@ -381,15 +398,24 @@ def pasada_desbloqueo(med, est, ahora):
             else:
                 cola = tarea_de_arreglo(motivo, rutas_repo=med.archivos_repo())
                 nombre = nombre_de_cola(clave)
-                med.escribir_cola(nombre, cola)
                 tarea = cola["tareas"][0]
-                hechas[clave].update(accion="tarea abierta", cola=nombre, tarea=tarea["id"], archivos=tarea["archivos"])
-                reg["ultima"] = "%s · %s: tarea %s en olas/%s" % (fecha, clave, tarea["id"], nombre)
-                med.avisar("Dirección de desbloqueo: %s He abierto la tarea URGENTE %s en olas/%s (%s); va delante de las "
-                           "pendientes sin parar las que corren. Cuando se integre y se publique, la nueva versión de "
-                           "pruebas se pide con la orden «compilar» del director de pruebas." % (
-                               motivo["resumen"], tarea["id"], nombre, ", ".join(tarea["archivos"]) or "archivo por localizar"),
-                           "informe")
+                # (SUP1219F) Una causa, una tarea: ni si main ya tocó ese archivo, ni si otra URGENTE en marcha lo lleva.
+                cambios = med.cambios_desde(motivo["sha"]) or ()
+                tocado = next((a for a in tarea["archivos"] if a in cambios), None)
+                otra = ya_la_lleva(tarea["archivos"], hechas, med.estados() if hasattr(med, "estados") else {})
+                if tocado or otra:
+                    porque = "main ya cambió %s desde el fallo" % tocado if tocado else "la misma causa ya la lleva %s" % otra
+                    hechas[clave].update(accion="nada", porque=porque)
+                    reg["ultima"] = "%s · %s: %s; no abro otra tarea" % (fecha, clave, porque)
+                else:
+                    med.escribir_cola(nombre, cola)
+                    hechas[clave].update(accion="tarea abierta", cola=nombre, tarea=tarea["id"], archivos=tarea["archivos"])
+                    reg["ultima"] = "%s · %s: tarea %s en olas/%s" % (fecha, clave, tarea["id"], nombre)
+                    med.avisar("Dirección de desbloqueo: %s He abierto la tarea URGENTE %s en olas/%s (%s); va delante de las "
+                               "pendientes sin parar las que corren. Cuando se integre y se publique, la nueva versión de "
+                               "pruebas se pide con la orden «compilar» del director de pruebas." % (
+                                   motivo["resumen"], tarea["id"], nombre, ", ".join(tarea["archivos"]) or "archivo por localizar"),
+                               "informe")
         for k in list(hechas)[:-TOPE_HECHAS]:
             hechas.pop(k, None)
         reg.pop("error", None)
@@ -420,6 +446,15 @@ class MediosDesbloqueo(object):
             return os.listdir(self.raiz_olas)
         except OSError:
             return []
+
+    def estados(self):
+        """id → estado según progreso.json; {} si no se pudo leer (entonces no se salta nada)."""
+        try:
+            with open(os.path.join(self.raiz_olas, "progreso.json"), encoding="utf-8") as f:
+                d = json.load(f)
+            return {k: v.get("estado") for k, v in d.items() if isinstance(v, dict)}
+        except (OSError, ValueError, AttributeError):
+            return {}
 
     def archivos_repo(self):
         rc, out, _ = self.base.git(["ls-files"], timeout=60)

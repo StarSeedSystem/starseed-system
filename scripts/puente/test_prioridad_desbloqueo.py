@@ -381,6 +381,42 @@ class YaArreglado(unittest.TestCase):
         self.assertEqual(f.pedidos_log, [777])             # una sola consulta al log
 
 
+class UnaTareaPorCausa(unittest.TestCase):
+    """(SUP1219F) El 19-12 cuatro candidatos cayeron por las mismas dos pruebas y se abrieron cuatro URGENTES."""
+
+    def _candidato(self, f, est, sha, t):
+        """Dos pasadas bloqueadas con este candidato (a la segunda se abre la tarea)."""
+        for _ in range(2):
+            est = PD.pasada_desbloqueo(f, dict(est_bloqueado(sha=sha, evidencia=dict(
+                sha=sha, motivo="CI en rojo", texto="FAIL src/x.test.ts\nsrc/x.ts:3:1")), desbloqueo=est.get("desbloqueo") or {}), t)
+        return est
+
+    def _abrir_la_primera(self, estado, cambios=None):
+        f = Falso(repo=["src/x.ts", "src/x.test.ts"])
+        est = self._candidato(f, {}, "a" * 40, T0)
+        primera = est["desbloqueo"]["hechas"]["publicacion-aaaaaaaaa"]
+        self.assertEqual("tarea abierta", primera["accion"])
+        f.estados = lambda: {primera["tarea"]: estado}
+        f.cambios = cambios
+        return f, self._candidato(f, est, "b" * 40, T0 + 900), primera["tarea"]
+
+    def test_otro_candidato_con_la_misma_causa_no_abre_otra(self):
+        for estado in ("pendiente", "en_curso", "fallo_tests"):
+            f, est, primera = self._abrir_la_primera(estado)
+            self.assertEqual(1, len(f.colas), estado)
+            self.assertIn(primera, est["desbloqueo"]["hechas"]["publicacion-bbbbbbbbb"]["porque"])
+            self.assertEqual(1, len(f.avisos))
+
+    def test_si_la_primera_acabo_y_sigue_en_rojo_se_abre_otra(self):
+        for estado in ("commit", "rechazada", "bloqueante", None):
+            self.assertEqual(2, len(self._abrir_la_primera(estado)[0].colas), estado)
+
+    def test_si_main_ya_cambio_el_archivo_no_se_abre(self):
+        f, est, _ = self._abrir_la_primera("commit", cambios=["README.md", "src/x.test.ts", "src/x.ts"])
+        self.assertEqual(1, len(f.colas))
+        self.assertIn("main ya cambió", est["desbloqueo"]["hechas"]["publicacion-bbbbbbbbb"]["porque"])
+
+
 class CompilacionSuperada(unittest.TestCase):
     """Pruebas para no abrir tarea cuando la compilación ya está superada."""
 
@@ -446,6 +482,11 @@ class MediosReales(unittest.TestCase):
                 self.assertEqual(json.load(f), {"a": 1})
             self.assertEqual(m.nombres_colas(), ["cola-a-desbloqueo-x.json"])
             self.assertEqual(m.estado_pruebas(), {})
+            self.assertEqual(m.estados(), {})
+            with open(os.path.join(olas, "progreso.json"), "w", encoding="utf-8") as f:
+                json.dump({"T1": {"estado": "en_curso"}, "raro": 3}, f)
+            self.assertEqual(m.estados(), {"T1": "en_curso"})
+            os.remove(os.path.join(olas, "progreso.json"))
             with open(os.path.join(d, "pruebas-director-estado.json"), "w") as f:
                 json.dump(fallo(), f)
             self.assertEqual(m.estado_pruebas()["en_curso"]["numero"], 47)
