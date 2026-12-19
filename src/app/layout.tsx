@@ -40,6 +40,7 @@ import { BoardProvider } from "@/context/board-context";
 import { UserProvider } from "@/context/user-context";
 import { NotificationsProvider } from "@/context/notifications-context";
 import { AccountProvider } from "@/context/account-context";
+import { GlobalEntityCreator } from "@/components/layout/global-entity-creator";
 import { CalendarProvider } from "@/contexts/calendar-context";
 import { AlarmScheduler, ActiveAlertModal } from "@/components/calendar";
 
@@ -397,13 +398,15 @@ export default function RootLayout({
                               enfoque por cambio de ruta (RouteFocus). display:contents
                               (clase `contents`) ⇒ no genera caja ni altera el layout
                               de las páginas; solo sirve de ancla de foco (tabIndex=-1). */}
-                          <CalendarProvider>
-                            <div id="main-content" tabIndex={-1} className="contents">
-                              {children}
-                            </div>
-                            <AlarmScheduler />
-                            <ActiveAlertModal />
-                          </CalendarProvider>
+                            <CalendarProvider>
+                              <div id="main-content" tabIndex={-1} className="contents">
+                                {children}
+                              </div>
+                              <GlobalEntityCreator />
+                              <AlarmScheduler />
+                              <ActiveAlertModal />
+                            </CalendarProvider>
+
                         </SystemSelectionProvider>
                         <ZenithCurtain />
                         <SideCurtains />
