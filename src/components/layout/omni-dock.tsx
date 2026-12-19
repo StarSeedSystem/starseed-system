@@ -39,6 +39,8 @@ import { leerNivelMovimiento } from "@/lib/movimiento/nivel";
 // (NOT1108A) No leídos de Mensajes (neuronas + chats de esta sesión) en su icono del dock.
 import { useNoLeidosMensajes } from "@/lib/notifications/no-leidos-mensajes";
 import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
+import { useHistorial } from "@/components/navegacion/historial-context";
+import { loadFuncionesBasicas, getFuncionesZona, CATALOGO_FUNCIONES_BASICAS } from "@/lib/dock/funciones-basicas";
 import {
     loadDockConfig,
     saveDockConfig,
@@ -63,13 +65,55 @@ export function OmniDock() {
     const router = useRouter();
     const pathname = usePathname();
     const noLeidosMensajes = useNoLeidosMensajes();
+    const { irAtras, deshacer, rehacer } = useHistorial();
 
     // ¿La ruta actual corresponde a este item del dock? (resalta la sección abierta)
     const isActivePath = (p: string) => {
-        if (!p || p === "#") return false;
+        if (!p || p === "#" || p.startsWith("accion:")) return false;
         if (p === "/") return pathname === "/";
         return pathname === p || pathname.startsWith(p + "/");
     };
+
+    // Maneja clics en items del dock, incluyendo acciones especiales (accion:...)
+    const manejarClicDock = useCallback((path: string) => {
+        if (path.startsWith("accion:")) {
+            const accion = path.slice("accion:".length);
+            switch (accion) {
+                case "atras":
+                    irAtras();
+                    break;
+                case "adelante":
+                    // TODO: implementar adelante (historial hacia adelante)
+                    break;
+                case "deshacer":
+                    deshacer();
+                    break;
+                case "rehacer":
+                    rehacer();
+                    break;
+                case "portapapeles":
+                    // TODO: abrir portapapeles
+                    break;
+                case "editor":
+                    setEditMode(true);
+                    break;
+                case "control-directo":
+                    // TODO: abrir control directo
+                    break;
+                case "captura":
+                    // TODO: abrir captura
+                    break;
+                case "buscar":
+                    // TODO: abrir buscar
+                    break;
+                case "nota-rapida":
+                    // TODO: abrir nota rápida
+                    break;
+            }
+            return;
+        }
+        irOAbrirMetaGenesis(path, router.push);
+    }, [irAtras, deshacer, rehacer, router]);
 
     const { dockBehavior = "anchor-only", dockDensity = "comfortable" } = config?.trinity || {};
     const compact = dockDensity === "compact";
@@ -85,6 +129,18 @@ export function OmniDock() {
     const [editMode, setEditMode] = useState(false);
     // Diseño de iconos (Ola 1025U · V1b): la plantilla del perfil; cada item puede traer además el suyo.
     const perfilIconos = usePerfilIconos();
+
+    // ── Funciones básicas del dock (Ola 1217b) ──
+    const [funcionesBasicas, setFuncionesBasicas] = useState(() => loadFuncionesBasicas());
+    useEffect(() => {
+        setFuncionesBasicas(loadFuncionesBasicas());
+        window.addEventListener("storage", () => setFuncionesBasicas(loadFuncionesBasicas()));
+        window.addEventListener("starseed:dock", () => setFuncionesBasicas(loadFuncionesBasicas()));
+        return () => {
+            window.removeEventListener("storage", () => setFuncionesBasicas(loadFuncionesBasicas()));
+            window.removeEventListener("starseed:dock", () => setFuncionesBasicas(loadFuncionesBasicas()));
+        };
+    }, []);
 
     // ── Folders expandibles del dock ──
     const [folders, setFolders] = useState<DockFolderConfig[]>([]);
@@ -319,8 +375,75 @@ export function OmniDock() {
     // Estructura de render del strip: cada entrada es un item suelto o un folder (regla
     // pura y probada en `@/lib/dock/orden-dock`: los sueltos mantienen el orden de `items`;
     // un folder se coloca donde está su primer item y los apagados no se pintan).
-    const dockEntries = useMemo(() => construirEntradas(items, folders), [items, folders]);
+    const baseEntries = useMemo(() => construirEntradas(items, folders), [items, folders]);
     const carpetasActivas = useMemo(() => folders.filter((f) => f.enabled), [folders]);
+
+    // Funciones básicas visibles por zona (Ola 1217b)
+    const funcionesIzquierda = useMemo(() => getFuncionesZona(funcionesBasicas, "izquierda"), [funcionesBasicas]);
+    const funcionesCentro = useMemo(() => getFuncionesZona(funcionesBasicas, "centro"), [funcionesBasicas]);
+    const funcionesDerecha = useMemo(() => getFuncionesZona(funcionesBasicas, "derecha"), [funcionesBasicas]);
+
+    // Combina funciones básicas + entradas del dock: izquierda al inicio, centro en medio, derecha al final
+    const dockEntries = useMemo(() => {
+        const entradas: typeof baseEntries = [];
+        // Izquierda: funciones básicas primero
+        for (const fn of funcionesIzquierda) {
+            const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
+            if (catalogo) {
+                entradas.push({
+                    tipo: 'item' as const,
+                    item: {
+                        id: `basica-${fn.id}`,
+                        label: catalogo.etiqueta,
+                        iconKey: catalogo.icono as DockIconKey,
+                        path: `accion:${fn.id}`,
+                        color: 'neutral' as const,
+                        enabled: true,
+                        origin: 'preset' as const,
+                    },
+                });
+            }
+        }
+        // Centro: funciones básicas (si hay)
+        for (const fn of funcionesCentro) {
+            const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
+            if (catalogo) {
+                entradas.push({
+                    tipo: 'item' as const,
+                    item: {
+                        id: `basica-${fn.id}`,
+                        label: catalogo.etiqueta,
+                        iconKey: catalogo.icono as DockIconKey,
+                        path: `accion:${fn.id}`,
+                        color: 'neutral' as const,
+                        enabled: true,
+                        origin: 'preset' as const,
+                    },
+                });
+            }
+        }
+        // Entradas base del dock
+        entradas.push(...baseEntries);
+        // Derecha: funciones básicas al final
+        for (const fn of funcionesDerecha) {
+            const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
+            if (catalogo) {
+                entradas.push({
+                    tipo: 'item' as const,
+                    item: {
+                        id: `basica-${fn.id}`,
+                        label: catalogo.etiqueta,
+                        iconKey: catalogo.icono as DockIconKey,
+                        path: `accion:${fn.id}`,
+                        color: 'neutral' as const,
+                        enabled: true,
+                        origin: 'preset' as const,
+                    },
+                });
+            }
+        }
+        return entradas;
+    }, [baseEntries, funcionesIzquierda, funcionesCentro, funcionesDerecha]);
 
     // ── Mantener presionado: menú de opciones · arrastrar para reordenar (Ola 1025U · V1a) ──
     const gesto = useGestoDock({
@@ -562,7 +685,7 @@ export function OmniDock() {
                                             active={isActivePath(item.path)}
                                             compact={compact}
                                             badge={item.id === "messages" && noLeidosMensajes > 0 ? Math.min(noLeidosMensajes, 99) : undefined}
-                                            onClick={() => irOAbrirMetaGenesis(item.path, router.push)}
+                                            onClick={() => manejarClicDock(item.path)}
                                             {...celdaProps(item.id, CARRIL_RAIZ)}
                                         />
                                     );
@@ -617,7 +740,7 @@ export function OmniDock() {
                                                                 color={child.color}
                                                                 active={isActivePath(child.path)}
                                                                 compact={compact}
-                                                                onClick={() => irOAbrirMetaGenesis(child.path, router.push)}
+                                                                 onClick={() => manejarClicDock(child.path)}
                                                                 {...celdaProps(child.id, f.id)}
                                                             />
                                                         );
