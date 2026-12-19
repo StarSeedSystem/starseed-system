@@ -1,0 +1,20 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "SUP1218E",
+   "ola": "1218 · Seguimiento de la supervisión",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/test_senal_termino_1217.py"
+   ],
+   "titulo": "La prueba de SIGTERM del orquestador espera a que registre los manejadores (bloquea la publicación 1 de cada 4 veces)",
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 150 líneas nuevas o cambiadas por archivo; nada de claves, IP ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red, y una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Solo Python de la biblioteca estándar; corre solo las pruebas (`python3 -m pytest -q …`) de lo que tocas.\n\nMedido el 18-12 (supervisión, 63.ª pasada): esta prueba dejó «pruebas del puente en rojo» en los candidatos 16e934f91 y a1220baa8 y paró la publicación. En main, `test_sigterm_escribe_evento` falla 1 de cada 4 veces con la Mac cargada. No es el orquestador: es el arnés. La prueba lanza `starseed-enjambre.py` de verdad y le manda SIGTERM tras un `time.sleep(5)` fijo; si el arranque tarda más de 5 s, la señal llega antes de que se registren los manejadores, el proceso muere con -15 y no hay evento. No es una prueba guardia: aquí se corrige la espera.\nCorrección, solo en `scripts/enjambre/test_senal_termino_1217.py`:\n(1) Una función `_esperar_manejadores(proc, tope=90)` que lea la salida del proceso hasta encontrar «Manejadores de señal registrados» (el orquestador ya la imprime con flush nada más registrarlos). Hazla con `select.select` sobre `proc.stdout.fileno()` y `os.read`, para que nunca se quede colgada: si el proceso muere o pasa el tope, falla con lo leído en el mensaje.\n(2) En cada prueba del archivo que use `time.sleep(...)` para esperar el arranque, llama a esa función en su lugar.\n(3) El `communicate(timeout=10)` de después de la señal pasa a 60: el manejador corre `ps` y con la Mac cargada tarda.\nLas comprobaciones del evento quedan igual. No toques el orquestador. Comprueba 5 veces seguidas: `for i in 1 2 3 4 5; do python3 -m pytest -q scripts/enjambre/test_senal_termino_1217.py; done` (5 de 5).\n\nEl archivo ya existe en main: eso no quiere decir que el arreglo esté hecho. Está hecho solo si la prueba ya no usa `time.sleep` para esperar el arranque. Aquí no hace falta una prueba nueva: la que se corrige es esta."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-120856.json": [
+   "SUP1218E"
+  ]
+ }
+}
