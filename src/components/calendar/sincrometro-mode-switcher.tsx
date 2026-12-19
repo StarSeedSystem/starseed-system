@@ -30,6 +30,11 @@ interface SincrometroModeSwitcherProps {
 export function SincrometroModeSwitcher({ className, compact = false }: SincrometroModeSwitcherProps) {
   const { sincrometroMode, setSincrometroMode } = useCalendar();
 
+  // Normaliza el modo para la UI: si no es 'astrologico' ni 'lunar', muestra 'Convencional' como activo.
+  const displayMode = (sincrometroMode === 'astrologico' || sincrometroMode === 'lunar')
+    ? sincrometroMode
+    : 'gregoriano';
+
   return (
     <div
       className={cn(
@@ -41,7 +46,7 @@ export function SincrometroModeSwitcher({ className, compact = false }: Sincrome
     >
       {SINCROMETRO_MODES.map((mode) => {
         const Icon = MODE_ICONS[mode.id];
-        const active = sincrometroMode === mode.id;
+        const active = displayMode === mode.id;
         return (
           <button
             key={mode.id}
