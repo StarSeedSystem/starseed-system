@@ -257,12 +257,14 @@ class Higgsfield1201(unittest.TestCase):
             os.makedirs(out)
             base4 = os.path.join(td, "PAZ1202", "03", "04", "material", "animaticas")
             os.makedirs(base4)
-            open(os.path.join(base4, "esc01.mp4"), "wb").write(b"x")
             base5 = os.path.join(td, "PAZ1202", "03", "05", "material", "tarjetas")
             os.makedirs(base5)
-            open(os.path.join(base5, "R01_9x16.png"), "wb").write(b"p")
             intro = os.path.join(td, "intro.mp4")
-            open(intro, "wb").write(b"i")
+            for ruta, datos in ((os.path.join(base4, "esc01.mp4"), b"x"),
+                                (os.path.join(base5, "R01_9x16.png"), b"p"),
+                                (intro, b"i")):
+                with open(ruta, "wb") as f:
+                    f.write(datos)
             calls = []
 
             def fake_run(cmd, **kw):
@@ -287,6 +289,11 @@ class Higgsfield1201(unittest.TestCase):
             self.assertIn("C01", indice)
             self.assertTrue(any(isinstance(c, list) and c and c[0] == "ffmpeg" for c in calls))
             self.assertTrue(os.path.exists(os.path.join(out, "montaje.json")))
+            # El ffmpeg simulado escribe b"v": todo .mp4 generado debe existir y no estar vacío.
+            generados = [os.path.join(r, n) for r, _, ns in os.walk(out) for n in ns if n.endswith(".mp4")]
+            self.assertTrue(generados)
+            for g in generados:
+                self.assertGreater(os.path.getsize(g), 0, g)
 
     def test_entregar_construye_enlaces_y_llama_a1_sin_kwargs_invalidos(self):
         import tempfile, os
