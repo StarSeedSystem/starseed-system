@@ -1,0 +1,53 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "DCK1218A",
+   "titulo": "Calendario y Centro de Creación en el dock por defecto (también para quien ya tiene su dock guardado)",
+   "archivos": [
+    "src/components/layout/dock-config.ts",
+    "src/components/layout/__tests__/dock-calendario-creacion-1218.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nPedido de Maggasukha (18-12): «agrégala al dock (también agrega la app del centro de creación en el dock)». En `dock-config.ts`:\nel elemento 'sincrometro' pasa a llamarse «Calendario», `path: '/calendario'`, `enabled: true`; añade «Centro de Creación»\n(`path: '/crear'`, icono de lucide existente como 'Sparkles' o 'Wand2', `enabled: true`) si no existe ya (búscalo antes: puede\nestar con otro id). Las dos aparecen en el dock por defecto Y en los docks ya guardados de cada cuenta: añade una migración\nversionada que las inserte una sola vez sin pisar el orden ni los cambios de la persona (si la persona las quitó después de la\nmigración, no vuelven). Si DCK1217A–E cambiaron la forma de `DockItemConfig`, respétala. Pruebas de los valores por defecto y de\nla migración.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218a · Calendarios y globales sin montar (urgente)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CAL1218C"
+   ]
+  },
+  {
+   "id": "CRE1218H",
+   "titulo": "El centro en el catálogo de herramientas de Astraura y de la Protomolécula",
+   "archivos": [
+    "src/lib/protomolecula/catalogo-herramientas.ts",
+    "src/lib/creacion/astraura-herramientas.ts",
+    "src/lib/creacion/__tests__/astraura-herramientas.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.2. Cada herramienta del registro se ofrece entera o por funciones: como átomo/herramienta en el catálogo de la\nProtomolécula y como herramienta de Astraura (`astraura-herramientas.ts` exporta las definiciones: nombre, descripción, parámetros,\nnivel, y llama a `ordenes.ts`). Lee cómo declara herramientas Astraura hoy (`grep -rn \"herramientas\" src/ai/astraura | head`) y\nsigue esa forma; el cableado final en Astraura puede ir en una tarea de seguimiento. Pruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218c · Centro de Creación único: registro, pestañas, ventanas, control y migración",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CRE1218G"
+   ]
+  },
+  {
+   "ola": "1219 · Supervisión: lo que queda para el enjambre",
+   "depende": [],
+   "id": "SUP1219L",
+   "titulo": "El director de salud de los medios mide el A1 de verdad y la agenda lo lanza",
+   "archivos": [
+    "scripts/puente/salud_medios.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/test_salud_medios_real_1219.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMedido el 19-12: `salud_medios` (SUP1217Z1 + SAL1219E) está en la agenda cada 5 min pero nunca hace nada: la agenda dice «sin\nacción propia todavía» y, si se lanza a mano en la Mac, su `__main__` no mide nada real:\n- lee el latido en `/var/lib/starseed/nodo/estado.json` y el disco con `df /home/starseed` DE LA MAC (no existen): sale latido 0\n  («reciente») y 100 GB libres, así que ni reanima ni limpia;\n- guarda el historial en `/var/lib/starseed/...` (en la Mac no se puede escribir);\n- entra por ssh como `ubuntu`, que no puede leer `/home/starseed` sin `sudo -n`;\n- busca los worktrees en `/home/starseed/worktrees`, que no existe;\n- llama a `room-cli` con `--json` repetido y sin ruta.\n\nQué hacer:\n1. `main(argv)` con `--una-vez` y `--seco`. La medida sale de `oracle_nodo.estado(guardar=False)` → `(estado_a1, nodo, servicios)`:\n   `nodo.get(\"latido\")` y `nodo.get(\"disco_libre_gb\")`; lo que falte es None y con None no se actúa. Las órdenes van por\n   `oracle_nodo.ssh(guion, timeout=…)` → `(rc, salida)` (ya tacha la IP).\n2. Con menos de 6 GB libres, y como mucho una limpieza cada 6 h: cachés de pip y npm de los usuarios `starseed` y `ubuntu`\n   (`sudo -n -u <usuario> -H …`), `sudo -n journalctl --vacuum-size=150M` y las peticiones de más de 3 días a `.tar.zst` (comprueba el\n   archivo con `zstd -tq` ANTES de quitar el original; los `.tar.zst` se conservan 14 días). Nunca containerd, modelos ni datos.\n3. Quita el paso de los worktrees: ya lo hace `cloudroom_archivar.pasada(maquina=\"starseed-a1\", horas=0.5, maximo=20)`; llámalo.\n4. El tamaño de las carpetas vigiladas se mide como mucho cada 6 h (`sudo -n nice -n 19 ionice -c3 du -sx -BG`, con tope de tiempo) y\n   su historial vive en `~/.starseed/salud-medios-historial.json`; un aviso de «crece más de 1 GB al día» por carpeta y día.\n5. Deja el pulso en `~/.starseed/salud-medios.json` (`t`, `hecho`, `disco_libre_gb`, `latido_min`), escrito de una vez (os.replace).\n6. En `autocuracion_mando.py`: `ACCIONES_DIRECTOR_EN_FONDO[\"salud_medios\"] = [(\"salud_medios.py\", [\"--una-vez\"])]` y su entrada en\n   `PULSOS_DIRECTOR` (`(\"~/.starseed/salud-medios.json\", (\"hecho\", \"t\"))`). De paso, el pulso de `produccion` apunta a un archivo con\n   datos de una prueba de octubre (sha «abc123»): que lea `~/.starseed/produccion/autopublicar-estado.json` (`fase`, `actualizado`).\n7. Las pruebas que ya hay (`test_salud_medios_1217.py`, `test_salud_medios_disco_1219.py`) siguen en verde o se ajustan solo donde\n   fijaban una orden que cambia. La rama `ola/SUP1218C` tiene un `main` parecido que nunca llegó a main: puedes partir de él.\n\nReglas: como mucho los archivos listados y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni IPs; pruebas deterministas, sin red y con dobles de ssh y de room-cli; una prueba nueva tiene que fallar sin tu cambio; las pruebas no escriben en `~/.starseed` ni en `starseed_memory_root` de verdad. Publicar no es tuyo: nunca `git push`. Nada simulado presentado como real: si un dato no se pudo medir, se dice «no lo sé», nunca 0 ni 100."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-120856.json": [
+   "CRE1218H",
+   "DCK1218A",
+   "SUP1219L"
+  ]
+ }
+}
