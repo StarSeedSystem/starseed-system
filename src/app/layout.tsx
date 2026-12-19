@@ -45,6 +45,7 @@ import { GlobalEntityCreator } from "@/components/layout/global-entity-creator";
 import { CalendarProvider } from "@/contexts/calendar-context";
 import { StoriesProvider } from "@/contexts/stories-context";
 import { AlarmScheduler, ActiveAlertModal } from "@/components/calendar";
+import { HostVentanasCreacion } from "@/components/creacion/host-ventanas-creacion";
 
 import { OmniDock } from "@/components/layout/omni-dock";
 import { EntornoMontaje } from "@/components/entorno/entorno-montaje";
@@ -401,16 +402,17 @@ export default function RootLayout({
                               enfoque por cambio de ruta (RouteFocus). display:contents
                               (clase `contents`) ⇒ no genera caja ni altera el layout
                               de las páginas; solo sirve de ancla de foco (tabIndex=-1). */}
-                          <CalendarProvider>
-                            <StoriesProvider>
-                              <div id="main-content" tabIndex={-1} className="contents">
-                                {children}
-                              </div>
-                            </StoriesProvider>
-                            <GlobalEntityCreator />
-                            <AlarmScheduler />
-                            <ActiveAlertModal />
-                          </CalendarProvider>
+                            <CalendarProvider>
+                              <StoriesProvider>
+                                <div id="main-content" tabIndex={-1} className="contents">
+                                  {children}
+                                  <HostVentanasCreacion />
+                                </div>
+                              </StoriesProvider>
+                              <GlobalEntityCreator />
+                              <AlarmScheduler />
+                              <ActiveAlertModal />
+                            </CalendarProvider>
                         </SystemSelectionProvider>
                         <ZenithCurtain />
                         <SideCurtains />
