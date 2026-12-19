@@ -89,7 +89,7 @@ export const DOCK_DEFAULTS_VERSION = 26; // v26 (2026-12-03 · PRO1130E) añade 
  * personas, que sustituye a «seguir» personas) es nueva y sin esta garantía no
  * aparecería en el dock de las cuentas ya existentes.
  */
-export const DOCK_DEFAULT_ON_IDS = ['senales', 'imaginacion', 'voces', 'mando', 'mundo-avatares', 'laboratorio', 'canales', 'contactos', 'estaciones', 'protomolecula', 'multiverso', 'mylib'] as const;
+export const DOCK_DEFAULT_ON_IDS = ['senales', 'imaginacion', 'voces', 'mando', 'mundo-avatares', 'laboratorio', 'canales', 'calendario', 'creacion', 'contactos', 'estaciones', 'protomolecula', 'multiverso', 'mylib'] as const;
 
 /**
  * Forma mínima de un item del dock para ESTE módulo. Deliberadamente laxa
@@ -170,6 +170,15 @@ const FALLBACK_SEEDS: Record<string, DockItemLike> = {
   multiverso: {
     id: 'multiverso', label: 'Multiverso 5D', iconKey: 'Boxes', path: '/multiverso',
     color: 'purple', enabled: true, origin: 'preset',
+  },
+  // Nueva garantía v26: Calendario y Centro de Creación
+  calendario: {
+    id: 'calendario', label: 'Calendario', iconKey: 'CalendarClock', path: '/calendario',
+    color: 'amber', enabled: true, origin: 'preset',
+  },
+  creacion: {
+    id: 'creacion', label: 'Centro de Creación', iconKey: 'Sparkles', path: '/crear',
+    color: 'amber', enabled: true, origin: 'preset',
   },
 };
 

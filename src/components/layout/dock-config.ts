@@ -257,7 +257,8 @@ export const DOCK_PRESETS: DockItemConfig[] = [
   // sigue existiendo pero ya no se ofrece como acceso propio del dock.
   { id: 'terminal',      label: 'Terminal',            iconKey: 'Server',          path: '/cerebros#terminal',     color: 'emerald', enabled: false, origin: 'preset' },
   // ── Opciones extra disponibles desde el editor (no visibles por defecto) ──
-  { id: 'sincrometro',   label: 'Sincrómetro',         iconKey: 'CalendarClock',   path: '/hub?tab=calendar',      color: 'amber',   enabled: false, origin: 'preset' },
+{ id: 'calendario', label: 'Calendario', iconKey: 'CalendarClock', path: '/calendario', color: 'amber', enabled: true, origin: 'preset' },
+  { id: 'creacion', label: 'Centro de Creación', iconKey: 'Sparkles', path: '/crear', color: 'amber', enabled: true, origin: 'preset' },
   { id: 'hermes-graph',  label: 'Grafo Cerebro',       iconKey: 'GitBranch',       path: '/network/graph',         color: 'purple',  enabled: false, origin: 'preset' },
   { id: 'hermes-setup',  label: 'IA · Setup',          iconKey: 'Sparkles',        path: '/ai-setup',              color: 'emerald', enabled: false, origin: 'preset' },
   { id: 'hermes-skills', label: 'Skills',              iconKey: 'Zap',             path: '/agent?tab=skills',      color: 'purple',  enabled: false, origin: 'preset' },
