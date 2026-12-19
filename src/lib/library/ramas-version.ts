@@ -1,7 +1,9 @@
 import { OS_VERSION, OS_CANAL, OS_FECHA } from "@/lib/version/os-release";
 
 export type EtiquetaRama = 
+  | "Oficial · alpha" 
   | "Oficial · beta" 
+  | "Oficial" 
   | "Prueba pública" 
   | "Réplica pública" 
   | "Rama";
