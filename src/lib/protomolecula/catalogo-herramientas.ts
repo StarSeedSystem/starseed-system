@@ -3991,6 +3991,20 @@ export const CATALOGO_PROTOMOLECULA: readonly HerramientaProto[] = [
     verificado: "2026-10-10",
   },
 
+  {
+    id: "centro-creacion-starseed", nombre: "Centro de Creación de StarSeed OS", categoria: "colaboracion-sync", tipo: "app", origen: "otro",
+    descripcion: "Registro único de las herramientas de creación del OS (lienzo, editor, pizarras, escenas 3D, documentos…): se ofrecen enteras o por funciones y se abren como pestaña o ventana.",
+    licencia: "AGPL-3.0-or-later", codigo: "https://github.com/StarSeedSystem/starseed-system", web: null,
+    medios: { web: "embebible", android: true, ios: true, macos: true, windows: true, linux: true, servidor: false },
+    integracion: "servicio-local",
+    formatos: { entrada: ["json"], salida: ["json"] },
+    control: { via: ["http", "js"], notas: "POST /api/creacion/orden: listar, abrir, cerrar y accion, con los niveles ver, controlar, modificar y administrar." },
+    actualizacion: { fuente: "web", ref: "https://github.com/StarSeedSystem/starseed-system", ultimaVersion: null, fechaVersion: null },
+    ia: ["abrir y cerrar herramientas", "ejecutar acciones con confirmación en lo destructivo"],
+    estado: "integrable", motivo: "Es parte del propio OS: no se instala aparte. Astraura la controla con las funciones de src/lib/creacion/astraura-herramientas.ts por la ruta de órdenes.",
+    verificado: "2026-12-19",
+  },
+
   // ── recursos-abiertos ───────────────────────────────────────────
   {
     id: "polyhaven", nombre: "Poly Haven", categoria: "recursos-abiertos", tipo: "recurso", origen: "otro",
