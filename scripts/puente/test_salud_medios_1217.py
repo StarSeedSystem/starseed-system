@@ -231,7 +231,17 @@ class TestDiscoA1(unittest.TestCase):
         
         ssh_llamadas = [a for a in acciones if a[0] == "ssh"]
         for _, _, cmd in ssh_llamadas:
-            self.assertNotIn("/home/starseed", cmd)
+            # Medir (du) es lectura; borrar solo en rutas permitidas y que se rehacen.
+            if "rm " in cmd or "-delete" in cmd or "-exec rm" in cmd:
+                self.assertTrue(
+                    "/home/starseed/.starseed/peticiones" in cmd
+                    or "/home/starseed/worktrees" in cmd
+                    or "node_modules" in cmd
+                    or "/home/ubuntu/.cloudroom-machines" in cmd
+                    or "/home/starseed/.cache" in cmd
+                    or "/.cache/" in cmd,
+                    f"borrado fuera de lo permitido: {cmd}",
+                )
             self.assertNotIn("git branch", cmd)
             self.assertNotIn("rm -rf /home", cmd)
 
