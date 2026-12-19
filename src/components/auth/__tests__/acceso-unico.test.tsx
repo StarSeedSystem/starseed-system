@@ -73,6 +73,7 @@ import LoginPage from "@/app/(main)/login/page";
 import BienvenidaPage from "@/app/(app)/bienvenida/page";
 import { EVENTO_ABRIR_GUIA, type PeticionGuia } from "@/lib/onboarding/guia-acceso";
 import { CLAVE_INTRO_SALTADA } from "@/lib/onboarding/primer-arranque";
+import { etiquetaProgreso, indiceDePaso } from "@/lib/onboarding/guia-completa";
 
 /** Los botones del OS leen la apariencia: como en la app, todo va dentro de su proveedor. */
 const render = (ui: ReactElement) => renderCrudo(<AppearanceProvider>{ui}</AppearanceProvider>);
@@ -129,7 +130,7 @@ function comprobarVentanaUnica(raiz: HTMLElement) {
     // La barra de capítulos de la guía completa (nueve) y el índice.
     expect(within(tarjeta).getAllByRole("button", { name: /^Ir al capítulo \d de 9/ })).toHaveLength(9);
     expect(within(tarjeta).getByTestId("indice-guia-boton")).toBeInTheDocument();
-    expect(within(tarjeta).getByTestId("progreso-guia").textContent).toBe("Paso 24 de 24");
+    expect(within(tarjeta).getByTestId("progreso-guia").textContent).toBe(etiquetaProgreso(indiceDePaso("cuenta")));
     // Y no quedan restos de los diseños viejos.
     expect(raiz.textContent).not.toContain("Identidad Digital");
     expect(raiz.textContent).not.toContain("Accede al StarSeed Network");
