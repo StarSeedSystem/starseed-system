@@ -503,6 +503,15 @@ def _obtener_id_worktree(ruta: str) -> Optional[str]:
     return None
 
 
+def destino_en_pesados(origen: str, destino_base: str, mac_root: str = MAC_ROOT) -> str:
+    """PURA (ALM1219C): destino en pesados/ de la Maggabox. Lo del repo conserva su ruta relativa; lo de fuera (p. ej.
+    ~/Documents/starseed-wt/<id>) va a pesados/<carpeta>/<nombre>, nunca a «pesados/../…»."""
+    rel = os.path.relpath(origen, mac_root)
+    if rel == ".." or rel.startswith(".." + os.sep):
+        rel = os.path.join(os.path.basename(os.path.dirname(origen.rstrip("/"))), os.path.basename(origen.rstrip("/")))
+    return os.path.join(destino_base, "pesados", rel)
+
+
 def leer_progreso(memoria_root: str) -> Dict[str, Any]:
     """(ALM1219A) progreso.json de las olas; {} si no se puede leer (entonces no se mueve ningún worktree)."""
     try:
@@ -606,10 +615,15 @@ def _mover_a_pesados(
     if destino_remoto:
         destino = destino_remoto
     else:
-        destino = os.path.join(destino_base, "pesados", os.path.relpath(origen, mac_root))
+        destino = destino_en_pesados(origen, destino_base, mac_root)
 
     if seco:
         return {"origen": origen, "destino": destino, "estado": "seco", "verificado": True}
+
+    # (ALM1219C) rsync no crea las carpetas padre en el destino: se crean antes.
+    padre = os.path.dirname(destino.rstrip("/"))
+    if padre:
+        _ejecutar(SSH_BASE + ["mkdir", "-p", padre], ssh_fn, tope_s=20.0)
 
     # 1. rsync remoto a destino: directorio con exclusiones, archivo suelto sin barras
     if not _hay_rsync_remoto(ssh_fn):
