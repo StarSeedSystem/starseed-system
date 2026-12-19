@@ -1052,6 +1052,7 @@ ACCIONES_DIRECTOR_EN_FONDO: dict[str, list[tuple[str, list[str]]]] = {
     "diseno": [("director-diseno.py", ["--una-vez", "--seco"])],
     "protectores": [("guardia_config_raiz.py", ["revisar"]), ("verificar_accesos.py", [])],
     "supervisores": [("sanador_sesiones.py", ["comprobar"])],
+    "vigia_mando": [("vigia_mando.py", ["revisar", "--aplicar"])],
 }
 
 #: De dónde se lee el pulso (y sus claves preferidas) de la pasada anterior.
@@ -1068,6 +1069,7 @@ PULSOS_DIRECTOR: dict[str, tuple[str, tuple[str, ...]]] = {
                                  "verificacion-accesos.json"), ("resumen",)),
     "supervisores": (os.path.join(RAIZ, "starseed_memory_root", "salud", "estado.json"),
                      ("ts", "vivas", "caidas")),
+    "vigia_mando": ("~/.starseed/vigia-mando.json", ("resultado", "t")),
 }
 
 
