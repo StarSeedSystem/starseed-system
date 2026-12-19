@@ -94,7 +94,16 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: genesis-next-${{ github.sha }}
-          path: .next
+          # (SUP1219C) `.next` es una carpeta oculta: sin esto la acción no sube nada y no falla («No files were found»),
+          # que es lo que pasó en todos los runs desde octubre. Sin la caché ni lo que `next start` no lee.
+          include-hidden-files: true
+          if-no-files-found: warn
+          path: |
+            .next
+            !.next/cache/**
+            !.next/trace
+            !.next/types/**
+            !.next/standalone/**
           retention-days: 3
 
   tauri-check:

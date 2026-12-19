@@ -560,9 +560,11 @@ def main():
                 porque = ("este mismo código ya lo compiló el reconstructor y es lo que se "
                           "sirve (huella %s): la puerta de build ya está pasada" % _rmb.huella_viva())
             else:
-                # Intenta descargar artefacto de CI antes de compilar localmente
-                huella = _rmb.huella_viva()
-                artefacto = _rmb.artefacto_ci_disponible(huella)
+                # El build que la CI ya hizo de ESTE commit (con el árbol limpio) vale como puerta.
+                limpio = git(["status", "--porcelain", "--", "src"])
+                cabeza = git(["rev-parse", "HEAD"])
+                artefacto = (_rmb.artefacto_ci_disponible(cabeza[1].strip())
+                             if limpio[0] == 0 and not limpio[1].strip() and cabeza[0] == 0 else None)
                 if artefacto:
                     hace_falta = False
                     sha, build_id = artefacto

@@ -383,7 +383,12 @@ swap, intocable: una build con swap ya congeló esta Mac) y la build va al A1 (`
   propio medio del A1 ocupaba 8,7 GB con el swap lleno—, espera hasta 20 min (`STARSEED_A1_ESPERA_MEMORIA_S`)
   y anota `espero memoria`; pasado el plazo compila con el piso. Un fallo se resume por su causa (`motivo_fallo`: montón agotado, Killed, error de tipos)
   delante de la cola del registro, en vez de media pila de V8.
+- **Primero, el build de la CI (SUP1219C, 19-12):** `ci.yml` hace `next build` con 8 GB en unos 7 min para cada candidato
+  y cada publicación, y sube `.next` como artefacto `genesis-next-<sha>` (3 días). `build_de_ci.py` elige el más nuevo
+  cuyo commit haya sido la cabeza de main en esta Mac, lo baja, comprueba que está entero y lo pone con la fecha de ese
+  commit. Si la CI está compilando algo más nuevo, se espera (hasta 45 min); si no hay nada, sigue el A1 como antes. El
+  19-12 un build del A1 estuvo 84 min y murió con 4096 MB: 12 GB para el enjambre, Laya, Genesis y el build no llegan.
 - **El servicio se relee:** vive días y Python no relee lo importado; un arreglo en main no se usaba hasta
-  reiniciarlo a mano. Ahora, entre pasada y pasada, si cambian `reconstruir_mando.py`, `compilar_en_a1.py`,
+  reiniciarlo a mano. Ahora, entre pasada y pasada, si cambian `reconstruir_mando.py`, `build_de_ci.py`, `compilar_en_a1.py`,
   `oracle_nodo.py` o `con-turno.py`, se reemplaza a sí mismo con `execv` (mismo pid para launchd). Esto
   solo funciona a partir del primer arranque con este código.

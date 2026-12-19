@@ -1204,53 +1204,39 @@ class ReponerElAnteriorSiSeCaeElServido(unittest.TestCase):
 
 
 class ArtefactoCI(unittest.TestCase):
-    """(2026-11-02, IND1029Abs) Pruebas del reconstructor con artefactos del CI."""
+    """(SUP1219C) El build de la CI: la elección y la descarga se prueban en test_build_de_ci_1219.py."""
 
-    def _raiz_con_build(self, build_id="BUILD123"):
-        import tempfile, os
-        raiz = tempfile.mkdtemp()
-        dist = os.path.join(raiz, R.DIST_BUILD)
-        os.makedirs(dist, exist_ok=True)
-        with open(os.path.join(dist, "BUILD_ID"), "w", encoding="utf-8") as f:
-            f.write(build_id)
-        return raiz
+    def _pasada(self, respuesta, caido=False):
+        import build_de_ci
+        with mock.patch.object(build_de_ci, "traer", return_value=respuesta) as traer, \
+                mock.patch.multiple(R, genesis_caido=lambda: caido, build_terminado=lambda *a, **k: False,
+                                    anterior_entero=lambda *a: False, _entradas=lambda *a: [("src/a.ts", 2, 1)],
+                                    mtime_del_build=lambda *a: 1, _leer_estado=lambda *a: {}, _guardar=mock.DEFAULT,
+                                    _porcelain_src=lambda *a: [], _version_next=lambda *a: ("15", "15"),
+                                    freno_de_maquina=mock.DEFAULT, compilar_en_el_a1=mock.DEFAULT) as d:
+            d["freno_de_maquina"].return_value = "el enjambre está vivo (1 orquestador)"
+            d["compilar_en_el_a1"].return_value = False
+            salida = R.una_pasada()
+        return salida, traer, d
 
-    def test_sin_runs_devuelve_none(self):
-        import tempfile
-        raiz = self._raiz_con_build()
-        with mock.patch.object(R.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="[]", stderr="")):
-            self.assertIsNone(R.artefacto_ci_disponible("huella-xyz", raiz=raiz))
+    def test_lo_de_la_ci_va_antes_que_el_a1(self):
+        salida, traer, d = self._pasada(("puesto", "build x", ("a" * 40, "x")))
+        self.assertTrue(salida)
+        traer.assert_called_once()
+        d["freno_de_maquina"].assert_not_called()
 
-    def test_con_artefacto_descarga_y_devuelve_sha_y_build(self):
-        import json, os, shutil
-        raiz = self._raiz_con_build("BUILD123")
-        sha = "abc123def4567890"
-        runs = [{"headSha": sha, "status": "success", "artifacts": [{"name": f"genesis-next-{sha}"}]}]
-        list_mock = mock.Mock(returncode=0, stdout=json.dumps(runs), stderr="")
-        # el código actual hace rc, salida = subprocess.run, así que devolvemos tupla
-        download_ret = (0, "")
-        with mock.patch.object(R.subprocess, "run", side_effect=[list_mock, download_ret]):
-            sha_ret, build = R.artefacto_ci_disponible("huella-t", raiz=raiz)
-        self.assertEqual(sha_ret, sha)
-        self.assertEqual(build, "BUILD123")
+    def test_si_la_ci_lo_compila_se_espera_y_se_dice(self):
+        salida, _, d = self._pasada(("esperar", "la CI lo está compilando (abc)", None))
+        self.assertFalse(salida)
+        self.assertIn("la CI lo está compilando", d["_guardar"].call_args.args[0]["freno"])
+        d["freno_de_maquina"].assert_not_called()
 
-    def test_sin_build_id_devuelve_none(self):
-        import tempfile, os, json
-        raiz = tempfile.mkdtemp()
-        os.makedirs(os.path.join(raiz, R.DIST_BUILD), exist_ok=True)
-        sha = "deadbeef"
-        runs = [{"headSha": sha, "status": "success", "artifacts": [{"name": f"genesis-next-{sha}"}]}]
-        with mock.patch.object(R.subprocess, "run", side_effect=[
-            mock.Mock(returncode=0, stdout=json.dumps(runs), stderr=""),
-            (0, "")
-        ]):
-            self.assertIsNone(R.artefacto_ci_disponible("h", raiz=raiz))
+    def test_sin_nada_en_la_ci_sigue_como_siempre(self):
+        for respuesta in (("nada", "", None), ("fallo", "sin red", None)):
+            self._pasada(respuesta)[2]["freno_de_maquina"].assert_called()
 
-    def test_error_en_listado_devuelve_none(self):
-        raiz = self._raiz_con_build()
-        with mock.patch.object(R.subprocess, "run", return_value=mock.Mock(returncode=1, stdout="", stderr="boom")):
-            self.assertIsNone(R.artefacto_ci_disponible("h", raiz=raiz))
-
+    def test_con_genesis_caido_no_se_espera_a_la_ci(self):
+        self._pasada(("esperar", "la CI lo está compilando", None), caido=True)[2]["freno_de_maquina"].assert_called()
 
 
 class ServicioSeRelee(unittest.TestCase):
