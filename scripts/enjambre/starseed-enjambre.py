@@ -6520,6 +6520,30 @@ def _puerta_python(wt, tid=None, log=None):
     return rc_total, "\n".join(_orden_de_salidas(resultados))
 
 
+def _reparar_puerta_python(tid, wt, log, modelo, salida):
+    """(SUP1219D) Las pruebas de Python en rojo también tienen UNA reparación con el error delante, como vitest.
+
+    Sin ella el rojo cerraba la tarea y, al reabrirla el director, «la rama ya lleva trabajo previo; salto a tsc» la
+    traía otra vez a esta puerta sin que nadie escribiera: el 19-12 A503DDFBB y AAB6258D0 repitieron el mismo FAIL una
+    y otra vez (hasta 8 reintentos gratis) con la publicación parada. Un rojo del MEDIO (no acabó a tiempo, no hay
+    pytest) no se arregla escribiendo: se devuelve igual. → (rc, salida) de la puerta después de reparar."""
+    nota = _primera_linea_error(salida)
+    if nota.startswith(("TIMEOUT ", PREFIJO_SIN_PYTEST)):
+        return 1, salida
+    evento("aviso", tid, "pruebas de Python en rojo → reparación (%s)" % nota)
+    latir(tid, "escribiendo", modelo=modelo)
+    escribir(
+        "Estas pruebas de Python fallan con tus cambios en el worktree. Corrige el código (o la prueba, si el cambio de "
+        "comportamiento es el pedido) sin tocar otros archivos. Arregla TODAS las que fallan, no solo la primera:\n"
+        + (salida or "")[-4000:],
+        modelo, wt, log, timeout=900, tid=tid,
+    )
+    latir(tid, "tests", modelo=modelo)
+    rc, salida = _puerta_python(wt, tid, log)
+    paso(tid, "tests-python", resultado="ok" if rc == 0 else "falla", reparacion=True)
+    return rc, salida
+
+
 def _puerta_rust(wt, tid=None, log=None):
     """Puerta Rust (ENJ1126A): nada que toque native/ entra en main sin cargo check en verde.
 
@@ -10639,6 +10663,11 @@ def ejecutar(t, intento=1):
 
     # Puerta condicional Python (p321Jc)
     rc_py, out_py = _puerta_python(wt, tid, log)
+    if rc_py != 0:
+        rc_py, out_py = _reparar_puerta_python(tid, wt, log, modelo_ok, out_py)
+        # (SUP1206B) Como tras reparar vitest: si la reparación tocó algo que compila, tsc otra vez.
+        if rc_py == 0 and _parar_si_tsc_tras_reparar(tid, wt, log, modelo_ok, t0):
+            return
     if rc_py != 0:
         linea_err = _primera_linea_error(out_py)
         set_estado(
