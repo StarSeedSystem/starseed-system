@@ -202,9 +202,9 @@ describe("tanda 1213 · cableado en la Librería, las actualizaciones y la siemb
         expect(ruta).toMatch(/\.\.\.fichas1213/);
     });
 
-    it("la siembra ofrece las 63 «siempre» (SEED_VERSION 29) sin repetir ids", async () => {
+    it("la siembra ofrece las 63 «siempre» (SEED_VERSION 30) sin repetir ids", async () => {
         const { RECOMMENDED_PACKAGE_IDS, SEED_VERSION } = await import("../defaults-seed");
-        expect(SEED_VERSION).toBe(29);
+        expect(SEED_VERSION).toBe(30);
         for (const id of IDS_SIEMBRA_1213) {
             expect(RECOMMENDED_PACKAGE_IDS, id).toContain(id);
         }

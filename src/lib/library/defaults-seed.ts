@@ -67,6 +67,7 @@ import { IDS_SIEMBRA_1101 } from "./repos-1101";
 import { IDS_SIEMBRA_1104 } from "./repos-1104";
 import { IDS_SIEMBRA_1205 } from "./repos-1205";
 import { IDS_SIEMBRA_1213 } from "./repos-1213-ids";
+import { IDS_SIEMBRA_1217B } from "./repos-1217b-ids";
 import { IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 
 /** Marca de estado de la siembra (viaja con la cuenta vía SYNCED_KEYS). */
@@ -77,7 +78,7 @@ export const SEED_KEY = "starseed.library.seed.v1";
  * TODAS las cuentas (incluidas las existentes): al arrancar, si la versión
  * sembrada del dispositivo/cuenta es menor, se aplicará el delta de novedades.
  */
-export const SEED_VERSION = 29;
+export const SEED_VERSION = 30;
 
 /* ─────────────────────── Conjunto RECOMENDADO ───────────────────────
  * Ids REALES definidos en packages.ts (repos builtin starseed-core/labs).
@@ -465,7 +466,7 @@ const IDS_SIEMBRA_1020D: string[] = [
  * por neurona (§5 del contrato). Contrato: architecture/repos-libreria-1213.md.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
-  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_TRADUCTOR, ...IDS_SIEMBRA_1213]),
+  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_TRADUCTOR, ...IDS_SIEMBRA_1213, ...IDS_SIEMBRA_1217B]),
 );
 
 /**
@@ -483,7 +484,7 @@ export const RECOMMENDED_FREE_SOURCES: string[] = [
 
 /* ─────────────────────── Estado de la siembra ─────────────────────── */
 
-/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31), el remacho de LEANN (1028 · parte 2 de 3), el Arsenal audiovisual 1205 (17 repos, 15 sembrados: gaze-correction y MMAudio no se siembran) y la tanda 1213 (63 «siempre» de 354). */
+/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31), el remacho de LEANN (1028 · parte 2 de 3), el Arsenal audiovisual 1205 (17 repos, 15 sembrados: gaze-correction y MMAudio no se siembran), la tanda 1213 (63 «siempre» de 354) y la tanda 1217B (Freefall, 1 «siempre»). */
 
 interface SeedState {
   /** Última versión de siembra aplicada en este dispositivo/cuenta. */
@@ -600,12 +601,21 @@ export async function ensureDefaultsSeeded(): Promise<{ seeded: boolean; install
   // sembrar, y se funden sin duplicar ids; si la carga falla, la siembra
   // sigue con el catálogo estático y los ids 1213 quedan sin ficha (no se
   // marcan ofrecidos: se reintentarán en la próxima versión).
+  // Tanda 1217B (LIB1217B): Freefall, 1 ficha ligera con licencia MIT.
   let catalog = allPackages();
   try {
     const m = await import("./repos-1213");
     const fichas1213 = await m.cargarFichas1213();
     const vistos = new Set(catalog.map((p) => p.id));
     catalog = [...catalog, ...fichas1213.filter((p) => !vistos.has(p.id))];
+  } catch {
+    /* defensivo: sin la tanda, la siembra de las demás tandas sigue igual */
+  }
+  try {
+    const m = await import("./repos-1217b");
+    const fichas1217b = await m.cargarFichas1217B();
+    const vistos = new Set(catalog.map((p) => p.id));
+    catalog = [...catalog, ...fichas1217b.filter((p) => !vistos.has(p.id))];
   } catch {
     /* defensivo: sin la tanda, la siembra de las demás tandas sigue igual */
   }

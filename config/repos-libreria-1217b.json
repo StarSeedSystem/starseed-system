@@ -1,0 +1,47 @@
+{
+  "ola": "Ola LIB1217B · Freefall (walidboulanouar/freefall) preinstalado en la Librería",
+  "fecha": "2026-12-17",
+  "principio": "Maggasukha pidió añadir Freefall al catálogo de la Biblioteca: MIT, preinstalado como módulo de Astraura y de la Protomolécula, autoactualizable por releases. Plataformas reales: app macOS 14+, Linux x86_64 en vista previa, cerebro en Python 3.11+, servidor MCP. Uso en StarSeed: motor alternativo en Mac/Linux y MCP para directores; el control directo nativo es la integración principal. Contrato: architecture/control-directo-freefall-1217.md.",
+  "decisiones": [
+    "Freefall (walidboulanouar/freefall): control directo nativo de Astraura, MIT, preinstalado, autoactualizable. Motor alternativo en Mac/Linux y MCP para directores; control directo nativo (TypeScript) es la integración principal."
+  ],
+  "licencias_verificadas": {
+    "walidboulanouar/freefall": "MIT (API de GitHub, 2026-12-17)"
+  },
+  "paquetes": [
+    {
+      "id": "lib-walidboulanouar-freefall",
+      "repo": "walidboulanouar/freefall",
+      "nombre": "Freefall",
+      "titulo": "Control directo nativo de Astraura (MIT, macOS 14+/Linux preview, Python 3.11+, MCP)",
+      "kind": "tool",
+      "icono": "Zap",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "0.1.0",
+      "fecha_version": "2026-12-17",
+      "estado": "activo",
+      "actividad": "Repo verificado en GitHub el 2026-12-17 · MIT · control directo nativo, gramática de órdenes, modos, MCP",
+      "area": [
+        "agentes",
+        "astraura",
+        "metagenesis",
+        "libreria",
+        "control-directo",
+        "mcp",
+        "protomolecula"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "siempre",
+      "claude": "mcp",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código libre.",
+      "corre_aqui": false,
+      "que_es": "Control directo nativo: la pantalla y la voz alimentan un planificador que escribe una orden por línea, ejecutada al instante. Gramática: click, type, press, drag, scroll, open, point, inspect, say, done, más tareas, notas y tinta (circle, arrow, highlight). Modos: Ensayo, Guía, Segundo plano, Conducir. Seguridad: Esc dos veces para todo, pausa por entrada del usuario, confirmación antes de acciones irreversibles, nunca lee contraseñas, sin telemetría. Acepta cualquier modelo compatible con OpenAI (Ollama, vLLM, LM Studio, servidores StarSeed). Servidor MCP para agentes y directores. Seis tiempos medidos por acción. App macOS 14+ sin firmar; Linux x86_64 en vista previa; cerebro en Python 3.11+. GitHub: https://github.com/walidboulanouar/freefall",
+      "nota": "Preinstalado en la Librería como módulo de Astraura y de la Protomolécula (Ola LIB1217B). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). Motor alternativo en Mac/Linux (freefall serve) y MCP para directores; el control directo nativo en TypeScript es la integración principal en StarSeed OS.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/control-directo-freefall-1217.md. App macOS pide «Abrir de todos modos» y permisos de Accesibilidad/Grabación de pantalla. Linux solo en vista previa. MCP: endpoint configurable en el Hub.",
+      "requisitos": "Python 3.11+ para el cerebro; macOS 14+ (app) o Linux x86_64 (vista previa); permisos de Accesibilidad y Grabación de pantalla en macOS. MCP: servidor compatible con OpenAI (Ollama, vLLM, LM Studio, servidores StarSeed)."
+    }
+  ]
+}

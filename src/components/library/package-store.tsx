@@ -601,10 +601,30 @@ function cargarFichas1213Perezosas(): Promise<LibraryPackage[]> {
   return promesa1213;
 }
 
+/**
+ * Tanda 1217B perezosa (LIB1217B): la ficha de Freefall vive en `repos-1217b.ts`
+ * con `await import()` dinámico. Se carga UNA vez, solo en cliente y solo cuando
+ * la Librería está montada; si falla, la Librería sigue con el catálogo estático.
+ * Contrato: architecture/control-directo-freefall-1217.md.
+ */
+let promesa1217b: Promise<LibraryPackage[]> | null = null;
+function cargarFichas1217BPerezosas(): Promise<LibraryPackage[]> {
+  if (!promesa1217b) {
+    promesa1217b = import("@/lib/library/repos-1217b")
+      .then((m) => m.cargarFichas1217B())
+      .catch(() => {
+        promesa1217b = null;
+        return [] as LibraryPackage[];
+      });
+  }
+  return promesa1217b;
+}
+
 function useStoreData(): { data: StoreData; mounted: boolean; refresh: () => void } {
   const [mounted, setMounted] = useState(false);
   const [tick, setTick] = useState(0);
   const [fichas1213, setFichas1213] = useState<LibraryPackage[] | null>(null);
+  const [fichas1217b, setFichas1217b] = useState<LibraryPackage[] | null>(null);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
   useEffect(() => {
@@ -623,6 +643,17 @@ function useStoreData(): { data: StoreData; mounted: boolean; refresh: () => voi
     };
   }, [mounted, fichas1213]);
 
+  useEffect(() => {
+    if (!mounted || fichas1217b) return;
+    let vivo = true;
+    cargarFichas1217BPerezosas().then((fichas) => {
+      if (vivo) setFichas1217b(fichas);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [mounted, fichas1217b]);
+
   const data = useMemo<StoreData>(() => {
     if (!mounted) return EMPTY_DATA; // SSR/primer render: sin localStorage
     void tick; // dependencia real: recalcular tras cada evento de Biblioteca
@@ -630,12 +661,15 @@ function useStoreData(): { data: StoreData; mounted: boolean; refresh: () => voi
       const base = allPackages();
       // Sin duplicar ids con el catálogo estático (builtin manda).
       const vistos = new Set(base.map((p) => p.id));
-      const extra = (fichas1213 ?? []).filter((p) => !vistos.has(p.id));
-      return { packages: [...base, ...extra], repos: listRepos(), installed: getInstalledMap() };
+      const extra1213 = (fichas1213 ?? []).filter((p) => !vistos.has(p.id));
+      vistos.clear(); // reutilizamos el set para la 1217B
+      extra1213.forEach((p) => vistos.add(p.id));
+      const extra1217b = (fichas1217b ?? []).filter((p) => !vistos.has(p.id));
+      return { packages: [...base, ...extra1213, ...extra1217b], repos: listRepos(), installed: getInstalledMap() };
     } catch {
       return EMPTY_DATA;
     }
-  }, [mounted, tick, fichas1213]);
+  }, [mounted, tick, fichas1213, fichas1217b]);
 
   return { data, mounted, refresh };
 }

@@ -18,6 +18,7 @@ import { FICHAS_REPOS_1101 } from "@/lib/library/repos-1101";
 import { FICHAS_REPOS_1104 } from "@/lib/library/repos-1104";
 import { FICHAS_REPOS_1205 } from "@/lib/library/repos-1205";
 import { cargarFichas1213 } from "@/lib/library/repos-1213";
+import { cargarFichas1217B } from "@/lib/library/repos-1217b";
 import {
     urlDeConsulta,
     leerVersion,
@@ -275,6 +276,14 @@ export async function GET(): Promise<Response> {
         } catch {
             fichas1213 = [];
         }
+        // Tanda 1217B (LIB1217B): 1 ficha (Freefall) con carga perezosa en servidor.
+        // Contrato: architecture/control-directo-freefall-1217.md («canal: releases» contra GitHub).
+        let fichas1217b: Awaited<ReturnType<typeof cargarFichas1217B>> = [];
+        try {
+            fichas1217b = await cargarFichas1217B();
+        } catch {
+            fichas1217b = [];
+        }
         // Fuentes de decisiones + fichas `ai-source` de modelos locales con repo en GitHub
         // (TurboFieldfare: sin releases, se sigue por commits). Sin duplicar ids.
         const idsDecisiones = new Set(REPO_DECISIONES.packages.map((p) => p.id));
@@ -298,7 +307,8 @@ export async function GET(): Promise<Response> {
         // (1104 · AF) Lo mismo para la 1101 (keepalive) y la 1104: también se pintan como `app`
         // y el filtro de tipos las dejaba sin seguir su versión.
         // (1213 · LIB1213B) Lo mismo para la tanda 1213: tool/link → app, commits contra GitHub.
-        const tanda1027 = [...FICHAS_REPOS_1027, ...FICHAS_REPOS_1101, ...FICHAS_REPOS_1104, ...fichas1213].filter(
+        // (1217B · LIB1217B) Lo mismo para la tanda 1217B: Freefall (tool → app), releases contra GitHub.
+        const tanda1027 = [...FICHAS_REPOS_1027, ...FICHAS_REPOS_1101, ...FICHAS_REPOS_1104, ...fichas1213, ...fichas1217b].filter(
             (p) =>
                 !idsDecisiones.has(p.id) &&
                 !idsSeguibles.has(p.id) &&
@@ -318,6 +328,7 @@ export async function GET(): Promise<Response> {
             // Tanda 1205: 17 repos del arsenal audiovisual por commits (recuperados por upstream).
             // Tanda 1213: las 354 de la colección «programación», por commits contra GitHub
             // (recuperadas por su upstream, como la 1027).
+            // Tanda 1217B: Freefall por releases contra GitHub (recuperada por su upstream, como la 1027).
             ...seguibles,
             ...tanda1027,
         ];
