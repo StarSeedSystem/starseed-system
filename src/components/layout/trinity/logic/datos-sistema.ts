@@ -15,6 +15,10 @@ import {
   Settings,
   Shield,
   User,
+  Calendar,
+  LayoutDashboard,
+  PenTool,
+  FolderKanban,
   type LucideIcon,
 } from "lucide-react";
 
@@ -52,6 +56,17 @@ export const GRUPOS_SISTEMA: GrupoSistema[] = [
       { id: "sincronizacion", rotulo: "Sincronización", sub: "Archivos entre aparatos", href: "/sincronizacion", icono: RefreshCw },
       { id: "sistema", rotulo: "Sistema", sub: "Servidores y neuronas", href: "/servidores", icono: Server },
       { id: "apariencia", rotulo: "Apariencia", sub: "Temas, fondo y cristal", href: "/cuenta?section=personalizacion", icono: Palette },
+    ],
+  },
+  {
+    id: "creacion-calendario",
+    titulo: "Creación y Calendario",
+    entradas: [
+      { id: "centro-creacion", rotulo: "Centro de Creación", sub: "Pestañas, ventanas, clic derecho editar/versionar", href: "/crear", icono: LayoutDashboard },
+      { id: "disenos", rotulo: "Diseños", sub: "Temas, estilos e identidades gráficas", href: "/crear?area=disenos", icono: PenTool },
+      { id: "proyectos", rotulo: "Proyectos", sub: "Colaboración en tiempo real, hitos, áreas", href: "/crear?area=proyectos", icono: FolderKanban },
+      { id: "calendario", rotulo: "Calendario", sub: "App Calendario, capas, recordatorios, alarmas", href: "/calendario", icono: Calendar },
+      { id: "calendarios-externos", rotulo: "Calendarios externos", sub: ".ics, CalDAV, Google, Microsoft", href: "/cuenta?section=calendarios-externos", icono: Calendar },
     ],
   },
 ];

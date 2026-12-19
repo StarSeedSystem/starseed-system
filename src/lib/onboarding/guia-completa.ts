@@ -71,7 +71,8 @@ export function origenDeDemo(clave: ClaveDemo): "paso" | "sistema" | "red" {
 /* ─────────────────────────────────── Capítulos ─────────────────────────────────── */
 
 export type CapituloId =
-  | "bienvenida" | "trinity" | "sistema" | "red" | "libreria" | "genesis" | "personalizacion" | "espacio" | "cuenta";
+  | "bienvenida" | "trinity" | "sistema" | "red" | "libreria" | "genesis" | "personalizacion" | "espacio" | "cuenta"
+  | "creacion" | "calendario" | "biblioteca-avanzada" | "pruebas";
 
 export interface CapituloGuia {
   id: CapituloId;
@@ -82,7 +83,7 @@ export interface CapituloGuia {
 
 export const CAPITULOS_GUIA: readonly CapituloGuia[] = [
   { id: "bienvenida", titulo: "Bienvenida", resumen: "Qué es StarSeed OS." },
-  { id: "trinity", titulo: "Trinity y gestos", resumen: "El orbe, los cuatro menús y cómo se abren." },
+  { id: "trinity", titulo: "Menú StarSeed y gestos", resumen: "El orbe, los cuatro menús y cómo se abren." },
   { id: "sistema", titulo: "El sistema", resumen: "Protomolécula, malla, capas de conciencia, neuronas y cerebro." },
   { id: "red", titulo: "La red", resumen: "Los tres pilares: política, educación y cultura." },
   { id: "libreria", titulo: "Librería y Biblioteca", resumen: "El catálogo de la red y lo que tú guardas." },
@@ -90,6 +91,10 @@ export const CAPITULOS_GUIA: readonly CapituloGuia[] = [
   { id: "personalizacion", titulo: "Personalización segura", resumen: "Cambiarlo todo, con un núcleo que nada quita." },
   { id: "espacio", titulo: "Tu espacio", resumen: "Escritorio, dashboard, Astraura, perfil y cerebro." },
   { id: "cuenta", titulo: "Tu cuenta", resumen: "Crear una cuenta, entrar o explorar sin ella." },
+  { id: "creacion", titulo: "Centro de Creación", resumen: "Pestañas editables, ventanas, clic derecho, Astraura y Protomolécula." },
+  { id: "calendario", titulo: "Calendario", resumen: "App Calendario, calendarios externos y capas del OS." },
+  { id: "biblioteca-avanzada", titulo: "Biblioteca avanzada", resumen: "Reseñas por versión, reportes privados y visor de versiones." },
+  { id: "pruebas", titulo: "Tabla de pruebas", resumen: "Tabla única de pruebas de MetaGenesis con registro y aprobación." },
 ];
 
 /* ─────────────────────────────────── Pasos ─────────────────────────────────── */
@@ -206,8 +211,8 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     id: "orbe",
     capitulo: "trinity",
     titulo: "El Orbe de Aurora",
-    texto: "Aurora vive en el orbe flotante, presente en todas las pantallas. Un TOQUE activa o para su voz; MANTENER pulsado abre el menú Trinity centrado y, sin soltar, DESLIZAS hacia una opción para abrirla; ARRASTRA el orbe para moverlo (o llévalo arriba para ocultarlo). Con clic derecho abres su chat completo en el Exocórtex.",
-    voz: "Este es mi orbe. Tócame para activar o parar mi voz; mantén pulsado para abrir el menú Trinity y desliza hacia una opción; arrástrame para moverme.",
+    texto: "Aurora vive en el orbe flotante, presente en todas las pantallas. Un TOQUE activa o para su voz; MANTENER pulsado abre el Menú StarSeed centrado y, sin soltar, DESLIZAS hacia una opción para abrirla; ARRASTRA el orbe para moverlo (o llévalo arriba para ocultarlo). Con clic derecho abres su chat completo en el Exocórtex.",
+    voz: "Este es mi orbe. Tócame para activar o parar mi voz; mantén pulsado para abrir el Menú StarSeed y desliza hacia una opción; arrástrame para moverme.",
     demo: "orbe",
     acento: "aurora",
     pregunta: "Aurora, abre tu chat en el Exocórtex",
@@ -215,9 +220,9 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   {
     id: "trinity-zenith",
     capitulo: "trinity",
-    titulo: "Trinity · Zenith (arriba)",
-    texto: "Zenith es tu guía de IA y el Exocórtex: la cortina superior donde Aurora piensa contigo, con acceso a su chat, sentidos y contexto. Es el nodo azul del norte. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde superior.",
-    voz: "Arriba está Zenith, el nodo azul: mi Exocórtex, donde pienso contigo. Ábrelo desde el menú Trinity o deslizando desde el borde superior.",
+    titulo: "Menú StarSeed · Zenith (arriba)",
+    texto: "Zenith es tu guía de IA y el Exocórtex: la cortina superior donde Aurora piensa contigo, con acceso a su chat, sentidos y contexto. Es el nodo azul del norte. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde superior.",
+    voz: "Arriba está Zenith, el nodo azul: mi Exocórtex, donde pienso contigo. Ábrelo desde el Menú StarSeed o deslizando desde el borde superior.",
     demo: "trinity-zenith",
     acento: "zenith",
     borde: "zenith",
@@ -227,8 +232,8 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   {
     id: "trinity-horizon",
     capitulo: "trinity",
-    titulo: "Trinity · Horizon (izquierda)",
-    texto: "Horizon es el lienzo de Creación: el nodo verde del oeste. Desde aquí generas y das forma a ideas, contenidos y espacios. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde izquierdo.",
+    titulo: "Menú StarSeed · Horizon (izquierda)",
+    texto: "Horizon es el lienzo de Creación: el nodo verde del oeste. Desde aquí generas y das forma a ideas, contenidos y espacios. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde izquierdo.",
     voz: "A la izquierda, Horizon, el nodo verde: tu lienzo de creación para dar forma a ideas y contenidos. Ábrelo desde el borde izquierdo.",
     demo: "trinity-horizon",
     acento: "horizon",
@@ -239,8 +244,8 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   {
     id: "trinity-logic",
     capitulo: "trinity",
-    titulo: "Trinity · Logic (derecha)",
-    texto: "Logic es el control del sistema: el nodo ámbar del este. Reúne ajustes, paneles y el mando de lo que ocurre en el OS. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde derecho.",
+    titulo: "Menú StarSeed · Logic (derecha)",
+    texto: "Logic es el control del sistema: el nodo ámbar del este. Reúne ajustes, paneles y el mando de lo que ocurre en el OS. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde derecho.",
     voz: "A la derecha, Logic, el nodo ámbar: el control del sistema, con ajustes y paneles. Ábrelo desde el borde derecho.",
     demo: "trinity-logic",
     acento: "logic",
@@ -251,8 +256,8 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   {
     id: "trinity-anchor",
     capitulo: "trinity",
-    titulo: "Trinity · Anchor (abajo)",
-    texto: "Anchor es tu dock y acceso raíz: el nodo carmesí del sur. Desde el OmniDock saltas entre las apps y secciones del sistema. Ábrelo desde el menú Trinity del orbe o deslizando desde el borde inferior.",
+    titulo: "Menú StarSeed · Anchor (abajo)",
+    texto: "Anchor es tu dock y acceso raíz: el nodo carmesí del sur. Desde el OmniDock saltas entre las apps y secciones del sistema. Ábrelo desde el Menú StarSeed del orbe o deslizando desde el borde inferior.",
     voz: "Abajo, Anchor, el nodo carmesí: tu dock y acceso raíz para saltar entre apps y secciones. Ábrelo desde el borde inferior.",
     demo: "trinity-anchor",
     acento: "anchor",
@@ -377,6 +382,181 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
       texto: "Ya tienes cuenta: lo que hagas aquí aparece también en tus otros dispositivos. Puedes volver a esta guía cuando quieras desde Ajustes → Personalización.",
       voz: "Ya tienes cuenta: lo que hagas aquí aparece también en tus otros dispositivos. Puedes volver a esta guía desde Ajustes.",
     },
+  },
+
+  /* ── Centro de Creación ── */
+  {
+    id: "centro-creacion",
+    capitulo: "creacion",
+    titulo: "Centro de Creación",
+    texto: "El Centro de Creación (/crear) es tu eje Horizon: pestañas editables (Lienzo Universal, Editor Universal, Fragua de Widgets, Pizarras, Publicación, Diseños, Proyectos…), cada herramienta abre en pestaña o ventana movible. Clic derecho sobre cualquier elemento: «Editar» si es tuyo, «Crear versión alternativa» si no. Astraura y la Protomolécula lo controlan por orden o por detrás vía API.",
+    voz: "El Centro de Creación reúne tus herramientas en pestañas que editas, ventanas que mueves y clic derecho para editar o versionar. Astraura y la Protomolécula te ayudan.",
+    demo: "trinity-horizon",
+    acento: "horizon",
+    ruta: "/crear",
+    irEtiqueta: "Abrir Centro de Creación",
+    borde: "horizon",
+    pregunta: "Aurora, abre el Centro de Creación",
+    puntos: [
+      "pestañas por cuenta: añadir, quitar, ordenar, renombrar, propias",
+      "cada herramienta: pestaña o ventana de escritorio",
+      "clic derecho: editar o crear versión alternativa",
+      "Astraura y Protomolécula por orden o API",
+      "Diseños y Proyectos integrados",
+    ],
+  },
+  {
+    id: "disenos",
+    capitulo: "creacion",
+    titulo: "Diseños: temas e identidades gráficas",
+    texto: "Los Diseños son temas, estilos e identidades gráficas como proyectos propios o vinculados: tokens (colores, tipografías, radios, espaciado, movimiento), referencias y recursos en cualquier formato (Biblioteca, URL, canal). Se aplican como tema del OS o de una página/proyecto y se publican en la Biblioteca.",
+    voz: "Los Diseños son tus temas e identidades gráficas: tokens, referencias y recursos que aplicas al OS o a un proyecto y publicas en la Biblioteca.",
+    demo: null,
+    acento: "horizon",
+    ruta: "/crear?area=disenos",
+    irEtiqueta: "Ver Diseños",
+    pregunta: "Aurora, muéstrame mis diseños",
+    puntos: [
+      "tokens: colores, tipografías, radios, espaciado, movimiento",
+      "referencias y recursos: Biblioteca, URL, canal",
+      "tema del OS o de página/proyecto",
+      "se publican en la Biblioteca",
+    ],
+  },
+  {
+    id: "proyectos",
+    capitulo: "creacion",
+    titulo: "Proyectos: colaboración en tiempo real",
+    texto: "Los Proyectos son privados o públicos, de un perfil, página, grupo, entidad federativa o área (política, educación, cultura). Vinculan páginas, mensajes, publicaciones, apps, archivos, bibliotecas, carpetas, canales, estaciones, cerebros, nodos y neuronas. Tienen permisos, participantes, fechas, hitos, tipo, ajustes, diseños vinculados y áreas de trabajo con pizarras. Fechas e hitos sincronizan con el calendario. Colaboración en tiempo real: varias personas en el mismo archivo, presencia por área y registro de acciones en vivo. Astraura y la Protomolécula los gestionan.",
+    voz: "Los Proyectos organizan tu trabajo con personas, fechas, hitos y colaboración en vivo. Astraura y la Protomolécula te ayudan a crearlos y vinculalos.",
+    demo: null,
+    acento: "logic",
+    ruta: "/crear?area=proyectos",
+    irEtiqueta: "Ver Proyectos",
+    pregunta: "Aurora, abre mis proyectos",
+    puntos: [
+      "privados o públicos, por perfil/página/grupo/área",
+      "vínculos a páginas, mensajes, apps, archivos, bibliotecas…",
+      "fechas e hitos → capa «proyectos» del calendario",
+      "colaboración en tiempo real con presencia y registro",
+      "Astraura y Protomolécula crean, resumen, añaden áreas",
+    ],
+  },
+
+  /* ── Calendario ── */
+  {
+    id: "calendario-app",
+    capitulo: "calendario",
+    titulo: "App Calendario",
+    texto: "La app Calendario (en camino) será el mismo calendario del Hub Social en una página independiente: mismo proveedor, mismas entradas, se abre desde el Hub («Abrir como app»), widgets y enlaces (?fecha=, ?vista=). Irá en el dock por defecto. Modos: mes, semana, día, agenda, astrológico, lunar, gobernanza, eventos del OS, recordatorios, alarmas, edificios, órdenes de la malla, proyectos y externos. Entrada única: agendar(item, origen). Persistencia: entradas propias sobreviven a recargar y viajan con la cuenta; externas son de solo lectura salvo CalDAV con escritura.",
+    voz: "La app Calendario será tu agenda independiente con todos los modos y capas del OS. Tus entradas persistirán y viajarán contigo.",
+    demo: null,
+    acento: "zenith",
+    irEtiqueta: "Abrir Calendario (próximamente)",
+    pregunta: "Aurora, abre el Calendario",
+    puntos: [
+      "mismo proveedor que el Hub, mismas entradas",
+      "modos: mes, semana, día, agenda, astrológico, lunar, gobernanza…",
+      "capas: eventos OS, recordatorios, proyectos, externos",
+      "entrada única: agendar(item, origen)",
+      "persistencia con la cuenta, CalDAV con escritura",
+    ],
+  },
+  {
+    id: "calendarios-externos",
+    capitulo: "calendario",
+    titulo: "Calendarios externos",
+    texto: "Importa .ics por archivo o suscríbete por URL (webcal:// / https:// con límite de tamaño y tiempo). Exporta tu calendario a .ics válido. CalDAV en dos sentidos (Nextcloud, iCloud, Fastmail, Proton con Bridge): credenciales en tu bóveda de cuenta, nunca en código. Google y Microsoft por OAuth solo si configuras tus credenciales de cliente en variables de entorno; si no, la interfaz dice qué falta y no finge conexión. Analizador puro en src/lib/calendario/ics.ts (VEVENT, RRULE, VALARM → recordatorios, UTC y TZID).",
+    voz: "Conecta calendarios externos: .ics por archivo o URL, CalDAV en dos sentidos, Google y Microsoft por OAuth si configuras las credenciales.",
+    demo: null,
+    acento: "zenith",
+    ruta: "/cuenta?section=calendarios-externos",
+    irEtiqueta: "Configurar calendarios externos",
+    pregunta: "Aurora, ¿cómo conecto mi calendario de Google?",
+    puntos: [
+      ".ics: importar archivo, suscribirse por URL, exportar",
+      "CalDAV: Nextcloud, iCloud, Fastmail, Proton Bridge",
+      "Google/Microsoft: OAuth con credenciales propias en variables de entorno",
+      "analizador puro: VEVENT, RRULE, VALARM, UTC/TZID",
+    ],
+  },
+
+  /* ── Biblioteca avanzada ── */
+  {
+    id: "resenas-versiones",
+    capitulo: "biblioteca-avanzada",
+    titulo: "Reseñas por versión",
+    texto: "Cada paquete de la Biblioteca tiene reseñas por versión: estrellas 1–5, texto, autor, fecha. La media se calcula por versión y total. Tu estrella local (ratings.ts) pasa a ser tu reseña de la versión instalada. Lo público viaja por el canal de comentarios de entidad (item-comments.ts). Compatible con el sistema actual.",
+    voz: "Reseñas por versión: estrellas y texto por cada versión, media por versión y total. Tu estrella local se convierte en tu reseña de la versión que tienes.",
+    demo: null,
+    acento: "zenith",
+    ruta: "/library",
+    irEtiqueta: "Ver reseñas en la Biblioteca",
+    pregunta: "Aurora, ¿cómo dejo una reseña por versión?",
+    puntos: [
+      "estrellas 1–5, texto, autor, fecha por versión",
+      "media por versión y total",
+      "estrella local → reseña de la versión instalada",
+      "público por canal de comentarios de entidad",
+    ],
+  },
+  {
+    id: "reportes-privados",
+    capitulo: "biblioteca-avanzada",
+    titulo: "Reportes privados",
+    texto: "Reportes de fallo o mal uso (src/lib/library/reportes.ts + /api/biblioteca/reportes): NUNCA salen en los comentarios públicos. Van al mantenedor de ESA versión (manifiesto del paquete; para StarSeed OS, la cola de errores de MetaGenesis y el Chat Director). Llevan versión, plataforma, pasos y, solo si aceptas, registros.",
+    voz: "Reportes privados de fallo o mal uso: van solo al mantenedor de esa versión, nunca a los comentarios públicos. Incluyen versión, plataforma, pasos y, si aceptas, registros.",
+    demo: null,
+    acento: "anchor",
+    ruta: "/library",
+    irEtiqueta: "Enviar reporte privado",
+    pregunta: "Aurora, ¿cómo reporto un fallo sin que se vea en público?",
+    puntos: [
+      "nunca en comentarios públicos",
+      "al mantenedor de esa versión (manifiesto del paquete)",
+      "para StarSeed OS: cola de errores MetaGenesis y Chat Director",
+      "versión, plataforma, pasos, registros solo si aceptas",
+    ],
+  },
+  {
+    id: "visor-versiones",
+    capitulo: "biblioteca-avanzada",
+    titulo: "Visor de versiones y ramas",
+    texto: "El visor muestra oficiales, pruebas públicas (latest-prueba.json), réplicas públicas (variaciones) y ramas, cada una con su etiqueta. Instalar la elegida pasa por el flujo de instalación de siempre. StarSeed OS: la ficha incluye la última versión de prueba pública, y la oficial se etiqueta «beta» (OS_CANAL = \"beta\"). Cambiar la etiqueta no compila; una compilación nueva sigue necesitando el visto bueno.",
+    voz: "El visor te deja elegir entre oficiales, pruebas públicas, réplicas y ramas. StarSeed OS muestra «Oficial · beta» y la última prueba pública.",
+    demo: null,
+    acento: "logic",
+    ruta: "/library",
+    irEtiqueta: "Ver versiones en la Biblioteca",
+    pregunta: "Aurora, ¿cómo instalo una versión de prueba?",
+    puntos: [
+      "oficiales, pruebas públicas, réplicas, ramas con etiquetas",
+      "instalación por flujo habitual",
+      "StarSeed OS: «Oficial · beta» + última prueba pública",
+      "cambiar etiqueta no compila; visto bueno necesario",
+    ],
+  },
+
+  /* ── Tabla de pruebas ── */
+  {
+    id: "tabla-pruebas",
+    capitulo: "pruebas",
+    titulo: "Tabla de pruebas de MetaGenesis",
+    texto: "La tabla única (src/lib/pruebas/tabla-pruebas.ts) registra pruebas de todo tipo: Prueba {id, titulo, tipo, area, plataforma, version, capa?, estado, resultado, aprobacion|null, notas[], observacionesFuturas, evidencia[], registradaPor, fecha}. Tipos: unitaria, integración, extremo a extremo, malla por capa, aparato, rendimiento, seguridad, accesibilidad, visual, manual, nativa, IA. Estados: pendiente, en curso, superada, fallida, bloqueada. Almacén: ~/.starseed/produccion/pruebas-tabla.jsonl (solo append). API de Genesis (/api/genesis/pruebas/tabla) y orden scripts/puente/tabla_pruebas.py registrar. Aprobar SOLO el dueño desde su sesión. Interfaz en Genesis › Pruebas › Tabla: columnas ordenables, filtros, búsqueda, «Registrar prueba», «Aprobar», cajón de notas, exportar CSV. Se llena sola con comprobaciones, rondas de aparatos, puertas del enjambre y catálogo de la malla.",
+    voz: "La tabla de pruebas de MetaGenesis registra todo tipo de pruebas con filtros, aprobación solo del dueño y se alimenta sola del enjambre y la malla.",
+    demo: null,
+    acento: "logic",
+    ruta: "/genesis/pruebas",
+    irEtiqueta: "Abrir tabla de pruebas",
+    pregunta: "Aurora, llévame a la tabla de pruebas",
+    puntos: [
+      "modelo Prueba con tipo, área, plataforma, versión, estado, aprobación",
+      "almacén JSONL solo append en ~/.starseed/produccion/",
+      "API de Genesis y orden CLI tabla_pruebas.py",
+      "aprobar SOLO el dueño desde su sesión",
+      "interfaz: filtros, búsqueda, registrar, aprobar, notas, CSV",
+      "autollenado: enjambre, aparatos, malla",
+    ],
   },
 ];
 
