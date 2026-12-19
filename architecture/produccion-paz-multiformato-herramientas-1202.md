@@ -57,3 +57,15 @@ Todo código de producto en `src/` se integra exclusivamente mediante cola fuent
   3. **Protomolécula** (`DSP1202D`)
   4. **Lienzo Universal de Creación (`PublicationComposer` / `Canvas2DEditor`)** (`DSP1202E`)
   5. **Pizarras colaborativas** (`DSP1202F`)
+
+  Son **seis superficies en cinco tareas**: MetaGenesis y Genesis son dos superficies distintas que comparten la tarea `DSP1202B`. `DSP1202A` es el puente común y no es una superficie.
+
+---
+
+## 5. Reaplicación de la cuarentena `20261202-180946` (`REAPLICAR-20261202-181000-d1-d3` · 2026-12-19)
+
+- **Qué pasó:** el 02-12 a las 18:09 este documento quedó en main sin commit más de 15 min y se apartó a `~/.starseed/cuarentena/20261202-180946`. Dos horas después (02-12 20:12) entró en main con el commit `35a3197086` (PAZ1202), junto con `sin_nombres_entrega` en `scripts/puente/taller_produccion.py` y sus pruebas.
+- **Qué se comprobó:** `sin_nombres(texto)` (línea 78), `sin_nombres_entrega(ruta_relativa, texto)` (línea 84) y `NOMBRES_CIVILES_PROHIBIDOS` (línea 68) existen en `taller_produccion.py`, tal como describe el §3. Las cinco tareas `DSP1202B..F` del §4 cuadran con sus seis superficies.
+- **Qué no se hizo:** no se aplicó el parche de la cuarentena. La carpeta está fuera del worktree y el agente no la puede leer. Además, commits posteriores cambiaron los archivos, así que el reaplicador seguro lo bloquearía como «sustituido por un commit posterior». Forzarlo devolvería el documento a un estado anterior.
+- **Único cambio:** la aclaración del recuento de superficies y esta nota. El comportamiento no cambia.
+- **Cómo verificarlo:** `python3 -m pytest -q scripts/puente/test_taller_produccion.py` (la puerta de nombres del §3). La sesión de esta tarea no tenía permiso para correr Python: lo corren las puertas del enjambre.
