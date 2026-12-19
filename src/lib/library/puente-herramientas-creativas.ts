@@ -26,6 +26,17 @@ export const HERRAMIENTAS_DISENO_ABIERTO: readonly HerramientaCreativa[] = [
   { id: "audacity", nombre: "Audacity", formatos: ["audio"], superficies: ["metagenesis", "protomolecula"] },
   { id: "tldraw", nombre: "tldraw", formatos: ["pizarra"], superficies: ["genesis", "poligenesis", "protomolecula", "pizarras"] },
   { id: "excalidraw", nombre: "Excalidraw", formatos: ["pizarra"], superficies: ["genesis", "poligenesis", "protomolecula", "pizarras"] },
+  // Arsenal 1205 (architecture/arsenal-audiovisual-1205.md §3).
+  { id: "manim", nombre: "Manim", formatos: ["video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "librosa", nombre: "librosa", formatos: ["audio", "timeline"], superficies: ["protomolecula"] },
+  { id: "pixelfx", nombre: "pixelfx", formatos: ["raster", "video"], superficies: ["protomolecula"] },
+  { id: "lemo-opuscar", nombre: "Lemo-Opuscar", formatos: ["video"], superficies: ["protomolecula"] },
+  { id: "video-shotcraft", nombre: "Video ShotCraft", formatos: ["video", "timeline"], superficies: ["protomolecula"] },
+  { id: "blender-mcp", nombre: "MCP for Blender", formatos: ["3d"], superficies: ["protomolecula"] },
+  { id: "react-three-rapier", nombre: "React Three Rapier", formatos: ["3d"], superficies: ["lienzo-universal", "protomolecula"] },
+  { id: "openscreen", nombre: "OpenScreen", formatos: ["video"], superficies: ["protomolecula"] },
+  { id: "rvm", nombre: "Robust Video Matting", formatos: ["video"], superficies: ["protomolecula"] },
+  { id: "ace-step", nombre: "ACE-Step", formatos: ["audio"], superficies: ["protomolecula"] },
 ] as const;
 
 export function herramientasParaSuperficie(superficie: SuperficieCreativaOS): readonly HerramientaCreativa[] {
