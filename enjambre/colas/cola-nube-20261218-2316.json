@@ -1,0 +1,37 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "SUP1218B",
+   "titulo": "Señales · la relectura de las radios se cancela al cerrar la pantalla (rojo suelto de la CI de main del 18-12)",
+   "archivos": [
+    "src/components/mesh/signals-center.tsx",
+    "src/components/mesh/__tests__/signals-center-pestanas.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 150 líneas nuevas o cambiadas por archivo; nada de claves, IP ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red, y una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza porque el producto se llama Genesis); córrela también.\n\nMedido el 18-12 (supervisión, 63.ª pasada): la CI de main (run 50339603445, sha 125ea109d1) acabó en rojo con los 2906 archivos de prueba en verde, por un error sin capturar: «TypeError: Cannot read properties of undefined (reading 'then')» en `Timeout._onTimeout src/components/mesh/signals-center.tsx:353:53`, originado en `src/components/mesh/__tests__/signals-center-pestanas.test.tsx`. La CI del candidato con el mismo sha pasó: depende del tiempo.\n\nMecanismo: la función de las acciones de las tarjetas de antena termina con `setTimeout(() => detectSignals(meshRef.current).then(setSignals).catch(() => undefined), 600);` y nadie cancela ese temporizador. Si la pantalla se cierra antes de 600 ms, salta con el componente ya desmontado: en la prueba, el `detectSignals` simulado ya está reiniciado y devuelve undefined; a una persona le lee las radios para una pantalla que ya no existe.\n\nArreglo, solo en `src/components/mesh/signals-center.tsx`:\n(1) Junto a `meshRef`, dos refs: `const montadaRef = useRef(true);` y `const relecturaRef = useRef<ReturnType<typeof setTimeout> | null>(null);`.\n(2) Un `useEffect` con `[]` que ponga `montadaRef.current = true` y que en su limpieza ponga `false` y cancele `relecturaRef.current` si lo hay.\n(3) En lugar de ese `setTimeout`: si `montadaRef.current`, cancela la relectura pendiente y guarda la nueva en `relecturaRef.current`; al saltar, la pone a null, llama a `detectSignals(meshRef.current)` y solo hace `setSignals` si `montadaRef.current` sigue en true (con su `.catch`). `montadaRef` hace falta porque la función espera (`await`) antes de llegar ahí, y la pantalla puede cerrarse durante esa espera. No pongas un `return`: el `finally` que suelta `busy` tiene que seguir igual.\nNo cambies nada más: ni los 600 ms, ni las tarjetas, ni el radar, ni el mapa.\n\nPrueba nueva en `signals-center-pestanas.test.tsx`, con los dobles que ya hay: pulsa una acción de una tarjeta, espera a que termine, desmonta con `cleanup()`, vacía el registro de `h.detectSignals` (`mockClear`), deja pasar más de 600 ms (reloj simulado o real, pero que falle SIEMPRE sin tu arreglo) y exige que `h.detectSignals` no se haya llamado. Si usas reloj simulado, devuelve el real en un `finally`. Las pruebas que ya hay siguen en verde sin tocarlas.\n\nComprueba: `for i in $(seq 10); do NODE_ENV=test ./node_modules/.bin/vitest run src/components/mesh/__tests__/signals-center-pestanas.test.tsx || echo ROJO; done` (10 de 10, ningún «ROJO» ni «Unhandled»).",
+   "ola": "1218 · Seguimiento de la supervisión",
+   "depende": []
+  },
+  {
+   "id": "CDA1217F",
+   "titulo": "La orbe: pulsar activa el control directo; mantener abre el menú de siempre",
+   "archivos": [
+    "src/components/aurora/control-directo-overlay.tsx",
+    "src/components/aurora/aurora-widget.tsx",
+    "src/components/aurora/__tests__/orbe-control-directo-1217.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nPulsar la orbe flotante de Astraura activa el control directo (escucha, compañero visible donde va a actuar, modo actual, destino,\nbotón parar); mantener pulsada abre lo que hoy abre la orbe. La primera vez arranca en «ensayo». Configurable (qué hace pulsar y qué hace\nmantener). Siempre visible que Astraura está actuando y sobre qué neurona. Toca lo mínimo de aurora-widget.tsx. Pruebas de pulsar,\nmantener y parar.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CDA1217E"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-212006.json": [
+   "SUP1218B",
+   "CDA1217F"
+  ]
+ }
+}
