@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261218",
+ "tareas": [
+  {
+   "id": "SUP1217As",
+   "titulo": "Árbol de un canal · el plegado inicial ya no pisa un clic en una carpeta (rojo suelto de la CI del 17-12) · lo que faltó: src/components/mando/__tests__/arbol-canal.test.tsx",
+   "archivos": [
+    "src/components/mando/__tests__/arbol-canal.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de SUP1217A, que ya está integrada. Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/mando/__tests__/arbol-canal.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Árbol de un canal · el plegado inicial ya no pisa un clic en una carpeta (rojo suelto de la CI del 17-12)\n\n--- encargo original, como contexto ---\nComprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza porque el producto se llama Genesis); córrela también.\n\nMedido el 17-12 (supervisión, 62.ª pasada): la CI de main (run 50020063945, sha ff6473c950) cayó con UN solo archivo en rojo de 2897: `src/components/mando/__tests__/arbol-canal.test.tsx`, caso «pulsar una carpeta la pliega y la despliega, y «Abrir aquí» llama a onAbrir», línea 83: justo después de `fireEvent.click(carpeta)`, `expect(screen.queryByRole(\"button\", { name: \"reglas.md\" })).not.toBeInTheDocument()` todavía encontró «reglas.md». La CI del candidato con el mismo sha pasó: es un rojo que depende del tiempo.\n\nMecanismo, en `src/components/mando/espacio/arbol-canal.tsx`: el efecto del «plegado inicial» (el `useEffect` con `[datos, items]`, guardado por `plegadoInicial`) REEMPLAZA las plegadas: `setPlegadas(new Set())` con pocos elementos, o un `new Set(...)` con las carpetas de nivel ≥ 3 si hay más de `UMBRAL_PLEGAR`. Es un efecto pasivo: corre DESPUÉS de que el árbol ya está pintado. Con la máquina cargada, React cede entre el pintado y ese efecto, y la prueba encuentra la carpeta (`findByRole`) y hace clic en ese hueco. Antes de procesar el clic, React corre l",
+   "ola": "1217 · Seguimiento de la supervisión",
+   "depende": [],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1218-212006.json": [
+   "SUP1217As"
+  ]
+ }
+}
