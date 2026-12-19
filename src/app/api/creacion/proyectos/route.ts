@@ -76,15 +76,6 @@ export async function PATCH(req: NextRequest) {
         return ok(await actualizarProyecto(proyectoId, cambios as Partial<ProyectoUpdate>, u));
     } catch (e) { return err((e as Error).message || "Error actualizar", 500); }
 }
-        if (!puedeEscribir(p, u.id)) return err("Sin permiso", 403);
-        if (c.archivado === true) {
-            if (!puedeAdministrar(p, u.id)) return err("Sin permiso", 403);
-            return ok(await archivarProyecto(proyectoId, u));
-        }
-        const { userId: _sinUso, ...cambios } = c;
-        return ok(await actualizarProyecto(proyectoId, cambios, u));
-    } catch (e) { return err((e as Error).message || "Error actualizar", 500); }
-}
 
 export async function DELETE(req: NextRequest) {
     try {

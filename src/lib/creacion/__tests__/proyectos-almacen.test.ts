@@ -98,7 +98,7 @@ describe("proyectos-puro.ts - lógica pura de proyectos", () => {
 
         it("establece permisos por defecto con owner como admin", () => {
             const proyecto = crearProyectoPuro(proyectoBase, ahora);
-            expect(proyecto.permisos.admin).toContain("user-123");
+            expect(proyecto.permisos!.admin).toContain("user-123");
         });
     });
 
@@ -158,9 +158,9 @@ describe("proyectos-puro.ts - lógica pura de proyectos", () => {
             const actualizado = agregarParticipantePuro(proyecto, { userId: "user-999", rol: "viewer" }, "2026-12-18T23:10:00.000Z");
 
             expect(actualizado.participantes).toHaveLength(1);
-            expect(actualizado.participantes[0].userId).toBe("user-999");
-            expect(actualizado.participantes[0].rol).toBe("viewer");
-            expect(actualizado.participantes[0].agregadoEn).toBe("2026-12-18T23:10:00.000Z");
+            expect(actualizado.participantes!.[0].userId).toBe("user-999");
+            expect(actualizado.participantes!.[0].rol).toBe("viewer");
+            expect(actualizado.participantes!.[0].agregadoEn).toBe("2026-12-18T23:10:00.000Z");
             expect(actualizado.version).toBe(2);
         });
 
