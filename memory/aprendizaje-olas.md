@@ -9699,3 +9699,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `CHT1206Ab` — otra cosa: reabierto por director-flujo (fantasma de latido)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-19 23:03 · mg-oracle-1219-1412
+
+**Lo que se pidió.** al abrir Genesis desde mi cuenta (o cualquiera excepto para MetaGenesis) deben aparecer todas las opciones de Genesis,
+PoliGenesis y MetaGenesis (MetaGenesis incluida para los desarrolladores)
+
+**Resultado.** 0 de 4 integradas. 4 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — los tipos no compilan (GEN1217As, VOZ1217A-d1). Es 50 % de la ola.
+- 2 tareas se fueron por lo mismo — no escribió nada (CDA1217F, AUD1217A). Es 50 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `GEN1217As` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/GEN1217As conservada)
+- `CDA1217F` — no escribió nada
+- `AUD1217A` — no escribió nada
+- `VOZ1217A-d1` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/VOZ1217A-d1 conservada)
