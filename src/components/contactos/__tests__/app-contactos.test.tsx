@@ -116,6 +116,14 @@ const nombresFilas = () => screen.getAllByTestId("fila-contacto").map((f) => f.t
 beforeEach(() => {
     // El orden/agrupación elegidos se recuerdan por espectador: cada prueba empieza limpia.
     localStorage.clear();
+    // (SUP1219H) La vista de escritorio, que es la que lleva la barra lateral. La preparación global de las pruebas
+    // (vitest.setup-dom.ts, desde CAL1218C) contesta «no» a cualquier `matchMedia`, y así la app se pinta como en un móvil.
+    window.matchMedia = ((media: string) => ({
+        matches: media.includes("min-width"),
+        media,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
     est.listo = true;
     est.sinSesion = false;
     est.error = null;
