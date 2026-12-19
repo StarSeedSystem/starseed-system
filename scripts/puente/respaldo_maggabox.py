@@ -502,8 +502,28 @@ def _obtener_id_worktree(ruta: str) -> Optional[str]:
     return None
 
 
+def leer_progreso(memoria_root: str) -> Dict[str, Any]:
+    """(ALM1219A) progreso.json de las olas; {} si no se puede leer (entonces no se mueve ningún worktree)."""
+    try:
+        with open(os.path.join(memoria_root, "olas", "progreso.json"), encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+#: (ALM1219A) Estados de progreso.json en los que el worktree está vivo o aún hace falta: no se mueve ni se borra.
+ESTADOS_VIVOS = ("pendiente", "en_curso", "en_marcha", "reasignada", "integrada", "integrada-sin-traer",
+                 "pendiente_aprobacion", "esperando_aprobacion", "interrumpida", "bloqueada", "bloqueante")
+
+
 def _tarea_esta_pendiente(wt_id: str, progreso: Dict[str, Any]) -> bool:
     """Verifica si la tarea del worktree está en estado no candidato."""
+    # (ALM1219A) progreso.json es plano: {id: {"estado": …}}. Antes solo se miraba el formato viejo de abajo y
+    # TODO worktree parecía terminado, también los que tenían un agente escribiendo.
+    fila = progreso.get(wt_id)
+    if isinstance(fila, dict) and str(fila.get("estado") or "") in ESTADOS_VIVOS:
+        return True
     olas = progreso.get("olas", {})
     for ola_id, ola_data in olas.items():
         tareas = ola_data.get("tareas", [])
@@ -730,10 +750,14 @@ def escanear_candidatos(
             # enlace a las claves del repo) que se tomaba por «worktree terminado» y se mandaba a mover.
             if entry.startswith("."):
                 continue
+            # (ALM1219A) Ni las carpetas de servicio (`_traer` de traer_nube, `node_modules` compartido) ni archivos sueltos.
+            if entry.startswith("_") or entry == "node_modules" or entry.endswith((".py", ".sh", ".json", ".md")):
+                continue
             ruta = os.path.join(wt_root, entry)
             wt_id = _obtener_id_worktree(ruta)
             if (
                 wt_id is not None
+                and progreso  # (ALM1219A) sin progreso no se sabe si está vivo: no se toca
                 and wt_id not in cola_activa_ids
                 and not _tarea_esta_pendiente(wt_id, progreso or {})
             ):
@@ -804,6 +828,9 @@ def aliviar(
     mtime_fn = mtime_fn or os.path.getmtime
     tamano_fn = tamano_fn or _tamano_directorio
     contar_fn = contar_fn or _contar_entradas
+    if progreso is None:
+        # (ALM1219A) Sin el progreso real, todo worktree parecía terminado (la orden de terminal no lo pasaba).
+        progreso = leer_progreso(memoria_root)
 
     if seco:
         candidatos = escanear_candidatos(
