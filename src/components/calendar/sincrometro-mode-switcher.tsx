@@ -12,7 +12,7 @@
 
 import { CalendarDays, Moon, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SINCROMETRO_MODES, type SincrometroMode } from '@/lib/sincrometro';
+import { SINCROMETRO_MODES, type SincrometroMode } from '@/lib/sincrometro/types';
 import { useCalendar } from '@/contexts/calendar-context';
 
 const MODE_ICONS: Record<SincrometroMode, React.ComponentType<{ className?: string }>> = {
