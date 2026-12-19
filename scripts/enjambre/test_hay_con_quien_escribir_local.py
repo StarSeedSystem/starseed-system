@@ -59,7 +59,6 @@ class HayConQuienEscribirTest(unittest.TestCase):
 
         with patch("enjambre._escritor_agy") as mock_agy:
             mock_agy.agy_disponible.return_value = True
-            mock_agy is not None
             resultado = enjambre._hay_con_quien_escribir()
             self.assertTrue(resultado, "antigravity disponible → debe arrancar")
 
