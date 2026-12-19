@@ -15,7 +15,6 @@ import { AuroraIntro } from "@/components/onboarding/aurora-intro";
 import { ModelDownloadNotifier } from "@/components/neurons/model-download-notifier";
 import { NeuronActivityLogger } from "@/components/neurons/neuron-activity-logger";
 import { AuthGate } from "@/components/auth/auth-gate";
-import { GlobalEntityCreator } from "@/components/layout/global-entity-creator";
 import type { ReactNode } from "react";
 
 export default function AppProviders({ children }: { children: ReactNode }) {
@@ -47,7 +46,6 @@ export default function AppProviders({ children }: { children: ReactNode }) {
         {/* Motor de alarmas global + modal de aviso activo */}
         <AlarmScheduler />
         <ActiveAlertModal />
-        <GlobalEntityCreator />
       </StoriesProvider>
     </CalendarProvider>
   );

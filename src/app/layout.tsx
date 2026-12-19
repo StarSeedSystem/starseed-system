@@ -42,6 +42,7 @@ import { NotificationsProvider } from "@/context/notifications-context";
 import { AccountProvider } from "@/context/account-context";
 import { CalendarProvider } from "@/contexts/calendar-context";
 import { AlarmScheduler, ActiveAlertModal } from "@/components/calendar";
+import { GlobalEntityCreator } from "@/components/layout/global-entity-creator";
 
 import { OmniDock } from "@/components/layout/omni-dock";
 import { EntornoMontaje } from "@/components/entorno/entorno-montaje";
@@ -403,6 +404,7 @@ export default function RootLayout({
                             </div>
                             <AlarmScheduler />
                             <ActiveAlertModal />
+                            <GlobalEntityCreator />
                           </CalendarProvider>
                         </SystemSelectionProvider>
                         <ZenithCurtain />
