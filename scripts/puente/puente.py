@@ -27,7 +27,7 @@ el chat de Antigravity o esta sesión de Claude— ve y dirige exactamente lo mi
   starseed-puente presidente "<texto>" [--motor auto|agy|hermes|claude|chatgpt|flota]
   starseed-puente registros <fuente> [--lineas 40]   # enjambre|cartero|hermes|genesis-chats|pruebas|capacidad
 """
-import json, os, socket, subprocess, sys, tempfile, time, urllib.request
+import json, os, re, socket, subprocess, sys, tempfile, time, urllib.request
 
 RAIZ = os.environ.get("STARSEED_ROOT") or "/Users/alex/Documents/starseed-os-main"
 MANDO = os.environ.get("STARSEED_MANDO_URL") or "http://127.0.0.1:9002"
@@ -263,6 +263,18 @@ def marcar_en_progreso(ruta, ids, fila, cerrojo=None):
     return len(ids)
 
 
+def commit_en_main(tid, sha=""):
+    """(SUP1219G) El commit de main (abreviado) que trae esa tarea, o "" si no está.
+
+    Con `sha`, tiene que ser un commit que main ya contiene. Sin él, uno de main que nombre la tarea entera (no
+    «TRD1214A» dentro de «TRD1214Ab»)."""
+    if sha:
+        corto = git("rev-parse", "--verify", "--quiet", "%s^{commit}" % sha)
+        return corto[:10] if corto and git("merge-base", corto, "main") == corto else ""
+    patron = "(^|[^A-Za-z0-9_-])%s([^A-Za-z0-9_-]|$)" % re.sub(r"([.+*?()\[\]{}|^$\\])", r"\\\1", tid)
+    return git("log", "-1", "--format=%h", "-E", "--grep=" + patron, "main")
+
+
 def cmd_integrada(ids, sha=""):
     """Avisa al orquestador de que una tarea YA esta en main.
 
@@ -271,14 +283,26 @@ def cmd_integrada(ids, sha=""):
     la anota «sin cambios» y con eso BLOQUEA a todas las que dependian de ella.
     Paso de verdad: 15 de 16 tareas de una cola ya estaban en main y el enjambre
     se quedo sin trabajo real creyendo que habia fallado.
-    Regla: integrar por fuera y no decirlo aqui es dejar el enjambre a ciegas."""
+    Regla: integrar por fuera y no decirlo aqui es dejar el enjambre a ciegas.
+
+    (SUP1219G, 2026-12-19) Y al revés: decir que está sin que esté la pierde para siempre. Una pasada automática de
+    Hermes «cerró» así, del 15 al 18-12, unas cuarenta tareas que habían fallado o esperaban decisión: el traductor de
+    documentos, los subtítulos en vivo, el mando universal… con su trabajo escrito en la rama y nada en main. Ahora
+    solo se marca lo que está en main de verdad."""
     ruta = os.path.join(OLAS, "progreso.json")
-    fila = {"estado": "commit", "sha": sha or "integrada-fuera-del-orquestador",
-            "modelo": _quien(), "nota": "integrada en main desde un IDE"}
-    if marcar_en_progreso(ruta, ids, fila) is None:
-        print("progreso.json no se pudo leer entero (alguien lo está escribiendo): no lo toco. "
-              "Repite la orden en un momento.")
+    commits = {tid: commit_en_main(tid, sha) for tid in ids}
+    for tid in [t for t in ids if not commits[t]]:
+        print("%s: no la marco. %s No hace falta hacer nada: si falló o espera decisión, el director y el revisor la "
+              "retoman solos." % (tid, "Main no contiene el commit %s." % sha if sha else "Ningún commit de main la nombra."))
+    ids = [t for t in ids if commits[t]]
+    if not ids:
         return 1
+    for tid in ids:
+        fila = {"estado": "commit", "sha": commits[tid], "modelo": _quien(), "nota": "integrada en main desde un IDE"}
+        if marcar_en_progreso(ruta, [tid], fila) is None:
+            print("progreso.json no se pudo leer entero (alguien lo está escribiendo): no lo toco. "
+                  "Repite la orden en un momento.")
+            return 1
     decir("integradas en main: %s" % ", ".join(ids), None, "hecho")
     print("Marcadas como integradas: %s\nEl enjambre ya no las reintenta ni bloquea a sus dependientes."
           % ", ".join(ids))
