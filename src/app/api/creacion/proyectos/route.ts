@@ -4,7 +4,7 @@ import {
     crearProyecto, obtenerProyecto, listarProyectos,
     actualizarProyecto, archivarProyecto, agregarParticipante, quitarParticipante,
     puedeLeer, puedeEscribir, puedeAdministrar,
-    type ProyectoInput, type VisibilidadProyecto, type EntityRef, type RolParticipante,
+    type Proyecto, type ProyectoInput, type VisibilidadProyecto, type EntityRef, type RolParticipante,
 } from "@/lib/creacion/proyectos-almacen";
 
 async function userRef(): Promise<EntityRef | null> {
@@ -54,18 +54,22 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
     try {
         const u = await userRef(); if (!u) return err("Sesión requerida", 401);
-        const { proyectoId, accion, ...c } = await req.json() as { proyectoId: string; accion?: string; archivado?: boolean } & Partial<ProyectoInput>;
+        // Los campos protegidos (id, slug, versión, fechas, dueño, archivado) los descarta actualizarProyectoPuro.
+        const { proyectoId, accion, ...c } = await req.json() as { proyectoId: string; accion?: string; userId?: string } & Partial<Proyecto>;
         if (!proyectoId) return err("Falta proyectoId", 400);
         const p = await obtenerProyecto(proyectoId, u); if (!p) return err("No encontrado", 404);
         if (accion === "quitar-participante") {
-            const { userId } = c as { userId: string }; if (!userId) return err("Falta userId", 400);
+            const { userId } = c; if (!userId) return err("Falta userId", 400);
             if (!puedeAdministrar(p, u.id)) return err("Sin permiso", 403);
             return ok(await quitarParticipante(proyectoId, userId, u));
         }
         if (!puedeEscribir(p, u.id)) return err("Sin permiso", 403);
-        const { id, slug, version, creadoEn, ownerRef, archivado, ...perm } = c;
-        if (c.archivado === true && puedeAdministrar(p, u.id)) return ok(await archivarProyecto(proyectoId, u));
-        return ok(await actualizarProyecto(proyectoId, perm, u));
+        if (c.archivado === true) {
+            if (!puedeAdministrar(p, u.id)) return err("Sin permiso", 403);
+            return ok(await archivarProyecto(proyectoId, u));
+        }
+        const { userId: _sinUso, ...cambios } = c;
+        return ok(await actualizarProyecto(proyectoId, cambios, u));
     } catch (e) { return err((e as Error).message || "Error actualizar", 500); }
 }
 

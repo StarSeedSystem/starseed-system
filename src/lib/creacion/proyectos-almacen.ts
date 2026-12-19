@@ -106,7 +106,8 @@ async function modify(id: string, ownerRef: EntityRef | undefined, fn: (p: Proye
     return writeProyecto(ref, id, updated);
 }
 
-export const actualizarProyecto = (id: string, c: Partial<Omit<Proyecto, "id"|"slug"|"version"|"creadoEn"|"ownerRef">>, r?: EntityRef) =>
+// Acepta el cuerpo crudo: actualizarProyectoPuro descarta los campos protegidos.
+export const actualizarProyecto = (id: string, c: Partial<Proyecto>, r?: EntityRef) =>
     modify(id, r, (p) => actualizarProyectoPuro(p, c));
 
 export const archivarProyecto = (id: string, r?: EntityRef) =>
