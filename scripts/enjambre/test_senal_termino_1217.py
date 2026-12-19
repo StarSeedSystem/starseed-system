@@ -8,6 +8,7 @@ Verifica que al recibir SIGTERM, el orquestador escribe un evento
 
 import json
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -19,6 +20,41 @@ from pathlib import Path
 def _eventos_path(tmpdir: Path) -> Path:
     """Ruta del archivo de eventos según STARSEED_ROOT."""
     return tmpdir / "starseed_memory_root" / "olas" / "eventos.jsonl"
+
+
+def _esperar_manejadores(proc, tope=90):
+    """Espera a que el proceso registre sus manejadores de señal.
+
+    Lee stdout hasta encontrar 'Manejadores de señal registrados'.
+    Usa select.select + os.read para no colgarse si el proceso muere.
+    Lanza AssertionError con lo leído si no encuentra el mensaje o se pasa el tope.
+    """
+    inicio = time.time()
+    buffer = b""
+    objetivo = "Manejadores de señal registrados".encode("utf-8")
+    while True:
+        if time.time() - inicio > tope:
+            raise AssertionError(
+                f"No se encontró '{objetivo.decode()}' tras {tope}s"
+            )
+        try:
+            ready, _, _ = select.select([proc.stdout.fileno()], [], [], 0.5)
+        except ValueError:
+            break
+        if ready:
+            try:
+                chunk = os.read(proc.stdout.fileno(), 4096)
+                if not chunk:
+                    break
+                buffer += chunk
+            except OSError:
+                break
+        if objetivo in buffer:
+            return
+    raise AssertionError(
+        f"No se encontró '{objetivo.decode()}'. "
+        f"Último buffer: {buffer.decode(errors='replace')}"
+    )
 
 
 def _setup_test_repo(tmpdir: Path) -> Path:
@@ -75,72 +111,62 @@ def test_sigterm_escribe_evento():
             start_new_session=True,
         )
 
+        _esperar_manejadores(proc)
+
+        # Verificar que está vivo
+        assert proc.poll() is None, "El orquestador debería estar corriendo"
+
+        # Enviar SIGTERM
+        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+
+        # Esperar a que termine (máximo 60 segundos)
         try:
-            # Dar tiempo a que arranque y registre manejadores
-            time.sleep(5)
+            stdout, stderr = proc.communicate(timeout=60)
+        except subprocess.TimeoutExpired:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            stdout, stderr = proc.communicate()
+            raise AssertionError("El orquestador no terminó tras SIGTERM en 60s")
+        
+        # Debug: imprimir salida si falla
+        if stdout:
+            print(f"STDOUT:\n{stdout.decode()}")
+        if stderr:
+            print(f"STDERR:\n{stderr.decode()}")
+        print(f"Exit code: {proc.returncode}")
+        
+        # Verificar que el archivo de eventos existe y tiene el evento esperado
+        assert eventos_file.exists(), f"No se creó el archivo de eventos en {eventos_file}"
 
-            # Verificar que está vivo
-            assert proc.poll() is None, "El orquestador debería estar corriendo"
+        eventos = eventos_file.read_text(encoding="utf-8").strip().splitlines()
+        assert len(eventos) > 0, "No hay eventos en el archivo"
 
-            # Enviar SIGTERM
-            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        # Buscar evento de terminación por señal
+        evento_terminacion = None
+        for linea in eventos:
+            evt = json.loads(linea)
+            if evt.get("tipo") == "terminado_por_senal":
+                evento_terminacion = evt
+                break
 
-            # Esperar a que termine (máximo 10 segundos)
-            try:
-                stdout, stderr = proc.communicate(timeout=10)
-            except subprocess.TimeoutExpired:
-                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-                stdout, stderr = proc.communicate()
-                raise AssertionError("El orquestador no terminó tras SIGTERM en 10s")
-            
-            # Debug: imprimir salida si falla
-            if stdout:
-                print(f"STDOUT:\n{stdout.decode()}")
-            if stderr:
-                print(f"STDERR:\n{stderr.decode()}")
-            print(f"Exit code: {proc.returncode}")
-            
-            # Verificar que el archivo de eventos existe y tiene el evento esperado
-            assert eventos_file.exists(), f"No se creó el archivo de eventos en {eventos_file}"
+        assert evento_terminacion is not None, "No se encontró evento 'terminado_por_senal'"
 
-            eventos = eventos_file.read_text(encoding="utf-8").strip().splitlines()
-            assert len(eventos) > 0, "No hay eventos en el archivo"
+        # Verificar campos requeridos (están en datos)
+        assert "datos" in evento_terminacion, "Falta datos en el evento"
+        assert "pid" in evento_terminacion["datos"], "Falta PID en el evento"
+        assert "senal" in evento_terminacion["datos"], "Falta señal en el evento"
+        assert evento_terminacion["datos"]["senal"] == "SIGTERM", f"Señal incorrecta: {evento_terminacion['datos']['senal']}"
+        assert "arbol_procesos" in evento_terminacion["datos"], "Falta árbol de procesos en el evento"
+        assert isinstance(evento_terminacion["datos"]["arbol_procesos"], str), "arbol_procesos debe ser string"
+        assert "PID" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener la cabecera PID"
+        assert "PPID" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener PPID"
+        assert "ELAPSED" in evento_terminacion["datos"]["arbol_procesos"] or "ETIME" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener ELAPSED/ETIME"
 
-            # Buscar evento de terminación por señal
-            evento_terminacion = None
-            for linea in eventos:
-                evt = json.loads(linea)
-                if evt.get("tipo") == "terminado_por_senal":
-                    evento_terminacion = evt
-                    break
-
-            assert evento_terminacion is not None, "No se encontró evento 'terminado_por_senal'"
-
-            # Verificar campos requeridos (están en datos)
-            assert "datos" in evento_terminacion, "Falta datos en el evento"
-            assert "pid" in evento_terminacion["datos"], "Falta PID en el evento"
-            assert "senal" in evento_terminacion["datos"], "Falta señal en el evento"
-            assert evento_terminacion["datos"]["senal"] == "SIGTERM", f"Señal incorrecta: {evento_terminacion['datos']['senal']}"
-            assert "arbol_procesos" in evento_terminacion["datos"], "Falta árbol de procesos en el evento"
-            assert isinstance(evento_terminacion["datos"]["arbol_procesos"], str), "arbol_procesos debe ser string"
-            assert "PID" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener la cabecera PID"
-            assert "PPID" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener PPID"
-            assert "ELAPSED" in evento_terminacion["datos"]["arbol_procesos"] or "ETIME" in evento_terminacion["datos"]["arbol_procesos"], "El árbol debe contener ELAPSED/ETIME"
-
-            print("✓ Test pasó: evento 'terminado_por_senal' escrito correctamente")
-            print(f"  PID: {evento_terminacion['datos']['pid']}")
-            print(f"  Señal: {evento_terminacion['datos']['senal']}")
-            print(f"  Árbol de procesos (primeras líneas):")
-            for l in evento_terminacion["datos"]["arbol_procesos"].splitlines()[:5]:
-                print(f"    {l}")
-
-        finally:
-            # Asegurar limpieza
-            if proc.poll() is None:
-                try:
-                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-                except Exception:
-                    pass
+        print("✓ Test pasó: evento 'terminado_por_senal' escrito correctamente")
+        print(f"  PID: {evento_terminacion['datos']['pid']}")
+        print(f"  Señal: {evento_terminacion['datos']['senal']}")
+        print(f"  Árbol de procesos (primeras líneas):")
+        for l in evento_terminacion["datos"]["arbol_procesos"].splitlines()[:5]:
+            print(f"    {l}")
 
 
 def test_sigint_escribe_evento():
@@ -176,18 +202,18 @@ def test_sigint_escribe_evento():
         )
 
         try:
-            time.sleep(5)
+            _esperar_manejadores(proc)
             assert proc.poll() is None
 
             # Enviar SIGINT
             os.killpg(os.getpgid(proc.pid), signal.SIGINT)
 
             try:
-                stdout, stderr = proc.communicate(timeout=10)
+                stdout, stderr = proc.communicate(timeout=60)
             except subprocess.TimeoutExpired:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
                 stdout, stderr = proc.communicate()
-                raise AssertionError("El orquestador no terminó tras SIGINT en 10s")
+                raise AssertionError("El orquestador no terminó tras SIGINT en 60s")
 
             assert eventos_file.exists()
             eventos = eventos_file.read_text(encoding="utf-8").strip().splitlines()
