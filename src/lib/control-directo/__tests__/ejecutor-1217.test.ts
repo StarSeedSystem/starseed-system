@@ -16,8 +16,8 @@ import {
   nivelPermite,
 } from "../ejecutor";
 import type { AccionAgente, NivelBot } from "@/lib/mausbot/cursor-agente";
-import type { RespuestaOrden, Args } from "@/lib/control-remoto/orden";
-import type { DefAccion } from "@/lib/control-remoto/niveles";
+import type { RespuestaOrden } from "@/lib/control-remoto/orden";
+import type { Args, DefAccion } from "@/lib/control-remoto/niveles";
 
 describe("ejecutor · utilidades puras", () => {
   describe("esReversible", () => {
@@ -289,7 +289,7 @@ describe("ejecutor · destino OS (Mausbot)", () => {
   });
 
   it("bloquea si Mausbot no puede actuar (permiso denegado)", async () => {
-    mausbotMock.puedeActuar.mockResolvedValueOnce({ ok: false, motivo: "Permiso agent desactivado" });
+    vi.mocked(mausbotMock.puedeActuar).mockResolvedValueOnce({ ok: false, motivo: "Permiso agent desactivado" });
     const orden: OrdenGramatica = { tipo: "click", objetivo: "#btn" };
     const res = await ejecutarOrden(orden, ctxBase);
 
@@ -299,7 +299,7 @@ describe("ejecutor · destino OS (Mausbot)", () => {
   });
 
   it("pide confirmación si Mausbot lo requiere", async () => {
-    mausbotMock.puedeActuar.mockResolvedValueOnce({ ok: true, requiereConfirmacion: true, motivo: "Acción no reversible" });
+    vi.mocked(mausbotMock.puedeActuar).mockResolvedValueOnce({ ok: true, requiereConfirmacion: true, motivo: "Acción no reversible" });
     const ctx = { ...ctxBase, modo: "fondo" as const };
     const orden: OrdenGramatica = { tipo: "type", objetivo: "#input", texto: "hola" };
     const res = await ejecutarOrden(orden, ctx);
@@ -310,9 +310,9 @@ describe("ejecutor · destino OS (Mausbot)", () => {
   });
 
   it("fallo si puerto Mausbot no está disponible", async () => {
-    __resetPuertos(); // quita el mock
+    // Puertos explícitos vacíos: sin ellos se usarían los reales (carga perezosa).
     const orden: OrdenGramatica = { tipo: "click", objetivo: "#btn" };
-    const res = await ejecutarOrden(orden, ctxBase);
+    const res = await ejecutarOrden(orden, ctxBase, {});
 
     expect(res.ok).toBe(false);
     expect(res.motivo).toBe("Puerto Mausbot no disponible");
@@ -361,7 +361,7 @@ describe("ejecutor · destino neurona propia (Tauri nativo)", () => {
   });
 
   it("prepara comando nativo si está disponible", async () => {
-    nativoMock.disponible.mockReturnValueOnce(true);
+    vi.mocked(nativoMock.disponible).mockReturnValueOnce(true);
     const orden: OrdenGramatica = { tipo: "click", objetivo: "#btn" };
     const res = await ejecutarOrden(orden, ctxBase);
 
@@ -372,7 +372,7 @@ describe("ejecutor · destino neurona propia (Tauri nativo)", () => {
   });
 
   it("mapea type a comando texto nativo", async () => {
-    nativoMock.disponible.mockReturnValueOnce(true);
+    vi.mocked(nativoMock.disponible).mockReturnValueOnce(true);
     const orden: OrdenGramatica = { tipo: "type", objetivo: "#input", texto: "hola mundo" };
     const res = await ejecutarOrden(orden, ctxBase);
 
@@ -381,7 +381,7 @@ describe("ejecutor · destino neurona propia (Tauri nativo)", () => {
   });
 
   it("mapea press a comando tecla nativo", async () => {
-    nativoMock.disponible.mockReturnValueOnce(true);
+    vi.mocked(nativoMock.disponible).mockReturnValueOnce(true);
     const orden: OrdenGramatica = { tipo: "press", tecla: "atras" };
     const res = await ejecutarOrden(orden, ctxBase);
 
@@ -390,7 +390,7 @@ describe("ejecutor · destino neurona propia (Tauri nativo)", () => {
   });
 
   it("devuelve error para acción no mapeada a nativo", async () => {
-    nativoMock.disponible.mockReturnValueOnce(true);
+    vi.mocked(nativoMock.disponible).mockReturnValueOnce(true);
     const orden: OrdenGramatica = { tipo: "open", url: "/ruta" };
     const res = await ejecutarOrden(orden, ctxBase);
 
@@ -468,6 +468,15 @@ describe("ejecutor · destino otra neurona (canal remoto)", () => {
     expect(res.motivo).toContain("no existe en vocabulario");
   });
 
+  it("hover existe en la gramática pero no en el vocabulario remoto", async () => {
+    const orden: OrdenGramatica = { tipo: "hover", objetivo: "#menu" };
+    const res = await ejecutarOrden(orden, ctxBase);
+
+    expect(res.ok).toBe(false);
+    expect(res.motivo).toContain("no existe en vocabulario");
+    expect(canalMock.mandarOrden).not.toHaveBeenCalled();
+  });
+
   it("falla si nivel destino insuficiente para la acción", async () => {
     const ctx = { ...ctxBase, nivelDestino: "ver" as const };
     const orden: OrdenGramatica = { tipo: "click", objetivo: "#btn" };
@@ -488,9 +497,8 @@ describe("ejecutor · destino otra neurona (canal remoto)", () => {
   });
 
   it("falla si canal remoto no está disponible", async () => {
-    __resetPuertos();
     const orden: OrdenGramatica = { tipo: "click", objetivo: "#btn" };
-    const res = await ejecutarOrden(orden, ctxBase);
+    const res = await ejecutarOrden(orden, ctxBase, {});
 
     expect(res.ok).toBe(false);
     expect(res.motivo).toBe("Canal remoto no disponible");
@@ -607,7 +615,7 @@ describe("ejecutor · validación de entrada", () => {
   it("rechaza modo inválido", async () => {
     const ctx: ContextoEjecucion = {
       destino: "os",
-      modo: "inventado" as any,
+      modo: "inventado" as unknown as ContextoEjecucion["modo"],
       nivelDestino: "controlar",
     };
     const orden: OrdenGramatica = { tipo: "click", objetivo: "#btn" };
@@ -621,7 +629,7 @@ describe("ejecutor · validación de entrada", () => {
     const ctx: ContextoEjecucion = {
       destino: "os",
       modo: "conducir",
-      nivelDestino: "inventado" as any,
+      nivelDestino: "inventado" as unknown as ContextoEjecucion["nivelDestino"],
     };
     const orden: OrdenGramatica = { tipo: "click", objetivo: "#btn" };
     const res = await ejecutarOrden(orden, ctx);
