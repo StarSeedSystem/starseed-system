@@ -7,6 +7,31 @@ import {
   herramientasParaFormato,
 } from "../puente-herramientas-creativas";
 
+const BASE = [
+  "audacity", "blender", "excalidraw", "ffmpeg", "hyperframes", "inkscape", "kdenlive",
+  "krita", "natron", "olive", "opentimelineio", "penpot", "tldraw",
+] as const;
+
+interface Esperada {
+  readonly id: string;
+  readonly formatos: readonly FormatoCreativo[];
+  readonly superficies: readonly SuperficieCreativaOS[];
+}
+
+// Arsenal 1205 (architecture/arsenal-audiovisual-1205.md §3).
+const ARSENAL: readonly Esperada[] = [
+  { id: "manim", formatos: ["video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
+  { id: "librosa", formatos: ["audio", "timeline"], superficies: ["protomolecula"] },
+  { id: "pixelfx", formatos: ["raster", "video"], superficies: ["protomolecula"] },
+  { id: "lemo-opuscar", formatos: ["video"], superficies: ["protomolecula"] },
+  { id: "video-shotcraft", formatos: ["video", "timeline"], superficies: ["protomolecula"] },
+  { id: "blender-mcp", formatos: ["3d"], superficies: ["protomolecula"] },
+  { id: "react-three-rapier", formatos: ["3d"], superficies: ["lienzo-universal", "protomolecula"] },
+  { id: "openscreen", formatos: ["video"], superficies: ["protomolecula"] },
+  { id: "rvm", formatos: ["video"], superficies: ["protomolecula"] },
+  { id: "ace-step", formatos: ["audio"], superficies: ["protomolecula"] },
+];
+
 describe("puente-herramientas-creativas", () => {
   describe("tipos", () => {
     it("SuperficieCreativaOS acepta los seis valores esperados", () => {
@@ -37,8 +62,17 @@ describe("puente-herramientas-creativas", () => {
   });
 
   describe("HERRAMIENTAS_DISENO_ABIERTO", () => {
-    it("contiene exactamente 13 herramientas", () => {
-      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(13);
+    it("contiene las 13 base y las 10 del arsenal 1205, sin duplicados", () => {
+      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(BASE.length + ARSENAL.length);
+      const ids = HERRAMIENTAS_DISENO_ABIERTO.map((h) => h.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it.each(ARSENAL)("arsenal 1205: $id tiene sus formatos y superficies", (esperada) => {
+      const h = HERRAMIENTAS_DISENO_ABIERTO.find((x) => x.id === esperada.id);
+      expect(h).toBeDefined();
+      for (const f of esperada.formatos) expect(h?.formatos).toContain(f);
+      for (const s of esperada.superficies) expect(h?.superficies).toContain(s);
     });
 
     it("cada herramienta tiene id, nombre, formatos y superficies", () => {
@@ -54,21 +88,7 @@ describe("puente-herramientas-creativas", () => {
 
     it("los IDs coinciden con catalogo-herramientas.ts y packages.ts", () => {
       const ids = HERRAMIENTAS_DISENO_ABIERTO.map((h) => h.id).sort();
-      expect(ids).toEqual([
-        "audacity",
-        "blender",
-        "excalidraw",
-        "ffmpeg",
-        "hyperframes",
-        "inkscape",
-        "kdenlive",
-        "krita",
-        "natron",
-        "olive",
-        "opentimelineio",
-        "penpot",
-        "tldraw",
-      ]);
+      expect(ids).toEqual([...BASE, ...ARSENAL.map((a) => a.id)].sort());
     });
   });
 
@@ -100,9 +120,16 @@ describe("puente-herramientas-creativas", () => {
       expect(ids).toContain("excalidraw");
     });
 
-    it("protomolecula incluye todas las herramientas del catálogo", () => {
-      const res = herramientasParaSuperficie("protomolecula");
-      expect(res).toHaveLength(13);
+    it("protomolecula incluye todas las herramientas base y del arsenal", () => {
+      const ids = herramientasParaSuperficie("protomolecula").map((h) => h.id);
+      for (const id of BASE) expect(ids).toContain(id);
+      for (const a of ARSENAL) expect(ids).toContain(a.id);
+    });
+
+    it("lienzo-universal incluye manim y react-three-rapier", () => {
+      const ids = herramientasParaSuperficie("lienzo-universal").map((h) => h.id);
+      expect(ids).toContain("manim");
+      expect(ids).toContain("react-three-rapier");
     });
 
     it("lienzo-universal incluye herramientas de publicación y diseño", () => {
