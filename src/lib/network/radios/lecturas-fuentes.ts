@@ -10,6 +10,7 @@
 
 import type { RadioLocal } from "@/lib/mando/radio-local-tipos";
 import type { SenalEspectro } from "@/lib/senales/espectro/tipos";
+import type { DetectedSignal } from "@/ai/astraura/mesh/signals";
 import { lecturasDeSenales } from "./cascada";
 import type { LecturaEspectro } from "./tipos";
 
@@ -45,6 +46,35 @@ export function lecturasDeRadioLocal(radio: RadioLocal | null | undefined): Lect
 }
 
 export interface FuenteEspectroInfo { id: string; etiqueta: string; estado: "con-lecturas" | "sin-lecturas" | "no-disponible"; motivo: string; lecturas: number }
+
+/** Convierte un DetectedSignal (de la radio nativa: Wi-Fi o BLE) a LecturaEspectro.
+ *  Solo entra si tiene canal y RSSI: lo demás se descarta (no se inventa). */
+export function detectedSignalToLecturaEspectro(
+  señal: DetectedSignal,
+  ahora: number,
+): LecturaEspectro | null {
+  const canal = señal.metrics?.find((m) => m.label === "Canal")?.value;
+  const anchoMHz = señal.metrics?.find((m) => m.label === "Banda y ancho")?.value;
+  const rssi = señal.metrics?.find((m) => m.label === "Señal")?.value;
+  if (canal === null || rssi === null) return null;
+  const rssiDbm = parseInt(rssi, 10);
+  const anchoKhz = anchoMHz ? parseInt(anchoMHz, 10) * 1000 : null;
+  const banda = señal.label.includes("Wi-Fi")
+    ? (señal.label.includes("2,4") ? "2,4 GHz" : señal.label.includes("5 GHz") ? "5 GHz" : "6 GHz")
+    : null;
+  const freq = frecuenciaCanalWifiKhz(banda, Number(canal));
+  if (freq === null) return null;
+  return {
+    frecuenciaKhz: freq,
+    anchoKhz,
+    potenciaDbm: rssiDbm,
+    ruidoDbm: null,
+    origen: "medida",
+    fuente: señal.label,
+    medidoEn: ahora,
+    propia: false,
+  };
+}
 
 /** Junta las lecturas de todas las fuentes y dice, de cada una, si aportó algo o por qué no. */
 export function juntarLecturas(
