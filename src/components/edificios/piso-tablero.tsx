@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import Link from "next/link";
+import { UnifiedCalendar } from "@/components/calendar/unified-calendar";
 import {
   FolderOpen,
   FileText,
@@ -248,15 +250,43 @@ function VistaDetalle({ datos }: { datos: unknown }) {
   );
 }
 
+/** Rejilla real del calendario del proveedor (compacta) y enlace a la app completa. */
+function CalendarioDelProveedor() {
+  return (
+    <div className="mb-4 space-y-2" data-testid="calendario-proveedor">
+      <div className="h-[420px] overflow-hidden rounded-lg border border-white/10">
+        <UnifiedCalendar
+          showAgenda={false}
+          title="Calendario"
+          subtitle="Mismo calendario que el Hub y la app Calendario."
+          className="h-full"
+        />
+      </div>
+      <Link
+        href="/calendario"
+        className="inline-flex cursor-pointer items-center gap-1 text-xs text-cyan-300 hover:underline"
+      >
+        <Calendar className="h-3 w-3" /> Abrir como app
+      </Link>
+    </div>
+  );
+}
+
 function VistaCalendario({ datos }: { datos: unknown }) {
   if (!datos || (Array.isArray(datos) && datos.length === 0)) {
-    return <div className="text-center py-8 text-white/40">No hay eventos para mostrar</div>;
+    return (
+      <div>
+        <CalendarioDelProveedor />
+        <div className="text-center py-8 text-white/40">No hay eventos del piso para mostrar</div>
+      </div>
+    );
   }
 
   const items = Array.isArray(datos) ? datos : [datos];
 
   return (
-    <div className="space-y-2 max-h-[500px] overflow-y-auto">
+    <div className="space-y-2 max-h-[900px] overflow-y-auto">
+      <CalendarioDelProveedor />
       {items.slice(0, 50).map((item, i) => {
         const obj = item as Record<string, unknown>;
         const fecha = obj.fecha || obj.fechaInicio || obj.createdAt || obj.timestamp || obj.ultimaConexion || obj.ultimaSenial || obj.latido;
