@@ -6,7 +6,7 @@
  *
  * Capas, de fondo a frente (todas centradas en un cuadrado de 132–192 px según la pantalla):
  *   1. el cuerpo de la esfera: un disco de cristal líquido (la mitad del diámetro) donde vive el símbolo;
- *   2. halo y flor de la vida en SVG (19 círculos con los colores de la Trinidad, girando por CSS). Es lo primero
+ *   2. halo y flor de la vida en SVG (19 círculos con los colores del Menú StarSeed, girando por CSS). Es lo primero
  *      que se pinta —la ruta raíz no espera a nada— y lo ÚNICO que se ve sin WebGL, con movimiento reducido o en
  *      modo eco: nunca una página en blanco;
  *   3. el símbolo oficial (`/starseed-symbol.png`), que respira suave, con el 40 % del alto de la escena;
