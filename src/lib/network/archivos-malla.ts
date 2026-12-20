@@ -311,6 +311,12 @@ export interface MsgAceptar {
   huecos?: Array<[number, number]>;
   /** (BLE1108B) La ruta del enlace por el que RECIBIÓ el receptor (clasificador común). */
   rutaEnlace?: string;
+  /**
+   * (SIM1217A) 1 = este receptor comprueba el SHA-256 de CADA trozo al llegar (`MsgChunk.h` o la marca del trozo
+   * binario) y vuelve a pedir el que llega dañado. Ausente = receptor anterior: el remitente no añade el hash al
+   * trozo BINARIO (el de texto lo lleva siempre: un receptor anterior ignora el campo).
+   */
+  hTrozo?: number;
 }
 /**
  * (ARC1108B) Latido del receptor: cuántos trozos tiene YA guardados (con su hash) y qué está haciendo.
@@ -337,6 +343,12 @@ export interface MsgChunk {
   id: string;
   index: number;
   datosB64: string;
+  /**
+   * (SIM1217A) SHA-256 de los datos de ESTE trozo, en base64. El receptor lo comprueba al llegar: si no cuadra, el
+   * trozo se descarta y se vuelve a pedir (antes se guardaba y la transferencia entera fallaba al final por la raíz).
+   * La raíz de la oferta sigue siendo la garantía de extremo a extremo (un salto que cambie datos Y hash no pasa).
+   */
+  h?: string;
 }
 export interface MsgFin {
   t: "archivo.fin";
@@ -666,6 +678,12 @@ export function describirErrorArchivo(codigo: string): string {
       return "no confirmó la verificación a tiempo";
     case "sin-espacio":
       return "no tiene sitio para guardarlo";
+    case "sin-respuesta-receptor":
+      // (SIM1217A) El remitente dejó de esperar la confirmación del receptor (no le llegaba).
+      return "dejó de esperar la confirmación del receptor";
+    case "sin-noticias-remitente":
+      // (SIM1217A) El receptor dejó de oír al remitente a mitad de camino y lo volvió a pedir sin respuesta.
+      return "dejó de recibir del remitente";
     default:
       return codigo;
   }
@@ -777,30 +795,45 @@ export function sanearMensajeEnvio(x: unknown): string | undefined {
 
 /* ══════════════════════════ 3b) Codificación binaria de trozos ══════════════════════════ */
 
-/** Codifica un trozo binario con cabecera: [id_len:u32][id:utf8][index:u32][datos]. */
-export function encodeChunkBinario(id: string, index: number, datos: ArrayBuffer): ArrayBuffer {
+/** (SIM1217A) Bit alto de `id_len`: tras el índice van 32 B con el SHA-256 del trozo. Un id nunca mide 2 GiB. */
+const MARCA_HASH_BINARIO = 0x80000000;
+const BYTES_HASH = 32;
+
+/**
+ * Codifica un trozo binario con cabecera: [id_len:u32][id:utf8][index:u32][datos].
+ * (SIM1217A) Con `hash` (32 B, solo si el receptor dijo `hTrozo: 1`): [id_len|0x80000000][id][index][sha256:32][datos].
+ */
+export function encodeChunkBinario(id: string, index: number, datos: ArrayBuffer, hash?: ArrayBuffer): ArrayBuffer {
   const idBytes = new TextEncoder().encode(id);
-  const headerLen = 4 + idBytes.length + 4;
+  const conHash = !!hash && hash.byteLength === BYTES_HASH;
+  const headerLen = 4 + idBytes.length + 4 + (conHash ? BYTES_HASH : 0);
   const totalLen = headerLen + datos.byteLength;
   const out = new Uint8Array(totalLen);
   const view = new DataView(out.buffer);
   let offset = 0;
-  view.setUint32(offset, idBytes.length, false);
+  view.setUint32(offset, (idBytes.length | (conHash ? MARCA_HASH_BINARIO : 0)) >>> 0, false);
   offset += 4;
   out.set(idBytes, offset);
   offset += idBytes.length;
   view.setUint32(offset, index, false);
   offset += 4;
+  if (conHash) {
+    out.set(new Uint8Array(hash!), offset);
+    offset += BYTES_HASH;
+  }
   out.set(new Uint8Array(datos), offset);
   return out.buffer;
 }
 
 /** (ARC1108B) Solo la cabecera de un trozo binario: id, índice y dónde empiezan los datos (sin copiarlos). */
-function cabeceraChunkBinario(buf: ArrayBuffer): { id: string; index: number; offset: number } | null {
+function cabeceraChunkBinario(buf: ArrayBuffer): { id: string; index: number; offset: number; hash?: ArrayBuffer } | null {
   try {
     const view = new DataView(buf);
     let offset = 0;
-    const idLen = view.getUint32(offset, false);
+    const crudo = view.getUint32(offset, false);
+    // (SIM1217A) El bit alto marca que el trozo lleva su SHA-256 detrás del índice.
+    const conHash = (crudo & MARCA_HASH_BINARIO) !== 0;
+    const idLen = crudo & 0x7fffffff;
     offset += 4;
     if (offset + idLen > buf.byteLength) return null;
     const idBytes = new Uint8Array(buf, offset, idLen);
@@ -809,16 +842,19 @@ function cabeceraChunkBinario(buf: ArrayBuffer): { id: string; index: number; of
     if (offset + 4 > buf.byteLength) return null;
     const index = view.getUint32(offset, false);
     offset += 4;
-    return { id, index, offset };
+    if (!conHash) return { id, index, offset };
+    if (offset + BYTES_HASH > buf.byteLength) return null;
+    const hash = buf.slice(offset, offset + BYTES_HASH);
+    return { id, index, offset: offset + BYTES_HASH, hash };
   } catch {
     return null;
   }
 }
 
 /** Decodifica un trozo binario codificado con `encodeChunkBinario`. */
-export function decodeChunkBinario(buf: ArrayBuffer): { id: string; index: number; datos: ArrayBuffer } | null {
+export function decodeChunkBinario(buf: ArrayBuffer): { id: string; index: number; datos: ArrayBuffer; hash?: ArrayBuffer } | null {
   const cab = cabeceraChunkBinario(buf);
-  return cab ? { id: cab.id, index: cab.index, datos: buf.slice(cab.offset) } : null;
+  return cab ? { id: cab.id, index: cab.index, datos: buf.slice(cab.offset), ...(cab.hash ? { hash: cab.hash } : {}) } : null;
 }
 
 /**
@@ -830,7 +866,7 @@ export function decodeChunkBinario(buf: ArrayBuffer): { id: string; index: numbe
 export function trozoBinarioATexto(buf: ArrayBuffer): string | null {
   const dec = decodeChunkBinario(buf);
   if (!dec || !dec.id) return null;
-  return JSON.stringify({ t: "archivo.chunk", id: dec.id, index: dec.index, datosB64: bufAB64(dec.datos) } satisfies MsgChunk);
+  return JSON.stringify({ t: "archivo.chunk", id: dec.id, index: dec.index, datosB64: bufAB64(dec.datos), ...(dec.hash ? { h: bufAB64(dec.hash) } : {}) } satisfies MsgChunk);
 }
 
 /* ══════════════════════════ 4) Almacenamiento de trozos ══════════════════════════ */
@@ -1735,6 +1771,16 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   // (ARC1108B) Receptor: SHA-256 de cada trozo calculado al recibirlo y el último latido mandado.
   const hashesPorId = new Map<string, Array<ArrayBuffer | undefined>>();
   const latidos = new Map<string, { n: number; at: number; t?: ReturnType<typeof setTimeout> }>();
+  // (SIM1217A) Remitente: receptores que comprueban el hash de cada trozo (para el trozo BINARIO con hash).
+  const hTrozoPorId = new Set<string>();
+  // (SIM1217A) Receptor: cuántas veces llegó dañado cada trozo (se vuelve a pedir; a la 3.ª se da por perdido),
+  // cuándo se oyó al remitente por última vez, cuántas veces se le volvió a pedir sin respuesta y el último error
+  // mandado (se repite si el remitente insiste con «fin»: el primero pudo perderse).
+  const trozosDanados = new Map<string, Map<number, number>>();
+  const MAX_DANOS_POR_TROZO = 3;
+  const vigiasRemitente = new Map<string, { t: ReturnType<typeof setTimeout>; ultimo: number; pedidos: number; tenia: number }>();
+  const MAX_PEDIDOS_SIN_NOTICIAS = 3;
+  const ultimoErrorEnviado = new Map<string, MsgError>();
   // Resonancia (§5.6): confianza por neurona y veredictos antivirus de la red.
   const confianzaNodos = new Map<string, number>();
   const veredictosRed: VeredictoCompartido[] = [];
@@ -2225,7 +2271,10 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       // (SIM1216) Antes el `false` de `enviar` se ignoraba: sin medio (corte, trama que no cabe) el remitente se quedaba
       // en «esperando-aceptacion» para siempre y sin motivo. Ahora el primer intento sigue siendo síncrono y, si el canal
       // lo rechaza, se reintenta con la misma política que los trozos y, agotada, falla con motivo honesto.
-      if (canal.enviar(texto)) return;
+      if (canal.enviar(texto)) {
+        repetirOfertaSinRespuesta(id, canal, oferta, texto);
+        return;
+      }
       void reintentarOfertaSinAcuse(id, canal, oferta, texto);
       return;
     }
@@ -2250,6 +2299,35 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       (t as { unref?: () => void }).unref?.();
     };
     void intentar();
+  }
+
+  /**
+   * (SIM1217A) Por un canal SIN acuse, `enviar` → true no dice que la oferta llegó: con pérdida alta se perdía y el
+   * remitente se quedaba «esperando-aceptacion» para siempre. Se repite cada `reenvioOfertaMs` mientras nadie conteste
+   * (como mucho 12 veces, igual que con acuse). Repetirla es inocuo: el receptor que aún pregunta a la persona no
+   * vuelve a preguntar y el que ya aceptó contesta otra vez «aceptar» con lo que le falta.
+   */
+  function repetirOfertaSinRespuesta(id: string, canal: CanalArchivos, oferta: MsgOferta, texto: string): void {
+    const cada = Math.max(1, config.reenvioOfertaMs ?? 6_000);
+    const esperando = () => {
+      const e = estados.get(id);
+      return !!e && e.rol === "enviar" && e.fase === "esperando-aceptacion" && !cancelados.has(id) && ofertasEnviadas.get(id) === oferta;
+    };
+    let veces = 0;
+    const otra = (): void => {
+      const t = setTimeout(() => {
+        if (!esperando() || veces >= 12) return;
+        veces++;
+        try {
+          canal.enviar(texto);
+        } catch {
+          /* la siguiente vuelta lo intenta otra vez */
+        }
+        otra();
+      }, cada);
+      (t as { unref?: () => void }).unref?.();
+    };
+    otra();
   }
 
   /** (SIM1216) Reintenta una oferta que un canal SIN acuse rechazó (`enviar` → false); agotado el plazo, error honesto. */
@@ -2374,12 +2452,41 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
           lado: "receptor",
           actualizadoMs: Date.now(),
         });
+        // (SIM1217A) Con pérdida alta el «ok» del receptor pudo perderse con el archivo ya verificado al otro lado: se
+        // le avisa de la rendición; si lo tiene, contesta «ok» y este lado pasa a «completada»; si no, falla también.
+        avisarRendicion(id, `no le llegó tu confirmación en ${s} s`);
       }, graciaMs);
       (t2 as { unref?: () => void }).unref?.();
       vigias.set(id, { t: t2, fase: "gracia" });
     }, ms);
     (t as { unref?: () => void }).unref?.();
     vigias.set(id, { t, fase: "completa" });
+  }
+
+  /**
+   * (SIM1217A) El remitente se rinde («sin-confirmacion»): se lo dice al receptor (`archivo.error`, código
+   * «sin-respuesta-receptor»), hasta 3 veces mientras siga rendido, para que los dos lados acaben igual. Si el receptor
+   * ya lo tenía verificado (su «ok» se perdió), contesta «ok» y el remitente pasa a «completada»; si no, falla también.
+   */
+  function avisarRendicion(id: string, detalle: string): void {
+    const e0 = estados.get(id);
+    if (!e0) return;
+    const cada = Math.max(1, Math.round(esperaSinNoticias(e0.trozos, e0.tamano) / 2));
+    let veces = 0;
+    const avisar = (): void => {
+      const e = estados.get(id);
+      const canal = canalPorId.get(id);
+      if (!e || e.rol !== "enviar" || e.fase !== "error" || e.codigo !== "sin-confirmacion" || !canal || cancelados.has(id) || veces >= 3) return;
+      veces++;
+      try {
+        canal.enviar(JSON.stringify({ t: "archivo.error", id, motivo: "sin-respuesta-receptor", detalle, lado: "remitente" } satisfies MsgError));
+      } catch {
+        /* sin medio: el vigía del receptor acabará igual */
+      }
+      const t = setTimeout(avisar, cada);
+      (t as { unref?: () => void }).unref?.();
+    };
+    avisar();
   }
 
   /** (ARC1108B) Índices de esta vuelta: los huecos que pidió el receptor o, si no, de `desde` al final. */
@@ -2458,10 +2565,12 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       if (!listo) {
         enviado = false;
       } else if (modo === "binario" && canal.enviarBinario) {
-        const chunkBin = encodeChunkBinario(id, i, datos);
+        // (SIM1217A) El hash del trozo va en el binario solo si el receptor dijo que lo entiende (formato nuevo).
+        const chunkBin = encodeChunkBinario(id, i, datos, hTrozoPorId.has(id) ? await sha256(datos) : undefined);
         enviado = canal.enviarBinario(chunkBin);
       } else {
-        const msg: MsgChunk = { t: "archivo.chunk", id, index: i, datosB64: bufAB64(datos) };
+        // (SIM1217A) Cada trozo de texto lleva su SHA-256: el receptor descarta y vuelve a pedir el que llega dañado.
+        const msg: MsgChunk = { t: "archivo.chunk", id, index: i, datosB64: bufAB64(datos), h: bufAB64(await sha256(datos)) };
         const texto = JSON.stringify(msg);
         // (BLE1108B) Con acuse, el trozo cuenta cuando el otro aparato lo recibió: el progreso es el
         // último trozo CONFIRMADO y un corte reintenta este mismo trozo.
@@ -2548,6 +2657,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     else huecosPorId.delete(msg.id);
     if (typeof msg.acuses === "number" && msg.acuses >= 1) conLatido.add(msg.id);
     else conLatido.delete(msg.id);
+    if (msg.hTrozo === 1) hTrozoPorId.add(msg.id);
+    else hTrozoPorId.delete(msg.id);
     ultimoContacto.set(msg.id, Date.now());
     // (BLE1108B) La ruta que mide el receptor: si es la misma que la mía, «verificada por ambos».
     const rutaOtra = sanearRutaEnlace(msg.rutaEnlace);
@@ -2601,6 +2712,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   function manejarOk(msg: MsgOk): void {
     const e = estados.get(msg.id);
     if (!e || e.rol !== "enviar") return;
+    if (e.fase === "completada") return; // (SIM1217A) «ok» repetido: ya está; no se vuelve a anunciar
+    hTrozoPorId.delete(msg.id);
     limpiarVigia(msg.id);
     hito(msg.id, "verificado", "rol=enviar"); // ARC1110A
     emitir({ ...e, fase: "completada", progreso: e.trozos, motivo: undefined, codigo: undefined, lado: undefined, actualizadoMs: Date.now() });
@@ -2625,6 +2738,12 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   function manejarErrorRemoto(canal: CanalArchivos, msg: MsgError): void {
     const e = estados.get(msg.id);
     if (!e) return;
+    // (SIM1217A) Lo que ya terminó bien no lo deshace un error que llega tarde. Si el que se rinde es el remitente y
+    // aquí el archivo YA está verificado, es que nuestro «ok» se perdió: se le repite (y acaba «completada» también).
+    if (e.fase === "completada") {
+      if (e.rol === "recibir" && blobsRecibidos.has(msg.id)) (canalPorId.get(msg.id) ?? canal).enviar(JSON.stringify({ t: "archivo.ok", id: msg.id } satisfies MsgOk));
+      return;
+    }
     limpiarVigia(msg.id);
     intentosReintento.delete(msg.id);
     const lado: LadoFallo = msg.lado ?? (e.rol === "enviar" ? "receptor" : "remitente");
@@ -2675,6 +2794,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
         lado: "receptor",
         actualizadoMs: Date.now(),
       });
+      avisarRendicion(id, `no le llegó tu respuesta a la reanudación en ${s} s`);
     }, ms);
     (t as { unref?: () => void }).unref?.();
     vigias.set(id, { t, fase: "completa" });
@@ -2748,7 +2868,79 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     hito(id, "aceptado", `rol=recibir desde=${desde}`); // ARC1110A
     anotarVias(id, canal);
     const rutaRecibida = sanearRutaEnlace(canal.rutaMedida?.());
-    canal.enviar(JSON.stringify({ t: "archivo.aceptar", id, modo, ...(desde > 0 ? { desde } : {}), acuses: 1, ...(huecos ? { huecos } : {}), ...(rutaRecibida ? { rutaEnlace: rutaRecibida } : {}) } satisfies MsgAceptar));
+    canal.enviar(JSON.stringify({ t: "archivo.aceptar", id, modo, ...(desde > 0 ? { desde } : {}), acuses: 1, hTrozo: 1, ...(huecos ? { huecos } : {}), ...(rutaRecibida ? { rutaEnlace: rutaRecibida } : {}) } satisfies MsgAceptar));
+    ultimoErrorEnviado.delete(id);
+    vigilarRemitente(id, true);
+  }
+
+  /**
+   * (SIM1217A) Vigía del RECEPTOR. Antes solo vigilaba el remitente: con mucha pérdida (50 % en todos los mensajes) el
+   * remitente acababa en error y el receptor se quedaba «transfiriendo» para siempre. Ahora, si el remitente calla
+   * `esperaSinNoticias` mientras se recibe, el receptor le vuelve a pedir lo que falta (`archivo.aceptar` con los huecos:
+   * un remitente que se había rendido retoma desde ahí) y, tras `MAX_PEDIDOS_SIN_NOTICIAS` pedidos sin que llegue nada
+   * nuevo, termina en error con motivo y se lo dice (conserva los trozos para «Reintentar»). Se llama al aceptar y con
+   * cada mensaje del remitente (`reiniciar` cuando llegó algo).
+   */
+  function vigilarRemitente(id: string, reiniciar: boolean): void {
+    const e0 = estados.get(id);
+    if (!e0 || e0.rol !== "recibir") return;
+    const previo = vigiasRemitente.get(id);
+    if (previo && !reiniciar) return;
+    if (previo) {
+      previo.ultimo = Date.now();
+      previo.pedidos = 0; // el remitente contestó: los pedidos sin respuesta vuelven a cero
+      return; // el temporizador vivo mira `ultimo` al despertar: no hace falta rearmarlo
+    }
+    const ms = Math.max(1, esperaSinNoticias(e0.trozos, e0.tamano));
+    const info = { t: undefined as unknown as ReturnType<typeof setTimeout>, ultimo: Date.now(), pedidos: 0, tenia: recibidosPorId.get(id)?.size ?? 0 };
+    const despertar = (): void => {
+      const e = estados.get(id);
+      if (!e || e.rol !== "recibir" || cancelados.has(id) || (e.fase !== "transfiriendo" && e.fase !== "reintentando")) {
+        vigiasRemitente.delete(id);
+        return;
+      }
+      const resta = info.ultimo + ms - Date.now();
+      if (resta > 0) {
+        info.t = setTimeout(despertar, resta);
+        (info.t as { unref?: () => void }).unref?.();
+        return;
+      }
+      const tiene = recibidosPorId.get(id)?.size ?? 0;
+      // Lo que llegó desde el último pedido cuenta como avance: los pedidos sin respuesta vuelven a cero.
+      if (tiene > info.tenia) info.pedidos = 0;
+      info.tenia = tiene;
+      const canal = canalPorId.get(id);
+      const oferta = ofertasEntrantes.get(id);
+      if (canal && oferta && info.pedidos < MAX_PEDIDOS_SIN_NOTICIAS) {
+        info.pedidos++;
+        info.ultimo = Date.now();
+        const tenidos = recibidosPorId.get(id) ?? new Set<number>();
+        const desde = primerFaltante(tenidos, e.trozos);
+        const huecos = tenidos.size > 0 ? huecosDe(tenidos, e.trozos) : null;
+        const modo = modoPorId.get(id) ?? "base64";
+        emitir({ ...e, motivo: `Sin noticias del remitente: se le vuelve a pedir lo que falta (${info.pedidos}/${MAX_PEDIDOS_SIN_NOTICIAS})…`, actualizadoMs: Date.now() });
+        try {
+          canal.enviar(JSON.stringify({ t: "archivo.aceptar", id, modo, ...(desde > 0 ? { desde } : {}), acuses: 1, hTrozo: 1, ...(huecos ? { huecos } : {}) } satisfies MsgAceptar));
+        } catch {
+          /* el siguiente despertar lo intenta otra vez */
+        }
+        info.t = setTimeout(despertar, ms);
+        (info.t as { unref?: () => void }).unref?.();
+        return;
+      }
+      vigiasRemitente.delete(id);
+      const s = Math.round((ms * (MAX_PEDIDOS_SIN_NOTICIAS + 1)) / 1000);
+      void fallarRecepcion(canal ?? { enviar: () => false, alMensaje: () => () => undefined }, id, "sin-noticias-remitente", `llegaron ${tiene} de ${e.trozos} trozos y el remitente no contestó en ${s} s a ${MAX_PEDIDOS_SIN_NOTICIAS} pedidos`, { limpiar: false, desde: primerFaltante(recibidosPorId.get(id) ?? new Set<number>(), e.trozos) });
+    };
+    info.t = setTimeout(despertar, ms);
+    (info.t as { unref?: () => void }).unref?.();
+    vigiasRemitente.set(id, info);
+  }
+
+  function olvidarVigiaRemitente(id: string): void {
+    const v = vigiasRemitente.get(id);
+    if (v) clearTimeout(v.t);
+    vigiasRemitente.delete(id);
   }
 
   /* ---- (ARC1108B) latido del receptor ---- */
@@ -2873,7 +3065,10 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     // analiza el inicio del archivo si su primer trozo ya está guardado (si no, el inicio vacío).
     let yaGuardados: number[] = [];
     try {
-      yaGuardados = (await almacen.indicesGuardados(msg.id)).filter((i) => Number.isInteger(i) && i >= 0 && i < msg.trozos);
+      // (SIM1217A) Un trozo que llegó DAÑADO quedó escrito en el almacén pero no cuenta: no se da por tenido.
+      const danados = trozosDanados.get(msg.id);
+      const contados = recibidosPorId.get(msg.id);
+      yaGuardados = (await almacen.indicesGuardados(msg.id)).filter((i) => Number.isInteger(i) && i >= 0 && i < msg.trozos && !(danados?.has(i) && !contados?.has(i)));
     } catch {
       yaGuardados = [];
     }
@@ -3080,13 +3275,14 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
    * se acusa lo guardado al remitente (`archivo.progreso`), que frena con eso. Un duplicado se descarta
    * ANTES de decodificarlo, guardarlo o calcular su hash.
    */
-  async function recibirTrozo(id: string, index: number, datosDe: () => ArrayBuffer | null): Promise<void> {
+  async function recibirTrozo(id: string, index: number, datosDe: () => ArrayBuffer | null, esperado?: ArrayBuffer | null): Promise<void> {
     if (cancelados.has(id) || !Number.isInteger(index) || index < 0) return;
     const estado = estados.get(id);
     if (estado) {
       if (estado.rol !== "recibir" || index >= estado.trozos) return;
       // Solo mientras se recibe: nada de escribir después de verificar, rechazar o fallar.
       if (estado.fase !== "transfiriendo" && estado.fase !== "verificando" && estado.fase !== "reintentando") return;
+      vigilarRemitente(id, true); // (SIM1217A) el remitente sigue ahí
     }
     let set = recibidosPorId.get(id);
     if (!set) {
@@ -3126,6 +3322,19 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     if (cancelados.has(id)) return;
     const actual = recibidosPorId.get(id);
     if (!actual) return; // la transferencia se limpió mientras se guardaba
+    // (SIM1217A) El trozo no cuadra con el SHA-256 que trae: llegó DAÑADO. No cuenta como recibido (lo guardado se
+    // sobrescribe cuando llegue bien), queda como hueco y se vuelve a pedir con «faltan-trozos» al llegar «fin» (o
+    // con el vigía del remitente). Antes se guardaba y la transferencia entera fallaba al final por la raíz.
+    if (esperado && hash && !mismosBytes(hash, esperado)) {
+      let danos = trozosDanados.get(id);
+      if (!danos) {
+        danos = new Map();
+        trozosDanados.set(id, danos);
+      }
+      danos.set(index, (danos.get(index) ?? 0) + 1);
+      hito(id, "progreso", `trozo-danado index=${index} veces=${danos.get(index)}`);
+      return;
+    }
     let hashes = hashesPorId.get(id);
     if (!hashes) {
       hashes = [];
@@ -3157,8 +3366,12 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       emitir({ ...e, fase: "error", motivo: `Falló en este aparato (receptor): ${describirErrorArchivo(codigo)} — ${detalle}.`, codigo, lado: "receptor", actualizadoMs: Date.now() });
     }
     olvidarLatido(id);
+    olvidarVigiaRemitente(id);
     const salida = canalPorId.get(id) ?? canal;
-    salida.enviar(JSON.stringify({ t: "archivo.error", id, motivo: codigo, detalle, lado: "receptor", ...(opciones.desde !== undefined ? { desde: opciones.desde } : {}) } satisfies MsgError));
+    const msgError: MsgError = { t: "archivo.error", id, motivo: codigo, detalle, lado: "receptor", ...(opciones.desde !== undefined ? { desde: opciones.desde } : {}) };
+    ultimoErrorEnviado.set(id, msgError); // (SIM1217A) para repetirlo si el remitente insiste con «fin»
+    if (opciones.limpiar) trozosDanados.delete(id);
+    salida.enviar(JSON.stringify(msgError));
     fallosAlmacen.delete(id);
     if (opciones.limpiar) {
       await almacen.limpiar(id).catch(() => undefined);
@@ -3232,6 +3445,13 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       canal.enviar(JSON.stringify({ t: "archivo.ok", id } satisfies MsgOk));
       return;
     }
+    // (SIM1217A) «fin» repetido después de que este lado ya falló: el «archivo.error» pudo perderse (pérdida alta). Se
+    // repite para que el remitente sepa qué pasó (y, si solo faltaban trozos, reanude) en vez de rendirse a ciegas.
+    if (estado.fase === "error") {
+      const previoError = ultimoErrorEnviado.get(id);
+      if (previoError) canal.enviar(JSON.stringify(previoError));
+      return;
+    }
     if (estado.fase !== "transfiriendo" && estado.fase !== "reintentando") return;
     if (verificandoFin.has(id)) return; // otro «fin» de la misma transferencia ya se está verificando
     verificandoFin.add(id);
@@ -3268,6 +3488,14 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
           ultimoAvance = Date.now();
         }
         if (Date.now() - ultimoAvance >= ESPERA_FALTANTES_MS) break;
+        // (SIM1217A) Si todo lo que falta llegó DAÑADO (y no hay nada guardándose), no va a llegar solo: se pide ya.
+        const danados = trozosDanados.get(id);
+        if (danados && (escrituras.get(id)?.size ?? 0) === 0) {
+          const tenidosAhora = recibidosPorId.get(id) ?? new Set<number>();
+          let soloDanados = true;
+          for (let i = 0; i < estado.trozos && soloDanados; i++) if (!tenidosAhora.has(i) && !danados.has(i)) soloDanados = false;
+          if (soloDanados) break;
+        }
         // Guardando lo que ya llegó, o esperando lo que aún viene por otro camino: el latido lo distingue.
         faseLatido = (escrituras.get(id)?.size ?? 0) > 0 ? "recibiendo" : "esperando-trozos";
         await esperar(50);
@@ -3284,12 +3512,21 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       const faltan: number[] = [];
       for (let i = 0; i < estado.trozos; i++) if (!tenidos.has(i)) faltan.push(i);
       if (faltan.length) {
+        // (SIM1217A) Un trozo que llegó dañado una y otra vez (un salto que lo altera siempre): no se pide más, se dice.
+        const danados = trozosDanados.get(id);
+        const sinRemedio = danados ? faltan.find((i) => (danados.get(i) ?? 0) >= MAX_DANOS_POR_TROZO) : undefined;
+        if (sinRemedio !== undefined) {
+          aplicarEventoA(id, "trama-corrupta");
+          await fallarRecepcion(canal, id, "hash-no-coincide", `el trozo ${sinRemedio} llegó dañado ${danados!.get(sinRemedio)} veces (su SHA-256 no cuadra): se dejó de pedir`, { limpiar: true });
+          return;
+        }
+        const nDanados = danados ? faltan.filter((i) => danados.has(i)).length : 0;
         // Se conservan los trozos: el remitente reanuda desde el primero que falta.
         await fallarRecepcion(
           canal,
           id,
           "faltan-trozos",
-          `llegaron ${estado.trozos - faltan.length} de ${estado.trozos} trozos (falta el ${faltan[0]}${faltan.length > 1 ? ` y ${faltan.length - 1} más` : ""})`,
+          `llegaron ${estado.trozos - faltan.length} de ${estado.trozos} trozos (falta el ${faltan[0]}${faltan.length > 1 ? ` y ${faltan.length - 1} más` : ""})${nDanados ? `; ${nDanados} llegaron dañados y se vuelven a pedir` : ""}`,
           { limpiar: false, desde: faltan[0] },
         );
         return;
@@ -3330,6 +3567,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
         return;
       }
       blobsRecibidos.set(id, blob);
+      trozosDanados.delete(id); // SIM1217A
+      olvidarVigiaRemitente(id);
       // Integridad verificada por la neurona origen: la confianza sube.
       aplicarEventoA(id, "firma-ok");
       const hecho = estados.get(id);
@@ -3449,7 +3688,17 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
           break;
         case "archivo.chunk": {
           const b64 = msg.datosB64;
-          void recibirTrozo(msg.id, msg.index, () => b64ABuf(b64));
+          // (SIM1217A) El hash del trozo, si viene y tiene forma de SHA-256; si no, como antes (solo la raíz).
+          let h: ArrayBuffer | null = null;
+          if (typeof msg.h === "string") {
+            try {
+              const x = b64ABuf(msg.h);
+              h = x.byteLength === 32 ? x : null;
+            } catch {
+              h = null;
+            }
+          }
+          void recibirTrozo(msg.id, msg.index, () => b64ABuf(b64), h);
           break;
         }
         case "archivo.fin":
@@ -3482,7 +3731,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       // (ARC1108B) Solo la cabecera: un duplicado (varios caminos) se descarta sin copiar sus datos.
       const cab = buf ? cabeceraChunkBinario(buf) : null;
       if (!buf || !cab) return;
-      void recibirTrozo(cab.id, cab.index, () => buf.slice(cab.offset));
+      void recibirTrozo(cab.id, cab.index, () => buf.slice(cab.offset), cab.hash ?? null);
     }
   }
 

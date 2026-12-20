@@ -2835,6 +2835,8 @@ export class MotorLlamada {
                     salida,
                     reloj: this.relojVoz(),
                     anotar: (h) => anotarLlamada("medio=video-datos", neurona, h),
+                    // VOZ1217A-d3: lo que el otro dice de mi voz (su informe), para pausar el vídeo si le llega tarde.
+                    vozDelOtro: () => this.vozDatos.get(id)?.informeDelOtro() ?? null,
                 });
                 s.suscribir(() => this.emitir());
                 s.iniciar();

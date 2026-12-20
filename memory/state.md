@@ -4570,3 +4570,29 @@ Además: CLB1027F apuntaba a `deploy/oracle/nodo/` y `preparar-a1.sh` solo insta
 de la capa memoria, junto a Memvid (historia y palabras), con el mismo alcance; corre en el A1 porque arrastra torch
 (~1,5–2 GB) y la Mac tiene 2,6 GB libres. `architecture/astraura-multicapas-fusion.md` deja escrito por qué puerta entra
 cada sistema de las olas 1027–1028 (ninguno es un sistema aparte). Cola de 13 tareas (`cola-leann-1028.json`).
+
+---
+
+## 2026-12-20 — DCK1220A · Funciones rápidas del dock reparadas y rediseñadas
+
+**Sesión por:** Claude (Opus 5.5), a petición de Maggasukha.
+**Resumen:** Ninguna función rápida del dock hacía nada (Atrás no navegaba, Deshacer/Rehacer miraban una pila vacía,
+Portapapeles era un TODO) y tres caían al icono genérico de rejilla. Ahora cada una hace lo que dice o se desactiva con
+su motivo; iconos propios (`ArrowLeft`, `Undo2`, `Redo2`, `ClipboardList`, `SlidersHorizontal`); glifos sueltos sin
+círculo y una línea separadora entre funciones y apps. Detalle: `architecture/control-directo-freefall-1217.md` §9.1.
+Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y el control directo de Astraura.
+
+---
+
+## 2026-12-20 — GEN1220A · Genesis abre en Genesis con sus tres pestañas
+**Sesión por:** Claude (subagente)
+**Resumen ejecutivo:** a una cuenta desarrolladora (o en la Mac) `/genesis` la mandaba sola a `/metagenesis`, sin pestañas; ahora se abre en Genesis con Genesis · PoliGenesis · MetaGenesis a la vista.
+
+### Hecho
+- `src/components/genesis/niveles.ts` (`nivelInicial`): Genesis por defecto; solo el enlace (`?nivel=`, `?entidad=`, `?pestana=`/`?ambito=`) abre otro nivel; lo recordado vale solo para Genesis/PoliGenesis.
+- `selector-nivel.tsx`: elegir MetaGenesis monta la consola dentro de `/genesis`; `/metagenesis` lleva la tira `TiraNivelesGenesis`.
+- Chat › Genesis: el chat por defecto es «Agente de Mi Genesis» para todos (antes Dirección para los miembros).
+- Contrato: `architecture/genesis-niveles-malla-universal-estaciones.md` §A.1b.
+
+### Pendiente / Próximos pasos
+- Verlo en Genesis de la Mac tras transferir y reconstruir.

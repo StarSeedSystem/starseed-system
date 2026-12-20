@@ -12,6 +12,7 @@ import { LayoutDashboard, Loader2, Pencil, Info, TriangleAlert, Users, Check } f
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePilaDeshacerActiva } from "@/components/navegacion/use-pila-deshacer-activa";
 import { AddWidgetDialog } from "@/components/dashboard/add-widget-dialog";
 import type { DashboardWidget, WidgetType } from "@/components/dashboard/dashboard-types";
 import { GridArea } from "@/components/dashboard/grid-area";
@@ -63,6 +64,14 @@ const NOTA_FUSION =
 export function DashboardVivo({ id }: { id: string }) {
     const router = useRouter();
     const { motor, snap, uid } = useMotorVivo<DocDashboard>(id, (u) => crearMotorDashboard(id, u));
+    // (DCK1220A) Deshacer/Rehacer del dock trabajan sobre este panel en vivo mientras está abierto.
+    usePilaDeshacerActiva({
+        etiqueta: "Panel en vivo",
+        puedeDeshacer: !!snap.puedeDeshacer,
+        puedeRehacer: !!snap.puedeRehacer,
+        deshacer: () => void motor?.deshacer(),
+        rehacer: () => void motor?.rehacer(),
+    });
     const { presentes } = usePresencia(`dashboard:${id}`);
     const perfil = usePerfiles(useMemo(() => [...new Set([...(uid ? [uid] : []), ...(snap.propietario ? [snap.propietario] : []), ...presentes.map((p) => p.uid)])], [uid, snap.propietario, presentes]));
 

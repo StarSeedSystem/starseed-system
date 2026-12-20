@@ -26,10 +26,12 @@ afterEach(() => { cleanup(); radio.local = false; });
 describe("useLecturasEspectro", () => {
   test("fuera de la Mac y sin sesión devuelve vacío y explica por qué, sin inventar lecturas ni entrar en bucle", async () => {
     const { result } = renderHook(() => useLecturasEspectro());
-    await waitFor(() => expect(result.current.fuentes.length).toBe(2));
+    // RAD1217B: antes van las dos fuentes nativas (Wi-Fi y BLE de la app), que fuera de la app no están
+    await waitFor(() => expect(result.current.fuentes.length).toBe(4));
     expect(result.current.lecturas).toEqual([]);
-    expect(result.current.fuentes.map((f) => f.estado)).toEqual(["no-disponible", "no-disponible"]);
-    expect(result.current.fuentes[1].motivo).toContain("no hay sesión en la prueba");
+    expect(result.current.fuentes.map((f) => f.estado)).toEqual(["no-disponible", "no-disponible", "no-disponible", "no-disponible"]);
+    expect(result.current.fuentes[3].motivo).toContain("no hay sesión en la prueba");
+    expect(result.current.origen?.nativo).toBe(false);
     expect(result.current.version).toBeLessThan(5);
   });
 

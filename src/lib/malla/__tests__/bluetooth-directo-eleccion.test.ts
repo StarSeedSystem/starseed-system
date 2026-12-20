@@ -74,7 +74,11 @@ describe("Bluetooth directo · elección de enlace (BLE1108A)", () => {
 
   it("el Bluetooth nunca reparte un archivo con otros enlaces (multitrayecto)", () => {
     expect(enlacesParaReparto(elegirEnlaces([ble, internet], destino, "archivo", 100_000)).map((e) => e.id)).toEqual(["ble:b1"]);
-    expect(enlacesParaReparto(elegirEnlaces([ble, internet, localNativo], destino, "archivo", 100_000)).map((e) => e.id)).toEqual(["local:nativo-x", "cuenta:S-TAB"]);
+    // DIR1220A: un archivo pequeño va directo por Bluetooth si la LAN del router no gana claramente (aquí, sin medir)…
+    expect(enlacesParaReparto(elegirEnlaces([ble, internet, localNativo], destino, "archivo", 100_000)).map((e) => e.id)).toEqual(["ble:b1"]);
+    // …y con la LAN medida y claramente más rápida, el archivo va por el router y reparte sin el Bluetooth.
+    const lanMedida = { ...localNativo, rttMs: 10, capacidadKbps: 20_000 };
+    expect(enlacesParaReparto(elegirEnlaces([ble, internet, lanMedida], destino, "archivo", 100_000)).map((e) => e.id)).toEqual(["local:nativo-x", "cuenta:S-TAB"]);
     expect(enlacesParaReparto(elegirEnlaces([ble, internet], destino, "archivo", 5_000_000)).map((e) => e.id)).toEqual(["cuenta:S-TAB"]);
   });
 });

@@ -564,16 +564,17 @@ describe("ARC1108A · «fin» repetido, reintentar y reanudar", () => {
   });
 
   it("tras un error de integridad, la burbuja dice el lado y «Reintentar» (mismo id) llega sin volver a preguntar", async () => {
-    // Primer intento por un canal que estropea UN trozo en tránsito; el segundo, limpio.
+    // Primer intento por un canal que estropea el trozo 0 en tránsito; el segundo, limpio.
+    // (SIM1217A) Un trozo dañado UNA vez ahora se vuelve a pedir y llega bien: para probar «Reintentar» el primer
+    // intento estropea el trozo 0 CADA vez que pasa (salto persistente), hasta que el receptor deja de pedirlo.
     const enlace = enlaceLocalSimulado();
     let estropear = true;
     const canalA: CanalArchivos = {
       ...enlace.a,
       enviarBinario: (buf) => {
         const copia = new Uint8Array(buf.slice(0));
-        if (estropear && copia.byteLength > 100) {
+        if (estropear && copia.byteLength > 100 && decodeChunkBinario(buf)?.index === 0) {
           copia[copia.byteLength - 1] ^= 0xff;
-          estropear = false;
         }
         return enlace.a.enviarBinario?.(copia.buffer) ?? false;
       },
@@ -602,6 +603,7 @@ describe("ARC1108A · «fin» repetido, reintentar y reanudar", () => {
     expect(motorA.archivoDeEnvio(id), "el archivo se queda para «Reintentar»").toBeDefined();
 
     // «Reintentar»: el mismo archivo con el mismo id. El receptor ya lo aceptó: no vuelve a preguntar.
+    estropear = false;
     await unArchivo(l, datos, "a.bin", { idTransferencia: id });
     expect(motorA.estadoDe(id)?.fase).toBe("completada");
     expect(sha(await (recibidos.get(id) as Blob).arrayBuffer())).toBe(sha(datos));

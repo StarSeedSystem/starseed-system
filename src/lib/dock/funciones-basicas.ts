@@ -42,16 +42,32 @@ export interface PerfilFuncionesBasicas {
 }
 
 export const FUNCIONES_STORAGE_KEY = "starseed.dock.funciones-basicas.v1";
-export const FUNCIONES_DEFAULTS_VERSION = 1;
+/**
+ * v2 (DCK1220A): iconos propios de cada función (antes Atrás, Deshacer y Portapapeles
+ * caían al icono genérico de rejilla porque sus claves no estaban en DOCK_ICON_MAP) y
+ * «Editor» pasa a ser «Editar funciones». La migración conserva lo que eligió el usuario
+ * (visible, zona, orden) y suelta solo los iconos viejos de la v1 que no se veían.
+ */
+export const FUNCIONES_DEFAULTS_VERSION = 2;
+
+/** Iconos que fijaba la v1 y que no existían en el dock (caían a la rejilla). */
+const ICONOS_V1: Partial<Record<AccionBasica, string>> = {
+  atras: "ArrowLeft",
+  adelante: "ArrowRight",
+  deshacer: "RotateCcw",
+  rehacer: "RotateCw",
+  portapapeles: "Clipboard",
+  editor: "PenLine",
+};
 
 /** Catálogo canónico de funciones básicas (fuente única de verdad). */
 export const CATALOGO_FUNCIONES_BASICAS: FuncionBasica[] = [
   { id: "atras", etiqueta: "Atrás", icono: "ArrowLeft", accion: "atras" },
   { id: "adelante", etiqueta: "Adelante", icono: "ArrowRight", accion: "adelante" },
-  { id: "deshacer", etiqueta: "Deshacer", icono: "RotateCcw", accion: "deshacer" },
-  { id: "rehacer", etiqueta: "Rehacer", icono: "RotateCw", accion: "rehacer" },
-  { id: "portapapeles", etiqueta: "Portapapeles", icono: "Clipboard", accion: "portapapeles" },
-  { id: "editor", etiqueta: "Editor", icono: "PenLine", accion: "editor" },
+  { id: "deshacer", etiqueta: "Deshacer", icono: "Undo2", accion: "deshacer" },
+  { id: "rehacer", etiqueta: "Rehacer", icono: "Redo2", accion: "rehacer" },
+  { id: "portapapeles", etiqueta: "Portapapeles", icono: "ClipboardList", accion: "portapapeles" },
+  { id: "editor", etiqueta: "Editar funciones", icono: "SlidersHorizontal", accion: "editor" },
   { id: "control-directo", etiqueta: "Control directo", icono: "MousePointer", accion: "control-directo" },
   { id: "captura", etiqueta: "Captura", icono: "Camera", accion: "captura" },
   { id: "buscar", etiqueta: "Buscar", icono: "Search", accion: "buscar" },
@@ -140,7 +156,12 @@ export function normalizarConfigFunciones(input: unknown): {
   for (const def of CONFIG_DEFAULTS) {
     const user = userMap.get(def.id);
     if (user) {
-      fusionados.push({ ...def, ...user });
+      const fusion: ConfigFuncionBasica = { ...def, ...user };
+      // (DCK1220A) Un icono «personalizado» igual al que traía la v1 no lo eligió nadie: se suelta.
+      if (version < 2 && fusion.iconoPersonalizado && fusion.iconoPersonalizado === ICONOS_V1[def.id]) {
+        delete fusion.iconoPersonalizado;
+      }
+      fusionados.push(fusion);
     } else {
       fusionados.push({ ...def });
     }
@@ -267,4 +288,85 @@ export function getFuncionesZona(config: ConfigFuncionBasica[], zona: ZonaDock):
   return config
     .filter((c) => c.zona === zona && c.visible)
     .sort((a, b) => a.orden - b.orden);
+}
+
+/** Icono que pinta el dock: el personalizado si existe en el mapa de iconos, si no el del catálogo. */
+export function iconoParaDock(cfg: ConfigFuncionBasica, iconosValidos: readonly string[]): string {
+  const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === cfg.id)?.icono ?? "LayoutGrid";
+  const propio = cfg.iconoPersonalizado;
+  return propio && iconosValidos.includes(propio) ? propio : catalogo;
+}
+
+// ── Estado honesto de cada función (DCK1220A) ────────────────────────────────
+// Una función que no puede hacer nada aquí se DESACTIVA con un título que dice por qué;
+// nunca se queda un botón que no hace nada en silencio.
+
+export interface LadoDeshacer {
+  posible: boolean;
+  donde?: string;
+  motivo?: string;
+}
+
+export interface ContextoFunciones {
+  /** Hay una página anterior en esta sesión. */
+  puedeAtras: boolean;
+  /** Hay una página siguiente (si el navegador no lo sabe, true). */
+  puedeAdelante: boolean;
+  deshacer: LadoDeshacer;
+  rehacer: LadoDeshacer;
+  /** El medio permite escribir en el portapapeles (contexto seguro + API). */
+  portapapeles: boolean;
+}
+
+export interface EstadoFuncion {
+  habilitada: boolean;
+  /** Texto del `title`/`aria-label`: qué hace, o por qué no puede ahora. */
+  titulo: string;
+}
+
+/** Destinos de las funciones que abren una página del OS. */
+export const RUTAS_FUNCIONES: Partial<Record<AccionBasica, string>> = {
+  captura: "/camara",
+  buscar: "/hub?tab=buscador",
+  "nota-rapida": "/documentos",
+};
+
+export function estadoFuncionBasica(id: AccionBasica, ctx: ContextoFunciones): EstadoFuncion {
+  switch (id) {
+    case "atras":
+      return ctx.puedeAtras
+        ? { habilitada: true, titulo: "Atrás: volver a la página anterior" }
+        : { habilitada: false, titulo: "Atrás: no hay página anterior en esta sesión" };
+    case "adelante":
+      return ctx.puedeAdelante
+        ? { habilitada: true, titulo: "Adelante: ir a la página siguiente" }
+        : { habilitada: false, titulo: "Adelante: no hay página siguiente" };
+    case "deshacer":
+      return ctx.deshacer.posible
+        ? { habilitada: true, titulo: `Deshacer${ctx.deshacer.donde ? ` · ${ctx.deshacer.donde}` : ""}` }
+        : { habilitada: false, titulo: `Deshacer: ${(ctx.deshacer.motivo ?? "No hay nada que deshacer").toLowerCase()}` };
+    case "rehacer":
+      return ctx.rehacer.posible
+        ? { habilitada: true, titulo: `Rehacer${ctx.rehacer.donde ? ` · ${ctx.rehacer.donde}` : ""}` }
+        : { habilitada: false, titulo: `Rehacer: ${(ctx.rehacer.motivo ?? "No hay nada que rehacer").toLowerCase()}` };
+    case "portapapeles":
+      // El historial se ve siempre; lo que depende del medio es volver a copiar desde él.
+      return ctx.portapapeles
+        ? { habilitada: true, titulo: "Portapapeles: lo que has copiado en StarSeed" }
+        : { habilitada: true, titulo: "Portapapeles: lo copiado en StarSeed (este navegador no deja volver a copiarlo desde aquí sin conexión segura)" };
+    case "editor":
+      return { habilitada: true, titulo: "Editar funciones: elige cuáles se ven en el dock y dónde" };
+    case "control-directo":
+      return { habilitada: false, titulo: "Control directo de Astraura: todavía no está en esta versión" };
+    case "captura":
+      return { habilitada: true, titulo: "Captura: abrir la Cámara" };
+    case "buscar":
+      return { habilitada: true, titulo: "Buscar en la red" };
+    case "nota-rapida":
+      return { habilitada: true, titulo: "Nota rápida: abrir Documentos" };
+    default: {
+      const nunca: never = id;
+      return { habilitada: false, titulo: `Función desconocida: ${String(nunca)}` };
+    }
+  }
 }

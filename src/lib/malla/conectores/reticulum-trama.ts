@@ -32,10 +32,14 @@ export function tramar(carga: Uint8Array): Uint8Array {
 }
 
 export class DestramadorHdlc {
-  private state: "idle" | "escaped" = "idle"
+  /**
+   * (SIM1220-D9) «descartando» = la trama en curso ya no vale (se pasó del tope o trajo un ESC inválido): se tira
+   * todo hasta el siguiente FLAG. Antes se reiniciaba a mitad y la COLA de la trama salía como una trama «válida»
+   * truncada (80 B con tope 64 → 15 B; 1 500 B con 1 024 → ~475 B), un paquete fantasma para `leerPaquete`.
+   */
+  private state: "idle" | "escaped" | "descartando" = "idle"
   private buffer: number[] = []
   private maxTrama: number
-  private pendingDiscard = false
 
   constructor(maxTrama = 1024) {
     this.maxTrama = maxTrama
@@ -44,40 +48,44 @@ export class DestramadorHdlc {
   reiniciar() {
     this.state = "idle"
     this.buffer = []
-    this.pendingDiscard = false
+  }
+
+  /** (SIM1220-D9) Tira la trama en curso y no acepta nada hasta el siguiente FLAG. */
+  private descartarHastaFlag() {
+    this.buffer = []
+    this.state = "descartando"
   }
 
   alimentar(bytes: Uint8Array): Uint8Array[] {
     const tramas: Uint8Array[] = []
     for (const byte of bytes) {
-      if (this.pendingDiscard) {
-        this.pendingDiscard = false
-        continue
-      }
-
       if (byte === FLAG) {
-        if (this.buffer.length > 0) {
+        // Un FLAG cierra la trama (o termina el descarte) y abre la siguiente.
+        if (this.state !== "descartando" && this.buffer.length > 0) {
           tramas.push(new Uint8Array(this.buffer))
         }
         this.buffer = []
         this.state = "idle"
+      } else if (this.state === "descartando") {
+        continue
       } else if (byte === ESC) {
         this.state = "escaped"
       } else if (this.state === "escaped") {
         const desescapado = byte ^ XOR_ESC
         if (desescapado === FLAG || desescapado === ESC) {
           this.buffer.push(desescapado)
+          this.state = "idle"
         } else {
-          // Byte inválido después de ESC: descarta y prepara para descartar el siguiente byte
-          this.reiniciar()
-          this.pendingDiscard = true
+          // Byte inválido después de ESC: la trama entera está dañada (SIM1220-D9: antes se descartaba un byte más y
+          // el resto salía como trama).
+          this.descartarHastaFlag()
+          continue
         }
-        this.state = "idle"
       } else {
         this.buffer.push(byte)
-        if (this.buffer.length > this.maxTrama) {
-          this.reiniciar()
-        }
+      }
+      if (this.buffer.length > this.maxTrama) {
+        this.descartarHastaFlag()
       }
     }
     return tramas

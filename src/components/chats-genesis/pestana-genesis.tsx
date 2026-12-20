@@ -260,7 +260,8 @@ export function PestanaGenesis({ cliente, clienteCanon, clienteAparatos }: Pesta
     const { catalogo, aviso: avisoCatalogo } = useCatalogo(miembro, clienteCanon);
     const [aparato, setAparato] = useAparato(miembro, clienteAparatos);
     const entradas = useMemo(() => entradasDeLista(acceso, entidades, prefs.vinculos, catalogo), [acceso, entidades, prefs.vinculos, catalogo]);
-    const porDefecto = acceso?.miembro ? ID_DIRECCION : ID_AGENTE_GENESIS;
+    // GEN1220A: Genesis primero para todos; la Dirección de MetaGenesis solo si la persona la eligió.
+    const porDefecto = ID_AGENTE_GENESIS;
     const valor = elegida && entradas.some((e) => e.id === elegida) ? elegida : porDefecto;
     const elegir = useCallback((id: string) => {
         setElegida(id);

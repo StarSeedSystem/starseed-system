@@ -66,6 +66,13 @@ export interface ControlVoz {
   kbps?: number;
   /** (VOZ1111J) rep: 1 si con lo que me llega no se entiende la voz (estoy en silencio y aviso). */
   corte?: number;
+  /**
+   * VOZ1217A-d3 · rep: % de audio que tuve que inventar (ocultación o huecos) en la ventana, y mi colchón de jitter (ms).
+   * El que manda vídeo por Bluetooth lo usa para pausarlo mientras mi voz le llega tarde. Un aparato anterior no lo manda
+   * y lo ignora.
+   */
+  inv?: number;
+  jit?: number;
 }
 
 /* base64 sin depender del entorno (btoa existe en navegador y Node ≥ 16, pero no en todos los motores de prueba) */
@@ -184,6 +191,10 @@ export function leerControl(texto: string): ControlVoz | null {
       if (tarde !== undefined) c.tarde = tarde;
       if (typeof o.kbps === "number" && Number.isFinite(o.kbps)) c.kbps = Math.max(0, Math.min(10_000, Math.round(o.kbps)));
       if (o.corte === 1) c.corte = 1;
+      // VOZ1217A-d3
+      const inv = pct(o.inv);
+      if (inv !== undefined) c.inv = inv;
+      if (typeof o.jit === "number" && Number.isFinite(o.jit) && o.jit >= 0 && o.jit <= 10_000) c.jit = Math.round(o.jit);
     }
     return c;
   } catch {

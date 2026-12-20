@@ -186,6 +186,32 @@ Orbe (pulsar) · voz · texto · otro agente (MCP)
 - **Editor de funciones rápidas.** Es un catálogo: atrás, deshacer, rehacer, portapapeles, control directo, captura, buscar,
   nota rápida y más. Se eligen, se colocan y se cambian el icono y la acción.
 
+### 9.1 Reparación y rediseño (DCK1220A · 2026-12-20)
+
+Pedido de Maggasukha: «los iconos de las acciones rápidas deben ser sin el botón circular… con sus iconos correctos… separadas
+de las apps con una línea… ninguna de las opciones funcionan». Por qué no funcionaba ninguna:
+
+- **Iconos:** `ArrowLeft`, `RotateCcw` y `Clipboard` no estaban en `DOCK_ICON_MAP` → Atrás, Deshacer y Portapapeles caían a
+  la rejilla genérica (`LayoutGrid`). Ahora: Atrás `ArrowLeft`, Adelante `ArrowRight`, Deshacer `Undo2`, Rehacer `Redo2`,
+  Portapapeles `ClipboardList`, Editar funciones `SlidersHorizontal` (claves añadidas a `DockIconKey` y al mapa; una prueba
+  falla si alguna vuelve a caer al genérico). `FUNCIONES_DEFAULTS_VERSION` 1 → 2: conserva lo que eligió cada cuenta.
+- **Atrás:** llamaba a `historial.atras()`, que solo quitaba una entrada del diario y no navegaba. Ahora `history.back()`;
+  desactivado («no hay página anterior») si la Navigation API (o el recuento de rutas de la sesión) dice que no hay.
+- **Deshacer/Rehacer:** el historial solo deshacía si la ÚLTIMA entrada era reversible, y cada cambio de ruta se apunta
+  encima; además nadie registraba acciones reversibles ni conocía las pilas de los editores. Ahora hay una sola puerta,
+  `src/lib/navegacion/deshacer-activo.ts`: primero el editor activo (documento, presentación, tabla y panel en vivo se
+  registran con `usePilaDeshacerActiva`), después el historial del OS (pila propia de acciones reversibles; «quitar del
+  dock» ya se registra). Sin nada que deshacer, el botón se desactiva y lo dice.
+- **Portapapeles:** era un `TODO`. Ahora abre el panel del historial (`src/lib/portapapeles/historial-portapapeles.ts`):
+  25 elementos, fijar, quitar, borrar lo no fijado, pausar, volver a copiar y traer lo del sistema si el navegador lo permite.
+  Nunca apunta campos de contraseña ni lo que parece una clave. **Solo en la memoria de la pestaña**: el almacén cifrado
+  sigue pendiente y sin cifrado no se persiste nada copiado.
+- **Editar funciones** (antes «Editor») abre «Personalizar dock» con la sección «Funciones rápidas» (mostrar, lado, orden).
+  Captura → `/camara`, Buscar → `/hub?tab=buscador`, Nota rápida → `/documentos`; Control directo, desactivado con su motivo.
+- **Diseño:** glifos sueltos sin círculo (≥ 44 px de toque, hover con halo azul, foco visible) y `SeparadorDock`, una línea
+  vertical de cristal entre las funciones y las apps (otra antes de las de la derecha). Ya no son celdas del carril de apps:
+  no entran en levantar/arrastrar, y eso devolvió el guardado del orden por teclado, que la 1217 había roto.
+
 ## 10. Librería y guías
 
 - Freefall entra en la Librería: MIT, preinstalado como módulo de Astraura y de la Protomolécula y autoactualizable por releases.

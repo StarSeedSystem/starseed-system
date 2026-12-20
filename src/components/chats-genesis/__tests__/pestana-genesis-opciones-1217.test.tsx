@@ -150,4 +150,19 @@ describe("PestanaGenesis · opciones GEN1217A", () => {
         expect(within(grupoMeta).getByText("Avisos de los directores")).toBeInTheDocument();
         expect(within(grupoMeta).getByText("Puentes de Telegram")).toBeInTheDocument();
     });
+
+    it("GEN1220A · una cuenta de desarrollo abre en «Agente de Mi Genesis», no en la Dirección de MetaGenesis", async () => {
+        await montar({ ancho: 1440, acceso: { miembro: true, dueno: true } });
+        const grupoGenesis = await screen.findByRole("group", { name: NOMBRE_GRUPO.genesis });
+        const agente = within(grupoGenesis).getByText("Agente de Mi Genesis").closest("[aria-current]");
+        expect(agente).not.toBeNull();
+        expect(agente).toHaveAttribute("aria-current", "true");
+        expect(screen.queryByRole("tablist", { name: "Vistas de dirección" })).toBeNull();
+    });
+
+    it("GEN1220A · un chat de MetaGenesis que la persona eligió se sigue recordando", async () => {
+        window.localStorage.setItem("starseed.genesis.chats.seleccion.v1", ID_DIRECCION);
+        await montar({ ancho: 1440, acceso: { miembro: true, dueno: true } });
+        await waitFor(() => expect(screen.getByRole("tablist", { name: "Vistas de dirección" })).toBeInTheDocument());
+    });
 });

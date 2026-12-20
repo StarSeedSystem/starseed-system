@@ -3,7 +3,9 @@
 /*
  * SelectorNivelGenesis — la entrada de /genesis con sus tres niveles (2026-10-10, contrato
  * architecture/genesis-niveles-malla-universal-estaciones.md §A):
- *   · Mi Genesis (cada persona) · PoliGenesis (grupos y páginas) · MetaGenesis (desarrolladores).
+ *   · Genesis (cada persona) · PoliGenesis (grupos y páginas) · MetaGenesis (desarrolladores).
+ * GEN1220A (§A.1b): se abre en Genesis salvo que el enlace pida otro nivel y elegir MetaGenesis monta su
+ * consola AQUÍ, con las tres pestañas arriba (antes un miembro saltaba solo a /metagenesis, sin pestañas).
  * MetaGenesis solo aparece si la página está abierta en esta máquina (bucle local) o si la cuenta
  * es miembro (`miAccesoMetaGenesis`). Los enlaces viejos `/genesis?pestana=…` (y `?ambito=`)
  * siguen abriendo MetaGenesis para quien tiene acceso. La consola de MetaGenesis se carga a
@@ -17,6 +19,9 @@ import { cn } from "@/lib/utils";
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { abiertoEnLaMac } from "@/lib/metagenesis/remoto";
 import { MiGenesis } from "./mi-genesis";
+import { CLAVE_NIVEL, NIVELES_GENESIS, nivelDeLaUrl, nivelInicial, type NivelGenesis } from "./niveles";
+
+export { nivelDeLaUrl, type NivelGenesis };
 
 const PoliGenesis = dynamic(() => import("./poligenesis").then((m) => m.PoliGenesis), { ssr: false });
 const ConsolaMetaGenesis = dynamic(() => import("./consola-metagenesis").then((m) => m.ConsolaMetaGenesis), {
@@ -28,23 +33,8 @@ const ConsolaMetaGenesis = dynamic(() => import("./consola-metagenesis").then((m
     ),
 });
 
-export type NivelGenesis = "mi" | "poli" | "meta";
-const CLAVE_NIVEL = "starseed.genesis.nivel.v1";
-
-const NIVELES: { id: NivelGenesis; nombre: string; que: string; Icono: typeof UserCog }[] = [
-    { id: "mi", nombre: "Mi Genesis", que: "Tu cuenta: perfil, páginas, apariencia, dock, tableros y agentes.", Icono: UserCog },
-    { id: "poli", nombre: "PoliGenesis", que: "Los grupos y páginas que gestionas, con su rol y su modo de gobierno.", Icono: Users2 },
-    { id: "meta", nombre: "MetaGenesis", que: "El código del OS: olas, enjambre, publicación. Solo desarrolladores.", Icono: Code2 },
-];
-
-/** Nivel pedido por la URL (los enlaces viejos con ?pestana= o ?ambito= son de MetaGenesis). */
-export function nivelDeLaUrl(params: URLSearchParams): NivelGenesis | null {
-    const n = params.get("nivel");
-    if (n === "mi" || n === "poli" || n === "meta") return n;
-    if (params.get("pestana") || params.get("ambito")) return "meta";
-    if (params.get("entidad")) return "poli";
-    return null;
-}
+const ICONOS: Record<NivelGenesis, typeof UserCog> = { mi: UserCog, poli: Users2, meta: Code2 };
+const NIVELES = NIVELES_GENESIS.map((n) => ({ ...n, Icono: ICONOS[n.id] }));
 
 /** Dirección de la consola nueva conservando solo `?pestana=`, `?ambito=`, `?canal=` y `?ventana=` de la URL de /genesis. */
 export function urlConsolaMetaGenesis(search: string): string {
@@ -71,23 +61,19 @@ export function SelectorNivelGenesis() {
         const params = new URLSearchParams(window.location.search);
         setEntidad(params.get("entidad"));
         const pedido = nivelDeLaUrl(params);
-        let guardado: NivelGenesis | null = null;
+        let guardado: string | null = null;
         try {
-            const g = window.localStorage.getItem(CLAVE_NIVEL);
-            if (g === "mi" || g === "poli" || g === "meta") guardado = g;
+            guardado = window.localStorage.getItem(CLAVE_NIVEL);
         } catch {
             /* sin almacenamiento */
         }
         const decidir = (acceso: boolean) => {
             setMeta(acceso);
-            const quiere = pedido ?? guardado ?? (acceso ? "meta" : "mi");
-            if (quiere === "meta" && !acceso) {
-                if (pedido === "meta") setAviso("MetaGenesis es el Genesis de los desarrolladores del OS y tu cuenta no tiene acceso. Aquí tienes tu Genesis.");
-                setNivel("mi");
-            } else if (quiere === "meta") {
-                // La consola de MetaGenesis es una sola: /metagenesis (la versión nueva).
-                navegacion.ir(urlConsolaMetaGenesis(window.location.search));
-            } else setNivel(quiere);
+            // GEN1220A: se abre en Genesis salvo que el enlace pida otro nivel; nunca se salta solo a
+            // MetaGenesis ni se sale de /genesis: las tres pestañas quedan siempre a la vista.
+            const { nivel: inicial, sinAcceso } = nivelInicial(pedido, guardado, acceso);
+            if (sinAcceso) setAviso("MetaGenesis es el Genesis de los desarrolladores del OS y tu cuenta no tiene acceso. Aquí tienes tu Genesis.");
+            setNivel(inicial);
         };
         if (abiertoEnLaMac(window.location.hostname, window.location.port)) return decidir(true);
         void miAccesoMetaGenesis().then((a) => decidir(a?.miembro === true));
@@ -97,7 +83,8 @@ export function SelectorNivelGenesis() {
         setNivel(n);
         setAviso(null);
         try {
-            window.localStorage.setItem(CLAVE_NIVEL, n);
+            // Lo último elegido solo se recuerda para Genesis y PoliGenesis (MetaGenesis nunca se abre sola).
+            if (n !== "meta") window.localStorage.setItem(CLAVE_NIVEL, n);
             const url = new URL(window.location.href);
             url.searchParams.set("nivel", n);
             if (n !== "meta") url.searchParams.delete("pestana");

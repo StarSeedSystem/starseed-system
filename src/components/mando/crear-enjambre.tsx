@@ -3,8 +3,13 @@
 import { useState } from "react";
 import { validarPaso, resumenEnjambre, type DatosAsistente, type TipoMotor, type PlantillaOla, type AlcanceMemoria, type Horario } from "@/lib/mando/crear-enjambre-pasos";
 
+/** (MGX1220P3) ¿Está encendido el asistente en esta neurona? Lo usa también su sección de la consola. */
+export function crearEnjambreHabilitado(): boolean {
+  return process.env.NEXT_PUBLIC_STARSEED_MANDO_TODOS === "1" || (typeof process !== "undefined" && process.env.STARSEED_MANDO_TODOS === "1");
+}
+
 export function CrearEnjambre() {
-  const habilitado = process.env.NEXT_PUBLIC_STARSEED_MANDO_TODOS === "1" || (typeof process !== "undefined" && process.env.STARSEED_MANDO_TODOS === "1");
+  const habilitado = crearEnjambreHabilitado();
   if (!habilitado) return null;
 
   const [paso, setPaso] = useState(1);

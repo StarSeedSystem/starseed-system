@@ -77,6 +77,7 @@ import { HojaEditable } from "./hoja-editable";
 import { PanelVersiones } from "./panel-versiones";
 import { VistaDocumento } from "./vista-documento";
 import styles from "./documento.module.css";
+import { usePilaDeshacerActiva } from "@/components/navegacion/use-pila-deshacer-activa";
 
 const AZUL = "#60A5FA";
 const TAMANOS_DOC = [14, 15, 16, 17, 18, 20];
@@ -199,6 +200,15 @@ export function PaginaDocumento({ espacioId }: { espacioId: string }) {
         setRepintar((n) => n + 1);
         setPasos((n) => n + 1);
     }, [sala]);
+
+    // (DCK1220A) Deshacer/Rehacer del dock trabajan sobre este documento mientras está abierto.
+    usePilaDeshacerActiva({
+        etiqueta: "Documento",
+        puedeDeshacer: () => !!sala && pila.current.puedeDeshacer,
+        puedeRehacer: () => !!sala && pila.current.puedeRehacer,
+        deshacer,
+        rehacer,
+    });
 
     const enfocar = useCallback(
         (id: string | null) => {

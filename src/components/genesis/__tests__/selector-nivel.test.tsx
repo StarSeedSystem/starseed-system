@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
 const acceso = { miembro: false };
@@ -56,25 +56,72 @@ describe("selector de niveles de /genesis", () => {
         expect(screen.queryByTestId("nivel-meta")).toBeNull();
     });
 
-    it("una cuenta miembro con un enlace viejo pasa a /metagenesis conservando ?pestana=", async () => {
-        const ir = vi.spyOn(navegacion, "ir").mockImplementation(() => undefined);
+    it("una cuenta miembro con un enlace viejo (?pestana=) ve MetaGenesis con las tres pestañas", async () => {
         acceso.miembro = true;
         irA("?pestana=procesos&ambito=os");
         render(<SelectorNivelGenesis />);
-        await waitFor(() => expect(ir).toHaveBeenCalledWith("/metagenesis?pestana=procesos&ambito=os"));
-        ir.mockRestore();
+        expect(await screen.findByTestId("nivel-meta")).toBeInTheDocument();
+        expect(screen.getByTestId("genesis-nivel-mi")).toBeInTheDocument();
+        // La página /genesis lo lleva a la consola conservando los parámetros:
+        expect(urlConsolaMetaGenesis("?pestana=procesos&ambito=os")).toBe("/metagenesis?pestana=procesos&ambito=os");
     });
 
     it("la redirección conserva ?canal= del Director", () => {
         expect(urlConsolaMetaGenesis("?pestana=director&canal=contactos&otro=1")).toBe("/metagenesis?pestana=director&canal=contactos");
     });
 
-    it("en esta máquina MetaGenesis está disponible sin preguntar a la base", async () => {
+    it("en esta máquina se ven las tres pestañas y se abre en Genesis, sin saltar a /metagenesis (GEN1220A)", async () => {
         const ir = vi.spyOn(navegacion, "ir").mockImplementation(() => undefined);
         enLaMac.valor = true;
         render(<SelectorNivelGenesis />);
-        // La app nativa abre /genesis y debe ver directamente la consola nueva.
-        await waitFor(() => expect(ir).toHaveBeenCalledWith("/metagenesis"));
+        expect(await screen.findByTestId("nivel-mi")).toBeInTheDocument();
+        for (const n of ["mi", "poli", "meta"]) expect(screen.getByTestId(`genesis-nivel-${n}`)).toBeInTheDocument();
+        expect(ir).not.toHaveBeenCalled();
         ir.mockRestore();
+    });
+
+    it("una cuenta desarrolladora abre en Genesis con las tres pestañas, sin saltar a MetaGenesis (GEN1220A)", async () => {
+        const ir = vi.spyOn(navegacion, "ir").mockImplementation(() => undefined);
+        acceso.miembro = true;
+        render(<SelectorNivelGenesis />);
+        expect(await screen.findByTestId("nivel-mi")).toBeInTheDocument();
+        expect(screen.getByTestId("genesis-nivel-mi")).toHaveAttribute("aria-selected", "true");
+        for (const n of ["poli", "meta"]) expect(screen.getByTestId(`genesis-nivel-${n}`)).toBeInTheDocument();
+        expect(screen.queryByTestId("nivel-meta")).toBeNull();
+        expect(ir).not.toHaveBeenCalled();
+        ir.mockRestore();
+    });
+
+    it("haber abierto MetaGenesis la última vez no hace saltar a ella (GEN1220A)", async () => {
+        const ir = vi.spyOn(navegacion, "ir").mockImplementation(() => undefined);
+        acceso.miembro = true;
+        window.localStorage.setItem("starseed.genesis.nivel.v1", "meta");
+        render(<SelectorNivelGenesis />);
+        expect(await screen.findByTestId("nivel-mi")).toBeInTheDocument();
+        expect(ir).not.toHaveBeenCalled();
+        ir.mockRestore();
+    });
+
+    it("elegir MetaGenesis monta la consola aquí y las tres pestañas siguen a la vista", async () => {
+        acceso.miembro = true;
+        render(<SelectorNivelGenesis />);
+        fireEvent.click(await screen.findByTestId("genesis-nivel-meta"));
+        expect(await screen.findByTestId("nivel-meta")).toBeInTheDocument();
+        for (const n of ["mi", "poli", "meta"]) expect(screen.getByTestId(`genesis-nivel-${n}`)).toBeInTheDocument();
+        expect(window.localStorage.getItem("starseed.genesis.nivel.v1")).not.toBe("meta");
+    });
+
+    it("?nivel=meta de un miembro abre la consola dentro de /genesis", async () => {
+        acceso.miembro = true;
+        irA("?nivel=meta");
+        render(<SelectorNivelGenesis />);
+        expect(await screen.findByTestId("nivel-meta")).toBeInTheDocument();
+        expect(screen.getByTestId("genesis-nivel-mi")).toBeInTheDocument();
+    });
+
+    it("PoliGenesis recordado se respeta", async () => {
+        window.localStorage.setItem("starseed.genesis.nivel.v1", "poli");
+        render(<SelectorNivelGenesis />);
+        expect(await screen.findByTestId("nivel-poli")).toBeInTheDocument();
     });
 });

@@ -380,6 +380,8 @@ interface Cola {
   voz: Item[];
   /** (LLA1108H) Vídeo ligero: cola propia, la última en turno (detrás de control y voz). */
   vid: Item[];
+  /** VOZ1217A-d2: la lista y cuántos de sus primeros textos van en la escritura en curso (no se tocan hasta su acuse). */
+  enVuelo: { lista: Item[]; n: number } | null;
   bytesVid: number;
   bytesDatos: number;
   bytesVoz: number;
@@ -406,6 +408,65 @@ export const FRACCION_DATOS_LLAMADA_BLE = 0.18;
 export const VENTANA_LLAMADA_BLE_MS = 3_000;
 /** Tamaño máximo de un grupo de datos mientras hay llamada: una trama de datos grande retrasaría la voz. */
 export const MAX_GRUPO_DATOS_LLAMADA_BLE = 1;
+
+/**
+ * VOZ1217A-d2 · Llamada solo por Bluetooth (pruebas en aparatos del 17-12, c2–c6: voz tardía y silencios). En el carril de
+ * la voz (donde el reparto LLA1111B mete el vídeo ligero) la cola era FIFO y cada escritura juntaba en un `nl.lote` todo lo
+ * que cupiera en 16 KiB: la voz que llegaba detrás de dos ventanas de vídeo salía en la misma escritura DETRÁS de varios KiB
+ * de vídeo (0,2–0,8 s de aire a 40–160 kb/s). Ahora:
+ *  · lo que no es vídeo (audio y controles) entra en el carril DELANTE de los trozos de vídeo que aún esperan (nunca
+ *    delante de lo que está en vuelo);
+ *  · una escritura lleva como mucho `MAX_TROZOS_VIDEO_POR_ESCRITURA` trozo de vídeo (la voz espera, como mucho, uno);
+ *  · una escritura SOLO de vídeo no gasta las últimas `RESERVA_FICHAS_VOZ_BLE` fichas de la cubeta (7,2 escrituras/s):
+ *    la voz que llega no espera su ficha detrás del vídeo;
+ *  · mientras se espera una ficha la bomba vuelve a elegir (lo que llegue de más prioridad pasa delante).
+ */
+export const MAX_TROZOS_VIDEO_POR_ESCRITURA = 1;
+export const RESERVA_FICHAS_VOZ_BLE = 2;
+
+/** REV1220-5: fichas que una escritura solo de vídeo deja para la voz con una cubeta de capacidad `cap` (≥ 0, < cap). */
+export function reservaFichasVoz(cap: number): number {
+  return Math.max(0, Math.min(RESERVA_FICHAS_VOZ_BLE, Math.floor(cap) - 1));
+}
+/** VOZ1217A-d2: lo más que se duerme esperando una ficha antes de volver a elegir qué sale. */
+export const ESPERA_REELEGIR_MS = 25;
+
+/** VOZ1217A-d2: ¿es un trozo de vídeo ligero? Puro. */
+export function esTextoTrozoVideo(t: string): boolean {
+  return t.startsWith('{"t":"voz.v"');
+}
+
+/**
+ * VOZ1217A-d2: dónde entra un texto en el carril de la voz. El vídeo, al final; lo demás (audio, controles), delante del
+ * primer trozo de vídeo que no esté en vuelo (`enVuelo`: los primeros de la lista ya entregados a la app nativa). Puro.
+ */
+export function posicionEnCarrilVoz(lista: ReadonlyArray<{ texto: string }>, texto: string, enVuelo: number): number {
+  if (esTextoTrozoVideo(texto)) return lista.length;
+  for (let i = Math.max(0, enVuelo); i < lista.length; i++) if (esTextoTrozoVideo(lista[i].texto)) return i;
+  return lista.length;
+}
+
+/**
+ * VOZ1217A-d2: cuántos textos de la cabeza van en la próxima escritura: los que la regla de cifrado deja juntar
+ * (`homogeneo`), con como mucho `maxVideo` trozos de vídeo. Puro.
+ */
+export function largoGrupoLlamada(textos: readonly string[], homogeneo: (t: string) => boolean, maxVideo = MAX_TROZOS_VIDEO_POR_ESCRITURA): number {
+  let n = 0;
+  let videos = 0;
+  while (n < textos.length && homogeneo(textos[n])) {
+    if (esTextoTrozoVideo(textos[n])) {
+      if (videos >= maxVideo) break;
+      videos++;
+    }
+    n++;
+  }
+  return Math.max(1, n);
+}
+
+/** VOZ1217A-d2: fichas que hay ahora en la cubeta (sin tomar ninguna). Puro. */
+export function fichasDisponibles(c: Cubeta, ahora: number): number {
+  return Math.min(c.cap, c.fichas + Math.max(0, ahora - c.at) * c.porMs);
+}
 
 /** ¿Le toca a la cola de datos? (hay llamada, hay datos y su parte de lo enviado está por debajo del mínimo). Puro. */
 export function datosTienenTurnoEnLlamada(envDatos: number, envOtros: number, fraccion: number = FRACCION_DATOS_LLAMADA_BLE): boolean {
@@ -474,7 +535,7 @@ export function crearRedBle(deps: DepsBle): RedBle {
   const cola = (enlace: string): Cola => {
     let c = colas.get(enlace);
     if (!c) {
-      c = { control: [], datos: [], voz: [], vid: [], bytesVid: 0, bytesDatos: 0, bytesVoz: 0, turnoVoz: true, envDatos: 0, envOtros: 0, llamadaHasta: 0, bombeando: false, cubeta: null, claveLimites: "", fallos: 0 };
+      c = { control: [], datos: [], voz: [], vid: [], enVuelo: null, bytesVid: 0, bytesDatos: 0, bytesVoz: 0, turnoVoz: true, envDatos: 0, envOtros: 0, llamadaHasta: 0, bombeando: false, cubeta: null, claveLimites: "", fallos: 0 };
       colas.set(enlace, c);
     }
     return c;
@@ -578,18 +639,21 @@ export function crearRedBle(deps: DepsBle): RedBle {
     c.bombeando = true;
     try {
       while (c.control.length || c.datos.length || c.voz.length || c.vid.length) {
+        c.enVuelo = null; // VOZ1217A-d2: la escritura anterior ya acabó (acusada, devuelta o fallida)
         if (!abierto(enlace)) {
           fallarTodo(c, "El enlace Bluetooth se cerró (el otro aparato se alejó o apagó el Bluetooth).");
           break;
         }
         // Primero lo de control (chat, acuerdos). Entre voz y archivos, por turnos: ninguno deja sin salida al otro.
         let fuente: Item[];
+        let alterna = false;
         const enLlamada = c.llamadaHasta > deps.ahora(); // PTA1110A
         if (c.control.length) fuente = c.control;
         else if (enLlamada && c.datos.length && (c.voz.length || c.vid.length) && datosTienenTurnoEnLlamada(c.envDatos, c.envOtros)) fuente = c.datos; // PTA1110A: mínimo garantizado
         else if (c.voz.length && c.datos.length) {
+          // VOZ1217A-d2: el turno se cambia al tomar la ficha (la bomba puede volver a elegir mientras espera una).
           fuente = c.turnoVoz ? c.voz : c.datos;
-          c.turnoVoz = !c.turnoVoz;
+          alterna = true;
         } else if (c.voz.length) fuente = c.voz;
         // (LLA1108H) AUDIO > VÍDEO > todo lo demás: el vídeo sale cuando no hay control ni voz esperando.
         else if (c.vid.length) fuente = c.vid;
@@ -604,7 +668,12 @@ export function crearRedBle(deps: DepsBle): RedBle {
         // (CIF1108A) Grupo homogéneo: o todo «siempre en claro» (saludo, acuerdo) o todo lo demás.
         const claroPrimero = esTextoSiempreEnClaro(fuente[0].texto);
         let largoGrupo = 1;
-        while (largoGrupo < fuente.length && esTextoSiempreEnClaro(fuente[largoGrupo].texto) === claroPrimero) largoGrupo++;
+        if (fuente === c.voz || fuente === c.vid) {
+          // VOZ1217A-d2: como mucho un trozo de vídeo por escritura (en la cola propia del vídeo, uno y nada más).
+          largoGrupo = largoGrupoLlamada(fuente.map((i) => i.texto), (t) => esTextoSiempreEnClaro(t) === claroPrimero);
+        } else {
+          while (largoGrupo < fuente.length && esTextoSiempreEnClaro(fuente[largoGrupo].texto) === claroPrimero) largoGrupo++;
+        }
         if (enLlamada && fuente === c.datos) largoGrupo = Math.min(largoGrupo, MAX_GRUPO_DATOS_LLAMADA_BLE); // PTA1110A
         const modo: ModoEnlace = lig && !claroPrimero ? modoDe(lig) : "claro";
         if (modo === "bloqueado" && lig) {
@@ -633,13 +702,23 @@ export function crearRedBle(deps: DepsBle): RedBle {
           c.cubeta = nuevaCubeta(lim, deps.ahora());
           c.claveLimites = clave;
         }
-        for (;;) {
-          const f = tomarFicha(c.cubeta, deps.ahora());
-          c.cubeta = f.cubeta;
-          if (!f.esperaMs) break;
-          await deps.dormir(f.esperaMs);
+        {
+          // VOZ1217A-d2: una escritura solo de vídeo deja las últimas fichas para la voz; y mientras se espera una ficha no
+          // se queda dormida con esta elección: vuelve a elegir, y lo de más prioridad que haya llegado pasa delante.
+          const soloVideo = fuente.slice(0, trama.usados).every((i) => esTextoTrozoVideo(i.texto));
+          // REV1220-5: la reserva nunca deja la escritura sin hueco en la cubeta (cap ≤ 2 con `limite_mensajes` ≤ 9):
+          // reserva = min(RESERVA, cap − 1); con cap 1, sin reserva. Si no, el vídeo no saldría nunca.
+          const necesarias = soloVideo ? 1 + reservaFichasVoz(c.cubeta.cap) : 1;
+          const hay = fichasDisponibles(c.cubeta, deps.ahora());
+          if (hay < necesarias) {
+            await deps.dormir(Math.min(ESPERA_REELEGIR_MS, Math.max(1, Math.ceil((necesarias - hay) / c.cubeta.porMs))));
+            continue;
+          }
+          c.cubeta = tomarFicha(c.cubeta, deps.ahora()).cubeta;
+          if (alterna) c.turnoVoz = !c.turnoVoz;
         }
         const n = trama.usados;
+        c.enVuelo = { lista: fuente, n }; // VOZ1217A-d2
         let cuerpoAire = trama.cuerpo;
         if (cifrando && lig) {
           const cf = await cifrarHacia(lig, trama.cuerpo);
@@ -697,9 +776,12 @@ export function crearRedBle(deps: DepsBle): RedBle {
           avisar();
           break;
         }
+        // REV1220-6: lo que falló ya no vuela: mientras se espera, la voz que llegue puede ponerse delante.
+        c.enVuelo = null;
         await deps.dormir(esperaTrasFallo(c.fallos));
       }
     } finally {
+      c.enVuelo = null;
       c.bombeando = false;
     }
   }
@@ -710,10 +792,17 @@ export function crearRedBle(deps: DepsBle): RedBle {
     const c = cola(enlace);
     let tiro = false;
     c.llamadaHasta = deps.ahora() + VENTANA_LLAMADA_BLE_MS; // PTA1110A
-    c.voz.push({ texto, fin: nada });
+    // VOZ1217A-d2: el audio y los controles entran delante de los trozos de vídeo que aún esperan (nunca delante de lo
+    // que vuela: la bomba saca del principio, tras su acuse, justo lo que entregó).
+    const vuela = c.enVuelo?.lista === c.voz ? c.enVuelo.n : 0;
+    c.voz.splice(posicionEnCarrilVoz(c.voz, texto, vuela), 0, { texto, fin: nada });
     c.bytesVoz += texto.length;
-    while (c.bytesVoz > MAX_COLA_VOZ_BLE && c.voz.length > 1) {
-      const viejo = c.voz.shift();
+    // Al pasar del tope se tira primero el vídeo más viejo que no vuela y, si no hay, la voz más vieja que no vuela.
+    // Antes se hacía `shift()`, que podía quitar un texto EN VUELO: tras su acuse se sacaba otro que nunca salió.
+    while (c.bytesVoz > MAX_COLA_VOZ_BLE && c.voz.length > vuela + 1) {
+      let i = c.voz.findIndex((x, k) => k >= vuela && esTextoTrozoVideo(x.texto));
+      if (i < 0) i = vuela;
+      const [viejo] = c.voz.splice(i, 1);
       if (!viejo) break;
       c.bytesVoz -= viejo.texto.length;
       tiro = true;
@@ -730,8 +819,9 @@ export function crearRedBle(deps: DepsBle): RedBle {
     c.llamadaHasta = deps.ahora() + VENTANA_LLAMADA_BLE_MS; // PTA1110A
     c.vid.push({ texto, fin: nada });
     c.bytesVid += texto.length;
-    while (c.bytesVid > MAX_COLA_VIDEO_BLE && c.vid.length > 1) {
-      const viejo = c.vid.shift();
+    const vuelaVid = c.enVuelo?.lista === c.vid ? c.enVuelo.n : 0; // VOZ1217A-d2: lo que vuela no se tira
+    while (c.bytesVid > MAX_COLA_VIDEO_BLE && c.vid.length > vuelaVid + 1) {
+      const [viejo] = c.vid.splice(vuelaVid, 1);
       if (!viejo) break;
       c.bytesVid -= viejo.texto.length;
       tiro = true;

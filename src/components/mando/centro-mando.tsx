@@ -28,6 +28,7 @@ import type { RespuestaPruebas } from "@/lib/mando/lanzamientos-pruebas-tipos"; 
 import { detalleDePastilla, tonoDePruebas, versionEnFoco } from "@/lib/mando/pruebas-vivas"; // PRB1111V
 import { flotaConocida } from "@/lib/mando/flota";
 import { NOMBRES_CANALES_POR_DEFECTO } from "@/lib/mando/canales-nombres";
+import { DESCRIPCION_DE_TEMA, pestanasPorTema, resolverPestana, type IdSeccion } from "@/lib/mando/metagenesis-temas";
 import "@/components/mando/mando-cristal.css";
 // (2026-10-29 · UIG1029D) Ventanas plegables: cada panel de cada pestaña se pliega
 // (SeccionPlegable) y la barra de pestañas manda «Plegar todo / Desplegar todo».
@@ -174,6 +175,9 @@ import { instalarGuardiaFetchMando } from "@/lib/mando/guardia-fetch";
 import { instalarAutocuracionPagina } from "@/lib/mando/autocuracion-pagina";
 import { AvisoAutocuracion } from "@/components/mando/aviso-autocuracion";
 import { ReactivadorDirectores } from "@/components/mando/reactivador-directores";
+import { CrearEnjambre, crearEnjambreHabilitado } from "@/components/mando/crear-enjambre";
+import { BotonVerMedidores, FamiliaPulso, usePulsoCompacto } from "@/components/mando/pulso-compacto";
+import { EnFranjaDireccion } from "@/components/mando/franja-direccion";
 import {
     leerEstadoPantalla,
     useMantenerPantalla,
@@ -349,82 +353,36 @@ const LUGAR_EN_PULSO: Record<string, [GrupoPulso, number]> = {
 };
 
 /**
- * Pestañas de Genesis, AGRUPADAS por lo que vas a hacer (2026-09-15).
+ * Pestañas de Genesis, AGRUPADAS por TEMA (MGX1220A · 2026-12-20).
  *
- * Eran veinte en una fila corrida, ordenadas por cuándo se fueron añadiendo. Para
- * encontrar «Contextos» había que leerlas todas. Ahora van por familias y la barra
- * las separa visualmente: no se ha quitado ninguna, solo se han puesto donde se
- * buscan. `grupo` es únicamente para pintar la separación.
+ * 2026-09-15: eran veinte en una fila corrida y se agruparon en familias. 2026-12-20: Maggasukha,
+ * «MetaGenesis está muy confuso con tantas ventanas y pestañas en primer plano». Las 32 van ahora
+ * en ocho temas con nombre claro y una frase cada uno (`@/lib/mando/metagenesis-temas`): ningún
+ * `value` cambia, ninguna pestaña se quita; los destinos viejos se abren por alias.
  */
-const PESTANAS = [
-    // Lo que está pasando ahora con el trabajo.
-    { id: "procesos", etiqueta: "Procesos", grupo: "Trabajo" },
-    { id: "director", etiqueta: "Director", grupo: "Trabajo" },
-    { id: "olas", etiqueta: "Olas e informes", grupo: "Trabajo" },
-    // Lo que sale de aquí hacia el repositorio.
-    { id: "commits", etiqueta: "Commits pendientes", grupo: "Publicación" },
-    { id: "publicar", etiqueta: "Publicar", grupo: "Publicación" },
-    // (2026-10-10) Cómo llega cada capa del OS a cada neurona (architecture/actualizaciones-por-capas-sop.md).
-    { id: "actualizaciones", etiqueta: "Actualizaciones", grupo: "Publicación" },
-    // Con qué se trabaja: modelos, memoria, voz, aprendizaje.
-    { id: "flota", etiqueta: "Flota", grupo: "Medios" },
-    // (2026-10-28) El vigía de modelos (vigia-modelos.md §6): lo último que trajo su pasada diaria
-    // por área, con «Encolar ficha» y «Descartar».
-    { id: "novedades-modelos", etiqueta: "Novedades de modelos", grupo: "Medios" },
-    // HGF1129J: el panel de Higgsfield (créditos del mes, propuestas, paquetes y modelos).
-    { id: "higgsfield", etiqueta: "Higgsfield", grupo: "Medios" },
-    { id: "neurona", etiqueta: "Neurona", grupo: "Medios" },
-    { id: "servidor", etiqueta: "Servidor 1.58", grupo: "Medios" },
-    { id: "produccion-audiovisual", etiqueta: NOMBRES_CANALES_POR_DEFECTO.audiovisual, grupo: "Medios" },
-    { id: "voces", etiqueta: "Voces", grupo: "Medios" },
-    { id: "aprendizaje", etiqueta: "Aprendizaje", grupo: "Medios" },
-    // Cómo piensan y qué saben los agentes.
-    { id: "astra", etiqueta: "Astra", grupo: "Agentes" },
-    { id: "taller", etiqueta: "Taller del agente", grupo: "Agentes" },
-    { id: "areas", etiqueta: "Áreas", grupo: "Agentes" },
-    { id: "contextos", etiqueta: "Contextos", grupo: "Agentes" },
-    { id: "memorias", etiqueta: "Memorias", grupo: "Agentes" },
-    { id: "entornos", etiqueta: "Entornos", grupo: "Agentes" },
-    { id: "reportes", etiqueta: "Reportes", grupo: "Agentes" },
-    { id: "chat", etiqueta: "Chat", grupo: "Agentes" },
-    // Hacia fuera.
-    { id: "canales", etiqueta: "Canales StarSeed", grupo: "Comunidad" },
-    // (PDA1012) El agente social de MetaGenesis: cola para aprobar, piezas, directorio y donaciones.
-    { id: "metageminis", etiqueta: "MetaGeminis", grupo: "Comunidad" },
-    { id: "oficina", etiqueta: "Oficina 3D", grupo: "Comunidad" },
-      { id: "espacios", etiqueta: "Espacios y nodos", grupo: "Infraestructura" },
-      { id: "capas-red", etiqueta: "Capas", grupo: "Infraestructura" },
-      // (2026-10-30 · APM1017Zb) Apps en la malla §12: ofertas, préstamos vivos y réplicas.
-      { id: "recursos-red", etiqueta: "Recursos de la red", grupo: "Infraestructura" },
-      // Configuración.
-     { id: "ajustes_director", etiqueta: "Directores", grupo: "Ajustes" },
-     { id: "ajustes", etiqueta: "General", grupo: "Ajustes" },
-     // (2026-10-10) Quién entra en MetaGenesis desde otras neuronas.
-     { id: "accesos", etiqueta: "Accesos", grupo: "Ajustes" },
-     // Estado del túnel de MetaGenesis
-     { id: "tunel-metagenesis", etiqueta: "Túnel MetaGenesis", grupo: "Ajustes" },
-] as const;
+const PESTANAS = pestanasPorTema();
 
-type IdPestana = (typeof PESTANAS)[number]["id"];
-/** Las familias de pestañas, en su orden (sin repetir). */
+type IdPestana = IdSeccion;
+/** Los temas, en su orden (sin repetir). */
 const GRUPOS_PESTANAS = [...new Set(PESTANAS.map((p) => p.grupo))];
 
-// Móvil (< 640px): 20 pestañas en fila son demasiadas para arrastrar — un solo
-// botón con la pestaña actual abre la lista completa (nombre entero + el grupo
+// Móvil (< 640px): 32 pestañas en fila son demasiadas para arrastrar — un solo
+// botón con la pestaña actual abre la lista completa (nombre entero + el tema
 // como pista) en una hoja inferior, igual que en el resto del OS.
 const PESTANAS_OPCIONES = PESTANAS.map((p) => ({ id: p.id, label: p.etiqueta, hint: p.grupo }));
 
-/** Lee la pestaña inicial: primero `?pestana=` de la URL (p. ej. desde /voces), luego la última guardada. */
+/**
+ * Lee la pestaña inicial: primero `?pestana=` de la URL (p. ej. desde /voces), luego la última guardada.
+ * Acepta el `value`, un alias viejo (`lanzamientos`, `mapa-medios`…) o un tema (`red`, `ajustes`…).
+ */
 function pestanaInicial(): IdPestana {
     if (typeof window === "undefined") return "procesos";
     // La URL manda sobre el recuerdo: «Abrir en Genesis» desde /voces
     // debe aterrizar en la pestaña «Voces» aunque la última visita fuera otra.
-    const deLaUrl = new URLSearchParams(window.location.search).get("pestana");
-    if (deLaUrl && PESTANAS.some((p) => p.id === deLaUrl)) return deLaUrl as IdPestana;
-    const guardada = window.localStorage.getItem(CLAVE_PESTANA);
-
-
-    return (PESTANAS.some((p) => p.id === guardada) ? guardada : "procesos") as IdPestana;
+    const params = new URLSearchParams(window.location.search);
+    const deLaUrl = resolverPestana(params.get("pestana")) ?? resolverPestana(params.get("tema"));
+    if (deLaUrl) return deLaUrl;
+    return resolverPestana(window.localStorage.getItem(CLAVE_PESTANA)) ?? "procesos";
 }
 
 /** Convierte el uso diario (`ProveedorUso[]`) en `Record<motor, total>`. */
@@ -783,7 +741,7 @@ export function CentroMando() {
     const pestanasVisibles = useMemo(() => {
         if (!modoLite) return PESTANAS;
         const pestanaUrl = typeof window !== "undefined"
-            ? new URLSearchParams(window.location.search).get("pestana")
+            ? resolverPestana(new URLSearchParams(window.location.search).get("pestana"))
             : null;
         return PESTANAS.filter((p) =>
             !PESTANAS_PESADAS.includes(p.id as "procesos" | "director") || p.id === pestanaUrl
@@ -848,6 +806,8 @@ export function CentroMando() {
     const [ambitoPulso, setAmbitoPulso] = useState<AmbitoPropuesta>("metagenesis");
     const ambitoPulsoRef = useRef<AmbitoPropuesta>("metagenesis");
     const [idesAbierto, setIdesAbierto] = useState(false);
+    // (MGX1220P2) Pulso compacto: por defecto solo lo que pide atención; se recuerda.
+    const [pulsoCompacto, alternarPulsoCompacto] = usePulsoCompacto();
     const [jevAbierto, setJevAbierto] = useState(false);
     const [actualizandoCreditos, setActualizandoCreditos] = useState(false);
     // Panel "Te toca a ti" (AX1): separado de los medidores estándar.
@@ -988,7 +948,7 @@ export function CentroMando() {
     }, []);
 
     const alCambiarPestana = useCallback((id: string) => {
-        const segura = (PESTANAS.some((p) => p.id === id) ? id : "procesos") as IdPestana;
+        const segura: IdPestana = resolverPestana(id) ?? "procesos";
         setPestana(segura);
         try {
             window.localStorage.setItem(CLAVE_PESTANA, segura);
@@ -1562,7 +1522,8 @@ export function CentroMando() {
             {/* (2026-10-06) Alex: «un botón hasta arriba para lanzar un reactivador de todos
                 los directores que verifique y repare cualquier error». Va antes de todo y
                 fuera de `pulso`: si el pulso no carga, el botón sigue ahí para arreglarlo. */}
-            {!soloLocal && <ReactivadorDirectores />}
+            {/* (MGX1220P1) Con la franja «Dirección ahora» en la página, se pinta dentro de ella. */}
+            <EnFranjaDireccion lugar="reactivador">{!soloLocal && <ReactivadorDirectores />}</EnFranjaDireccion>
             {cargando ? (
                 <p className="flex items-center gap-2 text-sm text-white/60">
                     <CircleDashed className="h-4 w-4 animate-spin" aria-hidden />
@@ -1607,7 +1568,9 @@ export function CentroMando() {
                     {/* Ola 1004 (petición de Alex, 2026-10-04): el chat de la dirección va encima del
                         pulso. (2026-10-09) Sus mensajes ya no repiten su barra de botones entera:
                         aparece al pasar por cada uno, y así el chat deja ver el pulso debajo. */}
-                    <ChatDirector onAbrirAjustes={() => alIrADesdeMedidor("ajustes")} />
+                    <EnFranjaDireccion lugar="chat">
+                        <ChatDirector onAbrirAjustes={() => alIrADesdeMedidor("ajustes")} />
+                    </EnFranjaDireccion>
                     <BannerBloqueosSistema
                         discoLibreMb={almacenamiento?.disco?.libreMb}
                         accionesPendientes={(accionesAlex?.acciones.length ?? 0) + ((sinPublicar?.astraura ?? 0) > 0 ? 1 : 0)}
@@ -1620,10 +1583,6 @@ export function CentroMando() {
                         }}
                         onAbrirAjustes={() => alIrADesdeMedidor("ajustes")}
                     />
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="text-sm font-semibold text-white/80">Pulso del trabajo</h2>
-                        <VerificarProcesos />
-                    </div>
                     {/* (2026-09-15) La cabecera era una fila que se envuelve, y el panel de detalle
                         colgaba DENTRO de la pastilla: al abrir uno, esa tarjeta pasaba de 8 rem a 30 y
                         reorganizaba toda la cabecera —huecos enormes, medidores saltando de sitio—.
@@ -1972,6 +1931,7 @@ export function CentroMando() {
                                         ? `${cosas[0]}${cosas.length > 1 ? ` y ${cosas.length - 1} más` : ""}`
                                         : "nada que necesite tus manos";
                                 })(),
+                                abierto: accionesAlexAbierto, // (MGX1220P2) con su panel abierto, la pastilla no se oculta en el pulso compacto
                                 alClic: () => {
                                     // Sin otras acciones, lo único pendiente es Astraura: va directo a firmarla.
                                     if (!(accionesAlex?.acciones.length ?? 0) && (sinPublicar?.astraura ?? 0) > 0) {
@@ -2166,19 +2126,34 @@ export function CentroMando() {
                         />
                     ) : null}</>
                         );
+                        // (MGX1220P2) El número real del botón: las pastillas de las familias + la de IDEs.
+                        const totalMedidores = pastillas.filter((m) => !("compacto" in m)).length + 1;
                         return (
-                            <div className="flex flex-col gap-4">
+                            <>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h2 className="text-sm font-semibold text-white/80">Pulso del trabajo</h2>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <BotonVerMedidores
+                                        compacto={pulsoCompacto}
+                                        total={totalMedidores}
+                                        alAlternar={alternarPulsoCompacto}
+                                        controla="mando-familias-pulso"
+                                    />
+                                    <VerificarProcesos />
+                                </div>
+                            </div>
+                            <div id="mando-familias-pulso" className="flex flex-col gap-4">
                                 {GRUPOS_PULSO.map((g) => {
                                     const deEste = pastillas
                                         .filter((m) => !("compacto" in m) && lugar(m)[0] === g.id)
                                         .sort((x, y) => lugar(x)[1] - lugar(y)[1]);
                                     return (
-                                        <section key={g.id} aria-label={g.titulo} className="flex flex-col gap-1.5">
-                                            <div className="flex items-center justify-between gap-2 px-0.5">
-                                                <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
-                                                    {g.titulo}
-                                                </h3>
-                                                {g.id === "modelos" ? (
+                                        <FamiliaPulso
+                                            key={g.id}
+                                            id={g.id}
+                                            titulo={g.titulo}
+                                            compacto={pulsoCompacto}
+                                            accion={g.id === "modelos" ? (
                                                     <button
                                                         type="button"
                                                         disabled={actualizandoCreditos}
@@ -2192,10 +2167,12 @@ export function CentroMando() {
                                                         {actualizandoCreditos ? "Leyendo créditos…" : "Releer créditos"}
                                                     </button>
                                                 ) : null}
-                                            </div>
-                                            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                                                {deEste.map((m) => (
-                                                    <li key={m.titulo}>
+                                            items={deEste.map((m) => ({
+                                                llave: m.titulo,
+                                                tono: "tono" in m ? (m.tono as string | undefined) : undefined,
+                                                abierto: "abierto" in m ? Boolean(m.abierto) : "clave" in m && medidorAbierto === m.clave,
+                                                cargando: "cargando" in m ? Boolean(m.cargando) : false,
+                                                nodo: (
                                                         <PastillaMedidor
                                                             clave={"clave" in m ? m.clave : undefined}
                                                             titulo={m.titulo}
@@ -2213,27 +2190,32 @@ export function CentroMando() {
                                                             cargando={"cargando" in m ? Boolean(m.cargando) : false}
                                                             valorLargo={"valorLargo" in m ? Boolean(m.valorLargo) : false}
                                                         />
-                                                    </li>
-                                                ))}
-                                                {g.id === "maquina" ? (
-                                                    <li>
-                                                        <PastillaIdes
-                                                            abierto={idesAbierto}
-                                                            alPulsar={() => {
-                                                                setMedidorAbierto(null);
-                                                                setJevAbierto(false);
-                                                                setAccionesAlexAbierto(false);
-                                                                setIdesAbierto((x) => !x);
-                                                            }}
-                                                        />
-                                                    </li>
-                                                ) : null}
-                                            </ul>
-                                            {grupoAbierto === g.id ? panel : null}
-                                        </section>
+                                                ),
+                                            }))}
+                                            extra={
+                                                g.id === "maquina"
+                                                    ? {
+                                                          abierto: idesAbierto,
+                                                          nodo: (
+                                                              <PastillaIdes
+                                                                  abierto={idesAbierto}
+                                                                  alPulsar={() => {
+                                                                      setMedidorAbierto(null);
+                                                                      setJevAbierto(false);
+                                                                      setAccionesAlexAbierto(false);
+                                                                      setIdesAbierto((x) => !x);
+                                                                  }}
+                                                              />
+                                                          ),
+                                                      }
+                                                    : undefined
+                                            }
+                                            panel={grupoAbierto === g.id ? panel : null}
+                                        />
                                     );
                                 })}
                             </div>
+                            </>
                         );
                     })()}
                     {/* (2026-09-29) Alex: «añade un medidor de esos créditos que lo verifique
@@ -2280,6 +2262,7 @@ export function CentroMando() {
                     etiquetaPliegue={etiquetaPliegue}
                     todoPlegado={todoPlegado}
                     alAlternarPliegue={alternarPliegue}
+                    descripciones={DESCRIPCION_DE_TEMA}
                     renderInsignia={(id) => (id === "reportes" ? <InsigniaReportes activa={pestana === "reportes"} /> : null)}
                 />
 
@@ -2305,6 +2288,21 @@ export function CentroMando() {
                         funciona igual si el usuario entra directo por URL. */}
                     <VentanaPestana pestana="oficina" panel="oficina" titulo="Oficina 3D">
                         {pestana === "oficina" ? <OficinaMando alCambiarPestana={alCambiarPestana} /> : null}
+                    </VentanaPestana>
+                </TabsContent>
+                {/* (MGX1220P3) El asistente para crear un enjambre, antes fijo al final de la página. */}
+                <TabsContent value="crear-enjambre">
+                    <VentanaPestana pestana="crear-enjambre" panel="crear-enjambre" titulo="Crear enjambre">
+                        {crearEnjambreHabilitado() ? (
+                            <div className="mx-auto max-w-xl">
+                                <CrearEnjambre />
+                            </div>
+                        ) : (
+                            <p className="text-sm text-white/70" data-testid="crear-enjambre-apagado">
+                                El asistente para crear un enjambre está apagado en esta neurona: se enciende con
+                                {" "}<code className="rounded bg-black/30 px-1">NEXT_PUBLIC_STARSEED_MANDO_TODOS=1</code>.
+                            </p>
+                        )}
                     </VentanaPestana>
                 </TabsContent>
                 <TabsContent value="olas">
@@ -2478,6 +2476,19 @@ export function CentroMando() {
                 </VentanaPestana>
             </TabsContent>
             </Tabs>
+            {/* (MGX1220P3) Donde antes iba el asistente entero queda un enlace a su sección. */}
+            {crearEnjambreHabilitado() ? (
+                <div className="flex justify-center">
+                    <button
+                        type="button"
+                        data-testid="enlace-crear-enjambre"
+                        onClick={() => alIrADesdeMedidor("crear-enjambre")}
+                        className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium text-emerald-200 underline-offset-4 transition-colors duration-200 hover:text-emerald-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/80"
+                    >
+                        Crear enjambre →
+                    </button>
+                </div>
+            ) : null}
             {/* Control de la voz junto a la orbe: activar/silenciar sin abrir la pestaña. */}
             <ControlVozDelMando />
             <OrbeAsistente />
