@@ -1467,7 +1467,13 @@ def _ocupante_buzon() -> str | None:
         datos = json.loads(ruta.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return "otra orden"
-    return str(datos.get("id") or "otra orden") if isinstance(datos, dict) else "otra orden"
+    if not isinstance(datos, dict):
+        return "otra orden"
+    oid = str(datos.get("id") or "")
+    # (BAN1220A) La app deja orden.json tras contestar: con su .resultado.json escrito, el buzón ya está libre.
+    if oid and _RE_NOMBRE.match(oid) and (BANCO_DIR / f"{oid}.resultado.json").exists():
+        return None
+    return oid or "otra orden"
 
 
 def esperar_buzon_libre(limite_s: float = ESPERA_BUZON_S) -> tuple[bool, str | None]:
