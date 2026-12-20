@@ -70,9 +70,39 @@
       "gratis_motivo": "Licencia Apache-2.0: código libre.",
       "corre_aqui": true,
       "que_es": "Habilidad de agente para generar diagramas de arquitectura (C4, secuencia, flujo, despliegue) desde descripciones en lenguaje natural. GitHub: https://github.com/tt-a1i/archify",
-      "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). Skill disponible para Aurora y el enjambre.",
+      "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). Skill: se registra en el catálogo de habilidades de Aurora.",
       "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/repos-libreria-1217.md. Skill: se registra en el catálogo de habilidades de Aurora.",
       "requisitos": "Python 3.10+; funciona como skill de agente (no requiere servidor)."
+    },
+    {
+      "id": "lib-walidboulanouar-freefall",
+      "repo": "walidboulanouar/freefall",
+      "nombre": "freefall",
+      "titulo": "Motor Freefall para control directo de Astraura (licencia MIT, preinstalado)",
+      "kind": "tool",
+      "icono": "Brain",
+      "grupo": "agentes",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "0.3.0",
+      "fecha_version": "2026-12-17",
+      "estado": "activo",
+      "actividad": "Repo verificado en GitHub el 2026-12-17 · MIT · ★★★ (GitHub, 2026-12-17)",
+      "area": [
+        "agentes",
+        "metagenesis",
+        "libreria"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código libre.",
+      "corre_aqui": false,
+      "que_es": "Motor Freefall (github.com/walidboulanouar/freefall) para control directo de Astraura: gramática de órdenes instantáneas, compuerta de seguridad, modos (ensayo, guía, segundo plano, conducir) y ejecutor integrado en StarSeed OS. Preinstalado como módulo de Astraura y la Protomolécula, autoactualizable por releases. Plataformas: app macOS 14+ (Apple Silicon/Intel), Linux x86_64 vista previa, cerebro Python 3.11+, servidor MCP. En StarSeed: motor alternativo en Mac/Linux y MCP para directores; control directo nativo es la integración principal.",
+      "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/control-directo-freefall-1217.md.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/control-directo-freefall-1217.md.",
+      "requisitos": "macOS 14+ (Apple Silicon/Intel, app sin firma); Linux x86_64 vista previa; cerebro Python 3.11+; servidor MCP opcional. Modelos locales: Ollama, LM Studio, vLLM, OpenAI-compatible. Sin dependencias de nube para modo local."
     }
   ]
 }
