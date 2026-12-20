@@ -55,8 +55,18 @@ export function fragmentar(s: string, q: number, c: CodecVideo, f: FrameCodifica
   return out;
 }
 
+/** Hash corto (FNV-1a de 32 bits, 8 hex) de los bytes de un fragmento. Detecta alteraciones; no es una firma. */
+export function hashFragmento(datos: Uint8Array): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < datos.length; i++) {
+    h ^= datos[i];
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
 export function armarFragmento(p: FragmentoVideo): string {
-  return JSON.stringify({ t: "voz.v", s: p.s, q: p.q, k: p.clave ? 1 : 0, i: p.i, n: p.n, c: p.c, w: p.w, h: p.h, ts: p.ts, d: aBase64(p.datos) });
+  return JSON.stringify({ t: "voz.v", s: p.s, q: p.q, k: p.clave ? 1 : 0, i: p.i, n: p.n, c: p.c, w: p.w, h: p.h, ts: p.ts, d: aBase64(p.datos), x: hashFragmento(p.datos) });
 }
 
 function entero(v: unknown, max: number): number | null {
@@ -65,7 +75,7 @@ function entero(v: unknown, max: number): number | null {
 
 /** Lee un fragmento recibido. Es DATO DEL OTRO APARATO: nada se da por bueno. Null si no es válido. */
 export function leerFragmento(texto: string): FragmentoVideo | null {
-  if (!texto.startsWith(PREFIJO_VIDEO) || texto.length > 12_400) return null;
+  if (!texto.startsWith(PREFIJO_VIDEO) || texto.length > 12_500) return null;
   try {
     const o = JSON.parse(texto) as Record<string, unknown>;
     const q = entero(o.q, 0x7fffffff);
@@ -77,6 +87,9 @@ export function leerFragmento(texto: string): FragmentoVideo | null {
     if (w === null || h === null || w < 16 || h < 16 || !esCodecVideo(o.c) || typeof o.d !== "string") return null;
     const datos = deBase64(o.d);
     if (!datos || !datos.length) return null;
+    // Hash del fragmento (campo `x`): si viene y no coincide, los bytes se alteraron y se descarta.
+    // Un emisor anterior no lo manda: sin `x` se acepta como antes.
+    if (o.x !== undefined && o.x !== hashFragmento(datos)) return null;
     const ts = typeof o.ts === "number" && Number.isFinite(o.ts) ? o.ts : 0;
     return { s: o.s, q, clave: o.k === 1, i, n, c: o.c, w, h, ts, datos };
   } catch {
