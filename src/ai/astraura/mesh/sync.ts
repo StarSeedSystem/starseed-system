@@ -19,7 +19,9 @@
 import {
   AIRTIME_MS_PER_CHUNK_BY_PRESET,
   AIRTIME_P0_RESERVE_MS,
+  CHUNK_NACK_MAX_RETRIES,
   MESH_ALERT_EVENT,
+  REASSEMBLY_TIMEOUT_MS,
 } from "./constants";
 import { REGION_BANDS } from "./antennas";
 import {
@@ -187,6 +189,84 @@ let seq = 0;
  */
 let draining = false;
 
+/* ── (SIM1217B) Reenvío de tramas pedidas por `chunk-req` (CRC malo o trozo perdido al otro lado) ─────────── */
+
+/** Lo que salió hace poco, por msgId: las tramas EXACTAS (el CRC del mensaje va en ellas). */
+const enviadasRecientes = new Map<number, { frames: Uint8Array[]; cls: TrafficClass; type: MeshPayloadType; at: number; reenvios: number }>();
+const MAX_ENVIADAS_RECORDADAS = 32;
+/** Ítems de la cola que llevan ya sus tramas (un reenvío): no se vuelven a codificar. */
+const tramasPreparadas = new WeakMap<SyncItem, { msgId: number; frames: Uint8Array[] }>();
+
+/** (SIM1217B) Recuerda las tramas de un mensaje enviado (para atender un `chunk-req`). Nunca lanza. */
+export function recordarTramasEnviadas(msgId: number, frames: Uint8Array[], meta: { cls: TrafficClass; type: MeshPayloadType }, ahora = Date.now()): void {
+  enviadasRecientes.delete(msgId);
+  enviadasRecientes.set(msgId, { frames, cls: meta.cls, type: meta.type, at: ahora, reenvios: 0 });
+  while (enviadasRecientes.size > MAX_ENVIADAS_RECORDADAS) {
+    const viejo = enviadasRecientes.keys().next().value;
+    if (viejo === undefined) break;
+    enviadasRecientes.delete(viejo);
+  }
+}
+
+/**
+ * (SIM1217B) Las tramas pedidas de un mensaje recordado, en el orden pedido y sin repetir; null si ya no se
+ * recuerda (caducó como la ventana del receptor), no hay ninguna válida o ya se reenvió el máximo de veces.
+ */
+export function tramasParaReenvio(msgId: number, indices: unknown, ahora = Date.now()): { frames: Uint8Array[]; cls: TrafficClass; type: MeshPayloadType } | null {
+  const e = enviadasRecientes.get(msgId);
+  if (!e) return null;
+  if (ahora - e.at > REASSEMBLY_TIMEOUT_MS) {
+    enviadasRecientes.delete(msgId);
+    return null;
+  }
+  if (e.reenvios >= CHUNK_NACK_MAX_RETRIES + 1) return null;
+  const lista = Array.isArray(indices) ? indices : [];
+  const vistos = new Set<number>();
+  const frames: Uint8Array[] = [];
+  for (const i of lista) {
+    if (typeof i !== "number" || !Number.isInteger(i) || i < 0 || i >= e.frames.length || vistos.has(i)) continue;
+    vistos.add(i);
+    frames.push(e.frames[i]);
+  }
+  if (!frames.length) return null;
+  e.reenvios++;
+  return { frames, cls: e.cls, type: e.type };
+}
+
+/** Solo pruebas: olvida lo recordado. */
+export function olvidarTramasEnviadas(): void {
+  enviadasRecientes.clear();
+}
+
+/**
+ * (SIM1217B) Atiende un `chunk-req` ({mid, idx}) de `dest`: vuelve a encolar esas tramas tal cual, en su clase
+ * (pasan por el mismo presupuesto de aire y la misma regulación). true si había algo que reenviar.
+ */
+export function atenderPeticionTrozos(body: unknown, dest?: number): boolean {
+  try {
+    const b = (body ?? {}) as { mid?: unknown; idx?: unknown };
+    if (typeof b.mid !== "number" || !Number.isInteger(b.mid)) return false;
+    const r = tramasParaReenvio(b.mid & 0xffff, b.idx);
+    if (!r) return false;
+    const it: SyncItem = {
+      id: `ms-re-${Date.now().toString(36)}-${(seq++).toString(36)}`,
+      type: r.type,
+      cls: r.cls,
+      body: {},
+      dest,
+      wantAck: false,
+      createdAt: Date.now(),
+      attempts: 0,
+    };
+    tramasPreparadas.set(it, { msgId: b.mid & 0xffff, frames: r.frames });
+    queues[it.cls].push(it);
+    publishCounts();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Tope de mensajes en cola POR CLASE: descarta el más viejo (no P0) si se colma. */
 const QUEUE_CAP_BY_CLASS: Record<TrafficClass, number> = { P0: 64, P1: 128, P2: 128, P3: 64 };
 
@@ -265,11 +345,15 @@ async function drainOnce(): Promise<void> {
     const item = queues[cls][0];
     if (!item) return;
 
-    const encoded = await encodeMessage(item.body, {
-      cls: item.cls,
-      type: item.type,
-      ackReq: !!item.wantAck,
-    });
+    // (SIM1217B) Un reenvío pedido por `chunk-req` ya trae sus tramas exactas: no se recodifica (otro msgId/CRC).
+    const preparadas = tramasPreparadas.get(item);
+    const encoded = preparadas
+      ? { msgId: preparadas.msgId, frames: preparadas.frames, totalBytes: preparadas.frames.reduce((n, f) => n + f.length, 0), deflated: false }
+      : await encodeMessage(item.body, {
+          cls: item.cls,
+          type: item.type,
+          ackReq: !!item.wantAck,
+        });
     // El cerrojo garantiza que nadie más tocó la cola durante el await, pero
     // comprobamos igual que el item sigue a la cabeza (defensa en profundidad).
     if (queues[cls][0] !== item) return;
@@ -363,6 +447,8 @@ async function drainOnce(): Promise<void> {
       }
     }
     if (sentChunks > 0) publishCounts();
+    // (SIM1217B) Se recuerdan sus tramas por si el otro lado pide reenvío (CRC malo o trozo perdido).
+    if (!preparadas && sentChunks === encoded.frames.length) recordarTramasEnviadas(encoded.msgId, encoded.frames, { cls: item.cls, type: item.type });
   } catch {
     /* el drenaje nunca revienta */
   } finally {

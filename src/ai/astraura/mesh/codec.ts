@@ -21,6 +21,7 @@
  */
 
 import {
+  CHUNK_NACK_MAX_RETRIES,
   MESH_CHUNK_PAYLOAD_BYTES,
   MESH_MAGIC,
   MESH_MAX_CHUNKS,
@@ -287,6 +288,12 @@ export function decodeFrame(frame: Uint8Array): DecodedFrame | null {
 
 /* ── Reensamblador con ventana por msgId + NACK selectivo ──────────────────── */
 
+function mismosBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 export interface ReassembledMessage {
   msgId: number;
   cls: TrafficClass;
@@ -301,7 +308,34 @@ interface PendingMessage {
   from: number;
   firstAt: number;
   lastAt: number;
+  /**
+   * (SIM1217B) Ventana completa cuyo CRC NO cuadró: se conserva, se pidió reenvío y se espera la copia buena del
+   * trozo dañado. `revisados` = índices que ya llegaron otra vez desde el último CRC malo; `fallos` = CRC malos.
+   */
+  sospechosa?: { fallos: number; revisados: Set<number> };
 }
+
+/**
+ * (SIM1217B) Petición de reenvío por CRC malo: el CRC-16 cubre el mensaje entero, así que no se sabe qué trozo llegó
+ * dañado y se piden los que aún no han vuelto a llegar (al principio, todos). La capa de arriba la manda como
+ * `chunk-req` ({mid, idx}) al nodo `from`.
+ */
+export interface NackCrc {
+  from: number;
+  msgId: number;
+  indices: number[];
+  motivo: "crc";
+  /** 1 la primera vez; crece con cada CRC malo de la misma ventana. */
+  intento: number;
+}
+
+export interface OpcionesReassembler {
+  /** (SIM1217B) Se llama cuando una ventana completa no supera el CRC: hay que pedir reenvío. */
+  onNack?: (n: NackCrc) => void;
+}
+
+/** (SIM1217B) CRC malos que se toleran por ventana antes de rendirse (1 + los reintentos de NACK). */
+const MAX_FALLOS_CRC = 1 + CHUNK_NACK_MAX_RETRIES;
 
 /**
  * Reassembler — una instancia por subsistema. `push()` devuelve el mensaje
@@ -314,6 +348,10 @@ const MAX_PENDING_WINDOWS = 200;
 
 export class Reassembler {
   private pending = new Map<string, PendingMessage>();
+  /** (SIM1217B) Ventanas por las que ya se pidió reenvío el máximo de veces: no se vuelve a pedir (anti-bucle). */
+  private rendidas = new Map<string, number>();
+
+  constructor(private readonly opciones: OpcionesReassembler = {}) {}
 
   private key(from: number, msgId: number): string {
     return `${from}:${msgId}`;
@@ -343,13 +381,40 @@ export class Reassembler {
       this.pending.set(key, entry);
     }
     if (entry.frames.length !== frame.chunkTotal) return null; // incoherente → ignorar
-    entry.frames[frame.chunkIdx] = frame;
     entry.lastAt = now;
+
+    // (SIM1217B) Ventana sospechosa (su CRC ya falló una vez): llega una copia de un trozo pedido otra vez.
+    if (entry.sospechosa) {
+      const previo = entry.frames[frame.chunkIdx];
+      entry.frames[frame.chunkIdx] = frame;
+      entry.sospechosa.revisados.add(frame.chunkIdx);
+      // Si la copia nueva difiere de la guardada, quizá era la dañada: se prueba ya, sin esperar al resto.
+      const distinta = !previo || !mismosBytes(previo.payload, frame.payload);
+      if (distinta || entry.sospechosa.revisados.size >= entry.frames.length) {
+        const m = await this.intentarEntregar(key, entry, frame);
+        if (m) return m;
+      }
+      if (entry.sospechosa.revisados.size >= entry.frames.length) {
+        // Llegaron otra vez TODOS y el CRC sigue sin cuadrar: otro fallo (o rendirse).
+        this.crcMalo(key, entry, frame.msgId);
+      }
+      return null;
+    }
+
+    entry.frames[frame.chunkIdx] = frame;
 
     if (entry.frames.some((f) => f === null)) return null; // aún faltan trozos
 
-    this.pending.delete(key);
-    // Reconstruir payload completo y verificar CRC.
+    const m = await this.intentarEntregar(key, entry, frame);
+    if (m) return m;
+    // (SIM1217B) Antes: «corrupto → descartar en silencio» y la ventana BORRADA, así que el receptor ya no sabía que
+    // faltaba nada. Ahora se conserva y se pide reenvío; nunca se entrega corrupto.
+    this.crcMalo(key, entry, frame.msgId);
+    return null;
+  }
+
+  /** (SIM1217B) Reconstruye el payload y, si el CRC cuadra, quita la ventana y devuelve el mensaje. */
+  private async intentarEntregar(key: string, entry: PendingMessage, frame: DecodedFrame): Promise<ReassembledMessage | null> {
     const totalLen = entry.frames.reduce((n, f) => n + (f ? f.payload.length : 0), 0);
     const full = new Uint8Array(totalLen);
     let off = 0;
@@ -358,7 +423,8 @@ export class Reassembler {
       full.set(f.payload, off);
       off += f.payload.length;
     }
-    if (crc16(full) !== frame.crc) return null; // corrupto → descartar en silencio
+    if (crc16(full) !== frame.crc) return null;
+    this.pending.delete(key);
 
     let bodyBytes: Uint8Array | null = full;
     if (frame.flags.deflate) bodyBytes = await inflateRaw(full);
@@ -369,9 +435,33 @@ export class Reassembler {
       cls: frame.cls,
       type: frame.type,
       body: bytesToBody(bodyBytes),
-      from,
+      from: entry.from,
       e2e: frame.flags.e2e,
     };
+  }
+
+  /** (SIM1217B) Un CRC malo de una ventana completa: se marca sospechosa y se pide reenvío, o se rinde al tope. */
+  private crcMalo(key: string, entry: PendingMessage, msgId: number): void {
+    const fallos = (entry.sospechosa?.fallos ?? 0) + 1;
+    const rendidaEn = this.rendidas.get(key);
+    if (fallos > MAX_FALLOS_CRC || (rendidaEn !== undefined && entry.lastAt - rendidaEn <= REASSEMBLY_TIMEOUT_MS)) {
+      // Un salto que estropea siempre: se tira la ventana y no se pide para siempre (ni al volver a abrirse).
+      this.pending.delete(key);
+      if (rendidaEn === undefined) {
+        this.rendidas.set(key, entry.lastAt);
+        if (this.rendidas.size > MAX_PENDING_WINDOWS) {
+          const vieja = this.rendidas.keys().next().value;
+          if (vieja) this.rendidas.delete(vieja);
+        }
+      }
+      return;
+    }
+    entry.sospechosa = { fallos, revisados: new Set() };
+    try {
+      this.opciones.onNack?.({ from: entry.from, msgId, indices: entry.frames.map((_, i) => i), motivo: "crc", intento: fallos });
+    } catch {
+      /* quien escucha nunca tumba el reensamblado */
+    }
   }
 
   /** Índices que faltan de un mensaje pendiente (para pedir reenvío selectivo). */
@@ -380,7 +470,8 @@ export class Reassembler {
     if (!entry) return [];
     const missing: number[] = [];
     entry.frames.forEach((f, i) => {
-      if (!f) missing.push(i);
+      // (SIM1217B) En una ventana sospechosa «falta» todo lo que aún no ha vuelto a llegar tras el CRC malo.
+      if (!f || (entry.sospechosa && !entry.sospechosa.revisados.has(i))) missing.push(i);
     });
     return missing;
   }
@@ -388,6 +479,7 @@ export class Reassembler {
   /** Caduca ventanas sin completar (timeout SOP §5.1). Devuelve las caducadas. */
   sweep(now: number): Array<{ from: number; msgId: number }> {
     const expired: Array<{ from: number; msgId: number }> = [];
+    for (const [key, at] of this.rendidas) if (now - at > REASSEMBLY_TIMEOUT_MS) this.rendidas.delete(key);
     for (const [key, entry] of this.pending) {
       if (now - entry.lastAt > REASSEMBLY_TIMEOUT_MS) {
         this.pending.delete(key);

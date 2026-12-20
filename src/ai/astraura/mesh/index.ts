@@ -58,6 +58,7 @@ import {
   bindSyncTransport,
   deliverInbound,
   enqueueMeshSync,
+  atenderPeticionTrozos,
   estimateChunkAirtimeMs,
   getActiveModemPreset,
   setActiveModemPreset,
@@ -77,7 +78,12 @@ import type {
 
 let transport: MeshTransport | null = null;
 let started = false;
-const reassembler = new Reassembler();
+// (SIM1217B) Una ventana cuyo CRC no cuadra ya no se tira en silencio: se pide reenvío al nodo que la mandó
+// (`chunk-req` {mid, idx}, P2, unicast) y la copia buena completa el mensaje.
+const reassembler = new Reassembler({
+  onNack: ({ from, msgId, indices }) =>
+    enqueueMeshSync({ type: "chunk-req", cls: "P2", body: { mid: msgId, idx: indices }, dest: from, wantAck: false }),
+});
 let unsubscribeHealth: (() => void) | null = null;
 let lastWifiScoreFed = -1;
 let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -211,6 +217,11 @@ const transportEvents: MeshTransportEvents = {
         const frame = decodeFrame(bytes);
         if (!frame) return; // no es nuestro / corrupto → silencio
         const msg = await reassembler.push(frame, meta.from, Date.now());
+        if (msg && msg.type === "chunk-req") {
+          // (SIM1217B) El otro lado pide tramas nuestras otra vez: se reencolan tal cual (no es contenido para nadie).
+          atenderPeticionTrozos(msg.body, meta.from);
+          return;
+        }
         if (msg) {
           // Alertas: dedupe por OID de origen ANTES de entregar/relé (corta el
           // eco y el bucle de amplificación). Sin oid = alerta legada → se
