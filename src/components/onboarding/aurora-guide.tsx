@@ -105,7 +105,23 @@ import {
 import { cn } from "@/lib/utils";
 import { usePerimeter, type PerimeterEdge } from "@/context/perimeter-context";
 import { DemoPaso } from "./demo-paso";
-import { BarraCapitulos, IndiceGuia, PuntosPaso, RazonesCuenta, TarjetasPaso } from "./guia-completa-ui";
+import {
+  BotonOrbe,
+  BarraCapitulos,
+  IndiceGuia,
+  PuntosPaso,
+  RazonesCuenta,
+  TarjetasPaso,
+  CAPAS_MODELOS,
+  REGLA_SEGURIDAD_ES,
+  REGLA_ENTRADA_GANA,
+  SIN_CONTRASEÑAS,
+  FUNCION_PORTAPAPELES,
+  PUEDO_PAUSAR,
+  EXCLuye_SEGURO,
+  usoDock,
+  MODOS_ASTRAURA,
+} from "./guia-completa-ui";
 import { IconoStarSeed } from "./icono-starseed";
 import {
   auroraSpeak,
@@ -1267,18 +1283,85 @@ const lastCmdTsRef = useRef<number>(0);
                       )}
 
                       {/* Cuerpo animado por paso */}
-                      <AnimatePresence mode="wait">
-                        <motion.p
-                          key={`${step.key}-body`}
-                          initial={contentInit}
-                          animate={contentIn}
-                          exit={contentOut}
-                          transition={{ duration: reduceMotion ? 0.12 : 0.28 }}
-                          className="mt-3 text-[13.5px] leading-relaxed text-white/75"
-                        >
-                          {cuerpo}
-                        </motion.p>
-                      </AnimatePresence>
+<AnimatePresence mode="wait">
+                          <motion.p
+                            key={`${step.key}-body`}
+                            initial={contentInit}
+                            animate={contentIn}
+                            exit={contentOut}
+                            transition={{ duration: reduceMotion ? 0.12 : 0.28 }}
+                            className="mt-3 text-[13.5px] leading-relaxed text-white/75"
+                          >
+                            {cuerpo}
+                          </motion.p>
+                        </AnimatePresence>
+
+                        {/* ── Control directo de Astraura ── */}
+                        {step.key === "astraura" && (
+                          <div className="mt-3.5 grid grid-cols-2 gap-3">
+                            <div>
+                              <h3 className="text-[12px] font-semibold text-cyan-300 mb-1">Modos</h3>
+                              <div className="text-[11px] text-white/60 space-y-1">
+                                {MODOS_ASTRAURA.map((m) => (
+                                  <div key={m.clave} className="flex items-center gap-1">
+                                    <span className="w-2 h-2 rounded-full" style={{ background: m.clave === "ensayo" ? "#10b981" : m.clave === "guia" ? "#f59e0b" : m.clave === "fondo" ? "#ef4444" : "#3b82f6" }} />
+                                    <span>{m.titulo}: {m.descripcion}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                            <div>
+                              <h3 className="text-[12px] font-semibold text-cyan-300 mb-1">Seguridad</h3>
+                              <div className="text-[11px] text-white/60 space-y-1">
+                                <div className="flex items-center gap-1">
+                                  <span className="w-2 h-2 rounded-full bg-red-500" />
+                                  <span>{REGLA_SEGURIDAD_ES}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <span className="w-2 h-2 rounded-full bg-green-500" />
+                                  <span>{REGLA_ENTRADA_GANA}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <span className="w-2 h-2 rounded-full bg-yellow-500" />
+                                  <span>{SIN_CONTRASEÑAS}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Portapapeles y funciones básicas del dock */}
+                        {step.key === "astraura" && (
+                          <div className="mt-3.5 grid grid-cols-2 gap-3">
+                            <div>
+                              <h3 className="text-[12px] font-semibold text-cyan-300 mb-1">Portapapeles</h3>
+                              <div className="text-[11px] text-white/60">{FUNCION_PORTAPAPELES}</div>
+                              <div className="text-[11px] text-white/60">{PUEDO_PAUSAR}</div>
+                            </div>
+                            <div>
+                              <h3 className="text-[12px] font-semibold text-cyan-300 mb-1">Dock</h3>
+                              <div className="text-[11px] text-white/60">{EXCLuye_SEGURO}</div>
+                              {usoDock()}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Capas de modelos */}
+                        {step.key === "astraura" && (
+                          <div className="mt-3.5 grid grid-cols-2 gap-3">
+                            <div>
+                              <h3 className="text-[12px] font-semibold text-cyan-300 mb-1">Capas</h3>
+                              <div className="text-[11px] text-white/60 space-y-1">
+                                {CAPAS_MODELOS.map((c) => (
+                                  <div key={c.clave} className="flex items-center gap-1">
+                                    <span className="w-2 h-2 rounded-full" style={{ background: c.clave === "reflejo" ? "#10b981" : c.clave === "decisor" ? "#f59e0b" : c.clave === "anclaje" ? "#ef4444" : c.clave === "planificador" ? "#3b82f6" : "#a855f7" }} />
+                                    <span>{c.titulo}: {c.descripcion}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
 
                       {/* Las ideas clave del tema y, en «Qué es», sus tarjetas */}
                       <PuntosPaso puntos={step.paso.puntos} color={step.accent} className="mt-3" />
