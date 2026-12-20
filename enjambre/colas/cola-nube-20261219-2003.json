@@ -1,0 +1,51 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "GUI1217As",
+   "titulo": "Guía de introducción: «Control directo de Astraura» · lo que faltó: src/components/onboarding/guia-completa-ui.tsx",
+   "archivos": [
+    "src/components/onboarding/guia-completa-ui.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de GUI1217A, que ya está integrada (sha 795b9fe13241). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/onboarding/guia-completa-ui.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Guía de introducción: «Control directo de Astraura»\n\n--- encargo original, como contexto ---\nComprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nPaso nuevo en la guía completa: qué hace pulsar la orbe, las capas de modelos (locales primero, malla, servidores, externos), los modos\n(ensayo, guía, fondo, conducir), la seguridad (Esc dos veces, tu entrada gana, confirmaciones, contraseñas nunca), el control de otras\nneuronas con permisos, el portapapeles y las funciones básicas del dock, y dónde se configura todo. Demostración en modo ensayo (sin\nactuar). Pruebas de que el paso aparece y se puede recorrer.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": [],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "MNU1217Z",
+   "titulo": "Guardia: el nombre viejo del menú no vuelve a los textos visibles",
+   "archivos": [
+    "src/lib/__tests__/nombre-menu-starseed.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «cambia en todos los medios y contextos (incluyendo la guía, los ajustes y los contextos de producción) el nombre del\nmenú Trinidad a Menú StarSeed / multimenú general principal (en realidad no es trinidad porque son 4 menús)».\nQUÉ ES EL MENÚ: el multimenú de los 4 bordes — Zenith arriba (guía IA y explorador), Anchor abajo (el dock), Horizon a la izquierda\n(lienzo de creación) y Logic a la derecha (centro de control) —, el botón flotante que lo abre y sus gestos de borde.\nCAMBIA solo textos que ve la persona y textos de contexto/documentación que nombran ESE menú:\n· «menú Trinity», «menú Trinidad», «Menú Trinity» → «Menú StarSeed» (la primera vez en una pantalla o guía puede ir\n  «Menú StarSeed, el multimenú general principal»); «los 4 menús Trinity» → «los 4 menús del Menú StarSeed»;\n· «botón Trinity» → «botón del Menú StarSeed»; «Dock Trinity» → «Dock» (o «dock del Menú StarSeed»); «Trinity táctil» → «Menú StarSeed táctil»;\n· una pestaña, categoría o etiqueta de ajustes llamada «Trinity» que trata de ese menú → «Menú StarSeed».\nNO CAMBIES (no es el menú): la marca de diseño «Trinity Liquid Crystal» y sus estilos (paleta, estilo de widget «Trinity», iconografía\n«Trinity Custom», «Sistema Trinity» de diseño); la «Trinidad» del razonamiento de Astraura (Needle · Jev · BitNet · Laya); nombres de\ncomponentes, archivos, tipos, claves de almacenamiento, rutas (`/trinity`, `?tab=trinity`) ni eventos — cambiarlos rompería\nconfiguraciones guardadas de las cuentas. Bitácoras históricas fechadas tampoco se reescriben.\nSi en tus archivos no queda nada que sea el menú, responde NO APLICA.\nPrueba (mismo estilo que `src/lib/__tests__/nombre-genesis.test.ts`) que recorre src/ (sin __tests__) y falla si un texto visible\n(cadena o JSX) dice «menú Trinity», «menú Trinidad», «botón Trinity», «Dock Trinity» o «Trinity táctil». Permite la marca «Trinity\nLiquid Crystal», los estilos de diseño y los identificadores de código. Debe pasar en verde al terminar las MNU1217A–O; si algo queda,\ndilo con su archivo y línea.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios",
+   "depende": [],
+   "revisor_quitadas": [
+    "MNU1217M"
+   ],
+   "dependencias_ya_en_main": [
+    "MNU1217A",
+    "MNU1217B",
+    "MNU1217C",
+    "MNU1217D",
+    "MNU1217E",
+    "MNU1217F",
+    "MNU1217G",
+    "MNU1217H",
+    "MNU1217J",
+    "MNU1217K",
+    "MNU1217L",
+    "MNU1217N",
+    "MNU1217O"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-165338.json": [
+   "MNU1217Z",
+   "GUI1217As"
+  ]
+ }
+}
