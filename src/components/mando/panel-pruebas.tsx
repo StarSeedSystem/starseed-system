@@ -27,6 +27,7 @@ import { CadenaDeEntrega } from "./pruebas-cadena";
 import { Chip, haceTexto, ProveedorPruebas, usePruebas, type ResultadoPedir, type Seguimiento, type ValorPruebas } from "./pruebas-contexto";
 import { ControlPruebas } from "./pruebas-control";
 import { RondaAparatos } from "./ronda-aparatos"; // RON1112C
+import { TablaPruebas } from "./tabla-pruebas"; // 1218b
 import { VersionesPrueba } from "./versiones-prueba";
 
 export const INTERVALO_EN_MARCHA_MS = 15_000;
@@ -40,6 +41,7 @@ export function PanelPruebas() {
     const [cargando, setCargando] = useState(false);
     const [ahora, setAhora] = useState(() => Date.now());
     const [seguimiento, setSeguimiento] = useState<Seguimiento[]>([]);
+    const [pestana, setPestana] = useState<"resumen" | "tabla">("resumen");
     const vivo = useRef(true);
     const ultimo = useRef<RespuestaVivo | null>(null);
     const enVuelo = useRef(false);
@@ -159,6 +161,13 @@ export function PanelPruebas() {
                 </p>
             ) : (
                 <ProveedorPruebas valor={valor}>
+                    <div role="tablist" aria-label="Vistas de pruebas" className="flex gap-1.5">
+                        {(["resumen", "tabla"] as const).map((t) => (
+                            <Button key={t} role="tab" aria-selected={pestana === t} size="sm" variant={pestana === t ? "default" : "outline"} className="h-8 cursor-pointer text-xs" onClick={() => setPestana(t)}>{t === "tabla" ? "Tabla" : "Resumen"}</Button>
+                        ))}
+                    </div>
+                    {pestana === "tabla" ? <TablaPruebas puedeAprobar={valor.datos.aprobarAqui} /> : null}
+                    <div hidden={pestana === "tabla"} className="space-y-3">
                     <Cabecera cargando={cargando} alRecargar={() => void cargar()} />
                     <BuildsDePrueba />
                     <CadenaDeEntrega />
@@ -167,6 +176,7 @@ export function PanelPruebas() {
                     <AparatosYEvidencia />
                     <VersionesPrueba datos={valor.datos} alRecargar={cargar} ocultarBuild ahoraExterno={ahora} extraComprobacion={(c, v) => <ExtraDeComprobacion c={c} v={v} />} />
                     <AccesosDePrueba />
+                    </div>
                 </ProveedorPruebas>
             )}
         </section>
