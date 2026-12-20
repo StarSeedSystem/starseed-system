@@ -590,9 +590,9 @@ describe("SIM1220-RADIOS · 4 · región por país (RAD1217A, commit a7b967a)", 
     expect(es.kbpsUtiles!).toBeCloseTo(es.kbpsNominal! * 0.1, 6);
     expect(es.avisos.join()).toMatch(/10 %/);
   });
-  it("el selector ofrece 15 países", () => {
-    expect(PAISES_RADIO.map((p) => p.codigo)).toContain("MX");
-    expect(PAISES_RADIO).toHaveLength(15);
+  it("el selector ofrece 17 países (claude/rad-1220 suma Australia y Nueva Zelanda)", () => {
+    expect(PAISES_RADIO.map((p) => p.codigo)).toEqual(expect.arrayContaining(["MX", "AU", "NZ"]));
+    expect(PAISES_RADIO).toHaveLength(17);
   });
   it("ARREGLADO D8 (56c9849e): el selector ofrece Argentina, Colombia, Chile, Perú y Brasil y `regionesPorPais` ya los conoce (ANZ 915–928); antes no los conocía → les da EU_868 (869 MHz, banda que no es la legal allí) con `conocida:false` (persistencia-ui.ts:49-55 y :58-64)", () => {
     const sinRegion = PAISES_RADIO.filter((p) => !regionesPorPais(p.codigo).conocida).map((p) => p.codigo);
