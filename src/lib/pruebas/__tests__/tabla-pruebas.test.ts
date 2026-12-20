@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { aplicarEvento, Prueba, filtrar, ordenar, aCsv, resumen } from '../tabla-pruebas';
+import { aplicarEvento, Prueba, filtrar, ordenar, aCsv, resumen, Nota, Aprobacion } from '../tabla-pruebas';
 
 describe('tabla-pruebas', () => {
   it('debe registrar una nueva prueba', () => {
@@ -65,6 +65,72 @@ describe('tabla-pruebas', () => {
     const resultado = ordenar([p1, p2], 'fecha');
     expect(resultado[0].id).toBe('2');
     expect(resultado[1].id).toBe('1');
+  });
+
+  it('debe anotar una prueba', () => {
+    const prueba: Prueba = {
+      id: '1',
+      titulo: 'Test 1',
+      tipo: 'unitaria',
+      area: 'core',
+      plataforma: 'web',
+      version: '1.0.0',
+      estado: 'pendiente',
+      aprobacion: null,
+      notas: [],
+      registradaPor: 'alex',
+      fecha: '2026-12-20',
+    };
+    const pruebas: Prueba[] = [prueba];
+    const nota: Nota = { autor: 'alex', fecha: '2026-12-20', texto: 'Nota', paraFuturas: false };
+    const resultado = aplicarEvento(pruebas, { tipo: 'anotar', id: '1', nota });
+    expect(resultado[0].notas).toHaveLength(1);
+    expect(resultado[0].notas[0].texto).toBe('Nota');
+  });
+
+  it('debe aprobar una prueba', () => {
+    const prueba: Prueba = {
+      id: '1',
+      titulo: 'Test 1',
+      tipo: 'unitaria',
+      area: 'core',
+      plataforma: 'web',
+      version: '1.0.0',
+      estado: 'pendiente',
+      aprobacion: null,
+      notas: [],
+      registradaPor: 'alex',
+      fecha: '2026-12-20',
+    };
+    const pruebas: Prueba[] = [prueba];
+    const aprobacion: Aprobacion = { por: 'alex', fecha: '2026-12-20' };
+    const resultado = aplicarEvento(pruebas, { tipo: 'aprobar', id: '1', aprobacion });
+    expect(resultado[0].aprobacion).not.toBeNull();
+    expect(resultado[0].aprobacion?.por).toBe('alex');
+  });
+
+  it('debe filtrar pruebas por aprobadas', () => {
+    const p1: Prueba = { id: '1', titulo: 'T1', tipo: 'unitaria', area: 'c', plataforma: 'w', version: '1', estado: 'superada', aprobacion: { por: 'a', fecha: '2026-12-20' }, notas: [], registradaPor: 'a', fecha: '2026-12-20' };
+    const p2: Prueba = { id: '2', titulo: 'T2', tipo: 'unitaria', area: 'c', plataforma: 'w', version: '1', estado: 'pendiente', aprobacion: null, notas: [], registradaPor: 'a', fecha: '2026-12-20' };
+    const resultado = filtrar([p1, p2], { aprobadas: true });
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0].id).toBe('1');
+  });
+
+  it('debe filtrar pruebas por con notas', () => {
+    const p1: Prueba = { id: '1', titulo: 'T1', tipo: 'unitaria', area: 'c', plataforma: 'w', version: '1', estado: 'superada', aprobacion: null, notas: [{ autor: 'a', fecha: '2026-12-20', texto: 'N', paraFuturas: false }], registradaPor: 'a', fecha: '2026-12-20' };
+    const p2: Prueba = { id: '2', titulo: 'T2', tipo: 'unitaria', area: 'c', plataforma: 'w', version: '1', estado: 'pendiente', aprobacion: null, notas: [], registradaPor: 'a', fecha: '2026-12-20' };
+    const resultado = filtrar([p1, p2], { conNotas: true });
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0].id).toBe('1');
+  });
+
+  it('debe ordenar pruebas por titulo', () => {
+    const p1: Prueba = { id: '1', titulo: 'T1', tipo: 'unitaria', area: 'c', plataforma: 'w', version: '1', estado: 'superada', aprobacion: null, notas: [], registradaPor: 'a', fecha: '2026-01-01' };
+    const p2: Prueba = { id: '2', titulo: 'T2', tipo: 'unitaria', area: 'c', plataforma: 'w', version: '1', estado: 'pendiente', aprobacion: null, notas: [], registradaPor: 'a', fecha: '2026-02-01' };
+    const resultado = ordenar([p1, p2], 'titulo');
+    expect(resultado[0].id).toBe('1');
+    expect(resultado[1].id).toBe('2');
   });
 
   it('debe convertir pruebas a CSV', () => {
