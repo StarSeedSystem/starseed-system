@@ -7,6 +7,7 @@
 import { Download, FileSpreadsheet, Loader2, Plus, Send, Settings2, TriangleAlert, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePilaDeshacerActiva } from "@/components/navegacion/use-pila-deshacer-activa";
 import { toast } from "@/components/ui/use-toast";
 import { updateSpaceMeta, listSpaceEditors } from "@/lib/spaces/spaces";
 import { crearMotorTabla, rutaTabla } from "@/lib/vivo/tabla";
@@ -63,6 +64,14 @@ function mensajeInvalido(col: Columna, texto: string): string {
 
 export function TablaViva({ id }: { id: string }) {
     const { motor, snap, uid } = useMotorVivo<Tabla>(id, (u) => crearMotorTabla(id, u));
+    // (DCK1220A) Deshacer/Rehacer del dock trabajan sobre esta tabla mientras está abierta.
+    usePilaDeshacerActiva({
+        etiqueta: "Tabla",
+        puedeDeshacer: !!snap.puedeDeshacer,
+        puedeRehacer: !!snap.puedeRehacer,
+        deshacer: () => void motor?.deshacer(),
+        rehacer: () => void motor?.rehacer(),
+    });
     const { presentes, anunciar } = usePresencia(`tabla:${id}`);
     const esMovil = useEsMovil();
 
