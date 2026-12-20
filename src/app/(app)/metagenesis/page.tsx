@@ -10,11 +10,14 @@ import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autono
 import { FranjaDireccionAhora, ProveedorFranjaDireccion } from "@/components/mando/franja-direccion";
 import { AvisoVentanaNueva } from "@/components/metagenesis/aviso-ventana-nueva";
 import { enfocarTemaActivo } from "@/components/mando/navegacion-pestanas-metagenesis";
+import { TiraNivelesGenesis } from "@/components/genesis/tira-niveles";
 
 export default function MetaGenesisPage() {
     return (
         <main className="mc-raiz min-h-screen bg-[#0A0F1D] px-4 py-6 text-slate-100 md:px-8">
             <AvisoVentanaNueva />
+            {/* GEN1220A: las tres pestañas de Genesis también aquí (architecture/genesis-niveles-…md §A.1b). */}
+            <TiraNivelesGenesis actual="meta" />
             <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-400/20 bg-gradient-to-r from-sky-500/10 via-[#0A0F1D] to-emerald-500/10 px-5 py-4 shadow-lg">
                 <div>
                     <div className="flex items-center gap-2">

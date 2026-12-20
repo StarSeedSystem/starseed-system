@@ -4581,3 +4581,15 @@ Portapapeles era un TODO) y tres caían al icono genérico de rejilla. Ahora cad
 su motivo; iconos propios (`ArrowLeft`, `Undo2`, `Redo2`, `ClipboardList`, `SlidersHorizontal`); glifos sueltos sin
 círculo y una línea separadora entre funciones y apps. Detalle: `architecture/control-directo-freefall-1217.md` §9.1.
 Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y el control directo de Astraura.
+## 2026-12-20 — GEN1220A · Genesis abre en Genesis con sus tres pestañas
+**Sesión por:** Claude (subagente)
+**Resumen ejecutivo:** a una cuenta desarrolladora (o en la Mac) `/genesis` la mandaba sola a `/metagenesis`, sin pestañas; ahora se abre en Genesis con Genesis · PoliGenesis · MetaGenesis a la vista.
+
+### Hecho
+- `src/components/genesis/niveles.ts` (`nivelInicial`): Genesis por defecto; solo el enlace (`?nivel=`, `?entidad=`, `?pestana=`/`?ambito=`) abre otro nivel; lo recordado vale solo para Genesis/PoliGenesis.
+- `selector-nivel.tsx`: elegir MetaGenesis monta la consola dentro de `/genesis`; `/metagenesis` lleva la tira `TiraNivelesGenesis`.
+- Chat › Genesis: el chat por defecto es «Agente de Mi Genesis» para todos (antes Dirección para los miembros).
+- Contrato: `architecture/genesis-niveles-malla-universal-estaciones.md` §A.1b.
+
+### Pendiente / Próximos pasos
+- Verlo en Genesis de la Mac tras transferir y reconstruir.
