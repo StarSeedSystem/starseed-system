@@ -161,7 +161,7 @@ export function GrupoFuncionesRapidas({
 }) {
   if (funciones.length === 0) return null;
   return (
-    <div role="group" aria-label="Funciones rápidas" data-dock-funciones="" className="flex shrink-0 items-start gap-0.5 lg:gap-1">
+    <div role="group" aria-label="Funciones rápidas" data-dock-funciones="" className="flex shrink-0 items-start justify-center gap-1 lg:gap-1.5">
       {funciones.map((fn) => {
         if (!CATALOGO_FUNCIONES_BASICAS.some((c) => c.id === fn.id)) return null;
         const { habilitada, titulo } = estadoFuncionBasica(fn.id, contexto);
@@ -182,7 +182,9 @@ export function GrupoFuncionesRapidas({
             className={cn(
               // Glifo suelto, sin círculo ni fondo: la pulsación la marca el propio icono.
               "group/fr relative grid shrink-0 place-items-center rounded-xl bg-transparent",
-              compact ? "h-11 min-w-11 sm:h-9 lg:h-12" : "h-12 min-w-11 lg:h-16 lg:min-w-12",
+              // (DCK1220B) Misma caja que el círculo de una app (48/64 px; compacto 44/36/48 px):
+              // el glifo queda centrado en el mismo eje que los iconos de las apps.
+              compact ? "h-11 w-11 sm:h-9 sm:w-9 lg:h-12 lg:w-12 min-w-11" : "h-12 w-12 min-w-11 lg:h-16 lg:w-16",
               "text-foreground/70 transition-[color,transform,filter] duration-200 ease-out",
               "outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70",
               habilitada
@@ -197,7 +199,8 @@ export function GrupoFuncionesRapidas({
           >
             <Icono
               className={cn(
-                compact ? "w-5 h-5" : "w-5 h-5 lg:w-6 lg:h-6",
+                // (DCK1220B) Glifos más grandes, pedidos por Maggasukha el 20-12.
+                compact ? "w-6 h-6 lg:w-7 lg:h-7" : "w-7 h-7 lg:w-9 lg:h-9",
                 // Aspecto de icono recortado («png»): trazo firme y una sombra mínima para leerse sobre cualquier fondo.
                 "[filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.45))]",
               )}

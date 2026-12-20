@@ -507,7 +507,7 @@ describe("OmniDock · funciones rápidas (DCK1220A)", () => {
         const grupo = strip.querySelector("[data-dock-funciones]")!;
         expect(grupo).toBeTruthy();
         expect(Array.from(grupo.querySelectorAll("[data-funcion-rapida]")).map((b) => b.getAttribute("data-funcion-rapida")))
-            .toEqual(["atras", "deshacer", "rehacer", "portapapeles", "editor"]);
+            .toEqual(["editor", "portapapeles", "atras", "deshacer", "rehacer"]); // DCK1220B
         // Justo después del grupo, la línea; y ninguna función es una celda del carril de apps.
         expect(grupo.nextElementSibling?.getAttribute("role")).toBe("separator");
         expect(grupo.querySelector("[data-dock-celda]")).toBeNull();
@@ -522,5 +522,31 @@ describe("OmniDock · funciones rápidas (DCK1220A)", () => {
         await waitFor(() => expect(screen.queryByRole("dialog", { name: "Portapapeles" })).toBeNull());
         fireEvent.click(document.querySelector("[data-funcion-rapida='editor']")!);
         expect(await screen.findByText("Funciones rápidas")).toBeTruthy();
+    });
+
+    it("DCK1220B · el editor es una ventana que se cierra con su botón, tocando fuera o con Escape", async () => {
+        await montar();
+        const abrir = () => fireEvent.click(document.querySelector("[data-funcion-rapida='editor']")!);
+        const ventana = () => screen.queryByRole("dialog", { name: "Personalizar dock" });
+
+        abrir();
+        expect(await screen.findByRole("dialog", { name: "Personalizar dock" })).toBeTruthy();
+        // «Cerrar» está en la cabecera, a la izquierda del título (primer elemento).
+        const cerrar = document.querySelector("[data-editor-cerrar]")!;
+        expect(cerrar.parentElement!.firstElementChild).toBe(cerrar);
+        fireEvent.click(cerrar);
+        await waitFor(() => expect(ventana()).toBeNull());
+
+        abrir();
+        await screen.findByRole("dialog", { name: "Personalizar dock" });
+        fireEvent.click(document.querySelector("[data-editor-dock-fondo]")!);
+        await waitFor(() => expect(ventana()).toBeNull());
+
+        abrir();
+        await screen.findByRole("dialog", { name: "Personalizar dock" });
+        fireEvent.keyDown(window, { key: "Escape" });
+        await waitFor(() => expect(ventana()).toBeNull());
+        // Escape cerró el editor, no el dock.
+        expect(document.querySelector("[data-funcion-rapida='editor']")).toBeTruthy();
     });
 });

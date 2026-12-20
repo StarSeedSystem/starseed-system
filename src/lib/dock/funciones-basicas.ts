@@ -48,7 +48,13 @@ export const FUNCIONES_STORAGE_KEY = "starseed.dock.funciones-basicas.v1";
  * «Editor» pasa a ser «Editar funciones». La migración conserva lo que eligió el usuario
  * (visible, zona, orden) y suelta solo los iconos viejos de la v1 que no se veían.
  */
-export const FUNCIONES_DEFAULTS_VERSION = 2;
+export const FUNCIONES_DEFAULTS_VERSION = 3;
+/**
+ * v3 (DCK1220B): orden pedido por Maggasukha el 20-12 — «Editar funciones» primero a la
+ * izquierda, luego Portapapeles y, a su derecha, Atrás, Deshacer y Rehacer. Solo se
+ * reordena a quien conservaba el orden de fábrica viejo; un orden elegido a mano se respeta.
+ */
+const ORDEN_IZQUIERDA_V2: AccionBasica[] = ["atras", "deshacer", "rehacer", "portapapeles", "editor"];
 
 /** Iconos que fijaba la v1 y que no existían en el dock (caían a la rejilla). */
 const ICONOS_V1: Partial<Record<AccionBasica, string>> = {
@@ -74,13 +80,13 @@ export const CATALOGO_FUNCIONES_BASICAS: FuncionBasica[] = [
   { id: "nota-rapida", etiqueta: "Nota rápida", icono: "FileText", accion: "nota-rapida" },
 ];
 
-/** Configuración por defecto: atrás, deshacer, rehacer, portapapeles y editor a la izquierda. */
+/** Configuración por defecto (v3): editor, portapapeles, atrás, deshacer y rehacer a la izquierda. */
 export const CONFIG_DEFAULTS: ConfigFuncionBasica[] = [
-  { id: "atras", visible: true, zona: "izquierda", orden: 0 },
-  { id: "deshacer", visible: true, zona: "izquierda", orden: 1 },
-  { id: "rehacer", visible: true, zona: "izquierda", orden: 2 },
-  { id: "portapapeles", visible: true, zona: "izquierda", orden: 3 },
-  { id: "editor", visible: true, zona: "izquierda", orden: 4 },
+  { id: "editor", visible: true, zona: "izquierda", orden: 0 },
+  { id: "portapapeles", visible: true, zona: "izquierda", orden: 1 },
+  { id: "atras", visible: true, zona: "izquierda", orden: 2 },
+  { id: "deshacer", visible: true, zona: "izquierda", orden: 3 },
+  { id: "rehacer", visible: true, zona: "izquierda", orden: 4 },
   { id: "adelante", visible: false, zona: "izquierda", orden: 5 },
   { id: "control-directo", visible: false, zona: "centro", orden: 0 },
   { id: "captura", visible: false, zona: "derecha", orden: 0 },
@@ -164,6 +170,21 @@ export function normalizarConfigFunciones(input: unknown): {
       fusionados.push(fusion);
     } else {
       fusionados.push({ ...def });
+    }
+  }
+
+  // (DCK1220B) Quien seguía con el orden de fábrica de la v2 en la izquierda pasa al nuevo.
+  if (version < 3) {
+    const izquierda = fusionados
+      .filter((c) => c.zona === "izquierda" && ORDEN_IZQUIERDA_V2.includes(c.id))
+      .sort((a, b) => a.orden - b.orden)
+      .map((c) => c.id);
+    const deFabrica = izquierda.length === ORDEN_IZQUIERDA_V2.length && izquierda.every((id, i) => id === ORDEN_IZQUIERDA_V2[i]);
+    if (deFabrica) {
+      for (const c of fusionados) {
+        const def = defaultsMap.get(c.id);
+        if (def && c.zona === "izquierda" && ORDEN_IZQUIERDA_V2.includes(c.id)) c.orden = def.orden;
+      }
     }
   }
 

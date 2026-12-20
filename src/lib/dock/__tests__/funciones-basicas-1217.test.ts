@@ -211,7 +211,7 @@ describe("moverFuncion", () => {
   });
 
   it("devuelve misma referencia si no hay cambio", () => {
-    const r = moverFuncion(base, "atras", "izquierda", 0);
+    const r = moverFuncion(base, "editor", "izquierda", 0) // DCK1220B: editor va primero;
     expect(r).toBe(base);
   });
 
@@ -273,7 +273,7 @@ describe("getFuncionesZona", () => {
     const izq = getFuncionesZona(base, "izquierda");
     expect(izq.every((c) => c.visible)).toBe(true);
     expect(izq.map((c) => c.orden)).toEqual([0, 1, 2, 3, 4]);
-    expect(izq.map((c) => c.id)).toEqual(["atras", "deshacer", "rehacer", "portapapeles", "editor"]);
+    expect(izq.map((c) => c.id)).toEqual(["editor", "portapapeles", "atras", "deshacer", "rehacer"]); // DCK1220B
   });
 
   it("devuelve array vacío para zona sin visibles", () => {

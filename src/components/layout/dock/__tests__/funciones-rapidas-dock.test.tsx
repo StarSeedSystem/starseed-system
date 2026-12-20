@@ -23,7 +23,7 @@ describe("GrupoFuncionesRapidas (DCK1220A)", () => {
   it("pinta las funciones por defecto como glifos sueltos, sin círculo ni fondo", () => {
     const { container } = render(<GrupoFuncionesRapidas funciones={izquierda} contexto={CTX} alPulsar={() => {}} />);
     const botones = container.querySelectorAll("[data-funcion-rapida]");
-    expect(Array.from(botones).map((b) => b.getAttribute("data-funcion-rapida"))).toEqual(["atras", "deshacer", "rehacer", "portapapeles", "editor"]);
+    expect(Array.from(botones).map((b) => b.getAttribute("data-funcion-rapida"))).toEqual(["editor", "portapapeles", "atras", "deshacer", "rehacer"]); // DCK1220B
     for (const b of Array.from(botones)) {
       expect(b.className).not.toMatch(/rounded-full|ring-1|bg-gradient/);
       expect(b.className).toMatch(/bg-transparent/);
@@ -48,6 +48,19 @@ describe("GrupoFuncionesRapidas (DCK1220A)", () => {
     expect(alPulsar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Deshacer · Documento/ }));
     expect(alPulsar).toHaveBeenCalledWith("deshacer");
+  });
+});
+
+describe("GrupoFuncionesRapidas · tamaño (DCK1220B)", () => {
+  it("cada botón ocupa la misma caja que el círculo de una app y el glifo es más grande", () => {
+    const izquierda = getFuncionesZona(CONFIG_DEFAULTS, "izquierda");
+    const { container } = render(<GrupoFuncionesRapidas funciones={izquierda} contexto={CTX} alPulsar={() => {}} />);
+    for (const b of Array.from(container.querySelectorAll("[data-funcion-rapida]"))) {
+      expect(b.className).toMatch(/\bh-12\b/);
+      expect(b.className).toMatch(/\bw-12\b/);
+      expect(b.className).toMatch(/lg:w-16/);
+      expect(b.querySelector("svg")!.getAttribute("class")).toMatch(/\bw-7\b.*lg:w-9|lg:w-9.*\bw-7\b/);
+    }
   });
 });
 

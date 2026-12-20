@@ -490,6 +490,28 @@ export function OmniDock() {
         <TrinityFab />
         {/* Editor de un icono y galería de plantillas (se abren con los eventos del menú del dock; todo a demanda). */}
         <MontajeIconosDock />
+        {/* (DCK1220B) El editor del dock es una ventana sobre todo lo demás: cabe siempre en la
+            pantalla (su cabecera con «Cerrar» no se sale por arriba), se desplaza por dentro y se
+            cierra al tocar fuera o con Escape. */}
+        {isVisible && editMode && (
+            <VentanaEditorDock alCerrar={() => setEditMode(false)}>
+                <DockEditor
+                    items={items}
+                    folders={folders}
+                    onToggle={toggleEnabled}
+                    onMove={move}
+                    onReorder={reorder}
+                    onReset={reset}
+                    onClose={() => setEditMode(false)}
+                    onAddFolder={addFolder}
+                    onRenameFolder={renameFolder}
+                    onRemoveFolder={removeFolder}
+                    onToggleItemInFolder={toggleItemInFolder}
+                    funciones={funcionesBasicas}
+                    onCambiarFunciones={guardarFunciones}
+                />
+            </VentanaEditorDock>
+        )}
         <AnimatePresence>
             {isVisible && (
                 // (2026-09-25) Sube siguiendo al dedo desde el borde inferior y baja
@@ -500,25 +522,6 @@ export function OmniDock() {
                     onCerrar={() => setActiveEdge(null)}
                     className="fixed bottom-0 left-0 right-0 z-[70] flex flex-col items-center pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-8 pointer-events-none data-omnidock-root"
                 >
-                    {editMode && (
-                        <div className="pointer-events-auto mb-3 w-full max-w-3xl px-4">
-                            <DockEditor
-                                items={items}
-                                folders={folders}
-                                onToggle={toggleEnabled}
-                                onMove={move}
-                                onReorder={reorder}
-                                onReset={reset}
-                                onClose={() => setEditMode(false)}
-                                onAddFolder={addFolder}
-                                onRenameFolder={renameFolder}
-                                onRemoveFolder={removeFolder}
-                                onToggleItemInFolder={toggleItemInFolder}
-                                funciones={funcionesBasicas}
-                                onCambiarFunciones={guardarFunciones}
-                            />
-                        </div>
-                    )}
                     {panelFuncion === "portapapeles" && (
                         <div className="pointer-events-auto mb-3 px-4">
                             <Suspense fallback={null}>
@@ -982,6 +985,43 @@ function DockItem({
     );
 }
 
+/** (DCK1220B) Ventana del editor del dock: fondo que cierra al tocarlo, Escape y alto acotado a la pantalla. */
+function VentanaEditorDock({ alCerrar, children }: { alCerrar: () => void; children: React.ReactNode }) {
+    useEffect(() => {
+        const alTeclear = (e: KeyboardEvent) => {
+            if (e.key !== "Escape" || e.defaultPrevented) return;
+            // Se queda con el Escape: cierra el editor y no el dock entero.
+            e.preventDefault();
+            alCerrar();
+        };
+        window.addEventListener("keydown", alTeclear, true);
+        return () => window.removeEventListener("keydown", alTeclear, true);
+    }, [alCerrar]);
+    return (
+        <div
+            className="fixed inset-0 z-[90] flex items-end justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
+            data-editor-dock-ventana=""
+        >
+            <button
+                type="button"
+                aria-label="Cerrar el editor del dock"
+                tabIndex={-1}
+                onClick={alCerrar}
+                data-editor-dock-fondo=""
+                className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
+            />
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="titulo-editor-dock"
+                className="relative flex w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] flex-col sm:max-h-[min(85dvh,52rem)]"
+            >
+                {children}
+            </div>
+        </div>
+    );
+}
+
 function DockEditor({
     items, folders, onToggle, onMove, onReorder, onReset, onClose,
     onAddFolder, onRenameFolder, onRemoveFolder, onToggleItemInFolder,
@@ -1011,12 +1051,23 @@ function DockEditor({
     const [overId, setOverId] = useState<string | null>(null);
 
     return (
-        <div className="bg-card/60 backdrop-blur-2xl border border-foreground/15 rounded-3xl p-4 shadow-2xl">
-            <div className="flex items-center justify-between mb-3">
-                <h4 className="text-xs uppercase tracking-wider font-bold text-foreground/80">
+        <div className="flex min-h-0 flex-col overflow-hidden bg-card/80 backdrop-blur-2xl border border-foreground/15 rounded-3xl shadow-2xl">
+            {/* (DCK1220B) Cabecera fija: «Cerrar» a la izquierda, siempre a la vista; lo demás se desplaza debajo. */}
+            <div className="flex shrink-0 items-center gap-2 border-b border-foreground/10 px-3 py-2.5 sm:px-4">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Cerrar el editor del dock"
+                    title="Cerrar"
+                    data-editor-cerrar=""
+                    className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-foreground/15 bg-foreground/5 text-foreground/80 transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70"
+                >
+                    <X className="h-5 w-5" />
+                </button>
+                <h4 id="titulo-editor-dock" className="flex-1 truncate text-xs uppercase tracking-wider font-bold text-foreground/80">
                     Personalizar dock
                 </h4>
-                <div className="flex gap-1.5">
+                <div className="flex shrink-0 gap-1.5">
                     <button onClick={onReset} className="text-[10px] flex items-center gap-1 px-2 py-1 rounded-full border border-foreground/10 hover:bg-foreground/5">
                         <RotateCcw className="w-3 h-3" /> Restablecer
                     </button>
@@ -1025,6 +1076,7 @@ function DockEditor({
                     </button>
                 </div>
             </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pt-3">
             <p className="text-[10px] text-muted-foreground mb-3">
                 Activa o desactiva los iconos y reordénalos. Agrúpalos en folders expandibles: en el dock, un folder se toca para desplegar sus accesos y se vuelve a plegar. Los items "Hermes" (Agente, Cerebro, Skills, Tools, Sentidos, MCPs) son opciones predeterminadas que puedes mostrar u ocultar.
             </p>
@@ -1168,6 +1220,7 @@ function DockEditor({
                         </div>
                     );
                 })}
+            </div>
             </div>
         </div>
     );
