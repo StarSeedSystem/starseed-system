@@ -7,6 +7,7 @@
 import { CentroMando } from "@/components/mando/centro-mando";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
+import { FranjaDireccionAhora, ProveedorFranjaDireccion } from "@/components/mando/franja-direccion";
 import { AvisoVentanaNueva } from "@/components/metagenesis/aviso-ventana-nueva";
 import { enfocarTemaActivo } from "@/components/mando/navegacion-pestanas-metagenesis";
 
@@ -44,10 +45,15 @@ export default function MetaGenesisPage() {
                     </a>
                 </div>
             </header>
-            <MetaGenesisAutonoma />
-            <MetaGenesisRemoto>
-                <CentroMando />
-            </MetaGenesisRemoto>
+            {/* (MGX1220P1) Autónoma, reactivador y chat de la dirección, juntos y plegables. */}
+            <ProveedorFranjaDireccion>
+                <FranjaDireccionAhora>
+                    <MetaGenesisAutonoma />
+                </FranjaDireccionAhora>
+                <MetaGenesisRemoto>
+                    <CentroMando />
+                </MetaGenesisRemoto>
+            </ProveedorFranjaDireccion>
         </main>
     );
 }

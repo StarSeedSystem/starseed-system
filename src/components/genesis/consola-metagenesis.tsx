@@ -9,14 +9,20 @@
 import { CentroMando } from "@/components/mando/centro-mando";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
+import { FranjaDireccionAhora, ProveedorFranjaDireccion } from "@/components/mando/franja-direccion";
 
 export function ConsolaMetaGenesis() {
     return (
         <div className="space-y-4">
-            <MetaGenesisAutonoma />
-            <MetaGenesisRemoto>
-                <CentroMando />
-            </MetaGenesisRemoto>
+            {/* (MGX1220P1) La misma franja «Dirección ahora» que en /metagenesis. */}
+            <ProveedorFranjaDireccion>
+                <FranjaDireccionAhora>
+                    <MetaGenesisAutonoma />
+                </FranjaDireccionAhora>
+                <MetaGenesisRemoto>
+                    <CentroMando />
+                </MetaGenesisRemoto>
+            </ProveedorFranjaDireccion>
         </div>
     );
 }

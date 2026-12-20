@@ -177,6 +177,7 @@ import { AvisoAutocuracion } from "@/components/mando/aviso-autocuracion";
 import { ReactivadorDirectores } from "@/components/mando/reactivador-directores";
 import { CrearEnjambre, crearEnjambreHabilitado } from "@/components/mando/crear-enjambre";
 import { BotonVerMedidores, FamiliaPulso, usePulsoCompacto } from "@/components/mando/pulso-compacto";
+import { EnFranjaDireccion } from "@/components/mando/franja-direccion";
 import {
     leerEstadoPantalla,
     useMantenerPantalla,
@@ -1521,7 +1522,8 @@ export function CentroMando() {
             {/* (2026-10-06) Alex: «un botón hasta arriba para lanzar un reactivador de todos
                 los directores que verifique y repare cualquier error». Va antes de todo y
                 fuera de `pulso`: si el pulso no carga, el botón sigue ahí para arreglarlo. */}
-            {!soloLocal && <ReactivadorDirectores />}
+            {/* (MGX1220P1) Con la franja «Dirección ahora» en la página, se pinta dentro de ella. */}
+            <EnFranjaDireccion lugar="reactivador">{!soloLocal && <ReactivadorDirectores />}</EnFranjaDireccion>
             {cargando ? (
                 <p className="flex items-center gap-2 text-sm text-white/60">
                     <CircleDashed className="h-4 w-4 animate-spin" aria-hidden />
@@ -1566,7 +1568,9 @@ export function CentroMando() {
                     {/* Ola 1004 (petición de Alex, 2026-10-04): el chat de la dirección va encima del
                         pulso. (2026-10-09) Sus mensajes ya no repiten su barra de botones entera:
                         aparece al pasar por cada uno, y así el chat deja ver el pulso debajo. */}
-                    <ChatDirector onAbrirAjustes={() => alIrADesdeMedidor("ajustes")} />
+                    <EnFranjaDireccion lugar="chat">
+                        <ChatDirector onAbrirAjustes={() => alIrADesdeMedidor("ajustes")} />
+                    </EnFranjaDireccion>
                     <BannerBloqueosSistema
                         discoLibreMb={almacenamiento?.disco?.libreMb}
                         accionesPendientes={(accionesAlex?.acciones.length ?? 0) + ((sinPublicar?.astraura ?? 0) > 0 ? 1 : 0)}
