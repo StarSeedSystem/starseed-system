@@ -51,8 +51,9 @@ jobs:
           # memory», exit 134: runs 40265392894, 40267313842, 40269427314) y la autopublicación se frena con
           # «CI en rojo». La máquina tiene 16 GB, como para el build de abajo.
           NODE_OPTIONS: --max-old-space-size=8192
-      - name: Check parche BitNet ReLU²
-        run: bash scripts/check-bitnet-patch.sh --path /Users/alex/Documents/IA\ 1.58\ bit/backend/BitNet
+      # (CI1220B) Aquí había un «Check parche BitNet ReLU²» con la ruta de la Mac (/Users/alex/…): en el runner ese
+      # archivo no existe nunca y la CI salía en rojo, frenando toda publicación desde el 20-12 01:48. El parche se
+      # comprueba en la Mac con `bash scripts/check-bitnet-patch.sh`, no en GitHub.
       - name: Tests unitarios (Vitest · gobernanza + seguridad)
         run: npm test
       - name: Tests del núcleo mesh/cripto
