@@ -297,6 +297,17 @@ Configuración & Preferencias), más una sección 22 propia del OS: «Gobernanza
 - **Página propia nueva:** `/imaginacion` (Imaginación Intuitiva), también embebida en `?tab=imaginacion`.
 - SOP de la ola: `architecture/astraura-158-ola6-menu-imaginacion-orbe.md`.
 
+### La navegación de MetaGenesis va por TEMAS (MGX1220A · 2026-12-20)
+
+`src/lib/mando/metagenesis-temas.ts` es la ÚNICA lista de pestañas de MetaGenesis: ocho temas (Tareas y
+olas · Enjambre y agentes · Chats y dirección · Versiones y publicación · Conocimiento · Modelos y
+herramientas · Red y nodos · Ajustes) con su frase, y las 32 secciones con el `value` de siempre.
+Añadir una sección = una línea en `SECCIONES_METAGENESIS` + su `<TabsContent value="…">` en
+`centro-mando.tsx`. Nunca renombres un `value`: añade un alias en `ALIAS_PESTANAS`; un id de tema
+también vale como `?pestana=`. Guardia: `src/lib/mando/__tests__/metagenesis-temas.test.ts` (falla si
+una pestaña antigua se pierde, si un tema pasa de 5 secciones o si un `?pestana=`/«ir a» de un medidor
+no se resuelve). Plan y cola: `architecture/metagenesis-rediseno-1220.md`.
+
 ### Cómo se registra una app/página para que el usuario la vea
 1. **OmniDock** (dock inferior, Trinity Anchor — el lanzador principal): `src/components/layout/dock-config.ts`
    - Añade un `DockItemConfig` a `DOCK_PRESETS` (`{id,label,iconKey,path,color,enabled:true,origin:'preset'}`).
@@ -571,7 +582,7 @@ aprueba Maggasukha**. Siempre se avisa al canal Principal diciendo **por qué me
 agente ni orden MCP pone `aprobada_por_dueno` en una petición: pedir sí, aprobar nunca.
 Contrato: `architecture/capas-de-actualizacion-directores-1212.md`. Código: `scripts/puente/capas_lote.py`,
 `versiones_capas.py` (registro `starseed_memory_root/mando/versiones-capas.jsonl`), `aviso_capa.py`,
-`director_pruebas_logica.py` (lista y aprobación). Se ve en MetaGenesis › Publicación › Actualizaciones.
+`director_pruebas_logica.py` (lista y aprobación). Se ve en MetaGenesis › Versiones y publicación › Versiones por capas (`?pestana=actualizaciones`).
 
 ## 🚦 Publicar: `next build` es la ÚNICA puerta que ve los errores de empaquetado (2026-09-08)
 
