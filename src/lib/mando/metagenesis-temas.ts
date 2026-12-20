@@ -64,6 +64,28 @@ export const TEMAS_METAGENESIS = [
 export type IdTema = (typeof TEMAS_METAGENESIS)[number]["id"];
 
 /**
+ * (MGX1220P4) Acento Trinity de cada tema, por familias: zenith `#007FFF` (dirección y saber),
+ * horizonte esmeralda (lo que se crea y quién lo crea), lógica ámbar (lo que sale y el sistema)
+ * y ancla carmesí (los ajustes). La navegación traduce el acento a sus clases.
+ */
+export type AcentoTema = "zenith" | "horizonte" | "logica" | "ancla";
+export const ACENTO_DE_TEMA: Readonly<Record<IdTema, AcentoTema>> = {
+    tareas: "horizonte",
+    enjambre: "horizonte",
+    direccion: "zenith",
+    versiones: "logica",
+    conocimiento: "zenith",
+    herramientas: "logica",
+    red: "logica",
+    configuracion: "ancla",
+};
+
+/** Nombre visible de un tema → su id (la navegación recibe nombres). `null` si no es un tema. */
+export function idDeTemaPorNombre(nombre: string): IdTema | null {
+    return TEMAS_METAGENESIS.find((t) => t.nombre === nombre)?.id ?? null;
+}
+
+/**
  * Las secciones (segundo nivel), en el orden en que se ven dentro de su tema.
  * `id` = el `value` de siempre de la pestaña. NO lo cambies: añade un alias.
  */

@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+    ACENTO_DE_TEMA,
+    TEMAS_METAGENESIS,
     resolverPestana,
     seccionesDeTema,
     temaDeSeccion,
@@ -36,5 +38,19 @@ describe("P3 · Crear enjambre como sección", () => {
         const consola = readFileSync(path.join(SRC, "components/mando/centro-mando.tsx"), "utf8");
         expect(consola).toContain("<CrearEnjambre");
         expect(consola).toContain("Crear enjambre →");
+    });
+});
+
+describe("P4 · Acento Trinity por tema", () => {
+    it("cada tema tiene su acento, por familias", () => {
+        for (const t of TEMAS_METAGENESIS) expect(ACENTO_DE_TEMA[t.id], t.id).toBeDefined();
+        expect(ACENTO_DE_TEMA.direccion).toBe("zenith");
+        expect(ACENTO_DE_TEMA.conocimiento).toBe("zenith");
+        expect(ACENTO_DE_TEMA.tareas).toBe("horizonte");
+        expect(ACENTO_DE_TEMA.enjambre).toBe("horizonte");
+        expect(ACENTO_DE_TEMA.versiones).toBe("logica");
+        expect(ACENTO_DE_TEMA.herramientas).toBe("logica");
+        expect(ACENTO_DE_TEMA.red).toBe("logica");
+        expect(ACENTO_DE_TEMA.configuracion).toBe("ancla");
     });
 });
