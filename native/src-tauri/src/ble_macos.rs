@@ -481,6 +481,11 @@ fn anunciar(m: &mut Mac) {
 // ───────────────────────────── Central ─────────────────────────────
 
 fn al_ver(p: &CBPeripheral, anuncio: &NSDictionary<NSString, AnyObject>, rssi: &NSNumber) {
+    // (RAD1217B) TODO anuncio oído cuenta para el espectrograma (solo RSSI y un resumen del id, nunca el id ni datos).
+    let r0 = rssi.intValue();
+    if r0 < 127 {
+        crate::radio_escaneo::anotar_ble(&id_de(unsafe { p.identifier() }), r0.clamp(-127, 20));
+    }
     let clave: &NSString = unsafe { CBAdvertisementDataServiceUUIDsKey };
     let Some(obj) = anuncio.objectForKey(clave) else { return };
     let Ok(lista) = obj.downcast::<NSArray>() else { return };
