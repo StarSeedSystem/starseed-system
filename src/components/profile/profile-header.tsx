@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FotoConMarco } from "@/components/profile/foto-con-marco";
 import { Avatar3DVisor } from "@/components/profile/avatar-3d";
+import { AvatarVivo } from "@/components/avatares/avatar-vivo";
+import { adnActualDeDueno, parseAdnEntry, type AdnEntry } from "@/lib/avatares/adaptadores/almacen-adn";
+import type { AdnAvatar } from "@/lib/avatares/adn/adn";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import { ProfileStatsBlocks } from "./profile-stats-blocks";
@@ -26,6 +29,8 @@ interface ProfileHeaderProps {
         isUser?: boolean;
         pageType?: string;
     };
+    /** Lector del ADN vigente del dueño (por defecto, la Biblioteca). Útil para probar. */
+    leerAdn?: (dueno: AdnAvatar["dueno"]) => AdnEntry | null;
 }
 
 /** Iniciales reales del nombre (una o dos letras), sin placeholders. */
@@ -38,8 +43,27 @@ function initialsOf(name: string): string {
         .join("");
 }
 
-export function ProfileHeader({ profileData }: ProfileHeaderProps) {
+export function ProfileHeader({ profileData, leerAdn = adnActualDeDueno }: ProfileHeaderProps) {
     const isOwner = !!profileData.isUser;
+    const duenoId = profileData.user_id ?? profileData.profile_id;
+    const [adn, setAdn] = useState<AdnAvatar | null>(null);
+
+    // El avatar elegido y compuesto manda sobre el GLB heredado; si falla, se queda el visor antiguo.
+    useEffect(() => {
+        let vivo = true;
+        setAdn(null);
+        if (!duenoId) return;
+        (async () => {
+            try {
+                const entrada = leerAdn({ tipo: "perfil", id: duenoId });
+                const leido = entrada ? await parseAdnEntry(entrada) : null;
+                if (vivo) setAdn(leido);
+            } catch {
+                if (vivo) setAdn(null);
+            }
+        })();
+        return () => { vivo = false; };
+    }, [duenoId, leerAdn]);
 
     return (
         <div className="relative w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl group pb-6 bg-background/50 backdrop-blur-md">
@@ -104,7 +128,9 @@ export function ProfileHeader({ profileData }: ProfileHeaderProps) {
                             </Avatar>
                         </div>
                     )}
-                    {profileData.avatar3d && (profileData.avatar3d as { url?: string }).url ? (
+                    {adn ? (
+                        <AvatarVivo adn={adn} tamano={112} className="rounded-2xl border border-white/10 bg-black/30 shadow-2xl" />
+                    ) : profileData.avatar3d && (profileData.avatar3d as { url?: string }).url ? (
                         <Avatar3DVisor config={profileData.avatar3d as never} size={112} className="border border-white/10 bg-black/30 shadow-2xl" />
                     ) : null}
                 </div>
