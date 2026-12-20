@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Palette, Plus, Copy, ExternalLink, Trash2, Edit, Share2 } from "lucide-react";
+import { Palette, Plus, Copy, ExternalLink, Trash2, Edit, Share2, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,8 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
-import { listarDisenos, guardarDiseno, borrarDiseno, type DisenoCreacion } from "@/lib/creacion/disenos-almacen";
+import { useToast } from "@/components/ui/use-toast";
+import { listarDisenos, guardarDiseno, borrarDiseno, type DisenoCreacion, type TokensDiseno } from "@/lib/creacion/disenos-almacen";
+import { applyThemeTokens } from "@/lib/design/theme-engine";
+import { SaveToLibrary } from "@/components/library/save-to-library";
+import { useMyLibraryDestinations } from "@/lib/library/entity-library";
 
 type FiltroVisibilidad = "todos" | "privadas" | "publicas" | "malla";
 type FiltroOrigen = "todos" | "propias" | "biblioteca" | "variaciones";
@@ -112,6 +115,14 @@ export function PestanaDisenos() {
     }
   };
 
+  const handleAplicar = (diseno: DisenoCreacion) => {
+    applyThemeTokens(diseno.tokens);
+    toast({ title: "Tema aplicado", description: "Cambia el aspecto de toda StarSeed OS.", duration: 5000 });
+  };
+
+  const { destinations } = useMyLibraryDestinations();
+  const selfRef = destinations[0]?.ref;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -160,7 +171,10 @@ export function PestanaDisenos() {
           <Card key={diseno.id} className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
-                <span>{diseno.nombre}</span>
+                <span className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-emerald-400" />
+                  {diseno.nombre}
+                </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="sm">
@@ -191,6 +205,23 @@ export function PestanaDisenos() {
               <p className="text-sm text-muted-foreground mb-2">{diseno.descripcion}</p>
               <div className="text-xs text-muted-foreground">
                 Autor: {diseno.autor} • v{diseno.version}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => handleAplicar(diseno)} className="text-xs">
+                  <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                  Aplicar como tema
+                </Button>
+                <SaveToLibrary
+                  item={{
+                    type: "file",
+                    title: diseno.nombre,
+                    mime: "application/json",
+                    content: JSON.stringify(diseno, null, 2),
+                    tags: ["diseno-creacion", diseno.origen],
+                  }}
+                  label="Guardar en biblioteca…"
+                  className="text-xs h-7"
+                />
               </div>
             </CardContent>
           </Card>
