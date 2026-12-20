@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "SIM1217D",
+   "titulo": "Vídeo por la malla: cada fragmento lleva su propio hash",
+   "archivos": [
+    "src/lib/llamadas/video-datos/paquete.ts",
+    "src/lib/llamadas/video-datos/__tests__/paquete-hash-1217.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nDel banco SIM1216: bytes alterados dentro de un fragmento de vídeo no se detectan en esa capa. Añade un hash corto por fragmento (campo\nnuevo que una versión vieja ignora sin romperse) y descarta el fragmento alterado; pruebas de alteración y de compatibilidad.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "VOZ1217A-d3"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-165338.json": [
+   "SIM1217D"
+  ]
+ }
+}
