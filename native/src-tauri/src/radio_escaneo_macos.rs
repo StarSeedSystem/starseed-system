@@ -83,12 +83,14 @@ fn guardar(parte: ParteWifi) {
 }
 
 /// Escaneo nuevo en un hilo propio (CoreWLAN bloquea varios segundos). Uno a la vez.
+/// REV1220-4: `ESCANEANDO` vuelve a false con una guarda (`Drop`), también si el hilo entra en pánico o no se crea.
 fn pedir_escaneo() {
     if ESCANEANDO.swap(true, Ordering::SeqCst) {
         return;
     }
     PEDIDO_EN.store(ahora_ms(), Ordering::SeqCst);
-    std::thread::spawn(|| {
+    let hilo = std::thread::Builder::new().name("radio-escaneo-wifi".into()).spawn(|| {
+        let _guarda = logica::GuardaBandera(&ESCANEANDO);
         autoreleasepool(|_| {
             let parte = match interfaz() {
                 None => ParteWifi::sin("no-disponible", "Este Mac no tiene Wi-Fi (o CoreWLAN no está)."),
@@ -105,15 +107,18 @@ fn pedir_escaneo() {
             };
             guardar(parte);
         });
-        ESCANEANDO.store(false, Ordering::SeqCst);
     });
+    if hilo.is_err() {
+        ESCANEANDO.store(false, Ordering::SeqCst);
+    }
 }
 
 /// Lo último (hora del escaneo y redes). Nunca espera: si es viejo o no hay, pide uno nuevo y devuelve lo que haya
 /// (o, la primera vez, `cachedScanResults` del sistema, que no bloquea).
-pub fn wifi() -> (u64, ParteWifi) {
+/// REV1220-4: con `permitir_activo = false` (llamada en curso o espectrograma oculto) nunca lanza un escaneo activo.
+pub fn wifi(permitir_activo: bool) -> (u64, ParteWifi) {
     let ahora = ahora_ms();
-    if ahora.saturating_sub(PEDIDO_EN.load(Ordering::SeqCst)) > CADA_MS {
+    if permitir_activo && ahora.saturating_sub(PEDIDO_EN.load(Ordering::SeqCst)) > CADA_MS {
         pedir_escaneo();
     }
     if let Some((t, p)) = ULTIMO.lock().ok().and_then(|g| g.clone()) {

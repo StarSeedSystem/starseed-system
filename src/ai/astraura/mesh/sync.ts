@@ -156,25 +156,31 @@ export function airtimeAvailableFor(cls: TrafficClass, chunks: number): boolean 
     if (consumido + cost > maximoLegal) return false;
     if (!cabeEnCiclo(ventanaLegal, region.key, region.dutyPct, cost, ahora)) return false;
   }
-  if (cls === "P0") return b.availableMs >= cost;
+  // (REV1220-8) Un P0 que cuesta más que el cubo entero sale cuando el cubo está LLENO (no va a tener más): el límite
+  // duro es el legal de arriba; el cubo, la prudencia propia, queda en deuda acotada (`consumeAirtime`).
+  if (cls === "P0") return b.availableMs >= Math.min(cost, b.capacityMs);
   // Las clases no críticas dejan intacta la reserva de P0.
   return b.availableMs - b.reservedP0Ms >= cost;
 }
 
 /**
- * (SIM1220-D6) Aire que un mensaje de esta clase puede llegar a tener alguna vez: P0 el cubo entero; el resto, el
- * cubo menos la reserva de P0; y nunca más que el máximo legal de la ventana de 1 h de la región. Un mensaje que
- * cuesta más que esto no cabrá NUNCA: esperar tokens no sirve.
+ * (SIM1220-D6 + REV1220-8) Aire que un mensaje de esta clase puede llegar a tener alguna vez, con la MISMA regla que
+ * `airtimeAvailableFor` (si no, se descartaría lo que esperando sí sale):
+ *  · P0: el máximo legal de la ventana de 1 h de la región (EU_868: 10 % = 360 s). El cubo se rellena con el tiempo
+ *    y un P0 mayor que el cubo sale con el cubo lleno, así que el cubo no lo limita. Sin región conocida, el cubo.
+ *  · P1–P3: el cubo menos la reserva de P0 (más no tendrán nunca: deben dejar la reserva y el cubo no pasa de su
+ *    capacidad), y nunca más que el máximo legal.
+ * Un mensaje que cuesta más que esto no cabrá NUNCA: esperar tokens no sirve.
  */
 export function aireMaximoAlcanzableMs(
   cls: TrafficClass,
   budget: AirtimeBudget = getMeshState().budget,
   regionKey: string = getMeshState().region,
 ): number {
-  let maximo = cls === "P0" ? budget.capacityMs : budget.capacityMs - budget.reservedP0Ms;
   const region = REGION_BANDS[regionKey];
-  if (region) maximo = Math.min(maximo, (region.dutyPct / 100) * VENTANA_CICLO_MS);
-  return maximo;
+  const maximoLegal = region ? (region.dutyPct / 100) * VENTANA_CICLO_MS : Infinity;
+  if (cls === "P0") return region ? maximoLegal : budget.capacityMs;
+  return Math.min(budget.capacityMs - budget.reservedP0Ms, maximoLegal);
 }
 
 /** (SIM1220-D6) Evento DOM cuando la cola descarta un mensaje que no podía salir nunca (detalle con motivo legible). */
@@ -216,8 +222,20 @@ const MAX_ENVIADAS_RECORDADAS = 32;
 /** Ítems de la cola que llevan ya sus tramas (un reenvío): no se vuelven a codificar. */
 const tramasPreparadas = new WeakMap<SyncItem, { msgId: number; frames: Uint8Array[] }>();
 
+/**
+ * (REV1220-9) Tipos que no se recuerdan para reenvío: el `chunk-req` (control: si se pierde, el otro lado lo vuelve a
+ * pedir) y la presencia (latido: el siguiente lo sustituye). Ocupaban huecos de los 32 y expulsaban los datos.
+ */
+const NO_SE_RECUERDAN: ReadonlySet<MeshPayloadType> = new Set<MeshPayloadType>(["chunk-req", "presence"]);
+
+/** (REV1220-9) ¿Se guardan las tramas de este tipo por si el otro lado las pide? Solo datos que puedan pedirse. */
+export function seRecuerdaParaReenvio(type: MeshPayloadType): boolean {
+  return !NO_SE_RECUERDAN.has(type);
+}
+
 /** (SIM1217B) Recuerda las tramas de un mensaje enviado (para atender un `chunk-req`). Nunca lanza. */
 export function recordarTramasEnviadas(msgId: number, frames: Uint8Array[], meta: { cls: TrafficClass; type: MeshPayloadType }, ahora = Date.now()): void {
+  if (!seRecuerdaParaReenvio(meta.type)) return; // REV1220-9
   enviadasRecientes.delete(msgId);
   enviadasRecientes.set(msgId, { frames, cls: meta.cls, type: meta.type, at: ahora, reenvios: 0 });
   while (enviadasRecientes.size > MAX_ENVIADAS_RECORDADAS) {

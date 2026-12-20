@@ -55,7 +55,8 @@ describe("regionesPorPais", () => {
 
 describe("migrarRadios · región LoRa de países sin región antes (SIM1220-D8)", () => {
   const guardadoCon = (regionLora: string) => {
-    const base = migrarRadios(undefined, { neuronaId: "n1", pais: "ES" }).valor;
+    // REV1220-1: un guardado de antes de la corrección no lleva la marca `migracionRegion`.
+    const { migracionRegion: _m, ...base } = migrarRadios(undefined, { neuronaId: "n1", pais: "ES" }).valor;
     return { ...base, config: { ...base.config, regionLora } };
   };
 

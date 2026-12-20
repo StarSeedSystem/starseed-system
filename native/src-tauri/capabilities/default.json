@@ -135,6 +135,7 @@
     "allow-malla-local-estado",
     "allow-malla-local-recibidos",
     "allow-ble-estado",
+    "allow-radio-escaneo",
     "allow-ble-abrir",
     "allow-ble-cerrar",
     "allow-ble-enviar",

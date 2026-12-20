@@ -12,7 +12,7 @@
  */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { crearRedBle, RESERVA_FICHAS_VOZ_BLE, type DepsBle, type RedBle } from "@/lib/malla/bluetooth-directo-motor";
+import { crearRedBle, RESERVA_FICHAS_VOZ_BLE, reservaFichasVoz, type DepsBle, type RedBle } from "@/lib/malla/bluetooth-directo-motor";
 import type { EstadoBleNativo } from "@/lib/malla/bluetooth-directo";
 
 interface Lado {
@@ -25,11 +25,13 @@ interface Escritura {
   t: number;
 }
 
-function dosApps() {
+function dosApps(limiteMensajes = 120) {
   const reloj = { ahora: 1_800_000_000_000 };
   const aire = { escrituras: [] as Escritura[] };
   /** Mientras exista, la escritura de la Mac espera a que se resuelva (una escritura «en vuelo»). */
   const compuerta: { abierta: Promise<void> | null } = { abierta: null };
+  /** REV1220-6: escrituras de la Mac que fallan a propósito y lo que pasa mientras la bomba duerme. */
+  const fallos = { mac: 0, alDormir: null as ((ms: number) => void) | null };
   const lados: Record<string, Lado> = {};
   const otro: Record<string, string> = { mac: "tab", tab: "mac" };
   const app = (nombre: string, neurona: string, enlace: string, rol: string, reconoce: string | null): Lado => {
@@ -47,7 +49,7 @@ function dosApps() {
       enlaces: [{ id: enlace, rol, vecino: null, neurona: reconoce, rssi: -60, paquete: 182, rtt_ms: 80, kbps: 160, pendientes: 0, bytes_enviados: 0, bytes_recibidos: 0, abierto_hace_ms: 0 }],
       ultimo_seq: 0,
       max_cuerpo: 16 * 1024,
-      limite_mensajes: 120,
+      limite_mensajes: limiteMensajes,
       limite_ventana_ms: 10_000,
       paquete_max: 512,
     } as EstadoBleNativo;
@@ -55,12 +57,17 @@ function dosApps() {
     const deps: DepsBle = {
       ahora: () => reloj.ahora,
       dormir: async (ms) => {
+        if (nombre === "mac" && fallos.alDormir) fallos.alDormir(ms);
         reloj.ahora += ms;
         await new Promise((r) => setTimeout(r, 0));
       },
       estado: async () => estado,
       enviar: async (_e, json) => {
         if (nombre === "mac" && compuerta.abierta) await compuerta.abierta;
+        if (nombre === "mac" && fallos.mac > 0) {
+          fallos.mac -= 1;
+          return { ok: false, motivo: "ocupado (prueba)" };
+        }
         if (nombre === "mac") aire.escrituras.push({ json, t: reloj.ahora });
         const destino = lados[otro[nombre]];
         setTimeout(() => void destino.red.recibir(json, destino.enlace), 0);
@@ -86,7 +93,7 @@ function dosApps() {
   };
   lados.mac = app("mac", "n-mac", "b1", "central", "n-tab");
   lados.tab = app("tab", "n-tab", "b7", "periferico", null);
-  return { lados, aire, reloj, compuerta };
+  return { lados, aire, reloj, compuerta, fallos };
 }
 
 async function esperarHasta(fn: () => boolean, ms = 5_000): Promise<void> {
@@ -178,4 +185,45 @@ describe("VOZ1217A-d2 · bomba del Bluetooth: la voz antes que el vídeo, y como
     expect(salida.t - t0).toBeLessThan(60);
     expect(RESERVA_FICHAS_VOZ_BLE).toBeGreaterThanOrEqual(1);
   }, 20_000);
+
+  // REV1220-5: con un límite pequeño del otro (≤ 9 mensajes por ventana) la cubeta tiene cap ≤ 2: exigir
+  // 1 + RESERVA_FICHAS_VOZ_BLE fichas para una escritura solo de vídeo la dejaba esperando para siempre.
+  it("la reserva para la voz nunca llena la cubeta entera", () => {
+    expect([1, 2, 3, 36].map(reservaFichasVoz)).toEqual([0, 1, 2, 2]);
+  });
+  for (const limite of [8, 3]) {
+    it(`con limite_mensajes ${limite} (cubeta pequeña) el vídeo sí sale`, async () => {
+      const { lados, aire } = dosApps(limite);
+      await ligar(lados);
+      const mac = lados.mac.red;
+      const antes = aire.escrituras.length;
+      for (let q = 0; q < 3; q++) mac.enviarVideo("b1", vid(q));
+      await esperarHasta(() => mac.colaVideoBytes("b1") === 0, 3_000);
+      const qs = aire.escrituras.slice(antes).flatMap((e) => textos(e.json)).filter(esVid).map((t) => (JSON.parse(t) as { q: number }).q);
+      expect(qs).toEqual([0, 1, 2]);
+    }, 10_000);
+  }
+
+  // REV1220-6: tras una escritura fallida la bomba duerme (esperaTrasFallo) con `enVuelo` aún puesto: la voz que llegaba
+  // en ese rato se ponía DETRÁS del trozo de vídeo que ya no volaba.
+  it("la voz que llega mientras la bomba espera tras un fallo pasa delante del trozo de vídeo que falló", async () => {
+    const { lados, aire, fallos } = dosApps();
+    await ligar(lados);
+    const mac = lados.mac.red;
+    const antes = aire.escrituras.length;
+    fallos.mac = 1;
+    let metida = false;
+    fallos.alDormir = (ms) => {
+      if (!metida && ms >= 500) {
+        metida = true;
+        expect(mac.enviarVoz("b1", voz(9))).toBe("ok");
+      }
+    };
+    mac.enviarVoz("b1", vid(0));
+    await esperarHasta(() => mac.colaVozBytes("b1") === 0);
+    expect(metida).toBe(true);
+    const llamada = aire.escrituras.slice(antes).map((e) => textos(e.json));
+    expect(llamada[0].findIndex(esAudio)).toBe(0);
+    expect(llamada.flat().filter(esVid)).toHaveLength(1);
+  });
 });

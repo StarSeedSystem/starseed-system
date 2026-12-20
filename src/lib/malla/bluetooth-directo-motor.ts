@@ -423,6 +423,11 @@ export const MAX_GRUPO_DATOS_LLAMADA_BLE = 1;
  */
 export const MAX_TROZOS_VIDEO_POR_ESCRITURA = 1;
 export const RESERVA_FICHAS_VOZ_BLE = 2;
+
+/** REV1220-5: fichas que una escritura solo de vídeo deja para la voz con una cubeta de capacidad `cap` (≥ 0, < cap). */
+export function reservaFichasVoz(cap: number): number {
+  return Math.max(0, Math.min(RESERVA_FICHAS_VOZ_BLE, Math.floor(cap) - 1));
+}
 /** VOZ1217A-d2: lo más que se duerme esperando una ficha antes de volver a elegir qué sale. */
 export const ESPERA_REELEGIR_MS = 25;
 
@@ -701,7 +706,9 @@ export function crearRedBle(deps: DepsBle): RedBle {
           // VOZ1217A-d2: una escritura solo de vídeo deja las últimas fichas para la voz; y mientras se espera una ficha no
           // se queda dormida con esta elección: vuelve a elegir, y lo de más prioridad que haya llegado pasa delante.
           const soloVideo = fuente.slice(0, trama.usados).every((i) => esTextoTrozoVideo(i.texto));
-          const necesarias = soloVideo ? 1 + RESERVA_FICHAS_VOZ_BLE : 1;
+          // REV1220-5: la reserva nunca deja la escritura sin hueco en la cubeta (cap ≤ 2 con `limite_mensajes` ≤ 9):
+          // reserva = min(RESERVA, cap − 1); con cap 1, sin reserva. Si no, el vídeo no saldría nunca.
+          const necesarias = soloVideo ? 1 + reservaFichasVoz(c.cubeta.cap) : 1;
           const hay = fichasDisponibles(c.cubeta, deps.ahora());
           if (hay < necesarias) {
             await deps.dormir(Math.min(ESPERA_REELEGIR_MS, Math.max(1, Math.ceil((necesarias - hay) / c.cubeta.porMs))));
@@ -769,6 +776,8 @@ export function crearRedBle(deps: DepsBle): RedBle {
           avisar();
           break;
         }
+        // REV1220-6: lo que falló ya no vuela: mientras se espera, la voz que llegue puede ponerse delante.
+        c.enVuelo = null;
         await deps.dormir(esperaTrasFallo(c.fallos));
       }
     } finally {

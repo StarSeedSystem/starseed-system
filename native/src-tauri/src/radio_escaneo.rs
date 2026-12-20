@@ -35,9 +35,9 @@ pub fn anotar_ble(id: &str, rssi: i32) {
 }
 
 #[cfg(target_os = "macos")]
-fn escaneo_actual() -> Escaneo {
+fn escaneo_actual(permitir_activo: bool) -> Escaneo {
     let ahora = ahora_ms();
-    let (medido, wifi) = crate::radio_escaneo_macos::wifi();
+    let (medido, wifi) = crate::radio_escaneo_macos::wifi(permitir_activo);
     let ble_vivo = crate::ble::ble_estado();
     let ble = if ble_vivo.radio != "encendida" {
         ParteBle::sin(if ble_vivo.radio == "sin-permiso" { "sin-permiso" } else { "apagado" }, &format!("Bluetooth: {}", ble_vivo.motivo))
@@ -50,7 +50,7 @@ fn escaneo_actual() -> Escaneo {
 }
 
 #[cfg(target_os = "android")]
-fn escaneo_actual() -> Escaneo {
+fn escaneo_actual(_permitir_activo: bool) -> Escaneo {
     let leido = crate::android::dir_datos()
         .and_then(|d| std::fs::read_to_string(d.join(logica::ARCHIVO_ANDROID)).ok())
         .and_then(|t| logica::leer_android(&t));
@@ -64,7 +64,7 @@ fn escaneo_actual() -> Escaneo {
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "android")))]
-fn escaneo_actual() -> Escaneo {
+fn escaneo_actual(_permitir_activo: bool) -> Escaneo {
     Escaneo {
         v: logica::VERSION,
         medido_ms: 0,
@@ -75,16 +75,20 @@ fn escaneo_actual() -> Escaneo {
 }
 
 /// Último escaneo de Wi-Fi y BLE de este aparato (no bloquea; RAD1217B).
+/// REV1220-4: `activo: false` (la web lo manda con una llamada en curso o el espectrograma oculto) → no se lanza un
+/// escaneo activo de Wi-Fi, que puede meter jitter en una llamada por Wi-Fi; se devuelve lo último. Sin `activo` (web
+/// anterior) se comporta como antes.
 #[tauri::command]
-pub fn radio_escaneo() -> Escaneo {
-    escaneo_actual()
+pub fn radio_escaneo(activo: Option<bool>) -> Escaneo {
+    escaneo_actual(logica::escaneo_activo_permitido(activo))
 }
 
 #[cfg(test)]
 mod pruebas {
     #[test]
     fn la_orden_responde_sin_inventar() {
-        let e = super::radio_escaneo();
+        let e = super::radio_escaneo(None);
+        assert_eq!(super::radio_escaneo(Some(false)).v, 1);
         assert_eq!(e.v, 1);
         let j = serde_json::to_value(&e).unwrap();
         assert!(j["wifi"]["estado"].is_string());
