@@ -9,6 +9,7 @@ import {
     ejecutarOrdenMalla,
     lineaFinMalla,
     esViaMalla,
+    conTope,
     BYTES_DEFECTO,
     type MundoMalla,
     type OrdenMalla,
@@ -131,6 +132,19 @@ describe("prueba-llamada", () => {
         const o = leerOrdenMalla(base({ tipo: "prueba-llamada" }))!;
         const r = await ejecutarOrdenMalla(o, mundo({ llamada: { ok: false, motivo: "sin-permiso" } }));
         expect(r).toMatchObject({ ok: false, motivo: "sin-permiso" });
+    });
+
+    it("BAN1220C · una llamada que se cuelga se corta con tiempo-agotado y se contesta", async () => {
+        const o = leerOrdenMalla(base({ tipo: "prueba-llamada", duracion_ms: 1000 }))!;
+        const colgado: MundoMalla = { ...mundo(), hacerLlamada: () => new Promise(() => undefined) };
+        const r = await ejecutarOrdenMalla(o, colgado, { topeLlamadaExtraMs: 20 });
+        expect(r).toMatchObject({ ok: false, motivo: "tiempo-agotado" });
+        expect(lineaFinMalla(o, r)).toContain("resultado=fallo motivo=tiempo-agotado");
+    });
+
+    it("BAN1220C · conTope devuelve el valor si llega a tiempo y el motivo si no", async () => {
+        expect(await conTope(Promise.resolve(7), 50, 0)).toBe(7);
+        expect(await conTope(new Promise<number>(() => undefined), 10, -1)).toBe(-1);
     });
 
     it("carril no disponible → fallo carril-no-disponible", async () => {

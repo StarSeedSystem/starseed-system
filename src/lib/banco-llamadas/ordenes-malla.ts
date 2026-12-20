@@ -99,8 +99,28 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
     return { ...base, tipo: "prueba-mensaje" };
 }
 
+/** BAN1220C: espera `p` como mucho `ms`; si no llega, devuelve `siTarda` (nunca queda colgada). */
+export function conTope<T, U>(p: Promise<T>, ms: number, siTarda: U): Promise<T | U> {
+    return new Promise<T | U>((resolver, rechazar) => {
+        const t = setTimeout(() => resolver(siTarda), ms);
+        p.then(
+            (v) => {
+                clearTimeout(t);
+                resolver(v);
+            },
+            (e) => {
+                clearTimeout(t);
+                rechazar(e);
+            },
+        );
+    });
+}
+
+/** BAN1220C: margen sobre la duración pedida para marcar, esperar timbre (20 s) y colgar. */
+export const TOPE_LLAMADA_EXTRA_MS = 60_000;
+
 /** Ejecuta la orden con el transporte inyectado. Si el carril pedido no existe, falla sin probar otro. */
-export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla): Promise<ResultadoMalla> {
+export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number } = {}): Promise<ResultadoMalla> {
     if (o.via && !m.carrilDisponible(o.via)) return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
     if (o.tipo === "prueba-mensaje") {
         const r = await m.enviarMensaje(o.destino);
@@ -117,7 +137,8 @@ export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla): Promise<
         return { ok, motivo, durS, via: r.via, huellaOrigen: r.huellaOrigen, huellaDestino: r.huellaDestino, kbps: r.kbps };
     }
     const durMs = o.duracion_ms ?? 60_000;
-    const r = await m.hacerLlamada(o.destino, durMs);
+    const r = await conTope(m.hacerLlamada(o.destino, durMs), durMs + (opc.topeLlamadaExtraMs ?? TOPE_LLAMADA_EXTRA_MS), null);
+    if (r === null) return { ok: false, motivo: "tiempo-agotado", durS: durMs / 1000, audio: false, video: false, reanudacionMs: 0 };
     return { ok: r.ok, motivo: r.ok ? "ok" : r.motivo ?? "fallo", durS: durMs / 1000, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs };
 }
 

@@ -4,7 +4,7 @@
  */
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
-import { leerOrdenMalla, ejecutarOrdenMalla, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type ViaMalla } from "./ordenes-malla";
+import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type ViaMalla } from "./ordenes-malla";
 import type { Args } from "@/lib/control-remoto/niveles";
 
 let actor: ActorBanco | null = null;
@@ -225,7 +225,12 @@ function mundoMallaReal(): MundoMalla {
         hacerLlamada: async (destino, duracionMs) => {
             const t0 = Date.now();
             try {
-                await local("llamar", { neurona: destino, tipo: "video" });
+                // BAN1220C: marcar tiene tope propio; si el ejecutor se cuelga, se cuelga la línea y se contesta el fallo.
+                const marcada = await conTope(local("llamar", { neurona: destino, tipo: "video" }).then(() => true), 25_000, false);
+                if (!marcada) {
+                    await local("colgar", {}).catch(() => undefined);
+                    return { ok: false, medio: "enlace-datos", audio: false, video: false, reanudacionMs: 0, motivo: "sin-marcar" };
+                }
                 let contesto = false;
                 while (Date.now() - t0 < 20_000) {
                     try {
