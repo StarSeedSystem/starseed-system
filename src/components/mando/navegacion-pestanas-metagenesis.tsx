@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MenuListaMovil } from "@/components/ui/menu-lista-movil";
@@ -20,11 +20,15 @@ export interface NavegacionPestanasMetaGenesisProps {
     todoPlegado: boolean;
     alAlternarPliegue: () => void;
     renderInsignia?: (id: string) => ReactNode;
+    /** (MGX1220A) Tema → la frase que dice qué hay dentro; se lee bajo los temas y en su `title`. */
+    descripciones?: Readonly<Record<string, string>>;
 }
 
 /**
  * Navegación aerodinámica de MetaGenesis:
- *   1. Selector de familia en una fila limpia (Trabajo, Publicación, Medios, Agentes, Comunidad, Infraestructura, Ajustes).
+ *   1. Selector de TEMA en una fila limpia (MGX1220A: Tareas y olas, Enjambre y agentes, Chats y dirección,
+ *      Versiones y publicación, Conocimiento, Modelos y herramientas, Red y nodos, Ajustes), con la frase
+ *      del tema activo debajo. Flechas ←/→, Inicio y Fin recorren los temas.
  *   2. Fila única horizontal (`TabsList`) con las pestañas de la familia activa (o todas las coincidencias de búsqueda)
  *      y navegación por teclado nativa de Radix Tabs.
  *   3. Búsqueda rápida por nombre + control central «Plegar todo / Desplegar todo».
@@ -38,7 +42,9 @@ export function NavegacionPestanasMetaGenesis({
     todoPlegado,
     alAlternarPliegue,
     renderInsignia,
+    descripciones,
 }: NavegacionPestanasMetaGenesisProps) {
+    const refTemas = useRef<(HTMLButtonElement | null)[]>([]);
     const [busqueda, setBusqueda] = useState("");
     const grupoActual = pestanas.find((p) => p.id === pestanaActiva)?.grupo ?? grupos[0] ?? "Trabajo";
     const [grupoSeleccionado, setGrupoSeleccionado] = useState<string>(grupoActual);
@@ -75,6 +81,24 @@ export function NavegacionPestanasMetaGenesis({
         }
     };
 
+    // Teclado: los temas son una fila de botones; las flechas mueven el foco y abren el tema.
+    const alTeclaEnTema = (e: KeyboardEvent<HTMLButtonElement>, indice: number) => {
+        const n = grupos.length;
+        if (!n) return;
+        const destino =
+            e.key === "ArrowRight" ? (indice + 1) % n
+            : e.key === "ArrowLeft" ? (indice - 1 + n) % n
+            : e.key === "Home" ? 0
+            : e.key === "End" ? n - 1
+            : -1;
+        if (destino < 0) return;
+        e.preventDefault();
+        seleccionarGrupo(grupos[destino]);
+        refTemas.current[destino]?.focus();
+    };
+
+    const descripcionActiva = !busqueda.trim() ? descripciones?.[grupoEfectivo] : undefined;
+
     return (
         <div className="flex flex-col gap-2" data-testid="navegacion-pestanas-metagenesis">
             <div className="flex sm:hidden">
@@ -82,31 +106,37 @@ export function NavegacionPestanasMetaGenesis({
                     opciones={opcionesMovil}
                     valor={pestanaActiva}
                     onCambiar={alCambiarPestana}
-                    titulo="Pestañas de Genesis"
+                    titulo="Secciones de MetaGenesis"
                     className="w-full"
                 />
             </div>
 
             <div className="hidden sm:flex flex-col gap-2 rounded-xl border border-white/10 bg-[#0A0F1D]/85 p-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <nav aria-label="Familias de secciones" className="flex flex-wrap items-center gap-1">
-                        {grupos.map((g) => {
+                    <nav aria-label="Temas de MetaGenesis" className="flex flex-wrap items-center gap-1">
+                        {grupos.map((g, i) => {
                             const cuenta = pestanas.filter((p) => p.grupo === g).length;
                             const activo = !busqueda.trim() && grupoEfectivo === g;
                             return (
                                 <button
                                     key={g}
+                                    ref={(el) => {
+                                        refTemas.current[i] = el;
+                                    }}
                                     type="button"
                                     onClick={() => seleccionarGrupo(g)}
+                                    onKeyDown={(e) => alTeclaEnTema(e, i)}
                                     aria-pressed={activo}
-                                    className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                    title={descripciones?.[g]}
+                                    data-tema={g}
+                                    className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/80 ${
                                         activo
                                             ? "border-sky-400/60 bg-sky-500/20 text-sky-100"
                                             : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white"
                                     }`}
                                 >
                                     <span>{g}</span>
-                                    <span className="text-[10px] text-white/45">{cuenta}</span>
+                                    <span className="text-[10px] text-white/60" aria-label={`${cuenta} secciones`}>{cuenta}</span>
                                 </button>
                             );
                         })}
@@ -147,9 +177,17 @@ export function NavegacionPestanasMetaGenesis({
                     </div>
                 </div>
 
+                {descripcionActiva ? (
+                    <p className="px-1 text-[11px] leading-snug text-slate-300" data-testid="descripcion-tema">
+                        <span className="font-semibold text-sky-200">{grupoEfectivo}</span>
+                        {" · "}
+                        {descripcionActiva}
+                    </p>
+                ) : null}
+
                 <Tabs value={pestanaActiva} onValueChange={alCambiarPestana}>
                     <TabsList
-                        aria-label="Pestañas de Genesis"
+                        aria-label={busqueda.trim() ? "Secciones encontradas" : `Secciones de ${grupoEfectivo}`}
                         className="h-auto w-full flex-nowrap justify-start gap-1.5 overflow-x-auto rounded-lg border border-white/10 bg-black/30 p-1.5 scrollbar-thin"
                     >
                         {visibles.length === 0 ? (
@@ -161,7 +199,7 @@ export function NavegacionPestanasMetaGenesis({
                                 <TabsTrigger
                                     key={p.id}
                                     value={p.id}
-                                    className="mc-alzar flex-none cursor-pointer rounded-md px-3 py-1.5 text-xs data-[state=active]:border data-[state=active]:border-sky-400/50 data-[state=active]:bg-sky-500/20 data-[state=active]:text-sky-50"
+                                    className="mc-alzar flex-none cursor-pointer rounded-md px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/80 data-[state=active]:border data-[state=active]:border-sky-400/50 data-[state=active]:bg-sky-500/20 data-[state=active]:text-sky-50"
                                 >
                                     {p.etiqueta}
                                     {renderInsignia ? renderInsignia(p.id) : null}
