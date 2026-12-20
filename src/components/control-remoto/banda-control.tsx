@@ -42,6 +42,9 @@ import { quienControla, type QuienControla } from "@/lib/control-remoto/quien-co
 import { origenGlobal } from "@/lib/control-remoto/pantalla-origen";
 import { AjustesIndicadorControl, EVENTO_AJUSTES_CONTROL, type SesionIndicador } from "./ajustes-indicador";
 import { PuntoColor, PuntoControl } from "./punto-control";
+import { MandosPanel } from "./mandos-panel"; // CRU1214F
+import { PLANTILLAS } from "@/lib/control-remoto/mando-catalogo";
+import type { Via } from "@/lib/control-remoto/mando-modelo";
 import { colorDe } from "@/lib/neurons/color-publico";
 import { colorPublicoDeNeurona } from "@/lib/neurons/color-publico-ajuste";
 import { AparatoDeNeurona, aparatosDe, neuronasParaElegir, type NeuronaParaElegir } from "@/lib/neurons/aparatos-de-neurona";
@@ -489,8 +492,11 @@ export function BandaControl() {
     );
 }
 
+const VIAS_MANDOS: Via[] = ["wifi-local", "malla"]; // CRU1214F
+
 export function ControlEntreNeuronasPanel() {
     const n = useCambios();
+    const [mandoActivo, setMandoActivo] = useState<string | null>(PLANTILLAS[0]?.id ?? null); // CRU1214F
     const [permiso, setPermiso] = useState<PermisoControl | null>(null);
     const [codigos, setCodigos] = useState<Record<string, string>>({});
     const [miCodigo, setMiCodigo] = useState<string | null>(null);
@@ -1304,6 +1310,17 @@ export function ControlEntreNeuronasPanel() {
         </div>
     );
 
+    const seccionMandos = (
+        <MandosPanel
+            mandos={[...PLANTILLAS]}
+            activoId={mandoActivo}
+            onElegir={setMandoActivo}
+            onPulsar={() => { /* el envío por cada vía lo gestiona otro módulo */ }}
+            viasDisponibles={VIAS_MANDOS}
+            vibrar
+        />
+    );
+
     const secciones: SeccionAcomodable[] = [
         { id: "este-aparato", titulo: "Este aparato", descripcion: "Nivel, pantalla, indicador y hasta dónde llega el control.", contenido: seccionEsteAparato },
         {
@@ -1320,6 +1337,7 @@ export function ControlEntreNeuronasPanel() {
             contador: neuronas.length,
             contenido: seccionMisNeuronas,
         },
+        { id: "mandos", titulo: "Mandos", descripcion: "Mandos universales para tele, luces, impresoras y más.", abiertaPorDefecto: false, contenido: seccionMandos },
         { id: "otra-neurona", titulo: "Otra neurona por id", descripcion: "Para una neurona que no sale en tu lista.", contenido: seccionOtraNeurona },
         { id: "pruebas", titulo: "Pruebas de llamadas", descripcion: "Llamadas automáticas de prueba hacia una neurona.", abiertaPorDefecto: false, contenido: seccionPruebas },
     ];
