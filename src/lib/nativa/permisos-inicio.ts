@@ -15,6 +15,7 @@
  */
 
 import {
+  FASE_ACTUAL,
   VERSION_REGISTRO,
   accionDe,
   esAccionable,
@@ -189,7 +190,10 @@ export function yaPedido(g: Pick<GuardadoPermisos, "avisos">, id: IdPermiso): bo
 /** Los permisos que se pueden pedir ahora y no están concedidos (todos, o solo los que esa persona no vio). */
 export function colaDe(sistema: SistemaAsistente, g: GuardadoPermisos, estados: EstadosSistema = {}, forzar = false): DefPermiso[] {
   return catalogoDe(sistema).filter(
-    (d) => esAccionable(accionConMatriz(sistema, d, estados[d.id], yaPedido(g, d.id))) && (forzar || !g.vistos.includes(d.id)),
+    (d) =>
+      d.fase <= FASE_ACTUAL &&
+      esAccionable(accionConMatriz(sistema, d, estados[d.id], yaPedido(g, d.id))) &&
+      (forzar || !g.vistos.includes(d.id)),
   );
 }
 

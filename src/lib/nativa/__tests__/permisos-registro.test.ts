@@ -33,7 +33,7 @@ describe("registro único (PER1111S)", () => {
       const d = defDe("macos", id)!;
       expect(d.como).toBe("aviso-y-panel");
       expect(d.lectura).toBe("si");
-      expect(d.fase).toBe(FASE_ACTUAL);
+      expect(d.fase).toBe(1);
     }
   });
   it("lo que macOS no deja leer está dicho (red local, automatización, acceso total al disco)", () => {
@@ -43,8 +43,21 @@ describe("registro único (PER1111S)", () => {
   });
   it("Android: pantalla por uso (MediaProjection) y los accesos especiales en su fase", () => {
     expect(defDe("android", "pantalla")!.como).toBe("por-uso");
-    expect(defDe("android", "accesibilidad")!.fase).toBeGreaterThan(FASE_ACTUAL);
+    expect(defDe("android", "accesibilidad")!.fase).toBeLessThanOrEqual(FASE_ACTUAL);
     expect(defDe("android", "accesibilidad")!.nota).toMatch(/restringidos/);
+  });
+  it("ningún permiso Android devuelve mas-adelante con FASE_ACTUAL = 6", () => {
+    const androidDefs = registroDe("android");
+    for (const d of androidDefs) {
+      expect(accionDe(d, undefined)).not.toBe("mas-adelante");
+    }
+  });
+  it("con FASE_ACTUAL = 6 macOS suma Monitorización de entrada y Acceso total al disco, y Windows no cambia", () => {
+    expect(accionDe(defDe("macos", "monitor-entrada")!, undefined)).toBe("pedir");
+    expect(accionDe(defDe("macos", "disco-completo")!, undefined)).toBe("abrir-ajustes");
+    const win = registroDe("windows");
+    for (const d of win) expect(accionDe(d, undefined)).not.toBe("mas-adelante");
+    expect(win.filter((d) => ["pedir", "abrir-ajustes"].includes(accionDe(d, undefined))).map((d) => d.id)).toEqual(["arranque"]);
   });
   it("Wayland pregunta la pantalla al usarla; X11 no pide nada", () => {
     expect(defDe("linux-wayland", "pantalla")!.como).toBe("por-uso");
@@ -65,7 +78,7 @@ describe("acción por estado", () => {
   it("concedido o no aplica: listo; fase futura: más adelante", () => {
     expect(accionDe(pantalla, "concedido")).toBe("listo");
     expect(accionDe(pantalla, "no-aplica")).toBe("listo");
-    expect(accionDe(defDe("android", "superposicion")!, undefined)).toBe("mas-adelante");
+    expect(accionDe(defDe("android", "superposicion")!, undefined)).toBe("abrir-ajustes");
   });
   it("aviso del sistema la primera vez; Ajustes después o si se negó", () => {
     expect(accionDe(pantalla, "no-concedido")).toBe("pedir");
@@ -105,9 +118,9 @@ describe("necesitaPara: «¿tengo lo que necesito y, si no, qué pido?»", () =>
     expect(necesitaPara("compartir-pantalla", "linux-x11", {}).faltan).toEqual([]);
     expect(necesitaPara("compartir-pantalla", "linux-wayland", {}).porUso).toContain("pantalla");
   });
-  it("una función que aún no existe nunca dice «listo»", () => {
+  it("una función que existe dice que sí tiene código", () => {
     const n = necesitaPara("control-entre-neuronas", "windows", {});
-    expect(n.construida).toBe(false);
+    expect(n.construida).toBe(true);
     expect(n.listo).toBe(false);
   });
   it("cada función tiene al menos un permiso en macOS o Android (la tabla no tiene huecos)", () => {
