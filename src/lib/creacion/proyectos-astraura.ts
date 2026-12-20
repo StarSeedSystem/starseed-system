@@ -5,7 +5,7 @@
 
 import type { Nivel } from "@/lib/control-remoto/niveles";
 import { nivelExigido } from "./ordenes";
-import { tipoProyecto, tienePermiso } from "./proyectos";
+import { tienePermiso } from "./proyectos";
 import { crearProyectoPuro, actualizarProyectoPuro, type Proyecto, type ProyectoInput } from "./proyectos-puro";
 
 export interface ParametroHerramienta {
