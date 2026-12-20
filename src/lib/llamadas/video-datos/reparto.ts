@@ -718,6 +718,11 @@ export interface InformeVozOtro {
   corte: boolean;
   jitMs: number | null;
   edadMs: number;
+  /**
+   * REV1220-7: número del informe (sube con cada `rep` que llega). Sin él (sesión de voz anterior), un informe se
+   * reconoce por su hora de llegada (`ahora − edadMs`).
+   */
+  seq?: number;
 }
 
 /** Un informe más viejo que esto no cuenta (llega cada 2 s mientras el otro me oye). */
@@ -730,8 +735,14 @@ export const VOZ_OTRO_PERD_ENTRAR_PCT = 15;
 export const VOZ_OTRO_TARDE_SALIR_PCT = 3;
 export const VOZ_OTRO_INV_SALIR_PCT = 5;
 export const VOZ_OTRO_PERD_SALIR_PCT = 5;
-/** Segundos seguidos con la voz del otro mala para pausar (el informe llega cada 2 s: uno visto dos veces basta). */
-export const VOZ_OTRO_MALA_PARA_PAUSAR_S = 2;
+/**
+ * REV1220-7: informes malos DISTINTOS y seguidos para pausar (salvo «corte», que pausa con uno). El informe llega cada
+ * 2 s y vale 5 s: contar segundos contaba el mismo informe dos o tres veces, y un solo informe malo (p. ej. el relleno
+ * del búfer cuando el otro empieza a hablar, `inv` ≥ 15 %) pausaba el vídeo.
+ */
+export const VOZ_OTRO_INFORMES_MALOS_PARA_PAUSAR = 2;
+/** REV1220-7: sin `seq`, dos informes son distintos si su hora de llegada difiere más que esto. */
+const VOZ_OTRO_MISMO_INFORME_MS = 500;
 
 export function vozOtroFresca(v: InformeVozOtro | null | undefined): InformeVozOtro | null {
   return v && v.edadMs >= 0 && v.edadMs <= VOZ_OTRO_FRESCA_MS ? v : null;
@@ -774,8 +785,9 @@ export class ControlReparto {
   private calmaPedida = CALMA_REANUDAR_S;
   /** LLA1113C: segundos de la prueba en curso con la voz por encima del umbral alto. */
   private pruebaMalos = 0;
-  /** VOZ1217A-d3: segundos seguidos con la voz del otro mala. */
-  private otroMalS = 0;
+  /** REV1220-7: informes del otro distintos y seguidos con la voz mala, y el último contado. */
+  private otroMalosN = 0;
+  private otroUltimo: { seq: number | null; llegada: number } | null = null;
   /** Último motivo (para el registro). */
   motivo = "inicio";
   pausas = 0;
@@ -800,6 +812,16 @@ export class ControlReparto {
   }
 
   /** Un paso por segundo. Devuelve el cambio si lo hubo (de estado o de objetivo). */
+  /** REV1220-7: ¿es un informe del otro que aún no se había contado? Lo anota como el último. */
+  private informeNuevo(v: InformeVozOtro, ahora: number): boolean {
+    const llegada = ahora - v.edadMs;
+    const seq = typeof v.seq === "number" ? v.seq : null;
+    const u = this.otroUltimo;
+    const mismo = !!u && (seq !== null && u.seq !== null ? seq === u.seq : Math.abs(llegada - u.llegada) <= VOZ_OTRO_MISMO_INFORME_MS);
+    if (!mismo) this.otroUltimo = { seq, llegada };
+    return !mismo;
+  }
+
   paso(ahora: number, e: Entrada): Cambio | null {
     const antesEst = this.est;
     const antesObj = this.objetivoKbps;
@@ -819,12 +841,15 @@ export class ControlReparto {
     const vo = vozOtroFresca(e.vozOtro);
     const otroMala = !!vo && vozOtroMala(vo);
     const otroBuena = !vo || vozOtroBuena(vo);
-    this.otroMalS = otroMala ? this.otroMalS + 1 : 0;
+    const otroNuevo = !!vo && this.informeNuevo(vo, ahora);
+    if (!vo) this.otroMalosN = 0;
+    else if (otroNuevo) this.otroMalosN = otroMala ? this.otroMalosN + 1 : 0;
     if (this.est === "activo") {
       let motivo: string | null = null;
       const enPrueba = ahora - this.reanudadoEn < PRUEBA_S * 1000; // LLA1111Q
-      // VOZ1217A-d3: al otro le llega la voz tarde → pausa (con «no se entiende» o en la prueba tras reanudar, al momento).
-      if (otroMala && (this.otroMalS >= VOZ_OTRO_MALA_PARA_PAUSAR_S || vo!.corte || enPrueba)) {
+      // VOZ1217A-d3: al otro le llega la voz tarde → pausa. REV1220-7: con dos informes malos distintos y seguidos
+      // (también en la prueba tras reanudar); con «no se entiende», al momento.
+      if (otroMala && (this.otroMalosN >= VOZ_OTRO_INFORMES_MALOS_PARA_PAUSAR || vo!.corte)) {
         this.est = "pausa";
         this.pausas++;
         this.enPausaDesde = ahora;
@@ -851,10 +876,14 @@ export class ControlReparto {
       } else if (espera > alto || maxAlto) {
         this.obj = Math.min(this.obj * 0.6, techo);
         motivo = "retraso-voz";
-      } else if (!otroBuena) {
-        // VOZ1217A-d3: al otro le llega algo tarde (o es el primer segundo malo): el vídeo baja, no sube.
+      } else if (!otroBuena && otroNuevo) {
+        // VOZ1217A-d3: al otro le llega algo tarde (o es el primer informe malo): el vídeo baja, no sube.
+        // REV1220-7: una vez por informe; el mismo informe visto otra vez no lo vuelve a bajar (si no, un solo informe
+        // malo llevaba el vídeo bajo el suelo y lo pausaba por esa otra vía).
         this.obj = Math.min(this.obj * 0.6, techo);
         motivo = "voz-tardia-otro";
+      } else if (!otroBuena) {
+        this.obj = Math.min(this.obj, techo); // REV1220-7: ni sube ni vuelve a bajar hasta el próximo informe
       } else if (e.perdidaReceptor !== null && e.perdidaReceptor > PERDIDA_RECEPTOR_ALTA) {
         this.obj = Math.min(this.obj * 0.7, techo);
         motivo = "perdida-receptor";

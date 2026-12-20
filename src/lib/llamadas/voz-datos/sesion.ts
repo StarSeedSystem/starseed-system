@@ -240,7 +240,9 @@ export class SesionVozDatos {
   private ultimoResumen: ResumenEnlace | null = null;
   private descartesVentana = 0;
   private descartesAntes = 0;
-  private informe: { perd: number; tarde: number; corte: boolean; kbps: number; en: number; inv?: number; jit?: number } | null = null;
+  private informe: { perd: number; tarde: number; corte: boolean; kbps: number; en: number; inv?: number; jit?: number; seq: number } | null = null;
+  /** REV1220-7: cuántos informes `rep` del otro han llegado (número de cada uno, para no contarlo dos veces). */
+  private informesRecibidos = 0;
   /** VOZ1217A-d3: suma y número de ventanas de audio inventado desde el último informe (para su `inv`). */
   private invSuma = 0;
   private invN = 0;
@@ -320,10 +322,10 @@ export class SesionVozDatos {
    * VOZ1217A-d3 · Cómo le llega MI voz al otro, según su último informe (`rep`), con la edad de ese informe. null: aún no
    * llegó ninguno. Lo lee la sesión de vídeo (por Bluetooth) para pausar el vídeo mientras al otro le llega la voz tarde.
    */
-  informeDelOtro(): { tardePct: number; perdPct: number; invPct: number | null; corte: boolean; jitMs: number | null; edadMs: number } | null {
+  informeDelOtro(): { tardePct: number; perdPct: number; invPct: number | null; corte: boolean; jitMs: number | null; edadMs: number; seq: number } | null {
     const i = this.informe;
     if (!i) return null;
-    return { tardePct: i.tarde, perdPct: i.perd, invPct: i.inv ?? null, corte: i.corte, jitMs: i.jit ?? null, edadMs: Math.max(0, this.d.reloj.ahora() - i.en) };
+    return { tardePct: i.tarde, perdPct: i.perd, invPct: i.inv ?? null, corte: i.corte, jitMs: i.jit ?? null, edadMs: Math.max(0, this.d.reloj.ahora() - i.en), seq: i.seq };
   }
 
   acuerdoCapacidades(): AcuerdoCapacidades | null {
@@ -963,7 +965,8 @@ export class SesionVozDatos {
       }
     } else if (c.k === "rep") {
       const antes = this.bajoSueloTx();
-      this.informe = { perd: c.perd ?? 0, tarde: c.tarde ?? 0, corte: c.corte === 1, kbps: c.kbps ?? 0, en: this.d.reloj.ahora(), inv: c.inv, jit: c.jit };
+      this.informesRecibidos++;
+      this.informe = { perd: c.perd ?? 0, tarde: c.tarde ?? 0, corte: c.corte === 1, kbps: c.kbps ?? 0, en: this.d.reloj.ahora(), inv: c.inv, jit: c.jit, seq: this.informesRecibidos };
       if (antes !== this.bajoSueloTx()) this.avisar();
     } else if (c.k === "fin") {
       this.finTexto = c.m ?? "colgada";
