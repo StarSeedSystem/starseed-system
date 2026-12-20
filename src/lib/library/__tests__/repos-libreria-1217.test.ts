@@ -21,9 +21,9 @@ const RAIZ = path.resolve(__dirname, "../../../..");
 // Catálogo actual de la Biblioteca (sin la tanda 1217).
 const PACKAGES: LibraryPackage[] = allPackages();
 
-describe("tanda 1217 · RSCode y Archify (2 fichas, importación estática)", () => {
-    it("son 2 fichas con ids únicos, sin chocar con los de packages.ts", () => {
-        expect(FICHAS_REPOS_1217).toHaveLength(2);
+describe("tanda 1217 · RSCode, Archify y Freefall (3 fichas, importación estática)", () => {
+    it("son 3 fichas con ids únicos, sin chocar con los de packages.ts", () => {
+        expect(FICHAS_REPOS_1217).toHaveLength(3);
         const ids = FICHAS_REPOS_1217.map((p) => p.id);
         expect(new Set(ids).size).toBe(ids.length);
         for (const id of ids) {
@@ -69,8 +69,10 @@ describe("tanda 1217 · RSCode y Archify (2 fichas, importación estática)", ()
     it("el kind «tool» de la ficha se pinta como «app»", () => {
         expect(FICHAS_REPOS_1217[0].kind).toBe("app");
         expect(FICHAS_REPOS_1217[1].kind).toBe("app");
+        expect(FICHAS_REPOS_1217[2].kind).toBe("app");
         expect(FICHAS_REPOS_1217[0].payload.licencia).toBe("Apache-2.0");
         expect(FICHAS_REPOS_1217[1].payload.licencia).toBe("Apache-2.0");
+        expect(FICHAS_REPOS_1217[2].payload.licencia).toBe("MIT");
     });
 
     it("las secciones del JSON cuadran: 2 decisiones y 2 licencias verificadas", () => {
@@ -95,12 +97,12 @@ describe("tanda 1217 · RSCode y Archify (2 fichas, importación estática)", ()
 });
 
 describe("tanda 1217 · siembra y carga estática", () => {
-    it("IDS_SIEMBRA_1217 coincide con el JSON (preinstalar «siempre», 2) y no se repite", () => {
+    it("IDS_SIEMBRA_1217 coincide con el JSON (preinstalar «siempre», 3) y no se repite", () => {
         const crudas = cargarTanda1217();
         const delJson = crudas
             .filter((f: FichaTanda1217) => f.preinstalar === "siempre")
             .map((f: FichaTanda1217) => f.id);
-        expect(delJson).toHaveLength(2);
+        expect(delJson).toHaveLength(3);
         expect([...IDS_SIEMBRA_1217]).toEqual(delJson);
         expect(new Set(IDS_SIEMBRA_1217).size).toBe(IDS_SIEMBRA_1217.length);
     });

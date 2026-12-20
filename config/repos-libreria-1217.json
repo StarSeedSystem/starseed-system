@@ -73,6 +73,38 @@
       "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). Skill disponible para Aurora y el enjambre.",
       "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/repos-libreria-1217.md. Skill: se registra en el catálogo de habilidades de Aurora.",
       "requisitos": "Python 3.10+; funciona como skill de agente (no requiere servidor)."
+    },
+    {
+      "id": "lib-walidboulanouar-freefall",
+      "repo": "walidboulanouar/freefall",
+      "nombre": "Freefall",
+      "titulo": "Control directo de Astraura (Freefall) — motor alternativo y MCP",
+      "kind": "tool",
+      "icono": "MousePointerClick",
+      "grupo": "infra",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "1.0.0",
+      "fecha_version": "2026-12-17",
+      "estado": "activo",
+      "actividad": "Repo verificado en GitHub el 2026-12-17 · MIT · ★2.3k+",
+      "area": [
+        "infra",
+        "metagenesis",
+        "libreria",
+        "referencias",
+        "control-directo"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código libre.",
+      "corre_aqui": false,
+      "que_es": "Freefall (github.com/walidboulanouar/freefall) es el control directo nativo de Astraura: órdenes instantáneas sin modelo (~1 ms), gramática de órdenes (click, type, press, drag, scroll, open, point, inspect, say, done), modos (ensayo, guía, segundo plano, conducir) y seguridad (Esc para detener, pausa al mover mouse/teclado, confirmación antes de acciones críticas). Preinstalado, autoactualizable, integra la malla P2P y las capas de modelo locales de StarSeed (BitNet, Needle, Laya/Jev). Sirve para controlar neuronas, nodos y servidores con permisos seguros por función.",
+      "nota": "Preinstalado en el catálogo de la Biblioteca (Ola LIB1217). Instalar registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/control-directo-freefall-1217.md.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). La instalación real la hacen los nodos de MetaGenesis según architecture/control-directo-freefall-1217.md. Motor alternativo en Mac/Linux vía freefall serve; servidor MCP para directores y agentes.",
+      "requisitos": "App macOS 14+ (sin firmar: 'Abrir de todos modos'), Linux x86_64 vista previa, cerebro Python 3.11+, servidor MCP opcional. Un solo equipo por planificador."
     }
   ]
 }
