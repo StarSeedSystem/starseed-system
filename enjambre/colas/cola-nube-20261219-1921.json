@@ -1,0 +1,40 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "RSC1219Hb",
+   "titulo": "Permisos: registro de funciones al día y accesibilidad Android pedida al instalar",
+   "archivos": [
+    "src/lib/nativa/permisos-registro.ts",
+    "src/lib/nativa/__tests__/permisos-registro.test.ts"
+   ],
+   "ola": "1219 · Rescate: constaban integradas y no estaban en main",
+   "depende": [],
+   "prompt": "(Es PER1214Ab con id nuevo.) RESCATE (supervisión del 19-12): esta tarea constaba como integrada y NO está en main. Su rama ya lleva el trabajo de un intento anterior: pártelo de ahí, no lo reescribas. Termina lo que las puertas digan (tipos, pruebas u objeción del revisor).\n\nMaggasukha (2026-11-19) pidió que la app nativa pida TODOS los permisos al instalar (accesibilidad, notificaciones, cámara, micrófono, ubicación, archivos…) y que si se deniega se guíe a ajustes, para que Astraura y las neuronas controlen el dispositivo. src/lib/nativa/permisos-registro.ts está desactualizado: `FASE_ACTUAL = 1`; `accionDe` devuelve \"mas-adelante\" cuando `def.fase > FASE_ACTUAL`, y el permiso Android \"accesibilidad\" tiene fase mayor, por lo que NO se pide al instalar (contradice la petición). Además `FUNCIONES` (estado \"existe\" | \"a-medias\" | \"falta\") sigue marcando \"falta\" a \"astraura-actua\", \"control-entre-neuronas\" y \"centro-control-nativo\" aunque src/lib/control-remoto/ y el centro de control ya existen.\n\nEdita src/lib/nativa/permisos-registro.ts:\n1. Sube `FASE_ACTUAL` al valor que haga que TODOS los permisos de Android que hoy tienen fase > 1 se pidan en la instalación (lee las `def.fase` reales; no inventes fases nuevas) y comprueba qué hace `permisos-inicio.ts` con \"denegado\" (ya manda a ajustes: no lo cambies).\n2. Pon `estado: \"existe\"` en las funciones que ya tienen código (verifica con grep en src/lib/control-remoto, src/lib/astraura y src/components/neurona antes de cambiar cada una; si NO encuentras código real, déjala como está).\n3. Mantén `accionDe` sin cambios de firma.\nActualiza src/lib/nativa/__tests__/permisos-registro.test.ts: la prueba que afirma `defDe(\"android\",\"accesibilidad\").fase > FASE_ACTUAL` debe pasar a afirmar `<=` y que `accionDe` ya NO devuelve \"mas-adelante\" para accesibilidad; añade una prueba que recorre TODAS las defs de android y exige que ninguna devuelva \"mas-adelante\". Ejecuta `npx vitest run src/lib/nativa` y, si otras pruebas de esa carpeta dependían del valor viejo, ajusta SOLO los archivos declarados (si hace falta tocar otro, déjalo anotado en el mensaje de commit y no lo cambies).\nCriterios: `npx vitest run src/lib/nativa/__tests__/permisos-registro.test.ts` en verde; accesibilidad Android se pide al instalar; ningún permiso de macOS/Windows cambia de comportamiento sin que esté justificado en el test.\nREGLAS: cambia solo los archivos declarados; pruebas sin red, sin credenciales ni carpetas personales reales; textos en español neutro; nada de constantes *_KEY/_TOKEN/_SECRET/_PASSWORD con texto; commit solo con scripts/puente/commit-seguro.py.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/50534221701`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 50548702317) falla «pruebas TS»: \n\n2026-12-19T22:40:47.7862343Z \n2026-12-19T22:40:47.7864826Z ##[error]AssertionError: expected [ 'bateria', 'camara', …(3) ] to deeply equal [ 'accesibilidad', 'bateria', …(8) ]\n\n- Expected\n+ Received\n\n  Array [\n-   \"accesibilidad\",\n    \"bateria\",\n    \"camara\",\n-   \"escribir-ajustes\",\n    \"instalar\",\n    \"microfono\",\n-   \"no-molestar\",\n    \"notificaciones\",\n-   \"superposicion\",\n-   \"todos-archivos\",\n  ]\n\n ❯ src/lib/nativa/__tests__/permisos-inicio.test.ts:266:31\n\n\n2026-12-19T22:40:48.1159578Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/50534221701:refs/remotes/origin/nube/50534221701\"` y `git cherry-pick --no-commit fbddce248515`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/nativa/__tests__/permisos-registro.test.ts, src/lib/nativa/permisos-registro.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/50534221701"
+  },
+  {
+   "id": "CRE1218C",
+   "titulo": "Nueva cara de /crear: barra de pestañas editable y cada herramienta en su pestaña",
+   "archivos": [
+    "src/components/creacion/centro-creacion.tsx",
+    "src/app/(app)/crear/page.tsx",
+    "src/components/creacion/__tests__/centro-creacion.test.tsx"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.1. `centro-creacion.tsx`: barra de pestañas (arrastrar para ordenar, menú de pestaña: renombrar, ocultar, «Abrir en\nventana»; «+» para pestaña propia), contenido perezoso de la herramienta activa, búsqueda de herramientas. `/crear` lo usa y\nmantiene `?area=lienzo|editor|fragua|pizarras|publicar&dest=` y `?createEntity=` (se traducen a la pestaña). El componente\nviejo `src/components/creation/creation-center.tsx` queda como contenido de las pestañas Lienzo/Editor/Fragua/Pizarras/\nPublicación (no lo borres). Diseño del sistema (cristal líquido, móvil y escritorio, teclado). Pruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1218c · Centro de Creación único: registro, pestañas, ventanas, control y migración",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CRE1218A",
+    "CRE1218B-d3"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-165338.json": [
+   "RSC1219Hb",
+   "CRE1218C"
+  ]
+ }
+}
