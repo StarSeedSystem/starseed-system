@@ -70,6 +70,8 @@ const PAISES_UE = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU
 const REGION_LORA_POR_PAIS: Record<string, string> = {
   US: "US", CA: "US", MX: "US", JP: "JP",
   AR: "ANZ", BR: "ANZ", CL: "ANZ", CO: "ANZ", PE: "ANZ",
+  // REV1220-2: Meshtastic (misma página, 20-12-2026): Australia → ANZ; Nueva Zelanda → ANZ o NZ_865 (no está en REGION_BANDS).
+  AU: "ANZ", NZ: "ANZ",
 };
 
 /** Países cuyo defecto en eb15c835 era US o JP, nunca EU_868: un EU_868 guardado allí lo eligió la persona. */
@@ -103,6 +105,7 @@ export const PAISES_RADIO: readonly { codigo: string; nombre: string }[] = [
   { codigo: "IT", nombre: "Italia" }, { codigo: "PT", nombre: "Portugal" }, { codigo: "GB", nombre: "Reino Unido" },
   { codigo: "JP", nombre: "Japón" }, { codigo: "AR", nombre: "Argentina" }, { codigo: "CO", nombre: "Colombia" },
   { codigo: "CL", nombre: "Chile" }, { codigo: "PE", nombre: "Perú" }, { codigo: "BR", nombre: "Brasil" },
+  { codigo: "AU", nombre: "Australia" }, { codigo: "NZ", nombre: "Nueva Zelanda" },
 ];
 
 const ZONA_PAIS: Record<string, string> = {
@@ -112,6 +115,8 @@ const ZONA_PAIS: Record<string, string> = {
   "america/toronto": "CA", "america/vancouver": "CA", "america/edmonton": "CA", "america/argentina/buenos_aires": "AR",
   "america/bogota": "CO", "america/santiago": "CL", "america/lima": "PE", "america/sao_paulo": "BR", "europe/madrid": "ES",
   "europe/paris": "FR", "europe/berlin": "DE", "europe/rome": "IT", "europe/lisbon": "PT", "europe/london": "GB", "asia/tokyo": "JP",
+  "australia/sydney": "AU", "australia/melbourne": "AU", "australia/brisbane": "AU", "australia/perth": "AU", "australia/adelaide": "AU",
+  "australia/hobart": "AU", "australia/darwin": "AU", "pacific/auckland": "NZ",
 };
 
 /**

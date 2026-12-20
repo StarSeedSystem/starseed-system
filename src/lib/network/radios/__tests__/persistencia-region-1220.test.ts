@@ -1,9 +1,9 @@
 /**
- * REV1220-1 · La corrección de EU_868 de SIM1220-D8 solo se aplica una vez, solo al defecto antiguo y nunca a una
- * región elegida a mano.
+ * REV1220-1/2 · La corrección de EU_868 de SIM1220-D8 solo se aplica una vez, solo al defecto antiguo y nunca a una
+ * región elegida a mano. Y Australia y Nueva Zelanda van por ANZ.
  */
 import { describe, expect, it } from "vitest";
-import { MIGRACION_REGION_LORA, migrarRadios } from "@/lib/network/radios/persistencia-ui";
+import { MIGRACION_REGION_LORA, migrarRadios, paisDelAparato, regionesPorPais } from "@/lib/network/radios/persistencia-ui";
 
 /** Un guardado «de antes» (eb15c835): sin marca de migración ni `regionLoraAMano`. */
 const legado = (regionLora: string, extra: Record<string, unknown> = {}) => {
@@ -51,5 +51,17 @@ describe("migrarRadios · EU_868 elegido a mano se respeta (REV1220-1)", () => {
     const m = migrarRadios(legado("EU_868"), { neuronaId: "n1", pais: "ES" });
     expect(m.valor.config.regionLora).toBe("EU_868");
     expect(m.valor.migracionRegion).toBe(MIGRACION_REGION_LORA);
+  });
+});
+
+describe("Australia y Nueva Zelanda → ANZ (REV1220-2)", () => {
+  it("AU y NZ tienen región conocida ANZ", () => {
+    expect(regionesPorPais("AU")).toMatchObject({ regionLora: "ANZ", conocida: true });
+    expect(regionesPorPais("nz")).toMatchObject({ regionLora: "ANZ", conocida: true });
+  });
+  it("se detectan por zona horaria y por idioma", () => {
+    expect(paisDelAparato("Australia/Sydney")).toBe("AU");
+    expect(paisDelAparato("Pacific/Auckland")).toBe("NZ");
+    expect(paisDelAparato("Etc/UTC", "en-AU")).toBe("AU");
   });
 });
