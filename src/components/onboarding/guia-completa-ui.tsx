@@ -43,6 +43,29 @@ export interface BarraCapitulosProps {
     className?: string;
 }
 
+export interface BotonOrbeProps {
+    onPulsar: () => void;
+    onMantener: () => void;
+    className?: string;
+}
+
+export function BotonOrbe({ onPulsar, onMantener, className }: BotonOrbeProps) {
+    return (
+        <button
+            type="button"
+            onClick={onPulsar}
+            onMouseDown={onMantener}
+            aria-label="Pulsar orbe de Astraura"
+            className={cn(
+                "flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-[2px] outline-none focus-visible:ring-2 focus-visible:ring-cyan-300",
+                className,
+            )}
+        >
+            <Sparkles className="h-5 w-5 text-cyan-300" aria-hidden />
+        </button>
+    );
+}
+
 export function BarraCapitulos({ indice, onIr, className }: BarraCapitulosProps) {
     const actual = capituloDeIndice(indice).id;
     return (
@@ -70,6 +93,42 @@ export function BarraCapitulos({ indice, onIr, className }: BarraCapitulosProps)
         </div>
     );
 }
+
+/* ──────────────────────────────── Modos de Astraura ───────────────────────────────── */
+
+export interface ModoAstraura {
+    clave: "ensayo" | "guia" | "fondo" | "conducir";
+    titulo: string;
+    descripcion: string;
+    cursor?: string;
+}
+
+export const MODOS_ASTRAURA: readonly ModoAstraura[] = [
+    {
+        clave: "ensayo",
+        titulo: "Ensayo",
+        descripcion: "Planea y no toca nada. Astraura observa y sugiere, pero no ejecuta acciones reales.",
+        cursor: "help",
+    },
+    {
+        clave: "guia",
+        titulo: "Guía",
+        descripcion: "Explica, señala y dibuja, nunca actúa sobre el sistema.",
+        cursor: "pointer",
+    },
+    {
+        clave: "fondo",
+        titulo: "Segundo plano",
+        descripcion: "Actúa en otra app y tu puntero no se mueve. Trabaja en segundo plano.",
+        cursor: "crosshair",
+    },
+    {
+        clave: "conducir",
+        titulo: "Conducir",
+        descripcion: "Usa el ratón y el teclado reales. Control total del sistema.",
+        cursor: "move",
+    },
+];
 
 /* ─────────────────────────────────── Índice ─────────────────────────────────── */
 
@@ -181,6 +240,30 @@ export function IndiceGuia({ indice, onIr, className, extra }: IndiceGuiaProps) 
     );
 }
 
+/* ───────────────────────────── Qué hace pulsar la orbe ───────────────────────────── */
+
+export function usarOrbe() {
+    return <BotonOrbe onPulsar={() => {}} onMantener={() => {}} />;
+}
+
+/* ───────────────────────────── Capas de modelos ───────────────────────────── */
+
+export type CapaModelo = "reflejo" | "decisor" | "anclaje" | "planificador" | "enjambre";
+
+export const CAPAS_MODELOS: readonly { clave: CapaModelo; titulo: string; descripcion: string }[] = [
+    { clave: "reflejo", titulo: "Reflejo", descripcion: "Órdenes instantáneas sin modelo, < 5 ms" },
+    { clave: "decisor", titulo: "Decisor", descripcion: "Preguntas cerradas sobre el cuadro actual, < 100 ms" },
+    { clave: "anclaje", titulo: "Anclaje", descripcion: "Encontrar el elemento en el DOM o árbol de accesibilidad, < 300 ms" },
+    { clave: "planificador", titulo: "Planificador", descripcion: "Pasos, una línea cada vez, primero local → servidores externos" },
+    { clave: "enjambre", titulo: "Enjambre", descripcion: "Repartir una tarea grande en subtareas entre agentes P2P" },
+];
+
+/* ───────────────────────────── Seguridad ───────────────────────────── */
+
+export const REGLA_SEGURIDAD_ES = "Presiona Esc dos veces para detener todo inmediatamente";
+export const REGLA_ENTRADA_GANA = "Tu entrada siempre gana: si mueves el ratón o tocas el teclado, la acción se pausa";
+export const SIN_CONTRASEÑAS = "Nunca se leen ni escriben campos de contraseña o seguros";
+
 /* ───────────────────────────── Contenido de un paso ───────────────────────────── */
 
 const mayuscula = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -254,6 +337,29 @@ export function RazonesCuenta({ className }: { className?: string }) {
                     </li>
                 );
             })}
+        </ul>
+    );
+}
+
+/* ───────────────────────────── Portapapeles ───────────────────────────── */
+
+export const FUNCION_PORTAPAPELES = "Historial local, cifrado en el almacén seguro, con límite de elementos";
+export const PUEDO_PAUSAR = "Se puede pausar, borrar, fijar elementos y pegar de nuevo";
+export const EXCLuye_SEGURO = "Excluye lo copiado de campos seguros y lo que parezca una clave";
+
+/* ───────────────────────────── Funciones básicas del dock ───────────────────────────── */
+
+export const GRUPO_BASICAS_DOCK = ["atras", "deshacer", "rehacer", "portapapeles", "control-directo", "editar-funciones"];
+
+export function usoDock() {
+    return (
+        <ul className="grid gap-2 sm:grid-cols-2 text-[12px] text-white/60">
+            {GRUPO_BASICAS_DOCK.map((id, i) => (
+                <li key={id} className="flex items-center gap-1.5">
+                    <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: i < 3 ? "#7c5cff" : "#23d5ab" }} />
+                    <span className="truncate">{id}</span>
+                </li>
+            ))}
         </ul>
     );
 }
