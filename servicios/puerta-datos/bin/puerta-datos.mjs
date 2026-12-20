@@ -10,21 +10,21 @@
 //   puerta-datos.mjs vaciar                         # una pasada de réplica ahora (antes de parar)
 //   puerta-datos.mjs metricas                       # ahorro de hoy, en JSON
 
-import { abrirAlmacen, podar } from "../src/almacen.mjs";
-import { crearArriendo } from "../src/arriendo.mjs";
-import { crearBus } from "../src/bus.mjs";
-import { crearCache } from "../src/cache.mjs";
-import { asegurarRutaCaddy } from "../src/caddy.mjs";
 import { leerConfig, resumenConfig } from "../src/config.mjs";
 import { crearFichero, huella, nuevaFicha, revocarFicha } from "../src/fichas.mjs";
-import { crearVerificador } from "../src/jwt.mjs";
-import { crearMalla } from "../src/malla.mjs";
-import { crearMetricas } from "../src/metricas.mjs";
-import { crearPresencia } from "../src/presencia.mjs";
-import { crearReplica } from "../src/replica.mjs";
-import { crearServidor } from "../src/servidor.mjs";
-import { crearCacheMetagenesis, crearSupabase } from "../src/supabase.mjs";
 import { join } from "node:path";
+
+// (2026-12-20, A0B8D10E9) Las órdenes cortas (`ficha`, `fichas`) solo cargan config y fichas: el resto
+// (sqlite, servidor, réplica…) se carga al pedir componentes. Con la Mac ahogada, cargarlo todo hizo que
+// `ficha nueva` pasara de 30 s y dejó en rojo las pruebas del puente (publicación de f2008e5bf).
+async function modulos() {
+  const [almacen, arriendo, bus, cache, caddy, jwt, malla, metricas, presencia, replica, servidor, supabase] = await Promise.all([
+    import("../src/almacen.mjs"), import("../src/arriendo.mjs"), import("../src/bus.mjs"), import("../src/cache.mjs"),
+    import("../src/caddy.mjs"), import("../src/jwt.mjs"), import("../src/malla.mjs"), import("../src/metricas.mjs"),
+    import("../src/presencia.mjs"), import("../src/replica.mjs"), import("../src/servidor.mjs"), import("../src/supabase.mjs"),
+  ]);
+  return { ...almacen, ...arriendo, ...bus, ...cache, ...caddy, ...jwt, ...malla, ...metricas, ...presencia, ...replica, ...servidor, ...supabase };
+}
 
 const config = leerConfig();
 const [orden, ...args] = process.argv.slice(2);
@@ -33,7 +33,8 @@ function log(obj) {
   process.stdout.write(`${JSON.stringify({ t: new Date().toISOString(), ...obj })}\n`);
 }
 
-function componentes() {
+async function componentes() {
+  const { abrirAlmacen, crearMetricas, crearMalla, crearSupabase, crearVerificador, crearBus, crearArriendo, crearPresencia, crearCache, crearReplica, crearCacheMetagenesis } = await modulos();
   const db = abrirAlmacen(join(config.dirDatos, "puerta.db"));
   const metricas = crearMetricas(db);
   const malla = crearMalla(db);
@@ -58,7 +59,8 @@ function componentes() {
 }
 
 async function servir() {
-  const c = componentes();
+  const { crearServidor, asegurarRutaCaddy, podar } = await modulos();
+  const c = await componentes();
   let caddy = { ok: false, accion: "pendiente" };
   c.estadoCaddy = () => caddy;
   c.registrar = (r) => {
@@ -151,14 +153,14 @@ async function main() {
     case "nodo": {
       const [sub, nodo, medio, h] = args;
       if (sub !== "registrar") throw new Error("uso: nodo registrar <nodo> <medio> <huella>");
-      const c = componentes();
+      const c = await componentes();
       c.arriendo.registrar(nodo, medio, h);
       process.stdout.write(`nodo «${nodo}» registrado (${medio})\n`);
       c.db.close();
       return;
     }
     case "vaciar": {
-      const c = componentes();
+      const c = await componentes();
       const r = await c.replica.pasada({ forzar: true });
       process.stdout.write(`${JSON.stringify(r)}\n`);
       c.metricas.volcar();
@@ -166,7 +168,7 @@ async function main() {
       return;
     }
     case "metricas": {
-      const c = componentes();
+      const c = await componentes();
       // La réplica VIVA (lotes de hoy, esperas) la cuenta el servicio en /salud; aquí, lo que guarda la base.
       process.stdout.write(`${JSON.stringify({
         hoy: c.metricas.delDia(),
