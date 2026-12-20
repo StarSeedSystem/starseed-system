@@ -14,7 +14,7 @@ import { REGION_BANDS } from "@/ai/astraura/mesh/antennas";
 import { NEURON_ANTENNAS_EVENT, getNetworkConfig, listAntennas, setNetworkConfig } from "@/lib/network/neuron-network";
 import {
   CLASES_ANTENA, DUENO_NEURONA, ETIQUETA_CLASE, ETIQUETA_USO, PAISES_RADIO, USOS_DATO, aplicarPrioridades, migrarRadios, ordenarRepartoPorPrioridad,
-  paisDelAparato, regionesPorPais, resolverConManuales,
+  paisDelAparato, regionesPorPais, resolverConManuales, REGION_LORA_SIN_PAIS,
   type AjusteAntenaUi, type ClaseAntena, type ConfigAntenaStarSeed, type ConfigRadioStarSeed, type DuenoAntena, type LecturaEspectro, type PrioridadUso,
   type RadiosGuardado, type UsoDato,
 } from "@/lib/network/radios";
@@ -252,6 +252,8 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
           </label>
           <label className="block min-w-[150px] flex-1 text-[12px] text-white/60">Región LoRa de la neurona
             <select aria-label="Región LoRa" className={selectCls} value={g.config.regionLora} onChange={(e) => modificarConfig({ regionLora: e.target.value })}>
+              {/* SIM1220-D8: sin región conocida no se transmite por LoRa (antes se caía en EU 868). */}
+              {g.config.regionLora === REGION_LORA_SIN_PAIS && <option value={REGION_LORA_SIN_PAIS}>Sin región · no transmite</option>}
               {Object.keys(REGION_BANDS).filter((k) => k !== "UNSET" && k !== "LORA_24").map((k) => <option key={k} value={k}>{k.replace("_", " ")} · {REGION_BANDS[k].freqStartMhz}–{REGION_BANDS[k].freqEndMhz} MHz</option>)}
             </select>
           </label>
@@ -266,7 +268,12 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
             </label>
           )}
         </div>
-        {!pais && <p className="mt-2 text-[12px] text-amber-200/90" data-testid="aviso-sin-pais">No se pudo saber el país de este aparato: elige uno. Mientras tanto se usa Europa (EU 868).</p>}
+        {!pais && <p className="mt-2 text-[12px] text-amber-200/90" data-testid="aviso-sin-pais">No se pudo saber el país de este aparato: elige uno. Mientras tanto no se transmite por LoRa (no se sabe qué banda es legal aquí).</p>}
+        {pais && !regionesPorPais(pais).conocida && (
+          <p className="mt-2 text-[12px] text-amber-200/90" data-testid="aviso-pais-sin-region">
+            No conocemos la banda LoRa legal en «{pais}»: no se transmite por LoRa hasta que elijas a mano la región que permite tu país.
+          </p>
+        )}
         {avisoGuardado && <p role="alert" className="mt-2 text-[12px] text-amber-200">{avisoGuardado}</p>}
         {notas.length > 0 && <ul className="ml-4 mt-2 list-disc text-[12px] text-white/50" data-testid="notas-migracion">{notas.map((n, i) => <li key={i}>{n}</li>)}</ul>}
       </div>
