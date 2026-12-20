@@ -127,5 +127,23 @@ class TestEjemplo(unittest.TestCase):
             self.assertIn("test_prueba_2", salida, "La salida debe contener nombres de prueba")
 
 
+
+class PruebaEnCursoPorStderr(unittest.TestCase):
+    """(SUP1220A) `unittest -v` escribe los nombres en stderr, no en stdout: el 20-12 los cuatro avisos
+    del tope decían «Prueba: .» sin nombre."""
+
+    def test_el_nombre_sale_de_stderr(self):
+        def correr(orden, timeout=None, **kw):
+            err = ("test_a (test_m.C.test_a) ... ok\n"
+                   "test_colgada (test_m.C.test_colgada) ... ")
+            raise subprocess.TimeoutExpired(orden, timeout or 60, output=b"", stderr=err.encode())
+
+        ok, detalle = A.correr_pruebas((("el unittest", ["python", "-m", "unittest", "discover"]),),
+                                       "/tmp", {}, tope_s=10, correr=correr, reloj=lambda: 0)
+        self.assertIsNone(ok)
+        self.assertIn("test_m.C.test_colgada", detalle)
+        self.assertNotIn("Prueba: .", detalle)
+
+
 if __name__ == "__main__":
     unittest.main()

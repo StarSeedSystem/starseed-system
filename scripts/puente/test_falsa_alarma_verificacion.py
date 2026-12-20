@@ -16,6 +16,8 @@ informe miente, nadie lo mira.
 
 import importlib.util
 import os
+import subprocess
+import tempfile
 import unittest
 
 DIR = os.path.dirname(os.path.abspath(__file__))
@@ -65,15 +67,28 @@ class TestShaDesconocido(unittest.TestCase):
 
 
 class TestReunirMarcaLaExistencia(unittest.TestCase):
+    """(SUP1220A) Sobre un repo mínimo de un commit, no sobre el de verdad: `reunir_cambios` hace un
+    `grep -r` de src/ y scripts/ por cada archivo del commit, y con HEAD = un commit grande (o la raíz
+    de un clon superficial) eran minutos; con la Mac ahogada, parte de los 45 min de las pruebas."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.raiz = self.tmp.name
+        os.makedirs(os.path.join(self.raiz, "scripts"))
+        with open(os.path.join(self.raiz, "scripts", "uno.py"), "w") as f:
+            f.write("print(1)\n")
+        for orden in (["init", "-q"], ["add", "-A"],
+                      ["-c", "user.name=p", "-c", "user.email=p@p", "commit", "-q", "-m", "uno"]):
+            subprocess.run(["git", "-C", self.raiz] + orden, check=True, capture_output=True)
+
     def test_un_sha_inventado_se_marca_como_inexistente(self):
-        raiz = os.path.dirname(os.path.dirname(DIR))
-        c = VP.reunir_cambios(raiz, ["8c3fce00deadbeef"])[0]
+        c = VP.reunir_cambios(self.raiz, ["8c3fce00deadbeef"])[0]
         self.assertFalse(c["existe"])
         self.assertFalse(c["en_origin"])
 
     def test_un_sha_de_verdad_se_marca_como_existente(self):
-        raiz = os.path.dirname(os.path.dirname(DIR))
-        c = VP.reunir_cambios(raiz, ["HEAD"])[0]
+        c = VP.reunir_cambios(self.raiz, ["HEAD"])[0]
         self.assertTrue(c["existe"])
 
 

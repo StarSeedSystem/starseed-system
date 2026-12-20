@@ -507,16 +507,17 @@ def correr_pruebas(ordenes, cwd, env, tope_s=None, correr=subprocess.run, reloj=
         except subprocess.TimeoutExpired as ex:
             cola = " ".join((_texto_de(ex.stdout) + "\n" + _texto_de(ex.stderr)).split())[-300:]
             prueba_en_curso = ""
-            lines = (_texto_de(ex.stdout) or "").splitlines()
+            # (SUP1220A) `unittest -v` escribe los nombres en STDERR: se mira primero ahí.
+            lines = ((_texto_de(ex.stdout) or "") + "\n" + (_texto_de(ex.stderr) or "")).splitlines()
             for line in reversed(lines):
-                if "test_" in line:
-                    prueba_en_curso = "Prueba: %s. " % line.strip()
+                if "test_" in line and " ... " in line + " ":
+                    prueba_en_curso = line.strip().rstrip(".").strip()
                     break
             transcurrido = (reloj() - t0)
             texto_cola = ("; lo último: " + cola) if cola else ""
-            detalle = "%s. Prueba: %s. %s. seguía a los %d min (tope de %d min para todas, con la Mac cargada). %s" % (
-                TOPE_PRUEBAS, prueba_en_curso.strip(), nombre, int(transcurrido // 60), int(tope_s // 60),
-                texto_cola)
+            en_curso = ("la última prueba empezada: %s; " % prueba_en_curso) if prueba_en_curso else ""
+            detalle = "%s: %s seguía a los %d min (tope de %d min para todas, con la Mac cargada). %s%s" % (
+                TOPE_PRUEBAS, nombre, int(transcurrido // 60), int(tope_s // 60), en_curso, texto_cola)
             return None, detalle
         finally:
             if fh_handle:

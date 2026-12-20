@@ -29,6 +29,11 @@ class PeticionesLLMTest(unittest.TestCase):
         self.catalogo_file = self.salud_dir / "catalogo_freellmapi.json"
         self.catalogo_or_file = self.salud_dir / "catalogo_openrouter.json"
         self.logs = []
+        # (SUP1220A) Sin esto, cada fallo simulado esperaba 5 s de verdad: 110 s en total, y más con la
+        # Mac ahogada. La prueba de la espera la fija ella misma.
+        self._espera_original = PL.ESPERA_DESPUES_FALLO_S
+        PL.ESPERA_DESPUES_FALLO_S = 0
+        self.addCleanup(setattr, PL, "ESPERA_DESPUES_FALLO_S", self._espera_original)
 
         # Patch module constants to use test paths
         self._original_estado_def = PL.ESTADO_DEF
@@ -357,6 +362,7 @@ class PeticionesLLMTest(unittest.TestCase):
             tiempos.append(time.time())
             return time.time()
 
+        PL.ESPERA_DESPUES_FALLO_S = self._espera_original
         with patch("time.sleep") as mock_sleep, \
              patch("time.time", side_effect=[1000.0, 1000.0, 1005.0, 1005.0, 1010.0]):
             # FreeLLMAPI falla, luego NIM responde
@@ -377,7 +383,7 @@ class PeticionesLLMTest(unittest.TestCase):
             # Debe haber llamado a sleep al menos una vez
             self.assertTrue(mock_sleep.called)
             args = mock_sleep.call_args[0]
-            self.assertEqual(args[0], PL.ESPERA_DESPUES_FALLO_S)
+            self.assertEqual(args[0], 5)
 
     # ─────────────────────────────── Fallback y escalado ───────────────────────────────
 

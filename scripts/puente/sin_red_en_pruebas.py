@@ -13,7 +13,8 @@ Una sola función, `entorno_sin_red(base)`, devuelve un entorno con:
 - un `PATH` que empieza por una carpeta con un `gh` falso que sale con error y la frase
   «gh bloqueado: las pruebas no tocan GitHub»;
 - un `git` falso que bloquea `push` (los demás subcomandos pasan al git real);
-- `GIT_TERMINAL_PROMPT=0`.
+- `GIT_TERMINAL_PROMPT=0`;
+- (SUP1220A) un `claude` y un `room-cli` falsos que fallan al momento, con `CLOUDROOM_CLI` en el falso.
 
 `es_orden_de_pruebas(orden)` dice si una orden es una corrida de pruebas (para no envolver
 comandos que no lo son) y `en_pruebas()` es la versión común que usan los directores.
@@ -24,6 +25,11 @@ import tempfile
 
 FRASE_BLOQUEO = "gh bloqueado: las pruebas no tocan GitHub"
 FRASE_GIT_PUSH = "git push bloqueado: las pruebas no tocan remotos"
+FRASE_CLI_REAL = "bloqueado en pruebas: no se llama a la herramienta real"
+#: (SUP1220A) Herramientas locales que las pruebas no deben llamar de verdad: con la Mac ahogada cada
+#: `claude auth status` o `room-cli …` real tardaba hasta su tope (5–30 s) y las pruebas del puente
+#: pasaban de 45 min. Se ponen delante unos falsos que fallan al momento.
+CLIS_TAPADOS = ("claude", "room-cli")
 PREFIJO_BIN = "bin-falso-pruebas-"
 PREFIJO_GH_CONFIG = "gh-config-pruebas-"
 VAR_EN_PRUEBAS = "STARSEED_EN_PRUEBAS"
@@ -85,6 +91,17 @@ def _crear_git_falso(bin_dir):
     )
 
 
+def _crear_clis_tapados(bin_dir):
+    """(SUP1220A) `claude` y `room-cli` falsos que fallan al momento. → ruta del `room-cli` falso."""
+    rutas = {}
+    for nombre in CLIS_TAPADOS:
+        rutas[nombre] = _escribir_ejecutable(
+            os.path.join(bin_dir, nombre),
+            ['echo "%s (%s)" >&2' % (FRASE_CLI_REAL, nombre), "exit 1"],
+        )
+    return rutas["room-cli"]
+
+
 def entorno_sin_red(base=None):
     """Devuelve un entorno que bloquea GitHub y `git push` para una corrida de pruebas.
 
@@ -98,12 +115,15 @@ def entorno_sin_red(base=None):
     bin_dir = tempfile.mkdtemp(prefix=PREFIJO_BIN)
     _crear_gh_falso(bin_dir)
     _crear_git_falso(bin_dir)
+    room_cli_falso = _crear_clis_tapados(bin_dir)
 
     env["GH_TOKEN"] = ""
     env["GITHUB_TOKEN"] = ""
     env["GH_CONFIG_DIR"] = gh_config_dir
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
+    # cloudroom_config y medio_cloudroom miran CLOUDROOM_CLI antes que ~/.local/bin/room-cli.
+    env["CLOUDROOM_CLI"] = room_cli_falso
     env["_SIN_RED_GH_CONFIG_DIR"] = gh_config_dir
     env["_SIN_RED_BIN_DIR"] = bin_dir
     return env
