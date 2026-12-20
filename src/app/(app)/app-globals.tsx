@@ -86,7 +86,15 @@ const VariacionesHost = dynamic(() => import("@/components/variaciones/variacion
   ssr: false,
 });
 
-/** (Ola 3 · Adenda 155) Sondeo del puente de eventos Astraura 1.58 → centro de
+// Clic derecho del Centro de Creación (contrato §4.3): sobre cualquier elemento, «Editar» si es tuyo y, si no,
+// «Crear versión alternativa» privada o pública. Se monta UNA vez aquí con next/dynamic sin SSR, igual que
+// `ClicDerechoGlobal`, para que el menú esté disponible en todo el OS.
+const ClicDerechoCreacion = dynamic(
+  () => import("@/components/creacion/clic-derecho-creacion").then((m) => m.ClicDerechoCreacion),
+  { ssr: false },
+);
+
+/** (Ola 3 M-BM-7 Adenda 155) Sondeo del puente de eventos Astraura 1.58 M-bM-^FM-^R centro de
  * notificaciones del OS + siembra de personalidades/agentes 1.58. Singleton. */
 function Astraura158FeedMount() {
   useEffect(() => startAstraura158Feed(), []);
@@ -136,6 +144,7 @@ export default function AppGlobals() {
        <MontajeIdioma />
       {/* Ola 1019V: clic derecho global de variaciones + anfitrión de la ventana «Variaciones públicas». */}
       <ClicDerechoGlobal />
+      <ClicDerechoCreacion />
       <VariacionesHost />
       <LimiteDeFallo seccion="global/ventanas-creacion" variante="invisible"><HostVentanasCreacion /></LimiteDeFallo>
       {/* NEU1126E (parte 2): la ventana de neurona («comparte neurona» / «aparato nuevo») en toda la
