@@ -94,6 +94,9 @@ const VISTAS_ESPERADAS = ["Todo", "Dirección", "Conversación", "Informes", "En
 
 async function montar(opciones: { ancho: number; registros?: ReturnType<typeof feedDeEjemplo>; latidoS?: number | null } = { ancho: 1440 }) {
     ponerAncho(opciones.ancho);
+    // GEN1220A: el chat por defecto es «Agente de Mi Genesis»; estas pruebas son del hilo de Dirección,
+    // así que la persona ya lo eligió (queda recordado en este aparato).
+    window.localStorage.setItem("starseed.genesis.chats.seleccion.v1", "direccion");
     const registros = opciones.registros ?? feedDeEjemplo();
     const falso = clienteFalso({ feeds: { direccion: respuestaFeed(registros, opciones.latidoS === undefined ? 20 : opciones.latidoS) } });
     // Sin catálogo (la Mac aún no lo publicó): los nombres son los provisionales de GEN1113.

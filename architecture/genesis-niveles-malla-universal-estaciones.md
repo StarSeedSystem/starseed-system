@@ -34,6 +34,36 @@ reinventar ni prometer lo que un medio no puede hacer. Parte 1 (neuronas) ya est
   `/metagenesis` (consola actual), `/poligenesis?entidad=<id>`. Los enlaces viejos `/genesis?pestana=`
   siguen abriendo MetaGenesis para los miembros.
 
+### A.1b Las tres pestañas siempre, y Genesis primero (GEN1220A · Maggasukha, 2026-12-20)
+
+> «abrir genesis desde mi cuenta abre automaticamente metagenesis cuando deberian de estar las 3
+> pestañas de genesis, poligenesis y metagenesis (metagenesis solo para desarrolladores a cuentas
+> seleccionadas incluyendo la mia de maggasukha@star.seed)»
+
+Causa: `SelectorNivelGenesis` elegía `pedido ?? guardado ?? (acceso ? "meta" : "mi")`: a un miembro
+(o a cualquiera en la Mac) sin nada en la URL le tocaba MetaGenesis y, además, se le **sacaba** de
+`/genesis` a `/metagenesis`, que no tenía pestañas; y el último nivel tocado (`starseed.genesis.nivel.v1`
+= `meta`) lo volvía a llevar allí cada vez. En el chat (Astraura › Chat › Genesis) el chat elegido por
+defecto de un miembro era «Dirección» de MetaGenesis.
+
+Regla desde ahora (lógica pura en `src/components/genesis/niveles.ts`, `nivelInicial`):
+- **Toda entrada** (dock, App Launcher, Biblioteca, `/genesis`, `/mando`, `Genesis.command`, enlaces)
+  enseña las pestañas **Genesis · PoliGenesis · MetaGenesis** (MetaGenesis solo a sus miembros) y abre en
+  **Genesis**.
+- Solo un enlace que lo pide abre otro nivel: `?nivel=poli|meta`, `?entidad=` (PoliGenesis) y los
+  enlaces de la consola `?pestana=`/`?ambito=` (que siguen yendo a `/metagenesis`). Lo último tocado
+  se recuerda solo para Genesis y PoliGenesis: **nunca salta solo a MetaGenesis**.
+- Elegir MetaGenesis en `/genesis` monta la consola **dentro** de la página, con las tres pestañas
+  arriba; `/metagenesis` lleva también la misma tira de pestañas (enlaces a `/genesis?nivel=mi|poli`).
+- En el chat, el elegido por defecto es «Agente de Mi Genesis» para todos; un chat que la persona
+  eligió (Dirección incluida) se sigue recordando.
+- **Quién es desarrollador:** la tabla `metagenesis_accesos` (semilla en
+  `supabase/migrations/20261010091000_metagenesis_accesos.sql`: `maggasukha@star.seed` como dueño) y,
+  para la puerta del servidor de `/api/mando/accesos`, `DESARROLLADORES_INICIALES` de
+  `src/lib/mando/permisos.ts` (`["maggasukha@star.seed"]`). Los dueños dan y quitan acceso desde
+  Ajustes de MetaGenesis. Quien no es miembro no ve la pestaña y `/metagenesis` le explica por qué
+  (`MetaGenesisRemoto`, fase `no-miembro`). En la Mac (bucle local) la pestaña se ve siempre.
+
 ### A.2 Genesis (personas) y PoliGenesis (grupos)
 
 - Motor común `operaciones-genesis`: el agente (modelos gratuitos del enrutador) solo puede
