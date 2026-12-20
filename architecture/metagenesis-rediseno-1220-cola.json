@@ -1,0 +1,97 @@
+{
+  "ola": "MGX1220",
+  "tareas": [
+    {
+      "id": "MGX1220B",
+      "titulo": "?pestana=acciones abre «Te toca a ti» en el pulso",
+      "archivos": [
+        "src/components/mando/centro-mando.tsx",
+        "src/components/mando/__tests__/pestana-acciones.test.tsx"
+      ],
+      "depende": [],
+      "prompt": "Lee architecture/metagenesis-rediseno-1220.md y src/lib/mando/metagenesis-temas.ts antes de tocar nada. Nunca renombres un value: añade alias. Nada se borra ni se desactiva. Texto visible en español claro, nunca «Mando». Antes de terminar: NODE_ENV=test ./node_modules/.bin/vitest run src/lib/__tests__/nombre-genesis.test.ts src/lib/mando/__tests__/metagenesis-temas.test.ts src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx y la prueba propia de la tarea. Hoy ?pestana=acciones (agente_sintesis.py, «Acciones de Maggasukha») solo cae en Procesos por alias. Haz que, además, al montar CentroMando con ?pestana=acciones se abra el panel PanelTeToca (setAccionesAlexAbierto(true)) una sola vez. Lee el parámetro crudo con URLSearchParams en un useEffect de montaje; no toques resolverPestana. Prueba: montar con la URL y comprobar que aparece el panel (patrón de centro-mando-plegable.test.tsx, fetch sin red). ≤120 líneas.",
+      "ola": "MGX1220"
+    },
+    {
+      "id": "MGX1220C",
+      "titulo": "Sección «Plugins, habilidades y conexiones» en Modelos y herramientas",
+      "archivos": [
+        "src/components/mando/panel-herramientas-agentes.tsx",
+        "src/components/mando/__tests__/panel-herramientas-agentes.test.tsx"
+      ],
+      "depende": [],
+      "prompt": "Lee architecture/metagenesis-rediseno-1220.md y src/lib/mando/metagenesis-temas.ts antes de tocar nada. Nunca renombres un value: añade alias. Nada se borra ni se desactiva. Texto visible en español claro, nunca «Mando». Antes de terminar: NODE_ENV=test ./node_modules/.bin/vitest run src/lib/__tests__/nombre-genesis.test.ts src/lib/mando/__tests__/metagenesis-temas.test.ts src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx y la prueba propia de la tarea. Crea PanelHerramientasAgentes({alIrA}: {alIrA?: (id: string) => void}): tarjetas de cristal (bg-white/[0.03], borde white/10, acento sky, cursor-pointer, transición 200 ms) que resumen y enlazan lo que ya existe: Taller del agente (botón alIrA?.('taller')), Conectores de servicios (enlace /conexiones; ojo: NO es la conectividad mesh), Skills y Habilidades de Astraura (/agent?tab=skills y /agent?tab=habilidades: son value reales de STUDIO_SECTIONS en src/app/(app)/agent/page.tsx; compruébalo) y los recursos mcp/plugin declarados en src/lib/agentes/taller.ts (solo lectura de lo exportado; si no hay lista exportable, un texto que lo explique). Iconos lucide, sin emojis. NO registres la sección ni toques centro-mando ni metagenesis-temas (lo hace MGX1220F). Prueba: nombres y hrefs.",
+      "ola": "MGX1220"
+    },
+    {
+      "id": "MGX1220D",
+      "titulo": "Sección «Proyectos y mapas» en Conocimiento",
+      "archivos": [
+        "src/components/mando/panel-proyectos-mapas.tsx",
+        "src/components/mando/__tests__/panel-proyectos-mapas.test.tsx"
+      ],
+      "depende": [],
+      "prompt": "Lee architecture/metagenesis-rediseno-1220.md y src/lib/mando/metagenesis-temas.ts antes de tocar nada. Nunca renombres un value: añade alias. Nada se borra ni se desactiva. Texto visible en español claro, nunca «Mando». Antes de terminar: NODE_ENV=test ./node_modules/.bin/vitest run src/lib/__tests__/nombre-genesis.test.ts src/lib/mando/__tests__/metagenesis-temas.test.ts src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx y la prueba propia de la tarea. Crea PanelProyectosMapas({alIrA}): lista de proyectos/contextos con la MISMA fuente que PanelContextos (lee src/components/mando/panel-contextos.tsx y reutiliza su lectura o sus tipos; no crees rutas ni endpoints) y un bloque «Mapa del código» que explica en una frase el grafo del código (la orbe acepta {\"accion\":\"mapa\"}) y ofrece alIrA?.('contextos') para el detalle. Estado vacío honesto si no hay datos. NO registres la sección (MGX1220F). Prueba con fetch simulado.",
+      "ola": "MGX1220"
+    },
+    {
+      "id": "MGX1220E",
+      "titulo": "Sección «Conversaciones» estilo Astraura",
+      "archivos": [
+        "src/components/mando/panel-conversaciones.tsx",
+        "src/components/mando/__tests__/panel-conversaciones.test.tsx"
+      ],
+      "depende": [],
+      "prompt": "Lee architecture/metagenesis-rediseno-1220.md y src/lib/mando/metagenesis-temas.ts antes de tocar nada. Nunca renombres un value: añade alias. Nada se borra ni se desactiva. Texto visible en español claro, nunca «Mando». Antes de terminar: NODE_ENV=test ./node_modules/.bin/vitest run src/lib/__tests__/nombre-genesis.test.ts src/lib/mando/__tests__/metagenesis-temas.test.ts src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx y la prueba propia de la tarea. Crea PanelConversaciones({alIrA}): lista de conversaciones al estilo de los chats de Astraura (Principal, General, Audiovisual y diseño, Chat de orquestación), con el último mensaje SOLO si ya lo da una API existente (mira chat-director.tsx y panel-canales.tsx; no inventes endpoints) y un botón «Abrir» que llama a alIrA con la sección que ya muestra ese canal ('chat', 'canales', 'produccion-audiovisual'). Teclado: flechas arriba/abajo recorren la lista, Enter abre; foco visible ring-sky-300/80. NO registres la sección (MGX1220F). Prueba de lista, teclado y alIrA.",
+      "ola": "MGX1220"
+    },
+    {
+      "id": "MGX1220F",
+      "titulo": "Registrar y montar las secciones nuevas",
+      "archivos": [
+        "src/lib/mando/metagenesis-temas.ts",
+        "src/components/mando/centro-mando.tsx"
+      ],
+      "depende": [
+        "MGX1220C",
+        "MGX1220D",
+        "MGX1220E"
+      ],
+      "prompt": "Lee architecture/metagenesis-rediseno-1220.md y src/lib/mando/metagenesis-temas.ts antes de tocar nada. Nunca renombres un value: añade alias. Nada se borra ni se desactiva. Texto visible en español claro, nunca «Mando». Antes de terminar: NODE_ENV=test ./node_modules/.bin/vitest run src/lib/__tests__/nombre-genesis.test.ts src/lib/mando/__tests__/metagenesis-temas.test.ts src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx y la prueba propia de la tarea. En metagenesis-temas.ts añade {id:'herramientas-agentes', etiqueta:'Plugins y habilidades', tema:'herramientas'}, {id:'proyectos-mapas', etiqueta:'Proyectos y mapas', tema:'conocimiento'} y {id:'conversaciones', etiqueta:'Conversaciones', tema:'direccion'} (primera de su tema). Para no pasar de 5 por tema mueve SOLO el campo tema de 'reportes' (direccion→tareas) y 'entornos' (conocimiento→tareas). Alias: 'plugins','habilidades','conexiones'→'herramientas-agentes'; 'proyectos','mapas'→'proyectos-mapas'; 'chats'→'conversaciones' (sustituye los destinos actuales de esos tres alias). En centro-mando.tsx añade un <TabsContent value> con <VentanaPestana> para cada una, montando el panel solo con la pestaña activa y pasando alIrA={alIrADesdeMedidor}. Actualiza la tabla de equivalencias de architecture/metagenesis-rediseno-1220.md solo si cabe (si no, déjalo dicho en el commit). La guardia metagenesis-temas.test.ts debe quedar en verde; ajusta en ella solo la expectativa de 'chats' si la hubiera.",
+      "ola": "MGX1220"
+    },
+    {
+      "id": "MGX1220G",
+      "titulo": "Iconos lucide por tema en la navegación",
+      "archivos": [
+        "src/components/mando/navegacion-pestanas-metagenesis.tsx",
+        "src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx"
+      ],
+      "depende": [],
+      "prompt": "Lee architecture/metagenesis-rediseno-1220.md y src/lib/mando/metagenesis-temas.ts antes de tocar nada. Nunca renombres un value: añade alias. Nada se borra ni se desactiva. Texto visible en español claro, nunca «Mando». Antes de terminar: NODE_ENV=test ./node_modules/.bin/vitest run src/lib/__tests__/nombre-genesis.test.ts src/lib/mando/__tests__/metagenesis-temas.test.ts src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx y la prueba propia de la tarea. Propuesta P4 del plan, SOLO tras el visto bueno de Maggasukha (si la cola llega sin esa marca, no la ejecutes). Añade un prop opcional iconos?: Record<string, LucideIcon> (por nombre de tema) y pinta el icono h-3.5 w-3.5 aria-hidden antes del nombre del tema. El mapa lo pasa centro-mando en otra tarea. Prueba: con iconos, cada botón de tema tiene un svg.",
+      "ola": "MGX1220"
+    },
+    {
+      "id": "MGX1220H",
+      "titulo": "Enlace «Ver en Consumo y créditos» apunta al medidor de verdad",
+      "archivos": [
+        "src/components/mando/oracle-consumo-resumen.tsx",
+        "src/components/mando/__tests__/oracle-consumo-resumen.test.tsx"
+      ],
+      "depende": [],
+      "prompt": "Lee architecture/metagenesis-rediseno-1220.md y src/lib/mando/metagenesis-temas.ts antes de tocar nada. Nunca renombres un value: añade alias. Nada se borra ni se desactiva. Texto visible en español claro, nunca «Mando». Antes de terminar: NODE_ENV=test ./node_modules/.bin/vitest run src/lib/__tests__/nombre-genesis.test.ts src/lib/mando/__tests__/metagenesis-temas.test.ts src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx y la prueba propia de la tarea. El enlace /genesis?pestana=metagenesis lleva a la portada (alias a procesos). Cámbialo a /metagenesis#consumo-creditos y añade id=\"consumo-creditos\" en el contenedor raíz de MedidorConsumo SOLO si ese archivo cabe en el límite de 3 archivos (si no, deja el enlace en /metagenesis?pestana=procesos y anota por qué). No quites el alias 'metagenesis' de ALIAS_PESTANAS. Ajusta la prueba existente.",
+      "ola": "MGX1220"
+    },
+    {
+      "id": "MGX1220I",
+      "titulo": "Hoja móvil agrupada por tema",
+      "archivos": [
+        "src/components/ui/menu-lista-movil.tsx",
+        "src/components/ui/__tests__/menu-lista-movil-grupos.test.tsx"
+      ],
+      "depende": [],
+      "prompt": "Lee architecture/metagenesis-rediseno-1220.md y src/lib/mando/metagenesis-temas.ts antes de tocar nada. Nunca renombres un value: añade alias. Nada se borra ni se desactiva. Texto visible en español claro, nunca «Mando». Antes de terminar: NODE_ENV=test ./node_modules/.bin/vitest run src/lib/__tests__/nombre-genesis.test.ts src/lib/mando/__tests__/metagenesis-temas.test.ts src/components/mando/__tests__/metagenesis-temas-navegacion.test.tsx y la prueba propia de la tarea. MenuListaMovil muestra las 32 secciones seguidas con el tema como pista. Añade un prop opcional agruparPorPista?: boolean que, cuando es true, inserta un encabezado (role='presentation', text-[10px] uppercase tracking) cada vez que cambia hint. Sin el prop, el componente se comporta exactamente igual (otros usos del OS). Prueba de las dos formas. La activación en navegacion-pestanas-metagenesis.tsx va en otra tarea de una línea.",
+      "ola": "MGX1220"
+    }
+  ]
+}
