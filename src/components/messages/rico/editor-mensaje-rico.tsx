@@ -102,7 +102,7 @@ export function adjuntosDeFormato(f: FormatoMensaje, subidos: Record<string, DmA
     return out;
 }
 
-/** Mientras el editor está abierto, el dock Trinity y los accesos de borde se repliegan. */
+/** Mientras el editor está abierto, el Dock y los accesos de borde se repliegan. */
 function RegistroModal() {
     useEffect(() => acquireFullscreenModal(), []);
     return null;

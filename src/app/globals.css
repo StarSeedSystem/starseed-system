@@ -3688,9 +3688,9 @@ html[data-perf="eco"] *:not(input):not(textarea) {
 }
 
 
-/* ── Adenda 188: modales a pantalla completa sobre el dock Trinity ─────────
+/* ── Adenda 188: modales a pantalla completa sobre el Dock ─────────
    Mientras exista body[data-ss-modal] (lo ponen ui/dialog y ui/sheet vía
-   src/lib/ui/fullscreen-modal.ts), las capas Trinity (FAB, accesos de borde,
+   src/lib/ui/fullscreen-modal.ts), las capas del Menú StarSeed (FAB, accesos de borde,
    cortinas) se repliegan a sus esquinas y el botón flotante de la guía se
    oculta: la ventana emergente recupera la pantalla completa. */
 body[data-ss-modal="1"] [class*="trinity-fab_"],

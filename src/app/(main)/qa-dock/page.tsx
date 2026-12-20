@@ -2,7 +2,7 @@
 // QA interno — página temporal de auditoría visual (2026-06-11).
 // No está enlazada desde ninguna parte de la UI. Renderiza el mismo
 // dashboard que /dashboard pero sin exigir sesión, para verificar en
-// viewports móviles el dock Trinity (OmniDock) y el tema Materia Viva.
+// viewports móviles el Dock (OmniDock) y el tema Materia Viva.
 // En producción devuelve 404 (notFound) — solo existe en desarrollo.
 // ════════════════════════════════════════════════════════════════
 import { notFound } from 'next/navigation';

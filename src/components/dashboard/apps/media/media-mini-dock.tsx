@@ -1,7 +1,7 @@
 'use client';
 
 // ════════════════════════════════════════════════════════════════
-// MediaMiniDock — Mini-reproductor global flotante (estilo dock Trinity)
+// MediaMiniDock — Mini-reproductor global flotante (estilo Dock)
 // ----------------------------------------------------------------
 // Barra de cristal compacta, fixed, centrada abajo, que se cuelga del
 // motor de medios compartido (useMediaPlayer / media-engine). Es un

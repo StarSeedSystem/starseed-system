@@ -159,7 +159,7 @@ Servicio `openContent(resource)` que **detecta el tipo** (extensión / MIME / fi
 
 
 
-- **Reproductor de música** (estilo Spotify, mejor): biblioteca, playlists, cola, widgets de playback, persistencia en `user_settings`. Controles reales en el **centro de control del menú Trinidad** (ya existe `control-panel/`), con ajustes de salida de medios y conexiones.
+- **Reproductor de música** (estilo Spotify, mejor): biblioteca, playlists, cola, widgets de playback, persistencia en `user_settings`. Controles reales en el **centro de control del Menú StarSeed** (ya existe `control-panel/`), con ajustes de salida de medios y conexiones.
 - **Omnifrecuencias**: widget con playback de frecuencias/binaurales; integra con Audiomorphic.
 - **Audiomorphic como fondo del sistema**: ya implementado (`src/components/ui/backgrounds/audiomorphic-background.tsx`, `config.background.type === 'audiomorphic'`). Fase 2 lo vuelve **ajustable y plenamente funcional** desde el OS (volumen, preset, micrófono/fuente) y permite además abrirlo en ventana/pestaña con el programa completo. **Gratis con acceso total dentro del SOSD** (la versión web embebida no exige suscripción cuando corre dentro de StarSeed OS).
 

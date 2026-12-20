@@ -3,11 +3,11 @@
 /**
  * Registro global de ventanas emergentes (modales a pantalla completa).
  * ============================================================================
- * Arregla el bug donde el dock Trinity (z 70-85) quedaba ENCIMA de los
+ * Arregla el bug donde el Dock (z 70-85) quedaba ENCIMA de los
  * diálogos (z 50) y no se podía ocultar. Ahora:
  *   · Los diálogos compartidos (ui/dialog, ui/sheet) se registran aquí al
  *     abrirse: ponen `body[data-ss-modal="1"]` y suben a z 120+.
- *   · globals.css repliega las capas Trinity (FAB, accesos de borde,
+ *   · globals.css repliega las capas del Menú StarSeed (FAB, accesos de borde,
  *     cortinas) y el botón flotante de la guía mientras el atributo exista,
  *     devolviendo la pantalla completa a la ventana emergente.
  * SSR-safe: sin acceso a document en import; useSyncExternalStore con
