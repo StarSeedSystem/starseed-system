@@ -129,15 +129,63 @@ def _medir_capacidad_maggabox() -> Dict[str, Any]:
     }
 
 
+def agentes_segun_presion(
+    mem_disponible_mb: float, intercambio_usado_mb: float, carga_1min: float,
+    nucleos: int, agentes_en_curso: int,
+) -> tuple:
+    """PURA. Agentes NUEVOS que caben por presión → (n, motivo). Tope 2 en total."""
+    gb_i = f"{intercambio_usado_mb / 1024:.1f}".replace(".", ",")
+    resumen = f"{int(mem_disponible_mb)} MB libres y {gb_i} GB de intercambio"
+    if (mem_disponible_mb < 900 or intercambio_usado_mb > 2048
+            or carga_1min > 2 * max(1, nucleos)):
+        extra = f" y carga {carga_1min:.1f}" if carga_1min > 2 * max(1, nucleos) else ""
+        return 0, f"la Maggabox va justa: {resumen}{extra}"
+    if mem_disponible_mb < 2560 or intercambio_usado_mb > 1024:
+        return max(0, 1 - agentes_en_curso), f"la Maggabox va justa: {resumen}"
+    return max(0, 2 - agentes_en_curso), f"la Maggabox va holgada: {resumen}"
+
+
+def _medir_presion() -> Optional[tuple]:
+    """Lee /proc por ssh → (mem_disp_mb, swap_usado_mb, carga, en_curso) o None."""
+    rc, mem = _ssh_cmd(["cat", "/proc/meminfo"])
+    rc2, carga = _ssh_cmd(["cat", "/proc/loadavg"])
+    if rc != 0 or rc2 != 0:
+        return None
+    vals: Dict[str, float] = {}
+    for linea in mem.splitlines():
+        partes = linea.replace(":", " ").split()
+        if len(partes) >= 2 and partes[1].isdigit():
+            vals[partes[0]] = float(partes[1])
+    try:
+        disp = vals["MemAvailable"] / 1024
+        swap = (vals.get("SwapTotal", 0) - vals.get("SwapFree", 0)) / 1024
+        c1 = float(carga.split()[0])
+    except (KeyError, ValueError, IndexError):
+        return None
+    rc3, pg = _ssh_cmd(["pgrep", "-c", "-x", "opencode"])
+    en_curso = int(pg.strip()) if rc3 == 0 and pg.strip().isdigit() else 0
+    return disp, swap, c1, en_curso
+
+
 def agentes_disponibles() -> Dict[str, Any]:
     """Cuenta agentes ligeros disponibles en la Maggabox via SSH (mide capacidad real)."""
     try:
+        presion = _medir_presion()
+        tope_presion: Optional[int] = None
+        motivo = None
+        if presion:
+            rc, nc = _ssh_cmd(["nproc"])
+            nuc = int(nc.strip()) if rc == 0 and nc.strip().isdigit() else 4
+            tope_presion, motivo = agentes_segun_presion(*presion[:3], nuc, presion[3])
+
         # Primero intenta leer el archivo cacheado (escrito por el instalador)
         rc, out = _ssh_cmd(["cat", "/tmp/agentes_disponibles.txt"])
         if rc == 0:
             try:
                 n = int(out.strip())
-                return {"disponibles": n, "error": None}
+                if tope_presion is not None:
+                    n = min(n, tope_presion)
+                return {"disponibles": n, "error": None, "motivo": motivo}
             except ValueError:
                 pass  # cae a medir en vivo
 
