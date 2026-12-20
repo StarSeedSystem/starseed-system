@@ -5,7 +5,6 @@
  * Usable desde cualquier neurona autorizada: red local (:9002), túnel cifrado y contenedores en la nube.
  */
 import { CentroMando } from "@/components/mando/centro-mando";
-import { CrearEnjambre } from "@/components/mando/crear-enjambre";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
 import { AvisoVentanaNueva } from "@/components/metagenesis/aviso-ventana-nueva";
@@ -42,9 +41,6 @@ export default function MetaGenesisPage() {
             <MetaGenesisAutonoma />
             <MetaGenesisRemoto>
                 <CentroMando />
-                <div className="mx-auto mt-8 max-w-xl">
-                    <CrearEnjambre />
-                </div>
             </MetaGenesisRemoto>
         </main>
     );

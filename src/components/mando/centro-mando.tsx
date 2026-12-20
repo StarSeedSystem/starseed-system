@@ -175,6 +175,7 @@ import { instalarGuardiaFetchMando } from "@/lib/mando/guardia-fetch";
 import { instalarAutocuracionPagina } from "@/lib/mando/autocuracion-pagina";
 import { AvisoAutocuracion } from "@/components/mando/aviso-autocuracion";
 import { ReactivadorDirectores } from "@/components/mando/reactivador-directores";
+import { CrearEnjambre, crearEnjambreHabilitado } from "@/components/mando/crear-enjambre";
 import {
     leerEstadoPantalla,
     useMantenerPantalla,
@@ -2263,6 +2264,21 @@ export function CentroMando() {
                         {pestana === "oficina" ? <OficinaMando alCambiarPestana={alCambiarPestana} /> : null}
                     </VentanaPestana>
                 </TabsContent>
+                {/* (MGX1220P3) El asistente para crear un enjambre, antes fijo al final de la página. */}
+                <TabsContent value="crear-enjambre">
+                    <VentanaPestana pestana="crear-enjambre" panel="crear-enjambre" titulo="Crear enjambre">
+                        {crearEnjambreHabilitado() ? (
+                            <div className="mx-auto max-w-xl">
+                                <CrearEnjambre />
+                            </div>
+                        ) : (
+                            <p className="text-sm text-white/70" data-testid="crear-enjambre-apagado">
+                                El asistente para crear un enjambre está apagado en esta neurona: se enciende con
+                                {" "}<code className="rounded bg-black/30 px-1">NEXT_PUBLIC_STARSEED_MANDO_TODOS=1</code>.
+                            </p>
+                        )}
+                    </VentanaPestana>
+                </TabsContent>
                 <TabsContent value="olas">
                     <VentanaPestana pestana="olas" panel="olas" titulo="Olas e informes">
                         <PanelOlas />
@@ -2434,6 +2450,19 @@ export function CentroMando() {
                 </VentanaPestana>
             </TabsContent>
             </Tabs>
+            {/* (MGX1220P3) Donde antes iba el asistente entero queda un enlace a su sección. */}
+            {crearEnjambreHabilitado() ? (
+                <div className="flex justify-center">
+                    <button
+                        type="button"
+                        data-testid="enlace-crear-enjambre"
+                        onClick={() => alIrADesdeMedidor("crear-enjambre")}
+                        className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium text-emerald-200 underline-offset-4 transition-colors duration-200 hover:text-emerald-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/80"
+                    >
+                        Crear enjambre →
+                    </button>
+                </div>
+            ) : null}
             {/* Control de la voz junto a la orbe: activar/silenciar sin abrir la pestaña. */}
             <ControlVozDelMando />
             <OrbeAsistente />

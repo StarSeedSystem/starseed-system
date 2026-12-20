@@ -7,7 +7,6 @@
  */
 
 import { CentroMando } from "@/components/mando/centro-mando";
-import { CrearEnjambre } from "@/components/mando/crear-enjambre";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
 
@@ -17,9 +16,6 @@ export function ConsolaMetaGenesis() {
             <MetaGenesisAutonoma />
             <MetaGenesisRemoto>
                 <CentroMando />
-                <div className="mx-auto mt-8 max-w-xl">
-                    <CrearEnjambre />
-                </div>
             </MetaGenesisRemoto>
         </div>
     );

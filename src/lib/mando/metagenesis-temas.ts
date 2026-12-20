@@ -22,12 +22,12 @@ export const TEMAS_METAGENESIS = [
     {
         id: "tareas",
         nombre: "Tareas y olas",
-        descripcion: "Lo que el enjambre está haciendo ahora: procesos en marcha, colas, olas e informes.",
+        descripcion: "Lo que el enjambre está haciendo ahora: procesos en marcha, olas e informes y la oficina 3D donde se le ve trabajar.",
     },
     {
         id: "enjambre",
         nombre: "Enjambre y agentes",
-        descripcion: "Quién trabaja: el director, la flota gratuita, Astra, el taller de agentes y la oficina 3D.",
+        descripcion: "Quién trabaja y cómo se suma: el director, la flota gratuita, Astra, el taller de agentes y crear un enjambre.",
     },
     {
         id: "direccion",
@@ -71,12 +71,16 @@ export const SECCIONES_METAGENESIS = [
     // Tareas y olas
     { id: "procesos", etiqueta: "Procesos en marcha", tema: "tareas" },
     { id: "olas", etiqueta: "Olas e informes", tema: "tareas" },
+    // (MGX1220P3) Antes en «Enjambre y agentes»: pasó aquí para dejar sitio a «Crear enjambre» sin
+    // pasar de 5 secciones por tema. Es donde se VE trabajar al enjambre. El value no cambia.
+    { id: "oficina", etiqueta: "Oficina 3D", tema: "tareas" },
     // Enjambre y agentes
     { id: "director", etiqueta: "Director de orquestación", tema: "enjambre" },
     { id: "flota", etiqueta: "Flota gratuita", tema: "enjambre" },
     { id: "astra", etiqueta: "Astra", tema: "enjambre" },
     { id: "taller", etiqueta: "Taller del agente", tema: "enjambre" },
-    { id: "oficina", etiqueta: "Oficina 3D", tema: "enjambre" },
+    // (MGX1220P3) El asistente de 4 pasos que iba fijo al final de la página.
+    { id: "crear-enjambre", etiqueta: "Crear enjambre", tema: "enjambre" },
     // Chats y dirección
     { id: "chat", etiqueta: "Chat de orquestación", tema: "direccion" },
     { id: "canales", etiqueta: "Canales StarSeed", tema: "direccion" },
@@ -147,6 +151,9 @@ export const ALIAS_PESTANAS: Readonly<Record<string, IdSeccion>> = {
     tunel: "tunel-metagenesis",
     directores: "ajustes_director",
     general: "ajustes",
+    // (MGX1220P3) Palabras con que se pide el asistente.
+    crear: "crear-enjambre",
+    "nuevo-enjambre": "crear-enjambre",
 };
 
 const POR_ID = new Map<string, SeccionMetaGenesis>(SECCIONES_METAGENESIS.map((s) => [s.id, s]));
