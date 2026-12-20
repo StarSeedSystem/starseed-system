@@ -13,7 +13,7 @@ PRESION = M.agentes_segun_presion
 
 class TestAgentesSegunPresion(unittest.TestCase):
     def test_memoria_critica_cero(self):
-        n, motivo = PRESION(173, 2500, 14.0, 4, 1)
+        n, motivo = PRESION(173, 2560, 14.0, 4, 1)
         self.assertEqual(n, 0)
         self.assertIn("173 MB libres", motivo)
         self.assertIn("2,5 GB de intercambio", motivo)
