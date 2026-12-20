@@ -47,6 +47,12 @@ import { listOsEventsForCalendar } from '@/lib/events/os-events-calendar';
 import { listVotingDeadlines } from '@/lib/events/governance-calendar';
 import { onTableChange } from '@/lib/realtime/realtime';
 import {
+  EVENTO_AGENDAR,
+  EVENTO_DESAGENDAR,
+  type AgendarEventDetail,
+  type DesagendarEventDetail,
+} from '@/lib/calendario/agendar';
+import {
   leerTodasLasSuscripciones,
   obtenerItemsExternos,
 } from '@/lib/calendario/suscripciones';
@@ -558,6 +564,29 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   const removeItem: CalendarContextValue['removeItem'] = useCallback((id) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
   }, []);
+
+  // Entrada única del OS: `agendar` / `desagendarConEvento` emiten eventos del navegador.
+  // Con `sourceRef` se actualiza lo ya agendado en vez de duplicarlo; al quitar vale id o sourceRef.
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  useEffect(() => {
+    const alAgendar = (e: Event) => {
+      const { item } = (e as CustomEvent<AgendarEventDetail>).detail;
+      const previo = item.sourceRef ? itemsRef.current.find((it) => it.sourceRef === item.sourceRef) : undefined;
+      if (previo) updateItem(previo.id, { ...item, id: previo.id, createdAt: previo.createdAt });
+      else addItem(item);
+    };
+    const alDesagendar = (e: Event) => {
+      const { id } = (e as CustomEvent<DesagendarEventDetail>).detail;
+      setItems((prev) => prev.filter((it) => it.id !== id && it.sourceRef !== id));
+    };
+    window.addEventListener(EVENTO_AGENDAR, alAgendar);
+    window.addEventListener(EVENTO_DESAGENDAR, alDesagendar);
+    return () => {
+      window.removeEventListener(EVENTO_AGENDAR, alAgendar);
+      window.removeEventListener(EVENTO_DESAGENDAR, alDesagendar);
+    };
+  }, [addItem, updateItem]);
 
   const shareItem: CalendarContextValue['shareItem'] = useCallback((id) => {
     setItems((prev) =>

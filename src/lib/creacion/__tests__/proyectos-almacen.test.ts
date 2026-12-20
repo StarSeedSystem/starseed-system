@@ -332,6 +332,8 @@ vi.mock("@/lib/sync/entity-state", () => ({
         return { error: null };
     },
 }));
+const cal = vi.hoisted(() => ({ agendar: vi.fn(), quitar: vi.fn() }));
+vi.mock("@/lib/calendario/agendar", () => ({ agendar: cal.agendar, desagendarConEvento: cal.quitar }));
 vi.mock("@/lib/consumo/usuario", () => ({ uidActual: async () => memoria.uid }));
 vi.mock("@/utils/supabase/server", () => ({
     createClient: async () => ({
@@ -379,5 +381,26 @@ describe("API de proyectos · usa obtenerProyecto", () => {
         memoria.uid = "dueno-1";
         expect((await del()).status).toBe(200);
         expect((await obtenerProyecto(p.id))?.archivado).toBe(true);
+    });
+
+    it("hitos con fecha → capa proyectos con avisos; al actualizar se reagenda y al archivar se quita", async () => {
+        cal.agendar.mockClear(); cal.quitar.mockClear();
+        const { crearProyecto, actualizarProyecto, archivarProyecto, datosWidget, agendarEventoProyecto } = await import("../proyectos-almacen");
+        const p = await crearProyecto({
+            nombre: "Huerto", descripcion: "", tipo: "personal", visibilidad: "privada",
+            ownerRef: { kind: "user", id: "dueno-1" },
+            hitos: [{ id: "h1", titulo: "Sembrar", fecha: "2027-03-10", completado: false }],
+        } as never);
+        expect(cal.agendar).toHaveBeenCalledTimes(1);
+        const [item, origen] = cal.agendar.mock.calls[0];
+        expect(origen).toBe("proyectos");
+        expect(item.sourceRef).toBe(`proyecto:${p.id}:hito:h1`);
+        expect(item.reminders.map((r: { leadMinutes: number }) => r.leadMinutes)).toEqual([1440, 60]);
+        await actualizarProyecto(p.id, { hitos: [{ id: "h1", titulo: "Sembrar", fecha: "2027-03-12", completado: false }] });
+        expect(cal.agendar).toHaveBeenCalledTimes(2);
+        expect((await datosWidget(p.id, undefined, "2027-03-01"))?.proximoHito?.fecha).toBe("2027-03-12");
+        expect(agendarEventoProyecto(p, { id: "e1", titulo: "Reunión", fecha: "2027-04-02" })).toBe(true);
+        await archivarProyecto(p.id);
+        expect(cal.quitar).toHaveBeenCalledWith(`proyecto:${p.id}:hito:h1`);
     });
 });

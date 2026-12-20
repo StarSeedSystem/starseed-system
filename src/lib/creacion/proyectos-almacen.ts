@@ -20,6 +20,16 @@ import {
     type Proyecto,
     type ProyectoUpdate,
 } from "./proyectos-puro";
+import { agendar, desagendarConEvento } from "@/lib/calendario/agendar";
+import {
+    planearCalendarioProyecto,
+    diferenciarCalendario,
+    datosWidgetProyecto,
+    eventoDeProyecto,
+    fechaDia,
+    type EntradaCalendarioProyecto,
+    type DatosWidgetProyecto,
+} from "./proyectos-calendario";
 
 export {
     type VisibilidadProyecto, type TipoProyecto, type RolParticipante,
@@ -51,6 +61,33 @@ async function readProyecto(ref: EntityRef, id: string): Promise<Proyecto | null
     return row?.value ?? null;
 }
 
+// Capa «proyectos» del calendario: agenda, actualiza o quita según lo que el proyecto pide ahora.
+function agendarEntrada(e: EntradaCalendarioProyecto): void {
+    agendar({ ...e.item, reminders: e.avisos }, "proyectos");
+}
+
+function sincronizarCalendario(antes: Proyecto | null, despues: Proyecto): void {
+    const c = diferenciarCalendario(antes ? planearCalendarioProyecto(antes) : [], planearCalendarioProyecto(despues));
+    [...c.agendar, ...c.actualizar].forEach(agendarEntrada);
+    c.quitar.forEach((id) => desagendarConEvento(id));
+}
+
+/** Un evento del proyecto crea su evento del OS (con avisos por defecto). Devuelve false si la fecha no vale. */
+export function agendarEventoProyecto(
+    p: Pick<Proyecto, "id" | "nombre" | "visibilidad">,
+    ev: { id: string; titulo: string; fecha: string; hora?: string; lugar?: string },
+): boolean {
+    const e = eventoDeProyecto(p, ev);
+    if (e) agendarEntrada(e);
+    return e !== null;
+}
+
+/** Datos listos para el widget «Proyecto»: próximo hito y avance. `hoy` es YYYY-MM-DD (por defecto, hoy). */
+export async function datosWidget(id: string, ownerRef?: EntityRef, hoy?: string): Promise<DatosWidgetProyecto | null> {
+    const p = await obtenerProyecto(id, ownerRef);
+    return p ? datosWidgetProyecto(p, hoy ?? fechaDia(new Date().toISOString()) ?? "") : null;
+}
+
 async function updateIndex(ref: EntityRef, id: string, add: boolean): Promise<void> {
     const row = await getEntityState<string[]>(ref, keyProyectos(ref));
     let ids = row?.value ?? [];
@@ -64,6 +101,7 @@ export async function crearProyecto(input: ProyectoInput): Promise<Proyecto> {
     const p = crearProyectoPuro({ ...input, ownerRef: ref });
     await writeProyecto(ref, p.id, p);
     await updateIndex(ref, p.id, true);
+    sincronizarCalendario(null, p);
     return p;
 }
 
@@ -102,7 +140,9 @@ async function modify(id: string, ownerRef: EntityRef | undefined, fn: (p: Proye
     const p = await readProyecto(ref, id);
     if (!p) return null;
     const updated = fn(p);
-    return writeProyecto(ref, id, updated);
+    const guardado = await writeProyecto(ref, id, updated);
+    sincronizarCalendario(p, guardado);
+    return guardado;
 }
 
 // Acepta el cuerpo crudo: actualizarProyectoPuro descarta los campos protegidos.

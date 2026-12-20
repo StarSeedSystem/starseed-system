@@ -20,6 +20,8 @@ export interface AgendarItem {
   tags?: string[];
   recurrence?: "none" | "daily" | "weekly" | "monthly" | "yearly";
   sourceRef?: string;
+  /** Avisos del evento (minutos antes, tipo, etiqueta). */
+  reminders?: { leadMinutes: number; type: "recordatorio" | "alarma"; label?: string }[];
 }
 
 export interface AgendarResult {
@@ -64,6 +66,7 @@ export function crearItem(item: AgendarItem, origen: Origen): AgendarResult {
     tags: item.tags,
     recurrence: item.recurrence ?? "none",
     sourceRef: item.sourceRef,
+    reminders: item.reminders?.map((r, i) => ({ id: `rmd-${Date.now()}-${i}`, ...r })),
     createdAt: new Date().toISOString(),
   };
   return { item: calendarItem, assignedLayer: capa };
