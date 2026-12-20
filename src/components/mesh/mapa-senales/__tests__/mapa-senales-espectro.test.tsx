@@ -84,7 +84,9 @@ describe("Mapa › vista «Espectro»", () => {
     await screen.findByTestId("contenido-mapa");
     fireEvent.click(boton());
     const pest = await screen.findByTestId("pestana-espectro");
-    expect(within(pest).getAllByText("0")).toHaveLength(3);
+    // Solo la fila de cuentas del espectro: el panel de filtros (carga perezosa) pinta sus propios «0».
+    const fila = within(pest).getByText("señales ·").parentElement as HTMLElement;
+    expect(within(fila).getAllByText("0")).toHaveLength(3);
     await waitFor(() => expect(screen.queryAllByRole("button", { name: /wifi ·/ })).toHaveLength(0));
   });
 
