@@ -103,13 +103,17 @@ export function SincrometroDayCard({
 
   return (
     <Card
-      onClick={() => onSelect?.(iso)}
+      onClick={() => {
+        onSelect?.(iso);
+        window.location.href = `/calendario?fecha=${iso}`;
+      }}
       className={cn(
         'group/day cursor-pointer border bg-white/[0.02] hover:bg-white/[0.06] transition-all overflow-hidden',
         isToday && 'ring-2 ring-primary/60',
         className,
       )}
       style={{ borderColor: `${accent}33` }}
+      title="Abrir en Calendario"
     >
       <CardContent className="p-3 space-y-2">
         {/* Cabecera del día */}
