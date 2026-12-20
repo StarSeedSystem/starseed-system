@@ -1,0 +1,16 @@
+{
+ "ola": "nube-20261219",
+ "tareas": [
+  {
+   "id": "SAL1220B",
+   "titulo": "Hilos de código de Cloudroom en la Maggabox: uno a la vez y ninguno si va justa de memoria",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_maggabox_presion_1220.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMedido por la dirección (Claude) el 19-12 a las 21:50 en la Maggabox (3,9 GB de RAM, 4 GB de intercambio):\n· carga media 14; 2,5 GB de intercambio en uso y 173 MB libres; un `sha256sum` de 2 GB tardó ~10 min en estado D;\n· a la vez: `opencode` (30 % CPU, 16 % RAM), DOS `npm ci` (uno llevaba 30 min, 28 % RAM), `git`, `almacen-espejo`,\n  `python3`, la app nativa de StarSeed con WebKit y `next-server`;\n· `maggabox_medio.agentes_disponibles()` decide con la RAM TOTAL (3899 // 1228 → 2 agentes) y no mira la memoria disponible,\n  el intercambio ni la carga; tampoco evita dos `npm ci` a la vez.\nRegla: sin borrar datos; nada de cerrar la app nativa ni servicios del dueño; pruebas sin red ni ssh real.\n\nMedido además: el `npm ci` que corría en la Maggabox era de un hilo de Cloudroom\n(`~/.cloudroom-machines/<máquina>/.../worktrees/thr_*/starseed-trabajador`), lanzado por `cloudroom_lanzar.py`, que ya aparta\ndel CÓDIGO a las máquinas «solo sueños» (el A1, CLR1217D) porque cada hilo de código hace su `npm ci` (~2 GB por árbol).\nEn `cloudroom_lanzar.py` añade una función pura que, para una máquina propia, decida cuántos hilos de CÓDIGO puede tener a la vez\nsegún su RAM total y su presión (MemAvailable, intercambio usado; léelos por la vía que ya use el módulo para hablar con las\nmáquinas, o del estado que publique la sonda): con menos de 6 GB de RAM total, como mucho 1 hilo de código a la vez; con\nMemAvailable < 1 GB o intercambio > 2 GB, ninguno nuevo (los sueños sí, como en el A1). El motivo queda en su registro. Prueba\npura con lecturas simuladas y un registro de hilos abiertos simulado.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.",
+   "ola": "1220a · La Maggabox se ahoga con dos agentes (urgente)",
+   "depende": []
+  }
+ ]
+}
