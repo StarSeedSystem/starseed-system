@@ -20,10 +20,10 @@ export type Via =
   | "serie";
 
 export type AccionMando =
-  | { tipo: "tecla"; codigo: string }
+  | { tipo: "tecla"; codigo?: string }
   | { tipo: "comando"; texto: string }
   | { tipo: "ir"; protocolo: string; codigo: string }
-  | { tipo: "eje"; eje: "x" | "y" | "giro" | "velocidad"; min: number; max: number };
+  | { tipo: "eje"; eje?: "x" | "y" | "giro" | "velocidad"; min?: number; max?: number };
 
 export interface Boton {
   id: string;
@@ -57,7 +57,7 @@ const VIA_POR_APARETO: Record<TipoAparato, readonly Via[]> = {
 function validarAccion(accion: AccionMando): string[] {
   const errores: string[] = [];
   if (accion.tipo === "tecla") {
-    if (accion.codigo.length > 32) {
+    if (accion.codigo && accion.codigo.length > 32) {
       errores.push("código de tecla debe tener ≤ 32 caracteres");
     }
   }
@@ -78,10 +78,10 @@ function validarAccion(accion: AccionMando): string[] {
     }
   }
   if (accion.tipo === "eje") {
-    if (accion.min >= accion.max) {
+    if (accion.min !== undefined && accion.max !== undefined && accion.min >= accion.max) {
       errores.push("eje: min debe ser menor que max");
     }
-    if (!Number.isFinite(accion.min) || !Number.isFinite(accion.max)) {
+    if ((accion.min !== undefined && !Number.isFinite(accion.min)) || (accion.max !== undefined && !Number.isFinite(accion.max))) {
       errores.push("eje: min y max deben ser números finitos");
     }
   }
