@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 /// Versión del formato (la web rechaza otra).
 pub const VERSION: u8 = 1;
@@ -122,9 +122,18 @@ pub fn dbm_valido(x: i64) -> Option<i32> {
 }
 
 /// Anuncios BLE oídos: un resumen del id (no el id) → (RSSI más reciente, hora).
+///
+/// REV1220-3 · Tope duro de `TOPE_REGISTRO` aparatos: al pasarse se expulsa el oído hace más tiempo. Para no recorrer el
+/// mapa en cada anuncio (coste cuadrático en un sitio lleno), una cola guarda el orden en que se oyó cada aparato con un
+/// número de secuencia; una entrada de la cola cuyo número ya no es el del mapa está «vieja» (el aparato se volvió a oír)
+/// y se salta. La cola se compacta al pasar de 2 × `TOPE_REGISTRO`, así que todo es O(1) amortizado.
 #[derive(Default, Debug)]
 pub struct RegistroBle {
-    vistos: HashMap<u64, (i32, u64)>,
+    /// resumen → (RSSI, hora, secuencia del último anuncio)
+    vistos: HashMap<u64, (i32, u64, u64)>,
+    /// (resumen, secuencia) en el orden en que se oyeron
+    orden: VecDeque<(u64, u64)>,
+    secuencia: u64,
 }
 
 impl RegistroBle {
@@ -132,10 +141,45 @@ impl RegistroBle {
         if !(-126..20).contains(&rssi) {
             return; // -127 y 127 = sin dato
         }
-        self.vistos.insert(resumen_id, (rssi, ahora_ms));
-        if self.vistos.len() > TOPE_REGISTRO {
-            self.vistos.retain(|_, (_, t)| ahora_ms.saturating_sub(*t) <= EDAD_MAX_MS);
+        self.secuencia += 1;
+        let sec = self.secuencia;
+        self.vistos.insert(resumen_id, (rssi, ahora_ms, sec));
+        self.orden.push_back((resumen_id, sec));
+        // Por delante de la cola: lo caducado y, si hay más de la cuenta, lo más antiguo.
+        while let Some(&(id, s)) = self.orden.front() {
+            let vigente = matches!(self.vistos.get(&id), Some(&(_, _, sv)) if sv == s);
+            if !vigente {
+                self.orden.pop_front();
+                continue;
+            }
+            let t = self.vistos[&id].1;
+            if self.vistos.len() > TOPE_REGISTRO || ahora_ms.saturating_sub(t) > EDAD_MAX_MS {
+                self.vistos.remove(&id);
+                self.orden.pop_front();
+                continue;
+            }
+            break;
         }
+        if self.orden.len() > 2 * TOPE_REGISTRO {
+            let vistos = &self.vistos;
+            self.orden.retain(|(id, s)| matches!(vistos.get(id), Some(&(_, _, sv)) if sv == *s));
+        }
+    }
+
+    /// Cuántos aparatos guarda ahora (nunca más de `TOPE_REGISTRO`).
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.vistos.len()
+    }
+
+    #[cfg(test)]
+    fn contiene(&self, resumen_id: u64) -> bool {
+        self.vistos.contains_key(&resumen_id)
+    }
+
+    #[cfg(test)]
+    fn cola_len(&self) -> usize {
+        self.orden.len()
     }
 
     /// Lo oído en los últimos 5 minutos, del más fuerte al más débil, como mucho `TOPE`.
@@ -143,8 +187,8 @@ impl RegistroBle {
         let mut v: Vec<AnuncioBle> = self
             .vistos
             .values()
-            .filter(|(_, t)| ahora_ms.saturating_sub(*t) <= EDAD_MAX_MS)
-            .map(|(r, t)| AnuncioBle { rssi_dbm: *r, canal: None, visto_hace_ms: ahora_ms.saturating_sub(*t) })
+            .filter(|(_, t, _)| ahora_ms.saturating_sub(*t) <= EDAD_MAX_MS)
+            .map(|(r, t, _)| AnuncioBle { rssi_dbm: *r, canal: None, visto_hace_ms: ahora_ms.saturating_sub(*t) })
             .collect();
         v.sort_by(|a, b| b.rssi_dbm.cmp(&a.rssi_dbm).then(a.visto_hace_ms.cmp(&b.visto_hace_ms)));
         v.truncate(TOPE);
@@ -206,6 +250,44 @@ mod pruebas {
         assert!(r.foto(4_000 + EDAD_MAX_MS + 2_001).is_empty());
         let j = serde_json::to_string(&f).unwrap();
         assert!(!j.contains("\"A\""));
+    }
+
+    /// REV1220-3: en un sitio lleno (más de `TOPE_REGISTRO` aparatos en 5 minutos) el registro no crece sin tope:
+    /// se expulsa el oído hace más tiempo y lo reciente se queda.
+    #[test]
+    fn registro_ble_con_tope_duro_expulsa_el_mas_antiguo() {
+        let mut r = RegistroBle::default();
+        let n = TOPE_REGISTRO + 300;
+        for i in 0..n {
+            r.anotar(resumen(&format!("aparato-{i}")), -60, 1_000 + i as u64);
+            assert!(r.len() <= TOPE_REGISTRO, "len {} tras {} anuncios", r.len(), i + 1);
+        }
+        assert_eq!(r.len(), TOPE_REGISTRO);
+        // Los 300 primeros se fueron; el último sigue.
+        assert!(!r.contiene(resumen("aparato-0")));
+        assert!(!r.contiene(resumen("aparato-299")));
+        assert!(r.contiene(resumen("aparato-300")));
+        assert!(r.contiene(resumen(&format!("aparato-{}", n - 1))));
+        // Volver a oír uno antiguo lo hace reciente: no se expulsa antes que los demás.
+        r.anotar(resumen("aparato-300"), -55, 10_000);
+        r.anotar(resumen("nuevo"), -55, 10_001);
+        assert!(r.contiene(resumen("aparato-300")));
+        assert!(!r.contiene(resumen("aparato-301")));
+        assert!(r.cola_len() <= 2 * TOPE_REGISTRO + 1);
+    }
+
+    /// REV1220-3: muchos re-anuncios del mismo aparato no hacen crecer la cola interna (coste amortizado O(1)).
+    #[test]
+    fn registro_ble_reanuncios_no_crecen_sin_tope() {
+        let mut r = RegistroBle::default();
+        for i in 0..100_000u64 {
+            r.anotar(resumen(if i % 2 == 0 { "A" } else { "B" }), -60, i);
+        }
+        assert_eq!(r.len(), 2);
+        assert!(r.cola_len() <= 2 * TOPE_REGISTRO + 1);
+        // Lo caducado se va al anotar aunque no se pase del tope.
+        r.anotar(resumen("C"), -60, 100_000 + EDAD_MAX_MS + 1);
+        assert_eq!(r.len(), 1);
     }
 
     #[test]
