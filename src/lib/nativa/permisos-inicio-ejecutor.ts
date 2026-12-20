@@ -161,6 +161,16 @@ export function resultadoRedLocal(antenas: unknown): ResultadoPermiso {
   return "omitido";
 }
 
+/**
+ * (PRM1220B) Android: el servicio de accesibilidad está encendido si `control_capacidades` no lo da por faltante.
+ * Sin la lista `falta` (app anterior o respuesta rara) no se dice nada. Pura.
+ */
+export function estadoAccesibilidadAndroid(capacidades: unknown): EstadoSistema | null {
+  const falta = capacidades && typeof capacidades === "object" ? (capacidades as { falta?: unknown }).falta : null;
+  if (!Array.isArray(falta)) return null;
+  return falta.includes("servicio-accesibilidad") ? "no-concedido" : "concedido";
+}
+
 async function pedirRedLocal(d: DepsEjecutor): Promise<ResultadoPermiso> {
   const r = await d.llamar("antenas_medir");
   return r.ok ? resultadoRedLocal(r.valor) : "omitido";
@@ -259,6 +269,15 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       const c = await d.llamar("llamada_nativa_capacidades");
       const l = c.ok ? resultadoLlamadas(c.valor) : null;
       poner("llamadas", l === "concedido" ? "concedido" : l === "no-disponible" ? "no-aplica" : l === "esperar" ? "no-concedido" : null);
+      // (PRM1220B) El servicio de accesibilidad (control entre neuronas) ya lo mide el control: se lee de ahí.
+      const cc = await d.llamar<{ falta?: unknown }>("control_capacidades");
+      poner("accesibilidad", cc.ok ? estadoAccesibilidadAndroid(cc.valor) : null);
+    }
+    if (sistema === "macos") {
+      // (PRM1220B) macOS no deja leer «Red local»: se deduce de la antena Wi-Fi local del guardián, sin medir.
+      const a = await d.llamar("antenas_estado");
+      const rl = a.ok ? resultadoRedLocal(a.valor) : "omitido";
+      poner("red-local", rl === "concedido" ? "concedido" : rl === "denegado" ? "denegado" : null);
     }
     if (sistema && sistema !== "android") {
       const f = await d.llamar<{ arranque_con_sistema?: unknown }>("fondo_estado");
