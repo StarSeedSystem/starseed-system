@@ -3,7 +3,7 @@
  *
  * Alex (2026-10-26): «A la guía introducción le faltan varios pasos que no sé por qué no aparecen completos
  * desde cualquier medio, creando o no la cuenta.» Aquí se monta la ventana real (diálogo y página) y se
- * recorre: los 24 pasos en orden, los capítulos, el índice, «Saltar a crear cuenta», retomar donde se quedó,
+ * recorre: los 29 pasos en orden, los capítulos, el índice, «Saltar a crear cuenta», retomar donde se quedó,
  * teclado, deslizar con el dedo y movimiento reducido.
  */
 import "@testing-library/jest-dom/vitest";
@@ -312,11 +312,11 @@ describe("teclado, dedo y movimiento", () => {
 });
 
 describe("la página (/login y /bienvenida)", () => {
-    it("trae la misma guía: capítulos, índice y «Paso 24 de 24» en la cuenta", async () => {
+    it("trae la misma guía: capítulos, índice y «Paso 29 de 29» en la cuenta", async () => {
         render(<PaginaAcceso desde="login" />);
         await esperarPaso("cuenta");
         expect(screen.getAllByRole("button", { name: /^Ir al capítulo \d de 9/ })).toHaveLength(9);
-        expect(screen.getByTestId("progreso-guia").textContent).toBe("Paso 24 de 24");
+        expect(screen.getByTestId("progreso-guia").textContent).toBe("Paso 29 de 29");
         // Y se puede volver al principio sin salir de la página.
         fireEvent.click(screen.getByRole("button", { name: /^Ir al capítulo 1 de 9/ }));
         await esperarPaso("bienvenida");
