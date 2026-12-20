@@ -38,10 +38,10 @@ export function tienePermiso(
   if (!participante) return proyecto.visibilidad === "público" && permisoRequerido === "ver";
 
   const niveles: Record<Participante["rol"], number> = {
-    ver: 1,
-    comentar: 2,
-    editar: 3,
-    administrar: 4,
+  ver: 1,
+  comentar: 2,
+  editar: 3,
+  administrar: 4,
   };
 
   return niveles[participante.rol] >= niveles[permisoRequerido];
