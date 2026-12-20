@@ -80,7 +80,7 @@ function dosApps() {
       huellaPropia: async () => `fp-${nombre}`,
       marcarLigado: () => undefined,
       anexarRegistro: () => undefined,
-    } as unknown as DepsBle;
+    };
     lado.red = crearRedBle(deps);
     return lado;
   };

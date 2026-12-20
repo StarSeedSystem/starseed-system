@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { MTU_VIDEO_BLE_BYTES } from "../adaptacion";
 import { armarFragmento, crc32, fragmentar, leerFragmento, mtuParaTextoMax, ReensambladorVideo } from "../paquete";
 import { SesionVideoDatos } from "../sesion-video";
+import type { InformeVozOtro } from "../reparto";
 import type { CodecVideo, CodificadorVideo, DecodificadorVideo, FabricaVideo, FrameCodificado, FuenteVideo, ImagenDecodificada, PerfilVideo, SalidaVideo, TransporteVideo } from "../tipos";
 
 function bytes(n: number, relleno: number): Uint8Array {
@@ -143,7 +144,7 @@ async function vaciar() {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 }
 
-async function llamada(compartido: boolean, corromper?: (t: string, n: number) => string) {
+async function llamada(compartido: boolean, corromper?: (t: string, n: number) => string, vozDelOtro?: () => InformeVozOtro | null) {
   const reloj = relojManual();
   const x = new Lado(compartido);
   const y = new Lado(compartido);
@@ -152,7 +153,8 @@ async function llamada(compartido: boolean, corromper?: (t: string, n: number) =
   if (corromper) x.corromper = corromper;
   const fb = fabrica();
   const hitosB: string[] = [];
-  const a = new SesionVideoDatos({ idLlamada: "llamada-0f4c2a9e-7b1d-4e55-9c33-1a2b3c4d5e6f", transporte: x, codecs: fabrica(), salida: null, reloj });
+  const hitosA: string[] = [];
+  const a = new SesionVideoDatos({ idLlamada: "llamada-0f4c2a9e-7b1d-4e55-9c33-1a2b3c4d5e6f", transporte: x, codecs: fabrica(), salida: null, reloj, anotar: (h) => hitosA.push(h), vozDelOtro });
   const pintadas: ImagenDecodificada[] = [];
   const salida: SalidaVideo = { stream: null, pintar: (i) => void pintadas.push(i), cerrar: () => undefined };
   const b = new SesionVideoDatos({ idLlamada: "llamada-0f4c2a9e-7b1d-4e55-9c33-1a2b3c4d5e6f", transporte: y, codecs: fb, salida, reloj, anotar: (h) => hitosB.push(h) });
@@ -164,7 +166,7 @@ async function llamada(compartido: boolean, corromper?: (t: string, n: number) =
     reloj.avanzar(100);
     await vaciar();
   }
-  return { x, y, a, b, fb, pintadas, hitosB };
+  return { x, y, a, b, fb, pintadas, hitosA, hitosB, reloj };
 }
 
 const trozos = (l: Lado) => l.salidos.filter((t) => t.startsWith('{"t":"voz.v"'));
@@ -245,5 +247,39 @@ describe("SIM1217D · cada trozo lleva su CRC-32 y el corrupto se descarta y se 
     // Se corrompieron trozos de claves y de diferenciales: ninguno llegó a pintarse.
     expect(recibidos.length).toBeLessThan(16);
     expect(hitosB.some((h) => /video-datos rx-corrupto/.test(h))).toBe(true);
+  });
+});
+
+describe("VOZ1217A-d3 · la sesión de vídeo pausa por la voz tardía del otro y lo deja en el registro", () => {
+  it("con el carril compartido: el otro dice «tarde» → pausa con motivo legible; vuelve a decir «bien» → sigue", async () => {
+    let edad = 500;
+    let inf: InformeVozOtro | null = null;
+    const { x, hitosA, reloj } = await llamada(true, undefined, () => (inf ? { ...inf, edadMs: edad } : null));
+    expect(hitosA.some((h) => h.includes("pausa motivo="))).toBe(false);
+    const antes = trozos(x).length;
+    inf = { tardePct: 14, perdPct: 1, invPct: 22, corte: false, jitMs: 200, edadMs: 0 };
+    for (let k = 0; k < 40; k++) {
+      reloj.avanzar(100);
+      await vaciar();
+    }
+    const pausa = hitosA.find((h) => h.startsWith("video-datos pausa motivo=voz-tardia-otro"));
+    expect(pausa).toContain("otro-voz=(tarde=14% inv=22% perd=1% jit=200ms)");
+    expect(x.salidos.some((t) => t.includes('"k":"pausa"') && t.includes("voz-tardia-otro"))).toBe(true);
+    // En pausa no sale vídeo.
+    const enPausa = trozos(x).length;
+    for (let k = 0; k < 30; k++) {
+      reloj.avanzar(100);
+      await vaciar();
+    }
+    expect(trozos(x).length).toBe(enPausa);
+    expect(enPausa).toBeGreaterThanOrEqual(antes);
+    // La voz vuelve a llegar bien: tras la calma, sigue.
+    inf = { tardePct: 0, perdPct: 0, invPct: 1, corte: false, jitMs: 120, edadMs: 0 };
+    for (let k = 0; k < 300 && !hitosA.some((h) => h.startsWith("video-datos sigue")); k++) {
+      reloj.avanzar(100);
+      await vaciar();
+    }
+    expect(hitosA.some((h) => h.startsWith("video-datos sigue motivo=sitio-de-nuevo"))).toBe(true);
+    edad = 0;
   });
 });

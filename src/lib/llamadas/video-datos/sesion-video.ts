@@ -15,7 +15,7 @@
  */
 import type { RelojVoz } from "@/lib/llamadas/voz-datos/sesion";
 import { ControlAdaptativo, motivoSinHueco, MTU_VIDEO_BLE_BYTES, techoDePerfiles } from "./adaptacion";
-import { CLAVE_MIN_MS, cicloRepartoMs, ControlReparto, CosteEscalon, Cubeta, MedidorEnlace, mtuParaVentana, muestraDeTransporte, SUELO_KBPS, sueloMedido, textoEnlace, ventanaBytes, ventanaParaTasa, type ResumenEnlace } from "./reparto";
+import { CLAVE_MIN_MS, cicloRepartoMs, ControlReparto, textoVozOtro, vozOtroFresca, type InformeVozOtro, CosteEscalon, Cubeta, MedidorEnlace, mtuParaVentana, muestraDeTransporte, SUELO_KBPS, sueloMedido, textoEnlace, ventanaBytes, ventanaParaTasa, type ResumenEnlace } from "./reparto";
 import { armarControlVideo, armarFragmento, esTextoVideo, fragmentar, leerControlVideo, leerFragmento, mtuParaTextoMax, mtuSana, ReensambladorVideo } from "./paquete";
 import {
   CODECS_VIDEO,
@@ -44,6 +44,11 @@ export interface DepsSesionVideo {
   anotar?: (hito: string) => void;
   /** Escalera de calidad (por defecto `PERFILES_VIDEO`). */
   escalera?: readonly PerfilVideo[];
+  /**
+   * VOZ1217A-d3 · Cómo le llega mi voz al otro (su último informe `voz.c` «rep», lo da la sesión de voz). Con el carril
+   * compartido (Bluetooth) el reparto pausa el vídeo mientras el otro dice que la voz le llega tarde. Sin él: como antes.
+   */
+  vozDelOtro?: () => InformeVozOtro | null;
 }
 
 export interface EstadoVideoDatos {
@@ -767,7 +772,10 @@ export class SesionVideoDatos {
     this.limitado = false;
     const antes = rep.estado;
     // Sin cámara no hay nada que repartir: el control se queda quieto (la voz va sola).
-    const cambio = enviando ? rep.paso(ahora, { enlace: r, limitado, perdidaReceptor: perdida, sueloKbps: sueloMedido(this.coste, this.escalera[0]) }) : null;
+    // VOZ1217A-d3: lo que el otro dice de mi voz entra en el reparto (y en el registro, con un motivo legible).
+    const vozOtro = this.d.vozDelOtro?.() ?? null;
+    const otroTxt = vozOtroFresca(vozOtro) ? ` otro-voz=(${textoVozOtro(vozOtro!)})` : "";
+    const cambio = enviando ? rep.paso(ahora, { enlace: r, limitado, perdidaReceptor: perdida, sueloKbps: sueloMedido(this.coste, this.escalera[0]), vozOtro }) : null;
     if (cambio) {
       this.motivoCambio = cambio.motivo;
       if (cambio.estado === "pausa" && antes !== "pausa") {
@@ -775,11 +783,11 @@ export class SesionVideoDatos {
         this.salidaTocada = false;
         this.cubeta.vaciar();
         this.d.transporte.enviar(armarControlVideo({ s: this.d.idLlamada, k: "pausa", m: cambio.motivo }));
-        this.d.anotar?.(`video-datos pausa motivo=${cambio.motivo} cabe=${r.maxKbps ?? "?"}kbps voz=${r.vozKbps}kbps ${textoEnlace(r)} ciclo=${cicloRepartoMs(r.modelo)} calma-pedida=${rep.calmaPedidaS}s`);
+        this.d.anotar?.(`video-datos pausa motivo=${cambio.motivo}${otroTxt} cabe=${r.maxKbps ?? "?"}kbps voz=${r.vozKbps}kbps ${textoEnlace(r)} ciclo=${cicloRepartoMs(r.modelo)} calma-pedida=${rep.calmaPedidaS}s`);
       } else if (cambio.estado === "activo" && antes === "pausa") {
         this.forzarClave = true;
         this.d.transporte.enviar(armarControlVideo({ s: this.d.idLlamada, k: "sigue" }));
-        this.d.anotar?.(`video-datos sigue motivo=${cambio.motivo} cabe=${r.maxKbps ?? "?"}kbps voz=${r.vozKbps}kbps ${textoEnlace(r)} ciclo=${cicloRepartoMs(r.modelo)}`);
+        this.d.anotar?.(`video-datos sigue motivo=${cambio.motivo}${otroTxt} cabe=${r.maxKbps ?? "?"}kbps voz=${r.vozKbps}kbps ${textoEnlace(r)} ciclo=${cicloRepartoMs(r.modelo)}`);
       }
       this.avisar();
     }

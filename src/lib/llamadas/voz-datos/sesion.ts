@@ -240,7 +240,10 @@ export class SesionVozDatos {
   private ultimoResumen: ResumenEnlace | null = null;
   private descartesVentana = 0;
   private descartesAntes = 0;
-  private informe: { perd: number; tarde: number; corte: boolean; kbps: number; en: number } | null = null;
+  private informe: { perd: number; tarde: number; corte: boolean; kbps: number; en: number; inv?: number; jit?: number } | null = null;
+  /** VOZ1217A-d3: suma y número de ventanas de audio inventado desde el último informe (para su `inv`). */
+  private invSuma = 0;
+  private invN = 0;
   private silenciosas = 0;
   /** Unidades de captura que fueron silencio (para el DTX), las más recientes. */
   private readonly unidadesSilencio = new Set<number>();
@@ -313,6 +316,16 @@ export class SesionVozDatos {
   }
 
   /** LLA1114B · Lo acordado con el otro (null: aún no llegó su saludo). */
+  /**
+   * VOZ1217A-d3 · Cómo le llega MI voz al otro, según su último informe (`rep`), con la edad de ese informe. null: aún no
+   * llegó ninguno. Lo lee la sesión de vídeo (por Bluetooth) para pausar el vídeo mientras al otro le llega la voz tarde.
+   */
+  informeDelOtro(): { tardePct: number; perdPct: number; invPct: number | null; corte: boolean; jitMs: number | null; edadMs: number } | null {
+    const i = this.informe;
+    if (!i) return null;
+    return { tardePct: i.tarde, perdPct: i.perd, invPct: i.inv ?? null, corte: i.corte, jitMs: i.jit ?? null, edadMs: Math.max(0, this.d.reloj.ahora() - i.en) };
+  }
+
   acuerdoCapacidades(): AcuerdoCapacidades | null {
     return this.acuerdo;
   }
@@ -729,6 +742,10 @@ export class SesionVozDatos {
     const mala = hablando ? Math.max(0, Math.min(1, 1 - this.realesVentana / ((seg * 1000) / MS_TRAMA))) : 0;
     this.realesVentana = 0;
     this.ultimaFraccionMala = mala;
+    if (hablando) {
+      this.invSuma += mala;
+      this.invN++;
+    }
     this.ventanasMalas.push(mala);
     if (this.ventanasMalas.length > CORTE_VENTANAS + 3) this.ventanasMalas.shift();
     const antes = this.sinVozRx;
@@ -750,11 +767,15 @@ export class SesionVozDatos {
       const seg = Math.max(1, (ahora - this.ultimoInforme) / 1000);
       this.ultimoInforme = ahora;
       if (hablando || this.sinVozRx) {
-        const rep: Omit<ControlVoz, "s"> = { k: "rep", perd: tot ? Math.round((1000 * a.perdidas) / tot) / 10 : 0, tarde: tot ? Math.round((1000 * a.tardias) / tot) / 10 : 0, kbps: Math.round((this.bytesRxVentana * 8) / seg / 1000), ...(this.sinVozRx ? { corte: 1 } : {}) };
+        const rep: Omit<ControlVoz, "s"> = { k: "rep", perd: tot ? Math.round((1000 * a.perdidas) / tot) / 10 : 0, tarde: tot ? Math.round((1000 * a.tardias) / tot) / 10 : 0, kbps: Math.round((this.bytesRxVentana * 8) / seg / 1000), ...(this.sinVozRx ? { corte: 1 } : {}),
+          // VOZ1217A-d3: el audio que inventé y mi colchón, para que el otro sepa si su vídeo le está retrasando la voz.
+          inv: this.invN ? Math.round((1000 * this.invSuma) / this.invN) / 10 : 0, jit: Math.round(st.objetivoMs) };
         this.mandarControlJunto(() => rep); // LLA1111Q
       }
       this.acumuladoInforme = { recibidas: 0, perdidas: 0, tardias: 0 };
       this.bytesRxVentana = 0;
+      this.invSuma = 0;
+      this.invN = 0;
     }
   }
 
@@ -942,7 +963,7 @@ export class SesionVozDatos {
       }
     } else if (c.k === "rep") {
       const antes = this.bajoSueloTx();
-      this.informe = { perd: c.perd ?? 0, tarde: c.tarde ?? 0, corte: c.corte === 1, kbps: c.kbps ?? 0, en: this.d.reloj.ahora() };
+      this.informe = { perd: c.perd ?? 0, tarde: c.tarde ?? 0, corte: c.corte === 1, kbps: c.kbps ?? 0, en: this.d.reloj.ahora(), inv: c.inv, jit: c.jit };
       if (antes !== this.bajoSueloTx()) this.avisar();
     } else if (c.k === "fin") {
       this.finTexto = c.m ?? "colgada";
