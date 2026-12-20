@@ -47,6 +47,32 @@ describe("registro de acciones", () => {
     });
 });
 
+describe("bordes de presencia y registro", () => {
+    it("estado vacío o nulo no da presentes y ordena por antigüedad", () => {
+        expect(leerPresenciaProyecto(null, "yo")).toEqual([]);
+        expect(leerPresenciaProyecto(undefined, "yo")).toEqual([]);
+        const p = leerPresenciaProyecto({ b: [{ desde: 9 }], a: [{ desde: 3 }], c: [{ desde: 3 }] }, "yo");
+        expect(p.map((x) => x.clave)).toEqual(["a", "c", "b"]);
+    });
+    it("usa la última meta de una clave y recorta textos", () => {
+        const p = leerPresenciaProyecto({ b: [{ nombre: "Vieja" }, { nombre: "x".repeat(200), area: "   " }] }, "yo");
+        expect(p[0].nombre).toHaveLength(60);
+        expect(p[0].area).toBeNull();
+    });
+    it("el filtro desde incluye el instante exacto y los filtros se combinan", () => {
+        const r = [acc("a", 10), acc("b", 20, { archivo: "b.md" }), acc("c", 20, { uid: "u2" })];
+        expect(filtrarAcciones(r, { desde: 20 }).map((a) => a.id)).toEqual(["b", "c"]);
+        expect(filtrarAcciones(r, { desde: 20, uid: "u1", archivo: "b.md" }).map((a) => a.id)).toEqual(["b"]);
+        expect(filtrarAcciones(r, {})).toHaveLength(3);
+    });
+    it("con el mismo instante desempata por id y rechaza tiempos no finitos", () => {
+        const r = agregarAccion(agregarAccion([], acc("z", 5)), acc("a", 5));
+        expect(r.map((a) => a.id)).toEqual(["a", "z"]);
+        expect(leerAccion({ ...acc("q", 1), t: Number.NaN })).toBeNull();
+        expect(leerAccion({ ...acc("q", 1), que: "  " })).toBeNull();
+    });
+});
+
 describe("sala de proyecto con transporte doble", () => {
     it("anuncia presencia, difunde acciones propias y registra las ajenas", () => {
         const enviados: Array<[string, Record<string, unknown>]> = [];
