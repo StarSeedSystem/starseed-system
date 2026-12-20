@@ -22,6 +22,7 @@
 
 import {
   CHUNK_NACK_MAX_RETRIES,
+  CHUNK_NACK_SILENCE_MS,
   MESH_CHUNK_PAYLOAD_BYTES,
   MESH_MAGIC,
   MESH_MAX_CHUNKS,
@@ -313,6 +314,17 @@ interface PendingMessage {
    * trozo dañado. `revisados` = índices que ya llegaron otra vez desde el último CRC malo; `fallos` = CRC malos.
    */
   sospechosa?: { fallos: number; revisados: Set<number> };
+  /** (SIM1220-D7) Peticiones de trozos FALTANTES ya hechas para esta ventana y cuándo fue la última. */
+  nacksFaltan?: number;
+  ultimoNackAt?: number;
+}
+
+/** (SIM1220-D7) Ventana a la que le faltan trozos y lleva callada lo bastante: hay que pedirlos (`chunk-req`). */
+export interface VentanaCallada {
+  from: number;
+  msgId: number;
+  /** 1 la primera petición; crece hasta CHUNK_NACK_MAX_RETRIES. */
+  intento: number;
 }
 
 /**
@@ -474,6 +486,28 @@ export class Reassembler {
       if (!f || (entry.sospechosa && !entry.sospechosa.revisados.has(i))) missing.push(i);
     });
     return missing;
+  }
+
+  /**
+   * (SIM1220-D7) NACK selectivo por trozo PERDIDO (no dañado): ventanas incompletas sin nada nuevo desde hace
+   * `silencioMs` (ni trozo ni petición previa). Cada una se devuelve como mucho CHUNK_NACK_MAX_RETRIES veces y queda
+   * anotada; quien llama pide `missingOf(from, msgId)` con un `chunk-req`. Las ventanas «sospechosas» (CRC malo) ya
+   * piden por `onNack` y no se repiten aquí. Antes nadie pedía nada: la ventana esperaba 90 s y caducaba.
+   */
+  ventanasCalladas(now: number, silencioMs = CHUNK_NACK_SILENCE_MS): VentanaCallada[] {
+    const out: VentanaCallada[] = [];
+    for (const [key, entry] of this.pending) {
+      if (entry.sospechosa) continue;
+      if (!entry.frames.some((f) => f === null)) continue;
+      if ((entry.nacksFaltan ?? 0) >= CHUNK_NACK_MAX_RETRIES) continue;
+      const desde = Math.max(entry.lastAt, entry.ultimoNackAt ?? 0);
+      if (now - desde < silencioMs) continue;
+      entry.nacksFaltan = (entry.nacksFaltan ?? 0) + 1;
+      entry.ultimoNackAt = now;
+      const [from, msgId] = key.split(":").map(Number);
+      out.push({ from, msgId, intento: entry.nacksFaltan });
+    }
+    return out;
   }
 
   /** Caduca ventanas sin completar (timeout SOP §5.1). Devuelve las caducadas. */

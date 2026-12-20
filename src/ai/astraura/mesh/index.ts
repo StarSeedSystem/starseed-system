@@ -112,7 +112,14 @@ export function startMeshSubsystem(): void {
     if (!sweepTimer) {
       sweepTimer = setInterval(() => {
         try {
-          reassembler.sweep(Date.now());
+          const ahora = Date.now();
+          // (SIM1220-D7) NACK selectivo por trozo PERDIDO: a una ventana incompleta y callada se le piden sus
+          // trozos que faltan (`chunk-req` {mid, idx}, P2, unicast al emisor) antes de que caduque a los 90 s.
+          for (const v of reassembler.ventanasCalladas(ahora)) {
+            const idx = reassembler.missingOf(v.from, v.msgId);
+            if (idx.length) enqueueMeshSync({ type: "chunk-req", cls: "P2", body: { mid: v.msgId, idx }, dest: v.from, wantAck: false });
+          }
+          reassembler.sweep(ahora);
         } catch {
           /* */
         }

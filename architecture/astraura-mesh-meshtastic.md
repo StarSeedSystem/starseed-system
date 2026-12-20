@@ -216,6 +216,10 @@ alimenta el **historial** visible en la pestaña Red Mesh.
   pide `full` explícitamente (pull, nunca push espontáneo de bulk).
 - **Troceo y reensamblado**: ventana por `msgId`, timeout de 90 s por trozo
   perdido → NACK selectivo (`req-chunk msgId idx`) como P2, máx. 2 reintentos.
+  (SIM1220-D7, cableado de verdad) Con CRC malo pide `onNack` (SIM1217B); con
+  un trozo PERDIDO, el barrido de `index.ts` pide `missingOf` de cada ventana
+  incompleta callada ≥ 20 s (`ventanasCalladas`, `CHUNK_NACK_SILENCE_MS`) con
+  un `chunk-req` {mid, idx} P2 unicast, como mucho 2 veces antes de caducar.
 - **Presupuesto de airtime (duty cycle)**: token bucket configurado por región
   (EU_868 por defecto: 10 % ⇒ presupuesto conservador del **2 %** para
   StarSeed — la malla es de todos); cada trozo estima su airtime por el preset

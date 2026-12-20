@@ -31,6 +31,11 @@ export const MESH_VERSION = 1;
 /** Timeout de reensamblado por mensaje y reintentos de NACK selectivo. */
 export const REASSEMBLY_TIMEOUT_MS = 90_000;
 export const CHUNK_NACK_MAX_RETRIES = 2;
+/**
+ * (SIM1220-D7) Silencio de una ventana incompleta antes de pedir sus trozos perdidos (`chunk-req`). Por encima del
+ * hueco entre trozos de un mismo mensaje (aire del trozo más lento, LONG_SLOW ≈ 12,7 s, + 400 ms de cortesía).
+ */
+export const CHUNK_NACK_SILENCE_MS = 20_000;
 
 /**
  * Presupuesto de duty cycle CONSERVADOR por región (fracción del límite legal
