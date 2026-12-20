@@ -17,6 +17,7 @@ import {
   ARCHIVO_BLE_PREFERENTE_BYTES,
   LORA_MAX_BYTES,
   alcanzaDestino,
+  compararDirectoPrimero,
   enlacesParaReparto,
   motivoLocalSend,
   motivoNoLocalSend,
@@ -156,6 +157,8 @@ export function evaluarEnlaces(
   elegidos.sort(
     (a, b) =>
       a.rango - b.rango ||
+      // (DIR1220A) Lo directo (Bluetooth, AWDL, Wi‑Fi Aware) antes que el router, salvo que el router gane claramente.
+      compararDirectoPrimero(a.enlace, b.enlace, clase, bytes) ||
       ordenEnRango(a.enlace) - ordenEnRango(b.enlace) ||
       (puntuar ? puntuar(a.enlace) - puntuar(b.enlace) : 0) ||
       compararNumero(a.enlace.rttMs, b.enlace.rttMs, true) ||

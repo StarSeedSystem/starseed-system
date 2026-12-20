@@ -24,7 +24,8 @@ const rele = via({ id: "rele", tipo: "rele", alcanza: { difusion: true }, sinInt
 describe("planificarVias", () => {
   it("ordena como elegirEnlaces y da el motivo de cada paso y rechazo", () => {
     const p = planificarVias(dato({ destino: { syncDeviceId: "B", identidadRele: "fp", nodoLora: 1 } }), [rele, lora, ble, local], ctx);
-    expect(p.pasos.map((x) => x.enlaceId)).toEqual(["local:1", "ble:1", "rele", "lora"]);
+    // DIR1220A: el Bluetooth directo va antes que la LAN del router (sin medidas de los dos, no gana «claramente»).
+    expect(p.pasos.map((x) => x.enlaceId)).toEqual(["ble:1", "local:1", "rele", "lora"]);
     expect(p.pasos.every((x) => x.motivo.length > 5)).toBe(true);
     expect(p.escalon).toBe("completo");
     expect(p.proponer).toBe(false);
