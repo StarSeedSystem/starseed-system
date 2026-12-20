@@ -72,7 +72,7 @@ function obtenerTitulo(id: string): string {
   return herramienta?.nombre || id;
 }
 
-export default function HostVentanasCreacion() {
+export function HostVentanasCreacion() {
   const router = useRouter();
   const [ventanas, setVentanas] = useState<VentanaFlotante[]>([]);
   const zIndexRef = useRef(100);
@@ -304,3 +304,5 @@ export default function HostVentanasCreacion() {
     </div>
   );
 }
+
+export default HostVentanasCreacion;
