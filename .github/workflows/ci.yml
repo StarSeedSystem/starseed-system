@@ -51,6 +51,8 @@ jobs:
           # memory», exit 134: runs 40265392894, 40267313842, 40269427314) y la autopublicación se frena con
           # «CI en rojo». La máquina tiene 16 GB, como para el build de abajo.
           NODE_OPTIONS: --max-old-space-size=8192
+      - name: Check parche BitNet ReLU²
+        run: bash scripts/check-bitnet-patch.sh --path /Users/alex/Documents/IA\ 1.58\ bit/backend/BitNet
       - name: Tests unitarios (Vitest · gobernanza + seguridad)
         run: npm test
       - name: Tests del núcleo mesh/cripto

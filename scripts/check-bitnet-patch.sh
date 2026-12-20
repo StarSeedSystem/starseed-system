@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-ARCHIVO="$BITNET_PATH/src/models/bitnet.cpp"
+ARCHIVO="$BITNET_PATH/3rdparty/llama.cpp/src/models/bitnet.cpp"
 
 # Verificar que el archivo existe
 if [ ! -f "$ARCHIVO" ]; then
