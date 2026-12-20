@@ -279,8 +279,16 @@ async function sondearOrdenMalla(): Promise<void> {
         await escribirResultadoPrueba(o.id, { ok: res.ok, motivo: res.motivo });
         marcarBanco(lineaFinMalla(o, res), o.destino);
         avisar();
-    } catch {
-        /* un fallo de una orden no tumba el sondeo */
+    } catch (e) {
+        // (BAN1220B) Un fallo de una orden no tumba el sondeo, pero se contesta: sin resultado el conductor
+        // solo ve «sin respuesta de la app» y no sabe qué pasó.
+        const motivo = `error-${String((e as { name?: unknown })?.name ?? "desconocido").replace(/[^A-Za-z0-9-]/g, "").slice(0, 32) || "desconocido"}`;
+        try {
+            await escribirResultadoPrueba(o.id, { ok: false, motivo });
+            marcarBanco(lineaFinMalla(o, { ok: false, motivo, durS: 0 }), o.destino);
+        } catch {
+            /* sin disco: el conductor lo dirá */
+        }
     }
 }
 
