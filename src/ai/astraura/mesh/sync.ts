@@ -161,6 +161,25 @@ export function airtimeAvailableFor(cls: TrafficClass, chunks: number): boolean 
   return b.availableMs - b.reservedP0Ms >= cost;
 }
 
+/**
+ * (SIM1220-D6) Aire que un mensaje de esta clase puede llegar a tener alguna vez: P0 el cubo entero; el resto, el
+ * cubo menos la reserva de P0; y nunca más que el máximo legal de la ventana de 1 h de la región. Un mensaje que
+ * cuesta más que esto no cabrá NUNCA: esperar tokens no sirve.
+ */
+export function aireMaximoAlcanzableMs(
+  cls: TrafficClass,
+  budget: AirtimeBudget = getMeshState().budget,
+  regionKey: string = getMeshState().region,
+): number {
+  let maximo = cls === "P0" ? budget.capacityMs : budget.capacityMs - budget.reservedP0Ms;
+  const region = REGION_BANDS[regionKey];
+  if (region) maximo = Math.min(maximo, (region.dutyPct / 100) * VENTANA_CICLO_MS);
+  return maximo;
+}
+
+/** (SIM1220-D6) Evento DOM cuando la cola descarta un mensaje que no podía salir nunca (detalle con motivo legible). */
+export const MESH_DESCARTE_EVENT = "starseed:mesh-descartado";
+
 function consumeAirtime(ms: number): void {
   const s = getMeshState();
   // Se permite DEUDA acotada (saldo negativo hasta -capacidad): así una ráfaga
@@ -389,6 +408,38 @@ async function drainOnce(): Promise<void> {
      }
      
      const ahora = Date.now();
+     // (SIM1220-D6) Antes: `return` y a esperar tokens aunque el mensaje costara más aire del que el cubo (o la ley)
+     // dará NUNCA → se quedaba en la cabeza para siempre y bloqueaba su cola y las inferiores. Ahora se descarta con
+     // motivo legible y evento, y el siguiente pase sigue con el resto.
+     const costeMs = encoded.frames.length * estimateChunkAirtimeMs();
+     const maximoMs = aireMaximoAlcanzableMs(item.cls, s.budget, s.region);
+     if (costeMs > maximoMs) {
+       queues[cls].shift();
+       publishCounts();
+       const detalle = {
+         id: item.id,
+         type: item.type,
+         cls: item.cls,
+         trozos: encoded.frames.length,
+         costeMs,
+         maximoMs,
+         preset: activePreset,
+         region: s.region,
+         motivo: "nunca-cabe" as const,
+         at: ahora,
+       };
+       setMeshState({
+         lastError: `${item.type} (${item.cls}) descartado: ${encoded.frames.length} trozos ≈ ${Math.round(costeMs / 1000)} s de aire con ${activePreset}, y nunca cabrá (máximo ${Math.round(maximoMs / 1000)} s para ${item.cls} en ${s.region})`,
+       });
+       try {
+         if (typeof window !== "undefined" && typeof CustomEvent !== "undefined") {
+           window.dispatchEvent(new CustomEvent(MESH_DESCARTE_EVENT, { detail: detalle }));
+         }
+       } catch {
+         /* el aviso nunca tumba el drenaje */
+       }
+       return;
+     }
      if (!airtimeAvailableFor(item.cls, encoded.frames.length)) return; // esperar tokens
      const duracionMs = encoded.frames.length * estimateChunkAirtimeMs();
     const configuracion = radioLegalDe(s.region);

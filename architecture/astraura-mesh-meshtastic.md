@@ -226,6 +226,10 @@ alimenta el **historial** visible en la pestaña Red Mesh.
   cabecera explícita, CRC, LDRO con símbolo ≥ 16 ms), con la tabla vieja solo
   como suelo: LONG_MODERATE ≈ 7,0 s y LONG_SLOW ≈ 12,7 s por trozo (antes
   3,2 y 4,5 s, la mitad de lo real).
+  (SIM1220-D6) Un mensaje cuyo aire supera lo que su clase puede tener NUNCA
+  (P0: el cubo; resto: cubo − reserva de P0; y nunca más que el máximo legal
+  de 1 h) se descarta con motivo en `lastError` y el evento
+  `starseed:mesh-descartado`; ya no se queda en cabeza bloqueando la cola.
 - **Cifrado**: el canal `starseed` lleva su PSK (AES) de fábrica Meshtastic;
   los sobres marcados `cifrado-extra` van además cifrados extremo a extremo
   con la identidad soberana (la capa de permisos universales existente,

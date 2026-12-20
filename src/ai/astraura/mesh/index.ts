@@ -700,7 +700,7 @@ export async function publishForContext(
 
 export { getMeshState, subscribeMeshState } from "./store";
 export { decideRoute } from "./decision-router";
-export { enqueueMeshSync, deliverInbound, setActiveModemPreset } from "./sync";
+export { enqueueMeshSync, deliverInbound, setActiveModemPreset, MESH_DESCARTE_EVENT, aireMaximoAlcanzableMs } from "./sync";
 export {
   getMeshRules,
   setMeshRules,
