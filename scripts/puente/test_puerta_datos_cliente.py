@@ -170,6 +170,10 @@ def _puerto_libre():
 
 #: Lo que se espera a que el servicio real abra su puerto (ver setUpClass).
 ARRANQUE_REAL_S = 30
+#: (2026-12-20, SUP1220B) Tope de cada orden corta de la CLI real (`ficha nueva`, etc.). Con la Mac ahogada
+#: (carga 14, swap llena) Node tardó más de 30 s y la autopublicación de f2008e5bf6 salió roja por un
+#: TimeoutExpired en setUpClass, sin ningún fallo de la puerta. Arrancar Node no es lo que se prueba.
+CLI_TOPE_S = 120
 
 
 @unittest.skipUnless(_node_valido(), "sin Node ≥ 22.13")
@@ -184,7 +188,7 @@ class TestContratoConElServicioReal(unittest.TestCase):
         node = _node_valido()
         bin_ = os.path.join(SERVICIO, "bin", "puerta-datos.mjs")
         cls.ficha = subprocess.run([node, "--disable-warning=ExperimentalWarning", bin_, "ficha", "nueva", "enjambre-prueba", "bus,latidos,freno,metricas", "--imprimir"],
-                                   env=cls.env, capture_output=True, text=True, timeout=30, check=True).stdout.strip()
+                                   env=cls.env, capture_output=True, text=True, timeout=CLI_TOPE_S, check=True).stdout.strip()
         cls.proc = subprocess.Popen([node, "--disable-warning=ExperimentalWarning", bin_, "servir"], env=cls.env,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cls.url = "http://127.0.0.1:%d" % cls.puerto
@@ -241,14 +245,14 @@ class TestContratoConElServicioReal(unittest.TestCase):
         node = _node_valido()
         bin_ = os.path.join(SERVICIO, "bin", "puerta-datos.mjs")
         admin = subprocess.run([node, "--disable-warning=ExperimentalWarning", bin_, "ficha", "nueva", "admin-prueba", "admin", "--imprimir"],
-                               env=self.env, capture_output=True, text=True, timeout=30, check=True).stdout.strip()
+                               env=self.env, capture_output=True, text=True, timeout=CLI_TOPE_S, check=True).stdout.strip()
         llave = secrets.token_urlsafe(32)
         adm = pdc.Puerta(url=self.url, ficha=admin, cola=os.path.join(self.dir, "c3.jsonl"))
         time.sleep(0.1)
         estado, _ = adm._pedir("POST", "/v1/admin/nodos", {"nodo": "mac-a1b2c3", "medio": "mac", "huella": hashlib.sha256(llave.encode()).hexdigest()})
         if estado == 401:  # el servicio relee las fichas cada 30 s: se da de alta directo en su base
             subprocess.run([node, "--disable-warning=ExperimentalWarning", bin_, "nodo", "registrar", "mac-a1b2c3", "mac",
-                            hashlib.sha256(llave.encode()).hexdigest()], env=self.env, check=True, capture_output=True, timeout=30)
+                            hashlib.sha256(llave.encode()).hexdigest()], env=self.env, check=True, capture_output=True, timeout=CLI_TOPE_S)
         nodo = pdc.Puerta(url=self.url, ficha="", cola=os.path.join(self.dir, "c4.jsonl"))
         r = nodo.metagenesis_latir("mac-a1b2c3", llave, "mac", 300, {"modo": "real"})
         self.assertEqual(r["arriendo"]["lider"], "mac-a1b2c3")
