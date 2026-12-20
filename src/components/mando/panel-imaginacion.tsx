@@ -64,7 +64,7 @@ import { nombreDeAmbito } from "@/lib/mando/medidores";
 
 /**
  * «Referencias (una URL https por línea, con título opcional)»: cada línea con su dirección https y,
- * si se quiere, un título delante o detrás («Paleta Trinity — https://…»). Lo que no es https, no
+ * si se quiere, un título detrás o delante («Menú StarSeed — https://…»). Lo que no es https, no
  * trae dirección o lleva credenciales se dice por línea; nunca se descarta en silencio.
  */
 export function leerReferencias(texto: string): { referencias: ReferenciaPropuesta[]; errores: string[] } {
@@ -315,7 +315,7 @@ function FormularioReimaginar({
                 rows={3}
                 value={refs}
                 onChange={(e) => setRefs(e.target.value)}
-                placeholder="Paleta Trinity — https://ejemplo.org/paleta"
+                placeholder="Menú StarSeed — https://ejemplo.org/paleta"
                 className={`${CAMPO} min-h-[5.5rem] py-2 font-mono`}
             />
             {errores.length ? (
