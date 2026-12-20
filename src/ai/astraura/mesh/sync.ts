@@ -222,8 +222,20 @@ const MAX_ENVIADAS_RECORDADAS = 32;
 /** Ítems de la cola que llevan ya sus tramas (un reenvío): no se vuelven a codificar. */
 const tramasPreparadas = new WeakMap<SyncItem, { msgId: number; frames: Uint8Array[] }>();
 
+/**
+ * (REV1220-9) Tipos que no se recuerdan para reenvío: el `chunk-req` (control: si se pierde, el otro lado lo vuelve a
+ * pedir) y la presencia (latido: el siguiente lo sustituye). Ocupaban huecos de los 32 y expulsaban los datos.
+ */
+const NO_SE_RECUERDAN: ReadonlySet<MeshPayloadType> = new Set<MeshPayloadType>(["chunk-req", "presence"]);
+
+/** (REV1220-9) ¿Se guardan las tramas de este tipo por si el otro lado las pide? Solo datos que puedan pedirse. */
+export function seRecuerdaParaReenvio(type: MeshPayloadType): boolean {
+  return !NO_SE_RECUERDAN.has(type);
+}
+
 /** (SIM1217B) Recuerda las tramas de un mensaje enviado (para atender un `chunk-req`). Nunca lanza. */
 export function recordarTramasEnviadas(msgId: number, frames: Uint8Array[], meta: { cls: TrafficClass; type: MeshPayloadType }, ahora = Date.now()): void {
+  if (!seRecuerdaParaReenvio(meta.type)) return; // REV1220-9
   enviadasRecientes.delete(msgId);
   enviadasRecientes.set(msgId, { frames, cls: meta.cls, type: meta.type, at: ahora, reenvios: 0 });
   while (enviadasRecientes.size > MAX_ENVIADAS_RECORDADAS) {
