@@ -221,6 +221,11 @@ alimenta el **historial** visible en la pestaña Red Mesh.
   StarSeed — la malla es de todos); cada trozo estima su airtime por el preset
   activo y consume tokens; sin tokens ⇒ la cola espera. Las P0 tienen una
   reserva propia (nunca se agotan por culpa de P2/P3).
+  (SIM1220-D5) El airtime por trozo sale de la fórmula de Semtech
+  (`mesh/airtime.ts`: trozo de 200 B + 24 B de Meshtastic, preámbulo 16,
+  cabecera explícita, CRC, LDRO con símbolo ≥ 16 ms), con la tabla vieja solo
+  como suelo: LONG_MODERATE ≈ 7,0 s y LONG_SLOW ≈ 12,7 s por trozo (antes
+  3,2 y 4,5 s, la mitad de lo real).
 - **Cifrado**: el canal `starseed` lleva su PSK (AES) de fábrica Meshtastic;
   los sobres marcados `cifrado-extra` van además cifrados extremo a extremo
   con la identidad soberana (la capa de permisos universales existente,
