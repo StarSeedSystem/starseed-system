@@ -291,6 +291,23 @@ function avanzar(e: EstadoAsistente, desde: number, resultados: EstadoAsistente[
   return indice >= e.cola.length ? { ...e, indice, esperando: null, resultados: r, fase: "resumen" } : { ...e, indice, esperando: null, resultados: r, fase: "pidiendo" };
 }
 
+/**
+ * PRM1220A · ¿Lo que se espera es un permiso que el sistema nunca confirma? (macOS no deja leer «Acceso total al
+ * disco»: se da en Ajustes y la app no se entera). Esa espera no puede bloquear omitir ni cerrar.
+ */
+export function esperaSinRespuesta(e: EstadoAsistente): boolean {
+  if (!e.esperando) return false;
+  const d = e.lista.find((x) => x.id === e.esperando);
+  return !!d && (d.lectura === "no" || d.como === "panel");
+}
+
+/** Deja de esperar; si el sistema no sabe decirlo, cuenta como «omitido» (se retoma desde los ajustes). */
+function soltarEspera(e: EstadoAsistente): EstadoAsistente {
+  if (!e.esperando) return e;
+  const id = e.esperando;
+  return { ...e, esperando: null, resultados: { ...e.resultados, [id]: e.resultados[id] ?? "omitido" } };
+}
+
 export function reducirAsistente(e: EstadoAsistente, ev: EventoAsistente): EstadoAsistente {
   switch (ev.t) {
     case "empezar":
@@ -317,19 +334,22 @@ export function reducirAsistente(e: EstadoAsistente, ev: EventoAsistente): Estad
       return n.fase === "pidiendo" && !n.esperando ? avanzar(n, n.indice, n.resultados) : n;
     }
     case "omitir": {
-      // No se omite mientras el sistema espera respuesta (la respuesta llegará y se registra).
-      if (e.esperando) return e;
+      // No se omite mientras el sistema espera respuesta (la respuesta llegará y se registra), salvo que esa
+      // respuesta no pueda llegar nunca (PRM1220A: «Acceso total al disco» dejaba la lista atascada).
+      if (e.esperando && !esperaSinRespuesta(e)) return e;
       const d = permisoActual(e);
-      return d ? avanzar(e, e.indice + 1, { ...e.resultados, [d.id]: "omitido" }) : e;
+      const liberado = soltarEspera(e);
+      return d ? avanzar(liberado, e.indice + 1, { ...liberado.resultados, [d.id]: liberado.resultados[d.id] ?? "omitido" }) : liberado;
     }
     case "omitir-todo": {
-      if (e.fase === "oculto" || e.fase === "resumen" || e.esperando) return e;
-      const resultados = { ...e.resultados };
+      if (e.fase === "oculto" || e.fase === "resumen" || (e.esperando && !esperaSinRespuesta(e))) return e;
+      const liberado = soltarEspera(e);
+      const resultados = { ...liberado.resultados };
       for (const d of e.cola.slice(e.indice)) if (!resultados[d.id]) resultados[d.id] = "omitido";
-      return { ...e, indice: e.cola.length, resultados, fase: "resumen" };
+      return { ...liberado, indice: e.cola.length, resultados, fase: "resumen" };
     }
     case "cerrar":
-      return e.esperando ? e : { ...e, fase: "oculto" };
+      return e.esperando && !esperaSinRespuesta(e) ? e : { ...soltarEspera(e), fase: "oculto" };
   }
 }
 

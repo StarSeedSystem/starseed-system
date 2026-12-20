@@ -13,7 +13,7 @@
 import { Check, CircleAlert, CircleDashed, Clock, Loader2, Minus, ShieldCheck, X } from "lucide-react";
 import { ORDEN_GRUPOS, TITULO_GRUPO, textoEstado, type AccionPermiso } from "@/lib/nativa/permisos-registro";
 import { enlaceDe, textoEnlace } from "@/lib/nativa/permisos-enlaces";
-import { accionEn, permisoActual, textoResultado, type DefPermiso, type EstadoAsistente } from "@/lib/nativa/permisos-inicio";
+import { accionEn, esperaSinRespuesta, permisoActual, textoResultado, type DefPermiso, type EstadoAsistente } from "@/lib/nativa/permisos-inicio";
 import { PanelPermisosLinux } from "@/components/neurona/permisos-linux";
 
 const NOMBRE_SISTEMA: Record<string, string> = {
@@ -56,6 +56,8 @@ export interface PropsListaPermisos {
 export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPedir, onCerrar }: PropsListaPermisos) {
   const actual = permisoActual(estado);
   const esperando = estado.esperando !== null;
+  // PRM1220A: si lo que se espera nunca lo confirma el sistema (Acceso total al disco), omitir y cerrar siguen activos.
+  const bloqueado = esperando && !esperaSinRespuesta(estado);
   const porPedir = estado.cola.length - estado.indice;
   const accionActual = actual ? accionEn(estado, actual) : null;
 
@@ -85,7 +87,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
           <button
             type="button"
             onClick={onCerrar}
-            disabled={esperando}
+            disabled={bloqueado}
             aria-label="Cerrar"
             className="cursor-pointer rounded-lg p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
@@ -181,10 +183,10 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
           )}
           {estado.fase === "pidiendo" && actual && accionActual && (
             <>
-              <button type="button" disabled={esperando} onClick={onOmitirTodo} className="min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
+              <button type="button" disabled={bloqueado} onClick={onOmitirTodo} className="min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
                 Omitir todo
               </button>
-              <button type="button" disabled={esperando} onClick={onOmitir} className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
+              <button type="button" disabled={bloqueado} onClick={onOmitir} className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
                 Omitir este
               </button>
               <button
@@ -199,7 +201,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
             </>
           )}
           {estado.fase === "resumen" && (
-            <button type="button" onClick={onCerrar} disabled={esperando} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25 disabled:opacity-40">
+            <button type="button" onClick={onCerrar} disabled={bloqueado} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25 disabled:opacity-40">
               Listo
             </button>
           )}
