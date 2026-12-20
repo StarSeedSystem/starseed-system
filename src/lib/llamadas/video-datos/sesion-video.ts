@@ -14,9 +14,9 @@
  * Contrato: architecture/llamadas-telefonia.md § «Vídeo ligero por enlace de datos» y § «Reparto voz/vídeo».
  */
 import type { RelojVoz } from "@/lib/llamadas/voz-datos/sesion";
-import { ControlAdaptativo, motivoSinHueco, techoDePerfiles } from "./adaptacion";
+import { ControlAdaptativo, motivoSinHueco, MTU_VIDEO_BLE_BYTES, techoDePerfiles } from "./adaptacion";
 import { CLAVE_MIN_MS, cicloRepartoMs, ControlReparto, CosteEscalon, Cubeta, MedidorEnlace, mtuParaVentana, muestraDeTransporte, SUELO_KBPS, sueloMedido, textoEnlace, ventanaBytes, ventanaParaTasa, type ResumenEnlace } from "./reparto";
-import { armarControlVideo, armarFragmento, esTextoVideo, fragmentar, leerControlVideo, leerFragmento, mtuSana, ReensambladorVideo } from "./paquete";
+import { armarControlVideo, armarFragmento, esTextoVideo, fragmentar, leerControlVideo, leerFragmento, mtuParaTextoMax, mtuSana, ReensambladorVideo } from "./paquete";
 import {
   CODECS_VIDEO,
   PERFILES_VIDEO,
@@ -163,6 +163,9 @@ export class SesionVideoDatos {
   private rxErr = 0;
   private rxUltimoError = "";
   private rxCuadrosSinImagen = 0;
+  /** SIM1217D: trozos que llegaron corruptos (su CRC no cuadra) y se descartaron. */
+  private rxCorruptos = 0;
+  private ultimoAvisoCorrupto = -1e9;
   private readonly rxErroresSeguidos = new Map<CodecVideo, number>();
   private readonly vetoCodificar = new Set<CodecVideo>();
   private readonly vetoDecodificar = new Set<CodecVideo>();
@@ -229,6 +232,16 @@ export class SesionVideoDatos {
       this.ctrl = new ControlAdaptativo(this.escalera, techoDePerfiles(this.reparto.objetivoKbps, this.escalera));
     } else {
       this.ctrl = new ControlAdaptativo(this.escalera, 0);
+    }
+  }
+
+  /** VOZ1217A-d2: ¿el vídeo va por Bluetooth? (el reparto solo existe con los contadores del carril del Bluetooth). */
+  private porBluetooth(): boolean {
+    if (this.reparto) return true;
+    try {
+      return this.d.transporte.info?.().tipo === "ble";
+    } catch {
+      return false;
     }
   }
 
@@ -631,7 +644,10 @@ export class SesionVideoDatos {
     const q = this.seqTx++;
     // LLA1111B: con reparto, cada fragmento cabe en una ventana del carril (nunca tapa a la voz más de una escritura).
     const mtuEnlace = this.d.transporte.mtu?.() ?? null;
-    const mtu = this.reparto ? Math.min(mtuEnlace ?? Infinity, mtuParaVentana(this.ventana())) : mtuEnlace;
+    let mtu = this.reparto ? Math.min(mtuEnlace ?? Infinity, mtuParaVentana(this.ventana())) : mtuEnlace;
+    // VOZ1217A-d2: por Bluetooth cada trozo, cabecera incluida, cabe en 1 KiB: la voz se intercala entre trozos y nunca
+    // espera más de uno (la bomba del enlace lleva como mucho un trozo por escritura, ver `bluetooth-directo-motor.ts`).
+    if (this.porBluetooth()) mtu = Math.min(mtu ?? Infinity, mtuParaTextoMax(MTU_VIDEO_BLE_BYTES, this.d.idLlamada, q, this.codecTx, f));
     const frags = fragmentar(this.d.idLlamada, q, this.codecTx, f, mtu);
     if (!frags) {
       this.descartar("trocear");
@@ -937,6 +953,15 @@ export class SesionVideoDatos {
       }
     } else if (r.tipo === "perdida") {
       this.rxInformePer++;
+      if (f.corrupto) {
+        // SIM1217D: el trozo no cuadra con su CRC: no se pinta nada de ese fotograma y se pide un clave ya.
+        this.rxCorruptos++;
+        const ahora = this.d.reloj.ahora();
+        if (ahora - this.ultimoAvisoCorrupto >= 5000) {
+          this.ultimoAvisoCorrupto = ahora;
+          this.d.anotar?.(`video-datos rx-corrupto q=${f.q} trozo=${f.i + 1}/${f.n} total=${this.rxCorruptos} (descartado por su CRC; se pide clave)`);
+        }
+      }
       this.pedirClave();
     } else if (this.reasm.necesitaClave && !f.clave) {
       // Llegan diferenciales sin tener clave: se pide uno (la primera vez, al empezar).
