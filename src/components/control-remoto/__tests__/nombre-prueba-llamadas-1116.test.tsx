@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 // FBM1116 · «modo banco» ahora lo usa el dueño para el reparto de internet compartido por megas: la función de las llamadas de
 // prueba se llama «modo de pruebas de llamadas» / «banco de pruebas de llamadas» en todo texto que lee una persona.
@@ -65,7 +63,10 @@ describe("FBM1116 · el nombre de la función en los textos", () => {
         for (const t of textos) expect(t).not.toMatch(/modo banco/i);
     });
 
-    it("ningún archivo de la función dice «modo banco» (ni en comentarios)", () => {
+    it("ningún archivo de la función dice «modo banco» (ni en comentarios)", async () => {
+        // (1220) En este entorno `node:fs`/`node:path` llegan vacíos por la importación estática: se piden los reales.
+        const { readFileSync } = await vi.importActual<typeof import("node:fs")>("node:fs");
+        const { join } = await vi.importActual<typeof import("node:path")>("node:path");
         for (const f of ["src/components/control-remoto/banda-control.tsx", "src/lib/banco-llamadas/pasos.ts", "src/lib/banco-llamadas/app.ts", "src/lib/banco-llamadas/actor.ts", "src/app/layout.tsx", "architecture/ronda-automatica-llamadas.md", "scripts/puente/banco_llamadas.py", "scripts/puente/banco_llamadas_logica.py"]) {
             expect(readFileSync(join(process.cwd(), f), "utf8"), f).not.toMatch(/modo banco/i);
         }
