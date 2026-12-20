@@ -74,6 +74,22 @@ export interface NavegacionPestanasMetaGenesisProps {
 }
 
 /**
+ * (MGX1220P5) Baja a la navegación y pone el foco en el tema activo (el enlace «Temas» de la
+ * cabecera). Si no hay fila de temas a la vista (móvil), al menos baja a las pestañas.
+ * Devuelve si pudo poner el foco.
+ */
+export function enfocarTemaActivo(doc: Document = document): boolean {
+    const nav = doc.querySelector<HTMLElement>('nav[aria-label="Temas de MetaGenesis"]');
+    const boton =
+        nav?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? nav?.querySelector<HTMLButtonElement>("button") ?? null;
+    const destino: HTMLElement | null = boton ?? doc.getElementById("mando-pestanas");
+    destino?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    if (!boton) return false;
+    boton.focus({ preventScroll: true });
+    return doc.activeElement === boton;
+}
+
+/**
  * Navegación aerodinámica de MetaGenesis:
  *   1. Selector de TEMA en una fila limpia (MGX1220A: Tareas y olas, Enjambre y agentes, Chats y dirección,
  *      Versiones y publicación, Conocimiento, Modelos y herramientas, Red y nodos, Ajustes), con la frase

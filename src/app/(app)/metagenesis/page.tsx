@@ -8,6 +8,7 @@ import { CentroMando } from "@/components/mando/centro-mando";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
 import { AvisoVentanaNueva } from "@/components/metagenesis/aviso-ventana-nueva";
+import { enfocarTemaActivo } from "@/components/mando/navegacion-pestanas-metagenesis";
 
 export default function MetaGenesisPage() {
     return (
@@ -30,11 +31,16 @@ export default function MetaGenesisPage() {
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {/* (MGX1220P5) «Temas»: baja a la navegación con el foco en el tema activo.
+                        Sin JavaScript, el ancla sigue bajando a las pestañas. */}
                     <a
                         href="#mando-pestanas"
-                        className="cursor-pointer rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 font-medium text-sky-100 hover:bg-sky-500/25"
+                        onClick={(e) => {
+                            if (enfocarTemaActivo()) e.preventDefault();
+                        }}
+                        className="cursor-pointer rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 font-medium text-sky-100 transition-colors duration-200 hover:bg-sky-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/80"
                     >
-                        Secciones y ajustes
+                        Temas
                     </a>
                 </div>
             </header>
