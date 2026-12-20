@@ -253,9 +253,18 @@ function rechazoPorContexto(v: ViaViva, dato: DatoVia, ctx: ContextoVias): strin
   if (a?.prohibidos?.some((p) => p === v.enlace.id || p === v.enlace.tipo || p === v.conectorId)) {
     return "la persona lo prohibió para este dato";
   }
-  if (a?.exigirCifrado && v.enlace.cifrado === "sin-cifrar") {
-    return "«Exigir cifrado» está activo y el otro lado todavía no cifra (app anterior)";
+  const esPrivado = dato.privacidad === "privado" || dato.privacidad === "interno";
+  if (a?.exigirCifrado) {
+    if (v.enlace.cifrado === "sin-cifrar") {
+      return esPrivado
+        ? "«Exigir cifrado» activo: los datos privados requieren cifrado de extremo a extremo"
+        : "«Exigir cifrado» activo y el otro lado todavía no cifra (app anterior)";
+    }
+    if (esPrivado && v.enlace.tipo === "rele") {
+      return "los datos privados no pueden ir por relés: requieren canal directo cifrado";
+    }
   }
+  
   if (ctx.coste === "evitar-datos" && (f.coste === "datos" || f.coste === "servidor")) {
     return f.coste === "servidor" ? "se evita el servidor por coste (hay que gastar datos)" : "se evita gastar el plan de datos";
   }
