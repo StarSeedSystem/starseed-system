@@ -2,7 +2,9 @@
  * video-datos/paquete — fragmentos de vídeo por enlace de datos y su reensamblado (LLA1108H).
  * ═══════════════════════════════════════════════════════════════════════════════════════════
  * Puro. Un fotograma codificado se parte en fragmentos que caben en el enlace:
- *   {"t":"voz.v","s":<llamada>,"q":<nº de fotograma>,"k":1|0,"i":<fragmento>,"n":<total>,"c":<códec>,"w":..,"h":..,"ts":<ms>,"d":<base64>}
+ *   {"t":"voz.v","s":<llamada>,"q":<nº de fotograma>,"k":1|0,"i":<fragmento>,"n":<total>,"c":<códec>,"w":..,"h":..,"ts":<ms>,"d":<base64>[,"hash":<base64>]}
+ * El campo `hash` es opcional (SIM1217D): un hash CRC-32 de 4 bytes que el receptor valida.
+ * Un receptor antiguo lo ignora sin romperse.
  * y un control propio del vídeo (no se mezcla con el de la voz):
  *   {"t":"voz.w","s":<llamada>,"k":"hola"|"kf"|"fin","dec":[<códecs que sé decodificar>]}
  * Ambos empiezan por `{"t":"voz.`, así el Bluetooth y el hub los reconocen. El cifrado lo pone el enlace
@@ -12,6 +14,7 @@
  */
 import { aBase64, deBase64 } from "@/lib/llamadas/voz-datos/paquete";
 import { esCodecVideo, type CodecVideo, type FrameCodificado } from "./tipos";
+import { HASH_LENGTH, addHashFragmento, validarHashFragmento, hashCrc32 } from "./hash-fragmento";
 
 export const PREFIJO_VIDEO = '{"t":"voz.v"';
 export const PREFIJO_CONTROL_VIDEO = '{"t":"voz.w"';
@@ -36,6 +39,7 @@ export interface FragmentoVideo {
   h: number;
   ts: number;
   datos: Uint8Array;
+  hash?: Uint8Array;
 }
 
 export function mtuSana(mtu: number | null | undefined): number {
@@ -56,7 +60,11 @@ export function fragmentar(s: string, q: number, c: CodecVideo, f: FrameCodifica
 }
 
 export function armarFragmento(p: FragmentoVideo): string {
-  return JSON.stringify({ t: "voz.v", s: p.s, q: p.q, k: p.clave ? 1 : 0, i: p.i, n: p.n, c: p.c, w: p.w, h: p.h, ts: p.ts, d: aBase64(p.datos) });
+  const base: Record<string, unknown> = {
+    t: "voz.v", s: p.s, q: p.q, k: p.clave ? 1 : 0, i: p.i, n: p.n, c: p.c, w: p.w, h: p.h, ts: p.ts, d: aBase64(p.datos),
+  };
+  if (p.hash) base.hash = aBase64(p.hash);
+  return JSON.stringify(base);
 }
 
 function entero(v: unknown, max: number): number | null {
@@ -72,13 +80,18 @@ export function leerFragmento(texto: string): FragmentoVideo | null {
     const i = entero(o.i, MAX_FRAGMENTOS - 1);
     const n = entero(o.n, MAX_FRAGMENTOS);
     const w = entero(o.w, 1920);
-    const h = entero(o.h, 1080);
+    const height = entero(o.h, 1080);
     if (o.t !== "voz.v" || typeof o.s !== "string" || !o.s || o.s.length > 80 || q === null || i === null || n === null || n < 1 || i >= n) return null;
-    if (w === null || h === null || w < 16 || h < 16 || !esCodecVideo(o.c) || typeof o.d !== "string") return null;
+    if (w === null || height === null || w < 16 || height < 16 || !esCodecVideo(o.c) || typeof o.d !== "string") return null;
     const datos = deBase64(o.d);
     if (!datos || !datos.length) return null;
     const ts = typeof o.ts === "number" && Number.isFinite(o.ts) ? o.ts : 0;
-    return { s: o.s, q, clave: o.k === 1, i, n, c: o.c, w, h, ts, datos };
+    const result: FragmentoVideo = { s: o.s, q, clave: o.k === 1, i, n, c: o.c, w, h: height, ts, datos };
+    if (typeof o.hash === "string") {
+      const hash = deBase64(o.hash);
+      result.hash = hash && hash.length === HASH_LENGTH ? hash : undefined;
+    }
+    return result;
   } catch {
     return null;
   }
@@ -231,3 +244,5 @@ export class ReensambladorVideo {
     this.esperandoClave = true;
   }
 }
+
+export { HASH_LENGTH, hashCrc32, validarHashFragmento };
