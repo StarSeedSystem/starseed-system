@@ -49,8 +49,8 @@ describe("validarReporte", () => {
 
 describe("tacharSensibles", () => {
   it("tacha pares NOMBRE_KEY=valor y Bearer", () => {
-    const t = tacharSensibles("MI_API_KEY=valor123 y Authorization: Bearer abcdefghijklmnop1234");
-    expect(t).not.toContain("valor123");
+    const t = tacharSensibles("MI_API_KEY=valorprueba123 y Authorization: Bearer abcdefghijklmnop1234");
+    expect(t).not.toContain("valorprueba123");
     expect(t).not.toContain("abcdefghijklmnop1234");
   });
 });
