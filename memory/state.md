@@ -4581,6 +4581,9 @@ Portapapeles era un TODO) y tres caían al icono genérico de rejilla. Ahora cad
 su motivo; iconos propios (`ArrowLeft`, `Undo2`, `Redo2`, `ClipboardList`, `SlidersHorizontal`); glifos sueltos sin
 círculo y una línea separadora entre funciones y apps. Detalle: `architecture/control-directo-freefall-1217.md` §9.1.
 Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y el control directo de Astraura.
+
+---
+
 ## 2026-12-20 — GEN1220A · Genesis abre en Genesis con sus tres pestañas
 **Sesión por:** Claude (subagente)
 **Resumen ejecutivo:** a una cuenta desarrolladora (o en la Mac) `/genesis` la mandaba sola a `/metagenesis`, sin pestañas; ahora se abre en Genesis con Genesis · PoliGenesis · MetaGenesis a la vista.
