@@ -42,29 +42,48 @@ import {
     Eye,
     Cpu,
     Pencil,
-    type LucideIcon,
+    Edit3,
+    EyeOff,
 } from "lucide-react";
+import {
+    mapearAreaAId,
+    areaIdDePestana,
+} from "@/lib/creacion/centro-creacion-puro";
+import {
+    renombrarPestana,
+    ocultarPestana,
+} from "@/lib/creacion/pestanas";
+import {
+    leerPestanas,
+    guardarPestanas,
+    pestanasPorDefecto,
+    PestanaCreacion,
+    CLAVE_PESTANAS_CREACION,
+} from "@/lib/creacion/pestanas";
 import { EntityCreationRow } from "@/components/creation/creation-fields";
 
 // ── Áreas ────────────────────────────────────────────────────────────────────
 
 type AreaId = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar" | "entidades";
+// Type alias for internal use
+type AreaIdInternal = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar" | "entidades";
 
-const AREAS: Array<{ id: AreaId; label: string; desc: string; icon: LucideIcon }> = [
-    { id: "lienzo", label: "Lienzo Universal", desc: "Publicaciones por bloques", icon: Sparkles },
-    // Editor Universal ENTRE «Lienzo Universal» y «Fragua de Widgets» (Adenda
-    // 71-ter · I3): mismo evento global que la cortina del Menú StarSeed ('starseed:open-editor').
-    { id: "editor", label: "Editor Universal", desc: "Edita cualquier sección del OS", icon: Pencil },
-    { id: "fragua", label: "Fragua de Widgets", desc: "Widgets generados con IA", icon: Hammer },
-    { id: "pizarras", label: "Pizarras", desc: "Espacio de trabajo ilimitado", icon: Presentation },
-    { id: "publicar", label: "Zona de Publicación", desc: "Publicar por contexto", icon: Send },
-];
+// ── Cargar pestanas del almacenamiento (o por defecto) ────────────────────
 
-function parseAreaParam(raw: string | null): AreaId {
-    const k = (raw ?? "").trim().toLowerCase();
-    if (k === "fragua" || k === "pizarras" || k === "publicar" || k === "lienzo" || k === "editor" || k === "entidades") return k;
-    return "lienzo";
+function cargarPestanas(): PestanaCreacion[] {
+    const almacen = typeof localStorage !== "undefined" ? localStorage : undefined;
+    const guardadas = leerPestanas(almacen);
+    const defecto = pestanasPorDefecto();
+    const mapa = new Map<string, PestanaCreacion>();
+
+    for (const p of defecto) mapa.set(p.id, p);
+    for (const p of guardadas) mapa.set(p.id, p);
+
+    return Array.from(mapa.values()).sort((a, b) => a.orden - b.orden);
 }
+
+/* Usamos Sparkles como icono por defecto para todas las pestañas.
+   Cada pestana puede personalizar su icono en el menú de renombrado. */
 
 /**
  * Parsea ?geo=<lat>,<lng> (Mapa del Hub, SOP §12): el Lienzo adjunta esa
@@ -186,20 +205,104 @@ function EditorPanel() {
     );
 }
 
+// ── PestanaContenida: muestra el panel correspondiente a un área de pestaña ───
+
+function PestanaContenida({ areaId, initialDest, initialGeo }: { 
+    areaId: AreaId; 
+    initialDest?: string;
+    initialGeo?: { lat: number; lng: number } | null;
+}) {
+    const dest = initialDest as CreationDest | undefined;
+    switch (areaId) {
+        case "lienzo":
+            return <LienzoComposer initialDest={dest} initialGeo={initialGeo ?? undefined} />;
+        case "editor":
+            return <EditorPanel />;
+        case "fragua":
+            return <FraguaPanel />;
+        case "pizarras":
+            return <PizarrasPanel />;
+        case "publicar":
+            return <PestanaPublicacion initialDest={dest} />;
+        case "entidades":
+            return <PestanaCreadores />;
+        default:
+            return <div className="h-full flex items-center justify-center text-white/45">Pestaña vacía</div>;
+    }
+}
+
+// ── Menú de pestaña (renombrar, ocultar, abrir en ventana) ──────────────────
+
+function MenuPestana({
+    pestana,
+    onRenombrar,
+    onOcultar,
+    onAbrirVentana,
+}: {
+    pestana: PestanaCreacion;
+    onRenombrar: (nuevoNombre: string) => void;
+    onOcultar: () => void;
+    onAbrirVentana: () => void;
+}) {
+    return (
+        <div className="flex gap-1">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="rounded-full p-1 hover:bg-white/10 transition-colors"
+            title="Renombrar"
+            onClick={() => {
+              const nuevo = prompt("Nuevo nombre:", pestana.nombre);
+              if (nuevo && nuevo.trim()) onRenombrar(nuevo.trim());
+            }}
+          >
+            <Edit3 className="w-4 h-4 text-white/40" />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="rounded-full p-1 hover:bg-white/10 transition-colors"
+            title="Ocultar"
+            onClick={onOcultar}
+          >
+            <EyeOff className="w-4 h-4 text-white/40" />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="rounded-full p-1 hover:bg-white/10 transition-colors"
+            title="Abrir en ventana"
+            onClick={onAbrirVentana}
+          >
+            <LayoutDashboard className="w-4 h-4 text-white/40" />
+          </Button>
+        </div>
+    );
+}
+
 // ── Centro de Creación ───────────────────────────────────────────────────────
 
 export function CreationCenter() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const [area, setArea] = useState<AreaId>(() => parseAreaParam(searchParams.get("area")));
+    const [area, setArea] = useState<AreaId>(() => {
+        const urlArea = searchParams.get("area");
+        return urlArea ? mapearAreaAId(urlArea) : "lienzo";
+    });
     const dest: CreationDest | null = parseDestParam(searchParams.get("dest"));
     // Geo opcional (?geo=lat,lng) enviada por el Mapa del Hub ("Crear aquí").
     const initialGeo = parseGeoParam(searchParams.get("geo"));
 
-    // Sincroniza el área activa cuando cambia la URL (navegación de la cortina).
+    // Cargar pestanas del almacenamiento (o por defecto) y sincronizar el área.
+    const [pestanas, setPestanas] = useState<PestanaCreacion[]>(() => cargarPestanas());
+
+    // Sincroniza el área activa con la pestaña seleccionada cuando cambian las pestanas.
     useEffect(() => {
-        setArea(parseAreaParam(searchParams.get("area")));
-    }, [searchParams]);
+        if (pestanas.length > 0) {
+            const pestanaConArea = pestanas.find((p) => areaIdDePestana(p) === area);
+            if (!pestanaConArea) setArea(areaIdDePestana(pestanas[0]));
+        }
+    }, [pestanas, area]);
 
     const switchArea = useCallback(
         (next: AreaId) => {
@@ -229,50 +332,94 @@ export function CreationCenter() {
                 </p>
             </header>
 
-            {/* Pestañas de áreas */}
+{/* Pestañas de áreas */}
             <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                {AREAS.map((a) => {
-                    const Icon = a.icon;
-                    const active = area === a.id;
-                    return (
-                      <div key={a.id} className="relative">
-                        <button
-                            type="button"
-                            onClick={() => switchArea(a.id)}
-                            className={cn(
-                                "flex h-full w-full flex-col items-start gap-1 rounded-2xl border p-3 sm:p-4 text-left transition-all duration-200 cursor-pointer",
-                                active
-                                    ? "border-emerald-400/50 bg-emerald-500/10 text-emerald-100 shadow-[0_0_22px_rgba(16,185,129,0.12)]"
-                                    : "border-white/10 bg-white/[0.03] text-white/55 hover:bg-white/[0.06] hover:text-white/85",
-                            )}
-                        >
-                            <Icon className={cn("w-4 h-4", active ? "text-emerald-300" : "text-white/40")} />
-                            <span className="text-xs sm:text-sm font-medium leading-tight">{a.label}</span>
-                            <span className="text-[10px] text-white/35 leading-tight hidden sm:block">
-                                {a.desc}
-                            </span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => window.dispatchEvent(abrirHerramientaCreacion(a.id, { ventana: true }))}
-                            className="absolute right-2 top-2 rounded-lg px-1.5 py-0.5 text-[10px] text-white/45 hover:bg-white/10 hover:text-white/85 cursor-pointer transition-colors"
-                            title={`Abrir ${a.label} en una ventana`}
-                        >
-                            En ventana
-                        </button>
+                {pestanas.length > 0 ? (
+                  <>{pestanas.map((p) => (
+                    <div key={p.id} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setArea(areaIdDePestana(p))}
+                        className={cn(
+                            "flex h-full w-full flex-col items-start gap-1 rounded-2xl border p-3 sm:p-4 text-left transition-all duration-200 cursor-pointer",
+                            area === areaIdDePestana(p)
+                                ? "border-emerald-400/50 bg-emerald-500/10 text-emerald-100 shadow-[0_0_22px_rgba(16,185,129,0.12)]"
+                                : "border-white/10 bg-white/[0.06] hover:text-white/85",
+                        )}
+                      >
+                        <Sparkles className={cn("w-4 h-4", area === areaIdDePestana(p) ? "text-emerald-300" : "text-white/40")} />
+                            <span className="text-xs sm:text-sm font-medium leading-tight">{p.nombre}</span>
+                          </button>
+                      <div
+                        className="absolute right-2 top-2 rounded-lg px-2 py-1 text-[10px] text-white/50 hover:bg-white/10 hover:text-white/85 cursor-pointer transition-colors"
+                        title="Menú de pestaña"
+                      >
+                        <MenuPestana
+                          pestana={p}
+                          onRenombrar={(nuevoNombre) => {
+                            renombrarPestana(p.id, nuevoNombre);
+                            setArea(areaIdDePestana({
+                              ...p,
+                              nombre: nuevoNombre,
+                            }));
+                          }}
+                          onOcultar={() => ocultarPestana(p.id)}
+                          onAbrirVentana={() => window.dispatchEvent(abrirHerramientaCreacion(p.id, { ventana: true }))}
+                        />
                       </div>
-                    );
-                })}
+                    </div>
+                  ))}
+                  <div
+                    key="nuevo"
+                    onClick={() => {
+                      const nueva: PestanaCreacion = {
+                        id: `personal-${Date.now()}`,
+                        nombre: "Nueva herramienta",
+                        icono: "Sparkles",
+                        area: "lienzo",
+                        ruta: "/crear?area=lienzo",
+                        visible: true,
+                        orden: pestanas.length,
+                        origen: "cuenta",
+                        esPersonalizada: true,
+                      };
+                      const pestanasActualizadas = [...pestanas, nueva];
+                      guardarPestanas(pestanasActualizadas);
+                      setArea("lienzo");
+                    }}
+                    className="relative cursor-pointer select-none"
+                  >
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      className="rounded-full p-2 hover:bg-white/10 transition-colors"
+                      title="Añadir nueva pestaña"
+                    >
+                      <Sparkles className="w-4 h-4 text-white/40" />
+                    </Button>
+                    <div
+                      className="absolute right-2 top-2 rounded-lg px-2 py-1 text-[10px] text-white/50 hover:bg-white/10 hover:text-white/85 cursor-pointer transition-colors"
+                      title="Añadir nueva pestaña"
+                    >
+                      +</div>
+                  </div>
+                  </>
+                ) : (
+                  <div className="col-span-5 text-center text-white/45 py-8">No hay pestañas guardadas. Haz + para añadir.</div>
+                )}
             </nav>
 
             {/* Área activa */}
             <div className="min-h-[320px]">
-                {area === "lienzo" && <LienzoComposer initialDest={dest ?? undefined} initialGeo={initialGeo ?? undefined} />}
-                {area === "editor" && <EditorPanel />}
-                {area === "fragua" && <FraguaPanel />}
-                {area === "pizarras" && <PizarrasPanel />}
-                {area === "publicar" && <PestanaPublicacion initialDest={dest ?? undefined} />}
-                {area === "entidades" && <PestanaCreadores />}
+              {pestanas.length > 0 && (
+                <PestanaContenida
+                  areaId={areaIdDePestana(
+                    pestanas.find((p) => area === areaIdDePestana(p)) || pestanas[0]
+                  )}
+                  initialDest={dest ?? undefined}
+                  initialGeo={initialGeo ?? undefined}
+                />
+              )}
             </div>
 
             {/* Crear entidades (siempre visible) */}
