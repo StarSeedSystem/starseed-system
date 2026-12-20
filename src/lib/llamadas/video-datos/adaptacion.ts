@@ -193,7 +193,17 @@ export function videoBlePermitido(capacidadKbps: number, vozKbps: number): Video
   };
 }
 
-/** Tipo de estado de la voz en un enlace BLE. */
+/*
+ * SIM1220-D3 · `tipoEstadoVozBle` y `videoBleDegradado` son utilidades del lado que MANDA: miran SU cola de voz y cuánto
+ * hace que salió su última voz. NO deciden la pausa del vídeo en la llamada: eso lo hace `ControlReparto.paso`
+ * (`reparto.ts`, VOZ1217A-d3) con lo que el OTRO informa de mi voz (`voz.c` «rep»: tarde, inventado, perdido, corte; ver
+ * `vozOtroMala`/`vozOtroBuena`), que es el síntoma del 17-12. No se enchufan ahí a propósito: la cola propia no ve el
+ * jitter ni el audio inventado del otro lado, y con la cola vacía un silencio sale «inventada» (dos señales distintas
+ * para la misma pausa harían que se contradijeran). Se quedan como utilidades puras y probadas por si un aparato sin
+ * informe del otro (versión anterior) las necesita.
+ */
+
+/** Tipo de estado de la voz en un enlace BLE (mirando la cola propia). */
 export type TipoEstadoVozBle = "estable" | "tardia" | "inventada" | "reciente";
 
 /**
@@ -216,7 +226,8 @@ export function tipoEstadoVozBle(estado: {
     return "tardia";
   }
 
-  if (vozBytes > UMBRAL_VOZ_TRANSMITIDO_BYTES && vozBytes < UMBRAL_LATENCIA_VOZ_MS && tiempoDesdeUltimaVoz < UMBRAL_LATENCIA_VOZ_MS) {
+  // SIM1220-D3: el tope de «reciente» es en BYTES (el hueco del vídeo); antes se comparaba con `UMBRAL_LATENCIA_VOZ_MS` (ms).
+  if (vozBytes > UMBRAL_VOZ_TRANSMITIDO_BYTES && vozBytes < UMBRAL_VOZ_HUECO_BYTES && tiempoDesdeUltimaVoz < UMBRAL_LATENCIA_VOZ_MS) {
     return "reciente";
   }
 
@@ -240,9 +251,9 @@ export interface VideoBleDegradado {
 export function videoBleDegradado(estadoVoz: TipoEstadoVozBle, retrasoMs: number): VideoBleDegradado {
   const umbralTardiaMs = UMBRAL_LATENCIA_VOZ_MS;
   const umbralInventadaMs = UMBRAL_LATENCIA_VOZ_MS * 4;
-  const umbralTardiaFinalMs = umbralTardiaMs + retrasoMs;
 
-  if (estadoVoz === "tardia" && retrasoMs > umbralTardiaFinalMs) {
+  // SIM1220-D3: antes `retrasoMs > umbralTardiaMs + retrasoMs`, que nunca se cumplía (con voz «tardia» no pausaba jamás).
+  if (estadoVoz === "tardia" && retrasoMs > umbralTardiaMs) {
     return {
       debePausar: true,
       umbralAlcanzado: true,
