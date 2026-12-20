@@ -1,0 +1,18 @@
+{
+ "ola": "nube-20261220",
+ "tareas": [
+  {
+   "id": "CTL1220B",
+   "ola": "vid1220-tableta",
+   "prioridad": 96,
+   "titulo": "Mac controlada: se pausa al salir de la app y el permiso de control se borró solo",
+   "archivos": [
+    "native/src-tauri/src/control_neuronas_macos.rs",
+    "native/src-tauri/src/control_entrada_macos.rs",
+    "src/lib/control-remoto/canal.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha 20-12 23:32 UTC (prueba.88): 1) En la Mac se quitó solo el permiso «Permitir el control en este aparato», que ya estaba encendido (se guarda en localStorage, clave de canal.ts; revisa si un relevo caliente de la capa web, un cambio de origen o una migración lo borra; debería vivir también en el lado nativo). 2) El control de la Mac solo funciona con StarSeed OS al frente: al salir de la app se pausa a los pocos segundos. control-neuronas.log trae «pausa-local · una accion local pauso el control» cada 7–18 s entre 23:30 y 23:32. Distingue mano real de eventos propios (mano_real/CGEventSourceSecondsSinceLastEventType con HIDSystemState) y comprueba que la captura y la entrada siguen con la ventana en segundo plano (App Nap, temporizadores del WebView). Ya pidió el 19-11 que funcione en segundo plano, incluso con la app cerrada, desde el icono de la barra superior. Pruebas rojo→verde."
+  }
+ ]
+}
