@@ -56,7 +56,9 @@ export function MandosPanel({ mandos, activoId, onElegir, onPulsar, viasDisponib
                 <p role="status" className="text-sm text-amber-300">Este mando no tiene un medio disponible ahora.</p>
             )}
             {activo !== null && (
-                <div className="grid grid-cols-3 gap-2">
+                /* Tres columnas en todos los anchos, como un mando real: 3 × 44 px + huecos caben de sobra en 320 px,
+                   y los deslizadores ocupan la fila entera (col-span-3). */
+                <div className="grid grid-cols-3 sm:grid-cols-3 gap-2">
                     {activo.botones.map((b) => {
                         if (b.accion.tipo === "eje") {
                             const min = b.accion.min ?? 0;
