@@ -38,20 +38,64 @@ export interface RadiosGuardado {
   detectorActivo: boolean;
   /** Preset elegido en el panel de presets (solo para recordar la elección). */
   presetMeshtastic?: string;
+  /**
+   * REV1220-1 · La región LoRa la eligió la persona en el selector «Región LoRa» (no salió del país). Una migración nunca
+   * la toca. Elegir país la vuelve a poner en `false`.
+   */
+  regionLoraAMano?: boolean;
+  /** REV1220-1 · Versión de la corrección de región LoRa ya aplicada a este guardado (se aplica una sola vez). */
+  migracionRegion?: number;
 }
+
+/** REV1220-1 · Versión de la corrección de región LoRa por país (SIM1220-D8). Con ella, ya no se vuelve a corregir. */
+export const MIGRACION_REGION_LORA = 1 as const;
 
 export const DUENO_NEURONA: DuenoAntena = { tipo: "neurona", id: "", etiqueta: "Esta neurona" };
 
 const REG_WIFI_POR_PAIS: Record<string, "EU" | "US" | "JP"> = { US: "US", CA: "US", MX: "US", JP: "JP" };
 const PAISES_UE = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE GB NO CH IS LI".split(" "));
 
-/** Región por defecto a partir del país de la neurona (ISO-3166 alpha-2). Sin país conocido: Europa, y se avisa. */
+/**
+ * SIM1220-D8 · Región LoRa por país (ISO-3166 alpha-2), solo donde hay fuente. Antes AR, CO, CL, PE y BR caían en EU_868
+ * (869 MHz), que no es banda libre allí. Fuentes (consultadas el 20-12-2026):
+ *  · Meshtastic, «LoRa Region by Country» (meshtastic.org/docs/configuration/region-by-country): AR, CL, CO → ANZ;
+ *    BR → ANZ o BR_902; CA y US → US; JP → JP; Europa (CEPT) → EU_868.
+ *  · LoRa Alliance RP002-1.0.3 «Regional Parameters», tabla por país: PE 915–928 MHz → AU915-928 (Meshtastic no lista
+ *    Perú).
+ *  · The Things Network, «Frequency Plans by Country»: AR, BR, CL → AU915-928; MX, CA, US → US902-928.
+ *  · ANZ = 915–928 MHz: cabe dentro de la banda libre de los cinco (y dentro de 902–928 en Colombia, que TTN da como
+ *    US902-928). BR_902 (902–907,5) no está en `REGION_BANDS`; ANZ es la opción de Meshtastic para Brasil que sí está.
+ * Las potencias y el ciclo legales son los de `REGION_BANDS` para la región, no un estudio por país.
+ */
+const REGION_LORA_POR_PAIS: Record<string, string> = {
+  US: "US", CA: "US", MX: "US", JP: "JP",
+  AR: "ANZ", BR: "ANZ", CL: "ANZ", CO: "ANZ", PE: "ANZ",
+  // REV1220-2: Meshtastic (misma página, 20-12-2026): Australia → ANZ; Nueva Zelanda → ANZ o NZ_865 (no está en REGION_BANDS).
+  AU: "ANZ", NZ: "ANZ",
+};
+
+/** Países cuyo defecto en eb15c835 era US o JP, nunca EU_868: un EU_868 guardado allí lo eligió la persona. */
+const DEFECTO_ANTIGUO_NO_EU = new Set(["US", "CA", "MX", "JP"]);
+/** ¿Pudo ser EU_868 el defecto antiguo (eb15c835) de este país? Lo fue de todo país salvo US, CA, MX y JP. */
+function defectoAntiguoEu868(pais: string | undefined): boolean {
+  return !DEFECTO_ANTIGUO_NO_EU.has((pais ?? "").trim().toUpperCase());
+}
+
+/** Región LoRa cuando no se sabe cuál es la legal: ninguna. Con «UNSET» no hay canales y no se transmite por LoRa. */
+export const REGION_LORA_SIN_PAIS = "UNSET";
+
+/**
+ * Región por defecto a partir del país de la neurona (ISO-3166 alpha-2). Sin país, o con un país sin región conocida:
+ * `regionLora: "UNSET"` y `conocida: false` (no se transmite por LoRa hasta elegir país o región a mano). Antes caía en
+ * EU_868, que fuera de Europa puede ser una banda ilegal.
+ */
 export function regionesPorPais(pais: string | undefined): { regionLora: string; regionWifi: "EU" | "US" | "JP"; conocida: boolean } {
   const p = (pais ?? "").trim().toUpperCase();
-  if (p === "US" || p === "CA" || p === "MX") return { regionLora: "US", regionWifi: "US", conocida: true };
-  if (p === "JP") return { regionLora: "JP", regionWifi: "JP", conocida: true };
+  const regionWifi = REG_WIFI_POR_PAIS[p] ?? "EU";
   if (PAISES_UE.has(p)) return { regionLora: "EU_868", regionWifi: "EU", conocida: true };
-  return { regionLora: "EU_868", regionWifi: REG_WIFI_POR_PAIS[p] ?? "EU", conocida: false };
+  const regionLora = REGION_LORA_POR_PAIS[p];
+  if (regionLora) return { regionLora, regionWifi, conocida: true };
+  return { regionLora: REGION_LORA_SIN_PAIS, regionWifi, conocida: false };
 }
 
 /** Países que el selector ofrece (ISO-3166 alpha-2). Un código guardado que no esté aquí se conserva y se muestra tal cual. */
@@ -61,6 +105,7 @@ export const PAISES_RADIO: readonly { codigo: string; nombre: string }[] = [
   { codigo: "IT", nombre: "Italia" }, { codigo: "PT", nombre: "Portugal" }, { codigo: "GB", nombre: "Reino Unido" },
   { codigo: "JP", nombre: "Japón" }, { codigo: "AR", nombre: "Argentina" }, { codigo: "CO", nombre: "Colombia" },
   { codigo: "CL", nombre: "Chile" }, { codigo: "PE", nombre: "Perú" }, { codigo: "BR", nombre: "Brasil" },
+  { codigo: "AU", nombre: "Australia" }, { codigo: "NZ", nombre: "Nueva Zelanda" },
 ];
 
 const ZONA_PAIS: Record<string, string> = {
@@ -70,6 +115,8 @@ const ZONA_PAIS: Record<string, string> = {
   "america/toronto": "CA", "america/vancouver": "CA", "america/edmonton": "CA", "america/argentina/buenos_aires": "AR",
   "america/bogota": "CO", "america/santiago": "CL", "america/lima": "PE", "america/sao_paulo": "BR", "europe/madrid": "ES",
   "europe/paris": "FR", "europe/berlin": "DE", "europe/rome": "IT", "europe/lisbon": "PT", "europe/london": "GB", "asia/tokyo": "JP",
+  "australia/sydney": "AU", "australia/melbourne": "AU", "australia/brisbane": "AU", "australia/perth": "AU", "australia/adelaide": "AU",
+  "australia/hobart": "AU", "australia/darwin": "AU", "pacific/auckland": "NZ",
 };
 
 /**
@@ -149,9 +196,11 @@ export function migrarRadios(bruto: unknown, e: EntradaMigracion): ResultadoMigr
   const reg = regionesPorPais(e.pais);
   const base: RadiosGuardado = {
     version: VERSION_RADIOS, config: configPorDefecto(e.neuronaId, reg.regionLora, reg.regionWifi), ajustes: {}, duenos: {}, prioridades: {}, detectorActivo: true,
+    migracionRegion: MIGRACION_REGION_LORA,
   };
   let v = base;
   let hayBruto = false;
+  let marcaNueva = false;
   if (bruto !== undefined && bruto !== null) {
     hayBruto = true;
     if (!esObjeto(bruto)) notas.push("La configuración de radios guardada estaba rota: se empezó de cero.");
@@ -165,9 +214,25 @@ export function migrarRadios(bruto: unknown, e: EntradaMigracion): ResultadoMigr
         const a = limpiarAntena(x, notas);
         if (a && !vistos.has(a.id)) { vistos.add(a.id); antenas.push(a); }
       }
-      const regionLora = typeof c.regionLora === "string" && regionLoraDe(c.regionLora) ? c.regionLora : reg.regionLora;
+      let regionLora = typeof c.regionLora === "string" && regionLoraDe(c.regionLora) ? c.regionLora : reg.regionLora;
       const regionWifi = typeof c.regionWifi === "string" ? regionWifiDe(c.regionWifi) ?? reg.regionWifi : reg.regionWifi;
-      if (typeof c.regionLora === "string" && !regionLoraDe(c.regionLora)) notas.push(`La región LoRa «${c.regionLora}» ya no existe: se usa ${regionLora}.`);
+      const sinTx = regionLora === REGION_LORA_SIN_PAIS ? " (ninguna: no se transmite por LoRa hasta que elijas país o región)" : "";
+      if (typeof c.regionLora === "string" && c.regionLora !== REGION_LORA_SIN_PAIS && !regionLoraDe(c.regionLora)) {
+        notas.push(`La región LoRa «${c.regionLora}» ya no existe: se usa ${regionLora}${sinTx}.`);
+      }
+      // SIM1220-D8 + REV1220-1: EU_868 era el defecto antiguo (eb15c835) de todo país fuera de US/CA/MX/JP. Si el país
+      // de la neurona tiene ahora otra región conocida y ese EU_868 pudo ser ese defecto, se corrige UNA sola vez
+      // (marca `migracionRegion`). Nunca se toca: lo marcado «a mano», un guardado ya migrado, ni EU_868 en US/CA/MX/JP
+      // (allí el defecto antiguo nunca fue EU_868, así que lo eligió la persona, p. ej. porque está en Europa).
+      const regionAMano = bruto.regionLoraAMano === true;
+      const yaMigrado = typeof bruto.migracionRegion === "number" && bruto.migracionRegion >= MIGRACION_REGION_LORA;
+      if (!regionAMano && !yaMigrado) {
+        if (regionLora === "EU_868" && reg.conocida && reg.regionLora !== "EU_868" && defectoAntiguoEu868(e.pais)) {
+          notas.push(`La región LoRa EU 868 (869 MHz) no es la de tu país: se cambió a ${reg.regionLora}. Si la elegiste tú, vuelve a elegirla y no se tocará más.`);
+          regionLora = reg.regionLora;
+        }
+        marcaNueva = true;
+      }
       const ids = new Set(antenas.map((a) => a.id));
       const ajustes: Record<string, AjusteAntenaUi> = {};
       if (esObjeto(bruto.ajustes)) for (const [id, aj] of Object.entries(bruto.ajustes)) if (ids.has(id)) ajustes[id] = limpiarAjuste(aj);
@@ -196,6 +261,8 @@ export function migrarRadios(bruto: unknown, e: EntradaMigracion): ResultadoMigr
         ajustes, duenos, prioridades,
         detectorActivo: bruto.detectorActivo !== false,
         presetMeshtastic: typeof bruto.presetMeshtastic === "string" ? bruto.presetMeshtastic : undefined,
+        ...(bruto.regionLoraAMano === true ? { regionLoraAMano: true } : {}),
+        migracionRegion: MIGRACION_REGION_LORA,
       };
     }
   }
@@ -214,7 +281,7 @@ export function migrarRadios(bruto: unknown, e: EntradaMigracion): ResultadoMigr
   const ids = new Set(antenas.map((a) => a.id));
   const limpiar = <T,>(m: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(m).filter(([id]) => ids.has(id)));
   v = { ...v, config: { ...v.config, antenas }, ajustes: limpiar(v.ajustes), duenos: limpiar(v.duenos), prioridades: limpiar(v.prioridades) };
-  if (hayBruto && notas.length) cambio = true;
+  if (hayBruto && (notas.length || marcaNueva)) cambio = true;
   return { valor: v, notas, cambio };
 }
 

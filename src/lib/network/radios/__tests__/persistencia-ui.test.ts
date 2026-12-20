@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { antenaDeInventario, migrarRadios, regionesPorPais, VERSION_RADIOS } from "../persistencia-ui";
+import { antenaDeInventario, migrarRadios, PAISES_RADIO, regionesPorPais, VERSION_RADIOS } from "../persistencia-ui";
+import { configPorDefecto, resolverConfig } from "../modelo-starseed";
+import { REGION_BANDS } from "@/ai/astraura/mesh/antennas";
 import { juntarLecturas, lecturasDeRadioLocal, frecuenciaCanalWifiKhz, FUENTE_WIFI_SISTEMA } from "../lecturas-fuentes";
 import type { RadioLocal } from "@/lib/mando/radio-local-tipos";
 
@@ -9,6 +11,76 @@ describe("regionesPorPais", () => {
     expect(regionesPorPais("US").regionLora).toBe("US");
     expect(regionesPorPais("JP").regionWifi).toBe("JP");
     expect(regionesPorPais(undefined).conocida).toBe(false);
+  });
+
+  // SIM1220-D8: AR, CO, CL, PE y BR estaban en el selector y recibían EU_868 (869 MHz), banda que no es la legal allí.
+  // Meshtastic «LoRa Region by Country» (AR, BR, CL, CO → ANZ) y LoRa Alliance RP002 (PE 915–928 MHz → AU915) → ANZ 915–928.
+  it("Argentina, Brasil, Chile, Colombia y Perú → ANZ (915–928 MHz), nunca EU_868", () => {
+    for (const p of ["AR", "BR", "CL", "CO", "PE", " ar "]) {
+      const r = regionesPorPais(p);
+      expect(r, p).toMatchObject({ regionLora: "ANZ", conocida: true });
+      expect(REGION_BANDS[r.regionLora]).toMatchObject({ freqStartMhz: 915, freqEndMhz: 928 });
+    }
+  });
+
+  it("todos los países del selector tienen región LoRa conocida, real (no UNSET) y con banda en la tabla", () => {
+    for (const { codigo } of PAISES_RADIO) {
+      const r = regionesPorPais(codigo);
+      expect(r.conocida, codigo).toBe(true);
+      expect(r.regionLora, codigo).not.toBe("UNSET");
+      expect(REGION_BANDS[r.regionLora], codigo).toBeDefined();
+    }
+  });
+
+  it("país desconocido o sin país: región LoRa «UNSET» (no se transmite), nunca EU_868 por defecto", () => {
+    for (const p of [undefined, "", "ZZ", "UY"]) {
+      expect(regionesPorPais(p), String(p)).toMatchObject({ regionLora: "UNSET", conocida: false });
+    }
+  });
+
+  it("con región «UNSET» el detector no elige ningún canal LoRa (no hay frecuencia en la que transmitir)", () => {
+    const reg = regionesPorPais("ZZ");
+    const cfg = configPorDefecto("n1", reg.regionLora, reg.regionWifi);
+    cfg.antenas = [{ id: "lora-1", clase: "lora-subghz", etiqueta: "LoRa" }];
+    const e = resolverConfig(cfg, [], 1_800_000_000_000).elecciones[0];
+    expect(e.canal).toBeNull();
+    const ar = regionesPorPais("AR");
+    const cfgAr = configPorDefecto("n1", ar.regionLora, ar.regionWifi);
+    cfgAr.antenas = [{ id: "lora-1", clase: "lora-subghz", etiqueta: "LoRa" }];
+    const eAr = resolverConfig(cfgAr, [], 1_800_000_000_000).elecciones[0];
+    expect(eAr.canal!.frecuenciaKhz).toBeGreaterThanOrEqual(915_000);
+    expect(eAr.canal!.frecuenciaKhz).toBeLessThanOrEqual(928_000);
+  });
+});
+
+describe("migrarRadios · región LoRa de países sin región antes (SIM1220-D8)", () => {
+  const guardadoCon = (regionLora: string) => {
+    // REV1220-1: un guardado de antes de la corrección no lleva la marca `migracionRegion`.
+    const { migracionRegion: _m, ...base } = migrarRadios(undefined, { neuronaId: "n1", pais: "ES" }).valor;
+    return { ...base, config: { ...base.config, regionLora } };
+  };
+
+  it("una neurona de Argentina guardada con EU_868 (el defecto erróneo) pasa a ANZ y se dice", () => {
+    const m = migrarRadios(guardadoCon("EU_868"), { neuronaId: "n1", pais: "AR" });
+    expect(m.valor.config.regionLora).toBe("ANZ");
+    expect(m.cambio).toBe(true);
+    expect(m.notas.join(" ")).toMatch(/ANZ/);
+  });
+
+  it("no toca EU_868 en Europa, ni otra región elegida a mano, ni EU_868 sin país conocido", () => {
+    expect(migrarRadios(guardadoCon("EU_868"), { neuronaId: "n1", pais: "ES" }).valor.config.regionLora).toBe("EU_868");
+    expect(migrarRadios(guardadoCon("US"), { neuronaId: "n1", pais: "AR" }).valor.config.regionLora).toBe("US");
+    expect(migrarRadios(guardadoCon("EU_868"), { neuronaId: "n1", pais: undefined }).valor.config.regionLora).toBe("EU_868");
+  });
+
+  it("sin nada guardado y sin país: la neurona arranca en «UNSET» (sin transmitir), no en Europa", () => {
+    expect(migrarRadios(undefined, { neuronaId: "n1" }).valor.config.regionLora).toBe("UNSET");
+  });
+
+  it("una región guardada que no existe y sin país: se queda en «UNSET» y la nota dice que no se transmite", () => {
+    const m = migrarRadios(guardadoCon("XX_999"), { neuronaId: "n1" });
+    expect(m.valor.config.regionLora).toBe("UNSET");
+    expect(m.notas.join(" ")).toMatch(/no se transmite/i);
   });
 });
 

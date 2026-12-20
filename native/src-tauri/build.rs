@@ -128,6 +128,7 @@ const COMANDOS_APP: &[&str] = &[
     "malla_local_recibidos",
     // (BLE1108A) Bluetooth directo entre neuronas (macOS y Android; en las demás responden que no lo hay).
     "ble_estado",
+    "radio_escaneo",
     "ble_abrir",
     "ble_cerrar",
     "ble_enviar",
