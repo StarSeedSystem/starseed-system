@@ -58,6 +58,7 @@ import {
   bindSyncTransport,
   deliverInbound,
   enqueueMeshSync,
+  atenderPeticionTrozos,
   estimateChunkAirtimeMs,
   getActiveModemPreset,
   setActiveModemPreset,
@@ -77,7 +78,12 @@ import type {
 
 let transport: MeshTransport | null = null;
 let started = false;
-const reassembler = new Reassembler();
+// (SIM1217B) Una ventana cuyo CRC no cuadra ya no se tira en silencio: se pide reenvío al nodo que la mandó
+// (`chunk-req` {mid, idx}, P2, unicast) y la copia buena completa el mensaje.
+const reassembler = new Reassembler({
+  onNack: ({ from, msgId, indices }) =>
+    enqueueMeshSync({ type: "chunk-req", cls: "P2", body: { mid: msgId, idx: indices }, dest: from, wantAck: false }),
+});
 let unsubscribeHealth: (() => void) | null = null;
 let lastWifiScoreFed = -1;
 let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -106,7 +112,14 @@ export function startMeshSubsystem(): void {
     if (!sweepTimer) {
       sweepTimer = setInterval(() => {
         try {
-          reassembler.sweep(Date.now());
+          const ahora = Date.now();
+          // (SIM1220-D7) NACK selectivo por trozo PERDIDO: a una ventana incompleta y callada se le piden sus
+          // trozos que faltan (`chunk-req` {mid, idx}, P2, unicast al emisor) antes de que caduque a los 90 s.
+          for (const v of reassembler.ventanasCalladas(ahora)) {
+            const idx = reassembler.missingOf(v.from, v.msgId);
+            if (idx.length) enqueueMeshSync({ type: "chunk-req", cls: "P2", body: { mid: v.msgId, idx }, dest: v.from, wantAck: false });
+          }
+          reassembler.sweep(ahora);
         } catch {
           /* */
         }
@@ -211,6 +224,11 @@ const transportEvents: MeshTransportEvents = {
         const frame = decodeFrame(bytes);
         if (!frame) return; // no es nuestro / corrupto → silencio
         const msg = await reassembler.push(frame, meta.from, Date.now());
+        if (msg && msg.type === "chunk-req") {
+          // (SIM1217B) El otro lado pide tramas nuestras otra vez: se reencolan tal cual (no es contenido para nadie).
+          atenderPeticionTrozos(msg.body, meta.from);
+          return;
+        }
         if (msg) {
           // Alertas: dedupe por OID de origen ANTES de entregar/relé (corta el
           // eco y el bucle de amplificación). Sin oid = alerta legada → se
@@ -689,7 +707,7 @@ export async function publishForContext(
 
 export { getMeshState, subscribeMeshState } from "./store";
 export { decideRoute } from "./decision-router";
-export { enqueueMeshSync, deliverInbound, setActiveModemPreset } from "./sync";
+export { enqueueMeshSync, deliverInbound, setActiveModemPreset, MESH_DESCARTE_EVENT, aireMaximoAlcanzableMs } from "./sync";
 export {
   getMeshRules,
   setMeshRules,

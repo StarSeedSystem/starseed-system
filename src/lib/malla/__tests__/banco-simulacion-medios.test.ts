@@ -100,14 +100,14 @@ describe("SIM1216 · malla LoRa/Meshtastic: tramas con CRC, trozos y reensamblad
     expect(m).toHaveLength(0);
   });
 
-  it("OBSERVACIÓN: tras un CRC malo la ventana se borra; el receptor ya no sabe que falta nada (no hay NACK de lo corrupto)", async () => {
+  it("SIM1217B (f5aeac3f): tras un CRC malo la ventana se conserva y el receptor pide otra vez todos los trozos", async () => {
     const e = (await encodeMessage(cuerpo(400, 6), { cls: "P2", type: "message", msgId: 15 }))!;
     const rotos = e.frames.map((f) => Uint8Array.from(f));
     rotos[0][20] ^= 0x55;
     const r = new Reassembler();
     for (const f of rotos) await r.push(decodeFrame(f)!, 9, 1000);
-    expect(r.pendingCount).toBe(0);
-    expect(r.missingOf(9, 15)).toEqual([]);
+    expect(r.pendingCount).toBe(1);
+    expect(r.missingOf(9, 15)).toEqual(e.frames.map((_, i) => i));
   });
 
   it("basura de la malla abierta (magia, versión o cabecera inválidas, trama corta): se ignora sin lanzar", () => {

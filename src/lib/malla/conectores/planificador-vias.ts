@@ -256,6 +256,13 @@ function rechazoPorContexto(v: ViaViva, dato: DatoVia, ctx: ContextoVias): strin
   if (a?.exigirCifrado && v.enlace.cifrado === "sin-cifrar") {
     return "«Exigir cifrado» está activo y el otro lado todavía no cifra (app anterior)";
   }
+  // (SIM1217C) La capa privada no depende del ajuste: `politicaDeTransporte` exige cifrado de punta a punta
+  // para `privado` e `interno` por CUALQUIER medio. Un enlace que dice «sin cifrar» (app anterior) no lleva
+  // ese dato ni entra en el multitrayecto; lo público sí puede (va firmado). «pendiente» no se rechaza:
+  // la sesión cifrada se está acordando y el enlace no manda nada en claro mientras tanto.
+  if ((dato.privacidad === "privado" || dato.privacidad === "interno") && (v.enlace.cifrado === "sin-cifrar" || f.cifrado === "sin-cifrar")) {
+    return `dato ${dato.privacidad}: necesita cifrado de punta a punta y este enlace todavía no cifra (app anterior)`;
+  }
   if (ctx.coste === "evitar-datos" && (f.coste === "datos" || f.coste === "servidor")) {
     return f.coste === "servidor" ? "se evita el servidor por coste (hay que gastar datos)" : "se evita gastar el plan de datos";
   }

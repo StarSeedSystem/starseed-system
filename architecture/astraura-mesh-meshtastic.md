@@ -216,11 +216,24 @@ alimenta el **historial** visible en la pestaña Red Mesh.
   pide `full` explícitamente (pull, nunca push espontáneo de bulk).
 - **Troceo y reensamblado**: ventana por `msgId`, timeout de 90 s por trozo
   perdido → NACK selectivo (`req-chunk msgId idx`) como P2, máx. 2 reintentos.
+  (SIM1220-D7, cableado de verdad) Con CRC malo pide `onNack` (SIM1217B); con
+  un trozo PERDIDO, el barrido de `index.ts` pide `missingOf` de cada ventana
+  incompleta callada ≥ 20 s (`ventanasCalladas`, `CHUNK_NACK_SILENCE_MS`) con
+  un `chunk-req` {mid, idx} P2 unicast, como mucho 2 veces antes de caducar.
 - **Presupuesto de airtime (duty cycle)**: token bucket configurado por región
   (EU_868 por defecto: 10 % ⇒ presupuesto conservador del **2 %** para
   StarSeed — la malla es de todos); cada trozo estima su airtime por el preset
   activo y consume tokens; sin tokens ⇒ la cola espera. Las P0 tienen una
   reserva propia (nunca se agotan por culpa de P2/P3).
+  (SIM1220-D5) El airtime por trozo sale de la fórmula de Semtech
+  (`mesh/airtime.ts`: trozo de 200 B + 24 B de Meshtastic, preámbulo 16,
+  cabecera explícita, CRC, LDRO con símbolo ≥ 16 ms), con la tabla vieja solo
+  como suelo: LONG_MODERATE ≈ 7,0 s y LONG_SLOW ≈ 12,7 s por trozo (antes
+  3,2 y 4,5 s, la mitad de lo real).
+  (SIM1220-D6) Un mensaje cuyo aire supera lo que su clase puede tener NUNCA
+  (P0: el cubo; resto: cubo − reserva de P0; y nunca más que el máximo legal
+  de 1 h) se descarta con motivo en `lastError` y el evento
+  `starseed:mesh-descartado`; ya no se queda en cabeza bloqueando la cola.
 - **Cifrado**: el canal `starseed` lleva su PSK (AES) de fábrica Meshtastic;
   los sobres marcados `cifrado-extra` van además cifrados extremo a extremo
   con la identidad soberana (la capa de permisos universales existente,
