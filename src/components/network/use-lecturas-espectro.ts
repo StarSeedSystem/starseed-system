@@ -8,6 +8,9 @@
  * RAD1217B: dentro de la app nativa suma su escaneo propio (`radio_escaneo`: Wi-Fi y BLE, cada 20 s con la pestaña
  * visible, sin bloquear la interfaz) y los vecinos de `ble_estado` (sondeo compartido), con prioridad sobre lo de hoy, y
  * dice de dónde sale cada dato (`origen`). Si la app aún no trae `radio_escaneo`, lo dice y sigue con lo que haya.
+ * REV1220-4: el escaneo ACTIVO de Wi-Fi (la app barre los canales, puede meter jitter en una llamada por Wi-Fi) solo se
+ * pide con el espectrograma a la vista (este gancho vive en el panel que lo pinta, y solo se lee con la pestaña visible)
+ * y sin llamada activa: `radio_escaneo { activo }`. Con `activo: false` la app devuelve lo último sin escanear.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,6 +19,7 @@ import { esOrigenLocal, obtenerRadioLocal, radioLocalEnCache } from "@/lib/netwo
 import { juntarLecturasConNativo, leerEscaneoNativo, type EscaneoNativo } from "@/lib/network/radios";
 import { esAppNativa, puenteNativo } from "@/lib/nativa/puente";
 import { useEstadoBluetooth } from "@/lib/malla/bluetooth-directo-estado";
+import { leerLlamadas } from "@/lib/llamadas/store";
 import type { RadioLocal } from "@/lib/mando/radio-local-tipos";
 import type { LecturasEspectroEstado } from "./radios/tipos-ui";
 
@@ -24,10 +28,20 @@ const REFRESCO_MS = 45_000;
 const REFRESCO_NATIVO_MS = 20_000;
 export const COMANDO_ESCANEO_NATIVO = "radio_escaneo";
 
-/** RAD1217B: lee `radio_escaneo` de la app. Nunca lanza; si la app no trae la orden, lo dice en `motivo`. */
-export async function leerEscaneoDeApp(llamar: (cmd: string) => Promise<{ ok: true; valor: unknown } | { ok: false; motivo: string }>): Promise<{ escaneo: EscaneoNativo | null; motivo: string | null }> {
+/** REV1220-4: ¿se puede pedir un escaneo ACTIVO de Wi-Fi? Solo con el espectrograma visible y sin llamada activa. */
+export function escaneoActivoPermitido(x: { visible: boolean; llamadaActiva: boolean }): boolean {
+  return x.visible && !x.llamadaActiva;
+}
+
+type LlamarApp = (cmd: string, args?: Record<string, unknown>) => Promise<{ ok: true; valor: unknown } | { ok: false; motivo: string }>;
+
+/**
+ * RAD1217B: lee `radio_escaneo` de la app. Nunca lanza; si la app no trae la orden, lo dice en `motivo`.
+ * REV1220-4: `activo` dice si la app puede lanzar un escaneo activo nuevo (una app anterior ignora el argumento).
+ */
+export async function leerEscaneoDeApp(llamar: LlamarApp, activo = true): Promise<{ escaneo: EscaneoNativo | null; motivo: string | null }> {
   try {
-    const r = await llamar(COMANDO_ESCANEO_NATIVO);
+    const r = await llamar(COMANDO_ESCANEO_NATIVO, { activo });
     if (!r.ok) {
       return { escaneo: null, motivo: /not found|no encontr|unknown|desconocid/i.test(r.motivo) ? "esta versión de la app aún no trae el escaneo nativo de Wi-Fi (radio_escaneo, RAD1217B): llega con una compilación nueva" : r.motivo };
     }
@@ -56,8 +70,10 @@ export function useLecturasEspectro(): LecturasEspectroEstado {
     let activo = true;
     const p = puenteNativo();
     const leer = () => {
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      void leerEscaneoDeApp((cmd) => p.llamar<unknown>(cmd)).then((r) => { if (activo) setNativo(r); });
+      const visible = typeof document === "undefined" || document.visibilityState !== "hidden";
+      if (!visible) return;
+      const escaneoActivo = escaneoActivoPermitido({ visible, llamadaActiva: leerLlamadas().activa !== null });
+      void leerEscaneoDeApp((cmd, args) => p.llamar<unknown>(cmd, args), escaneoActivo).then((r) => { if (activo) setNativo(r); });
     };
     leer();
     const t = setInterval(leer, REFRESCO_NATIVO_MS);

@@ -55,7 +55,7 @@ describe("useLecturasEspectro · escaneo nativo de la app", () => {
     await waitFor(() => expect(result.current.lecturas.length).toBe(1));
     expect(result.current.lecturas[0]).toMatchObject({ frecuenciaKhz: 2_437_000, potenciaDbm: -52, fuente: "escaneo nativo Wi-Fi · Mac", origen: "medida" });
     expect(result.current.origen).toEqual({ nativo: true, texto: "escaneo nativo Wi-Fi · Mac" });
-    expect(invoke).toHaveBeenCalledWith("radio_escaneo", undefined);
+    expect(invoke).toHaveBeenCalledWith("radio_escaneo", { activo: true }); // REV1220-4
   });
 
   test("una app sin la orden nueva lo dice en vez de inventar", async () => {

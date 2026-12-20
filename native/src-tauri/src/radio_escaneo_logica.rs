@@ -11,6 +11,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Versión del formato (la web rechaza otra).
 pub const VERSION: u8 = 1;
@@ -196,6 +197,23 @@ impl RegistroBle {
     }
 }
 
+/// REV1220-4 · ¿Puede la orden lanzar un escaneo ACTIVO de Wi-Fi? La web manda `activo: false` con una llamada en
+/// curso (o sin el espectrograma a la vista); una web anterior no manda nada y se mantiene lo de antes (sí).
+pub fn escaneo_activo_permitido(activo: Option<bool>) -> bool {
+    activo.unwrap_or(true)
+}
+
+/// REV1220-4 · Pone la bandera a `false` al salir de su ámbito, también si el hilo entra en pánico (con
+/// `panic = "unwind"`, el de desarrollo; en release `panic = "abort"` cierra la app entera). Así un pánico del hilo de
+/// escaneo no deja «escaneando» en true para siempre (y el espectrograma sin escaneos nuevos).
+pub struct GuardaBandera(pub &'static AtomicBool);
+
+impl Drop for GuardaBandera {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
 /// Resumen del id de un aparato BLE (no se guarda el id): FNV-1a de 64 bits.
 pub fn resumen(id: &str) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -288,6 +306,25 @@ mod pruebas {
         // Lo caducado se va al anotar aunque no se pase del tope.
         r.anotar(resumen("C"), -60, 100_000 + EDAD_MAX_MS + 1);
         assert_eq!(r.len(), 1);
+    }
+
+    #[test]
+    fn escaneo_activo_solo_si_la_web_lo_permite() {
+        assert!(escaneo_activo_permitido(None)); // web anterior: como antes
+        assert!(escaneo_activo_permitido(Some(true)));
+        assert!(!escaneo_activo_permitido(Some(false))); // llamada en curso
+    }
+
+    #[test]
+    fn la_guarda_suelta_la_bandera_aunque_el_hilo_entre_en_panico() {
+        static B: AtomicBool = AtomicBool::new(false);
+        B.store(true, Ordering::SeqCst);
+        let h = std::thread::spawn(|| {
+            let _g = GuardaBandera(&B);
+            panic!("CoreWLAN reventó");
+        });
+        assert!(h.join().is_err());
+        assert!(!B.load(Ordering::SeqCst));
     }
 
     #[test]
