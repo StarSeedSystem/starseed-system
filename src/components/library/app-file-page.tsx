@@ -70,6 +70,7 @@ import { destinosDeApp } from "@/lib/instalaciones/destinos";
 import { DondeEstaInstalada } from "@/components/library/donde-esta-instalada";
 import { appPorId, type AppParaInstalar } from "@/lib/instalaciones/plan";
 import { ResenasPanel } from "@/components/library/resenas-panel";
+import { ReportarDialogo } from "@/components/library/reportar-dialogo";
 import type {
   ListingMediaItem,
   ListingVersion,
@@ -688,6 +689,7 @@ export function AppFilePage({ item, open, onOpenChange, seccionExtra }: AppFileP
               entityRef={{ kind: "library-item", id: current.id }}
             />
           )}
+          <ReportarDialogo paqueteId={current.id} versionInstalada={current.versions?.[0]?.version} />
         </div>
       </DialogContent>
     </Dialog>
