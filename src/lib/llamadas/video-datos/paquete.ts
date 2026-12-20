@@ -9,6 +9,8 @@
  * (sesión por enlace, CIF1108A): aquí no hay segunda capa.
  * Pérdida: si falta un fragmento, el fotograma se descarta; los diferenciales siguientes no valen hasta el
  * próximo clave, así que el receptor lo pide (`kf`). Nunca se enseña una imagen a medias.
+ * SIM1217D: cada fragmento lleva el CRC-32 de sus bytes (`"z":"<8 hex>"`). El receptor descarta el que no cuadra (no
+ * pinta basura) y pide un clave al momento; un emisor anterior no lo manda y se acepta como siempre.
  */
 import { aBase64, deBase64 } from "@/lib/llamadas/voz-datos/paquete";
 import { esCodecVideo, type CodecVideo, type FrameCodificado } from "./tipos";
@@ -36,6 +38,37 @@ export interface FragmentoVideo {
   h: number;
   ts: number;
   datos: Uint8Array;
+  /** SIM1217D: CRC-32 de `datos` (lo pone `fragmentar`; null/ausente: emisor anterior). */
+  crc?: number;
+  /** SIM1217D: al leerlo, su CRC no cuadra con sus bytes: llegó corrupto. */
+  corrupto?: boolean;
+}
+
+/* ══════════════════════════ SIM1217D · CRC-32 ══════════════════════════ */
+
+let TABLA_CRC: Uint32Array | null = null;
+
+/**
+ * CRC-32 (IEEE 802.3, el de zip/PNG). Detecta todo error de ráfaga de hasta 32 bits y deja pasar uno al azar con
+ * probabilidad 2⁻³²: de sobra para un trozo de ≤ 1 KiB. Puro y síncrono (WebCrypto solo da hashes asíncronos y en el
+ * cliente no se puede usar `node:crypto`).
+ */
+export function crc32(b: Uint8Array): number {
+  if (!TABLA_CRC) {
+    TABLA_CRC = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      TABLA_CRC[n] = c >>> 0;
+    }
+  }
+  let c = 0xffffffff;
+  for (let i = 0; i < b.length; i++) c = TABLA_CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function hex8(n: number): string {
+  return (n >>> 0).toString(16).padStart(8, "0");
 }
 
 export function mtuSana(mtu: number | null | undefined): number {
@@ -50,13 +83,24 @@ export function fragmentar(s: string, q: number, c: CodecVideo, f: FrameCodifica
   if (n > MAX_FRAGMENTOS || f.bytes.length === 0) return null;
   const out: FragmentoVideo[] = [];
   for (let i = 0; i < n; i++) {
-    out.push({ s, q, clave: f.clave, i, n, c, w: f.w, h: f.h, ts: Math.round(f.ts), datos: f.bytes.subarray(i * m, Math.min(f.bytes.length, (i + 1) * m)) });
+    const datos = f.bytes.subarray(i * m, Math.min(f.bytes.length, (i + 1) * m));
+    out.push({ s, q, clave: f.clave, i, n, c, w: f.w, h: f.h, ts: Math.round(f.ts), datos, crc: crc32(datos) });
   }
   return out;
 }
 
 export function armarFragmento(p: FragmentoVideo): string {
-  return JSON.stringify({ t: "voz.v", s: p.s, q: p.q, k: p.clave ? 1 : 0, i: p.i, n: p.n, c: p.c, w: p.w, h: p.h, ts: p.ts, d: aBase64(p.datos) });
+  return JSON.stringify({ t: "voz.v", s: p.s, q: p.q, k: p.clave ? 1 : 0, i: p.i, n: p.n, c: p.c, w: p.w, h: p.h, ts: p.ts, ...(typeof p.crc === "number" ? { z: hex8(p.crc) } : {}), d: aBase64(p.datos) });
+}
+
+/**
+ * VOZ1217A-d2 · Bytes CRUDOS por fragmento para que cada fragmento en texto, CABECERA INCLUIDA, quepa en `maxTexto`
+ * (Bluetooth: `MTU_VIDEO_BLE_BYTES`, 1 KiB, para que la voz se intercale entre trozos). La cabecera se mide con la de
+ * este fotograma en el peor caso (63 de 64 fragmentos, con su CRC); el base64 de 3k bytes ocupa 4k. Puro.
+ */
+export function mtuParaTextoMax(maxTexto: number, s: string, q: number, c: CodecVideo, f: Pick<FrameCodificado, "clave" | "ts" | "w" | "h">): number {
+  const cabecera = armarFragmento({ s, q, clave: f.clave, i: MAX_FRAGMENTOS - 1, n: MAX_FRAGMENTOS, c, w: f.w, h: f.h, ts: Math.round(f.ts), datos: new Uint8Array(0), crc: 0xffffffff }).length;
+  return Math.max(MTU_MIN, Math.floor(Math.max(0, maxTexto - cabecera) / 4) * 3);
 }
 
 function entero(v: unknown, max: number): number | null {
@@ -78,6 +122,11 @@ export function leerFragmento(texto: string): FragmentoVideo | null {
     const datos = deBase64(o.d);
     if (!datos || !datos.length) return null;
     const ts = typeof o.ts === "number" && Number.isFinite(o.ts) ? o.ts : 0;
+    // SIM1217D: con CRC, se comprueba; sin él (emisor anterior), se acepta como siempre.
+    if (typeof o.z === "string" && /^[0-9a-f]{8}$/i.test(o.z)) {
+      const crc = parseInt(o.z, 16) >>> 0;
+      return { s: o.s, q, clave: o.k === 1, i, n, c: o.c, w, h, ts, datos, crc, ...(crc32(datos) !== crc ? { corrupto: true } : {}) };
+    }
     return { s: o.s, q, clave: o.k === 1, i, n, c: o.c, w, h, ts, datos };
   } catch {
     return null;
@@ -158,6 +207,8 @@ export class ReensambladorVideo {
   private readonly parciales = new Map<number, Parcial>();
   private ultimoEntregado = -1;
   private esperandoClave = true;
+  /** SIM1217D: fotogramas con un trozo corrupto: lo que llegue después de ellos ya no cuenta. */
+  private readonly corruptos = new Set<number>();
 
   /** ¿Se está descartando todo hasta el próximo clave? */
   get necesitaClave(): boolean {
@@ -166,6 +217,16 @@ export class ReensambladorVideo {
 
   meter(f: FragmentoVideo, ahora: number): ResultadoReensamblado {
     if (f.q <= this.ultimoEntregado) return { tipo: "nada" };
+    if (this.corruptos.has(f.q)) return { tipo: "nada" };
+    if (f.corrupto) {
+      // SIM1217D: un trozo que no cuadra con su CRC tira su fotograma entero (nunca se pinta basura) y se pide un clave
+      // AL MOMENTO, sin esperar a que el fotograma caduque (1,5 s) como con un trozo perdido.
+      this.parciales.delete(f.q);
+      this.corruptos.add(f.q);
+      if (this.corruptos.size > 32) this.corruptos.delete(this.corruptos.values().next().value as number);
+      this.esperandoClave = true;
+      return { tipo: "perdida", motivo: "fragmento corrupto" };
+    }
     let p = this.parciales.get(f.q);
     if (!p) {
       p = { n: f.n, clave: f.clave, c: f.c, w: f.w, h: f.h, ts: f.ts, trozos: new Array(f.n), cuenta: 0, desde: ahora };
@@ -227,6 +288,7 @@ export class ReensambladorVideo {
 
   reiniciar(): void {
     this.parciales.clear();
+    this.corruptos.clear();
     this.ultimoEntregado = -1;
     this.esperandoClave = true;
   }

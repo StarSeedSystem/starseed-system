@@ -484,3 +484,21 @@ como conectado; la pila contestaba con otro `STATE_DISCONNECTED` → ~300 por se
 `ble_autocura.rs` con pruebas y gemelas en `BleStarSeed.kt` (comprobadas por `android_ble::kotlin_es_gemelo_de_la_tormenta_de_la_prueba_35`):
 desconexión repetida ignorada; `Anuncio` que junta peticiones; una sola reanudación de radio pendiente; plazo entre curas
 5 · 5 · 10 · 20 · 30 min; nota `contador-enlaces` por minuto con hechos reales. Ver `red-sin-dependencias.md` §13.
+
+### 15.zz · Voz antes que vídeo, trozos de 1 KiB y pausa por la voz tardía del otro (VOZ1217A-d2/d3, SIM1217D · 2026-12-20)
+
+Pruebas 17-12 (Mac ↔ tableta solo por Bluetooth, c2–c6): voz tardía y silencios con el vídeo encendido. Contrato nuevo:
+
+- **Bomba del enlace** (`bluetooth-directo-motor.ts`): en el carril de voz un paquete de voz se pone delante de todo trozo
+  de vídeo que aún no salió (`posicionEnCarrilVoz`); cada escritura lleva como mucho **un** trozo de vídeo
+  (`MAX_TROZOS_VIDEO_POR_ESCRITURA`, `largoGrupoLlamada`); una escritura solo de vídeo deja `RESERVA_FICHAS_VOZ_BLE` fichas
+  de la cubeta (120 mensajes/10 s) para la voz y, si no hay, la bomba vuelve a elegir a los `ESPERA_REELEGIR_MS`. Al llenarse
+  la cola se tira primero vídeo, nunca lo que está en vuelo.
+- **Trozos** (`video-datos`): por Bluetooth cada trozo `voz.v`, cabecera incluida, mide ≤ `MTU_VIDEO_BLE_BYTES` (1024 B)
+  (`mtuParaTextoMax`). Cada trozo lleva `z` = CRC-32 de sus bytes; el receptor descarta el trozo corrupto y el resto de ese
+  fotograma y pide clave (`video-datos rx-corrupto …`). Un trozo sin `z` (versión anterior) se acepta.
+- **Informe de la voz** (`voz.c` «rep»): campos nuevos `inv` (% de audio inventado) y `jit` (colchón, ms). El emisor de
+  vídeo con carril compartido pausa el vídeo cuando el otro informa voz mala (tarde ≥ 10 %, inv ≥ 15 %, perd ≥ 15 % o
+  `corte`) dos segundos seguidos, la baja si es regular y la reanuda solo con tarde ≤ 3 %, inv ≤ 5 %, perd ≤ 5 % durante la
+  calma (reincidencia: calma doble). Registro: `video-datos pausa motivo=voz-tardia-otro otro-voz=(tarde=…% inv=…% perd=…% jit=…ms)`.
+  Informes con más de 5 s no cuentan.
