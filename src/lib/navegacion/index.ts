@@ -24,3 +24,17 @@ export {
   RADIO_MINIMO_SELECCION,
   RADIO_CORONA,
 } from "./seleccion-radial";
+
+export {
+  registrarPilaActiva,
+  activarPila,
+  conectarHistorialOS,
+  estadoDeshacer,
+  deshacerGlobal,
+  rehacerGlobal,
+  suscribirDeshacer,
+  avisarDeshacer,
+  type PilaDeshacer,
+  type EstadoDeshacer,
+  type EstadoLado,
+} from "./deshacer-activo";

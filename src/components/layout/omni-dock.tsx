@@ -40,7 +40,14 @@ import { leerNivelMovimiento } from "@/lib/movimiento/nivel";
 import { useNoLeidosMensajes } from "@/lib/notifications/no-leidos-mensajes";
 import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import { useHistorial } from "@/components/navegacion/historial-context";
-import { loadFuncionesBasicas, getFuncionesZona, CATALOGO_FUNCIONES_BASICAS } from "@/lib/dock/funciones-basicas";
+import {
+    loadFuncionesBasicas, saveFuncionesBasicas, getFuncionesZona, moverFuncion, toggleVisible,
+    CATALOGO_FUNCIONES_BASICAS, RUTAS_FUNCIONES, type AccionBasica, type ConfigFuncionBasica, type ZonaDock,
+} from "@/lib/dock/funciones-basicas";
+// Funciones rápidas (DCK1220A): glifos sueltos sin círculo, separador y estado honesto de cada una.
+import { GrupoFuncionesRapidas, SeparadorDock, useCapturaPortapapeles, useContextoFunciones } from "./dock/funciones-rapidas-dock";
+import { deshacerGlobal, rehacerGlobal } from "@/lib/navegacion/deshacer-activo";
+const PanelPortapapeles = lazy(() => import("./dock/panel-portapapeles"));
 import {
     loadDockConfig,
     saveDockConfig,
@@ -65,7 +72,9 @@ export function OmniDock() {
     const router = useRouter();
     const pathname = usePathname();
     const noLeidosMensajes = useNoLeidosMensajes();
-    const { irAtras, deshacer, rehacer } = useHistorial();
+    const { irAtras, registrarAccion } = useHistorial();
+    const [panelFuncion, setPanelFuncion] = useState<AccionBasica | null>(null);
+    useCapturaPortapapeles();
 
     // ¿La ruta actual corresponde a este item del dock? (resalta la sección abierta)
     const isActivePath = (p: string) => {
@@ -74,46 +83,50 @@ export function OmniDock() {
         return pathname === p || pathname.startsWith(p + "/");
     };
 
-    // Maneja clics en items del dock, incluyendo acciones especiales (accion:...)
+    // Clic en una app del dock.
     const manejarClicDock = useCallback((path: string) => {
-        if (path.startsWith("accion:")) {
-            const accion = path.slice("accion:".length);
-            switch (accion) {
-                case "atras":
-                    irAtras();
-                    break;
-                case "adelante":
-                    // TODO: implementar adelante (historial hacia adelante)
-                    break;
-                case "deshacer":
-                    deshacer();
-                    break;
-                case "rehacer":
-                    rehacer();
-                    break;
-                case "portapapeles":
-                    // TODO: abrir portapapeles
-                    break;
-                case "editor":
-                    setEditMode(true);
-                    break;
-                case "control-directo":
-                    // TODO: abrir control directo
-                    break;
-                case "captura":
-                    // TODO: abrir captura
-                    break;
-                case "buscar":
-                    // TODO: abrir buscar
-                    break;
-                case "nota-rapida":
-                    // TODO: abrir nota rápida
-                    break;
-            }
-            return;
-        }
         irOAbrirMetaGenesis(path, router.push);
-    }, [irAtras, deshacer, rehacer, router]);
+    }, [router]);
+
+    // Funciones rápidas (DCK1220A). Antes, Atrás llamaba a un historial que no navegaba,
+    // Deshacer/Rehacer a una pila que nadie llenaba y Portapapeles a un «TODO»: ninguna
+    // hacía nada. Ahora cada una hace lo que dice; si no puede, el botón está desactivado
+    // y su título dice por qué (`estadoFuncionBasica`), así que aquí nunca llega en vano.
+    const ejecutarFuncion = useCallback((id: AccionBasica) => {
+        switch (id) {
+            case "atras":
+                irAtras();
+                return;
+            case "adelante":
+                router.forward();
+                return;
+            case "deshacer":
+                deshacerGlobal();
+                return;
+            case "rehacer":
+                rehacerGlobal();
+                return;
+            case "portapapeles":
+                setPanelFuncion((p) => (p === "portapapeles" ? null : "portapapeles"));
+                return;
+            case "editor":
+                setEditMode(true);
+                return;
+            case "control-directo":
+                return; // desactivada con su motivo hasta que llegue el control directo
+            case "captura":
+            case "buscar":
+            case "nota-rapida": {
+                const ruta = RUTAS_FUNCIONES[id];
+                if (ruta) router.push(ruta);
+                return;
+            }
+            default: {
+                const nunca: never = id;
+                return nunca;
+            }
+        }
+    }, [irAtras, router]);
 
     const { dockBehavior = "anchor-only", dockDensity = "comfortable" } = config?.trinity || {};
     const compact = dockDensity === "compact";
@@ -133,14 +146,22 @@ export function OmniDock() {
     // ── Funciones básicas del dock (Ola 1217b) ──
     const [funcionesBasicas, setFuncionesBasicas] = useState(() => loadFuncionesBasicas());
     useEffect(() => {
-        setFuncionesBasicas(loadFuncionesBasicas());
-        window.addEventListener("storage", () => setFuncionesBasicas(loadFuncionesBasicas()));
-        window.addEventListener("starseed:dock", () => setFuncionesBasicas(loadFuncionesBasicas()));
+        // (DCK1220A) La misma función para alta y baja: antes cada `removeEventListener`
+        // recibía una flecha nueva y los oyentes se quedaban colgados.
+        const recargar = () => setFuncionesBasicas(loadFuncionesBasicas());
+        recargar();
+        window.addEventListener("storage", recargar);
+        window.addEventListener("starseed:dock", recargar);
         return () => {
-            window.removeEventListener("storage", () => setFuncionesBasicas(loadFuncionesBasicas()));
-            window.removeEventListener("starseed:dock", () => setFuncionesBasicas(loadFuncionesBasicas()));
+            window.removeEventListener("storage", recargar);
+            window.removeEventListener("starseed:dock", recargar);
         };
     }, []);
+    const guardarFunciones = useCallback((next: ConfigFuncionBasica[]) => {
+        setFuncionesBasicas(next);
+        saveFuncionesBasicas(next);
+    }, []);
+    const contextoFunciones = useContextoFunciones(pathname);
 
     // ── Folders expandibles del dock ──
     const [folders, setFolders] = useState<DockFolderConfig[]>([]);
@@ -383,67 +404,11 @@ export function OmniDock() {
     const funcionesCentro = useMemo(() => getFuncionesZona(funcionesBasicas, "centro"), [funcionesBasicas]);
     const funcionesDerecha = useMemo(() => getFuncionesZona(funcionesBasicas, "derecha"), [funcionesBasicas]);
 
-    // Combina funciones básicas + entradas del dock: izquierda al inicio, centro en medio, derecha al final
-    const dockEntries = useMemo(() => {
-        const entradas: typeof baseEntries = [];
-        // Izquierda: funciones básicas primero
-        for (const fn of funcionesIzquierda) {
-            const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
-            if (catalogo) {
-                entradas.push({
-                    tipo: 'item' as const,
-                    item: {
-                        id: `basica-${fn.id}`,
-                        label: catalogo.etiqueta,
-                        iconKey: catalogo.icono as DockIconKey,
-                        path: `accion:${fn.id}`,
-                        color: 'neutral' as const,
-                        enabled: true,
-                        origin: 'preset' as const,
-                    },
-                });
-            }
-        }
-        // Centro: funciones básicas (si hay)
-        for (const fn of funcionesCentro) {
-            const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
-            if (catalogo) {
-                entradas.push({
-                    tipo: 'item' as const,
-                    item: {
-                        id: `basica-${fn.id}`,
-                        label: catalogo.etiqueta,
-                        iconKey: catalogo.icono as DockIconKey,
-                        path: `accion:${fn.id}`,
-                        color: 'neutral' as const,
-                        enabled: true,
-                        origin: 'preset' as const,
-                    },
-                });
-            }
-        }
-        // Entradas base del dock
-        entradas.push(...baseEntries);
-        // Derecha: funciones básicas al final
-        for (const fn of funcionesDerecha) {
-            const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
-            if (catalogo) {
-                entradas.push({
-                    tipo: 'item' as const,
-                    item: {
-                        id: `basica-${fn.id}`,
-                        label: catalogo.etiqueta,
-                        iconKey: catalogo.icono as DockIconKey,
-                        path: `accion:${fn.id}`,
-                        color: 'neutral' as const,
-                        enabled: true,
-                        origin: 'preset' as const,
-                    },
-                });
-            }
-        }
-        return entradas;
-    }, [baseEntries, funcionesIzquierda, funcionesCentro, funcionesDerecha]);
+    // Las funciones rápidas ya no se mezclan con las apps (DCK1220A): se pintan como su propio
+    // grupo de glifos, separado por una línea; la izquierda y el centro van antes de las apps
+    // y la derecha después. Así tampoco entran en el gesto de levantar/arrastrar de las apps.
+    const funcionesAntes = useMemo(() => [...funcionesIzquierda, ...funcionesCentro], [funcionesIzquierda, funcionesCentro]);
+    const dockEntries = baseEntries;
 
     // ── Mantener presionado: menú de opciones · arrastrar para reordenar (Ola 1025U · V1a) ──
     const gesto = useGestoDock({
@@ -457,12 +422,23 @@ export function OmniDock() {
     });
     // Quitar del dock con deshacer: el icono solo se apaga (no se borra) y vuelve a su sitio.
     const [quitado, setQuitado] = useState<{ id: string; label: string; n: number } | null>(null);
+    const itemsRef = useRef(items);
+    itemsRef.current = items;
     const quitarDeDock = useCallback((id: string) => {
         const it = items.find((x) => x.id === id);
         if (!it) return;
         persist(quitarDelDock(items, id));
-        setQuitado({ id, label: it.label, n: Date.now() });
-    }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
+        const n = Date.now();
+        setQuitado({ id, label: it.label, n });
+        // (DCK1220A) También se deshace con el botón Deshacer del dock (historial del OS).
+        registrarAccion({
+            tipo: "accion",
+            etiqueta: `Quitar «${it.label}» del dock`,
+            datos: { id, n },
+            deshacer: () => { persist(devolverAlDock(itemsRef.current, id)); setQuitado(null); },
+            rehacer: () => persist(quitarDelDock(itemsRef.current, id)),
+        } as Parameters<typeof registrarAccion>[0]);
+    }, [items, registrarAccion]); // eslint-disable-line react-hooks/exhaustive-deps
     const deshacerQuitar = useCallback(() => {
         if (!quitado) return;
         persist(devolverAlDock(items, quitado.id));
@@ -538,7 +514,16 @@ export function OmniDock() {
                                 onRenameFolder={renameFolder}
                                 onRemoveFolder={removeFolder}
                                 onToggleItemInFolder={toggleItemInFolder}
+                                funciones={funcionesBasicas}
+                                onCambiarFunciones={guardarFunciones}
                             />
+                        </div>
+                    )}
+                    {panelFuncion === "portapapeles" && (
+                        <div className="pointer-events-auto mb-3 px-4">
+                            <Suspense fallback={null}>
+                                <PanelPortapapeles alCerrar={() => setPanelFuncion(null)} />
+                            </Suspense>
                         </div>
                     )}
 
@@ -660,6 +645,18 @@ export function OmniDock() {
                                 compact ? "gap-1 lg:gap-2" : "gap-1.5 lg:gap-4",
                             )}
                         >
+                            {funcionesAntes.length > 0 && (
+                                <>
+                                    <GrupoFuncionesRapidas
+                                        funciones={funcionesAntes}
+                                        contexto={contextoFunciones}
+                                        alPulsar={ejecutarFuncion}
+                                        compact={compact}
+                                        activa={panelFuncion}
+                                    />
+                                    <SeparadorDock compact={compact} />
+                                </>
+                            )}
                             {dockEntries.map((entry) => {
                                 const iconSizeCls = compact ? "w-4 h-4 lg:w-5 lg:h-5" : "w-5 h-5 lg:w-7 lg:h-7";
                                 // Props de cada celda para el gesto de mantener/arrastrar (data-dock-* + estado visual).
@@ -751,6 +748,19 @@ export function OmniDock() {
                                     </React.Fragment>
                                 );
                             })}
+
+                            {funcionesDerecha.length > 0 && (
+                                <>
+                                    <SeparadorDock compact={compact} />
+                                    <GrupoFuncionesRapidas
+                                        funciones={funcionesDerecha}
+                                        contexto={contextoFunciones}
+                                        alPulsar={ejecutarFuncion}
+                                        compact={compact}
+                                        activa={panelFuncion}
+                                    />
+                                </>
+                            )}
 
                             <div className={cn(
                                 "w-px bg-foreground/10 self-center rounded-full shrink-0",
@@ -975,7 +985,11 @@ function DockItem({
 function DockEditor({
     items, folders, onToggle, onMove, onReorder, onReset, onClose,
     onAddFolder, onRenameFolder, onRemoveFolder, onToggleItemInFolder,
+    funciones, onCambiarFunciones,
 }: {
+    /** Funciones rápidas (DCK1220A): cuáles se ven y en qué lado del dock. */
+    funciones: ConfigFuncionBasica[];
+    onCambiarFunciones: (next: ConfigFuncionBasica[]) => void;
     items: DockItemConfig[];
     folders: DockFolderConfig[];
     onToggle: (id: string) => void;
@@ -1014,6 +1028,8 @@ function DockEditor({
             <p className="text-[10px] text-muted-foreground mb-3">
                 Activa o desactiva los iconos y reordénalos. Agrúpalos en folders expandibles: en el dock, un folder se toca para desplegar sus accesos y se vuelve a plegar. Los items "Hermes" (Agente, Cerebro, Skills, Tools, Sentidos, MCPs) son opciones predeterminadas que puedes mostrar u ocultar.
             </p>
+
+            <EditorFuncionesRapidas funciones={funciones} onCambiar={onCambiarFunciones} />
 
             {/* ── Folders expandibles ── */}
             <div className="mb-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-2.5">
@@ -1148,6 +1164,60 @@ function DockEditor({
                             </button>
                             <button onClick={() => onToggle(it.id)} className="p-1 hover:bg-foreground/10 rounded">
                                 {it.enabled ? <Check className="w-3 h-3 text-emerald-400" /> : <X className="w-3 h-3 text-muted-foreground" />}
+                            </button>
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
+const ZONAS_FUNCIONES: { zona: ZonaDock; etiqueta: string }[] = [
+    { zona: "izquierda", etiqueta: "Antes de las apps" },
+    { zona: "centro", etiqueta: "Antes de las apps (segundo grupo)" },
+    { zona: "derecha", etiqueta: "Después de las apps" },
+];
+
+/** Editor de funciones rápidas (DCK1220A): cuáles se ven, en qué lado y en qué orden. */
+function EditorFuncionesRapidas({ funciones, onCambiar }: { funciones: ConfigFuncionBasica[]; onCambiar: (next: ConfigFuncionBasica[]) => void }) {
+    const ordenadas = [...funciones].sort((a, b) =>
+        ZONAS_FUNCIONES.findIndex((z) => z.zona === a.zona) - ZONAS_FUNCIONES.findIndex((z) => z.zona === b.zona) || a.orden - b.orden,
+    );
+    return (
+        <div className="mb-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-2.5" data-editor-funciones="">
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-foreground/70">Funciones rápidas</span>
+            <p className="mb-2 text-[10px] text-muted-foreground">
+                Iconos sueltos separados de las apps por una línea. Elige cuáles se ven y en qué lado del dock.
+            </p>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+                {ordenadas.map((fn) => {
+                    const cat = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
+                    if (!cat) return null;
+                    const Icon = ICON_MAP[cat.icono as DockIconKey] ?? FALLBACK_ICON;
+                    const mismaZona = ordenadas.filter((c) => c.zona === fn.zona);
+                    const pos = mismaZona.findIndex((c) => c.id === fn.id);
+                    return (
+                        <div key={fn.id} className={cn("flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors duration-150", fn.visible ? "border-foreground/15 bg-foreground/[0.03]" : "border-foreground/5 opacity-60")}>
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span className="flex-1 truncate font-medium">{cat.etiqueta}</span>
+                            <select
+                                value={fn.zona}
+                                onChange={(e) => onCambiar(moverFuncion(funciones, fn.id, e.target.value as ZonaDock, 99))}
+                                title="Dónde va en el dock"
+                                aria-label={`Lado del dock para ${cat.etiqueta}`}
+                                className="max-w-[112px] cursor-pointer rounded border border-foreground/10 bg-foreground/5 px-1 py-0.5 text-[9px] text-foreground/80 outline-none"
+                            >
+                                {ZONAS_FUNCIONES.map((z) => <option key={z.zona} value={z.zona}>{z.etiqueta}</option>)}
+                            </select>
+                            <button type="button" disabled={pos <= 0} onClick={() => onCambiar(moverFuncion(funciones, fn.id, fn.zona, pos - 1))} aria-label={`Mover ${cat.etiqueta} antes`} title="Mover antes" className="cursor-pointer rounded p-1 hover:bg-foreground/10 disabled:cursor-not-allowed disabled:opacity-30">
+                                <ArrowLeft className="h-3 w-3" />
+                            </button>
+                            <button type="button" disabled={pos >= mismaZona.length - 1} onClick={() => onCambiar(moverFuncion(funciones, fn.id, fn.zona, pos + 1))} aria-label={`Mover ${cat.etiqueta} después`} title="Mover después" className="cursor-pointer rounded p-1 hover:bg-foreground/10 disabled:cursor-not-allowed disabled:opacity-30">
+                                <ArrowRight className="h-3 w-3" />
+                            </button>
+                            <button type="button" onClick={() => onCambiar(toggleVisible(funciones, fn.id))} aria-pressed={fn.visible} aria-label={fn.visible ? `Ocultar ${cat.etiqueta}` : `Mostrar ${cat.etiqueta}`} title={fn.visible ? "Se ve en el dock" : "Oculta"} className="cursor-pointer rounded p-1 hover:bg-foreground/10">
+                                {fn.visible ? <Check className="h-3 w-3 text-emerald-400" /> : <X className="h-3 w-3 text-muted-foreground" />}
                             </button>
                         </div>
                     );

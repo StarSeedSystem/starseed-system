@@ -67,6 +67,7 @@ import { ModoPresentador, type PunteroLaser } from "./modo-presentador";
 import { PanelDiapositiva } from "./panel-diapositiva";
 import { VistaDiapositiva } from "./vista-diapositiva";
 import styles from "./presentacion.module.css";
+import { usePilaDeshacerActiva } from "@/components/navegacion/use-pila-deshacer-activa";
 
 const ROSA = "#F43F5E";
 
@@ -207,6 +208,15 @@ export function PaginaPresentacion({ espacioId }: { espacioId: string }) {
         if (cambios?.length) sala.cambiar(cambios);
         setPasos((n) => n + 1);
     }, [sala]);
+
+    // (DCK1220A) Deshacer/Rehacer del dock trabajan sobre esta presentación mientras está abierto.
+    usePilaDeshacerActiva({
+        etiqueta: "Presentación",
+        puedeDeshacer: () => !!sala && pila.current.puedeDeshacer,
+        puedeRehacer: () => !!sala && pila.current.puedeRehacer,
+        deshacer,
+        rehacer,
+    });
 
     const nueva = (diseno: DisenoDiapositiva) => {
         if (unidades.length >= MAX_DIAPOSITIVAS) return avisarError(`Caben ${MAX_DIAPOSITIVAS} diapositivas por presentación.`);

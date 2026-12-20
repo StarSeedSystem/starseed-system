@@ -34,6 +34,14 @@ export interface HistorialAcciones {
   atras: () => EntradaHistorial | null;
   deshacer: () => void;
   rehacer: () => void;
+  /** ¿Queda alguna acción reversible por deshacer? (DCK1220A) */
+  puedeDeshacer: () => boolean;
+  puedeRehacer: () => boolean;
+  /** Etiqueta de lo que se desharía / reharía ahora, o null. */
+  etiquetaDeshacer: () => string | null;
+  etiquetaRehacer: () => string | null;
+  /** Avisa cuando cambia lo que se puede deshacer o rehacer. Devuelve la baja. */
+  suscribir: (fn: () => void) => () => void;
   obtenerTodo: () => EntradaHistorial[];
   obtenerActual: () => EntradaHistorial | null;
   limpiar: () => void;
@@ -53,14 +61,24 @@ function sonIguales(a: Accion, b: Accion): boolean {
 }
 
 function esReversible(accion: Accion): accion is AccionReversible {
-  return accion.tipo === "accion" && "deshacer" in accion;
+  return accion.tipo === "accion" && typeof (accion as Partial<AccionReversible>).deshacer === "function";
 }
 
 export function crearHistorialAcciones(config: ConfigHistorial): HistorialAcciones {
   const { tope } = config;
   const entradas: EntradaHistorial[] = [];
   let indiceActual = -1;
+  // (DCK1220A) Las acciones reversibles van en su PROPIA pila. Antes «deshacer» miraba solo la
+  // última entrada del diario, y cada cambio de ruta se apunta encima: en la práctica el botón
+  // del dock nunca encontraba nada que deshacer, y pulsarlo dos veces repetía la misma acción.
+  let pilaDeshacer: AccionReversible[] = [];
   let pilaRehacer: AccionReversible[] = [];
+  const oyentes = new Set<() => void>();
+  function avisar() {
+    for (const fn of oyentes) {
+      try { fn(); } catch { /* un oyente roto no frena a los demás */ }
+    }
+  }
 
   function recortar() {
     while (entradas.length > tope) {
@@ -90,7 +108,13 @@ export function crearHistorialAcciones(config: ConfigHistorial): HistorialAccion
     indiceActual = entradas.length - 1;
     recortar();
 
-    pilaRehacer = [];
+    // Navegar no borra lo que se puede rehacer; una acción reversible nueva abre otra rama.
+    if (esReversible(nueva)) {
+      pilaDeshacer.push(nueva);
+      while (pilaDeshacer.length > tope) pilaDeshacer.shift();
+      pilaRehacer = [];
+      avisar();
+    }
   }
 
   function atras(): EntradaHistorial | null {
@@ -103,19 +127,24 @@ export function crearHistorialAcciones(config: ConfigHistorial): HistorialAccion
   }
 
   function deshacer() {
-    if (indiceActual < 0) return;
-    const actual = entradas[indiceActual];
-    if (!esReversible(actual)) return;
-    actual.deshacer();
-    if (actual.rehacer) {
-      pilaRehacer.push(actual);
-    }
+    const accion = pilaDeshacer.pop();
+    if (!accion) return;
+    accion.deshacer();
+    if (accion.rehacer) pilaRehacer.push(accion);
+    avisar();
   }
 
   function rehacer() {
-    if (pilaRehacer.length === 0) return;
-    const accion = pilaRehacer.pop()!;
+    const accion = pilaRehacer.pop();
+    if (!accion) return;
     accion.rehacer?.();
+    pilaDeshacer.push(accion);
+    avisar();
+  }
+
+  function suscribir(fn: () => void) {
+    oyentes.add(fn);
+    return () => { oyentes.delete(fn); };
   }
 
   function obtenerTodo(): EntradaHistorial[] {
@@ -130,7 +159,9 @@ export function crearHistorialAcciones(config: ConfigHistorial): HistorialAccion
   function limpiar() {
     entradas.length = 0;
     indiceActual = -1;
+    pilaDeshacer = [];
     pilaRehacer = [];
+    avisar();
   }
 
   return {
@@ -138,6 +169,11 @@ export function crearHistorialAcciones(config: ConfigHistorial): HistorialAccion
     atras,
     deshacer,
     rehacer,
+    puedeDeshacer: () => pilaDeshacer.length > 0,
+    puedeRehacer: () => pilaRehacer.length > 0,
+    etiquetaDeshacer: () => pilaDeshacer[pilaDeshacer.length - 1]?.etiqueta ?? null,
+    etiquetaRehacer: () => pilaRehacer[pilaRehacer.length - 1]?.etiqueta ?? null,
+    suscribir,
     obtenerTodo,
     obtenerActual,
     limpiar,
