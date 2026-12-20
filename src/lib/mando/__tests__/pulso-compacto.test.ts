@@ -55,3 +55,14 @@ describe("preferencia local", () => {
         expect(() => guardarPreferencia("k", true)).not.toThrow();
     });
 });
+
+describe("MGX1220P2 · revisión: lo que aún no se ha medido no «va bien»", () => {
+    it("una pastilla con valor «—» oculta cuenta como «midiendo», no como «va bien»", () => {
+        const r = repartirFamilia([{ tono: "normal", valor: "—" }, { tono: "ok", valor: "9" }, { tono: "aviso", valor: "2" }], true);
+        expect(r.visibles).toHaveLength(1);
+        expect(r).toMatchObject({ bien: 1, midiendo: 1 });
+    });
+    it("una pastilla en «ok» con su panel abierto se sigue viendo", () => {
+        expect(repartirFamilia([{ tono: "ok", abierto: true }], true).visibles).toHaveLength(1);
+    });
+});

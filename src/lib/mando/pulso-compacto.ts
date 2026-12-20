@@ -12,6 +12,8 @@ export interface PastillaResumible {
     readonly tono?: string;
     readonly abierto?: boolean;
     readonly cargando?: boolean;
+    /** Valor que enseña; «—» es que aún no hay lectura (cuenta como «midiendo», no como «va bien»). */
+    readonly valor?: string;
 }
 
 export function esAlerta(tono: string | undefined): boolean {
@@ -26,7 +28,7 @@ export function repartirFamilia<T extends PastillaResumible>(
     if (!compacto) return { visibles: [...items], bien: 0, midiendo: 0 };
     const visibles = items.filter((m) => esAlerta(m.tono) || Boolean(m.abierto));
     const ocultas = items.filter((m) => !visibles.includes(m));
-    const midiendo = ocultas.filter((m) => Boolean(m.cargando)).length;
+    const midiendo = ocultas.filter((m) => Boolean(m.cargando) || m.valor === "—").length;
     return { visibles, bien: ocultas.length - midiendo, midiendo };
 }
 

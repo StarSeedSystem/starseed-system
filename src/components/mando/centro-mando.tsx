@@ -1931,6 +1931,7 @@ export function CentroMando() {
                                         ? `${cosas[0]}${cosas.length > 1 ? ` y ${cosas.length - 1} más` : ""}`
                                         : "nada que necesite tus manos";
                                 })(),
+                                abierto: accionesAlexAbierto, // (MGX1220P2) con su panel abierto, la pastilla no se oculta en el pulso compacto
                                 alClic: () => {
                                     // Sin otras acciones, lo único pendiente es Astraura: va directo a firmarla.
                                     if (!(accionesAlex?.acciones.length ?? 0) && (sinPublicar?.astraura ?? 0) > 0) {
