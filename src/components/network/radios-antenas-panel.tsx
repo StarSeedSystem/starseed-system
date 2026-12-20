@@ -155,7 +155,8 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
     try { setNetworkConfig(neuronId, { country: codigo || undefined }); } catch { /* sin almacenamiento */ }
     if (!codigo) return;
     const r = regionesPorPais(codigo);
-    modificarConfig({ regionLora: r.regionLora, regionWifi: r.regionWifi });
+    // REV1220-1: la región sale del país, ya no es «a mano».
+    modificar((v) => ({ ...v, regionLoraAMano: false, config: { ...v.config, regionLora: r.regionLora, regionWifi: r.regionWifi } }));
   };
   const alAjuste = (id: string, aj: AjusteAntenaUi | null) =>
     modificar((v) => {
@@ -251,7 +252,7 @@ export function RadiosAntenasPanel({ neuronId, useLecturas = useLecturasEspectro
             </select>
           </label>
           <label className="block min-w-[150px] flex-1 text-[12px] text-white/60">Región LoRa de la neurona
-            <select aria-label="Región LoRa" className={selectCls} value={g.config.regionLora} onChange={(e) => modificarConfig({ regionLora: e.target.value })}>
+            <select aria-label="Región LoRa" className={selectCls} value={g.config.regionLora} onChange={(e) => modificar((v) => ({ ...v, regionLoraAMano: true, config: { ...v.config, regionLora: e.target.value } }))}>
               {/* SIM1220-D8: sin región conocida no se transmite por LoRa (antes se caía en EU 868). */}
               {g.config.regionLora === REGION_LORA_SIN_PAIS && <option value={REGION_LORA_SIN_PAIS}>Sin región · no transmite</option>}
               {Object.keys(REGION_BANDS).filter((k) => k !== "UNSET" && k !== "LORA_24").map((k) => <option key={k} value={k}>{k.replace("_", " ")} · {REGION_BANDS[k].freqStartMhz}–{REGION_BANDS[k].freqEndMhz} MHz</option>)}
