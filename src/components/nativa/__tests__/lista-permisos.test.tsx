@@ -21,7 +21,7 @@ describe("ListaPermisos (PER1111S)", () => {
     expect(screen.getByTestId("grupo-pantalla-control")).toBeTruthy();
     expect(screen.getByTestId("estado-accesibilidad").textContent).toBe("Concedido");
     expect(screen.getByTestId("estado-camara").textContent).toMatch(/Denegado/);
-    expect(screen.getByTestId("estado-disco-completo").textContent).toMatch(/fase 6/);
+    expect(screen.getByTestId("estado-disco-completo").textContent).toMatch(/no deja saber/);
     expect(screen.getByTestId("estado-carpetas").textContent).toMatch(/al usarlo/);
     expect(screen.getByTestId("permiso-accesibilidad").getAttribute("data-accion")).toBe("listo");
     expect(screen.getByTestId("permiso-camara").getAttribute("data-accion")).toBe("abrir-ajustes");
@@ -34,16 +34,17 @@ describe("ListaPermisos (PER1111S)", () => {
     fireEvent.click(within(screen.getByTestId("permiso-camara")).getByRole("button", { name: "Abrir Ajustes" }));
     expect(onPedir).toHaveBeenCalledWith(expect.objectContaining({ id: "camara" }));
     expect(within(screen.getByTestId("permiso-capacidades")).queryByRole("button")).toBeNull();
-    expect(within(screen.getByTestId("permiso-disco-completo")).queryByRole("button")).toBeNull();
+    expect(within(screen.getByTestId("permiso-disco-completo")).getByRole("button", { name: "Abrir Ajustes" })).toBeTruthy();
   });
 
-  it("Android: lo de fases posteriores se enseña con su fase, sin botón", () => {
+  it("Android: los accesos especiales ya se pueden pedir y lo que pregunta el sistema no lleva botón", () => {
     let e = abrirAsistente("android", GUARDADO_VACIO, true, { cercanos: "concedido" });
     e = reducirAsistente(reducirAsistente(e, { t: "empezar" }), { t: "omitir-todo" });
     pintar(e);
-    expect(screen.getByTestId("estado-accesibilidad").textContent).toMatch(/fase 3/);
-    expect(within(screen.getByTestId("permiso-accesibilidad")).queryByRole("button")).toBeNull();
-    expect(screen.getByTestId("estado-pantalla").textContent).toMatch(/fase 2/);
+    expect(screen.getByTestId("estado-accesibilidad").textContent).toMatch(/Sin dato todavía/);
+    expect(within(screen.getByTestId("permiso-accesibilidad")).getByRole("button", { name: "Abrir Ajustes" })).toBeTruthy();
+    expect(screen.getByTestId("estado-pantalla").textContent).toMatch(/al usarlo/);
+    expect(within(screen.getByTestId("permiso-pantalla")).queryByRole("button")).toBeNull();
   });
 
   it("pidiendo: el botón del pie nombra lo que se pide y si abre Ajustes", () => {
