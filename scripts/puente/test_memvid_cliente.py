@@ -52,11 +52,16 @@ class ConServidor(unittest.TestCase):
     def setUpClass(cls):
         cls.servidor = ThreadingHTTPServer(("127.0.0.1", 0), Falso)
         cls.base = "http://127.0.0.1:%d" % cls.servidor.server_address[1]
-        threading.Thread(target=cls.servidor.serve_forever, daemon=True).start()
+        cls.hilo = threading.Thread(target=cls.servidor.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True)
+        cls.hilo.start()
 
     @classmethod
     def tearDownClass(cls):
-        cls.servidor.shutdown()
+        # (PUB1220B) Parar el servidor esperaba sin tope a que `serve_forever` acabara: en la Mac cargada se quedó
+        # colgado 45 min y la autopublicación cortó por tope las pruebas del puente. Se pide parar y se espera 5 s como mucho.
+        cls.servidor._BaseServer__shutdown_request = True
+        cls.hilo.join(5)
+        cls.servidor.server_close()
 
 
 class Cliente(ConServidor):
