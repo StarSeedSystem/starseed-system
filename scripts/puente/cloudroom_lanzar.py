@@ -466,6 +466,26 @@ def descanso_maquina(registro, nombre, ahora, fallos=None, horas=None):
         nombre, time.strftime("%H:%M", time.localtime(hasta)), fallos)
 
 
+def max_hilos_codigo(ram_total_mb: int, mem_disponible_mb: int, swap_usado_mb: int) -> int:
+    """PURA. Decide cuántos hilos de CÓDIGO puede tener una máquina propia según su RAM y presión.
+    
+    Reglas (orden de prioridad):
+    1. Si MemAvailable < 1 GB o intercambio usado > 2 GB → 0 hilos de código
+       (los sueños siguen funcionando normally, solo se frenan los hilos de código nuevos).
+    2. Si RAM total < 6 GB → máximo 1 hilo de código.
+    3. Caso normal → 2 hilos de código (según lógica existente de agentes ligeros).
+    """
+    # Primera regla: presión de memoria o swap → 0 hilos de código
+    # los sueños no se ven afectados por esta función
+    if mem_disponible_mb < 1 * 1024 or swap_usado_mb > 2 * 1024:
+        return 0
+    # Segunda regla: RAM total baja → máximo 1 hilo de código
+    if ram_total_mb < 6 * 1024:
+        return 1
+    # Caso normal: se pueden tener 2 hilos de código
+    return 2
+
+
 def hueco_maquina(nombre, registro, env=None):
     """PURA (CLR1214B): cuántos hilos más caben en la máquina `nombre` (tope `por_maquina`, código + sueños)."""
     return max(0, por_maquina(env) - ocupadas_maquina(nombre, registro))
