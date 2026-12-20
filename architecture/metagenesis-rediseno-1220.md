@@ -106,8 +106,8 @@ Ocho temas, **2–5 secciones cada uno**, con una frase que dice qué hay dentro
 
 | Tema (id) | Frase | Secciones (en orden) |
 |---|---|---|
-| **Tareas y olas** (`tareas`) | Lo que el enjambre está haciendo ahora: procesos en marcha, colas, olas e informes. | Procesos en marcha · Olas e informes |
-| **Enjambre y agentes** (`enjambre`) | Quién trabaja: el director, la flota gratuita, Astra, el taller de agentes y la oficina 3D. | Director de orquestación · Flota gratuita · Astra · Taller del agente · Oficina 3D |
+| **Tareas y olas** (`tareas`) | Lo que el enjambre está haciendo ahora: procesos en marcha, olas e informes y la oficina 3D donde se le ve trabajar. | Procesos en marcha · Olas e informes · Oficina 3D (P3) |
+| **Enjambre y agentes** (`enjambre`) | Quién trabaja y cómo se suma: el director, la flota gratuita, Astra, el taller de agentes y crear un enjambre. | Director de orquestación · Flota gratuita · Astra · Taller del agente · Crear enjambre (P3) |
 | **Chats y dirección** (`direccion`) | Hablar con la dirección y los canales: chat de orquestación, canales, audiovisual y reportes. | Chat de orquestación · Canales StarSeed · Audiovisual y diseño · Reportes · MetaGeminis |
 | **Versiones y publicación** (`versiones`) | Lo que sale hacia el repositorio y las neuronas. | Commits pendientes · Publicar · Versiones por capas |
 | **Conocimiento** (`conocimiento`) | Lo que saben los agentes: contextos, memorias, áreas, entornos y aprendizaje. | Contextos · Memorias · Áreas · Entornos · Aprendizaje |
@@ -128,7 +128,8 @@ frase del tema activo debajo. La búsqueda y «Plegar todo» se quedan igual.
 | `flota` | Medios › Flota | Enjambre y agentes › Flota gratuita |
 | `astra` | Agentes › Astra | Enjambre y agentes › Astra |
 | `taller` | Agentes › Taller del agente | Enjambre y agentes › Taller del agente |
-| `oficina` | Comunidad › Oficina 3D | Enjambre y agentes › Oficina 3D |
+| `oficina` | Comunidad › Oficina 3D | Tareas y olas › Oficina 3D (P3; antes de P3, Enjambre y agentes) |
+| `crear-enjambre` (nuevo, P3) | — (asistente fijo al final de la página) | Enjambre y agentes › Crear enjambre |
 | `chat` | Agentes › Chat | Chats y dirección › Chat de orquestación |
 | `canales` | Comunidad › Canales StarSeed | Chats y dirección › Canales StarSeed |
 | `produccion-audiovisual` | Medios › Audiovisual y diseño | Chats y dirección › Audiovisual y diseño |
@@ -210,19 +211,34 @@ algo que no se resuelve.
 
 ---
 
-## 4. Propuestas que cambian algo muy visible (NO implementadas: esperan la palabra de Maggasukha)
+## 4. Propuestas que cambian algo muy visible (aprobadas por Maggasukha el 20-12 · MGX1220P1–P5)
 
-- **P1 · Cabecera más ligera:** «MetaGenesis autónoma», el chat de la dirección y el reactivador en una franja
-  plegable «Dirección ahora» (abierta la primera vez, recordada después). Reduce el primer plano de 11 a ~6
-  bloques. Nada se quita.
-- **P2 · Pulso compacto:** las 4 familias de medidores muestran por defecto solo las pastillas con aviso o
-  peligro y un «Ver los 28 medidores»; el detalle sigue igual.
-- **P3 · Crear enjambre como sección:** el asistente del final de la página pasa a «Enjambre y agentes › Crear
-  enjambre» (`value` nuevo `crear-enjambre`), con un enlace en su sitio de ahora.
-- **P4 · Iconos por tema** (lucide: ListChecks, Bot, MessagesSquare, GitBranch, BookOpen, Wrench, Network,
-  Settings) y un acento Trinity por familia de temas (zenith para dirección, horizonte para creación, lógica
-  para sistema, anchor para avisos).
-- **P5 · Cabecera:** «Secciones y ajustes» pasa a «Temas» y salta a la navegación con el foco en el tema activo.
+Maggasukha las vio y las aprobó («se aprueba»). Cada una lleva su prueba (rojo → verde) y su commit
+`1220 · Claude · MGX1220P<n>`. Nada se quita: lo que se pliega sigue montado (avisos y sondeos vivos).
+
+- **P1 · Cabecera más ligera — hecha.** «MetaGenesis autónoma», «Reactivar directores» y el «Chat de la
+  dirección» van en una franja plegable **«Dirección ahora»** (`components/mando/franja-direccion.tsx`):
+  abierta la primera vez y recordada después (`starseed.metagenesis.franja-direccion`, `localStorage` con
+  try/catch). El reactivador y el chat siguen siendo de la consola (`CentroMando`, con su puerta remota)
+  y se pintan dentro de la franja por un portal; sin franja (pruebas, otros usos) salen donde estaban.
+  Plegar OCULTA (`hidden`), no desmonta: el chat sigue recibiendo y la autónoma sigue sondeando.
+  La usan `/metagenesis` y la consola MetaGenesis de `/genesis` (`consola-metagenesis.tsx`).
+- **P2 · Pulso compacto — hecha.** Las 4 familias de medidores enseñan por defecto solo las pastillas en
+  aviso o peligro (y la que esté abierta) y, por familia, «N van bien» (y «N midiendo» si aún no hay dato).
+  El botón «Ver los N medidores» (N real: pastillas + IDEs) despliega la vista de siempre, idéntica; «Ver solo
+  los avisos» vuelve. Se recuerda (`starseed.metagenesis.pulso-compacto`). Lógica pura en
+  `lib/mando/pulso-compacto.ts`; piezas en `components/mando/pulso-compacto.tsx`.
+- **P3 · Crear enjambre como sección — hecha.** `value` nuevo **`crear-enjambre`** en «Enjambre y agentes»
+  (alias `crear`, `nuevo-enjambre`). Para no pasar de 5 secciones por tema (regla de §2), **Oficina 3D pasa
+  a «Tareas y olas»** (es donde se VE trabajar al enjambre); su `value` `oficina` no cambia. En el sitio de
+  antes (al final de la consola) queda el enlace «Crear enjambre →», que abre la sección. Si el asistente
+  está apagado en la neurona (`NEXT_PUBLIC_STARSEED_MANDO_TODOS`), la sección lo dice en vez de quedar vacía.
+- **P4 · Iconos y acento por tema — hecha.** lucide: ListChecks (tareas), Bot (enjambre), MessagesSquare
+  (dirección), GitBranch (versiones), BookOpen (conocimiento), Wrench (herramientas), Network (red),
+  Settings (ajustes). Acento Trinity (`ACENTO_DE_TEMA`): zenith `#007FFF` dirección y conocimiento;
+  horizonte esmeralda tareas y enjambre; lógica ámbar versiones, herramientas y red; anchor carmesí ajustes.
+- **P5 · «Temas» en la cabecera — hecha.** «Secciones y ajustes» pasa a «Temas» y, al pulsarlo, baja a la
+  navegación y pone el foco en el tema activo (`enfocarTemaActivo`); sin JavaScript sigue bajando a las pestañas.
 
 ## 5. Opciones inteligentes nuevas (cola del enjambre)
 

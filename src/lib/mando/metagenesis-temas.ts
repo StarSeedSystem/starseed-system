@@ -22,12 +22,12 @@ export const TEMAS_METAGENESIS = [
     {
         id: "tareas",
         nombre: "Tareas y olas",
-        descripcion: "Lo que el enjambre está haciendo ahora: procesos en marcha, colas, olas e informes.",
+        descripcion: "Lo que el enjambre está haciendo ahora: procesos en marcha, olas e informes y la oficina 3D donde se le ve trabajar.",
     },
     {
         id: "enjambre",
         nombre: "Enjambre y agentes",
-        descripcion: "Quién trabaja: el director, la flota gratuita, Astra, el taller de agentes y la oficina 3D.",
+        descripcion: "Quién trabaja y cómo se suma: el director, la flota gratuita, Astra, el taller de agentes y crear un enjambre.",
     },
     {
         id: "direccion",
@@ -64,6 +64,28 @@ export const TEMAS_METAGENESIS = [
 export type IdTema = (typeof TEMAS_METAGENESIS)[number]["id"];
 
 /**
+ * (MGX1220P4) Acento Trinity de cada tema, por familias: zenith `#007FFF` (dirección y saber),
+ * horizonte esmeralda (lo que se crea y quién lo crea), lógica ámbar (lo que sale y el sistema)
+ * y ancla carmesí (los ajustes). La navegación traduce el acento a sus clases.
+ */
+export type AcentoTema = "zenith" | "horizonte" | "logica" | "ancla";
+export const ACENTO_DE_TEMA: Readonly<Record<IdTema, AcentoTema>> = {
+    tareas: "horizonte",
+    enjambre: "horizonte",
+    direccion: "zenith",
+    versiones: "logica",
+    conocimiento: "zenith",
+    herramientas: "logica",
+    red: "logica",
+    configuracion: "ancla",
+};
+
+/** Nombre visible de un tema → su id (la navegación recibe nombres). `null` si no es un tema. */
+export function idDeTemaPorNombre(nombre: string): IdTema | null {
+    return TEMAS_METAGENESIS.find((t) => t.nombre === nombre)?.id ?? null;
+}
+
+/**
  * Las secciones (segundo nivel), en el orden en que se ven dentro de su tema.
  * `id` = el `value` de siempre de la pestaña. NO lo cambies: añade un alias.
  */
@@ -71,12 +93,16 @@ export const SECCIONES_METAGENESIS = [
     // Tareas y olas
     { id: "procesos", etiqueta: "Procesos en marcha", tema: "tareas" },
     { id: "olas", etiqueta: "Olas e informes", tema: "tareas" },
+    // (MGX1220P3) Antes en «Enjambre y agentes»: pasó aquí para dejar sitio a «Crear enjambre» sin
+    // pasar de 5 secciones por tema. Es donde se VE trabajar al enjambre. El value no cambia.
+    { id: "oficina", etiqueta: "Oficina 3D", tema: "tareas" },
     // Enjambre y agentes
     { id: "director", etiqueta: "Director de orquestación", tema: "enjambre" },
     { id: "flota", etiqueta: "Flota gratuita", tema: "enjambre" },
     { id: "astra", etiqueta: "Astra", tema: "enjambre" },
     { id: "taller", etiqueta: "Taller del agente", tema: "enjambre" },
-    { id: "oficina", etiqueta: "Oficina 3D", tema: "enjambre" },
+    // (MGX1220P3) El asistente de 4 pasos que iba fijo al final de la página.
+    { id: "crear-enjambre", etiqueta: "Crear enjambre", tema: "enjambre" },
     // Chats y dirección
     { id: "chat", etiqueta: "Chat de orquestación", tema: "direccion" },
     { id: "canales", etiqueta: "Canales StarSeed", tema: "direccion" },
@@ -147,6 +173,9 @@ export const ALIAS_PESTANAS: Readonly<Record<string, IdSeccion>> = {
     tunel: "tunel-metagenesis",
     directores: "ajustes_director",
     general: "ajustes",
+    // (MGX1220P3) Palabras con que se pide el asistente.
+    crear: "crear-enjambre",
+    "nuevo-enjambre": "crear-enjambre",
 };
 
 const POR_ID = new Map<string, SeccionMetaGenesis>(SECCIONES_METAGENESIS.map((s) => [s.id, s]));

@@ -5,10 +5,11 @@
  * Usable desde cualquier neurona autorizada: red local (:9002), túnel cifrado y contenedores en la nube.
  */
 import { CentroMando } from "@/components/mando/centro-mando";
-import { CrearEnjambre } from "@/components/mando/crear-enjambre";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
+import { FranjaDireccionAhora, ProveedorFranjaDireccion } from "@/components/mando/franja-direccion";
 import { AvisoVentanaNueva } from "@/components/metagenesis/aviso-ventana-nueva";
+import { enfocarTemaActivo } from "@/components/mando/navegacion-pestanas-metagenesis";
 
 export default function MetaGenesisPage() {
     return (
@@ -31,21 +32,28 @@ export default function MetaGenesisPage() {
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {/* (MGX1220P5) «Temas»: baja a la navegación con el foco en el tema activo.
+                        Sin JavaScript, el ancla sigue bajando a las pestañas. */}
                     <a
                         href="#mando-pestanas"
-                        className="cursor-pointer rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 font-medium text-sky-100 hover:bg-sky-500/25"
+                        onClick={(e) => {
+                            if (enfocarTemaActivo()) e.preventDefault();
+                        }}
+                        className="cursor-pointer rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 font-medium text-sky-100 transition-colors duration-200 hover:bg-sky-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/80"
                     >
-                        Secciones y ajustes
+                        Temas
                     </a>
                 </div>
             </header>
-            <MetaGenesisAutonoma />
-            <MetaGenesisRemoto>
-                <CentroMando />
-                <div className="mx-auto mt-8 max-w-xl">
-                    <CrearEnjambre />
-                </div>
-            </MetaGenesisRemoto>
+            {/* (MGX1220P1) Autónoma, reactivador y chat de la dirección, juntos y plegables. */}
+            <ProveedorFranjaDireccion>
+                <FranjaDireccionAhora>
+                    <MetaGenesisAutonoma />
+                </FranjaDireccionAhora>
+                <MetaGenesisRemoto>
+                    <CentroMando />
+                </MetaGenesisRemoto>
+            </ProveedorFranjaDireccion>
         </main>
     );
 }

@@ -7,20 +7,22 @@
  */
 
 import { CentroMando } from "@/components/mando/centro-mando";
-import { CrearEnjambre } from "@/components/mando/crear-enjambre";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
+import { FranjaDireccionAhora, ProveedorFranjaDireccion } from "@/components/mando/franja-direccion";
 
 export function ConsolaMetaGenesis() {
     return (
         <div className="space-y-4">
-            <MetaGenesisAutonoma />
-            <MetaGenesisRemoto>
-                <CentroMando />
-                <div className="mx-auto mt-8 max-w-xl">
-                    <CrearEnjambre />
-                </div>
-            </MetaGenesisRemoto>
+            {/* (MGX1220P1) La misma franja «Dirección ahora» que en /metagenesis. */}
+            <ProveedorFranjaDireccion>
+                <FranjaDireccionAhora>
+                    <MetaGenesisAutonoma />
+                </FranjaDireccionAhora>
+                <MetaGenesisRemoto>
+                    <CentroMando />
+                </MetaGenesisRemoto>
+            </ProveedorFranjaDireccion>
         </div>
     );
 }

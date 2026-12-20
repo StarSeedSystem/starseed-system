@@ -1,9 +1,58 @@
 "use client";
 
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Search, X } from "lucide-react";
+import {
+    BookOpen,
+    Bot,
+    GitBranch,
+    ListChecks,
+    MessagesSquare,
+    Network,
+    Search,
+    Settings,
+    Wrench,
+    X,
+    type LucideIcon,
+} from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MenuListaMovil } from "@/components/ui/menu-lista-movil";
+import { ACENTO_DE_TEMA, idDeTemaPorNombre, type AcentoTema, type IdTema } from "@/lib/mando/metagenesis-temas";
+
+/** (MGX1220P4) Icono de cada tema (lucide; nunca emojis). */
+const ICONO_DE_TEMA: Readonly<Record<IdTema, LucideIcon>> = {
+    tareas: ListChecks,
+    enjambre: Bot,
+    direccion: MessagesSquare,
+    versiones: GitBranch,
+    conocimiento: BookOpen,
+    herramientas: Wrench,
+    red: Network,
+    configuracion: Settings,
+};
+
+/** (MGX1220P4) Clases de cada acento Trinity (escritas enteras para que Tailwind las vea). */
+const CLASES_ACENTO: Readonly<Record<AcentoTema, { activo: string; icono: string; anillo: string }>> = {
+    zenith: {
+        activo: "border-sky-400/60 bg-sky-500/20 text-sky-100",
+        icono: "text-sky-300",
+        anillo: "focus-visible:ring-sky-300/80",
+    },
+    horizonte: {
+        activo: "border-emerald-400/60 bg-emerald-500/20 text-emerald-100",
+        icono: "text-emerald-300",
+        anillo: "focus-visible:ring-emerald-300/80",
+    },
+    logica: {
+        activo: "border-amber-400/60 bg-amber-500/20 text-amber-100",
+        icono: "text-amber-300",
+        anillo: "focus-visible:ring-amber-300/80",
+    },
+    ancla: {
+        activo: "border-rose-400/60 bg-rose-500/20 text-rose-100",
+        icono: "text-rose-300",
+        anillo: "focus-visible:ring-rose-300/80",
+    },
+};
 
 export interface DefinicionPestana {
     readonly id: string;
@@ -22,6 +71,22 @@ export interface NavegacionPestanasMetaGenesisProps {
     renderInsignia?: (id: string) => ReactNode;
     /** (MGX1220A) Tema → la frase que dice qué hay dentro; se lee bajo los temas y en su `title`. */
     descripciones?: Readonly<Record<string, string>>;
+}
+
+/**
+ * (MGX1220P5) Baja a la navegación y pone el foco en el tema activo (el enlace «Temas» de la
+ * cabecera). Si no hay fila de temas a la vista (móvil), al menos baja a las pestañas.
+ * Devuelve si pudo poner el foco.
+ */
+export function enfocarTemaActivo(doc: Document = document): boolean {
+    const nav = doc.querySelector<HTMLElement>('nav[aria-label="Temas de MetaGenesis"]');
+    const boton =
+        nav?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? nav?.querySelector<HTMLButtonElement>("button") ?? null;
+    const destino: HTMLElement | null = boton ?? doc.getElementById("mando-pestanas");
+    destino?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    if (!boton) return false;
+    boton.focus({ preventScroll: true });
+    return doc.activeElement === boton;
 }
 
 /**
@@ -117,6 +182,10 @@ export function NavegacionPestanasMetaGenesis({
                         {grupos.map((g, i) => {
                             const cuenta = pestanas.filter((p) => p.grupo === g).length;
                             const activo = !busqueda.trim() && grupoEfectivo === g;
+                            const idTema = idDeTemaPorNombre(g);
+                            const acento: AcentoTema = idTema ? ACENTO_DE_TEMA[idTema] : "zenith";
+                            const clases = CLASES_ACENTO[acento];
+                            const Icono = idTema ? ICONO_DE_TEMA[idTema] : null;
                             return (
                                 <button
                                     key={g}
@@ -129,12 +198,14 @@ export function NavegacionPestanasMetaGenesis({
                                     aria-pressed={activo}
                                     title={descripciones?.[g]}
                                     data-tema={g}
-                                    className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/80 ${
+                                    data-acento={acento}
+                                    className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 ${clases.anillo} ${
                                         activo
-                                            ? "border-sky-400/60 bg-sky-500/20 text-sky-100"
+                                            ? clases.activo
                                             : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white"
                                     }`}
                                 >
+                                    {Icono ? <Icono className={`h-3.5 w-3.5 shrink-0 ${clases.icono}`} aria-hidden /> : null}
                                     <span>{g}</span>
                                     <span className="text-[10px] text-white/60" aria-label={`${cuenta} secciones`}>{cuenta}</span>
                                 </button>
