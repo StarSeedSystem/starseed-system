@@ -46,6 +46,7 @@ import { toggleAuroraVoice, isAuroraReady } from '@/lib/aurora/open-aurora';
 // UNA SOLA PUERTA DE VOZ (Ola 1015V): este overlay ya no lleva su propio
 // `speechSynthesis`; contesta por la puerta única de la fusión de voz.
 import { hablar } from '@/lib/aurora/voz-unica';
+import { detectarNavegacion } from '@/lib/ai-overlay/acciones-navegacion';
 
 interface OverlayMessage {
   role: 'user' | 'agent';
@@ -194,26 +195,10 @@ export function AiOverlay() {
     const t = text.toLowerCase().trim();
 
     // Navigation
-    const routes: { match: RegExp; path: string; label: string }[] = [
-      { match: /\b(dashboard|inicio|tablero)\b/, path: '/dashboard', label: 'Dashboard' },
-      { match: /\bhub\b/, path: '/hub', label: 'Hub' },
-      { match: /\b(cerebro|grafica viva|memoria viva)\b/, path: '/network/graph', label: 'Cerebro' },
-      { match: /\b(ai studio|estudio.*ia|pagina.*ia|agente)\b/, path: '/agent', label: 'Astraura AI' },
-      { match: /\b(ajustes|configuracion|settings)\b/, path: '/settings', label: 'Ajustes' },
-      { match: /\b(biblioteca|library)\b/, path: '/library', label: 'Biblioteca' },
-      { match: /\b(notificaciones|notificacion)\b/, path: '/notifications', label: 'Notificaciones' },
-      { match: /\b(perfil|profile)\b/, path: '/profile/starseeduser', label: 'Perfil' },
-      { match: /\b(red|network|nodos)\b/, path: '/network', label: 'La Red' },
-      { match: /\b(sincr[oó]metro|calendario)\b/, path: '/calendario', label: 'Calendario' },
-      { match: /\b(ai.setup|setup.ia|sentidos|mcps?)\b/, path: '/ai-setup', label: 'IA · Setup' },
-    ];
-    if (/\b(abre|ve a|navega|lleva|ir a|llevame|ll[eé]vame)\b/.test(t)) {
-      for (const r of routes) {
-        if (r.match.test(t)) {
-          router.push(r.path);
-          return `Abriendo ${r.label}.`;
-        }
-      }
+    const nav = detectarNavegacion(t);
+    if (nav) {
+      router.push(nav.path);
+      return `Abriendo ${nav.label}.`;
     }
 
     // Memory: remember / forget
