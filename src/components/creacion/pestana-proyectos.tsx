@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { type Proyecto } from "@/lib/creacion/proyectos-almacen";
 
 export interface ProyectoConEstado extends Proyecto {
-    compartido?: boolean;
+    compartido: boolean;
 }
 
 export function filtrarProyectos(
@@ -28,9 +28,9 @@ function computarCompartido(p: Proyecto, userId: string | null): boolean {
     if (!userId) return false;
     return p.visibilidad === "compartida" ||
            (p.participantes?.length ?? 0) > 0 ||
-           p.permisos?.lectura.some(id => id !== userId) ||
-           p.permisos?.escritura.some(id => id !== userId) ||
-           p.permisos?.admin.some(id => id !== userId);
+           Boolean(p.permisos?.lectura?.some(id => id !== userId)) ||
+           Boolean(p.permisos?.escritura?.some(id => id !== userId)) ||
+           Boolean(p.permisos?.admin?.some(id => id !== userId));
 }
 
 export function PestanaProyectos() {
