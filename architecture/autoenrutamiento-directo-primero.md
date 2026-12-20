@@ -121,3 +121,18 @@ Cada sesión deja un registro `control-elector` (o `elector-<tipo>` para extensi
 
 El registro se escribe en `starseed_memory_root/registros/elector/<sesionId>.jsonl` (una línea por evento)
 y se sincroniza con la cuenta vía `user_settings.prefs.electorLogs` (últimas 50 sesiones).
+## Mensajes y archivos también van directo primero (DIR1220A · 20-12)
+
+Maggasukha eligió «Ambos cambios» el 20-12: lo privado nunca sale por una vía sin cifrar (SIM1217C) y el
+Bluetooth o Wi‑Fi directo va antes que el router también en **mensajes y archivos**, si no es claramente peor.
+Deja atrás el «router primero» de BLE1108A dentro del rango 0.
+
+- Dónde: `compararDirectoPrimero` en `src/lib/malla/eleccion-enlace.ts`, que usa `evaluarEnlaces`
+  (`conectores/planificador-vias.ts`) justo después del rango y antes de `ordenEnRango`.
+- Directo frente a router (los dos en el mismo rango): gana el directo salvo que el router sea claramente mejor
+  con medidas de los dos, con el mismo factor ×1,5 del elector:
+  - mensajes: latencia del router × 1,5 < latencia del directo;
+  - archivos y flujos: tiempo estimado (latencia + bytes ÷ caudal) del router × 1,5 < el del directo; sin caudal
+    medido de los dos, se compara la latencia; sin medidas, gana el directo.
+- Se mantiene: un archivo de más de 256 KiB por Bluetooth baja de rango (BLE1108A) y el Bluetooth nunca reparte.
+- El desempate por id deja de decidir entre un Wi‑Fi Aware o AWDL sin medir y la red local del router.

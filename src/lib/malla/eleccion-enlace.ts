@@ -33,6 +33,8 @@
 import { fragmentosPorMtu } from "@/ai/astraura/mesh/camr/planificador";
 import type { ClaseRuta } from "@/lib/network/estadisticas-enlace";
 import { evaluarEnlaces } from "./conectores/planificador-vias";
+import { lanaDeEnlace } from "./matriz-enlaces";
+import { esEnlaceWifiDirecto } from "./enlace-wifi-orquestacion";
 
 // (BLE1108A) `ble`: Bluetooth directo entre dos apps nativas (`ble:<id>`, bluetooth-directo-motor.ts).
 export type TipoEnlace = "local" | "nativo" | "ble" | "cuenta" | "par" | "rele" | "lora";
@@ -180,6 +182,60 @@ export function alcanzaDestino(e: EnlaceDisponible, d: DestinoTransporte): boole
 export function ordenEnRango(e: EnlaceDisponible): number {
   // (BLE1108A) El Bluetooth directo, el último del rango 0: es el que queda cuando no hay router.
   return e.tipo === "ble" ? 2 : e.tipo === "nativo" ? 1 : 0;
+}
+
+/** (DIR1220A) Directo = sin router: Bluetooth, AWDL, Wi‑Fi Aware y Wi‑Fi directo activo. La red local y los canales WebRTC por la LAN no lo son. */
+export function enlaceSinRouter(e: EnlaceDisponible): boolean {
+  // El Wi‑Fi directo con el punto de acceso propio de la app viaja como `nativo:<ip>`, igual que la LAN.
+  if (e.tipo === "nativo" && esEnlaceWifiDirecto(e.id)) return true;
+  const lana = lanaDeEnlace(e.id, e.tipo);
+  return lana !== null && lana !== "lan-tcp";
+}
+
+/** (DIR1220A) Cuánto tiene que ganar el router para ir antes que lo directo (el mismo ×1,5 del elector de caminos). */
+export const FACTOR_ROUTER_CLARAMENTE = 1.5;
+
+function medida(v: number | null | undefined): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
+}
+
+/** Tiempo estimado (ms) de un envío: latencia + bytes ÷ caudal medido; null sin las dos medidas. */
+function tiempoEstimadoMs(e: EnlaceDisponible, bytes: number): number | null {
+  const rtt = medida(e.rttMs);
+  const cap = medida(e.capacidadKbps);
+  if (rtt === null || cap === null || cap === 0) return null;
+  return rtt + (bytes * 8) / cap;
+}
+
+/** (DIR1220A) ¿El router gana CLARAMENTE a este directo, con medidas de los dos? Puro. */
+export function routerGanaClaramente(router: EnlaceDisponible, directo: EnlaceDisponible, clase: ClaseEnvio, bytes: number): boolean {
+  if (clase !== "mensaje") {
+    if (bytes > 0) {
+      const tr = tiempoEstimadoMs(router, bytes);
+      const td = tiempoEstimadoMs(directo, bytes);
+      if (tr !== null && td !== null) return tr * FACTOR_ROUTER_CLARAMENTE < td;
+    } else {
+      const cr = medida(router.capacidadKbps);
+      const cd = medida(directo.capacidadKbps);
+      if (cr !== null && cd !== null) return cr > cd * FACTOR_ROUTER_CLARAMENTE;
+    }
+  }
+  const rr = medida(router.rttMs);
+  const rd = medida(directo.rttMs);
+  return rr !== null && rd !== null && rr * FACTOR_ROUTER_CLARAMENTE < rd;
+}
+
+/**
+ * (DIR1220A) «Directo primero» entre dos enlaces del MISMO rango: negativo si `a` va antes. Si los dos son
+ * directos o los dos pasan por el router, 0 (decide lo de siempre). Puro.
+ */
+export function compararDirectoPrimero(a: EnlaceDisponible, b: EnlaceDisponible, clase: ClaseEnvio, bytes: number): number {
+  const da = enlaceSinRouter(a);
+  const db = enlaceSinRouter(b);
+  if (da === db) return 0;
+  const [directo, router] = da ? [a, b] : [b, a];
+  const ganaDirecto = !routerGanaClaramente(router, directo, clase, bytes);
+  return ganaDirecto === da ? -1 : 1;
 }
 
 /**
