@@ -13,7 +13,7 @@
 export const dynamic = "force-dynamic";
 
 import { Suspense } from "react";
-import { CreationCenter } from "@/components/creation/creation-center";
+import { CreationCenter } from "@/components/creacion/centro-creacion";
 
 export default function CrearPage() {
     return (
