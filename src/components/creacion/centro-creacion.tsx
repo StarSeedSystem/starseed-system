@@ -12,6 +12,7 @@ import { EyeOff, ExternalLink, MoreVertical, Pencil, Plus, Search } from "lucide
 import { cn } from "@/lib/utils";
 import { buscar } from "@/lib/creacion/registro";
 import { abrirHerramientaCreacion } from "@/lib/creacion/ventanas";
+import { PestanaDisenos } from "./pestana-disenos";
 import {
     guardarPestanas, leerPestanas, pestanasPorDefecto, EVENTO_CAMBIO_PESTANAS,
     type PestanaCreacion,
@@ -19,6 +20,7 @@ import {
 
 type AreaVieja = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar" | "entidades";
 const AREAS_VIEJAS: readonly string[] = ["lienzo", "editor", "fragua", "pizarras", "publicar", "entidades"];
+const AREA_DISEÑOS = "disenos" as const;
 
 /** Contenido perezoso: el componente viejo solo se descarga al abrir una de sus áreas. */
 const ContenidoViejo = dynamic(
@@ -211,8 +213,9 @@ export function CreationCenter() {
             )}
             {aviso && <p role="alert" className="text-sm text-amber-300">{aviso}</p>}
             <section role="tabpanel" className="min-h-[320px]">
+                {activa && activa.area === AREA_DISEÑOS && <PestanaDisenos />}
                 {activa && esAreaInterna(activa) && <ContenidoViejo areaFija={activa.area as AreaVieja} sinNavegacion />}
-                {activa && !esAreaInterna(activa) && (
+                {activa && !esAreaInterna(activa) && !(activa.area === AREA_DISEÑOS) && (
                     <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
                         <h2 className="text-lg font-semibold">{activa.nombre}</h2>
                         <p className="text-sm text-white/45">Esta herramienta vive en su propia página.</p>
