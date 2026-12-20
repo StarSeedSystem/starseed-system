@@ -188,7 +188,8 @@ function EditorPanel() {
 
 // ── Centro de Creación ───────────────────────────────────────────────────────
 
-export function CreationCenter() {
+/** `areaFija` + `sinNavegacion`: los usa el Centro de Creación con pestañas, que ya pone su propia barra. */
+export function CreationCenter({ areaFija, sinNavegacion = false }: { areaFija?: AreaId; sinNavegacion?: boolean } = {}) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [area, setArea] = useState<AreaId>(() => parseAreaParam(searchParams.get("area")));
@@ -198,8 +199,8 @@ export function CreationCenter() {
 
     // Sincroniza el área activa cuando cambia la URL (navegación de la cortina).
     useEffect(() => {
-        setArea(parseAreaParam(searchParams.get("area")));
-    }, [searchParams]);
+        setArea(areaFija ?? parseAreaParam(searchParams.get("area")));
+    }, [searchParams, areaFija]);
 
     const switchArea = useCallback(
         (next: AreaId) => {
@@ -216,7 +217,7 @@ export function CreationCenter() {
     return (
         <div className="mx-auto w-full max-w-6xl space-y-6">
             {/* Cabecera */}
-            <header className="space-y-1">
+            {!sinNavegacion && <header className="space-y-1">
                 <h1 className="text-2xl sm:text-3xl font-bold font-headline flex items-center gap-2.5">
                     <span className="inline-flex w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 items-center justify-center shadow-[0_0_18px_rgba(16,185,129,0.15)]">
                         <Sparkles className="w-5 h-5 text-emerald-300" />
@@ -227,10 +228,10 @@ export function CreationCenter() {
                     El eje Horizon del Menú StarSeed: crea publicaciones, widgets,
                     pizarras y entidades desde un solo lugar.
                 </p>
-            </header>
+            </header>}
 
             {/* Pestañas de áreas */}
-            <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {!sinNavegacion && <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                 {AREAS.map((a) => {
                     const Icon = a.icon;
                     const active = area === a.id;
@@ -263,7 +264,7 @@ export function CreationCenter() {
                       </div>
                     );
                 })}
-            </nav>
+            </nav>}
 
             {/* Área activa */}
             <div className="min-h-[320px]">
