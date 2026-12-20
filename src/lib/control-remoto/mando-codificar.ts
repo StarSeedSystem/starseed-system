@@ -36,15 +36,14 @@ export function parsearCodigoNec(hex: string): { direccion: number; comando: num
   return { direccion, comando };
 }
 
-export function patronInfrarrojo(
-  a: Boton
-): { portadoraHz: 38000; duraciones: number[] } | null {
-  if (a.tipo !== "ir") return null;
-  if (a.protocolo !== "nec") return null;
-  if (!a.codigo) return null;
+export function patronInfrarrojo(a: Boton): { portadoraHz: 38000; duraciones: number[] } | null {
+  if (a.accion.tipo !== "ir") return null;
+  if (a.accion.protocolo !== "nec") return null;
+  if (!a.accion.codigo) return null;
 
-  const parsed = parsearCodigoNec(a.codigo);
+  const parsed = parsearCodigoNec(a.accion.codigo);
   if (!parsed) return null;
+  if (parsed.direccion === 0 && parsed.comando === 0) return null;
 
   return {
     portadoraHz: 38000,
@@ -52,13 +51,11 @@ export function patronInfrarrojo(
   };
 }
 
-export function lineaDeComando(
-  a: Boton
-): string | null {
-  if (a.tipo !== "comando") return null;
-  if (!a.codigo) return null;
+export function lineaDeComando(a: Boton): string | null {
+  if (a.accion.tipo !== "comando") return null;
+  if (!a.accion.texto) return null;
 
-  const recortado = a.codigo.trim();
+  const recortado = a.accion.texto.trim();
   if (recortado.length > 200) return null;
   if (/[\x00-\x1F\x7F]/.test(recortado)) return null;
 
@@ -73,23 +70,23 @@ export function paqueteDeBoton(
   | { tipo: "tecla"; codigo: string }
   | { tipo: "eje" }
   | null {
-  switch (b.tipo) {
+  switch (b.accion.tipo) {
     case "ir": {
-      const ir = patronInfrarrojo(b as Extract<Boton, { tipo: "ir" }>);
+      const ir = patronInfrarrojo(b);
       if (!ir) return null;
       return { tipo: "ir", portadoraHz: ir.portadoraHz, duraciones: ir.duraciones };
     }
     case "comando": {
-      const linea = lineaDeComando(b as Extract<Boton, { tipo: "comando" }>);
+      const linea = lineaDeComando(b);
       if (!linea) return null;
       return { tipo: "linea", linea };
     }
     case "tecla": {
-      if (!b.tecla) return null;
-      return { tipo: "tecla", codigo: b.tecla };
+      if (!b.accion.codigo) return null;
+      return { tipo: "tecla", codigo: b.accion.codigo };
     }
     case "eje": {
-      if (!b.eje) return null;
+      if (!b.accion.eje) return null;
       return { tipo: "eje" };
     }
     default:

@@ -99,9 +99,7 @@ describe("mando-codificar", () => {
       const accion: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "ir",
-        protocolo: "nec",
-        codigo: "0x0008",
+        accion: { tipo: "ir", protocolo: "nec", codigo: "0x0008" },
       };
       const r = patronInfrarrojo(accion);
       expect(r).not.toBeNull();
@@ -113,9 +111,7 @@ describe("mando-codificar", () => {
       const accion: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "ir",
-        protocolo: "rc5",
-        codigo: "0x0008",
+        accion: { tipo: "ir", protocolo: "rc5", codigo: "0x0008" },
       };
       expect(patronInfrarrojo(accion)).toBeNull();
     });
@@ -124,8 +120,7 @@ describe("mando-codificar", () => {
       const accion: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "ir",
-        protocolo: "nec",
+        accion: { tipo: "ir", protocolo: "nec", codigo: "0x0000" },
       };
       expect(patronInfrarrojo(accion)).toBeNull();
     });
@@ -136,8 +131,7 @@ describe("mando-codificar", () => {
       const accion: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "comando",
-        codigo: "encender\n",
+        accion: { tipo: "comando", texto: "encender\n" },
       };
       const r = lineaDeComando(accion);
       expect(r).toBe("encender\n");
@@ -147,8 +141,7 @@ describe("mando-codificar", () => {
       const accion: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "comando",
-        codigo: "  imprimir  ",
+        accion: { tipo: "comando", texto: "  imprimir  " },
       };
       const r = lineaDeComando(accion);
       expect(r).toBe("imprimir\n");
@@ -158,8 +151,7 @@ describe("mando-codificar", () => {
       const accion: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "comando",
-        codigo: "test\u0007",
+        accion: { tipo: "comando", texto: "test\u0007" },
       };
       expect(lineaDeComando(accion)).toBeNull();
     });
@@ -168,8 +160,7 @@ describe("mando-codificar", () => {
       const accion: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "comando",
-        codigo: "a".repeat(201),
+        accion: { tipo: "comando", texto: "a".repeat(201) },
       };
       expect(lineaDeComando(accion)).toBeNull();
     });
@@ -178,7 +169,7 @@ describe("mando-codificar", () => {
       const accion: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "comando",
+        accion: { tipo: "comando", texto: "" },
       };
       expect(lineaDeComando(accion)).toBeNull();
     });
@@ -189,9 +180,7 @@ describe("mando-codificar", () => {
       const boton: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "ir",
-        protocolo: "nec",
-        codigo: "0x0008",
+        accion: { tipo: "ir", protocolo: "nec", codigo: "0x0008" },
       };
       const r = paqueteDeBoton(boton);
       expect(r).not.toBeNull();
@@ -206,8 +195,7 @@ describe("mando-codificar", () => {
       const boton: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "comando",
-        codigo: "encender",
+        accion: { tipo: "comando", texto: "encender" },
       };
       const r = paqueteDeBoton(boton);
       expect(r).not.toBeNull();
@@ -221,8 +209,7 @@ describe("mando-codificar", () => {
       const boton: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "tecla",
-        tecla: "Enter",
+        accion: { tipo: "tecla", codigo: "Enter" },
       };
       const r = paqueteDeBoton(boton);
       expect(r).not.toBeNull();
@@ -236,8 +223,7 @@ describe("mando-codificar", () => {
       const boton: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "eje",
-        eje: "x",
+        accion: { tipo: "eje", eje: "x", min: 0, max: 10 },
       };
       const r = paqueteDeBoton(boton);
       expect(r).not.toBeNull();
@@ -248,8 +234,8 @@ describe("mando-codificar", () => {
       const boton: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "desconocido" as any,
-      };
+        accion: { tipo: "otro" as any },
+      } as any;
       expect(paqueteDeBoton(boton)).toBeNull();
     });
 
@@ -257,8 +243,7 @@ describe("mando-codificar", () => {
       const boton: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "ir",
-        protocolo: "nec",
+        accion: { tipo: "ir", protocolo: "nec", codigo: "0x0000" },
       };
       expect(paqueteDeBoton(boton)).toBeNull();
     });
@@ -267,7 +252,7 @@ describe("mando-codificar", () => {
       const boton: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "tecla",
+        accion: { tipo: "tecla" },
       };
       expect(paqueteDeBoton(boton)).toBeNull();
     });
@@ -276,7 +261,7 @@ describe("mando-codificar", () => {
       const boton: Boton = {
         id: "test",
         etiqueta: "Test",
-        tipo: "eje",
+        accion: { tipo: "eje", min: 0, max: 10 },
       };
       expect(paqueteDeBoton(boton)).toBeNull();
     });
