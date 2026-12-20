@@ -357,7 +357,7 @@ describe("SIM1220-CAPAS · 1b · directo primero para vecinos cercanos", () => {
   // router (y el WebRTC por la LAN) por delante del BLE directo SIEMPRE, sin mirar si el router gana claramente. Lo usa
   // transporte-universal.ts:236 para todos los mensajes (y control que no pasa por el elector). Contradice
   // architecture/autoenrutamiento-directo-primero.md («el router solo cuando gana claramente o no hay otro»), que el elector sí cumple.
-  it.fails("DECISIÓN PENDIENTE («directo primero» para mensajes y archivos; hoy el router va antes a propósito, BLE1108A) · mensajes y órdenes por `elegirEnlaces`: con BLE a 30 ms y la LAN del router a 25 ms el primero debería ser el BLE directo", () => {
+  it("DIRECTO PRIMERO (DIR1220A, decisión de Maggasukha 20-12; antes el router iba antes, BLE1108A) · mensajes y órdenes por `elegirEnlaces`: con BLE a 30 ms y la LAN del router a 25 ms el primero debería ser el BLE directo", () => {
     for (const s of [SENALES[1], SENALES[5]]) {
       const el = elegirEnlaces([lan, ble], { syncDeviceId: "B" }, "mensaje", s.via.bytes, { clase: "privado" });
       expect(el.elegidos[0].enlace.id, s.nombre).toBe(ble.id);

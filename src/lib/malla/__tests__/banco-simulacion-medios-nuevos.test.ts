@@ -495,16 +495,15 @@ describe("SIM1220-MEDIOS · Wi‑Fi Aware y AWDL: capas y orden en el planificad
     expect(planificarVias(dato("mensaje", 100, "privado"), [noDice], c).pasos).toHaveLength(1);
   });
 
-  it("OBSERVACIÓN: sin medidas, el planificador NO prefiere un carril P2P directo al router; gana el id más bajo (el IPv4 `nativo:192…` antes que `nativo:fe80…` y que `nativo:awdl:…`)", () => {
+  it("DIRECTO PRIMERO (DIR1220A, decisión de Maggasukha 20-12): sin medidas, Wi‑Fi Aware y AWDL van antes que la LAN del router, en cualquier orden de entrada", () => {
     const lan = via({ id: "nativo:192.168.1.9", tipo: "nativo" });
     const aware = via({ id: ID_AWARE, tipo: "nativo" });
     const awdl = via({ id: ID_AWDL, tipo: "nativo" });
-    // «directo primero» (MAL1201A) vive en la matriz de la pareja y en el elector de caminos, no en `evaluarEnlaces`.
-    expect(planificarVias(dato("archivo", ARCHIVO_700K), [aware, lan], ctx).pasos[0].enlaceId).toBe("nativo:192.168.1.9");
-    expect(planificarVias(dato("archivo", ARCHIVO_700K), [awdl, lan], ctx).pasos[0].enlaceId).toBe("nativo:192.168.1.9");
+    expect(planificarVias(dato("archivo", ARCHIVO_700K), [aware, lan], ctx).pasos[0].enlaceId).toBe(ID_AWARE);
+    expect(planificarVias(dato("archivo", ARCHIVO_700K), [awdl, lan], ctx).pasos[0].enlaceId).toBe(ID_AWDL);
   });
 
-  it.fails("DECISIÓN PENDIENTE («directo primero»; el desempate por id sí es arbitrario): `evaluarEnlaces` (`conectores/planificador-vias.ts:155-165`) no usa `puntuar` ni la lana del enlace: un Wi‑Fi Aware SIN medir pierde frente a la LAN del router (desempate por id), contra «directo primero»", () => {
+  it("DIRECTO PRIMERO (DIR1220A): un Wi‑Fi Aware SIN medir gana a la LAN del router aunque esta vaya primero en la lista; antes perdía por desempate de id", () => {
     const lan = via({ id: "nativo:192.168.1.9", tipo: "nativo" });
     const aware = via({ id: ID_AWARE, tipo: "nativo" });
     expect(planificarVias(dato("archivo", ARCHIVO_700K), [lan, aware], ctx).pasos[0].enlaceId).toBe(ID_AWARE);
