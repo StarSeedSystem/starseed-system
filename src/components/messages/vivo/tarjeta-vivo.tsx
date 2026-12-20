@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRight, CircleStop, Globe2, Link2, Loader2, MoreVertical, UserPlus } from "lucide-react";
+import { ArrowRight, CircleStop, Copy, Globe2, Link2, Loader2, MoreVertical, UserPlus } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -42,6 +42,7 @@ import {
     activarEnlacePublico,
     copiarAlPortapapeles,
     esAdjuntoVivo,
+    ramificarVivo,
     sincronizarAccesoDelChat,
     terminarVivo,
 } from "@/components/messages/vivo/acciones-vivo";
@@ -166,6 +167,22 @@ export function TarjetaVivo({ adjunto, mio }: TarjetaVivoProps) {
         }
     };
 
+    const duplicar = async (s: SesionViva) => {
+        if (!uid) return;
+        setOcupado(true);
+        try {
+            const r = await ramificarVivo(s, uid);
+            if (!r.ok) {
+                toast.error(r.error);
+                return;
+            }
+            toast.success("Copia creada", { description: "Es tuya: puedes modificarla sin tocar la original." });
+            router.push(rutaConSesion(r.sesion.ruta ?? r.adjunto.route, r.sesion.id));
+        } finally {
+            setOcupado(false);
+        }
+    };
+
     const terminar = async (s: SesionViva) => {
         const si = await confirmar({
             title: "¿Terminar la sesión?",
@@ -243,6 +260,11 @@ export function TarjetaVivo({ adjunto, mio }: TarjetaVivoProps) {
                                     <DropdownMenuItem className="cursor-pointer gap-2.5 rounded-[12px] px-2.5 py-2 text-[14px]" onSelect={() => void enlacePublico(sesion)}>
                                         <Globe2 className="h-4 w-4 text-white/75" aria-hidden="true" />
                                         {sesion.modo === "publico" && sesion.tokenPublico ? "Copiar enlace público" : "Crear enlace público"}
+                                    </DropdownMenuItem>
+                                )}
+                                {activa && sesion && uid && (
+                                    <DropdownMenuItem className="cursor-pointer gap-2.5 rounded-[12px] px-2.5 py-2 text-[14px]" onSelect={() => void duplicar(sesion)}>
+                                        <Copy className="h-4 w-4 text-white/75" aria-hidden="true" /> Duplicar para modificar
                                     </DropdownMenuItem>
                                 )}
                                 {privado && (

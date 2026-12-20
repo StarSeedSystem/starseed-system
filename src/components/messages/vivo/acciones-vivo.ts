@@ -30,6 +30,14 @@ import {
     tipoVivoDe,
 } from "@/lib/mensajeria/sesiones-vivas";
 import { createClient } from "@/utils/supabase/client";
+import { createSpace, deleteSpace, getSpace, listOwnedSpaces } from "@/lib/spaces/spaces";
+import {
+    esRamaDe,
+    nombreDeCopia,
+    puedeRamificar,
+    ramificar,
+    type SesionBase,
+} from "@/lib/vivo/rama-sesion";
 import {
     entradaVivo,
     type EntradaCatalogoVivo,
@@ -184,6 +192,69 @@ export async function compartirVivo(input: CompartirVivoInput): Promise<Comparti
         ? construirUrlPublica(origenActual(), sesion, sesion.tokenPublico)
         : null;
     return { ok: true, sesion, adjunto, body: cuerpoMensajeVivo(entrada, titulo), urlPublica, avisos };
+}
+
+// ───────────────────────────── Ramificar ─────────────────────────────
+
+export type ResultadoRamificar =
+    | { ok: true; sesion: SesionViva; adjunto: AdjuntoVivo }
+    | { ok: false; error: string };
+
+/**
+ * «Duplicar para modificar»: crea un espacio nuevo con el contenido copiado y abre una sesión
+ * propia sobre él (solo quien duplica). La original no cambia. Solo para apps respaldadas por
+ * un espacio (`os_spaces`); el resto responde con un motivo claro.
+ */
+export async function ramificarVivo(sesion: SesionViva, quien: string): Promise<ResultadoRamificar> {
+    if (!sesion.refId || !sesion.ruta) return { ok: false, error: "Esta sesión no tiene contenido que copiar." };
+    const origen = await getSpace(sesion.refId);
+    if (!origen) return { ok: false, error: "No se pudo leer el contenido para copiarlo." };
+
+    const base: SesionBase = {
+        id: sesion.id,
+        nombre: tituloDeSesion(sesion),
+        anfitrion: sesion.creador,
+        miembros: [sesion.creador, ...sesion.invitados],
+        contenido: origen.doc,
+        version: origen.rev,
+    };
+    const permiso = puedeRamificar(base, quien, { lectura: true, copiar: sesion.permiso !== "ver" });
+    if (!permiso.ok) return { ok: false, error: permiso.motivo ?? "No puedes duplicar esta sesión." };
+
+    let rama: SesionBase;
+    try {
+        rama = ramificar(base, sesion.id, quien, "solo-yo");
+    } catch (e) {
+        return { ok: false, error: mensaje(e, "No se pudo copiar el contenido.") };
+    }
+    if (!esRamaDe(rama, base)) return { ok: false, error: "La copia no quedó enlazada a la original." };
+
+    const titulos = (await listOwnedSpaces(origen.kind)).map((s) => s.title);
+    const titulo = nombreDeCopia(base.nombre, titulos);
+    const espacio = await createSpace({
+        kind: origen.kind,
+        title: titulo,
+        doc: rama.contenido as Record<string, unknown>,
+    });
+    if (!espacio) return { ok: false, error: "No se pudo crear la copia." };
+
+    const ruta = sesion.ruta.split(encodeURIComponent(sesion.refId)).join(encodeURIComponent(espacio.id));
+    const { sesion: nueva, error } = await crearSesion({
+        tipo: sesion.tipo,
+        hiloId: sesion.hiloId,
+        titulo,
+        refId: espacio.id,
+        ruta,
+        acceso: { modo: "invitados", permiso: sesion.permiso },
+        invitados: [],
+    });
+    if (!nueva) {
+        await deleteSpace(espacio.id);
+        return { ok: false, error: error ?? "No se pudo abrir la sesión de la copia." };
+    }
+    const adjunto = construirAdjuntoVivo(nueva);
+    if (!adjunto) return { ok: false, error: "La copia se abrió sin una app que abrir." };
+    return { ok: true, sesion: nueva, adjunto };
 }
 
 // ───────────────────────────── Invitar ─────────────────────────────
