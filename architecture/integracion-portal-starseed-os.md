@@ -72,7 +72,7 @@ El tema deja de ser una opción escondida y pasa a ser el lenguaje visual por de
 - **Shell del dashboard translúcido bajo materia:** el layout del grupo `(main)` (`src/app/(main)/layout.tsx`) recibe clases estables `os-main-shell` / `os-main-scroll`; bajo `body[data-materia]` su `bg-background` opaco pasa a transparente para que el canvas global Materia Viva respire detrás de los widgets. Fuera de materia, el comportamiento es exactamente el anterior.
 
 ## OmniDock responsive (fix 2026-06-11)
-El dock Trinity (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones de 56px + gaps + padding ≈ 745px > viewport, y con `overflow-visible` los extremos quedaban cortados fuera de pantalla. Fix en `src/components/layout/omni-dock.tsx` **sin quitar ninguna función**:
+dock del Menú StarSeed (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones de 56px + gaps + padding ≈ 745px > viewport, y con `overflow-visible` los extremos quedaban cortados fuera de pantalla. Fix en `src/components/layout/omni-dock.tsx` **sin quitar ninguna función**:
 - La píldora de cristal conserva su borde/fondo intactos; dentro, un strip con clase `omni-dock-strip` (definida en `globals.css`) que en `<1024px` activa scroll horizontal con `scroll-snap` (snap-center por item), scrollbar oculta, **máscara de degradado** en ambos bordes como pista visual de que hay más items, y `overscroll-behavior-x: contain`.
 - Items `shrink-0` con tamaño táctil compacto en `<lg` (48px ≥ mínimo táctil de 44px, gaps reducidos — así los 12 items por defecto caben enteros en 768px sin scroll) y `safe-area-inset-bottom` en el wrapper para móviles con notch/gesture bar.
 - En `≥1024px` (lg) todo queda como estaba: overflow visible, tamaños 64px, tooltips intactos. (El breakpoint es lg y no sm porque con los 11 items por defecto a 64px el contenido mide ~897px — también desbordaba en tablets 640–1023px, verificado empíricamente con Playwright a 768px.)
@@ -127,7 +127,7 @@ El dock Trinity (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones
 - Sin dependencias nuevas; UI con el kit existente (`WidgetShell`) + Tailwind; sparkline como SVG inline (stroke `#9FE870`, relleno degradado sutil).
 - El widget es de **solo lectura** en v1 (no escribe en `wallets` ni `economy_ledger`).
 
-## Trinity Móvil (v1 · 2026-06-11)
+## Menú StarSeed Móvil (v1 · 2026-06-11)
 
 > Tres bloques para que el OS sea plenamente usable en pantallas táctiles sin chocar con los gestos del sistema operativo del dispositivo. SOP escrito ANTES del código (regla dorada). Ningún comportamiento de escritorio cambia; ninguna función se elimina.
 
@@ -175,7 +175,7 @@ El dock Trinity (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones
 
 ## Trinity Móvil · Bloque 4 — Acceso por bordes + pulsación configurable (v2 · 2026-06-13)
 
-> Amplía el Bloque 1 (pulsación) y el Bloque 2 (FAB) con lo pedido por Alex: que la pulsación para mover widgets sea de **3 s y configurable**, y que los 4 menús Trinity se abran en táctil con **asas de borde no intrusivas** y **deslizando desde cada orilla**, todo ajustable. SOP antes que código; nada se elimina; el escritorio (ratón) no cambia.
+> Amplía el Bloque 1 (pulsación) y el Bloque 2 (FAB) con lo pedido por Alex: que la pulsación para mover widgets sea de **3 s y configurable**, y que los 4 menús del Menú StarSeed se abran en táctil con **asas de borde no intrusivas** y **deslizando desde cada orilla**, todo ajustable. SOP antes que código; nada se elimina; el escritorio (ratón) no cambia.
 
 ### Modelo de configuración (aditivo, `appearance-context.tsx`)
 Se añaden dos sub-objetos **opcionales** a `config.trinity` (deepMerge rellena las configs guardadas, que siguen siendo válidas byte a byte):
