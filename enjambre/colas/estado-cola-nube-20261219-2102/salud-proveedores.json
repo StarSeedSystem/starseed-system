@@ -1,0 +1,74 @@
+{
+ "groq": {
+  "ultimo_429": "2026-12-19 17:58:18",
+  "estado": "vivo",
+  "t": "2026-12-19 21:02:06",
+  "desde": "2026-12-17 16:43:44"
+ },
+ "xkiro": {
+  "estado": "vivo",
+  "t": "2026-12-19 21:02:04",
+  "desde": "2026-12-17 16:40:53",
+  "ultimo_429": "2026-12-17 16:48:58",
+  "sin_cupo_hasta": "2026-12-20 18:35:25",
+  "motivo": "sonda de escritura: sin crédito (403)"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2026-12-19 21:02:04",
+  "desde": "2026-12-19 17:41:36",
+  "sin_cupo_hasta": "2026-12-19 13:43:03",
+  "motivo": "ping caído (sanador SES1113)"
+ },
+ "aihubmix": {
+  "estado": "vivo",
+  "t": "2026-12-19 21:02:04",
+  "desde": "2026-12-17 16:40:53",
+  "sin_cupo_hasta": "2026-12-18 16:48:59",
+  "motivo": "contenido: Sorry, to prevent abuse of free resources, accounts that have not been recharged"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2026-12-19 21:02:05",
+  "desde": "2026-12-17 16:40:55",
+  "ultimo_429": "2026-12-17 17:07:21",
+  "sin_cupo_hasta": "2026-12-19 18:00:00",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2026-12-19 21:02:06",
+  "desde": "2026-12-17 16:40:56",
+  "sin_cupo_hasta": "2026-12-18 16:49:03",
+  "motivo": "http error 402: payment required",
+  "ultimo_429": "2026-12-17 16:49:04"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2026-12-19 21:02:06",
+  "desde": "2026-12-17 16:40:56"
+ },
+ "explabs": {
+  "estado": "vivo",
+  "t": "2026-12-19 21:02:07",
+  "desde": "2026-12-17 16:40:56"
+ },
+ "llm7": {
+  "estado": "caido",
+  "t": "2026-12-17 16:43:01",
+  "desde": "2026-12-17 16:43:01"
+ },
+ "codex": {
+  "sin_cupo_hasta": "2026-12-22 20:12:30",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "ultimo_revisor_ok": "freellmapi/auto",
+ "google": {
+  "sin_cupo_hasta": "2026-12-20 02:00:00",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "opencode": {
+  "sin_cupo_hasta": "2026-12-19 21:16:27",
+  "motivo": "sonda de escritura: cupo del día agotado (429)"
+ }
+}
