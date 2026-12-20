@@ -1,0 +1,21 @@
+{
+ "ola": "nube-20261220",
+ "tareas": [
+  {
+   "id": "LIB1217B",
+   "titulo": "Librería: Freefall preinstalado y autoactualizable (MIT)",
+   "archivos": [
+    "config/repos-libreria-1217b.json",
+    "src/lib/library/__tests__/repos-1217b.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1217.md` (el contrato de esta ola).\n\nAñade walidboulanouar/freefall al catálogo de la Librería con el mismo formato que los catálogos previos (mira\n`config/repos-libreria-1213.json` y su prueba en `src/lib/library/__tests__/`): licencia MIT, preinstalado como módulo de Astraura y de\nla Protomolécula, autoactualizable por releases, plataformas reales (app de macOS 14+, Linux x86_64 en vista previa, cerebro en Python\n3.11+, servidor MCP), y su uso en StarSeed (motor alternativo en Mac/Linux y MCP para directores; el control directo nativo es la\nintegración principal). Comprueba cómo se cargan los catálogos (`src/lib/library/defaults-seed.ts`) para que de verdad aparezca.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217b · Peticiones de Maggasukha: funciones básicas del dock, control directo de Astraura (Freefall), radares 2D",
+   "depende": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1219-165338.json": [
+   "LIB1217B"
+  ]
+ }
+}
