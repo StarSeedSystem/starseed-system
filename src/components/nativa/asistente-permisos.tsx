@@ -44,6 +44,9 @@ import { leerEstadosSistema, pedirPermisoInicio, type DepsEjecutor } from "@/lib
 import { aplicarDefectosAntenas } from "@/lib/nativa/defectos-antenas-aplicar";
 import { ListaPermisos } from "./lista-permisos";
 
+/** (PRM1220C) Relecturas extra al volver de Ajustes (Kotlin reescribe el estado un poco después). */
+const RELECTURAS_AL_VOLVER_MS = [1_500, 4_000] as const;
+
 function leerAlmacen(clave: string): string | null {
   try {
     return window.localStorage.getItem(clave);
@@ -178,10 +181,17 @@ export function AsistentePermisos() {
   useEffect(() => {
     if (!visible) return;
     let vivo = true;
-    const releer = () => {
+    const tiempos: ReturnType<typeof setTimeout>[] = [];
+    const leerYa = () => {
       void leer().then((l) => {
         if (vivo) enviar({ t: "estados", estados: l.estados });
       });
+    };
+    // (PRM1220C) En Android la web vuelve a la vista ANTES de que Kotlin reescriba el estado (onActivityResumed):
+    // se relee al momento y otra vez al rato, para no quedarse con lo que había antes de ir a Ajustes.
+    const releer = () => {
+      leerYa();
+      for (const ms of RELECTURAS_AL_VOLVER_MS) tiempos.push(setTimeout(leerYa, ms));
     };
     const alVolver = () => {
       if (document.visibilityState === "visible") releer();
@@ -190,6 +200,7 @@ export function AsistentePermisos() {
     document.addEventListener("visibilitychange", alVolver);
     return () => {
       vivo = false;
+      for (const t of tiempos) clearTimeout(t);
       window.removeEventListener("focus", releer);
       document.removeEventListener("visibilitychange", alVolver);
     };
