@@ -176,6 +176,7 @@ import { instalarAutocuracionPagina } from "@/lib/mando/autocuracion-pagina";
 import { AvisoAutocuracion } from "@/components/mando/aviso-autocuracion";
 import { ReactivadorDirectores } from "@/components/mando/reactivador-directores";
 import { CrearEnjambre, crearEnjambreHabilitado } from "@/components/mando/crear-enjambre";
+import { BotonVerMedidores, FamiliaPulso, usePulsoCompacto } from "@/components/mando/pulso-compacto";
 import {
     leerEstadoPantalla,
     useMantenerPantalla,
@@ -804,6 +805,8 @@ export function CentroMando() {
     const [ambitoPulso, setAmbitoPulso] = useState<AmbitoPropuesta>("metagenesis");
     const ambitoPulsoRef = useRef<AmbitoPropuesta>("metagenesis");
     const [idesAbierto, setIdesAbierto] = useState(false);
+    // (MGX1220P2) Pulso compacto: por defecto solo lo que pide atención; se recuerda.
+    const [pulsoCompacto, alternarPulsoCompacto] = usePulsoCompacto();
     const [jevAbierto, setJevAbierto] = useState(false);
     const [actualizandoCreditos, setActualizandoCreditos] = useState(false);
     // Panel "Te toca a ti" (AX1): separado de los medidores estándar.
@@ -1576,10 +1579,6 @@ export function CentroMando() {
                         }}
                         onAbrirAjustes={() => alIrADesdeMedidor("ajustes")}
                     />
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="text-sm font-semibold text-white/80">Pulso del trabajo</h2>
-                        <VerificarProcesos />
-                    </div>
                     {/* (2026-09-15) La cabecera era una fila que se envuelve, y el panel de detalle
                         colgaba DENTRO de la pastilla: al abrir uno, esa tarjeta pasaba de 8 rem a 30 y
                         reorganizaba toda la cabecera —huecos enormes, medidores saltando de sitio—.
@@ -2122,19 +2121,34 @@ export function CentroMando() {
                         />
                     ) : null}</>
                         );
+                        // (MGX1220P2) El número real del botón: las pastillas de las familias + la de IDEs.
+                        const totalMedidores = pastillas.filter((m) => !("compacto" in m)).length + 1;
                         return (
-                            <div className="flex flex-col gap-4">
+                            <>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h2 className="text-sm font-semibold text-white/80">Pulso del trabajo</h2>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <BotonVerMedidores
+                                        compacto={pulsoCompacto}
+                                        total={totalMedidores}
+                                        alAlternar={alternarPulsoCompacto}
+                                        controla="mando-familias-pulso"
+                                    />
+                                    <VerificarProcesos />
+                                </div>
+                            </div>
+                            <div id="mando-familias-pulso" className="flex flex-col gap-4">
                                 {GRUPOS_PULSO.map((g) => {
                                     const deEste = pastillas
                                         .filter((m) => !("compacto" in m) && lugar(m)[0] === g.id)
                                         .sort((x, y) => lugar(x)[1] - lugar(y)[1]);
                                     return (
-                                        <section key={g.id} aria-label={g.titulo} className="flex flex-col gap-1.5">
-                                            <div className="flex items-center justify-between gap-2 px-0.5">
-                                                <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
-                                                    {g.titulo}
-                                                </h3>
-                                                {g.id === "modelos" ? (
+                                        <FamiliaPulso
+                                            key={g.id}
+                                            id={g.id}
+                                            titulo={g.titulo}
+                                            compacto={pulsoCompacto}
+                                            accion={g.id === "modelos" ? (
                                                     <button
                                                         type="button"
                                                         disabled={actualizandoCreditos}
@@ -2148,10 +2162,12 @@ export function CentroMando() {
                                                         {actualizandoCreditos ? "Leyendo créditos…" : "Releer créditos"}
                                                     </button>
                                                 ) : null}
-                                            </div>
-                                            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                                                {deEste.map((m) => (
-                                                    <li key={m.titulo}>
+                                            items={deEste.map((m) => ({
+                                                llave: m.titulo,
+                                                tono: "tono" in m ? (m.tono as string | undefined) : undefined,
+                                                abierto: "abierto" in m ? Boolean(m.abierto) : "clave" in m && medidorAbierto === m.clave,
+                                                cargando: "cargando" in m ? Boolean(m.cargando) : false,
+                                                nodo: (
                                                         <PastillaMedidor
                                                             clave={"clave" in m ? m.clave : undefined}
                                                             titulo={m.titulo}
@@ -2169,27 +2185,32 @@ export function CentroMando() {
                                                             cargando={"cargando" in m ? Boolean(m.cargando) : false}
                                                             valorLargo={"valorLargo" in m ? Boolean(m.valorLargo) : false}
                                                         />
-                                                    </li>
-                                                ))}
-                                                {g.id === "maquina" ? (
-                                                    <li>
-                                                        <PastillaIdes
-                                                            abierto={idesAbierto}
-                                                            alPulsar={() => {
-                                                                setMedidorAbierto(null);
-                                                                setJevAbierto(false);
-                                                                setAccionesAlexAbierto(false);
-                                                                setIdesAbierto((x) => !x);
-                                                            }}
-                                                        />
-                                                    </li>
-                                                ) : null}
-                                            </ul>
-                                            {grupoAbierto === g.id ? panel : null}
-                                        </section>
+                                                ),
+                                            }))}
+                                            extra={
+                                                g.id === "maquina"
+                                                    ? {
+                                                          abierto: idesAbierto,
+                                                          nodo: (
+                                                              <PastillaIdes
+                                                                  abierto={idesAbierto}
+                                                                  alPulsar={() => {
+                                                                      setMedidorAbierto(null);
+                                                                      setJevAbierto(false);
+                                                                      setAccionesAlexAbierto(false);
+                                                                      setIdesAbierto((x) => !x);
+                                                                  }}
+                                                              />
+                                                          ),
+                                                      }
+                                                    : undefined
+                                            }
+                                            panel={grupoAbierto === g.id ? panel : null}
+                                        />
                                     );
                                 })}
                             </div>
+                            </>
                         );
                     })()}
                     {/* (2026-09-29) Alex: «añade un medidor de esos créditos que lo verifique
