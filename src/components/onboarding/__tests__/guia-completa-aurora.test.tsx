@@ -1,7 +1,7 @@
 /**
  * GUIA1025U · el recorrido de Aurora recorre la MISMA guía completa que la ventana de acceso.
  *
- * Mismos 24 pasos, el mismo «Paso N de M», la misma barra de capítulos y el mismo índice; encima, lo propio de
+ * Mismos 29 pasos, el mismo «Paso N de M», la misma barra de capítulos y el mismo índice; encima, lo propio de
  * Aurora (voz, «Ir», «Hazlo por mí»), que sin cuenta se sustituye por «Disponible al entrar», y un final que
  * depende de si hay sesión: sin ella, crear cuenta, entrar o explorar; con ella, su espacio.
  */
@@ -114,7 +114,7 @@ async function eventos<T>(nombre: string, accion: () => void | Promise<void>): P
 }
 
 describe("la guía de Aurora recorre el catálogo único", () => {
-    it("los 24 pasos, en orden, con «Paso N de 24» y su demostración", async () => {
+    it("los 29 pasos, en orden, con «Paso N de 29» y su demostración", async () => {
         await abrir({ desde: "boton" });
         for (let i = 0; i < TOTAL_PASOS; i++) {
             const paso = PASOS_GUIA[i];
