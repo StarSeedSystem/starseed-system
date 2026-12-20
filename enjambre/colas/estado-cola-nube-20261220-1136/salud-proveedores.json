@@ -1,0 +1,54 @@
+{
+ "groq": {
+  "ultimo_429": "2026-12-20 11:20:14",
+  "estado": "vivo",
+  "t": "2026-12-20 11:35:50",
+  "desde": "2026-12-20 10:23:23"
+ },
+ "xkiro": {
+  "estado": "vivo",
+  "t": "2026-12-20 11:35:47",
+  "desde": "2026-12-20 10:23:14"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2026-12-20 11:35:47",
+  "desde": "2026-12-20 11:27:21",
+  "ultimo_429": "2026-12-20 11:20:22"
+ },
+ "aihubmix": {
+  "estado": "vivo",
+  "t": "2026-12-20 11:35:47",
+  "desde": "2026-12-20 10:23:20"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2026-12-20 11:35:49",
+  "desde": "2026-12-20 10:23:23"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2026-12-20 11:35:50",
+  "desde": "2026-12-20 10:23:23"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2026-12-20 11:35:50",
+  "desde": "2026-12-20 10:23:23"
+ },
+ "explabs": {
+  "estado": "vivo",
+  "t": "2026-12-20 11:35:50",
+  "desde": "2026-12-20 10:23:23",
+  "sin_cupo_hasta": "2026-12-21 10:31:37",
+  "motivo": "http error 402: payment required"
+ },
+ "codex": {
+  "sin_cupo_hasta": "2026-12-22 20:12:30",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "opencode": {
+  "sin_cupo_hasta": "2026-12-20 12:05:26",
+  "motivo": "sonda de escritura: cupo del día agotado (429)"
+ }
+}
