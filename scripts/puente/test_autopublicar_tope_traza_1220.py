@@ -57,23 +57,19 @@ class TraceraTope(unittest.TestCase):
         self.assertIn("prueba lenta", detalle, "El nombre de la prueba debe estar en el aviso")
     
     def test_faulthandler_se_llama_cuando_prueba_pasa_tope(self):
-        """faulthandler.dump_traceback_later debe imprimirse al timeout."""
+        """faulthandler.dump_traceback_later funciona con archivo real."""
         import faulthandler
-        import io
-        import sys as sys_mod
+        import tempfile
         
-        salida_anterior = sys_mod.stderr
-        buffer = io.StringIO()
-        sys_mod.stderr = buffer
-        
-        try:
-            faulthandler.dump_traceback_later(0.1, exit=False, file=sys_mod.stderr)
+        with tempfile.NamedTemporaryFile(mode='a+', suffix='.log') as tmp:
+            faulthandler.dump_traceback_later(0.1, exit=False, file=tmp)
             time.sleep(0.15)
-        finally:
-            sys_mod.stderr = salida_anterior
+            tmp.flush()
+            tmp.seek(0)
+            contenido = tmp.read()
         
-        contenido = buffer.getvalue()
-        self.assertIn("Traceback", contenido, "faulthandler debe imprimir traceback")
+        self.assertIn("Timeout", contenido, "faulthandler debe imprimir timeout y stack")
+        self.assertIn("most recent call", contenido, "faulthandler debe imprimir traceback")
     
     def test_detalle_del_tope_incluye_cola_completa(self):
         """El detalle debe incluir lo último que escribió la prueba."""
@@ -106,15 +102,29 @@ class TraceraTope(unittest.TestCase):
 class PruebasConNombre(unittest.TestCase):
     def test_unittest_discover_v_muestra_nombre_prueba(self):
         """unittest discover -v debe mostrar el nombre de la prueba en curso."""
-        r = subprocess.run(
-            [sys.executable, "-m", "unittest", "discover", "-s", "scripts/puente", "-p", "test_*.py", "-v"],
-            cwd="/home/runner/work/_temp/starseed-wt/PUB1220B",
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        salida = r.stdout + r.stderr
-        self.assertIn("test_", salida, "La salida debe contener nombres de prueba")
+        import tempfile
+        import os
+        
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "test_sub.py")
+            with open(src, "w") as f:
+                f.write("""
+import unittest
+class TestEjemplo(unittest.TestCase):
+    def test_prueba_1(self):
+        self.assertTrue(True)
+    def test_prueba_2(self):
+        self.assertEqual(1, 1)
+""")
+            r = subprocess.run(
+                [sys.executable, "-m", "unittest", "discover", "-s", tmpdir, "-p", "test_*.py", "-v"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            salida = r.stdout + r.stderr
+            self.assertIn("test_prueba_1", salida, "La salida debe contener nombres de prueba")
+            self.assertIn("test_prueba_2", salida, "La salida debe contener nombres de prueba")
 
 
 if __name__ == "__main__":
