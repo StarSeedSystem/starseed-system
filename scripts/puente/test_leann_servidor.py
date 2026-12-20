@@ -87,7 +87,9 @@ class SobreServidor(unittest.TestCase):
         self.puerto = self.servidor.server_address[1]
 
     def tearDown(self):
-        self.servidor.shutdown()
+        # (PUB1220B) `shutdown()` espera sin tope; se pide parar y se espera 5 s como mucho.
+        self.servidor._BaseServer__shutdown_request = True
+        self.hilo.join(5)
         self.servidor.server_close()
         self.servidor.socket.close()
         if self.viejo_modulo is not None:

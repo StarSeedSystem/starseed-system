@@ -214,7 +214,8 @@ class PuertaDeVerdad(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         for s in (cls.puerta, cls.eco):
-            s.shutdown()
+            # (PUB1220B) `shutdown()` espera sin tope; se pide parar sin bloquear.
+            s._BaseServer__shutdown_request = True
             s.server_close()
 
     def pedir(self, metodo, ruta, cuerpo=None, cabeceras=None):

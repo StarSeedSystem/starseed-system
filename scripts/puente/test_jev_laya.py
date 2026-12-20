@@ -46,7 +46,9 @@ class TestJevLaya(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls.server.shutdown()
+        # (PUB1220B) `shutdown()` espera sin tope a `serve_forever`: con la Mac cargada se colgó 45 min.
+        cls.server._BaseServer__shutdown_request = True
+        cls.hilo.join(5)
         cls.server.server_close()
 
     def setUp(self):
