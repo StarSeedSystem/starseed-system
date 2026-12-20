@@ -47,10 +47,11 @@ afterEach(async () => {
 });
 
 describe("SIM1220-D6 · cubo de aire: lo imposible no bloquea la cola", () => {
-  it("aireMaximoAlcanzableMs: P0 todo el cubo; el resto el cubo menos la reserva; nunca más que el máximo legal de 1 h", async () => {
+  it("aireMaximoAlcanzableMs: P0 el máximo legal (REV1220-8); el resto el cubo menos la reserva; nunca más que el máximo legal de 1 h", async () => {
     const { sync } = await montar("EU_868", "LONG_FAST");
     const b = initialBudget("EU_868");
-    expect(sync.aireMaximoAlcanzableMs("P0", b, "EU_868")).toBe(AIRTIME_BUCKET_CAPACITY_MS);
+    expect(sync.aireMaximoAlcanzableMs("P0", b, "EU_868")).toBe(360_000);
+    expect(sync.aireMaximoAlcanzableMs("P0", b, "NO_EXISTE")).toBe(AIRTIME_BUCKET_CAPACITY_MS);
     expect(sync.aireMaximoAlcanzableMs("P2", b, "EU_868")).toBe(AIRTIME_BUCKET_CAPACITY_MS - AIRTIME_P0_RESERVE_MS);
     // UA_868: 1 % de 1 h = 36 000 ms, por debajo del cubo de P0
     expect(sync.aireMaximoAlcanzableMs("P0", { ...b, capacityMs: 100_000 }, "UA_868")).toBe(36_000);
@@ -88,5 +89,41 @@ describe("SIM1220-D6 · cubo de aire: lo imposible no bloquea la cola", () => {
     expect(sync.peekQueues().P2).toBe(1); // sigue en cola, esperando
     await avanzar(20 * 60_000);
     expect(visto.map((x) => x.cls)).toEqual(["P2"]);
+  });
+
+});
+
+describe("REV1220-8 · P0 mayor que el cubo pero dentro del máximo legal: espera al cubo lleno y sale", () => {
+  const alertaGrande = (n: number) => ({ k: "sos", sev: 3, oid: "o1", txt: ruido(n, 31) });
+
+  it("aireMaximoAlcanzableMs de P0 es el máximo legal de la región en 1 h (EU_868: 10 % = 360 s), no el cubo", async () => {
+    const { sync } = await montar("EU_868", "LONG_SLOW");
+    const b = initialBudget("EU_868");
+    expect(sync.aireMaximoAlcanzableMs("P0", b, "EU_868")).toBe(360_000);
+    expect(sync.aireMaximoAlcanzableMs("P0", b, "UA_868")).toBe(36_000);
+    // P1–P3 siguen sin poder pasar del cubo menos la reserva (su condición de salida no cambia).
+    expect(sync.aireMaximoAlcanzableMs("P1", b, "EU_868")).toBe(AIRTIME_BUCKET_CAPACITY_MS - AIRTIME_P0_RESERVE_MS);
+  });
+
+  it("una alerta P0 de varios trozos con LONG_SLOW en EU_868 (≈ 1 min de aire > 45 s de cubo) no se descarta: sale entera al llenarse el cubo", async () => {
+    const { sync, visto, eventos, avanzar } = await montar("EU_868", "LONG_SLOW");
+    sync.enqueueMeshSync({ type: "alert", cls: "P0", body: alertaGrande(700) });
+    await avanzar(5_000);
+    expect(eventos.find((e) => e.type === sync.MESH_DESCARTE_EVENT)).toBeUndefined();
+    expect(sync.peekQueues().P0).toBe(1); // espera (el cubo arranca a un tercio)
+    await avanzar(40 * 60_000, 5_000);
+    const p0 = visto.filter((x) => x.cls === "P0");
+    expect(p0.length).toBeGreaterThanOrEqual(5);
+    expect(p0.length).toBe(p0[0].total);
+    expect(p0[0].total * sync.estimateChunkAirtimeMs()).toBeGreaterThan(AIRTIME_BUCKET_CAPACITY_MS);
+    expect(eventos.find((e) => e.type === sync.MESH_DESCARTE_EVENT)).toBeUndefined();
+  }, 60_000);
+
+  it("una alerta P0 que pasa del máximo legal (UA_868: 1 % = 36 s) sí se descarta: nunca cabrá", async () => {
+    const { sync, visto, eventos, avanzar } = await montar("UA_868", "LONG_SLOW");
+    sync.enqueueMeshSync({ type: "alert", cls: "P0", body: alertaGrande(700) });
+    await avanzar(10_000);
+    expect(visto.filter((x) => x.cls === "P0")).toHaveLength(0);
+    expect(eventos.find((e) => e.type === sync.MESH_DESCARTE_EVENT)?.detail).toMatchObject({ cls: "P0", motivo: "nunca-cabe" });
   });
 });
