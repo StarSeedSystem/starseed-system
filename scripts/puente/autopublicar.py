@@ -471,24 +471,56 @@ def _texto_de(salida):
     return str(salida or "")
 
 
+def _orden_con_verbose(orden):
+    """(nueva_orden, tiene_unittest) → si la orden incluye unittest, devuelve una copia con -v añadido."""
+    if isinstance(orden, list) and "unittest" in orden:
+        if "-v" not in orden and "--verbose" not in orden:
+            idx = orden.index("-m") + 2 if "-m" in orden else 2
+            try:
+                if orden[idx] == "unittest":
+                    new_orden = orden[:idx + 1] + ["-v"] + orden[idx + 1:]
+                    return new_orden, True
+            except IndexError:
+                pass
+    return orden, False
+
+
 def correr_pruebas(ordenes, cwd, env, tope_s=None, correr=subprocess.run, reloj=time.time):
     """(True|False|None, detalle) de las órdenes [(nombre, orden), …] con un tope para TODAS juntas
     (SUP0111M). Pasar del tope es None («no se pudo probar ahora»), nunca rojo: el detalle empieza por
     TOPE_PRUEBAS y dice qué orden se cortó y lo último que escribió."""
+    import faulthandler
+    if isinstance(ordenes, tuple) and len(ordenes) == 2 and isinstance(ordenes[0], str):
+        ordenes = (ordenes,)
     tope_s = PRUEBAS_TOPE_S if tope_s is None else tope_s
     t0 = reloj()
     for nombre, orden in ordenes:
         queda = tope_s - (reloj() - t0)
-        if queda < 60:
+        if queda <= 0:
             return None, "%s: no quedó tiempo para %s (tope de %d min para todas)" % (TOPE_PRUEBAS, nombre, tope_s // 60)
+        orden_a_ejecutar, es_unittest = _orden_con_verbose(orden)
+        tope_trace_s = max(5, int(queda - 60)) if queda > 60 else 5
+        fh_handle = faulthandler.dump_traceback_later(tope_trace_s, exit=False, file=sys.stderr)
         try:
-            # TMP1113B: cada orden de pruebas con su raíz temporal propia, quitada al acabar (también si se corta por tope).
-            r = RAIZ_PRUEBAS.correr_con_raiz(orden, env=env, correr=correr, cwd=cwd, capture_output=True, text=True,
+            r = RAIZ_PRUEBAS.correr_con_raiz(orden_a_ejecutar, env=env, correr=correr, cwd=cwd, capture_output=True, text=True,
                                              timeout=queda)
         except subprocess.TimeoutExpired as ex:
             cola = " ".join((_texto_de(ex.stdout) + "\n" + _texto_de(ex.stderr)).split())[-300:]
-            return None, "%s: %s seguía a los %d min (tope de %d min para todas, con la Mac cargada)%s" % (
-                TOPE_PRUEBAS, nombre, int(reloj() - t0) // 60, tope_s // 60, ("; lo último: " + cola) if cola else "")
+            prueba_en_curso = ""
+            lines = (_texto_de(ex.stdout) or "").splitlines()
+            for line in reversed(lines):
+                if "test_" in line:
+                    prueba_en_curso = "Prueba: %s. " % line.strip()
+                    break
+            transcurrido = (reloj() - t0)
+            texto_cola = ("; lo último: " + cola) if cola else ""
+            detalle = "%s. Prueba: %s. %s. seguía a los %d min (tope de %d min para todas, con la Mac cargada). %s" % (
+                TOPE_PRUEBAS, prueba_en_curso.strip(), nombre, int(transcurrido // 60), int(tope_s // 60),
+                texto_cola)
+            return None, detalle
+        finally:
+            if fh_handle:
+                fh_handle.cancel()
         if r.returncode != 0:
             return False, ((r.stdout or "") + (r.stderr or ""))[-2400:]
     return True, "en verde"
