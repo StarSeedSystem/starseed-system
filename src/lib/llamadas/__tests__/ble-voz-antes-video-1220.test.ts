@@ -12,7 +12,7 @@
  */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { crearRedBle, RESERVA_FICHAS_VOZ_BLE, type DepsBle, type RedBle } from "@/lib/malla/bluetooth-directo-motor";
+import { crearRedBle, RESERVA_FICHAS_VOZ_BLE, reservaFichasVoz, type DepsBle, type RedBle } from "@/lib/malla/bluetooth-directo-motor";
 import type { EstadoBleNativo } from "@/lib/malla/bluetooth-directo";
 
 interface Lado {
@@ -25,7 +25,7 @@ interface Escritura {
   t: number;
 }
 
-function dosApps() {
+function dosApps(limiteMensajes = 120) {
   const reloj = { ahora: 1_800_000_000_000 };
   const aire = { escrituras: [] as Escritura[] };
   /** Mientras exista, la escritura de la Mac espera a que se resuelva (una escritura «en vuelo»). */
@@ -47,7 +47,7 @@ function dosApps() {
       enlaces: [{ id: enlace, rol, vecino: null, neurona: reconoce, rssi: -60, paquete: 182, rtt_ms: 80, kbps: 160, pendientes: 0, bytes_enviados: 0, bytes_recibidos: 0, abierto_hace_ms: 0 }],
       ultimo_seq: 0,
       max_cuerpo: 16 * 1024,
-      limite_mensajes: 120,
+      limite_mensajes: limiteMensajes,
       limite_ventana_ms: 10_000,
       paquete_max: 512,
     } as EstadoBleNativo;
@@ -178,4 +178,22 @@ describe("VOZ1217A-d2 · bomba del Bluetooth: la voz antes que el vídeo, y como
     expect(salida.t - t0).toBeLessThan(60);
     expect(RESERVA_FICHAS_VOZ_BLE).toBeGreaterThanOrEqual(1);
   }, 20_000);
+
+  // REV1220-5: con un límite pequeño del otro (≤ 9 mensajes por ventana) la cubeta tiene cap ≤ 2: exigir
+  // 1 + RESERVA_FICHAS_VOZ_BLE fichas para una escritura solo de vídeo la dejaba esperando para siempre.
+  it("la reserva para la voz nunca llena la cubeta entera", () => {
+    expect([1, 2, 3, 36].map(reservaFichasVoz)).toEqual([0, 1, 2, 2]);
+  });
+  for (const limite of [8, 3]) {
+    it(`con limite_mensajes ${limite} (cubeta pequeña) el vídeo sí sale`, async () => {
+      const { lados, aire } = dosApps(limite);
+      await ligar(lados);
+      const mac = lados.mac.red;
+      const antes = aire.escrituras.length;
+      for (let q = 0; q < 3; q++) mac.enviarVideo("b1", vid(q));
+      await esperarHasta(() => mac.colaVideoBytes("b1") === 0, 3_000);
+      const qs = aire.escrituras.slice(antes).flatMap((e) => textos(e.json)).filter(esVid).map((t) => (JSON.parse(t) as { q: number }).q);
+      expect(qs).toEqual([0, 1, 2]);
+    }, 10_000);
+  }
 });
