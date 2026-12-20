@@ -776,6 +776,8 @@ export function crearRedBle(deps: DepsBle): RedBle {
           avisar();
           break;
         }
+        // REV1220-6: lo que falló ya no vuela: mientras se espera, la voz que llegue puede ponerse delante.
+        c.enVuelo = null;
         await deps.dormir(esperaTrasFallo(c.fallos));
       }
     } finally {
