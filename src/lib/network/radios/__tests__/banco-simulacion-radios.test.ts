@@ -432,21 +432,21 @@ describe("SIM1220-RADIOS · 2 · duty cycle y cola P0–P3 (sync.ts)", () => {
       const est = AIRTIME_MS_PER_CHUNK_BY_PRESET[p.clave] ?? AIRTIME_MS_PER_CHUNK_BY_PRESET.UNSET;
       if (est < real) sub.push(`${p.clave}: estimado ${est} ms < fórmula ${Math.round(real)} ms`);
     }
-    // hoy fallan exactamente LONG_MODERATE y LONG_SLOW (ver los it.fails siguientes); el resto sobreestima, como promete el comentario
-    expect(sub.map((s) => s.split(":")[0]).sort()).toEqual(["LONG_MODERATE", "LONG_SLOW"]);
+    // ARREGLADO D5 (d69d7903): con la fórmula de Semtech ningún preset subestima ya su aire
+    expect(sub).toEqual([]);
   });
-  it.fails("FALLO REAL: AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_MODERATE (3 200 ms) subestima el aire de un trozo de 200 B (≈ 6 230 ms por la fórmula de Semtech) → gasta el doble del duty que cree (constants.ts:97)", () => {
+  it("ARREGLADO D5 (d69d7903): AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_MODERATE (antes 3 200 ms, hoy 7 017) ya no subestima el aire de un trozo de 200 B (≈ 6 230 ms por la fórmula de Semtech) → gasta el doble del duty que cree (constants.ts:97)", () => {
     const p = presetMeshtastic("LONG_MODERATE")!;
     expect(AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_MODERATE).toBeGreaterThanOrEqual(tiempoEnAireLoraMs({ sf: p.sf, bwKhz: p.bwKhz, cr: p.cr, bytes: MESH_MAX_FRAME_BYTES }));
   });
-  it.fails("FALLO REAL: AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_SLOW (4 500 ms) subestima el aire de un trozo de 200 B (≈ 11 150 ms) (constants.ts:98)", () => {
+  it("ARREGLADO D5 (d69d7903): AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_SLOW (antes 4 500 ms, hoy 12 723) ya no subestima el aire de un trozo de 200 B (≈ 11 150 ms) (constants.ts:98)", () => {
     const p = presetMeshtastic("LONG_SLOW")!;
     expect(AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_SLOW).toBeGreaterThanOrEqual(tiempoEnAireLoraMs({ sf: p.sf, bwKhz: p.bwKhz, cr: p.cr, bytes: MESH_MAX_FRAME_BYTES }));
   });
-  it("LONG_TURBO no tiene entrada propia: cae en el valor de UNSET (2 000 ms), que aun así sobreestima (≈ 1 295 ms reales)", () => {
-    expect(AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_TURBO).toBeUndefined();
+  it("LONG_TURBO tiene entrada propia (D5, d69d7903): 1 460 ms, que cubre su aire real (≈ 1 295 ms)", () => {
+    expect(AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_TURBO).toBe(1460);
     const p = presetMeshtastic("LONG_TURBO")!;
-    expect(AIRTIME_MS_PER_CHUNK_BY_PRESET.UNSET).toBeGreaterThanOrEqual(tiempoEnAireLoraMs({ sf: p.sf, bwKhz: p.bwKhz, cr: p.cr, bytes: MESH_MAX_FRAME_BYTES }));
+    expect(AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_TURBO).toBeGreaterThanOrEqual(tiempoEnAireLoraMs({ sf: p.sf, bwKhz: p.bwKhz, cr: p.cr, bytes: MESH_MAX_FRAME_BYTES }));
   });
 
   const patchGordo = () => aB64(bytesDePrueba(2100, 12)).slice(0, 2800);
@@ -458,12 +458,12 @@ describe("SIM1220-RADIOS · 2 · duty cycle y cola P0–P3 (sync.ts)", () => {
     expect(e.frames.length).toBeLessThanOrEqual(MESH_MAX_CHUNKS);
     expect(e.frames.length * AIRTIME_MS_PER_CHUNK_BY_PRESET.LONG_SLOW).toBeGreaterThan(AIRTIME_BUCKET_CAPACITY_MS - AIRTIME_P0_RESERVE_MS);
   });
-  it.fails("FALLO REAL: un mensaje que NUNCA cabrá en el cubo (P2 de ~10 trozos con LONG_SLOW) se queda en la cabeza de su cola esperando para siempre y bloquea los P2 pequeños de detrás (sync.ts:308, `return` sin descartar)", async () => {
+  it("ARREGLADO D6 (4e285d5b): un mensaje que NUNCA cabrá en el cubo (P2 de ~10 trozos con LONG_SLOW) se queda en la cabeza de su cola esperando para siempre y bloquea los P2 pequeños de detrás (sync.ts:308, `return` sin descartar)", async () => {
     const { sync, visto, avanzar } = await montarSync("EU_868", { preset: "LONG_SLOW" });
     sync.enqueueMeshSync({ type: "state-delta", cls: "P2", body: { ns: "x", base: "h", patch: patchGordo() } });
     sync.enqueueMeshSync({ type: "state-delta", cls: "P2", body: { ns: "y", base: "h", patch: "p" } });
     await avanzar(10 * 60_000, 1_000);
-    // esperado: o se descarta/trocea el imposible, o al menos el pequeño sale; hoy no sale nada
+    // el imposible se descarta con motivo «nunca-cabe» y el pequeño sale
     expect(visto.some((x) => x.total === 1)).toBe(true);
   });
 
@@ -484,7 +484,7 @@ describe("SIM1220-RADIOS · 2 · duty cycle y cola P0–P3 (sync.ts)", () => {
 const cuerpoRadio = (n: number, semilla = 1) => ({ texto: Buffer.from(bytesDePrueba(n, semilla)).toString("base64") });
 
 describe("SIM1220-RADIOS · 3 · SIM1217B: trama de radio con CRC malo", () => {
-  it("HOY: el CRC-16 va en la cabecera de CADA trozo pero cubre el mensaje entero y solo se comprueba al completar: el mensaje no se entrega, la ventana se borra y el receptor no queda pidiendo nada", async () => {
+  it("ARREGLADO D7 (SIM1217B f5aeac3f): con CRC malo no se entrega lo corrupto, la ventana se conserva y el receptor pide todos los trozos otra vez", async () => {
     const e = (await encodeMessage(cuerpoRadio(400, 21), { cls: "P2", type: "message", msgId: 41 }))!;
     expect(e.frames.length).toBeGreaterThan(2);
     const rotos = e.frames.map((f) => Uint8Array.from(f));
@@ -493,23 +493,25 @@ describe("SIM1220-RADIOS · 3 · SIM1217B: trama de radio con CRC malo", () => {
     const salidas: unknown[] = [];
     for (const f of rotos) { const m = await r.push(decodeFrame(f)!, 5, 1_000); if (m) salidas.push(m); }
     expect(salidas).toHaveLength(0); // no se entrega lo corrupto (bien)
-    expect(r.pendingCount).toBe(0); // la ventana se ha borrado
-    expect(r.missingOf(5, 41)).toEqual([]); // y no hay NACK ni petición de reenvío de nada
+    expect(r.pendingCount).toBe(1); // la ventana se conserva
+    expect(r.missingOf(5, 41)).toEqual(e.frames.map((_, i) => i)); // y pide reenvío de todos los índices
   });
-  it("HOY: reenviar solo el trozo malo (el reenvío selectivo que esperaría el emisor) NO arregla el mensaje: se abre una ventana nueva donde «faltan» todos los demás", async () => {
+  it("ARREGLADO D7: tras un CRC malo, el reenvío de los trozos pedidos completa el mensaje 42 y se entrega", async () => {
     const e = (await encodeMessage(cuerpoRadio(400, 22), { cls: "P2", type: "message", msgId: 42 }))!;
     const rotos = e.frames.map((f) => Uint8Array.from(f));
     rotos[1][40] ^= 0x10;
     const r = new Reassembler();
     for (const f of rotos) await r.push(decodeFrame(f)!, 5, 1_000);
-    const m = await r.push(decodeFrame(e.frames[1])!, 5, 2_000); // llega la copia buena del trozo 1
-    expect(m).toBeNull();
-    expect(r.missingOf(5, 42)).toEqual(e.frames.map((_, i) => i).filter((i) => i !== 1));
+    let m: unknown = null;
+    // en cuanto llega la copia distinta del trozo dañado se prueba y se entrega (no hace falta esperar al resto)
+    for (const i of r.missingOf(5, 42)) { const x = await r.push(decodeFrame(e.frames[i])!, 5, 2_000); if (x) { m = x; break; } }
+    expect(m).not.toBeNull(); // el mensaje 42 se entrega
+    expect(r.missingOf(5, 42)).toEqual([]); // y ya no pide nada
   });
   it("HOY: la integridad es del mensaje completo; un trozo con basura en el índice o la cabecera se ignora antes (decodeFrame) sin lanzar", () => {
     expect(decodeFrame(Uint8Array.from([0xa7, 0x10, 0, 1, 0x11, 9, 2, 0, 0, 1, 2, 3]))).toBeNull();
   });
-  it.fails("FALLO REAL: con CRC malo el receptor borra la ventana y no pide reenvío (ni del trozo ni del mensaje): `missingOf` devuelve [] y el mensaje se pierde en silencio hasta que el emisor repita todo por su cuenta (codec.ts:361)", async () => {
+  it("ARREGLADO D7: con CRC malo el receptor ya no borra la ventana sin pedir reenvío (ni del trozo ni del mensaje): `missingOf` devuelve [] y el mensaje se pierde en silencio hasta que el emisor repita todo por su cuenta (codec.ts:361)", async () => {
     const e = (await encodeMessage(cuerpoRadio(400, 23), { cls: "P2", type: "message", msgId: 43 }))!;
     const rotos = e.frames.map((f) => Uint8Array.from(f));
     rotos[1][40] ^= 0x10;
@@ -518,7 +520,7 @@ describe("SIM1220-RADIOS · 3 · SIM1217B: trama de radio con CRC malo", () => {
     // esperado: la ventana se conserva (o se anota) para poder pedir reenvío
     expect(r.missingOf(5, 43).length).toBeGreaterThan(0);
   });
-  it.fails("FALLO REAL: el NACK selectivo no está cableado en producción — `missingOf` no se llama en ningún sitio de src (solo en pruebas) y `chunk-req` no se emite ni se atiende (index.ts:213 solo hace `push`; sync.ts solo lo lista en la whitelist)", () => {
+  it("ARREGLADO D7 (a9ed259b): el NACK selectivo está cableado en producción; antes — `missingOf` no se llama en ningún sitio de src (solo en pruebas) y `chunk-req` no se emite ni se atiende (index.ts:213 solo hace `push`; sync.ts solo lo lista en la whitelist)", () => {
     const index = readFileSync(resolve(raiz, "src/ai/astraura/mesh/index.ts"), "utf8");
     const sync = readFileSync(resolve(raiz, "src/ai/astraura/mesh/sync.ts"), "utf8");
     expect(/missingOf\(/.test(index) || /missingOf\(/.test(sync)).toBe(true);
@@ -551,8 +553,9 @@ describe("SIM1220-RADIOS · 4 · región por país (RAD1217A, commit a7b967a)", 
     for (const p of ["ES", "FR", "DE", "IT", "PT", "GB"]) expect(regionesPorPais(p), p).toEqual({ regionLora: "EU_868", regionWifi: "EU", conocida: true });
     expect(regionesPorPais("JP")).toMatchObject({ regionLora: "JP", regionWifi: "JP", conocida: true });
   });
-  it("sin país o con país desconocido: cae en Europa pero lo DICE (`conocida: false`), nunca lo da por bueno; el aparato sin zona ni idioma regional queda «sin país»", () => {
-    expect(regionesPorPais(undefined)).toMatchObject({ regionLora: "EU_868", conocida: false });
+  it("ARREGLADO D8 (56c9849e) · sin país o con país desconocido: región UNSET (no transmite) y lo DICE (`conocida: false`), nunca lo da por bueno; el aparato sin zona ni idioma regional queda «sin país»", () => {
+    expect(regionesPorPais(undefined)).toMatchObject({ regionLora: "UNSET", conocida: false });
+    expect(regionesPorPais("ZZ")).toMatchObject({ regionLora: "UNSET" });
     expect(regionesPorPais("ZZ")).toMatchObject({ conocida: false });
     expect(paisDelAparato("Etc/UTC", "es")).toBeUndefined();
     expect(paisDelAparato("Etc/UTC", "es-MX")).toBe("MX");
@@ -591,9 +594,10 @@ describe("SIM1220-RADIOS · 4 · región por país (RAD1217A, commit a7b967a)", 
     expect(PAISES_RADIO.map((p) => p.codigo)).toContain("MX");
     expect(PAISES_RADIO).toHaveLength(15);
   });
-  it.fails("FALLO REAL: el selector ofrece Argentina, Colombia, Chile, Perú y Brasil pero `regionesPorPais` no los conoce → les da EU_868 (869 MHz, banda que no es la legal allí) con `conocida:false` (persistencia-ui.ts:49-55 y :58-64)", () => {
+  it("ARREGLADO D8 (56c9849e): el selector ofrece Argentina, Colombia, Chile, Perú y Brasil y `regionesPorPais` ya los conoce (ANZ 915–928); antes no los conocía → les da EU_868 (869 MHz, banda que no es la legal allí) con `conocida:false` (persistencia-ui.ts:49-55 y :58-64)", () => {
     const sinRegion = PAISES_RADIO.filter((p) => !regionesPorPais(p.codigo).conocida).map((p) => p.codigo);
     expect(sinRegion).toEqual([]);
+    for (const c of ["AR", "BR", "CL", "CO", "PE"]) expect(regionesPorPais(c).regionLora, c).toBe("ANZ");
   });
 });
 
@@ -839,12 +843,12 @@ describe("SIM1220-RADIOS · 6 · Reticulum (HDLC, KISS, paquetes, configuración
       const out = d.alimentar(Uint8Array.from([0x7e, ...tramar(buena)]));
       expect(out.some((t) => iguales(t, buena))).toBe(true);
     });
-    it.fails("FALLO REAL: una trama que se pasa del tope NO se descarta entera: al reiniciar a mitad, el resto de la trama sale como una trama «válida» truncada (una de 80 B con tope 64 entrega un cola de 15 B) (reticulum-trama.ts:78-80)", () => {
+    it("ARREGLADO D9 (3d6ef49c): una trama que se pasa del tope se descarta entera; antes: al reiniciar a mitad, el resto de la trama sale como una trama «válida» truncada (una de 80 B con tope 64 entrega un cola de 15 B) (reticulum-trama.ts:78-80)", () => {
       const d = new DestramadorHdlc(64);
       const salida = d.alimentar(tramar(new Uint8Array(80).fill(0x41)));
       expect(salida).toHaveLength(0);
     });
-    it.fails("FALLO REAL (misma causa con el tope por defecto 1 024): una trama de 1 500 B con ruido entrega una cola de ~475 B que `leerPaquete` puede aceptar como paquete (reticulum-trama.ts:78-80)", () => {
+    it("ARREGLADO D9 (misma causa con el tope por defecto 1 024); antes: una trama de 1 500 B con ruido entrega una cola de ~475 B que `leerPaquete` puede aceptar como paquete (reticulum-trama.ts:78-80)", () => {
       const d = new DestramadorHdlc();
       const basura = Uint8Array.from([0x7e, ...new Uint8Array(1500).fill(0x41), 0x7e]);
       expect(d.alimentar(basura)).toHaveLength(0);

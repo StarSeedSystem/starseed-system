@@ -381,18 +381,19 @@ describe("SIM1220-CAPAS · 2 · SIM1217C — el multitrayecto y la vía que no c
     }
   });
 
-  // FALLO REAL (SIM1217C): src/lib/malla/conectores/planificador-vias.ts:256 solo rechaza `cifrado: "sin-cifrar"` si
+  // SIM1217C (commit 5045dbbb, se mantiene si Maggasukha elige cifrado obligatorio en lo privado; si no, se revierte
+  // ese commit y estas dos vuelven a `it.fails`). Antes: src/lib/malla/conectores/planificador-vias.ts:256 solo rechaza `cifrado: "sin-cifrar"` si
   // `ajustes.exigirCifrado`; la clase del dato no cuenta (`vetoPorPolitica` en cristal/adaptador-elegidores.ts:14 nunca veta:
   // `politicaDeTransporte` siempre permite). Y src/lib/malla/transporte-universal.ts:917-921 llama al planificador para el
   // reparto «Automático» de archivos con privacidad "privado" y SIN ajustes: una vía de una app anterior (sin cifrar) entra.
-  it.fails("DECISIÓN PENDIENTE («Exigir cifrado» apagado por defecto choca con politica.ts:45) · por defecto (sin «Exigir cifrado») una trama PRIVADA o INTERNA no debería salir por la vía que se declara sin cifrar", () => {
+  it("SIM1217C (5045dbbb) · por defecto (sin «Exigir cifrado») una trama PRIVADA o INTERNA no debería salir por la vía que se declara sin cifrar", () => {
     for (const capa of ["privado", "interno"] as const) {
       const p = planificarVias(archivoPrivado(capa), [webrtc, viejo, ble].map(viaViva), CTX);
       expect(p.pasos.map((x) => x.enlaceId), capa).not.toContain(viejo.id);
     }
   });
 
-  it.fails("DECISIÓN PENDIENTE (misma que la anterior) · lo mismo para mensajes y órdenes privadas: `planificarVias` elige primero la vía sin cifrar si es la más rápida", () => {
+  it("SIM1217C (5045dbbb) · lo mismo para mensajes y órdenes privadas: `planificarVias` elige primero la vía sin cifrar si es la más rápida", () => {
     const p = planificarVias({ tipo: "control", bytes: 120, urgencia: "alta", privacidad: "privado", destino: { syncDeviceId: "B" } }, [viejo, ble].map(viaViva), CTX);
     expect(p.pasos.map((x) => x.enlaceId)).not.toContain(viejo.id);
   });

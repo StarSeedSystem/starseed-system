@@ -53,3 +53,20 @@ Marcadas en el banco como `it.fails("DECISIÓN PENDIENTE …")`. Pasan a ser `it
 ## Qué no se puede simular y va a la ronda en aparatos
 
 Guion: `guion-ronda-aparatos-1220.md`. Lo más importante: qué cola llevó de verdad los mensajes de vídeo de 14 594 B el 17-12, el jitter y el «inventado» que oye el otro lado, los fallos A y B con dos aparatos, Wi‑Fi fuera con radios reales, por qué carril salen mensajes y órdenes con BLE y LAN a la vez (Maggabox), el relevo BLE → nativo en el Maggaphone, y Wi‑Fi Aware/Direct para vídeo y pantalla en la tableta.
+
+## Estado tras los arreglos (20-12, rama `pruebas/malla-1220-con-arreglos`)
+
+Rama que junta el banco con `claude/voz-1220`, `claude/rad-1220` y `claude/sim-1220`. Con esos arreglos, el banco entero
+(63 archivos) da **1067 en verde, 2 omitidas y 24 pendientes**:
+
+- **Arreglados y comprobados en el banco:** D1, D2, D3, D4 (el reparto lee `vozOtro`), D5 (LONG_MODERATE 7017 ms,
+  LONG_SLOW 12 723, LONG_TURBO 1460), D6 («nunca-cabe»), D7 (CRC malo y trozo perdido piden `chunk-req`), D8 (AR, BR, CL,
+  CO, PE → ANZ 915–928; sin país → UNSET y no transmite) y D9. SIM1217A: el trozo dañado de un archivo se vuelve a pedir y
+  el archivo llega íntegro; un salto que estropea siempre acaba en error sin entregar nada.
+- **SIM1217C** (cifrado obligatorio en lo privado, commit 5045dbbb) pasa sus dos casos; si Maggasukha decide otra cosa se
+  revierte ese commit y los dos casos vuelven a `it.fails`.
+- **Residuo nuevo (it.fails):** a 409 kb/s, en la cola propia del vídeo, el peor caso de la voz es 222 ms frente a 138 ms
+  solo con voz (+84 ms). El p95 ya está bien (127 ms). A 126 kb/s se tira 1 paquete de voz: es capacidad (la voz ADPCM ocupa
+  ~98 kb/s en el aire), se admite hasta un 2 %.
+- **Inestable con carga:** «LÍMITE: el envío en curso NO se interrumpe…» (radios, usa ticks reales) falló una vez en la pasada
+  conjunta y pasó 3 de 3 solo y en la pasada siguiente.
