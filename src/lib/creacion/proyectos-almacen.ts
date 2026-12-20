@@ -1,5 +1,3 @@
-"use client";
-
 import { getEntityState, setEntityStateChecked, type EntityRef } from "@/lib/sync/entity-state";
 import { uidActual } from "@/lib/consumo/usuario";
 import {

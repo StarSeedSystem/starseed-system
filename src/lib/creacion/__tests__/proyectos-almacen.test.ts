@@ -93,7 +93,7 @@ describe("proyectos-puro.ts - lógica pura de proyectos", () => {
             };
             const proyecto = crearProyectoPuro(conParticipantes, ahora);
             expect(proyecto.participantes).toHaveLength(1);
-            expect(proyecto.participantes[0].userId).toBe("user-789");
+            expect(proyecto.participantes![0].userId).toBe("user-789");
         });
 
         it("establece permisos por defecto con owner como admin", () => {
