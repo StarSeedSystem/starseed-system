@@ -7,6 +7,7 @@
  */
 
 import type { AirtimeBudget, MeshRules, TrafficClass } from "./types";
+import { MESHTASTIC_PRESET_LORA, airtimeTramaMeshtasticMs } from "./airtime";
 
 /** PortNum de la app StarSeed en la malla: PRIVATE_APP (256) del protobuf oficial. */
 export const STARSEED_PORTNUM = 256;
@@ -30,6 +31,11 @@ export const MESH_VERSION = 1;
 /** Timeout de reensamblado por mensaje y reintentos de NACK selectivo. */
 export const REASSEMBLY_TIMEOUT_MS = 90_000;
 export const CHUNK_NACK_MAX_RETRIES = 2;
+/**
+ * (SIM1220-D7) Silencio de una ventana incompleta antes de pedir sus trozos perdidos (`chunk-req`). Por encima del
+ * hueco entre trozos de un mismo mensaje (aire del trozo más lento, LONG_SLOW ≈ 12,7 s, + 400 ms de cortesía).
+ */
+export const CHUNK_NACK_SILENCE_MS = 20_000;
 
 /**
  * Presupuesto de duty cycle CONSERVADOR por región (fracción del límite legal
@@ -82,12 +88,12 @@ export function initialBudget(region = "UNSET"): AirtimeBudget {
 }
 
 /**
- * Airtime ESTIMADO por trozo según el preset del módem (ms por frame de
- * ~200 B). Aproximación honesta por preset (LongFast ≈ 1,07 kbps brutos →
- * un frame completo ronda 1,5–2,5 s con preámbulo). Solo para presupuestar:
- * preferimos sobreestimar (proteger la malla) a quedarnos cortos.
+ * Suelo PRUDENTE de ms por trozo (la tabla fija de antes). Se conserva solo
+ * como mínimo: preferimos sobreestimar (proteger la malla) a quedarnos cortos.
+ * (SIM1220-D5) Ya NO es la estimación: LONG_MODERATE (3 200) y LONG_SLOW
+ * (4 500) se quedaban en la mitad del aire real y el cubo gastaba el doble.
  */
-export const AIRTIME_MS_PER_CHUNK_BY_PRESET: Record<string, number> = {
+export const AIRTIME_MS_PER_CHUNK_PRUDENTE: Record<string, number> = {
   SHORT_TURBO: 250,
   SHORT_FAST: 400,
   SHORT_SLOW: 600,
@@ -98,6 +104,22 @@ export const AIRTIME_MS_PER_CHUNK_BY_PRESET: Record<string, number> = {
   LONG_SLOW: 4_500,
   UNSET: 2_000, // asumimos LongFast (preset por defecto de Meshtastic)
 };
+
+/**
+ * (SIM1220-D5) Airtime por trozo completo (MESH_MAX_FRAME_BYTES + sobrecarga
+ * de Meshtastic) según el preset del módem, CALCULADO con la fórmula de
+ * Semtech (`airtime.ts`: preámbulo 16, cabecera explícita, CRC, LDRO cuando
+ * toca) y nunca por debajo del suelo prudente. Todos los presets de
+ * Meshtastic tienen entrada (también LONG_TURBO, que antes caía en UNSET).
+ */
+export const AIRTIME_MS_PER_CHUNK_BY_PRESET: Record<string, number> = (() => {
+  const tabla: Record<string, number> = { ...AIRTIME_MS_PER_CHUNK_PRUDENTE };
+  for (const preset of Object.keys(MESHTASTIC_PRESET_LORA)) {
+    const formula = airtimeTramaMeshtasticMs(preset, MESH_MAX_FRAME_BYTES) ?? 0;
+    tabla[preset] = Math.max(formula, AIRTIME_MS_PER_CHUNK_PRUDENTE[preset] ?? 0);
+  }
+  return tabla;
+})();
 
 /** Presencia: umbrales del sweep perezoso de discovery (SOP §3). */
 export const NODE_STALE_MS = 15 * 60_000;

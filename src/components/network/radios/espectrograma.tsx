@@ -4,6 +4,7 @@
  * Espectrograma en cascada (RADUI1216): potencia por frecuencia y por tiempo, con lecturas REALES del espectrómetro
  * del aparato. Sin ninguna fuente real dice «Sin lecturas reales de espectro en este aparato». El modo «Simulación»
  * hay que encenderlo a mano, queda rotulado en todo momento y nunca se mezcla con lo medido.
+ * RAD1217B: dice de dónde salen los datos (escaneo nativo de la app, escaneo del sistema, malla o ninguno).
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -152,6 +153,12 @@ export function Espectrograma({ lecturas, regionLora, bandaInicial, onSimulacion
         Cada fila es una lectura; arriba lo más nuevo. Solo se pintan lecturas medidas por este aparato (con su fuente y hora, de menos de 5 minutos);
         lo que nadie midió queda en gris.
       </p>
+      {/* RAD1217B: siempre se dice de dónde salen los datos; sin escaneo nativo, se dice también */}
+      {!simulando && lecturas.origen && (
+        <p role="status" data-testid="espectro-origen" data-nativo={lecturas.origen.nativo ? "si" : "no"} className={`mt-1 rounded-md px-2 py-1 text-[12px] ${lecturas.origen.nativo ? "bg-emerald-500/10 text-emerald-100" : "bg-white/5 text-white/60"}`}>
+          Datos de: {lecturas.origen.texto}
+        </p>
+      )}
       <div className="mt-2 flex flex-wrap items-end gap-2">
         <label className="min-w-[200px] flex-1 text-[12px] text-white/60">
           Banda

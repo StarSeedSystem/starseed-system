@@ -55,6 +55,11 @@ mod ble_linux_logica;
 #[cfg(target_os = "linux")]
 mod ble_linux;
 mod ble_muestras; // BLE1115C
+// RAD1217B: escaneo propio de Wi-Fi y BLE para el espectrograma del Router (orden `radio_escaneo`).
+mod radio_escaneo;
+mod radio_escaneo_logica;
+#[cfg(target_os = "macos")]
+mod radio_escaneo_macos;
 mod ble_trama;
 // CTL1123E: diagnóstico puro para evitar listo-tarde y le-connection-abort-by-local en BLE.
 #[allow(dead_code)]
@@ -1015,6 +1020,8 @@ macro_rules! registrar_comandos {
                 malla_local::malla_local_recibidos,
                 // (BLE1108A) Bluetooth directo.
                 ble::ble_estado,
+                // (RAD1217B) Escaneo de Wi-Fi y BLE para el espectrograma.
+                radio_escaneo::radio_escaneo,
                 ble::ble_abrir,
                 ble::ble_cerrar,
                 ble::ble_enviar,

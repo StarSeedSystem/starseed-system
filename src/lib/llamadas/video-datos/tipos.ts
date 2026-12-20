@@ -123,6 +123,8 @@ export interface TransporteVideo {
   escriturasPorS?(): number | null;
   /** LLA1111Q: avisa justo después de que la voz encola un texto (`audio`: un paquete, no un control). Devuelve la baja. */
   alSalirVoz?(cb: (audio: boolean) => void): () => void;
+  /** VOZ1217A-d2: qué enlace es («ble», «local»…). Por Bluetooth cada trozo de vídeo cabe en `MTU_VIDEO_BLE_BYTES`. */
+  info?(): { tipo: string; cifrada?: boolean };
 }
 
 /** Escalones de calidad, de menos a más. 160×120 a 4 fps y 40 kbps es el suelo; 320×240 a 12 fps y 150 kbps, el techo. */

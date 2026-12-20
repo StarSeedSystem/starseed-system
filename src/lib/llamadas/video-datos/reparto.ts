@@ -696,6 +696,60 @@ export interface Entrada {
    * `SUELO_KBPS`, manda: con el códec gastando el doble de lo configurado, 12 kb/s eran 0,8 fps sin pausa (banco `ble-80`).
    */
   sueloKbps?: number;
+  /**
+   * VOZ1217A-d3: cómo le llega MI voz al otro, según su último informe (`voz.c` «rep»). null o ausente: sin informe
+   * (el otro calla o es un aparato anterior): el control sigue como antes.
+   */
+  vozOtro?: InformeVozOtro | null;
+}
+
+/* ───────────────────────── VOZ1217A-d3 · la voz tardía del otro ───────────────────────── */
+
+/**
+ * VOZ1217A-d3 · Lo que el receptor de mi voz me cuenta de ella cada 2 s (`voz.c` «rep»): % de paquetes que llegaron tras
+ * su turno, % perdidos, % de audio que tuvo que inventar (ocultación o huecos), si está en «no se entiende» (`corte`) y su
+ * colchón de jitter. `edadMs`: hace cuánto llegó el informe.
+ */
+export interface InformeVozOtro {
+  tardePct: number;
+  perdPct: number;
+  /** null: aparato anterior (no lo manda). */
+  invPct: number | null;
+  corte: boolean;
+  jitMs: number | null;
+  edadMs: number;
+}
+
+/** Un informe más viejo que esto no cuenta (llega cada 2 s mientras el otro me oye). */
+export const VOZ_OTRO_FRESCA_MS = 5000;
+/** Para ENTRAR en pausa: tanto tarde, tanto inventado o tanto perdido (o «no se entiende»). */
+export const VOZ_OTRO_TARDE_ENTRAR_PCT = 10;
+export const VOZ_OTRO_INV_ENTRAR_PCT = 15;
+export const VOZ_OTRO_PERD_ENTRAR_PCT = 15;
+/** Para SALIR (histéresis): todo por debajo de esto. Entre los dos umbrales, el vídeo solo baja. */
+export const VOZ_OTRO_TARDE_SALIR_PCT = 3;
+export const VOZ_OTRO_INV_SALIR_PCT = 5;
+export const VOZ_OTRO_PERD_SALIR_PCT = 5;
+/** Segundos seguidos con la voz del otro mala para pausar (el informe llega cada 2 s: uno visto dos veces basta). */
+export const VOZ_OTRO_MALA_PARA_PAUSAR_S = 2;
+
+export function vozOtroFresca(v: InformeVozOtro | null | undefined): InformeVozOtro | null {
+  return v && v.edadMs >= 0 && v.edadMs <= VOZ_OTRO_FRESCA_MS ? v : null;
+}
+
+/** VOZ1217A-d3: ¿al otro le llega mi voz mal (tarde, inventada, perdida o «no se entiende»)? Puro. */
+export function vozOtroMala(v: InformeVozOtro): boolean {
+  return v.corte || v.tardePct >= VOZ_OTRO_TARDE_ENTRAR_PCT || (v.invPct ?? 0) >= VOZ_OTRO_INV_ENTRAR_PCT || v.perdPct >= VOZ_OTRO_PERD_ENTRAR_PCT;
+}
+
+/** VOZ1217A-d3: ¿al otro le llega mi voz bien (para reanudar)? Puro. */
+export function vozOtroBuena(v: InformeVozOtro): boolean {
+  return !v.corte && v.tardePct <= VOZ_OTRO_TARDE_SALIR_PCT && (v.invPct ?? 0) <= VOZ_OTRO_INV_SALIR_PCT && v.perdPct <= VOZ_OTRO_PERD_SALIR_PCT;
+}
+
+/** VOZ1217A-d3: el informe en pocas letras, para el registro de la llamada. */
+export function textoVozOtro(v: InformeVozOtro): string {
+  return `tarde=${v.tardePct}% inv=${v.invPct ?? "?"}% perd=${v.perdPct}% jit=${v.jitMs ?? "?"}ms${v.corte ? " corte" : ""}`;
 }
 
 /** LLA1111Q: el suelo con lo que cuesta de verdad 1 fps (más un 25 %: que salga al menos 1 fps, no 0,8). */
@@ -720,6 +774,8 @@ export class ControlReparto {
   private calmaPedida = CALMA_REANUDAR_S;
   /** LLA1113C: segundos de la prueba en curso con la voz por encima del umbral alto. */
   private pruebaMalos = 0;
+  /** VOZ1217A-d3: segundos seguidos con la voz del otro mala. */
+  private otroMalS = 0;
   /** Último motivo (para el registro). */
   motivo = "inicio";
   pausas = 0;
@@ -759,9 +815,25 @@ export class ControlReparto {
     // LLA1113C: carril de acuse largo (la tableta): el ciclo del reparto pasa del del emisor. Solo ahí se toleran los segundos
     // sueltos de espera en la prueba y en la calma (con el acuse de la Mac, todo como antes).
     const acuseLargo = cicloRepartoMs(l.modelo) > cicloEfectivoMs(l.modelo);
+    // VOZ1217A-d3: lo que el otro dice de mi voz (solo un informe reciente; sin él, todo como antes).
+    const vo = vozOtroFresca(e.vozOtro);
+    const otroMala = !!vo && vozOtroMala(vo);
+    const otroBuena = !vo || vozOtroBuena(vo);
+    this.otroMalS = otroMala ? this.otroMalS + 1 : 0;
     if (this.est === "activo") {
       let motivo: string | null = null;
       const enPrueba = ahora - this.reanudadoEn < PRUEBA_S * 1000; // LLA1111Q
+      // VOZ1217A-d3: al otro le llega la voz tarde → pausa (con «no se entiende» o en la prueba tras reanudar, al momento).
+      if (otroMala && (this.otroMalS >= VOZ_OTRO_MALA_PARA_PAUSAR_S || vo!.corte || enPrueba)) {
+        this.est = "pausa";
+        this.pausas++;
+        this.enPausaDesde = ahora;
+        this.calma = 0;
+        // Reincidente: recae poco después de reanudar → más calma antes de volver a probar (igual que con el suelo).
+        this.calmaPedida = ahora - this.reanudadoEn < REINCIDENCIA_S * 1000 ? Math.min(CALMA_MAXIMA_S, this.calmaPedida * 2) : CALMA_REANUDAR_S;
+        this.motivo = "voz-tardia-otro";
+        return { estado: this.est, objetivoKbps: 0, motivo: this.motivo };
+      }
       // LLA1113C: en la prueba, un atasco claro la hace fallar al momento; un segundo por encima del umbral, solo si se repite.
       if (enPrueba && espera > alto && !maxAlto && espera <= ATASCO_PRUEBA * alto) this.pruebaMalos++;
       const limiteMalos = acuseLargo ? PRUEBA_MALOS_S : 1;
@@ -779,6 +851,10 @@ export class ControlReparto {
       } else if (espera > alto || maxAlto) {
         this.obj = Math.min(this.obj * 0.6, techo);
         motivo = "retraso-voz";
+      } else if (!otroBuena) {
+        // VOZ1217A-d3: al otro le llega algo tarde (o es el primer segundo malo): el vídeo baja, no sube.
+        this.obj = Math.min(this.obj * 0.6, techo);
+        motivo = "voz-tardia-otro";
       } else if (e.perdidaReceptor !== null && e.perdidaReceptor > PERDIDA_RECEPTOR_ALTA) {
         this.obj = Math.min(this.obj * 0.7, techo);
         motivo = "perdida-receptor";
@@ -809,7 +885,11 @@ export class ControlReparto {
     } else {
       // En pausa solo va la voz: se reanuda si la voz espera poco y el modelo deja sitio para el doble del suelo.
       const holgura = pres === null || pres >= 2 * suelo;
-      if (espera < bajo && !maxAlto && holgura) this.calma++;
+      // VOZ1217A-d3: mientras al otro no le llegue bien la voz, no hay calma (mala: a cero; regular: ni suma ni borra).
+      if (otroMala) this.calma = 0;
+      else if (!otroBuena) {
+        /* ni suma ni borra */
+      } else if (espera < bajo && !maxAlto && holgura) this.calma++;
       // LLA1113C: un segundo con la voz entre los dos umbrales (ni holgada ni atascada) no cuenta, pero tampoco borra la calma.
       // En la tableta la voz SOLA pasa del umbral bajo uno de cada cuatro segundos (paradas y acuses de hasta 260 ms: en el
       // aparato «espera=327/361ms» y «171/200ms» en pausa); con la calma a cero en cada uno, pedir 20 s seguidos tras dos

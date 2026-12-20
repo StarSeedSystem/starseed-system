@@ -34,6 +34,8 @@ neurona o router. La interfaz la monta otro agente encima; aquí solo hay lógic
 | `reticulum.ts` | 12 tipos de interfaz, modos, IFAC, anuncios, `RNodeInterface`; `validarInterfazReticulum`, `exportarReticulum(...)` → texto del archivo de configuración. |
 | `detector.ts` | `detectarYElegir({ antenas, lecturas, ahora })` → canal, modulación, ancho y potencia por antena, cada uno con `motivos[]` legibles, y `repartoPorUso`. |
 | `cascada.ts` | Espectrograma: `crearCascada`, `añadirFila`, `aMatriz`, `detalleCasilla`, `lecturasDeSenales` (adaptador desde `SenalEspectro`), `lecturasSimuladas` (solo para demostración, etiquetadas). |
+| `lecturas-fuentes.ts` | Escaneo de Wi-Fi del sistema (`/api/mando/radio-local`) y señales publicadas → `LecturaEspectro`; `juntarLecturas`. |
+| `escaneo-nativo.ts` | **RAD1217B.** Escaneo PROPIO de la app nativa: `leerEscaneoNativo` (orden `radio_escaneo`), `lecturasDeEscaneoNativo` (Wi-Fi por canal/banda o frecuencia con su ancho; BLE en su canal o en los de anuncio 37/38/39 = 2402/2426/2480 MHz, 2 MHz), `lecturasDeVecinosBle` (lo que ya da `ble_estado`), `juntarLecturasConNativo` (nativa real > lo de hoy > nada; sin repetir el Wi-Fi del sistema) y `rotuloOrigenDatos` («escaneo nativo Wi-Fi · Mac», «sin escaneo nativo en este medio: abre la app de StarSeed OS»). |
 | `fraccionado.ts` | `paresDeElecciones`, `planificarFraccionado`, `reensamblar`, `trozosQueLlegan` (simula pérdidas), `firmadorEcdsa`. |
 | `modelo-starseed.ts` | Modelo unificado sin límite de antenas ni canales: `configPorDefecto`, `validarConfig`, `resolverConfig`, `exportarTodo` (Meshtastic + Reticulum + NetJSON/UCI de Wi-Fi). |
 
@@ -94,6 +96,15 @@ const salida = await reensamblar(plan.manifiesto!, recibidos /* Map<indice, byte
   se acerca a la fracción ideal (`repartoIdeal` frente a `repartoReal`).
 - Pérdida de más trozos de los que cubre la paridad: `ok: false` con `motivo`. Un trozo manipulado, una firma ajena o un SHA distinto: `ok: false`.
 - BLE no fija canal (salta de frecuencia): su par es `ble/salto-adaptativo`.
+
+## Escaneo nativo (RAD1217B)
+
+- Lado nativo: `native/src-tauri/src/radio_escaneo{,_logica,_macos}.rs` (orden `radio_escaneo`; macOS: CoreWLAN para
+  Wi-Fi y todos los anuncios que oye CoreBluetooth para BLE; nunca MAC, BSSID ni nombres) y
+  `native/src-tauri/android/EscaneoRadioStarSeed.kt` (escrito, sin cablear). **Necesita una compilación de prueba de las
+  apps que solo aprueba Maggasukha.** Hasta entonces la web usa `ble_estado` (vecinos StarSeed con RSSI) y lo dice.
+- La web lee `radio_escaneo` cada 20 s solo dentro de la app (`use-lecturas-espectro.ts`), sin bloquear; si la app no
+  trae la orden, la fuente «Escaneo nativo de Wi-Fi» lo explica.
 
 ## Qué no hace (a propósito)
 
