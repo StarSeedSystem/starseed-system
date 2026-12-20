@@ -5,6 +5,9 @@
  * Funciones puras para comprobación de permisos y gestión de la estructura.
  */
 
+import { ProyectoConexion, normalizarConexion, conectarRecurso } from "./proyectos-conexiones";
+import { Sala } from "../salas/sala";
+
 export type Visibilidad = "privado" | "público";
 
 export interface Proyecto {
@@ -15,6 +18,22 @@ export interface Proyecto {
   esCompartido: boolean;
   tipo: string;
   fechaCreacion: string;
+  conexion?: ProyectoConexion;
+}
+
+/**
+ * Conecta un proyecto a un recurso, actualizando su estado de conexión.
+ */
+export function conectarProyectoARecurso(
+  proyecto: Proyecto,
+  tipo: "brain" | "nodo" | "neurona",
+  id: string
+): Proyecto {
+  const conexion = normalizarConexion(proyecto.conexion || { proyectoId: proyecto.id });
+  return {
+    ...proyecto,
+    conexion: conectarRecurso(conexion, tipo, id),
+  };
 }
 
 export interface Participante {
