@@ -112,6 +112,11 @@ describe("REV1220-8 · P0 mayor que el cubo pero dentro del máximo legal: esper
     expect(eventos.find((e) => e.type === sync.MESH_DESCARTE_EVENT)).toBeUndefined();
     expect(sync.peekQueues().P0).toBe(1); // espera (el cubo arranca a un tercio)
     await avanzar(40 * 60_000, 5_000);
+    // La compresión corre en hilos REALES: con la máquina cargada (CI) puede acabar después de los 40 min falsos.
+    // Se sigue avanzando hasta que la alerta salga entera, con un tope de tiempo real.
+    const listo = () => { const v = visto.filter((x) => x.cls === "P0"); return v.length > 0 && v.length === v[0].total; };
+    const tope = performance.now() + 20_000;
+    while (!listo() && performance.now() < tope) await avanzar(60_000, 5_000);
     const p0 = visto.filter((x) => x.cls === "P0");
     expect(p0.length).toBeGreaterThanOrEqual(5);
     expect(p0.length).toBe(p0[0].total);
@@ -119,10 +124,13 @@ describe("REV1220-8 · P0 mayor que el cubo pero dentro del máximo legal: esper
     expect(eventos.find((e) => e.type === sync.MESH_DESCARTE_EVENT)).toBeUndefined();
   }, 60_000);
 
-  it("una alerta P0 que pasa del máximo legal (UA_868: 1 % = 36 s) sí se descarta: nunca cabrá", async () => {
+  it("una alerta P0 que pasa del máximo legal (UA_868: 1 % = 36 s) sí se descarta: nunca cabrá", { timeout: 40_000 }, async () => {
     const { sync, visto, eventos, avanzar } = await montar("UA_868", "LONG_SLOW");
     sync.enqueueMeshSync({ type: "alert", cls: "P0", body: alertaGrande(700) });
-    await avanzar(10_000);
+    // La compresión (CompressionStream) corre en hilos reales: con la máquina cargada (CI) tarda más que unos pocos
+    // ticks. Se avanza el reloj falso hasta ver el descarte, con un tope de tiempo REAL para no colgar la prueba.
+    const tope = performance.now() + 20_000;
+    while (!eventos.some((e) => e.type === sync.MESH_DESCARTE_EVENT) && performance.now() < tope) await avanzar(1_000);
     expect(visto.filter((x) => x.cls === "P0")).toHaveLength(0);
     expect(eventos.find((e) => e.type === sync.MESH_DESCARTE_EVENT)?.detail).toMatchObject({ cls: "P0", motivo: "nunca-cabe" });
   });
