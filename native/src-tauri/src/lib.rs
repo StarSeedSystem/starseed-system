@@ -245,6 +245,8 @@ mod control_punto_logica; // CTL1118H: el punto de color de macOS y Linux (parte
 mod control_neuronas_android; // ORD1114T
 mod control_entrada_logica; // AND1115K
 mod control_entrada_propia_logica; // FF1221 · FFS1221-09/10/11: contrato de la puerta nativa de entrada propia
+mod control_captura_propia_logica; // FF1221 · FFS1221-08: captura propia (pura: opciones, puerta de cambio, anillo, privacidad)
+mod control_captura_propia; // FF1221 · FFS1221-08: captura propia (hilo xcap y contraseñas por sistema; Android/iOS «sin-soporte»)
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
 #[cfg(target_os = "macos")]
@@ -1092,6 +1094,11 @@ macro_rules! registrar_comandos {
                 control_pantalla::control_pantalla_iniciar,
                 control_pantalla::control_pantalla_cuadro,
                 control_pantalla::control_pantalla_parar,
+                // FF1221 · FFS1221-08: captura propia del control directo (solo con la puerta propia o el permiso de captura locales)
+                control_captura_propia::control_captura_propia_iniciar,
+                control_captura_propia::control_captura_propia_parar,
+                control_captura_propia::control_captura_propia_cuadro,
+                control_captura_propia::control_captura_propia_pantallas,
                 banco_latido::banco_latido_activar, // PENA1
                 vigia_web::web_latido, // AUT1129
                 // (PTA1108B) Proxy de la puerta de internet: webview (macOS 14+, Android) y descargas de Rust.

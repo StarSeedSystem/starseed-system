@@ -192,6 +192,8 @@ windows = { version = "0.62", features = [
     "Devices_Bluetooth", "Devices_Bluetooth_Advertisement", "Devices_Bluetooth_GenericAttributeProfile", "Devices_Enumeration",
     "Devices_Radios", "Devices_WiFi", "Devices_WiFiDirect", "Foundation", "Foundation_Collections", "Networking",
     "Networking_Connectivity", "Security_Credentials", "Security_Cryptography", "Storage_Streams",
+    # FF1221 · FFS1221-08: UI Automation para tapar en la captura propia los campos con `IsPassword` (VARIANT y RECT).
+    "Win32_Foundation", "Win32_UI_Accessibility", "Win32_System_Ole", "Win32_System_Variant",
 ] }
 
 # ═══════════════════════════════════════════════════════════════════════════
