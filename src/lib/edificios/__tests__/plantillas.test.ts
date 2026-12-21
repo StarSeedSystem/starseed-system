@@ -8,6 +8,7 @@ import {
   type PlantillaPiso,
 } from "../plantillas";
 import type { FuncionPiso, VistaPiso } from "../tipos";
+import { crearEdificio } from "../modelo";
 
 describe("plantillas de pisos y edificios por defecto", () => {
   const ahora = 1_750_000_000_000;
@@ -94,5 +95,25 @@ describe("plantillas de pisos y edificios por defecto", () => {
     expect(pisoDireccion).toBeDefined();
     const carpetasMando = pisoDireccion!.carpetas.filter((c) => c.fuente === "mando");
     expect(carpetasMando.length).toBeGreaterThan(0);
+  });
+
+  it("hash de edificio: ids de entidad distintos dan ids de edificio distintos", () => {
+    const idsEntidad: string[] = [];
+    const idsEdificio: string[] = [];
+    for (let i = 0; i < 5000; i++) {
+      const identificador = `entidad-${i}`;
+      const edf = crearEdificio({ nombre: `Edificio-${i}`, dueno: identificador, ambito: "metagenesis" }, 1_750_000_000_000);
+      idsEntidad.push(identificador);
+      idsEdificio.push(edf.id);
+    }
+    const idsUnicos = new Set(idsEdificio);
+    expect(idsUnicos.size).toBe(5000);
+  });
+
+  it("hash de edificio: el mismo id y nombre de entidad da siempre el mismo edificio", () => {
+    const identificador = "entidad-test";
+    const edf1 = crearEdificio({ nombre: "Edificio-Padrao", dueno: identificador, ambito: "metagenesis" }, 1_750_000_000_000);
+    const edf2 = crearEdificio({ nombre: "Edificio-Padrao", dueno: identificador, ambito: "metagenesis" }, 1_750_000_000_001);
+    expect(edf1.id).toBe(edf2.id);
   });
 });

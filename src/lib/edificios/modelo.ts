@@ -23,12 +23,28 @@ import type {
 
 export type { Edificio, Piso, Vinculo, TipoVinculo, PermisoPiso, AsignacionPiso, CarpetaDinamica, ArchivoDinamico, PiezaEjecutable, OrigenDestino };
 
-function nuevoIdEdificio(ahora: number): string {
-  try {
-    return `edf-${crypto.randomUUID().slice(0, 8)}`;
-  } catch {
-    return `edf-${ahora.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+function cyrb53(str: string): number {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(0xcc9e2d51, h1) ^ Math.imul(0x1b873593, c);
+    h2 = Math.imul(0x1b873593, h2) ^ Math.imul(0xcc9e2d51, c);
   }
+
+  const h1_unsigned = h1 < 0 ? h1 + 0x100000000 : h1;
+  const h2_unsigned = h2 < 0 ? h2 + 0x100000000 : h2;
+
+  const h2_lower21 = h2_unsigned & 0x1fffff;
+
+  return h1_unsigned + h2_lower21 * 0x20000000000000;
+}
+
+function nuevoIdEdificio(entrada: { dueno: string; nombre: string }): string {
+  const identificador = `${entrada.dueno}:${entrada.nombre}`;
+  const hash = cyrb53(identificador);
+  return `edf-${hash.toString(16).slice(0, 13)}`;
 }
 
 function nuevoIdPiso(ahora: number): string {
@@ -69,7 +85,7 @@ export interface EntradaCrearEdificio {
 export function crearEdificio(entrada: EntradaCrearEdificio, ahora: number = Date.now()): Edificio {
   const nombre = entrada.nombre.replace(/\s+/g, " ").trim().slice(0, 80) || "Edificio sin nombre";
   return {
-    id: nuevoIdEdificio(ahora),
+    id: nuevoIdEdificio({ dueno: entrada.dueno, nombre }),
     nombre,
     descripcion: (entrada.descripcion ?? "").trim().slice(0, 300),
     dueno: entrada.dueno,
