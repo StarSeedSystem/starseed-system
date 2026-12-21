@@ -90,11 +90,11 @@ describe("recomendarMedio", () => {
     // Con cable a 600 Mbps: ~28.6 segundos
     // Con Bluetooth a 3 Mbps: ~5726 segundos = 95 minutos, > 120 segundos
     // Cable no disponible, bluetooth es el mejor pero se podría usar cable
-    const grandes = [
+    const Grandes: readonly Candidato[] = [
       { medio: "bluetooth", mbpsEfectivos: 3, disponible: true, medido: true, costoDatos: false },
       { medio: "cable", mbpsEfectivos: 600, disponible: false, medido: true, costoDatos: false },
     ];
-    const r = recomendarMedio(2_147_483_648, grandes);
+    const r = recomendarMedio(2_147_483_648, Grandes);
     expect(r!.medio).toBe("bluetooth");
     expect(r!.sugerirCable).toBe(true);
   });
