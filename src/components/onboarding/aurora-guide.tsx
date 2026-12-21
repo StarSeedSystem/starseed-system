@@ -120,8 +120,11 @@ import {
   PUEDO_PAUSAR,
   EXCLuye_SEGURO,
   usoDock,
-  MODOS_ASTRAURA,
 } from "./guia-completa-ui";
+import {
+  ETIQUETA_MODO,
+  NOTA_MODO,
+} from "@/lib/control-directo/perfil";
 import { IconoStarSeed } from "./icono-starseed";
 import {
   auroraSpeak,
@@ -1302,10 +1305,10 @@ const lastCmdTsRef = useRef<number>(0);
                             <div>
                               <h3 className="text-[12px] font-semibold text-cyan-300 mb-1">Modos</h3>
                               <div className="text-[11px] text-white/60 space-y-1">
-                                {MODOS_ASTRAURA.map((m) => (
-                                  <div key={m.clave} className="flex items-center gap-1">
-                                    <span className="w-2 h-2 rounded-full" style={{ background: m.clave === "ensayo" ? "#10b981" : m.clave === "guia" ? "#f59e0b" : m.clave === "fondo" ? "#ef4444" : "#3b82f6" }} />
-                                    <span>{m.titulo}: {m.descripcion}</span>
+                                {Object.entries(ETIQUETA_MODO).map(([clave, titulo]) => (
+                                  <div key={clave} className="flex items-center gap-1">
+                                    <span className="w-2 h-2 rounded-full" style={{ background: clave === "ensayo" ? "#10b981" : clave === "guia" ? "#f59e0b" : clave === "fondo" ? "#ef4444" : "#3b82f6" }} />
+                                    <span>{titulo}: {NOTA_MODO[clave as keyof typeof NOTA_MODO]}</span>
                                   </div>
                                 ))}
                               </div>
