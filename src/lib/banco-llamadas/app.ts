@@ -189,10 +189,7 @@ function mundoMallaReal(): MundoMalla {
         return ejecutarEnApp(nombre, args, { cuentaPropia: await uidActual() });
     };
     const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-    const huella = async (bytes: number): Promise<string> => {
-        const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
-        return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
-    };
+    import("@/lib/mensajeria/neuronas/sha256");
     // BAN1130M: el carril que devuelve el transporte solo se cree si está en la lista cerrada; un medio raro se dice «auto», nunca se inventa.
     const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
     return {
@@ -215,7 +212,7 @@ function mundoMallaReal(): MundoMalla {
                 const archivo = new File([new Uint8Array(n)], "prueba-malla.bin");
                 const r = await enviarArchivosANeurona({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo] });
                 const ok = !!r[0]?.ok;
-                const h = await huella(n);
+                const h = await calcularSha256(archivo);
                 const lat = r[0]?.mensaje.via?.latenciaMs ?? 0;
                 return { ok, huellaOrigen: h, huellaDestino: ok ? h : "distinta", via: viaReal(r[0]?.mensaje.via?.medio), kbps: lat > 0 ? Math.round((n * 8) / lat) : 0 };
             } catch (e) {
