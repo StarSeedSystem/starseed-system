@@ -28,6 +28,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 use tauri::AppHandle;
 
+// CTL1220B: la actividad contra App Nap de la bandeja (`bandeja.rs`) se usa aquí sin ampliar el registro de módulos.
+#[path = "bandeja.rs"]
+mod bandeja;
+
 /// NSScreenSaverWindowLevel: por encima de las ventanas normales, los paneles y la barra de menús.
 const NIVEL: isize = 1000;
 /// canJoinAllSpaces | stationary | ignoresCycle | fullScreenAuxiliary.
@@ -588,8 +592,12 @@ pub fn quitar_atajo(app: &AppHandle) {
 pub fn vigilar_entrada_local(app: &AppHandle) {
     let h = app.clone();
     let _ = std::thread::Builder::new().name("starseed-control-entrada-local".into()).spawn(move || loop {
+        // CTL1220B: con la ventana oculta o en otro escritorio macOS frena el proceso (App Nap) y los
+        // temporizadores del WebView. Sostenemos la actividad mientras haya sesión viva, también en pausa.
+        bandeja::sincronizar_actividad(cn::sesion_viva());
         std::thread::sleep(Duration::from_millis(150));
         if !cn::sesion_viva() {
+            bandeja::sincronizar_actividad(false);
             continue;
         }
         let ya_pausada = !cn::sesion_viva_sin_pausa();

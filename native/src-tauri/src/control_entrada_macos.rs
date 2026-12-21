@@ -345,15 +345,28 @@ fn ejecutar(app: &AppHandle, sesion: &str, o: &l::OrdenEntrada) -> Result<(), (l
 
 // ─────────────────────────── Pausa local: descontar lo propio ───────────────────────────
 
+/// CTL1220B: tipos de `CGEventType` que de verdad son de teclado. El 14 es `NX_SYSDEFINED` (eventos
+/// internos del sistema, no teclas): contarlo pausaba solo aunque nadie tocara el Mac.
+const TIPOS_TECLA_MANO: &[u32] = &[10, 11, 12];
+
+fn tipos_de_mano(c: m::Clase) -> &'static [u32] {
+    match c {
+        m::Clase::Tecla => TIPOS_TECLA_MANO,
+        _ => m::tipos_de(c),
+    }
+}
+
 /// Los últimos eventos del sistema por clase, hace cuántos ms.
 fn hace_ms_por_clase() -> [Option<u64>; 4] {
     let mut salida = [None; 4];
     for c in m::CLASES {
         let mut mejor: Option<f64> = None;
-        for t in m::tipos_de(c) {
+        for t in tipos_de_mano(c) {
             // kCGEventSourceStateHIDSystemState = 1.
             let s = unsafe { CGEventSourceSecondsSinceLastEventType(1, *t) };
-            if s.is_finite() && s >= 0.0 {
+            // 0 exacto también es lo que devuelve macOS para tipos sin evento: se ignora; si fue real,
+            // el siguiente sondeo (150 ms) ya lo ve dentro de RECIENTE_MS.
+            if s.is_finite() && s > 0.0 {
                 mejor = Some(mejor.map_or(s, |x: f64| x.min(s)));
             }
         }
