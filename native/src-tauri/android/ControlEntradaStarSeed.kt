@@ -92,6 +92,9 @@ object ControlEntradaNativo {
      */
     fun alcanceEfectivo(a: String): String = if (a == "protegido") "protegido" else "total"
     fun reglaGTotal(bloqueada: Boolean, congelada: Boolean): Boolean = bloqueada || congelada
+    /** FF1221D6: con una contraseña con foco, un punto dentro de un rectángulo de teclado [izq, arr, der, aba] se niega. Rust repite `toca_teclado`. */
+    fun tocaTeclado(contrasena: Boolean, teclados: List<FloatArray>, puntos: List<FloatArray>): Boolean =
+        contrasena && puntos.any { p -> teclados.any { t -> p[0] >= t[0] && p[0] < t[2] && p[1] >= t[1] && p[1] < t[3] } }
 
     /**
      * CTL1117K: ¿la cancelación de un gesto la causó NUESTRO código (y no un dedo)? Devuelve la causa o null (sin causa nuestra: es un toque
@@ -385,7 +388,7 @@ object ControlEntradaNativo {
      */
     fun textoAceptar(): String =
         if (ControlNeuronasNativo.alcance == "total")
-            "Aceptado, podrá VER TODA LA PANTALLA y MANEJAR TODA LA TABLETA —toques, teclas, volumen, brillo y texto— en cualquier app, también en StarSeed OS, Ajustes, las tiendas y los campos de contraseña, mientras veas el punto y la notificación fija."
+            "Aceptado, podrá VER TODA LA PANTALLA y MANEJAR TODA LA TABLETA —toques, teclas, volumen, brillo y texto— en cualquier app, también en StarSeed OS, Ajustes y las tiendas, mientras veas el punto y la notificación fija. Nunca podrá escribir en un campo de contraseña ni pulsar el teclado mientras uno tenga el foco."
         else
             "Aceptado, podrá mandar toques, teclas, volumen, brillo y texto en tus apps (no en Ajustes, tiendas, permisos ni contraseñas) mientras veas el punto y la notificación fija."
 
@@ -726,6 +729,26 @@ class ServicioControlEntrada : AccessibilityService() {
         return ControlEntradaNativo.reglaG(vs, packageName, bloqueada, ControlEntradaNativo.congelado(), contrasena)
     }
 
+    /**
+     * FF1221D6: ¿algún punto de esta orden cae dentro de una ventana de teclado (TYPE_INPUT_METHOD) mientras un campo de contraseña tiene
+     * el foco? Vale para todos los alcances (en `protegido` la regla G ya niega antes). Ante la duda (no se pueden leer las ventanas), se niega.
+     */
+    private fun tocaTecladoDeContrasena(o: Orden): Boolean {
+        val contrasena = try { rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isPassword == true } catch (_: Throwable) { true }
+        if (!contrasena) return false
+        val teclados = ArrayList<FloatArray>()
+        try {
+            for (w in windows ?: emptyList<AccessibilityWindowInfo>()) {
+                if (w.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue
+                val r = android.graphics.Rect(); w.getBoundsInScreen(r)
+                teclados.add(floatArrayOf(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat()))
+            }
+        } catch (_: Throwable) { return true }
+        val puntos = ArrayList<FloatArray>()
+        for (d in o.dedos) for (i in d.xs.indices) puntos.add(floatArrayOf(d.xs[i], d.ys[i]))
+        return ControlEntradaNativo.tocaTeclado(contrasena, teclados, puntos)
+    }
+
     /** CTL1117C · FALLO 2: por qué se negó el último Inicio (clases de ventana y marcas; ver `traza_inicio_negado` de Rust). */
     @Volatile private var trazaInicio = ""
 
@@ -826,7 +849,8 @@ class ServicioControlEntrada : AccessibilityService() {
     private fun texto(t: String): JSONObject {
         val raiz = rootInActiveWindow ?: return rechazo("sin-servicio").put("detalle", "sin-ventana")
         val foco = raiz.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (foco != null && foco.isPassword && ControlNeuronasNativo.alcance != "total") return rechazo("regla-g") // en `protegido`, nunca texto en un campo de contraseña (CTL1117K: en `total` sí)
+        // FF1221D6 (decisión del dueño, 21-12): nunca texto en un campo de contraseña, con CUALQUIER alcance (antes, CTL1117K lo dejaba en `total`).
+        if (foco != null && foco.isPassword) return rechazo("regla-g").put("detalle", "contrasena")
         if (foco == null || !foco.isEditable) return rechazo("sin-servicio").put("detalle", "sin-campo")
         val previo = if (foco.isShowingHintText) "" else (foco.text?.toString() ?: "")
         val nuevo = StringBuilder(previo)
@@ -955,6 +979,8 @@ class ServicioControlEntrada : AccessibilityService() {
         }
         // C1: la regla G y el congelado se deciden AQUÍ, antes de despachar CADA trozo, no al encolar.
         if (ventanaProtegida()) { cortar(); return }
+        // FF1221D6: con `total` también, ningún dedo remoto cae sobre el teclado en pantalla mientras una contraseña tiene el foco.
+        if (tocaTecladoDeContrasena(actual!!)) { cortar(); return }
         despacharTrozo(actual!!)
     }
 

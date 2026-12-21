@@ -658,18 +658,46 @@ mod pruebas {
         let cuerpo = &k[v..fin_v];
         let total = cuerpo.find("if (ControlNeuronasNativo.alcance == \"total\") return ControlEntradaNativo.reglaGTotal(bloqueada, ControlEntradaNativo.congelado())").unwrap();
         assert!(total < cuerpo.find("ArrayList<Pair<String?, Boolean>>()").unwrap() && total < cuerpo.find("ControlEntradaNativo.reglaG(vs").unwrap());
-        // El texto en un campo de contraseña solo se niega en `protegido`.
-        assert!(k.contains("if (foco != null && foco.isPassword && ControlNeuronasNativo.alcance != \"total\") return rechazo(\"regla-g\")"));
+        // FF1221D6: el texto en un campo de contraseña se niega con CUALQUIER alcance (ya no hay excepción en `total`).
+        assert!(k.contains("if (foco != null && foco.isPassword) return rechazo(\"regla-g\").put(\"detalle\", \"contrasena\")"));
+        assert!(!k.contains("foco.isPassword && ControlNeuronasNativo.alcance != \"total\""));
         // La respuesta de capacidades lleva el alcance vigente (releído) y la lista de claves de Rust sabe qué hace con él.
         assert!(k.contains(".put(\"alcance\", ControlNeuronasNativo.alcance)") && k.contains("ControlNeuronasNativo.leerAjustes(); JSONObject()"));
         let n = crate::control_neuronas_parche::KOTLIN;
         assert!(n.contains("alc = ControlEntradaNativo.alcanceEfectivo(j.optString(\"alcance\", \"\"))") && n.contains("@Volatile var alcance = \"total\""));
         // Los textos que describen lo que concede aceptar a un controlador dicen la verdad de `total`.
-        for t in ["VER TODA LA PANTALLA", "MANEJAR TODA LA TABLETA", "también en StarSeed OS, Ajustes, las tiendas y los campos de contraseña"] {
+        for t in ["VER TODA LA PANTALLA", "MANEJAR TODA LA TABLETA", "también en StarSeed OS, Ajustes y las tiendas", "Nunca podrá escribir en un campo de contraseña"] {
             assert!(k.contains(t), "{t}");
         }
+        assert!(!k.contains("las tiendas y los campos de contraseña"));
         assert!(n.contains("ve y maneja TODA esta tableta") && n.contains("podrá ver toda la pantalla y manejar toda esta tableta") && n.contains("control total"));
         assert!(XML_TEXTOS.contains("TODA la tableta") && !XML_TEXTOS.contains("borde rojo"));
+    }
+
+    #[test]
+    fn ff1221d6_kotlin_no_deja_tocar_el_teclado_con_una_contrasena_con_foco_en_ningun_alcance() {
+        let k = KOTLIN;
+        assert!(k.contains("fun tocaTeclado(contrasena: Boolean, teclados: List<FloatArray>, puntos: List<FloatArray>): Boolean ="));
+        assert!(k.contains("contrasena && puntos.any { p -> teclados.any { t -> p[0] >= t[0] && p[0] < t[2] && p[1] >= t[1] && p[1] < t[3] } }"));
+        // Se mira en `bombear`, justo después de la regla G y antes de despachar cada trozo, sin mirar el alcance.
+        let b = k.find("private fun bombear()").unwrap();
+        let cuerpo = &k[b..];
+        let g = cuerpo.find("if (ventanaProtegida()) { cortar(); return }").unwrap();
+        let t = cuerpo.find("if (tocaTecladoDeContrasena(actual!!)) { cortar(); return }").unwrap();
+        let d = cuerpo.find("despacharTrozo(actual!!)").unwrap();
+        assert!(g < t && t < d);
+        let f = k.find("private fun tocaTecladoDeContrasena(o: Orden): Boolean").unwrap();
+        let cuerpo_f = &k[f..f + 1200];
+        assert!(cuerpo_f.contains("AccessibilityWindowInfo.TYPE_INPUT_METHOD") && cuerpo_f.contains("catch (_: Throwable) { return true }"));
+        assert!(!cuerpo_f.contains("alcance"));
+        // Misma regla que Rust.
+        use crate::control_entrada_logica::toca_teclado;
+        let tecl = [[0.0, 1500.0, 1080.0, 2400.0]];
+        assert!(toca_teclado(true, &tecl, &[[500.0, 2000.0]]));
+        assert!(!toca_teclado(false, &tecl, &[[500.0, 2000.0]]));
+        assert!(!toca_teclado(true, &tecl, &[[500.0, 400.0]]));
+        assert!(!toca_teclado(true, &[], &[[500.0, 2000.0]]));
+        assert!(!toca_teclado(true, &tecl, &[[1080.0, 2000.0]]), "el borde derecho queda fuera, como Rect de Android");
     }
 
     #[test]
