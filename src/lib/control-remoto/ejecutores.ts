@@ -22,21 +22,25 @@ import {
 } from "./prueba-control";
 import { decidirPareja } from "@/lib/malla/matriz-enlaces";
 import { comoNeuronaLanas, lanasDeVecina, lanasPropiasYa } from "@/lib/malla/lanas-propias";
-import type { MedioElegido } from "./medio";
+import type { MedioDePrueba } from "./medio-estado";
 import { fuentePedidaValida, type FuentePedida } from "./fuente-pantalla";
 
 /** Evento que la banda (montada en el layout, con el enrutador de Next) atiende para abrir una ruta. */
 export const EVENTO_ABRIR_RUTA = "starseed:control-abrir-ruta";
 
-/** (CTL1201V) El carril pedido se aplica con la elección de medio que ya usa el control; sin traducción no se fuerza nada. */
-function medioDeVia(via: ViaPrueba): MedioElegido {
+/**
+ * (CTL1201V) El carril pedido se aplica con la elección de medio que ya usa el control; sin traducción no se fuerza nada.
+ * CTL1220A: «cuenta» es el canal de la cuenta (servidor en tiempo real), NO «por nodos» (relevo por otra neurona): con la
+ * Maggabox en la misma red local nadie hacía de relevo y la orden acababa en `medio-no-disponible`.
+ */
+export function medioDeVia(via: ViaPrueba): MedioDePrueba {
     switch (via) {
         case "lan-tcp": return "wifi-router";
         case "wifi-direct":
         case "wifi-aware": return "wifi-directo";
         case "ble-gatt":
         case "ble-l2cap": return "bluetooth";
-        case "cuenta":
+        case "cuenta": return "cuenta";
         case "rele": return "nodos";
         default: return "auto";
     }
@@ -293,7 +297,11 @@ export async function ejecutarEnApp(
             return { simulacion: true, corteIp: corta };
         }
         case "prueba-control": {
-            const [{ leerPermisoLocal, nonceNuevo }, e] = await Promise.all([import("./canal"), llamadas()]);
+            const [{ leerPermisoLocal, nonceNuevo, sincronizarPermisoNativo }, e] = await Promise.all([import("./canal"), llamadas()]);
+            // CTL1220A: el permiso concedido vive en el interruptor NATIVO; la copia web (localStorage) se pierde (relevo
+            // caliente, cambio de origen) y la prueba decía «espera-permiso» con el permiso encendido. Se reconcilia ANTES de
+            // leerlo (solo lee el nativo: no pide diálogo ni enciende nada; si de verdad está apagado, sigue apagado).
+            await sincronizarPermisoNativo();
             let pantalla: import("./pantalla-destino").PantallaDestino | null = null;
             const anotar = (linea: string): void => {
                 void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", null, linea)).catch(() => undefined);
@@ -326,23 +334,17 @@ export async function ejecutarEnApp(
             const carrilDePantalla = (s: import("./pantalla-destino").InstantaneaPantalla): ViaPrueba =>
                 carrilReal(s.calidad?.medio ?? s.enlace?.split(":").pop() ?? null);
             const durMs = typeof args.duracionMs === "number" && Number.isFinite(args.duracionMs) ? args.duracionMs : 0;
-            // La elección de medio se cambia SOLO mientras dura la prueba forzada y se devuelve tal como estaba.
-            let eleccionPrevia: MedioElegido | null = null;
-            let neuronaForzada: string | null = null;
+            // CTL1220A: el medio se fuerza SOLO en memoria y SOLO mientras dura la prueba; lo guardado por la persona no se toca.
+            let deshacerForzado: (() => void) | null = null;
             const mundoCarril: MundoPruebaCarril = {
                 carrilDisponible: (via) => disponibleEnPareja(via),
                 video: async () => {
                     const neurona = neuronaDestino ?? await resolverNeurona(destinoCrudo);
                     if (!neurona) return { ok: false, via: "auto", cuadros: 0, latenciaMs: 0, motivo: "destino-desconocido" };
                     const medio = medioDeVia(viaPedida);
-                    if (medio !== "auto") {
-                        const { eleccionActual, fijarEleccion } = await import("./medio-estado");
-                        const previa = eleccionActual(neurona);
-                        if (previa !== medio) {
-                            fijarEleccion(neurona, medio);
-                            eleccionPrevia = previa;
-                            neuronaForzada = neurona;
-                        }
+                    if (medio !== "auto" && !deshacerForzado) {
+                        const { forzarMedioDePrueba } = await import("./medio-estado");
+                        deshacerForzado = forzarMedioDePrueba(neurona, medio);
                     }
                     const { crearPantallaDestino } = await import("./pantalla-destino");
                     pantalla = crearPantallaDestino(neurona, { fuente: fuentePedidaValida(typeof args.fuente === "string" ? args.fuente : "auto") });
@@ -368,8 +370,10 @@ export async function ejecutarEnApp(
                     try {
                         const { SesionHacia } = await import("./canal");
                         const r = await new SesionHacia(neurona).orden("leer-estado", {});
-                        const medio = (await import("./medio-estado")).instantaneaMedio(neurona);
-                        return { ok: r.ok, via: carrilReal(medio.ordenes.medio), ...(r.ok ? {} : { motivo: r.motivo }) };
+                        const m = await import("./medio-estado");
+                        // CTL1220A: si la orden salió por el canal de la cuenta, su carril real es «cuenta» (no la red por debajo).
+                        const via = r.ok && m.enlaceUltimaOrden(neurona)?.startsWith("cuenta:") ? "cuenta" : carrilReal(m.instantaneaMedio(neurona).ordenes.medio);
+                        return { ok: r.ok, via, ...(r.ok ? {} : { motivo: r.motivo }) };
                     } catch (err) {
                         return { ok: false, via: "auto", motivo: err instanceof Error ? err.message.slice(0, 40) : "fallo" };
                     }
@@ -401,10 +405,8 @@ export async function ejecutarEnApp(
                     try {
                         await pantalla?.cerrar("prueba-control-fin", true);
                     } finally {
-                        if (neuronaForzada && eleccionPrevia) {
-                            const { fijarEleccion } = await import("./medio-estado");
-                            fijarEleccion(neuronaForzada, eleccionPrevia);
-                        }
+                        deshacerForzado?.();
+                        deshacerForzado = null;
                     }
                 },
                 enSegundoPlano: (tarea) => { void tarea(); },

@@ -472,6 +472,37 @@ export async function prepararEnlaceNativo(
   }
 }
 
+/**
+ * CTL1220A · pide abrir el canal de la cuenta (`cuenta:<aparato>`) con ESA neurona de la misma cuenta, por la
+ * señalización de siempre (`connectToDevice` de la malla de la cuenta), y espera acotado a que su canal de datos
+ * se abra. No enciende permisos ni acepta nada: es la misma conexión que hace sola la malla de neuronas.
+ * Nunca lanza. `estado`: «abierto», «sin-malla» (la malla de la cuenta no está arrancada aquí), «sin-aparato» (no se
+ * conoce el aparato de esa neurona) o «sin-respuesta» (no se abrió a tiempo).
+ */
+export async function prepararEnlaceCuenta(
+  neurona: string,
+  esperaMs = 4000,
+): Promise<{ estado: "abierto" | "sin-malla" | "sin-aparato" | "sin-respuesta"; esperadoMs: number }> {
+  const t0 = Date.now();
+  const hecho = (estado: "abierto" | "sin-malla" | "sin-aparato" | "sin-respuesta") => ({ estado, esperadoMs: Date.now() - t0 });
+  try {
+    const mesh = getSharedMesh();
+    if (!mesh) return hecho("sin-malla");
+    const sync = snapshotMallaNeuronas().misDispositivos.find((f) => f.neuronId === neurona && f.syncDeviceId)?.syncDeviceId;
+    if (!sync) return hecho("sin-aparato");
+    const abierto = () => mesh.getPeers().some((p) => p.deviceId === sync && p.state === "connected" && p.channelOpen);
+    if (abierto()) return hecho("abierto");
+    void mesh.connectToDevice(sync).catch(() => undefined);
+    while (Date.now() - t0 < esperaMs) {
+      await new Promise((r) => setTimeout(r, 200));
+      if (abierto()) return hecho("abierto");
+    }
+    return hecho("sin-respuesta");
+  } catch {
+    return hecho("sin-respuesta");
+  }
+}
+
 /** Todos los enlaces reales que hay ahora mismo, con lo medido de cada uno. Nunca lanza. */
 export async function enlacesDisponibles(): Promise<EnlaceDisponible[]> {
   const out: EnlaceDisponible[] = [];
