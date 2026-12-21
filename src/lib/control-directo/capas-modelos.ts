@@ -3,7 +3,9 @@
 /**
  * Capas de modelos para el control directo de Astraura (Freefall).
  * Define qué modelo atiende cada capa: reflejo, decisor, anclaje, planificador, enjambre.
- * Reutiliza el enrutador y catálogo de modelos de Astraura existentes.
+ * Los motores reales viven en `decisor.ts` (Needle, BitNet, Jev/Laya, local) y `planificador.ts`
+ * (locales → servidores StarSeed → gratis → pago por el enrutador de Astraura). Aquí quedan la
+ * descripción de cada capa, la medida de latencia contra su objetivo y el enganche del enjambre.
  */
 
 export type TipoCapa = "reflejo" | "decisor" | "anclaje" | "planificador" | "enjambre";
@@ -17,7 +19,7 @@ export const tipoCapa = {
 } as const;
 
 export type ModeloReflejo = null;
-export type ModeloDecisor = "cactus-needle" | "bitnet-1.58";
+export type ModeloDecisor = "cactus-needle" | "bitnet-1.58" | "jev" | "local";
 export type ModeloAnclaje = "arbol-accesibilidad" | "dom" | "omniparser";
 export type ModeloPlanificador =
   | "laya-local"
@@ -127,7 +129,16 @@ const ORDENES_INSTANTANEAS = [
   "done",
 ] as const;
 
-const PREGUNTAS_DECISOR = ["esParaMi", "yaHecho", "esRiesgoso", "planViejo"] as const;
+/** Las siete preguntas de Freefall (ver `decisor-tipos.ts`). */
+const PREGUNTAS_DECISOR = [
+  "addressed_to_agent",
+  "target",
+  "step_done",
+  "risk",
+  "needs_replan",
+  "intent_complete",
+  "check",
+] as const;
 
 const ESTRATEGIAS_ANCLAJE: ModeloAnclaje[] = ["arbol-accesibilidad", "dom", "omniparser"];
 
@@ -270,4 +281,111 @@ export function repartirEnjambre(
   }
 
   return { asignaciones, sinAsignar };
+}
+
+// ── Latencia por capa ─────────────────────────────────────────────────────────────────────────
+
+/** Objetivo de cada capa en ms: reflejo < 5, decisor local < 100, anclaje < 300, primera línea del planificador < 1000. */
+export const OBJETIVOS_MS: Readonly<Record<Exclude<TipoCapa, "enjambre">, number>> = {
+  reflejo: 5,
+  decisor: 100,
+  anclaje: 300,
+  planificador: 1000,
+};
+
+export interface MedidaCapa {
+  capa: Exclude<TipoCapa, "enjambre">;
+  ms: number;
+  objetivoMs: number;
+  /** `ms` dentro del objetivo. */
+  cumple: boolean;
+  /** Qué se midió («bitnet», «primera línea de ollama:qwen3-vl»…). */
+  detalle?: string;
+  /** Si el objetivo aplica (el decisor < 100 ms solo se exige a los motores locales). */
+  aplica: boolean;
+}
+
+export interface ResumenCapa {
+  capa: MedidaCapa["capa"];
+  medidas: number;
+  medianaMs: number;
+  maximoMs: number;
+  objetivoMs: number;
+  /** Medidas que aplican y cumplen / medidas que aplican. */
+  cumplen: number;
+  aplican: number;
+}
+
+/** Registro de latencias de una sesión, comparadas con el objetivo de cada capa. Puro: el reloj lo pone quien mide. */
+export class MedidorCapas {
+  readonly medidas: MedidaCapa[] = [];
+
+  registrar(capa: MedidaCapa["capa"], ms: number, detalle?: string, aplica = true): MedidaCapa {
+    const objetivoMs = OBJETIVOS_MS[capa];
+    const m: MedidaCapa = { capa, ms, objetivoMs, cumple: ms < objetivoMs, aplica, ...(detalle ? { detalle } : {}) };
+    this.medidas.push(m);
+    return m;
+  }
+
+  resumen(): ResumenCapa[] {
+    const capas = [...new Set(this.medidas.map((m) => m.capa))];
+    return capas.map((capa) => {
+      const ms = this.medidas.filter((m) => m.capa === capa);
+      const orden = ms.map((m) => m.ms).sort((a, b) => a - b);
+      const mitad = Math.floor(orden.length / 2);
+      const mediana = orden.length % 2 ? orden[mitad] : (orden[mitad - 1] + orden[mitad]) / 2;
+      const aplican = ms.filter((m) => m.aplica);
+      return {
+        capa,
+        medidas: ms.length,
+        medianaMs: mediana,
+        maximoMs: orden[orden.length - 1],
+        objetivoMs: OBJETIVOS_MS[capa],
+        cumplen: aplican.filter((m) => m.cumple).length,
+        aplican: aplican.length,
+      };
+    });
+  }
+}
+
+// ── Enganche del enjambre ─────────────────────────────────────────────────────────────────────
+
+/** Por qué el enjambre no reparte: dicho tal cual, sin fingir. */
+export interface EnjambreNoDisponible {
+  disponible: false;
+  motivo: string;
+}
+
+/**
+ * Lo que necesita el control directo para repartir una tarea entre varios agentes (propios o
+ * prestados por la malla). La malla todavía no presta agentes al control directo: hasta entonces
+ * se usa `enjambreNoDisponible`, que lo dice, y la sesión sigue con un solo agente.
+ */
+export interface RepartidorEnjambre {
+  /** Agentes libres ahora mismo, o el motivo de que no haya reparto. */
+  agentes(): Promise<AgenteDisponible[] | EnjambreNoDisponible>;
+  repartir(tarea: TareaEnjambre, opciones?: { soloEquipo: boolean }): Promise<ResultadoReparto | EnjambreNoDisponible>;
+}
+
+export const MOTIVO_ENJAMBRE_NO_DISPONIBLE =
+  "Todavía no: la malla aún no presta agentes al control directo; la tarea sigue con un solo agente.";
+
+/** El repartidor honesto mientras la malla no preste agentes. */
+export const enjambreNoDisponible: RepartidorEnjambre = {
+  async agentes() {
+    return { disponible: false, motivo: MOTIVO_ENJAMBRE_NO_DISPONIBLE };
+  },
+  async repartir() {
+    return { disponible: false, motivo: MOTIVO_ENJAMBRE_NO_DISPONIBLE };
+  },
+};
+
+/** Un repartidor sobre una lista de agentes conocida (los propios de la neurona), con `repartirEnjambre`. */
+export function repartidorLocal(fuente: () => Promise<AgenteDisponible[]>): RepartidorEnjambre {
+  return {
+    agentes: fuente,
+    async repartir(tarea, opciones) {
+      return repartirEnjambre(tarea, await fuente(), opciones);
+    },
+  };
 }

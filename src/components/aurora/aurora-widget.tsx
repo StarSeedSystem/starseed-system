@@ -1,14 +1,14 @@
 "use client";
 
 import { esRutaConsola, esRutaMinima } from "@/components/layout/solo-fuera-de-consola";
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles, X, Play, Pause, SkipForward, SkipBack, Square, Wand2,
   MessageSquare, EyeOff, Trash2, MicOff, Mic, Layout, LayoutGrid, Settings2,
-  AudioLines,
+  AudioLines, MousePointer2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAurora } from "./aurora-provider";
@@ -40,6 +40,15 @@ import {
 } from "@/lib/aurora/aurora-orb-bus";
 import type { CapaActiva } from "@/lib/astraura-bots/capa-pantalla";
 import { EVENTO_CAPA_BOT, capasPanelAhora, retirarCapaPanel } from "@/lib/astraura-bots/adaptadores/ejecutor-acciones";
+// (FOR1221A · FFS1221-13) Pulsar el orbe = control directo de Astraura; mantener = el menú (configurable).
+import { abrirControlDirecto, controlDirectoUI } from "@/lib/control-directo/control-ui";
+import {
+  AJUSTES_CONTROL_DEFECTO,
+  CLAVE_AJUSTES_CONTROL,
+  EVENTO_AJUSTES_CONTROL,
+  leerAjustesControl,
+  type AjustesControlDirecto,
+} from "@/lib/control-directo/perfil";
 
 // Orbes hermanas de los demás bots abiertos (BOT1011C2): perezosas y sin SSR; esta orbe es la del predeterminado.
 const OrbesBots = dynamic(() => import("@/components/astraura-bots/orbes-bots").then((m) => m.OrbesBots), { ssr: false });
@@ -214,6 +223,28 @@ export function AuroraWidget() {
   // Posición del orbe como fracción del viewport (movible + persistida).
   const [pos, setPos] = useState<AuroraOrbPosition>(DEFAULT_ORB_POSITION);
 
+  // (FOR1221A) Qué hacen pulsar y mantener el orbe (Ajustes › Astraura › Control directo).
+  // SSR-safe: arranca con los valores por defecto y se corrige tras montar; sigue los cambios.
+  const [gestosOrbe, setGestosOrbe] = useState<AjustesControlDirecto["orbe"]>(AJUSTES_CONTROL_DEFECTO.orbe);
+  const gestosRef = useRef(gestosOrbe);
+  gestosRef.current = gestosOrbe;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const leer = () => setGestosOrbe(leerAjustesControl().orbe);
+    leer();
+    const alAlmacen = (e: StorageEvent) => { if (e.key === CLAVE_AJUSTES_CONTROL) leer(); };
+    window.addEventListener(EVENTO_AJUSTES_CONTROL, leer);
+    window.addEventListener("storage", alAlmacen);
+    return () => {
+      window.removeEventListener(EVENTO_AJUSTES_CONTROL, leer);
+      window.removeEventListener("storage", alAlmacen);
+    };
+  }, []);
+  // Siempre visible cuando Astraura actúa, y en qué neurona (color público de la neurona).
+  const controlUI = controlDirectoUI();
+  const estadoControl = useSyncExternalStore(controlUI.subscribe, controlUI.getSnapshot, controlUI.getSnapshot);
+  const astrauraActua = estadoControl.corriendo || estadoControl.pendiente !== null;
+
   // Capas de los bots sobre la pantalla (BOT1011V): el anfitrión guarda la lista
   // (al montar copia el almacén del ejecutor y luego sigue su evento; sin STATE nuevo,
   // el mismo `EVENTO_CAPA_BOT`). «Quitar» del componente y el deshacer `{retirar: id}`
@@ -314,6 +345,7 @@ export function AuroraWidget() {
     moved: boolean;       // superó el slop → arrastre de reposición
     aim: Cardinal | null; // dirección enganchada (con histéresis) al deslizar
     target: HTMLElement | null; // elemento con el pointer capture (para liberar)
+    longOtro?: boolean;   // (FOR1221A) el mantener abrió otra cosa (menú de Astraura o control directo)
   } | null>(null);
 
   // Marca de tiempo del último gesto TÁCTIL/lápiz sobre el orbe. Sirve para que
@@ -439,6 +471,7 @@ export function AuroraWidget() {
       moved: false,
       aim: null as Cardinal | null,
       target,
+      longOtro: false,
     };
     gesture.current = g;
 
@@ -446,6 +479,16 @@ export function AuroraWidget() {
     g.longTimer = setTimeout(() => {
       if (!gesture.current || gesture.current.id !== e.pointerId) return;
       if (gesture.current.moved) return; // si ya arrastra para mover, no abre
+      // (FOR1221A) Mantener es configurable: el menú de Astraura (chat, charla en directo,
+      // Exocórtex), el Menú StarSeed de siempre (deslizar-para-abrir) o el control directo.
+      const mantener = gestosRef.current.mantener;
+      if (mantener !== "menu-starseed") {
+        gesture.current.longOtro = true;
+        try { navigator?.vibrate?.(12); } catch { /* */ }
+        if (mantener === "control-directo") abrirControlDirecto("orbe");
+        else { setTrinityOpen(false); setOpen(true); }
+        return;
+      }
       gesture.current.longFired = true;
       // Refresca la marca táctil: el contextmenu sintético de algunos WebView
       // llega justo al cumplirse el hold; que quede claramente vetado.
@@ -502,70 +545,9 @@ export function AuroraWidget() {
     }
   }, [dirFromDelta]);
 
-  const finishGesture = useCallback((e: React.PointerEvent) => {
-    const g = gesture.current;
-    if (!g || g.id !== e.pointerId) return;
-    if (g.longTimer) { clearTimeout(g.longTimer); g.longTimer = null; }
-    try { g.target?.releasePointerCapture?.(e.pointerId); } catch { /* */ }
-    gesture.current = null;
-
-    const dx = e.clientX - g.startX;
-    const dy = e.clientY - g.startY;
-
-    if (g.longFired) {
-      // Deslizó hacia una opción y SOLTÓ → se abre ese menú cardinal. Usamos la
-      // dirección ENGANCHADA en el gesto (histéresis), no el delta crudo.
-      const dir = g.aim ?? dirFromDelta(dx, dy, null);
-      setAimDir(null);
-      setDraggingOpen(false);
-      if (dir) {
-        const node = TRINITY_NODES.find((n) => n.dir === dir);
-        if (node) {
-          setActiveEdge(node.edge);
-          setTrinityOpen(false);
-          return;
-        }
-      }
-      // Soltó al centro: el menú queda abierto para tocar una opción.
-      return;
-    }
-
-    if (g.moved) {
-      setMoving(false);
-      if (overTrash) {
-        // Arrastrado a la zona de descarte → ocultar el orbe.
-        setOverTrash(false);
-        setOrbHiddenBus(true);
-        return;
-      }
-      setOverTrash(false);
-      // Persistir la nueva posición.
-      if (typeof window !== "undefined") {
-        const next = {
-          xRatio: Math.max(0.04, Math.min(0.96, e.clientX / window.innerWidth)),
-          yRatio: Math.max(0.06, Math.min(0.95, e.clientY / window.innerHeight)),
-        };
-        setPos(next);
-        writeOrbPosition(next);
-      }
-      return;
-    }
-
-    // (2026-09-05) En Genesis la orbe es el ASISTENTE TÉCNICO de la orquestación:
-    // un toque abre/cierra su panel (mismo chat y selector de modelo que la pestaña Chat).
-    if (esRutaMinima(window.location.pathname)) {
-      // (2026-09-05) En el Estudio de Voces la orbe es el BOTÓN DE PRUEBA: un toque habla la
-      // frase de muestra con la voz activa por el motor único (lo que se está afinando).
-      void import("@/lib/aurora/voz-rito").then((m) => {
-        m.hablarRito("Hola, soy Aurora. Así sueno ahora mismo: esta es mi voz en este equipo.");
-      }).catch(() => null);
-      return;
-    }
-    if (esRutaConsola(window.location.pathname)) {
-      try { window.dispatchEvent(new CustomEvent("starseed:mando-asistente", { detail: { tipo: "toggle" } })); } catch { /* */ }
-      return;
-    }
-
+  // El toque de voz de siempre (reproductor + escucha). Con «pulsar = voz» es el toque del orbe;
+  // con «pulsar = control directo» sigue a mano en el menú de Astraura («Hablar con Aurora»).
+  const tocarVoz = useCallback(() => {
     // TAP simple → REVIVE EL REPRODUCTOR DE CONVERSACIÓN COMPLETO (la superficie
     // rica del orbe: transporte ampliado, historial, iluminación reactiva) y, si
     // hay voz/STT, empieza a escuchar en silencio. Recuperado (Adenda 70): el
@@ -650,7 +632,83 @@ export function AuroraWidget() {
     // SEGUNDO chat sobre el principal. Basta con enfocar el que ya hay.
     if (fullChatOpen) { openExocortexChat(); return; }
     setOpen((o) => !o);
-  }, [aurora, dirFromDelta, overTrash, setActiveEdge, fullChatOpen, openExocortexChat]);
+  }, [aurora, fullChatOpen, openExocortexChat]);
+
+  const finishGesture = useCallback((e: React.PointerEvent) => {
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    if (g.longTimer) { clearTimeout(g.longTimer); g.longTimer = null; }
+    try { g.target?.releasePointerCapture?.(e.pointerId); } catch { /* */ }
+    gesture.current = null;
+
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+
+    if (g.longOtro) return; // el mantener ya abrió el menú de Astraura o el control directo
+
+    if (g.longFired) {
+      // Deslizó hacia una opción y SOLTÓ → se abre ese menú cardinal. Usamos la
+      // dirección ENGANCHADA en el gesto (histéresis), no el delta crudo.
+      const dir = g.aim ?? dirFromDelta(dx, dy, null);
+      setAimDir(null);
+      setDraggingOpen(false);
+      if (dir) {
+        const node = TRINITY_NODES.find((n) => n.dir === dir);
+        if (node) {
+          setActiveEdge(node.edge);
+          setTrinityOpen(false);
+          return;
+        }
+      }
+      // Soltó al centro: el menú queda abierto para tocar una opción.
+      return;
+    }
+
+    if (g.moved) {
+      setMoving(false);
+      if (overTrash) {
+        // Arrastrado a la zona de descarte → ocultar el orbe.
+        setOverTrash(false);
+        setOrbHiddenBus(true);
+        return;
+      }
+      setOverTrash(false);
+      // Persistir la nueva posición.
+      if (typeof window !== "undefined") {
+        const next = {
+          xRatio: Math.max(0.04, Math.min(0.96, e.clientX / window.innerWidth)),
+          yRatio: Math.max(0.06, Math.min(0.95, e.clientY / window.innerHeight)),
+        };
+        setPos(next);
+        writeOrbPosition(next);
+      }
+      return;
+    }
+
+    // (2026-09-05) En Genesis la orbe es el ASISTENTE TÉCNICO de la orquestación:
+    // un toque abre/cierra su panel (mismo chat y selector de modelo que la pestaña Chat).
+    if (esRutaMinima(window.location.pathname)) {
+      // (2026-09-05) En el Estudio de Voces la orbe es el BOTÓN DE PRUEBA: un toque habla la
+      // frase de muestra con la voz activa por el motor único (lo que se está afinando).
+      void import("@/lib/aurora/voz-rito").then((m) => {
+        m.hablarRito("Hola, soy Aurora. Así sueno ahora mismo: esta es mi voz en este equipo.");
+      }).catch(() => null);
+      return;
+    }
+    if (esRutaConsola(window.location.pathname)) {
+      try { window.dispatchEvent(new CustomEvent("starseed:mando-asistente", { detail: { tipo: "toggle" } })); } catch { /* */ }
+      return;
+    }
+
+    // (FOR1221A · FFS1221-13) PULSAR = CONTROL DIRECTO de Astraura (configurable): abre la caja
+    // para pedir (escrito o dictado), ver la pantalla y el compañero. El primer uso es un ensayo.
+    if (gestosRef.current.pulsar === "control-directo") {
+      abrirControlDirecto("orbe");
+      return;
+    }
+    tocarVoz();
+  }, [dirFromDelta, overTrash, setActiveEdge, tocarVoz]);
+
 
   const cancelGesture = useCallback((e: React.PointerEvent) => {
     const g = gesture.current;
@@ -1054,6 +1112,38 @@ export function AuroraWidget() {
                 </div>
               )}
 
+              {/* (FOR1221A) Menú de Astraura: control directo, la voz de siempre y el Menú StarSeed. */}
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  onClick={() => { setOpen(false); abrirControlDirecto("orbe"); }}
+                  className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg border border-sky-400/30 bg-sky-500/10 px-1.5 py-1 text-[10.5px] text-sky-100 transition hover:bg-sky-500/20 cursor-pointer"
+                  title="Control directo: Astraura mira la pantalla y actúa por ti (el primer uso es un ensayo)"
+                >
+                  <MousePointer2 className="h-3.5 w-3.5" /> Control directo
+                </button>
+                <button
+                  onClick={() => { setOpen(false); tocarVoz(); }}
+                  className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-1.5 py-1 text-[10.5px] text-cyan-100 transition hover:bg-cyan-500/20 cursor-pointer"
+                  title="Hablar con Aurora (la escucha de siempre)"
+                >
+                  <Mic className="h-3.5 w-3.5" /> Hablar
+                </button>
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    if (typeof window !== "undefined") {
+                      const vmin = Math.min(window.innerWidth, window.innerHeight);
+                      setCrossDist(Math.round(Math.max(104, Math.min(168, vmin * 0.3))));
+                    }
+                    setTrinityOpen(true);
+                  }}
+                  className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg border border-white/15 bg-white/[0.04] px-1.5 py-1 text-[10.5px] text-white/80 transition hover:bg-white/10 cursor-pointer"
+                  title="Abrir el Menú StarSeed (Zenith · Anchor · Horizon · Logic)"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" /> Menú StarSeed
+                </button>
+              </div>
+
               {/* Charla en directo: conversación continua manos libres. */}
               <button
                 onClick={() => { setOpen(false); dismissMini(); setLiveTalkOpen(true); }}
@@ -1310,7 +1400,11 @@ export function AuroraWidget() {
             // Coreografía entre páginas: al navegar, el orbe gira en 3D (globals.css).
             data-ss-coreo="logo"
             data-aurora-state={state}
-            title={!supported
+            title={astrauraActua
+              ? `Astraura está actuando en ${estadoControl.neurona.nombre} · Esc dos veces para pararla`
+              : gestosOrbe.pulsar === "control-directo" && !esRutaConsola(ruta) && !esRutaMinima(ruta)
+              ? `Control directo de Astraura (toca) · mantén pulsado para ${gestosOrbe.mantener === "menu-starseed" ? "el Menú StarSeed" : gestosOrbe.mantener === "control-directo" ? "el control directo" : "el menú de Astraura (chat, charla en directo, Exocórtex)"} · clic derecho abre el chat en el Exocórtex`
+              : !supported
               ? "Tu navegador no soporta voz · toca para opciones · clic derecho abre el chat en el Exocórtex"
               : voiceUnavailable
                 ? "Voz no disponible · toca para reintentar · mantén pulsado para el Menú StarSeed"
@@ -1341,6 +1435,15 @@ export function AuroraWidget() {
               thinking={rawThinking}
               personaId={personaId}
             />
+            {/* (FOR1221A) Astraura está actuando: aro con el color de la neurona en que actúa. */}
+            {astrauraActua && (
+              <span
+                aria-hidden
+                data-testid="orbe-actuando"
+                className="pointer-events-none absolute -inset-1.5 rounded-full border-2 motion-safe:animate-pulse"
+                style={{ borderColor: estadoControl.neurona.color, boxShadow: `0 0 14px ${estadoControl.neurona.color}` }}
+              />
+            )}
             {/* Indicador de "Aurora activa" (LED verde). Cede su sitio cuando hay
                 una insignia de estado (voz no disponible / falta micrófono). */}
             {enabled && !voiceUnavailable && !needsMicPermission && (
