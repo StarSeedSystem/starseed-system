@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AjustesControlDirecto,
   CLAVE_AJUSTES_CONTROL,
   VERSION_AJUSTES_CONTROL,
   ajustesPorDefecto,
@@ -114,7 +115,7 @@ describe("perfiles · exportar/importar", () => {
       voz: { pulsarParaHablar: false, idioma: "en", soloLocal: false, hablarRespuestas: true, motorVoz: "kokoro", velocidadVoz: 1.5 } as any,
       atajos: { hablar: "cmd+h", abrir: "cmd+o", pararTodo: "esc esc", paradaExtra: "cmd+y", confirmar: "enter", cancelar: "esc" } as any,
       entrada: { tolerancia: "estandar", velocidad: "rapida" } as any,
-    };
+    } as AjustesControlDirecto;
     const texto = exportarPerfilControl(a, "Test", "2026-12-21T00:00:00.000Z");
     const r = importarPerfilControl(texto, ajustesPorDefecto());
     expect(r.ok).toBe(true);
