@@ -461,10 +461,18 @@ pub(crate) fn nota_entrada_local(t_ms: u64) {
 pub(crate) fn nota_esc_fisico(t_ms: u64) {
     let paro = nucleo().esc_fisico(t_ms);
     if paro {
-        motor().soltar_todo();
-        if let Some(app) = app_guardada().get() {
-            let p = nucleo().puerta;
-            let _ = crate::control_ajustes::guardar_puerta_propia(app, &p);
+        // (FF1221NR) La parada ya vale en memoria (el sobre en marcha se corta en su próximo evento). Soltar y guardar
+        // van en otro hilo: soltar espera al cerrojo del motor (que tiene el sobre en marcha) y el vigía no debe quedarse
+        // parado esperando (dejaría de ver a la persona).
+        let r = std::thread::Builder::new().name("parada-puerta-propia".into()).spawn(|| {
+            motor().soltar_todo();
+            if let Some(app) = app_guardada().get() {
+                let p = nucleo().puerta;
+                let _ = crate::control_ajustes::guardar_puerta_propia(app, &p);
+            }
+        });
+        if r.is_err() {
+            motor().soltar_todo();
         }
     }
 }
@@ -857,6 +865,17 @@ mod pruebas {
         let q = Doble::libre();
         let _ = ejecutar(&q, &EstadoPuerta::default(), &clic());
         assert!(q.hechas().is_empty());
+    }
+
+    #[test]
+    fn ff1221nr_esc_doble_suelta_fuera_del_hilo_del_vigia() {
+        let fuente = include_str!("control_entrada_propia.rs");
+        let real = &fuente[..fuente.find(concat!("mod ", "pruebas")).unwrap()];
+        let esc = &real[real.find(concat!("pub(crate) fn ", "nota_esc_fisico")).unwrap()..];
+        let esc = &esc[..esc.find("\n}\n").unwrap()];
+        let i_hilo = esc.find("thread::Builder::new()").expect("otro hilo");
+        let i_soltar = esc.find("motor().soltar_todo()").unwrap();
+        assert!(i_hilo < i_soltar, "soltar no bloquea al vigía");
     }
 
     #[test]

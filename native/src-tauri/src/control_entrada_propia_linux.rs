@@ -410,6 +410,33 @@ fn bloqueo_salvapantallas_dbus() -> Option<bool> {
     }
 }
 
+/// (FF1221NR) Tope de una orden del salvapantallas: una que se cuelga no cuelga `estado()` (cuenta como «no se sabe»).
+const TOPE_ORDEN: Duration = Duration::from_millis(700);
+
+/// Como `control_entrada_linux::ejecutar_texto`, pero con tope: pasado `tope`, se mata y no se sabe (`None`).
+fn ejecutar_con_tope(prog: &str, args: &[&str], tope: Duration) -> Option<String> {
+    use std::io::Read;
+    let mut cmd = std::process::Command::new(prog);
+    crate::entorno_hijos::aplicar_a_comando(&mut cmd);
+    let mut hijo = cmd.args(args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().ok()?;
+    let limite = Instant::now() + tope;
+    loop {
+        match hijo.try_wait() {
+            Ok(Some(estado)) => {
+                let mut salida = String::new();
+                hijo.stdout.take()?.read_to_string(&mut salida).ok()?;
+                return estado.success().then_some(salida);
+            }
+            Ok(None) if Instant::now() < limite => std::thread::sleep(Duration::from_millis(15)),
+            _ => {
+                let _ = hijo.kill();
+                let _ = hijo.wait();
+                return None;
+            }
+        }
+    }
+}
+
 /// ¿Pantalla bloqueada? Con TRES valores (a diferencia de `control_entrada_linux::bloqueada`, que cuenta «no se sabe» como
 /// libre): aquí «no se sabe» es `None` y `decidir` lo niega. Se vuelve a mirar como mucho cada segundo.
 fn bloqueo() -> Option<bool> {
@@ -420,8 +447,8 @@ fn bloqueo() -> Option<bool> {
             return v;
         }
     }
-    let xfce = cel::ejecutar_texto("xfce4-screensaver-command", &["--query"]).and_then(|s| ll::bloqueo_de_salvapantallas(&s));
-    let xscr = cel::ejecutar_texto("xscreensaver-command", &["-time"]).and_then(|s| ll::bloqueo_de_salvapantallas(&s));
+    let xfce = ejecutar_con_tope("xfce4-screensaver-command", &["--query"], TOPE_ORDEN).and_then(|s| ll::bloqueo_de_salvapantallas(&s));
+    let xscr = ejecutar_con_tope("xscreensaver-command", &["-time"], TOPE_ORDEN).and_then(|s| ll::bloqueo_de_salvapantallas(&s));
     let v = l::bloqueo_de_fuentes(&[bloqueo_logind(), bloqueo_salvapantallas_dbus(), xfce, xscr]);
     *c.lock().unwrap_or_else(|e| e.into_inner()) = Some((Instant::now(), v));
     v
@@ -939,6 +966,15 @@ mod pruebas {
         // Una acción #N sin bus: sin soporte, nunca «ejecutado».
         let el = Elemento { tabla: None, n: 1, accion: AccionElemento::Press, texto: None };
         assert!(motor().elemento(&el, Modo::Fondo).is_err());
+    }
+
+    #[test]
+    fn ff1221nr_una_orden_del_salvapantallas_que_se_cuelga_no_cuelga_el_estado() {
+        let t = Instant::now();
+        assert_eq!(ejecutar_con_tope("sleep", &["5"], Duration::from_millis(100)), None);
+        assert!(t.elapsed() < Duration::from_secs(2), "se mató a tiempo");
+        assert_eq!(ejecutar_con_tope("echo", &["hola"], Duration::from_secs(2)).as_deref(), Some("hola\n"));
+        assert_eq!(ejecutar_con_tope("no-existe-esta-orden-1221", &[], Duration::from_millis(100)), None);
     }
 
     #[test]

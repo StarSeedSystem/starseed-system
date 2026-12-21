@@ -20,6 +20,22 @@ pub enum Senal {
     Esc,
 }
 
+/// (FF1221NR) Relevos seguidos como mucho de un vigía que acabó limpio con la puerta aún en marcha (se volvió a encender
+/// justo mientras se apagaba). Pasado el tope, la persona apaga y enciende para volver a tenerlo.
+pub const MAX_RELEVOS: u32 = 5;
+/// Primera espera de un relevo; se dobla en cada uno.
+pub const RELEVO_BASE_MS: u64 = 250;
+
+/// (FF1221NR) ¿Se arranca otro vigía al acabar este, y tras cuánto? Solo si acabó LIMPIO (la puerta dejó de estar en
+/// marcha) y la puerta vuelve a estar en marcha, con espera creciente y tope. Un vigía que acabó con error (Wayland, sin
+/// XInput2, gancho que no se puso, conexión perdida) NUNCA se relanza solo: sin vigía, el núcleo no conduce (`sin_vigia`).
+pub fn relevo(acabo_limpio: bool, relevos_hechos: u32, en_marcha: bool) -> Option<u64> {
+    if !acabo_limpio || !en_marcha || relevos_hechos >= MAX_RELEVOS {
+        return None;
+    }
+    Some(RELEVO_BASE_MS << relevos_hechos.min(6))
+}
+
 /// Cada cuánto, como mucho, se avisa al núcleo de entrada que no es Esc (el ratón manda un evento por píxel).
 pub const AVISO_MIN_MS: u64 = 50;
 
@@ -160,6 +176,22 @@ pub mod x11 {
 
 #[cfg(test)]
 mod pruebas {
+    #[test]
+    fn ff1221nr_un_vigia_con_error_no_se_relanza_y_los_relevos_tienen_espera_y_tope() {
+        use super::relevo;
+        assert_eq!(relevo(false, 0, true), None, "error (Wayland, sin XInput2): nunca en bucle");
+        assert_eq!(relevo(true, 0, false), None, "puerta apagada: nada");
+        assert_eq!(relevo(true, 0, true), Some(250));
+        assert_eq!(relevo(true, 1, true), Some(500));
+        assert_eq!(relevo(true, 4, true), Some(4_000));
+        assert_eq!(relevo(true, super::MAX_RELEVOS, true), None, "tope");
+        // Los dos vigías usan la regla (y no se relanzan por su cuenta).
+        for fuente in [include_str!("control_entrada_propia_vigia_linux.rs"), include_str!("control_entrada_propia_vigia_windows.rs")] {
+            let real = &fuente[..fuente.find(concat!("mod ", "pruebas")).unwrap_or(fuente.len())];
+            assert!(real.contains("relevo(r.is_ok(), "), "usa la regla de relevo");
+            assert!(!real.contains("if nucleo::en_marcha() {\n            arrancar();"), "sin relanzar en bucle");
+        }
+    }
     use super::win::*;
     use super::x11::*;
     use super::*;

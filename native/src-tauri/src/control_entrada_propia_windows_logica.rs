@@ -957,7 +957,43 @@ const EXTENSIONES_PROHIBIDAS: &[&str] = &[
 
 /// Esquemas de enlace que se pueden abrir. El resto (file:, search-ms:, ms-msdt:…) lanzan manejadores con historial
 /// de abusos y no se abren.
-const ESQUEMAS: &[&str] = &["http", "https", "mailto", "ms-settings"];
+/// (FF1221NR) Sin `ms-settings:`: abre páginas de Ajustes (cuentas, seguridad, privacidad) que la puerta propia no toca.
+const ESQUEMAS: &[&str] = &["http", "https", "mailto"];
+
+/// (FF1221NR) Documentos que se pueden abrir por ruta (con su app por defecto). Lo demás con extensión, no: solo carpetas
+/// y estos. Una ruta sin extensión solo se abre si es una carpeta (lo mira el motor).
+pub const DOCUMENTOS: &[&str] = &[
+    "pdf", "txt", "md", "rtf", "csv", "tsv", "json", "xml", "log", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods",
+    "odp", "epub", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "svg", "heic", "mp3", "wav", "flac", "ogg",
+    "m4a", "mp4", "mkv", "mov", "avi", "webm",
+];
+
+/// La extensión de la última parte de una ruta (en minúsculas), si tiene.
+pub fn extension(ruta: &str) -> Option<String> {
+    let base = ruta.rsplit(['\\', '/']).next().unwrap_or(ruta).trim_end_matches(['.', ' ']);
+    base.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).filter(|e| !e.is_empty())
+}
+
+/// (FF1221NR) Un nombre de app suelto SOLO se abre si Windows lo tiene registrado: en «App Paths» (`app_paths` recibe el
+/// nombre con `.exe` y da la ruta del programa) o como acceso del menú Inicio (`accesos`: nombre sin extensión → ruta
+/// del `.lnk`). Así nunca se busca en PATH ni en la carpeta actual. `None` = no se abre.
+pub fn resolver_app(nombre: &str, app_paths: &dyn Fn(&str) -> Option<String>, accesos: &[(String, String)]) -> Option<String> {
+    let n = nombre.trim();
+    let tallo = n.strip_suffix(".exe").or_else(|| n.strip_suffix(".EXE")).unwrap_or(n);
+    let con_exe = format!("{tallo}.exe");
+    if let Some(r) = app_paths(&con_exe) {
+        let r = r.trim().trim_matches('"').to_string();
+        let b = r.as_bytes();
+        let absoluta = b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\';
+        if absoluta && r.to_ascii_lowercase().ends_with(".exe") && !r.contains("..") {
+            return Some(r);
+        }
+    }
+    accesos.iter().find(|(t, _)| t.eq_ignore_ascii_case(tallo)).map(|(_, r)| r.clone())
+}
+
+/// Hilos de UI Automation vivos a la vez como mucho; si se cuelgan más, se responde «no se sabe».
+pub const MAX_HILOS_UIA: usize = 4;
 
 /// Qué se va a abrir.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1006,6 +1042,10 @@ pub fn validar_abrir(que: &str) -> Result<Abrible, &'static str> {
         }
         if ext_prohibida(t) {
             return Err("guion o instalador");
+        }
+        // (FF1221NR) Solo carpetas (sin extensión; el motor mira que lo sea) y documentos de la lista.
+        if extension(t).is_some_and(|e| !DOCUMENTOS.contains(&e.as_str())) {
+            return Err("solo carpetas y documentos");
         }
         return Ok(Abrible::Ruta(t.to_string()));
     }
@@ -1430,10 +1470,49 @@ mod pruebas {
         assert_eq!(validar_abrir("notepad"), Ok(Abrible::App("notepad".into())));
         assert_eq!(validar_abrir(" mspaint.exe "), Ok(Abrible::App("mspaint.exe".into())));
         assert_eq!(validar_abrir("https://example.com/a?b=c"), Ok(Abrible::Enlace("https://example.com/a?b=c".into())));
-        assert_eq!(validar_abrir("ms-settings:display"), Ok(Abrible::Enlace("ms-settings:display".into())));
+        assert_eq!(validar_abrir("ms-settings:display"), Err("esquema no permitido"), "FF1221NR: Ajustes, no");
         assert_eq!(validar_abrir("mailto:alguien@example.com"), Ok(Abrible::Enlace("mailto:alguien@example.com".into())));
         assert_eq!(validar_abrir(r"C:\Windows\Web"), Ok(Abrible::Ruta(r"C:\Windows\Web".into())));
         assert_eq!(validar_abrir(r"D:\Documentos\informe.pdf").map(|a| a.texto().to_string()), Ok(r"D:\Documentos\informe.pdf".into()));
+    }
+
+    #[test]
+    fn ff1221nr_abrir_solo_carpetas_documentos_y_apps_registradas() {
+        assert_eq!(validar_abrir(r"C:\Programas\juego.exe"), Err("solo carpetas y documentos"));
+        assert_eq!(validar_abrir(r"C:\x\y.dll"), Err("solo carpetas y documentos"));
+        assert!(validar_abrir(r"C:\Docs\informe.PDF").is_ok());
+        assert!(validar_abrir(r"C:\Docs").is_ok(), "carpeta (el motor mira que lo sea)");
+        let app_paths = |n: &str| match n {
+            "notepad.exe" => Some(r#""C:\Windows\System32\notepad.exe""#.to_string()),
+            "raro.exe" => Some(r"relativa\raro.exe".to_string()),
+            _ => None,
+        };
+        let accesos = vec![("Calculadora".to_string(), r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Calculadora.lnk".to_string())];
+        assert_eq!(resolver_app("notepad", &app_paths, &accesos).as_deref(), Some(r"C:\Windows\System32\notepad.exe"));
+        assert_eq!(resolver_app("notepad.exe", &app_paths, &accesos).as_deref(), Some(r"C:\Windows\System32\notepad.exe"));
+        assert_eq!(resolver_app("calculadora", &app_paths, &accesos).as_deref(), Some(r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Calculadora.lnk"));
+        assert_eq!(resolver_app("raro", &app_paths, &accesos), None, "App Paths con ruta relativa: no");
+        assert_eq!(resolver_app("malware", &app_paths, &accesos), None, "ni PATH ni carpeta actual");
+        let motor = include_str!("control_entrada_propia_windows.rs");
+        assert!(motor.contains("wl::resolver_app("), "el motor resuelve antes de ShellExecute");
+        assert!(motor.contains("is_dir()"), "una ruta sin documento tiene que ser carpeta");
+    }
+
+    #[test]
+    fn ff1221nr_el_motor_windows_reconoce_lo_propio_y_no_amontona_hilos() {
+        let motor = include_str!("control_entrada_propia_windows.rs");
+        // Lo propio: raíz de la ventana bajo el punto y ventana en primer plano, por pid.
+        assert!(motor.contains("fn ventana_propia_en("));
+        assert!(motor.contains("WindowFromPoint("));
+        assert!(motor.contains("GA_ROOT"));
+        assert!(motor.contains("fn propia_al_frente("));
+        assert!(motor.contains("GetForegroundWindow("));
+        // Hilos de UIA: tope de vivos; pasado el tope, «no se sabe».
+        assert!(MAX_HILOS_UIA >= 1 && MAX_HILOS_UIA <= 8);
+        assert!(motor.contains("HILOS_VIVOS.fetch_add(1"));
+        assert!(motor.contains(">= wl::MAX_HILOS_UIA"));
+        // Un sobre a la vez en eventos y elemento.
+        assert_eq!(motor.matches("let _uno = uno_a_la_vez();").count(), 2);
     }
 
     #[test]

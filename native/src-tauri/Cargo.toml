@@ -200,6 +200,8 @@ windows = { version = "0.62", features = [
     "Win32_System_LibraryLoader",
     # FF1221 · FFS1221-08: UI Automation para tapar en la captura propia los campos con `IsPassword` (VARIANT y RECT).
     "Win32_System_Ole", "Win32_System_Variant",
+    # FF1221NR: `abrir` solo abre apps registradas (App Paths en el registro), nunca por PATH.
+    "Win32_System_Registry",
 ] }
 
 # ═══════════════════════════════════════════════════════════════════════════

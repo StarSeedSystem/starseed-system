@@ -10,7 +10,7 @@
 //! mirar `en_marcha()`: con la puerta apagada o parada, se quitan los ganchos y el hilo termina.
 
 use crate::control_entrada_propia as nucleo;
-use crate::control_entrada_propia_vigia_logica::{win as vw, Filtro, Senal};
+use crate::control_entrada_propia_vigia_logica::{relevo, win as vw, Filtro, Senal};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
@@ -72,21 +72,35 @@ fn pasar_esc_al_nucleo() {
     }
 }
 
+/// Relevos seguidos hechos (los pone a cero cada arranque pedido por el núcleo).
+static RELEVOS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// Arranca (una sola vez a la vez) el vigía mientras la puerta esté encendida y sin parar.
 pub fn arrancar() {
+    RELEVOS.store(0, Ordering::SeqCst);
+    lanzar();
+}
+
+/// (FF1221NR) El hilo del vigía. Al acabar, `relevo` decide si hay otro: solo tras un final limpio, con espera y tope;
+/// nunca tras un error (Wayland, sin XInput2, gancho que no se puso), que dejaría un bucle de hilos.
+fn lanzar() {
     if EN_MARCHA.swap(true, Ordering::SeqCst) {
         return;
     }
     let r = std::thread::Builder::new().name("vigia-puerta-propia-windows".into()).spawn(|| {
-        if let Err(m) = mirar() {
+        let r = mirar();
+        if let Err(m) = r {
             eprintln!("[entrada-propia/windows] vigía: {m}");
         }
         nucleo::vigia_ausente();
         HILO.store(0, Ordering::SeqCst);
         EN_MARCHA.store(false, Ordering::SeqCst);
-        // Se volvió a encender justo mientras este vigía se apagaba: otro relevo.
-        if nucleo::en_marcha() {
-            arrancar();
+        // Se volvió a encender justo mientras este vigía se apagaba: otro relevo (solo si acabó limpio).
+        if let Some(ms) = relevo(r.is_ok(), RELEVOS.fetch_add(1, Ordering::SeqCst), nucleo::en_marcha()) {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            if nucleo::en_marcha() {
+                lanzar();
+            }
         }
     });
     if r.is_err() {

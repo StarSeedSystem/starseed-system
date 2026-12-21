@@ -22,7 +22,7 @@ use crate::control_entrada_propia_logica::{
     Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo, TablaNativa,
 };
 use crate::control_entrada_propia_windows_logica as wl;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 use windows::core::{BSTR, HSTRING, PCWSTR};
@@ -137,6 +137,7 @@ impl MotorEntradaPropia for MotorWindows {
     }
 
     fn eventos(&self, eventos: &[Evento], modo: Modo) -> Result<Observado, Rechazo> {
+        let _uno = uno_a_la_vez();
         // La ventana en primer plano pudo cambiar desde `estado()`: UIPI se mira justo antes de inyectar.
         if permiso_uipi() != Some(true) {
             eprintln!("[entrada-propia/windows] {}", wl::MOTIVO_UIPI);
@@ -149,6 +150,7 @@ impl MotorEntradaPropia for MotorWindows {
     }
 
     fn elemento(&self, el: &Elemento, modo: Modo) -> Result<Observado, Rechazo> {
+        let _uno = uno_a_la_vez();
         if permiso_uipi() != Some(true) {
             eprintln!("[entrada-propia/windows] {}", wl::MOTIVO_UIPI);
             return Err(Rechazo::SinPermisoSistema);
@@ -175,7 +177,25 @@ impl MotorEntradaPropia for MotorWindows {
             eprintln!("[entrada-propia/windows] abrir negado: {m}");
             Rechazo::SobreInvalido
         })?;
-        let texto = a.texto().to_string();
+        // (FF1221NR) Una ruta sin documento tiene que ser una carpeta; un nombre suelto, una app registrada (App Paths o
+        // menú Inicio): nunca PATH ni la carpeta actual.
+        let texto = match &a {
+            wl::Abrible::Ruta(r) => {
+                if wl::extension(r).is_none() && !std::path::Path::new(r).is_dir() {
+                    eprintln!("[entrada-propia/windows] abrir negado: no es carpeta ni documento");
+                    return Err(Rechazo::SinSoporte);
+                }
+                r.clone()
+            }
+            wl::Abrible::App(n) => match wl::resolver_app(n, &ruta_app_paths, &accesos_menu_inicio()) {
+                Some(r) => r,
+                None => {
+                    eprintln!("[entrada-propia/windows] abrir negado: app no registrada");
+                    return Err(Rechazo::SinSoporte);
+                }
+            },
+            wl::Abrible::Enlace(e) => e.clone(),
+        };
         // ShellExecute quiere COM de apartamento (y sin DDE de OLE1), en su propio hilo.
         let ok = en_hilo(Duration::from_secs(10), COINIT(COINIT_APARTMENTTHREADED.0 | COINIT_DISABLE_OLE1DDE.0), move |_| unsafe {
             let r = ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(texto.as_str()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
@@ -406,6 +426,51 @@ fn integridad_primer_plano() -> wl::IntegridadPrimerPlano {
     }
 }
 
+/// `App Paths\<nombre>.exe` (usuario y luego equipo): la ruta registrada del programa.
+fn ruta_app_paths(nombre_exe: &str) -> Option<String> {
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ};
+    let clave = HSTRING::from(format!(r"Software\Microsoft\Windows\CurrentVersion\App Paths\{nombre_exe}"));
+    for raiz in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
+        let mut buf = vec![0u16; 1_024];
+        let mut largo = (buf.len() * 2) as u32;
+        let r = unsafe { RegGetValueW(raiz, &clave, PCWSTR::null(), RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, None, Some(buf.as_mut_ptr() as *mut _), Some(&mut largo)) };
+        if r.is_ok() {
+            let n = (largo as usize / 2).min(buf.len());
+            let t = String::from_utf16_lossy(&buf[..n]).trim_end_matches('\0').to_string();
+            if !t.is_empty() {
+                return Some(t);
+            }
+        }
+    }
+    None
+}
+
+/// Los accesos `.lnk` del menú Inicio (de todos y de la persona): nombre sin extensión → ruta.
+fn accesos_menu_inicio() -> Vec<(String, String)> {
+    let mut fuera = Vec::new();
+    let mut pila: Vec<(std::path::PathBuf, usize)> = ["ProgramData", "APPDATA"]
+        .iter()
+        .filter_map(|v| std::env::var_os(v))
+        .map(|b| (std::path::PathBuf::from(b).join(r"Microsoft\Windows\Start Menu\Programs"), 0))
+        .collect();
+    while let Some((dir, prof)) = pila.pop() {
+        let Ok(it) = std::fs::read_dir(&dir) else { continue };
+        for e in it.flatten().take(2_000) {
+            let p = e.path();
+            if p.is_dir() {
+                if prof < 4 {
+                    pila.push((p, prof + 1));
+                }
+            } else if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("lnk")) {
+                if let Some(t) = p.file_stem().and_then(|t| t.to_str()) {
+                    fuera.push((t.to_string(), p.to_string_lossy().into_owned()));
+                }
+            }
+        }
+    }
+    fuera
+}
+
 /// El proceso dueño de una ventana (`None` si no hay ventana o no se sabe).
 fn pid_de_ventana(h: HWND) -> Option<u32> {
     if h.is_invalid() {
@@ -445,10 +510,23 @@ where
     T: Send + 'static,
     F: FnOnce(Option<IUIAutomation>) -> T + Send + 'static,
 {
+    // Un hilo que no vuelve a tiempo (UIA colgada en otra app) sigue vivo hasta que la app le responde.
+    // Se cuentan y, con demasiados colgados, no se abren más: la respuesta es «no se sabe» (y se niega).
+    if HILOS_VIVOS.fetch_add(1, Ordering::SeqCst) >= wl::MAX_HILOS_UIA {
+        HILOS_VIVOS.fetch_sub(1, Ordering::SeqCst);
+        return None;
+    }
+    struct Cuenta;
+    impl Drop for Cuenta {
+        fn drop(&mut self) {
+            HILOS_VIVOS.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
     let (tx, rx) = mpsc::channel();
-    std::thread::Builder::new()
+    let lanzado = std::thread::Builder::new()
         .name("starseed-entrada-propia".into())
         .spawn(move || unsafe {
+            let _cuenta = Cuenta;
             let iniciado = CoInitializeEx(None, modelo).is_ok();
             let r = {
                 let a: Option<IUIAutomation> = if modelo == COINIT_MULTITHREADED {
@@ -462,10 +540,22 @@ where
                 CoUninitialize();
             }
             let _ = tx.send(r);
-        })
-        .ok()?;
+        });
+    if lanzado.is_err() {
+        HILOS_VIVOS.fetch_sub(1, Ordering::SeqCst);
+        return None;
+    }
     rx.recv_timeout(tope).ok()
 }
+
+/// Un sobre a la vez: dos órdenes seguidas no se entrelazan en SendInput.
+fn uno_a_la_vez() -> std::sync::MutexGuard<'static, ()> {
+    static U: Mutex<()> = Mutex::new(());
+    U.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Hilos de UI Automation en marcha (incluidos los que se colgaron).
+static HILOS_VIVOS: AtomicUsize = AtomicUsize::new(0);
 
 // ── Tabla de elementos (UI Automation) ─────────────────────────────────────────────────────────────────────────────
 
