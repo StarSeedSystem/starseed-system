@@ -1,0 +1,480 @@
+/**
+ * Ajustes del control directo de Astraura y «perfiles de control» (FFS1221-22).
+ *
+ * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar):
+ * `app/Sources/FreefallApp/AppState.swift` y `SettingsView.swift` (modo de entrada, Allow Drive mode,
+ * Ask before sending… con «cerrar siempre pregunta», cuenta atrás 1-10 s, Show the buddy, Pointer
+ * speed, Esc Esc fijo), `BrainLaunch.swift` (modo efectivo) y `Disclosure.swift` (qué se envía y a
+ * quién, con consentimiento por conjunto de receptores).
+ *
+ * En StarSeed:
+ *   · El primer uso es siempre un ensayo; después la persona elige guía, segundo plano o conducir.
+ *   · Cerrar y salir SIEMPRE piden confirmación: no hay ajuste que lo apague, tampoco en un perfil.
+ *   · Cada capa (reflejo, decisor, anclaje, planificador) tiene su política de salida: solo local,
+ *     servidores StarSeed, externos permitidos o de pago permitidos. El reflejo nunca sale.
+ *   · Antes de usar un modelo externo, la persona ve qué sale de este aparato y lo acepta.
+ *   · Un perfil importado nunca baja la seguridad: se queda lo más seguro de lo actual y lo importado.
+ *   · Viaja con la cuenta (`settings-sync`), nunca con claves: aquí no hay ninguna.
+ *
+ * Puro salvo `leerAjustesControl`/`guardarAjustesControl` (localStorage). Nunca lanza.
+ */
+
+import type { ModoCompuerta, NivelDestino } from "./compuerta";
+import type { MedioTransporte, TipoDestino } from "./destinos";
+import type { FuentePlan } from "./planificador";
+
+export const CLAVE_AJUSTES_CONTROL = "starseed.control-directo.ajustes.v1";
+export const EVENTO_AJUSTES_CONTROL = "starseed:control-directo-ajustes";
+/** Sube cuando cambian los valores por defecto: las configuraciones guardadas se migran (regla de propagación). */
+export const VERSION_AJUSTES_CONTROL = 1;
+
+export type AccionPulsarOrbe = "control-directo" | "voz";
+export type AccionMantenerOrbe = "menu-astraura" | "menu-starseed" | "control-directo";
+export type CapaControl = "reflejo" | "decisor" | "anclaje" | "planificador";
+/** De menos a más salida: el orden importa. */
+export type PoliticaCapa = "local" | "starseed" | "externo" | "pago";
+export type TransporteControl = "auto" | MedioTransporte;
+export type NivelDestinoAjuste = NivelDestino | "ninguno";
+export type VelocidadCompanero = "lenta" | "normal" | "rapida";
+/** pendiente → (primer ensayo) → ensayado → (la persona elige modo) → elegido. */
+export type FasePrimerUso = "pendiente" | "ensayado" | "elegido";
+
+export interface AjustesControlDirecto {
+  version: number;
+  /** Modo por defecto de la sesión (en el primer uso manda el ensayo). */
+  modo: ModoCompuerta;
+  primerUso: FasePrimerUso;
+  /** «Allow Drive mode»: sin él, conducir pasa a segundo plano. */
+  conducirPermitido: boolean;
+  orbe: { pulsar: AccionPulsarOrbe; mantener: AccionMantenerOrbe };
+  /** Confirmar antes de enviar, borrar, pagar o escribir una contraseña, por tipo de destino. Cerrar y salir preguntan siempre. */
+  confirmaciones: Record<TipoDestino, boolean>;
+  /** Segundos que espera la pastilla de confirmación (1-10); sin respuesta, no se hace. */
+  cuentaAtras: number;
+  capas: Record<CapaControl, PoliticaCapa>;
+  /** Riesgo del decisor a partir del cual se pregunta (Freefall: 0,6). */
+  umbralDecisor: number;
+  limites: { turnos: number; segundos: number };
+  /** Nivel de permiso máximo por tipo de destino («ninguno» = no se actúa ahí). */
+  destinos: Record<TipoDestino, NivelDestinoAjuste>;
+  transporte: TransporteControl;
+  companero: { mostrar: boolean; velocidad: VelocidadCompanero };
+  /** Receptores externos que la persona aceptó al ver «qué sale de este aparato». */
+  consentimiento: { receptores: string[]; aceptadoEn: string | null };
+}
+
+export const TIPOS_DESTINO_CONTROL: readonly TipoDestino[] = [
+  "esta-neurona",
+  "neurona-cuenta",
+  "nodo-privado",
+  "nodo-publico",
+  "servidor-privado",
+  "servidor-publico",
+];
+export const CAPAS_CONTROL: readonly CapaControl[] = ["reflejo", "decisor", "anclaje", "planificador"];
+export const POLITICAS_CAPA: readonly PoliticaCapa[] = ["local", "starseed", "externo", "pago"];
+export const NIVELES_DESTINO_AJUSTE: readonly NivelDestinoAjuste[] = ["ninguno", "ver", "controlar", "modificar", "administrar"];
+export const MODOS_CONTROL: readonly ModoCompuerta[] = ["ensayo", "guia", "fondo", "conducir"];
+export const TRANSPORTES_CONTROL: readonly TransporteControl[] = ["auto", "bluetooth", "wifi-direct", "red-local", "capa", "servidor"];
+
+export const ETIQUETA_MODO: Readonly<Record<ModoCompuerta, string>> = {
+  ensayo: "Ensayo",
+  guia: "Guía",
+  fondo: "Segundo plano",
+  conducir: "Conducir",
+};
+export const NOTA_MODO: Readonly<Record<ModoCompuerta, string>> = {
+  ensayo: "Planea y enseña dónde actuaría; no toca nada.",
+  guia: "Explica, señala y dibuja; nunca actúa.",
+  fondo: "Actúa sin mover tu puntero.",
+  conducir: "Mueve el puntero y el teclado como tú. Hay que permitirlo antes.",
+};
+export const ETIQUETA_POLITICA: Readonly<Record<PoliticaCapa, string>> = {
+  local: "Solo en este aparato",
+  starseed: "Servidores StarSeed",
+  externo: "Externos permitidos",
+  pago: "De pago permitidos",
+};
+export const ETIQUETA_CAPA: Readonly<Record<CapaControl, string>> = {
+  reflejo: "Reflejo (órdenes instantáneas)",
+  decisor: "Decisor (sí/no y riesgo)",
+  anclaje: "Anclaje (dónde está cada cosa)",
+  planificador: "Planificador (el plan)",
+};
+export const ETIQUETA_DESTINO: Readonly<Record<TipoDestino, string>> = {
+  "esta-neurona": "Esta neurona",
+  "neurona-cuenta": "Otras neuronas de tu cuenta",
+  "nodo-privado": "Nodos privados",
+  "nodo-publico": "Nodos públicos",
+  "servidor-privado": "Servidores privados",
+  "servidor-publico": "Servidores públicos",
+};
+
+export const AJUSTES_CONTROL_DEFECTO: Readonly<AjustesControlDirecto> = Object.freeze({
+  version: VERSION_AJUSTES_CONTROL,
+  modo: "ensayo",
+  primerUso: "pendiente",
+  conducirPermitido: false,
+  orbe: { pulsar: "control-directo", mantener: "menu-astraura" },
+  confirmaciones: {
+    "esta-neurona": true,
+    "neurona-cuenta": true,
+    "nodo-privado": true,
+    "nodo-publico": true,
+    "servidor-privado": true,
+    "servidor-publico": true,
+  },
+  cuentaAtras: 10,
+  capas: { reflejo: "local", decisor: "local", anclaje: "local", planificador: "starseed" },
+  umbralDecisor: 0.6,
+  limites: { turnos: 6, segundos: 120 },
+  destinos: {
+    "esta-neurona": "controlar",
+    "neurona-cuenta": "controlar",
+    "nodo-privado": "ver",
+    "nodo-publico": "ninguno",
+    "servidor-privado": "ver",
+    "servidor-publico": "ninguno",
+  },
+  transporte: "auto",
+  companero: { mostrar: true, velocidad: "normal" },
+  consentimiento: { receptores: [], aceptadoEn: null },
+} as AjustesControlDirecto);
+
+/** Copia profunda de los valores por defecto (nunca se devuelve el objeto congelado). */
+export function ajustesPorDefecto(): AjustesControlDirecto {
+  return JSON.parse(JSON.stringify(AJUSTES_CONTROL_DEFECTO)) as AjustesControlDirecto;
+}
+
+// ── Normalización y migración ─────────────────────────────────────────────────
+
+const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const de = <T extends string>(v: unknown, lista: readonly T[], d: T): T => (typeof v === "string" && (lista as readonly string[]).includes(v) ? (v as T) : d);
+const bool = (v: unknown, d: boolean): boolean => (typeof v === "boolean" ? v : d);
+const num = (v: unknown, d: number, min: number, max: number): number =>
+  typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d;
+
+function registro<K extends string, V>(v: unknown, claves: readonly K[], leer: (x: unknown, d: V) => V, d: Record<K, V>): Record<K, V> {
+  const o = esObjeto(v) ? v : {};
+  const r = {} as Record<K, V>;
+  for (const k of claves) r[k] = leer(o[k], d[k]);
+  return r;
+}
+
+/**
+ * Cualquier valor guardado (de esta neurona o de la cuenta) a unos ajustes válidos. Lo que falta o no
+ * vale toma el valor por defecto; una versión vieja se migra (los campos nuevos entran con su valor por
+ * defecto y lo que la persona eligió se conserva).
+ */
+export function normalizarAjustesControl(valor: unknown): AjustesControlDirecto {
+  const d = ajustesPorDefecto();
+  if (!esObjeto(valor)) return d;
+  const orbe = esObjeto(valor.orbe) ? valor.orbe : {};
+  const limites = esObjeto(valor.limites) ? valor.limites : {};
+  const companero = esObjeto(valor.companero) ? valor.companero : {};
+  const consentimiento = esObjeto(valor.consentimiento) ? valor.consentimiento : {};
+  const conducirPermitido = bool(valor.conducirPermitido, d.conducirPermitido);
+  let modo = de(valor.modo, MODOS_CONTROL, d.modo);
+  if (modo === "conducir" && !conducirPermitido) modo = "fondo";
+  const capas = registro<CapaControl, PoliticaCapa>(valor.capas, CAPAS_CONTROL, (x, dd) => de(x, POLITICAS_CAPA, dd), d.capas);
+  capas.reflejo = "local"; // el reflejo no usa modelo: nunca sale del aparato
+  const receptores = Array.isArray(consentimiento.receptores)
+    ? [...new Set(consentimiento.receptores.filter((r): r is string => typeof r === "string" && r.length > 0 && r.length < 80))].sort()
+    : [];
+  return {
+    version: VERSION_AJUSTES_CONTROL,
+    modo,
+    primerUso: de(valor.primerUso, ["pendiente", "ensayado", "elegido"] as const, d.primerUso),
+    conducirPermitido,
+    orbe: {
+      pulsar: de(orbe.pulsar, ["control-directo", "voz"] as const, d.orbe.pulsar),
+      mantener: de(orbe.mantener, ["menu-astraura", "menu-starseed", "control-directo"] as const, d.orbe.mantener),
+    },
+    confirmaciones: registro<TipoDestino, boolean>(valor.confirmaciones, TIPOS_DESTINO_CONTROL, bool, d.confirmaciones),
+    cuentaAtras: Math.round(num(valor.cuentaAtras, d.cuentaAtras, 1, 10)),
+    capas,
+    umbralDecisor: Math.round(num(valor.umbralDecisor, d.umbralDecisor, 0.2, 0.95) * 100) / 100,
+    limites: {
+      turnos: Math.round(num(limites.turnos, d.limites.turnos, 1, 30)),
+      segundos: Math.round(num(limites.segundos, d.limites.segundos, 10, 900)),
+    },
+    destinos: registro<TipoDestino, NivelDestinoAjuste>(valor.destinos, TIPOS_DESTINO_CONTROL, (x, dd) => de(x, NIVELES_DESTINO_AJUSTE, dd), d.destinos),
+    transporte: de(valor.transporte, TRANSPORTES_CONTROL, d.transporte),
+    companero: {
+      mostrar: bool(companero.mostrar, d.companero.mostrar),
+      velocidad: de(companero.velocidad, ["lenta", "normal", "rapida"] as const, d.companero.velocidad),
+    },
+    consentimiento: {
+      receptores,
+      aceptadoEn: typeof consentimiento.aceptadoEn === "string" ? consentimiento.aceptadoEn : null,
+    },
+  };
+}
+
+// ── Lectura y guardado ────────────────────────────────────────────────────────
+
+/** Lectura defensiva: sin dato o JSON roto, los valores por defecto. Siempre migrada a la versión actual. */
+export function leerAjustesControl(): AjustesControlDirecto {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const raw = window.localStorage.getItem(CLAVE_AJUSTES_CONTROL);
+      if (raw) {
+        const crudo = JSON.parse(raw) as unknown;
+        const a = normalizarAjustesControl(crudo);
+        // Regla de propagación: una configuración guardada con otra versión se reescribe ya migrada.
+        if (!esObjeto(crudo) || crudo.version !== VERSION_AJUSTES_CONTROL) escribir(a);
+        return a;
+      }
+    }
+  } catch {
+    /* JSON roto o almacenamiento sin permiso: valores por defecto */
+  }
+  return ajustesPorDefecto();
+}
+
+function escribir(a: AjustesControlDirecto): boolean {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return false;
+    window.localStorage.setItem(CLAVE_AJUSTES_CONTROL, JSON.stringify(a));
+    window.dispatchEvent(new Event(EVENTO_AJUSTES_CONTROL));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type ParcheAjustesControl = Partial<Omit<AjustesControlDirecto, "orbe" | "limites" | "companero" | "confirmaciones" | "capas" | "destinos" | "consentimiento">> & {
+  orbe?: Partial<AjustesControlDirecto["orbe"]>;
+  limites?: Partial<AjustesControlDirecto["limites"]>;
+  companero?: Partial<AjustesControlDirecto["companero"]>;
+  confirmaciones?: Partial<AjustesControlDirecto["confirmaciones"]>;
+  capas?: Partial<AjustesControlDirecto["capas"]>;
+  destinos?: Partial<AjustesControlDirecto["destinos"]>;
+  consentimiento?: Partial<AjustesControlDirecto["consentimiento"]>;
+};
+
+/** Aplica un parche (lo ausente se conserva), sanea y devuelve el resultado. Pura. */
+export function aplicarParcheControl(actual: AjustesControlDirecto, parche: ParcheAjustesControl): AjustesControlDirecto {
+  return normalizarAjustesControl({
+    ...actual,
+    ...parche,
+    orbe: { ...actual.orbe, ...(parche.orbe ?? {}) },
+    limites: { ...actual.limites, ...(parche.limites ?? {}) },
+    companero: { ...actual.companero, ...(parche.companero ?? {}) },
+    confirmaciones: { ...actual.confirmaciones, ...(parche.confirmaciones ?? {}) },
+    capas: { ...actual.capas, ...(parche.capas ?? {}) },
+    destinos: { ...actual.destinos, ...(parche.destinos ?? {}) },
+    consentimiento: { ...actual.consentimiento, ...(parche.consentimiento ?? {}) },
+  });
+}
+
+/** Guarda un parche y avisa (`EVENTO_AJUSTES_CONTROL`). Devuelve los ajustes que quedaron. */
+export function guardarAjustesControl(parche: ParcheAjustesControl): AjustesControlDirecto {
+  const a = aplicarParcheControl(leerAjustesControl(), parche);
+  escribir(a);
+  return a;
+}
+
+// ── Modo efectivo y opciones de la sesión ─────────────────────────────────────
+
+/**
+ * El modo con el que corre la sesión (`BrainLaunch.effectiveMode`): el primer uso es un ensayo; conducir
+ * sin permiso pasa a segundo plano; un planificador de demostración solo ensaya o guía.
+ */
+export function modoEfectivo(a: AjustesControlDirecto, opciones: { pedido?: ModoCompuerta; demo?: boolean } = {}): ModoCompuerta {
+  if (a.primerUso === "pendiente") return "ensayo";
+  let m = opciones.pedido ?? a.modo;
+  if (m === "conducir" && !a.conducirPermitido) m = "fondo";
+  if (opciones.demo && (m === "fondo" || m === "conducir")) m = "ensayo";
+  return m;
+}
+
+const RANGO_POLITICA: Readonly<Record<PoliticaCapa, number>> = { local: 0, starseed: 1, externo: 2, pago: 3 };
+const RANGO_FUENTE: Readonly<Record<FuentePlan, number>> = {
+  local: 0,
+  "starseed-publico": 1,
+  "starseed-privado": 1,
+  "externo-gratis": 2,
+  "externo-pago": 3,
+};
+
+/** ¿Deja la política de una capa usar esta fuente del planificador? */
+export function politicaPermiteFuente(p: PoliticaCapa, f: FuentePlan): boolean {
+  return RANGO_FUENTE[f] <= RANGO_POLITICA[p];
+}
+
+/** Las fuentes del planificador que permite su política, en el orden de la cadena por defecto. */
+export function fuentesPlanPermitidas(p: PoliticaCapa): FuentePlan[] {
+  return (["local", "starseed-publico", "starseed-privado", "externo-gratis", "externo-pago"] as const).filter((f) => politicaPermiteFuente(p, f));
+}
+
+/** Motores del decisor que permite su política (la cadena real de `decisor.ts`; el local va siempre). */
+export function motoresDecisorPermitidos(p: PoliticaCapa): Array<"bitnet" | "needle-wasm" | "needle-servidor" | "needle-nube" | "jev" | "local"> {
+  const locales = ["bitnet", "needle-wasm", "needle-servidor", "jev"] as const;
+  return RANGO_POLITICA[p] >= 1 ? [...locales, "needle-nube", "local"] : [...locales, "local"];
+}
+
+/** Destino del ejecutor → tipo de destino de los ajustes. */
+export function tipoDestinoDe(destino: "os" | "neurona-propia" | "otra-neurona" | undefined): TipoDestino {
+  return destino === "otra-neurona" ? "neurona-cuenta" : "esta-neurona";
+}
+
+// ── Qué sale de este aparato ──────────────────────────────────────────────────
+
+export interface ReceptorDatos {
+  /** Identificador estable (lo que se acepta). */
+  id: string;
+  quien: string;
+  capas: CapaControl[];
+  que: string;
+  externo: boolean;
+}
+
+const QUE_SALE: Readonly<Record<CapaControl, string>> = {
+  reflejo: "nada: las órdenes instantáneas se resuelven aquí sin modelo",
+  decisor: "la línea que va a ejecutarse y un resumen de la pantalla (tabla de elementos)",
+  anclaje: "la instrucción y la captura de la zona donde buscar",
+  planificador: "tu petición, la tabla de elementos de la pantalla y la captura si la hay",
+};
+
+const RECEPTOR_POR_POLITICA: Readonly<Record<PoliticaCapa, { id: string; quien: string; externo: boolean }>> = {
+  local: { id: "esta-neurona", quien: "Esta neurona (nada sale del aparato)", externo: false },
+  starseed: { id: "starseed", quien: "Servidores de StarSeed (tu malla y la nube propia)", externo: false },
+  externo: { id: "externos-gratis", quien: "Proveedores externos gratuitos (OpenRouter :free y similares)", externo: true },
+  pago: { id: "externos-pago", quien: "Proveedores externos de pago (OpenAI, Anthropic, Google…)", externo: true },
+};
+
+/** «What Freefall sends»: quién recibe qué, por capa, con los ajustes dados. */
+export function receptoresDe(a: AjustesControlDirecto): ReceptorDatos[] {
+  const mapa = new Map<string, ReceptorDatos>();
+  for (const capa of CAPAS_CONTROL) {
+    const p = a.capas[capa];
+    // Cada capa puede llegar hasta su política: se listan todos los escalones que alcanza.
+    for (const escalon of POLITICAS_CAPA.filter((x) => RANGO_POLITICA[x] <= RANGO_POLITICA[p])) {
+      const r = RECEPTOR_POR_POLITICA[escalon];
+      const previo = mapa.get(r.id);
+      if (previo) {
+        if (!previo.capas.includes(capa)) previo.capas.push(capa);
+      } else {
+        mapa.set(r.id, { id: r.id, quien: r.quien, externo: r.externo, capas: [capa], que: "" });
+      }
+    }
+  }
+  for (const r of mapa.values()) r.que = r.capas.map((c) => `${ETIQUETA_CAPA[c]}: ${QUE_SALE[c]}`).join(" · ");
+  return [...mapa.values()];
+}
+
+/** Receptores externos aún no aceptados: si hay alguno, antes de usar la sesión se enseña el aviso. */
+export function receptoresSinConsentimiento(a: AjustesControlDirecto): ReceptorDatos[] {
+  const aceptados = new Set(a.consentimiento.receptores);
+  return receptoresDe(a).filter((r) => r.externo && !aceptados.has(r.id));
+}
+
+/** Acepta los receptores externos actuales (un conjunto nuevo vuelve a preguntar). */
+export function aceptarReceptores(a: AjustesControlDirecto, ahoraIso: string = new Date().toISOString()): AjustesControlDirecto {
+  const ids = receptoresDe(a).filter((r) => r.externo).map((r) => r.id);
+  return aplicarParcheControl(a, { consentimiento: { receptores: [...new Set([...a.consentimiento.receptores, ...ids])], aceptadoEn: ahoraIso } });
+}
+
+// ── Perfiles de control: exportar e importar ──────────────────────────────────
+
+export const TIPO_PERFIL_CONTROL = "starseed.perfil-control";
+export const VERSION_PERFIL_CONTROL = 1;
+
+export interface PerfilControl {
+  tipo: typeof TIPO_PERFIL_CONTROL;
+  version: number;
+  nombre: string;
+  creado: string;
+  /** Sin consentimiento ni fase del primer uso: eso es de cada persona. */
+  ajustes: Omit<AjustesControlDirecto, "consentimiento" | "primerUso" | "version">;
+}
+
+/** Un perfil compartible (JSON). Nunca lleva claves: los ajustes no tienen ninguna. */
+export function exportarPerfilControl(a: AjustesControlDirecto, nombre: string, ahoraIso: string = new Date().toISOString()): string {
+  const n = normalizarAjustesControl(a);
+  const { consentimiento: _c, primerUso: _p, version: _v, ...ajustes } = n;
+  const perfil: PerfilControl = {
+    tipo: TIPO_PERFIL_CONTROL,
+    version: VERSION_PERFIL_CONTROL,
+    nombre: (nombre || "Perfil de control").trim().slice(0, 80),
+    creado: ahoraIso,
+    ajustes,
+  };
+  return JSON.stringify(perfil, null, 2);
+}
+
+export type ResultadoImportarPerfil =
+  | { ok: true; ajustes: AjustesControlDirecto; nombre: string; retenidos: string[] }
+  | { ok: false; motivo: string };
+
+/** Busca en todo el perfil un intento de apagar las confirmaciones de cerrar o salir. */
+function intentaApagarCierres(v: unknown, profundidad = 0): boolean {
+  if (profundidad > 6 || !v || typeof v !== "object") return false;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (/cierre|cerrar|salir|quit|close/i.test(k) && x === false) return true;
+    if (intentaApagarCierres(x, profundidad + 1)) return true;
+  }
+  return false;
+}
+
+const RANGO_NIVEL: Readonly<Record<NivelDestinoAjuste, number>> = { ninguno: 0, ver: 1, controlar: 2, modificar: 3, administrar: 4 };
+
+/**
+ * Importa un perfil sin poder bajar la seguridad: un perfil que intenta apagar las confirmaciones de
+ * cerrar/salir se rechaza entero; en lo demás, de cada ajuste de seguridad se queda el más seguro entre
+ * lo actual y lo importado (confirmaciones encendidas, conducir sin permitir, menos permiso por destino,
+ * menos salida por capa, umbral más bajo, cuenta atrás más larga). El resto se toma del perfil.
+ */
+export function importarPerfilControl(texto: string, actual: AjustesControlDirecto): ResultadoImportarPerfil {
+  let crudo: unknown;
+  try {
+    crudo = JSON.parse(texto);
+  } catch {
+    return { ok: false, motivo: "El archivo no es un perfil de control (JSON no válido)." };
+  }
+  if (!esObjeto(crudo) || crudo.tipo !== TIPO_PERFIL_CONTROL || !esObjeto(crudo.ajustes)) {
+    return { ok: false, motivo: "El archivo no es un perfil de control de StarSeed." };
+  }
+  if (typeof crudo.version !== "number" || crudo.version > VERSION_PERFIL_CONTROL) {
+    return { ok: false, motivo: "El perfil es de una versión más nueva: actualiza StarSeed antes de importarlo." };
+  }
+  if (intentaApagarCierres(crudo)) {
+    return { ok: false, motivo: "Rechazado: el perfil intenta que cerrar o salir no pida confirmación, y eso no se puede apagar." };
+  }
+  const imp = normalizarAjustesControl({ ...crudo.ajustes, primerUso: actual.primerUso, consentimiento: actual.consentimiento });
+  const retenidos: string[] = [];
+  const r: AjustesControlDirecto = { ...imp, primerUso: actual.primerUso, consentimiento: actual.consentimiento };
+
+  for (const t of TIPOS_DESTINO_CONTROL) {
+    if (actual.confirmaciones[t] && !imp.confirmaciones[t]) {
+      r.confirmaciones[t] = true;
+      retenidos.push(`confirmaciones · ${ETIQUETA_DESTINO[t]}`);
+    }
+    if (RANGO_NIVEL[imp.destinos[t]] > RANGO_NIVEL[actual.destinos[t]]) {
+      r.destinos[t] = actual.destinos[t];
+      retenidos.push(`permiso · ${ETIQUETA_DESTINO[t]}`);
+    }
+  }
+  if (imp.conducirPermitido && !actual.conducirPermitido) {
+    r.conducirPermitido = false;
+    retenidos.push("permitir conducir");
+  }
+  if (r.modo === "conducir" && !r.conducirPermitido) r.modo = "fondo";
+  for (const c of CAPAS_CONTROL) {
+    if (RANGO_POLITICA[imp.capas[c]] > RANGO_POLITICA[actual.capas[c]]) {
+      r.capas[c] = actual.capas[c];
+      retenidos.push(`salida · ${ETIQUETA_CAPA[c]}`);
+    }
+  }
+  if (imp.umbralDecisor > actual.umbralDecisor) {
+    r.umbralDecisor = actual.umbralDecisor;
+    retenidos.push("umbral del decisor");
+  }
+  if (imp.cuentaAtras < actual.cuentaAtras) {
+    r.cuentaAtras = actual.cuentaAtras;
+    retenidos.push("cuenta atrás");
+  }
+  const nombre = typeof crudo.nombre === "string" && crudo.nombre.trim() ? crudo.nombre.trim().slice(0, 80) : "Perfil de control";
+  return { ok: true, ajustes: normalizarAjustesControl(r), nombre, retenidos };
+}

@@ -357,7 +357,8 @@ export function estadoFuncionBasica(id: AccionBasica, ctx: ContextoFunciones): E
     case "editor":
       return { habilitada: true, titulo: "Editar funciones: elige cuáles se ven en el dock y dónde" };
     case "control-directo":
-      return { habilitada: false, titulo: "Control directo de Astraura: todavía no está en esta versión" };
+      // FOR1221A: abre la misma caja del control directo que el orbe (el primer uso es un ensayo).
+      return { habilitada: true, titulo: "Control directo de Astraura: pídele que haga algo en la pantalla (el primer uso es un ensayo)" };
     case "captura":
       return { habilitada: true, titulo: "Captura: abrir la Cámara" };
     case "buscar":

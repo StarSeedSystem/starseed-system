@@ -80,6 +80,8 @@ import { DOCK_STORAGE_KEY, normalizeDockSyncValue } from "@/lib/dock/dock-defaul
 // (Ola MBT1027) El Mausbot guarda su config con su propio evento (EVENTO_MAUSBOT,
  //  src/lib/mausbot/config.ts); el valor que llega de otro dispositivo usa el mismo evento.
  import { EVENTO_MAUSBOT } from "@/lib/mausbot/config";
+// (FOR1221A) Ajustes del control directo: mismo evento al guardar aquí y al llegar de otro dispositivo.
+import { EVENTO_AJUSTES_CONTROL } from "@/lib/control-directo/perfil";
 // (MTN1027C · Meta^n) Las directivas de automejora de las capas viajan con la cuenta
 // (astraura/capas/directivas-almacen.ts); al llegar de otro medio suena su evento propio
 // y lo que baja se SANEA con `normalizarRegistroDirectivas` antes de escribirse (abajo).
@@ -212,6 +214,7 @@ const EVENT_BY_KEY: Record<string, string[]> = {
  //  src/lib/mausbot/config.ts); el mismo evento sirve para el valor que llega de otro dispositivo.
   "starseed.mausbot.v1": [EVENTO_MAUSBOT],
   "starseed.mausbot.disenes.v1": [EVENTO_MAUSBOT],
+  "starseed.control-directo.ajustes.v1": [EVENTO_AJUSTES_CONTROL],
   // (MTN1027C · Meta^n) Directivas de automejora de las capas: viajan con la cuenta.
  "starseed.capas.directivas.v1": [EVENTO_DIRECTIVAS],
  // (MVD1027H0 · H0) Qué sujetos tienen cápsula Memvid: viaja con la cuenta.
