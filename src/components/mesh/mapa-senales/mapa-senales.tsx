@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * MapaSenales — MAPA 3D DE SEÑALES REALES (fusión del Mapa 3D de neuronas activas
- * con el Radar de señales reales).
+ * MapaSenales — RADAR DE SEÑALES REALES (fusión del Mapa 3D de neuronas activas
+ * con el Radar de señales reales). Desde SEN1220R lo primero es el radar 2D por aparato
+ * (`radar-aparatos-2d.tsx`, posiciones medidas); el plano y el 3D quedan como opciones.
  * ============================================================================
  * UN solo instrumento para todo lo que esta neurona percibe de verdad: «Tú» en el centro, tus
  * otros aparatos con sus medios abiertos y el enlace real que los une (P2P en red local, por
@@ -127,23 +128,23 @@ export function MapaSenales({ className, onOpenMesh, compacto: compactoForzado, 
             líneas («Mapa 3D / de / señales»). Desde `sm` vuelve a compartir fila con ellos. */}
         <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <h3 className="flex items-center gap-2 text-[13px] font-semibold text-white/90">
-            <Radar className="h-4 w-4 shrink-0 text-sky-300" /> <span className="min-w-0 break-words">Mapa 3D de señales reales</span>
+            <Radar className="h-4 w-4 shrink-0 text-sky-300" /> <span className="min-w-0 break-words">Radar de señales reales</span>
           </h3>
           {!compacto && (
             <p className="mt-0.5 max-w-2xl text-[10px] leading-snug text-white/45">
-              Tú en el centro, tus otros aparatos con lo que tienen abierto y cómo llegan hasta ti, y todo lo que esta neurona oye de
-              verdad. Cada marca declara cuánto se sabe de ella y de dónde sale cada valor; lo que no se puede medir se dice.
+              Tú en el centro y cada aparato una vez, donde lo ponen sus medidas (GPS, potencia recibida, ida y vuelta o saltos), con
+              sus antenas, vínculos y lo que ofrece. Cada marca dice de dónde sale su posición; lo que no se puede medir se dice.
             </p>
           )}
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
           {soloPlano ? null : (
             <SelectorVista
-              vista={en3d || (quiere3d && webgl === null) ? "3d" : "plano"}
+              vista={en3d || (quiere3d && webgl === null) ? "3d" : prefs.vista === "radar" ? "radar" : "plano"}
               onVista={(vista) => {
                 setFallo(null);
                 setVistaEspectro(false);
-                cambiar({ vista });
+                cambiar({ vista, vistaElegida: true });
               }}
             />
           )}
@@ -199,7 +200,7 @@ export function MapaSenales({ className, onOpenMesh, compacto: compactoForzado, 
         </div>
       ) : (
         <ContenidoMapa
-          vista={en3d ? "3d" : "plano"}
+          vista={en3d ? "3d" : prefs.vista === "radar" && !soloPlano ? "radar" : "plano"}
           prefs={prefs}
           onPrefs={cambiar}
           reducido={reducido}

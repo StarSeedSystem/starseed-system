@@ -46,6 +46,9 @@ import { useAntenasPropias } from "./use-antenas-propias";
 import { useMapaVivo } from "./use-mapa-vivo";
 import { usePerfilCentro } from "./use-perfil-centro";
 import { VistaPlana } from "./vista-plana";
+import { RadarAparatos2D } from "./radar-aparatos-2d";
+import { useRelevos } from "./use-relevos";
+import { separarVisibles } from "@/lib/malla/senales/agrupar-aparatos";
 import type { OrdenCamara, VistaCamara } from "./escena-3d";
 
 const Escena3D = dynamic(() => import("./escena-3d"), {
@@ -60,8 +63,11 @@ const Escena3D = dynamic(() => import("./escena-3d"), {
 const TRANSPORTE_ES = { serial: "USB", ble: "Bluetooth", daemon: "daemon", simulator: "SIMULADOR" } as const;
 
 export interface ContenidoMapaProps {
-  /** Qué lienzo se pinta: el 3D o el plano. Las dos vistas comparten modelo, filtros, lista y ficha. */
-  vista: "3d" | "plano";
+  /**
+   * Qué lienzo se pinta: el radar 2D por aparato (SEN1220R, lo primero), el 3D o el plano. Todas comparten filtros,
+   * lista y ficha.
+   */
+  vista: "radar" | "3d" | "plano";
   prefs: PreferenciasMapa;
   onPrefs: (p: Partial<PreferenciasMapa>) => void;
   reducido: boolean;
@@ -114,6 +120,9 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
   const [apuntadaId, setApuntadaId] = useState<string | null>(null);
   const [orden, setOrden] = useState<OrdenCamara | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // (SEN1220R) Lo no oído hace más de un día se oculta por defecto; esto lo enseña (solo en esta vista, no se guarda).
+  const [verViejos, setVerViejos] = useState(false);
+  const relevos = useRelevos();
 
   const modelo = useMemo(
     () => construirModeloMapa({
@@ -143,9 +152,14 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
     }),
     [visibles, yo.neuronaId, yo.plataforma, vivo, centro.nombreNeurona, perfil, ahora],
   );
-  const recuento = useMemo(() => recuentoAparatos(grupos), [grupos]);
   const grupoDe = useMemo(() => grupoPorSenal(grupos), [grupos]);
-  const marcas = useMemo(() => separarMarcas(marcasPorAparato(marcadores, grupos)), [marcadores, grupos]);
+  const { visibles: gruposVisibles, ocultas: gruposViejos } = useMemo(
+    () => separarVisibles(grupos, { ahora, verDesconectados: verViejos }),
+    [grupos, ahora, verViejos],
+  );
+  // (1221) El recuento dice lo que se ve: lo viejo oculto no cuenta hasta que se enseña.
+  const recuento = useMemo(() => recuentoAparatos(gruposVisibles), [gruposVisibles]);
+  const marcas = useMemo(() => separarMarcas(marcasPorAparato(marcadores, gruposVisibles)), [marcadores, gruposVisibles]);
   const marcaDeGrupo = useMemo(() => new Map(marcas.map((m) => [m.grupoId, m.id])), [marcas]);
   const grupoDeMarca = useMemo(() => new Map(marcas.map((m) => [m.id, m.grupoId])), [marcas]);
   const mediosMapa = useMemo(() => construirMedios(vivo.medios, marcas), [vivo.medios, marcas]);
@@ -159,6 +173,8 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
     return g ? (g.esYo ? "yo" : marcaDeGrupo.get(g.id) ?? id) : id;
   };
   const seleccionMapa = aMarca(seleccionId);
+  // El radar 2D habla en grupos: una antena elegida enciende su aparato.
+  const seleccionGrupo = !seleccionId ? null : seleccionId === "yo" ? ID_GRUPO_YO : seleccionId.startsWith("grupo:") ? seleccionId : grupoDe.get(seleccionId)?.id ?? null;
   const apuntadaMapa = aMarca(apuntadaId);
   const elegirEnMapa = (id: string | null) => setSeleccionId(id ? (id === "yo" ? ID_GRUPO_YO : grupoDeMarca.get(id) ?? id) : null);
   const apuntarEnMapa = (id: string | null) => setApuntadaId(id ? grupoDeMarca.get(id) ?? id : null);
@@ -181,15 +197,21 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
     [senales, vivo.estados],
   );
 
-  // Si lo elegido desaparece (nodo caído, escaneo parado, filtro), se suelta.
+  // Si lo elegido desaparece (nodo caído, escaneo parado, filtro) o queda oculto por viejo (1221), se suelta.
   useEffect(() => {
     if (!seleccionId || seleccionId === "yo" || seleccionId === ID_GRUPO_YO) return;
+    const visible = (id: string) => gruposVisibles.some((g) => g.id === id);
     if (seleccionId.startsWith("grupo:")) {
-      if (!grupos.some((g) => g.id === seleccionId)) setSeleccionId(null);
+      if (!visible(seleccionId)) setSeleccionId(null);
+      return;
+    }
+    const suGrupo = grupoDe.get(seleccionId);
+    if (suGrupo && !visible(suGrupo.id)) {
+      setSeleccionId(null);
       return;
     }
     if (!visibles.some((s) => s.id === seleccionId) && !medios.some((m) => m.id === seleccionId)) setSeleccionId(null);
-  }, [seleccionId, visibles, medios, grupos]);
+  }, [seleccionId, visibles, medios, gruposVisibles, grupoDe]);
 
   // En pantallas estrechas la ficha queda debajo del lienzo: al elegir algo se lleva a la vista.
   // (Un aparato elegido en el mapa no salta: su fila se abre en la lista y ella misma se trae a la vista.)
@@ -321,6 +343,23 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
         />
       )}
 
+      {gruposViejos.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={verViejos}
+            onClick={() => setVerViejos((v) => !v)}
+            className={cn(
+              "inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300",
+              verViejos ? "border-sky-400/40 bg-sky-500/15 text-sky-100" : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25 hover:text-white",
+            )}
+          >
+            Ver {gruposViejos.length} {gruposViejos.length === 1 ? "desconectado" : "desconectados"} hace más de un día
+          </button>
+          <span className="text-[10px] text-white/45">{verViejos ? "Se ven también en el radar y en la lista." : "Ocultos: no se oyen desde hace más de 24 h."}</span>
+        </div>
+      )}
+
       <div className="grid min-w-0 gap-3 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* Lienzo (en compacto, la nota de altura va debajo para no tapar marcas) */}
         <div className="min-w-0 w-full max-w-full overflow-hidden">
@@ -348,6 +387,19 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
                 onPerdido={() => onFallo("el navegador perdió el contexto WebGL")}
               />
             </LimiteEscena>
+          ) : vista === "radar" ? (
+            <div className="h-full w-full p-2 pt-10 sm:pt-2">
+              <RadarAparatos2D
+                grupos={gruposVisibles}
+                enlaces={vivo.enlaces}
+                relevos={relevos}
+                seleccionId={seleccionGrupo}
+                apuntadaId={apuntadaId ? grupoDe.get(apuntadaId)?.id ?? apuntadaId : null}
+                onSeleccionar={setSeleccionId}
+                onApuntar={setApuntadaId}
+                nombreYo={centro.nombreNeurona}
+              />
+            </div>
           ) : (
             <div className="flex h-full items-center justify-center p-2">
               <VistaPlana
@@ -365,7 +417,7 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
             </div>
           )}
 
-          <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-lg border border-white/10 bg-black/65 px-2.5 py-1.5 text-[10px] text-white/70">
+          <div className={cn("pointer-events-none absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-lg border border-white/10 bg-black/65 px-2.5 py-1.5 text-[10px] text-white/70", vista === "radar" && "sm:max-w-[14rem]")}>
             <span className={cn("size-1.5 shrink-0 rounded-full", radioListo ? "bg-emerald-400" : "bg-zinc-500")} aria-hidden />
             <span className="truncate">{textoRadio}</span>
           </div>
@@ -444,7 +496,7 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
               </p>
               <LimiteDeFallo seccion="senales/lista">
               <ListaSenales
-                grupos={grupos}
+                grupos={gruposVisibles}
                 vivo={vivo}
                 etiquetaYo={yo.medio?.etiqueta ?? null}
                 centro={centro}

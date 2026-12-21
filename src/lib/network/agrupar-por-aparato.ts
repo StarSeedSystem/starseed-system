@@ -160,6 +160,9 @@ export function clavesDeSenal(s: DetectedSignal): { claves: string[]; sinIdentif
   const claves: string[] = [];
   const neurona = neuronaDe(s);
   if (neurona) claves.push(`neurona:${neurona}`);
+  // (SEN1220R) El MISMO aparato físico por huella de hardware o alias de fusión (nunca por el nombre).
+  for (const otra of st?.mismoAparato ?? []) if (otra && otra !== neurona) claves.push(`neurona:${otra}`);
+  if (st?.huellaAparato) claves.push(`huella:${st.huellaAparato}`);
   if (st?.syncDeviceId) claves.push(`sync:${st.syncDeviceId}`);
   if (s.id.startsWith("local:")) claves.push(`enlace:${st?.sourceId || s.id}`);
   else if (st?.via === "direct-link" && st.sourceId?.startsWith("local:")) claves.push(`enlace:${st.sourceId}`);

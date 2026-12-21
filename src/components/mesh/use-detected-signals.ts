@@ -48,7 +48,9 @@ import type { RadioLocal } from "@/lib/mando/radio-local-tipos";
 import { listNeurons, NEURON_EVENT, thisDeviceId, type Neuron } from "@/lib/neurons/neurons";
 import { aparatosDe, colorAparatoDe, estadoSyncAparato, idUnicoPorDefecto } from "@/lib/neurons/aparatos-de-neurona";
 import { neuronDeviceSyncId } from "@/lib/network/identidad-dispositivo";
-import { neuronaVigente } from "@/lib/neurons/fusion-alias";
+import { leerFusiones, neuronaVigente } from "@/lib/neurons/fusion-alias";
+import type { NeuronaHuella } from "@/lib/neurons/huella";
+import { clasificarMismoAparato, type MismoAparatoClasificado } from "@/lib/malla/senales/agrupar-aparatos";
 import { resolverFarosPropios } from "@/lib/senales/faros-propios";
 import { useMallaNeuronasEstado } from "@/lib/network/malla-neuronas";
 import { senalesRedLocal } from "@/lib/malla/sincronizacion-neuronas";
@@ -131,7 +133,7 @@ function publicCapabilities(n: Neuron): string[] {
   return caps;
 }
 
-function toView(n: Neuron): AccountNeuronView {
+function toView(n: Neuron, clasif?: MismoAparatoClasificado): AccountNeuronView {
   const aps = aparatosDe(n.capabilities).map((a) => ({
     id: a.id,
     nombre: a.nombre,
@@ -141,7 +143,10 @@ function toView(n: Neuron): AccountNeuronView {
     medio: a.medio,
     plataforma: a.so,
     visto: a.visto,
+    ...(a.huella ? { huella: a.huella } : {}),
   }));
+  const mismo = clasif?.fundidos.get(n.id);
+  const posible = clasif?.candidatos.get(n.id);
   return {
     id: n.id,
     name: n.name,
@@ -154,6 +159,8 @@ function toView(n: Neuron): AccountNeuronView {
     capabilities: publicCapabilities(n),
     isThisDevice: !!n.isThisDevice,
     ...(aps.length ? { aparatos: aps } : {}),
+    ...(mismo?.length ? { mismoAparato: mismo } : {}),
+    ...(posible?.length ? { posibleMismoAparato: posible } : {}),
   };
 }
 
@@ -184,7 +191,12 @@ function fetchNeurons(): Promise<void> {
   if (neuronsInFlight) return neuronsInFlight;
   publishNeurons({ loading: true });
   neuronsInFlight = listNeurons()
-    .then((list) => { publishNeurons({ list: list.map(toView) }); })
+    .then((list) => {
+      // (SEN1220R · 1221) Qué filas son el MISMO aparato físico: huella «mismo» con el mismo nombre de máquina, o
+      // alias de fusión. Lo que solo se parece por hardware (dos teléfonos del mismo modelo) queda separado, como candidato.
+      const clasif = clasificarMismoAparato(list as unknown as NeuronaHuella[], leerFusiones().alias);
+      publishNeurons({ list: list.map((n) => toView(n, clasif)) });
+    })
     .catch(() => { /* sin sesión/tabla: la lista se queda vacía y se declara */ })
     .finally(() => {
       neuronsInFlight = null;
