@@ -36,14 +36,15 @@ describe("ejecutor · conexión con SesionControl y puertos reales", () => {
     const anunciarAccion = vi.fn();
     __setPuertosMock({ mausbot: { puedeActuar: async () => ({ ok: true, requiereConfirmacion: false }), anunciarAccion } });
     const sesion = new SesionControl({
-      planificador: crearPlanificadorFalso([]),
+      // Un verbo de la gramática ya no es frase instantánea: lo escribe el planificador (FGR1221A).
+      planificador: crearPlanificadorFalso(["click 10 20"]),
       decisor: async () => ({ esParaMi: true, yaHecho: false, esRiesgoso: false, planViejo: false }),
       compuerta: async (a, c) => pasarCompuerta(a, c),
       modo: "conducir",
       nivelDestino: "controlar",
       destino: { destino: "os", dispositivoId: "d1" },
     });
-    const r = await sesion.iniciar("click #guardar");
+    const r = await sesion.iniciar("guarda el documento");
     expect(r.estado).toBe("completada");
     expect(anunciarAccion).toHaveBeenCalledTimes(1);
     expect(anunciarAccion.mock.calls[0][0]).toMatchObject({ deviceId: "d1", tipo: "click" });

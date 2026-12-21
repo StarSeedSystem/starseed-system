@@ -4,6 +4,7 @@
  */
 
 import type { Nivel } from "@/lib/control-remoto/niveles";
+import type { Orden } from "./gramatica-tipos";
 
 export type ModoCompuerta = "ensayo" | "guia" | "fondo" | "conducir";
 export type NivelDestino = Nivel;
@@ -14,6 +15,8 @@ export interface AccionControl {
   objetivo: string;
   texto?: string;
   reversible?: boolean;
+  /** La orden tipada de la gramática de la que sale esta acción (coordenadas, combo, elemento…). */
+  orden?: Orden;
 }
 
 export interface ContextoCompuerta {

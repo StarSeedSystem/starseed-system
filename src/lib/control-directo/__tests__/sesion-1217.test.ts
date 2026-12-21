@@ -92,8 +92,8 @@ describe("sesion · SesionControl", () => {
 
   beforeEach(() => {
     planificadorFalso = crearPlanificadorFalso([
-      "click #btn",
-      "type #input prueba",
+      "click 10 20",
+      'type "prueba"',
       "done",
     ]);
 
@@ -149,9 +149,10 @@ describe("sesion · SesionControl", () => {
       nivelDestino: "controlar",
     });
 
-    const resultado = await sesionReflejo.iniciar("click #btn-instantaneo");
+    const resultado = await sesionReflejo.iniciar("pestaña siguiente");
 
-    expect(resultado.ordenesEjecutadas.some((o) => o.accion.tipo === "click")).toBe(true);
+    expect(resultado.ordenesEjecutadas.some((o) => o.accion.tipo === "press" && o.origen === "reflejo")).toBe(true);
+    expect(resultado.reflejo?.intencion).not.toBeNull();
     expect(generarMock).not.toHaveBeenCalled();
   });
 
@@ -281,7 +282,7 @@ describe("sesion · SesionControl", () => {
       });
     });
 
-    const planificadorGuia = crearPlanificadorFalso(["point #btn", "click #btn", "done"]);
+    const planificadorGuia = crearPlanificadorFalso(["point 10 20", "click 10 20", "done"]);
     const sesionGuia = new SesionControl({
       planificador: planificadorGuia,
       decisor: decisorMock,
