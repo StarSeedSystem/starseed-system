@@ -302,6 +302,57 @@ class EjecutarRenderRemoto(unittest.TestCase):
             finally:
                 RR.traer_archivos_remoto = original_traer
 
+    def test_no_crea_tar_en_directorio_actual(self):
+        raiz_repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        antes = [f for f in os.listdir(raiz_repo) if f.startswith("render_assets_") and f.endswith(".tar.gz")]
+        with tempfile.TemporaryDirectory() as d:
+            spec_path = os.path.join(d, "spec.json")
+            motor_path = os.path.join(d, "motor.py")
+            with open(spec_path, "w") as f:
+                json.dump(self.spec_data, f)
+            with open(motor_path, "w") as f:
+                f.write(self.motor_py)
+
+            original_remoto = RR.remoto
+            original_copiar_desde = RR.copiar_desde_nodo
+            original_copiar_a = RR.copiar_a_nodo
+            original_copiar_a_nodo = RR.copiar_a_nodo
+
+            def remoto_mock(nodo, orden, timeout=40):
+                if "mkdir" in orden or "blender" in orden:
+                    return 0, "Render finished\nSaved: out_0001.png"
+                if "find" in orden:
+                    return 0, "/home/user/salida/out_0001.png"
+                if "cat" in orden:
+                    return 0, "Blender log"
+                return 0, ""
+
+            def copiar_desde_mock(nodo, ruta_remota, ruta_local, timeout=120):
+                return 0, ""
+
+            def copiar_a_mock(nodo, ruta_local, ruta_remota, timeout=60):
+                return 0, ""
+
+            RR.remoto = remoto_mock
+            RR.copiar_desde_nodo = copiar_desde_mock
+            RR.copiar_a_nodo = copiar_a_mock
+            try:
+                ok, info = RR.ejecutar_render_remoto(
+                    nodo="mac",
+                    carpeta_taller=d,
+                    spec_path=spec_path,
+                    motor_py_path=motor_path,
+                    formato="16:9",
+                )
+                self.assertTrue(ok)
+                despues = [f for f in os.listdir(raiz_repo) if f.startswith("render_assets_") and f.endswith(".tar.gz")]
+                nuevos = set(despues) - set(antes)
+                self.assertEqual(nuevos, set(), f"No debe crear render_assets_*.tar.gz en el directorio raíz del repo: {nuevos}")
+            finally:
+                RR.remoto = original_remoto
+                RR.copiar_desde_nodo = original_copiar_desde
+                RR.copiar_a_nodo = original_copiar_a
+
 
 class IntegracionRenderPreviz(unittest.TestCase):
     """Integración con render_previz.py: --nodo auto y delegación."""
