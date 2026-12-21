@@ -84,4 +84,21 @@ describe("urlPermitida · salida de datos FPR1221B", () => {
     const result = await vigilado("http://127.0.0.1:8790/completion", { method: "GET" });
     expect(result.ok).toBe(true);
   });
+
+  it("sin soloLocal, http://127.0.0.1:8790/completion pasa (loopback siempre permitido)", () => {
+    const ajustes = ajustesPorDefecto();
+    expect(urlPermitida("http://127.0.0.1:8790/completion", ajustes)).toBe(true);
+  });
+
+  it("con soloLocal, dirección IPv6 [::1] http://[::1]/completion pasa y https://api.ejemplo.com no", () => {
+    const ajustes = { ...ajustesPorDefecto(), soloLocal: true };
+    expect(urlPermitida("http://[::1]/completion", ajustes)).toBe(true);
+    expect(urlPermitida("https://api.ejemplo.com/v1", ajustes)).toBe(false);
+  });
+
+  it("http:// a un host externo never pasa aunque sea HTTPS y sin soloLocal", () => {
+    const ajustes = ajustesPorDefecto();
+    expect(urlPermitida("http://externo.com/dato", ajustes)).toBe(false);
+    expect(urlPermitida("https://externo.com/dato", ajustes)).toBe(false);
+  });
 });
