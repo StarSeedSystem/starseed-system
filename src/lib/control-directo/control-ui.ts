@@ -91,6 +91,10 @@ export interface EstadoControlUI {
   mostrarCompanero: boolean;
   neuronasCuenta: Array<{ id: string; nombre: string; color: string }> | undefined;
   mostrandoSelector: boolean;
+  /** Aviso de atajo ocupado (FF-APP-23). */
+  avisoAtajo: string | null;
+  /** Aviso de actualización disponible (FF-APP-24). */
+  avisoActualizacion: string | null;
 }
 
 export interface DependenciasControlUI {
@@ -156,7 +160,7 @@ export class ControladorControlUI {
   constructor(deps: DependenciasControlUI = {}) {
     this.deps = deps;
     const a = this.ajustes();
-      this.estado = {
+    this.estado = {
       abierta: false,
       origen: null,
       estado: "inactivo",
@@ -178,6 +182,8 @@ export class ControladorControlUI {
       mostrarCompanero: a.companero.mostrar,
       neuronasCuenta: undefined,
       mostrandoSelector: false,
+      avisoAtajo: null,
+      avisoActualizacion: null,
     };
   }
 
@@ -522,6 +528,16 @@ export class ControladorControlUI {
     if (this.temporizadorAnuncio) clearTimeout(this.temporizadorAnuncio);
     this.temporizadorAnuncio = null;
     this.oyentes.clear();
+  }
+
+  /** Para pruebas: establecer avisos de atajo ocupado o actualización. */
+  establecerAvisos(atajo: string | null, actualizacion: string | null): void {
+    this.poner({ avisoAtajo: atajo, avisoActualizacion: actualizacion });
+  }
+
+  /** Para pruebas: limpiar avisos. */
+  limpiarAvisos(): void {
+    this.poner({ avisoAtajo: null, avisoActualizacion: null });
   }
 }
 
