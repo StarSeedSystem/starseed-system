@@ -28,7 +28,7 @@ import {
 } from "./compuerta";
 import { DecisionMalformada, type DecisorRiesgo } from "./compuerta-riesgo";
 import { comprobarPaso, crearDecisor, decisorParaSesion, type OpcionesCadena, type OpcionesDecisorSesion } from "./decisor";
-import { EjecutorControl, ejecutorSesionDe, type ContextoEjecucion, type DestinoEjecucion, type PoliticaEnlaces, type PuertosEjecucion } from "./ejecutor";
+import { EjecutorControl, ejecutorSesionDe, puertosReales, type ContextoEjecucion, type DestinoEjecucion, type PoliticaEnlaces, type PuertosEjecucion } from "./ejecutor";
 import type { EspacioCoordenadas } from "./gramatica";
 import type { Plataforma } from "./gramatica-teclas";
 import type { AccionDockReflejo } from "./instantaneas";
@@ -48,6 +48,8 @@ import {
   type ResultadoSesion,
 } from "./sesion";
 import { focoDom } from "./tabla-elementos";
+import type { GeometriaPantalla } from "./mapeo";
+import { crearPuertoNativo, invocadorTauri, leerTablaPropia, publicarTablaNativa, type Invocar } from "./puerta-propia";
 
 export interface OpcionesControlDirecto {
   /** Por defecto «ensayo»: nada sale hasta que la persona elige otro modo. */
@@ -61,6 +63,13 @@ export interface OpcionesControlDirecto {
   /** Cuadro en el que escribe el modelo (píxeles). Dentro del OS, sin él, el viewport. */
   cuadro?: { ancho: number; alto: number; puntero?: [number, number] | null };
   espacio?: EspacioCoordenadas;
+  /** Neurona propia: la pantalla destino en puntos globales (para mapear el cuadro y la tabla nativa). */
+  pantalla?: GeometriaPantalla | null;
+  /**
+   * Neurona propia: el `invoke` de Tauri (por defecto, el de la app nativa si existe). Con él, el ejecutor usa la puerta
+   * nativa propia (`crearPuertoNativo`) y la sesión observa la tabla nativa `#N` (`observarNeuronaPropia`).
+   */
+  invocarNativo?: Invocar | null;
   plataforma?: Plataforma;
   app?: string | null;
   idioma?: string;
@@ -162,6 +171,40 @@ export function riesgoCompartido(): { decisor: DecisorRiesgo; fijar: (riesgo: nu
   };
 }
 
+/**
+ * FF1221N1 · Observación de la neurona propia: la tabla nativa `#N` de la app al frente (nunca el valor de una
+ * contraseña). El cuadro es el que se pasó, o la pantalla en puntos, o lo que ocupan las filas. Sin puerta encendida
+ * (o sin permiso, o con la pantalla bloqueada) no hay observación: `null`, y la sesión lo dice.
+ */
+export async function observarNeuronaPropia(
+  invocar: Invocar,
+  opciones: { cuadro?: { ancho: number; alto: number; puntero?: [number, number] | null } | null; pantalla?: GeometriaPantalla | null; espacio?: EspacioCoordenadas; t?: number; imagen?: string | null },
+): Promise<ObservacionSesion | null> {
+  const r = await leerTablaPropia(invocar);
+  if (!r.ok) return null;
+  const t = r.tabla;
+  const cuadro = opciones.cuadro
+    ? { ancho: opciones.cuadro.ancho, alto: opciones.cuadro.alto }
+    : opciones.pantalla
+      ? { ancho: opciones.pantalla.anchoPt, alto: opciones.pantalla.altoPt }
+      : { ancho: Math.max(1, ...t.filas.map((f) => Math.ceil(f.x + f.w))), alto: Math.max(1, ...t.filas.map((f) => Math.ceil(f.y + f.h))) };
+  const pub = publicarTablaNativa(t, cuadro, opciones.pantalla ?? null, opciones.espacio === "norm1000" ? "norm1000" : "pixels");
+  return {
+    ancho: cuadro.ancho,
+    alto: cuadro.alto,
+    t: opciones.t,
+    imagen: opciones.imagen ?? null,
+    app: t.app ?? null,
+    elementos: pub.lineas,
+    tabla: pub.gramatica,
+    infos: pub.infos,
+    recortada: t.recortada,
+    foco: null,
+    firma: `${t.app ?? "-"}|${pub.lineas.join("\n")}`,
+    puntero: opciones.cuadro?.puntero ?? null,
+  };
+}
+
 function ahoraPorDefecto(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
@@ -183,9 +226,13 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
     confirmacionPorDestino: opciones.confirmacionPorDestino,
     cuadro: opciones.cuadro ? { ancho: opciones.cuadro.ancho, alto: opciones.cuadro.alto } : null,
     espacio: opciones.espacio,
+    ...(opciones.pantalla ? { pantalla: opciones.pantalla } : {}),
     ...(opciones.politicaEnlaces ? { politicaEnlaces: opciones.politicaEnlaces } : {}),
   };
-  const ejecutorControl = new EjecutorControl(ctx, opciones.puertos);
+  // FF1221N1: en esta neurona y dentro de la app nativa, la puerta nativa propia real (Rust decide; aquí solo se llama).
+  const invocarNativo = opciones.invocarNativo === undefined ? invocadorTauri() : opciones.invocarNativo;
+  const puertos = opciones.puertos ?? (destino === "neurona-propia" && invocarNativo ? { ...puertosReales(), nativo: crearPuertoNativo(invocarNativo) } : undefined);
+  const ejecutorControl = new EjecutorControl(ctx, puertos);
   const ejecutor = opciones.ejecutor ?? ejecutorSesionDe(ejecutorControl);
 
   // Observación real dentro del OS: la tabla `#N` del DOM y el foco. Fuera, solo si se inyecta.
@@ -217,7 +264,20 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
       puntero: opciones.cuadro?.puntero ?? null,
     };
   };
-  const observar = opciones.observar ?? (destino === "os" && !opciones.ejecutor ? observarOS : undefined);
+  const observarPropia = async (): Promise<ObservacionSesion | null> => {
+    let imagen: string | null = null;
+    if (opciones.capturar) {
+      try {
+        imagen = (await opciones.capturar()) ?? null;
+      } catch {
+        imagen = null;
+      }
+    }
+    return observarNeuronaPropia(invocarNativo!, { cuadro: opciones.cuadro ?? null, pantalla: opciones.pantalla ?? null, espacio: opciones.espacio, t: reloj(), imagen });
+  };
+  const observar =
+    opciones.observar ??
+    (destino === "os" && !opciones.ejecutor ? observarOS : destino === "neurona-propia" && invocarNativo && !opciones.ejecutor ? observarPropia : undefined);
 
   // Decisor y compuerta reales, unidos por el riesgo de cada línea.
   const cadena = opciones.decisor ? null : crearDecisor(opciones.opcionesDecisor);

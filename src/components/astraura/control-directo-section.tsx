@@ -42,6 +42,8 @@ import {
   type ParcheAjustesControl,
   type PoliticaCapa,
 } from "@/lib/control-directo/perfil";
+import type { Invocar } from "@/lib/control-directo/puerta-propia";
+import { PuertaNativaPropia } from "./puerta-nativa-propia";
 
 const ETIQUETA_NIVEL: Record<string, string> = {
   ninguno: "Sin acceso",
@@ -90,9 +92,11 @@ export interface ControlDirectoSectionProps {
   ahora?: () => string;
   /** Para pruebas: qué hacer con el perfil exportado (por defecto, descargarlo). */
   alExportar?: (nombreArchivo: string, texto: string) => void;
+  /** Para pruebas: el `invoke` de Tauri de la puerta nativa propia (por defecto, el de la app; `null` = navegador). */
+  invocarNativo?: Invocar | null;
 }
 
-export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDirectoSectionProps) {
+export function ControlDirectoSection({ compact, ahora, alExportar, invocarNativo }: ControlDirectoSectionProps) {
   const [a, setA] = useState<AjustesControlDirecto>(() => leerAjustesControl());
   const [pendienteSalida, setPendienteSalida] = useState<{ capa: CapaControl; politica: PoliticaCapa } | null>(null);
   const [nombrePerfil, setNombrePerfil] = useState("Mi perfil de control");
@@ -330,6 +334,10 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
             {TRANSPORTES_CONTROL.map((t) => <option key={t} value={t}>{ETIQUETA_TRANSPORTE[t]}</option>)}
           </select>
         </label>
+      </Seccion>
+
+      <Seccion titulo="Este aparato" nota="Actuar fuera de StarSeed OS, en este aparato. Es un ajuste local: no viaja con tu cuenta ni con los perfiles.">
+        <PuertaNativaPropia invocar={invocarNativo} />
       </Seccion>
 
       <Seccion titulo="Compañero en pantalla">
