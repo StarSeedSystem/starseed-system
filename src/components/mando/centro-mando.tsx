@@ -73,7 +73,7 @@ import { PanelPublicacion } from "@/components/mando/panel-publicacion";
 // de la pestaña consulta la misma API y compara contra el último «visto» en
 // localStorage para avisar de críticos/altos sin abrirla.
 import { PanelReportes } from "@/components/mando/panel-reportes";
-import { PanelCapasRed } from "@/components/mando/panel-capas-red";
+import { CapasYPruebasRed } from "@/components/mando/capas-y-pruebas-red";
 import { PanelRecursosRed } from "@/components/mando/panel-recursos-red";
 import type { Reporte } from "@/lib/mando/reportes";
 import { ControlDirectores } from "@/components/mando/control-directores";
@@ -2466,8 +2466,8 @@ export function CentroMando() {
                      </VentanaPestana>
                   </TabsContent>
             <TabsContent value="capas-red">
-                <VentanaPestana pestana="capas-red" panel="capas-red" titulo="Capas de red">
-                    <PanelCapasRed />
+                <VentanaPestana pestana="capas-red" panel="capas-red" titulo="Capas y pruebas">
+                    <CapasYPruebasRed />
                 </VentanaPestana>
             </TabsContent>
             <TabsContent value="recursos-red">

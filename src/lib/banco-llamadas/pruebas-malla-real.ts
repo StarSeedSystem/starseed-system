@@ -279,3 +279,16 @@ export function iniciarTareaProgramada(d: DepsPruebasReal = DEPS_REALES): () => 
         relojProgramada = null;
     };
 }
+
+/** El id de esta neurona (el mismo que usa la topología). Vacío si no se sabe. */
+export const yoReal = (): string => DEPS_REALES.yo();
+
+/** ¿Está arrancado aquí el canal de la orden universal? Sin él solo se pueden lanzar pruebas que salen de esta neurona. */
+export async function canalOrdenesListo(): Promise<boolean> {
+    try {
+        const m = await import("./orden-universal-real");
+        return m.nodoOrdenUniversal() !== null;
+    } catch {
+        return false;
+    }
+}
