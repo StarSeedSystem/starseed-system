@@ -394,15 +394,18 @@ fn refrescar(app: &tauri::AppHandle) -> l::EstadoPuerta {
 
 /// Android: lo que el servicio de accesibilidad vio (ms desde el último toque o tecla física, parada por Atrás/Esc
 /// dos veces). Si el servicio contesta, hay vigía; si no, no (y la página lo dice).
+/// La marca en disco de una parada (`ARCHIVO_PARADA`) cuenta aunque el servicio no conteste (FF1221NR).
 #[cfg(target_os = "android")]
 fn entrada_externa() -> Option<(Option<u64>, bool)> {
+    use crate::control_entrada_propia_android_logica as l_android;
     let r = crate::control_entrada_propia_android::entrada_local();
     if r.is_some() {
         vigia_presente();
     } else {
         vigia_ausente();
     }
-    r.map(|e| (e.desde_entrada_local_ms, e.parada))
+    let marca = crate::control_entrada_propia_android::marca_de_parada();
+    l_android::parada_externa(r.map(|e| (e.desde_entrada_local_ms, e.parada)), marca)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -613,7 +616,13 @@ pub async fn control_puerta_propia_poner(app: tauri::AppHandle, webview: tauri::
             n.apagar();
             n.puerta
         };
-        let _ = tauri::async_runtime::spawn_blocking(|| motor().soltar_todo()).await;
+        let _ = tauri::async_runtime::spawn_blocking(|| {
+            motor().soltar_todo();
+            // Android: Kotlin deja de escuchar (quita el vigía) solo cuando la puerta se apaga aquí.
+            #[cfg(target_os = "android")]
+            crate::control_entrada_propia_android::avisar_apagada();
+        })
+        .await;
         crate::control_ajustes::guardar_puerta_propia(&app, &p)?;
     }
     control_puerta_propia_estado(app, webview).await
@@ -891,7 +900,7 @@ mod pruebas {
         let poner = &real[real.find(concat!("pub async fn ", "control_puerta_propia_poner")).unwrap()..];
         let apagar = &poner[poner.find("} else {").unwrap()..];
         let i_apagar = apagar.find("n.apagar()").unwrap();
-        let i_soltar = apagar.find(concat!("spawn_blocking(|| motor().", "soltar_todo())")).expect("soltar en spawn_blocking");
+        let i_soltar = apagar.find(concat!("spawn_blocking(|| {\n            motor().", "soltar_todo();")).expect("soltar en spawn_blocking");
         assert!(i_apagar < i_soltar);
         // Lo que se mira entre eventos es `interrupcion` con el entorno de ahora.
         let sin = &real[real.find(concat!("pub(crate) fn ", "sin_interrupcion")).unwrap()..];

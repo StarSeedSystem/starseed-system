@@ -469,6 +469,29 @@ pub fn estado_de_kotlin(r: Option<&Value>) -> EstadoSistema {
     EstadoSistema { pantalla_bloqueada: opt_bool(r, "bloqueada"), foco_contrasena: opt_bool(r, "contrasena"), permiso_sistema: Some(true), cmd_es_super: false }
 }
 
+/// La marca en disco de una parada por Esc/Atrás dos veces (en la carpeta del puente). Kotlin la escribe al momento y
+/// la borra al rearmar; Rust la lee aunque el servicio no conteste, así una parada no se pierde si Kotlin se va.
+pub const ARCHIVO_PARADA: &str = "propia-parada";
+
+/// Suma la marca en disco a lo que contestó Kotlin (ms desde la entrada local, parada).
+pub fn parada_externa(respuesta: Option<(Option<u64>, bool)>, marca: bool) -> Option<(Option<u64>, bool)> {
+    match (respuesta, marca) {
+        (Some((desde, parada)), m) => Some((desde, parada || m)),
+        (None, true) => Some((None, true)),
+        (None, false) => None,
+    }
+}
+
+/// ¿Alguna ventana de StarSeed misma a la vista? (`propia` de Kotlin, mirando TODAS las ventanas). Sin respuesta, sin
+/// servicio o sin el campo: no se sabe (el núcleo niega).
+pub fn propia_de_kotlin(r: Option<&Value>) -> Option<bool> {
+    let r = r?;
+    if opt_bool(r, "servicio") != Some(true) {
+        return None;
+    }
+    opt_bool(r, "propia")
+}
+
 /// La entrada física de la persona según Kotlin (para `EstadoPuerta` del núcleo).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct EntradaLocal {
@@ -1039,5 +1062,75 @@ mod pruebas {
         let m = crate::control_entrada_parche::parchear_manifiesto("<manifest>\n    <application>\n    </application>\n</manifest>\n").unwrap();
         assert!(m.contains("<queries>") && m.find("<queries>").unwrap() < m.find("<application>").unwrap(), "las apps del lanzador se ven (Android 11+) para `abrir`");
         assert!(m.contains("android.intent.category.LAUNCHER"));
+    }
+
+    /// El cuerpo de una función de Kotlin (desde `fun nombre(` hasta la siguiente `fun ` del mismo nivel o el final).
+    fn cuerpo<'a>(fuente: &'a str, firma: &str) -> &'a str {
+        let i = fuente.find(firma).unwrap_or_else(|| panic!("no está {firma}"));
+        let resto = &fuente[i + firma.len()..];
+        let fin = ["\n    fun ", "\n    private fun ", "\n    override fun ", "\n    /**", "\n    // ─"].iter().filter_map(|m| resto.find(m)).min().unwrap_or(resto.len());
+        &resto[..fin]
+    }
+
+    #[test]
+    fn ff1221nr_android_escucha_siempre_que_la_puerta_esta_concedida() {
+        // Las teclas físicas cuentan con la puerta concedida, no solo con el cartel a la vista.
+        let tecla = cuerpo(KOTLIN, "fun teclaFisica(");
+        assert!(tecla.contains("if (!activa && !concedida) return"), "teclaFisica: {tecla}");
+        // El vigía de 1×1 vive aparte del cartel: se pone con la puerta concedida y quitar el cartel no lo quita.
+        assert!(KOTLIN.contains("@Volatile var concedida = false"));
+        assert!(KOTLIN.contains("fun ponerVigia("));
+        let quitar = cuerpo(KOTLIN, "private fun quitarIndicador(");
+        assert!(!quitar.contains("vigia"), "quitar el cartel deja el vigía: {quitar}");
+        let estado = cuerpo(KOTLIN, "private fun estado(");
+        assert!(estado.contains("optBoolean(\"concedida\""), "Rust dice en cada estado si la puerta está concedida");
+        assert!(KOTLIN.contains("\"propia-puerta\""));
+        // El servicio, al volver, pone el vigía si la puerta estaba concedida.
+        assert!(KOTLIN_ENTRADA.contains("EntradaPropia.alConectar(this)"));
+        // Rust: el estado que pregunta el núcleo con la puerta concedida lo dice; apagar se lo dice a Kotlin.
+        let motor = include_str!("control_entrada_propia_android.rs");
+        assert!(motor.contains("\"concedida\": true"));
+        assert!(motor.contains("pub fn avisar_apagada("));
+        let nucleo = include_str!("control_entrada_propia.rs");
+        assert!(nucleo.contains("control_entrada_propia_android::avisar_apagada()"));
+    }
+
+    #[test]
+    fn ff1221nr_la_parada_de_android_queda_en_disco_al_momento() {
+        let parar = cuerpo(KOTLIN, "fun parar(");
+        assert!(parar.contains("marcarParada(true)"), "parar escribe la marca: {parar}");
+        assert!(KOTLIN.contains(&format!("const val ARCHIVO_PARADA = \"{ARCHIVO_PARADA}\"")));
+        assert!(KOTLIN.contains("\"propia-rearmar\" -> { marcarParada(false)"));
+        // Rust la lee aunque el servicio no conteste.
+        assert_eq!(parada_externa(None, false), None);
+        assert_eq!(parada_externa(None, true), Some((None, true)), "sin servicio pero con marca: parada");
+        assert_eq!(parada_externa(Some((Some(5), false)), true), Some((Some(5), true)));
+        assert_eq!(parada_externa(Some((Some(5), false)), false), Some((Some(5), false)));
+        let nucleo = include_str!("control_entrada_propia.rs");
+        assert!(nucleo.contains("l_android::parada_externa("));
+    }
+
+    #[test]
+    fn ff1221nr_android_sin_raiz_es_no_se_sabe() {
+        // Sin ventana activa legible no se sabe si hay contraseña: null (Rust niega el texto), nunca false.
+        let f = cuerpo(KOTLIN, "fun focoEsContrasena(");
+        assert!(f.contains("?: return null"), "sin raíz: null: {f}");
+        let estado = cuerpo(KOTLIN, "private fun estado(");
+        assert!(estado.contains("focoEsContrasena(s) ?: JSONObject.NULL"), "estado: {estado}");
+        let teclado = cuerpo(KOTLIN, "private fun tocaTecladoConContrasena(");
+        assert!(teclado.contains("focoEsContrasena(s) ?: true"), "{teclado}");
+        let remoto = cuerpo(KOTLIN_ENTRADA, "private fun tocaTecladoDeContrasena(");
+        assert!(remoto.contains("if (raiz == null) true"), "sin raíz: se supone contraseña: {remoto}");
+        assert!(!remoto.contains("rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isPassword == true"), "{remoto}");
+        // Lo propio en Android: cualquier ventana de StarSeed a la vista (Kotlin `propia`); sin leer ventanas, null.
+        assert_eq!(propia_de_kotlin(None), None);
+        assert_eq!(propia_de_kotlin(Some(&json!({"servicio": true, "propia": false, "protegida": true}))), Some(false));
+        assert_eq!(propia_de_kotlin(Some(&json!({"servicio": true, "propia": true}))), Some(true));
+        assert_eq!(propia_de_kotlin(Some(&json!({"servicio": true, "propia": null}))), None);
+        assert_eq!(propia_de_kotlin(Some(&json!({"servicio": false, "propia": false}))), None);
+        let estado = cuerpo(KOTLIN, "private fun estado(");
+        assert!(estado.contains("propiaALaVista(s) ?: JSONObject.NULL"));
+        let motor = include_str!("control_entrada_propia_android.rs");
+        assert!(motor.contains("fn propia_al_frente(") && motor.contains("fn ventana_propia_en("));
     }
 }

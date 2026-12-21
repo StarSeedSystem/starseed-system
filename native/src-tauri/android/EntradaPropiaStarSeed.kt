@@ -40,6 +40,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -57,11 +58,18 @@ object EntradaPropia {
     private const val MAX_NODOS_RECORRIDOS = 4_000
     private const val CANAL = "starseed-control-directo"
     private const val ID_AVISO = 47163
+    /** La MISMA marca que `ARCHIVO_PARADA` de control_entrada_propia_android_logica.rs (en la carpeta del puente). */
+    const val ARCHIVO_PARADA = "propia-parada"
 
     /** true mientras Astraura actúa en esta tableta (cartel a la vista). El servicio usa entonces la regla de la puerta propia. */
     @Volatile var activa = false
-    /** Esc o Atrás dos veces: parada hasta que Rust la rearme. */
-    @Volatile var parada = false
+    /** Esc o Atrás dos veces: parada hasta que Rust la rearme. Queda también en disco (`ARCHIVO_PARADA`) al momento. */
+    @Volatile var parada = try { File(File(ControlEntradaNativo.contexto().filesDir, "starseed/${ControlEntradaNativo.CARPETA}"), ARCHIVO_PARADA).exists() } catch (_: Throwable) { false }
+    /**
+     * La puerta está concedida en esta neurona (lo dice Rust en cada `propia-estado` y al apagar con `propia-puerta`). Con
+     * ella se escuchan teclas y toques de la persona SIEMPRE, no solo con el cartel a la vista.
+     */
+    @Volatile var concedida = false
     @Volatile private var ultimoEsc = 0L
     @Volatile private var teclaPropiaHasta = 0L
 
@@ -108,6 +116,23 @@ object EntradaPropia {
 
     fun esContrasena(n: AccessibilityNodeInfo?): Boolean = try { n?.isPassword == true } catch (_: Throwable) { true }
 
+    /** ¿Contraseña con el foco? Sin ventana activa legible o con un fallo: null (no se sabe). Sin foco de texto: false. */
+    fun focoEsContrasena(s: AccessibilityService): Boolean? {
+        return try {
+            val raiz = s.rootInActiveWindow ?: return null
+            raiz.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isPassword == true
+        } catch (_: Throwable) { null }
+    }
+
+    /** Escribe o borra la marca de parada en disco, al momento (Rust la lee en `refrescar` aunque el servicio no conteste). */
+    private fun marcarParada(si: Boolean) {
+        try {
+            val d = File(ControlEntradaNativo.contexto().filesDir, "starseed/${ControlEntradaNativo.CARPETA}").apply { mkdirs() }
+            val f = File(d, ARCHIVO_PARADA)
+            if (si) f.writeText(System.currentTimeMillis().toString()) else f.delete()
+        } catch (_: Throwable) { }
+    }
+
     // ───────────── lo que solo Android sabe ─────────────
 
     private fun bloqueada(ctx: Context): Boolean =
@@ -129,6 +154,18 @@ object EntradaPropia {
         } catch (_: Throwable) { vs.clear() }
         if (vs.isEmpty()) try { s.rootInActiveWindow?.packageName?.toString()?.let { vs.add(Pair(it, true)) } } catch (_: Throwable) { }
         return ControlEntradaNativo.reglaG(vs, s.packageName, bloqueada, ControlEntradaNativo.congelado(), false)
+    }
+
+    /**
+     * ¿Alguna ventana de StarSeed misma a la vista (actividad, diálogo o lo que sea, salvo las de accesibilidad)? null si no
+     * se pueden leer las ventanas. Rust lo usa como «lo propio» (`own_window`); la regla G lo niega igual al tocar.
+     */
+    fun propiaALaVista(s: AccessibilityService): Boolean? {
+        return try {
+            val yo = s.packageName.lowercase()
+            val ws = s.windows ?: return null
+            ws.any { w -> w.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY && (try { w.root?.packageName?.toString()?.lowercase() } catch (_: Throwable) { null }) == yo }
+        } catch (_: Throwable) { null }
     }
 
     /** Segundo cinturón: el paquete del nodo que se va a tocar (sin paquete, de la lista o la propia app = no). */
@@ -153,7 +190,7 @@ object EntradaPropia {
 
     /** ¿Algún punto cae sobre el teclado en pantalla con una contraseña con el foco? Ante la duda, sí. */
     private fun tocaTecladoConContrasena(s: AccessibilityService, puntos: List<FloatArray>): Boolean {
-        val contrasena = try { esContrasena(s.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)) } catch (_: Throwable) { true }
+        val contrasena = focoEsContrasena(s) ?: true
         if (!contrasena) return false
         val teclados = ArrayList<FloatArray>()
         try {
@@ -173,17 +210,20 @@ object EntradaPropia {
 
     /** null = se contesta más tarde (`ControlEntradaNativo.contestar`). */
     fun responder(p: JSONObject, srv: ServicioControlEntrada?): JSONObject? = when (p.optString("tipo")) {
-        "propia-estado" -> estado(srv)
+        "propia-estado" -> estado(p, srv)
         "propia-eventos" -> eventos(p, srv)
         "propia-elemento" -> elemento(p, srv)
         "propia-tabla" -> tabla(srv)
         "propia-abrir" -> abrir(p, srv)
         "propia-soltar" -> { soltar(); si() }
-        "propia-rearmar" -> { parada = false; ultimoEsc = 0L; si() }
+        "propia-rearmar" -> { marcarParada(false); parada = false; ultimoEsc = 0L; si() }
+        "propia-puerta" -> { ponerConcedida(p.optBoolean("concedida", false), srv); si() }
         else -> no("sin-soporte")
     }
 
-    private fun estado(s: ServicioControlEntrada?): JSONObject {
+    private fun estado(p: JSONObject, s: ServicioControlEntrada?): JSONObject {
+        // Rust pregunta con `concedida` solo con la puerta concedida en disco: desde ahí se escucha siempre.
+        if (p.optBoolean("concedida", false)) ponerConcedida(true, s)
         val o = JSONObject().put("servicio", s != null).put("parada", parada).put("activa", activa)
         val t = ControlEntradaNativo.ultimoToqueLocal
         o.put("desde_toque_ms", if (t == 0L) -1L else System.currentTimeMillis() - t)
@@ -191,10 +231,11 @@ object EntradaPropia {
         val ctx = ControlEntradaNativo.contexto()
         o.put("bloqueada", try { (ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked } catch (_: Throwable) { JSONObject.NULL })
         // Sin foco de texto: no hay contraseña con el foco. Si no se puede leer: null (Rust niega el texto).
-        o.put("contrasena", try { s.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isPassword == true } catch (_: Throwable) { JSONObject.NULL })
+        o.put("contrasena", focoEsContrasena(s) ?: JSONObject.NULL)
         o.put("congelada", ControlEntradaNativo.congelado())
         o.put("remota", ControlNeuronasNativo.mostrando)
         o.put("protegida", try { protegida(s) } catch (_: Throwable) { true })
+        o.put("propia", propiaALaVista(s) ?: JSONObject.NULL)
         return o
     }
 
@@ -581,7 +622,7 @@ object EntradaPropia {
 
     /** Desde `ServicioControlEntrada.onKeyEvent`. Nunca se traga la tecla; solo mira. */
     fun teclaFisica(ev: KeyEvent) {
-        if (!activa) return
+        if (!activa && !concedida) return
         if (ev.action != KeyEvent.ACTION_DOWN || ev.repeatCount != 0) return
         val ahora = System.currentTimeMillis()
         // El Atrás que acaba de mandar Astraura (performGlobalAction) no es de la persona.
@@ -597,6 +638,7 @@ object EntradaPropia {
     /** Esc doble: todo se corta, el cartel se quita y la puerta queda parada hasta `propia-rearmar`. */
     fun parar(motivo: String) {
         parada = true
+        marcarParada(true)
         soltar()
         plan?.let { acabar(no("parada").put("detalle", motivo)) }
         apagar()
@@ -611,6 +653,7 @@ object EntradaPropia {
     fun alIrseElServicio() {
         plan?.let { acabar(no("sin-servicio")) }
         apagar()
+        quitarVigia(null) // la ventana se va con el servicio; `alConectar` la vuelve a poner
     }
 
     // ───────────── el cartel ─────────────
@@ -618,13 +661,13 @@ object EntradaPropia {
     private fun dp(ctx: Context, v: Int): Int = (v * ctx.resources.displayMetrics.density).toInt()
 
     /**
-     * Dos ventanas de accesibilidad (no necesitan «Mostrar sobre otras apps»): el cartel, que NO se toca (los toques de
-     * Astraura pasan por debajo), y un vigía de 1×1 px que oye ACTION_OUTSIDE: un toque de la persona en cualquier sitio.
+     * El cartel: una ventana de accesibilidad (no necesita «Mostrar sobre otras apps») que NO se toca (los toques de
+     * Astraura pasan por debajo). Con él va siempre el vigía (`ponerVigia`).
      */
     private fun ponerIndicador(s: AccessibilityService): Boolean {
-        if (cartel != null && vigia != null) return true
+        if (!ponerVigia(s)) return false
+        if (cartel != null) return true
         val wm = s.getSystemService(WindowManager::class.java) ?: return false
-        quitarIndicador(s)
         return try {
             val t = TextView(s).apply {
                 text = TEXTO_INDICADOR
@@ -642,6 +685,22 @@ object EntradaPropia {
             pc.y = dp(s, 6)
             wm.addView(t, pc)
             cartel = t
+            avisar(s, true)
+            true
+        } catch (_: Throwable) {
+            quitarIndicador(s)
+            false
+        }
+    }
+
+    /**
+     * El vigía: una ventana de accesibilidad de 1×1 px que oye ACTION_OUTSIDE, un toque de la persona en cualquier sitio.
+     * Vive mientras la puerta esté concedida (o el cartel a la vista), no solo mientras Astraura actúa.
+     */
+    fun ponerVigia(s: AccessibilityService): Boolean {
+        if (vigia != null) return true
+        val wm = s.getSystemService(WindowManager::class.java) ?: return false
+        return try {
             val v = View(s)
             v.setOnTouchListener { _, ev ->
                 if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) { if (!ControlEntradaNativo.esGestoPropio()) toqueDeLaPersona() else ControlEntradaNativo.ignorado() } else if (ev.actionMasked == MotionEvent.ACTION_DOWN && ControlEntradaNativo.toqueFisico(ev)) toqueDeLaPersona()
@@ -655,20 +714,35 @@ object EntradaPropia {
             pv.gravity = Gravity.TOP or Gravity.START
             wm.addView(v, pv)
             vigia = v
-            avisar(s, true)
             true
         } catch (_: Throwable) {
-            quitarIndicador(s)
             false
         }
+    }
+
+    private fun quitarVigia(ctx: Context?) {
+        val c = ctx ?: ServicioControlEntrada.instancia
+        val v = vigia ?: return
+        try { c?.getSystemService(WindowManager::class.java)?.removeView(v) } catch (_: Throwable) { }
+        vigia = null
+    }
+
+    /** Rust dice si la puerta está concedida: con ella el vigía queda puesto; sin ella, fuera (si no hay cartel). */
+    private fun ponerConcedida(si: Boolean, s: ServicioControlEntrada?) {
+        concedida = si
+        if (si) { if (s != null) ponerVigia(s) } else if (cartel == null) quitarVigia(s)
+    }
+
+    /** El servicio acaba de conectarse: si la puerta estaba concedida, vuelve el vigía. */
+    fun alConectar(s: AccessibilityService) {
+        if (concedida) ponerVigia(s)
     }
 
     private fun quitarIndicador(ctx: Context?) {
         val c = ctx ?: ServicioControlEntrada.instancia
         val wm = try { c?.getSystemService(WindowManager::class.java) } catch (_: Throwable) { null }
-        for (v in listOf(cartel, vigia)) if (v != null) try { wm?.removeView(v) } catch (_: Throwable) { }
+        cartel?.let { try { wm?.removeView(it) } catch (_: Throwable) { } }
         cartel = null
-        vigia = null
         if (c != null) avisar(c, false)
     }
 
@@ -677,6 +751,7 @@ object EntradaPropia {
         principal.removeCallbacks(apagarSolo)
         activa = false
         quitarIndicador(null)
+        if (!concedida) quitarVigia(null)
     }
 
     /** El aviso en la barra, con el mismo texto que el cartel (si Android deja avisar; el cartel ya basta para actuar). */

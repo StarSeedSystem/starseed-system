@@ -685,6 +685,7 @@ class ServicioControlEntrada : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instancia = this
+        try { EntradaPropia.alConectar(this) } catch (_: Throwable) { } // FF1221NR: la puerta concedida escucha desde ya
     }
 
     override fun onAccessibilityEvent(ev: AccessibilityEvent?) {
@@ -751,7 +752,8 @@ class ServicioControlEntrada : AccessibilityService() {
      * el foco? Vale para todos los alcances (en `protegido` la regla G ya niega antes). Ante la duda (no se pueden leer las ventanas), se niega.
      */
     private fun tocaTecladoDeContrasena(o: Orden): Boolean {
-        val contrasena = try { rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isPassword == true } catch (_: Throwable) { true }
+        // FF1221NR: sin ventana activa legible no se sabe: se supone contraseña (y se mira si toca el teclado).
+        val contrasena = try { val raiz = rootInActiveWindow; if (raiz == null) true else raiz.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isPassword == true } catch (_: Throwable) { true }
         if (!contrasena) return false
         val teclados = ArrayList<FloatArray>()
         try {

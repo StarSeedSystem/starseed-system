@@ -82,6 +82,17 @@ impl MotorEntradaPropia for MotorAndroid {
     fn nota(&self) -> Option<String> {
         ultimo_motivo()
     }
+
+    /// StarSeed a la vista: Kotlin mira TODAS las ventanas (y la regla G lo vuelve a negar en el instante de tocar).
+    /// Sin respuesta: no se sabe (el núcleo niega).
+    fn propia_al_frente(&self) -> Option<bool> {
+        l::propia_de_kotlin(llamar(json!({ "tipo": "propia-estado" }), ESPERA_MS).as_ref())
+    }
+
+    /// En Android la ventana bajo el punto no se mira aparte: cualquier ventana de StarSeed a la vista ya niega todo.
+    fn ventana_propia_en(&self, _punto: Option<(f64, f64)>) -> Option<bool> {
+        self.propia_al_frente()
+    }
 }
 
 /// La tabla de elementos de la ventana activa (máx. 150; nunca el texto de una contraseña) para las órdenes `#N`.
@@ -93,8 +104,19 @@ pub fn tabla_elementos() -> Result<l::TablaAndroid, Rechazo> {
 
 /// Toques y teclas físicas de la persona y la parada por Esc doble, para `EstadoPuerta` del núcleo. `None` = el servicio
 /// de accesibilidad no contestó (no hay vigía).
+/// Solo se pregunta con la puerta concedida, y se lo dice a Kotlin: desde ahí escucha teclas y toques siempre.
 pub fn entrada_local() -> Option<l::EntradaLocal> {
-    llamar(json!({ "tipo": "propia-estado" }), ESPERA_MS).map(|r| l::entrada_local_de_kotlin(Some(&r)))
+    llamar(json!({ "tipo": "propia-estado", "concedida": true }), ESPERA_MS).map(|r| l::entrada_local_de_kotlin(Some(&r)))
+}
+
+/// La puerta se apagó en esta neurona: Kotlin quita el vigía (si no hay cartel).
+pub fn avisar_apagada() {
+    let _ = llamar(json!({ "tipo": "propia-puerta", "concedida": false }), ESPERA_MS);
+}
+
+/// ¿Kotlin dejó en disco la marca de una parada por Esc/Atrás dos veces?
+pub fn marca_de_parada() -> bool {
+    crate::android::dir_datos().map(|d| d.join(crate::control_entrada::CARPETA).join(l::ARCHIVO_PARADA).exists()).unwrap_or(false)
 }
 
 /// La persona volvió a encender la puerta en ESTA neurona: Kotlin olvida la parada por Esc doble. Solo lo llama el núcleo
