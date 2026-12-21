@@ -452,10 +452,11 @@ export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { to
 async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number; topeInternetMs?: number; antesDeEnviar?: () => Promise<void> }): Promise<ResultadoMalla> {
     const plan = planDeOrden(o);
     if (m.ahora && o.caduca_ms <= m.ahora()) return { ok: false, motivo: "orden-caducada", durS: 0, via: plan.via };
-    if (m.esDeMiCuenta) {
+    const esMia = m.esDeMiCuenta?.bind(m);
+    if (esMia) {
         // LAB1220C + LAB1221-R6 · cada relevo de la cadena (uuid u 8 hex) también debe ser de mi cuenta.
         const relevos = Array.from(new Set([...(o.relevo ? [o.relevo] : []), ...(o.tipo !== "prueba-internet" ? (o.relevos ?? []) : [])]));
-        const propias = await Promise.all([m.esDeMiCuenta(o.destino), ...relevos.map((r) => m.esDeMiCuenta(r))]);
+        const propias = await Promise.all([esMia(o.destino), ...relevos.map((r) => esMia(r))]);
         if (!propias.every(Boolean)) return { ok: false, motivo: "otra-cuenta", durS: 0, via: plan.via };
     }
     if (o.via) {

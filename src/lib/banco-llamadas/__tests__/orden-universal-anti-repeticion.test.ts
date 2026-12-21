@@ -92,7 +92,7 @@ describe("LAB1221 · anti-repetición persistente", () => {
         const mundo: MundoMalla = {
             carrilDisponible: () => true,
             enviarMensaje: async () => (ejecutadas++, { ok: true, acuse: true, via: "lan-tcp", ms: 40 }),
-            enviarArchivo: async () => ({ ok: false, motivo: "sin-uso" }),
+            enviarArchivo: async () => ({ ok: false, huellaOrigen: "", huellaDestino: "", via: "lan-tcp", kbps: 0, motivo: "sin-uso" }),
             hacerLlamada: async () => ({ ok: false, medio: "webrtc", audio: false, video: false, reanudacionMs: 0, motivo: "sin-uso" }),
         } as MundoMalla;
         const anotado: string[] = [];

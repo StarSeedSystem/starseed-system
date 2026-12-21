@@ -445,7 +445,7 @@ describe("transporte: crearEnviador con relevo forzado (LAB1220A)", () => {
 /* ══════════════ LAB1220C · relevo multisalto: cadenas de N relevos con la ruta entera en el resultado ══════════════ */
 
 describe("LAB1220C · tabla: alcance de grado k y horizonte dividido", () => {
-  const vecina = (n: string, extra: Partial<{ c: string; k: number; l: number; m: 0 | 1 }> = {}) => ({ n, c: extra.c ?? "ble", k: extra.k ?? 100, l: extra.l ?? 50, r: 1 as const, m: extra.m ?? (1 as const) });
+  const vecina = (n: string, extra: Partial<{ c: string; k: number; l: number; m: 0 | 1 }> = {}) => ({ n, c: extra.c ?? "ble", k: extra.k ?? 100, l: extra.l ?? 50, r: 1 as const, ...((extra.m ?? 1) === 1 ? { m: 1 as const } : {}) });
 
   it("un anuncio con alcance lejano (vk) se lee, se aprende como cadena y caduca con el anuncio", () => {
     const t = new TablaAlcance();

@@ -154,7 +154,7 @@ describe("historial por versión", () => {
         expect(ble).toMatchObject({ a: [MAC, PHONE].sort()[0], b: [MAC, PHONE].sort()[1], ok: 1, fallos: 1, ultimoMs: 120 });
         expect(ble?.ultimoKbps).toBeNull();
         expect(q.find((x) => x.carril === "lan-tcp")?.ultimoKbps).toBe(9000);
-        expect(q.some((x) => x.carril === "auto")).toBe(false);
+        expect(q.some((x) => (x.carril as string) === "auto")).toBe(false);
     });
 
     it("resumen de fallos para MetaGenesis: solo fallos, ids recortados a 8 hex, sin nombres ni huellas", () => {

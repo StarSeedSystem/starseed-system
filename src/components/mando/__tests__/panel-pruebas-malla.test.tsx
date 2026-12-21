@@ -82,7 +82,7 @@ describe("PanelPruebasMalla (LAB1220G)", () => {
         expect(boton).toBeEnabled();
         await userEvent.click(boton);
         expect(d.correr).toHaveBeenCalledTimes(1);
-        expect(d.correr.mock.calls[0][0].length).toBe((await d.generar.mock.results[0].value).entradas.length);
+        expect(vi.mocked(d.correr).mock.calls[0][0].length).toBe((await vi.mocked(d.generar).mock.results[0].value).entradas.length);
     });
 
     it("una prueba que sale de otra neurona sin canal arrancado está deshabilitada y dice por qué", async () => {
@@ -102,7 +102,7 @@ describe("PanelPruebasMalla (LAB1220G)", () => {
         const lanzar = screen.getByRole("button", { name: /lanzar esta prueba/i });
         expect(lanzar).toBeEnabled();
         await userEvent.click(lanzar);
-        const [entradas] = d.correr.mock.calls[0];
+        const [entradas] = vi.mocked(d.correr).mock.calls[0];
         expect(entradas[0]).toMatchObject({ origen: MAC, destino: PHONE, carril: "ble-gatt", carga: "mensaje" });
     });
 
@@ -125,7 +125,7 @@ describe("PanelPruebasMalla (LAB1220G)", () => {
         const { d, poner } = deps();
         render(<PanelPruebasMalla deps={d} />);
         await screen.findByRole("button", { name: /probar todo/i });
-        const [e] = (await d.generar.mock.results[0].value).entradas;
+        const [e] = (await vi.mocked(d.generar).mock.results[0].value).entradas;
         poner({ corriendo: true, avance: { hechas: 2, total: 5, actual: e, ultimo: null }, mensaje: null });
         const barra = screen.getByRole("progressbar");
         expect(barra).toHaveAttribute("aria-valuenow", "2");
