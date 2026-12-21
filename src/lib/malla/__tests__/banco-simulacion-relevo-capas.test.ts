@@ -295,3 +295,179 @@ describe("SIM1216 · archivo A → B → C por el canal del relevo (motor de arc
     expect(r.integro).toBe(false);
   }, 40_000);
 });
+
+/* ══════════════════════════ LAB1220C · cadenas de relevos (multisalto) ══════════════════════════ */
+
+/** Una línea de neuronas sin atajos (A-B-C-D…), con el tope de relevos dado (por neurona si hace falta). */
+async function enLinea(ids: string[], o: { tope?: number; topes?: Record<string, number>; tipo?: string } = {}) {
+  red = new RedFalla();
+  if (o.tope !== undefined) red.maxRelevos = o.tope;
+  for (const [n, t] of Object.entries(o.topes ?? {})) red.topes.set(n, t);
+  const ns = [];
+  for (const id of ids) ns.push(await red.neurona(id, `N-${id}`));
+  for (let i = 0; i + 1 < ids.length; i++) red.unir(ids[i], ids[i + 1], o.tipo ?? "ble");
+  await red.asentar(300);
+  return ns;
+}
+
+describe("LAB1220C · mensajes por cadenas de relevos con fallos", () => {
+  it("A-B-C-D en línea (2 relevos): llega una vez, con la ruta entera y los ms de cada tramo; ningún relevo ve el texto", async () => {
+    const [A, B, C, D] = await enLinea(["A", "B", "C", "D"]);
+    const r = await A.motor.enviarMensaje("D", sobreDe("k1", "TEXTO-CADENA-PRIVADO"), OPC);
+    expect(r.ok && r.confirmado).toBe(true);
+    expect(r.cadena).toEqual(["B", "C"]);
+    expect(r.tramos?.map((t) => `${t.de}>${t.carril}>${t.a}:${t.fuente}:${t.ms}`)).toEqual(["A>ble>B:propio:40", "B>ble>C:declarado:40", "C>ble>D:declarado:40"]);
+    expect(D.recibidos).toHaveLength(1);
+    expect(JSON.stringify([...B.relevadas, ...C.relevadas])).not.toContain("TEXTO-CADENA-PRIVADO");
+  });
+
+  it("A-B-C-D-E (3 relevos) con tope 3: llega; con tope 2 en el origen falla ya con «demasiados-relevos»; con tope 2 en todas no hay ruta", async () => {
+    let [A, , , , E] = await enLinea(["A", "B", "C", "D", "E"], { tope: 3 });
+    const r = await A.motor.enviarMensaje("E", sobreDe("k2", "x"), OPC);
+    expect(r.ok).toBe(true);
+    expect(r.cadena).toEqual(["B", "C", "D"]);
+    expect(E.recibidos).toHaveLength(1);
+    red.parar();
+    [A, , , , E] = await enLinea(["A", "B", "C", "D", "E"], { tope: 3, topes: { A: 2 } });
+    expect(await A.motor.enviarMensaje("E", sobreDe("k3", "x"), OPC)).toMatchObject({ ok: false, motivo: "demasiados-relevos" });
+    red.parar();
+    [A, , , , E] = await enLinea(["A", "B", "C", "D", "E"]);
+    expect(A.motor.alcanza("E")).toBeNull();
+    const r3 = await A.motor.enviarMensaje("E", sobreDe("k4", "x"), { plazoMs: 800, esperaAcuseMs: 300 });
+    expect(r3.ok).toBe(false);
+    expect(r3.motivo).toBeTruthy();
+    expect(E.recibidos).toHaveLength(0);
+  }, 20_000);
+
+  it("se pierden las dos primeras tramas en el tramo del medio (B→C): se reintenta por la cadena y D lo entrega UNA vez", async () => {
+    const [A, , , D] = await enLinea(["A", "B", "C", "D"]);
+    let perdidas = 0;
+    red.fallar("B", "C", { descartar: (t) => esMensaje(t) && ++perdidas <= 2 });
+    const r = await A.motor.enviarMensaje("D", sobreDe("k5", "reintento"), OPC);
+    expect(r.ok).toBe(true);
+    expect(perdidas).toBeGreaterThanOrEqual(2);
+    expect(D.recibidos).toHaveLength(1);
+  }, 20_000);
+
+  it("duplicados 100 % en todos los tramos de la cadena: D entrega una sola vez", async () => {
+    const [A, , , D] = await enLinea(["A", "B", "C", "D"]);
+    for (const [x, y] of [["A", "B"], ["B", "C"], ["C", "D"], ["D", "C"], ["C", "B"], ["B", "A"]]) red.fallar(x, y, { duplicar: 1 });
+    const r = await A.motor.enviarMensaje("D", sobreDe("k6", "dup"), OPC);
+    expect(r.ok).toBe(true);
+    await red.asentar(200);
+    expect(D.recibidos).toHaveLength(1);
+  });
+
+  it("el relevo del medio cae con el mensaje en vuelo: sin acuse, A reruta por la otra cadena y D lo entrega una vez", async () => {
+    red = new RedFalla();
+    const A = await red.neurona("A");
+    for (const n of ["B", "C", "E", "F"]) await red.neurona(n);
+    const D = await red.neurona("D");
+    red.unir("A", "B", "nativo", 20_000, 8);
+    red.unir("B", "C", "nativo", 20_000, 8);
+    red.unir("C", "D", "nativo", 20_000, 8);
+    red.unir("A", "E", "ble", 120, 80);
+    red.unir("E", "F", "ble", 120, 80);
+    red.unir("F", "D", "ble", 120, 80);
+    await red.asentar(300);
+    expect(A.motor.alcanza("D")?.cadena).toEqual(["B", "C"]);
+    // B→C tarda: mientras la trama va hacia C, C se cae.
+    red.fallar("B", "C", { latenciaMs: 150 });
+    const p = A.motor.enviarMensaje("D", sobreDe("k7", "en-vuelo"), { plazoMs: 9000, esperaAcuseMs: 700 });
+    await new Promise((x) => setTimeout(x, 40));
+    red.cortar("B", "C");
+    red.cortar("C", "D");
+    const r = await p;
+    expect(r.ok).toBe(true);
+    expect(r.cadena).toEqual(["E", "F"]);
+    expect(D.recibidos).toHaveLength(1);
+  }, 20_000);
+
+  it("anillo A-B-C-D-A: sin tormenta de anuncios, sin bucles y una sola entrega", async () => {
+    red = new RedFalla();
+    red.maxRelevos = 4;
+    const A = await red.neurona("A");
+    const ns = [A];
+    for (const n of ["B", "C", "D"]) ns.push(await red.neurona(n));
+    red.unir("A", "B");
+    red.unir("B", "C");
+    red.unir("C", "D");
+    red.unir("D", "A");
+    await red.asentar(400);
+    const antes = red.tramas;
+    await red.asentar(500);
+    expect(red.tramas - antes).toBeLessThanOrEqual(2);
+    const C = ns[2];
+    const r = await A.motor.enviarMensaje("C", sobreDe("k8", "anillo"), OPC);
+    expect(r.ok).toBe(true);
+    expect(r.cadena?.length).toBe(1);
+    await red.asentar(200);
+    expect(C.recibidos).toHaveLength(1);
+    expect(ns.reduce((s, n) => s + n.motor.estadisticas().bucles, 0)).toBe(0);
+  });
+
+  it("cadena forzada [C, B] en un anillo: va justo por esa (aunque la otra cueste igual) y la ruta lo dice", async () => {
+    red = new RedFalla();
+    red.maxRelevos = 3;
+    const A = await red.neurona("A");
+    const B = await red.neurona("B");
+    const C = await red.neurona("C");
+    const D = await red.neurona("D");
+    red.unir("A", "B");
+    red.unir("B", "D");
+    red.unir("A", "C");
+    red.unir("C", "B");
+    await red.asentar(300);
+    const r = await A.motor.enviarMensaje("D", sobreDe("k9", "forzada"), { ...OPC, forzado: { relevos: ["C", "B"], vetarDirecto: true, hasta: Date.now() + 60_000 } });
+    expect(r.ok).toBe(true);
+    expect(r.cadena).toEqual(["C", "B"]);
+    expect(r.tramos?.map((t) => t.a)).toEqual(["C", "B", "D"]);
+    expect(C.motor.estadisticas().relevadas).toBeGreaterThanOrEqual(1);
+    expect(D.recibidos).toHaveLength(1);
+    expect(B.motor.estadisticas().relevadas).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("LAB1220C · archivo por una cadena A → B → C → D (motor de archivos real en los extremos)", () => {
+  async function archivoPorCadena(opts: { kib: number; sellado: boolean; tramoBC?: FalloTramo }) {
+    const [A, B, C, D] = await enLinea(["A", "B", "C", "D"]);
+    if (opts.tramoBC) red.fallar("B", "C", opts.tramoBC);
+    const baseA = A.motor.canalHacia("D");
+    const baseD = D.motor.canalHacia("A");
+    const rx = await identidadEcdh();
+    const firma = await firmanteDePrueba();
+    const canalA = opts.sellado ? crearCanalSellado(baseA, { destinatarios: () => [{ pub: rx.pub }], parCifra: () => true, firmar: firma.firmar, verificar: firma.verificar }) : baseA;
+    const canalD = opts.sellado ? crearCanalSellado(baseD, { abrirSobre: abrirSobreCon(rx.priv), verificar: firma.verificar }) : baseD;
+    const recibidos = new Map<string, Blob>();
+    const motorA = crearMotorArchivos({ almacen: crearAlmacenEnMemoria(), ...CFG });
+    const motorD = crearMotorArchivos({ almacen: crearAlmacenEnMemoria(), ...CFG, onOfertaEntrante: (o) => motorD.aceptarOferta(o.id), onCompletado: (e, b) => recibidos.set(e.id, b) });
+    canalA.alMensaje((d) => motorA.manejarMensaje(canalA, d, { mismaCuenta: true }));
+    canalD.alMensaje((d) => motorD.manejarMensaje(canalD, d, { mismaCuenta: true }));
+    const marca = "SECRETO-CADENA-";
+    const datos = opts.sellado ? new Uint8Array(opts.kib * 1024).map((_, i) => marca.charCodeAt(i % marca.length)) : bytesDePrueba(opts.kib * 1024, 78);
+    const r = await motorA.enviarArchivo(canalA, new Blob([datos]), "por-cadena.bin", { tipo: "dispositivo", id: "D" });
+    await esperarHasta(() => ["completada", "error", "rechazada", "cancelada"].includes(motorA.estadoDe(r.id)?.fase ?? "") && (motorA.estadoDe(r.id)?.fase !== "completada" || recibidos.has(r.id)), 25_000);
+    const blob = recibidos.get(r.id);
+    return { B, C, fase: motorA.estadoDe(r.id)?.fase, integro: !!blob && sha(await blob.arrayBuffer()) === sha(datos), marca };
+  }
+
+  it("60 KiB con una trama perdida en el tramo del medio: llega íntegro por los dos relevos", async () => {
+    let n = 0;
+    const r = await archivoPorCadena({ kib: 60, sellado: false, tramoBC: { descartar: (t) => t.includes('"k":"f"') && ++n === 3 } });
+    expect(r.fase).toBe("completada");
+    expect(r.integro).toBe(true);
+    expect(r.B.relevadas.length).toBeGreaterThan(5);
+    expect(r.C.relevadas.length).toBeGreaterThan(5);
+  }, 40_000);
+
+  it("capa PRIVADA: 40 KiB sellados de punta a punta; ni B ni C ven el contenido y D lo recupera", async () => {
+    const r = await archivoPorCadena({ kib: 40, sellado: true });
+    expect(r.fase).toBe("completada");
+    expect(r.integro).toBe(true);
+    for (const rel of [r.B, r.C]) {
+      const decodificado = rel.relevadas.map((t) => Buffer.from(String(t.p).match(/"datosB64":"([^"]*)"/)?.[1] ?? "", "base64").toString("latin1")).join("");
+      expect(JSON.stringify(rel.relevadas)).not.toContain(r.marca);
+      expect(decodificado).not.toContain(r.marca);
+    }
+  }, 40_000);
+});

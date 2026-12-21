@@ -26,6 +26,7 @@ import {
     recursoPorUrl,
     urlDeRecurso,
 } from "@/lib/malla/puerta/prueba-internet"; // LAB1220D (puro, sin node:*)
+import { TECHO_RELEVOS } from "@/lib/malla/relevo/sobre"; // LAB1220C (puro, sin node:*): el mismo techo que el motor
 
 export const VIAS = VIAS_PRUEBA;
 export type ViaMalla = ViaPrueba;
@@ -44,6 +45,8 @@ interface BaseMalla {
     via?: ViaMalla;
     /** LAB1220A · solo con via «rele»: neurona de la cuenta que debe hacer de relevo (uuid o sus 8 primeros hex). */
     relevo?: string;
+    /** LAB1220C · solo con via «rele»: cadena de relevos en orden (más de uno; el primero también va en `relevo`). */
+    relevos?: string[];
     /** LAB1220A · solo con via «rele»: caminos que la orden no deja usar (hoy, el directo). */
     vetar?: VetoPrueba[];
 }
@@ -204,6 +207,22 @@ const VIAS_INTERNET: readonly ViaMalla[] = ["auto", "lan-tcp", "ble-gatt", "ble-
 const esNeurona = (x: unknown): x is string => typeof x === "string" && (RE_HUELLA.test(x) || RE_UUID.test(x));
 /** Integración A+D · un relevo se valida igual en todas las órdenes: uuid o sus 8 primeros hex (se guarda en minúsculas). */
 const esRelevo = (x: unknown): x is string => typeof x === "string" && (RE_UUID.test(x) || RE_PREFIJO.test(x));
+/** LAB1220C · relevos como mucho en la cadena de una orden: el techo del motor de relevo. */
+export const MAX_RELEVOS_ORDEN = TECHO_RELEVOS;
+
+/**
+ * LAB1220C · valida `relevos` de una orden: 1..MAX_RELEVOS_ORDEN, cada uno uuid u 8 hex, sin repetir (tampoco un prefijo y
+ * su uuid), ninguno el destino. Devuelve la cadena en minúsculas o null.
+ */
+function leerRelevos(x: unknown, destino: string): string[] | null {
+    if (!Array.isArray(x) || x.length < 1 || x.length > MAX_RELEVOS_ORDEN || !x.every(esRelevo)) return null;
+    const c = (x as string[]).map((r) => r.toLowerCase());
+    for (let i = 0; i < c.length; i++) {
+        if (destino.startsWith(c[i])) return null;
+        for (let j = 0; j < c.length; j++) if (i !== j && c[j].startsWith(c[i])) return null;
+    }
+    return c;
+}
 
 /** LAB1221 · los únicos campos de una `prueba-internet`. `vetar` no está: el túnel no sabe vetar el directo (no se finge). */
 const CAMPOS_INTERNET = new Set(["v", "tipo", "id", "origen", "destino", "caduca_ms", "puerta", "relevo", "via", "url", "bytes"]);
@@ -257,8 +276,12 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
     if (typeof o.caduca_ms !== "number" || !Number.isFinite(o.caduca_ms)) return null;
     if (o.via !== undefined && !esViaMalla(o.via)) return null;
     // LAB1220A · relevo y vetar: solo con via «rele», estrictos (un campo raro rechaza la orden entera).
-    if ((o.relevo !== undefined || o.vetar !== undefined) && o.via !== "rele") return null;
+    // LAB1220C · `relevos` (cadena) igual de estricto; con `relevo` a la vez es ambiguo y se rechaza.
+    if ((o.relevo !== undefined || o.relevos !== undefined || o.vetar !== undefined) && o.via !== "rele") return null;
     if (o.relevo !== undefined && !esRelevo(o.relevo)) return null;
+    if (o.relevo !== undefined && o.relevos !== undefined) return null;
+    const relevos = o.relevos === undefined ? null : leerRelevos(o.relevos, o.destino.toLowerCase());
+    if (o.relevos !== undefined && !relevos) return null;
     if (o.vetar !== undefined) {
         const v = o.vetar;
         if (!Array.isArray(v) || v.length < 1 || v.length > 1 || !v.every((x) => x === "directo")) return null;
@@ -272,6 +295,7 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
         caduca_ms: o.caduca_ms,
         ...(o.via ? { via: o.via } : {}),
         ...(typeof o.relevo === "string" ? { relevo: o.relevo.toLowerCase() } : {}),
+        ...(relevos ? { relevo: relevos[0], ...(relevos.length > 1 ? { relevos } : {}) } : {}),
         ...(Array.isArray(o.vetar) ? { vetar: ["directo" as const] } : {}),
     };
     if (base.tipo === "prueba-archivo") {
@@ -355,6 +379,7 @@ export function planDeOrden(o: OrdenMalla): PlanPrueba {
     return {
         via: o.via ?? "auto",
         ...(o.relevo && o.tipo !== "prueba-internet" ? { relevo: o.relevo } : {}),
+        ...(o.relevos && o.relevos.length > 1 && o.tipo !== "prueba-internet" ? { relevos: [...o.relevos] } : {}),
         ...(o.vetar?.length ? { vetar: [...o.vetar] } : {}),
         hasta: o.caduca_ms,
     };
@@ -376,7 +401,9 @@ export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { to
     const plan = planDeOrden(o);
     if (m.ahora && o.caduca_ms <= m.ahora()) return { ok: false, motivo: "orden-caducada", durS: 0, via: plan.via };
     if (m.esDeMiCuenta) {
-        const propias = await Promise.all([m.esDeMiCuenta(o.destino), o.relevo ? m.esDeMiCuenta(o.relevo) : Promise.resolve(true)]);
+        // LAB1220C + LAB1221-R6 · cada relevo de la cadena (uuid u 8 hex) también debe ser de mi cuenta.
+        const relevos = Array.from(new Set([...(o.relevo ? [o.relevo] : []), ...(o.tipo !== "prueba-internet" ? (o.relevos ?? []) : [])]));
+        const propias = await Promise.all([m.esDeMiCuenta(o.destino), ...relevos.map((r) => m.esDeMiCuenta(r))]);
         if (!propias.every(Boolean)) return { ok: false, motivo: "otra-cuenta", durS: 0, via: plan.via };
     }
     if (o.via) {
@@ -442,6 +469,11 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
         const limpio = (x: string) => x.replace(/[^A-Za-z0-9~-]/g, "").slice(0, 32) || "sin-medir";
         datos.push(`tramos=${r.tramos.map((t) => limpio(carril(t))).join(",")}`);
         datos.push(`ruta=${limpio(r.tramos[0].de.slice(0, 8))}${r.tramos.map((t) => `>${limpio(carril(t))}>${limpio(t.a.slice(0, 8))}`).join("")}`);
+        // LAB1220C · cadena entera, de dónde sale cada tramo (lo «declarado» lo dijo el relevo y lo firmó el destino) y los
+        // ms medidos de cada tramo; lo que no se midió, «sin-medir».
+        if (r.tramos.length > 2) datos.push(`relevos=${r.tramos.slice(0, -1).map((t) => limpio(t.a.slice(0, 8))).join(",")}`);
+        if (r.tramos.some((t) => t.fuente === "declarado")) datos.push(`fuentes=${r.tramos.map((t) => t.fuente).join(",")}`);
+        if (r.tramos.some((t) => "ms" in t)) datos.push(`ms_tramos=${r.tramos.map((t) => (typeof t.ms === "number" ? String(Math.round(t.ms)) : HUELLA_SIN_MEDIR)).join(",")}`);
     }
     if (o.tipo === "prueba-mensaje" && typeof r.ms === "number") datos.push(`ms=${r.ms}`);
     if (o.tipo === "prueba-archivo") {

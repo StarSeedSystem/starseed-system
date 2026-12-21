@@ -12,11 +12,20 @@
  *   · Caducidad: un anuncio vale `CADUCA_MS` (3,5 anuncios). Además, en cuanto cae mi carril con una vecina, se olvida
  *     todo lo que ella anunció (no hace falta esperar a que caduque), y un anuncio nuevo sustituye entero al anterior
  *     (si B deja de ver a C, su siguiente anuncio ya no lo lleva; B lo manda en cuanto cambia, no a los 10 s).
+ *   · LAB1220C (fase 2, cadenas): una neurona que entiende cadenas lo dice (`x: 2`) y además anuncia, en `vk`, lo que
+ *     alcanza A TRAVÉS de otras (grado k ≤ su tope): destino, relevos intermedios en orden (`p`) y lo que se sabe de cada
+ *     tramo (`ts`). Es un vector de caminos: cada camino lleva sus neuronas, así que no puede formar un bucle, y se anuncia
+ *     con horizonte dividido (a una vecina nunca se le anuncia un camino que pase por ella, que es lo que aprendí de ella)
+ *     y sin contar a infinito (al caer un tramo, el siguiente anuncio de quien lo tenía ya no lo lleva y se propaga). Lo
+ *     aprendido caduca con el anuncio que lo trajo, como lo de primer grado. Una app de fase 1 ignora `x` y `vk`.
  *   · Solo se aceptan anuncios de una vecina de MI cuenta y cuyo `n` es la neurona que el carril ya probó (saludo firmado):
  *     nadie puede anunciarse por otra.
  *
  * Nunca lanza.
  */
+
+import { COSTE_RELEVO_MS, costeTramo } from "./ruta";
+import { TECHO_RELEVOS } from "./sobre";
 
 export const T_ANUNCIO = "tu.rva";
 export const VERSION_RELEVO = 1;
@@ -44,6 +53,26 @@ export interface VecinaAnunciada {
   h?: string;
   /** Pública ECDH de cifrado de esa vecina (la que ella anunció): para sellarle un mensaje sin haberla visto nunca. */
   e?: JsonWebKey;
+  /** LAB1220C · 1 = esa vecina entiende cadenas (su anuncio lleva `x: 2`): puede ser destino o relevo de una cadena. */
+  m?: 1;
+}
+
+/** LAB1220C · un tramo de un camino anunciado: carril y lo que midió quien lo tiene (null = sin medir). */
+export interface TramoAnunciado {
+  c: string;
+  k: number | null;
+  l: number | null;
+}
+
+/** LAB1220C · una neurona que alcanzo A TRAVÉS de otras: los relevos intermedios en orden y cada tramo desde mí. */
+export interface VecinaLejana {
+  n: string;
+  /** Relevos entre quien anuncia y `n` (en orden; ninguno es quien anuncia ni `n`). */
+  p: string[];
+  /** Tramos desde quien anuncia hasta `n` (p.length + 1). */
+  ts: TramoAnunciado[];
+  h?: string;
+  e?: JsonWebKey;
 }
 
 /** Sanea una pública ECDH P-256 en JWK (solo los campos públicos). */
@@ -70,6 +99,10 @@ export interface AnuncioRelevo {
   /** Mi pública ECDH de cifrado. */
   e?: JsonWebKey;
   vs: VecinaAnunciada[];
+  /** LAB1220C · 2 = entiendo cadenas (reenvío a otro relevo y anuncio `vk`). */
+  x?: 2;
+  /** LAB1220C · lo que alcanzo a través de otras. */
+  vk?: VecinaLejana[];
 }
 
 function corto(x: unknown, n: number): string | null {
@@ -79,16 +112,29 @@ function numONulo(x: unknown): number | null {
   return typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : null;
 }
 
-export function crearAnuncio(p: { yo: string; uid?: string | null; nombre?: string | null; seq: number; ofrezco: boolean; clave?: JsonWebKey | null; vecinas: VecinaAnunciada[] }): AnuncioRelevo {
+export function crearAnuncio(p: {
+  yo: string;
+  uid?: string | null;
+  nombre?: string | null;
+  seq: number;
+  ofrezco: boolean;
+  clave?: JsonWebKey | null;
+  vecinas: VecinaAnunciada[];
+  /** LAB1220C · entiendo cadenas. */
+  multisalto?: boolean;
+  /** LAB1220C · lo que alcanzo a través de otras (ya filtrado para quien lo recibe). */
+  lejanas?: VecinaLejana[];
+}): AnuncioRelevo {
   const vistas = new Set<string>();
   const vs: VecinaAnunciada[] = [];
   for (const v of p.vecinas) {
     if (v.n === p.yo || vistas.has(`${v.n}|${v.c}`)) continue;
     vistas.add(`${v.n}|${v.c}`);
     const e = v.e ? leerClaveEc(v.e) : null;
-    vs.push({ n: v.n, c: v.c, k: numONulo(v.k), l: numONulo(v.l), r: v.r ? 1 : 0, ...(v.h ? { h: v.h } : {}), ...(e ? { e } : {}) });
+    vs.push({ n: v.n, c: v.c, k: numONulo(v.k), l: numONulo(v.l), r: v.r ? 1 : 0, ...(v.h ? { h: v.h } : {}), ...(e ? { e } : {}), ...(v.m ? { m: 1 as const } : {}) });
     if (vs.length >= MAX_VECINAS_ANUNCIO) break;
   }
+  const vk = p.multisalto ? sanearLejanas(p.lejanas ?? [], p.yo) : [];
   return {
     t: T_ANUNCIO,
     v: 1,
@@ -99,7 +145,42 @@ export function crearAnuncio(p: { yo: string; uid?: string | null; nombre?: stri
     rel: p.ofrezco ? 1 : 0,
     ...(p.clave && leerClaveEc(p.clave) ? { e: leerClaveEc(p.clave) as JsonWebKey } : {}),
     vs,
+    ...(p.multisalto ? { x: 2 as const } : {}),
+    ...(vk.length ? { vk } : {}),
   };
+}
+
+/** LAB1220C · deja solo caminos lejanos bien formados (sin bucles, tramos que cuadran, dentro del techo). */
+function sanearLejanas(lista: unknown, quien: string): VecinaLejana[] {
+  if (!Array.isArray(lista)) return [];
+  const out: VecinaLejana[] = [];
+  const vistos = new Set<string>();
+  for (const x of lista.slice(0, MAX_VECINAS_ANUNCIO)) {
+    const w = x as Record<string, unknown> | null;
+    if (!w || typeof w !== "object") continue;
+    const n = corto(w.n, 120);
+    if (!n || n === quien || vistos.has(n)) continue;
+    if (!Array.isArray(w.p) || !Array.isArray(w.ts)) continue;
+    const pp = w.p as unknown[];
+    const ts = w.ts as unknown[];
+    if (pp.length < 1 || pp.length > TECHO_RELEVOS - 1 || ts.length !== pp.length + 1) continue;
+    if (!pp.every((y) => corto(y, 120))) continue;
+    const camino = pp as string[];
+    if (new Set(camino).size !== camino.length || camino.includes(quien) || camino.includes(n)) continue;
+    const tramos: TramoAnunciado[] = [];
+    for (const t of ts) {
+      const tt = t as Record<string, unknown> | null;
+      const c = corto(tt?.c, 12);
+      if (!c || !CARRILES_RELEVO.has(c)) break;
+      tramos.push({ c, k: numONulo(tt?.k), l: numONulo(tt?.l) });
+    }
+    if (tramos.length !== ts.length) continue;
+    const h = corto(w.h, 64);
+    const e = leerClaveEc(w.e);
+    vistos.add(n);
+    out.push({ n, p: [...camino], ts: tramos, ...(h ? { h } : {}), ...(e ? { e } : {}) });
+  }
+  return out;
 }
 
 /** Lee y sanea un anuncio recibido. Null si no lo es. */
@@ -117,13 +198,27 @@ export function leerAnuncio(x: unknown): AnuncioRelevo | null {
       if (!vn || !vc || !CARRILES_RELEVO.has(vc) || vn === n) continue;
       const h = corto(w?.h, 64);
       const e = leerClaveEc(w?.e);
-      vs.push({ n: vn, c: vc, k: numONulo(w?.k), l: numONulo(w?.l), r: w?.r === 1 ? 1 : 0, ...(h ? { h } : {}), ...(e ? { e } : {}) });
+      vs.push({ n: vn, c: vc, k: numONulo(w?.k), l: numONulo(w?.l), r: w?.r === 1 ? 1 : 0, ...(h ? { h } : {}), ...(e ? { e } : {}), ...(w?.m === 1 ? { m: 1 as const } : {}) });
     }
   }
   const u = corto(o.u, 120);
   const nm = corto(o.nm, 60);
   const e = leerClaveEc(o.e);
-  return { t: T_ANUNCIO, v: 1, n, ...(u ? { u } : {}), ...(nm ? { nm } : {}), s: o.s, rel: o.rel === 1 ? 1 : 0, ...(e ? { e } : {}), vs };
+  const multi = o.x === 2;
+  const vk = multi ? sanearLejanas(o.vk, n) : [];
+  return {
+    t: T_ANUNCIO,
+    v: 1,
+    n,
+    ...(u ? { u } : {}),
+    ...(nm ? { nm } : {}),
+    s: o.s,
+    rel: o.rel === 1 ? 1 : 0,
+    ...(e ? { e } : {}),
+    vs,
+    ...(multi ? { x: 2 as const } : {}),
+    ...(vk.length ? { vk } : {}),
+  };
 }
 
 interface Entrada {
@@ -137,6 +232,18 @@ export interface RelevoPosible {
   nombre: string | null;
   /** El tramo relevo → destino tal como lo midió el relevo. */
   tramo: VecinaAnunciada;
+  ofrece: boolean;
+  edadMs: number;
+}
+
+/** LAB1220C · un camino aprendido hacia un destino: la cadena de relevos (la primera es mi vecina) y sus tramos desde ella. */
+export interface RutaAprendida {
+  cadena: string[];
+  /** Nombre de la primera (mi vecina). */
+  nombre: string | null;
+  /** Tramos desde la primera vecina hasta el destino, tal como se anunciaron (no los medí yo). */
+  tramos: Array<{ carril: string; kbps: number | null; rttMs: number | null }>;
+  /** La primera vecina ofrece hacer de relevo ahora. */
   ofrece: boolean;
   edadMs: number;
 }
@@ -191,7 +298,7 @@ export class TablaAlcance {
     let h: string | null = null;
     for (const [, e] of this.porVecina) {
       if (ahora - e.recibido > CADUCA_MS) continue;
-      for (const v of e.anuncio.vs) {
+      for (const v of [...e.anuncio.vs, ...(e.anuncio.vk ?? [])]) {
         if (v.n !== n || !v.h) continue;
         if (h && h !== v.h) return null; // dos vecinas dicen cosas distintas: no se fía de ninguna
         h = v.h;
@@ -207,7 +314,7 @@ export class TablaAlcance {
     let k: JsonWebKey | null = null;
     for (const [, e] of this.porVecina) {
       if (ahora - e.recibido > CADUCA_MS) continue;
-      for (const v of e.anuncio.vs) {
+      for (const v of [...e.anuncio.vs, ...(e.anuncio.vk ?? [])]) {
         if (v.n !== n || !v.e) continue;
         if (k && (k.x !== v.e.x || k.y !== v.e.y)) return null;
         k = v.e;
@@ -232,14 +339,85 @@ export class TablaAlcance {
     return out;
   }
 
-  /** Destinos alcanzables por relevo (para la interfaz y el registro). */
-  destinos(ahora: number): string[] {
+  /** Destinos alcanzables por relevo (para la interfaz y el registro). Con cadenas (LAB1220C), también los lejanos. */
+  destinos(ahora: number, opc: { yo?: string; maxRelevos?: number } = {}): string[] {
     const s = new Set<string>();
+    const tope = opc.maxRelevos ?? TECHO_RELEVOS;
     for (const [n, e] of this.porVecina) {
       if (ahora - e.recibido > CADUCA_MS || e.anuncio.rel !== 1) continue;
       for (const v of e.anuncio.vs) if (v.r === 1 && v.n !== n) s.add(v.n);
+      if (e.anuncio.x !== 2 || tope < 2) continue;
+      for (const v of e.anuncio.vk ?? []) if (1 + v.p.length <= tope && (!opc.yo || (v.n !== opc.yo && !v.p.includes(opc.yo)))) s.add(v.n);
     }
     return Array.from(s).sort();
+  }
+
+  /**
+   * LAB1220C · todos los caminos que conozco hacia `destino`: de primer grado (una vecina con carril directo con él, como
+   * `relevosHacia`) y cadenas (una vecina que entiende cadenas y anuncia que llega por otras), con como mucho `maxRelevos`
+   * relevos y sin pasar por mí. Solo vigentes. Ordenados por cadena (estable).
+   */
+  rutasHacia(destino: string, ahora: number, opc: { yo: string; maxRelevos: number }): RutaAprendida[] {
+    const out: RutaAprendida[] = [];
+    if (destino === opc.yo || opc.maxRelevos < 1) return out;
+    for (const r of this.relevosHacia(destino, ahora)) {
+      if (r.relevo === opc.yo) continue;
+      out.push({ cadena: [r.relevo], nombre: r.nombre, tramos: [{ carril: r.tramo.c, kbps: r.tramo.k, rttMs: r.tramo.l }], ofrece: r.ofrece, edadMs: r.edadMs });
+    }
+    if (opc.maxRelevos >= 2) {
+      for (const [n, e] of this.porVecina) {
+        if (n === destino || n === opc.yo || ahora - e.recibido > CADUCA_MS || e.anuncio.x !== 2) continue;
+        for (const v of e.anuncio.vk ?? []) {
+          if (v.n !== destino) continue;
+          const cadena = [n, ...v.p];
+          if (cadena.length > opc.maxRelevos || cadena.includes(opc.yo) || cadena.includes(destino) || new Set(cadena).size !== cadena.length) continue;
+          out.push({ cadena, nombre: e.anuncio.nm ?? null, tramos: v.ts.map((t) => ({ carril: t.c, kbps: t.k, rttMs: t.l })), ofrece: e.anuncio.rel === 1, edadMs: ahora - e.recibido });
+        }
+      }
+    }
+    return out.sort((a, b) => a.cadena.join(">").localeCompare(b.cadena.join(">")));
+  }
+
+  /**
+   * LAB1220C · lo que anuncio a la vecina `para` como alcanzable A TRAVÉS de otras (grado ≥ 2), con horizonte dividido:
+   *   · solo caminos por vecinas mías directas (`directas`, con mi mejor tramo hacia cada una) que entienden cadenas y
+   *     ofrecen relevo, y hacia destinos que entienden cadenas;
+   *   · nunca un destino que tengo directo (eso ya va en `vs`), ni a `para`, ni a mí;
+   *   · nunca un camino que pase por `para` (lo aprendí de ella o vuelve a ella) ni por mí;
+   *   · como mucho `maxRelevos` relevos contando el mío (`1 + p.length`); el mejor por coste para cada destino.
+   */
+  alcanceParaAnunciar(o: { yo: string; para: string; ahora: number; maxRelevos: number; directas: ReadonlyMap<string, TramoAnunciado> }): VecinaLejana[] {
+    const tope = Math.min(o.maxRelevos, TECHO_RELEVOS);
+    if (tope < 2) return [];
+    const mejor = new Map<string, { v: VecinaLejana; coste: number }>();
+    const proponer = (v: VecinaLejana) => {
+      if (v.n === o.yo || v.n === o.para || o.directas.has(v.n)) return;
+      if (1 + v.p.length > tope || v.p.includes(o.yo) || v.p.includes(o.para) || v.p.includes(v.n) || new Set(v.p).size !== v.p.length) return;
+      const coste = v.ts.reduce((s, t) => s + costeTramo({ carril: t.c, kbps: t.k, rttMs: t.l }), 0) + v.p.length * COSTE_RELEVO_MS;
+      const ya = mejor.get(v.n);
+      if (!ya || coste < ya.coste || (coste === ya.coste && v.p.join(">") < ya.v.p.join(">"))) mejor.set(v.n, { v, coste });
+    };
+    for (const [n, e] of this.porVecina) {
+      if (n === o.para || n === o.yo || o.ahora - e.recibido > CADUCA_MS) continue;
+      const a = e.anuncio;
+      const mio = o.directas.get(n);
+      if (!mio || a.x !== 2 || a.rel !== 1) continue;
+      for (const w of a.vs) {
+        if (w.r !== 1 || w.m !== 1 || w.n === n) continue;
+        proponer({ n: w.n, p: [n], ts: [mio, { c: w.c, k: w.k, l: w.l }], ...(w.h ? { h: w.h } : {}), ...(w.e ? { e: w.e } : {}) });
+      }
+      for (const w of a.vk ?? []) proponer({ n: w.n, p: [n, ...w.p], ts: [mio, ...w.ts], ...(w.h ? { h: w.h } : {}), ...(w.e ? { e: w.e } : {}) });
+    }
+    return Array.from(mejor.values())
+      .map((x) => x.v)
+      .sort((a, b) => a.n.localeCompare(b.n))
+      .slice(0, MAX_VECINAS_ANUNCIO);
+  }
+
+  /** LAB1220C · ¿Entiende cadenas esta vecina? (su anuncio vigente lleva `x: 2`). */
+  entiendeCadenas(vecina: string, ahora: number): boolean {
+    const e = this.porVecina.get(vecina);
+    return !!e && ahora - e.recibido <= CADUCA_MS && e.anuncio.x === 2;
   }
 
   vecinas(): string[] {
@@ -249,5 +427,6 @@ export class TablaAlcance {
 
 /** Lo que importa de un anuncio para decidir si cambió (sin la secuencia ni las medidas finas). */
 function firmaAnuncio(a: AnuncioRelevo): string {
-  return `${a.rel}|${a.vs.map((v) => `${v.n}:${v.c}:${v.r}`).sort().join(",")}`;
+  const lejos = (a.vk ?? []).map((v) => `${v.n}<${v.p.join(">")}`).sort().join(",");
+  return `${a.rel}|${a.x ?? 1}|${a.vs.map((v) => `${v.n}:${v.c}:${v.r}:${v.m ?? 0}`).sort().join(",")}|${lejos}`;
 }

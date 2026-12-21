@@ -119,8 +119,6 @@ describe("LAB1220F · aOrdenMalla (traducción a la orden del banco)", () => {
         ["control", { carga: { tipo: "control" }, criterios: {} }, "carga-control"],
         ["internet", { carga: { tipo: "internet" }, destino: "https://ejemplo.org/prueba", criterios: {} }, "carga-internet"],
         ["capa pública", { ruta: { via: "auto", capa: "publica" } }, "capa-publica"],
-        // LAB1220C (multisalto) aún no está: con más de un relevo no se finge la cadena.
-        ["dos relevos (multisalto)", { ruta: { via: "rele", relevos: [BOARD, BOX] } }, "multisalto"],
         ["vetar un carril concreto", { ruta: { via: "auto", vetar: ["lan-tcp"] } }, "vetar-carril"],
         ["relevo con carril fijo", { ruta: { via: "ble-gatt", relevos: [BOARD] } }, "relevo-con-carril-fijo"],
         ["relevo en la capa de la cuenta", { ruta: { via: "auto", capa: "cuenta", relevos: [BOARD] } }, "relevo-en-capa-cuenta"],
@@ -137,6 +135,34 @@ describe("LAB1220F · aOrdenMalla (traducción a la orden del banco)", () => {
     it("relevo con via «auto» y directo vetado → via «rele», relevo y vetar ['directo']", () => {
         const t = aOrdenMalla(leer({ carga: { tipo: "mensaje" }, criterios: { acuse: true }, ruta: { via: "auto", relevos: ["E0B9FAF2"], vetar: ["directo"] } }));
         expect(t.ok && t.orden).toMatchObject({ tipo: "prueba-mensaje", via: "rele", relevo: "e0b9faf2", vetar: ["directo"] });
+    });
+    // LAB1220C: la cadena de relevos pasa entera a la orden del banco (el primero también como `relevo`, por compatibilidad).
+    it("dos relevos (multisalto) → prueba del banco con via «rele» y la cadena entera", () => {
+        const t = aOrdenMalla(leer({ ruta: { via: "rele", relevos: [BOARD, BOX.slice(0, 8).toUpperCase()], vetar: ["directo"] } }));
+        expect(t).toEqual({
+            ok: true,
+            orden: { v: 1, tipo: "prueba-archivo", id: "LAB-0001", origen: MAC, destino: PHONE, caduca_ms: T0 + 30 * 60_000, via: "rele", relevo: BOARD, relevos: [BOARD, "9a543488"], vetar: ["directo"], bytes: 1_048_576 },
+        });
+        expect(aOrdenMalla(leer({ ruta: { via: "rele", relevos: [BOARD, "Maggabox"] } }))).toEqual({ ok: false, motivo: "no-traducible", detalle: "ruta.relevos" });
+    });
+    it("la cadena de relevos llega hasta el transporte en el plan de la orden", async () => {
+        const planes: unknown[] = [];
+        const m: MundoMalla = {
+            ...mundo(),
+            carrilDisponible: (_v, _d, plan) => {
+                planes.push(plan);
+                return true;
+            },
+            enviarMensaje: async (_d, plan) => {
+                planes.push(plan);
+                return { ok: true, acuse: true, via: "rele", ms: 90, relevo: BOARD };
+            },
+        };
+        await ejecutarOrdenUniversal(leer({ carga: { tipo: "mensaje" }, criterios: { acuse: true }, ruta: { via: "rele", relevos: [BOARD, BOX] } }), m);
+        expect(planes).toEqual([
+            { via: "rele", relevo: BOARD, relevos: [BOARD, BOX], hasta: T0 + 30 * 60_000 },
+            { via: "rele", relevo: BOARD, relevos: [BOARD, BOX], hasta: T0 + 30 * 60_000 },
+        ]);
     });
     it("vetar el directo sin relevo nombrado → via «rele» (cualquier relevo de la cuenta), sin relevo", () => {
         const t = aOrdenMalla(leer({ ruta: { via: "auto", vetar: ["directo"] } }));

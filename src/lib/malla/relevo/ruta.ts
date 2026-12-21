@@ -8,6 +8,10 @@
  * coste fijo por relevo (`COSTE_RELEVO_MS`: la cola y el reenvío de la neurona de en medio). Sin medida se usa el valor de
  * diseño del carril (como `conectores/fichas.ts`): nada se inventa por encima de eso y la interfaz dice «sin medir».
  *
+ * LAB1220C · una candidata puede ser una CADENA de relevos (`cadena`, en orden): cuesta sus tramos más un
+ * `COSTE_RELEVO_MS` por cada relevo, y su identidad (para la histéresis y los vetos) es la cadena entera (`claveRuta`):
+ * dos cadenas que empiezan por la misma vecina son rutas distintas.
+ *
  * Reglas de elección (en este orden):
  *   1 · un carril DIRECTO con el destino gana siempre (con directo no se relevea: lo que funciona hoy no cambia);
  *   2 · se descartan los relevos vetados (dijeron que no, o no llegó el acuse por ellos hace poco);
@@ -43,9 +47,23 @@ export function costeTramo(t: TramoMedido): number {
 }
 
 export interface RutaCandidata {
-  /** null = directo. */
+  /** null = directo. Con cadena, el primer relevo. */
   relevo: string | null;
+  /** LAB1220C · relevos en orden (sin el origen ni el destino). Sin ella: `[relevo]` o directo. */
+  cadena?: string[];
   tramos: TramoMedido[];
+}
+
+/** LAB1220C · relevos de una ruta en orden ([] = directo). */
+export function cadenaDe(r: { relevo: string | null; cadena?: readonly string[] }): string[] {
+  if (r.cadena?.length) return [...r.cadena];
+  return r.relevo ? [r.relevo] : [];
+}
+
+/** LAB1220C · identidad de una ruta: «B», «B>C»… (null = directo). Con un solo relevo es su id, como en fase 1. */
+export function claveRuta(r: { relevo: string | null; cadena?: readonly string[] }): string | null {
+  const c = cadenaDe(r);
+  return c.length ? c.join(">") : null;
 }
 
 export interface RutaElegida extends RutaCandidata {
@@ -53,7 +71,7 @@ export interface RutaElegida extends RutaCandidata {
 }
 
 export function costeRuta(r: RutaCandidata): number {
-  return r.tramos.reduce((s, t) => s + costeTramo(t), 0) + (r.relevo ? COSTE_RELEVO_MS : 0);
+  return r.tramos.reduce((s, t) => s + costeTramo(t), 0) + cadenaDe(r).length * COSTE_RELEVO_MS;
 }
 
 export type MotivoRuta = "directo" | "inicial" | "mejor" | "caida" | "vetada" | "se-mantiene" | "sin-ruta";
@@ -66,21 +84,35 @@ export interface DecisionRuta {
 }
 
 /**
- * Elige la ruta. `actual` es la que se usaba (o null); `vetados` son relevos que no se deben usar ahora.
+ * Elige la ruta. `actual` es la que se usaba (o null); `vetados` son rutas que no se deben usar ahora, por su clave
+ * (`claveRuta`: el id del relevo o la cadena «B>C»).
  */
-export function elegirRuta(candidatas: readonly RutaCandidata[], actual: { relevo: string | null } | null, vetados: ReadonlySet<string> = new Set()): DecisionRuta {
-  const con = candidatas.map((c) => ({ ...c, costeMs: costeRuta(c) }));
-  const directa = con.filter((c) => c.relevo === null).sort((a, b) => a.costeMs - b.costeMs)[0];
-  if (directa) return { ruta: directa, motivo: actual && actual.relevo === null ? "se-mantiene" : "directo", cambia: !actual || actual.relevo !== null };
-  const validas = con.filter((c) => c.relevo !== null && !vetados.has(c.relevo)).sort((a, b) => a.costeMs - b.costeMs || String(a.relevo).localeCompare(String(b.relevo)));
+export function elegirRuta(
+  candidatas: readonly RutaCandidata[],
+  actual: { relevo: string | null; cadena?: readonly string[] } | null,
+  vetados: ReadonlySet<string> = new Set(),
+): DecisionRuta {
+  const con = candidatas.map((c) => ({ ...c, costeMs: costeRuta(c), clave: claveRuta(c) }));
+  const directa = con.filter((c) => c.clave === null).sort((a, b) => a.costeMs - b.costeMs)[0];
+  const claveActual = actual ? claveRuta(actual) : undefined;
+  const limpia = (c: (typeof con)[number] | undefined): RutaElegida | null => {
+    if (!c) return null;
+    const { clave: _clave, ...r } = c;
+    void _clave;
+    return r;
+  };
+  if (directa) return { ruta: limpia(directa), motivo: actual && claveActual === null ? "se-mantiene" : "directo", cambia: !actual || claveActual !== null };
+  const validas = con
+    .filter((c) => c.clave !== null && !vetados.has(c.clave))
+    .sort((a, b) => a.costeMs - b.costeMs || cadenaDe(a).length - cadenaDe(b).length || String(a.clave).localeCompare(String(b.clave)));
   const mejor = validas[0];
   if (!mejor) return { ruta: null, motivo: "sin-ruta", cambia: !!actual };
-  if (!actual) return { ruta: mejor, motivo: "inicial", cambia: true };
-  const sigue = validas.find((c) => c.relevo === actual.relevo);
+  if (!actual) return { ruta: limpia(mejor), motivo: "inicial", cambia: true };
+  const sigue = validas.find((c) => c.clave === claveActual);
   if (sigue) {
-    if (mejor.relevo !== sigue.relevo && mejor.costeMs < sigue.costeMs * (1 - HISTERESIS)) return { ruta: mejor, motivo: "mejor", cambia: true };
-    return { ruta: sigue, motivo: "se-mantiene", cambia: false };
+    if (mejor.clave !== sigue.clave && mejor.costeMs < sigue.costeMs * (1 - HISTERESIS)) return { ruta: limpia(mejor), motivo: "mejor", cambia: true };
+    return { ruta: limpia(sigue), motivo: "se-mantiene", cambia: false };
   }
-  const vetada = actual.relevo !== null && vetados.has(actual.relevo) && con.some((c) => c.relevo === actual.relevo);
-  return { ruta: mejor, motivo: vetada ? "vetada" : "caida", cambia: true };
+  const vetada = claveActual !== null && claveActual !== undefined && vetados.has(claveActual) && con.some((c) => c.clave === claveActual);
+  return { ruta: limpia(mejor), motivo: vetada ? "vetada" : "caida", cambia: true };
 }
