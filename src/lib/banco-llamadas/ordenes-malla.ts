@@ -24,6 +24,9 @@ import {
     recursoPorUrl,
     urlDeRecurso,
 } from "@/lib/malla/puerta/prueba-internet"; // LAB1220D (puro, sin node:*)
+// LAB1220E: el bloque del testigo (puro, sin node:*).
+import { BLOQUE_TESTIGO_SIN_MEDIR, lineaTestigo, type BloqueTestigo } from "@/lib/malla/testigo-trozos";
+export type { BloqueTestigo };
 
 export const VIAS = VIAS_PRUEBA;
 export type ViaMalla = ViaPrueba;
@@ -44,6 +47,11 @@ interface BaseMalla {
     relevo?: string;
     /** LAB1220A · solo con via «rele»: caminos que la orden no deja usar (hoy, el directo). */
     vetar?: VetoPrueba[];
+    /**
+     * LAB1220E · modo testigo: los relevos, los carriles, la puerta y el destino anotan solo tamaño y huella de cada trozo
+     * sellado de ESTA orden (nunca contenido) y el resultado lleva el bloque `testigo`. Solo `true`.
+     */
+    testigo?: true;
 }
 export interface OrdenMensaje extends BaseMalla {
     tipo: "prueba-mensaje";
@@ -103,6 +111,8 @@ export interface ResultadoMalla {
      *  LAB1220D · en prueba-internet, el relevo pedido de la cadena (null = directa). Mismo tipo: id de neurona en minúsculas. */
     relevo?: string | null;
     tramos?: TramoVia[];
+    /** LAB1220E · lo que comprobaron los testigos de la orden (solo si la orden lo pidió). */
+    testigo?: BloqueTestigo;
 }
 
 /** LAB1220A · respuesta de `carrilDisponible`: un booleano (compatibilidad) o el motivo de que no esté. */
@@ -190,6 +200,13 @@ export interface MundoMalla {
     pedirInternet?(puerta: string, url: string, opc: { relevo?: string; via?: ViaMalla }): Promise<RespuestaInternetMalla>;
     /** LAB1220D · ¿Esa neurona es de MI cuenta? null = no se pudo probar. Sin esto, «cuenta-sin-probar». */
     mismaCuenta?(neurona: string): Promise<boolean | null>;
+    /**
+     * LAB1220E · Enciende los testigos para ESTA orden (con su id, caducidad corta y solo en neuronas de la cuenta). Se
+     * llama después de comprobar caducidad, cuenta y carril, justo antes de enviar. Sin esto, el bloque queda «sin medir».
+     */
+    armarTestigo?(o: { orden: string; hastaMs: number; privada: boolean; destino: string; relevo?: string }): boolean | Promise<boolean>;
+    /** LAB1220E · Lo que vieron los testigos de esa orden, ya comprobado (`comprobarTestigos`). null = sin datos. */
+    informeTestigo?(orden: string, ctx: { huellaArchivoIgual: boolean | null }): Promise<BloqueTestigo | null>;
 }
 
 const RE_NOMBRE = /^[^\s/]{1,64}$/;
@@ -214,6 +231,7 @@ function leerOrdenInternet(o: Record<string, unknown>): OrdenInternet | null {
     if (o.relevo !== undefined && (!esRelevo(o.relevo) || puerta.startsWith(o.relevo.toLowerCase()))) return null;
     if (o.via !== undefined && !(VIAS_INTERNET as readonly unknown[]).includes(o.via)) return null;
     if (o.url !== undefined && o.bytes !== undefined) return null; // las dos a la vez: ambiguo
+    if (o.testigo !== undefined && o.testigo !== true) return null; // LAB1220E
     let recurso = RECURSO_PRUEBA_DEFECTO;
     if (o.url !== undefined) {
         const r = recursoPorUrl(o.url);
@@ -230,6 +248,7 @@ function leerOrdenInternet(o: Record<string, unknown>): OrdenInternet | null {
         v: 1, tipo: "prueba-internet", id: o.id, origen: o.origen, destino: puerta, caduca_ms: o.caduca_ms, puerta,
         ...(o.via ? { via: o.via as ViaMalla } : {}),
         ...(typeof o.relevo === "string" ? { relevo: o.relevo.toLowerCase() } : {}),
+        ...(o.testigo === true ? { testigo: true as const } : {}),
         url: urlDeRecurso(recurso),
         ...(recurso.bytes !== null ? { bytes: recurso.bytes } : {}),
     };
@@ -253,6 +272,7 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
     // LAB1220A · relevo y vetar: solo con via «rele», estrictos (un campo raro rechaza la orden entera).
     if ((o.relevo !== undefined || o.vetar !== undefined) && o.via !== "rele") return null;
     if (o.relevo !== undefined && !esRelevo(o.relevo)) return null;
+    if (o.testigo !== undefined && o.testigo !== true) return null; // LAB1220E: solo `true`
     if (o.vetar !== undefined) {
         const v = o.vetar;
         if (!Array.isArray(v) || v.length < 1 || v.length > 1 || !v.every((x) => x === "directo")) return null;
@@ -267,6 +287,7 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
         ...(o.via ? { via: o.via } : {}),
         ...(typeof o.relevo === "string" ? { relevo: o.relevo.toLowerCase() } : {}),
         ...(Array.isArray(o.vetar) ? { vetar: ["directo" as const] } : {}),
+        ...(o.testigo === true ? { testigo: true as const } : {}),
     };
     if (base.tipo === "prueba-archivo") {
         const bytes = o.bytes === undefined ? BYTES_DEFECTO : o.bytes;
@@ -305,7 +326,7 @@ export const TOPE_LLAMADA_EXTRA_MS = 60_000;
 export const TOPE_INTERNET_MS = 60_000;
 
 /** LAB1220D · La prueba de internet: cuenta probada, ruta y carril comprobados, tamaño y estado HTTP comprobados. */
-async function ejecutarInternet(o: OrdenInternet, m: MundoMalla, topeMs: number): Promise<ResultadoMalla> {
+async function ejecutarInternet(o: OrdenInternet, m: MundoMalla, topeMs: number, antesDeEnviar?: () => Promise<void>): Promise<ResultadoMalla> {
     const base = { durS: 0, puerta: o.puerta, relevo: o.relevo ?? null };
     // Solo entre neuronas de la MISMA cuenta: puerta y relevo, probado; lo que no se puede probar no se usa.
     for (const [n, quien] of [[o.puerta, "puerta"], ...(o.relevo ? [[o.relevo, "relevo"]] : [])] as Array<[string, string]>) {
@@ -314,6 +335,7 @@ async function ejecutarInternet(o: OrdenInternet, m: MundoMalla, topeMs: number)
         if (c !== true) return { ...base, ok: false, motivo: "cuenta-sin-probar" };
     }
     if (!m.pedirInternet) return { ...base, ok: false, motivo: "puerta-sin-tunel" };
+    await antesDeEnviar?.(); // LAB1220E: con la cuenta ya probada
     const r = await conTope(m.pedirInternet(o.puerta, o.url, { ...(o.relevo ? { relevo: o.relevo } : {}), ...(o.via ? { via: o.via } : {}) }), topeMs, null);
     if (r === null) return { ...base, ok: false, motivo: "tiempo-agotado", durS: topeMs / 1000 };
     const medido = {
@@ -360,6 +382,36 @@ function conRuta<T extends ResultadoMalla>(r: T, x: { relevo?: string | null; tr
  * vivo con ESE destino. Si el carril pedido no está, falla sin probar otro; el plan de la orden llega al transporte.
  */
 export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number; topeInternetMs?: number } = {}): Promise<ResultadoMalla> {
+    if (!o.testigo) return ejecutarCarga(o, m, opc);
+    // LAB1220E · el testigo se enciende solo si la orden pasó sus comprobaciones y justo antes de enviar.
+    let armado = false;
+    const r = await ejecutarCarga(o, m, {
+        ...opc,
+        antesDeEnviar: async () => {
+            if (!m.armarTestigo) return;
+            try {
+                armado = (await m.armarTestigo({ orden: o.id, hastaMs: o.caduca_ms, privada: true, destino: o.destino, ...(o.relevo ? { relevo: o.relevo } : {}) })) === true;
+            } catch {
+                armado = false;
+            }
+        },
+    });
+    let b: BloqueTestigo | null = null;
+    if (armado && m.informeTestigo) {
+        const igual = typeof r.huellaOrigen === "string" && typeof r.huellaDestino === "string" ? RE_HUELLA.test(r.huellaOrigen) && r.huellaOrigen === r.huellaDestino : null;
+        try {
+            b = await m.informeTestigo(o.id, { huellaArchivoIgual: igual });
+        } catch {
+            b = null;
+        }
+    }
+    const testigo = b ?? { ...BLOQUE_TESTIGO_SIN_MEDIR, motivo: armado ? "sin-informe" : "sin-testigo" };
+    // Un testigo que demuestra un fallo (en claro, perdidos, relevo con clave…) tumba la orden; «sin medir» no la vuelve verde ni roja.
+    if (r.ok && testigo.estado === "fallo") return { ...r, ok: false, motivo: `testigo-${testigo.motivo}`, testigo };
+    return { ...r, testigo };
+}
+
+async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number; topeInternetMs?: number; antesDeEnviar?: () => Promise<void> }): Promise<ResultadoMalla> {
     const plan = planDeOrden(o);
     if (m.ahora && o.caduca_ms <= m.ahora()) return { ok: false, motivo: "orden-caducada", durS: 0, via: plan.via };
     if (m.esDeMiCuenta) {
@@ -376,7 +428,9 @@ export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { to
                 : disponible(await m.carrilDisponible(o.via, o.destino, plan));
         if (!d.ok) return { ok: false, motivo: d.motivo ?? "carril-no-disponible", durS: 0, via: o.via, ...(o.tipo === "prueba-internet" ? { puerta: o.puerta, relevo: o.relevo ?? null } : {}) };
     }
-    if (o.tipo === "prueba-internet") return ejecutarInternet(o, m, opc.topeInternetMs ?? TOPE_INTERNET_MS); // LAB1220D
+    // LAB1220D · la prueba de internet comprueba la cuenta de la puerta y del relevo ella misma (y arma el testigo después).
+    if (o.tipo === "prueba-internet") return ejecutarInternet(o, m, opc.topeInternetMs ?? TOPE_INTERNET_MS, opc.antesDeEnviar);
+    await opc.antesDeEnviar?.(); // LAB1220E
     if (o.tipo === "prueba-mensaje") {
         const r = await m.enviarMensaje(o.destino, plan);
         const ok = r.ok && r.acuse;
@@ -450,5 +504,6 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
         datos.push(`kbps=${v(r.kbps)}`, `ms=${v(r.ms)}`, `ms_primer_byte=${v(r.msPrimerByte)}`, `bytes=${v(r.bytes)}`, `puerta=${o.puerta.slice(0, 8)}`, `relevo=${o.relevo ? o.relevo.slice(0, 8) : "ninguno"}`);
         if (!r.ok && r.detalle) datos.push(`detalle=${r.detalle}`);
     }
+    if (r.testigo) datos.push(lineaTestigo(r.testigo)); // LAB1220E
     return `prueba-fin id=${o.id} resultado=${estado} motivo=${r.motivo} destino=${d8} dur=${dur}${datos.length ? ` ${datos.join(" ")}` : ""}`;
 }

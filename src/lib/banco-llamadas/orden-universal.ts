@@ -72,6 +72,12 @@ export interface CriteriosUniversal {
     latenciaMaxMs?: number;
     kbpsMin?: number;
     sinDuplicados?: boolean;
+    /**
+     * LAB1220E · fragmentación cifrada verificable: los testigos (relevos, carriles, puerta, destino) comprueban que el
+     * relevo no tuvo la clave, que los trozos llegan con la misma huella, sin perdidos y nada en claro. Sin datos de
+     * testigo queda «sin medir», nunca verde.
+     */
+    fragmentosVerificados?: boolean;
 }
 export interface OrdenUniversal {
     v: 1;
@@ -100,7 +106,7 @@ const RE_RELEVO_BANCO = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 const CAMPOS = new Set(["v", "id", "firma", "caduca", "origen", "destino", "ruta", "carga", "criterios", "condiciones"]);
 const CAMPOS_RUTA = new Set(["via", "relevos", "vetar", "capa"]);
 const CAMPOS_CARGA = new Set(["tipo", "bytes", "duracionS", "fragmentos", "cifrado"]);
-const CAMPOS_CRITERIOS = new Set(["acuse", "huellaIgual", "latenciaMaxMs", "kbpsMin", "sinDuplicados"]);
+const CAMPOS_CRITERIOS = new Set(["acuse", "huellaIgual", "latenciaMaxMs", "kbpsMin", "sinDuplicados", "fragmentosVerificados"]);
 const CON_BYTES: readonly TipoCarga[] = ["archivo", "video", "internet"];
 const CON_DURACION: readonly TipoCarga[] = ["llamada", "video", "internet"];
 
@@ -204,7 +210,7 @@ export function leerOrdenUniversal(x: unknown, opc: { ahora: number }): LecturaO
     const dk = desconocido(k, CAMPOS_CRITERIOS, "criterios.");
     if (dk) return no(dk);
     const criterios: CriteriosUniversal = {};
-    for (const b of ["acuse", "huellaIgual", "sinDuplicados"] as const) {
+    for (const b of ["acuse", "huellaIgual", "sinDuplicados", "fragmentosVerificados"] as const) {
         if (k[b] === undefined) continue;
         if (typeof k[b] !== "boolean") return no(`forma:criterios.${b}`);
         criterios[b] = k[b] as boolean;
@@ -275,6 +281,7 @@ export function aOrdenMalla(u: OrdenUniversal): Traduccion {
         via,
         ...(relevos.length === 1 ? { relevo: relevos[0].toLowerCase() } : {}),
         ...(vetar.length > 0 ? { vetar: ["directo"] } : {}),
+        ...(u.criterios.fragmentosVerificados ? { testigo: true } : {}), // LAB1220E
     };
     const cruda =
         u.carga.tipo === "archivo"
@@ -288,7 +295,7 @@ export function aOrdenMalla(u: OrdenUniversal): Traduccion {
 
 /* ═════════════════════════════ criterios y veredicto ═════════════════════════════ */
 
-export type NombreCriterio = "acuse" | "huellaIgual" | "latenciaMaxMs" | "kbpsMin" | "sinDuplicados";
+export type NombreCriterio = "acuse" | "huellaIgual" | "latenciaMaxMs" | "kbpsMin" | "sinDuplicados" | "fragmentosVerificados";
 export type EstadoCriterio = "ok" | "fallo" | "sin-medir";
 export interface CriterioEvaluado {
     nombre: NombreCriterio;
@@ -309,7 +316,7 @@ export interface Veredicto {
 /** El resultado del banco, más lo que algunos mundos ya saben medir (p. ej. el simulador cuenta duplicados). */
 export type ResultadoUniversal = ResultadoMalla & { duplicados?: number };
 
-const ORDEN_CRITERIOS: readonly NombreCriterio[] = ["acuse", "huellaIgual", "latenciaMaxMs", "kbpsMin", "sinDuplicados"];
+const ORDEN_CRITERIOS: readonly NombreCriterio[] = ["acuse", "huellaIgual", "latenciaMaxMs", "kbpsMin", "sinDuplicados", "fragmentosVerificados"];
 
 function evaluarUno(nombre: NombreCriterio, pedido: boolean | number, tipo: TipoCarga, r: ResultadoUniversal): CriterioEvaluado {
     const sinMedir: CriterioEvaluado = { nombre, estado: "sin-medir", pedido };
@@ -341,6 +348,12 @@ function evaluarUno(nombre: NombreCriterio, pedido: boolean | number, tipo: Tipo
         case "sinDuplicados":
             if (typeof r.duplicados !== "number" || !Number.isFinite(r.duplicados)) return sinMedir;
             return { nombre, estado: r.duplicados === 0 ? "ok" : "fallo", pedido, medido: r.duplicados };
+        case "fragmentosVerificados": {
+            // LAB1220E · solo lo que devolvieron los testigos; sin bloque o «sin-medir», nunca verde.
+            const t = r.testigo;
+            if (!t || t.estado === "sin-medir") return { ...sinMedir, ...(t ? { medido: t.motivo } : {}) };
+            return { nombre, estado: t.estado === "ok" ? "ok" : "fallo", pedido, medido: t.motivo };
+        }
     }
 }
 
@@ -404,6 +417,9 @@ export async function ejecutarOrdenUniversal(
         ...(mundo.esDeMiCuenta ? { esDeMiCuenta: (n: string) => mundo.esDeMiCuenta!(n) } : {}),
         ...(mundo.mismaCuenta ? { mismaCuenta: (n: string) => mundo.mismaCuenta!(n) } : {}),
         ...(mundo.pedirInternet ? { pedirInternet: (p: string, u: string, o: { relevo?: string; via?: ViaMalla }) => mundo.pedirInternet!(p, u, o) } : {}),
+        // LAB1220E · los testigos de la orden: sin pasarlos, el criterio quedaría siempre «sin medir».
+        ...(mundo.armarTestigo ? { armarTestigo: (x: Parameters<NonNullable<MundoMalla["armarTestigo"]>>[0]) => mundo.armarTestigo!(x) } : {}),
+        ...(mundo.informeTestigo ? { informeTestigo: (id: string, ctx: { huellaArchivoIgual: boolean | null }) => mundo.informeTestigo!(id, ctx) } : {}),
     };
     const base = await ejecutarOrdenMalla(t.orden, observado, opc.topeLlamadaExtraMs !== undefined ? { topeLlamadaExtraMs: opc.topeLlamadaExtraMs } : {});
     const resultado: ResultadoUniversal = duplicados === undefined ? base : { ...base, duplicados };
