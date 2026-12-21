@@ -12,14 +12,16 @@
 use crate::control_entrada_propia_android_logica as l;
 use crate::control_entrada_propia_logica::{Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo, TablaNativa};
 use serde_json::{json, Value};
-use std::sync::Mutex;
 
 /// Lo que se espera a Kotlin en una pregunta que no actúa (estado, tabla, soltar, rearmar).
 const ESPERA_MS: u64 = crate::control_entrada::ESPERA_MS;
 /// Margen sobre el plazo que Kotlin se da a sí mismo (Kotlin corta 250 ms antes).
 const MARGEN_MS: u64 = 500;
 
-static ULTIMO_MOTIVO: Mutex<Option<String>> = Mutex::new(None);
+thread_local! {
+    /// El motivo del último rechazo de Kotlin EN ESTE HILO (el núcleo lo pide justo después de actuar, en el mismo hilo).
+    static ULTIMO_MOTIVO: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
 
 pub fn motor() -> Box<dyn MotorEntradaPropia> {
     Box::new(MotorAndroid)
@@ -36,9 +38,7 @@ fn llamar(p: Value, espera_ms: u64) -> Option<Value> {
 /// `fallo_sistema` para ellos y el núcleo lo añade como `detalle` (`MotorEntradaPropia::nota`).
 fn anotar(r: Option<&Value>) {
     let m = if r.and_then(|r| r.get("ok")).and_then(Value::as_bool) == Some(true) { None } else { l::motivo_de_kotlin(r).or(Some("sin-respuesta".into())) };
-    if let Ok(mut g) = ULTIMO_MOTIVO.lock() {
-        *g = m;
-    }
+    ULTIMO_MOTIVO.with(|g| *g.borrow_mut() = m);
 }
 
 fn actuar(p: Value, plazo_ms: u64) -> Result<Observado, Rechazo> {
@@ -105,5 +105,5 @@ pub fn rearmar() -> bool {
 
 /// El motivo saneado del último rechazo de Kotlin (None si la última acción salió bien).
 pub fn ultimo_motivo() -> Option<String> {
-    ULTIMO_MOTIVO.lock().ok().and_then(|g| g.clone())
+    ULTIMO_MOTIVO.with(|g| g.borrow().clone())
 }

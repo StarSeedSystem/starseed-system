@@ -43,26 +43,26 @@ pub fn tabla_elementos() -> TablaElementos {
     atspi::tabla()
 }
 
-/// Por qué fue el último rechazo de sistema (una línea, para `observado`).
+/// Por qué fue el último rechazo de sistema EN ESTE HILO (una línea; el núcleo la pide justo después de actuar, en el
+/// mismo hilo, y así dos sobres a la vez nunca se cruzan las notas).
 pub fn ultima_nota() -> Option<String> {
-    nota_guardada().clone()
+    NOTA.with(|n| n.borrow().clone())
 }
 
-fn nota_guardada() -> MutexGuard<'static, Option<String>> {
-    static N: OnceLock<Mutex<Option<String>>> = OnceLock::new();
-    N.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|e| e.into_inner())
+thread_local! {
+    static NOTA: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Guarda la nota y la deja en el registro (solo el código y el motivo, nunca contenido).
 fn anotar(nota: impl Into<String>) {
     let n: String = nota.into();
     crate::ble::nota(None, "control-propio", &n);
-    *nota_guardada() = Some(n);
+    NOTA.with(|c| *c.borrow_mut() = Some(n));
 }
 
 /// Cada acción empieza sin nota: la de un rechazo anterior no explica el siguiente.
 fn olvidar_nota() {
-    *nota_guardada() = None;
+    NOTA.with(|c| *c.borrow_mut() = None);
 }
 
 fn rechazar(r: Rechazo, nota: impl Into<String>) -> Rechazo {
