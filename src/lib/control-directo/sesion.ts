@@ -12,6 +12,8 @@
  */
 
 import type { ModoCompuerta, NivelDestino, AccionControl, ContextoCompuerta } from "./compuerta";
+import { textoDelCuadro } from "./decisor";
+import type { CuadroDecisor } from "./decisor-motores";
 import { ejecutorDeSesion, type ContextoEjecucion } from "./ejecutor";
 import {
   MUTANTES,
@@ -126,7 +128,17 @@ export interface DecisionDecisor {
   planViejo: boolean;
 }
 
-export type DecisorFn = (orden: AccionControl, contexto: { pantalla: string }) => Promise<DecisionDecisor>;
+/**
+ * Lo que recibe el decisor: el cuadro actual (captura y tabla de elementos) y, aparte, la petición.
+ * `pantalla` es el cuadro en texto; antes llevaba por error el texto de la petición.
+ */
+export interface ContextoDecisor {
+  pantalla: string;
+  peticion?: string;
+  cuadro?: CuadroDecisor | null;
+}
+
+export type DecisorFn = (orden: AccionControl, contexto: ContextoDecisor) => Promise<DecisionDecisor>;
 
 export type CompuertaFn = (accion: AccionControl, ctx: ContextoCompuerta) => Promise<{
   ejecutar: boolean;
@@ -187,6 +199,8 @@ export interface ConfiguracionSesion {
   funcionesDock?: (accion: AccionDockReflejo) => Promise<{ ok: boolean }>;
   /** Reloj en ms (por defecto `performance.now()`), para medir el reflejo y la ventana de «otra vez». */
   reloj?: () => number;
+  /** El cuadro actual para el decisor (captura + tabla de elementos); ver `decisor.ts`. */
+  observar?: () => CuadroDecisor | null | Promise<CuadroDecisor | null>;
 }
 
 export type EstadoSesion = "iniciada" | "ejecutando" | "pausada" | "detenida" | "completada" | "error";
@@ -382,7 +396,12 @@ export class SesionControl {
     linea?: Orden,
     origen: "reflejo" | "planificador" = "planificador",
   ): Promise<void> {
-    const decision = await this.config.decisor(accion, { pantalla: peticionOriginal });
+    const cuadroDecisor = this.config.observar ? await this.config.observar() : null;
+    const decision = await this.config.decisor(accion, {
+      pantalla: textoDelCuadro(cuadroDecisor),
+      peticion: peticionOriginal,
+      cuadro: cuadroDecisor,
+    });
     this.ordenesEjecutadas.push({
       orden: linea ? linea.raw : `${accion.tipo} ${accion.objetivo} ${accion.texto ?? ""}`.trim(),
       accion,
