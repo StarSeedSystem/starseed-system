@@ -23,11 +23,15 @@ import {
     anunciarEnChatMalla,
     bandejaMalla,
     cambiarMensajeMalla,
+    fijarPlanPrueba,
     guardarMensajeMalla,
     hayInternetYSesion,
     mensajeMalla,
+    planPruebaDe,
     reenviarMensajeNeurona,
 } from "./buzon";
+import { candidatoServidor, candidatosPrueba } from "@/lib/mensajeria/medios/enviar";
+import { carrilDeVia, planEnvioDePrueba, relevoForzadoDe, type PlanPrueba } from "@/lib/mensajeria/medios/plan-prueba";
 import type { EstadoArchivoMensaje, MensajeMalla } from "./bandeja";
 import {
     candidatosDatosDesdeEnlaces,
@@ -378,12 +382,19 @@ export interface ResultadoArchivoNeurona {
  * Manda archivos de cualquier formato a una neurona: uno detrás de otro (la oferta es rápida; los
  * trozos siguen en segundo plano cuando el otro acepta). Nunca lanza.
  */
-export async function enviarArchivosANeurona(e: { clave: string; destino: DestinoMalla; archivos: File[]; mensaje?: string }): Promise<ResultadoArchivoNeurona[]> {
+export async function enviarArchivosANeurona(e: {
+    clave: string;
+    destino: DestinoMalla;
+    archivos: File[];
+    mensaje?: string;
+    /** (LAB1220A) Plan de una orden de prueba: solo para estos archivos (anuncio y trozos), sin tocar los ajustes del chat. */
+    plan?: PlanPrueba;
+}): Promise<ResultadoArchivoNeurona[]> {
     const out: ResultadoArchivoNeurona[] = [];
     const lote = nuevoLote(e.archivos.length, e.mensaje);
     for (const archivo of e.archivos) {
         try {
-            out.push(await enviarUno(e.clave, e.destino, archivo, claveChat("neurona", e.clave), lote));
+            out.push(await enviarUno(e.clave, e.destino, archivo, claveChat("neurona", e.clave), lote, e.plan));
         } catch {
             /* un archivo roto no para a los demás */
         }
@@ -432,7 +443,7 @@ function nuevoLote(total: number, mensaje?: string): LoteEnvio {
 /** (ARC1108A) Lo que acompaña a la oferta de cada adjunto (en memoria: tras recargar, el reintento sale sin ello). */
 const extrasOferta = new Map<string, { lote?: LoteEnvio; ruta?: string }>();
 
-async function enviarUno(clave: string, destino: DestinoMalla, archivo: File, clavePrefs: string, lote?: LoteEnvio): Promise<ResultadoArchivoNeurona> {
+async function enviarUno(clave: string, destino: DestinoMalla, archivo: File, clavePrefs: string, lote?: LoteEnvio, prueba?: PlanPrueba): Promise<ResultadoArchivoNeurona> {
     const adjunto: AdjuntoNeurona = {
         id: nuevoId("arch_"),
         nombre: nombreArchivoSeguro(archivo.name),
@@ -454,6 +465,7 @@ async function enviarUno(clave: string, destino: DestinoMalla, archivo: File, cl
         adjunto,
         archivo: { fase: "preparando" },
     };
+    fijarPlanPrueba(m.id, prueba); // LAB1220A: el anuncio y los trozos siguen el plan de la orden
     enMemoria.set(adjunto.id, archivo);
     const ruta = typeof archivo.webkitRelativePath === "string" && archivo.webkitRelativePath ? archivo.webkitRelativePath : undefined;
     extrasOferta.set(adjunto.id, { ...(lote ? { lote } : {}), ...(ruta ? { ruta } : {}) });
@@ -468,8 +480,39 @@ async function enviarUno(clave: string, destino: DestinoMalla, archivo: File, cl
 }
 
 /** Decide el medio y lo manda (también al reintentar o reanudar). */
+/**
+ * (LAB1220A) Un archivo de una orden de prueba: «cuenta» → almacenamiento y canal de la cuenta; carril fijo → SOLO un
+ * enlace de ese carril con ese destino; «rele» → SOLO el motor de relevo con la ruta pedida. Sin camino, falla y lo dice.
+ */
+async function enviarSegunPlanPrueba(m: MensajeMalla, archivo: Blob, pp: PlanPrueba): Promise<ResultadoArchivoNeurona> {
+    const fallar = (motivo: string, plan?: PlanEnvio) => {
+        const fin = cambiarArchivo(m, { fase: "error", motivo }, { estado: "fallido", aviso: motivo, ...(plan ? { descartados: plan.descartados } : {}), intentos: (m.intentos ?? 0) + 1 });
+        return { mensaje: fin, ok: false, aviso: motivo };
+    };
+    if (typeof pp.hasta === "number" && pp.hasta <= Date.now()) return fallar("orden-caducada");
+    const destino = m.destino ?? {};
+    if (destino.uid) return fallar("otra-cuenta: las órdenes de prueba solo van a neuronas de tu cuenta");
+    if (pp.via === "rele") {
+        const plan: PlanEnvio = { modo: "elegidos", pasos: [], descartados: [], siNinguno: "avisar", sinCamino: false };
+        return ofrecerPorMalla(m, archivo, plan, [], { relevoForzado: relevoForzadoDe(pp), carril: "rele" });
+    }
+    const red = await internetYSesion();
+    const candidatos = [
+        ...(await candidatosPrueba(destino)),
+        { ...candidatoServidor(red.internet && !!red.uid, "inicia sesión para usar el almacenamiento de tu cuenta"), carril: "cuenta" },
+    ];
+    const plan = planEnvioDePrueba(pp.via, candidatos);
+    if (plan.sinCamino) return fallar(plan.aviso ?? "carril-no-disponible", plan);
+    if (plan.pasos[0].medio === "servidor") return subirYAnunciar(m, archivo, plan);
+    const paso = plan.pasos[0];
+    const carril = candidatos.find((c) => c.enlaceId === paso.enlaceId)?.carril ?? "desconocido";
+    return ofrecerPorMalla(m, archivo, plan, [], { enlaceId: paso.enlaceId, carril });
+}
+
 async function enviarSegunPlan(m0: MensajeMalla, archivo: Blob): Promise<ResultadoArchivoNeurona> {
     const m = mensajeMalla(m0.clave, m0.id) ?? m0;
+    const pp = planPruebaDe(m.id);
+    if (pp) return enviarSegunPlanPrueba(m, archivo, pp);
     const { plan, candidatos } = await planArchivo(m, archivo.size);
     // (INT1108C) Un archivo grande a una neurona vecina (Bluetooth directo cerca): el enlace Wi-Fi directo se
     // abre o se propone según el ajuste (una vez por archivo: los reintentos del buzón no insisten).
@@ -487,7 +530,14 @@ async function enviarSegunPlan(m0: MensajeMalla, archivo: Blob): Promise<Resulta
     return ofrecerPorMalla(m, archivo, plan, candidatos);
 }
 
-async function ofrecerPorMalla(m: MensajeMalla, archivo: Blob, plan: PlanEnvio, candidatos: CandidatoDato[]): Promise<ResultadoArchivoNeurona> {
+/** (LAB1220A) Lo que fija una orden de prueba para los trozos: un enlace concreto o el relevo forzado, y su carril real. */
+interface PruebaTrozos {
+    enlaceId?: string;
+    relevoForzado?: ReturnType<typeof relevoForzadoDe>;
+    carril: string;
+}
+
+async function ofrecerPorMalla(m: MensajeMalla, archivo: Blob, plan: PlanEnvio, candidatos: CandidatoDato[], prueba?: PruebaTrozos): Promise<ResultadoArchivoNeurona> {
     // 1 · El anuncio, por el plan de MENSAJES del chat (así el otro aparato sabe de qué chat es).
     if (!m.via) {
         const anunciado = await anunciar(m);
@@ -500,20 +550,31 @@ async function ofrecerPorMalla(m: MensajeMalla, archivo: Blob, plan: PlanEnvio, 
     const adj = m.adjunto as AdjuntoNeurona;
     try {
         const tu = await import("@/lib/malla/transporte-universal");
-        const forzado = enlaceForzadoParaArchivo(plan, candidatos);
+        const forzado = prueba ? (prueba.enlaceId ?? null) : enlaceForzadoParaArchivo(plan, candidatos);
         const destino = { ...(m.destino ?? {}), ...(forzado ? { enlaceId: forzado } : {}) };
         // MPT1108B: sellado de punta a punta + todas las vías; el relé solo si los ajustes del chat permiten el servidor y no se forzó un enlace.
-        const elegido = await tu.canalParaArchivo(destino, archivo.size, { permitirRele: !forzado && plan.pasos.some((p) => p.medio === "servidor") });
+        // LAB1220A: una orden de prueba nunca usa el relé del servidor; con «rele», solo el motor de relevo con la ruta pedida.
+        const elegido = await tu.canalParaArchivo(destino, archivo.size, {
+            permitirRele: !prueba && !forzado && plan.pasos.some((p) => p.medio === "servidor"),
+            ...(prueba?.relevoForzado ? { relevoForzado: prueba.relevoForzado } : {}),
+        });
         if (!elegido.canal) {
             const motivo = elegido.motivo ?? "No hay ningún enlace P2P abierto hacia ese aparato.";
             return { mensaje: cambiarArchivo(m, { fase: "error", motivo }), ok: false, aviso: motivo };
         }
         const mo = await motor();
         if (!mo) return { mensaje: cambiarArchivo(m, { fase: "error", motivo: "El motor de archivos no está disponible." }), ok: false };
-        const via: ViaMensaje | null = viaDeEnlaces(
+        const via0: ViaMensaje | null = viaDeEnlaces(
             elegido.enlaces.map((x) => ({ id: x.id, tipo: x.tipo, etiqueta: x.etiqueta, ruta: x.ruta ?? null, rttMs: x.rttMs ?? null })),
             { clase: "archivo", descartados: plan.descartados, en: Date.now() },
         );
+        // LAB1220A: con una orden de prueba la vía dice el carril real y, por relevo, la neurona que lo hizo (los tramos
+        // del archivo no se miden aquí: quedan sin medir).
+        const relevoId = elegido.enlaces[0]?.id.startsWith("relevo:") ? elegido.enlaces[0].id.slice("relevo:".length) : null;
+        const via: ViaMensaje | null =
+            via0 && prueba
+                ? { ...via0, carril: prueba.carril === "rele" ? "rele" : prueba.carril || carrilDeVia(via0), ...(relevoId && relevoId !== "directo" ? { relevo: { neurona: relevoId, nombre: null } } : {}) }
+                : via0;
         cambiarArchivo(m, { fase: "ofrecido", motivo: undefined, enlaces: elegido.enlaces.map((x) => x.etiqueta) }, via ? { via } : {});
         // (ARC1108A) El envío al que pertenece, su carpeta y una vista previa: el otro decide en UNA ventana.
         const extras = extrasOferta.get(adj.id);

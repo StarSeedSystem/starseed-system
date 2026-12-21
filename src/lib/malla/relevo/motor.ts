@@ -20,7 +20,7 @@
 import type { CanalArchivos } from "@/lib/network/archivos-malla";
 import type { SobreMensaje } from "@/lib/malla/transporte-universal";
 import { ANUNCIO_MS, CARRILES_RELEVO, crearAnuncio, leerAnuncio, TablaAlcance, T_ANUNCIO, type VecinaAnunciada } from "./tabla";
-import { costeTramo, elegirRuta, type MotivoRuta, type RutaCandidata } from "./ruta";
+import { costeRuta, costeTramo, elegirRuta, type MotivoRuta, type RutaCandidata } from "./ruta";
 import {
   abrirAcuse,
   abrirMensaje,
@@ -97,6 +97,29 @@ export interface ResultadoRelevo {
   intentos: Array<{ relevo: string | null; ok: boolean; detalle: string }>;
   ms: number;
   motivo?: string;
+  /**
+   * (LAB1220A) Tramos de la ruta usada: el primero es el carril por el que salió de verdad («propio»); el segundo, lo que
+   * el relevo anunció de su carril con el destino («anunciado», no medido aquí) o «desconocido» si no lo dijo.
+   */
+  tramos?: TramoRuta[];
+}
+
+export interface TramoRuta {
+  de: string;
+  a: string;
+  carril: string;
+  fuente: "propio" | "anunciado" | "desconocido";
+}
+
+/**
+ * (LAB1220A) Ruta forzada por una orden de prueba de la cuenta: el relevo pedido (id o sus 8 primeros caracteres), si se
+ * veta el directo y hasta cuándo vale. Solo se elige entre vecinas de MI cuenta con carril útil (las de otra cuenta ni
+ * siquiera son candidatas) y nunca se cae a otra ruta: sin la pedida, el envío falla con su motivo.
+ */
+export interface RutaForzada {
+  relevo?: string;
+  vetarDirecto?: boolean;
+  hasta?: number;
 }
 
 export interface OpcionesEnvioRelevo {
@@ -104,6 +127,8 @@ export interface OpcionesEnvioRelevo {
   plazoMs?: number;
   /** Espera del acuse por cada intento. */
   esperaAcuseMs?: number;
+  /** (LAB1220A) Solo órdenes de prueba: ruta forzada. */
+  forzado?: RutaForzada;
 }
 
 /** Trozo de archivo por relevo: cabe con holgura en una trama de Bluetooth (16 KiB) una vez en base64 y dentro de otro JSON. */
@@ -127,7 +152,10 @@ export interface MotorRelevo {
   /** ¿Hay ruta ahora hacia `destino`? (sin anotar nada). */
   alcanza(destino: string): { relevo: string | null; nombreRelevo: string | null; carril: string } | null;
   enviarMensaje(destino: string, sobre: SobreMensaje, opts?: OpcionesEnvioRelevo): Promise<ResultadoRelevo>;
-  canalHacia(destino: string): CanalArchivos;
+  /** (LAB1220A) ¿Hay ahora la ruta que pide una orden de prueba? (sin anotar nada). */
+  alcanzaForzado(destino: string, f: RutaForzada): { ok: true; relevo: string | null; carril: string } | { ok: false; motivo: string };
+  /** `forzado` (LAB1220A): un canal aparte, solo por la ruta pedida, que no se guarda para otros envíos. */
+  canalHacia(destino: string, forzado?: RutaForzada): CanalArchivos;
   /** Destinos a los que llego por relevo ahora. */
   destinos(): string[];
   /** Hace cuánto (ms) tuve ruta hacia `destino`; null si nunca en esta sesión. Para decidir si merece esperar a que vuelva. */
@@ -253,6 +281,59 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     }
     else rutas.delete(destino);
     return ruta;
+  }
+
+  /** (LAB1220A) Id de la vecina de mi cuenta que nombra la orden (exacto o por sus 8 primeros caracteres, sin ambigüedad). */
+  function resolverRelevo(pedido: string, lista: CarrilRelevo[]): string | null {
+    const vecinas = Array.from(new Set(lista.map((c) => c.vecina)));
+    const p = pedido.toLowerCase();
+    const exacta = vecinas.find((v) => v.toLowerCase() === p);
+    if (exacta) return exacta;
+    if (!/^[0-9a-f]{8}$/.test(p)) return null;
+    const por = vecinas.filter((v) => v.toLowerCase().startsWith(p));
+    return por.length === 1 ? por[0] : null;
+  }
+
+  /** (LAB1220A) La ruta que pide una orden de prueba, o el motivo de que no exista. Nunca otra. */
+  function rutaForzada(destino: string, f: RutaForzada): { ruta: Ruta; motivo?: undefined } | { ruta: null; motivo: string } {
+    const t = ahora();
+    if (typeof f.hasta === "number" && f.hasta <= t) return { ruta: null, motivo: "orden-caducada" };
+    const lista = carrilesUtiles();
+    let pedido: string | null = null;
+    if (f.relevo) {
+      pedido = resolverRelevo(f.relevo, lista);
+      if (!pedido) return { ruta: null, motivo: "relevo-sin-alcance" };
+      if (pedido === destino) return { ruta: null, motivo: "relevo-es-el-destino" };
+    }
+    const cands: Array<RutaCandidata & { carril: CarrilRelevo }> = [];
+    if (!pedido && !f.vetarDirecto) {
+      const directo = mejorCarrilCon(destino, lista);
+      if (directo && tabla.hablaRelevo(destino, t)) cands.push({ relevo: null, carril: directo, tramos: [{ carril: directo.tipo, kbps: directo.kbps, rttMs: directo.rttMs }] });
+    }
+    let noOfrece = false;
+    for (const r of tabla.relevosHacia(destino, t)) {
+      if (pedido && r.relevo !== pedido) continue;
+      if (!r.ofrece) {
+        noOfrece = true;
+        continue;
+      }
+      const c = mejorCarrilCon(r.relevo, lista);
+      if (!c) continue;
+      cands.push({ relevo: r.relevo, carril: c, tramos: [{ carril: c.tipo, kbps: c.kbps, rttMs: c.rttMs }, { carril: r.tramo.c, kbps: r.tramo.k, rttMs: r.tramo.l }] });
+    }
+    if (!cands.length) return { ruta: null, motivo: noOfrece ? "relevo-no-ofrece" : "relevo-sin-alcance" };
+    const mejor = cands.map((c) => ({ c, coste: costeRuta(c) })).sort((a, b) => a.coste - b.coste || String(a.c.relevo).localeCompare(String(b.c.relevo)))[0];
+    return { ruta: { relevo: mejor.c.relevo, carril: mejor.c.carril, costeMs: mejor.coste, tramos: mejor.c.tramos } };
+  }
+
+  /** (LAB1220A) Tramos de una ruta con lo que se sabe: el primero se usó de verdad; el segundo lo anunció el relevo. */
+  function tramosDe(origen: string, destino: string, r: Ruta): TramoRuta[] {
+    if (!r.relevo) return [{ de: origen, a: destino, carril: r.carril.tipo, fuente: "propio" }];
+    const segundo = r.tramos[1]?.carril;
+    return [
+      { de: origen, a: r.relevo, carril: r.carril.tipo, fuente: "propio" },
+      { de: r.relevo, a: destino, carril: segundo ?? "", fuente: segundo ? "anunciado" : "desconocido" },
+    ];
   }
 
   async function mandar(t: TramaDatos, carril: CarrilRelevo): Promise<boolean> {
@@ -527,13 +608,28 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     const fallo = (motivo: string): ResultadoRelevo => ({ ok: false, confirmado: false, relevo: null, nombreRelevo: null, carril: null, carrilId: null, intentos, ms: ahora() - inicio, motivo });
     const yo = deps.yo();
     if (!yo) return fallo("sin identidad de neurona");
+    const f = opts.forzado;
+    if (f) {
+      // LAB1220A: una orden de prueba sin su ruta no espera ni elige otra: falla ya, sin mandar nada.
+      const rf = rutaForzada(destino, f);
+      if (!rf.ruta) {
+        anotar(`ruta-forzada destino=${nombre(destino)} por=${f.relevo ? nombre(f.relevo) : "-"} motivo=${rf.motivo}`);
+        return fallo(rf.motivo);
+      }
+      anotar(`ruta-forzada destino=${nombre(destino)} por=${rf.ruta.relevo ? nombre(rf.ruta.relevo) : "directo"} vetado=${f.vetarDirecto ? "directo" : "-"} carril=${rf.ruta.carril.tipo}`);
+    }
     const pub = await clave(destino);
     if (!pub) return fallo("sin la clave de cifrado de esa neurona: no se manda en claro");
     const p = await sellarMensaje(deps.cripto, pub, yo.neurona, destino, sobre);
     if (!p) return fallo("no se pudo sellar el mensaje");
     let esperando = false;
     while (!parado && ahora() - inicio < plazo) {
-      const r = rutaHacia(destino);
+      let r: Ruta | null;
+      if (f) {
+        const rf = rutaForzada(destino, f);
+        if (!rf.ruta) return fallo(rf.motivo);
+        r = rf.ruta;
+      } else r = rutaHacia(destino);
       if (!r) {
         if (!esperando) {
           esperando = true;
@@ -561,22 +657,27 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
       if (res === "ok") {
         intentos.push({ relevo: r.relevo, ok: true, detalle: "acuse sellado del destino" });
         anotar(`entregado destino=${nombre(destino)} por=${r.relevo ? nombre(r.relevo) : "directo"} intento=${intentos.length} ms=${ahora() - inicio}`);
-        return { ok: true, confirmado: true, relevo: r.relevo, nombreRelevo: r.relevo ? nombre(r.relevo) : null, carril: r.carril.tipo, carrilId: r.carril.id, intentos, ms: ahora() - inicio };
+        return { ok: true, confirmado: true, relevo: r.relevo, nombreRelevo: r.relevo ? nombre(r.relevo) : null, carril: r.carril.tipo, carrilId: r.carril.id, intentos, ms: ahora() - inicio, tramos: tramosDe(yo.neurona, destino, r) };
       }
       if (res === "no") {
         intentos.push({ relevo: r.relevo, ok: false, detalle: "el relevo dijo que no" });
+        if (f) return fallo("relevo-dijo-que-no"); // LAB1220A: forzado, no se busca otro
         continue;
       }
       intentos.push({ relevo: r.relevo, ok: false, detalle: `sin acuse en ${espera} ms` });
-      vetar(destino, r.relevo, VETO_SIN_ACUSE_MS, `sin acuse en ${espera} ms`, true);
+      if (!f) vetar(destino, r.relevo, VETO_SIN_ACUSE_MS, `sin acuse en ${espera} ms`, true);
     }
     anotar(`agotado destino=${nombre(destino)} id=${sobre.id.slice(0, 12)} intentos=${intentos.length} ms=${ahora() - inicio}`);
+    if (f) return fallo("relevo-sin-acuse");
     return fallo(intentos.length ? "ningún relevo entregó a tiempo" : "ninguna neurona de tu cuenta llega a esa neurona ahora");
   }
 
-  function canalHacia(destino: string): CanalArchivos {
-    const hecho = canales.get(destino);
+  function canalHacia(destino: string, forzado?: RutaForzada): CanalArchivos {
+    const hecho = forzado ? null : canales.get(destino);
     if (hecho) return hecho;
+    // LAB1220A: con ruta forzada cada trama va SOLO por la ruta pedida (si desaparece, espera dentro del plazo y si no, falla).
+    const rutaCanal = (): Ruta | null => (forzado ? rutaForzada(destino, forzado).ruta : rutaHacia(destino));
+    const hayRuta = (): boolean => !!(forzado ? rutaForzada(destino, forzado).ruta : calcular(destino).ruta);
     const oyentes = new Set<(d: string | ArrayBuffer) => void>();
     let pendientes = 0;
     let cola: Promise<unknown> = Promise.resolve();
@@ -587,7 +688,8 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
       const id = nuevoId("f:");
       const inicio = ahora();
       while (!parado && ahora() - inicio < PLAZO_TRAMA_ARCHIVO_MS) {
-        const r = rutaHacia(destino);
+        if (forzado && typeof forzado.hasta === "number" && forzado.hasta <= ahora()) return false;
+        const r = rutaCanal();
         if (!r) {
           await esperar(ESPERA_SIN_RUTA_MS);
           continue;
@@ -604,7 +706,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
         }
         const res = await salida;
         if (res === "ok") return true;
-        if (res === "tiempo") vetar(destino, r.relevo, VETO_SIN_ACUSE_MS, "trama de archivo sin acuse", true);
+        if (res === "tiempo" && !forzado) vetar(destino, r.relevo, VETO_SIN_ACUSE_MS, "trama de archivo sin acuse", true);
       }
       return false;
     }
@@ -628,17 +730,21 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
       // trama de Bluetooth (16 KiB) una vez en base64, sellado y dentro de la trama del relevo.
       tamanoTrozo: () => TROZO_RELEVO_BLE,
       maxTextoBytes: () => 12 * 1024,
-      enlaceArriba: () => !!calcular(destino).ruta,
+      enlaceArriba: hayRuta,
       async esperarListo() {
         const fin = ahora() + ESPERA_LISTO_MS;
         while (!parado && ahora() < fin) {
-          if (calcular(destino).ruta) return true;
+          if (hayRuta()) return true;
           await esperar(ESPERA_SIN_RUTA_MS);
         }
         return false;
       },
       rutaMedida: () => "relevo",
       resumenVias: () => {
+        if (forzado) {
+          const rf = rutaForzada(destino, forzado).ruta;
+          return rf ? { texto: rf.relevo ? `por relevo (forzado) de ${nombre(rf.relevo)}` : "directo (forzado)", bps: 0 } : null;
+        }
         const r = rutas.get(destino);
         if (!r) return null;
         return { texto: r.relevo ? `por relevo de ${nombre(r.relevo)}` : "directo", bps: 0 };
@@ -660,7 +766,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
         return oyentes.size > 0;
       },
     };
-    canales.set(destino, canal);
+    if (!forzado) canales.set(destino, canal);
     return canal;
   }
 
@@ -674,6 +780,10 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
       return r ? { relevo: r.relevo, nombreRelevo: r.relevo ? nombre(r.relevo) : null, carril: r.carril.tipo } : null;
     },
     enviarMensaje,
+    alcanzaForzado(destino, f) {
+      const rf = rutaForzada(destino, f);
+      return rf.ruta ? { ok: true, relevo: rf.ruta.relevo, carril: rf.ruta.carril.tipo } : { ok: false, motivo: rf.motivo };
+    },
     canalHacia,
     destinos: () => tabla.destinos(ahora()).filter((d) => d !== yoN()),
     alcanzableHace(destino) {

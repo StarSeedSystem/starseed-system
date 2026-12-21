@@ -47,12 +47,15 @@ import { medioDeEnlace, mediosParaEnviar, servidorDeMedio, viaServidor } from "@
 import {
     candidatoServidor,
     candidatosMalla,
+    candidatosPrueba,
     enviarPorPasoMalla,
+    enviarPorRelevoForzado,
     recorrerPlan,
     type DestinoMalla,
     type ResultadoPaso,
 } from "@/lib/mensajeria/medios/enviar";
 import { claveChat, preferenciasEfectivas } from "@/lib/mensajeria/medios/preferencias-store";
+import { carrilDeVia, planEnvioDePrueba, relevoForzadoDe, type CandidatoPrueba, type PlanPrueba } from "@/lib/mensajeria/medios/plan-prueba";
 import { crearDisparadorReintento } from "@/lib/mensajeria/neuronas/reintento-al-enlazar";
 // (NOT1108A) El chat a la vista (sin dependencias): un mensaje de ESE chat no avisa.
 import { fijarChatAbierto } from "@/lib/notifications/chat-abierto";
@@ -371,6 +374,28 @@ export interface EnvioNeurona {
     /** (MSJ1108C) Cita y formato enriquecido: viajan por la malla igual que por el servidor. */
     respuestaA?: RespuestaCitada;
     formato?: unknown;
+    /**
+     * (LAB1220A) Plan de medios de UNA orden de prueba del banco: manda sobre los ajustes del chat SOLO en este envío (no
+     * se escribe en preferencias-store ni en la bandeja). Con un carril fijo, «cuenta» o «rele», o sale por ahí o falla
+     * con su motivo: nunca cae a otro medio. «auto» se comporta como siempre.
+     */
+    plan?: PlanPrueba;
+}
+
+/* ══════════════ LAB1220A · planes de las órdenes de prueba (en memoria, por id de mensaje) ══════════════ */
+
+const planesPrueba = new Map<string, PlanPrueba>();
+
+/** (LAB1220A) Fija el plan de prueba de un mensaje (lo usa también el envío de archivos para su anuncio). */
+export function fijarPlanPrueba(id: string, plan: PlanPrueba | undefined): void {
+    const t = Date.now();
+    for (const [k, p] of planesPrueba) if (typeof p.hasta === "number" && p.hasta < t - 3_600_000) planesPrueba.delete(k);
+    if (plan && plan.via !== "auto") planesPrueba.set(id, plan);
+}
+
+/** (LAB1220A) El plan de prueba de un mensaje, si lo tiene. */
+export function planPruebaDe(id: string): PlanPrueba | null {
+    return planesPrueba.get(id) ?? null;
 }
 
 /** (NEU1107A) Cuerpo que viaja por la malla o por el canal de la cuenta para un mensaje de neurona. */
@@ -431,7 +456,59 @@ function cerrarSinCamino(m: MensajeMalla, plan: PlanEnvio, motivo: string | unde
     return { ...m, ...cambio };
 }
 
+/**
+ * (LAB1220A) Envío de una orden de prueba con su plan: solo el carril pedido (o el canal de la cuenta, o el relevo
+ * forzado). Sin camino o sin éxito, «fallido» con el motivo: no espera ni se reintenta luego por otro medio.
+ */
+async function procesarNeuronaPrueba(m: MensajeMalla, pp: PlanPrueba): Promise<MensajeMalla> {
+    const destino = m.destino ?? {};
+    const intentos = (m.intentos ?? 0) + 1;
+    const fallar = (aviso: string, descartados?: MensajeMalla["descartados"]): MensajeMalla => {
+        const cambio: Partial<MensajeMalla> = { estado: "fallido", aviso, intentos, ...(descartados ? { descartados } : {}) };
+        poner(actualizarMensaje(anadirMensaje(cargar(), m), m.clave, m.id, cambio));
+        return { ...m, ...cambio };
+    };
+    if (destino.uid) return fallar("otra-cuenta: las órdenes de prueba solo van a neuronas de tu cuenta");
+    if (typeof pp.hasta === "number" && pp.hasta <= Date.now()) return fallar("orden-caducada");
+    poner(actualizarMensaje(cargar(), m.clave, m.id, { estado: "enviando", aviso: undefined }));
+    const cuerpo = await cuerpoNeuronaDe(m);
+    let via: MensajeMalla["via"];
+    if (pp.via === "rele") {
+        const r = await enviarPorRelevoForzado(destino, CANAL_NEURONA, cuerpo, relevoForzadoDe(pp));
+        if (!r.ok) return fallar(r.detalle);
+        via = r.via;
+    } else {
+        const uid = await miUid();
+        const candidatos: CandidatoPrueba[] = [
+            ...(await candidatosPrueba(destino)),
+            { ...candidatoServidor(!!uid, "inicia sesión para usar el canal de tu cuenta"), carril: "cuenta" },
+        ];
+        const plan = planEnvioDePrueba(pp.via, candidatos);
+        if (plan.sinCamino) return fallar(plan.aviso ?? "carril-no-disponible", plan.descartados);
+        const carriles = new Map(candidatos.map((c) => [c.enlaceId, c.carril]));
+        const r = await recorrerPlan(
+            plan,
+            (paso) => (paso.medio === "servidor" ? enviarPorCuenta(cuerpo) : enviarPorPasoMalla(paso, destino, CANAL_NEURONA, cuerpo)),
+            { seguirSinAcuse: true },
+        );
+        if (!r.ok) return fallar(r.motivo ?? "fallo", plan.descartados);
+        via = r.via ? { ...r.via, carril: carriles.get(r.paso?.enlaceId ?? "") ?? carrilDeVia(r.via) } : undefined;
+    }
+    const cambio: Partial<MensajeMalla> = {
+        estado: via?.confirmado ? "confirmado" : "enviado",
+        via,
+        aviso: via?.confirmado ? undefined : "Enviado, pero sin acuse de recibo.",
+        descartados: undefined,
+        intentos,
+    };
+    poner(actualizarMensaje(cargar(), m.clave, m.id, cambio));
+    if (via && via.medio !== "servidor") emisorMalla().mensaje("enviado", m.id, via.medio);
+    return { ...m, ...cambio };
+}
+
 async function procesarNeurona(m: MensajeMalla): Promise<MensajeMalla> {
+    const pp = planesPrueba.get(m.id);
+    if (pp) return procesarNeuronaPrueba(m, pp);
     const destino = m.destino ?? {};
     const propia = !destino.uid;
     const uid = await miUid();
@@ -491,6 +568,7 @@ export async function enviarANeurona(e: EnvioNeurona): Promise<MensajeMalla> {
         ...(e.respuestaA ? { respuestaA: e.respuestaA } : {}),
         ...(e.formato ? { formato: e.formato } : {}),
     };
+    fijarPlanPrueba(m.id, e.plan); // LAB1220A: solo este envío; nada se escribe en los ajustes del chat
     poner(anadirMensaje(cargar(), m));
     return procesarNeurona(m);
 }

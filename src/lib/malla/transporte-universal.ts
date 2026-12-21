@@ -165,6 +165,23 @@ export interface ResultadoEnvio {
   motivo?: string;
   /** (REL1111I) Fue por otra neurona de la cuenta («por relevo de <nombre>»). */
   relevo?: { neurona: string; nombre: string | null };
+  /** (LAB1220A) Tramos de la ruta por relevo, con lo que sabe el motor de cada uno. */
+  tramos?: TramoRelevo[];
+}
+
+/** (LAB1220A) Un tramo de una ruta por relevo: «propio» = el carril por el que salió; «anunciado» = lo que dijo el relevo. */
+export interface TramoRelevo {
+  de: string;
+  a: string;
+  carril: string;
+  fuente: "propio" | "anunciado" | "desconocido";
+}
+
+/** (LAB1220A) Relevo forzado por una orden de prueba: el relevo pedido, si se veta el directo y hasta cuándo vale. */
+export interface RelevoForzadoEnvio {
+  relevo?: string;
+  vetarDirecto?: boolean;
+  hasta?: number;
 }
 
 /** (REL1111I) Lo que devuelve un envío por relevo (ver `relevo/motor.ts`). */
@@ -174,6 +191,8 @@ export interface ResultadoRelevoEnvio {
   enlace: { id: string; tipo: TipoEnlace; etiqueta: string } | null;
   relevo: { neurona: string; nombre: string | null } | null;
   detalle: string;
+  /** (LAB1220A) Tramos de la ruta, si el motor los sabe. */
+  tramos?: TramoRelevo[];
 }
 
 export interface DepsEnvio {
@@ -196,12 +215,18 @@ export interface DepsEnvio {
    * servidor y de LoRa. `esperarRuta`: sin ruta ahora, esperar (dentro de su plazo) a que aparezca; si no, null al momento.
    * null = no aplica (sin motor de relevo, destino sin neurona o sin ruta). Sin esta dependencia todo es como antes.
    */
-  relevo?(destino: DestinoTransporte, sobre: SobreMensaje, o: { esperarRuta: boolean }): Promise<ResultadoRelevoEnvio | null>;
+  relevo?(destino: DestinoTransporte, sobre: SobreMensaje, o: { esperarRuta: boolean; forzado?: RelevoForzadoEnvio }): Promise<ResultadoRelevoEnvio | null>;
 }
 
 export interface OpcionesEnvio {
   /** Cuánto esperar el acuse de un canal P2P antes de probar el siguiente (ms). */
   esperarAcuseMs?: number;
+  /**
+   * (LAB1220A) SOLO órdenes de prueba de la cuenta: va únicamente por el motor de relevo con este forzado (relevo
+   * elegido, directo vetado, caducidad). Nunca prueba un carril directo, el relé del servidor ni LoRa: si el relevo no
+   * entrega, el envío falla con su motivo.
+   */
+  relevoForzado?: RelevoForzadoEnvio;
 }
 
 const ESPERA_ACUSE_MS = 2500;
@@ -236,6 +261,20 @@ export function crearEnviador(deps: DepsEnvio) {
     const eleccion = elegirEnlaces(lista, destino, "mensaje", tamano(cuerpo), {});
     const intentos: IntentoEnvio[] = [];
     const base = { intentos, descartados: eleccion.descartados };
+    if (opts.relevoForzado) {
+      // LAB1220A ── orden de prueba: solo el motor de relevo, con el forzado tal cual; nada de caer a otro camino.
+      const sobreF: SobreMensaje = { t: "tu.msg", v: 1, id: deps.nuevoId(), c: canal, b: cuerpo, de: deps.origen() };
+      let r: ResultadoRelevoEnvio | null = null;
+      try {
+        r = deps.relevo && !destino.enlaceId ? await deps.relevo(destino, sobreF, { esperarRuta: false, forzado: opts.relevoForzado }) : null;
+      } catch {
+        r = null;
+      }
+      if (!r) return { ...base, ok: false, confirmado: false, enlace: null, motivo: "relevo-no-disponible" };
+      intentos.push({ enlaceId: r.enlace?.id ?? "relevo", tipo: r.enlace?.tipo ?? "cuenta", ok: r.ok, detalle: r.detalle });
+      if (!r.ok) return { ...base, ok: false, confirmado: false, enlace: null, motivo: r.detalle };
+      return { ...base, ok: true, confirmado: r.confirmado, enlace: r.enlace, ...(r.relevo ? { relevo: r.relevo } : {}), ...(r.tramos ? { tramos: r.tramos } : {}) };
+    }
     // REL1111I ── por otra neurona de la cuenta (una sola vez por envío; el mismo id, así el destino lo entrega una vez)
     const sobre: SobreMensaje = { t: "tu.msg", v: 1, id: deps.nuevoId(), c: canal, b: cuerpo, de: deps.origen() };
     let relevoProbado = false;
@@ -808,10 +847,22 @@ export interface OpcionesCanalArchivo {
   /** Más neuronas destinatarias (un grupo o todas las de una cuenta): una copia sellada por cada una con clave. */
   neuronas?: string[];
   ajustes?: Partial<AjustesViasArchivo>;
+  /** (LAB1220A) Orden de prueba de la cuenta: el archivo va SOLO por el motor de relevo con este forzado, o no sale. */
+  relevoForzado?: RelevoForzadoEnvio;
 }
 
 /** Elige el canal para un archivo hacia `destino` (todas las vías permitidas, sellado si el par lo entiende). */
 export async function canalParaArchivo(destino: DestinoTransporte, bytes = 0, opciones: OpcionesCanalArchivo = {}): Promise<CanalArchivoElegido> {
+  if (opciones.relevoForzado) {
+    // LAB1220A: ninguna vía directa ni relé del servidor; si el relevo pedido no alcanza, se dice y no se elige otro.
+    try {
+      const rv = await (await import("./relevo/real")).canalArchivoPorRelevo(destino, opciones.relevoForzado);
+      if (rv && rv.canal) return { ...rv, descartados: [] };
+      return { canal: null, enlaces: [], multi: null, descartados: [], motivo: rv?.motivo ?? "relevo-sin-alcance" };
+    } catch {
+      return { canal: null, enlaces: [], multi: null, descartados: [], motivo: "relevo-no-disponible" };
+    }
+  }
   const lista = await enlacesDisponibles();
   const eleccion = elegirEnlaces(lista, destino, "archivo", bytes, {});
   const ajustes: AjustesViasArchivo = { ...leerAjustesVias(), ...(opciones.ajustes ?? {}) }; // MPT1108B

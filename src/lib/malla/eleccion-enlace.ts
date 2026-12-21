@@ -98,6 +98,11 @@ export interface EnlaceDisponible {
    * «sin-cifrar» (el otro lado es una app anterior). Ausente: el enlace lleva su propio cifrado (WebRTC) o no lo dice.
    */
   cifrado?: "cifrado" | "sin-cifrar" | "pendiente";
+  /**
+   * (LAB1220A) Solo Bluetooth directo: el modo que la app nativa dice que lleva el enlace AHORA («l2cap» = canal rápido,
+   * «gatt»). Ausente = la app no lo dice (modo sin medir). Puede cambiar entre un envío y el siguiente.
+   */
+  modoBle?: "gatt" | "l2cap";
 }
 
 export interface EnlaceElegido {

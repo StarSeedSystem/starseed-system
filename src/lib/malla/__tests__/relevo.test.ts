@@ -306,3 +306,136 @@ describe("sellarMensaje / abrirMensaje", () => {
     red.parar();
   });
 });
+
+/* ══════════════ LAB1220A · relevo forzado por una orden de prueba (directo vetado, relevo elegido) ══════════════ */
+
+describe("motor: relevo forzado (LAB1220A)", () => {
+  let red: RedPrueba;
+  afterEach(() => red?.parar());
+  const futuro = () => Date.now() + 60_000;
+
+  async function topologia() {
+    red = new RedPrueba();
+    const A = await red.neurona("A", "Mac");
+    const B = await red.neurona("B", "Tableta");
+    const D = await red.neurona("D", "Caja");
+    const C = await red.neurona("C", "Teléfono");
+    red.unir("A", "C", "ble", 120, 80); // hay camino directo A–C
+    red.unir("A", "B", "ble", 200, 40);
+    red.unir("B", "C", "nativo", 20_000, 8);
+    red.unir("A", "D", "nativo", 20_000, 8); // D no llega a C
+    await red.asentar(200);
+    return { A, B, C, D };
+  }
+
+  it("rele por B con el directo vetado: llega por B y el resultado dice relevo y tramos", async () => {
+    const { A, B, C } = await topologia();
+    expect(A.motor.alcanza("C")?.relevo).toBeNull(); // sin forzar iría directo
+    const r = await A.motor.enviarMensaje("C", sobreDe("f1", "hola"), { forzado: { relevo: "B", vetarDirecto: true, hasta: futuro() } });
+    expect(r.ok && r.confirmado).toBe(true);
+    expect(r.relevo).toBe("B");
+    expect(r.carril).toBe("ble");
+    expect(r.tramos).toEqual([
+      { de: "A", a: "B", carril: "ble", fuente: "propio" },
+      { de: "B", a: "C", carril: "nativo", fuente: "anunciado" },
+    ]);
+    expect(C.recibidos).toHaveLength(1);
+    expect(C.recibidos[0].relevo).toBe("B");
+    expect(B.motor.estadisticas().relevadas).toBeGreaterThanOrEqual(1);
+    expect(A.lineas.some((l) => l.startsWith("ruta-forzada destino=Teléfono por=Tableta vetado=directo"))).toBe(true);
+    // el forzado no cambia la ruta normal
+    expect(A.motor.alcanza("C")?.relevo).toBeNull();
+  });
+
+  it("directo vetado sin relevo elegido: el mejor relevo que llega, nunca el directo", async () => {
+    const { A } = await topologia();
+    const r = await A.motor.enviarMensaje("C", sobreDe("f2", "x"), { forzado: { vetarDirecto: true, hasta: futuro() } });
+    expect(r.ok).toBe(true);
+    expect(r.relevo).toBe("B");
+  });
+
+  it("relevo pedido sin alcance al destino: falla con motivo y no usa otro", async () => {
+    const { A, B, C, D } = await topologia();
+    const r = await A.motor.enviarMensaje("C", sobreDe("f3", "x"), { forzado: { relevo: "D", vetarDirecto: true, hasta: futuro() } });
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toBe("relevo-sin-alcance");
+    expect(C.recibidos).toHaveLength(0);
+    expect(B.motor.estadisticas().relevadas).toBe(0);
+    expect(D.motor.estadisticas().relevadas).toBe(0);
+    expect(A.motor.alcanzaForzado("C", { relevo: "D", vetarDirecto: true, hasta: futuro() })).toMatchObject({ ok: false, motivo: "relevo-sin-alcance" });
+    expect(A.motor.alcanzaForzado("C", { relevo: "B", vetarDirecto: true, hasta: futuro() })).toMatchObject({ ok: true, relevo: "B" });
+  });
+
+  it("un relevo de otra cuenta no se puede forzar", async () => {
+    const { A, C } = await topologia();
+    red.ajenas.add("B");
+    red.refrescar();
+    const r = await A.motor.enviarMensaje("C", sobreDe("f4", "x"), { forzado: { relevo: "B", vetarDirecto: true, hasta: futuro() } });
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toBe("relevo-sin-alcance");
+    expect(C.recibidos).toHaveLength(0);
+  });
+
+  it("orden caducada: rechazada sin mandar nada", async () => {
+    const { A, C } = await topologia();
+    const antes = red.tramas;
+    const r = await A.motor.enviarMensaje("C", sobreDe("f5", "x"), { forzado: { relevo: "B", vetarDirecto: true, hasta: Date.now() - 1 } });
+    expect(r).toMatchObject({ ok: false, motivo: "orden-caducada" });
+    expect(C.recibidos).toHaveLength(0);
+    expect(red.tramas).toBe(antes);
+  });
+});
+
+describe("transporte: crearEnviador con relevo forzado (LAB1220A)", () => {
+  const ble = (id: string, n: string): EnlaceDisponible => ({ id, tipo: "ble", etiqueta: n, alcanza: { neuronDeviceId: n }, abierto: true, sinInternet: true, admite: { mensaje: true, archivo: true, flujo: false } });
+  function deps(relevo: DepsEnvio["relevo"], usados: string[]): DepsEnvio {
+    return {
+      listar: async () => [ble("ble:c1", "C")],
+      enviarP2P: () => false,
+      enviarRele: async () => ({ ok: false, detalle: "" }),
+      enviarLora: async () => ({ ok: false, detalle: "" }),
+      esperarAcuse: async () => false,
+      nuevoId: () => "id-f",
+      origen: () => ({}),
+      enviarBle: async (e) => {
+        usados.push(e.id);
+        return { ok: true, detalle: "acusado" };
+      },
+      relevo,
+    };
+  }
+  const forzado = { relevo: "B", vetarDirecto: true, hasta: Date.now() + 60_000 };
+
+  it("con carril directo vivo NO lo usa: va solo por el relevo y le pasa el forzado", async () => {
+    const usados: string[] = [];
+    let recibido: unknown = null;
+    const env = crearEnviador(
+      deps(async (_d, _s, o) => {
+        recibido = o.forzado;
+        return {
+          ok: true,
+          confirmado: true,
+          enlace: { id: "relevo:B", tipo: "ble", etiqueta: "por relevo de B" },
+          relevo: { neurona: "B", nombre: "B" },
+          tramos: [{ de: "A", a: "B", carril: "ble", fuente: "propio" }, { de: "B", a: "C", carril: "nativo", fuente: "anunciado" }],
+          detalle: "ok",
+        };
+      }, usados),
+    );
+    const r = await env({ neuronDeviceId: "C" }, "nota", {}, { relevoForzado: forzado });
+    expect(usados).toEqual([]);
+    expect(recibido).toEqual(forzado);
+    expect(r.ok && r.confirmado).toBe(true);
+    expect(r.relevo?.neurona).toBe("B");
+    expect(r.tramos?.[1]).toMatchObject({ carril: "nativo", fuente: "anunciado" });
+  });
+
+  it("si el relevo forzado no entrega, falla con su motivo y no cae al directo", async () => {
+    const usados: string[] = [];
+    const env = crearEnviador(deps(async () => ({ ok: false, confirmado: false, enlace: null, relevo: null, detalle: "relevo-sin-alcance" }), usados));
+    const r = await env({ neuronDeviceId: "C" }, "nota", {}, { relevoForzado: forzado });
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toBe("relevo-sin-alcance");
+    expect(usados).toEqual([]);
+  });
+});

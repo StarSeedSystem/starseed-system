@@ -159,6 +159,13 @@ describe("Bluetooth directo · lo puro (BLE1108A)", () => {
     expect(enlacesBle({ estado: { ...e, radio: "apagada" }, ligaduras: [lig("b1", "n-tab")], ahora: T, caidas: {} })).toEqual([]);
   });
 
+  it("enlacesBle (LAB1220A): el modo del enlace solo si la app nativa lo dice; si no, sin medir", () => {
+    const e = estado({ enlaces: [enlace("b1", { carril: "rapido" }), enlace("b2", { carril: "gatt" }), enlace("b3")] });
+    const ligs = [lig("b1", "n-1"), lig("b2", "n-2"), lig("b3", "n-3")];
+    const out = enlacesBle({ estado: e, ligaduras: ligs, ahora: T, caidas: {} });
+    expect(out.map((x) => x.modoBle ?? "sin-medir")).toEqual(["l2cap", "gatt", "sin-medir"]);
+  });
+
   it("velocidad y duración: lo medido o una horquilla que dice «sin medir»", () => {
     expect(textoVelocidadBle(160)).toBe("≈ 20 KB/s (medido)");
     expect(textoVelocidadBle(null)).toContain("sin medir");

@@ -110,6 +110,17 @@ export interface IntentoVia {
     detalle: string;
 }
 
+/**
+ * (LAB1220A) Un tramo de la ruta de un envío. `fuente`: «propio» = el carril por el que salió de verdad este aparato;
+ * «anunciado» = lo que el relevo dice de su carril con el siguiente (no lo midió este aparato); «desconocido» = sin dato.
+ */
+export interface TramoVia {
+    de: string;
+    a: string;
+    carril: string;
+    fuente: "propio" | "anunciado" | "desconocido";
+}
+
 /** Por dónde viajó un mensaje (enviado o recibido). Se guarda con el mensaje. */
 export interface ViaMensaje {
     medio: MedioTransmision;
@@ -137,6 +148,12 @@ export interface ViaMensaje {
     descartados?: DescarteMedio[];
     /** Epoch ms. */
     en?: number;
+    /** (LAB1220A) Carril real («lan-tcp», «ble-gatt», «ble» sin modo medido, «cuenta», «rele»…), si se supo al enviar. */
+    carril?: string;
+    /** (LAB1220A) Neurona que hizo de relevo (envío por otra neurona de la cuenta). */
+    relevo?: { neurona: string; nombre: string | null } | null;
+    /** (LAB1220A) Tramos de la ruta, con lo que se sabe de cada uno. */
+    tramos?: TramoVia[];
 }
 
 export const INFO_MEDIOS: Record<MedioTransmision, InfoMedio> = {
