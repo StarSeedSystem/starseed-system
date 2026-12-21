@@ -1,0 +1,87 @@
+{
+ "ola": "nube-20261221",
+ "tareas": [
+  {
+   "id": "FRE1221G",
+   "titulo": "Banco del control directo por capa y peticiones cotidianas en español",
+   "archivos": [
+    "src/lib/control-directo/banco.ts",
+    "src/lib/control-directo/banco-peticiones.ts",
+    "src/lib/control-directo/__tests__/banco-1221.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FRE1221G · Banco del control directo por capa y peticiones cotidianas en español.**\n**Ids del inventario que cubres:** FF-CLI-23..24, FF-TAR-20..26.\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `MedidorCapas`, `OBJETIVOS_MS`, `ResumenCapa` en `capas-modelos.ts`; `reflejo` (`instantaneas.ts`); `crearDecisor`/`eslabonesPorDefecto` (`decisor.ts`); `crearPlanificador` (`planificador.ts`).\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `scripts/bench_speed.py`, `scripts/bench_report.py`, `src/freefall/bench_live.py`, `tests/bench/everyday_requests/everyday_cases.py`; vectores: `tests/test_bench_speed.py`, `tests/test_bench_report.py`.\n\n**Qué hacer:**\n`banco-peticiones.ts`: ≥ 40 peticiones cotidianas en español y 20 en inglés portadas/adaptadas de `everyday_cases.py` (con su capa esperada: reflejo, decisor o planificador). `banco.ts`: `correrBanco({ motores, repeticiones, reloj })` con motores inyectables; mide por capa y devuelve mediana/p95 y si pasa el objetivo. Las pruebas usan motores falsos; el banco real (BitNet, Needle, Laya, Jev) se corre a mano en las neuronas (ver la lista de pruebas pendientes).\n\n**Adaptación a StarSeed OS:** Los resultados alimentan los picks por capa (FPV1221D). Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/lib/control-directo/__tests__/banco-1221.test.ts`):**\n1. todas las peticiones marcadas «reflejo» resuelven por `reflejo` sin modelo;\n2. con un motor falso de 50 ms el resumen da mediana ≈ 50 y `pasa:true` para el decisor;\n3. un motor que lanza cuenta como fallo, no rompe el banco.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": []
+  },
+  {
+   "id": "BLQ1220Q",
+   "ola": "1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta",
+   "titulo": "Chats de MetaGenesis por el espejo del A1 cuando la Mac no responde, con las pruebas de «Mac caída»",
+   "archivos": [
+    "src/lib/mando/canal-por-espejo.ts",
+    "src/lib/mando/__tests__/canal-por-espejo.test.ts",
+    "src/components/mando/chat-director.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde «NO APLICA: <por qué>» y no toques nada.\n\nContexto: triaje del 19-12 (doc «MetaGenesis: triaje de las tareas bloqueadas y ola de reparación 1220»), comprobado en la Mac por la dirección el 20-12.\nRehace CHT1206Ab desde su rama `ola/CHT1206Ab` (8 archivos: canal-por-espejo.ts y su prueba, chat-director.tsx,\npanel-chat-especializado.tsx, alias-gen1113.ts, chats-genesis/tipos.ts y dos pruebas). Historia: la última puerta pasó tsc y\ncayó por tiempo en una prueba AJENA (`archivos-canal`, tope de 20 s con 152 archivos en 287 s); antes, nemotron rompió la\nsintaxis y Sonnet no pudo correr vitest ni tsc y además QUITÓ las pruebas de «Mac caída». Trae el trabajo de la rama, devuelve\nesas pruebas (el chat sigue por el espejo del A1 cuando la Mac no contesta, y vuelve a la Mac cuando contesta) y no toques\n`archivos-canal`. Si para integrar hacen falta los otros archivos de la rama, tráelos tal cual y dilo en el commit.\n\nReglas: como mucho los archivos listados; nada de claves ni cadenas con forma de clave; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas de lo que tocas, con `NODE_ENV=test npx vitest run <archivos>`; no toques `vitest.setup-dom.ts`. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza: se dice «Genesis»); córrela también. Textos de interfaz en español claro; nada simulado presentado como real. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Ningún agente marca nada como aprobado por el dueño.",
+   "capacidad": "alta",
+   "sustituye": "CHT1206Ab",
+   "revisor_quitadas": [
+    "BLQ1220A"
+   ]
+  },
+  {
+   "id": "BLQ1220R",
+   "ola": "1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta",
+   "titulo": "Guía: paso «Control directo de Astraura» desde la rama ola/GUI1217A",
+   "archivos": [
+    "src/components/onboarding/demo-control-directo.tsx",
+    "src/lib/onboarding/guia-completa.ts",
+    "src/components/onboarding/__tests__/demo-control-directo-1217.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde «NO APLICA: <por qué>» y no toques nada.\n\nContexto: triaje del 19-12 (doc «MetaGenesis: triaje de las tareas bloqueadas y ola de reparación 1220»), comprobado en la Mac por la dirección el 20-12.\nGUI1217A se rechazó por un archivo que no hacía falta, y su seguimiento GUI1217As (ya en main, `a880e9eadc`) dio por integrada\nuna rama que no lo está: en main no existe `src/components/onboarding/demo-control-directo.tsx`. Integra el paso desde\n`ola/GUI1217A` (6 archivos: demo-control-directo.tsx y su prueba, guia-completa.ts, aurora-guide-demos.tsx y dos pruebas que\najusta) encima de lo que ya hizo GUI1217As, sin deshacerlo. Si registrar la demo exige tocar `aurora-guide-demos.tsx` o\najustar las pruebas de navegación de la guía, hazlo y dilo en el commit. El menú se llama «Menú StarSeed».\n\nReglas: como mucho los archivos listados; nada de claves ni cadenas con forma de clave; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas de lo que tocas, con `NODE_ENV=test npx vitest run <archivos>`; no toques `vitest.setup-dom.ts`. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza: se dice «Genesis»); córrela también. Textos de interfaz en español claro; nada simulado presentado como real. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Ningún agente marca nada como aprobado por el dueño.",
+   "capacidad": "alta",
+   "sustituye": "GUI1217As",
+   "revisor_quitadas": [
+    "BLQ1220A"
+   ]
+  },
+  {
+   "id": "FGU1221A",
+   "titulo": "La guía «Control directo de Astraura» cuenta lo que hace de verdad",
+   "archivos": [
+    "src/components/onboarding/guia-completa-ui.tsx",
+    "src/components/onboarding/aurora-guide.tsx",
+    "src/components/onboarding/__tests__/guia-control-directo-textos-1221.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FGU1221A · La guía «Control directo de Astraura» cuenta lo que hace de verdad.**\n**Ids del inventario que cubres:** FF-ONB-27, FF-APP-46 (texto), contrato §10.\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `MODOS_ASTRAURA`, `REGLA_SEGURIDAD_ES`, `REGLA_ENTRADA_GANA`, `SIN_CONTRASEÑAS` en `guia-completa-ui.tsx` y su uso en `aurora-guide.tsx:1299`; `ETIQUETA_MODO`, `NOTA_MODO`, `AJUSTES_CONTROL_DEFECTO` en `perfil.ts`.\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `app/Sources/FreefallApp/OnboardingView.swift` (filas de seguridad); vectores: `app/Tests/FreefallAppTests/OnboardingAccessibilityTests.swift`.\n\n**Qué hacer:**\nActualiza los textos al comportamiento real del PR #5: pulsar el orbe = control directo y mantener = menú (los dos se cambian en Ajustes); el primer uso siempre es un ensayo; modos con las notas de `NOTA_MODO` (Conducir hay que permitirlo antes); Esc dos veces lo para todo y no se puede apagar; si tocas el ratón o el teclado, Astraura se pausa y sigue cuando dejas de moverte; antes de enviar, borrar, pagar o escribir credenciales pregunta (cerrar o salir pregunta siempre) con cuenta atrás; contraseñas nunca; capas local → servidores StarSeed → externos solo si lo aceptas; dónde se configura. Usa las constantes de `perfil.ts` para no duplicar textos.\n\n**Adaptación a StarSeed OS:** Nombres StarSeed: Astraura, orbe, compañero, Protomolécula; capas BitNet, Needle, Laya, Jev, Bonsai. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/components/onboarding/__tests__/guia-control-directo-textos-1221.test.tsx`):**\n1. el paso «astraura» de la guía contiene «Esc dos veces», «primer uso», «Conducir» y «cerrar o salir»;\n2. los textos de modos salen de `NOTA_MODO` (cambiar la constante en la prueba cambia la guía);\n3. las pruebas existentes de la guía siguen en verde (córrelas por nombre).\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": []
+  },
+  {
+   "id": "FPA1221A",
+   "titulo": "«Tu entrada gana» con tolerancia del puntero (sin pausas falsas por temblor de la mano)",
+   "archivos": [
+    "src/components/aurora/control-directo/companero-control.tsx",
+    "src/lib/control-directo/tolerancia-puntero.ts",
+    "src/lib/control-directo/__tests__/tolerancia-puntero-1221.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FPA1221A · «Tu entrada gana» con tolerancia del puntero (sin pausas falsas por temblor de la mano).**\n**Ids del inventario que cubres:** FF-EJE-19..20, FF-APP-51, FF-EJE-22..23 (parte web: solo escucha y gracia).\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `companero-control.tsx` ya escucha `keydown`/`pointerdown`/`wheel`/`mousemove` reales (`esEntradaReal`, fase de captura) y pausa con `MOVIMIENTOS_PAUSA` dentro de `VENTANA_MOVIMIENTO_MS`; `EntradaUsuario` (`compuerta.ts`, `QUIETO_MS = 1500`); `ajustes.entrada.tolerancia` (FAJ1221A).\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `app/Sources/FreefallClient/InputTap.swift` (tolerancia y gracia de inyección), `src/freefall/act/interrupt.py`; vectores: `app/Tests/FreefallCoreTests/PointerToleranceTests.swift`, `app/Tests/FreefallClientTests/PlanningTakeoverTests.swift`.\n\n**Qué hacer:**\nSaca la regla a `tolerancia-puntero.ts`: `debePausar(movimientos: {t,x,y}[], tolerancia)` con los umbrales de Freefall (distancia acumulada y número de eventos en la ventana) para Sensible / Estándar / Asistida, y una gracia de 300 ms tras cada acción del agente en la que el movimiento no cuenta. Usa esa función en `alMover`.\n\n**Adaptación a StarSeed OS:** Asistida está pensada para temblor de manos y lectores de pantalla: solo pausa con un desplazamiento claro. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/lib/control-directo/__tests__/tolerancia-puntero-1221.test.ts`):**\n1. Estándar: 3 eventos de 1 px en 200 ms → no pausa; un desplazamiento de 40 px → pausa;\n2. Asistida: 60 px repartidos en temblor (ida y vuelta) → no pausa; 150 px en una dirección → pausa;\n3. Sensible: 10 px → pausa;\n4. dentro de la gracia de 300 ms tras `anunciar` del agente, nada pausa;\n5. `entrada-real-1221.test.tsx` sigue en verde.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "FAJ1221A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1221-033336.json": [
+   "FPA1221A",
+   "FRE1221G",
+   "BLQ1220Q",
+   "BLQ1220R",
+   "FGU1221A"
+  ]
+ }
+}
