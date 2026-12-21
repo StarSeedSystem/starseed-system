@@ -63,10 +63,19 @@ pub fn panel(plataforma: &str, id: &str) -> Option<&'static str> {
 }
 
 /// Pantallas de Android que Kotlin sabe abrir con `panel:<id>` (ArranqueStarSeed.kt › abrirPanel).
-pub const PANELES_ANDROID: [&str; 11] = [
-    "accesibilidad", "superposicion", "no-molestar", "escribir-ajustes", "todos-archivos", "notificaciones", "bateria", "app",
-    // FAC1116: «instalar» y «llamadas» tienen su pantalla propia; «ajustes-restringidos» es la ficha de la app (el ajuste vive en su menú ⋮).
-    "instalar", "llamadas", "ajustes-restringidos",
+/// (PRM1221A) +2: los accesos especiales que el manifiesto declara ahora.
+pub const PANELES_ANDROID: [&str; 13] = [
+	"accesibilidad", "superposicion", "no-molestar", "escribir-ajustes", "todos-archivos", "notificaciones", "bateria", "app",
+	// FAC1116: «instalar» y «llamadas» tienen su pantalla propia; «ajustes-restringidos» es la ficha de la app (el ajuste vive en su menú ⋮).
+	"instalar", "llamadas", "ajustes-restringidos",
+	// (PRM1221A) Paneles de los dos nuevos permisos especiales.
+	"todos-archivos", "no-molestar",
+];
+
+/// (PRM1221A) Los dos nuevos permisos especiales que el manifiesto declara ahora.
+pub const PERMISOS_ESPECIALES_ANDROID: [&str; 2] = [
+	"android.permission.MANAGE_EXTERNAL_STORAGE",
+	"android.permission.ACCESS_NOTIFICATION_POLICY",
 ];
 
 /// La acción que se escribe en `peticion.json` para abrir una pantalla de Android. Pura.

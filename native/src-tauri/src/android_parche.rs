@@ -26,16 +26,21 @@ const COMPONENTES_INICIO: &str = "<!-- STARSEED-SEGUNDO-PLANO:COMPONENTES:INICIO
 const COMPONENTES_FIN: &str = "<!-- STARSEED-SEGUNDO-PLANO:COMPONENTES:FIN -->";
 
 /// Permisos que pide el servicio de antenas (por qué cada uno: contrato §2.3).
-pub const PERMISOS: [&str; 9] = [
-    "android.permission.FOREGROUND_SERVICE",
-    "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
-    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
-    "android.permission.CHANGE_WIFI_MULTICAST_STATE",
-    "android.permission.ACCESS_NETWORK_STATE",
-    "android.permission.ACCESS_WIFI_STATE",
-    "android.permission.POST_NOTIFICATIONS",
-    "android.permission.RECEIVE_BOOT_COMPLETED",
-    "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+/// (PRM1221A) MANAGE_EXTERNAL_STORAGE y ACCESS_NOTIFICATION_POLICY: sin ellos Android no
+/// lista la app en «Acceso a todos los archivos» ni en «Acceso a No molestar».
+pub const PERMISOS: [&str; 11] = [
+	"android.permission.FOREGROUND_SERVICE",
+	"android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
+	"android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+	"android.permission.CHANGE_WIFI_MULTICAST_STATE",
+	"android.permission.ACCESS_NETWORK_STATE",
+	"android.permission.ACCESS_WIFI_STATE",
+	"android.permission.POST_NOTIFICATIONS",
+	"android.permission.RECEIVE_BOOT_COMPLETED",
+	"android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+	// (PRM1221A) Accesos especiales: sin ellos Android no lista la app en sus paneles.
+	"android.permission.MANAGE_EXTERNAL_STORAGE",
+	"android.permission.ACCESS_NOTIFICATION_POLICY",
 ];
 
 // ─── (MIC1108A) Micrófono, cámara y auriculares — contrato apps-autonomas-sin-internet.md §13 ───
