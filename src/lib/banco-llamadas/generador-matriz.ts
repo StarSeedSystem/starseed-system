@@ -139,7 +139,6 @@ export function criteriosDeCarga(carga: CargaMatriz): CriteriosUniversal {
 
 /** La orden universal de una entrada, con id y caducidad nuevos (se construye al lanzarla, no al generar). */
 export function ordenParaEntrada(e: EntradaMatriz, opc: { ahora: number; id: string; vidaMs?: number }): OrdenUniversal {
-    const via = e.relevo ? "auto" : e.carril;
     const carga =
         e.carga === "archivo"
             ? { tipo: "archivo" as const, bytes: e.bytes, fragmentos: "auto" as const, cifrado: "obligatorio" as const }
@@ -156,7 +155,7 @@ export function ordenParaEntrada(e: EntradaMatriz, opc: { ahora: number; id: str
         caduca: new Date(opc.ahora + (opc.vidaMs ?? VIDA_ORDEN_MATRIZ_MS)).toISOString(),
         origen: e.origen,
         destino: e.destino,
-        ruta: { via: e.carril === "cuenta" && !e.relevo ? "cuenta" : via, relevos: e.relevo ? [e.relevo] : [], vetar: e.vetarDirecto ? ["directo"] : [], capa: "privada" },
+        ruta: { via: e.carril, relevos: e.relevo ? [e.relevo] : [], vetar: e.vetarDirecto ? ["directo"] : [], capa: "privada" },
         carga,
         criterios: criteriosDeCarga(e.carga),
         condiciones: [],
@@ -166,6 +165,9 @@ export function ordenParaEntrada(e: EntradaMatriz, opc: { ahora: number; id: str
 /** Comprueba con el validador y el traductor de verdad si la orden universal puede expresar la entrada. */
 function motivoNoSoportada(e: EntradaMatriz, ahora: number): string | undefined {
     if (e.carga === "internet") return "no-soportado-aun:carga-internet";
+    // `hacerLlamada` del banco no recibe plan: una llamada con ruta forzada se haría por cualquier camino.
+    if (e.carga === "llamada" && e.carril !== "auto") return "no-soportado-aun:llamada-con-carril-fijo";
+    if (e.carga === "llamada" && (e.relevo || e.vetarDirecto)) return "no-soportado-aun:llamada-con-relevo";
     const l = leerOrdenUniversal(ordenParaEntrada(e, { ahora, id: "LAB-G-comprobar" }), { ahora });
     if (!l.ok) return `rechazada:${l.motivo}`;
     const t = aOrdenMalla(l.orden);
@@ -177,6 +179,28 @@ function porqueDe(u: UltimoResultado | undefined): PorqueOrden {
     if (u.estado === "ok") return "ok-antes";
     if (u.estado === "fallo" || u.estado === "rechazada" || u.estado === "sin-respuesta") return "fallo-antes";
     return "sin-medir-antes";
+}
+
+/** Una prueba elegida a mano (sección «Pruebas»): misma forma, clave y comprobaciones que las de la matriz. */
+export function entradaManual(
+    p: { origen: string; destino: string; carril: CarrilPrueba | "auto"; relevo: string | null; vetarDirecto: boolean; carga: CargaMatriz },
+    opc: { ahora: number; historial: readonly UltimoResultado[] },
+): EntradaMatriz {
+    const base = {
+        origen: p.origen.toLowerCase(),
+        destino: p.destino.toLowerCase(),
+        carril: p.carril,
+        relevo: p.relevo ? p.relevo.toLowerCase() : null,
+        vetarDirecto: p.vetarDirecto,
+        carga: p.carga,
+        bytes: p.carga === "archivo" ? BYTES_ARCHIVO_MATRIZ : 0,
+        duracionS: p.carga === "llamada" ? DURACION_LLAMADA_MATRIZ_S : 0,
+    };
+    const clave = claveEntrada(base);
+    const ultimo = opc.historial.filter((h) => h.clave === clave).sort((x, y) => y.t - x.t)[0];
+    const e: EntradaMatriz = { ...base, clave, porque: porqueDe(ultimo) };
+    const no = motivoNoSoportada(e, opc.ahora);
+    return no ? { ...e, noSoportada: no } : e;
 }
 
 /**

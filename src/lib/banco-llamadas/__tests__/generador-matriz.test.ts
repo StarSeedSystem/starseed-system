@@ -176,3 +176,22 @@ describe("generarMatriz (LAB1220G)", () => {
         expect(a).toEqual(b);
     });
 });
+
+describe("entradaManual (LAB1220G · la prueba elegida a mano en la sección «Pruebas»)", () => {
+    it("arma la entrada con su clave y dice lo que la orden universal no puede expresar", async () => {
+        const { entradaManual } = await import("../generador-matriz");
+        const e = entradaManual({ origen: MAC, destino: BOX, carril: "auto", relevo: BOARD, vetarDirecto: true, carga: "archivo" }, { ahora: T0, historial: [] });
+        expect(e.clave).toBe(claveEntrada({ origen: MAC, destino: BOX, carril: "auto", relevo: BOARD, carga: "archivo" }));
+        expect(e.bytes).toBe(1_048_576);
+        expect(e.noSoportada).toBeUndefined();
+        expect(entradaManual({ origen: MAC, destino: BOX, carril: "lan-tcp", relevo: BOARD, vetarDirecto: true, carga: "mensaje" }, { ahora: T0, historial: [] }).noSoportada).toBe(
+            "no-soportado-aun:relevo-con-carril-fijo",
+        );
+        expect(entradaManual({ origen: MAC, destino: BOX, carril: "lan-tcp", relevo: null, vetarDirecto: false, carga: "llamada" }, { ahora: T0, historial: [] }).noSoportada).toBe(
+            "no-soportado-aun:llamada-con-carril-fijo",
+        );
+        expect(entradaManual({ origen: MAC, destino: BOX, carril: "auto", relevo: null, vetarDirecto: false, carga: "internet" }, { ahora: T0, historial: [] }).noSoportada).toBe(
+            "no-soportado-aun:carga-internet",
+        );
+    });
+});
