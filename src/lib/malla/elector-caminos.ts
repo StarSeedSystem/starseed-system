@@ -18,6 +18,7 @@ import type { EnlaceDisponible, DestinoTransporte } from "./eleccion-enlace";
 import type { Lana } from "./matriz-enlaces";
 import { lanaDeEnlace } from "./matriz-enlaces";
 import { alcanzaDestino, crearSelectorPonderado, pesosPorCapacidad } from "./eleccion-enlace";
+import { esTramaSesionCifrada, type Testigo } from "./testigo-trozos"; // LAB1220E
 
 /** Carril real de un enlace: el Wi‑Fi directo viaja como `nativo:<ip>`, igual que la red local. */
 export function lanaReal(id: string, tipo: string, esWifiDirecto: (id: string) => boolean = () => false): Lana | null {
@@ -368,6 +369,76 @@ export function crearSelectorFragmentacionVideo(carriles: CarrilesConMetricas[])
       carriles.map((c) => ({ id: c.enlace.id, capacidadKbps: c.metricas.caudalKbps }))
     )
   );
+}
+
+/** (LAB1220E) Flujo e índice de una trama de vídeo sellada (`nl.cif`: sesión y contador); null si no tiene esa forma. */
+function idTramaVideo(trama: string): { flujo: string | null; indice: number | null; sellada: boolean } {
+  const sellada = esTramaSesionCifrada(trama);
+  if (!sellada) return { flujo: null, indice: null, sellada };
+  try {
+    const o = JSON.parse(trama) as { s: string; n: number };
+    return { flujo: o.s, indice: o.n, sellada };
+  } catch {
+    return { flujo: null, indice: null, sellada: false };
+  }
+}
+
+function anotarVideo(t: Testigo | undefined, tramo: string, tipo: "carril" | "destino", trama: string): void {
+  if (!t) return;
+  const id = idTramaVideo(trama);
+  t.anotar({ tramo, tipo, clase: "video", transferencia: id.flujo, indice: id.indice, datos: trama, sellado: id.sellada });
+}
+
+/**
+ * (LAB1220E) Reparte los trozos de vídeo YA SELLADOS (tramas `nl.cif` de `sesion-cifrada`) por el carril principal y los
+ * de fragmentación de la elección, en proporción al caudal medido (selector ponderado): cada trozo sale por UN solo
+ * carril; si uno no lo acepta, se prueba otro en esa vuelta. El testigo de cada carril (solo si una orden de prueba lo
+ * encendió) anota tamaño, huella y si la trama tiene la forma sellada; nunca el contenido. Puro: el envío se inyecta.
+ */
+export function repartirTrozosVideo(
+  eleccion: EleccionCarriles,
+  tramas: readonly string[],
+  enviar: (carrilId: string, trama: string) => boolean,
+  opc: { testigos?: Record<string, Testigo | undefined> } = {},
+): { reparto: Record<string, number>; sinSalir: number[] } {
+  const ids = [eleccion.principalVideo, ...eleccion.fragmentacionVideo].filter((x): x is string => !!x);
+  const carriles = eleccion.medidos.filter((c) => ids.includes(c.enlace.id));
+  const selector = crearSelectorFragmentacionVideo(carriles);
+  const reparto: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+  const sinSalir: number[] = [];
+  tramas.forEach((trama, i) => {
+    const probados = new Set<string>();
+    for (let k = 0; k < ids.length; k++) {
+      const id = selector.siguiente(probados) ?? (ids.length === 1 && !probados.has(ids[0]) ? ids[0] : null);
+      if (!id) break;
+      probados.add(id);
+      let ok = false;
+      try {
+        ok = enviar(id, trama);
+      } catch {
+        ok = false;
+      }
+      if (!ok) continue;
+      reparto[id] = (reparto[id] ?? 0) + 1;
+      try {
+        anotarVideo(opc.testigos?.[id], `carril:${id}`, "carril", trama);
+      } catch {
+        /* solo testigo */
+      }
+      return;
+    }
+    sinSalir.push(i);
+  });
+  return { reparto, sinSalir };
+}
+
+/** (LAB1220E) El que recibe el vídeo anota en su testigo cada trama que le llega (antes de abrirla). */
+export function anotarTrozoVideoRecibido(testigo: Testigo | undefined, trama: string): void {
+  try {
+    anotarVideo(testigo, "destino", "destino", trama);
+  } catch {
+    /* solo testigo */
+  }
 }
 
 /**

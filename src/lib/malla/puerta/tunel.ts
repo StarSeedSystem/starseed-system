@@ -36,6 +36,7 @@ import { BIN_ACUSE, BIN_DATOS, codificarBin, decodificarBin } from "@/lib/malla/
 import { BYTES_DESCARGA_GRANDE, clasificarTrafico } from "@/lib/malla/puerta/actividad"; // PTA1110A
 import { MAX_SALTOS, REANUNCIO_MS, TablaPuertas, leerAnuncio, reanunciar, type AnuncioPuerta, type EntradaTabla, type EstimacionEnlace } from "@/lib/malla/puerta/tabla";
 import type { ContadorBanco } from "@/lib/malla/internet/almacen-contadores"; // AUD1117 · modo banco
+import type { TestigoTunel } from "@/lib/malla/testigo-trozos"; // LAB1220E (solo el tipo)
 
 /* ───────────────────────── Tramas ───────────────────────── */
 
@@ -134,6 +135,11 @@ export interface DepsGestor {
  * ración del día se consulta aquí. Sin esto no se raciona (modo mesh) pero tampoco se cuenta.
  */
 contadorBanco?: ContadorBanco;
+  /**
+   * LAB1220E · Testigo de una orden de prueba: como relé o puerta, anota SOLO tamaño, huella y si los bytes tienen forma
+   * TLS (el cifrado del túnel es el TLS de punta a punta). Nunca los bytes. Lo enciende la orden; sin él, nada cambia.
+   */
+  testigo?: TestigoTunel;
   /** PTA1110A · Una descarga grande va por un carril lento: pregunta (una vez) qué hacer. Sin esto se continúa. */
   alGrande?: (i: InfoGrande) => Promise<{ eleccion: Exclude<EleccionGrande, "preguntar">; recordar: boolean }>;
 }
@@ -759,6 +765,13 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
         const b = l.reorden.get(l.rx) as Uint8Array;
         l.reorden.delete(l.rx);
         const n = l.rx++;
+        if (deps.testigo && (s.rol === "puerta" || s.rol === "rele")) {
+          try {
+            deps.testigo.tunel({ sesion: s.id, sentido: l === s.a ? "ida" : "vuelta", n, bytes: b, rol: s.rol }); // LAB1220E
+          } catch {
+            /* solo testigo */
+          }
+        }
         try {
           await entregar(s, l, b);
         } catch {
@@ -1068,6 +1081,11 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
         s.abierta = true;
         sock.alDatos(async (b) => {
           if (s.cerrada || !s.a) return;
+          try {
+            deps.testigo?.tunel({ sesion: s.id, sentido: "vuelta", n: null, bytes: b, rol: "puerta" }); // LAB1220E
+          } catch {
+            /* solo testigo */
+          }
           if (!(await mandarDatos(s.a, s, b))) {
             if (s.cerrada) return; // PTA1110A: cerrada a propósito (p. ej. «solo Wi‑Fi») mientras llegaban datos del sitio
             throw new Error("tunel");
