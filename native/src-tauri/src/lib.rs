@@ -247,6 +247,8 @@ mod control_entrada_logica; // AND1115K
 mod control_entrada_propia_logica; // FF1221 · FFS1221-09/10/11: contrato de la puerta nativa de entrada propia
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 mod control_entrada_propia_windows_logica; // FF1221N · FFS1221-11: parte pura del motor de Windows (se prueba en todas las plataformas)
+#[cfg(target_os = "windows")]
+mod control_entrada_propia_windows; // FF1221N · FFS1221-11: SendInput, UI Automation y ShellExecuteW
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
 #[cfg(target_os = "macos")]
