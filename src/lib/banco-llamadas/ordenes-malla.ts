@@ -10,7 +10,7 @@
  * Vale para las tres lo mismo que para prueba-control: solo entre neuronas de la MISMA cuenta,
  * nunca enciende permisos ni acepta nada por la persona, y un motivo terminal del otro lado llega tal cual.
  */
-import {deciderCompartir, type EntradaDecidirCompartir, type ResultadoDecidirCompartir} from "@/lib/malla/internet/decision-compartir";
+import {decidirCompartir, type EntradaDecidirCompartir, type ResultadoDecidirCompartir} from "@/lib/malla/internet/decision-compartir";
 import type { Audiencia } from "@/lib/malla/internet/tipos";
 import type { AjustesInternet } from "@/lib/malla/internet/tipos";
 import type { Contadores } from "@/lib/malla/internet/contadores";
@@ -47,6 +47,8 @@ export interface OrdenInternet extends BaseMalla {
     url: string;
     /** Mb solicitados para la prueba de throughput */
     solicitarMb?: number;
+    /** Duración en ms de la prueba de internet */
+    duracion_ms?: number;
 }
 
 export type OrdenMalla = OrdenMensaje | OrdenArchivo | OrdenLlamada | OrdenInternet;
@@ -62,6 +64,8 @@ export interface ResultadoMalla {
     durS: number;
     via?: string;
     ms?: number;
+    usadoMb?: number;
+    racionMb?: number;
     huellaOrigen?: string;
     huellaDestino?: string;
     kbps?: number;
