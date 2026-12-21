@@ -28,12 +28,24 @@ function mundo(o: {
     mensaje?: Partial<Awaited<ReturnType<MundoMalla["enviarMensaje"]>>>;
     archivo?: Partial<Awaited<ReturnType<MundoMalla["enviarArchivo"]>>>;
     llamada?: Partial<Awaited<ReturnType<MundoMalla["hacerLlamada"]>>>;
+    viaRele?: boolean;
 } = {}): MundoMalla {
     const carriles = new Set(o.carriles ?? ["auto", "lan-tcp", "cuenta", "rele"]);
+    const usarRele = o.viaRele ?? false;
+    let callCount = 0;
     return {
-        carrilDisponible: (via) => carriles.has(via),
-        enviarMensaje: async () => ({ ok: true, acuse: true, via: "lan-tcp", ms: 42, ...o.mensaje }),
-        enviarArchivo: async () => ({ ok: true, huellaOrigen: "f".repeat(64), huellaDestino: "f".repeat(64), via: "lan-tcp", kbps: 1000, ...o.archivo }),
+        carrilDisponible: (via: ViaMalla, orden?: OrdenMalla) => {
+            const result = via === "rele" ? (!!orden?.relevo && !!orden?.destino) : carriles.has(via);
+            console.log(`[mundo.carrilDisponible] via=${via}, orden.relevo=${orden?.relevo}, orden.destino=${orden?.destino}, result=${result}`);
+            return result;
+        },
+        enviarMensaje: async () => {
+            callCount++;
+            console.log(`[mundo.enviarMensaje] call #${callCount}, usarRele=${usarRele}`);
+            if (usarRele) return { ok: true, acuse: true, via: "rele", ms: 42, ...o.mensaje };
+            return { ok: true, acuse: true, via: "lan-tcp", ms: 42, ...o.mensaje };
+        },
+        enviarArchivo: async () => ({ ok: true, huellaOrigen: "f".repeat(64), huellaDestino: "f".repeat(64), via: usarRele ? "rele" : "lan-tcp", kbps: 1000, ...o.archivo }),
         hacerLlamada: async () => ({ ok: true, medio: "webrtc", audio: true, video: true, reanudacionMs: 1200, ...o.llamada }),
     };
 }
@@ -112,6 +124,18 @@ describe("prueba-archivo", () => {
         const o = leerOrdenMalla(base({ tipo: "prueba-archivo", via: "wifi-aware" }))!;
         const r = await ejecutarOrdenMalla(o, mundo({ carriles: ["auto"] }));
         expect(r).toMatchObject({ ok: false, motivo: "carril-no-disponible" });
+    });
+
+    it("via 'rele' con neurona destino y orden completa → disponible", async () => {
+        const o = leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", destino: DESTINO, relevo: "B" }))!;
+        const r = await ejecutarOrdenMalla(o, mundo({ carriles: ["auto", "rele"], viaRele: true }), o);
+        expect(r).toMatchObject({ ok: true, via: "rele" });
+    });
+
+    it("via 'rele' sin neurona destino → no disponible", async () => {
+        const o = leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", destino: DESTINO }))!;
+        const r = await ejecutarOrdenMalla(o, mundo({ carriles: ["auto", "rele"] }), o);
+        expect(r).toMatchObject({ ok: false, motivo: "carril-no-disponible", via: "rele" });
     });
 });
 

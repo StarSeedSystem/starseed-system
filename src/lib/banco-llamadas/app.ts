@@ -197,7 +197,14 @@ function mundoMallaReal(): MundoMalla {
     const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
     return {
         // Solo «auto» y «cuenta» se confirman sin la matriz por pareja; un carril concreto no confirmado no se finge.
-        carrilDisponible: (via: ViaMalla) => via === "auto" || via === "cuenta",
+        // Si via='rele' y la orden tiene relevo definido (neurona destino), se acepta para órdenes de la cuenta.
+        carrilDisponible: (via: ViaMalla, orden?: OrdenMalla) => {
+            if (via === "rele" && orden?.relevo) {
+                // Modo rele: acepta si la orden tiene destino definido (orden de la cuenta con neurona objetivo)
+                return !!orden?.destino;
+            }
+            return via === "auto" || via === "cuenta";
+        },
         enviarMensaje: async (destino) => {
             try {
                 const { enviarANeurona } = await import("@/lib/mensajeria/neuronas/buzon");

@@ -60,7 +60,7 @@ export interface ResultadoMalla {
 
 /** La costura: toda la E/S real (malla, archivos, llamadas) entra por aquí. */
 export interface MundoMalla {
-    carrilDisponible(via: ViaMalla): boolean;
+    carrilDisponible(via: ViaMalla, orden?: OrdenMalla): boolean;
     enviarMensaje(destino: string): Promise<{ ok: boolean; acuse: boolean; via: string; ms: number; motivo?: string }>;
     enviarArchivo(destino: string, bytes: number): Promise<{ ok: boolean; huellaOrigen: string; huellaDestino: string; via: string; kbps: number; motivo?: string }>;
     hacerLlamada(destino: string, duracionMs: number): Promise<{ ok: boolean; medio: MedioLlamadaMalla; audio: boolean; video: boolean; reanudacionMs: number; motivo?: string }>;
@@ -85,7 +85,9 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
     if (typeof o.destino !== "string" || !(RE_HUELLA.test(o.destino) || RE_UUID.test(o.destino))) return null;
     if (typeof o.caduca_ms !== "number" || !Number.isFinite(o.caduca_ms)) return null;
     if (o.via !== undefined && !esViaMalla(o.via)) return null;
-    const base = { v: 1 as const, tipo: o.tipo as TipoOrdenMalla, id: o.id, origen: o.origen, destino: o.destino.toLowerCase(), caduca_ms: o.caduca_ms, ...(o.via ? { via: o.via } : {}) };
+    const base: OrdenMalla = { v: 1 as const, tipo: o.tipo as TipoOrdenMalla, id: o.id, origen: o.origen, destino: o.destino.toLowerCase(), caduca_ms: o.caduca_ms };
+    if (o.via) Object.assign(base, { via: o.via });
+    if (o.relevo) Object.assign(base, { relevo: o.relevo as ViaMalla });
     if (base.tipo === "prueba-archivo") {
         const bytes = o.bytes === undefined ? BYTES_DEFECTO : o.bytes;
         if (typeof bytes !== "number" || !Number.isInteger(bytes) || bytes < 1 || bytes > BYTES_MAX) return null;
@@ -121,7 +123,7 @@ export const TOPE_LLAMADA_EXTRA_MS = 60_000;
 
 /** Ejecuta la orden con el transporte inyectado. Si el carril pedido no existe, falla sin probar otro. */
 export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number } = {}): Promise<ResultadoMalla> {
-    if (o.via && !m.carrilDisponible(o.via)) return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
+    if (o.via && !m.carrilDisponible(o.via, o)) return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
     if (o.tipo === "prueba-mensaje") {
         const r = await m.enviarMensaje(o.destino);
         const ok = r.ok && r.acuse;
