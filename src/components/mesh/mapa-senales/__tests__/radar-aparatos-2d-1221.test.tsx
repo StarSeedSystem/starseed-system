@@ -189,3 +189,82 @@ describe("Señales · el radar 2D es lo primero", () => {
     expect(within(antenas).getAllByText(/Vínculo:/).length).toBeGreaterThan(0);
   });
 });
+
+describe("(1221) radar 2D: foco, orientación, ocultos y redimensionado", () => {
+  function pintar(grupos = agruparPorAparato(escena(), { miNeuronaId: "yo", ahora: AHORA })) {
+    render(<RadarAparatos2D grupos={grupos} seleccionId={null} onSeleccionar={vi.fn()} />);
+    return grupos;
+  }
+
+  it("cada marca lleva su anillo de foco propio, visible solo con el foco del teclado", () => {
+    const grupos = pintar();
+    for (const g of grupos.filter((x) => !x.esYo)) {
+      const marca = screen.getByTestId(`marca-${g.id}`);
+      expect(marca.getAttribute("class")).toMatch(/\bgroup\b/);
+      const anillo = within(marca as unknown as HTMLElement).getByTestId(`foco-${g.id}`);
+      expect(anillo.getAttribute("class")).toMatch(/opacity-0/);
+      expect(anillo.getAttribute("class")).toMatch(/group-focus-visible:opacity-100/);
+    }
+  });
+
+  it("la leyenda avisa «orientación sin medir» cuando el rumbo sale de un ángulo fijo por aparato", () => {
+    pintar();
+    expect(within(screen.getByRole("list", { name: "De dónde sale cada posición" })).getByText(/orientación sin medir/)).toBeInTheDocument();
+  });
+
+  it("sin aparatos no hay aviso de orientación", () => {
+    pintar([]);
+    expect(screen.queryByText(/orientación sin medir/)).not.toBeInTheDocument();
+  });
+
+  it("el ResizeObserver no recoloca en cada aviso: junta los avisos en un fotograma", () => {
+    const cbs: ResizeObserverCallback[] = [];
+    const rafs: FrameRequestCallback[] = [];
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(cb: ResizeObserverCallback) { cbs.push(cb); }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { rafs.push(cb); return rafs.length; });
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+    try {
+      pintar();
+      const svg = screen.getByTestId("radar-aparatos-2d").querySelector("svg")!;
+      const caja = screen.getByTestId("radar-aparatos-2d").firstElementChild as HTMLElement;
+      caja.getBoundingClientRect = () => ({ width: 2000, height: 1000, x: 0, y: 0, top: 0, left: 0, right: 2000, bottom: 1000, toJSON: () => ({}) });
+      const antes = rafs.length;
+      act(() => { for (let i = 0; i < 3; i++) cbs[0]([], {} as ResizeObserver); });
+      expect(svg.getAttribute("viewBox")).toBe(`0 0 ${LIENZO_POR_DEFECTO.ancho} ${LIENZO_POR_DEFECTO.alto}`);
+      expect(rafs.length - antes).toBe(1);
+      act(() => { rafs[rafs.length - 1](0); });
+      expect(svg.getAttribute("viewBox")).toBe("0 0 2000 1000");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("si lo elegido queda oculto (viejo), su ficha se cierra; el recuento cuenta solo lo visible", async () => {
+    render(<MapaSenales compacto={false} />);
+    await act(async () => { await Promise.resolve(); });
+    const textoRecuento = () => screen.getAllByText(/\d+ aparatos? .*· \d+ antenas?(, de mejor| \(de )/)[0].textContent ?? "";
+    const total = (t: string) => {
+      const m = t.match(/(\d+) aparatos?(?: \+ (\d+) sin identificar)? · (\d+) antenas?/)!;
+      return { aparatos: Number(m[1]) + Number(m[2] ?? 0), antenas: Number(m[3]) };
+    };
+    const oculto = total(textoRecuento());
+    const control = screen.getByRole("button", { name: /Ver 1 desconectado hace más de un día/ });
+    fireEvent.click(control);
+    const conViejo = total(textoRecuento());
+    expect(conViejo.aparatos).toBe(oculto.aparatos + 1);
+    expect(conViejo.antenas).toBe(oculto.antenas + 1);
+    // Elegir la antena del nodo viejo abre su ficha…
+    fireEvent.click(within(screen.getByRole("list", { name: "Aparatos detectados" })).getByRole("button", { name: /Nodo del cerro/ }));
+    const antenas = screen.getByRole("list", { name: /Antenas de Nodo del cerro/ });
+    fireEvent.click(within(antenas).getAllByRole("button")[0]);
+    expect(screen.getByTestId("ficha")).toHaveTextContent("Ficha de Nodo del cerro");
+    // …y al volver a ocultar lo viejo, la ficha se cierra.
+    fireEvent.click(screen.getByRole("button", { name: /desconectado hace más de un día/ }));
+    expect(screen.queryByTestId("ficha")).not.toBeInTheDocument();
+  });
+});

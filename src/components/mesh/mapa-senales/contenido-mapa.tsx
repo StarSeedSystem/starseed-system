@@ -152,12 +152,13 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
     }),
     [visibles, yo.neuronaId, yo.plataforma, vivo, centro.nombreNeurona, perfil, ahora],
   );
-  const recuento = useMemo(() => recuentoAparatos(grupos), [grupos]);
   const grupoDe = useMemo(() => grupoPorSenal(grupos), [grupos]);
   const { visibles: gruposVisibles, ocultas: gruposViejos } = useMemo(
     () => separarVisibles(grupos, { ahora, verDesconectados: verViejos }),
     [grupos, ahora, verViejos],
   );
+  // (1221) El recuento dice lo que se ve: lo viejo oculto no cuenta hasta que se enseña.
+  const recuento = useMemo(() => recuentoAparatos(gruposVisibles), [gruposVisibles]);
   const marcas = useMemo(() => separarMarcas(marcasPorAparato(marcadores, gruposVisibles)), [marcadores, gruposVisibles]);
   const marcaDeGrupo = useMemo(() => new Map(marcas.map((m) => [m.grupoId, m.id])), [marcas]);
   const grupoDeMarca = useMemo(() => new Map(marcas.map((m) => [m.id, m.grupoId])), [marcas]);
@@ -196,15 +197,21 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
     [senales, vivo.estados],
   );
 
-  // Si lo elegido desaparece (nodo caído, escaneo parado, filtro), se suelta.
+  // Si lo elegido desaparece (nodo caído, escaneo parado, filtro) o queda oculto por viejo (1221), se suelta.
   useEffect(() => {
     if (!seleccionId || seleccionId === "yo" || seleccionId === ID_GRUPO_YO) return;
+    const visible = (id: string) => gruposVisibles.some((g) => g.id === id);
     if (seleccionId.startsWith("grupo:")) {
-      if (!grupos.some((g) => g.id === seleccionId)) setSeleccionId(null);
+      if (!visible(seleccionId)) setSeleccionId(null);
+      return;
+    }
+    const suGrupo = grupoDe.get(seleccionId);
+    if (suGrupo && !visible(suGrupo.id)) {
+      setSeleccionId(null);
       return;
     }
     if (!visibles.some((s) => s.id === seleccionId) && !medios.some((m) => m.id === seleccionId)) setSeleccionId(null);
-  }, [seleccionId, visibles, medios, grupos]);
+  }, [seleccionId, visibles, medios, gruposVisibles, grupoDe]);
 
   // En pantallas estrechas la ficha queda debajo del lienzo: al elegir algo se lleva a la vista.
   // (Un aparato elegido en el mapa no salta: su fila se abre en la lista y ella misma se trae a la vista.)
