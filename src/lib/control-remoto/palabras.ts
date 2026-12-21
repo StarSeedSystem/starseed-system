@@ -54,6 +54,10 @@ export const PALABRAS_MOTIVO: Readonly<Record<string, string>> = {
     "cerrada-por-la-persona": "Cerraste la ventana de control.",
     "sin-neurona": "No hay ninguna neurona elegida.",
     "medio-no-disponible": "El medio elegido para este aparato no está disponible ahora. Elige otro medio o pasa a Automático.",
+    // CTL1220A · la vía «cuenta» (canal de la cuenta, negociado por el servidor en tiempo real) dice por qué no hay camino.
+    "cuenta-sin-par": "El canal de la cuenta con ese aparato no está abierto: no está conectado a la cuenta ahora o no contestó al abrirlo.",
+    "cuenta-sin-malla": "Este aparato no tiene arrancada la conexión de la cuenta (falta iniciar sesión o el navegador no permite conexiones directas).",
+    "cuenta-envio-fallido": "El canal de la cuenta con ese aparato estaba abierto, pero no aceptó la orden.",
 };
 
 const PASOS_SENAL: Record<string, string> = { oferta: "enviar la oferta de vídeo", respuesta: "recibir la respuesta de vídeo", candidatos: "intercambiar las rutas de red", conexion: "abrir la conexión" };

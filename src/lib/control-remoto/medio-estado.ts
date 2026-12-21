@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
     CLAVE_MEDIO, canalDatosPermitido, conEleccion, cumpleEleccion, eleccionDe, esMedioElegido, filtrarSdp, leerElecciones, lineaRegistroMedio, medioDeEnlaceUsado,
-    medioDeEstadisticas, opcionesDeMedio, planOrdenes, politicaIce, serializarElecciones, SIN_DETERMINAR,
+    medioDeEstadisticas, opcionesDeMedio, planOrdenes, planOrdenesCuenta, politicaIce, serializarElecciones, SIN_DETERMINAR,
     type ContextoMedio, type EleccionesGuardadas, type MedioElegido, type MedioReal, type OpcionMedio, type PoliticaIce,
 } from "./medio";
 import { enlacesAuto, elegirOrdenesAuto, lineaCambioMedio, tocaReevaluar, type AutoPrevio, type EnlaceAuto } from "./auto-enlace";
@@ -78,6 +78,14 @@ const CTX_VACIO: ContextoMedio = { candidatos: [], relevoPorNodo: null, hayTurn:
 
 let elecciones: EleccionesGuardadas | null = null;
 const internos = new Map<string, Interno>();
+/**
+ * CTL1220A · forzados de una ORDEN de prueba (`prueba-control … via=`). Viven solo en memoria y solo mientras dura esa
+ * prueba: nunca se escriben en la elección guardada de la persona. «cuenta» = solo el canal de la cuenta.
+ */
+export type MedioDePrueba = MedioElegido | "cuenta";
+const forzadosPrueba = new Map<string, MedioDePrueba>();
+/** CTL1220A · el enlace por el que salió de verdad la última orden hacia cada aparato (para decir el carril real). */
+const ultimoEnlace = new Map<string, string>();
 const oyentes = new Set<() => void>();
 
 function leerGuardado(): EleccionesGuardadas {
@@ -109,7 +117,39 @@ function de(n: string): Interno {
 }
 
 export function eleccionActual(neurona: string): MedioElegido {
+    const f = forzadosPrueba.get(neurona);
+    // «cuenta» solo fuerza las órdenes; la pantalla negocia por la cuenta y su camino lo decide el ICE de siempre.
+    if (f) return f === "cuenta" ? "auto" : f;
     return eleccionDe(leerGuardado(), neurona);
+}
+
+/**
+ * CTL1220A · fuerza el medio SOLO para una orden de prueba y devuelve cómo deshacerlo. No toca lo guardado por la persona
+ * (antes la prueba usaba `fijarEleccion`, que lo escribía en `localStorage`). Deshacer dos veces no hace nada.
+ */
+export function forzarMedioDePrueba(neurona: string, m: MedioDePrueba): () => void {
+    if (m !== "cuenta" && !esMedioElegido(m)) return () => undefined;
+    const previo = forzadosPrueba.get(neurona);
+    if (m === "auto") forzadosPrueba.delete(neurona);
+    else forzadosPrueba.set(neurona, m);
+    const i = de(neurona);
+    i.ordenFallo = false;
+    i.ordenesViejas = true;
+    publicar(neurona);
+    let hecho = false;
+    return () => {
+        if (hecho) return;
+        hecho = true;
+        if (previo) forzadosPrueba.set(neurona, previo);
+        else forzadosPrueba.delete(neurona);
+        de(neurona).ordenFallo = false;
+        publicar(neurona);
+    };
+}
+
+/** CTL1220A · id del enlace por el que salió la última orden hacia ese aparato (`cuenta:…`, `nativo:…`, `relevo:…`), o null. */
+export function enlaceUltimaOrden(neurona: string): string | null {
+    return ultimoEnlace.get(neurona) ?? null;
 }
 
 function anotar(linea: string): void {
@@ -223,8 +263,14 @@ export async function refrescarContexto(neurona: string): Promise<void> {
                 hayTurn = null;
             }
         }
+        let mallaCuenta: boolean | null = null;
+        try {
+            mallaCuenta = (await import("@/lib/network/lan-sync")).getSharedMesh() !== null;
+        } catch {
+            mallaCuenta = null;
+        }
         const enl = wf.enlaceWifiDe(neurona);
-        i.ctx = { candidatos, relevoPorNodo, hayTurn, wifiDirecto: enl ? { ipOtro: enl.ipOtro } : null, esWifiDirecto: (id) => wf.esEnlaceWifiDirecto(id) };
+        i.ctx = { candidatos, relevoPorNodo, hayTurn, wifiDirecto: enl ? { ipOtro: enl.ipOtro } : null, esWifiDirecto: (id) => wf.esEnlaceWifiDirecto(id), mallaCuenta };
         const antenas = candidatosAAntenaDisponible(candidatos);
         if (antenas.length > 0) {
             const perfil: PerfilConciencia = { nombre: "equilibrado", prioridad: ["video", "entrada", "ordenes", "telemetria"], umbralLatenciaMs: 100, umbralAnchoBandaKbps: 2000 };
@@ -455,6 +501,7 @@ async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { pre
     if (!elegido) return null;
     const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: elegido.enlaceId }, canal, cuerpo);
     if (r.ok) {
+        ultimoEnlace.set(para, elegido.enlaceId);
         i.ordenFallo = false;
         i.ordenes = realDeResultado(i, r);
         i.ordenesViejas = false;
@@ -466,8 +513,47 @@ async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { pre
     return null;
 }
 
+/** CTL1220A · cuánto se espera, como mucho, a que el canal de la cuenta con ese aparato se abra antes de decir que no hay. */
+export const ESPERA_CANAL_CUENTA_MS = 4000;
+
+type TransporteCuenta = Pick<Transporte, "enviarMensaje"> & { prepararEnlaceCuenta?: (neurona: string, esperaMs?: number) => Promise<unknown> };
+
+/**
+ * CTL1220A · vía «cuenta» de una orden de prueba: SOLO por el canal de la cuenta (`cuenta:<aparato>`). Si aún no está
+ * abierto se pide abrirlo (acotado); si no hay, el motivo dice por qué (`cuenta-sin-par` / `cuenta-sin-malla`). Nunca sale
+ * por la red local ni por un relevo a escondidas.
+ */
+async function ordenPorCuenta(t: TransporteCuenta, i: Interno, para: string, canal: string, cuerpo: unknown, o: { sinRefrescar?: boolean }): Promise<ResultadoOrdenMedio> {
+    if (!o.sinRefrescar) await refrescarContexto(para);
+    let plan = planOrdenesCuenta(i.ctx);
+    if (plan.motivo === "cuenta-sin-par" && typeof t.prepararEnlaceCuenta === "function") {
+        await t.prepararEnlaceCuenta(para, ESPERA_CANAL_CUENTA_MS).catch(() => null);
+        if (!o.sinRefrescar) await refrescarContexto(para);
+        plan = planOrdenesCuenta(i.ctx);
+    }
+    for (const paso of plan.pasos) {
+        const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: paso.enlaceId }, canal, cuerpo);
+        if (r.ok) {
+            const antes = ultimoEnlace.get(para);
+            ultimoEnlace.set(para, paso.enlaceId);
+            i.ordenFallo = false;
+            i.ordenes = medioDeEnlaceUsado(paso, i.ctx.esWifiDirecto);
+            i.ordenesViejas = false;
+            if (antes !== paso.enlaceId) anotar(`control-medio via=cuenta orden=ok enlace=cuenta ruta=${paso.ruta ?? "sin-medir"}`);
+            publicar(para);
+            return { ok: true };
+        }
+    }
+    const motivo = plan.motivo ?? "cuenta-envio-fallido";
+    i.ordenFallo = true;
+    anotar(`control-medio via=cuenta orden=fallo motivo=${motivo}`);
+    publicar(para);
+    return { ok: false, motivo };
+}
+
 export async function enviarOrdenPorMedio(t: Pick<Transporte, "enviarMensaje">, para: string, canal: string, cuerpo: unknown, o: { sinRefrescar?: boolean } = {}): Promise<ResultadoOrdenMedio> {
     const i = de(para);
+    if (forzadosPrueba.get(para) === "cuenta") return ordenPorCuenta(t as TransporteCuenta, i, para, canal, cuerpo, o);
     const e = eleccionActual(para);
     if (e === "auto") {
         if (typeof (t as { prepararEnlaceNativo?: unknown }).prepararEnlaceNativo === "function") {
@@ -476,6 +562,7 @@ export async function enviarOrdenPorMedio(t: Pick<Transporte, "enviarMensaje">, 
         }
         const r = await t.enviarMensaje({ neuronDeviceId: para }, canal, cuerpo);
         if (r.ok) {
+            if (r.enlace?.id) ultimoEnlace.set(para, r.enlace.id);
             i.ordenFallo = false;
             i.ordenes = realDeResultado(i, r);
             i.ordenesViejas = false;
@@ -491,6 +578,7 @@ export async function enviarOrdenPorMedio(t: Pick<Transporte, "enviarMensaje">, 
             const sobre = { t: "tu.msg" as const, v: 1 as const, id: crypto.randomUUID(), c: canal, b: cuerpo, de: { s: identidadDispositivo().syncDeviceId } };
             const r = await enviarPorRelevo({ neuronDeviceId: para }, sobre, { esperarRuta: false });
             if (r?.ok && r.relevo) {
+                ultimoEnlace.set(para, "relevo:nodo");
                 i.ordenFallo = false;
                 i.ordenes = { camino: "capa", medio: "nodo", ...(r.relevo.nombre ? { nota: `por relevo de ${r.relevo.nombre}` } : {}) };
                 i.ordenesViejas = false;
@@ -504,6 +592,7 @@ export async function enviarOrdenPorMedio(t: Pick<Transporte, "enviarMensaje">, 
     for (const paso of plan.pasos) {
         const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: paso.enlaceId }, canal, cuerpo);
         if (r.ok) {
+            ultimoEnlace.set(para, paso.enlaceId);
             i.ordenFallo = false;
             i.ordenes = medioDeEnlaceUsado(paso, i.ctx.esWifiDirecto);
             i.ordenesViejas = false;
@@ -528,6 +617,8 @@ export function __olvidarMedio(): void {
     relojes.clear();
     elecciones = null;
     internos.clear();
+    forzadosPrueba.clear();
+    ultimoEnlace.clear();
 }
 
 // ── React ────────────────────────────────────────────────────────────────────────────────────

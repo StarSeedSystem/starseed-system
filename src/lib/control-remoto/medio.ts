@@ -191,6 +191,11 @@ export interface ContextoMedio {
     wifiDirecto: { ipOtro: string | null } | null;
     /** Para saber si un enlace local va por el Wi‑Fi directo. */
     esWifiDirecto?: (enlaceId: string) => boolean;
+    /**
+     * CTL1220A · ¿Está arrancada en ESTE aparato la malla de la cuenta (la que se señaliza por el servidor en tiempo
+     * real de la cuenta)? null o ausente = no se sabe.
+     */
+    mallaCuenta?: boolean | null;
 }
 
 export interface PlanOrdenes {
@@ -248,6 +253,29 @@ export function planOrdenes(e: MedioElegido, ctx: ContextoMedio, giro = 0): Plan
         pasos = [...pasos.slice(k), ...pasos.slice(0, k)];
     }
     return { automatico: false, pasos, porNodo: false };
+}
+
+// ── CTL1220A · el canal de la cuenta (vía «cuenta» de una orden de prueba) ─────────────────────
+
+/** Por qué no hay canal de la cuenta hacia ese aparato (nunca el genérico «medio-no-disponible»). */
+export type MotivoSinCuenta = "cuenta-sin-malla" | "cuenta-sin-par";
+
+export interface PlanCuenta {
+    /** Los enlaces de la cuenta (`cuenta:<aparato>`) que llegan a ese aparato, los más rápidos medidos primero. */
+    pasos: CandidatoMedio[];
+    /** null si hay al menos un paso. */
+    motivo: MotivoSinCuenta | null;
+}
+
+/**
+ * La vía «cuenta» = el canal de la cuenta: la conexión entre dos aparatos de la misma cuenta que se negocia por el
+ * servidor en tiempo real de la cuenta (`cuenta:<aparato>` en el transporte). No es «por nodos» (relevo por OTRA
+ * neurona) ni la red local nativa aunque esté: lo que se prueba es ese canal. Pura.
+ */
+export function planOrdenesCuenta(ctx: ContextoMedio): PlanCuenta {
+    const pasos = utiles(ctx.candidatos).filter((c) => c.enlaceId.startsWith("cuenta:")).sort(porRtt);
+    if (pasos.length > 0) return { pasos, motivo: null };
+    return { pasos: [], motivo: ctx.mallaCuenta === false ? "cuenta-sin-malla" : "cuenta-sin-par" };
 }
 
 // ── las opciones del selector ────────────────────────────────────────────────────────────────

@@ -436,7 +436,7 @@ async function mandarOrdenBase(para: string, nombre: string, args: Args, o: Opci
         const env = await (await import("./medio-estado")).enviarOrdenPorMedio(t, para, CANAL_CONTROL, sellado.mensaje); // CTL1117B: por el medio elegido
         if (!env.ok) {
             esperando.delete(n);
-            return { tipo: "respuesta", nonce: n, ok: false, motivo: env.motivo === "medio-no-disponible" ? "medio-no-disponible" : "sin-enlace" };
+            return { tipo: "respuesta", nonce: n, ok: false, motivo: env.motivo === "medio-no-disponible" || env.motivo?.startsWith("cuenta-") ? env.motivo : "sin-enlace" }; // CTL1220A: el motivo concreto de la vía «cuenta» llega tal cual
         }
         return await respuesta;
     } catch (e) {
