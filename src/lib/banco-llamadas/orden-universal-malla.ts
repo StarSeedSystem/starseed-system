@@ -23,6 +23,7 @@ import {
     firmarResultadoUniversal,
     verificarResultadoUniversal,
     VerificadorOrdenUniversal,
+    type AlmacenAntiRepeticion,
     type DepsVerificar,
     type Firmante,
     type SobreFirmado,
@@ -46,6 +47,8 @@ export interface DepsNodoOrdenes extends DepsVerificar {
     pasosAManoHechos?: (pasos: string[]) => boolean | Promise<boolean>;
     anotar?: (linea: string) => void;
     topes?: TopesOrdenes;
+    /** LAB1221: dónde guarda la anti-repetición lo visto, para que valga tras reiniciar (en los aparatos, el almacenamiento local). */
+    almacen?: AlmacenAntiRepeticion;
     topeLlamadaExtraMs?: number;
 }
 
@@ -75,7 +78,7 @@ export function esMensajeOrdenUniversal(x: unknown): x is MensajeOrdenUniversal 
 const veredictoDe = (id: string, estado: Veredicto["estado"], motivo: string): Veredicto => ({ id, estado, verde: false, motivo, criterios: [] });
 
 export function crearNodoOrdenes(d: DepsNodoOrdenes): NodoOrdenes {
-    const verificador = new VerificadorOrdenUniversal(d, d.topes);
+    const verificador = new VerificadorOrdenUniversal(d, d.topes, d.almacen);
     const esperando = new Map<string, { u: OrdenUniversal; resolver: (l: Lanzamiento) => void }>();
     let ocupado = false;
     const anotar = (l: string) => {

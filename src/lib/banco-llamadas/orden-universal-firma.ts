@@ -10,8 +10,9 @@
  * canal de malla es otro y la puerta de control no conoce esta acción.
  *
  * Al recibir se comprueba, en este orden: forma, acción, misma cuenta, para esta neurona, clave con permiso, firma,
- * la orden en sí (forma estricta y caducidad ≤ 2 h), no repetida (anti-repetición por id con memoria ACOTADA que,
- * llena, rechaza en vez de olvidar) y tope de frecuencia por clave de origen. Puro: sin `node:*`; WebCrypto inyectado.
+ * la orden en sí (forma estricta y caducidad ≤ 2 h), no repetida (`seq` estrictamente creciente por clave emisora y
+ * anti-repetición por id con memoria ACOTADA que, llena, rechaza en vez de olvidar; LAB1221: ambos se guardan en un
+ * almacén inyectable y sobreviven a un reinicio) y tope de frecuencia por clave de origen. Puro: sin `node:*`; WebCrypto inyectado.
  */
 
 import { AUD_CONTROL, DESFASE_MAX_MS, leerOrden, verificarFirma } from "@/lib/control-remoto/orden";
@@ -61,6 +62,52 @@ export interface TopesOrdenes {
 }
 export const TOPES_POR_DEFECTO: TopesOrdenes = { porMinuto: 6, porHora: 60, memoria: 1024 };
 
+/**
+ * LAB1221 · lo que la anti-repetición recuerda entre reinicios: los ids de las órdenes aceptadas con hasta cuándo viven
+ * (ms) y el último `seq` aceptado de cada clave emisora. Sin esto, un sobre capturado valía otra vez tras recargar.
+ */
+export interface EstadoAntiRepeticion {
+    vistas: [string, number][];
+    seq: [string, number][];
+}
+export interface AlmacenAntiRepeticion {
+    leer(): EstadoAntiRepeticion | null;
+    guardar(e: EstadoAntiRepeticion): void;
+}
+
+export const CLAVE_ANTI_REPETICION = "starseed.orden-universal.anti-repeticion.v1";
+
+function pares(x: unknown): [string, number][] {
+    if (!Array.isArray(x)) return [];
+    return x.filter((p): p is [string, number] => Array.isArray(p) && p.length === 2 && typeof p[0] === "string" && typeof p[1] === "number" && Number.isFinite(p[1]));
+}
+
+/** El almacén real: el almacenamiento local del aparato, con tope (se quedan los más nuevos). Datos rotos = nada guardado. */
+export function almacenLocalAntiRepeticion(
+    ls: Pick<Storage, "getItem" | "setItem"> | null = typeof localStorage === "undefined" ? null : localStorage,
+    tope: number = TOPES_POR_DEFECTO.memoria,
+): AlmacenAntiRepeticion {
+    return {
+        leer() {
+            try {
+                const crudo = ls?.getItem(CLAVE_ANTI_REPETICION);
+                if (!crudo) return null;
+                const o = JSON.parse(crudo) as { vistas?: unknown; seq?: unknown };
+                return { vistas: pares(o?.vistas).slice(-tope), seq: pares(o?.seq).slice(-tope) };
+            } catch {
+                return null;
+            }
+        },
+        guardar(e) {
+            try {
+                ls?.setItem(CLAVE_ANTI_REPETICION, JSON.stringify({ vistas: e.vistas.slice(-tope), seq: e.seq.slice(-tope) }));
+            } catch {
+                /* sin sitio: la memoria del proceso sigue valiendo */
+            }
+        },
+    };
+}
+
 export type Verificacion =
     | { ok: true; orden: OrdenUniversal; de: ClaveConocida; nonce: string }
     | { ok: false; motivo: string; de?: ClaveConocida; nonce?: string; id?: string };
@@ -82,7 +129,7 @@ async function abrirSobre(
     x: unknown,
     accion: string,
     d: DepsVerificar,
-): Promise<{ ok: true; args: Record<string, unknown>; de: ClaveConocida; nonce: string; caduca: string; t: string } | { ok: false; motivo: string; de?: ClaveConocida; nonce?: string }> {
+): Promise<{ ok: true; args: Record<string, unknown>; de: ClaveConocida; nonce: string; caduca: string; t: string; seq: number } | { ok: false; motivo: string; de?: ClaveConocida; nonce?: string }> {
     const o = leerOrden(x);
     if (!o) return { ok: false, motivo: "forma" };
     const c = o.carga;
@@ -98,7 +145,7 @@ async function abrirSobre(
     const t = Date.parse(c.t);
     if (t - d.ahora() > DESFASE_MAX_MS) return { ok: false, motivo: "reloj", de, nonce: c.nonce };
     if (Date.parse(c.caduca) <= d.ahora()) return { ok: false, motivo: "caducada", de, nonce: c.nonce };
-    return { ok: true, args: c.accion.args, de, nonce: c.nonce, caduca: c.caduca, t: c.t };
+    return { ok: true, args: c.accion.args, de, nonce: c.nonce, caduca: c.caduca, t: c.t, seq: c.seq };
 }
 
 /** La puerta de entrada de las órdenes universales en un aparato. Una por aparato (guarda memoria y frecuencia). */
@@ -107,11 +154,35 @@ export class VerificadorOrdenUniversal {
     private vistas = new Map<string, number>();
     /** huella → marcas de las órdenes aceptadas en la última hora. */
     private marcas = new Map<string, number[]>();
+    /** huella → último `seq` aceptado (estrictamente creciente por clave emisora). */
+    private seqs = new Map<string, number>();
 
     constructor(
         private d: DepsVerificar,
         private topes: TopesOrdenes = TOPES_POR_DEFECTO,
-    ) {}
+        /** LAB1221: dónde se recuerda lo visto entre reinicios. Sin almacén, solo en memoria (como antes). */
+        private almacen?: AlmacenAntiRepeticion,
+    ) {
+        let e: EstadoAntiRepeticion | null = null;
+        try {
+            e = almacen?.leer() ?? null;
+        } catch {
+            e = null;
+        }
+        if (!e) return;
+        const ahora = d.ahora();
+        for (const [id, hasta] of pares(e.vistas)) if (hasta > ahora) this.vistas.set(id, hasta);
+        for (const [h, n] of pares(e.seq)) this.seqs.set(h, n);
+        if (this.vistas.size !== e.vistas.length) this.guardar();
+    }
+
+    private guardar(): void {
+        try {
+            this.almacen?.guardar({ vistas: [...this.vistas], seq: [...this.seqs] });
+        } catch {
+            /* el almacén nunca tumba la verificación */
+        }
+    }
 
     async verificar(sobre: unknown): Promise<Verificacion> {
         const a = await abrirSobre(sobre, ACCION_ORDEN_UNIVERSAL, this.d);
@@ -124,7 +195,10 @@ export class VerificadorOrdenUniversal {
         if (Date.parse(a.caduca) !== Date.parse(u.caduca)) return { ok: false, motivo: "forma:caduca", ...con };
         if (u.origen !== this.d.yo()) return { ok: false, motivo: "no-es-para-mi", ...con };
 
-        // Anti-repetición por id, con memoria acotada. Lo caducado se olvida (ya no podría ejecutarse).
+        // Anti-repetición por `seq` (estrictamente creciente por clave emisora, también tras reiniciar) y por id, con
+        // memoria acotada. Lo caducado se olvida (ya no podría ejecutarse); el último `seq` de cada clave, no.
+        const ultimo = this.seqs.get(a.de.huella);
+        if (!Number.isSafeInteger(a.seq) || (ultimo !== undefined && a.seq <= ultimo)) return { ok: false, motivo: "repetida", ...con };
         for (const [id, hasta] of this.vistas) if (hasta <= ahora) this.vistas.delete(id);
         if (this.vistas.has(u.id)) return { ok: false, motivo: "repetida", ...con };
         if (this.vistas.size >= this.topes.memoria) return { ok: false, motivo: "memoria-llena", ...con };
@@ -140,6 +214,10 @@ export class VerificadorOrdenUniversal {
         this.marcas.set(a.de.huella, marcas);
         if (this.marcas.size > this.topes.memoria) this.marcas.delete(this.marcas.keys().next().value as string);
         this.vistas.set(u.id, Date.parse(u.caduca));
+        this.seqs.delete(a.de.huella);
+        this.seqs.set(a.de.huella, a.seq); // al final: el orden de inserción dice cuál es el más viejo
+        if (this.seqs.size > this.topes.memoria) this.seqs.delete(this.seqs.keys().next().value as string);
+        this.guardar();
         return { ok: true, orden: u, de: a.de, nonce: a.nonce };
     }
 }

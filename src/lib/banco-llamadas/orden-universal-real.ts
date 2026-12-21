@@ -14,7 +14,7 @@
 
 import type { MundoMalla } from "./ordenes-malla";
 import { CANAL_ORDEN_UNIVERSAL, crearNodoOrdenes, type NodoOrdenes } from "./orden-universal-malla";
-import type { ClaveConocida } from "./orden-universal-firma";
+import { almacenLocalAntiRepeticion, type ClaveConocida } from "./orden-universal-firma";
 import { vigenciaControlador, type PermisoControl } from "@/lib/control-remoto/sesion";
 
 /**
@@ -72,6 +72,7 @@ export async function iniciarCanalOrdenUniversal(mundo: MundoMalla, opc: { pasos
         enviar: async (neurona, cuerpo) => (await t.enviarMensaje({ neuronDeviceId: neurona }, CANAL_ORDEN_UNIVERSAL, cuerpo).catch(() => null))?.ok === true,
         mundo: () => mundo,
         nonce,
+        almacen: almacenLocalAntiRepeticion(), // LAB1221: un sobre capturado no vuelve a valer tras recargar
         ...(opc.pasosAManoHechos ? { pasosAManoHechos: opc.pasosAManoHechos } : {}),
         anotar: (linea) => {
             void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", null, linea)).catch(() => undefined);
