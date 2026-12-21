@@ -70,6 +70,8 @@ export interface ServicioAndroid {
   escribir_ajustes?: boolean | null;
   todos_archivos?: boolean | null;
   ubicacion?: boolean | null;
+  /** (PRM1221C) Notificaciones a pantalla completa (Android 14+; antes siempre true). */
+  pantalla_completa?: boolean | null;
 }
 
 export interface EstadoFondo {

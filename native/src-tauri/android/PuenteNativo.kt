@@ -130,6 +130,12 @@ object Archivos {
         try {
             if (sdk >= 30) j.put("todos_archivos", android.os.Environment.isExternalStorageManager())
         } catch (e: Exception) {}
+        // (PRM1221C) Llamadas sobre la pantalla de bloqueo: Android 14+ lo concede la persona en Ajustes
+        // («Notificaciones a pantalla completa»); antes no hace falta.
+        try {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            j.put("pantalla_completa", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
+        } catch (e: Exception) {}
         j.put(
             "ubicacion",
             concedido(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) ||

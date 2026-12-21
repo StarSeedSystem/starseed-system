@@ -79,6 +79,10 @@ pub struct ServicioAndroid {
     pub todos_archivos: Option<bool>,
     #[serde(default)]
     pub ubicacion: Option<bool>,
+    /// (PRM1221C) «Notificaciones a pantalla completa» (Android 14+: `canUseFullScreenIntent`; antes siempre `true`).
+    /// Lo mide el mismo Kotlin que los accesos especiales, al volver de Ajustes, sin depender del módulo de llamadas.
+    #[serde(default)]
+    pub pantalla_completa: Option<bool>,
 }
 
 fn escribir_atomico(dir: &Path, nombre: &str, texto: &str) -> Result<(), String> {

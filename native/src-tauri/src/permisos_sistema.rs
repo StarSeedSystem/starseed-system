@@ -147,6 +147,8 @@ pub fn estados_android(s: Option<&crate::android::ServicioAndroid>) -> BTreeMap<
         ("escribir-ajustes", s.escribir_ajustes),
         ("todos-archivos", s.todos_archivos),
         ("ubicacion", s.ubicacion),
+        // (PRM1221C) «llamadas» = llamadas sobre la pantalla de bloqueo (pantalla completa).
+        ("llamadas", s.pantalla_completa),
     ] {
         if let Some(v) = v {
             m.insert(id.into(), b(v));
@@ -714,6 +716,17 @@ mod pruebas {
         assert_eq!(m2.get("superposicion").map(String::as_str), Some("concedido"));
         assert_eq!(m2.get("todos-archivos").map(String::as_str), Some("no-concedido"));
         assert!(estados_android(None).is_empty());
+    }
+
+    #[test]
+    fn android_lee_la_pantalla_completa_del_servicio_prm1221c() {
+        let s: crate::android::ServicioAndroid = serde_json::from_str(r#"{"vivo":true,"pantalla_completa":true}"#).unwrap();
+        assert_eq!(estados_android(Some(&s)).get("llamadas").map(String::as_str), Some("concedido"));
+        let s: crate::android::ServicioAndroid = serde_json::from_str(r#"{"vivo":true,"pantalla_completa":false}"#).unwrap();
+        assert_eq!(estados_android(Some(&s)).get("llamadas").map(String::as_str), Some("no-concedido"));
+        // Un APK anterior no lo mide: no se inventa un «no» (la web lo completa con las llamadas nativas).
+        let s: crate::android::ServicioAndroid = serde_json::from_str(r#"{"vivo":true}"#).unwrap();
+        assert!(!estados_android(Some(&s)).contains_key("llamadas"));
     }
 
     #[test]

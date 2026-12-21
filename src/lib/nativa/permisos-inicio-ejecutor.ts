@@ -125,6 +125,45 @@ async function pedirLlamadas(d: DepsEjecutor): Promise<ResultadoPermiso> {
   return r === "esperar" ? "omitido" : r;
 }
 
+/* ── (PRM1221C) Diagnóstico de la lista de permisos en Android, en enlaces.log ── */
+
+const PERMISOS_DIAGNOSTICO: IdPermiso[] = ["llamadas", "no-molestar", "todos-archivos", "accesibilidad", "cercanos"];
+const TEXTO_DIAGNOSTICO = /[^A-Za-z0-9 ._:,=+\-«»áéíóúñÁÉÍÓÚÑ]/g;
+
+/**
+ * Una línea para enlaces.log con lo que la lista leyó y de dónde: lo que dijo el servicio nativo (`nativo`), lo que
+ * dijeron las llamadas nativas y lo que quedó. Sin datos personales; el motivo se recorta. Pura.
+ */
+export function lineaDiagnosticoPermisos(nativo: EstadosSistema, llamadasOk: boolean, llamadas: unknown, final: EstadosSistema): string {
+  const c = (llamadas && typeof llamadas === "object" ? llamadas : {}) as { nativa?: unknown; pantalla_completa?: unknown; motivo?: unknown };
+  const corto = (v: unknown) => String(v ?? "").replace(TEXTO_DIAGNOSTICO, "").slice(0, 80);
+  const llam = llamadasOk
+    ? `ok nativa=${c.nativa === true} pantalla_completa=${corto(c.pantalla_completa) || "-"} motivo=${corto(c.motivo) || "-"}`
+    : `fallo ${corto(llamadas) || "-"}`;
+  const est = (e: EstadosSistema) => PERMISOS_DIAGNOSTICO.map((id) => `${id}=${e[id] ?? "-"}`).join(",");
+  return `permisos-diag android servicio[${est(nativo)}] llamada_nativa_capacidades[${llam}] lista[${est(final)}]`;
+}
+
+const DIAGNOSTICO_CADA_MS = 60_000;
+let ultimoDiagnostico: { t: number; linea: string } | null = null;
+
+/** Anota la línea como mucho una vez por minuto (o al cambiar). Nunca lanza ni espera. */
+function anotarDiagnosticoPermisos(d: DepsEjecutor, linea: string): void {
+  try {
+    const t = d.ahora();
+    if (ultimoDiagnostico && ultimoDiagnostico.linea === linea && t - ultimoDiagnostico.t < DIAGNOSTICO_CADA_MS) return;
+    ultimoDiagnostico = { t, linea };
+    void Promise.resolve(d.llamar("ble_registro_anexar", { lineas: [linea] })).catch(() => undefined);
+  } catch {
+    /* sin reloj o sin registro no pasa nada: la lista sigue */
+  }
+}
+
+/** Solo pruebas. */
+export function _reiniciarDiagnosticoPermisos(): void {
+  ultimoDiagnostico = null;
+}
+
 /* ── macOS: Ubicación (nombres de Wi-Fi) ── */
 
 export function resultadoUbicacion(permiso: unknown): ResultadoPermiso | "esperar" {
@@ -259,6 +298,7 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
   } catch {
     /* sin el comando: se sigue con lo demás */
   }
+  const nativos: EstadosSistema = { ...out.estados };
   const poner = (id: IdPermiso, e: EstadoSistema | null) => {
     if (e && !out.estados[id]) out.estados[id] = e;
   };
@@ -268,10 +308,12 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       poner("cercanos", radio === "sin-permiso" ? "no-concedido" : radio === "encendida" || radio === "apagada" ? "concedido" : null);
       const c = await d.llamar("llamada_nativa_capacidades");
       const l = c.ok ? resultadoLlamadas(c.valor) : null;
+      // (PRM1221C) Si el servicio ya midió la pantalla completa (`servicio.json`), manda eso; esto completa un APK viejo.
       poner("llamadas", l === "concedido" ? "concedido" : l === "no-disponible" ? "no-aplica" : l === "esperar" ? "no-concedido" : null);
       // (PRM1220B) El servicio de accesibilidad (control entre neuronas) ya lo mide el control: se lee de ahí.
       const cc = await d.llamar<{ falta?: unknown }>("control_capacidades");
       poner("accesibilidad", cc.ok ? estadoAccesibilidadAndroid(cc.valor) : null);
+      anotarDiagnosticoPermisos(d, lineaDiagnosticoPermisos(nativos, c.ok, c.ok ? c.valor : c.motivo, out.estados));
     }
     if (sistema === "macos") {
       // (PRM1220B) macOS no deja leer «Red local»: se deduce de la antena Wi-Fi local del guardián, sin medir.
