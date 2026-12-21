@@ -12,7 +12,6 @@
 
 // La usa el motor de Linux; en el resto solo se prueba. Mientras el núcleo no llame a `motor()` (integración de
 // FFS1221-09) también parece muerta en Linux: quitar `not(test)` al integrar y dejar solo `not(target_os = "linux")`.
-#![cfg_attr(any(not(target_os = "linux"), not(test)), allow(dead_code))]
 
 use crate::control_entrada_macos_logica::{partir_texto, ParteTexto};
 use crate::control_entrada_propia_logica::{AccionElemento, Boton, Evento, FilaElemento, Modo, Rechazo, TablaNativa, TipoEvento};
@@ -253,10 +252,12 @@ pub mod rol {
     pub const COMBO_BOX: u32 = 11;
     pub const DIALOG: u32 = 16;
     pub const FILE_CHOOSER: u32 = 19;
+    #[cfg(test)]
     pub const FRAME: u32 = 23;
     pub const LABEL: u32 = 29;
     pub const LIST_ITEM: u32 = 32;
     pub const MENU: u32 = 33;
+    #[cfg(test)]
     pub const MENU_BAR: u32 = 34;
     pub const MENU_ITEM: u32 = 35;
     pub const PAGE_TAB: u32 = 37;

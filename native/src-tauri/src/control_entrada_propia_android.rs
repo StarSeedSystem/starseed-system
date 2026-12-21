@@ -9,8 +9,6 @@
 //! «protegido», contraseña con el foco y teclado, consentimiento abierto, sesión remota, toque o tecla física, parada).
 //! Lo puro (plan de eventos, respuestas, tabla) está en `control_entrada_propia_android_logica.rs` y se prueba allí.
 
-#![allow(dead_code)] // FF1221: lo usa el núcleo (`control_entrada_propia.rs`, otro frente) al registrar el motor de Android
-
 use crate::control_entrada_propia_android_logica as l;
 use crate::control_entrada_propia_logica::{Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo, TablaNativa};
 use serde_json::{json, Value};

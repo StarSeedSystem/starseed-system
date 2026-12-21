@@ -1123,7 +1123,7 @@ macro_rules! registrar_comandos {
                 control_pantalla::control_pantalla_iniciar,
                 control_pantalla::control_pantalla_cuadro,
                 control_pantalla::control_pantalla_parar,
-                // FF1221 · FFS1221-08: captura propia del control directo (solo con la puerta propia o el permiso de captura locales)
+                // FF1221 · FFS1221-08: captura propia del control directo (solo con la puerta propia local abierta)
                 control_captura_propia::control_captura_propia_iniciar,
                 control_captura_propia::control_captura_propia_parar,
                 control_captura_propia::control_captura_propia_cuadro,

@@ -12,8 +12,6 @@
 //! · Ningún cuadro se escribe a disco ni se anota en el registro (solo tamaños, tiempos y motivos).
 //! · Android/iOS: «sin-soporte» (la proyección de Android es para sesiones remotas y pregunta en cada sesión; ver informe).
 
-#![allow(dead_code)]
-
 use crate::control_captura_propia_logica as l;
 use serde_json::{json, Value};
 
@@ -63,6 +61,9 @@ pub fn captura_permitida(app: &tauri::AppHandle) -> bool {
 /// ¿Se puede actuar sobre el cuadro `id`? `Err(codigo)` si no hay captura, si salió del anillo, si la pantalla cambió
 /// después, si es viejo o si los cuadros están retenidos. Para la puerta de entrada propia (frente «núcleo»): una orden
 /// que cite un cuadro debe pasar por aquí antes de `decidir`.
+// FF1221NI: el sobre de la puerta propia todavía no cita el cuadro (lo vigila TS con `CapturaPropia.vigente` y
+// `guardiaEjecutor`); esta segunda comprobación nativa queda lista para cuando el contrato lleve el id del cuadro.
+#[allow(dead_code)]
 pub fn cuadro_vigente(id: u64) -> Result<(), &'static str> {
     sistema::vigente(id)
 }
@@ -161,7 +162,10 @@ mod sistema {
     #[derive(Debug, Clone)]
     pub(super) struct VentanaSistema {
         pub ventana: l::Ventana,
+        /// Id nativo y pid: los usan los localizadores de macOS (AX por pid) y Windows (UIA por ventana).
+        #[cfg_attr(target_os = "linux", allow(dead_code))]
         pub id: u32,
+        #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
         pub pid: u32,
     }
 

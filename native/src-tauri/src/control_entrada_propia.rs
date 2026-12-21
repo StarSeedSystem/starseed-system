@@ -136,7 +136,9 @@ fn actuar(motor: &dyn l::MotorEntradaPropia, s: &l::Sobre) -> Result<l::Observad
     r
 }
 
-/// El camino entero de un sobre: `decidir` y solo entonces el motor.
+/// El camino entero de un sobre: `decidir` y solo entonces el motor (la app usa `ejecutar_respuesta`, que es lo mismo
+/// con la respuesta para TS; este lo usan las pruebas y los vigías de prueba).
+#[cfg(test)]
 pub fn ejecutar(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sobre: &Value) -> Result<l::Observado, l::Rechazo> {
     let s = decidir_sobre(motor, puerta, sobre)?;
     actuar(motor, &s)
@@ -310,8 +312,8 @@ fn entrada_externa() -> Option<(Option<u64>, bool)> {
 /// La puerta de ESTE aparato, abierta (concedida y sin parar), tal como la ve el núcleo. La usa también la captura propia
 /// (`control_captura_propia.rs`): mirar la pantalla exige la misma puerta que actuar.
 pub(crate) fn puerta_abierta(app: &tauri::AppHandle) -> bool {
-    let p = refrescar(app);
-    p.concedida && !p.parada
+    refrescar(app);
+    nucleo().puerta.abierta()
 }
 
 /// Al arrancar la app: guarda el `AppHandle` y, si la puerta quedó encendida, arranca el vigía del sistema.

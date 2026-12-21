@@ -20,7 +20,8 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Comando de Tauri (lo nombra `COMANDO_ENTRADA_PROPIA` en ejecutor.ts).
+/// Comando de Tauri (lo nombra `COMANDO_ENTRADA_PROPIA` en ejecutor.ts). Las pruebas comprueban que el núcleo lo registra.
+#[cfg(test)]
 pub const COMANDO: &str = "control_entrada_propia";
 /// Versión del sobre que se acepta.
 pub const VERSION_SOBRE: u32 = 1;
@@ -469,8 +470,10 @@ pub fn detalle(nota: &str) -> Option<String> {
 }
 
 /// Un motor que no hace nada (sistemas sin puerta todavía y pruebas): siempre `SinSoporte`, nunca «ejecutado».
+#[cfg(any(test, not(any(target_os = "macos", target_os = "linux", target_os = "windows", target_os = "android"))))]
 pub struct MotorSinSoporte;
 
+#[cfg(any(test, not(any(target_os = "macos", target_os = "linux", target_os = "windows", target_os = "android"))))]
 impl MotorEntradaPropia for MotorSinSoporte {
     fn nombre(&self) -> &'static str {
         "sin-soporte"

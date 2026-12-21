@@ -14,7 +14,6 @@
 //! campos de contraseña que el sistema sepa localizar se tapan ANTES de codificar, y si no se sabe se dice
 //! (`contrasenas_tapadas: false`).
 
-#![allow(dead_code)] // Android/iOS no usan el hilo; las pruebas sí lo usan todo.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -373,6 +372,7 @@ impl Anillo {
         self.cuadros.back()
     }
 
+    #[cfg(test)]
     pub fn por_id(&self, id: u64) -> Option<&CuadroGuardado> {
         self.cuadros.iter().find(|c| c.meta.id == id)
     }
@@ -381,10 +381,12 @@ impl Anillo {
         self.cuadros.iter().map(|c| c.meta.id).collect()
     }
 
+    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.cuadros.len()
     }
 
+    #[cfg(test)]
     pub fn is_empty(&self) -> bool {
         self.cuadros.is_empty()
     }

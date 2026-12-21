@@ -469,6 +469,7 @@ impl Sostenidas {
         v
     }
 
+    #[cfg(test)]
     pub fn vacias(&self) -> bool {
         self.teclas.is_empty() && self.botones.is_empty()
     }
@@ -514,8 +515,11 @@ pub enum IntegridadPrimerPlano {
     Desconocida,
 }
 
+#[cfg(test)]
 pub const INTEGRIDAD_MEDIA: u32 = 0x2000;
+#[cfg(test)]
 pub const INTEGRIDAD_ALTA: u32 = 0x3000;
+#[cfg(test)]
 pub const INTEGRIDAD_SISTEMA: u32 = 0x4000;
 
 /// UIPI: Windows descarta EN SILENCIO lo que inyectamos en una ventana de integridad más alta (una app «como
