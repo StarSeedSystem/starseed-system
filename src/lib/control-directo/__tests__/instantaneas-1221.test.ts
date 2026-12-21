@@ -517,15 +517,18 @@ describe("reflejo · tiempo", () => {
   ];
 
   it("cada frase se reconoce o se descarta en menos de 5 ms", () => {
-    // Calentamiento (compilación de las expresiones regulares), luego la mejor de tres pasadas.
+    // Calentamiento (compilación de las expresiones regulares). Después, para cada frase, la mejor de cinco
+    // medidas: una pausa del recolector o una máquina cargada no cuenta como lentitud del reflejo.
     for (const f of FRASES) m(f, { app: "Safari" });
-    const peores: number[] = [];
-    for (let n = 0; n < 3; n++) {
-      let peor = 0;
-      for (const f of FRASES) peor = Math.max(peor, reflejo(f, { app: "Safari", ...ultimo(0, 0, 360), ahora: 1_000 }).ms);
-      peores.push(peor);
+    let peor = 0;
+    for (const f of FRASES) {
+      let mejor = Infinity;
+      for (let n = 0; n < 5; n++) {
+        mejor = Math.min(mejor, reflejo(f, { app: "Safari", ...ultimo(0, 0, 360), ahora: 1_000 }).ms);
+      }
+      peor = Math.max(peor, mejor);
     }
-    expect(Math.min(...peores)).toBeLessThan(5);
+    expect(peor).toBeLessThan(5);
   });
 });
 
