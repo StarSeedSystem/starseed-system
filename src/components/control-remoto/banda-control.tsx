@@ -386,6 +386,8 @@ export function BandaControl() {
     useEffect(() => {
         const t = setTimeout(() => {
             void import("@/lib/control-remoto/canal").then((c) => c.iniciarCanalControl()).catch(() => undefined);
+            // LAB1220F · el oyente de órdenes de prueba universales (firmadas por la cuenta), con el mundo real del banco.
+            void import("@/lib/banco-llamadas/orden-universal-real").then((u) => u.arrancarOrdenUniversalReal()).catch(() => undefined);
         }, 3000);
         const abrir = (e: Event) => {
             const ruta = (e as CustomEvent<{ ruta?: string }>).detail?.ruta;

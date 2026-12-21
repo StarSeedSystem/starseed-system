@@ -1,15 +1,13 @@
 /**
- * LAB1220F · el nodo de órdenes universales conectado a lo REAL de un aparato. Listo, pero NADIE lo arranca todavía.
+ * LAB1220F · el nodo de órdenes universales conectado a lo REAL de un aparato.
  *
  * Une `crearNodoOrdenes` con: el canal `orden-universal` de `transporte-universal` (el mejor enlace vivo, P2P directo
  * primero), la clave de este aparato (`firmarOrdenControl`), las claves que el dueño aceptó en «Control entre mis
  * neuronas» (`leerPermisoLocal().controladores`, y ninguna si el permiso está apagado), la cuenta de ahora
  * (`uidActual`, releída en cada trama) y el id de esta neurona (`thisDeviceId`).
  *
- * Qué falta para encenderlo (a propósito fuera de esta tarea, porque toca archivos que otros cambian a la vez):
- *   1. el mundo real del banco: `mundoMallaReal()` vive dentro de `app.ts` sin exportar; con exportarlo basta
- *      pasarlo aquí como `mundo`;
- *   2. una llamada a `iniciarCanalOrdenUniversal(mundo)` junto a `iniciarCanalControl()` (banda-control.tsx).
+ * Arranque: `arrancarOrdenUniversalReal()` con el mundo real del banco (`mundoMallaReal()` de `app.ts`, LAB1220A),
+ * llamado desde `banda-control.tsx` junto a `iniciarCanalControl()`, con `import()` perezoso y sin romper si falla.
  * Sin `node:*`: todo se carga a demanda con `import()`.
  */
 
@@ -73,4 +71,20 @@ export function pararCanalOrdenUniversal(): void {
     quitar?.();
     quitar = null;
     nodo = null;
+}
+
+/**
+ * Arranca el canal con el mundo REAL del banco. Nunca lanza: si algo falta (sin ventana, sin transporte, sin app) devuelve
+ * false y el resto de la app sigue igual. Las costuras solo las sustituyen las pruebas.
+ */
+export async function arrancarOrdenUniversalReal(
+    d: { mundo?: () => Promise<MundoMalla>; iniciar?: (m: MundoMalla) => Promise<NodoOrdenes | null> } = {},
+): Promise<boolean> {
+    try {
+        const mundo = await (d.mundo ?? (async () => (await import("./app")).mundoMallaReal()))();
+        const nodoArrancado = await (d.iniciar ?? iniciarCanalOrdenUniversal)(mundo);
+        return nodoArrancado !== null;
+    } catch {
+        return false;
+    }
 }

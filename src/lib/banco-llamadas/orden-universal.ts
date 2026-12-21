@@ -6,8 +6,8 @@
  * orden del banco que ya existe (`prueba-mensaje|archivo|llamada`, BAN1130M) para ejecutarla con
  * `ejecutarOrdenMalla` tal cual, y decide el veredicto según los criterios pedidos.
  *
- * Honestidad: lo que el banco aún no sabe hacer (vídeo, control, internet, capa pública, relevo elegido, vetar el
- * directo, fragmentos fijos) se marca «no soportado aún» con su motivo, nunca se finge. Un dato que no se midió deja
+ * Honestidad: lo que el banco aún no sabe hacer (vídeo, control, internet, capa pública, varios relevos en cadena,
+ * vetar un carril concreto, fragmentos fijos) se marca «no soportado aún» con su motivo, nunca se finge. Un dato que no se midió deja
  * su criterio «sin medir» y la prueba no es verde. Las condiciones que solo puede cumplir una persona son una lista
  * cerrada, quedan como «paso a mano» y la orden no se ejecuta hasta que la persona dice que están hechas.
  *
@@ -95,6 +95,8 @@ const RE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RE_HUELLA = /^[0-9a-f]{64}$/i;
 const RE_NOMBRE_RELEVO = /^[^\s/]{1,64}$/;
+/** El relevo que acepta la orden del banco (LAB1220A): uuid o sus 8 primeros hex. */
+const RE_RELEVO_BANCO = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{8})$/i;
 const CAMPOS = new Set(["v", "id", "firma", "caduca", "origen", "destino", "ruta", "carga", "criterios", "condiciones"]);
 const CAMPOS_RUTA = new Set(["via", "relevos", "vetar", "capa"]);
 const CAMPOS_CARGA = new Set(["tipo", "bytes", "duracionS", "fragmentos", "cifrado"]);
@@ -243,19 +245,37 @@ export type Traduccion = { ok: true; orden: OrdenMalla } | { ok: false; motivo: 
 
 /**
  * Convierte la universal en la orden del banco de hoy. Lo que el banco aún no hace se dice («no-soportado-aun» y
- * qué), en vez de ejecutar otra cosa en su lugar: un relevo elegido o un veto que no llegan al transporte serían
- * una ruta fingida.
+ * qué), en vez de ejecutar otra cosa en su lugar. Un relevo elegido y el veto del directo sí llegan al transporte
+ * (LAB1220A); una cadena de varios relevos o vetar un carril concreto, todavía no.
  */
 export function aOrdenMalla(u: OrdenUniversal): Traduccion {
     const sin = (detalle: string): Traduccion => ({ ok: false, motivo: "no-soportado-aun", detalle });
     if (u.carga.tipo === "video" || u.carga.tipo === "control" || u.carga.tipo === "internet") return sin(`carga-${u.carga.tipo}`);
     // La capa pública exige el permiso del dueño del aparato y un contenedor aislado (regla del 14-11): aún no existe.
     if (u.ruta.capa === "publica") return sin("capa-publica");
-    // Relevo elegido y vetar el directo: LAB1220A los lleva al transporte del banco; hasta entonces, no se finge la ruta.
-    if (u.ruta.relevos.length > 0 || u.ruta.vetar.length > 0) return sin("ruta-forzada");
     if (u.carga.fragmentos !== "auto") return sin("fragmentos-fijos");
-    const via: ViaMalla = u.ruta.capa === "cuenta" ? "cuenta" : u.ruta.via;
-    const base = { v: 1 as const, id: u.id, origen: u.origen, destino: u.destino, caduca_ms: Date.parse(u.caduca), via };
+    // Ruta forzada (LAB1220A la lleva al transporte del banco): un relevo elegido y/o el directo vetado van como via
+    // «rele» + relevo + vetar. Lo que el banco aún no hace se dice: varios relevos en cadena (LAB1220C), vetar un carril
+    // concreto, un relevo con el primer salto por un carril fijo y un relevo dentro de la capa de la cuenta.
+    const { relevos, vetar } = u.ruta;
+    if (relevos.length > 1) return sin("multisalto");
+    if (vetar.some((v) => v !== "directo")) return sin("vetar-carril");
+    const forzada = relevos.length > 0 || vetar.length > 0;
+    if (forzada && u.ruta.capa === "cuenta") return sin("relevo-en-capa-cuenta");
+    if (forzada && u.ruta.via !== "auto" && u.ruta.via !== "rele") return sin("relevo-con-carril-fijo");
+    const via: ViaMalla = u.ruta.capa === "cuenta" ? "cuenta" : forzada ? "rele" : u.ruta.via;
+    // El banco valida el relevo (uuid u 8 hex de la cuenta); un nombre suelto no se resuelve aquí: «no-traducible».
+    if (relevos.length === 1 && !RE_RELEVO_BANCO.test(relevos[0])) return { ok: false, motivo: "no-traducible", detalle: "ruta.relevos" };
+    const base = {
+        v: 1 as const,
+        id: u.id,
+        origen: u.origen,
+        destino: u.destino,
+        caduca_ms: Date.parse(u.caduca),
+        via,
+        ...(relevos.length === 1 ? { relevo: relevos[0].toLowerCase() } : {}),
+        ...(vetar.length > 0 ? { vetar: ["directo"] } : {}),
+    };
     const cruda =
         u.carga.tipo === "archivo"
             ? { ...base, tipo: "prueba-archivo", bytes: u.carga.bytes ?? BYTES_DEFECTO }

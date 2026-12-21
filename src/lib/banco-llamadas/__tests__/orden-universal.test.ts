@@ -17,6 +17,8 @@ import { BYTES_MAX, type MundoMalla, type ResultadoMalla } from "../ordenes-mall
 const T0 = Date.parse("2026-12-21T00:00:00Z");
 const MAC = "62d50afc-0000-4000-8000-000000000001";
 const PHONE = "2f497ab2-0000-4000-8000-000000000004";
+const BOARD = "e0b9faf2-0000-4000-8000-000000000003";
+const BOX = "9a543488-0000-4000-8000-000000000002";
 const H = (c: string) => c.repeat(64);
 
 function cruda(extra: Record<string, unknown> = {}): Record<string, unknown> {
@@ -117,10 +119,54 @@ describe("LAB1220F · aOrdenMalla (traducción a la orden del banco)", () => {
         ["control", { carga: { tipo: "control" }, criterios: {} }, "carga-control"],
         ["internet", { carga: { tipo: "internet" }, destino: "https://ejemplo.org/prueba", criterios: {} }, "carga-internet"],
         ["capa pública", { ruta: { via: "auto", capa: "publica" } }, "capa-publica"],
-        ["relevo elegido", { ruta: { via: "rele", relevos: ["Maggaboard"] } }, "ruta-forzada"],
-        ["vetar el directo", { ruta: { via: "auto", vetar: ["directo"] } }, "ruta-forzada"],
+        // LAB1220C (multisalto) aún no está: con más de un relevo no se finge la cadena.
+        ["dos relevos (multisalto)", { ruta: { via: "rele", relevos: [BOARD, BOX] } }, "multisalto"],
+        ["vetar un carril concreto", { ruta: { via: "auto", vetar: ["lan-tcp"] } }, "vetar-carril"],
+        ["relevo con carril fijo", { ruta: { via: "ble-gatt", relevos: [BOARD] } }, "relevo-con-carril-fijo"],
+        ["relevo en la capa de la cuenta", { ruta: { via: "auto", capa: "cuenta", relevos: [BOARD] } }, "relevo-en-capa-cuenta"],
         ["fragmentos fijos", { carga: { tipo: "archivo", fragmentos: 8 } }, "fragmentos-fijos"],
     ];
+    // LAB1220A ya lleva relevo y vetar al transporte: la universal los pasa a la orden del banco (un solo relevo).
+    it("un relevo elegido → prueba del banco con via «rele» y ese relevo", () => {
+        const t = aOrdenMalla(leer({ ruta: { via: "rele", relevos: [BOARD] } }));
+        expect(t).toEqual({
+            ok: true,
+            orden: { v: 1, tipo: "prueba-archivo", id: "LAB-0001", origen: MAC, destino: PHONE, caduca_ms: T0 + 30 * 60_000, via: "rele", relevo: BOARD, bytes: 1_048_576 },
+        });
+    });
+    it("relevo con via «auto» y directo vetado → via «rele», relevo y vetar ['directo']", () => {
+        const t = aOrdenMalla(leer({ carga: { tipo: "mensaje" }, criterios: { acuse: true }, ruta: { via: "auto", relevos: ["E0B9FAF2"], vetar: ["directo"] } }));
+        expect(t.ok && t.orden).toMatchObject({ tipo: "prueba-mensaje", via: "rele", relevo: "e0b9faf2", vetar: ["directo"] });
+    });
+    it("vetar el directo sin relevo nombrado → via «rele» (cualquier relevo de la cuenta), sin relevo", () => {
+        const t = aOrdenMalla(leer({ ruta: { via: "auto", vetar: ["directo"] } }));
+        expect(t.ok && t.orden).toMatchObject({ via: "rele", vetar: ["directo"] });
+        expect(t.ok && "relevo" in t.orden).toBe(false);
+    });
+    it("un relevo nombrado por su nombre (no uuid ni 8 hex) no se traduce: el banco no lo resolvería", () => {
+        expect(aOrdenMalla(leer({ ruta: { via: "rele", relevos: ["Maggaboard"] } }))).toEqual({ ok: false, motivo: "no-traducible", detalle: "ruta.relevos" });
+    });
+    it("la orden del banco lleva el plan hasta el transporte (relevo y vetar llegan al mundo)", async () => {
+        const planes: unknown[] = [];
+        const m: MundoMalla = {
+            ...mundo(),
+            carrilDisponible: (_v, _d, plan) => {
+                planes.push(plan);
+                return true;
+            },
+            enviarArchivo: async (_d, _b, plan) => {
+                planes.push(plan);
+                return { ok: true, huellaOrigen: H("a"), huellaDestino: H("a"), via: "rele", kbps: 900, relevo: BOARD };
+            },
+        };
+        const { veredicto, resultado } = await ejecutarOrdenUniversal(leer({ ruta: { via: "rele", relevos: [BOARD], vetar: ["directo"] } }), m);
+        expect(planes).toEqual([
+            { via: "rele", relevo: BOARD, vetar: ["directo"], hasta: T0 + 30 * 60_000 },
+            { via: "rele", relevo: BOARD, vetar: ["directo"], hasta: T0 + 30 * 60_000 },
+        ]);
+        expect(resultado).toMatchObject({ ok: true, relevo: BOARD });
+        expect(veredicto.verde).toBe(true);
+    });
     for (const [nombre, extra, detalle] of sinSoporte) {
         it(`${nombre}: «no soportado aún» con motivo, sin fingir`, () => {
             const t = aOrdenMalla(leer(extra));

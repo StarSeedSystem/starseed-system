@@ -38,8 +38,11 @@ se contesta. Auténtica pero no ejecutable: se contesta `rechazada` con el motiv
 ## Traducción y veredicto (`orden-universal.ts`)
 
 `aOrdenMalla` → `prueba-mensaje|archivo|llamada` del banco (BAN1130M) para `ejecutarOrdenMalla` tal cual. **No
-soportado aún** (motivo, sin fingir): carga vídeo/control/internet, capa pública, relevo elegido o vetar
-(`ruta-forzada`, hasta que LAB1220A lo lleve al transporte), fragmentos fijos.
+soportado aún** (motivo, sin fingir): carga vídeo/control/internet, capa pública, fragmentos fijos, varios relevos
+(`multisalto`, hasta LAB1220C), vetar un carril concreto (`vetar-carril`), relevo con carril fijo
+(`relevo-con-carril-fijo`) y relevo en la capa de la cuenta (`relevo-en-capa-cuenta`). Un relevo (uuid u 8 hex) y/o
+`vetar: ["directo"]` sí se traducen (LAB1220A): orden del banco con `via: "rele"`, `relevo` y `vetar`; un relevo por
+nombre suelto es `no-traducible`.
 
 `evaluarCriterios`: el fallo de la ejecución manda; luego el primer criterio que falla (`criterio:<nombre>`); luego el
 primero sin medir (`sin-medir:<nombre>`), que nunca es verde. Acuse de un archivo = huella devuelta por el destino.
