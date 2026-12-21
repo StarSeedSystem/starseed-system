@@ -435,6 +435,7 @@ function PastillaConfirmacion({ linea, razon, segundos, confiarSinteticos, onRes
   const [encima, setEncima] = useState(false);
   const respondida = useRef(false);
   const no = useRef<HTMLButtonElement | null>(null);
+  const si = useRef<HTMLButtonElement | null>(null);
   const alResponder = useRef(onResponder);
   alResponder.current = onResponder;
 
@@ -474,10 +475,10 @@ function PastillaConfirmacion({ linea, razon, segundos, confiarSinteticos, onRes
         Sin respuesta en {quedan} s, no se hace.
       </p>
       <div className="flex gap-1.5">
-        <button type="button" onClick={responder(true)} className={cn(BOTON, "flex-1 bg-emerald-500/85 text-zinc-950 hover:bg-emerald-400")}>
+        <button ref={si} type="button" onClick={responder(true)} className={cn(BOTON, "flex-1 bg-emerald-500/85 text-zinc-950 hover:bg-emerald-400")} tabIndex={-1}>
           <Check className="h-4 w-4" /> Aceptar
         </button>
-        <button ref={no} type="button" onClick={responder(false)} className={cn(BOTON, "flex-1 border border-white/20 text-white hover:bg-white/10")}>
+        <button ref={no} type="button" onClick={responder(false)} className={cn(BOTON, "flex-1 border border-white/20 text-white hover:bg-white/10")} tabIndex={-1}>
           <X className="h-4 w-4" /> No
         </button>
       </div>
