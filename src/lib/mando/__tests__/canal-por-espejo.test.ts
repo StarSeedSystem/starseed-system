@@ -8,8 +8,14 @@ import {
     espejoDisponible,
     espejoMacCaida,
     MAX_VISTOS_CANAL,
+    fuenteEspejoParaLectura,
+    espejoAMensajes,
+    avisoEspejo,
+    avisoDosMedios,
 } from "../canal-por-espejo";
 import type { IdCanalEspecializado } from "../canales-especializados";
+import type { RegistroEspejo } from "@/lib/chats-genesis/tipos";
+import type { MensajeDirector } from "../chat-director-tipos";
 
 describe("canal-por-espejo - mapeo de canal a fuente del espejo", () => {
     it("define los tres canales de espejo con sus archivos y fuentes", () => {
@@ -69,5 +75,44 @@ describe("canal-por-espejo - mapeo de canal a fuente del espejo", () => {
     it("identifica correctamente los estados de conexión del espejo", () => {
         expect(espejoDisponible()).toBe(true);
         expect(espejoMacCaida()).toBe(false);
+        expect(espejoMacCaida(null)).toBe(false);
+        expect(espejoMacCaida(true)).toBe(false);
+        expect(espejoMacCaida(false)).toBe(true);
+    });
+
+    it("fuenteEspejoParaLectura devuelve la fuente del canal", () => {
+        expect(fuenteEspejoParaLectura("principal")).toBe("direccion");
+        expect(fuenteEspejoParaLectura("general")).toBe("puente:hermes-avisos");
+        expect(fuenteEspejoParaLectura("audiovisual")).toBe("direccion:audiovisual");
+        expect(fuenteEspejoParaLectura("contactos")).toBe("direccion:contactos");
+    });
+
+    it("espejoAMensajes convierte, quita repetidos y deja lo reciente al final", () => {
+        const registro = (id: string, t: string, texto: string): RegistroEspejo => ({
+            id, t, de: "director", rol: "director", tipo: "mensaje", texto, canal: "mando",
+            fuente: "direccion", cursor: 1,
+        });
+        const yaLlegaron: MensajeDirector[] = [
+            { id: "m2", t: "2026-10-04T10:02:00Z", de: "director", rol: "director", tipo: "mensaje", texto: "repetido", canal: "mando" },
+        ];
+        const convertidos = espejoAMensajes([
+            registro("m3", "2026-10-04T10:03:00Z", "tercero"),
+            registro("m1", "2026-10-04T10:01:00Z", "primero"),
+            registro("m2", "2026-10-04T10:02:00Z", "repetido"),
+            registro("m4", "2026-10-04T10:02:00Z", "repetido"),
+        ], yaLlegaron);
+        expect(convertidos.map((m) => m.id)).toEqual(["m1", "m3"]);
+        expect(convertidos.map((m) => m.texto)).toEqual(["primero", "tercero"]);
+        expect("fuente" in convertidos[0]).toBe(false);
+        expect("cursor" in convertidos[0]).toBe(false);
+    });
+
+    it("los avisos nombran la Mac caída o los dos medios probados", () => {
+        expect(avisoEspejo(null)).toContain("Mensajes por el A1 (espejo)");
+        expect(avisoEspejo(new Date(Date.now() - 120_000).toISOString())).toContain("La Mac no responde");
+        const dos = avisoDosMedios(new Date(Date.now() - 120_000).toISOString(), new Date(Date.now() - 60_000).toISOString());
+        expect(dos).toContain("Ni la Mac ni el A1 responden");
+        expect(dos).toContain("Mac");
+        expect(dos).toContain("A1");
     });
 });
