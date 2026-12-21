@@ -10,6 +10,10 @@
 //   · `WRITE_SETTINGS` (acceso especial «modificar ajustes del sistema», para el brillo; la persona lo da en su
 //     pantalla de Ajustes) y, si nadie más los declara, `ACCESS_WIFI_STATE` y `ACCESS_NETWORK_STATE` (solo leer);
 //   · `ControlEntradaStarSeed.kt`.
+// FF1221 · FFS1221-10: la puerta propia (Astraura maneja ESTA tableta) añade SOLO esto:
+//   · `EntradaPropiaStarSeed.kt` (sobre el mismo servicio; regla G de «protegido» siempre, cartel a la vista);
+//   · en el servicio, `flagRequestFilterKeyEvents` para OÍR Esc y Atrás (dos veces paran; nunca se traga ni guarda una tecla);
+//   · `<queries>` de las apps del lanzador y de los enlaces https (para `abrir`; Android 11+ esconde los paquetes).
 // PENC1: la proyección de pantalla (fluida; Android pregunta en CADA sesión) añade SOLO esto al manifiesto:
 //   · el permiso `FOREGROUND_SERVICE_MEDIA_PROJECTION` (normal, sin diálogo; `FOREGROUND_SERVICE` ya lo declara el parche de antenas);
 //   · `<service ServicioProyeccionPantalla foregroundServiceType="mediaProjection" exported=false>`;
@@ -37,6 +41,8 @@ pub const PERMISOS_COMPARTIDOS: [(&str, &str); 2] = [
 
 pub const SERVICIO: &str = "app.starseed.nativa.ServicioControlEntrada";
 pub const KOTLIN: &str = include_str!("../android/ControlEntradaStarSeed.kt");
+/// FF1221 · FFS1221-10: la puerta propia (Astraura maneja ESTA tableta), sobre el mismo servicio de accesibilidad.
+pub const KOTLIN_PROPIA: &str = include_str!("../android/EntradaPropiaStarSeed.kt");
 /// PENC1: servicio, actividad de consentimiento y puente de la proyección de pantalla.
 pub const KOTLIN_PROYECCION: &str = include_str!("../android/ProyeccionPantallaStarSeed.kt");
 pub const SERVICIO_PROYECCION: &str = "app.starseed.nativa.ServicioProyeccionPantalla";
@@ -48,8 +54,9 @@ pub const XML_SERVICIO: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRetrieveInteractiveWindows"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"
     android:canPerformGestures="true"
+    android:canRequestFilterKeyEvents="true"
     android:canRetrieveWindowContent="true"
     android:canTakeScreenshot="true"
     android:description="@string/starseed_control_accesibilidad_descripcion"
@@ -60,7 +67,7 @@ pub const XML_TEXTOS: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <!-- AND1115K: lo escribe native/src-tauri/build.rs. -->
 <resources>
     <string name="starseed_control_accesibilidad_nombre">StarSeed OS · control entre tus neuronas</string>
-    <string name="starseed_control_accesibilidad_descripcion">Deja que otra neurona de tu cuenta, que aceptaste en esta tableta con su código, vea la pantalla y toque y escriba en TODA la tableta (cualquier app, también Ajustes, las tiendas y las contraseñas, salvo que elijas «Protegido» en los ajustes de Control entre mis neuronas) mientras ves el punto de color y la notificación fija. No hace nada si no hay una sesión de control abierta. Solo actúa con tu permiso en esta tableta.</string>
+    <string name="starseed_control_accesibilidad_descripcion">Deja que otra neurona de tu cuenta, que aceptaste en esta tableta con su código, vea la pantalla y toque y escriba en TODA la tableta (cualquier app, también Ajustes, las tiendas y las contraseñas, salvo que elijas «Protegido» en los ajustes de Control entre mis neuronas) mientras ves el punto de color y la notificación fija; nunca escribe en un campo de contraseña. También deja que Astraura maneje esta tableta cuando enciendes su puerta en StarSeed OS, con un cartel a la vista y nunca en Ajustes, tiendas, instaladores, permisos ni contraseñas: tocar la pantalla lo pausa y Esc o Atrás dos veces lo paran (por eso mira las teclas que pulsas, sin guardarlas). No hace nada sin una sesión de control abierta o sin la puerta de Astraura encendida. Solo actúa con tu permiso en esta tableta.</string>
 </resources>
 "#;
 
@@ -170,6 +177,8 @@ pub fn bloque_permisos(sin_bloque: &str) -> String {
     if !ya_declarado(sin_bloque, PERMISO_PROYECCION) {
         s.push_str(&format!("    <!-- PENC1: Android 14+ exige este permiso (normal, sin diálogo) para el servicio de proyección de pantalla. -->\n    <uses-permission android:name=\"{PERMISO_PROYECCION}\" />\n"));
     }
+    // FF1221 · FFS1221-10: `abrir` de la puerta propia ve las apps del lanzador y quién abre un enlace (Android 11+ esconde los paquetes).
+    s.push_str("    <queries>\n        <intent>\n            <action android:name=\"android.intent.action.MAIN\" />\n            <category android:name=\"android.intent.category.LAUNCHER\" />\n        </intent>\n        <intent>\n            <action android:name=\"android.intent.action.VIEW\" />\n            <data android:scheme=\"https\" />\n        </intent>\n    </queries>\n");
     s.push_str(&format!("    {PERMISOS_FIN}\n"));
     s
 }
@@ -247,6 +256,7 @@ pub fn aplicar(proyecto: &Path) -> Result<Vec<PathBuf>, String> {
         ("res/values/starseed_control_accesibilidad.xml", XML_TEXTOS),
         ("java/app/starseed/nativa/ControlEntradaStarSeed.kt", KOTLIN),
         ("java/app/starseed/nativa/ProyeccionPantallaStarSeed.kt", KOTLIN_PROYECCION), // PENC1
+        ("java/app/starseed/nativa/EntradaPropiaStarSeed.kt", KOTLIN_PROPIA),         // FF1221 · FFS1221-10
         ("res/xml/starseed_control_copia.xml", XML_COPIA),             // FSG1116 · M4
         ("res/xml/starseed_control_extraccion.xml", XML_EXTRACCION),   // FSG1116 · M4
     ] {
