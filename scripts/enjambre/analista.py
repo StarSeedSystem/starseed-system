@@ -1577,7 +1577,7 @@ class Llamador(object):
         kw = {"timeout": timeout}
         if self._con_max:
             kw["max_tokens"] = tope
-        if self._con_json and json_mode:
+        if json_mode and p in PROVEEDORES_JSON_MODE:
             kw["json_mode"] = True
         return self._llamar(p, m, prompt, **kw)
 
