@@ -136,9 +136,8 @@ def clasificar_puertas(progreso, ahora, declarados_por_id=None, tope_min=6,
         declarados = [str(x) for x in (declarados_por_id.get(tid) or [])]
         tocados = len(declarados) - len(faltan)
         if declarados and tocados <= 0:
-            a_rechazar.append(
-                (tid, "no tocó ninguno de sus %d archivos" % len(declarados))
-            )
+            # No tocar: el agente no declaró archivos ni tocó ninguno.
+            # Se manejará como no_aplica: la tarea cierra sin integrar código.
             continue
         resumen = ", ".join(faltan[:3])
         if declarados:
@@ -1254,6 +1253,22 @@ def desatascar(raiz, vivo, n_agentes, progreso, ahora=None, ruta_estado=None):
         frases += aprobar_con_seguimiento(
             parciales, progreso=progreso, tareas=tareas_conocidas
         )
+    # Handle "no tocó ninguno" cases as no_aplica (no rejection, no repair, no scaling)
+    for tid, e in (progreso or {}).items():
+        if not isinstance(e, dict) or e.get("estado") != "esperando_aprobacion":
+            continue
+        if tid in ya_dentro:
+            continue
+        if _minutos(e.get("t"), ahora) < 6:
+            continue
+        declar = declarados.get(tid, [])
+        falt = [str(x) for x in (e.get("faltan") or [])]
+        if declar and len(declar) - len(falt) <= 0:
+            # Marca como no_aplica: la tarea cierra sin integrar código,
+            # sin crear sucesora, sin reparación ni escalado.
+            progreso[tid]["estado"] = "no_aplica"
+            progreso[tid]["motivo"] = "no_aplica: el agente no tocó ninguno de sus %d archivos" % len(declar)
+            frases.append("no_aplica %s: el agente no tocó ninguno de sus archivos; tarea cerrada sin código" % tid)
 
     atascado, razon = orquestador_atascado(vivo, len(procesos), quieto)
     if atascado and not puertas and not parciales and not bloqueantes:
