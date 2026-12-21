@@ -73,10 +73,37 @@ describe("generarMatriz (LAB1220G)", () => {
         expect(r!.vetarDirecto).toBe(true);
         expect(r!.carril).toBe("auto");
         // Maggaphone no tiene enlace con la Maggabox: no puede ser relevo hacia ella.
-        expect(m.entradas.some((e) => e.destino === BOX && e.relevo === PHONE)).toBe(false);
+        expect(m.entradas.some((e) => e.destino === BOX && e.relevo === PHONE && !e.relevos)).toBe(false);
         // Con la tabla de relevo (Maggaphone anuncia que alcanza a la Maggabox) sí aparece.
         const conTabla = generarMatriz(topologiaReal({ relevos: [{ relevo: PHONE, destino: BOX }] }), { ahora: T0, historial: [], topes: sinTopes });
         expect(conTabla.entradas.some((e) => e.origen === MAC && e.destino === BOX && e.relevo === PHONE)).toBe(true);
+    });
+
+    it("INT1221 · ofrece cadenas de dos relevos cuando la topología las permite (solo mensaje, directo vetado, traducibles)", () => {
+        const m = generarMatriz(topologiaReal(), { ahora: T0, historial: [], topes: sinTopes });
+        // Mac → Maggaphone → Maggaboard → Maggabox: Maggaphone no llega a la Maggabox, pero sí a la tableta, que sí llega.
+        const c = m.entradas.find((e) => e.origen === MAC && e.destino === BOX && e.relevos?.join(",") === `${PHONE},${BOARD}`);
+        expect(c).toBeDefined();
+        expect(c).toMatchObject({ relevo: PHONE, carril: "auto", vetarDirecto: true, carga: "mensaje" });
+        expect(c!.noSoportada).toBeUndefined();
+        expect(c!.clave).toBe(claveEntrada({ origen: MAC, destino: BOX, carril: "auto", relevo: PHONE, relevos: [PHONE, BOARD], carga: "mensaje" }));
+        expect(c!.clave).not.toBe(claveEntrada({ origen: MAC, destino: BOX, carril: "auto", relevo: PHONE, carga: "mensaje" }));
+        // Ninguna cadena pasa por el origen o el destino, ni repite relevo, ni lleva archivo.
+        const cadenas = m.entradas.filter((e) => e.relevos);
+        expect(cadenas.length).toBeGreaterThan(0);
+        for (const e of cadenas) {
+            expect(e.relevos).toHaveLength(2);
+            expect(new Set([e.origen, e.destino, ...e.relevos!]).size).toBe(4);
+            expect(e.carga).toBe("mensaje");
+        }
+        // La orden lleva la cadena entera hasta el banco.
+        const l = leerOrdenUniversal(ordenParaEntrada(c!, { ahora: T0, id: "LAB-G-cadena" }), { ahora: T0 });
+        expect(l.ok).toBe(true);
+        const t = l.ok ? aOrdenMalla(l.orden) : null;
+        expect(t?.ok && t.orden).toMatchObject({ via: "rele", relevos: [PHONE, BOARD], vetar: ["directo"] });
+        // Van detrás de las de un relevo (más baratas de entender si fallan).
+        const idx = (f: (e: (typeof m.entradas)[number]) => boolean) => m.entradas.findIndex(f);
+        expect(idx((e) => !!e.relevos)).toBeGreaterThan(idx((e) => !!e.relevo && !e.relevos && e.carga === "mensaje"));
     });
 
     it("la llamada corta va sin carril fijo (el banco aún no fuerza la ruta de una llamada) y una por pareja", () => {

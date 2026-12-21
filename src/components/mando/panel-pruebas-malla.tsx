@@ -389,7 +389,7 @@ export function PanelPruebasMalla({ deps = DEPS_REALES }: { deps?: DepsPanelPrue
                                 <tr key={`${r.ordenId}-${r.t}`}>
                                     <td>{fecha(r.t)}</td>
                                     <td>
-                                        {nombre(r.origen)} → {r.relevo ? `${nombre(r.relevo)} → ` : ""}
+                                        {nombre(r.origen)} → {(r.relevos?.length ? r.relevos : r.relevo ? [r.relevo] : []).map((x) => `${nombre(x)} → `).join("")}
                                         {nombre(r.destino)} ({r.carril})
                                     </td>
                                     <td>{r.carga}</td>
@@ -489,7 +489,9 @@ function textoClave(clave: string, nombre: (id: string) => string): string {
     const [par, carril, relevo, carga] = clave.split("|");
     if (!par?.includes(">") || !carril || !carga) return clave;
     const [o, d] = par.split(">");
-    return `${nombre(o)} → ${relevo && relevo !== "-" ? `${nombre(relevo)} → ` : ""}${nombre(d)} (${carril}, ${carga})`;
+    // INT1221 · el hueco del relevo puede llevar una cadena («b>c»).
+    const cadena = relevo && relevo !== "-" ? relevo.split(">").map((x) => `${nombre(x)} → `).join("") : "";
+    return `${nombre(o)} → ${cadena}${nombre(d)} (${carril}, ${carga})`;
 }
 
 /** Mapa SVG sencillo: un nodo por salto y el carril de cada tramo, tal como vino en el resultado. */

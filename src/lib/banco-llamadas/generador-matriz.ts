@@ -102,6 +102,8 @@ export interface EntradaMatriz {
     /** «auto» = ruta libre (con relevo: el relevo elige; llamada: el banco elige). */
     carril: CarrilPrueba | "auto";
     relevo: string | null;
+    /** INT1221 (LAB1220C) · cadena de relevos en orden cuando son dos o más; el primero es `relevo`. */
+    relevos?: string[];
     vetarDirecto: boolean;
     carga: CargaMatriz;
     bytes: number;
@@ -125,9 +127,18 @@ export interface MatrizPruebas {
 
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** La clave que identifica una prueba entre tandas (y entre versiones): sin id ni hora. */
-export function claveEntrada(e: { origen: string; destino: string; carril: CarrilPrueba | "auto"; relevo: string | null; carga: CargaMatriz }): string {
-    return `${e.origen.toLowerCase()}>${e.destino.toLowerCase()}|${e.carril}|${e.relevo ? e.relevo.toLowerCase() : "-"}|${e.carga}`;
+/**
+ * La clave que identifica una prueba entre tandas (y entre versiones): sin id ni hora. Con una cadena de relevos, el hueco
+ * del relevo lleva la cadena entera («b>c»); con uno solo o ninguno, la clave es la de siempre.
+ */
+export function claveEntrada(e: { origen: string; destino: string; carril: CarrilPrueba | "auto"; relevo: string | null; relevos?: readonly string[]; carga: CargaMatriz }): string {
+    const r = e.relevos && e.relevos.length > 1 ? e.relevos.map((x) => x.toLowerCase()).join(">") : e.relevo ? e.relevo.toLowerCase() : "-";
+    return `${e.origen.toLowerCase()}>${e.destino.toLowerCase()}|${e.carril}|${r}|${e.carga}`;
+}
+
+/** Los relevos de una entrada, en orden (vacío si va sin relevo). */
+export function relevosDeEntrada(e: { relevo: string | null; relevos?: readonly string[] }): string[] {
+    return e.relevos && e.relevos.length > 1 ? [...e.relevos] : e.relevo ? [e.relevo] : [];
 }
 
 /** Los criterios de cada carga: lo que de verdad se mide hoy (nada que acabe siempre «sin medir»). */
@@ -155,7 +166,7 @@ export function ordenParaEntrada(e: EntradaMatriz, opc: { ahora: number; id: str
         caduca: new Date(opc.ahora + (opc.vidaMs ?? VIDA_ORDEN_MATRIZ_MS)).toISOString(),
         origen: e.origen,
         destino: e.destino,
-        ruta: { via: e.carril, relevos: e.relevo ? [e.relevo] : [], vetar: e.vetarDirecto ? ["directo"] : [], capa: "privada" },
+        ruta: { via: e.carril, relevos: relevosDeEntrada(e), vetar: e.vetarDirecto ? ["directo"] : [], capa: "privada" },
         carga,
         criterios: criteriosDeCarga(e.carga),
         condiciones: [],
@@ -286,6 +297,16 @@ export function generarMatriz(
                     meter({ origen: o, destino: d, carril: "auto", relevo: r, vetarDirecto: true, carga, bytes: carga === "archivo" ? BYTES_ARCHIVO_MATRIZ : 0, duracionS: 0 });
                 }
             }
+            // INT1221 (LAB1220C) · cadena de dos relevos o → r1 → r2 → d: r1 unido al origen, r2 unido a r1 y r2 unido al
+            // destino (o la tabla dice que lo alcanza). Con el directo vetado; solo mensaje (barato) para no llenar la tanda.
+            for (const r1 of ids) {
+                if (r1 === o || r1 === d || !unidos(o, r1)) continue;
+                for (const r2 of ids) {
+                    if (r2 === o || r2 === d || r2 === r1 || !unidos(r1, r2)) continue;
+                    if (!(unidos(r2, d) || anuncia.has(`${r2}>${d}`))) continue;
+                    meter({ origen: o, destino: d, carril: "auto", relevo: r1, relevos: [r1, r2], vetarDirecto: true, carga: "mensaje", bytes: 0, duracionS: 0 });
+                }
+            }
             // Llamada corta: una por pareja con algún camino, por ruta libre (el banco aún no fuerza la ruta de una llamada).
             const hayCamino = carriles.length > 0 || ids.some((r) => r !== o && r !== d && unidos(o, r) && (unidos(r, d) || anuncia.has(`${r}>${d}`)));
             if (hayCamino) meter({ origen: o, destino: d, carril: "auto", relevo: null, vetarDirecto: false, carga: "llamada", bytes: 0, duracionS: DURACION_LLAMADA_MATRIZ_S });
@@ -321,7 +342,7 @@ export function generarMatriz(
             PESO_PORQUE[a.porque] - PESO_PORQUE[b.porque] ||
             (a.porque === "ok-antes" ? (ultimo.get(a.clave)?.t ?? 0) - (ultimo.get(b.clave)?.t ?? 0) : 0) ||
             Number(!!a.noSoportada) - Number(!!b.noSoportada) ||
-            Number(!!a.relevo) - Number(!!b.relevo) ||
+            relevosDeEntrada(a).length - relevosDeEntrada(b).length ||
             PESO_CARGA[a.carga] - PESO_CARGA[b.carga] ||
             (a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0),
     );

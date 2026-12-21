@@ -36,6 +36,8 @@ export interface RegistroPrueba {
     destino: string;
     carril: CarrilPrueba | "auto";
     relevo: string | null;
+    /** INT1221 · cadena de relevos pedida, cuando eran dos o más (el primero es `relevo`). */
+    relevos?: string[];
     carga: CargaMatriz;
     estado: EstadoHistorial;
     verde: boolean;
@@ -77,6 +79,7 @@ function registroDe(e: EntradaMatriz, ordenId: string, t: number, version: strin
         destino: e.destino,
         carril: e.carril,
         relevo: e.relevo,
+        ...(e.relevos && e.relevos.length > 1 ? { relevos: [...e.relevos] } : {}),
         carga: e.carga,
         estado: v.estado,
         verde: v.verde === true && v.estado === "ok",
