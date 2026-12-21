@@ -15,7 +15,7 @@ describe("primer modelo que responde (FPV1221B)", () => {
       { fuente: "starseed-publico", modelos: ["astraura-158-nube"] },
     ];
 
-    const probar = async (fuente: string, modelos: string[]) => {
+    const probar: (fuente: string, modelos: string[]) => Promise<{ ok: true; modelo: string; } | { ok: false; motivo: string; }> = async (fuente: string, modelos: string[]) => {
       if (fuente === "local") {
         return { ok: false, motivo: "local caído" };
       }
@@ -29,7 +29,7 @@ describe("primer modelo que responde (FPV1221B)", () => {
   });
 
   it("2. clave mala (401 falso) → «clave no válida», no «sin red»", async () => {
-    const probar = async (proveedor: string) => {
+    const probar: (proveedor: string) => Promise<{ ok: true; datos?: unknown; } | { ok: false; error: string; }> = async (proveedor: string) => {
       if (proveedor === "openrouter") {
         return { ok: false, error: "401 Unauthorized" };
       }
@@ -43,7 +43,7 @@ describe("primer modelo que responde (FPV1221B)", () => {
   it("3. ninguna llamada usa un endpoint de generación para comprobar la clave", async () => {
     const llamadas: string[] = [];
 
-    const probar = async (proveedor: string) => {
+    const probar: (proveedor: string) => Promise<{ ok: true; datos?: unknown; } | { ok: false; error: string; }> = async (proveedor: string) => {
       llamadas.push(`llamar-a-${proveedor}`);
       return { ok: true };
     };
