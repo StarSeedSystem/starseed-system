@@ -12,6 +12,7 @@ Subórdenes:
   lanzar <id> --duracion <ms> --fuente <auto|proyeccion|malla>
   informe [--ronda N]
   correr <id> [--duracion ms] [--espera s]   (PRU1128B: empezar + lanzar lo automático + esperar + recoger + evaluar + cerrar)
+  matriz generar|lanzar|fallos   (LAB1220G: matriz de pruebas desde la topología que la Mac conoce)
 
 Lógica pura (testable): recortar_ventana, evaluar_patrones, formatear_informe,
 filtrar_bateria, linea_registro_inicio, linea_registro_fin.
@@ -31,6 +32,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import catalogo_malla as CM  # noqa: E402
+import matriz_pruebas as MP  # noqa: E402
 import registro_pruebas_logica as RPL  # noqa: E402
 
 
@@ -1943,13 +1945,111 @@ def _parser_catalogo(sub: Any) -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# LAB1220G · matriz de pruebas desde la topología que la Mac ya conoce
+# ──────────────────────────────────────────────────────────────────────────────
+
+MATRIZ_HISTORIAL = PRUEBAS_DIR / "matriz-historial.jsonl"
+
+
+def _matriz_de_la_mac(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Reúne catálogo, enlaces.log y tabla de relevo de la Mac y genera la matriz (no lanza nada)."""
+    cfg = cargar_aparatos()
+    ids = MP.ids_de_aparatos(cfg)
+    lineas = _leer_archivo_log(MAC_LOGS / "enlaces.log.1") + _leer_archivo_log(MAC_LOGS / "enlaces.log")
+    directos = MP.parsear_enlaces_probados(lineas, ids)
+    try:
+        directos |= MP.enlaces_del_catalogo(CM.cargar(CATALOGO_JSON), cfg)
+    except (OSError, ValueError):
+        pass
+    puertas = {ids[p] for p in (args.puertas or "").split(",") if p.strip() and p.strip() in ids}
+    origen = ids.get("mac", "")
+    m = MP.generar(
+        origen=origen, ids=ids, directos=directos, tabla=MP.parsear_tabla_relevo(lineas, ids), puertas=puertas,
+        historial=MP.leer_historial(MATRIZ_HISTORIAL), ahora=time.time(),
+        max_ordenes=args.max, max_bytes=args.max_mb * MP.BYTES_ARCHIVO,
+    )
+    if not origen:
+        m["entradas"] = []
+        m["avisos"].append("Falta el id de la Mac en aparatos-1128.json: no se genera nada.")
+    return m, cfg
+
+
+def _nombres_cortos(cfg: dict[str, dict[str, Any]]) -> dict[str, str]:
+    return {str(a.get("neurona") or "")[:8].lower(): str(a.get("nombre") or k) for k, a in cfg.items() if a.get("neurona")}
+
+
+def _linea_entrada(e: dict[str, Any], nombres: dict[str, str]) -> str:
+    ruta = f"por {nombres.get(e['relevo'][:8], e['relevo'][:8])} (directo vetado)" if e["relevo"] and e["vetar_directo"] else \
+        (f"por {nombres.get(e['relevo'][:8], e['relevo'][:8])}" if e["relevo"] else e["carril"])
+    return f"  {e['carga']:<8} → {nombres.get(e['destino'][:8], e['destino'][:8]):<12} {ruta:<28} [{e['porque']}]"
+
+
+def cmd_matriz_generar(args: argparse.Namespace) -> int:
+    m, cfg = _matriz_de_la_mac(args)
+    if args.json:
+        print(json.dumps(m, ensure_ascii=False, indent=1))
+        return 0
+    nombres = _nombres_cortos(cfg)
+    print(f"Matriz: {len(m['entradas'])} prueba(s), {m['bytes_totales'] // MP.BYTES_ARCHIVO} MB; fuera: {len(m['omitidas'])}.")
+    for e in m["entradas"]:
+        print(_linea_entrada(e, nombres))
+    for a in m["avisos"]:
+        print(f"Aviso: {a}")
+    return 0
+
+
+def cmd_matriz_lanzar(args: argparse.Namespace) -> int:
+    m, cfg = _matriz_de_la_mac(args)
+    nombres = _nombres_cortos(cfg)
+    if not m["entradas"]:
+        print("Nada que lanzar." + "".join(f" {a}" for a in m["avisos"]))
+        return 0
+    if args.seco:
+        for i, e in enumerate(m["entradas"]):
+            print(json.dumps(MP.orden_banco(e, f"LAB-G-seco-{i}", ahora_ms=int(time.time() * 1000), vida_s=args.espera), ensure_ascii=False))
+        return 0
+    regs = MP.lanzar(m["entradas"], sys.modules[__name__], historial=MATRIZ_HISTORIAL, espera_s=args.espera,
+                     version=_version_app("mac") or "sin-medir")
+    for e, r in zip(m["entradas"], regs):
+        print(f"{r['estado']:<14}{_linea_entrada(e, nombres).strip()} · {r['motivo']}")
+    if len(regs) < len(m["entradas"]):
+        print(f"Parada: el buzón del banco sigue ocupado por otra orden; quedan {len(m['entradas']) - len(regs)} sin lanzar.")
+        return 2
+    return 0 if all(r["estado"] == "ok" for r in regs) else 1
+
+
+def cmd_matriz_fallos(args: argparse.Namespace) -> int:
+    print(MP.texto_fallos(MP.leer_fallos(BANCO_DIR / "fallos-matriz.json"), _nombres_cortos(cargar_aparatos())))
+    return 0
+
+
+def _parser_matriz(sub: Any) -> None:
+    p_m = sub.add_parser("matriz", help="Matriz de pruebas desde la topología que conoce la Mac (LAB1220G)")
+    acc = p_m.add_subparsers(dest="accion", required=True)
+    for nombre, func, ayuda in (("generar", cmd_matriz_generar, "Muestra la matriz sin lanzar nada"),
+                                ("lanzar", cmd_matriz_lanzar, "Lanza la matriz como órdenes del banco, una a una")):
+        p = acc.add_parser(nombre, help=ayuda)
+        p.add_argument("--puertas", help="Neuronas que comparten internet, p. ej. maggabox (para prueba-internet)")
+        p.add_argument("--max", type=int, default=MP.TOPE_ORDENES, help="Órdenes como mucho en la tanda")
+        p.add_argument("--max-mb", type=int, default=MP.TOPE_BYTES // MP.BYTES_ARCHIVO, help="MB de archivos como mucho")
+        if nombre == "generar":
+            p.add_argument("--json", action="store_true", help="Salida en JSON")
+        else:
+            p.add_argument("--seco", action="store_true", help="Solo imprime las órdenes, sin lanzarlas")
+            p.add_argument("--espera", type=float, default=60.0, help="Segundos esperando el resultado de cada orden")
+        p.set_defaults(func=func)
+    acc.add_parser("fallos", help="Resumen de fallos que dejó la app (fallos-matriz.json)").set_defaults(func=cmd_matriz_fallos)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # CLI
 # ──────────────────────────────────────────────────────────────────────────────
 
-def main(argv: list[str] | None = None) -> int:
+def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pruebas_malla", description="Conductor de pruebas de la malla")
     sub = parser.add_subparsers(dest="cmd", required=True)
     _parser_catalogo(sub)
+    _parser_matriz(sub)
 
     p_listar = sub.add_parser("listar", help="Lista pruebas de la batería")
     p_listar.add_argument("--bloque", help="Filtrar por bloque (ej. B4)")
@@ -2002,8 +2102,11 @@ def main(argv: list[str] | None = None) -> int:
     p_inf.add_argument("--ronda", type=int, help="Filtrar por ronda")
     p_inf.add_argument("--sin-publicar", action="store_true", help="No publica en el Chat Director")
     p_inf.set_defaults(func=cmd_informe)
+    return parser
 
-    args = parser.parse_args(argv)
+
+def main(argv: list[str] | None = None) -> int:
+    args = construir_parser().parse_args(argv)
     return args.func(args)
 
 
