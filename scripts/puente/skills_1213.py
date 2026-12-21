@@ -53,7 +53,8 @@ def cargar_candidatas(ruta: Optional[str] = None) -> dict[str, Any]:
 
 def cargar_fichas(ruta: Optional[str] = None) -> tuple[list[dict[str, Any]], set[str]]:
     """Fichas `claude == "skill"` y repos bloqueados (excluidas + revisar)."""
-    cruda = json.load(open(ruta or FICHAS, encoding="utf-8"))
+    with open(ruta or FICHAS, encoding="utf-8") as f:
+        cruda = json.load(f)
     bloq = {str(k).strip().lower() for p in ("excluidas", "revisar") for k in (cruda.get(p) or {})}
     skills = [p for p in cruda.get("paquetes") or [] if isinstance(p, dict)
               and str(p.get("repo") or "").strip() and p.get("claude") == "skill"
