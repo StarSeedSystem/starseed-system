@@ -28,7 +28,7 @@ export type EstadoFinal = "done" | "asked" | "stuck" | "stopped" | "paused" | "n
 export const ESTADOS_FINALES: readonly EstadoFinal[] = ["done", "asked", "stuck", "stopped", "paused", "needs_confirmation", "error", "budget", "unverified"];
 
 /** Los que se pueden reanudar (la sesión guarda la línea pendiente). */
-export const FINALES_REANUDABLES: ReadonlySet<EstadoFinal> = new Set(["paused", "needs_confirmation"]);
+export const FINALES_REANUDABLES: ReadonlySet<EstadoFinal> = new Set<EstadoFinal>(["paused", "needs_confirmation"]);
 
 export type LimiteAgotado = "turnos" | "segundos" | "tokens";
 
