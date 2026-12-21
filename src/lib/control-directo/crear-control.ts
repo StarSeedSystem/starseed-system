@@ -297,7 +297,10 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
         imagen = null;
       }
     }
-    const conTabla = invocarNativo
+    // FF1221NI: si la captura tapa algo por privacidad (solo una app, apps excluidas, en negro), la tabla nativa de la app
+    // al frente podría nombrar justo lo tapado: no se lee. Sin captura (o completa), sí.
+    const privada = o !== null && o.privacidad !== "completa";
+    const conTabla = invocarNativo && !privada
       ? await observarNeuronaPropia(invocarNativo, {
           cuadro: o?.cuadro ?? opciones.cuadro ?? null,
           pantalla: o?.pantalla ?? opciones.pantalla ?? null,

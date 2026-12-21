@@ -357,7 +357,7 @@ export class CapturaPropia {
    * `null` y la sesión dice que no hay cuadro. Con la captura en negro por privacidad, el cuadro va en
    * negro y lo dice en `texto`.
    */
-  async observar(): Promise<{ obs: ObservacionSesion; cuadro: { ancho: number; alto: number }; pantalla: GeometriaPantalla } | null> {
+  async observar(): Promise<{ obs: ObservacionSesion; cuadro: { ancho: number; alto: number }; pantalla: GeometriaPantalla; privacidad: string } | null> {
     let c = await this.refrescar();
     // Recién arrancada, el primer cuadro tarda un poco: se espera como mucho la ventana de retenido.
     const limite = this.reloj() + this.ajustes.retenidoMs;
@@ -384,7 +384,7 @@ export class CapturaPropia {
       firma: `propia:${this.ultimoCambio ?? c.id}`,
       puntero: null,
     };
-    return { obs, cuadro: { ancho: c.ancho, alto: c.alto }, pantalla: geometriaDe(c) };
+    return { obs, cuadro: { ancho: c.ancho, alto: c.alto }, pantalla: geometriaDe(c), privacidad: c.meta.privacidad };
   }
 }
 

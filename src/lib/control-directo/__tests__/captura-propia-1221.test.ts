@@ -450,6 +450,64 @@ describe("crearControlDirecto · neurona propia con captura", () => {
     expect(nativo).not.toHaveBeenCalled();
   });
 
+  // FF1221NI · La neurona propia observa el cuadro de la captura Y la tabla nativa `#N`, en el mismo cuadro.
+  const TABLA_NATIVA = {
+    tabla: "w3",
+    app: "notepad.exe",
+    recortada: false,
+    filas: [{ n: 1, rol: "AXButton", nombre: "Aceptar", x: 420, y: 50, w: 80, h: 20, habilitado: true, capa: "dialog", seguro: false }],
+  };
+
+  function controlConTabla(privacidad?: string) {
+    const n = new NativoFalso();
+    const base = n.invocar;
+    const tablas: string[] = [];
+    const invocar: InvocarFn = async (cmd, args) => {
+      if (cmd === "control_tabla_elementos_propia") {
+        tablas.push(cmd);
+        return { ok: true, tabla: TABLA_NATIVA };
+      }
+      if (cmd === "control_puerta_propia_estado") return { concedida: true, parada: false, motor: "windows-sendinput", soporte: true, vigia: true };
+      const r = await base(cmd, args);
+      if (cmd === COMANDO_CAPTURA_INICIAR && !n.cuadros.length) n.meter({ id: 1, ...(privacidad ? { privacidad } : {}) });
+      return r;
+    };
+    n.invocar = invocar;
+    const planificador = crearPlanificadorFalso([["done"]]);
+    const control = crearControlDirecto({
+      destino: "neurona-propia",
+      modo: "conducir",
+      planificador,
+      decisor,
+      compuerta,
+      capturaPropia: new CapturaPropia({ invocar }),
+      invocarNativo: invocar as never,
+      verificarHecho: false,
+      bloqueos: crearRegistroBloqueos(),
+    });
+    return { control, planificador, tablas };
+  }
+
+  it("FF1221NI: el turno lleva el cuadro de la captura y la tabla nativa pasada a ESE cuadro", async () => {
+    const { control, planificador, tablas } = controlConTabla();
+    const r = await control.ejecutar("x");
+    expect(r.final, JSON.stringify([r.mensaje, r.codigo])).toBe("done");
+    expect(tablas.length).toBeGreaterThan(0);
+    const entrada = planificador.llamadas[0];
+    expect(entrada.imagen).toMatch(/^data:image\/jpeg;base64,/);
+    // Pantalla de 1280×800 puntos en x=100 vista en un cuadro de 640×400: (420,50,80,20) → (160,25,40,10), centro @180,30.
+    expect(entrada.contexto).toContain('#1 button "Aceptar" (in open dialog) @180,30');
+  });
+
+  it("FF1221NI: con la captura recortada por privacidad (solo una app, excluidas o en negro) no se lee la tabla nativa", async () => {
+    for (const privacidad of ["solo_app", "excluidas", "negro"]) {
+      const { control, planificador, tablas } = controlConTabla(privacidad);
+      await control.ejecutar("x");
+      expect(tablas, privacidad).toHaveLength(0);
+      expect(planificador.llamadas[0].contexto, privacidad).not.toContain("Aceptar");
+    }
+  });
+
   it("`capturaPropia: false` la apaga y un `observar` propio manda", () => {
     const c1 = crearControlDirecto({ destino: "neurona-propia", capturaPropia: false, decisor, compuerta, planificador: crearPlanificadorFalso([["done"]]) });
     expect(c1.captura).toBeNull();
