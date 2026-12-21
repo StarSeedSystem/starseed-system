@@ -23,28 +23,35 @@ import type {
 
 export type { Edificio, Piso, Vinculo, TipoVinculo, PermisoPiso, AsignacionPiso, CarpetaDinamica, ArchivoDinamico, PiezaEjecutable, OrigenDestino };
 
-function nuevoIdEdificio(ahora: number): string {
-  try {
-    return `edf-${crypto.randomUUID().slice(0, 8)}`;
-  } catch {
-    return `edf-${ahora.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+/**
+ * Hash determinista de 53 bits (Cyrb53).
+ */
+export function cyrb53(str: string, seed = 0): number {
+  let h1 = 0xdeadbeef ^ seed,
+    h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
   }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
 
-function nuevoIdPiso(ahora: number): string {
-  try {
-    return `piso-${crypto.randomUUID().slice(0, 8)}`;
-  } catch {
-    return `piso-${ahora.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  }
+function nuevoIdEdificio(ahora: number, nombre?: string): string {
+  const hash = nombre ? cyrb53(nombre + ahora).toString(16) : Math.random().toString(36).slice(2, 10);
+  return `edf-${hash}`;
 }
 
-function nuevoIdVinculo(ahora: number): string {
-  try {
-    return `vinc-${crypto.randomUUID().slice(0, 8)}`;
-  } catch {
-    return `vinc-${ahora.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  }
+function nuevoIdPiso(ahora: number, nombre?: string): string {
+  const hash = nombre ? cyrb53(nombre + ahora).toString(16) : Math.random().toString(36).slice(2, 10);
+  return `piso-${hash}`;
+}
+
+function nuevoIdVinculo(ahora: number, origenId?: string, destinoId?: string): string {
+  const hash = origenId && destinoId ? cyrb53(origenId + destinoId + ahora).toString(16) : Math.random().toString(36).slice(2, 10);
+  return `vinc-${hash}`;
 }
 
 const PERMISOS_POR_DEFECTO: PermisoPiso = {
@@ -69,7 +76,7 @@ export interface EntradaCrearEdificio {
 export function crearEdificio(entrada: EntradaCrearEdificio, ahora: number = Date.now()): Edificio {
   const nombre = entrada.nombre.replace(/\s+/g, " ").trim().slice(0, 80) || "Edificio sin nombre";
   return {
-    id: nuevoIdEdificio(ahora),
+    id: nuevoIdEdificio(ahora, nombre),
     nombre,
     descripcion: (entrada.descripcion ?? "").trim().slice(0, 300),
     dueno: entrada.dueno,
@@ -103,7 +110,7 @@ export interface EntradaCrearPiso {
 
 export function agregarPiso(edificio: Edificio, entrada: EntradaCrearPiso, ahora: number = Date.now()): Edificio {
   const piso: Piso = {
-    id: nuevoIdPiso(ahora),
+    id: nuevoIdPiso(ahora, entrada.nombre),
     edificioId: edificio.id,
     nombre: entrada.nombre.replace(/\s+/g, " ").trim().slice(0, 60) || "Piso sin nombre",
     funcion: entrada.funcion ?? "libre",
@@ -190,7 +197,7 @@ export interface EntradaCrearVinculo {
 
 export function agregarVinculo(edificio: Edificio, entrada: EntradaCrearVinculo, ahora: number = Date.now()): Edificio {
   const vinculo: Vinculo = {
-    id: nuevoIdVinculo(ahora),
+    id: nuevoIdVinculo(ahora, entrada.origen.id, entrada.destino.id),
     tipo: entrada.tipo,
     origen: entrada.origen,
     destino: entrada.destino,
