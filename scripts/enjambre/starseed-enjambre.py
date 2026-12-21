@@ -10773,30 +10773,32 @@ def ejecutar(t, intento=1):
     declarados = t.get("archivos") or []
     faltan = archivos_declarados_sin_tocar(declarados, _tocados_por_la_tarea(wt, log))
     if declarados and len(faltan) == len(declarados):
+        es_no_aplica = "NO APLICA" in log.upper()
         set_estado(
             tid,
-            estado="rechazada",
+            estado="no_aplica" if es_no_aplica else "rechazada",
             modelo=modelo_ok,
             segundos=int(time.time() - t0),
-            nota="no toco NINGUNO de los %d archivos que declaraba (rama ola/%s conservada)"
-            % (len(declarados), tid),
+            nota="%s: %s (rama ola/%s conservada)"
+            % ("no toco NINGUNO de los %d archivos que declaraba" if not es_no_aplica else "NO APLICA", 
+               len(declarados), tid),
         )
         evento(
-            "fallo",
+            "fallo" if not es_no_aplica else "no_aplica",
             tid,
-            "no toco ninguno de los archivos declarados (%s); rama ola/%s conservada"
-            % (", ".join(declarados)[:160], tid),
+            "%s; rama ola/%s conservada" % ("no toco ninguno de los archivos declarados" if not es_no_aplica else "NO APLICA", tid),
         )
-        _mensajes.anotar(
-            OLAS,
-            tid,
-            "Tu trabajo no toco NINGUNO de los archivos que el encargo declara: %s. "
-            "Puede que hayas resuelto otra cosa, o la misma en otro sitio, pero el encargo "
-            "nombra esos archivos por una razon. Vuelve a leerlo entero y hazlo AHI. Si de "
-            "verdad crees que van en otro sitio, dilo en el commit y explica por que."
-            % ", ".join(declarados),
-            de="director",
-        )
+        if not es_no_aplica:
+            _mensajes.anotar(
+                OLAS,
+                tid,
+                "Tu trabajo no toco NINGUNO de los archivos que el encargo declara: %s. "
+                "Puede que hayas resuelto otra cosa, o la misma en otro sitio, pero el encargo "
+                "nombra esos archivos por una razon. Vuelve a leerlo entero y hazlo AHI. Si de "
+                "verdad crees que van en otro sitio, dilo en el commit y explica por que."
+                % ", ".join(declarados),
+                de="director",
+            )
         limpiar_worktree(tid, borrar_rama=False)
         return
 
