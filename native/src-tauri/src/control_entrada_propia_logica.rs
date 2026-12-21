@@ -168,6 +168,8 @@ pub enum Rechazo {
     ComboProhibido,
     SinSoporte,
     FalloSistema,
+    /// (FF1221N1) El elemento `#N` ya no es el que se listó (otro rol, nombre o marco), o la tabla caducó.
+    ElementoObsoleto,
 }
 
 impl Rechazo {
@@ -183,6 +185,7 @@ impl Rechazo {
             Rechazo::ComboProhibido => "combo_prohibido",
             Rechazo::SinSoporte => "sin_soporte",
             Rechazo::FalloSistema => "fallo_sistema",
+            Rechazo::ElementoObsoleto => "stale_target",
         }
     }
 }
@@ -353,6 +356,75 @@ impl DobleEsc {
 /// Lo que devuelve un motor al actuar (va a `observado` de TS: solo texto corto, nunca contenido de pantalla).
 pub type Observado = Vec<(String, String)>;
 
+/// (FF1221N1) Una fila de la tabla nativa de elementos (`#N`) de la app al frente. Puntos GLOBALES de la pantalla.
+/// `valor` NUNCA va con un campo seguro (`fila_publica` lo quita aunque un motor se equivoque).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct FilaElemento {
+    pub n: u32,
+    /// Rol del sistema (`AXButton`, `push button`, `Button`…).
+    pub rol: String,
+    /// Título, etiqueta, marcador o ayuda: cómo se llama.
+    pub nombre: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub habilitado: bool,
+    /// `menu` | `popover` | `sheet` | `dialog` cuando vive en una capa abierta.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub capa: Option<String>,
+    /// Campo de contraseña (o el sistema no puede decir que no lo es).
+    pub seguro: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub valor: Option<String>,
+}
+
+/// La tabla que devuelve `control_tabla_elementos_propia`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TablaNativa {
+    /// Id de la tabla («p1», «p2»…): `Elemento.tabla` la nombra para que un `#N` viejo no caiga en otro elemento.
+    pub tabla: String,
+    /// La app al frente (paquete o nombre) si se sabe.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    pub filas: Vec<FilaElemento>,
+    /// Había más de `MAX_FILAS` y se cortó.
+    pub recortada: bool,
+}
+
+/// Tope de filas de una tabla nativa (como `MAX_ELEMENTOS` de tabla-elementos.ts y `ElementTable` de Freefall).
+pub const MAX_FILAS: usize = 150;
+/// Tope del texto de un nombre o valor en la tabla.
+pub const MAX_NOMBRE: usize = 120;
+
+/// La fila tal como sale hacia TypeScript: sin valor si es segura, nombre y valor recortados.
+pub fn fila_publica(mut f: FilaElemento) -> FilaElemento {
+    if f.seguro {
+        f.valor = None;
+    }
+    f.nombre = f.nombre.chars().take(MAX_NOMBRE).collect();
+    f.valor = f.valor.map(|v| v.chars().take(MAX_NOMBRE).collect());
+    f
+}
+
+/// ¿Se puede LEER la tabla de elementos? Leer la interfaz de otras apps también es delicado: hace falta la puerta
+/// concedida y sin parar, el permiso del sistema (si se sabe que falta, no) y la pantalla sin bloquear (ante la duda, no).
+pub fn puede_leer_tabla(puerta: &EstadoPuerta, sis: &EstadoSistema) -> Result<(), Rechazo> {
+    if !puerta.concedida {
+        return Err(Rechazo::PuertaApagada);
+    }
+    if puerta.parada {
+        return Err(Rechazo::PuertaParada);
+    }
+    if sis.permiso_sistema == Some(false) {
+        return Err(Rechazo::SinPermisoSistema);
+    }
+    if sis.pantalla_bloqueada != Some(false) {
+        return Err(Rechazo::PantallaBloqueada);
+    }
+    Ok(())
+}
+
 /// Lo que implementa cada sistema. El núcleo (`control_entrada_propia.rs`) llama a `estado()`, luego a `decidir`, y solo
 /// si pasa, a `eventos` / `elemento` / `abrir`. Un motor NUNCA se salta `decidir`.
 pub trait MotorEntradaPropia: Send + Sync {
@@ -369,6 +441,11 @@ pub trait MotorEntradaPropia: Send + Sync {
     fn abrir(&self, que: &str) -> Result<Observado, Rechazo>;
     /// Suelta teclas y botones mantenidos (`release all`, también al parar).
     fn soltar_todo(&self);
+    /// (FF1221N1) La tabla nativa de elementos de la app al frente (`#N`). Por defecto, sin soporte: un motor que no la
+    /// tiene lo dice en vez de inventarla. El núcleo pasa cada fila por `fila_publica`.
+    fn tabla(&self) -> Result<TablaNativa, Rechazo> {
+        Err(Rechazo::SinSoporte)
+    }
 }
 
 /// Un motor que no hace nada (sistemas sin puerta todavía y pruebas): siempre `SinSoporte`, nunca «ejecutado».
@@ -521,5 +598,31 @@ mod pruebas {
         let m = MotorSinSoporte;
         assert_eq!(m.eventos(&[], Modo::Fondo), Err(Rechazo::SinSoporte));
         assert_eq!(m.abrir("x"), Err(Rechazo::SinSoporte));
+        assert_eq!(m.tabla(), Err(Rechazo::SinSoporte), "sin tabla nativa: se dice, no se inventa");
+    }
+
+    fn fila(seguro: bool) -> FilaElemento {
+        FilaElemento { n: 1, rol: "AXTextField".into(), nombre: "Nombre".into(), x: 0.0, y: 0.0, w: 10.0, h: 10.0, habilitado: true, capa: None, seguro, valor: Some("secreto".into()) }
+    }
+
+    #[test]
+    fn la_fila_publica_nunca_lleva_el_valor_de_un_campo_seguro() {
+        assert_eq!(fila_publica(fila(true)).valor, None);
+        assert_eq!(fila_publica(fila(false)).valor.as_deref(), Some("secreto"));
+        let mut larga = fila(false);
+        larga.nombre = "n".repeat(MAX_NOMBRE + 30);
+        assert_eq!(fila_publica(larga).nombre.chars().count(), MAX_NOMBRE);
+        let j = serde_json::to_string(&fila_publica(fila(true))).unwrap();
+        assert!(!j.contains("secreto") && !j.contains("valor"), "{j}");
+    }
+
+    #[test]
+    fn leer_la_tabla_pide_puerta_permiso_y_pantalla_libre() {
+        assert_eq!(puede_leer_tabla(&ABIERTA, &LIBRE), Ok(()));
+        assert_eq!(puede_leer_tabla(&EstadoPuerta::default(), &LIBRE), Err(Rechazo::PuertaApagada));
+        assert_eq!(puede_leer_tabla(&EstadoPuerta { parada: true, ..ABIERTA }, &LIBRE), Err(Rechazo::PuertaParada));
+        assert_eq!(puede_leer_tabla(&ABIERTA, &EstadoSistema { permiso_sistema: Some(false), ..LIBRE }), Err(Rechazo::SinPermisoSistema));
+        assert_eq!(puede_leer_tabla(&ABIERTA, &EstadoSistema { pantalla_bloqueada: None, ..LIBRE }), Err(Rechazo::PantallaBloqueada));
+        assert_eq!(Rechazo::ElementoObsoleto.codigo(), "stale_target");
     }
 }

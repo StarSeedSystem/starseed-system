@@ -201,6 +201,11 @@ const COMANDOS_APP: &[&str] = &[
     "banco_latido_activar", // PENA1
     "web_latido", // AUT1129: la página late cada 15 s (vigia_web.rs)
     "control_entrada_quitar", // PENB2
+    // FF1221N1: puerta nativa de entrada propia del control directo
+    "control_entrada_propia",
+    "control_puerta_propia_estado",
+    "control_puerta_propia_poner",
+    "control_tabla_elementos_propia",
     "control_pantalla_iniciar",
     "control_pantalla_cuadro",
     "control_pantalla_parar",

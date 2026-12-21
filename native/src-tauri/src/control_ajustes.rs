@@ -77,6 +77,62 @@ pub fn aplicar(actual: &Ajustes, parcial: &Value) -> Result<Ajustes, &'static st
     Ok(a)
 }
 
+// ─────────────────── (FF1221N1) La puerta nativa de entrada PROPIA del control directo ───────────────────
+//
+// Ajuste LOCAL de este aparato, junto a los demás del control pero en su PROPIO archivo (`puerta-propia.json`), para
+// que `control_ajustes_poner` (la página) no pueda tocarlo nunca: `aplicar` no conoce estos campos y los rechaza. Solo lo
+// escribe `control_entrada_propia.rs`: encender, tras el «Sí» de un diálogo NATIVO de este aparato; apagar y parar (Esc
+// dos veces), sin diálogo. No viaja con la cuenta (no es localStorage ni `SYNCED_KEYS`), ni lo cambia una orden remota.
+
+pub const ARCHIVO_PUERTA_PROPIA: &str = "puerta-propia.json";
+
+/// Apagada de fábrica. `parada` = la paró Esc dos veces (o la persona): hay que volver a encenderla con el diálogo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PuertaPropia {
+    pub concedida: bool,
+    pub parada: bool,
+}
+
+/// Lee el archivo: solo un `true` JSON de verdad enciende; todo lo demás (ausente, roto, «true» en texto) es apagada.
+pub fn leer_puerta_propia(texto: &str) -> PuertaPropia {
+    let v: Value = serde_json::from_str(texto).unwrap_or(Value::Null);
+    PuertaPropia {
+        concedida: v.get("concedida").and_then(|x| x.as_bool()) == Some(true),
+        // Ante la duda, parada: un `parada` ilegible con la puerta concedida no deja actuar.
+        parada: !matches!(v.get("parada"), None | Some(Value::Bool(false))),
+    }
+}
+
+pub fn puerta_propia_a_texto(p: &PuertaPropia) -> String {
+    json!({ "concedida": p.concedida, "parada": p.parada }).to_string()
+}
+
+#[cfg(target_os = "android")]
+fn ruta_puerta_propia(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    crate::control_neuronas_android::es::dir(app).map(|d| d.join(ARCHIVO_PUERTA_PROPIA))
+}
+
+#[cfg(not(target_os = "android"))]
+fn ruta_puerta_propia(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    use tauri::Manager;
+    app.path().app_data_dir().ok().map(|d| d.join(ARCHIVO_PUERTA_PROPIA))
+}
+
+/// La puerta propia de ESTE aparato tal como está en disco (sin archivo: apagada).
+pub(crate) fn puerta_propia(app: &tauri::AppHandle) -> PuertaPropia {
+    ruta_puerta_propia(app).and_then(|r| std::fs::read_to_string(r).ok()).map(|t| leer_puerta_propia(&t)).unwrap_or_default()
+}
+
+/// Solo la llama `control_entrada_propia.rs` (ver arriba). Escritura atómica.
+pub(crate) fn guardar_puerta_propia(app: &tauri::AppHandle, p: &PuertaPropia) -> Result<(), String> {
+    let r = ruta_puerta_propia(app).ok_or_else(|| "sin-carpeta".to_string())?;
+    if let Some(d) = r.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let tmp = r.with_extension("tmp");
+    std::fs::write(&tmp, puerta_propia_a_texto(p)).and_then(|()| std::fs::rename(&tmp, &r)).map_err(|_| "sin-disco".to_string())
+}
+
 pub fn a_texto(a: &Ajustes) -> String {
     json!({ "indicador": a.indicador, "ver_toques": a.ver_toques, "alcance": a.alcance }).to_string()
 }
@@ -210,6 +266,33 @@ mod pruebas {
         }
         // Un cambio de otro campo no toca el alcance.
         assert_eq!(aplicar(&p, &json!({ "indicador": "oculto" })).unwrap().alcance, "protegido");
+    }
+
+    #[test]
+    fn ff1221n1_la_puerta_propia_esta_apagada_de_fabrica_y_solo_un_true_real_la_enciende() {
+        for texto in ["", "{}", "no es json", "{\"concedida\":\"true\"}", "{\"concedida\":1}", "{\"concedida\":null}"] {
+            assert!(!leer_puerta_propia(texto).concedida, "{texto}");
+        }
+        let p = leer_puerta_propia("{\"concedida\":true}");
+        assert_eq!(p, PuertaPropia { concedida: true, parada: false });
+        assert_eq!(leer_puerta_propia(&puerta_propia_a_texto(&p)), p);
+        let parada = PuertaPropia { concedida: true, parada: true };
+        assert_eq!(leer_puerta_propia(&puerta_propia_a_texto(&parada)), parada);
+        // Un `parada` que no se entiende cuenta como parada (ante la duda, no actúa).
+        assert!(leer_puerta_propia("{\"concedida\":true,\"parada\":\"no\"}").parada);
+    }
+
+    #[test]
+    fn ff1221n1_la_pagina_no_puede_encender_la_puerta_propia_con_los_ajustes() {
+        for malo in [json!({ "puerta_propia": true }), json!({ "concedida": true }), json!({ "parada": false }), json!({ "indicador": "punto", "concedida": true })] {
+            assert!(aplicar(&Ajustes::default(), &malo).is_err(), "{malo}");
+        }
+        // El archivo de la puerta es otro y `control_ajustes_poner` no lo escribe.
+        let fuente = include_str!("control_ajustes.rs");
+        let poner = &fuente[fuente.find("pub fn control_ajustes_poner").unwrap()..];
+        let poner = &poner[..poner.find("\n}\n").unwrap()];
+        assert!(!poner.contains("puerta_propia"), "control_ajustes_poner no toca la puerta propia");
+        assert!(!a_texto(&Ajustes::default()).contains("concedida"));
     }
 
     #[test]

@@ -245,6 +245,16 @@ mod control_punto_logica; // CTL1118H: el punto de color de macOS y Linux (parte
 mod control_neuronas_android; // ORD1114T
 mod control_entrada_logica; // AND1115K
 mod control_entrada_propia_logica; // FF1221 · FFS1221-09/10/11: contrato de la puerta nativa de entrada propia
+mod control_entrada_propia; // FF1221N1: núcleo de la puerta propia (comandos, ajuste local, decidir antes de actuar)
+mod control_entrada_propia_macos_logica; // FF1221N1: motor macOS, parte pura (se prueba en todas las plataformas)
+#[cfg(target_os = "macos")]
+mod control_entrada_propia_macos; // FF1221N1: motor macOS (CGEvent + AX)
+#[cfg(target_os = "linux")]
+mod control_entrada_propia_linux; // FF1221N1: motor Linux (lo escribe su frente)
+#[cfg(target_os = "windows")]
+mod control_entrada_propia_windows; // FF1221N1: motor Windows (lo escribe su frente)
+#[cfg(target_os = "android")]
+mod control_entrada_propia_android; // FF1221N1: motor Android (lo escribe su frente)
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
 #[cfg(target_os = "macos")]
@@ -886,6 +896,8 @@ pub fn run() {
             // el guardián solo en StarSeed OS). Después, en escritorio, la bandeja y el
             // cierre que oculta (también solo StarSeed OS: Nexus y Café se cierran del todo).
             nativa::iniciar(app.handle());
+            // FF1221N1: la puerta propia recuerda la app y, si quedó encendida, arranca su vigía de entrada física.
+            control_entrada_propia::iniciar(app.handle());
             // (MSH1107A) Canal local de datos entre neuronas (TCP 47071), solo StarSeed OS.
             malla_local::iniciar(app.handle());
             // (BLE1108A) Bluetooth directo entre neuronas, solo StarSeed OS (en Android ya lo arrancó Kotlin).
@@ -1089,6 +1101,11 @@ macro_rules! registrar_comandos {
                 control_entrada::control_entrada_aceptar,
                 control_entrada::control_entrada_aceptados,
                 control_entrada::control_entrada_quitar, // PENB2
+                // FF1221N1: puerta nativa de entrada PROPIA del control directo (solo la página principal; encender = diálogo nativo)
+                control_entrada_propia::control_entrada_propia,
+                control_entrada_propia::control_puerta_propia_estado,
+                control_entrada_propia::control_puerta_propia_poner,
+                control_entrada_propia::control_tabla_elementos_propia,
                 control_pantalla::control_pantalla_iniciar,
                 control_pantalla::control_pantalla_cuadro,
                 control_pantalla::control_pantalla_parar,
