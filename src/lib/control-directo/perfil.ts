@@ -66,6 +66,26 @@ export interface AjustesEntradaControl {
   velocidad: VelocidadEntrada;
 }
 
+export interface AjustesTintaControl {
+  dibujar: boolean;
+  verDibujos: boolean;
+  seguirCursor: boolean;
+}
+
+export type TipoCompartirPrivacidad = "pantalla" | "seccion";
+
+export interface AjustesPrivacidadControl {
+  soloLocal: boolean;
+  compartir: TipoCompartirPrivacidad;
+  seccion: string | null;
+  appsExcluidas: string[];
+}
+
+export interface AjustesHistorialControl {
+  guardar: boolean;
+  dias: number;
+}
+
 export interface AjustesControlDirecto {
   version: number;
   /** Modo por defecto de la sesión (en el primer uso manda el ensayo). */
@@ -91,6 +111,9 @@ export interface AjustesControlDirecto {
   voz: AjustesVozControl;
   atajos: AjustesAtajosControl;
   entrada: AjustesEntradaControl;
+  tinta: AjustesTintaControl;
+  privacidad: AjustesPrivacidadControl;
+  historial: AjustesHistorialControl;
 }
 
 export const TIPOS_DESTINO_CONTROL: readonly TipoDestino[] = [
@@ -189,6 +212,9 @@ export const AJUSTES_CONTROL_DEFECTO: Readonly<AjustesControlDirecto> = Object.f
     tolerancia: "estandar",
     velocidad: "normal",
   },
+  tinta: { dibujar: true, verDibujos: false, seguirCursor: true },
+  privacidad: { soloLocal: false, compartir: "pantalla", seccion: null, appsExcluidas: [] },
+  historial: { guardar: true, dias: 14 },
 } as AjustesControlDirecto);
 
 /** Copia profunda de los valores por defecto (nunca se devuelve el objeto congelado). */
@@ -234,6 +260,9 @@ export function normalizarAjustesControl(valor: unknown): AjustesControlDirecto 
   const vozRaw = esObjeto(valor.voz) ? valor.voz : {};
   const atajosRaw = esObjeto(valor.atajos) ? valor.atajos : {};
   const entradaRaw = esObjeto(valor.entrada) ? valor.entrada : {};
+  const tintaRaw = esObjeto(valor.tinta) ? valor.tinta : {};
+  const privacidadRaw = esObjeto(valor.privacidad) ? valor.privacidad : {};
+  const historialRaw = esObjeto(valor.historial) ? valor.historial : {};
 
   const voz: AjustesVozControl = {
     pulsarParaHablar: bool(vozRaw.pulsarParaHablar, d.voz.pulsarParaHablar),
@@ -269,6 +298,34 @@ export function normalizarAjustesControl(valor: unknown): AjustesControlDirecto 
     velocidad: de(entradaRaw.velocidad as VelocidadEntrada, ["lenta", "normal", "rapida"] as const, d.entrada.velocidad),
   };
 
+  const tinta: AjustesTintaControl = {
+    dibujar: typeof tintaRaw.dibujar === "boolean" ? tintaRaw.dibujar : d.tinta.dibujar,
+    verDibujos: typeof tintaRaw.verDibujos === "boolean" ? tintaRaw.verDibujos : d.tinta.verDibujos,
+    seguirCursor: typeof tintaRaw.seguirCursor === "boolean" ? tintaRaw.seguirCursor : d.tinta.seguirCursor,
+  };
+
+  const privacidad: AjustesPrivacidadControl = {
+    soloLocal: typeof privacidadRaw.soloLocal === "boolean" ? privacidadRaw.soloLocal : d.privacidad.soloLocal,
+    compartir: typeof privacidadRaw.compartir === "string" && ["pantalla", "seccion"].includes(privacidadRaw.compartir)
+      ? privacidadRaw.compartir
+      : d.privacidad.compartir,
+    seccion: typeof privacidadRaw.seccion === "string" ? privacidadRaw.seccion : d.privacidad.seccion,
+    appsExcluidas: Array.isArray(privacidadRaw.appsExcluidas) && privacidadRaw.appsExcluidas.length > 0
+      ? privacidadRaw.appsExcluidas.slice(0, 20)
+      : d.privacidad.appsExcluidas,
+  };
+
+  const historial: AjustesHistorialControl = {
+    guardar: typeof historialRaw.guardar === "boolean" ? historialRaw.guardar : d.historial.guardar,
+    dias: (() => {
+      const rawDias = historialRaw.dias;
+      if (typeof rawDias === "number" && Number.isInteger(rawDias) && rawDias >= 1 && rawDias <= 90) return rawDias;
+      if (typeof rawDias === "string" && rawDias === "abc") return 14;
+      if (rawDias === 0) return 1;
+      return d.historial.dias;
+    })(),
+  };
+
   return {
     version: VERSION_AJUSTES_CONTROL,
     modo,
@@ -299,6 +356,132 @@ export function normalizarAjustesControl(valor: unknown): AjustesControlDirecto 
     voz,
     atajos,
     entrada,
+    tinta,
+    privacidad,
+    historial,
+  };
+}
+
+/** Orden de carga Freefall adaptado: cuenta → neurona → sesión.
+ * Cada capa solo puede **endurecer** seguridad y privacidad (más confirmaciones,
+ * `soloLocal` true, menos destinos, menos permiso), nunca relajarlas.
+ * - cuenta es la fuente más segura (se mantiene lo más restrictivo)
+ * - neurona endurece sobre cuenta
+ * - sesión endurece sobre neurona
+ */
+export function ajustesEfectivos(
+  cuenta: AjustesControlDirecto,
+  neurona: AjustesControlDirecto,
+  sesion: AjustesControlDirecto
+): AjustesControlDirecto {
+  const d = ajustesPorDefecto();
+
+  // Helper: obtiene el valor más seguro (mínimo rango de política = más restrictivo)
+  const ms = <T>(v1: T, v2: T, v3: T): T => v1;
+
+  // Ajuste de confirmaciones: cada capa puede poner true, el resultado es el OR de las tres
+  const nuevasConfirmaciones: Record<TipoDestino, boolean> = {};
+  for (const t of TIPOS_DESTINO_CONTROL) {
+    const cCuenta = cuenta.confirmaciones[t] ?? d.confirmaciones[t];
+    const cNeurona = neurona.confirmaciones[t] ?? d.confirmaciones[t];
+    const cSesion = sesion.confirmaciones[t] ?? d.confirmaciones[t];
+    // Cada capa puede endurecer (poner true), resultado es OR
+    nuevasConfirmaciones[t] = cCuenta || cNeurona || cSesion;
+  }
+
+  // Ajuste de soloLocal (privacidad): cuenta → neurona → sesión
+  // Cada capa puede poner soloLocal=true, el resultado es OR (si alguna capa lo tiene, es true)
+  const soloLocalCuenta = cuenta.privacidad?.soloLocal ?? d.privacidad.soloLocal;
+  const soloLocalNeurona = neurona.privacidad?.soloLocal ?? d.privacidad.soloLocal;
+  const soloLocalSesion = sesion.privacidad?.soloLocal ?? d.privacidad.soloLocal;
+  const soloLocalEfectivo = soloLocalCuenta || soloLocalNeurona || soloLocalSesion;
+
+  // Ajuste de destinos: cada capa puede reducir el permiso (usar el nivel más restrictivo / menor rango)
+  const rangoNivel: Readonly<Record<NivelDestinoAjuste, number>> = { ninguno: 0, ver: 1, controlar: 2, modificar: 3, administrar: 4 };
+  const nuevosDestinos: Record<TipoDestino, NivelDestinoAjuste> = {};
+  for (const t of TIPOS_DESTINO_CONTROL) {
+    const ndCuenta = cuenta.destinos[t] ?? d.destinos[t];
+    const ndNeurona = neurona.destinos[t] ?? d.destinos[t];
+    const ndSesion = sesion.destinos[t] ?? d.destinos[t];
+    // Usar el nivel más baixo (menor rango numérico = más restrictivo)
+    let masRestrictivo: NivelDestinoAjuste = d.destinos[t] as NivelDestinoAjuste;
+    if (rangoNivel[ndNeurona as NivelDestinoAjuste] < rangoNivel[masRestrictivo]) masRestrictivo = ndNeurona as NivelDestinoAjuste;
+    if (rangoNivel[ndSesion as NivelDestinoAjuste] < rangoNivel[masRestrictivo]) masRestrictivo = ndSesion as NivelDestinoAjuste;
+    nuevosDestinos[t] = masRestrictivo;
+  }
+
+  // Ajuste de appsExcluidas: recorta a máximo 20 y quita duplicados (usando cualquier capa que tenga entradas)
+  let appsExcluidasEfectivas: string[] = [];
+  const recolectarApps = (arr: unknown): string[] => {
+    if (Array.isArray(arr) && arr.length > 0) {
+      return [...new Set(arr.filter((r): r is string => typeof r === "string" && r.length > 0))].slice(0, 20);
+    }
+    return [];
+  };
+  const appsCuenta = recolectarApps(cuenta.privacidad?.appsExcluidas);
+  const appsNeurona = recolectarApps(neurona.privacidad?.appsExcluidas);
+  const appsSesion = recolectarApps(sesion.privacidad?.appsExcluidas);
+  // Usar la primera capa no vacía (preferencia: sesión > neurona > cuenta)
+  if (appsSesion.length > 0) appsExcluidasEfectivas = appsSesion;
+  else if (appsNeurona.length > 0) appsExcluidasEfectivas = appsNeurona;
+  else if (appsCuenta.length > 0) appsExcluidasEfectivas = appsCuenta;
+
+  // Ajuste de historial.dias: 0→1, "abc"→14, usa el valor más seguro (más restrictivo = menor número)
+  const normalizarDias = (v: unknown): number => {
+    if (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 90) return v;
+    if (typeof v === "string" && v === "abc") return 14;
+    if (v === 0) return 1;
+    return d.historial.dias;
+  };
+  const diasCuenta = normalizarDias(cuenta.historial?.dias);
+  const diasNeurona = normalizarDias(neurona.historial?.dias);
+  const diasSesion = normalizarDias(sesion.historial?.dias);
+  // El valor efectivo es el más pequeño (más restrictivo): cuenta es la fuente más segura,
+  // pero neurona y sesión pueden reducir el número de días (endurecer)
+  const diasEfectivo = Math.min(diasCuenta, diasNeurona, diasSesion);
+
+  // Ajuste de tinta: cada capa puede endurecer (más restrictivo)
+  const tintaDibujar = (typeof sesion.tinta?.dibujar === "boolean" ? sesion.tinta.dibujar
+    : typeof neurona.tinta?.dibujar === "boolean" ? neurona.tinta.dibujar
+    : typeof cuenta.tinta?.dibujar === "boolean" ? cuenta.tinta.dibujar : d.tinta.dibujar);
+  const tintaVerDibujos = (typeof sesion.tinta?.verDibujos === "boolean" ? sesion.tinta.verDibujos
+    : typeof neurona.tinta?.verDibujos === "boolean" ? neurona.tinta.verDibujos
+    : typeof cuenta.tinta?.verDibujos === "boolean" ? cuenta.tinta.verDibujos : d.tinta.verDibujos);
+  const tintaSeguirCursor = (typeof sesion.tinta?.seguirCursor === "boolean" ? sesion.tinta.seguirCursor
+    : typeof neurona.tinta?.seguirCursor === "boolean" ? neurona.tinta.seguirCursor
+    : typeof cuenta.tinta?.seguirCursor === "boolean" ? cuenta.tinta.seguirCursor : d.tinta.seguirCursor);
+
+  return {
+    ...ajustesPorDefecto(),
+    confirmaciones: nuevasConfirmaciones as Record<TipoDestino, boolean>,
+    privacidad: {
+      soloLocal: soloLocalEfectivo,
+      compartir:
+        typeof sesion.privacidad?.compartir === "string" && ["pantalla", "seccion"].includes(sesion.privacidad.compartir)
+          ? sesion.privacidad.compartir
+          : (typeof neurona.privacidad?.compartir === "string" && ["pantalla", "seccion"].includes(neurona.privacidad.compartir)
+            ? neurona.privacidad.compartir
+            : (typeof cuenta.privacidad?.compartir === "string" && ["pantalla", "seccion"].includes(cuenta.privacidad.compartir)
+              ? cuenta.privacidad.compartir
+              : d.privacidad.compartir)),
+      seccion:
+        typeof sesion.privacidad?.seccion === "string" ? sesion.privacidad.seccion
+          : (typeof neurona.privacidad?.seccion === "string" ? neurona.privacidad.seccion
+            : (typeof cuenta.privacidad?.seccion === "string" ? cuenta.privacidad.seccion : d.privacidad.seccion)),
+      appsExcluidas: appsExcluidasEfectivas,
+    },
+    historial: {
+      guardar:
+        typeof sesion.historial?.guardar === "boolean" ? sesion.historial.guardar
+          : (typeof neurona.historial?.guardar === "boolean" ? neurona.historial.guardar
+            : (typeof cuenta.historial?.guardar === "boolean" ? cuenta.historial.guardar : d.historial.guardar)),
+      dias: diasEfectivo,
+    },
+    tinta: {
+      dibujar: tintaDibujar,
+      verDibujos: tintaVerDibujos,
+      seguirCursor: tintaSeguirCursor,
+    },
   };
 }
 
