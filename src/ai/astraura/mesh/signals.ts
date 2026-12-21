@@ -386,9 +386,19 @@ export interface StarseedIdentity {
     medio?: string;
     plataforma?: string;
     visto?: number;
+    /** Huella corta de hardware del aparato (16 hex, solo la escribe la app nativa). */
+    huella?: string;
   }>;
   /** true cuando esta señal representa un aparato hermano dentro de tu misma neurona. */
   aparatoHermano?: boolean;
+  /**
+   * (SEN1220R) Ids de neurona que son el MISMO aparato físico que esta señal: huella de hardware
+   * (`neurons/huella.ts`), alias de fusión o, en un hermano, su huella igual a la de este aparato.
+   * Sirve para agrupar una entrada por aparato con criterio real (nunca por el nombre).
+   */
+  mismoAparato?: string[];
+  /** (SEN1220R) Huella corta de hardware de un aparato hermano: dos hermanos con la misma son el mismo aparato. */
+  huellaAparato?: string;
 }
 
 /** Una señal DETECTADA, con todo lo que se sabe de ella de verdad. */
@@ -830,7 +840,10 @@ export interface AccountNeuronView {
     medio?: string;
     plataforma?: string;
     visto?: number;
+    huella?: string;
   }>;
+  /** (SEN1220R) Ids de neurona que son el mismo aparato físico (huella de hardware, alias de fusión). */
+  mismoAparato?: string[];
 }
 
 export interface DetectedSignalsInput {
@@ -1024,6 +1037,8 @@ function accountSignals(input: DetectedSignalsInput, now: number): DetectedSigna
   const out: DetectedSignal[] = [];
   for (const n of input.neurons ?? []) {
     if (n.isThisDevice) {
+      // (SEN1220R) Huella de ESTE aparato: un hermano con la misma es otro medio de este mismo aparato («Tú»).
+      const miHuella = input.currentSyncId ? n.aparatos?.find((a) => a.id === input.currentSyncId)?.huella : undefined;
       // Si la neurona actual es compartida por otro(s) aparato(s) distintos al nuestro, mostrarlos
       // explícitamente como señales independientes para que nunca se colapse a 1 señal cuando hay 2+.
       for (const ap of n.aparatos ?? []) {
@@ -1062,6 +1077,8 @@ function accountSignals(input: DetectedSignalsInput, now: number): DetectedSigna
             syncDeviceId: ap.id,
             aparatos: [ap],
             aparatoHermano: true,
+            ...(ap.huella ? { huellaAparato: ap.huella } : {}),
+            ...(ap.huella && miHuella && ap.huella === miHuella ? { mismoAparato: [n.id] } : {}),
           },
           placement: placeBySector("account", `aparato:${n.id}:${ap.id}`, quality),
           lastHeard: ap.visto ?? n.lastSeenMs,
@@ -1111,6 +1128,7 @@ function accountSignals(input: DetectedSignalsInput, now: number): DetectedSigna
         platform: n.platform, deviceKind: n.kind, online: n.online, lastSeenMs: n.lastSeenMs,
         capabilities: n.capabilities, syncDeviceId: n.syncDeviceId,
         ...(n.aparatos?.length ? { aparatos: n.aparatos } : {}),
+        ...(n.mismoAparato?.length ? { mismoAparato: n.mismoAparato } : {}),
       },
       placement: placeBySector("account", `neuron:${n.id}`, quality),
       lastHeard: n.lastSeenMs,
