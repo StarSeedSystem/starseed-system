@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261220",
+ "tareas": [
+  {
+   "id": "VID1220A",
+   "ola": "vid1220-tableta",
+   "prioridad": 99,
+   "titulo": "Vídeo tableta → Mac por Bluetooth no llega (0.6.1-prueba.88, c2)",
+   "archivos": [
+    "src/lib/llamadas/video-datos",
+    "src/lib/llamadas/voz-datos"
+   ],
+   "depende": [],
+   "prompt": "Ronda en aparatos 20-12 (prueba.90 c2), videollamada MaggaBook ↔ Maggaboard solo por Bluetooth, 22:50–22:53 UTC, 158 s. Maggasukha: el vídeo de la tableta a la Mac no funcionó. Registro (~/Library/Logs/app.starseed.os/enlaces.log de la Mac, líneas «web (Maggaboard)» son de la tableta):\n1) Tableta, video-datos tx: capturados=1 codificados=1 enviados=0 descartados=189 en toda la llamada: la tableta casi no captura cuadros (la pista local dice live/on y tam=1280x720). Mac rx: paquetes=3 cuadros=0.\n2) Las dos puntas dejan el vídeo en «reparto pausa motivo=voz-tardia-otro» toda la llamada, aunque la línea tx de la tableta dice otro:perd=0%/tarde=0%: revisar si la pausa se queda pegada o lee un dato viejo.\n3) Voz Mac → tableta: rx de la tableta perd=8.3% tardias=7652 jitter=630ms; la Mac tenía temporizadores lentos (hueco=683ms) y swap casi lleno.\n4) Mac → tableta sí pinta vídeo (48 cuadros, 160x120).\nArregla la captura de cuadros en Android (y la pausa pegada) con pruebas rojo→verde; no quites pruebas ni registros. Al terminar, deja dicho qué comprobar en la próxima llamada."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1220-172158.json": [
+   "VID1220A"
+  ]
+ }
+}
