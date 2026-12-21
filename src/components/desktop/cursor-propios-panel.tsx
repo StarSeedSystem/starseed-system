@@ -16,6 +16,8 @@ import { Atom, Download, Library, Loader2, Share2, Sparkles, Trash2, Upload, X }
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PublishDialog } from "@/components/library/finder/publish-dialog";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
+import { abrirGuia } from "@/lib/onboarding/guia-acceso";
 import { readLibrarySnapshot, useMyLibraryDestinations, type SavedItem } from "@/lib/library/entity-library";
 import { editarAjustesCursor, leerAjustesCursor, resolverAjustesCursor, type AjustesCursor, type AmbitoCursor } from "@/lib/desktop/cursor-ajustes";
 import {
@@ -192,7 +194,7 @@ export function CursorPropiosPanel({ ambito, actual, onElegir, onElegirClic }: C
         ]);
         const elementos = [...(mios?.elementos ?? []), ...(publicos?.elementos ?? [])];
         const nota = [
-            !refPropia ? "Inicia sesión para ver tu Biblioteca." : mios?.soloLocal ? "Tu Biblioteca no respondió: se muestra la copia de este aparato." : "",
+            refPropia && mios?.soloLocal ? "Tu Biblioteca no respondió: se muestra la copia de este aparato." : "",
             publicos === null ? "La Librería pública no respondió." : "",
         ].filter(Boolean).join(" ");
         setCatalogo({ cargando: false, elementos, nota: nota || undefined });
@@ -207,7 +209,12 @@ export function CursorPropiosPanel({ ambito, actual, onElegir, onElegirClic }: C
     };
 
     const guardarYCompartir = async (paquete: PaqueteCursor, compartir: boolean) => {
-        if (!refPropia) { toast.error("Inicia sesión para guardar en tu Biblioteca."); return; }
+        if (!refPropia) {
+            toast.error("Inicia sesión para guardar en tu Biblioteca.", {
+                action: { label: "Conoce StarSeed", onClick: () => abrirGuia({ desde: "aviso" }) },
+            });
+            return;
+        }
         const r = await guardarCursorEnBiblioteca(refPropia, paquete);
         if (!r.ok) { toast.error(r.error); return; }
         if (compartir) setPublicar(r.item);
@@ -320,6 +327,7 @@ export function CursorPropiosPanel({ ambito, actual, onElegir, onElegirClic }: C
                             ))}
                         </div>
                     )}
+                    {!refPropia && <AvisoSesion compacto texto="Inicia sesión para ver tu Biblioteca." />}
                     {catalogo.nota && <p className="text-[10px] text-amber-200/80">{catalogo.nota}</p>}
                 </div>
             )}
