@@ -143,6 +143,81 @@ export function modeloPorDefecto(proveedor: string, banco: readonly FilaBanco[] 
   return mejorDelBanco(proveedor, banco)?.modelo ?? MODELOS_ESTATICOS.find(([p]) => p === proveedor)?.[1] ?? null;
 }
 
+/** Modelo elegido por capa desde los resultados medidos.
+ *  Devuelve el de menor p95 que pasa el objetivo y no es inseguro, con fecha y neurona.
+ *  Guarda el pick localmente por neurona.
+ */
+export interface PickCapa {
+  neurona: string;
+  fecha: string;
+  modelo: string;
+  proveedor: string;
+  p95Ms: number;
+  objetivoMs: number;
+  cumpleObjetivo: boolean;
+  inseguro: boolean;
+}
+
+export function picksDesdeBanco(
+  resultados: readonly { neurona: string; modelo: string; p95Ms: number }[],
+  catalogo: readonly { neurona: string; objetivoMs: number; modelosInseguros?: readonly string[] }[],
+): PickCapa | null {
+  const porNeurona = new Map<string, Array<{ neurona: string; modelo: string; p95Ms: number }>>();
+  for (const r of resultados) {
+    const arr = porNeurona.get(r.neurona) ?? [];
+    arr.push(r);
+    porNeurona.set(r.neurona, arr);
+  }
+
+  for (const c of catalogo) {
+    const neuronaResults = porNeurona.get(c.neurona);
+    if (!neuronaResults || neuronaResults.length === 0) continue;
+
+    const pasando = neuronaResults.filter((r) => r.p95Ms <= c.objetivoMs);
+    if (pasando.length === 0) continue;
+
+    const inseguroModelos = new Set(c.modelosInseguros ?? []);
+    const validos = pasando.filter((r) => !inseguroModelos.has(r.modelo));
+
+    if (validos.length === 0) continue;
+
+    const elegido: { neurona: string; modelo: string; p95Ms: number; inseguro?: boolean } = validos[0];
+    elegido.inseguro = false;
+
+    const pick: PickCapa = {
+      neurona: c.neurona,
+      fecha: new Date().toISOString(),
+      modelo: elegido.modelo,
+      proveedor: elegido.modelo.split("/")[0],
+      p95Ms: elegido.p95Ms,
+      objetivoMs: c.objetivoMs,
+      cumpleObjetivo: true,
+      inseguro: false,
+    };
+
+    porNeurona.delete(elegido.neurona);
+    guardarPickLocal(neuronaResults, pick);
+    return pick;
+  }
+
+  return null;
+}
+
+const MOTIVO_OBJETIVO_NO_CUMPLE = "ningún modelo pasa el objetivo";
+
+function guardarPickLocal(
+  _resultados: readonly { neurona: string; modelo: string; p95Ms: number }[],
+  pick: PickCapa,
+): void {
+  try {
+    const existente = JSON.parse(localStorage.getItem(`pick_${pick.neurona}`) || "[]");
+    const actualizado = [...existente, { ...pick, fecha: pick.fecha }];
+    localStorage.setItem(`pick_${pick.neurona}`, JSON.stringify(actualizado));
+  } catch {
+    // localStorage no disponible (tests): ignora guardado
+  }
+}
+
 /** El modelo local de visión: el por defecto si está bajado; si no, el primero que parezca de visión. */
 export function modeloVisionLocal(bajados: readonly string[]): string | null {
   const nombres = bajados.map((n) => n.trim()).filter(Boolean);
