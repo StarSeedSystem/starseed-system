@@ -1,0 +1,76 @@
+/**
+ * LAB1220F · el nodo de órdenes universales conectado a lo REAL de un aparato. Listo, pero NADIE lo arranca todavía.
+ *
+ * Une `crearNodoOrdenes` con: el canal `orden-universal` de `transporte-universal` (el mejor enlace vivo, P2P directo
+ * primero), la clave de este aparato (`firmarOrdenControl`), las claves que el dueño aceptó en «Control entre mis
+ * neuronas» (`leerPermisoLocal().controladores`, y ninguna si el permiso está apagado), la cuenta de ahora
+ * (`uidActual`, releída en cada trama) y el id de esta neurona (`thisDeviceId`).
+ *
+ * Qué falta para encenderlo (a propósito fuera de esta tarea, porque toca archivos que otros cambian a la vez):
+ *   1. el mundo real del banco: `mundoMallaReal()` vive dentro de `app.ts` sin exportar; con exportarlo basta
+ *      pasarlo aquí como `mundo`;
+ *   2. una llamada a `iniciarCanalOrdenUniversal(mundo)` junto a `iniciarCanalControl()` (banda-control.tsx).
+ * Sin `node:*`: todo se carga a demanda con `import()`.
+ */
+
+import type { MundoMalla } from "./ordenes-malla";
+import { CANAL_ORDEN_UNIVERSAL, crearNodoOrdenes, type NodoOrdenes } from "./orden-universal-malla";
+import type { ClaveConocida } from "./orden-universal-firma";
+
+let nodo: NodoOrdenes | null = null;
+let quitar: (() => void) | null = null;
+
+function nonce(): string {
+    const b = new Uint8Array(18);
+    crypto.getRandomValues(b);
+    return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Arranca el oyente en este aparato (idempotente). Devuelve el nodo para lanzar órdenes desde aquí. */
+export async function iniciarCanalOrdenUniversal(mundo: MundoMalla, opc: { pasosAManoHechos?: (pasos: string[]) => boolean | Promise<boolean> } = {}): Promise<NodoOrdenes | null> {
+    if (nodo) return nodo;
+    if (typeof window === "undefined" || !globalThis.crypto?.subtle) return null;
+    const [t, firma, canal, usuario, neuronas] = await Promise.all([
+        import("@/lib/malla/transporte-universal"),
+        import("@/lib/chats-genesis/firma-aparato"),
+        import("@/lib/control-remoto/canal"),
+        import("@/lib/consumo/usuario"),
+        import("@/lib/neurons/neurons"),
+    ]);
+    let cuenta: string | null = await usuario.uidActual().catch(() => null);
+    const yo = neuronas.thisDeviceId();
+    const claves = (): ClaveConocida[] => {
+        const p = canal.leerPermisoLocal();
+        if (!p.encendido) return [];
+        return p.controladores.map((c) => ({ huella: c.huella, spki: c.spki, cuenta: c.cuenta, neurona: c.neurona }));
+    };
+    nodo = crearNodoOrdenes({
+        subtle: globalThis.crypto.subtle,
+        ahora: () => Date.now(),
+        yo: () => yo,
+        cuentaPropia: () => cuenta,
+        claves,
+        firmar: firma.firmarOrdenControl,
+        enviar: async (neurona, cuerpo) => (await t.enviarMensaje({ neuronDeviceId: neurona }, CANAL_ORDEN_UNIVERSAL, cuerpo).catch(() => null))?.ok === true,
+        mundo: () => mundo,
+        nonce,
+        ...(opc.pasosAManoHechos ? { pasosAManoHechos: opc.pasosAManoHechos } : {}),
+        anotar: (linea) => {
+            void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", null, linea)).catch(() => undefined);
+        },
+    });
+    const n = nodo;
+    quitar = t.alRecibirMensaje(CANAL_ORDEN_UNIVERSAL, (m) => {
+        void (async () => {
+            cuenta = await usuario.uidActual().catch(() => cuenta); // la cuenta de ahora, no la del arranque
+            await n.recibir(m.cuerpo);
+        })();
+    });
+    return nodo;
+}
+
+export function pararCanalOrdenUniversal(): void {
+    quitar?.();
+    quitar = null;
+    nodo = null;
+}
