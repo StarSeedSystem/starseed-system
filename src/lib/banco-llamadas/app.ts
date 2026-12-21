@@ -4,7 +4,7 @@
  */
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
-import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type ViaMalla } from "./ordenes-malla";
+import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type OrdenMalla, type ViaMalla } from "./ordenes-malla";
 import type { Args } from "@/lib/control-remoto/niveles";
 
 let actor: ActorBanco | null = null;
@@ -196,11 +196,24 @@ function mundoMallaReal(): MundoMalla {
     // BAN1130M: el carril que devuelve el transporte solo se cree si está en la lista cerrada; un medio raro se dice «auto», nunca se inventa.
     const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
     return {
-        // Solo «auto» y «cuenta» se confirman sin la matriz por pareja; un carril concreto no confirmado no se finge.
-        // Si via='rele' y la orden tiene relevo definido (neurona destino), se acepta para órdenes de la cuenta.
+        // Cada orden puede llevar su propio plan de medios (override solo para esa orden, sin escribir preferencias-store).
+        // Si la orden tiene planMedios, usa esos medios; si no, mira los enlaces vivos con el destino.
+        // Si via='rele' y la orden tiene relevo definido (neurona destino de la cuenta), se acepta.
         carrilDisponible: (via: ViaMalla, orden?: OrdenMalla) => {
+            // Si la orden tiene planMedios propio, usa esos medios
+            if (orden?.planMedios?.medios) {
+                return orden.planMedios.medios.includes(via);
+            }
+            // Modo rele: vetar directo y elegir relevo (orden.via='rele', orden.relevo=<neurona>),
+            // solo para órdenes de la cuenta con destino definido y caducidad.
+            if (via === "rele" && orden?.planMedios?.vetarDirecto && orden?.relevo && orden?.destino) {
+                // Verificar caducidad del relevo
+                const caduca = orden.planMedios?.caducaRelevoMs;
+                if (caduca && Date.now() > orden.caduca_ms + caduca) return false;
+                return true;
+            }
             if (via === "rele" && orden?.relevo) {
-                // Modo rele: acepta si la orden tiene destino definido (orden de la cuenta con neurona objetivo)
+                // Modo rele clásico: acepta si la orden tiene destino definido (orden de la cuenta con neurona objetivo)
                 return !!orden?.destino;
             }
             return via === "auto" || via === "cuenta";

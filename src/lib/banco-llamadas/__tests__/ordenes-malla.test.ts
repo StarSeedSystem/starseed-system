@@ -13,6 +13,7 @@ import {
     BYTES_DEFECTO,
     type MundoMalla,
     type OrdenMalla,
+    type ViaMalla,
 } from "../ordenes-malla";
 
 const DESTINO = "a".repeat(64);
@@ -128,13 +129,13 @@ describe("prueba-archivo", () => {
 
     it("via 'rele' con neurona destino y orden completa → disponible", async () => {
         const o = leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", destino: DESTINO, relevo: "B" }))!;
-        const r = await ejecutarOrdenMalla(o, mundo({ carriles: ["auto", "rele"], viaRele: true }), o);
+        const r = await ejecutarOrdenMalla(o, mundo({ carriles: ["auto", "rele"], viaRele: true }));
         expect(r).toMatchObject({ ok: true, via: "rele" });
     });
 
     it("via 'rele' sin neurona destino → no disponible", async () => {
         const o = leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", destino: DESTINO }))!;
-        const r = await ejecutarOrdenMalla(o, mundo({ carriles: ["auto", "rele"] }), o);
+        const r = await ejecutarOrdenMalla(o, mundo({ carriles: ["auto", "rele"] }));
         expect(r).toMatchObject({ ok: false, motivo: "carril-no-disponible", via: "rele" });
     });
 });

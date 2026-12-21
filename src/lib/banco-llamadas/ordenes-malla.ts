@@ -16,6 +16,17 @@ export type ViaMalla = (typeof VIAS)[number];
 
 export type TipoOrdenMalla = "prueba-mensaje" | "prueba-archivo" | "prueba-llamada";
 
+export interface PlanMedios {
+    /** Lista de medios en orden de preferencia para esta orden solo. Si vacío, usa auto/cuenta por defecto. */
+    medios?: ViaMalla[];
+    /** Vetar camino directo y forzar ruta por neurona de relevo. Si se especifica, via='rele' se ignora y se usa este destino. */
+    vetarDirecto?: boolean;
+    /** Neurona destino para el relevo (solo si vetarDirecto=true). */
+    relevo?: string;
+    /** Caducidad en ms para este modo de relevo (solo si vetarDirecto=true). */
+    caducaRelevoMs?: number;
+}
+
 interface BaseMalla {
     v: 1;
     tipo: TipoOrdenMalla;
@@ -24,6 +35,8 @@ interface BaseMalla {
     destino: string;
     caduca_ms: number;
     via?: ViaMalla;
+    relevo?: string;
+    planMedios?: PlanMedios;
 }
 export interface OrdenMensaje extends BaseMalla {
     tipo: "prueba-mensaje";
@@ -123,12 +136,22 @@ export const TOPE_LLAMADA_EXTRA_MS = 60_000;
 
 /** Ejecuta la orden con el transporte inyectado. Si el carril pedido no existe, falla sin probar otro. */
 export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number } = {}): Promise<ResultadoMalla> {
-    if (o.via && !m.carrilDisponible(o.via, o)) return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
+    // Si la orden tiene planMedios con vetarDirecto=true, forzar modo relevo
+    if (o.planMedios?.vetarDirecto && o.planMedios.relevo && o.destino) {
+        o.via = "rele";
+        // Asegurarse de que carrilDisponible acepte el modo rele con este relevo
+        if (!m.carrilDisponible("rele", o)) {
+            return { ok: false, motivo: "carril-no-disponible", durS: 0, via: "rele" };
+        }
+    } else if (o.via && !m.carrilDisponible(o.via, o)) {
+        return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
+    }
     if (o.tipo === "prueba-mensaje") {
         const r = await m.enviarMensaje(o.destino);
         const ok = r.ok && r.acuse;
         const motivo = r.ok ? (r.acuse ? "ok" : "sin-acuse") : r.motivo ?? "fallo";
-        return { ok, motivo, durS: r.ms / 1000, via: r.via, ms: r.ms };
+        const viaUsada = r.via;
+        return { ok, motivo, durS: r.ms / 1000, via: viaUsada, ms: r.ms };
     }
     if (o.tipo === "prueba-archivo") {
         const bytes = o.bytes ?? BYTES_DEFECTO;

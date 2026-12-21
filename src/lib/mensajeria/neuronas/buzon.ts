@@ -43,7 +43,7 @@ import { crearRelojHibrido, type RelojHibrido } from "@/lib/mensajeria/almacen/r
 import { crearAlmacenMemoria, type AlmacenMensajes } from "@/lib/mensajeria/almacen/almacen";
 import { crearContextoClaves, cuerpoChatDe, META_OPS_PENDIENTES } from "@/lib/mensajeria/almacen/motor";
 import { aplicarOperacion, anadirPendiente, crearFirmante, firmarOperacion, type Firmante, type OperacionMensaje, type OpsPendientes } from "@/lib/mensajeria/almacen/operaciones";
-import { medioDeEnlace, mediosParaEnviar, servidorDeMedio, viaServidor } from "@/lib/mensajeria/medios/medios";
+import { medioDeEnlace, normalizarPreferencias, mediosParaEnviar, servidorDeMedio, viaServidor } from "@/lib/mensajeria/medios/medios";
 import {
     candidatoServidor,
     candidatosMalla,
@@ -368,9 +368,21 @@ export interface EnvioNeurona {
     urgente?: boolean;
     /** Id fijo (para que el archivo y su anuncio compartan identidad). */
     id?: string;
-    /** (MSJ1108C) Cita y formato enriquecido: viajan por la malla igual que por el servidor. */
+    /** (MSJ1108A) Cita y formato enriquecido: viajan por la malla igual que por el servidor. */
     respuestaA?: RespuestaCitada;
     formato?: unknown;
+    /** Plan de medios propio para esta orden (override solo para esta orden, sin escribir preferencias-store). */
+    planMedios?: PlanMediosNeurona;
+}
+export interface PlanMediosNeurona {
+    /** Lista de medios en orden de preferencia para esta orden solo. */
+    medios?: ViaMensaje[];
+    /** Vetar camino directo y forzar ruta por neurona de relevo. */
+    vetarDirecto?: boolean;
+    /** Neurona destino para el relevo. */
+    relevo?: string;
+    /** Caducidad en ms para este modo de relevo. */
+    caducaRelevoMs?: number;
 }
 
 /** (NEU1107A) Cuerpo que viaja por la malla o por el canal de la cuenta para un mensaje de neurona. */
@@ -443,7 +455,26 @@ async function procesarNeurona(m: MensajeMalla): Promise<MensajeMalla> {
             !propia ? "el canal de tu cuenta en el servidor solo llega a tus propias neuronas" : "inicia sesión para usar el servidor",
         ),
     ];
-    const plan0 = mediosParaEnviar(preferenciasEfectivas(m.clavePrefs), candidatos, { tipo: "neurona" });
+    const planBase = m.planMedios
+        ? normalizarPreferencias({ modo: "auto", elegidos: [], siNinguno: "esperar" })
+        : preferenciasEfectivas(m.clavePrefs);
+    const plan0 = m.planMedios
+        ? (() => {
+            const override = m.planMedios;
+            const mediosOverride = override.medios?.map((m) => m.medio) ?? [];
+            const candidatosFiltrados = candidatos.filter((c) => mediosOverride.includes(c.medio));
+            const pasos: PasoEnvio[] = candidatosFiltrados.map((c) => ({
+                enlaceId: c.enlaceId,
+                medio: c.medio,
+                etiqueta: c.etiqueta,
+                rttMs: c.rttMs ?? undefined,
+                ruta: c.ruta ?? undefined,
+                motivo: c.motivoNoLlega || "no llega a este destino",
+            }));
+            if (candidatosFiltrados.length === 0) return { modo: "elegidos" as const, pasos: [], descartados: [], sinCamino: true, siNinguno: "avisar" as const, aviso: "Ningún medio del plan propio está disponible", nota: "Plan de medios propio por orden" };
+            return { modo: "elegidos" as const, pasos, descartados: [], sinCamino: false, siNinguno: "avisar" as const, aviso: undefined, nota: "Plan de medios propio por orden" };
+          })()
+        : mediosParaEnviar(planBase, candidatos, { tipo: "neurona" });
     // Un timbre o el anuncio de un flujo no esperan: si no salen ya, fallan (y se dice).
     const plan: PlanEnvio = m.urgente
         ? { ...plan0, siNinguno: "avisar", ...(plan0.sinCamino ? { aviso: "Ningún medio permitido está disponible ahora." } : {}) }
@@ -490,6 +521,7 @@ export async function enviarANeurona(e: EnvioNeurona): Promise<MensajeMalla> {
         hlc: hlcNuevo(),
         ...(e.respuestaA ? { respuestaA: e.respuestaA } : {}),
         ...(e.formato ? { formato: e.formato } : {}),
+        ...(e.planMedios ? { planMedios: e.planMedios } : {}),
     };
     poner(anadirMensaje(cargar(), m));
     return procesarNeurona(m);

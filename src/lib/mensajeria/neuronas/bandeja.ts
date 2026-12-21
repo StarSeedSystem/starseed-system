@@ -43,6 +43,8 @@ export interface MensajeMalla {
     clave: string;
     dir: "sale" | "entra";
     texto: string;
+    /** Plan de medios propio para esta orden (override solo para esta orden, sin escribir preferencias-store). */
+    planMedios?: import("./buzon").PlanMediosNeurona;
     /** Epoch ms. */
     at: number;
     estado: EstadoMensajeMalla;
