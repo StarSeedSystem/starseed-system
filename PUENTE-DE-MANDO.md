@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-19 08:54:01 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-20 18:17:42 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,51 +12,29 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | 1218d · Centro de Creación: Diseños, Proyectos y colaboración en vivo |
-| Agentes escribiendo | **3** |
-| En esta ola | integradas 0 · en curso 1 · esperando aprobación 0 · pendientes 6 |
-| Últimas 5 olas | en curso 1 · pendientes 6 · integradas 3 |
-| HEAD | `d0d12812d0 Ola A-desbloqueo · publicacion-3f5ef28ac · A38E636A2: URGENTE · Desbloquear la ` |
-| Sin publicar | 2 commits |
-| Árbol | limpio |
+| Ola arriba | Ola A-desbloqueo · publicacion-7bc92543e |
+| Agentes escribiendo | **1** |
+| En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
+| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
+| HEAD | `1d0e32ef22 LAB1220 · Análisis del laboratorio de pruebas de la malla (relevo, multisalto, ` |
+| Sin publicar | 7 commits |
+| Árbol | 2 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-auto-1219-043139.json`, hace 4s)
+## Quién escribe ahora (latido de `cola-auto-1220-172158.json`, hace 15s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `MNU1217E` | tsc | nvidia/nvidia/nemotron-3-ultra-550 | 0 min | 5 s | 153054 |
-| `DIS1218Bb` | tests | claude/sonnet | 2 min | 101 s | 27747 |
-| `CRE1218E` | escribiendo | nvidia/nvidia/nemotron-3-ultra-550 | 18 min | 548 s | 11345 |
-| `LIB1217B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 18 min | 1099 s | 63282 |
-| `PRY1218Bb` | hecho | claude/opus | 37 min | 2218 s | 74878 |
-| `SAL1219C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 40 min | 2376 s | 455141 |
-| `DIS1218B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 40 min | 2400 s | 61605 |
-| `CAL1218J-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 54 min | 3244 s | 148415 |
-| `ACC67824B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 79 min | 4762 s | 34735 |
-| `CAL1218D-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 81 min | 4852 s | 1901 |
-| `A38E636A2` | hecho | claude/sonnet | 97 min | 5833 s | 24546 |
-| `ENT-agentes-referencias-diseno-agentes-re-47a613-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 104 min | 6219 s | 788 |
-| `ARS1205B2b-d3` | hecho | claude/sonnet | 116 min | 6974 s | 22629 |
-| `AA54141F8` | hecho | claude/sonnet | 128 min | 7650 s | 59912 |
-| `SIN12193` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 145 min | 8727 s | 766 |
-| `SIN12196` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 146 min | 8736 s | 853 |
-| `SIN12191` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 149 min | 8966 s | 559 |
-| `AC7B93EFB` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 149 min | 8968 s | 23335 |
-| `SIN12192` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 150 min | 8984 s | 960 |
-| `SIN12195` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 150 min | 8984 s | 440 |
-| `SIN12194` | hecho | groq/openai/gpt-oss-120b | 151 min | 9085 s | 431 |
-| `SIN12197` | hecho | groq/openai/gpt-oss-120b | 151 min | 9086 s | 428 |
-| `LIB1218Bb` | hecho | claude/sonnet | 155 min | 9290 s | 103473 |
-| `ARS1205B2b-d2` | hecho | claude/sonnet | 180 min | 10787 s | 15521 |
-| `A76371AEC` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 197 min | 11792 s | 15221 |
-| `SAL1219E` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 203 min | 12181 s | 66686 |
-| `SAL1219B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 215 min | 12920 s | 15321 |
-| `SAL1219A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 231 min | 13881 s | 93760 |
-| `REAPLICAR-20261202-181000-d1-d3` | hecho | claude/opus | 237 min | 14226 s | 366669 |
-| `REAPLICAR-20261202-181000-d1-d2` | hecho | claude/sonnet | 243 min | 14585 s | 48513 |
+| `SEN1220R` | hecho | llm7/minimax-m2.7 | 7 min | 417 s | 33637 |
+| `REAPLICAR-20261220-172218` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 8 min | 464 s | 13781 |
+| `ENT-agentes-referencias-diseno-agentes-re-e8779f-v1` | analizando | groq/openai/gpt-oss-120b | 15 min | 582 s | 7725 |
+| `CTL1220A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 12 min | 733 s | 21338 |
+| `ENT-agentes-referencias-diseno-agentes-re-4f6632-v1` | hecho | groq/openai/gpt-oss-120b | 15 min | 904 s | 4716 |
+| `VID1220A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 25 min | 1516 s | 62458 |
+| `BAN1220C` | hecho | google/gemini-omni-1.2-flash | 39 min | 2320 s | 36652 |
+| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 49 min | 2911 s | 620033 |
 
-**Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
-Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
+**Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
+El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
 
@@ -64,7 +42,7 @@ Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
 starseed-puente estado                # foto viva
 starseed-puente agentes               # quién escribe y desde hace cuánto
 starseed-puente aprobar  <id> [...]   # desbloquea la puerta humana
-starseed-puente soltar   <id> [...]   # la tarea pasa a un agente del IDE
+starseed-puente soltar   <id> [...]   # la quita de su escritor (una viva, no: ya lo hace el orquestador)
 starseed-puente reasignar <id> <modelo>
 starseed-puente puertas               # tsc · vitest · build · sin publicar
 ```
