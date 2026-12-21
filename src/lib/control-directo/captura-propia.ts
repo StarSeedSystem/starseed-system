@@ -61,6 +61,8 @@ export interface MetaCuadroPropio {
   contrasenasTapadas: boolean;
   camposTapados: number;
   motivoContrasenas: string | null;
+  /** Hay un campo de contraseña con el foco (solo se mira cuando no se pudieron tapar). `null`: no se sabe. */
+  focoContrasena: boolean | null;
 }
 
 export interface CuadroPropio {
@@ -115,6 +117,7 @@ interface MetaNativa {
   contrasenas_tapadas: boolean;
   campos_tapados: number;
   motivo_contrasenas?: string | null;
+  foco_contrasena?: boolean | null;
 }
 
 interface RespuestaCuadro {
@@ -147,6 +150,7 @@ function metaDe(m: MetaNativa): MetaCuadroPropio {
     contrasenasTapadas: m.contrasenas_tapadas === true,
     camposTapados: n(m.campos_tapados),
     motivoContrasenas: typeof m.motivo_contrasenas === "string" ? m.motivo_contrasenas : null,
+    focoContrasena: typeof m.foco_contrasena === "boolean" ? m.foco_contrasena : null,
   };
 }
 
@@ -374,11 +378,18 @@ export class CapturaPropia {
     if (c.meta.motivoNegro) avisos.push(`La pantalla se ve en negro por privacidad (${c.meta.motivoNegro}).`);
     else if (c.meta.privacidad === "solo_app" && this.ajustes.soloApp) avisos.push(`Solo se ve la app «${this.ajustes.soloApp}».`);
     else if (c.meta.privacidad === "excluidas") avisos.push("Algunas apps excluidas se ven en negro.");
+    // FF1221NR: si el sistema no pudo tapar las contraseñas, el turno lo dice; y con una contraseña con el foco, la
+    // imagen no sale de aquí (podría verse lo que se escribe o su largo).
+    const sinTapar = !c.meta.contrasenasTapadas;
+    const sinImagen = sinTapar && c.meta.focoContrasena === true;
+    if (sinImagen) avisos.push("Hay un campo de contraseña con el foco y no se pudo tapar: no se manda la imagen de este cuadro.");
+    else if (sinTapar)
+      avisos.push(`Aviso: no se pudieron tapar los campos de contraseña${c.meta.motivoContrasenas ? ` (${c.meta.motivoContrasenas})` : ""}; puede verse alguno.`);
     const obs: ObservacionSesion = {
       ancho: c.ancho,
       alto: c.alto,
       t: c.vistoEn,
-      imagen: c.imagen,
+      imagen: sinImagen ? null : c.imagen,
       ...(avisos.length ? { texto: avisos.join(" ") } : {}),
       // Los latidos repiten la misma pantalla: la firma solo cambia con un cuadro que cambió.
       firma: `propia:${this.ultimoCambio ?? c.id}`,

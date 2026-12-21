@@ -308,6 +308,18 @@ pub struct Meta {
     pub campos_tapados: u32,
     /// Por qué no se pudieron localizar las contraseñas.
     pub motivo_contrasenas: Option<&'static str>,
+    /// (FF1221NR) Con las contraseñas sin tapar: ¿hay una contraseña con el foco? `None` = no se sabe (o no hizo falta
+    /// mirar porque estaban tapadas). TS no manda la imagen con `Some(true)`.
+    pub foco_contrasena: Option<bool>,
+}
+
+/// Solo se pregunta por el foco cuando las contraseñas NO se pudieron tapar (preguntar cuesta y, tapadas, no hace falta).
+pub fn foco_si_hace_falta(tapadas: bool, preguntar: impl FnOnce() -> Option<bool>) -> Option<bool> {
+    if tapadas {
+        None
+    } else {
+        preguntar()
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -723,7 +735,21 @@ mod pruebas {
             contrasenas_tapadas: true,
             campos_tapados: 0,
             motivo_contrasenas: None,
+            foco_contrasena: None,
         }
+    }
+
+    #[test]
+    fn ff1221nr_el_foco_en_una_contrasena_solo_se_mira_sin_tapar_y_viaja_en_la_meta() {
+        let mut preguntado = false;
+        assert_eq!(foco_si_hace_falta(true, || { preguntado = true; Some(true) }), None);
+        assert!(!preguntado);
+        assert_eq!(foco_si_hace_falta(false, || Some(true)), Some(true));
+        assert_eq!(foco_si_hace_falta(false, || None), None);
+        let v = serde_json::to_value(Meta { contrasenas_tapadas: false, foco_contrasena: Some(true), ..meta() }).unwrap();
+        assert_eq!(v["foco_contrasena"], serde_json::json!(true));
+        let real = include_str!("control_captura_propia.rs");
+        assert!(real.contains("l::foco_si_hace_falta(tapadas, crate::control_entrada_propia::foco_contrasena_ahora)"));
     }
 
     fn m(t: u64, cambiado: bool) -> Meta {

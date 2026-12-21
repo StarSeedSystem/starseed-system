@@ -476,6 +476,7 @@ mod sistema {
             contrasenas_tapadas: tapadas,
             campos_tapados: campos,
             motivo_contrasenas,
+            foco_contrasena: l::foco_si_hace_falta(tapadas, crate::control_entrada_propia::foco_contrasena_ahora),
         };
         Some((jpeg, meta))
     }

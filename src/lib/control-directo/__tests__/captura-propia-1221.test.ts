@@ -32,6 +32,7 @@ interface CuadroFalso {
   contrasenas?: unknown;
   privacidad?: string;
   motivoNegro?: string | null;
+  foco?: boolean | null;
 }
 
 class NativoFalso {
@@ -92,6 +93,7 @@ class NativoFalso {
             motivo_negro: u.motivoNegro ?? null,
             contrasenas_tapadas: "contrasenas" in u ? u.contrasenas : true,
             campos_tapados: 0,
+            ...("foco" in u ? { foco_contrasena: u.foco } : {}),
           },
         },
       };
@@ -229,6 +231,31 @@ describe("CapturaPropia · cuadros", () => {
     n.meter({ id: 2, contrasenas: false });
     await c.refrescar();
     expect(c.ultimo?.meta.contrasenasTapadas).toBe(false);
+  });
+
+  it("FF1221NR · sin contraseñas tapadas el turno lo avisa; con una contraseña con el foco no va la imagen", async () => {
+    const n = new NativoFalso();
+    const c = new CapturaPropia({ invocar: n.invocar, reloj: reloj().ahora });
+    await c.iniciar();
+    // Tapadas: ni aviso ni nada que quitar.
+    n.meter({ id: 1 });
+    const o1 = await c.observar();
+    expect(o1?.obs.imagen).toBe("data:image/jpeg;base64,AAAA");
+    expect(o1?.obs.texto ?? "").not.toMatch(/contraseña/);
+    // Sin tapar y sin contraseña con el foco: va la imagen, con aviso.
+    n.meter({ id: 2, contrasenas: false, foco: false });
+    const o2 = await c.observar();
+    expect(o2?.obs.imagen).toBe("data:image/jpeg;base64,AAAA");
+    expect(o2?.obs.texto).toMatch(/no se pudieron tapar los campos de contraseña/);
+    // Sin tapar y una contraseña con el foco: sin imagen.
+    n.meter({ id: 3, contrasenas: false, foco: true });
+    const o3 = await c.observar();
+    expect(o3?.obs.imagen ?? null).toBeNull();
+    expect(o3?.obs.texto).toMatch(/no se manda la imagen/);
+    expect(c.ultimo?.meta.focoContrasena).toBe(true);
+    // Tapadas y con el foco en la contraseña: va (está tapada).
+    n.meter({ id: 4, foco: true });
+    expect((await c.observar())?.obs.imagen).toBe("data:image/jpeg;base64,AAAA");
   });
 
   it("en negro por privacidad, el turno lo dice", async () => {

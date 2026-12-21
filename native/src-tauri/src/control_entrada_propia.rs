@@ -362,6 +362,12 @@ fn motor() -> &'static dyn l::MotorEntradaPropia {
     M.get_or_init(crear_motor).as_ref()
 }
 
+/// ¿Contraseña con el foco ahora, sin caché? (para la captura propia cuando no pudo tapar las contraseñas)
+#[allow(dead_code)]
+pub(crate) fn foco_contrasena_ahora() -> Option<bool> {
+    motor().foco_contrasena_ahora()
+}
+
 /// Vuelve a leer el disco (la fuente de verdad) y da el estado de la puerta ahora.
 fn refrescar(app: &tauri::AppHandle) -> l::EstadoPuerta {
     let _ = app_guardada().set(app.clone());
