@@ -6,7 +6,7 @@
  * orden del banco que ya existe (`prueba-mensaje|archivo|llamada`, BAN1130M) para ejecutarla con
  * `ejecutarOrdenMalla` tal cual, y decide el veredicto según los criterios pedidos.
  *
- * Honestidad: lo que el banco aún no sabe hacer (vídeo, control, internet, capa pública, varios relevos en cadena,
+ * Honestidad: lo que el banco aún no sabe hacer (vídeo, control, internet, capa pública,
  * vetar un carril concreto, fragmentos fijos) se marca «no soportado aún» con su motivo, nunca se finge. Un dato que no se midió deja
  * su criterio «sin medir» y la prueba no es verde. Las condiciones que solo puede cumplir una persona son una lista
  * cerrada, quedan como «paso a mano» y la orden no se ejecuta hasta que la persona dice que están hechas.
@@ -15,13 +15,14 @@
  * de `orden-universal-malla.ts`.
  */
 
-import { BYTES_DEFECTO, BYTES_MAX, VIAS, ejecutarOrdenMalla, esViaMalla, leerOrdenMalla, type MundoMalla, type OrdenMalla, type ResultadoMalla, type ViaMalla } from "./ordenes-malla";
+import { BYTES_DEFECTO, BYTES_MAX, MAX_RELEVOS_ORDEN, VIAS, ejecutarOrdenMalla, esViaMalla, leerOrdenMalla, type MundoMalla, type OrdenMalla, type ResultadoMalla, type ViaMalla } from "./ordenes-malla";
 
 /** Una orden universal vive como mucho 2 h (la firma de la cuenta no vale para siempre). */
 export const VIDA_MAX_MS = 2 * 60 * 60_000;
 /** Duración máxima de una carga con tiempo (llamada, vídeo, internet): 15 min, como el banco. */
 export const DURACION_MAX_S = 900;
-export const MAX_RELEVOS = 4;
+/** LAB1220C · el mismo tope que la orden del banco y el motor de relevo (techo de la cadena). */
+export const MAX_RELEVOS = MAX_RELEVOS_ORDEN;
 export const FRAGMENTOS_MAX = 1024;
 export const LATENCIA_MAX_PEDIBLE_MS = 600_000;
 export const KBPS_MAX_PEDIBLE = 10_000_000;
@@ -255,17 +256,16 @@ export function aOrdenMalla(u: OrdenUniversal): Traduccion {
     if (u.ruta.capa === "publica") return sin("capa-publica");
     if (u.carga.fragmentos !== "auto") return sin("fragmentos-fijos");
     // Ruta forzada (LAB1220A la lleva al transporte del banco): un relevo elegido y/o el directo vetado van como via
-    // «rele» + relevo + vetar. Lo que el banco aún no hace se dice: varios relevos en cadena (LAB1220C), vetar un carril
-    // concreto, un relevo con el primer salto por un carril fijo y un relevo dentro de la capa de la cuenta.
+    // «rele» + relevo + vetar; (LAB1220C) una cadena de varios relevos va entera en `relevos`. Lo que el banco aún no hace
+    // se dice: vetar un carril concreto, un relevo con el primer salto por un carril fijo y un relevo dentro de la capa de la cuenta.
     const { relevos, vetar } = u.ruta;
-    if (relevos.length > 1) return sin("multisalto");
     if (vetar.some((v) => v !== "directo")) return sin("vetar-carril");
     const forzada = relevos.length > 0 || vetar.length > 0;
     if (forzada && u.ruta.capa === "cuenta") return sin("relevo-en-capa-cuenta");
     if (forzada && u.ruta.via !== "auto" && u.ruta.via !== "rele") return sin("relevo-con-carril-fijo");
     const via: ViaMalla = u.ruta.capa === "cuenta" ? "cuenta" : forzada ? "rele" : u.ruta.via;
     // El banco valida el relevo (uuid u 8 hex de la cuenta); un nombre suelto no se resuelve aquí: «no-traducible».
-    if (relevos.length === 1 && !RE_RELEVO_BANCO.test(relevos[0])) return { ok: false, motivo: "no-traducible", detalle: "ruta.relevos" };
+    if (!relevos.every((r) => RE_RELEVO_BANCO.test(r))) return { ok: false, motivo: "no-traducible", detalle: "ruta.relevos" };
     const base = {
         v: 1 as const,
         id: u.id,
@@ -274,6 +274,7 @@ export function aOrdenMalla(u: OrdenUniversal): Traduccion {
         caduca_ms: Date.parse(u.caduca),
         via,
         ...(relevos.length === 1 ? { relevo: relevos[0].toLowerCase() } : {}),
+        ...(relevos.length > 1 ? { relevos: relevos.map((r) => r.toLowerCase()) } : {}),
         ...(vetar.length > 0 ? { vetar: ["directo"] } : {}),
     };
     const cruda =

@@ -118,7 +118,10 @@ export interface TramoVia {
     de: string;
     a: string;
     carril: string;
-    fuente: "propio" | "anunciado" | "desconocido";
+    /** LAB1220C · «declarado» = lo que dijo el relevo al reenviar ESTA trama, devuelto en el acuse firmado del destino. */
+    fuente: "propio" | "anunciado" | "declarado" | "desconocido";
+    /** LAB1220C · ida y vuelta medida de ese carril (ms); null o ausente = sin medir. */
+    ms?: number | null;
 }
 
 /** Por dónde viajó un mensaje (enviado o recibido). Se guarda con el mensaje. */

@@ -174,12 +174,17 @@ export interface TramoRelevo {
   de: string;
   a: string;
   carril: string;
-  fuente: "propio" | "anunciado" | "desconocido";
+  /** (LAB1220C) «declarado» = lo que dijo el relevo al reenviar esta trama (devuelto en el acuse firmado del destino). */
+  fuente: "propio" | "anunciado" | "declarado" | "desconocido";
+  /** (LAB1220C) Ida y vuelta medida de ese carril (ms); null o ausente = sin medir. */
+  ms?: number | null;
 }
 
 /** (LAB1220A) Relevo forzado por una orden de prueba: el relevo pedido, si se veta el directo y hasta cuándo vale. */
 export interface RelevoForzadoEnvio {
   relevo?: string;
+  /** (LAB1220C) Cadena concreta de relevos, en orden. */
+  relevos?: string[];
   vetarDirecto?: boolean;
   hasta?: number;
 }

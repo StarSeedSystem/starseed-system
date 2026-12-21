@@ -29,6 +29,8 @@ export type VetoPrueba = "directo";
 export interface PlanPrueba {
     via: ViaPrueba;
     relevo?: string;
+    /** LAB1220C · cadena concreta de relevos (en orden; el primero es `relevo`). */
+    relevos?: string[];
     vetar?: VetoPrueba[];
     hasta?: number;
 }
@@ -36,6 +38,8 @@ export interface PlanPrueba {
 /** Lo que el motor de relevo recibe de una orden: el relevo pedido, si se veta el directo y hasta cuándo vale. */
 export interface RelevoForzado {
     relevo?: string;
+    /** LAB1220C · cadena concreta de relevos, en orden. */
+    relevos?: string[];
     vetarDirecto?: boolean;
     hasta?: number;
 }
@@ -43,6 +47,7 @@ export interface RelevoForzado {
 export function relevoForzadoDe(plan: PlanPrueba): RelevoForzado {
     return {
         ...(plan.relevo ? { relevo: plan.relevo } : {}),
+        ...(plan.relevos && plan.relevos.length > 1 ? { relevos: [...plan.relevos] } : {}),
         ...(plan.vetar?.includes("directo") ? { vetarDirecto: true } : {}),
         ...(typeof plan.hasta === "number" ? { hasta: plan.hasta } : {}),
     };
