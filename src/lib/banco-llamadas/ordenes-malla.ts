@@ -24,6 +24,10 @@ interface BaseMalla {
     destino: string;
     caduca_ms: number;
     via?: ViaMalla;
+    /** Neurona elegida como relevo (solo con via="rele"). */
+    relevo?: string;
+    /** Qué vetar: "directo" = no usar el camino directo aunque exista. */
+    vetar?: "directo";
 }
 export interface OrdenMensaje extends BaseMalla {
     tipo: "prueba-mensaje";
@@ -43,6 +47,14 @@ export const BYTES_MAX = 104_857_600;
 
 export type MedioLlamadaMalla = "webrtc" | "enlace-datos" | "rele";
 
+export interface TramoMalla {
+    carril: string;
+    /** null = tramo directo con el destino. */
+    relevo: string | null;
+    kbps?: number;
+    rttMs?: number;
+}
+
 export interface ResultadoMalla {
     ok: boolean;
     motivo: string;
@@ -56,12 +68,16 @@ export interface ResultadoMalla {
     audio?: boolean;
     video?: boolean;
     reanudacionMs?: number;
+    /** Neurona que hizo de relevo (null = directo). */
+    relevo?: string | null;
+    /** Carril de cada tramo de la ruta usada. */
+    tramos?: TramoMalla[];
 }
 
 /** La costura: toda la E/S real (malla, archivos, llamadas) entra por aquí. */
 export interface MundoMalla {
-    carrilDisponible(via: ViaMalla): boolean;
-    enviarMensaje(destino: string): Promise<{ ok: boolean; acuse: boolean; via: string; ms: number; motivo?: string }>;
+    carrilDisponible(via: ViaMalla, destino: string): boolean;
+    enviarMensaje(destino: string, opc?: { relevo?: string | null; vetarDirecto?: boolean }): Promise<{ ok: boolean; acuse: boolean; via: string; ms: number; relevo?: string | null; tramos?: TramoMalla[]; motivo?: string }>;
     enviarArchivo(destino: string, bytes: number): Promise<{ ok: boolean; huellaOrigen: string; huellaDestino: string; via: string; kbps: number; motivo?: string }>;
     hacerLlamada(destino: string, duracionMs: number): Promise<{ ok: boolean; medio: MedioLlamadaMalla; audio: boolean; video: boolean; reanudacionMs: number; motivo?: string }>;
 }
@@ -85,7 +101,9 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
     if (typeof o.destino !== "string" || !(RE_HUELLA.test(o.destino) || RE_UUID.test(o.destino))) return null;
     if (typeof o.caduca_ms !== "number" || !Number.isFinite(o.caduca_ms)) return null;
     if (o.via !== undefined && !esViaMalla(o.via)) return null;
-    const base = { v: 1 as const, tipo: o.tipo as TipoOrdenMalla, id: o.id, origen: o.origen, destino: o.destino.toLowerCase(), caduca_ms: o.caduca_ms, ...(o.via ? { via: o.via } : {}) };
+    if (o.relevo !== undefined && (typeof o.relevo !== "string" || !(RE_HUELLA.test(o.relevo) || RE_UUID.test(o.relevo)))) return null;
+    if (o.vetar !== undefined && o.vetar !== "directo") return null;
+    const base = { v: 1 as const, tipo: o.tipo as TipoOrdenMalla, id: o.id, origen: o.origen, destino: o.destino.toLowerCase(), caduca_ms: o.caduca_ms, ...(o.via ? { via: o.via } : {}), ...(o.relevo ? { relevo: o.relevo.toLowerCase() } : {}), ...(o.vetar ? { vetar: o.vetar } : {}) };
     if (base.tipo === "prueba-archivo") {
         const bytes = o.bytes === undefined ? BYTES_DEFECTO : o.bytes;
         if (typeof bytes !== "number" || !Number.isInteger(bytes) || bytes < 1 || bytes > BYTES_MAX) return null;
@@ -121,12 +139,12 @@ export const TOPE_LLAMADA_EXTRA_MS = 60_000;
 
 /** Ejecuta la orden con el transporte inyectado. Si el carril pedido no existe, falla sin probar otro. */
 export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number } = {}): Promise<ResultadoMalla> {
-    if (o.via && !m.carrilDisponible(o.via)) return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
+    if (o.via && !m.carrilDisponible(o.via, o.destino)) return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
     if (o.tipo === "prueba-mensaje") {
-        const r = await m.enviarMensaje(o.destino);
+        const r = await m.enviarMensaje(o.destino, { relevo: o.relevo ?? null, vetarDirecto: o.vetar === "directo" });
         const ok = r.ok && r.acuse;
         const motivo = r.ok ? (r.acuse ? "ok" : "sin-acuse") : r.motivo ?? "fallo";
-        return { ok, motivo, durS: r.ms / 1000, via: r.via, ms: r.ms };
+        return { ok, motivo, durS: r.ms / 1000, via: r.via, ms: r.ms, relevo: r.relevo ?? null, tramos: r.tramos };
     }
     if (o.tipo === "prueba-archivo") {
         const bytes = o.bytes ?? BYTES_DEFECTO;

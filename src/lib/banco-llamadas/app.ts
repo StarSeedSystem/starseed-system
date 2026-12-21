@@ -4,7 +4,7 @@
  */
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
-import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type ViaMalla } from "./ordenes-malla";
+import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type ViaMalla, type TramoMalla } from "./ordenes-malla";
 import type { Args } from "@/lib/control-remoto/niveles";
 
 let actor: ActorBanco | null = null;
@@ -14,6 +14,8 @@ let dejarDeVigilar: (() => void) | null = null; // ORD1114Q
 const sesiones = new Map<string, SesionHacia>();
 let ultimo: EstadoApp | null = null; // BAN1115D: lo último que la app informó de sí misma (la banda lo enseña)
 let bancoDisponible = false; // PRU1128A: si el GET /api/banco-llamadas responde disponible:true
+// BAN1220A: enlaces vivos por destino neurona → carriles disponibles (rellenado antes de cada orden).
+let enlacesVivos = new Map<string, Set<ViaMalla>>();
 
 function avisar(): void {
     try {
@@ -181,6 +183,43 @@ async function escribirResultadoPrueba(id: string, resultado: { ok: boolean; mot
     }).catch(() => undefined);
 }
 
+/** BAN1220A: traduce el tipo de enlace real del transporte a un ViaMalla de la lista cerrada. */
+function viaDeEnlace(tipo: string, ruta?: string | null): ViaMalla | null {
+    switch (tipo) {
+        case "ble": return "ble-gatt";
+        case "local":
+        case "nativo":
+            return ruta === "misma-red-local" ? "lan-tcp" : "lan-tcp";
+        case "rele": return "rele";
+        case "cuenta":
+        case "par":
+            return ruta === "misma-red-local" ? "lan-tcp" : null;
+        default: return null;
+    }
+}
+
+/** Rellena la caché de enlaces vivos por destino desde el transporte universal. Nunca lanza. */
+async function refrescarEnlacesVivos(): Promise<void> {
+    try {
+        const tu = await import("@/lib/malla/transporte-universal");
+        const enlaces = await tu.enlacesDisponibles();
+        const vivos = new Map<string, Set<ViaMalla>>();
+        for (const e of enlaces) {
+            if (!e.abierto) continue;
+            const n = e.alcanza?.neuronDeviceId;
+            if (!n) continue;
+            const v = viaDeEnlace(e.tipo, e.ruta ?? null);
+            if (!v) continue;
+            let set = vivos.get(n);
+            if (!set) { set = new Set(); vivos.set(n, set); }
+            set.add(v);
+        }
+        enlacesVivos = vivos;
+    } catch {
+        /* sin transporte: la caché se queda vacía y los carriles concretos no se confirman */
+    }
+}
+
 /** BAN1130M: la E/S real de las órdenes de la malla. Si un medio no está, la orden lo dice; nunca finge un acuse. */
 function mundoMallaReal(): MundoMalla {
     const local = async (nombre: string, args: Args): Promise<unknown> => {
@@ -196,13 +235,25 @@ function mundoMallaReal(): MundoMalla {
     // BAN1130M: el carril que devuelve el transporte solo se cree si está en la lista cerrada; un medio raro se dice «auto», nunca se inventa.
     const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
     return {
-        // Solo «auto» y «cuenta» se confirman sin la matriz por pareja; un carril concreto no confirmado no se finge.
-        carrilDisponible: (via: ViaMalla) => via === "auto" || via === "cuenta",
-        enviarMensaje: async (destino) => {
+        // «auto» y «cuenta» son fallbacks siempre válidos; un carril concreto necesita un enlace vivo con el destino.
+        carrilDisponible: (via: ViaMalla, destino: string) => {
+            if (via === "auto" || via === "cuenta") return true;
+            const porDestino = enlacesVivos.get(destino);
+            return Boolean(porDestino?.has(via));
+        },
+        enviarMensaje: async (destino, opc) => {
             try {
                 const { enviarANeurona } = await import("@/lib/mensajeria/neuronas/buzon");
                 const m = await enviarANeurona({ clave: destino, destino: { neuronDeviceId: destino }, texto: "[prueba-malla]" });
-                return { ok: m.estado === "confirmado" || m.estado === "enviado", acuse: m.estado === "confirmado", via: viaReal(m.via?.medio), ms: m.via?.latenciaMs ?? 0 };
+                const tramos: TramoMalla[] = m.via ? [{ carril: viaReal(m.via?.medio), relevo: m.via?.medio === "rele" ? (opc?.relevo ?? null) : null }] : [];
+                return {
+                    ok: m.estado === "confirmado" || m.estado === "enviado",
+                    acuse: m.estado === "confirmado",
+                    via: viaReal(m.via?.medio),
+                    ms: m.via?.latenciaMs ?? 0,
+                    relevo: m.via?.medio === "rele" ? (opc?.relevo ?? null) : null,
+                    tramos,
+                };
             } catch (e) {
                 return { ok: false, acuse: false, via: "auto", ms: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
             }
@@ -279,6 +330,7 @@ async function sondearOrdenMalla(): Promise<void> {
     const o = leerOrdenMalla(orden);
     if (!o || hechasMalla.has(o.id)) return;
     hechasMalla.add(o.id);
+    await refrescarEnlacesVivos();
     try {
         const res = await ejecutarOrdenMalla(o, mundoMallaReal());
         await escribirResultadoPrueba(o.id, { ok: res.ok, motivo: res.motivo });

@@ -94,6 +94,8 @@ export interface ResultadoRelevo {
   /** Tipo del primer carril. */
   carril: string | null;
   carrilId: string | null;
+  /** Carril de cada tramo de la ruta usada (directo = un tramo con relevo null). */
+  tramos: Array<{ carril: string; relevo: string | null }>;
   intentos: Array<{ relevo: string | null; ok: boolean; detalle: string }>;
   ms: number;
   motivo?: string;
@@ -104,6 +106,10 @@ export interface OpcionesEnvioRelevo {
   plazoMs?: number;
   /** Espera del acuse por cada intento. */
   esperaAcuseMs?: number;
+  /** No usar el camino directo aunque exista. */
+  vetarDirecto?: boolean;
+  /** Usar solo este relevo (null = cualquier relevo disponible). */
+  relevoForzado?: string | null;
 }
 
 /** Trozo de archivo por relevo: cabe con holgura en una trama de Bluetooth (16 KiB) una vez en base64 y dentro de otro JSON. */
@@ -213,15 +219,18 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     tramos: RutaCandidata["tramos"];
   }
 
-  function calcular(destino: string): { ruta: Ruta | null; motivo: MotivoRuta; cambia: boolean } {
+  function calcular(destino: string, opc: { vetarDirecto?: boolean; relevoForzado?: string | null } = {}): { ruta: Ruta | null; motivo: MotivoRuta; cambia: boolean } {
     const t = ahora();
     const lista = carrilesUtiles();
     const cands: Array<RutaCandidata & { carril: CarrilRelevo }> = [];
     // Directo: solo con el formato del relevo si el destino lo entiende (una app anterior va por el camino de siempre).
-    const directo = mejorCarrilCon(destino, lista);
-    if (directo && tabla.hablaRelevo(destino, t)) cands.push({ relevo: null, carril: directo, tramos: [{ carril: directo.tipo, kbps: directo.kbps, rttMs: directo.rttMs }] });
+    if (!opc.vetarDirecto) {
+      const directo = mejorCarrilCon(destino, lista);
+      if (directo && tabla.hablaRelevo(destino, t)) cands.push({ relevo: null, carril: directo, tramos: [{ carril: directo.tipo, kbps: directo.kbps, rttMs: directo.rttMs }] });
+    }
     for (const r of tabla.relevosHacia(destino, t)) {
       if (!r.ofrece) continue;
+      if (opc.relevoForzado !== null && opc.relevoForzado !== undefined && r.relevo !== opc.relevoForzado) continue;
       const c = mejorCarrilCon(r.relevo, lista);
       if (!c) continue;
       cands.push({ relevo: r.relevo, carril: c, tramos: [{ carril: c.tipo, kbps: c.kbps, rttMs: c.rttMs }, { carril: r.tramo.c, kbps: r.tramo.k, rttMs: r.tramo.l }] });
@@ -237,9 +246,9 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
   }
 
   /** Ruta hacia `destino`; si cambia, la anota con su motivo. */
-  function rutaHacia(destino: string): Ruta | null {
+  function rutaHacia(destino: string, opc: { vetarDirecto?: boolean; relevoForzado?: string | null } = {}): Ruta | null {
     const antes = rutas.get(destino) ?? null;
-    const { ruta, motivo, cambia } = calcular(destino);
+    const { ruta, motivo, cambia } = calcular(destino, opc);
     if (cambia) {
       const de = antes ? (antes.relevo ? nombre(antes.relevo) : "directo") : "-";
       const a = ruta ? (ruta.relevo ? nombre(ruta.relevo) : "directo") : "-";
@@ -524,7 +533,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     const plazo = opts.plazoMs ?? PLAZO_MENSAJE_MS;
     const espera = opts.esperaAcuseMs ?? ESPERA_ACUSE_MS;
     const intentos: ResultadoRelevo["intentos"] = [];
-    const fallo = (motivo: string): ResultadoRelevo => ({ ok: false, confirmado: false, relevo: null, nombreRelevo: null, carril: null, carrilId: null, intentos, ms: ahora() - inicio, motivo });
+    const fallo = (motivo: string): ResultadoRelevo => ({ ok: false, confirmado: false, relevo: null, nombreRelevo: null, carril: null, carrilId: null, tramos: [], intentos, ms: ahora() - inicio, motivo });
     const yo = deps.yo();
     if (!yo) return fallo("sin identidad de neurona");
     const pub = await clave(destino);
@@ -533,7 +542,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     if (!p) return fallo("no se pudo sellar el mensaje");
     let esperando = false;
     while (!parado && ahora() - inicio < plazo) {
-      const r = rutaHacia(destino);
+      const r = rutaHacia(destino, { vetarDirecto: opts.vetarDirecto, relevoForzado: opts.relevoForzado });
       if (!r) {
         if (!esperando) {
           esperando = true;
@@ -561,7 +570,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
       if (res === "ok") {
         intentos.push({ relevo: r.relevo, ok: true, detalle: "acuse sellado del destino" });
         anotar(`entregado destino=${nombre(destino)} por=${r.relevo ? nombre(r.relevo) : "directo"} intento=${intentos.length} ms=${ahora() - inicio}`);
-        return { ok: true, confirmado: true, relevo: r.relevo, nombreRelevo: r.relevo ? nombre(r.relevo) : null, carril: r.carril.tipo, carrilId: r.carril.id, intentos, ms: ahora() - inicio };
+        return { ok: true, confirmado: true, relevo: r.relevo, nombreRelevo: r.relevo ? nombre(r.relevo) : null, carril: r.carril.tipo, carrilId: r.carril.id, tramos: r.tramos, intentos, ms: ahora() - inicio };
       }
       if (res === "no") {
         intentos.push({ relevo: r.relevo, ok: false, detalle: "el relevo dijo que no" });

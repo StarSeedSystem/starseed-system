@@ -245,6 +245,72 @@ describe("motor: A → B → C (misma cuenta)", () => {
   });
 });
 
+describe("vetar directo y forzar relevo (LAB1220A)", () => {
+  let red: RedPrueba;
+  afterEach(() => red?.parar());
+
+  it("vetar directo: existe directo A→C y relevo A→B→C; con vetarDirecto usa B", async () => {
+    red = new RedPrueba();
+    const A = await red.neurona("A");
+    await red.neurona("B");
+    const C = await red.neurona("C");
+    red.unir("A", "C", "nativo", 20_000, 8);
+    red.unir("A", "B", "nativo", 20_000, 8);
+    red.unir("B", "C", "nativo", 20_000, 8);
+    await red.asentar(200);
+    // Directo existe: alcanza devuelve directo.
+    expect(A.motor.alcanza("C")?.relevo).toBeNull();
+    // Sin vetar: va directo.
+    const rDirecto = await A.motor.enviarMensaje("C", sobreDe("d1", "x"));
+    expect(rDirecto.relevo).toBeNull();
+    expect(rDirecto.tramos).toHaveLength(1);
+    expect(rDirecto.tramos![0].relevo).toBeNull();
+    // Con vetarDirecto: se ignora el directo y usa el relevo B.
+    const r = await A.motor.enviarMensaje("C", sobreDe("d2", "x"), { vetarDirecto: true });
+    expect(r.ok).toBe(true);
+    expect(r.relevo).toBe("B");
+    expect(r.tramos).toHaveLength(2);
+    expect(r.tramos![0].relevo).toBeNull(); // A → B
+    expect(r.tramos![1].relevo).toBe("B"); // B → C
+    expect(C.recibidos).toHaveLength(2);
+  });
+
+  it("relevo forzado: dos relevos B y D, forzar D usa D aunque B sea más rápido", async () => {
+    red = new RedPrueba();
+    const A = await red.neurona("A");
+    await red.neurona("B");
+    await red.neurona("D");
+    const C = await red.neurona("C");
+    red.unir("A", "B", "nativo", 20_000, 8);
+    red.unir("B", "C", "nativo", 20_000, 8);
+    red.unir("A", "D", "ble", 120, 80);
+    red.unir("D", "C", "ble", 120, 80);
+    await red.asentar(200);
+    // Sin forzar: elige B (más barato).
+    expect((await A.motor.enviarMensaje("C", sobreDe("f1", "x"))).relevo).toBe("B");
+    // Forzar D: usa D.
+    const r = await A.motor.enviarMensaje("C", sobreDe("f2", "x"), { relevoForzado: "D" });
+    expect(r.ok).toBe(true);
+    expect(r.relevo).toBe("D");
+    expect(r.tramos).toHaveLength(2);
+    expect(r.tramos![0].relevo).toBeNull(); // A → D
+    expect(r.tramos![1].relevo).toBe("D"); // D → C
+    expect(C.recibidos).toHaveLength(2);
+  });
+
+  it("vetar directo sin relevo disponible → fallo sin ruta", async () => {
+    red = new RedPrueba();
+    const A = await red.neurona("A");
+    const C = await red.neurona("C");
+    red.unir("A", "C", "nativo", 20_000, 8);
+    await red.asentar(200);
+    expect(A.motor.alcanza("C")?.relevo).toBeNull();
+    const r = await A.motor.enviarMensaje("C", sobreDe("v1", "x"), { vetarDirecto: true });
+    expect(r.ok).toBe(false);
+    expect(C.recibidos).toHaveLength(0);
+  });
+});
+
 describe("transporte: crearEnviador con relevo", () => {
   const ble = (id: string, n: string): EnlaceDisponible => ({ id, tipo: "ble", etiqueta: n, alcanza: { neuronDeviceId: n }, abierto: true, sinInternet: true, admite: { mensaje: true, archivo: true, flujo: false } });
   function deps(lista: EnlaceDisponible[], relevo?: DepsEnvio["relevo"]): DepsEnvio {

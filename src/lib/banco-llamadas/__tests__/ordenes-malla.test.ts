@@ -31,8 +31,8 @@ function mundo(o: {
 } = {}): MundoMalla {
     const carriles = new Set(o.carriles ?? ["auto", "lan-tcp", "cuenta", "rele"]);
     return {
-        carrilDisponible: (via) => carriles.has(via),
-        enviarMensaje: async () => ({ ok: true, acuse: true, via: "lan-tcp", ms: 42, ...o.mensaje }),
+        carrilDisponible: (via, _destino) => carriles.has(via),
+        enviarMensaje: async () => ({ ok: true, acuse: true, via: "lan-tcp", ms: 42, relevo: null, tramos: [{ carril: "lan-tcp", relevo: null }], ...o.mensaje }),
         enviarArchivo: async () => ({ ok: true, huellaOrigen: "f".repeat(64), huellaDestino: "f".repeat(64), via: "lan-tcp", kbps: 1000, ...o.archivo }),
         hacerLlamada: async () => ({ ok: true, medio: "webrtc", audio: true, video: true, reanudacionMs: 1200, ...o.llamada }),
     };
@@ -63,6 +63,57 @@ describe("leerOrdenMalla · validación", () => {
         expect(esViaMalla("auto")).toBe(true);
         expect(esViaMalla("rele")).toBe(true);
         expect(esViaMalla("cable")).toBe(false);
+    });
+
+    it("leerOrdenMalla acepta relevo (huella o UUID) y vetar directo", () => {
+        const HUELLA = "c".repeat(64);
+        const UUID = "aaaa0002-0000-4000-8000-000000000003";
+        expect(leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", relevo: HUELLA }))).not.toBeNull();
+        expect(leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", relevo: UUID }))).not.toBeNull();
+        expect(leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", vetar: "directo" }))).not.toBeNull();
+        expect(leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", relevo: HUELLA, vetar: "directo" }))).not.toBeNull();
+        // relevo inválido se rechaza
+        expect(leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", relevo: "corto" }))).toBeNull();
+        // vetar inválido se rechaza
+        expect(leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", vetar: "nada" }))).toBeNull();
+        // relevo sin via=rele se acepta igual (se ignora al ejecutar)
+        expect(leerOrdenMalla(base({ tipo: "prueba-archivo", relevo: HUELLA }))).not.toBeNull();
+    });
+
+    it("carrilDisponible recibe el destino y un carril concreto no disponible falla", async () => {
+        const o = leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "ble-gatt" }))!;
+        const r = await ejecutarOrdenMalla(o, mundo({ carriles: ["auto", "lan-tcp"] }));
+        expect(r).toMatchObject({ ok: false, motivo: "carril-no-disponible", via: "ble-gatt" });
+        // auto y cuenta siempre están disponibles aunque no haya enlace concreto
+        const o2 = leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "auto" }))!;
+        const r2 = await ejecutarOrdenMalla(o2, mundo({ carriles: ["auto"] }));
+        expect(r2.ok).toBe(true);
+    });
+
+    it("via=rele con relevo elegido → ejecuta y el resultado lleva tramos", async () => {
+        const HUELLA = "c".repeat(64);
+        const o = leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", relevo: HUELLA }))!;
+        const r = await ejecutarOrdenMalla(o, mundo());
+        expect(r.ok).toBe(true);
+        expect(r.tramos).toHaveLength(1);
+        expect(r.tramos![0].carril).toBe("lan-tcp");
+        const linea = lineaFinMalla(o, r);
+        expect(linea).toContain("resultado=ok");
+    });
+
+    it("via=rele con vetar directo y relevo → el mundo recibe las opciones (se ve en tramos/relevo del resultado)", async () => {
+        const HUELLA = "c".repeat(64);
+        let opcRecibida: { relevo?: string | null; vetarDirecto?: boolean } | null = null;
+        const m = mundo();
+        const enviarOriginal = m.enviarMensaje;
+        m.enviarMensaje = async (destino, opc) => {
+            opcRecibida = opc;
+            return enviarOriginal(destino, opc);
+        };
+        const o = leerOrdenMalla(base({ tipo: "prueba-mensaje", via: "rele", relevo: HUELLA, vetar: "directo" }))!;
+        const r = await ejecutarOrdenMalla(o, m);
+        expect(r.ok).toBe(true);
+        expect(opcRecibida).toMatchObject({ relevo: HUELLA, vetarDirecto: true });
     });
 });
 
