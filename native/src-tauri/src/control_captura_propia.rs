@@ -1,8 +1,8 @@
 //! FF1221 · FFS1221-08 — Captura PROPIA del control directo: esta neurona se mira a sí misma para que Astraura actúe
 //! sobre ella (Freefall `Capturer` + `FrameRing` + `FrameGuard`). La parte pura está en `control_captura_propia_logica.rs`.
 //!
-//! · Solo corre con la puerta propia (`control_puerta_propia`) o el permiso explícito de captura (`control_captura_propia`)
-//!   encendidos EN esta neurona (`control-ajustes.json`, local). El hilo lo vuelve a mirar cada segundo: si se apaga, para y
+//! · Solo corre con la puerta propia encendida y sin parar EN esta neurona (`puerta-propia.json`, local, la misma que la
+//!   entrada propia: `control_entrada_propia::puerta_abierta`). El hilo lo vuelve a mirar cada segundo: si se apaga, para y
 //!   borra el anillo. Ninguna orden remota llega aquí: los cuatro comandos exigen la página principal (`pagina_ok`).
 //! · Hilo continuo (xcap) con puerta de cambio (miniatura gris + latido), anillo de los últimos N cuadros con número y hora,
 //!   aviso de cuadro perdido (fallos seguidos) y «retenido» cuando no llegan cuadros: entonces nada actúa (`cuadro_vigente`).
@@ -45,19 +45,9 @@ pub fn control_captura_propia_pantallas(app: tauri::AppHandle, webview: tauri::W
     Ok(sistema::pantallas())
 }
 
-/// Ruta de `control-ajustes.json` en escritorio (la misma que `control_ajustes`).
-fn ruta_ajustes(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
-    use tauri::Manager;
-    app.path().app_data_dir().ok().map(|d| d.join("control-ajustes.json"))
-}
-
-fn permitida_en_ruta(ruta: Option<&std::path::Path>) -> bool {
-    ruta.and_then(|r| std::fs::read_to_string(r).ok()).is_some_and(|t| l::captura_permitida_en(&t))
-}
-
-/// ¿Puede correr la captura propia? Lee el ajuste LOCAL `control_puerta_propia` (o `control_captura_propia`) de
-/// `control-ajustes.json`. INTEGRADOR: cuando el frente «núcleo» exponga su lectura de la puerta propia, esta función debe
-/// llamarla (misma clave); hasta entonces lee el archivo directamente. Apagada de fábrica.
+/// ¿Puede correr la captura propia? La MISMA puerta que la entrada propia: `puerta-propia.json` de este aparato,
+/// concedida y sin parar (también una parada por Esc×2 que aún no llegó al disco), leída por el núcleo
+/// (`control_entrada_propia::puerta_abierta`). Apagada de fábrica; ninguna orden remota la enciende.
 pub fn captura_permitida(app: &tauri::AppHandle) -> bool {
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
@@ -66,7 +56,7 @@ pub fn captura_permitida(app: &tauri::AppHandle) -> bool {
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        permitida_en_ruta(ruta_ajustes(app).as_deref())
+        crate::control_entrada_propia::puerta_abierta(app)
     }
 }
 
@@ -205,8 +195,7 @@ mod sistema {
     // ── Arranque y parada ──
 
     pub fn iniciar(app: &tauri::AppHandle, opciones: Option<&Value>) -> Value {
-        let ruta = ruta_ajustes(app);
-        if !permitida_en_ruta(ruta.as_deref()) {
+        if !captura_permitida(app) {
             return json!({ "ok": false, "motivo": "puerta_apagada" });
         }
         let o = match l::opciones(opciones) {
@@ -235,7 +224,9 @@ mod sistema {
         }));
         let parar_hilo = Arc::new(AtomicBool::new(false));
         let (c2, p2) = (comp.clone(), parar_hilo.clone());
-        let hilo = std::thread::Builder::new().name("control-captura-propia".into()).spawn(move || bucle(c2, p2, ruta));
+        let a2 = app.clone();
+        let puerta: Puerta = Arc::new(move || captura_permitida(&a2));
+        let hilo = std::thread::Builder::new().name("control-captura-propia".into()).spawn(move || bucle(c2, p2, puerta));
         let Ok(hilo) = hilo else {
             return json!({ "ok": false, "motivo": "sin_hilo" });
         };
@@ -330,7 +321,10 @@ mod sistema {
 
     // ── El hilo ──
 
-    fn bucle(comp: Arc<Mutex<Compartido>>, parar: Arc<AtomicBool>, ruta: Option<std::path::PathBuf>) {
+    /// La puerta que el hilo vuelve a mirar cada segundo (en la app, `captura_permitida`; en las pruebas, un interruptor).
+    type Puerta = Arc<dyn Fn() -> bool + Send + Sync>;
+
+    fn bucle(comp: Arc<Mutex<Compartido>>, parar: Arc<AtomicBool>, puerta_abierta: Puerta) {
         let (o, mut pantalla) = {
             let c = bloquear(&comp);
             (c.opciones.clone(), c.pantalla.clone())
@@ -344,7 +338,7 @@ mod sistema {
             let vuelta = Instant::now();
             if permiso_mirado.elapsed() >= Duration::from_secs(1) {
                 permiso_mirado = Instant::now();
-                if !permitida_en_ruta(ruta.as_deref()) {
+                if !puerta_abierta() {
                     let mut c = bloquear(&comp);
                     c.anillo.vaciar();
                     c.parada = Some("puerta_apagada");
@@ -509,18 +503,17 @@ mod sistema {
         #[ignore = "necesita un servidor X (DISPLAY)"]
         fn captura_real_en_x11_con_anillo_latido_y_parada_por_puerta() {
             let _una = UNA.lock().unwrap_or_else(|e| e.into_inner());
-            let dir = std::env::temp_dir().join(format!("captura-propia-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
-            let ruta = dir.join("control-ajustes.json");
-            std::fs::write(&ruta, r#"{"control_puerta_propia":true}"#).unwrap();
+            let abierta = Arc::new(AtomicBool::new(true));
+            let a2 = abierta.clone();
+            let puerta: Puerta = Arc::new(move || a2.load(Ordering::SeqCst));
             let ps = listar_pantallas().expect("pantallas");
             assert!(!ps.is_empty());
             let p = l::elegir_pantalla(&ps, None).unwrap().clone();
             let o = l::opciones(Some(&json!({ "fps": 8, "latidoMs": 300, "anillo": 3, "lado": 640 }))).unwrap();
             let comp = compartido(o.clone(), p.clone());
             let parar = Arc::new(AtomicBool::new(false));
-            let (c2, p2, r2) = (comp.clone(), parar.clone(), Some(ruta.clone()));
-            let hilo = std::thread::spawn(move || bucle(c2, p2, r2));
+            let (c2, p2) = (comp.clone(), parar.clone());
+            let hilo = std::thread::spawn(move || bucle(c2, p2, puerta));
             // En `debug` capturar y codificar tardan ~0,3 s cada uno (en `release`, decenas de ms): se espera de sobra.
             std::thread::sleep(Duration::from_millis(3000));
             {
@@ -541,7 +534,7 @@ mod sistema {
                 eprintln!("cuadro {} {}x{} contrasenas_tapadas={} motivo={:?} captura_ms={}", u.meta.id, u.meta.ancho, u.meta.alto, u.meta.contrasenas_tapadas, u.meta.motivo_contrasenas, c.medidas.captura_ms);
             }
             // La persona apaga la puerta: el hilo para solo y no queda ninguna imagen.
-            std::fs::write(&ruta, r#"{"control_puerta_propia":false}"#).unwrap();
+            abierta.store(false, Ordering::SeqCst);
             std::thread::sleep(Duration::from_millis(1300));
             assert!(hilo.is_finished(), "el hilo para al apagarse la puerta");
             let c = bloquear(&comp);
@@ -550,7 +543,6 @@ mod sistema {
             assert!(c.retenido());
             drop(c);
             parar.store(true, Ordering::SeqCst);
-            let _ = std::fs::remove_dir_all(&dir);
         }
 
         #[test]

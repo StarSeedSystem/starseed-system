@@ -147,20 +147,6 @@ pub fn opciones(v: Option<&Value>) -> Result<Opciones, String> {
     Ok(o)
 }
 
-// ─────────────────────────── Permiso local ───────────────────────────
-
-/// Clave del ajuste LOCAL de la puerta propia (la añade el frente «núcleo» en `control_ajustes.rs`).
-pub const CLAVE_PUERTA_PROPIA: &str = "control_puerta_propia";
-/// Permiso explícito de captura para el control directo (solo mirar, sin entrada), también local.
-pub const CLAVE_CAPTURA_PROPIA: &str = "control_captura_propia";
-
-/// ¿Puede correr la captura propia según `control-ajustes.json`? Solo un `true` literal en una de las dos claves; todo
-/// lo demás (falta, texto, número, JSON roto) es «no». Apagada de fábrica.
-pub fn captura_permitida_en(texto: &str) -> bool {
-    let Ok(v) = serde_json::from_str::<Value>(texto) else { return false };
-    [CLAVE_PUERTA_PROPIA, CLAVE_CAPTURA_PROPIA].iter().any(|k| v.get(*k).and_then(Value::as_bool) == Some(true))
-}
-
 // ─────────────────────────── Pantallas (FF-CLI-10, FF-CAP-07..09) ───────────────────────────
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -782,18 +768,6 @@ mod pruebas {
             assert!(opciones(Some(&malo)).is_err(), "{malo}");
         }
         assert!(opciones(Some(&json!({ "apps_excluidas": vec!["x"; MAX_EXCLUIDAS + 1] }))).is_err());
-    }
-
-    // ── Permiso ──
-
-    #[test]
-    fn la_captura_solo_corre_con_un_true_local() {
-        assert!(captura_permitida_en(r#"{"control_puerta_propia":true}"#));
-        assert!(captura_permitida_en(r#"{"control_captura_propia":true,"indicador":"punto"}"#));
-        // Apagada de fábrica y ante la duda.
-        for no in ["", "{}", "no es json", r#"{"control_puerta_propia":"true"}"#, r#"{"control_puerta_propia":1}"#, r#"{"control_puerta_propia":false}"#, r#"{"puerta_propia":true}"#] {
-            assert!(!captura_permitida_en(no), "{no}");
-        }
     }
 
     // ── Pantallas ──

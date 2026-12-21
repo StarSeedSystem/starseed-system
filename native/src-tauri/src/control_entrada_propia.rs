@@ -70,6 +70,12 @@ impl Nucleo {
     }
 }
 
+/// Lo de disco (la fuente de verdad) más la parada en memoria: un Esc×2 que no llegó al disco no se pierde mientras la
+/// puerta siga concedida; apagada en disco, apagada.
+pub fn fusionar(en_disco: PuertaPropia, en_memoria: PuertaPropia) -> PuertaPropia {
+    PuertaPropia { concedida: en_disco.concedida, parada: en_disco.parada || (en_disco.concedida && en_memoria.parada) }
+}
+
 /// `{ ok, motivo?, observado? }` como `PuertoNativo.invocar`.
 pub fn respuesta(r: Result<l::Observado, l::Rechazo>) -> Value {
     match r {
@@ -216,9 +222,15 @@ fn refrescar(app: &tauri::AppHandle) -> l::EstadoPuerta {
     let _ = app_guardada().set(app.clone());
     let en_disco = crate::control_ajustes::puerta_propia(app);
     let mut n = nucleo();
-    // Una parada en memoria (Esc×2) que no llegó al disco no se pierde mientras la puerta siga concedida.
-    n.puerta = PuertaPropia { concedida: en_disco.concedida, parada: en_disco.parada || (en_disco.concedida && n.puerta.parada) };
+    n.puerta = fusionar(en_disco, n.puerta);
     n.estado_puerta(ahora_ms())
+}
+
+/// La puerta de ESTE aparato, abierta (concedida y sin parar), tal como la ve el núcleo. La usa también la captura propia
+/// (`control_captura_propia.rs`): mirar la pantalla exige la misma puerta que actuar.
+pub(crate) fn puerta_abierta(app: &tauri::AppHandle) -> bool {
+    let p = refrescar(app);
+    p.concedida && !p.parada
 }
 
 /// Al arrancar la app: guarda el `AppHandle` y, si la puerta quedó encendida, arranca el vigía del sistema.
@@ -495,6 +507,18 @@ mod pruebas {
         assert!(!n.puerta.parada);
         n.apagar();
         assert_eq!(n.puerta, PuertaPropia::default());
+    }
+
+    #[test]
+    fn ff1221ni_la_parada_en_memoria_se_suma_al_disco_mientras_siga_concedida() {
+        let si = PuertaPropia { concedida: true, parada: false };
+        let parada = PuertaPropia { concedida: true, parada: true };
+        let no = PuertaPropia::default();
+        assert_eq!(fusionar(si, parada), parada, "Esc×2 que no llegó al disco: sigue parada");
+        assert_eq!(fusionar(parada, no), parada, "el disco dice parada");
+        assert_eq!(fusionar(no, parada), no, "apagada en disco: apagada (y la parada vieja se olvida)");
+        assert_eq!(fusionar(si, si), si);
+        assert!(fusionar(si, si).abierta() && !fusionar(si, parada).abierta());
     }
 
     #[test]

@@ -93,6 +93,13 @@ pub struct PuertaPropia {
     pub parada: bool,
 }
 
+impl PuertaPropia {
+    /// Encendida por la persona y sin parar: lo único que deja actuar o mirar (entrada propia y captura propia).
+    pub fn abierta(&self) -> bool {
+        self.concedida && !self.parada
+    }
+}
+
 /// Lee el archivo: solo un `true` JSON de verdad enciende; todo lo demás (ausente, roto, «true» en texto) es apagada.
 pub fn leer_puerta_propia(texto: &str) -> PuertaPropia {
     let v: Value = serde_json::from_str(texto).unwrap_or(Value::Null);
@@ -280,6 +287,15 @@ mod pruebas {
         assert_eq!(leer_puerta_propia(&puerta_propia_a_texto(&parada)), parada);
         // Un `parada` que no se entiende cuenta como parada (ante la duda, no actúa).
         assert!(leer_puerta_propia("{\"concedida\":true,\"parada\":\"no\"}").parada);
+    }
+
+    #[test]
+    fn ff1221ni_la_puerta_abierta_es_concedida_y_sin_parar() {
+        assert!(!PuertaPropia::default().abierta(), "apagada de fábrica");
+        assert!(PuertaPropia { concedida: true, parada: false }.abierta());
+        assert!(!PuertaPropia { concedida: true, parada: true }.abierta(), "parada por Esc×2: cerrada");
+        assert!(!PuertaPropia { concedida: false, parada: false }.abierta());
+        assert!(!leer_puerta_propia("{\"concedida\":true,\"parada\":\"no\"}").abierta(), "ante la duda, cerrada");
     }
 
     #[test]
