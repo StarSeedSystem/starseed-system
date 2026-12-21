@@ -57,9 +57,22 @@ function useLienzo(): [React.RefObject<HTMLDivElement | null>, Lienzo] {
       setLienzo((v) => (v.ancho === nuevo.ancho && v.alto === nuevo.alto ? v : nuevo));
     };
     medir();
-    const ro = new ResizeObserver(medir);
+    // (1221) Un arrastre de ventana dispara decenas de avisos: se juntan en un fotograma antes de recolocar.
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16) as unknown as number;
+    const cancelar = typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : (id: number) => clearTimeout(id);
+    let pendiente: number | null = null;
+    const ro = new ResizeObserver(() => {
+      if (pendiente != null) return;
+      pendiente = raf(() => {
+        pendiente = null;
+        medir();
+      });
+    });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      if (pendiente != null) cancelar(pendiente);
+    };
   }, []);
   return [ref, lienzo];
 }
@@ -97,6 +110,8 @@ export function RadarAparatos2D({
   const { centro, radioMax, letra, radioCentro, posiciones } = colocacion;
   const cuenta = posiciones.reduce<Partial<Record<FuentePosicion, number>>>((acc, p) => ({ ...acc, [p.fuente]: (acc[p.fuente] ?? 0) + 1 }), {});
   const acomodadas = posiciones.filter((p) => p.desplazadoRad > 0.05 || p.desplazadoRadio > 0.01).length;
+  // (1221) Sin rumbo medido (todo menos GPS) el ángulo sale de un valor fijo por aparato: se dice en la leyenda.
+  const sinRumbo = posiciones.filter((p) => !p.anguloMedido).length;
   const elegir = (id: string | null) => onSeleccionar(id);
   const teclado = (id: string) => (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -186,9 +201,22 @@ export function RadarAparatos2D({
                 onMouseLeave={() => onApuntar?.(null)}
                 onFocus={() => onApuntar?.(p.id)}
                 onBlur={() => onApuntar?.(null)}
-                className="cursor-pointer outline-none"
+                className="group cursor-pointer outline-none"
                 opacity={g?.estado === "desconectada" ? 0.6 : 1}
               >
+                {/* (1221) Anillo de foco propio: el contorno del navegador no se ve en un <g> de SVG. */}
+                <circle
+                  data-testid={`foco-${p.id}`}
+                  cx={p.x}
+                  cy={p.y}
+                  r={p.radioMarca * 2.3}
+                  fill="none"
+                  stroke="#7dd3fc"
+                  strokeWidth={3}
+                  strokeDasharray="5 4"
+                  className="pointer-events-none opacity-0 transition-opacity duration-150 group-focus-visible:opacity-100"
+                  aria-hidden
+                />
                 {(elegido || apuntado) && <circle cx={p.x} cy={p.y} r={p.radioMarca * 1.9} fill="none" stroke="#f8fafc" strokeOpacity={0.85} strokeWidth={2.5} />}
                 <circle
                   cx={p.x}
@@ -227,6 +255,11 @@ export function RadarAparatos2D({
             {TEXTO_FUENTE[f]} · {cuenta[f]}
           </li>
         ))}
+        {sinRumbo > 0 && (
+          <li className="text-white/50">
+            orientación sin medir ({sinRumbo}): el ángulo es fijo por aparato, no su dirección real; solo el GPS da rumbo
+          </li>
+        )}
         {acomodadas > 0 && <li className="text-white/50">borde discontinuo: posición acomodada para no encimarse ({acomodadas})</li>}
         {posiciones.length === 0 && <li className="text-white/50">Ningún aparato que colocar todavía.</li>}
       </ul>
