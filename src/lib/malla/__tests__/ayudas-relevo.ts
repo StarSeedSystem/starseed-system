@@ -2,6 +2,7 @@
 import { decryptEnvelopeWith, encryptEnvelopeFor } from "@/ai/astraura/mesh/recipient-crypto";
 import { crearMotorRelevo, type CarrilRelevo, type MensajeRelevado, type MotorRelevo } from "@/lib/malla/relevo/motor";
 import type { CriptoRelevo, FirmaRelevo, TramaDatos } from "@/lib/malla/relevo/sobre";
+import type { Testigo } from "@/lib/malla/testigo-trozos";
 
 async function sha(texto: string): Promise<string> {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
@@ -43,6 +44,8 @@ export class RedPrueba {
   maxRelevos: number | undefined = undefined;
   /** LAB1220C: tope de relevos de una neurona concreta (manda sobre `maxRelevos`). */
   topes = new Map<string, number>();
+  /** LAB1220E: testigo de cada neurona (solo las que lo tengan encendido para una orden de prueba). */
+  testigos = new Map<string, Testigo>();
 
   async neurona(id: string, nombre = id): Promise<NeuronaPrueba> {
     const ecdh = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
@@ -78,6 +81,10 @@ export class RedPrueba {
       puedoRelevar: () => n.releva,
       entregar: (m) => n.recibidos.push(m),
       alRelevar: (t) => n.relevadas.push(t),
+      testigo: {
+        relevo: (t, abrir) => this.testigos.get(id)?.paraRelevo(nombre).relevo?.(t, abrir),
+        destino: (t, duplicado) => this.testigos.get(id)?.paraRelevo(nombre).destino?.(t, duplicado),
+      },
       anotar: (l) => n.lineas.push(l),
     });
     this.neuronas.set(id, n);

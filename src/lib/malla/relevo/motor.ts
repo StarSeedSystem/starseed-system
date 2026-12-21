@@ -28,6 +28,7 @@
 
 import type { CanalArchivos } from "@/lib/network/archivos-malla";
 import type { SobreMensaje } from "@/lib/malla/transporte-universal";
+import type { TestigoRelevo } from "@/lib/malla/testigo-trozos"; // LAB1220E (solo el tipo)
 import { ANUNCIO_MS, CARRILES_RELEVO, crearAnuncio, leerAnuncio, TablaAlcance, T_ANUNCIO, type TramoAnunciado, type VecinaAnunciada } from "./tabla";
 import { claveRuta, costeRuta, costeTramo, elegirRuta, type MotivoRuta, type RutaCandidata } from "./ruta";
 import {
@@ -100,6 +101,11 @@ export interface DepsMotorRelevo {
   alArchivo?(origen: string, texto: string, canal: CanalArchivos, info: { relevo: string | null; nombreRelevo: string | null }): void;
   /** Cada trama que reenvío por otra neurona (para auditar qué ve un relevo; solo el banco lo usa). */
   alRelevar?(t: TramaDatos): void;
+  /**
+   * (LAB1220E) Testigo de una orden de prueba: anota SOLO tamaño y huella de lo sellado que pasa (nunca contenido) y
+   * prueba a abrirlo con el `abrir` de este relevo (debe fallar). Lo enciende la orden; sin él, nada cambia.
+   */
+  testigo?: TestigoRelevo;
   anotar?(linea: string): void;
   ahora?(): number;
   esperar?(ms: number): Promise<void>;
@@ -637,6 +643,11 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     } catch {
       /* solo auditoría */
     }
+    try {
+      deps.testigo?.relevo?.(t, (sobre) => deps.cripto.abrir(sobre)); // LAB1220E
+    } catch {
+      /* solo testigo */
+    }
     const ok = await mandar(fuera, salida);
     if (!ok) return negar(t, carril, `el carril con ${nombre(salida.vecina)} no aceptó la trama`);
     est.relevadas++;
@@ -677,6 +688,13 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     const relevo = t.r.length > 1 ? t.r[1] : null;
     const cadena = t.r.slice(1);
     const nombreRelevo = relevo ? nombre(relevo) : null;
+    if (deps.testigo?.destino && (t.k === "m" || t.k === "f")) {
+      try {
+        deps.testigo.destino(t, (t.k === "m" ? entregados : tramasArchivo).tiene(t.id, ahora())); // LAB1220E
+      } catch {
+        /* solo testigo */
+      }
+    }
     if (t.k === "m") {
       const repetido = entregados.tiene(t.id, ahora());
       if (!repetido) {

@@ -98,3 +98,25 @@ tenga aceptada la clave del ejecutor.
 (tableta → Mac), se ejecuta en un `MundoMalla` hecho con el arnés SIM1220 y el motor de archivos real (huella SHA-256 a
 cada lado, duplicados contados en el destino), y el veredicto coincide con `evaluarCriterios` y con ejecutarla
 directamente en el mundo. Números de simulación, marcados «simulado» en la vía.
+
+## Modo testigo · `criterios.fragmentosVerificados` (LAB1220E, 21-12)
+
+`"criterios": { "fragmentosVerificados": true }` pide a la orden del banco `testigo: true`. El mundo enciende los testigos
+(`src/lib/malla/testigo-trozos.ts`) SOLO para esa orden, después de comprobar caducidad, cuenta y carril: caducan (como
+mucho 30 min), tienen memoria acotada (4096 trozos) y se borran solos. Cada relevo (`relevo/motor.ts`, gancho `testigo`),
+cada carril del reparto de vídeo (`repartirTrozosVideo` en `elector-caminos.ts`), la puerta y el relé del túnel
+(`puerta/tunel.ts`, gancho `testigo`) y el destino anotan solo tamaño, huella SHA-256 de lo sellado, id de transferencia
+e índice. `comprobarTestigos` devuelve el bloque `testigo` de `ResultadoMalla`:
+
+- `relevoSinClave`: el testigo del relevo intenta abrir el sobre (mensaje) o la oferta sellada (archivo, que es lo único
+  que lleva la clave de los trozos) con la privada del propio relevo. Si abre → `false` y fallo. Sin nada que intentar
+  → «sin medir». En el túnel el cifrado es el TLS de punta a punta: se comprueba que los bytes tienen forma de
+  registros TLS, pero `relevoSinClave` queda «sin medir».
+- misma huella por trozo en medio y en el destino; perdidos (lo visto en medio que no llega, huecos de índice; en el
+  túnel, bytes que no cuadran entre tramos); duplicados que vio el destino (descartados bien = no es error);
+  `claro` = trozos sin la forma sellada (en lo privado, fallo).
+
+Línea final: `testigo=ok|fallo|sin-medir trozos=… dup=… perdidos=… claro=… relevo-sin-clave=si|no|sin-medir`. Sin
+datos de testigo el criterio es «sin medir», nunca verde. **Pendiente para aparato real:** que el informe del testigo de
+otra neurona (el relevo) vuelva por la malla al origen; hoy `app.ts` no implementa `armarTestigo`/`informeTestigo` y el
+bloque sale «sin-medir» en los aparatos.
