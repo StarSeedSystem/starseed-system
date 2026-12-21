@@ -19,6 +19,8 @@ export { HUELLA_SIN_MEDIR };
 import {
     BYTES_MAX_PRUEBA_INTERNET,
     RECURSO_PRUEBA_DEFECTO,
+    carrilDeVia as carrilPuertaDeVia,
+    carrilDeViaMedida,
     motivoDePuerta,
     recursoPorBytes,
     recursoPorUrl,
@@ -203,8 +205,12 @@ const esNeurona = (x: unknown): x is string => typeof x === "string" && (RE_HUEL
 /** Integración A+D · un relevo se valida igual en todas las órdenes: uuid o sus 8 primeros hex (se guarda en minúsculas). */
 const esRelevo = (x: unknown): x is string => typeof x === "string" && (RE_UUID.test(x) || RE_PREFIJO.test(x));
 
-/** LAB1220D · Validación estricta de `prueba-internet` (forma ya comprobada: v, tipo). */
+/** LAB1221 · los únicos campos de una `prueba-internet`. `vetar` no está: el túnel no sabe vetar el directo (no se finge). */
+const CAMPOS_INTERNET = new Set(["v", "tipo", "id", "origen", "destino", "caduca_ms", "puerta", "relevo", "via", "url", "bytes"]);
+
+/** LAB1220D · Validación estricta de `prueba-internet` (forma ya comprobada: v, tipo). Un campo desconocido la rechaza. */
 function leerOrdenInternet(o: Record<string, unknown>): OrdenInternet | null {
+    if (Object.keys(o).some((k) => !CAMPOS_INTERNET.has(k))) return null;
     if (typeof o.id !== "string" || !RE_NOMBRE.test(o.id)) return null;
     if (typeof o.origen !== "string" || !RE_NOMBRE.test(o.origen)) return null;
     if (typeof o.caduca_ms !== "number" || !Number.isFinite(o.caduca_ms)) return null;
@@ -331,7 +337,14 @@ async function ejecutarInternet(o: OrdenInternet, m: MundoMalla, topeMs: number)
     const fallo = (motivo: string): ResultadoMalla => ({ ...medido, ok: false, motivo });
     if (typeof r.estadoHttp === "number" && r.estadoHttp !== 200) return fallo(`http-${r.estadoHttp}`);
     if (!r.ruta || r.ruta.puerta !== o.puerta || (r.ruta.relevo ?? null) !== (o.relevo ?? null)) return fallo("ruta-distinta");
-    if (o.via && o.via !== "auto" && r.via !== o.via) return fallo("carril-distinto");
+    // LAB1221 · el carril se compara a la granularidad que se MIDE (la familia: Bluetooth, Wi-Fi P2P o red local; el modo
+    // no lo distingue el túnel). Sin carril medido no hay verde con carril fijo: «carril-sin-medir».
+    const pedido = carrilPuertaDeVia(o.via);
+    if (pedido) {
+        const medido = carrilDeViaMedida(r.via);
+        if (!medido) return fallo("carril-sin-medir");
+        if (medido !== pedido) return fallo("carril-distinto");
+    }
     if (typeof r.bytes !== "number") return fallo("bytes-sin-medir");
     if (typeof o.bytes === "number" && r.bytes !== o.bytes) return fallo("bytes-distintos");
     return { ...medido, ok: true, motivo: "ok" };
@@ -363,7 +376,7 @@ export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { to
     const plan = planDeOrden(o);
     if (m.ahora && o.caduca_ms <= m.ahora()) return { ok: false, motivo: "orden-caducada", durS: 0, via: plan.via };
     if (m.esDeMiCuenta) {
-        const propias = await Promise.all([m.esDeMiCuenta(o.destino), o.relevo && RE_UUID.test(o.relevo) ? m.esDeMiCuenta(o.relevo) : Promise.resolve(true)]);
+        const propias = await Promise.all([m.esDeMiCuenta(o.destino), o.relevo ? m.esDeMiCuenta(o.relevo) : Promise.resolve(true)]);
         if (!propias.every(Boolean)) return { ok: false, motivo: "otra-cuenta", durS: 0, via: plan.via };
     }
     if (o.via) {

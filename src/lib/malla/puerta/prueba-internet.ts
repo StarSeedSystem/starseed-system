@@ -75,6 +75,21 @@ export function carrilDeVia(via: string | undefined): Carril | null {
   return null;
 }
 
+/**
+ * LAB1221 · la vía que se informa a partir del carril REAL del túnel, sin modo inventado: «lan-tcp» (red local),
+ * «bluetooth» o «wifiP2p» (la familia, el túnel no sabe el modo) o «sin-medir».
+ */
+export function viaMedidaDeCarril(c: Carril | null): string {
+  if (c === "redLocal") return "lan-tcp";
+  return c ?? "sin-medir";
+}
+
+/** LAB1221 · la familia de carril de una vía medida (o de una vía de la orden); null si no se midió. */
+export function carrilDeViaMedida(via: string | undefined): Carril | null {
+  if (via === "bluetooth" || via === "wifiP2p" || via === "redLocal") return via;
+  return carrilDeVia(via);
+}
+
 /* ── Sesión de prueba (una a la vez: el banco ejecuta las órdenes de una en una) ── */
 
 export interface SesionPruebaInternet {

@@ -385,8 +385,9 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                 const ruta = a ? { puerta: nombreDe(a.puerta, sPuerta, puerta), relevo: a.saltos > 0 ? nombreDe(a.vecino, sRelevo, opc.relevo) : null } : null;
                 const { carrilDeEnlace } = await import("@/lib/malla/puerta/politica");
                 const c = a ? carrilDeEnlace(/blue|ble/i.test(a.enlace) ? "ble" : "local", a.enlace) : null;
-                // El carril real solo se nombra si coincide con el pedido o es inequívoco; si no, «auto» (no se inventa).
-                const via = c && opc.via && pi.carrilDeVia(opc.via) === c ? opc.via : c === "redLocal" ? "lan-tcp" : "auto";
+                // LAB1221 · el carril MEDIDO a su granularidad real (familia, sin el modo pedido) o «sin-medir»: así
+                // `carril-distinto` puede saltar. Nunca se copia el carril del pedido.
+                const via = pi.viaMedidaDeCarril(c);
                 // Un cierre por cuota (u otra política) a media descarga es el motivo, aunque llegaran bytes.
                 const mCierre = ses.cierre ? pi.motivoDePuerta(ses.cierre) : null;
                 if (ses.cierre && (mCierre === "cupo-agotado" || mCierre === "politica-denegada")) return { ok: false, motivo: ses.cierre, bytes, msPrimerByte, msTotal, ruta, via };
