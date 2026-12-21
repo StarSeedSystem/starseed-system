@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261220",
+ "tareas": [
+  {
+   "id": "BLQ1220M",
+   "ola": "1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta",
+   "titulo": "Edificios: el ID determinista de una entidad no colisiona (hash de 53 bits)",
+   "archivos": [
+    "src/lib/edificios/plantillas.ts",
+    "src/lib/edificios/tipos.ts",
+    "src/lib/edificios/__tests__/plantillas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde «NO APLICA: <por qué>» y no toques nada.\n\nContexto: triaje del 19-12 (doc «MetaGenesis: triaje de las tareas bloqueadas y ola de reparación 1220»), comprobado en la Mac por la dirección el 20-12.\nRehace EDF1214Db desde su rama (`git diff $(git merge-base main ola/EDF1214Db) ola/EDF1214Db -- src/lib/edificios`). Defecto\nreal: el ID del edificio de una entidad sale de un hash de 32 bits y dos entidades pueden caer en el mismo edificio. Arreglo:\nhash de 53 bits (p. ej. cyrb53, determinista y sin dependencias) para ese ID. Prueba: 5.000 ids de entidad distintos dan 5.000\nids de edificio distintos, y el mismo id da siempre el mismo edificio. Trae lo demás de la rama (más ámbitos y plantilla por\ntipo de entidad) con sus pruebas, incluida la de `tipos.test.ts` si hace falta.\n\nReglas: como mucho los archivos listados; nada de claves ni cadenas con forma de clave; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas de lo que tocas, con `NODE_ENV=test npx vitest run <archivos>`; no toques `vitest.setup-dom.ts`. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza: se dice «Genesis»); córrela también. Textos de interfaz en español claro; nada simulado presentado como real. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Ningún agente marca nada como aprobado por el dueño.",
+   "capacidad": "gratuita",
+   "sustituye": "EDF1214Db"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1220-172158.json": [
+   "BLQ1220M"
+  ]
+ }
+}
