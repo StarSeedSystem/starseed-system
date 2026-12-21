@@ -21,9 +21,10 @@ describe("ejecutor · conexión con SesionControl y puertos reales", () => {
     expect(anunciarAccion).toHaveBeenCalledTimes(1);
   });
 
-  it("ejecutorDeSesion lanza el motivo si el ejecutor rechaza", async () => {
+  it("ejecutorDeSesion devuelve el código y el motivo si el ejecutor rechaza (no lanza: la sesión lo devuelve al modelo)", async () => {
     const puertos = { mausbot: { puedeActuar: async () => ({ ok: false, motivo: "agente apagado" }), anunciarAccion: vi.fn() } };
-    await expect(ejecutorDeSesion(ctxOS, puertos)({ tipo: "click", objetivo: "1,1", reversible: true, orden: o("click 1 1") })).rejects.toThrow("level_denied: agente apagado");
+    const r = await ejecutorDeSesion(ctxOS, puertos)({ tipo: "click", objetivo: "1,1", reversible: true, orden: o("click 1 1") });
+    expect(r).toMatchObject({ ok: false, codigo: "level_denied", motivo: "agente apagado" });
   });
 
   it("sin puertos inyectados usa los reales: esta neurona dice capacidad no disponible", async () => {

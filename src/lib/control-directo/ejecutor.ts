@@ -411,12 +411,13 @@ export class EjecutorControl {
     // Dentro del OS, el teclado nunca va al orbe, al compañero ni a un panel del control directo:
     // eso no se pregunta, se rechaza antes de la compuerta.
     let foco = ctx.compuerta?.foco;
-    if (ctx.destino === "os" && foco === undefined) {
+    if (ctx.destino === "os") {
+      // El foco real se mira siempre: aunque la sesión traiga el suyo, nunca se teclea en una superficie propia.
       const f = focoDom();
       if (f.propia && VERBOS_TECLADO.has(orden.verbo) && !(orden.verbo === "hold" && orden.args.key === "mouse")) {
         return fallo("off_target_element", "el foco está en el orbe, el compañero o un panel del control directo: no se teclea ahí");
       }
-      foco = f.info;
+      if (foco === undefined) foco = f.info;
     }
 
     // Compuerta (defensa en profundidad: la sesión ya la pasó, con el decisor y el contexto completo).
@@ -586,26 +587,43 @@ export async function ejecutarOrden(
 
 /**
  * Ejecutor para `SesionControl`: un `EjecutorControl` por sesión. Cada acción debe traer su `Orden`
- * tipada; un fallo se lanza con su código («stale_target: …») para que la sesión lo registre. Las
+ * tipada; un fallo vuelve como `{ ok: false, codigo, motivo }` (no se lanza) para que la sesión lo
+ * devuelva al modelo; una confirmación pendiente vuelve con `codigo: "needs_confirmation"`. La sesión
+ * pasa el contexto de su compuerta (foco, objetivos, app…) y `confirmado` cuando ya la resolvió. Las
  * acciones del dock del reflejo (atrás/adelante) van al historial cuando la sesión no trae las suyas.
  * El resultado completo (via, observado, eventos) va en `resultado`.
  */
 export function ejecutorDeSesion(ctx: ContextoEjecucion, puertos?: PuertosEjecucion): EjecutorFn {
-  const ej = new EjecutorControl(ctx, puertos);
-  return async (accion) => {
+  return ejecutorSesionDe(new EjecutorControl(ctx, puertos));
+}
+
+/** Igual que `ejecutorDeSesion`, sobre un `EjecutorControl` ya creado (comparte tablas, foco y lo mantenido). */
+export function ejecutorSesionDe(ej: EjecutorControl): EjecutorFn {
+  const ctx = ej.contexto;
+  return async (accion, opciones = {}) => {
     if (!accion.orden) {
       if (accion.tipo === "dock" && ctx.destino === "os" && (accion.objetivo === "atras" || accion.objetivo === "adelante")) {
         const r = ej.dom.historial(accion.objetivo);
-        if (!r.ok) throw new Error(`${r.codigo}: ${r.motivo}`);
-        const salida = { ok: true, resultado: r };
-        return salida;
+        if (!r.ok) return { ok: false, codigo: r.codigo, motivo: r.motivo, resultado: r };
+        return { ok: true, resultado: r };
       }
-      throw new Error(`bad_command: la acción «${accion.tipo}» no trae la orden tipada de la gramática`);
+      return { ok: false, codigo: "bad_command", motivo: `la acción «${accion.tipo}» no trae la orden tipada de la gramática` };
     }
-    const r = await ej.ejecutar(accion.orden, { accion });
-    if (!r.ok) throw new Error(`${r.codigo ?? "bad_command"}: ${r.motivo ?? "orden rechazada"}`);
-    if (r.requiereConfirmacion) throw new Error(`needs_confirmation: ${r.motivo ?? "requiere confirmación"}`);
-    const salida = { ok: true, resultado: r };
-    return salida;
+    const parcial: Partial<ContextoEjecucion> = {};
+    if (opciones.compuerta) {
+      const resto: Partial<ContextoCompuerta> = { ...opciones.compuerta };
+      delete resto.modo;
+      delete resto.nivelDestino;
+      parcial.compuerta = resto;
+    }
+    if (opciones.dobleEscActivo !== undefined) parcial.dobleEscActivo = opciones.dobleEscActivo;
+    if (opciones.entradaUsuarioActiva !== undefined) parcial.entradaUsuarioActiva = opciones.entradaUsuarioActiva;
+    if (Object.keys(parcial).length) ej.actualizarContexto(parcial);
+    const r = await ej.ejecutar(accion.orden, { accion, id: opciones.id, confirmado: opciones.confirmado });
+    if (r.requiereConfirmacion && r.ok !== false) {
+      return { ok: false, codigo: "needs_confirmation", motivo: r.motivo ?? "requiere confirmación", resultado: r };
+    }
+    if (!r.ok) return { ok: false, codigo: r.codigo ?? "bad_command", motivo: r.motivo ?? "orden rechazada", resultado: r };
+    return { ok: true, resultado: r };
   };
 }

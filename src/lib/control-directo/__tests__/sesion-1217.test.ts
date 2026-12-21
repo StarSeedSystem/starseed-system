@@ -138,6 +138,7 @@ describe("sesion · SesionControl", () => {
     const generarMock = vi.fn().mockImplementation(async function* () {});
     const planificadorVacio: PlanificadorFalso = {
       ordenesPredefinidas: [],
+      llamadas: [],
       generar: generarMock,
     };
     const sesionReflejo = new SesionControl({
@@ -156,10 +157,11 @@ describe("sesion · SesionControl", () => {
     expect(generarMock).not.toHaveBeenCalled();
   });
 
-  it("consulta al decisor para cada orden del planificador", async () => {
+  it("consulta al decisor para cada orden del planificador que toca la pantalla", async () => {
     await sesion.iniciar("plan de tres pasos");
 
-    expect(decisorMock).toHaveBeenCalledTimes(3);
+    // `done` no toca la pantalla: no se le pregunta al decisor (Freefall solo puntúa lo que actúa).
+    expect(decisorMock).toHaveBeenCalledTimes(2);
   });
 
   it("pasa cada orden por la compuerta antes de ejecutar", async () => {

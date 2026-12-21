@@ -880,7 +880,10 @@ describe("ejecutor · conexión con SesionControl", () => {
       nivelDestino: "controlar",
     });
     const r = await sesion.iniciar("pulsa en la nada");
-    expect(r.estado).toBe("error");
-    expect(r.error).toMatch(/^off_target_window: /);
+    // Un fallo de una línea vuelve al modelo con su código (Freefall `(error: code)`); no tumba la sesión.
+    expect(r.final).not.toBe("error");
+    expect(r.ordenesEjecutadas[0].error).toMatch(/^off_target_window: /);
+    expect(r.plan[0]).toMatchObject({ codigo: "off_target_window", ejecutada: false });
+    expect(r.confirmadas[0]).toBe("click 5 5 (error: off_target_window)");
   });
 });

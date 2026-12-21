@@ -1,17 +1,27 @@
 /**
- * Sesión de control directo de Astraura (Freefall).
- * Bucle: petición → reflejo (frases instantáneas, sin modelo) → planificador (flujo por líneas) →
- * decisor → compuerta → ejecutor. Registra tiempos por acción. Puro, sin `node:*`, nunca lanza.
+ * Sesión de control directo de Astraura: el bucle de Freefall dentro de StarSeed OS.
  *
- * El planificador escribe texto en trozos; `ParserLineas` (gramatica.ts) solo entrega una orden
- * cuando su línea se cierra. Tras una línea rechazada el resto del turno no corre; tras `done`,
- * tampoco (como el bucle de Freefall). El reflejo (instantaneas.ts) reconoce frases naturales en
- * español e inglés («baja un poco», «next tab», «abre Documentos») y las convierte en líneas de
- * la misma gramática, que pasan por el mismo decisor, compuerta y ejecutor.
- * El bucle sigue al de Freefall: Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar).
+ * Por turno: observar (cuadro + tabla de elementos `#N` del DOM o de la neurona, y el foco) → reflejo
+ * (frases instantáneas, sin modelo, solo sobre la petición) → planificador en flujo (cada línea pasa por
+ * `ParserLineas` y corre en cuanto se cierra, mientras el modelo sigue escribiendo) → decisor (riesgo y
+ * «¿cambió la pantalla?») → compuerta (con el contexto completo: foco, objetivos, app, plataforma,
+ * destino, permisos, agente prestado y el riesgo del decisor) → ejecutor → el resultado de cada línea
+ * vuelve al modelo el turno siguiente («Confirmed commands» y «Feedback»).
+ *
+ * Termina en un estado tipado (`EstadoFinal`): done, asked, stuck, stopped, paused, needs_confirmation,
+ * error o budget. Límites de turnos, segundos y tokens; un reintento del turno si el modelo falla antes
+ * de que corra ninguna línea; `stuck` tras tres turnos en los que todo se rechazó; detector de
+ * repetición; un solo agente por neurona («otro agente está actuando»); confirmación reanudable desde la
+ * línea pendiente; ensayo visible (cada línea con su veredicto); seis relojes por acción; Esc dos veces
+ * para y «tu entrada gana» pausa.
+ *
+ * Puro (sin `node:*`), todo inyectable, nunca lanza: los fallos acaban en un estado final.
+ *
+ * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar): `brain/loop.py`
+ * (`Brain.run`, `_turn`, `_dispatch`), `clock.py`, `safety/acting.py` y `providers/fake.py`.
  */
 
-import type { ModoCompuerta, NivelDestino, AccionControl, ContextoCompuerta } from "./compuerta";
+import type { ModoCompuerta, NivelDestino, AccionControl, ContextoCompuerta, ParadaEmergencia, EntradaUsuario, VeredictoCompuerta } from "./compuerta";
 import { textoDelCuadro } from "./decisor";
 import type { CuadroDecisor } from "./decisor-motores";
 import { ejecutorDeSesion, type ContextoEjecucion } from "./ejecutor";
@@ -21,12 +31,14 @@ import {
   parsearLinea,
   parsearTodo,
   verboVisible,
+  type ElementoTabla,
   type EspacioCoordenadas,
   type Orden,
   type Parseado,
   type Rechazo,
   type TablaElementos,
 } from "./gramatica";
+import { comoSeEscribio } from "./gramatica-tipos";
 import type { Plataforma } from "./gramatica-teclas";
 import {
   planificarReflejo,
@@ -36,6 +48,29 @@ import {
   type Intencion,
   type UltimoScroll,
 } from "./instantaneas";
+import type { EntradaPlan } from "./planificador";
+import { construirContexto, promptSistema } from "./prompt-control";
+import { BLOQUEOS_NEURONA, MENSAJE_OTRO_AGENTE, MENSAJE_OTRO_AGENTE_EN, modoActua, type RegistroBloqueos, type SoltarBloqueo } from "./bloqueo-agente";
+import {
+  DetectorRepeticion,
+  FINALES_REANUDABLES,
+  MENSAJES_FINAL,
+  MENSAJES_LIMITE,
+  codigoDeMotivo,
+  estimarTokens,
+  limitesEfectivos,
+  lineaParaRegistro,
+  marcasVacias,
+  pistaRecuperacion,
+  relojes,
+  type EstadoFinal,
+  type LimiteAgotado,
+  type LimitesSesion,
+  type MarcasLinea,
+  type RelojesAccion,
+} from "./sesion-turnos";
+
+export type { EstadoFinal, LimiteAgotado, LimitesSesion, RelojesAccion } from "./sesion-turnos";
 
 export const tipoEventoSesion = {
   inicio: "inicio",
@@ -112,13 +147,21 @@ export function parsearOrden(orden: string): AccionControl | null {
   return p && p.tipo === "orden" ? accionDeOrden(p) : null;
 }
 
+// ── Tipos públicos ────────────────────────────────────────────────────────────
+
+/**
+ * Los seis relojes de una acción en ms (`clock.py`): observación, transporte, inferencia, envío,
+ * respuesta y retorno. `null` cuando no se puede saber (p. ej. la pantalla no cambió).
+ */
 export interface TiemposAccion {
-  observacion: number;
-  transporte: number;
-  inferencia: number;
-  envio: number;
-  respuesta: number;
-  retorno: number;
+  observacion: number | null;
+  transporte: number | null;
+  inferencia: number | null;
+  envio: number | null;
+  respuesta: number | null;
+  retorno: number | null;
+  linea?: number | null;
+  total?: number | null;
 }
 
 export interface DecisionDecisor {
@@ -126,11 +169,13 @@ export interface DecisionDecisor {
   yaHecho: boolean;
   esRiesgoso: boolean;
   planViejo: boolean;
+  /** Riesgo 0..1 del decisor (`decisorParaSesion`), o `null` si no dio uno usable. La compuerta lo usa. */
+  riesgo?: number | null;
 }
 
 /**
  * Lo que recibe el decisor: el cuadro actual (captura y tabla de elementos) y, aparte, la petición.
- * `pantalla` es el cuadro en texto; antes llevaba por error el texto de la petición.
+ * `pantalla` es el cuadro en texto.
  */
 export interface ContextoDecisor {
   pantalla: string;
@@ -146,32 +191,150 @@ export type CompuertaFn = (accion: AccionControl, ctx: ContextoCompuerta) => Pro
   requiereConfirmacion: boolean;
   motivo?: string;
   riesgo?: "alto" | "bajo";
+  veredicto?: VeredictoCompuerta;
+  enVivoSeria?: VeredictoCompuerta;
+  detener?: boolean;
+  pausar?: boolean;
+  saltarTurno?: boolean;
 }>;
 
-export type EjecutorFn = (accion: AccionControl) => Promise<{ ok: boolean; tiempos?: TiemposAccion }>;
+/** Lo que la sesión pasa al ejecutor con cada acción. */
+export interface OpcionesEjecutorSesion {
+  /** La compuerta de la sesión ya resolvió la confirmación (permitió, o la persona aceptó). */
+  confirmado?: boolean;
+  /** Id único de la línea (el ejecutor no la ejecuta dos veces). */
+  id?: string;
+  /** El contexto de la compuerta de esta línea (foco, objetivos, app…) para la compuerta del ejecutor. */
+  compuerta?: Partial<ContextoCompuerta>;
+  dobleEscActivo?: boolean;
+  entradaUsuarioActiva?: boolean;
+}
+
+export interface ResultadoEjecutorSesion {
+  ok: boolean;
+  tiempos?: Partial<TiemposAccion>;
+  /** Código de Freefall o de StarSeed si no salió («stale_target», «off_target_window»…). */
+  codigo?: string;
+  motivo?: string;
+  resultado?: unknown;
+}
+
+/** Un ejecutor de la sesión. Un `ok: false` es un fallo de la línea (vuelve al modelo); lanzar es un error de la sesión. */
+export type EjecutorFn = (accion: AccionControl, opciones?: OpcionesEjecutorSesion) => Promise<ResultadoEjecutorSesion>;
 
 export interface Planificador {
-  /** Texto del plan en trozos (como llega de un modelo en flujo). */
+  /** Texto del plan en trozos (como llega de un modelo en flujo). Sin `turno`, la sesión le da un solo turno. */
   generar(peticion: string): AsyncGenerator<string, void, unknown>;
   /** Cada trozo es una línea entera aunque no lleve salto de línea (planificadores con guion). */
   porLineas?: boolean;
+  /**
+   * Un turno del bucle con su prompt del sistema, su contexto (tarea, cuadro, tabla, órdenes
+   * confirmadas, avisos) y la imagen. Con él la sesión hace varios turnos y devuelve el resultado de
+   * cada línea al modelo.
+   */
+  turno?(entrada: EntradaPlan, numero: number): AsyncIterable<string>;
 }
 
 export interface PlanificadorFalso extends Planificador {
   ordenesPredefinidas: string[];
+  /** Guion por turnos (el último se repite, como el proveedor `fake` de Freefall). */
+  turnos?: string[][];
+  /** Las entradas que recibió cada turno (para comprobar el retorno). */
+  llamadas: EntradaPlan[];
 }
 
-export function crearPlanificadorFalso(ordenes: string[]): PlanificadorFalso {
-  return {
-    ordenesPredefinidas: ordenes,
-    porLineas: true,
+/**
+ * Planificador de guion (proveedor `fake` de Freefall). Con una lista plana, un solo turno (como
+ * antes). Con una lista de listas, un guion por turno: el último se repite; con `trozo`, el texto
+ * sale en trozos de ese tamaño, como un modelo en flujo.
+ */
+export function crearPlanificadorFalso(guion: string[] | string[][], opciones: { trozo?: number } = {}): PlanificadorFalso {
+  const porTurnos = guion.length > 0 && Array.isArray(guion[0]);
+  const turnos = porTurnos ? (guion as string[][]) : undefined;
+  const plano = porTurnos ? (guion as string[][]).flat() : (guion as string[]);
+  const llamadas: EntradaPlan[] = [];
+  const trozo = opciones.trozo && opciones.trozo > 0 ? Math.floor(opciones.trozo) : 0;
+  async function* trozos(lineas: string[], porLinea: boolean): AsyncGenerator<string> {
+    if (!trozo) {
+      for (const l of lineas) yield porLinea ? l : `${l}\n`;
+      return;
+    }
+    const texto = lineas.map((l) => `${l}\n`).join("");
+    for (let i = 0; i < texto.length; i += trozo) yield texto.slice(i, i + trozo);
+  }
+  const falso: PlanificadorFalso = {
+    ordenesPredefinidas: plano,
+    llamadas,
+    porLineas: !trozo,
     async* generar(_peticion: string) {
-      for (const orden of ordenes) {
-        yield orden;
-      }
+      yield* trozos(plano, !trozo);
     },
   };
+  if (turnos) {
+    falso.turnos = turnos;
+    falso.porLineas = false;
+    falso.turno = async function* (entrada: EntradaPlan) {
+      llamadas.push(entrada);
+      const i = Math.min(llamadas.length - 1, turnos.length - 1);
+      yield* trozos(turnos[i] ?? [], false);
+    };
+  }
+  return falso;
 }
+
+/** Lo que se observa al empezar cada turno: el cuadro, su tabla de elementos y el foco. */
+export interface ObservacionSesion extends CuadroDecisor {
+  /** Tabla para el parser (`#N`). */
+  tabla?: TablaElementos | null;
+  /** Los elementos con su rectángulo en píxeles del cuadro (para saber qué hay bajo un clic). */
+  infos?: ElementoTabla[];
+  /** La tabla se cortó (hay más elementos de los listados). */
+  recortada?: boolean;
+  /** El elemento con el foco del teclado; `null` si no se sabe. */
+  foco?: ElementoTabla | null;
+  /** Cambia cuando cambia la pantalla (para la repetición y el reloj de respuesta). */
+  firma?: string;
+  puntero?: [number, number] | null;
+}
+
+/** Una línea planificada con su veredicto: el plan visible del ensayo y el rastro de la sesión. */
+export interface LineaPlan {
+  turno: number;
+  /** Posición en la sesión (desde 1). */
+  indice: number;
+  linea: string;
+  origen: "reflejo" | "planificador";
+  /** Lo que dijo la compuerta (en ensayo, lo que habría dicho en vivo), o por qué no llegó a ella. */
+  veredicto: VeredictoCompuerta | "rechazada" | "omitida" | "repetida" | "replanificar";
+  motivo?: string;
+  /** Llegó al destino. */
+  ejecutada: boolean;
+  /** Se planeó sin ejecutarse (ensayo). */
+  simulada: boolean;
+  /** Código del fallo si el destino no la hizo. */
+  codigo?: string;
+  relojes?: RelojesAccion;
+}
+
+/** Una línea que espera a la persona (confirmación) o a que deje de usar el teclado (pausa). */
+export interface PendienteSesion {
+  motivo: "confirmacion" | "pausa";
+  linea: string;
+  orden?: Orden;
+  accion: AccionControl;
+  origen: "reflejo" | "planificador";
+  turno: number;
+  /** Lo que dijo la compuerta. */
+  razon?: string;
+  /** Líneas del mismo turno ya escritas detrás de la pendiente: corren tras ella al reanudar. */
+  resto: Parseado[];
+}
+
+export type EventoSesion =
+  | { tipo: "turno"; turno: number }
+  | { tipo: "linea"; linea: LineaPlan }
+  | { tipo: "confirmacion"; pendiente: PendienteSesion }
+  | { tipo: "final"; final: EstadoFinal; mensaje: string; motivo?: string };
 
 export interface ConfiguracionSesion {
   planificador: Planificador;
@@ -189,7 +352,7 @@ export interface ConfiguracionSesion {
   cuadro?: { ancho: number; alto: number; puntero?: [number, number] | null };
   /** Cómo escribe coordenadas el planificador (por defecto, píxeles). */
   espacioCoordenadas?: EspacioCoordenadas;
-  /** Tabla de elementos numerados que vio el planificador este turno (`#N`). */
+  /** Tabla de elementos numerados fija (`#N`), si no hay `observar` que la dé cada turno. */
   elementos?: TablaElementos | null;
   /** Sistema del destino (zoom, atajos y la tecla Delete). */
   plataforma?: Plataforma;
@@ -197,10 +360,36 @@ export interface ConfiguracionSesion {
   app?: string | null;
   /** Funciones del historial universal del dock (atrás, adelante, deshacer, rehacer) para el reflejo dentro de StarSeed. */
   funcionesDock?: (accion: AccionDockReflejo) => Promise<{ ok: boolean }>;
-  /** Reloj en ms (por defecto `performance.now()`), para medir el reflejo y la ventana de «otra vez». */
+  /** Reloj en ms (por defecto `performance.now()`). */
   reloj?: () => number;
-  /** El cuadro actual para el decisor (captura + tabla de elementos); ver `decisor.ts`. */
-  observar?: () => CuadroDecisor | null | Promise<CuadroDecisor | null>;
+  /** Observa el cuadro de cada turno (captura + tabla de elementos + foco). */
+  observar?: () => ObservacionSesion | CuadroDecisor | null | Promise<ObservacionSesion | CuadroDecisor | null>;
+  /** El resto del contexto de la compuerta: permiso por función, destino, agente prestado, contenedor aislado… */
+  contextoCompuerta?: Partial<Omit<ContextoCompuerta, "modo" | "nivelDestino">>;
+  /** Límites del bucle (turnos, segundos, tokens) y reintentos. */
+  limites?: LimitesSesion;
+  /** Idioma de la persona para el prompt (ISO 639-1; por defecto «es»). */
+  idioma?: string;
+  /** Esc dos veces: la parada de emergencia compartida. */
+  parada?: ParadaEmergencia;
+  /** «Tu entrada gana»: la actividad de la persona pausa la sesión. */
+  entradaUsuario?: EntradaUsuario;
+  /** Registro de cerrojos por neurona (por defecto, el de esta pestaña) y la neurona de esta sesión. */
+  bloqueos?: RegistroBloqueos;
+  neurona?: string;
+  idSesion?: string;
+  /** Pregunta a la persona en el momento (pastilla, voz). Sin ella, la sesión se para en `needs_confirmation` y se reanuda con `confirmar()`. */
+  confirmar?: (pendiente: PendienteSesion) => Promise<boolean>;
+  /** La compuerta anota lo que deja una línea aceptada por la persona (teclas retenidas, línea tecleada). */
+  anotarAceptada?: (accion: AccionControl) => void;
+  /** Pasa el riesgo del decisor de esta línea a la compuerta (ver `riesgoCompartido`). */
+  fijarRiesgo?: (riesgo: number | null | undefined) => void;
+  /** Suelta teclas y botones mantenidos al terminar o parar. */
+  soltarTodo?: () => void;
+  /** Espera a que la pantalla reaccione tras un turno que actuó (Freefall `_settle`). */
+  esperarPantalla?: () => Promise<void>;
+  /** Avisos para la interfaz (turnos, líneas con veredicto, confirmación, final). */
+  alEvento?: (e: EventoSesion) => void;
 }
 
 export type EstadoSesion = "iniciada" | "ejecutando" | "pausada" | "detenida" | "completada" | "error";
@@ -217,10 +406,21 @@ export interface OrdenEjecucion {
   compuerta?: { ejecutar: boolean; motivo?: string; requiereConfirmacion: boolean };
   tiempos?: TiemposAccion;
   error?: string;
+  turno?: number;
 }
 
 export interface ResultadoSesion {
   estado: EstadoSesion;
+  /** Cómo terminó (tipado), y su mensaje corto en español. */
+  final: EstadoFinal;
+  mensaje: string;
+  /** El límite que se agotó, si `final` es `budget`. */
+  limite?: LimiteAgotado;
+  /** Código del motivo («agent_acting», «planner_failed», «stuck»…), si lo hay. */
+  codigo?: string;
+  /** Resumen de `done`, o lo último que dijo el modelo en `asked`. */
+  resumen?: string;
+  turnos: number;
   ordenesEjecutadas: OrdenEjecucion[];
   tiemposPorOrden: TiemposAccion[];
   motivoDetencion?: string;
@@ -233,12 +433,79 @@ export interface ResultadoSesion {
   omitidas: string[];
   /** Prosa que escribió el planificador entre las órdenes (se ignora). */
   prosa: string[];
+  /** Cada línea planificada con su veredicto (en ensayo: el plan visible). */
+  plan: LineaPlan[];
+  /** La línea que espera (confirmación o pausa), si la sesión se puede reanudar. */
+  pendiente: PendienteSesion | null;
+  /** Lo que verá el modelo el turno siguiente: órdenes confirmadas y avisos. */
+  confirmadas: string[];
+  avisos: string[];
+  /** Lo que dijo el modelo (`say`). */
+  dicho: string[];
+  /** Tokens que escribió el planificador (estimados). */
+  tokens: number;
+  /** El modelo que falló, si `final` es `error` por el planificador. */
+  modeloFallido?: string;
+}
+
+const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoSesion>> = {
+  done: "completada",
+  asked: "completada",
+  stuck: "detenida",
+  stopped: "detenida",
+  budget: "detenida",
+  paused: "pausada",
+  needs_confirmation: "pausada",
+  error: "error",
+};
+
+/** Verbos que no tocan la pantalla: no preguntan al decisor. */
+const VERBOS_SIN_DECISOR: ReadonlySet<string> = new Set(["say", "done", "note", "task", "wait"]);
+
+const PARADA_ESC = "Parada de emergencia: doble Esc activado";
+const PAUSA_ENTRADA = "Tu entrada gana: pausa por actividad del usuario";
+
+interface EstadoTurno {
+  numero: number;
+  hecho: boolean;
+  rechazada: boolean;
+  /** El turno se corta (stop, pausa, confirmación, replan, presupuesto). */
+  cortar: boolean;
+  saltadas: string[];
+  /** Líneas rechazadas por el parser, denegadas o saltadas por un plan viejo. */
+  rechazos: number;
+  /** Alguna línea corrió (en el destino o simulada en ensayo). */
+  corrio: boolean;
+  /** Alguna línea que cambia algo corrió. */
+  muto: boolean;
+  verbos: Set<string>;
+  lineas: number;
+  firma0?: string;
+  marcas: { peticion: number | null; cabeceras: number | null; cuadro: number | null };
+  inicioLinea: number | null;
+}
+
+let contadorSesiones = 0;
+
+class ErrorPlanificador extends Error {
+  constructor(
+    mensaje: string,
+    readonly lineas: number,
+  ) {
+    super(mensaje);
+  }
 }
 
 export class SesionControl {
   private config: ConfiguracionSesion;
   private ejecutor: EjecutorFn;
+  readonly id: string;
   private estado: EstadoSesion = "iniciada";
+  private final: EstadoFinal | null = null;
+  private limite?: LimiteAgotado;
+  private codigo?: string;
+  private resumen?: string;
+  private modeloFallido?: string;
   private ordenesEjecutadas: OrdenEjecucion[] = [];
   private tiemposPorOrden: TiemposAccion[] = [];
   private motivoDetencion?: string;
@@ -247,11 +514,32 @@ export class SesionControl {
   private rechazos: Rechazo[] = [];
   private omitidas: string[] = [];
   private prosa: string[] = [];
+  private plan: LineaPlan[] = [];
+  private confirmadas: string[] = [];
+  private avisos: string[] = [];
+  private dicho: string[] = [];
+  private pendiente: PendienteSesion | null = null;
+  private peticion = "";
+  private turno = 0;
+  private t0 = 0;
+  private tokens = 0;
+  private pistasSeguidas = 0;
+  private detector = new DetectorRepeticion();
+  private soltarBloqueo: SoltarBloqueo | null = null;
+  private obs: ObservacionSesion = { ancho: 0, alto: 0 };
+  private obsT = 0;
+  /** Observación hecha tras un turno: la usa el turno siguiente. */
+  private obsSiguiente: { obs: ObservacionSesion; t: number } | null = null;
+  /** Líneas que cambiaron algo y esperan ver la pantalla cambiada (relojes respuesta y retorno). */
+  private esperandoRespuesta: Array<{ marcas: MarcasLinea; entrada: LineaPlan; tiempos: TiemposAccion; firma?: string }> = [];
+  private paradaManual: string | null = null;
   /** El último scroll que corrió: «otra vez» y «un poco más» lo repiten durante 15 s. */
   private ultimoScroll: UltimoScroll | null = null;
 
   constructor(config: ConfiguracionSesion) {
     this.config = config;
+    contadorSesiones += 1;
+    this.id = config.idSesion ?? `sesion-${contadorSesiones}`;
     this.ejecutor = config.ejecutor ?? ejecutorDeSesion({
       ...(config.destino ?? { destino: "os" }),
       modo: config.modo,
@@ -262,6 +550,8 @@ export class SesionControl {
       cuadro: config.cuadro ? { ancho: config.cuadro.ancho, alto: config.cuadro.alto } : null,
     });
   }
+
+  // ── Utilidades ──────────────────────────────────────────────────────────────
 
   private ahora(): number {
     if (this.config.reloj) return this.config.reloj();
@@ -275,8 +565,206 @@ export class SesionControl {
     return destino === "os" ? APP_STARSEED : null;
   }
 
+  private parado(): boolean {
+    return this.paradaManual !== null || this.config.dobleEscActivo === true || this.config.parada?.activa === true;
+  }
+
+  private motivoParada(): string {
+    return this.paradaManual ?? PARADA_ESC;
+  }
+
+  private entradaActiva(): boolean {
+    return this.config.entradaUsuarioActiva === true || this.config.entradaUsuario?.pausada(this.ahora()) === true;
+  }
+
+  private emitir(e: EventoSesion): void {
+    try {
+      this.config.alEvento?.(e);
+    } catch {
+      /* la interfaz nunca tumba la sesión */
+    }
+  }
+
+  private terminar(final: EstadoFinal, motivo?: string, extra: { codigo?: string; limite?: LimiteAgotado; error?: string } = {}): void {
+    if (this.final) return;
+    this.final = final;
+    this.estado = ESTADO_DE_FINAL[final];
+    if (motivo !== undefined) this.motivoDetencion = motivo;
+    if (extra.codigo) this.codigo = extra.codigo;
+    if (extra.limite) this.limite = extra.limite;
+    if (final === "error") this.error = extra.error ?? motivo;
+  }
+
+  /** Detiene la sesión desde fuera (botón Parar). La línea en curso termina; no sale ninguna más. */
+  detener(motivo = "Parada pedida por la persona"): void {
+    this.paradaManual = motivo;
+  }
+
+  /** Registra un Esc de la persona; dos en menos de un segundo paran (con la parada compartida). */
+  registrarEsc(ahoraMs: number = this.ahora()): boolean {
+    const p = this.config.parada;
+    if (!p) return false;
+    const disparada = p.registrarEsc(ahoraMs);
+    if (disparada) this.paradaManual = PARADA_ESC;
+    return disparada;
+  }
+
+  /** Registra actividad de la persona (tecla, ratón): pausa la sesión («tu entrada gana»). */
+  registrarEntradaUsuario(ahoraMs: number = this.ahora()): void {
+    this.config.entradaUsuario?.registrar(ahoraMs);
+  }
+
+  /** El resultado tal como está ahora (también a mitad de sesión). */
+  get resultado(): ResultadoSesion {
+    return this.construirResultado();
+  }
+
+  private tomarBloqueo(): boolean {
+    if (!modoActua(this.config.modo)) return true;
+    if (this.soltarBloqueo) return true;
+    const registro = this.config.bloqueos ?? BLOQUEOS_NEURONA;
+    const neurona = this.config.neurona ?? this.config.destino?.neuronaDestino ?? this.config.destino?.dispositivoId ?? "esta-neurona";
+    this.soltarBloqueo = registro.tomar(neurona, this.id);
+    return this.soltarBloqueo !== null;
+  }
+
+  private soltarElBloqueo(): void {
+    this.soltarBloqueo?.();
+    this.soltarBloqueo = null;
+  }
+
+  private soltarMantenidas(): void {
+    try {
+      this.config.soltarTodo?.();
+    } catch {
+      /* noop */
+    }
+  }
+
+  private rechazarPorOtroAgente(): void {
+    this.terminar("error", MENSAJE_OTRO_AGENTE, { codigo: "agent_acting", error: `${MENSAJE_OTRO_AGENTE} (${MENSAJE_OTRO_AGENTE_EN})` });
+  }
+
+  // ── Entrada pública ─────────────────────────────────────────────────────────
+
   async iniciar(peticion: string): Promise<ResultadoSesion> {
+    this.reiniciar(peticion);
+    if (this.parado()) {
+      this.terminar("stopped", this.motivoParada());
+      return this.cerrar();
+    }
+    if (this.entradaActiva()) {
+      this.terminar("paused", PAUSA_ENTRADA);
+      return this.cerrar();
+    }
+    if (!this.tomarBloqueo()) {
+      this.rechazarPorOtroAgente();
+      return this.cerrar();
+    }
+    try {
+      const atendida = await this.intentarReflejo(peticion);
+      if (!atendida && !this.final) await this.bucle();
+      if (!this.final) this.terminar("done");
+    } catch (e) {
+      this.terminar("error", e instanceof Error ? e.message : "Error desconocido");
+    }
+    return this.cerrar();
+  }
+
+  /**
+   * La persona contestó a la línea pendiente. Aceptada: corre desde esa línea (sin volver a preguntar;
+   * las denegaciones siguen en pie), luego el resto de su turno y los turnos siguientes. Rechazada: la
+   * línea se anota como denegada, el resto de su turno no corre y el bucle sigue con ese aviso.
+   */
+  async confirmar(aceptada: boolean): Promise<ResultadoSesion> {
+    const p = this.pendiente;
+    if (!p || p.motivo !== "confirmacion" || this.final !== "needs_confirmation") return this.construirResultado();
+    return this.reanudarCon(p, aceptada);
+  }
+
+  /** Reanuda una sesión en pausa («tu entrada gana»): la línea pendiente vuelve a pasar por la compuerta. */
+  async reanudar(): Promise<ResultadoSesion> {
+    if (this.final !== "paused" || this.entradaActiva()) return this.construirResultado();
+    const p = this.pendiente;
+    if (p) return this.reanudarCon(p, null);
+    this.final = null;
     this.estado = "ejecutando";
+    this.motivoDetencion = undefined;
+    if (!this.tomarBloqueo()) {
+      this.rechazarPorOtroAgente();
+      return this.cerrar();
+    }
+    try {
+      if (this.turno === 0) {
+        const atendida = await this.intentarReflejo(this.peticion);
+        if (!atendida && !this.final) await this.bucle();
+      } else await this.bucle();
+      if (!this.final) this.terminar("done");
+    } catch (e) {
+      this.terminar("error", e instanceof Error ? e.message : "Error desconocido");
+    }
+    return this.cerrar();
+  }
+
+  /** `aceptada`: true/false contesta una confirmación; null reanuda una pausa. */
+  private async reanudarCon(p: PendienteSesion, aceptada: boolean | null): Promise<ResultadoSesion> {
+    this.final = null;
+    this.estado = "ejecutando";
+    this.motivoDetencion = undefined;
+    this.codigo = undefined;
+    this.pendiente = null;
+    if (this.parado()) {
+      this.terminar("stopped", this.motivoParada());
+      return this.cerrar();
+    }
+    if (this.entradaActiva()) {
+      this.pendiente = p;
+      this.terminar("paused", PAUSA_ENTRADA);
+      return this.cerrar();
+    }
+    if (!this.tomarBloqueo()) {
+      this.pendiente = p;
+      this.rechazarPorOtroAgente();
+      return this.cerrar();
+    }
+    const turno = this.nuevoEstadoTurno(p.turno);
+    try {
+      if (aceptada === false) {
+        const linea = p.orden ? comoSeEscribio(p.orden) : p.linea;
+        this.confirmadas.push(`${linea} (denied: not confirmed by the user)`);
+        this.anotarPlan({ turno: p.turno, linea: p.linea, origen: p.origen, veredicto: "denegar", motivo: "La persona no lo confirmó", ejecutada: false, simulada: false });
+        turno.rechazos += 1;
+        turno.rechazada = true;
+        for (const r of p.resto) this.omitir(r.raw, turno);
+        this.avisarSaltadas(turno);
+      } else {
+        if (aceptada === true) {
+          try {
+            this.config.anotarAceptada?.(p.accion);
+          } catch {
+            /* noop */
+          }
+        }
+        await this.procesarLinea(p.accion, p.orden, p.origen, turno, { aceptada: aceptada === true, reanudada: true, resto: p.resto });
+        if (!this.final) await this.procesarLineas(p.resto, turno, p.origen);
+        this.avisarSaltadas(turno);
+      }
+      if (!this.final && p.origen === "planificador") await this.trasTurno(turno);
+      if (!this.final && p.origen === "planificador") await this.bucle();
+      if (!this.final) this.terminar("done");
+    } catch (e) {
+      this.terminar("error", e instanceof Error ? e.message : "Error desconocido");
+    }
+    return this.cerrar();
+  }
+
+  private reiniciar(peticion: string): void {
+    this.estado = "ejecutando";
+    this.final = null;
+    this.limite = undefined;
+    this.codigo = undefined;
+    this.resumen = undefined;
+    this.modeloFallido = undefined;
     this.ordenesEjecutadas = [];
     this.tiemposPorOrden = [];
     this.motivoDetencion = undefined;
@@ -285,23 +773,110 @@ export class SesionControl {
     this.rechazos = [];
     this.omitidas = [];
     this.prosa = [];
-
-    try {
-      const atendida = await this.intentarReflejo(peticion);
-      if (!atendida) {
-        await this.ejecutarPlanificador(peticion);
-      }
-
-      if (this.estado === "ejecutando") {
-        this.estado = "completada";
-      }
-    } catch (e) {
-      this.estado = "error";
-      this.error = e instanceof Error ? e.message : "Error desconocido";
-    }
-
-    return this.construirResultado();
+    this.plan = [];
+    this.confirmadas = [];
+    this.avisos = [];
+    this.dicho = [];
+    this.pendiente = null;
+    this.peticion = peticion;
+    this.turno = 0;
+    this.t0 = this.ahora();
+    this.tokens = 0;
+    this.pistasSeguidas = 0;
+    this.detector = new DetectorRepeticion();
+    this.esperandoRespuesta = [];
+    this.obsSiguiente = null;
+    this.paradaManual = null;
+    this.obs = { ancho: this.config.cuadro?.ancho ?? 0, alto: this.config.cuadro?.alto ?? 0 };
+    this.obsT = this.t0;
   }
+
+  private cerrar(): ResultadoSesion {
+    const f = this.final ?? "done";
+    if (!FINALES_REANUDABLES.has(f)) {
+      this.soltarMantenidas();
+      this.pendiente = null;
+    }
+    this.soltarElBloqueo();
+    const r = this.construirResultado();
+    this.emitir({ tipo: "final", final: r.final, mensaje: r.mensaje, motivo: r.motivoDetencion });
+    return r;
+  }
+
+  // ── Observación ─────────────────────────────────────────────────────────────
+
+  private async observar(): Promise<{ obs: ObservacionSesion; t: number }> {
+    const t = this.ahora();
+    const base: ObservacionSesion = {
+      ancho: this.config.cuadro?.ancho ?? 0,
+      alto: this.config.cuadro?.alto ?? 0,
+      puntero: this.config.cuadro?.puntero ?? null,
+      tabla: this.config.elementos ?? null,
+    };
+    if (!this.config.observar) return { obs: base, t };
+    let o: ObservacionSesion | CuadroDecisor | null = null;
+    try {
+      o = await this.config.observar();
+    } catch {
+      o = null;
+    }
+    if (!o) return { obs: base, t };
+    let obs = o as ObservacionSesion;
+    // Sin tamaño propio, el del cuadro configurado (copia: no se toca lo que dio el observador).
+    if (!(obs.ancho > 0 && obs.alto > 0) && base.ancho > 0) obs = { ...obs, ancho: base.ancho, alto: base.alto };
+    if (obs.tabla === undefined && base.tabla) obs = { ...obs, tabla: base.tabla };
+    return { obs, t: typeof obs.t === "number" ? obs.t : t };
+  }
+
+  private async observarTurno(): Promise<void> {
+    const o = this.obsSiguiente ?? (await this.observar());
+    this.obsSiguiente = null;
+    this.obs = o.obs;
+    this.obsT = o.t;
+  }
+
+  /** Los elementos de la tabla bajo el punto de un clic (el más pequeño). */
+  private objetivosDe(o: Orden | undefined): ElementoTabla[] {
+    const infos = this.obs.infos;
+    if (!o || !infos?.length) return [];
+    let x: number;
+    let y: number;
+    if (o.verbo === "click" || o.verbo === "double" || o.verbo === "move" || o.verbo === "scroll") {
+      x = o.args.x;
+      y = o.args.y;
+    } else if (o.verbo === "drag") {
+      x = o.args.x1;
+      y = o.args.y1;
+    } else return [];
+    const area = (e: ElementoTabla) => Number(e.w) * Number(e.h);
+    const bajo = infos.filter((e) => {
+      const [ex, ey, ew, eh] = [Number(e.x), Number(e.y), Number(e.w), Number(e.h)];
+      return [ex, ey, ew, eh].every(Number.isFinite) && x >= ex && x < ex + ew && y >= ey && y < ey + eh;
+    });
+    bajo.sort((a, b) => area(a) - area(b));
+    return bajo.slice(0, 1);
+  }
+
+  private contextoCompuerta(accion: AccionControl, o: Orden | undefined): ContextoCompuerta {
+    const obs = this.obs;
+    const extra = this.config.contextoCompuerta ?? {};
+    return {
+      ...extra,
+      modo: this.config.modo,
+      nivelDestino: this.config.nivelDestino,
+      confirmacionPorDestino: this.config.confirmacionPorDestino ?? extra.confirmacionPorDestino,
+      dobleEscActivo: this.parado(),
+      entradaUsuarioActiva: this.entradaActiva(),
+      plataforma: this.config.plataforma ?? extra.plataforma,
+      app: obs.app ?? extra.app ?? this.app(),
+      foco: obs.foco !== undefined ? obs.foco : (extra.foco ?? null),
+      objetivos: this.objetivosDe(o ?? accion.orden),
+      contexto: `Task: ${this.peticion}\nRecent: ${this.confirmadas.slice(-4).join("; ")}`,
+      ...(obs.imagen ? { cuadro: obs.imagen } : {}),
+    };
+  }
+
+  // ── Reflejo ─────────────────────────────────────────────────────────────────
 
   /**
    * Reflejo: una frase instantánea se resuelve sin modelo y sus líneas pasan por el decisor, la
@@ -316,176 +891,608 @@ export class SesionControl {
     this.reflejoPeticion = r;
     const intencion = r.intencion;
     if (!intencion) return false;
+    await this.observarTurno();
+    const turno = this.nuevoEstadoTurno(0);
 
     if (intencion.tipo === "dock") {
       const accion: AccionControl = { tipo: "dock", objetivo: intencion.accion, reversible: true };
-      await this.ejecutarOrden(accion, peticion, undefined, "reflejo");
+      await this.procesarLinea(accion, undefined, "reflejo", turno);
       return true;
     }
-    const cuadro = this.config.cuadro;
+    const cuadro = this.obs.ancho > 0 ? this.obs : null;
     const necesitaCuadro = intencion.tipo === "scroll" || intencion.tipo === "repeat" || intencion.tipo === "click";
     if (necesitaCuadro && !cuadro) {
-      this.estado = "detenida";
-      this.motivoDetencion = "Reflejo: todavía no hay cuadro de pantalla; no se hizo nada.";
+      this.terminar("stuck", "Reflejo: todavía no hay cuadro de pantalla; no se hizo nada.");
       return true;
     }
-    const ancho = cuadro?.ancho ?? 1;
-    const alto = cuadro?.alto ?? 1;
-    const plan = planificarReflejo(intencion, ancho, alto, cuadro?.puntero ?? null);
+    const plan = planificarReflejo(intencion, cuadro?.ancho ?? 1, cuadro?.alto ?? 1, this.obs.puntero ?? this.config.cuadro?.puntero ?? null);
     if (plan.tipo === "error") {
-      this.estado = "detenida";
-      this.motivoDetencion = `Reflejo: ${plan.motivo}`;
+      this.terminar("stuck", `Reflejo: ${plan.motivo}`);
       return true;
     }
     if (plan.tipo === "dock") return false;
-    for (const p of parsearTodo(plan.lineas.join("\n"), { ancho: cuadro?.ancho, alto: cuadro?.alto, plataforma: this.config.plataforma })) {
-      if (this.estado !== "ejecutando") break;
+    const parseadas = parsearTodo(plan.lineas.join("\n"), { ancho: cuadro?.ancho, alto: cuadro?.alto, plataforma: this.config.plataforma });
+    for (let i = 0; i < parseadas.length && !this.final; i++) {
+      const p = parseadas[i];
       if (p.tipo === "bad_command") {
         this.rechazos.push(p);
-        this.estado = "detenida";
-        this.motivoDetencion = `Reflejo: línea rechazada (${p.motivo})`;
+        this.terminar("stuck", `Reflejo: línea rechazada (${p.motivo})`);
         break;
       }
-      await this.ejecutarOrden(accionDeOrden(p), peticion, p, "reflejo");
+      await this.procesarLinea(accionDeOrden(p), p, "reflejo", turno, { resto: parseadas.slice(i + 1) });
     }
     return true;
   }
 
-  private async ejecutarPlanificador(peticion: string): Promise<void> {
-    const cuadro = this.config.cuadro;
-    const parser = new ParserLineas({
-      ancho: cuadro?.ancho ?? null,
-      alto: cuadro?.alto ?? null,
-      espacio: this.config.espacioCoordenadas ?? "pixels",
-      elementos: this.config.elementos ?? null,
-      plataforma: this.config.plataforma,
-    });
-    const turno = { rechazada: false, hecho: false };
-    const porLineas = this.config.planificador.porLineas === true;
+  // ── Bucle (`Brain._run`) ────────────────────────────────────────────────────
 
-    for await (const trozo of this.config.planificador.generar(peticion)) {
-      if (this.estado !== "ejecutando") break;
-      const texto = porLineas && !trozo.endsWith("\n") ? trozo + "\n" : trozo;
-      await this.procesarLineas(parser.alimentar(texto), peticion, turno);
-      if (this.estado !== "ejecutando") break;
+  private async bucle(): Promise<void> {
+    const limites = limitesEfectivos(this.config.limites);
+    const unSoloTurno = !this.config.planificador.turno;
+    while (!this.final) {
+      if (this.parado()) {
+        this.terminar("stopped", this.motivoParada());
+        break;
+      }
+      if (this.entradaActiva()) {
+        this.soltarMantenidas();
+        this.avisos.push("The user interrupted; re-check the screen before acting.");
+        this.terminar("paused", PAUSA_ENTRADA);
+        break;
+      }
+      if ((this.ahora() - this.t0) / 1000 > limites.segundos) {
+        this.terminar("budget", `${MENSAJES_LIMITE.segundos.es} (${limites.segundos} s)`, { limite: "segundos" });
+        break;
+      }
+      if (this.tokens >= limites.tokens) {
+        this.terminar("budget", `${MENSAJES_LIMITE.tokens.es} (${limites.tokens})`, { limite: "tokens" });
+        break;
+      }
+      if (this.turno >= (unSoloTurno ? 1 : limites.turnos)) {
+        // Un planificador sin `turno` no recibe el retorno: se le da un solo turno.
+        if (unSoloTurno) this.terminar("done", this.resumen ? undefined : "Plan de un solo turno terminado (este planificador no recibe el retorno)");
+        else this.terminar("budget", `${MENSAJES_LIMITE.turnos.es} (${limites.turnos})`, { limite: "turnos" });
+        break;
+      }
+      this.turno += 1;
+      const turno = await this.turnoConReintento(this.turno, limites.reintentos);
+      if (this.final) break;
+      await this.trasTurno(turno);
     }
-    if (this.estado === "ejecutando") await this.procesarLineas(parser.cerrar(), peticion, turno);
-    this.prosa.push(...parser.prosa);
   }
 
-  private async procesarLineas(lineas: Parseado[], peticion: string, turno: { rechazada: boolean; hecho: boolean }): Promise<void> {
-    for (const p of lineas) {
-      if (this.estado !== "ejecutando") return;
-      if (turno.hecho || turno.rechazada) {
-        // `done` cierra el turno, y tras una línea rechazada el resto no corre (como en Freefall).
-        this.omitidas.push(p.raw);
+  /** Después de cada turno: done, asked, atascado, repetición y espera de la pantalla (`_after_repeat`). */
+  private async trasTurno(turno: EstadoTurno): Promise<void> {
+    if (turno.hecho) {
+      this.terminar("done");
+      return;
+    }
+    if (turno.verbos.has("say") && [...turno.verbos].every((v) => v === "say" || v === "note" || v === "task")) {
+      // El modelo necesita a la persona: otro turno solo volvería a preguntar en la misma pantalla.
+      this.resumen = this.dicho[this.dicho.length - 1];
+      this.terminar("asked", "El modelo necesita una respuesta de la persona");
+      return;
+    }
+    if (turno.muto && this.config.esperarPantalla) {
+      try {
+        await this.config.esperarPantalla();
+      } catch {
+        /* noop */
+      }
+    }
+    let movio = false;
+    if (this.config.observar) {
+      this.obsSiguiente = await this.observar();
+      const f = this.obsSiguiente.obs.firma;
+      movio = turno.firma0 !== undefined && f !== undefined && f !== turno.firma0;
+    }
+    const r = this.detector.cerrarTurno({ rechazado: turno.rechazos > 0, corrioAlgo: turno.corrio, movio });
+    if (r.atascado) {
+      this.terminar("stuck", r.atascado, { codigo: "stuck" });
+      return;
+    }
+    if (r.aviso) this.avisos.push(r.aviso);
+    if (!turno.lineas && !turno.rechazos && !turno.cortar) {
+      this.avisos.push("Your last reply had no valid command lines. Reply with commands only.");
+    }
+  }
+
+  private nuevoEstadoTurno(numero: number): EstadoTurno {
+    return {
+      numero,
+      hecho: false,
+      rechazada: false,
+      cortar: false,
+      saltadas: [],
+      rechazos: 0,
+      corrio: false,
+      muto: false,
+      verbos: new Set(),
+      lineas: 0,
+      firma0: this.obs.firma,
+      marcas: { peticion: null, cabeceras: null, cuadro: this.obsT },
+      inicioLinea: null,
+    };
+  }
+
+  /** Un turno, y otro intento si el modelo falló antes de que corriera ninguna línea (`blip_retried`). */
+  private async turnoConReintento(numero: number, reintentos: number): Promise<EstadoTurno> {
+    let intentos = 0;
+    const avisosAntes = [...this.avisos];
+    for (;;) {
+      try {
+        return await this.unTurno(numero);
+      } catch (e) {
+        if (!(e instanceof ErrorPlanificador)) throw e;
+        if (e.lineas === 0 && intentos < reintentos && !this.parado() && !this.final) {
+          intentos += 1;
+          // El intento fallido se llevó los avisos del turno anterior: el mismo turno los recibe otra vez.
+          this.avisos = [...avisosAntes, ...this.avisos.filter((a) => !avisosAntes.includes(a))];
+          continue;
+        }
+        const modelo = this.nombreModelo();
+        if (modelo) this.modeloFallido = modelo;
+        const tras = intentos ? " tras un reintento" : "";
+        this.terminar("error", `El planificador falló${tras}: ${e.message}`, { codigo: "planner_failed" });
+        return this.nuevoEstadoTurno(numero);
+      }
+    }
+  }
+
+  private nombreModelo(): string | undefined {
+    const intentos = (this.config.planificador as { intentos?: Array<{ spec: string; fuenteReal?: string }> }).intentos;
+    if (!intentos?.length) return undefined;
+    const ultimo = intentos[intentos.length - 1];
+    return (ultimo.fuenteReal ?? ultimo.spec).slice(0, 80);
+  }
+
+  /** La entrada del planificador para este turno: prompt del sistema y contexto (`build_context`). */
+  private entradaTurno(numero: number): EntradaPlan {
+    const obs = this.obs;
+    const destino = this.config.destino?.destino ?? (this.config.ejecutor ? null : "os");
+    const espacio = this.config.espacioCoordenadas ?? "pixels";
+    const sistema = promptSistema({
+      espacio,
+      elementos: !!obs.elementos?.length,
+      modo: this.config.modo,
+      plataforma: this.config.plataforma,
+      idioma: this.config.idioma,
+      dentroDeStarseed: destino === "os",
+    });
+    const contexto = construirContexto({
+      tarea: this.peticion,
+      cuadro: { ancho: obs.ancho, alto: obs.alto, t: (this.obsT - this.t0) / 1000 },
+      turno: numero,
+      maxTurnos: limitesEfectivos(this.config.limites).turnos,
+      confirmadas: this.confirmadas,
+      avisos: this.avisos,
+      puntero: obs.puntero ?? null,
+      modo: this.config.modo,
+      espacio,
+      elementos: obs.elementos,
+      elementosCortados: obs.recortada,
+      app: obs.app ?? this.app(),
+    });
+    return { sistema, contexto, imagen: obs.imagen ?? null };
+  }
+
+  /** Relojes de respuesta y retorno de lo que corrió el turno anterior. */
+  private cerrarRelojesPendientes(peticionT: number): void {
+    for (const e of this.esperandoRespuesta) {
+      if (e.firma !== undefined && this.obs.firma !== undefined && this.obs.firma !== e.firma) {
+        e.marcas.respuesta = this.obsT;
+        e.marcas.retorno = peticionT;
+        const r = relojes(e.marcas);
+        e.entrada.relojes = r;
+        e.tiempos.respuesta = r.respuesta;
+        e.tiempos.retorno = r.retorno;
+      }
+    }
+    this.esperandoRespuesta = [];
+  }
+
+  /** Un turno del planificador en flujo (`Brain._turn`). */
+  private async unTurno(numero: number): Promise<EstadoTurno> {
+    this.emitir({ tipo: "turno", turno: numero });
+    await this.observarTurno();
+    const peticionT = this.ahora();
+    this.cerrarRelojesPendientes(peticionT);
+    const turno = this.nuevoEstadoTurno(numero);
+    turno.marcas.peticion = peticionT;
+    this.detector.nuevoTurno();
+    const entrada = this.entradaTurno(numero);
+    const avisosUsados = this.avisos;
+    this.avisos = [];
+
+    const parser = new ParserLineas({
+      ancho: this.obs.ancho > 0 ? this.obs.ancho : null,
+      alto: this.obs.alto > 0 ? this.obs.alto : null,
+      espacio: this.config.espacioCoordenadas ?? "pixels",
+      elementos: this.obs.tabla ?? null,
+      plataforma: this.config.plataforma,
+    });
+    const plan = this.config.planificador;
+    const porLineas = plan.porLineas === true;
+    const limites = limitesEfectivos(this.config.limites);
+    const fallo = (e: unknown, lineas: number): ErrorPlanificador => {
+      if (lineas === 0) this.avisos = [...avisosUsados, ...this.avisos];
+      return new ErrorPlanificador(e instanceof Error ? e.message : String(e), lineas);
+    };
+    let iterador: AsyncIterator<string>;
+    try {
+      const flujo = plan.turno ? plan.turno(entrada, numero) : plan.generar(this.peticion);
+      iterador = flujo[Symbol.asyncIterator]();
+    } catch (e) {
+      throw fallo(e, 0);
+    }
+    const tokensAntes = this.tokens;
+    let texto = "";
+    let terminado = false;
+    try {
+      for (;;) {
+        let paso: IteratorResult<string>;
+        try {
+          paso = await iterador.next();
+        } catch (e) {
+          terminado = true;
+          throw fallo(e, turno.lineas);
+        }
+        if (paso.done) {
+          terminado = true;
+          break;
+        }
+        const ahora = this.ahora();
+        if (turno.marcas.cabeceras === null) turno.marcas.cabeceras = ahora;
+        if (this.parado() || this.entradaActiva() || this.final) {
+          turno.cortar = true;
+          break;
+        }
+        const trozo = typeof paso.value === "string" ? paso.value : "";
+        texto += trozo;
+        this.tokens = tokensAntes + estimarTokens(texto);
+        const t = porLineas && !trozo.endsWith("\n") ? trozo + "\n" : trozo;
+        if (turno.inicioLinea === null && t.trim()) turno.inicioLinea = ahora;
+        const listas = parser.alimentar(t);
+        if (listas.length) {
+          await this.procesarLineas(listas, turno, "planificador");
+          turno.inicioLinea = parser.buffer.trim() ? this.ahora() : null;
+        }
+        if (turno.cortar || this.final) break;
+        if (this.tokens >= limites.tokens) {
+          this.avisos.push("Your reply was cut off at the token budget; the line it was writing did not run.");
+          this.terminar("budget", `${MENSAJES_LIMITE.tokens.es} (${limites.tokens})`, { limite: "tokens" });
+          break;
+        }
+      }
+      if (!turno.cortar && !this.final) await this.procesarLineas(parser.cerrar(), turno, "planificador");
+      if (this.final === "needs_confirmation" && this.pendiente?.motivo === "confirmacion") {
+        // El modelo escribió su respuesta suponiendo que la línea corre: se lee entera (sin ejecutar
+        // nada) y lo que venga detrás corre tras la línea si la persona la acepta.
+        const resto: Parseado[] = [];
+        while (!terminado && this.tokens < limites.tokens) {
+          let paso: IteratorResult<string>;
+          try {
+            paso = await iterador.next();
+          } catch {
+            terminado = true;
+            break;
+          }
+          if (paso.done) {
+            terminado = true;
+            break;
+          }
+          const trozo = typeof paso.value === "string" ? paso.value : "";
+          texto += trozo;
+          this.tokens = tokensAntes + estimarTokens(texto);
+          resto.push(...parser.alimentar(porLineas && !trozo.endsWith("\n") ? trozo + "\n" : trozo));
+        }
+        resto.push(...parser.cerrar());
+        this.pendiente.resto.push(...resto);
+      }
+    } finally {
+      if (!terminado) {
+        try {
+          await iterador.return?.();
+        } catch {
+          /* noop */
+        }
+      }
+    }
+    this.prosa.push(...parser.prosa);
+    if (!texto.trim() && !turno.cortar && !this.final && plan.turno) {
+      // Un turno sin texto: el modelo no contestó (no gasta el turno con el aviso de «sin órdenes»).
+      throw fallo(new Error("el planificador no devolvió texto"), 0);
+    }
+    this.avisarSaltadas(turno);
+    if (this.parado() && !this.final) this.terminar("stopped", this.motivoParada());
+    if (this.entradaActiva() && !this.final) {
+      // «Tu entrada gana»: lo que el modelo no llegó a escribir se descarta; el turno siguiente replanifica.
+      this.soltarMantenidas();
+      this.avisos.push("The user interrupted; re-check the screen before acting.");
+      this.terminar("paused", PAUSA_ENTRADA);
+    }
+    return turno;
+  }
+
+  private avisarSaltadas(turno: EstadoTurno): void {
+    const n = turno.saltadas.length;
+    if (!n) return;
+    const vistas = turno.saltadas.slice(0, 5).map((r) => `'${r.slice(0, 80)}'`).join("; ") + (n > 5 ? "; ..." : "");
+    this.avisos.push(`The ${n} line(s) after the rejected line did not run: ${vistas}. Look at the new screenshot and plan from there.`);
+    turno.saltadas = [];
+  }
+
+  private omitir(raw: string, turno: EstadoTurno, tras: "done" | "rechazo" = "rechazo", origen: "reflejo" | "planificador" = "planificador"): void {
+    this.omitidas.push(raw);
+    if (tras === "rechazo") turno.saltadas.push(raw);
+    this.anotarPlan({ turno: turno.numero, linea: raw, origen, veredicto: "omitida", motivo: tras === "done" ? "after done" : "after a rejected line", ejecutada: false, simulada: false });
+  }
+
+  /** Las líneas recién cerradas de un turno, en orden. */
+  private async procesarLineas(lineas: Parseado[], turno: EstadoTurno, origen: "reflejo" | "planificador"): Promise<void> {
+    for (let i = 0; i < lineas.length; i++) {
+      const p = lineas[i];
+      if (this.final || turno.cortar) return;
+      if (turno.hecho) {
+        // `done` cierra el turno: lo que el modelo escribió después nunca corre.
+        this.omitir(p.raw, turno, "done", origen);
+        continue;
+      }
+      if (turno.rechazada) {
+        // Tras una línea rechazada el resto de la respuesta no corre: se escribió suponiendo que sí.
+        this.omitir(p.raw, turno, "rechazo", origen);
         continue;
       }
       if (p.tipo === "bad_command") {
         this.rechazos.push(p);
+        this.avisos.push(`rejected '${p.raw}': ${p.motivo}`);
+        this.anotarPlan({ turno: turno.numero, linea: p.raw, origen, veredicto: "rechazada", motivo: p.motivo, ejecutada: false, simulada: false, codigo: "bad_command" });
         turno.rechazada = true;
+        turno.rechazos += 1;
         continue;
       }
-      await this.ejecutarOrden(accionDeOrden(p), peticion, p, "planificador");
-      if (p.verbo === "done") turno.hecho = true;
+      turno.lineas += 1;
+      await this.procesarLinea(accionDeOrden(p), p, origen, turno, { resto: lineas.slice(i + 1) });
+      if (this.final === "needs_confirmation" || this.final === "paused") {
+        turno.cortar = true;
+        return;
+      }
     }
   }
 
-  private async ejecutarOrden(
+  private anotarPlan(e: Omit<LineaPlan, "indice">): LineaPlan {
+    const entrada: LineaPlan = { ...e, indice: this.plan.length + 1 };
+    this.plan.push(entrada);
+    this.emitir({ tipo: "linea", linea: entrada });
+    return entrada;
+  }
+
+  /** Una línea: repetición → decisor → compuerta → (confirmación) → ejecutor → retorno (`_dispatch`). */
+  private async procesarLinea(
     accion: AccionControl,
-    peticionOriginal: string,
-    linea?: Orden,
-    origen: "reflejo" | "planificador" = "planificador",
+    o: Orden | undefined,
+    origen: "reflejo" | "planificador",
+    turno: EstadoTurno,
+    op: { aceptada?: boolean; reanudada?: boolean; resto?: Parseado[] } = {},
   ): Promise<void> {
-    const cuadroDecisor = this.config.observar ? await this.config.observar() : null;
-    const decision = await this.config.decisor(accion, {
-      pantalla: textoDelCuadro(cuadroDecisor),
-      peticion: peticionOriginal,
-      cuadro: cuadroDecisor,
-    });
-    this.ordenesEjecutadas.push({
-      orden: linea ? linea.raw : `${accion.tipo} ${accion.objetivo} ${accion.texto ?? ""}`.trim(),
-      accion,
-      origen,
-      linea,
-      ejecutada: false,
-      decision,
-    });
-
-    if (decision.yaHecho) {
-      this.estado = "completada";
-      this.motivoDetencion = "Decisor: ya hecho";
-      return;
-    }
-    if (decision.planViejo) {
-      this.estado = "detenida";
-      this.motivoDetencion = "Decisor: plan viejo";
-      return;
-    }
-    if (!decision.esParaMi) {
-      return;
-    }
-
-    const ctxCompuerta: ContextoCompuerta = {
-      modo: this.config.modo,
-      nivelDestino: this.config.nivelDestino,
-      confirmacionPorDestino: this.config.confirmacionPorDestino,
-      dobleEscActivo: this.config.dobleEscActivo,
-      entradaUsuarioActiva: this.config.entradaUsuarioActiva,
+    const aceptada = op.aceptada === true;
+    const finLinea = this.ahora();
+    const marcas: MarcasLinea = {
+      ...marcasVacias(),
+      cuadro: turno.marcas.cuadro,
+      peticion: turno.marcas.peticion,
+      cabeceras: turno.marcas.cabeceras,
+      inicioLinea: turno.inicioLinea ?? finLinea,
+      finLinea,
     };
+    const escrita = o ? comoSeEscribio(o) : `${accion.tipo} ${accion.objetivo}`.trim();
+    const textoOrden = o ? o.raw : `${accion.tipo} ${accion.objetivo} ${accion.texto ?? ""}`.trim();
+    if (o) turno.verbos.add(o.verbo);
+    const registro: OrdenEjecucion = { orden: textoOrden, accion, origen, linea: o, ejecutada: false, turno: turno.numero };
+    this.ordenesEjecutadas.push(registro);
+    const ensayo = this.config.modo === "ensayo";
+    const mutante = !!o && MUTANTES.has(o.verbo);
+    const plan = (e: Omit<LineaPlan, "indice" | "turno" | "linea" | "origen">) => this.anotarPlan({ turno: turno.numero, linea: textoOrden, origen, ...e });
 
-    const resultadoCompuerta = await this.config.compuerta(accion, ctxCompuerta);
-    const indiceOrden = this.ordenesEjecutadas.length - 1;
-    this.ordenesEjecutadas[indiceOrden].compuerta = {
-      ejecutar: resultadoCompuerta.ejecutar,
-      motivo: resultadoCompuerta.motivo,
-      requiereConfirmacion: resultadoCompuerta.requiereConfirmacion,
-    };
-
-    if (!resultadoCompuerta.ejecutar) {
-      if (resultadoCompuerta.motivo?.includes("Esc")) {
-        this.estado = "detenida";
-        this.motivoDetencion = resultadoCompuerta.motivo;
-      } else if (resultadoCompuerta.motivo?.includes("entrada")) {
-        this.estado = "pausada";
-        this.motivoDetencion = resultadoCompuerta.motivo;
-      }
+    if (this.parado()) {
+      this.confirmadas.push(`${escrita} (skipped: interrupted)`);
+      this.terminar("stopped", this.motivoParada());
       return;
     }
 
-    if (resultadoCompuerta.requiereConfirmacion) {
-      this.estado = "pausada";
-      this.motivoDetencion = "Requiere confirmación";
+    // Repetición: el tercer intento de las mismas acciones no corre (solo en turnos del planificador).
+    if (!op.reanudada && origen === "planificador" && mutante && o && this.detector.repite(escrita)) {
+      this.detector.bloquear(lineaParaRegistro(o.verbo, escrita, o.verbo === "el_type" ? o.args.el : undefined));
+      this.confirmadas.push(`${escrita} (skipped: the same action already ran in the last two turns)`);
+      registro.error = "repeated";
+      plan({ veredicto: "repetida", motivo: "the same action already ran in the last two turns", ejecutada: false, simulada: false });
       return;
     }
 
-    try {
-      const resultado: { ok: boolean; tiempos?: TiemposAccion } =
-        accion.tipo === "dock" && this.config.funcionesDock
-          ? await this.config.funcionesDock(accion.objetivo as AccionDockReflejo)
-          : await this.ejecutor(accion);
-      if (accion.tipo === "dock" && !resultado.ok) {
-        this.ordenesEjecutadas[indiceOrden].error = `El dock no pudo hacer «${accion.objetivo}»`;
+    // Decisor: riesgo y «¿cambió la pantalla?» (solo para lo que toca la pantalla).
+    let decision: DecisionDecisor | undefined;
+    if (!aceptada && !(o && VERBOS_SIN_DECISOR.has(o.verbo))) {
+      decision = await this.config.decisor(accion, { pantalla: textoDelCuadro(this.obs), peticion: this.peticion, cuadro: this.obs });
+      registro.decision = decision;
+      if (decision.yaHecho) {
+        this.resumen = "La tarea ya estaba hecha";
+        this.terminar("done", "Decisor: ya hecho");
         return;
       }
-      this.ordenesEjecutadas[indiceOrden].ejecutada = true;
-      if (linea && linea.verbo === "scroll") {
-        this.ultimoScroll = { t: this.ahora(), dx: linea.args.dx, dy: linea.args.dy };
+      if (decision.planViejo) {
+        this.avisos.push("The screen changed before this line ran, so it did not run. Look at the new screenshot and plan from there.");
+        this.confirmadas.push(`${escrita} (skipped: the screen changed)`);
+        plan({ veredicto: "replanificar", motivo: "Decisor: plan viejo (la pantalla cambió)", ejecutada: false, simulada: false });
+        turno.rechazos += 1;
+        turno.cortar = true;
+        if (!this.config.planificador.turno) this.terminar("stuck", "Decisor: plan viejo (la pantalla cambió y este planificador no puede replanificar)");
+        return;
       }
-      if (resultado.tiempos) {
-        this.ordenesEjecutadas[indiceOrden].tiempos = resultado.tiempos;
-        this.tiemposPorOrden.push(resultado.tiempos);
+      if (!decision.esParaMi) {
+        plan({ veredicto: "omitida", motivo: "no iba dirigida al agente", ejecutada: false, simulada: false });
+        return;
       }
-    } catch (e) {
-      this.ordenesEjecutadas[indiceOrden].error = e instanceof Error ? e.message : "Error en ejecutor";
-      this.estado = "error";
-      this.error = e instanceof Error ? e.message : "Error en ejecutor";
     }
+
+    // Compuerta con el contexto completo y el riesgo del decisor.
+    const ctx = this.contextoCompuerta(accion, o);
+    try {
+      this.config.fijarRiesgo?.(decision ? (decision.riesgo === undefined ? undefined : decision.riesgo) : undefined);
+    } catch {
+      /* noop */
+    }
+    const d = await this.config.compuerta(accion, ctx);
+    registro.compuerta = { ejecutar: d.ejecutar, motivo: d.motivo, requiereConfirmacion: d.requiereConfirmacion };
+
+    if (d.detener || this.parado()) {
+      this.confirmadas.push(`${escrita} (skipped: stopped)`);
+      plan({ veredicto: "denegar", motivo: d.motivo, ejecutada: false, simulada: false, codigo: "stopped" });
+      this.soltarMantenidas();
+      this.terminar("stopped", d.motivo ?? this.motivoParada());
+      return;
+    }
+    if (d.pausar || this.entradaActiva()) {
+      this.soltarMantenidas();
+      this.pendiente = { motivo: "pausa", linea: textoOrden, orden: o, accion, origen, turno: turno.numero, razon: d.motivo, resto: op.resto ?? [] };
+      plan({ veredicto: "denegar", motivo: d.motivo ?? PAUSA_ENTRADA, ejecutada: false, simulada: false, codigo: "input_nack" });
+      this.terminar("paused", d.motivo ?? PAUSA_ENTRADA);
+      return;
+    }
+
+    const enEnsayo = ensayo || d.modo === "ensayo";
+    let veredicto: VeredictoCompuerta;
+    if (enEnsayo) {
+      veredicto = d.enVivoSeria ?? (d.requiereConfirmacion ? "confirmar" : d.ejecutar || d.veredicto === "permitir" || /^modo ensayo/i.test(d.motivo ?? "") ? "permitir" : "denegar");
+    } else {
+      veredicto = d.ejecutar ? "permitir" : d.requiereConfirmacion ? "confirmar" : "denegar";
+    }
+
+    // En vivo, una confirmación: se pregunta en el momento, o la sesión espera con la línea pendiente.
+    let confirmada = false;
+    if (!enEnsayo && veredicto === "confirmar") {
+      if (aceptada) {
+        confirmada = true;
+      } else {
+        const pendiente: PendienteSesion = { motivo: "confirmacion", linea: textoOrden, orden: o, accion, origen, turno: turno.numero, razon: d.motivo, resto: op.resto ?? [] };
+        if (!this.config.confirmar) {
+          this.pendiente = pendiente;
+          plan({ veredicto: "confirmar", motivo: d.motivo, ejecutada: false, simulada: false, codigo: "needs_confirmation" });
+          this.emitir({ tipo: "confirmacion", pendiente });
+          this.terminar("needs_confirmation", d.motivo ?? "Requiere confirmación", { codigo: "needs_confirmation" });
+          return;
+        }
+        let si = false;
+        try {
+          si = (await this.config.confirmar(pendiente)) === true;
+        } catch {
+          si = false;
+        }
+        if (this.parado()) {
+          this.terminar("stopped", this.motivoParada());
+          return;
+        }
+        if (!si) {
+          this.confirmadas.push(`${escrita} (denied: ${d.motivo ?? "needs confirmation"} (not confirmed))`);
+          plan({ veredicto: "denegar", motivo: `${d.motivo ?? "Requiere confirmación"} (no confirmada)`, ejecutada: false, simulada: false });
+          turno.rechazos += 1;
+          return;
+        }
+        try {
+          this.config.anotarAceptada?.(accion);
+        } catch {
+          /* noop */
+        }
+        confirmada = true;
+      }
+    }
+
+    // Denegada: nada sale al destino.
+    if (veredicto === "denegar" || (!enEnsayo && !d.ejecutar && !confirmada)) {
+      this.confirmadas.push(`${escrita} (denied: ${d.motivo ?? "denied"})`);
+      registro.error = d.motivo;
+      plan({ veredicto: "denegar", motivo: d.motivo, ejecutada: false, simulada: enEnsayo, codigo: codigoDeMotivo(d.motivo) ?? undefined });
+      turno.rechazos += 1;
+      if (d.saltarTurno) turno.rechazada = true;
+      if (origen === "reflejo") this.terminar("stuck", d.motivo ?? "Denegada por la compuerta");
+      return;
+    }
+
+    // Los verbos que atiende la propia sesión.
+    if (o?.verbo === "done") {
+      turno.hecho = true;
+      this.resumen = o.args.text || "done";
+    } else if (o?.verbo === "say") {
+      this.dicho.push(o.args.text);
+    }
+
+    // Ensayo: se planea y se enseña, nada sale.
+    if (enEnsayo) {
+      const preguntaria = veredicto === "confirmar" ? ", would ask user" : "";
+      this.confirmadas.push(`${escrita} (ok, simulated${preguntaria})`);
+      marcas.enviada = this.ahora();
+      plan({ veredicto, motivo: d.motivo, ejecutada: false, simulada: true, relojes: relojes(marcas) });
+      turno.corrio = true;
+      return;
+    }
+
+    // Ejecutar.
+    const opciones: OpcionesEjecutorSesion = {
+      confirmado: true,
+      id: `${this.id}:${this.plan.length + 1}`,
+      compuerta: ctx,
+      dobleEscActivo: this.parado(),
+      entradaUsuarioActiva: this.entradaActiva(),
+    };
+    let resultado: ResultadoEjecutorSesion;
+    if (accion.tipo === "dock" && this.config.funcionesDock) {
+      const r = await this.config.funcionesDock(accion.objetivo as AccionDockReflejo);
+      resultado = r.ok ? { ok: true } : { ok: false, codigo: "dock_failed", motivo: `El dock no pudo hacer «${accion.objetivo}»` };
+    } else {
+      resultado = await this.ejecutor(accion, opciones); // lanzar es un error de la sesión
+    }
+    marcas.enviada = this.ahora();
+    const r = relojes(marcas);
+    const tiempos: TiemposAccion = { ...r, ...(resultado.tiempos ?? {}) };
+    registro.tiempos = tiempos;
+    this.tiemposPorOrden.push(tiempos);
+    turno.corrio = true;
+
+    if (!resultado.ok) {
+      const codigo = resultado.codigo ?? codigoDeMotivo(resultado.motivo) ?? "bad_command";
+      const motivo = resultado.motivo ?? codigo;
+      registro.error = motivo.startsWith(`${codigo}:`) ? motivo : `${codigo}: ${motivo}`;
+      this.confirmadas.push(`${escrita} (error: ${codigo})`);
+      this.avisos.push(`${escrita} failed: ${registro.error}`);
+      const pista = pistaRecuperacion(codigo);
+      if (pista && this.pistasSeguidas < 2) {
+        this.avisos.push(pista);
+        this.pistasSeguidas += 1;
+      }
+      plan({ veredicto, motivo, ejecutada: false, simulada: false, codigo, relojes: r });
+      if (origen === "reflejo") this.terminar("stuck", registro.error);
+      return;
+    }
+    this.pistasSeguidas = 0;
+    registro.ejecutada = true;
+    this.confirmadas.push(`${escrita} (ok)`);
+    const entrada = plan({ veredicto, motivo: d.motivo, ejecutada: true, simulada: false, relojes: r });
+    if (mutante) {
+      turno.muto = true;
+      this.esperandoRespuesta.push({ marcas, entrada, tiempos, firma: this.obs.firma });
+    }
+    if (o?.verbo === "scroll") this.ultimoScroll = { t: this.ahora(), dx: o.args.dx, dy: o.args.dy };
   }
 
   private construirResultado(): ResultadoSesion {
+    const final = this.final ?? "done";
     return {
       estado: this.estado,
+      final,
+      mensaje: this.limite ? MENSAJES_LIMITE[this.limite].es : MENSAJES_FINAL[final].es,
+      ...(this.limite ? { limite: this.limite } : {}),
+      ...(this.codigo ? { codigo: this.codigo } : {}),
+      ...(this.resumen !== undefined ? { resumen: this.resumen } : {}),
+      turnos: this.turno,
       ordenesEjecutadas: this.ordenesEjecutadas,
       tiemposPorOrden: this.tiemposPorOrden,
       motivoDetencion: this.motivoDetencion,
@@ -494,6 +1501,13 @@ export class SesionControl {
       rechazos: this.rechazos,
       omitidas: this.omitidas,
       prosa: this.prosa,
+      plan: this.plan,
+      pendiente: this.pendiente,
+      confirmadas: [...this.confirmadas],
+      avisos: [...this.avisos],
+      dicho: [...this.dicho],
+      tokens: this.tokens,
+      ...(this.modeloFallido ? { modeloFallido: this.modeloFallido } : {}),
     };
   }
 }
