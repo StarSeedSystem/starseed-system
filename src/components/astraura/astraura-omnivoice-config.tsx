@@ -56,7 +56,7 @@ import {
   KeyRound, Volume2, UserCog, Stethoscope, User, GitBranch, Trash2, Info, AlertTriangle,
   Bot, RadioTower, BellRing, Compass, Columns3, Copy, Download, Upload, Undo2, Waves,
   ChevronLeft, ChevronRight, Wand2, SlidersHorizontal,
-  type LucideIcon, BrainCircuit } from "lucide-react";
+  type LucideIcon, BrainCircuit, MousePointer2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { SectionTabs, type SectionTabItem, type SectionTabAccent } from "@/components/ui/section-tabs";
@@ -94,6 +94,7 @@ import {
 import { PrimaryChoiceEditor } from "@/components/astraura/primary-choice-editor";
 import { AgentesFondoSection } from "@/components/astraura/agentes-fondo-section";
 import { InteligenciaSection } from "@/components/astraura/inteligencia-section";
+import { ControlDirectoSection } from "@/components/astraura/control-directo-section";
 import { useNarracionVentana } from "@/lib/aurora/narracion-ventana";
 import { PersonaConstellation } from "@/components/astraura/persona-constellation";
 import { SelectorVozRT } from "@/components/aurora/selector-voz-rt";
@@ -146,7 +147,7 @@ export interface AstrauraOmniVoiceConfigProps {
 /** Identificador de cada pestaña del hub. */
 export type SetupSection =
   | "astraura" | "openvoice" | "cerebro" | "senales" | "agentes" | "inteligencia"
-  | "neuronas" | "integraciones" | "apis";
+  | "control" | "neuronas" | "integraciones" | "apis";
 
 /** Los 5 SISTEMAS de la neurona (barra del modal/drawer). */
 // (Adenda 193) La pestaña «LLM» se FUSIONÓ en «Astraura»: ambas mostraban el
@@ -155,8 +156,9 @@ export type SetupSection =
 // el sistema primario (1.58-bit local por defecto), los pines de fuente/modelo
 // y el recomendador por hardware. Los deep-links `llm` siguen vivos (sinónimo).
 const SYSTEM_SECTIONS: SetupSection[] = ["astraura", "openvoice", "cerebro", "senales", "agentes", "inteligencia"];
-const ALL_SECTIONS: SetupSection[] = [...SYSTEM_SECTIONS, "neuronas", "integraciones", "apis"];
-const NARROW_SECTIONS: SetupSection[] = SYSTEM_SECTIONS;
+// (FOR1221A) «Control directo» es una pestaña más, pero no un paso de la guía de primera vez.
+const ALL_SECTIONS: SetupSection[] = [...SYSTEM_SECTIONS, "control", "neuronas", "integraciones", "apis"];
+const NARROW_SECTIONS: SetupSection[] = [...SYSTEM_SECTIONS, "control"];
 
 /**
  * Metadatos de pestaña. `accent` es el ACENTO DEL SISTEMA (SOP §7): el mismo
@@ -170,6 +172,8 @@ const SECTION_META: Record<SetupSection, { label: string; icon: LucideIcon; acce
   agentes: { label: "Agentes", icon: Bot, accent: "cyan" },
   // (Adenda 218) La pestaña que faltaba: qué IA usa cada cosa y dónde cambiarla.
   inteligencia: { label: "Inteligencia", icon: BrainCircuit, accent: "violet" },
+  // (FOR1221A) Ajustes del control directo y perfiles de control.
+  control: { label: "Control directo", icon: MousePointer2, accent: "cyan" },
   // El SISTEMA de voz se llama OmniVoice; «OpenVoice» es solo uno de sus
   // motores. El id `openvoice` NO cambia: es la clave de los deep-links y de
   // los sinónimos históricos (voz/omnivoice→openvoice).
@@ -215,6 +219,7 @@ const NARRACION_SECCION: Partial<Record<SetupSection, string>> = {
   cerebro: "Este es el cerebro de la neurona: donde viven tus memorias y las carpetas que vinculaste antes.",
   senales: "Señales: cómo habla tu neurona con la red y con tus otros dispositivos.",
   agentes: "Tus agentes. Ya está todo elegido para este equipo: imaginan y proponen en segundo plano, y se automejoran mientras no miras.",
+  control: "Aquí decides cómo actúo en tu pantalla: el modo, qué pregunto antes, qué modelos uso y qué sale de este aparato.",
   inteligencia: "Y aquí ves toda la inteligencia en marcha: qué modelo respondió cada cosa, cuántos tokens usó, qué corre en segundo plano y dónde cambiar cualquiera de ellos.",
 };
 
@@ -336,6 +341,7 @@ function sectionFromSynonym(section?: string): SetupSection | null {
     // Sistemas nuevos.
     ia: "astraura",
     agente: "agentes", agents: "agentes", enjambre: "agentes", imaginacion: "agentes", "imaginación": "agentes",
+    "control-directo": "control", freefall: "control", "perfiles-control": "control",
     inteligencia: "inteligencia", tokens: "inteligencia", rutas: "inteligencia", router: "inteligencia", voicemorphic: "openvoice",
     memoria: "cerebro", memorias: "cerebro", cerebros: "cerebro", almacen: "cerebro", "almacén": "cerebro",
     "señales": "senales", antena: "senales", antenas: "senales", conectividad: "senales", mesh: "senales", malla: "senales",
@@ -1883,6 +1889,7 @@ export function AstrauraOmniVoiceConfig({
 
         {currentSection === "agentes" && <AgentesFondoSection compact={compact} />}
         {currentSection === "inteligencia" && <InteligenciaSection compact={compact} />}
+        {currentSection === "control" && <ControlDirectoSection compact={compact} />}
 
         {currentSection === "openvoice" && (
           <div className={bodySpace}>

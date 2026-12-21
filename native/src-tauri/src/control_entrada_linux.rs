@@ -50,7 +50,7 @@ pub fn falta_para_ver() -> Option<(&'static str, &'static str)> {
     ll::falta_pantalla(g, conecta).map(|f| (if f == ll::FALTA_WAYLAND { "sin-soporte" } else { "sin-servicio" }, f))
 }
 
-fn ejecutar_texto(prog: &str, args: &[&str]) -> Option<String> {
+pub(crate) fn ejecutar_texto(prog: &str, args: &[&str]) -> Option<String> {
     let mut cmd = std::process::Command::new(prog);
     crate::entorno_hijos::aplicar_a_comando(&mut cmd);
     let o = cmd.args(args).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output().ok()?;
@@ -144,7 +144,7 @@ fn ahora() -> u64 {
     crate::control_neuronas::mono_k()
 }
 
-fn abrir_enigo() -> Result<Enigo, &'static str> {
+pub(crate) fn abrir_enigo() -> Result<Enigo, &'static str> {
     Enigo::new(&Settings { release_keys_when_dropped: true, ..Settings::default() }).map_err(|_| "sin-servicio")
 }
 

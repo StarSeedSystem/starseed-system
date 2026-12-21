@@ -244,6 +244,29 @@ mod control_punto_logica; // CTL1118H: el punto de color de macOS y Linux (parte
 // ORD1114T: el borde de cada plataforma del indicador (Android por archivos con Kotlin; macOS AppKit/Carbon).
 mod control_neuronas_android; // ORD1114T
 mod control_entrada_logica; // AND1115K
+mod control_entrada_propia_logica; // FF1221 · FFS1221-09/10/11: contrato de la puerta nativa de entrada propia
+mod control_entrada_propia; // FF1221N1: núcleo de la puerta propia (comandos, ajuste local, decidir antes de actuar)
+mod control_entrada_propia_macos_logica; // FF1221N1: motor macOS, parte pura (se prueba en todas las plataformas)
+#[cfg(target_os = "macos")]
+mod control_entrada_propia_macos; // FF1221N1: motor macOS (CGEvent + AX)
+#[cfg(target_os = "linux")]
+mod control_entrada_propia_linux; // FF1221N1: motor Linux (lo escribe su frente)
+#[cfg(target_os = "windows")]
+mod control_entrada_propia_windows; // FF1221N1: motor Windows (lo escribe su frente)
+#[cfg(target_os = "android")]
+mod control_entrada_propia_android; // FF1221N1: motor Android (lo escribe su frente)
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+mod control_entrada_propia_windows_logica; // FF1221N · FFS1221-11: parte pura del motor de Windows (se prueba en todas las plataformas)
+#[cfg(any(target_os = "android", test))]
+mod control_entrada_propia_android_logica; // FF1221 · FFS1221-10: puerta propia de Android, parte pura
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
+mod control_entrada_propia_vigia_logica; // FF1221NI: vigías de entrada física de la puerta propia (Linux X11, Windows), parte pura
+#[cfg(target_os = "linux")]
+mod control_entrada_propia_vigia_linux; // FF1221NI: vigía XInput2 de la puerta propia
+#[cfg(target_os = "windows")]
+mod control_entrada_propia_vigia_windows; // FF1221NI: vigía con ganchos de bajo nivel de la puerta propia
+mod control_captura_propia_logica; // FF1221 · FFS1221-08: captura propia (pura: opciones, puerta de cambio, anillo, privacidad)
+mod control_captura_propia; // FF1221 · FFS1221-08: captura propia (hilo xcap y contraseñas por sistema; Android/iOS «sin-soporte»)
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
 #[cfg(target_os = "macos")]
@@ -265,6 +288,8 @@ mod control_estado_linux_logica; // CTL1123A: lógica pura del estado (volumen, 
 mod control_escritorio_linux_logica; // CTL1118L: Linux (X11) como aparato controlado
 #[cfg(target_os = "linux")]
 mod control_entrada_linux; // CTL1118L
+#[cfg(any(target_os = "linux", test))]
+mod control_entrada_propia_linux_logica; // FF1221N · FFS1221-09: lógica pura del motor de la puerta propia en Linux
 #[cfg(target_os = "linux")]
 mod control_neuronas_linux; // CTL1118L (indicador GTK)
 #[cfg(target_os = "linux")]
@@ -885,6 +910,8 @@ pub fn run() {
             // el guardián solo en StarSeed OS). Después, en escritorio, la bandeja y el
             // cierre que oculta (también solo StarSeed OS: Nexus y Café se cierran del todo).
             nativa::iniciar(app.handle());
+            // FF1221N1: la puerta propia recuerda la app y, si quedó encendida, arranca su vigía de entrada física.
+            control_entrada_propia::iniciar(app.handle());
             // (MSH1107A) Canal local de datos entre neuronas (TCP 47071), solo StarSeed OS.
             malla_local::iniciar(app.handle());
             // (BLE1108A) Bluetooth directo entre neuronas, solo StarSeed OS (en Android ya lo arrancó Kotlin).
@@ -1088,9 +1115,19 @@ macro_rules! registrar_comandos {
                 control_entrada::control_entrada_aceptar,
                 control_entrada::control_entrada_aceptados,
                 control_entrada::control_entrada_quitar, // PENB2
+                // FF1221N1: puerta nativa de entrada PROPIA del control directo (solo la página principal; encender = diálogo nativo)
+                control_entrada_propia::control_entrada_propia,
+                control_entrada_propia::control_puerta_propia_estado,
+                control_entrada_propia::control_puerta_propia_poner,
+                control_entrada_propia::control_tabla_elementos_propia,
                 control_pantalla::control_pantalla_iniciar,
                 control_pantalla::control_pantalla_cuadro,
                 control_pantalla::control_pantalla_parar,
+                // FF1221 · FFS1221-08: captura propia del control directo (solo con la puerta propia local abierta)
+                control_captura_propia::control_captura_propia_iniciar,
+                control_captura_propia::control_captura_propia_parar,
+                control_captura_propia::control_captura_propia_cuadro,
+                control_captura_propia::control_captura_propia_pantallas,
                 banco_latido::banco_latido_activar, // PENA1
                 vigia_web::web_latido, // AUT1129
                 // (PTA1108B) Proxy de la puerta de internet: webview (macOS 14+, Android) y descargas de Rust.

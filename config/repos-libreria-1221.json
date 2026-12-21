@@ -1,0 +1,63 @@
+{
+  "ola": "Ola FOR1221A · Freefall original en el catálogo de la Biblioteca",
+  "fecha": "2026-12-21",
+  "principio": "El control directo nativo de StarSeed (src/lib/control-directo) adapta Freefall y es la integración principal. La app original se ofrece además como módulo preinstalado de Astraura y de la Protomolécula: motor alternativo en Mac y Linux, y servidor MCP para los directores de MetaGenesis. Mismo contrato de fichas que las tandas 1025–1217.",
+  "decisiones": [
+    "Freefall (walidboulanouar/freefall): MIT, v0.3.0 del 17 Dec 2026, preinstalado como ficha; se actualiza por releases con etiquetas v*.",
+    "Instalar en la Librería solo registra la ficha y el enlace: la app de escritorio la instala la persona desde la página de releases, o un nodo de MetaGenesis con su permiso.",
+    "Windows (MSI sin firmar) y Linux (AppImage x86_64) son vista previa según el propio repo; Mac necesita macOS 14 o posterior con Apple silicon (Intel no está soportado)."
+  ],
+  "licencias_verificadas": {
+    "walidboulanouar/freefall": "MIT (archivo LICENSE y pyproject.toml del repo, versión 0.3.0, leído el 2026-12-21)"
+  },
+  "paquetes": [
+    {
+      "id": "lib-walidboulanouar-freefall",
+      "repo": "walidboulanouar/freefall",
+      "nombre": "Freefall",
+      "titulo": "Compañero que ve tu pantalla y actúa por ti (MIT, Mac · Windows y Linux en vista previa, servidor MCP)",
+      "kind": "tool",
+      "icono": "MousePointer2",
+      "grupo": "agentes",
+      "canal": "releases",
+      "patron_tag": "v*",
+      "licencia": "MIT",
+      "version_actual": "0.3.0",
+      "fecha_version": "2026-12-17",
+      "estado": "alfa",
+      "actividad": "Repo leído el 2026-12-21 · v0.3.0 (17 Dec 2026) · MIT · releases con etiquetas v*",
+      "area": [
+        "agentes",
+        "astraura",
+        "protomolecula",
+        "control-directo",
+        "metagenesis",
+        "mcp",
+        "libreria"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "siempre",
+      "claude": "mcp",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código libre. Los modelos que use pueden ser locales o de pago, según se configure.",
+      "corre_aqui": false,
+      "que_es": "Compañero de escritorio que mira la pantalla, escucha la voz y actúa con ratón y teclado, con ensayo, confirmaciones, parada con Esc dos veces y pausa cuando tocas tú. App de barra de menús para Mac (Swift), cerebro en Python 3.11+ y servidor MCP. GitHub: https://github.com/walidboulanouar/freefall",
+      "nota": "Módulo preinstalado de Astraura y de la Protomolécula. La integración principal es el control directo nativo de StarSeed (orbe, compañero y dock), adaptado de este repo; la app original sirve como motor alternativo en Mac y Linux y como servidor MCP para los directores de MetaGenesis.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace (cero descarga, cero ejecución). Windows y Linux son vista previa; en Mac hace falta macOS 14+ con Apple silicon. La app pide permisos de grabación de pantalla y accesibilidad del sistema.",
+      "requisitos": {
+        "so": [
+          "macOS 14+ (Apple silicon)",
+          "Windows (MSI, vista previa, sin firmar)",
+          "Linux x86_64 (AppImage, vista previa, X11 y Wayland)"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "Cerebro en Python 3.11 o posterior; servidor MCP (mcp 1.30.0). README y pyproject.toml del repo, v0.3.0."
+      }
+    }
+  ]
+}

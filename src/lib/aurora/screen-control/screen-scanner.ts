@@ -52,7 +52,7 @@ export interface ScreenElement {
 }
 
 /** Selector de elementos interactivos que Aurora puede "pulsar". */
-const INTERACTIVE_SELECTOR = [
+export const INTERACTIVE_SELECTOR = [
   "button",
   "a[href]",
   '[role="button"]',
@@ -228,6 +228,14 @@ function isOnTop(el: HTMLElement, rect: DOMRect, vw: number, vh: number): boolea
     if (lab && lab.contains(el)) return true;
   } catch { /* noop */ }
   return false;
+}
+
+/**
+ * ¿Se ve de verdad y está encima? Lo comparten el escaneo de Aurora y la tabla de elementos del
+ * control directo (`src/lib/control-directo/tabla-elementos.ts`), para que los dos vean lo mismo.
+ */
+export function visibleEnPantalla(el: HTMLElement, rect: DOMRect, vw: number, vh: number): boolean {
+  return isInViewport(rect, vw, vh) && isRendered(el) && isOnTop(el, rect, vw, vh);
 }
 
 // ── Escaneo ─────────────────────────────────────────────────────────────────

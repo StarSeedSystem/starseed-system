@@ -1,0 +1,380 @@
+"use client";
+
+/**
+ * AJUSTES DEL CONTROL DIRECTO Y PERFILES (FOR1221A · FFS1221-22)
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar):
+ * la pantalla de ajustes de su compañero (modo, aprobaciones, modelos por capa,
+ * «qué se envía» y perfiles), llevada a Ajustes → Astraura → Control directo.
+ *
+ * Todo se guarda con `guardarAjustesControl` (localStorage + evento) y viaja con la
+ * cuenta (`starseed.control-directo.ajustes.v1`, sin claves). Lo que no se puede
+ * apagar se enseña fijo: cerrar o salir siempre pregunta y Esc dos veces siempre para.
+ */
+
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Download, Lock, MousePointer2, ShieldCheck, Upload } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  CAPAS_CONTROL,
+  CLAVE_AJUSTES_CONTROL,
+  ETIQUETA_CAPA,
+  ETIQUETA_DESTINO,
+  ETIQUETA_MODO,
+  ETIQUETA_POLITICA,
+  EVENTO_AJUSTES_CONTROL,
+  MODOS_CONTROL,
+  NIVELES_DESTINO_AJUSTE,
+  NOTA_MODO,
+  POLITICAS_CAPA,
+  TIPOS_DESTINO_CONTROL,
+  TRANSPORTES_CONTROL,
+  aceptarReceptores,
+  aplicarParcheControl,
+  exportarPerfilControl,
+  guardarAjustesControl,
+  importarPerfilControl,
+  leerAjustesControl,
+  receptoresDe,
+  receptoresSinConsentimiento,
+  type AjustesControlDirecto,
+  type CapaControl,
+  type ParcheAjustesControl,
+  type PoliticaCapa,
+} from "@/lib/control-directo/perfil";
+import type { Invocar } from "@/lib/control-directo/puerta-propia";
+import { PuertaNativaPropia } from "./puerta-nativa-propia";
+
+const ETIQUETA_NIVEL: Record<string, string> = {
+  ninguno: "Sin acceso",
+  ver: "Ver",
+  controlar: "Controlar",
+  modificar: "Modificar",
+  administrar: "Administrar",
+};
+const ETIQUETA_TRANSPORTE: Record<string, string> = {
+  auto: "Automático (el mejor disponible)",
+  bluetooth: "Bluetooth",
+  "wifi-direct": "Wi-Fi directo",
+  "red-local": "Red local",
+  capa: "Capa StarSeed",
+  servidor: "Servidor StarSeed",
+};
+
+const CAJA = "rounded-xl border border-[var(--aw-line,rgba(255,255,255,0.12))] bg-[var(--aw-surface,rgba(255,255,255,0.04))] p-3 backdrop-blur-md";
+const CONTROL = "min-h-11 rounded-lg border border-[var(--aw-line,rgba(255,255,255,0.14))] bg-transparent px-2 text-sm text-[var(--aw-text,inherit)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400";
+
+function Seccion({ titulo, nota, children }: { titulo: string; nota?: string; children: React.ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={CAJA}>
+      <h3 id={id} className="text-sm font-semibold text-[var(--aw-strong,inherit)]">{titulo}</h3>
+      {nota && <p className="mt-0.5 text-xs opacity-75">{nota}</p>}
+      <div className="mt-2 space-y-2">{children}</div>
+    </section>
+  );
+}
+
+/** Lee un archivo como texto (FileReader cuando `Blob.text` no existe). */
+function leerArchivo(f: File): Promise<string> {
+  if (typeof f.text === "function") return f.text();
+  return new Promise((ok, mal) => {
+    const lector = new FileReader();
+    lector.onload = () => ok(String(lector.result ?? ""));
+    lector.onerror = () => mal(lector.error);
+    lector.readAsText(f);
+  });
+}
+
+export interface ControlDirectoSectionProps {
+  compact?: boolean;
+  /** Para pruebas: fecha fija del consentimiento y de los perfiles exportados. */
+  ahora?: () => string;
+  /** Para pruebas: qué hacer con el perfil exportado (por defecto, descargarlo). */
+  alExportar?: (nombreArchivo: string, texto: string) => void;
+  /** Para pruebas: el `invoke` de Tauri de la puerta nativa propia (por defecto, el de la app; `null` = navegador). */
+  invocarNativo?: Invocar | null;
+}
+
+export function ControlDirectoSection({ compact, ahora, alExportar, invocarNativo }: ControlDirectoSectionProps) {
+  const [a, setA] = useState<AjustesControlDirecto>(() => leerAjustesControl());
+  const [pendienteSalida, setPendienteSalida] = useState<{ capa: CapaControl; politica: PoliticaCapa } | null>(null);
+  const [nombrePerfil, setNombrePerfil] = useState("Mi perfil de control");
+  const [avisoPerfil, setAvisoPerfil] = useState<{ ok: boolean; texto: string } | null>(null);
+  const archivoRef = useRef<HTMLInputElement>(null);
+  const fecha = useCallback(() => (ahora ? ahora() : new Date().toISOString()), [ahora]);
+
+  useEffect(() => {
+    const recargar = () => setA(leerAjustesControl());
+    const alStorage = (e: StorageEvent) => { if (e.key === CLAVE_AJUSTES_CONTROL) recargar(); };
+    window.addEventListener(EVENTO_AJUSTES_CONTROL, recargar);
+    window.addEventListener("storage", alStorage);
+    return () => {
+      window.removeEventListener(EVENTO_AJUSTES_CONTROL, recargar);
+      window.removeEventListener("storage", alStorage);
+    };
+  }, []);
+
+  const guardar = useCallback((parche: ParcheAjustesControl) => setA(guardarAjustesControl(parche)), []);
+
+  /** Subir la salida de una capa: si aparece un receptor externo sin aceptar, primero el aviso. */
+  const cambiarCapa = (capa: CapaControl, politica: PoliticaCapa) => {
+    const prueba = aplicarParcheControl(a, { capas: { [capa]: politica } });
+    if (receptoresSinConsentimiento(prueba).length > 0) {
+      setPendienteSalida({ capa, politica });
+      return;
+    }
+    guardar({ capas: { [capa]: politica } });
+  };
+  const aceptarSalida = () => {
+    if (!pendienteSalida) return;
+    const nuevo = aceptarReceptores(aplicarParcheControl(a, { capas: { [pendienteSalida.capa]: pendienteSalida.politica } }), fecha());
+    guardar({ capas: nuevo.capas, consentimiento: nuevo.consentimiento });
+    setPendienteSalida(null);
+  };
+
+  const receptores = useMemo(() => receptoresDe(a), [a]);
+  const receptoresPendientes = useMemo(
+    () => (pendienteSalida ? receptoresSinConsentimiento(aplicarParcheControl(a, { capas: { [pendienteSalida.capa]: pendienteSalida.politica } })) : []),
+    [a, pendienteSalida],
+  );
+
+  const exportar = () => {
+    const texto = exportarPerfilControl(a, nombrePerfil, fecha());
+    const archivo = `${(nombrePerfil || "perfil-control").trim().replace(/[^\p{L}\p{N}-]+/gu, "-").toLowerCase()}.perfil-control.json`;
+    if (alExportar) {
+      alExportar(archivo, texto);
+    } else {
+      try {
+        const url = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.download = archivo;
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {
+        setAvisoPerfil({ ok: false, texto: "No se pudo descargar el perfil en este navegador." });
+        return;
+      }
+    }
+    setAvisoPerfil({ ok: true, texto: `Perfil «${nombrePerfil}» exportado. No lleva claves ni tu consentimiento.` });
+  };
+
+  const importarTexto = (texto: string) => {
+    const r = importarPerfilControl(texto, a);
+    if (!r.ok) {
+      setAvisoPerfil({ ok: false, texto: r.motivo });
+      return;
+    }
+    const { version: _v, ...resto } = r.ajustes;
+    guardar(resto);
+    setAvisoPerfil({
+      ok: true,
+      texto: r.retenidos.length
+        ? `Perfil «${r.nombre}» importado. Se mantuvo lo más seguro en: ${r.retenidos.join(", ")}.`
+        : `Perfil «${r.nombre}» importado.`,
+    });
+  };
+  const alElegirArchivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      importarTexto(await leerArchivo(f));
+    } catch {
+      setAvisoPerfil({ ok: false, texto: "No se pudo leer el archivo." });
+    }
+  };
+
+  return (
+    <div data-testid="ajustes-control-directo" className={cn("space-y-3", compact ? "text-xs" : "text-sm")}>
+      <header className="flex items-start gap-2">
+        <MousePointer2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+        <p className="text-xs opacity-80">
+          Astraura puede actuar en tu pantalla cuando se lo pides. Aquí eliges cómo, con qué modelos, dónde y qué sale de este aparato.
+          {a.primerUso === "pendiente" && " Tu primer uso será un ensayo: verás el plan sin que toque nada."}
+        </p>
+      </header>
+
+      <Seccion titulo="Modo por defecto" nota="El primer uso siempre es un ensayo, elijas lo que elijas.">
+        <div role="radiogroup" aria-label="Modo por defecto" className="grid grid-cols-2 gap-2">
+          {MODOS_CONTROL.map((m) => {
+            const bloqueado = m === "conducir" && !a.conducirPermitido;
+            return (
+              <label key={m} className={cn("flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border p-2", a.modo === m ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10", bloqueado && "cursor-not-allowed opacity-50")}>
+                <input type="radio" name="modo-control" value={m} checked={a.modo === m} disabled={bloqueado} onChange={() => guardar({ modo: m })} className="mt-1" />
+                <span>
+                  <span className="block font-medium">{ETIQUETA_MODO[m]}</span>
+                  <span className="block text-xs opacity-75">{NOTA_MODO[m]}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={a.conducirPermitido} onChange={(e) => guardar({ conducirPermitido: e.target.checked, ...(e.target.checked ? {} : a.modo === "conducir" ? { modo: "fondo" as const } : {}) })} />
+          Permitir que Astraura conduzca (mueva el puntero y el teclado como tú)
+        </label>
+        {a.primerUso !== "pendiente" && (
+          <button type="button" className={cn(CONTROL, "px-3")} onClick={() => guardar({ primerUso: "pendiente" })}>
+            Volver a empezar con un ensayo
+          </button>
+        )}
+      </Seccion>
+
+      <Seccion titulo="Orbe" nota="Qué hace el orbe de Astraura al tocarlo o al mantenerlo pulsado.">
+        <label className="flex flex-col gap-1">
+          <span>Al tocar el orbe</span>
+          <select className={CONTROL} value={a.orbe.pulsar} onChange={(e) => guardar({ orbe: { pulsar: e.target.value as AjustesControlDirecto["orbe"]["pulsar"] } })}>
+            <option value="control-directo">Abrir el control directo</option>
+            <option value="voz">Hablar con Astraura</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Al mantenerlo pulsado</span>
+          <select className={CONTROL} value={a.orbe.mantener} onChange={(e) => guardar({ orbe: { mantener: e.target.value as AjustesControlDirecto["orbe"]["mantener"] } })}>
+            <option value="menu-astraura">Menú de Astraura (chat, conversación en vivo, Exocórtex)</option>
+            <option value="menu-starseed">Menú StarSeed (deslizar para abrir)</option>
+            <option value="control-directo">Abrir el control directo</option>
+          </select>
+        </label>
+      </Seccion>
+
+      <Seccion titulo="Confirmaciones" nota="Si una acción tiene riesgo, Astraura pregunta antes. Puedes elegir dónde preguntar siempre.">
+        {TIPOS_DESTINO_CONTROL.map((t) => (
+          <label key={t} className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={a.confirmaciones[t]} onChange={(e) => guardar({ confirmaciones: { [t]: e.target.checked } })} />
+            Preguntar antes de acciones con riesgo en: {ETIQUETA_DESTINO[t]}
+          </label>
+        ))}
+        <p className="flex min-h-11 items-center gap-2 text-xs opacity-85">
+          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          Cerrar o salir de una app siempre pregunta. No se puede apagar.
+        </p>
+        <p className="flex min-h-11 items-center gap-2 text-xs opacity-85">
+          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          Pulsar Esc dos veces seguidas siempre para a Astraura. Si tocas el ratón o el teclado mientras actúa, se pausa: tu entrada gana.
+        </p>
+        <label className="flex flex-col gap-1">
+          <span>Tiempo para responder a una confirmación: {a.cuentaAtras} s (si no respondes, es «No»)</span>
+          <input type="range" min={1} max={10} step={1} value={a.cuentaAtras} aria-label="Segundos para responder a una confirmación" onChange={(e) => guardar({ cuentaAtras: Number(e.target.value) })} className="min-h-11" />
+        </label>
+      </Seccion>
+
+      <Seccion titulo="Modelos por capa" nota="Hasta dónde puede salir cada capa. Las IAs locales instantáneas (BitNet, Bonsai, Needle) van siempre primero.">
+        {CAPAS_CONTROL.map((c) => (
+          <label key={c} className="flex flex-col gap-1">
+            <span>{ETIQUETA_CAPA[c]}</span>
+            <select
+              className={CONTROL}
+              value={a.capas[c]}
+              disabled={c === "reflejo"}
+              aria-describedby={c === "reflejo" ? "nota-reflejo" : undefined}
+              onChange={(e) => cambiarCapa(c, e.target.value as PoliticaCapa)}
+            >
+              {POLITICAS_CAPA.map((p) => <option key={p} value={p}>{ETIQUETA_POLITICA[p]}</option>)}
+            </select>
+            {c === "reflejo" && <span id="nota-reflejo" className="text-xs opacity-70">El reflejo no usa modelo: siempre se resuelve en este aparato.</span>}
+          </label>
+        ))}
+        {pendienteSalida && (
+          <div role="alertdialog" aria-label="Qué sale de este aparato" className="rounded-lg border border-amber-400/50 bg-amber-400/10 p-2">
+            <p className="text-xs font-medium">Con este cambio, estos datos saldrían de este aparato:</p>
+            <ul className="mt-1 list-disc pl-4 text-xs">
+              {receptoresPendientes.map((r) => <li key={r.id}><strong>{r.quien}</strong>: {r.que}</li>)}
+            </ul>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className={cn(CONTROL, "px-3")} onClick={aceptarSalida}>Aceptar y aplicar</button>
+              <button type="button" className={cn(CONTROL, "px-3")} onClick={() => setPendienteSalida(null)}>Cancelar</button>
+            </div>
+          </div>
+        )}
+        <label className="flex flex-col gap-1">
+          <span>Umbral de riesgo del decisor: {a.umbralDecisor.toFixed(2)} (más bajo pregunta más)</span>
+          <input type="range" min={0.2} max={0.95} step={0.05} value={a.umbralDecisor} aria-label="Umbral de riesgo del decisor" onChange={(e) => guardar({ umbralDecisor: Number(e.target.value) })} className="min-h-11" />
+        </label>
+      </Seccion>
+
+      <Seccion titulo="Qué sale de este aparato" nota="Quién recibe qué con los ajustes de ahora. Nunca se envían claves.">
+        <ul className="space-y-1 text-xs" aria-label="Receptores de datos">
+          {receptores.map((r) => (
+            <li key={r.id} className="flex items-start gap-2">
+              <ShieldCheck className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", r.externo ? "text-amber-300" : "text-emerald-300")} aria-hidden="true" />
+              <span><strong>{r.quien}</strong>{r.externo && (a.consentimiento.receptores.includes(r.id) ? " (aceptado)" : " (sin aceptar)")}: {r.que}</span>
+            </li>
+          ))}
+        </ul>
+      </Seccion>
+
+      <Seccion titulo="Límites" nota="Astraura se detiene al llegar a cualquiera de los dos.">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1">
+            <span>Turnos por petición</span>
+            <input type="number" min={1} max={30} className={CONTROL} value={a.limites.turnos} onChange={(e) => guardar({ limites: { turnos: Number(e.target.value) } })} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>Segundos por petición</span>
+            <input type="number" min={10} max={900} className={CONTROL} value={a.limites.segundos} onChange={(e) => guardar({ limites: { segundos: Number(e.target.value) } })} />
+          </label>
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Destinos y permisos" nota="Dónde puede actuar Astraura y con cuánto permiso.">
+        {TIPOS_DESTINO_CONTROL.map((t) => (
+          <label key={t} className="flex flex-col gap-1">
+            <span>{ETIQUETA_DESTINO[t]}</span>
+            <select className={CONTROL} value={a.destinos[t]} onChange={(e) => guardar({ destinos: { [t]: e.target.value as AjustesControlDirecto["destinos"][typeof t] } })}>
+              {NIVELES_DESTINO_AJUSTE.map((n) => <option key={n} value={n}>{ETIQUETA_NIVEL[n]}</option>)}
+            </select>
+          </label>
+        ))}
+        <label className="flex flex-col gap-1">
+          <span>Cómo llegar a otras neuronas</span>
+          <select className={CONTROL} value={a.transporte} onChange={(e) => guardar({ transporte: e.target.value as AjustesControlDirecto["transporte"] })}>
+            {TRANSPORTES_CONTROL.map((t) => <option key={t} value={t}>{ETIQUETA_TRANSPORTE[t]}</option>)}
+          </select>
+        </label>
+      </Seccion>
+
+      <Seccion titulo="Este aparato" nota="Actuar fuera de StarSeed OS, en este aparato. Es un ajuste local: no viaja con tu cuenta ni con los perfiles.">
+        <PuertaNativaPropia invocar={invocarNativo} />
+      </Seccion>
+
+      <Seccion titulo="Compañero en pantalla">
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={a.companero.mostrar} onChange={(e) => guardar({ companero: { mostrar: e.target.checked } })} />
+          Mostrar el compañero que vuela hasta donde va a actuar
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Velocidad del vuelo (con «reducir movimiento» no vuela: aparece)</span>
+          <select className={CONTROL} value={a.companero.velocidad} onChange={(e) => guardar({ companero: { velocidad: e.target.value as AjustesControlDirecto["companero"]["velocidad"] } })}>
+            <option value="lenta">Lenta</option>
+            <option value="normal">Normal</option>
+            <option value="rapida">Rápida</option>
+          </select>
+        </label>
+      </Seccion>
+
+      <Seccion titulo="Perfiles de control" nota="Guarda estos ajustes en un archivo o importa los de otra persona. Importar nunca baja la seguridad que ya tienes.">
+        <label className="flex flex-col gap-1">
+          <span>Nombre del perfil</span>
+          <input className={CONTROL} value={nombrePerfil} onChange={(e) => setNombrePerfil(e.target.value)} maxLength={80} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={cn(CONTROL, "inline-flex items-center gap-1 px-3")} onClick={exportar}>
+            <Download className="h-4 w-4" aria-hidden="true" /> Exportar perfil
+          </button>
+          <button type="button" className={cn(CONTROL, "inline-flex items-center gap-1 px-3")} onClick={() => archivoRef.current?.click()}>
+            <Upload className="h-4 w-4" aria-hidden="true" /> Importar perfil
+          </button>
+          <input ref={archivoRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Archivo de perfil de control" onChange={alElegirArchivo} />
+        </div>
+        {avisoPerfil && (
+          <p role="status" className={cn("text-xs", avisoPerfil.ok ? "text-emerald-300" : "text-amber-300")}>{avisoPerfil.texto}</p>
+        )}
+      </Seccion>
+    </div>
+  );
+}
+
+export default ControlDirectoSection;

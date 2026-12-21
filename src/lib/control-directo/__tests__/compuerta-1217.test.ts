@@ -197,8 +197,8 @@ describe("compuerta · pasarCompuerta - campos de contraseña", () => {
     expect(decision.motivo).toContain("contraseña");
   });
 
-  it("bloquea campos con autocomplete=off o credenciales", () => {
-    const accion: AccionControl = { tipo: "type", objetivo: 'input[autocomplete="off"]', texto: "secreto" };
+  it("bloquea campos con autocomplete de contraseña o credenciales", () => {
+    const accion: AccionControl = { tipo: "type", objetivo: 'input[autocomplete="current-password"]', texto: "secreto" };
     const decision = pasarCompuerta(accion, { modo: "conducir", nivelDestino: "controlar" });
     expect(decision.ejecutar).toBe(false);
     expect(decision.motivo).toContain("seguro");

@@ -1,0 +1,622 @@
+/**
+ * Estado de la interfaz del control directo (orbe, dock, compañero): una sola sesión visible a la vez,
+ * con su caja de petición, su plan, la pastilla de confirmación, Parar, Esc Esc y «tu entrada gana».
+ *
+ * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar):
+ * `app/Sources/FreefallApp/AppState.swift` (ask, modo, tarea en curso, respuesta), `PopoverView.swift`
+ * (caja de petición) y `app/Sources/FreefallClient/UI/BuddyModel.swift` + `ViewState.swift` (estados
+ * del compañero con su palabra; anuncios de lector de pantalla como máximo uno por segundo).
+ *
+ * Sin React: lo usan el orbe, el dock y el compañero por `useSyncExternalStore`. El motor
+ * (`crearControlDirecto`) se carga al primer uso; nada pesado al importar. Nunca lanza.
+ */
+
+import type { ModoCompuerta } from "./compuerta";
+import type { ControlDirecto, OpcionesControlDirecto } from "./crear-control";
+import type { PuertoCanalRemoto, PuertoMausbot, PuertosEjecucion } from "./ejecutor";
+import type { RectViewport } from "./objetivo-linea";
+import { colorDe } from "@/lib/neurons/color-publico";
+import {
+  guardarAjustesControl,
+  leerAjustesControl,
+  modoEfectivo,
+  receptoresSinConsentimiento,
+  tipoDestinoDe,
+  type AjustesControlDirecto,
+  type ParcheAjustesControl,
+} from "./perfil";
+import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
+
+export type EstadoCompanero =
+  | "inactivo"
+  | "escuchando"
+  | "pensando"
+  | "apuntando"
+  | "actuando"
+  | "esperando"
+  | "pausado"
+  | "parado"
+  | "hecho"
+  | "error";
+
+/** La palabra de estado (`LabelPill`), máx. 40 caracteres. */
+export const PALABRA_ESTADO: Readonly<Record<EstadoCompanero, string>> = {
+  inactivo: "Listo",
+  escuchando: "Escuchando",
+  pensando: "Pensando",
+  apuntando: "Apuntando",
+  actuando: "Actuando",
+  esperando: "Esperando confirmación",
+  pausado: "Pausado: tu entrada gana",
+  parado: "Parado",
+  hecho: "Hecho",
+  error: "Error",
+};
+
+export type OrigenControl = "orbe" | "dock" | "programa";
+
+export interface LineaPlanUI extends LineaPlan {
+  /** Dónde actuaría (viewport); `null` si la línea no señala un sitio. */
+  objetivo: RectViewport | null;
+}
+
+export interface EstadoControlUI {
+  abierta: boolean;
+  origen: OrigenControl | null;
+  estado: EstadoCompanero;
+  peticion: string;
+  /** Modo de la sesión en curso (o el que tendrá la siguiente). */
+  modo: ModoCompuerta;
+  /** Esta sesión es el ensayo obligatorio del primer uso. */
+  primerEnsayo: boolean;
+  /** Tras el primer ensayo: la persona elige guía, segundo plano o conducir. */
+  eligiendoModo: boolean;
+  /** Antes de usar un modelo externo: «qué sale de este aparato». */
+  avisoSalida: boolean;
+  /** Sesión corriendo (el bucle no ha devuelto). */
+  corriendo: boolean;
+  plan: LineaPlanUI[];
+  pendiente: { linea: string; razon?: string; objetivo: RectViewport | null } | null;
+  /** Lo último que dijo el planificador (`say`) o el resumen de `done`. */
+  dicho: string | null;
+  final: EstadoFinal | null;
+  mensaje: string;
+  /** Adónde vuela el compañero. */
+  objetivo: RectViewport | null;
+  neurona: { nombre: string; color: string };
+  /** Texto para lectores de pantalla (máx. uno por segundo). */
+  anuncio: string;
+  /** Cuenta atrás de la pastilla de confirmación, en segundos. */
+  cuentaAtras: number;
+  mostrarCompanero: boolean;
+}
+
+export interface DependenciasControlUI {
+  /** Fábrica de la sesión (por defecto, `crearControlDirecto` cargado al usarse). */
+  crear?: (opciones: OpcionesControlDirecto) => ControlDirecto | Promise<ControlDirecto>;
+  /** Piezas inyectadas en cada sesión (planificador falso, ejecutor, decisor…), por encima de los ajustes. */
+  extra?: Partial<OpcionesControlDirecto>;
+  leerAjustes?: () => AjustesControlDirecto;
+  guardarAjustes?: (p: ParcheAjustesControl) => AjustesControlDirecto;
+  /** Resuelve el sitio de una línea (por defecto, `objetivoDeLinea`). */
+  objetivo?: (linea: string) => RectViewport | null;
+  neurona?: () => { nombre: string; color: string };
+  /** Reloj en ms (para Esc Esc y la pausa). */
+  reloj?: () => number;
+  /** Intervalo mínimo entre anuncios (ms). Freefall: 1,5 s; StarSeed: 1 s. */
+  intervaloAnuncioMs?: number;
+}
+
+const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
+  done: "hecho",
+  unverified: "hecho", // terminó, pero sin comprobar en pantalla: el mensaje lo dice
+  asked: "hecho",
+  stuck: "parado",
+  stopped: "parado",
+  budget: "parado",
+  paused: "pausado",
+  needs_confirmation: "esperando",
+  error: "error",
+};
+
+function relojPorDefecto(): number {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+/** Clave del id de esta neurona (`device-registry.ts`); se lee sin cargar el registro entero. */
+const CLAVE_ID_NEURONA = "starseed.device.id";
+
+/** Esta neurona con su color público (el mismo que ven las demás en el control remoto). */
+function neuronaPorDefecto(): { nombre: string; color: string } {
+  let id = "";
+  try {
+    if (typeof window !== "undefined") id = window.localStorage?.getItem(CLAVE_ID_NEURONA) ?? "";
+  } catch {
+    id = "";
+  }
+  return { nombre: "esta neurona", color: id ? colorDe(id) : "#007fff" };
+}
+
+type Oyente = () => void;
+
+export class ControladorControlUI {
+  private estado: EstadoControlUI;
+  private oyentes = new Set<Oyente>();
+  private control: ControlDirecto | null = null;
+  private deps: DependenciasControlUI;
+  private ultimoAnuncio = -Infinity;
+  private anuncioPendiente: string | null = null;
+  private temporizadorAnuncio: ReturnType<typeof setTimeout> | null = null;
+  private resolverObjetivo: ((linea: string) => RectViewport | null) | null = null;
+  /** Número de la sesión actual: los resultados de una sesión vieja no pisan la nueva. */
+  private generacion = 0;
+
+  constructor(deps: DependenciasControlUI = {}) {
+    this.deps = deps;
+    const a = this.ajustes();
+    this.estado = {
+      abierta: false,
+      origen: null,
+      estado: "inactivo",
+      peticion: "",
+      modo: modoEfectivo(a),
+      primerEnsayo: a.primerUso === "pendiente",
+      eligiendoModo: a.primerUso === "ensayado",
+      avisoSalida: false,
+      corriendo: false,
+      plan: [],
+      pendiente: null,
+      dicho: null,
+      final: null,
+      mensaje: "",
+      objetivo: null,
+      neurona: (deps.neurona ?? neuronaPorDefecto)(),
+      anuncio: "",
+      cuentaAtras: a.cuentaAtras,
+      mostrarCompanero: a.companero.mostrar,
+    };
+  }
+
+  // ── Almacén externo ─────────────────────────────────────────────────────────
+
+  subscribe = (fn: Oyente): (() => void) => {
+    this.oyentes.add(fn);
+    return () => {
+      this.oyentes.delete(fn);
+    };
+  };
+
+  getSnapshot = (): EstadoControlUI => this.estado;
+
+  private poner(parche: Partial<EstadoControlUI>): void {
+    this.estado = { ...this.estado, ...parche };
+    for (const fn of [...this.oyentes]) {
+      try {
+        fn();
+      } catch {
+        /* un oyente roto no para a los demás */
+      }
+    }
+  }
+
+  private ajustes(): AjustesControlDirecto {
+    try {
+      return (this.deps.leerAjustes ?? leerAjustesControl)();
+    } catch {
+      return leerAjustesControl();
+    }
+  }
+
+  private ahora(): number {
+    return (this.deps.reloj ?? relojPorDefecto)();
+  }
+
+  /** Anuncio para lectores de pantalla, como mucho uno por intervalo; el último gana. */
+  private anunciar(texto: string): void {
+    const t = this.ahora();
+    const intervalo = this.deps.intervaloAnuncioMs ?? 1000;
+    if (t - this.ultimoAnuncio >= intervalo) {
+      this.ultimoAnuncio = t;
+      this.anuncioPendiente = null;
+      this.poner({ anuncio: texto });
+      return;
+    }
+    this.anuncioPendiente = texto;
+    if (this.temporizadorAnuncio) return;
+    this.temporizadorAnuncio = setTimeout(() => {
+      this.temporizadorAnuncio = null;
+      const p = this.anuncioPendiente;
+      this.anuncioPendiente = null;
+      if (p) {
+        this.ultimoAnuncio = this.ahora();
+        this.poner({ anuncio: p });
+      }
+    }, Math.max(0, intervalo - (t - this.ultimoAnuncio)));
+  }
+
+  // ── Abrir y cerrar ──────────────────────────────────────────────────────────
+
+  /** Abre la caja (orbe o dock). Siempre la misma sesión visible. */
+  abrir(origen: OrigenControl = "orbe"): void {
+    const a = this.ajustes();
+    const enCurso = this.estado.corriendo || this.estado.pendiente !== null;
+    this.poner({
+      abierta: true,
+      origen,
+      modo: enCurso ? this.estado.modo : modoEfectivo(a),
+      primerEnsayo: enCurso ? this.estado.primerEnsayo : a.primerUso === "pendiente",
+      eligiendoModo: enCurso ? this.estado.eligiendoModo : a.primerUso === "ensayado",
+      cuentaAtras: a.cuentaAtras,
+      mostrarCompanero: a.companero.mostrar,
+      estado: enCurso ? this.estado.estado : this.estado.estado === "inactivo" ? "escuchando" : this.estado.estado,
+    });
+  }
+
+  /** Cierra la caja. Si algo corre, lo para antes (nada sigue actuando sin estar a la vista). */
+  cerrar(): void {
+    if (this.estado.corriendo || this.estado.pendiente) this.detener("Cerrada la caja del control directo");
+    this.poner({ abierta: false, origen: null, objetivo: null, estado: "inactivo", avisoSalida: false });
+  }
+
+  /** Cambia el modo de la siguiente petición (sin tocar el guardado). */
+  cambiarModo(modo: ModoCompuerta): void {
+    if (this.estado.corriendo) return;
+    const a = this.ajustes();
+    this.poner({ modo: modoEfectivo(a, { pedido: modo }) });
+  }
+
+  /** «Ver dónde»: el compañero vuela al sitio de una línea (sin actuar). */
+  senalar(objetivo: RectViewport | null): void {
+    if (objetivo) this.poner({ objetivo: { ...objetivo } });
+  }
+
+  /** Tras el primer ensayo: la persona elige el modo y queda guardado. */
+  elegirModo(modo: Exclude<ModoCompuerta, "ensayo">): void {
+    const guardar = this.deps.guardarAjustes ?? guardarAjustesControl;
+    const a = guardar({ modo, primerUso: "elegido" });
+    this.poner({ eligiendoModo: false, primerEnsayo: false, modo: modoEfectivo(a, { pedido: modo }) });
+  }
+
+  /** La persona aceptó «qué sale de este aparato». */
+  aceptarSalida(): void {
+    const a = this.ajustes();
+    const guardar = this.deps.guardarAjustes ?? guardarAjustesControl;
+    const ids = receptoresSinConsentimiento(a).map((r) => r.id);
+    guardar({ consentimiento: { receptores: [...new Set([...a.consentimiento.receptores, ...ids])], aceptadoEn: new Date().toISOString() } });
+    this.poner({ avisoSalida: false });
+  }
+
+  rechazarSalida(): void {
+    this.poner({ avisoSalida: false, estado: "parado", mensaje: "No se envió nada: el aviso de salida no se aceptó." });
+  }
+
+  // ── Pedir ───────────────────────────────────────────────────────────────────
+
+  private async cargarMotor(): Promise<{
+    crear: (o: OpcionesControlDirecto) => ControlDirecto | Promise<ControlDirecto>;
+    opcionesPorAjustes: (a: AjustesControlDirecto) => Promise<Partial<OpcionesControlDirecto>>;
+  }> {
+    if (!this.resolverObjetivo) {
+      if (this.deps.objetivo) this.resolverObjetivo = this.deps.objetivo;
+      else {
+        const m = await import("./objetivo-linea");
+        this.resolverObjetivo = (l) => m.objetivoDeLinea(l);
+      }
+    }
+    const crear = this.deps.crear ?? (await import("./crear-control")).crearControlDirecto;
+    return { crear, opcionesPorAjustes: opcionesDeAjustes };
+  }
+
+  private objetivoDe(linea: string): RectViewport | null {
+    try {
+      return this.resolverObjetivo ? this.resolverObjetivo(linea) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Empieza una tarea (escrita o dictada). En el primer uso, siempre en ensayo. */
+  async pedir(texto: string): Promise<ResultadoSesion | null> {
+    const peticion = (texto ?? "").trim();
+    if (!peticion || this.estado.corriendo) return null;
+    const a = this.ajustes();
+    if (receptoresSinConsentimiento(a).length > 0) {
+      this.poner({ abierta: true, avisoSalida: true, peticion });
+      return null;
+    }
+    const primerEnsayo = a.primerUso === "pendiente";
+    const modo = primerEnsayo ? "ensayo" : modoEfectivo(a, { pedido: this.estado.modo });
+    const gen = ++this.generacion;
+    this.poner({
+      abierta: true,
+      peticion,
+      modo,
+      primerEnsayo,
+      eligiendoModo: false,
+      corriendo: true,
+      plan: [],
+      pendiente: null,
+      dicho: null,
+      final: null,
+      mensaje: "",
+      estado: "pensando",
+      objetivo: null,
+      cuentaAtras: a.cuentaAtras,
+      mostrarCompanero: a.companero.mostrar,
+    });
+    this.anunciar(primerEnsayo ? "Primer uso: ensayo. Te enseño dónde actuaría sin tocar nada." : `Pensando: ${peticion}`);
+    let resultado: ResultadoSesion | null = null;
+    try {
+      const motor = await this.cargarMotor();
+      const base = await motor.opcionesPorAjustes(a);
+      const extra = this.deps.extra ?? {};
+      const opciones: OpcionesControlDirecto = {
+        ...base,
+        ...extra,
+        modo,
+        reloj: this.deps.reloj ?? extra.reloj,
+        alEvento: (e) => {
+          if (gen === this.generacion) this.alEvento(e);
+          try {
+            extra.alEvento?.(e);
+          } catch {
+            /* noop */
+          }
+        },
+        puertos: puertosConCompanero(extra.puertos, modo, (acc) => {
+          if (gen !== this.generacion) return;
+          this.poner({ objetivo: { ...acc.rect }, estado: "apuntando" });
+          this.anunciar(`Apuntando a ${acc.etiqueta}`);
+        }),
+      };
+      this.control = await motor.crear(opciones);
+      resultado = await this.control.ejecutar(peticion);
+      if (gen === this.generacion) this.aplicarResultado(resultado);
+    } catch (e) {
+      if (gen === this.generacion) {
+        const motivo = e instanceof Error ? e.message : String(e);
+        this.poner({ corriendo: false, estado: "error", mensaje: `No se pudo empezar: ${motivo}` });
+        this.anunciar("Error al empezar el control directo");
+      }
+    }
+    return resultado;
+  }
+
+  private alEvento(e: EventoSesion): void {
+    switch (e.tipo) {
+      case "turno":
+        this.poner({ estado: "pensando" });
+        return;
+      case "linea": {
+        const l: LineaPlanUI = { ...e.linea, objetivo: this.objetivoDe(e.linea.linea) };
+        const plan = [...this.estado.plan.filter((x) => x.indice !== l.indice), l].sort((x, y) => x.indice - y.indice);
+        const parche: Partial<EstadoControlUI> = { plan };
+        if (l.objetivo && (l.simulada || l.ejecutada)) parche.objetivo = l.objetivo;
+        if (l.ejecutada) parche.estado = "actuando";
+        else if (l.simulada && l.objetivo) parche.estado = "apuntando";
+        this.poner(parche);
+        this.anunciar(`${l.simulada ? "Ensayo" : l.ejecutada ? "Hecho" : "Línea"}: ${l.linea}`);
+        return;
+      }
+      case "confirmacion": {
+        const objetivo = this.objetivoDe(e.pendiente.linea);
+        this.poner({ estado: "esperando", pendiente: { linea: e.pendiente.linea, razon: e.pendiente.razon, objetivo }, objetivo: objetivo ?? this.estado.objetivo });
+        this.anunciar(`Necesito tu confirmación: ${e.pendiente.linea}`);
+        return;
+      }
+      case "final":
+        return;
+    }
+  }
+
+  private aplicarResultado(r: ResultadoSesion): void {
+    const plan: LineaPlanUI[] = r.plan.map((l) => {
+      const previa = this.estado.plan.find((x) => x.indice === l.indice && x.linea === l.linea);
+      return { ...l, objetivo: previa?.objetivo ?? this.objetivoDe(l.linea) };
+    });
+    const pendiente = r.pendiente ? { linea: r.pendiente.linea, razon: r.pendiente.razon, objetivo: this.objetivoDe(r.pendiente.linea) } : null;
+    const dicho = r.dicho.length ? r.dicho[r.dicho.length - 1] : r.resumen && r.resumen !== "done" ? r.resumen : null;
+    const estado = ESTADO_DE_FINAL[r.final] ?? "hecho";
+    const parche: Partial<EstadoControlUI> = {
+      corriendo: false,
+      plan,
+      pendiente,
+      dicho,
+      final: r.final,
+      mensaje: r.mensaje,
+      estado,
+      objetivo: pendiente?.objetivo ?? this.estado.objetivo,
+    };
+    // Primer uso: tras el ensayo (terminado de verdad, no en pausa) la persona elige el modo.
+    if (this.estado.primerEnsayo && r.final !== "paused" && r.final !== "needs_confirmation") {
+      const guardar = this.deps.guardarAjustes ?? guardarAjustesControl;
+      guardar({ primerUso: "ensayado" });
+      parche.eligiendoModo = true;
+    }
+    this.poner(parche);
+    this.anunciar(`${PALABRA_ESTADO[estado]}. ${r.mensaje}`);
+  }
+
+  // ── Confirmar, parar, pausar ────────────────────────────────────────────────
+
+  /** Pastilla de confirmación: Aceptar (`true`) o No (`false`). */
+  async confirmar(aceptada: boolean): Promise<ResultadoSesion | null> {
+    const c = this.control;
+    if (!c || !this.estado.pendiente || this.estado.corriendo) return null;
+    const gen = this.generacion;
+    this.poner({ corriendo: true, pendiente: null, estado: aceptada ? "actuando" : "pensando" });
+    this.anunciar(aceptada ? "Aceptado" : "No: no se hace");
+    try {
+      const r = await c.confirmar(aceptada);
+      if (gen === this.generacion) this.aplicarResultado(r);
+      return r;
+    } catch (e) {
+      if (gen === this.generacion) this.poner({ corriendo: false, estado: "error", mensaje: e instanceof Error ? e.message : String(e) });
+      return null;
+    }
+  }
+
+  /** Reanudar tras «tu entrada gana». */
+  async reanudar(): Promise<ResultadoSesion | null> {
+    const c = this.control;
+    if (!c || this.estado.final !== "paused" || this.estado.corriendo) return null;
+    const gen = this.generacion;
+    this.poner({ corriendo: true, pendiente: null, estado: "pensando" });
+    this.anunciar("Reanudando");
+    try {
+      const r = await c.reanudar();
+      if (gen === this.generacion) this.aplicarResultado(r);
+      return r;
+    } catch (e) {
+      if (gen === this.generacion) this.poner({ corriendo: false, estado: "error", mensaje: e instanceof Error ? e.message : String(e) });
+      return null;
+    }
+  }
+
+  /** Botón Parar: la línea en curso termina y no sale ninguna más. */
+  detener(motivo = "Parada pedida por la persona"): void {
+    const c = this.control;
+    if (c) c.detener(motivo);
+    if (!this.estado.corriendo) {
+      // Sin bucle en marcha (pendiente o en pausa): la sesión queda parada aquí mismo.
+      this.generacion += 1;
+      this.poner({ estado: "parado", pendiente: null, final: c ? "stopped" : this.estado.final, mensaje: motivo });
+    } else {
+      this.poner({ estado: "parado" });
+    }
+    this.anunciar("Parado");
+  }
+
+  /** Un Esc de la persona; dos en menos de un segundo paran. Siempre activo, en cualquier modo. */
+  registrarEsc(ahoraMs?: number): boolean {
+    const c = this.control;
+    if (!c) return false;
+    const paro = c.registrarEsc(ahoraMs ?? this.ahora());
+    if (paro) {
+      if (!this.estado.corriendo) {
+        this.generacion += 1;
+        this.poner({ estado: "parado", pendiente: null, final: "stopped", mensaje: "Parado con Esc dos veces." });
+      } else {
+        this.poner({ estado: "parado" });
+      }
+      this.anunciar("Parado con Esc dos veces");
+    }
+    return paro;
+  }
+
+  /** Tecla o ratón de la persona (no del agente): pausa la sesión hasta 1,5 s quieta. */
+  registrarEntradaUsuario(ahoraMs?: number): void {
+    const c = this.control;
+    if (!c || !this.estado.corriendo) return;
+    c.registrarEntradaUsuario(ahoraMs ?? this.ahora());
+  }
+
+  /** Para pruebas y desmontaje. */
+  destruir(): void {
+    if (this.temporizadorAnuncio) clearTimeout(this.temporizadorAnuncio);
+    this.temporizadorAnuncio = null;
+    this.oyentes.clear();
+  }
+}
+
+/**
+ * Opciones de la sesión según los ajustes: límites, confirmaciones por destino, umbral del decisor,
+ * cadena del planificador y motores del decisor que deja la política de cada capa.
+ */
+export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: OpcionesControlDirecto["destino"] = "os"): Promise<Partial<OpcionesControlDirecto>> {
+  const { fuentesPlanPermitidas, motoresDecisorPermitidos } = await import("./perfil");
+  const [{ CADENA_PLAN_POR_DEFECTO }, dec] = await Promise.all([import("./planificador"), import("./decisor")]);
+  const fuentes = new Set(fuentesPlanPermitidas(a.capas.planificador));
+  const cadena = CADENA_PLAN_POR_DEFECTO.filter((e) => fuentes.has(e.fuente));
+  const motores = motoresDecisorPermitidos(a.capas.decisor);
+  const eslabones = motores
+    .filter((m) => m !== "local")
+    .map((m) => {
+      const motor =
+        m === "bitnet"
+          ? dec.motorBitNet()
+          : m === "needle-wasm"
+            ? dec.motorNeedleWasm()
+            : m === "needle-servidor"
+              ? dec.motorNeedleServidor({ destino: "local" })
+              : m === "needle-nube"
+                ? dec.motorNeedleServidor({ destino: "nube" })
+                : dec.motorJev();
+      return { motor, plazoMs: dec.PLAZOS_DECISOR_MS[motor.nombre] };
+    });
+  const tipo = tipoDestinoDe(destino);
+  return {
+    destino,
+    limites: { turnos: a.limites.turnos, segundos: a.limites.segundos },
+    confirmacionPorDestino: a.confirmaciones[tipo],
+    opcionesPlanificador: { cadena, permitirPago: a.capas.planificador === "pago" },
+    opcionesDecisor: { eslabones },
+    opcionesCompuerta: { umbral: a.umbralDecisor, confirmaciones: a.confirmaciones[tipo] },
+  };
+}
+
+/**
+ * Los puertos reales del ejecutor (Mausbot y canal remoto, cargados al usarse) más el aviso al compañero:
+ * justo antes de actuar sobre un rectángulo, el compañero vuela ahí y el Mausbot sigue avisado.
+ * Lo inyectado (pruebas) manda sobre lo real.
+ */
+export function puertosConCompanero(
+  inyectados: PuertosEjecucion | undefined,
+  modo: ModoCompuerta,
+  alApuntar: (acc: { tipo: "click" | "type" | "scroll" | "hover"; rect: RectViewport; etiqueta: string }) => void,
+): PuertosEjecucion {
+  const mausbot: PuertoMausbot = inyectados?.mausbot ?? {
+    puedeActuar: async (p) => (await import("@/lib/mausbot/cursor-agente")).puedeActuar(p),
+    anunciarAccion: (a) => void import("@/lib/mausbot/cursor-agente").then((m) => m.anunciarAccion(a)).catch(() => null),
+  };
+  const canalRemoto: PuertoCanalRemoto = inyectados?.canalRemoto ?? {
+    mandarOrden: async (para, nombre, args, o) => (await import("@/lib/control-remoto/canal")).mandarOrden(para, nombre, args, o),
+  };
+  const nivel = modo === "conducir" ? "aplicar" : modo === "fondo" ? "aplicar-bajo" : "proponer";
+  return {
+    ...(inyectados ?? {}),
+    mausbot,
+    canalRemoto,
+    dom: {
+      ...(inyectados?.dom ?? {}),
+      anunciar: (acc) => {
+        try {
+          alApuntar(acc);
+        } catch {
+          /* noop */
+        }
+        try {
+          inyectados?.dom?.anunciar?.(acc);
+        } catch {
+          /* noop */
+        }
+        try {
+          mausbot.anunciarAccion({ tipo: acc.tipo, rect: acc.rect, etiqueta: acc.etiqueta, deviceId: "local", nivel });
+        } catch {
+          /* noop */
+        }
+      },
+    },
+  };
+}
+
+// ── Instancia de la interfaz ──────────────────────────────────────────────────
+
+let instancia: ControladorControlUI | null = null;
+
+/** El controlador único de la interfaz (orbe, dock y compañero comparten sesión). */
+export function controlDirectoUI(): ControladorControlUI {
+  if (!instancia) instancia = new ControladorControlUI();
+  return instancia;
+}
+
+/** Orbe y dock: abren la misma caja del control directo. */
+export function abrirControlDirecto(origen: OrigenControl = "orbe"): void {
+  controlDirectoUI().abrir(origen);
+}
+
+/** Pruebas: sustituye el controlador (o vuelve al de fábrica con `null`). */
+export function __fijarControlDirectoUI(c: ControladorControlUI | null): void {
+  instancia?.destruir();
+  instancia = c;
+}

@@ -47,6 +47,7 @@ import {
 // Funciones rápidas (DCK1220A): glifos sueltos sin círculo, separador y estado honesto de cada una.
 import { GrupoFuncionesRapidas, SeparadorDock, useCapturaPortapapeles, useContextoFunciones } from "./dock/funciones-rapidas-dock";
 import { deshacerGlobal, rehacerGlobal } from "@/lib/navegacion/deshacer-activo";
+import { abrirControlDirecto } from "@/lib/control-directo/control-ui";
 const PanelPortapapeles = lazy(() => import("./dock/panel-portapapeles"));
 import {
     loadDockConfig,
@@ -113,7 +114,9 @@ export function OmniDock() {
                 setEditMode(true);
                 return;
             case "control-directo":
-                return; // desactivada con su motivo hasta que llegue el control directo
+                // FOR1221A: la misma sesión que abre el orbe (caja + compañero).
+                abrirControlDirecto("dock");
+                return;
             case "captura":
             case "buscar":
             case "nota-rapida": {

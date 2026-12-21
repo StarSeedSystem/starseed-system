@@ -17,8 +17,8 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 }
 
 describe("defaults-seed · tanda 1213 (Ola LIB1213, 63 «siempre» de la colección «programación» de Instagram)", () => {
-  it("la versión está en 29, sin bajar de la 28 que trajo el arsenal audiovisual", () => {
-    expect(SEED_VERSION).toBe(29);
+  it("la versión está en 30, sin bajar de la 28 que trajo el arsenal audiovisual", () => {
+    expect(SEED_VERSION).toBe(30); // v30: Freefall original (FOR1221A)
     expect(SEED_VERSION).toBeGreaterThanOrEqual(28);
   });
 
