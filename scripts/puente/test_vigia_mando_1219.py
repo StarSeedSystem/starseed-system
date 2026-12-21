@@ -72,7 +72,8 @@ class Pasadas(unittest.TestCase):
         self.assertEqual(len(m.avisos), 1)
         for trozo in ("2 comprobaciones seguidas", "sin respuesta: timeout", "5.5 GB", "contesta otra vez"):
             self.assertIn(trozo, m.avisos[0])
-        self.assertEqual(json.load(open(self.ruta))["fallos"], 0)
+        with open(self.ruta, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["fallos"], 0)
 
     def test_un_fallo_suelto_no_cuenta_para_el_siguiente(self):
         m = Doble(False, True, False, False)
@@ -93,7 +94,8 @@ class Pasadas(unittest.TestCase):
         m = Doble(False, servidor={"edad_s": 60, "mb": None, "conexiones": None})
         for i in range(3):
             self.assertIn("arrancando", self.pasar(m, AHORA + 60 * i)["motivo"])
-        self.assertEqual((m.reinicios, json.load(open(self.ruta))["fallos"]), (0, 0))
+        with open(self.ruta, encoding="utf-8") as f:
+            self.assertEqual((m.reinicios, json.load(f)["fallos"]), (0, 0))
 
     def test_por_memoria_solo_si_nadie_lo_usa_y_se_sabe(self):
         gordo = dict(VIEJO, mb=2700)
@@ -104,13 +106,16 @@ class Pasadas(unittest.TestCase):
             self.assertEqual(m.reinicios, reinicios, (conexiones, mb))
 
     def test_sin_aplicar_no_hace_ni_apunta_nada(self):
-        json.dump({"fallos": 1}, open(self.ruta, "w"))
+        with open(self.ruta, "w", encoding="utf-8") as f:
+            json.dump({"fallos": 1}, f)
         m = Doble(False)
         self.assertEqual(self.pasar(m, aplicar=False)["accion"], "reiniciar")
-        self.assertEqual((m.reinicios, m.avisos, json.load(open(self.ruta))), (0, [], {"fallos": 1}))
+        with open(self.ruta, encoding="utf-8") as f:
+            self.assertEqual((m.reinicios, m.avisos, json.load(f)), (0, [], {"fallos": 1}))
 
     def test_si_launchctl_falla_se_dice_y_no_se_insiste(self):
-        json.dump({"fallos": 1}, open(self.ruta, "w"))
+        with open(self.ruta, "w", encoding="utf-8") as f:
+            json.dump({"fallos": 1}, f)
         m = Doble(False, launchctl="Could not find service")
         self.assertIn("launchctl no pudo", self.pasar(m)["motivo"])
         self.pasar(m, AHORA + 180)
