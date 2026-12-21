@@ -8,7 +8,6 @@
 // Lo puro va exportado para pruebas.
 // ════════════════════════════════════════════════════════════════
 
-import { useSyncExternalStore } from "react";
 
 export type Orilla = "izquierda" | "derecha" | "arriba" | "abajo";
 export const ORILLAS: readonly Orilla[] = ["izquierda", "derecha", "arriba", "abajo"];
@@ -86,6 +85,8 @@ export function cambiarOrillas(almacen: AlmacenOrillas, aparato: string, cambio:
 
 // ── Almacén en el navegador ──────────────────────────────────────
 const VACIO: AlmacenOrillas = { v: 1, aparatos: {} };
+/** Lo que ve el servidor y el primer render (lo usa orillas-gancho.ts). */
+export const ORILLAS_VACIAS = VACIO;
 let cache: { raw: string; valor: AlmacenOrillas } = { raw: "", valor: VACIO };
 
 function enCliente(): boolean {
@@ -107,7 +108,7 @@ export function editarOrillas(aparato: string, cambio: Partial<OrillasAparato>):
     try { window.dispatchEvent(new Event(EVENTO_ORILLAS)); } catch { /* noop */ }
 }
 
-function suscribir(cb: () => void): () => void {
+export function suscribirOrillas(cb: () => void): () => void {
     if (!enCliente()) return () => { };
     const alAlmacen = (e: StorageEvent) => { if (e.key === CLAVE_ORILLAS || e.key === null) cb(); };
     window.addEventListener(EVENTO_ORILLAS, cb);
@@ -118,6 +119,3 @@ function suscribir(cb: () => void): () => void {
     };
 }
 
-export function useOrillas(): AlmacenOrillas {
-    return useSyncExternalStore(suscribir, leerOrillas, () => VACIO);
-}

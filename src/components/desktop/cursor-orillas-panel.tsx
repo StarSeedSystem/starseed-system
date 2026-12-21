@@ -12,7 +12,8 @@ import Link from "next/link";
 import { ArrowLeftRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { NOMBRE_ORILLA, ORILLAS, editarOrillas, orillasDe, useOrillas, type Orilla } from "@/lib/desktop/cursor-paso/orillas";
+import { NOMBRE_ORILLA, ORILLAS, editarOrillas, orillasDe, type Orilla } from "@/lib/desktop/cursor-paso/orillas";
+import { useOrillas } from "@/lib/desktop/cursor-paso/orillas-gancho";
 
 interface NeuronaLista { id: string; name: string; online?: boolean; isThisDevice?: boolean }
 

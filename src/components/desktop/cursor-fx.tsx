@@ -45,10 +45,10 @@ import {
     destinoClicCentral,
     idEsteAparato,
     resolverAjustesCursor,
-    useAlmacenAjustesCursor,
     type AccionClicCentral,
     type CursorResuelto,
 } from "@/lib/desktop/cursor-ajustes";
+import { useAlmacenAjustesCursor } from "@/lib/desktop/cursor-ajustes-gancho";
 import { useRouter } from "next/navigation";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS, PREFIJO_CURSOR_MAUSBOT } from "./desktop-listings";
 import {

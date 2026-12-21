@@ -18,7 +18,8 @@ import { svgCursorVivo } from "./cursor-starseed-vivo";
 import { CSS_CURSOR_STARSEED } from "@/lib/desktop/cursor-starseed-css";
 import { puntoCaliente } from "@/lib/desktop/cursor-starseed";
 import { colorValido, idEsteAparato, leerAjustesCursor, resolverAjustesCursor } from "@/lib/desktop/cursor-ajustes";
-import { NOMBRE_ORILLA, orillasDe, useOrillas, type Orilla } from "@/lib/desktop/cursor-paso/orillas";
+import { NOMBRE_ORILLA, orillasDe, type Orilla } from "@/lib/desktop/cursor-paso/orillas";
+import { useOrillas } from "@/lib/desktop/cursor-paso/orillas-gancho";
 import {
     ColaPuntero, avanzar, golpeDeBoton, orillaTocada, puntoDeEntrada, type ArgsPuntero, type Mandar,
 } from "@/lib/desktop/cursor-paso/paso";

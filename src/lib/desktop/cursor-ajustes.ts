@@ -9,7 +9,6 @@
 // Lo puro (resolver, migrar, sanear, acciones, agitar) va exportado para pruebas.
 // ════════════════════════════════════════════════════════════════
 
-import { useSyncExternalStore } from "react";
 
 export type AccionClicCentral = "ninguna" | "astraura" | "protomolecula" | "editor" | "buscar" | "captura";
 
@@ -228,6 +227,8 @@ function enCliente(): boolean {
 
 let cache: { raw: string; valor: AlmacenAjustesCursor } = { raw: "", valor: almacenVacio() };
 const VACIO = almacenVacio();
+/** Lo que ve el servidor y el primer render (lo usa el gancho de cursor-ajustes-gancho.ts). */
+export const AJUSTES_CURSOR_VACIO = VACIO;
 
 export function leerAjustesCursor(): AlmacenAjustesCursor {
     if (!enCliente()) return VACIO;
@@ -249,7 +250,7 @@ export function editarAjustesCursor(ambito: AmbitoCursor, cambio: CapaCursor): v
     guardarAjustesCursor(cambiarCapa(leerAjustesCursor(), ambito, cambio));
 }
 
-function suscribir(cb: () => void): () => void {
+export function suscribirAjustesCursor(cb: () => void): () => void {
     if (!enCliente()) return () => { };
     const alAlmacen = (e: StorageEvent) => { if (e.key === CLAVE_AJUSTES_CURSOR || e.key === null) cb(); };
     window.addEventListener(EVENTO_AJUSTES_CURSOR, cb);
@@ -260,9 +261,6 @@ function suscribir(cb: () => void): () => void {
     };
 }
 
-export function useAlmacenAjustesCursor(): AlmacenAjustesCursor {
-    return useSyncExternalStore(suscribir, leerAjustesCursor, () => VACIO);
-}
 
 /** La clave del id de este aparato (la misma que usa lib/neurons). */
 const CLAVE_ID_APARATO = "starseed.neuron.device-id";

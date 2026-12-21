@@ -25,12 +25,12 @@ import {
     leerAjustesCursor,
     olvidarNeurona,
     resolverAjustesCursor,
-    useAlmacenAjustesCursor,
     type AccionClicCentral,
     type AjustesCursor,
     type AmbitoCursor,
     type CapaCursor,
 } from "@/lib/desktop/cursor-ajustes";
+import { useAlmacenAjustesCursor } from "@/lib/desktop/cursor-ajustes-gancho";
 import { svgCursorStarseed, type EstadoCursor } from "@/lib/desktop/cursor-starseed";
 import { CSS_CURSOR_STARSEED } from "@/lib/desktop/cursor-starseed-css";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS } from "./desktop-listings";
