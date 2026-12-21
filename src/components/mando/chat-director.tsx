@@ -8,6 +8,7 @@
  * nuevo, con `desde`), lo filtra por pestañas y compone mensajes a la dirección.
  * Un fallo de red se anota en un aviso pequeño: el chat jamás rompe Genesis.
  * El estado plegado se recuerda en `starseed.mando.director.plegado`.
+ * CHT1205A: Si la Mac no responde, lee del espejo del A1 y muestra aviso.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -34,12 +35,21 @@ import { MensajeDelDirector } from "@/components/mando/chat-director-mensaje";
 import { CompositorDirector, migrarAPresidente, type ModeloOpcion } from "@/components/mando/chat-director-compositor";
 import { BarraEstadoPresidente } from "@/components/mando/barra-estado-presidente";
 import { PanelChatEspecializado } from "@/components/mando/panel-chat-especializado";
-import { ArchivosCanal } from "@/components/mando/archivos-canal";
 import {
     canalesEspecializadosOrdenados,
     perfilDePestana,
     type IdCanalEspecializado,
 } from "@/lib/mando/canales-especializados";
+import {
+    fuentePrincipal,
+    fuenteEspejoParaLectura,
+    registrosEspejoAMensajesDirector,
+    MAX_VISTOS_CANAL,
+    espejoAMensajes,
+    avisoEspejo,
+    avisoDosMedios,
+} from "@/lib/mando/canal-por-espejo";
+import { crearClienteChatsGenesis, type ClienteChatsGenesis, type RespuestaFeed, TEXTOS_SIN_RED } from "@/lib/chats-genesis/puerta-chats";
 
 const CLAVE_PLEGADO = "starseed.mando.director.plegado";
 const CLAVE_MODELO = "starseed.mando.director.modelo";
@@ -68,6 +78,7 @@ interface FeedRespuesta {
     entregas?: Record<string, Partial<Record<CanalId, EstadoEntrega>>>;
     detalles?: Record<string, Partial<Record<CanalId, string>>>;
     ultimoModelo?: string;
+    latido?: { t: string };
 }
 
 type Detalles = Record<string, Partial<Record<CanalId, string>>>;
@@ -148,23 +159,12 @@ function modeloGuardado(): string {
     }
 }
 
-/** Canal pedido por `?canal=` en la URL; un valor que no sea de un canal real se ignora. */
-export function canalDeLaUrl(search: string): IdCanalEspecializado | null {
-    const v = new URLSearchParams(search).get("canal");
-    const real = canalesEspecializadosOrdenados().find((c) => c.id === v);
-    return real ? real.id : null;
-}
-
 export interface ChatDirectorProps {
     onAbrirAjustes?: () => void;
 }
 
 export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
     const [canalActivo, setCanalActivo] = useState<IdCanalEspecializado>("principal");
-    useEffect(() => {
-        const pedido = canalDeLaUrl(window.location.search);
-        if (pedido) setCanalActivo(pedido);
-    }, []);
     const [borradorAtajo, setBorradorAtajo] = useState<{ id: number; texto: string } | null>(null);
     const [plegado, setPlegado] = useState<boolean>(plegadoInicial);
     const [filtro, setFiltro] = useState<FiltroFeed>("todo");
@@ -175,6 +175,12 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
     const [ultimoModelo, setUltimoModelo] = useState("");
     const [modelos, setModelos] = useState<ModeloOpcion[]>([]);
     const [aviso, setAviso] = useState<string | null>(null);
+    // Espejo del A1: mensajes y estado cuando la Mac no responde.
+    const [espejoMensajes, setEspejoMensajes] = useState<MensajeDirector[]>([]);
+    const [espejoCargado, setEspejoCargado] = useState(false);
+    const [espejoFallo, setEspejoFallo] = useState<string | null>(null);
+    const [ultimoLatidoMac, setUltimoLatidoMac] = useState<string | null>(null);
+    const [ultimoLatidoA1, setUltimoLatidoA1] = useState<string | null>(null);
     // El compositor no se monta hasta la primera lectura: su modelo inicial es el
     // último usado, y ese dato llega con el feed (montarlo antes fijaría el de defecto).
     const [cargado, setCargado] = useState(false);
@@ -190,6 +196,17 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
     // crearía un `cargar` nuevo, el efecto lo relanzaría con lectura completa y el chat
     // martillearía /api/mando/director-chat en bucle (revisión de CDL1004, 2026-10-04).
     const ultimoTRef = useRef<string | undefined>(undefined);
+    // Cliente del espejo (se crea una vez).
+    const clienteEspejoRef = useRef<ClienteChatsGenesis | null>(null);
+    if (!clienteEspejoRef.current) clienteEspejoRef.current = crearClienteChatsGenesis();
+    // Lo que `cargar` lee del estado va en referencias: si fueran dependencias, cada lectura
+    // crearía un `cargar` nuevo y relanzaría la lectura completa en bucle.
+    const mensajesRef = useRef<MensajeDirector[]>([]);
+    const latidoMacRef = useRef<string | null>(null);
+    const latidoA1Ref = useRef<string | null>(null);
+    mensajesRef.current = mensajes;
+    latidoMacRef.current = ultimoLatidoMac;
+    latidoA1Ref.current = ultimoLatidoA1;
 
     /** Baja al último mensaje sin animación y da la lista por «pegada al final». */
     const bajarAlFinal = useCallback(() => {
@@ -205,7 +222,7 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             const params = new URLSearchParams({ limite: "150" });
             if (soloNuevos && ultimo) params.set("desde", ultimo);
             const res = await fetch(`/api/mando/director-chat?${params.toString()}`, { cache: "no-store" });
-            if (!res.ok) return;
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const datos = (await res.json()) as FeedRespuesta;
             const recibidos = Array.isArray(datos.mensajes) ? datos.mensajes : [];
             setMensajes((previos) => (soloNuevos ? fusionarFeed(previos, recibidos) : fusionarFeed(recibidos)).slice(-500));
@@ -215,14 +232,51 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             if (typeof datos.ultimoModelo === "string") setUltimoModelo(datos.ultimoModelo);
             setCargado(true);
             setAviso(null);
-        } catch {
-            setAviso("No se pudo leer el chat; se reintenta en unos segundos.");
+            // Si la Mac responde, limpiamos espejo y guardamos latido.
+            setEspejoMensajes([]);
+            setEspejoFallo(null);
+            const latido = datos.latido?.t;
+            if (latido) setUltimoLatidoMac(latido);
+        } catch (err) {
+            // Mac no responde: intentamos el espejo del A1 solo para el canal principal.
+            const esPrincipal = canalActivo === "principal";
+            if (esPrincipal) {
+                try {
+                    const fuente = fuenteEspejoParaLectura("principal");
+                    const resp = await clienteEspejoRef.current!.feed({ fuente, limite: 150 });
+                    if (resp.ok) {
+                        const convertidos = espejoAMensajes(
+                            registrosEspejoAMensajesDirector(resp.registros),
+                            mensajesRef.current,
+                        ).slice(-MAX_VISTOS_CANAL);
+                        setEspejoMensajes(convertidos);
+                        setEspejoCargado(true);
+                        setEspejoFallo(null);
+                        if (resp.latido?.t) {
+                            latidoA1Ref.current = resp.latido.t;
+                            setUltimoLatidoA1(resp.latido.t);
+                        }
+                        // Sin latido de la Mac, vale el último que el espejo del A1 trae.
+                        setAviso(avisoEspejo(latidoMacRef.current ?? resp.latido?.t ?? null));
+                    } else {
+                        setEspejoFallo(resp.error);
+                        setAviso(avisoDosMedios(latidoMacRef.current, latidoA1Ref.current));
+                    }
+                } catch {
+                    setEspejoFallo("Error de red con el A1");
+                    setAviso(avisoDosMedios(latidoMacRef.current, latidoA1Ref.current));
+                }
+            } else {
+                setAviso("No se pudo leer el chat; se reintenta en unos segundos.");
+            }
         }
-    }, []);
+    }, [canalActivo]);
 
     useEffect(() => {
-        ultimoTRef.current = mensajes[mensajes.length - 1]?.t;
-    }, [mensajes]);
+        const todos = [...mensajes, ...espejoMensajes];
+        todos.sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+        ultimoTRef.current = todos[todos.length - 1]?.t;
+    }, [mensajes, espejoMensajes]);
 
     useEffect(() => {
         void cargar(false);
@@ -278,6 +332,7 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
         previo?: EnvioLocal,
     ) => {
         const iniciadoEnMs = Date.now();
+        const esPrincipal = canalActivo === "principal";
         const local: EnvioLocal = {
             mensaje: previo?.mensaje ?? {
                 id: `local-${iniciadoEnMs}`,
@@ -304,20 +359,61 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
             if (!res.ok) throw new Error("envío rechazado");
             setAviso(null);
         } catch {
+            // Mac falló: intentamos enviar por el espejo del A1 (solo canal principal).
+            if (esPrincipal) {
+                try {
+                    const chatVisto = { id: "direccion", nombre: "Dirección principal" };
+                    const resp = await clienteEspejoRef.current!.enviar(
+                        { fuente: "direccion", accion: "decir", texto: datos.texto, modelo: datos.modelo, canales: datos.canales },
+                        chatVisto,
+                    );
+                    if (resp.ok) {
+                        setAviso(null);
+                        setEnviando(false);
+                        void cargar(true);
+                        return;
+                    }
+                    // Si el espejo también falla, mostramos el texto correspondiente.
+                    if (resp.codigo && resp.codigo in TEXTOS_SIN_RED) {
+                        setAviso(TEXTOS_SIN_RED[resp.codigo as keyof typeof TEXTOS_SIN_RED]);
+                    } else {
+                        setAviso(resp.error || "No se pudo enviar por el espejo.");
+                    }
+                } catch {
+                    setAviso("Ni la Mac ni el A1 responden; el borrador se conserva.");
+                }
+            } else {
+                setAviso("El mensaje no se envió; puedes reintentarlo.");
+            }
+            // Nunca se pierde lo escrito: el texto vuelve al compositor.
+            setBorradorAtajo({ id: Date.now(), texto: datos.texto });
             setEnvioLocal((actual) => actual?.mensaje.id === local.mensaje.id
                 ? { ...actual, estado: "fallo" }
                 : actual);
-            setAviso("El mensaje no se envió; puedes reintentarlo.");
         } finally {
-            setEnviando(false);
-            void cargar(true);
+            if (!esPrincipal || !clienteEspejoRef.current) {
+                setEnviando(false);
+                void cargar(true);
+            }
         }
-    }, [cargar]);
+    }, [cargar, canalActivo]);
 
-    const dePestana = useMemo(() => filtrarFeed(mensajes, filtro), [mensajes, filtro]);
+    // Mensajes combinados para la pestaña principal: Mac + espejo
+    // espejoAMensajes ya elimina duplicados contra `mensajes`.
+    const todosLosMensajes = useMemo(() => {
+        if (canalActivo !== "principal") return mensajes;
+        if (espejoMensajes.length > 0 && !cargado) {
+            return fusionarFeed(mensajes, espejoMensajes);
+        }
+        const todos = [...mensajes, ...espejoMensajes];
+        todos.sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+        return todos;
+    }, [canalActivo, mensajes, espejoMensajes, cargado]);
+
+    const dePestana = useMemo(() => filtrarFeed(todosLosMensajes, filtro), [todosLosMensajes, filtro]);
     const chipActivo = chips[filtro] ?? FILTRO_TODOS;
     // La hora se toma con cada cambio del feed (cada 10 s como mucho): basta para «Última hora» y «Hoy».
-    const ahoraMs = useMemo(() => Date.now(), [mensajes]); // eslint-disable-line react-hooks/exhaustive-deps
+    const ahoraMs = useMemo(() => Date.now(), [todosLosMensajes]); // eslint-disable-line react-hooks/exhaustive-deps
     const opciones = useMemo(
         () => opcionesDeFiltro(filtro, dePestana, ahoraMs, chipActivo),
         [filtro, dePestana, ahoraMs, chipActivo],
@@ -371,7 +467,8 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
     // Cuenta los mensajes que llegan mientras Alex lee más arriba (sin duplicar los ya vistos).
     useEffect(() => {
         let llegados = 0;
-        for (const mensaje of mensajes) {
+        const todos = [...mensajes, ...espejoMensajes];
+        for (const mensaje of todos) {
             const clave = mensaje.id || mensaje.t;
             if (vistosRef.current.has(clave)) continue;
             vistosRef.current.add(clave);
@@ -384,7 +481,7 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
         if (llegados > 0 && !pegadoAlFinalRef.current) {
             setNuevos((previos) => previos + llegados);
         }
-    }, [mensajes]);
+    }, [mensajes, espejoMensajes]);
 
     // Al desplegar (o al cargar la primera vez) siempre se abre por el último mensaje.
     useEffect(() => {
@@ -559,11 +656,11 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                                     </p>
                                 ) : visibles.length === 0 ? (
                                     <p className="text-[11px] text-white/40">
-                                        {mensajes.length === 0
+                                        {todosLosMensajes.length === 0
                                             ? "Nadie ha hablado todavía; empieza abajo."
                                             : filtro === "direccion"
-                                                ? `Ningún director ha hablado en los últimos ${mensajes.length} mensajes del chat; escribe abajo al Director presidente.`
-                                                : `Nada en esta pestaña entre los últimos ${mensajes.length} mensajes.`}
+                                                ? `Ningún director ha hablado en los últimos ${todosLosMensajes.length} mensajes del chat; escribe abajo al Director presidente.`
+                                                : `Nada en esta pestaña entre los últimos ${todosLosMensajes.length} mensajes.`}
                                     </p>
                                 ) : (
                                     visibles.map((m) => (
@@ -600,16 +697,12 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                             borradorExterno={borradorAtajo}
                             onEnviar={({ texto, modelo, canales }) => {
                                 bajarAlFinal();
-                                void publicar({ accion: "decir", texto, modelo, canales });
+                                void enviarMensaje({ texto, modelo, canales });
                             }}
                         />
                     ) : (
                         <p className="text-[11px] text-white/40">Leyendo el chat…</p>
                     )}
-                    <ArchivosCanal
-                        canal="principal"
-                        onPedirCambio={(texto) => setBorradorAtajo({ id: Date.now(), texto })}
-                    />
                         </>
                     ) : (
                         <PanelChatEspecializado canal={canalActivo} modo="integrado" />
