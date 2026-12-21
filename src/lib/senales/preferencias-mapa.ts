@@ -109,9 +109,13 @@ export function sanearPreferencias(crudo: unknown): PreferenciasMapa {
     filtroEspectro = Object.keys(temporal).length === 0 ? {} : (temporal as FiltroEspectro);
   }
 
+  // (1221) Solo el «3d» guardado sin elegir a mano (el defecto viejo) migra al radar. El «plano» nunca fue el defecto:
+  // si está guardado, alguien lo eligió, aunque se guardara antes de existir la marca `vistaElegida`.
+  const vistaValida = o.vista === "plano" || o.vista === "3d" || o.vista === "radar";
+  const vistaElegida = vistaValida && (o.vistaElegida === true || o.vista === "plano");
   return {
-    vista: o.vistaElegida === true && (o.vista === "plano" || o.vista === "3d" || o.vista === "radar") ? o.vista : "radar",
-    vistaElegida: o.vistaElegida === true && (o.vista === "plano" || o.vista === "3d" || o.vista === "radar"),
+    vista: vistaElegida ? (o.vista as PreferenciasMapa["vista"]) : "radar",
+    vistaElegida,
     altura: alturas.includes(o.altura as ModoAltura) ? (o.altura as ModoAltura) : base.altura,
     etiquetas: o.etiquetas === "seleccion" ? "seleccion" : "todas",
     ocultas,

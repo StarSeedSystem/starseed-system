@@ -35,6 +35,14 @@ describe("sanearPreferencias", () => {
     expect(sanearPreferencias({ vista: "radar", vistaElegida: true }).vista).toBe("radar");
   });
 
+  it("(1221) un «plano» guardado sin la marca nueva se respeta: el plano nunca fue el defecto, alguien lo eligió", () => {
+    const p = sanearPreferencias({ vista: "plano" });
+    expect(p.vista).toBe("plano");
+    expect(p.vistaElegida).toBe(true);
+    // Solo el «3d» sin elegir (el defecto viejo) migra al radar.
+    expect(sanearPreferencias({ vista: "3d" }).vistaElegida).toBe(false);
+  });
+
   it("ver los datos públicos de otras cuentas está encendido por defecto y solo un «false» explícito lo apaga", () => {
     expect(PREFERENCIAS_POR_DEFECTO.verPublicos).toBe(true);
     expect(sanearPreferencias({ verPublicos: false }).verPublicos).toBe(false);
