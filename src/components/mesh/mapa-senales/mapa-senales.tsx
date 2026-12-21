@@ -133,7 +133,7 @@ export function MapaSenales({ className, onOpenMesh, compacto: compactoForzado, 
           {!compacto && (
             <p className="mt-0.5 max-w-2xl text-[10px] leading-snug text-white/45">
               Tú en el centro y cada aparato una vez, donde lo ponen sus medidas (GPS, potencia recibida, ida y vuelta o saltos), con
-              sus antenas, vínculos y permisos. Cada marca dice de dónde sale su posición; lo que no se puede medir se dice.
+              sus antenas, vínculos y lo que ofrece. Cada marca dice de dónde sale su posición; lo que no se puede medir se dice.
             </p>
           )}
         </div>

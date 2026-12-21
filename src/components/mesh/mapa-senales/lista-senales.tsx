@@ -88,17 +88,19 @@ const SUBFILA = "flex min-h-[44px] w-full min-w-0 cursor-pointer items-center ga
 /**
  * (SEN1220R) Lo que esta antena permite, en tres líneas cortas y SOLO con datos que ya existen:
  *   · Vínculo: el enlace medido hacia ti (`enlaceDeSenal`), o «sin enlace medido»;
- *   · Permisos: lo que la neurona declara ofrecer («ofrece: …» en su ficha pública), o «no declarados»;
+ *   · Ofrece: lo que la neurona declara ofrecer («ofrece: …» en su ficha pública), o «no declarado». NO son
+ *     permisos: el permiso real de control remoto vive en el aparato y solo se sabe preguntándole por el canal
+ *     sellado (1221), así que aquí no se afirma.
  *   · Opciones: las acciones disponibles de la señal (se ejecutan desde su ficha, que abre esta fila).
  */
-export function detallesAntena(a: AntenaDeAparato, vivo: VivoMapa | null): { vinculo: string; permisos: string; opciones: string } {
+export function detallesAntena(a: AntenaDeAparato, vivo: VivoMapa | null): { vinculo: string; ofrece: string; opciones: string } {
   const s = a.senal;
   const enlace = enlaceDeSenal(s, vivo);
   const vinculo = enlace ? `${enlace.etiqueta} · ${valorEnlace(enlace)}` : "sin enlace medido";
   const ofrece = s.starseed?.capabilities.find((c) => c.startsWith("ofrece: "));
-  const permisos = ofrece ? ofrece.slice("ofrece: ".length) : "no declarados";
+  const declarado = ofrece ? ofrece.slice("ofrece: ".length) : "no declarado";
   const acciones = s.actions.filter((x) => x.enabled && x.id !== "none").map((x) => x.label);
-  return { vinculo, permisos, opciones: acciones.length ? acciones.join(", ") : "ninguna ahora" };
+  return { vinculo, ofrece: declarado, opciones: acciones.length ? acciones.join(", ") : "ninguna ahora" };
 }
 
 function FilaAntena({ a, vivo, seleccionId, onSeleccionar, onApuntar }: {
@@ -131,7 +133,7 @@ function FilaAntena({ a, vivo, seleccionId, onSeleccionar, onApuntar }: {
           </span>
           <span className="mt-1 block space-y-px text-[10px] leading-snug text-white/60">
             <span className="block truncate">Vínculo: {det.vinculo}</span>
-            <span className="block truncate">Permisos: {det.permisos}</span>
+            <span className="block truncate">Ofrece: {det.ofrece}</span>
             <span className="block truncate">Opciones: {det.opciones}</span>
           </span>
         </span>

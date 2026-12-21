@@ -177,13 +177,14 @@ describe("Señales · el radar 2D es lo primero", () => {
     expect(screen.getByTestId("marca-grupo:senal:lora:viejo")).toBeInTheDocument();
   });
 
-  it("cada aparato despliega sus señales por antena con su vínculo, permisos y opciones", async () => {
+  it("cada aparato despliega sus señales por antena con su vínculo, lo que ofrece y opciones (no «Permisos»: no se miden aquí)", async () => {
     render(<MapaSenales compacto={false} />);
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(within(screen.getByRole("list", { name: "Aparatos detectados" })).getByRole("button", { name: /MaggaBook/ }));
     const antenas = screen.getByRole("list", { name: /Antenas de MaggaBook/ });
     expect(within(antenas).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(antenas).getAllByText(/Permisos: cómputo, sincronización/).length).toBeGreaterThan(0);
+    expect(within(antenas).getAllByText(/Ofrece: cómputo, sincronización/).length).toBeGreaterThan(0);
+    expect(within(antenas).queryByText(/Permisos:/)).toBeNull();
     expect(within(antenas).getByText(/Opciones: Sincronizar ahora/)).toBeInTheDocument();
     expect(within(antenas).getAllByText(/Vínculo:/).length).toBeGreaterThan(0);
   });
