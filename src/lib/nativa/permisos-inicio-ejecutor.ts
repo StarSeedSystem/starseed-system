@@ -144,16 +144,30 @@ export function lineaDiagnosticoPermisos(nativo: EstadosSistema, llamadasOk: boo
   return `permisos-diag android servicio[${est(nativo)}] llamada_nativa_capacidades[${llam}] lista[${est(final)}]`;
 }
 
+/** La misma lectura en corto (≤ 200 caracteres) para el registro del enlace, que el espejo lleva a la Mac. Pura. */
+export function lineaDiagnosticoPermisosCorta(nativo: EstadosSistema, llamadasOk: boolean, llamadas: unknown, final: EstadosSistema): string {
+  const c = (llamadas && typeof llamadas === "object" ? llamadas : {}) as { nativa?: unknown; pantalla_completa?: unknown };
+  const corto: Record<string, string> = { concedido: "si", "no-concedido": "no", denegado: "neg", "no-aplica": "na", "sin-preguntar": "sp" };
+  const e = (x: EstadosSistema) => ["llamadas", "no-molestar", "todos-archivos", "accesibilidad"].map((id) => corto[x[id as IdPermiso] ?? ""] ?? (x[id as IdPermiso] ? "?" : "-")).join("/");
+  const pc = String(c.pantalla_completa ?? "-").replace(TEXTO_DIAGNOSTICO, "").slice(0, 12);
+  const lln = llamadasOk ? `ok,nativa=${c.nativa === true ? 1 : 0},pc=${pc}` : "fallo";
+  return `permisos-diag ll/nm/ta/ac servicio=${e(nativo)} lista=${e(final)} llamadas_nativas=${lln}`;
+}
+
 const DIAGNOSTICO_CADA_MS = 60_000;
 let ultimoDiagnostico: { t: number; linea: string } | null = null;
 
 /** Anota la línea como mucho una vez por minuto (o al cambiar). Nunca lanza ni espera. */
-function anotarDiagnosticoPermisos(d: DepsEjecutor, linea: string): void {
+function anotarDiagnosticoPermisos(d: DepsEjecutor, linea: string, corta: string): void {
   try {
     const t = d.ahora();
     if (ultimoDiagnostico && ultimoDiagnostico.linea === linea && t - ultimoDiagnostico.t < DIAGNOSTICO_CADA_MS) return;
     ultimoDiagnostico = { t, linea };
     void Promise.resolve(d.llamar("ble_registro_anexar", { lineas: [linea] })).catch(() => undefined);
+    // (PRM1221D) La línea de arriba se queda en el aparato; esta va al registro del enlace, que el espejo lleva a la Mac.
+    if (typeof window !== "undefined") {
+      void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("web-version", null, corta)).catch(() => undefined);
+    }
   } catch {
     /* sin reloj o sin registro no pasa nada: la lista sigue */
   }
@@ -313,7 +327,8 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       // (PRM1220B) El servicio de accesibilidad (control entre neuronas) ya lo mide el control: se lee de ahí.
       const cc = await d.llamar<{ falta?: unknown }>("control_capacidades");
       poner("accesibilidad", cc.ok ? estadoAccesibilidadAndroid(cc.valor) : null);
-      anotarDiagnosticoPermisos(d, lineaDiagnosticoPermisos(nativos, c.ok, c.ok ? c.valor : c.motivo, out.estados));
+      const vl = c.ok ? c.valor : c.motivo;
+      anotarDiagnosticoPermisos(d, lineaDiagnosticoPermisos(nativos, c.ok, vl, out.estados), lineaDiagnosticoPermisosCorta(nativos, c.ok, vl, out.estados));
     }
     if (sistema === "macos") {
       // (PRM1220B) macOS no deja leer «Red local»: se deduce de la antena Wi-Fi local del guardián, sin medir.
