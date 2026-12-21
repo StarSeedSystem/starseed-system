@@ -7,6 +7,7 @@ export interface OpcionesDetectorHabla {
   margenDb?: number; // histéresis
   bloqueMs?: number; // por defecto 30 ms
   bloquesInicioHabla?: number; // N bloques sobre umbral
+  bloquesSilencioConsecutivos?: number; // N bloques bajo umbral para cerrar
   bloquesSilencioFin?: number; // N bloques bajo umbral para cerrar
   topeMs?: number; // 120 s = 120000 ms
 }
