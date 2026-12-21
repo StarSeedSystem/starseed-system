@@ -83,7 +83,19 @@ const internos = new Map<string, Interno>();
  * prueba: nunca se escriben en la elección guardada de la persona. «cuenta» = solo el canal de la cuenta.
  */
 export type MedioDePrueba = MedioElegido | "cuenta";
-const forzadosPrueba = new Map<string, MedioDePrueba>();
+/**
+ * 1221 · una pila por aparato: cada prueba pone su forzado con su propia ficha y al deshacer quita SOLO el suyo. Manda el
+ * último puesto que siga vivo, así que pruebas solapadas vuelven al estado correcto con cualquier orden de deshacer.
+ * Un «auto» de prueba = sin forzar (manda lo guardado), como antes.
+ */
+const forzadosPrueba = new Map<string, { ficha: number; m: MedioDePrueba }[]>();
+let siguienteFicha = 1;
+
+function forzadoDe(neurona: string): MedioDePrueba | null {
+    const pila = forzadosPrueba.get(neurona);
+    const m = pila?.length ? pila[pila.length - 1].m : null;
+    return m && m !== "auto" ? m : null;
+}
 /** CTL1220A · el enlace por el que salió de verdad la última orden hacia cada aparato (para decir el carril real). */
 const ultimoEnlace = new Map<string, string>();
 const oyentes = new Set<() => void>();
@@ -117,7 +129,7 @@ function de(n: string): Interno {
 }
 
 export function eleccionActual(neurona: string): MedioElegido {
-    const f = forzadosPrueba.get(neurona);
+    const f = forzadoDe(neurona);
     // «cuenta» solo fuerza las órdenes; la pantalla negocia por la cuenta y su camino lo decide el ICE de siempre.
     if (f) return f === "cuenta" ? "auto" : f;
     return eleccionDe(leerGuardado(), neurona);
@@ -129,9 +141,12 @@ export function eleccionActual(neurona: string): MedioElegido {
  */
 export function forzarMedioDePrueba(neurona: string, m: MedioDePrueba): () => void {
     if (m !== "cuenta" && !esMedioElegido(m)) return () => undefined;
-    const previo = forzadosPrueba.get(neurona);
-    if (m === "auto") forzadosPrueba.delete(neurona);
-    else forzadosPrueba.set(neurona, m);
+    const ficha = siguienteFicha++;
+    const pila = forzadosPrueba.get(neurona) ?? [];
+    pila.push({ ficha, m });
+    forzadosPrueba.set(neurona, pila);
+    // 1221 · el carril de una orden de ANTES no es el de esta prueba: hasta que salga una, no se sabe.
+    ultimoEnlace.delete(neurona);
     const i = de(neurona);
     i.ordenFallo = false;
     i.ordenesViejas = true;
@@ -140,8 +155,12 @@ export function forzarMedioDePrueba(neurona: string, m: MedioDePrueba): () => vo
     return () => {
         if (hecho) return;
         hecho = true;
-        if (previo) forzadosPrueba.set(neurona, previo);
-        else forzadosPrueba.delete(neurona);
+        const actual = forzadosPrueba.get(neurona);
+        if (actual) {
+            const resto = actual.filter((x) => x.ficha !== ficha);
+            if (resto.length) forzadosPrueba.set(neurona, resto);
+            else forzadosPrueba.delete(neurona);
+        }
         de(neurona).ordenFallo = false;
         publicar(neurona);
     };
@@ -553,7 +572,7 @@ async function ordenPorCuenta(t: TransporteCuenta, i: Interno, para: string, can
 
 export async function enviarOrdenPorMedio(t: Pick<Transporte, "enviarMensaje">, para: string, canal: string, cuerpo: unknown, o: { sinRefrescar?: boolean } = {}): Promise<ResultadoOrdenMedio> {
     const i = de(para);
-    if (forzadosPrueba.get(para) === "cuenta") return ordenPorCuenta(t as TransporteCuenta, i, para, canal, cuerpo, o);
+    if (forzadoDe(para) === "cuenta") return ordenPorCuenta(t as TransporteCuenta, i, para, canal, cuerpo, o);
     const e = eleccionActual(para);
     if (e === "auto") {
         if (typeof (t as { prepararEnlaceNativo?: unknown }).prepararEnlaceNativo === "function") {
@@ -562,7 +581,9 @@ export async function enviarOrdenPorMedio(t: Pick<Transporte, "enviarMensaje">, 
         }
         const r = await t.enviarMensaje({ neuronDeviceId: para }, canal, cuerpo);
         if (r.ok) {
+            // 1221 · sin enlace en la respuesta no se sabe por dónde salió: se olvida el de antes (no se repite «cuenta»).
             if (r.enlace?.id) ultimoEnlace.set(para, r.enlace.id);
+            else ultimoEnlace.delete(para);
             i.ordenFallo = false;
             i.ordenes = realDeResultado(i, r);
             i.ordenesViejas = false;
