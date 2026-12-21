@@ -1,0 +1,26 @@
+{
+ "ola": "nube-20261221",
+ "tareas": [
+  {
+   "id": "FPA1221Ds",
+   "titulo": "Confirmar y cancelar con teclado y con la voz en la pastilla · lo que faltó: src/components/aurora/control-directo/companero-caja.tsx",
+   "archivos": [
+    "src/components/aurora/control-directo/companero-caja.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de FPA1221D, que ya está integrada (sha 46b00d977154). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/aurora/control-directo/companero-caja.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Confirmar y cancelar con teclado y con la voz en la pastilla\n\n--- encargo original, como contexto ---\nComprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FPA1221D · Confirmar y cancelar con teclado y con la voz en la pastilla.**\n**Ids del inventario que cubres:** FF-APP-58, FF-WS-17, FF-COM-12 (teclado y voz), FF-APP-48 (cuenta atrás).\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** La pastilla de `CompaneroCaja` (Aceptar/No, cuenta atrás `EstadoControlUI.cuentaAtras`) llama a `ControladorControlUI.confirmar(aceptada)`; `ajustes.atajos.confirmar/cancelar` (FAJ1221A).\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `app/Sources/FreefallClient/Companion.swift` (pastilla y respuesta por voz), `src/freefall/audio/utterance.py`; vectores: `app/Tests/FreefallClientTests/ConfirmPillTests.swift`, `tests/test_confirm_typeahead.py`.\n\n**Qué hacer:**\n`confirmacion-voz.ts`: `respuestaSiNo(texto)` → `\"si\"|\"no\"|null` en español e inglés («sí», «vale», «adelante», «hazlo», «yes», «go ahead» / «no», «cancela», «para», «stop», «no lo hagas»), tolerante a cortesía y signos, y que NO acepta frases ambiguas («sí pero no», «quizá»). En la pastilla: el atajo de confirmar/cancelar responde solo si la pastilla está visible y el evento es real; una tecla pulsada antes de que apareciera la pastilla no cuenta (typeahead, como Freefall).\n\n**Adaptación a StarSeed OS:** La respuesta por voz llegará del oído local cuando FVO1221D esté hecho; aquí solo la función y el teclado. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y ",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "FAJ1221A",
+    "FDE1221C"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1221-033336.json": [
+   "FPA1221Ds"
+  ]
+ }
+}
