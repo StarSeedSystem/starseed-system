@@ -9699,3 +9699,23 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `CHT1206Ab` — otra cosa: reabierto por director-flujo (fantasma de latido)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-21 07:56 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** El mapa 3D dejó de pintar…
+
+**Resultado.** 0 de 8 integradas. 8 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 7 tareas se fueron por lo mismo — no escribió nada (SEN1220R, BLQ1220N, IRD12203, SIN12201, SIN12202, SIN12203). Es 88 % de la ola.
+- sin modelo anotado no integró ninguna de sus 7 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `SEN1220R` — no escribió nada
+- `REAPLICAR-20261220-183708` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/REAPLICAR-20261220-183708 conservada)
+- `BLQ1220N` — no escribió nada
+- `IRD12203` — no escribió nada
+- `SIN12201` — no escribió nada
+- `SIN12202` — no escribió nada
+- `SIN12203` — no escribió nada
+- `SIN12204` — no escribió nada
