@@ -348,20 +348,27 @@ def ejecutar_render_remoto(
     # Ruta remota en el nodo: ~/StarSeed-almacen/taller/<escena>/
     ruta_remota = f"~/StarSeed-almacen/taller/{escena_base}"
 
+    import tempfile
+
     # Crear tar con los archivos necesarios para el render remoto
-    tar_name = f"render_assets_{spec['escena']}.tar.gz"
-    with tarfile.open(tar_name, "w:gz") as tar:
-        for nombre in archivos:
-            if nombre == os.path.basename(spec_path):
-                tar.add(spec_path, arcname=nombre)
-            elif nombre == os.path.basename(motor_py_path):
-                tar.add(motor_py_path, arcname=nombre)
+    tmp_dir = tempfile.mkdtemp()
+    tar_name = os.path.join(tmp_dir, f"render_assets_{spec['escena']}.tar.gz")
+    try:
+        with tarfile.open(tar_name, "w:gz") as tar:
+            for nombre in archivos:
+                if nombre == os.path.basename(spec_path):
+                    tar.add(spec_path, arcname=nombre)
+                elif nombre == os.path.basename(motor_py_path):
+                    tar.add(motor_py_path, arcname=nombre)
 
-    # Ruta completa del tar en el nodo remoto
-    tar_remoto = f"{ruta_remota}/{tar_name}"
+        # Ruta completa del tar en el nodo remoto
+        tar_remoto = f"{ruta_remota}/{os.path.basename(tar_name)}"
 
-    # Copiar el tar al nodo remoto
-    rc_tar, out_tar = copiar_a_nodo(nodo, tar_name, tar_remoto, timeout=60)
+        # Copiar el tar al nodo remoto
+        rc_tar, out_tar = copiar_a_nodo(nodo, tar_name, tar_remoto, timeout=60)
+    finally:
+        shutil.rmtree(tmp_dir)
+
     if rc_tar != 0:
         return False, {"error": f"No se pudo copiar el tar al nodo: {out_tar}", "segundos": time.time() - t0}
 
