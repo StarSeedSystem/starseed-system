@@ -524,7 +524,7 @@ export class ControladorControlUI {
  * cadena del planificador y motores del decisor que deja la política de cada capa.
  */
 export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: OpcionesControlDirecto["destino"] = "os"): Promise<Partial<OpcionesControlDirecto>> {
-  const { fuentesPlanPermitidas, motoresDecisorPermitidos } = await import("./perfil");
+  const { fuentesPlanPermitidas, motoresDecisorPermitidos, tipoDestinoDe } = await import("./perfil");
   const [{ CADENA_PLAN_POR_DEFECTO }, dec] = await Promise.all([import("./planificador"), import("./decisor")]);
   const fuentes = new Set(fuentesPlanPermitidas(a.capas.planificador));
   const cadena = CADENA_PLAN_POR_DEFECTO.filter((e) => fuentes.has(e.fuente));
@@ -545,8 +545,11 @@ export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: Opcio
       return { motor, plazoMs: dec.PLAZOS_DECISOR_MS[motor.nombre] };
     });
   const tipo = tipoDestinoDe(destino);
+  const nivelDestino = a.destinos[tipo];
+
   return {
     destino,
+    nivelDestino: nivelDestino === "ninguno" ? undefined : nivelDestino,
     limites: { turnos: a.limites.turnos, segundos: a.limites.segundos },
     confirmacionPorDestino: a.confirmaciones[tipo],
     opcionesPlanificador: { cadena, permitirPago: a.capas.planificador === "pago" },
