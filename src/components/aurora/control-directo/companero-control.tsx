@@ -19,6 +19,7 @@ import { leerAjustesControl } from "@/lib/control-directo/perfil";
 import { esSuperficiePropia } from "@/lib/control-directo/tabla-elementos";
 import { Companero } from "./companero";
 import { CompaneroCaja, esEntradaReal } from "./companero-caja";
+import { debePausar, setUltimaAccionAgente } from "@/lib/control-directo/tolerancia-puntero";
 
 /** Pointer tolerance «Standard» de Freefall: 3 movimientos en 0,25 s. */
 export const MOVIMIENTOS_PAUSA = 3;
@@ -38,7 +39,7 @@ function sinServidor() {
 export function CompaneroControl({ controlador, confiarSinteticos = false }: CompaneroControlProps) {
   const c = controlador ?? controlDirectoUI();
   const s = useSyncExternalStore(c.subscribe, c.getSnapshot, c.getSnapshot);
-  const movimientos = useRef<number[]>([]);
+  const movimientos = useRef<{ t: number; x: number; y: number }[]>([]);
   const velocidad = useRef(leerAjustesControl().companero.velocidad);
   useEffect(() => {
     velocidad.current = leerAjustesControl().companero.velocidad;
@@ -65,17 +66,21 @@ export function CompaneroControl({ controlador, confiarSinteticos = false }: Com
       if (!real(e) || propia(e)) return;
       c.registrarEntradaUsuario();
     };
-    const alMover = (e: MouseEvent) => {
-      if (!real(e) || propia(e) || !c.getSnapshot().corriendo) return;
-      const t = typeof performance !== "undefined" ? performance.now() : Date.now();
-      const v = movimientos.current.filter((x) => t - x <= VENTANA_MOVIMIENTO_MS);
-      v.push(t);
-      movimientos.current = v;
-      if (v.length >= MOVIMIENTOS_PAUSA) {
-        movimientos.current = [];
-        c.registrarEntradaUsuario();
-      }
-    };
+  const tolerancia = leerAjustesControl().entrada.tolerancia;
+
+  const alMover = (e: MouseEvent) => {
+    if (!real(e) || propia(e) || !c.getSnapshot().corriendo) return;
+    const t = typeof performance !== "undefined" ? performance.now() : Date.now();
+    movimientos.current = [
+      ...movimientos.current.filter((m) => t - m.t <= VENTANA_MOVIMIENTO_MS),
+      { t, x: e.x, y: e.y },
+    ];
+    if (debePausar(movimientos.current, tolerancia)) {
+      movimientos.current = [];
+      c.registrarEntradaUsuario();
+      setUltimaAccionAgente(t);
+    }
+  };
     window.addEventListener("keydown", alTecla, true);
     window.addEventListener("pointerdown", alPuntero, true);
     window.addEventListener("wheel", alPuntero, { capture: true, passive: true });
