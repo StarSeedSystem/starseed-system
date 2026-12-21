@@ -37,7 +37,7 @@ describe("cursor-fx timing constants", () => {
         expect(CONTAINER_STYLE.pointerEvents).toBe("none");
         expect(CONTAINER_STYLE.position).toBe("fixed");
         expect(CONTAINER_STYLE.inset).toBe(0);
-        expect(CONTAINER_STYLE.zIndex).toBe(200);
+        expect(CONTAINER_STYLE.zIndex).toBe(2147483647);
     });
 
     it("verifyTimingConsistency does not throw when TTL >= duration", () => {

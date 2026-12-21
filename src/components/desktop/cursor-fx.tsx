@@ -35,9 +35,11 @@ import { MausbotAjustes } from "@/components/mausbot/mausbot-ajustes";
 import { CursorDisenosPanel } from "./cursor-disenos-panel";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS, PREFIJO_CURSOR_MAUSBOT } from "./desktop-listings";
 import {
-    CLICK_FX_DURATION_MS,
     CLICK_FX_TTL_MS,
-    CLEANUP_BUFFER_MS,
+    CONTAINER_STYLE,
+    RIPPLE_RING_DELAYS_MS,
+    SPARK_DURATION_MS,
+    SPARK_STAGGER_MS,
     cleanupTimeoutMs,
     cssDuration,
     type ClickFxKind,
@@ -367,7 +369,7 @@ export function CursorFxHost(): React.ReactElement | null {
     if (!mounted || !isPrimary) return null;
 
     return (
-        <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] overflow-visible">
+        <div aria-hidden data-cursor-fx-capa style={CONTAINER_STYLE}>
             <style>{CLICK_FX_CSS}</style>
             {effects.map((fx) => (
                 <ClickFxNode key={fx.id} fx={fx} />
@@ -382,8 +384,8 @@ function ClickFxNode({ fx }: { fx: ClickEffect }): React.ReactElement {
         return (
             <span style={base}>
                 <span className="ss-cfx-ring" style={{ borderColor: "rgba(255,255,255,0.85)" }} />
-                <span className="ss-cfx-ring" style={{ borderColor: "rgba(102,227,255,0.8)", animationDelay: "90ms", width: 18, height: 18 }} />
-                <span className="ss-cfx-ring" style={{ borderColor: "rgba(0,127,255,0.55)", animationDelay: "170ms", width: 26, height: 26 }} />
+                <span className="ss-cfx-ring" style={{ borderColor: "rgba(102,227,255,0.8)", animationDelay: `${RIPPLE_RING_DELAYS_MS[1]}ms`, width: 18, height: 18 }} />
+                <span className="ss-cfx-ring" style={{ borderColor: "rgba(0,127,255,0.55)", animationDelay: `${RIPPLE_RING_DELAYS_MS[2]}ms`, width: 26, height: 26 }} />
             </span>
         );
     }
@@ -413,7 +415,7 @@ function ClickFxNode({ fx }: { fx: ClickEffect }): React.ReactElement {
                     <span
                         key={i}
                         className="ss-cfx-spark"
-                        style={{ ["--dx" as string]: s.dx, ["--dy" as string]: s.dy, animationDelay: `${i * 20}ms` }}
+                        style={{ ["--dx" as string]: s.dx, ["--dy" as string]: s.dy, animationDelay: `${i * SPARK_STAGGER_MS}ms` }}
                     />
                 ))}
             </span>
@@ -457,7 +459,7 @@ const CLICK_FX_CSS = `
   background:linear-gradient(135deg,#FFFFFF,#66E3FF);
   transform:translate(-50%,-50%); opacity:.95;
   box-shadow:0 0 6px rgba(102,227,255,.9);
-  animation:ss-cfx-spark .55s ease-out forwards;
+  animation:ss-cfx-spark ${SPARK_DURATION_MS / 1000}s ease-out forwards;
 }
 @keyframes ss-cfx-spark{
   from{transform:translate(-50%,-50%) scale(1);opacity:.95}
