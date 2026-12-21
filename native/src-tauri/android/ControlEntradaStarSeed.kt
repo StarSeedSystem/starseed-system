@@ -44,6 +44,7 @@ import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
@@ -515,7 +516,8 @@ object ControlEntradaNativo {
                 }
             }
             "pantalla-parar" -> { pantallaPedida = false; srv?.parar(); ProyeccionPantalla.parar(); null } // CTL1118F: parada pedida = no se vuelve a ninguna fuente
-            else -> no("sin-servicio")
+            // FF1221 · FFS1221-10: la puerta propia (Astraura en ESTA tableta) no pide sesión remota; sus reglas, en EntradaPropiaStarSeed.kt.
+            else -> if (p.optString("tipo").startsWith("propia-")) EntradaPropia.responder(p, srv) else no("sin-servicio")
         }
     }
 
@@ -646,6 +648,11 @@ object ControlEntradaNativo {
 
     fun carpeta(): File = dir
     fun contexto(): Context = app
+
+    /** FF1221 · FFS1221-10: la respuesta que llega más tarde (un plan de la puerta propia que tarda lo que tardan sus gestos). */
+    fun contestar(id: Long, r: JSONObject) {
+        if (iniciado && id != 0L) escribirAtomico(File(dir, "$PREFIJO_RESULTADO$id.json"), r.toString())
+    }
 }
 
 @android.annotation.SuppressLint("NewApi") // lo de API 30 va tras `SDK_INT >= 30`
@@ -690,13 +697,21 @@ class ServicioControlEntrada : AccessibilityService() {
 
     override fun onInterrupt() { cortar() }
 
+    /** FF1221 · FFS1221-10: solo MIRA las teclas físicas (Esc o Atrás dos veces paran la puerta propia; cualquier tecla la pausa). */
+    override fun onKeyEvent(ev: KeyEvent?): Boolean {
+        if (ev != null) try { EntradaPropia.teclaFisica(ev) } catch (_: Throwable) { }
+        return false // FF1221: nunca se traga una tecla
+    }
+
     override fun onUnbind(intent: Intent?): Boolean {
+        EntradaPropia.alIrseElServicio() // FF1221
         parar()
         instancia = null
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        EntradaPropia.alIrseElServicio() // FF1221
         parar()
         instancia = null
         super.onDestroy()
@@ -712,6 +727,8 @@ class ServicioControlEntrada : AccessibilityService() {
     // ───────────── regla G (FSG1116: se decide al DESPACHAR, con todas las ventanas a la vista) ─────────────
 
     private fun ventanaProtegida(): Boolean {
+        // FF1221 · FFS1221-10: mientras actúa la puerta propia, SIEMPRE la regla G de «protegido» (el alcance remoto no cuenta).
+        if (EntradaPropia.activa && !ControlNeuronasNativo.mostrando) return EntradaPropia.protegida(this)
         val bloqueada = try { (getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked } catch (_: Throwable) { true }
         // CTL1117K · S2: con `total` ninguna ventana ni app se niega (ni StarSeed OS, ni Ajustes, ni una contraseña): solo bloqueado o un consentimiento abierto.
         if (ControlNeuronasNativo.alcance == "total") return ControlEntradaNativo.reglaGTotal(bloqueada, ControlEntradaNativo.congelado())
@@ -914,6 +931,12 @@ class ServicioControlEntrada : AccessibilityService() {
     /** ¿Hay un gesto remoto en el aire o dedos abajo? (la guarda del «Sí» lo mira). */
     fun ocupado(): Boolean = despachando || enCurso.isNotEmpty()
 
+    /** FF1221 · FFS1221-10: la puerta propia encola por aquí y espera a que acabe; cada corte o cancelación se cuenta para saber que no se hizo. */
+    @Volatile var cortes = 0
+    @Volatile var cancelados = 0
+    fun enCola(): Boolean = despachando || actual != null || cola.isNotEmpty() || enCurso.isNotEmpty()
+    fun gestoPropio(args: JSONObject): JSONObject = gesto(args)
+
     private fun gesto(args: JSONObject): JSONObject {
         if (cola.size >= 16) return rechazo("limite")
         cola.add(args)
@@ -923,6 +946,7 @@ class ServicioControlEntrada : AccessibilityService() {
 
     /** FSG1116 · C1/M6: tira la cola y el gesto a medias y levanta los dedos que sigan abajo. */
     fun cortar() {
+        cortes++ // FF1221
         cola.clear()
         actual = null
         if (despachando) { cortarPendiente = true; cancelPedida = true; return }
@@ -971,7 +995,8 @@ class ServicioControlEntrada : AccessibilityService() {
 
     private fun bombear() {
         if (despachando) return
-        if (ControlNeuronasNativo.pausada || !ControlNeuronasNativo.mostrando) { cortar(); return } // una pausa local tira lo encolado
+        // Una pausa local tira lo encolado. FF1221 · FFS1221-10: con la puerta propia, su pausa (3 s tras un toque o una tecla) y su parada.
+        if (if (EntradaPropia.activa && !ControlNeuronasNativo.mostrando) EntradaPropia.enPausa() else (ControlNeuronasNativo.pausada || !ControlNeuronasNativo.mostrando)) { cortar(); return }
         while (actual == null) {
             val args = cola.poll() ?: return
             actual = preparar(args)
@@ -1057,6 +1082,7 @@ class ServicioControlEntrada : AccessibilityService() {
      */
     private fun cancelado(mio: Long, rechazado: Boolean) {
         val obsoleta = mio != idDespacho
+        if (!obsoleta) cancelados++ // FF1221: la puerta propia sabe que su gesto no se completó
         val ms = System.currentTimeMillis() - despachoMs
         val causa = ControlEntradaNativo.causaCancelacionPropia(rechazado, obsoleta, cancelPedida, ms, inmediatasSeguidas, lagPrincipalMs)
         if (!obsoleta) { ControlEntradaNativo.cancelMs = ms; ControlEntradaNativo.cancelLagMs = lagPrincipalMs } // CTL1118F: la medida de cada decisión (línea `control-pausa`)

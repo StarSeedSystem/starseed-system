@@ -257,6 +257,8 @@ mod control_entrada_propia_windows; // FF1221N1: motor Windows (lo escribe su fr
 mod control_entrada_propia_android; // FF1221N1: motor Android (lo escribe su frente)
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 mod control_entrada_propia_windows_logica; // FF1221N · FFS1221-11: parte pura del motor de Windows (se prueba en todas las plataformas)
+#[cfg(any(target_os = "android", test))]
+mod control_entrada_propia_android_logica; // FF1221 · FFS1221-10: puerta propia de Android, parte pura
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
 #[cfg(target_os = "macos")]
