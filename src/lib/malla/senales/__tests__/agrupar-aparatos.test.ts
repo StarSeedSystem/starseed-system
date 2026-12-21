@@ -9,7 +9,7 @@ import type { MeshState } from "@/ai/astraura/mesh/types";
 import { agruparPorAparato } from "@/lib/network/agrupar-por-aparato";
 import { AHORA, senal } from "@/lib/senales/__fixtures__/vivo";
 import {
-  UN_DIA_MS, medidasDeGrupo, mismoAparatoPorHuella, separarVisibles, tipoRadioDe,
+  UN_DIA_MS, clasificarMismoAparato, medidasDeGrupo, mismoAparatoPorHuella, separarVisibles, tipoRadioDe,
 } from "../agrupar-aparatos";
 
 const H = 3_600_000;
@@ -40,14 +40,26 @@ describe("mismoAparatoPorHuella (huella de hardware + alias de fusión)", () => 
     id, name: "MaggaBook", capabilities: { platform: "macOS", cores: 8, memoryGb: 16, gpuRenderer: "ANGLE (Apple, Apple M1, OpenGL 4.1)", ...extra },
   });
 
-  it("dos filas con el mismo hardware son el mismo aparato; el móvil no", () => {
+  it("dos filas con el mismo hardware Y el mismo nombre de máquina son el mismo aparato; el móvil no", () => {
     const m = mismoAparatoPorHuella([
-      mac("n-a"), mac("n-b"),
+      mac("n-a", { maquina: "5f0c1d2e3a4b6c7d" }), mac("n-b", { maquina: "5f0c1d2e3a4b6c7d" }),
       { id: "n-movil", name: "Maggaphone", capabilities: { platform: "Android", cores: 8, gpuRenderer: "Adreno 730", pantalla: "1080x2400@3" } },
     ], {});
     expect(m.get("n-a")).toEqual(["n-a", "n-b"]);
     expect(m.get("n-b")).toEqual(["n-a", "n-b"]);
     expect(m.has("n-movil")).toBe(false);
+  });
+
+  it("(1221) mismo hardware SIN nombre de máquina no se funde: queda como candidato", () => {
+    const r = clasificarMismoAparato([mac("n-a"), mac("n-b")], {});
+    expect(r.fundidos.size).toBe(0);
+    expect(r.candidatos.get("n-a")).toEqual(["n-b"]);
+    expect(r.candidatos.get("n-b")).toEqual(["n-a"]);
+  });
+
+  it("(1221) un nombre de máquina genérico («localhost» de Android) no sirve para fundir", () => {
+    const m = mismoAparatoPorHuella([mac("n-a", { maquina: "0edf7248537f0cfa" }), mac("n-b", { maquina: "0edf7248537f0cfa" })], {});
+    expect(m.size).toBe(0);
   });
 
   it("no junta por el nombre: mismo nombre y hardware distinto son dos aparatos", () => {
@@ -58,6 +70,36 @@ describe("mismoAparatoPorHuella (huella de hardware + alias de fusión)", () => 
   it("una neurona fusionada en otra apunta a la que se quedó", () => {
     const m = mismoAparatoPorHuella([{ id: "n-vieja", name: "MaggaBook", capabilities: {} }], { "n-vieja": { a: "n-nueva", ts: 1 } });
     expect(m.get("n-vieja")).toEqual(["n-nueva", "n-vieja"]);
+  });
+});
+
+describe("(1221) dos iPhone idénticos de la misma cuenta, sin nombre de máquina", () => {
+  const iphone = (id: string) => ({
+    id, name: "iPhone", kind: "mobile", last_seen_at: new Date(AHORA - 60_000).toISOString(),
+    capabilities: { platform: "iOS", cores: 6, memoryGb: 4, gpuRenderer: "Apple GPU", pantalla: "390x844@3" },
+  });
+
+  it("son dos entradas en Señales, no una", () => {
+    const filas = [iphone("ip-uno"), iphone("ip-dos")];
+    const r = clasificarMismoAparato(filas, {});
+    expect(r.fundidos.size).toBe(0);
+    const senales = collectDetectedSignals({
+      mesh: MESH, includeExternal: false, now: AHORA,
+      neurons: [
+        vista({ id: TABLETA, name: "Maggaboard", isThisDevice: true, online: true, platform: "Android" }),
+        ...filas.map((f) => vista({
+          id: f.id, name: "iPhone", kind: "mobile", platform: "iOS", online: true,
+          ...(r.fundidos.get(f.id) ? { mismoAparato: r.fundidos.get(f.id) } : {}),
+        })),
+      ],
+    });
+    const grupos = agruparPorAparato(senales, { miNeuronaId: TABLETA, nombreYo: "Maggaboard", ahora: AHORA });
+    expect(grupos.filter((g) => g.nombre === "iPhone")).toHaveLength(2);
+  });
+
+  it("con un alias de fusión explícito sí son uno", () => {
+    const m = mismoAparatoPorHuella([iphone("ip-uno"), iphone("ip-dos")], { "ip-dos": { a: "ip-uno", ts: 1 } });
+    expect(m.get("ip-uno")).toEqual(["ip-dos", "ip-uno"]);
   });
 });
 

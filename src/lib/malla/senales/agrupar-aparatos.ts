@@ -4,8 +4,9 @@
  * La agrupación por antenas vive en `src/lib/network/agrupar-por-aparato.ts` (RAD1129: misma neurona, mismo id de
  * sync, misma IP, mismo enlace). Lo que faltaba para que la lista de la Mac no enseñara cuatro «MaggaBook · macOS»:
  *
- *   · `mismoAparatoPorHuella` — qué filas del registro de neuronas son el MISMO aparato físico: la huella de hardware
- *     (`neurons/huella.ts`, «mismo»/«probable», nunca «posible») y los alias de fusión (`fusion-alias.ts`). El
+ *   · `mismoAparatoPorHuella` — qué filas del registro de neuronas son el MISMO aparato físico: certeza «mismo» de la
+ *     huella (`neurons/huella.ts`) CON el mismo nombre de máquina, o un alias de fusión (`fusion-alias.ts`). Lo que solo
+ *     se parece por hardware queda como candidato (`clasificarMismoAparato`), sin fundir (1221). El
  *     resultado viaja en `starseed.mismoAparato` y la agrupación lo usa como clave `neurona:<id>`. Nunca por el nombre.
  *   · `separarVisibles` — lo no oído hace más de un día (y sin estar en línea) se oculta por defecto; un control lo
  *     enseña. Lo que no tiene fecha no se esconde: no se puede afirmar que sea viejo.
@@ -16,7 +17,7 @@
  */
 
 import type { AntennaKind, DetectedSignal } from "@/ai/astraura/mesh/signals";
-import { agruparPorAparato as agruparPorHuella, type NeuronaHuella } from "@/lib/neurons/huella";
+import { compararHuellas, esFichaVacia, maquinaUtil, type NeuronaHuella } from "@/lib/neurons/huella";
 import { destinoDeAlias, type RegistroFusiones } from "@/lib/neurons/fusion-alias";
 import type { GrupoAparato } from "@/lib/network/agrupar-por-aparato";
 import type { EnlaceMapa } from "@/lib/senales/tipos-vivo";
@@ -24,30 +25,76 @@ import { colocarEnRadar, estimarPosicion, type Colocacion, type Coordenada, type
 
 export const UN_DIA_MS = 24 * 60 * 60_000;
 
+/** Resultado de comparar las filas del registro: lo que se funde y lo que solo se parece. */
+export interface MismoAparatoClasificado {
+  /** Neurona → todas las neuronas que SON el mismo aparato (ella incluida, ordenadas). Solo las que tienen compañeras. */
+  fundidos: Map<string, string[]>;
+  /**
+   * Neurona → otras neuronas que se le parecen por hardware («mismo» o «probable») sin nombre de máquina que lo
+   * confirme ni alias de fusión. NO se funden: dos aparatos del mismo modelo tienen la misma huella de hardware.
+   */
+  candidatos: Map<string, string[]>;
+}
+
 /**
- * Neurona → todas las neuronas que son el mismo aparato (ella incluida, ordenadas). Solo aparecen las que tienen
- * compañeras: una neurona sola no está en el mapa.
+ * (1221) Qué filas son el mismo aparato y cuáles solo se parecen. Se funden SOLO:
+ *   · con certeza «mismo» Y el mismo nombre de máquina útil (no genérico) en las dos fichas, o
+ *   · con un alias de fusión explícito (la persona las fundió en Neuronas).
+ * Lo «probable», o lo «mismo» solo por hardware (dos iPhone idénticos de la misma cuenta), queda separado y se
+ * apunta como candidato. Nunca por el nombre visible.
  */
-export function mismoAparatoPorHuella(neuronas: readonly NeuronaHuella[], alias: RegistroFusiones["alias"] | null | undefined): Map<string, string[]> {
+export function clasificarMismoAparato(neuronas: readonly NeuronaHuella[], alias: RegistroFusiones["alias"] | null | undefined): MismoAparatoClasificado {
   const juntos = new Map<string, Set<string>>();
   const unir = (ids: string[]) => {
     const todos = new Set<string>(ids);
     for (const id of ids) for (const x of juntos.get(id) ?? []) todos.add(x);
     for (const id of todos) juntos.set(id, todos);
   };
-  try {
-    for (const g of agruparPorHuella(neuronas)) unir(g.neuronas.map((n) => n.id));
-  } catch {
-    /* una ficha rara no tumba la lista */
+  const parecidas: [string, string][] = [];
+  const llenas = neuronas.filter((n) => n?.id && !esFichaVacia(n));
+  for (let i = 0; i < llenas.length; i++) {
+    for (let j = i + 1; j < llenas.length; j++) {
+      const a = llenas[i];
+      const b = llenas[j];
+      let parecido: string;
+      try {
+        parecido = compararHuellas(a, b).parecido;
+      } catch {
+        continue; // una ficha rara no tumba la lista
+      }
+      if (parecido !== "mismo" && parecido !== "probable") continue;
+      const ma = a.capabilities?.maquina;
+      const mb = b.capabilities?.maquina;
+      if (parecido === "mismo" && maquinaUtil(ma) && maquinaUtil(mb) && ma === mb) unir([a.id, b.id]);
+      else parecidas.push([a.id, b.id]);
+    }
   }
   for (const n of neuronas) {
     if (!n?.id) continue;
     const destino = destinoDeAlias(n.id, alias ?? {});
     if (destino && destino !== n.id) unir([n.id, destino]);
   }
-  const out = new Map<string, string[]>();
-  for (const [id, s] of juntos) if (s.size > 1) out.set(id, Array.from(s).sort());
-  return out;
+  const fundidos = new Map<string, string[]>();
+  for (const [id, s] of juntos) if (s.size > 1) fundidos.set(id, Array.from(s).sort());
+  const cand = new Map<string, Set<string>>();
+  for (const [a, b] of parecidas) {
+    if (juntos.get(a)?.has(b)) continue; // ya fundidas por otra vía
+    if (!cand.has(a)) cand.set(a, new Set());
+    if (!cand.has(b)) cand.set(b, new Set());
+    cand.get(a)!.add(b);
+    cand.get(b)!.add(a);
+  }
+  const candidatos = new Map<string, string[]>();
+  for (const [id, s] of cand) candidatos.set(id, Array.from(s).sort());
+  return { fundidos, candidatos };
+}
+
+/**
+ * Neurona → todas las neuronas que son el mismo aparato (ella incluida, ordenadas). Solo aparecen las que tienen
+ * compañeras: una neurona sola no está en el mapa. Ver `clasificarMismoAparato` para el criterio.
+ */
+export function mismoAparatoPorHuella(neuronas: readonly NeuronaHuella[], alias: RegistroFusiones["alias"] | null | undefined): Map<string, string[]> {
+  return clasificarMismoAparato(neuronas, alias).fundidos;
 }
 
 export interface OpcionesVisibles {

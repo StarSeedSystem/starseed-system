@@ -397,6 +397,8 @@ export interface StarseedIdentity {
    * Sirve para agrupar una entrada por aparato con criterio real (nunca por el nombre).
    */
   mismoAparato?: string[];
+  /** (1221) Neuronas que se le parecen por hardware sin confirmarlo (nombre de máquina o alias): NO se agrupan. */
+  posibleMismoAparato?: string[];
   /** (SEN1220R) Huella corta de hardware de un aparato hermano: dos hermanos con la misma son el mismo aparato. */
   huellaAparato?: string;
 }
@@ -842,8 +844,10 @@ export interface AccountNeuronView {
     visto?: number;
     huella?: string;
   }>;
-  /** (SEN1220R) Ids de neurona que son el mismo aparato físico (huella de hardware, alias de fusión). */
+  /** (SEN1220R) Ids de neurona que son el mismo aparato físico (nombre de máquina con huella «mismo», alias de fusión). */
   mismoAparato?: string[];
+  /** (1221) Candidatos por hardware, sin confirmar: se enseñan aparte, nunca se funden. */
+  posibleMismoAparato?: string[];
 }
 
 export interface DetectedSignalsInput {
@@ -1129,6 +1133,7 @@ function accountSignals(input: DetectedSignalsInput, now: number): DetectedSigna
         capabilities: n.capabilities, syncDeviceId: n.syncDeviceId,
         ...(n.aparatos?.length ? { aparatos: n.aparatos } : {}),
         ...(n.mismoAparato?.length ? { mismoAparato: n.mismoAparato } : {}),
+        ...(n.posibleMismoAparato?.length ? { posibleMismoAparato: n.posibleMismoAparato } : {}),
       },
       placement: placeBySector("account", `neuron:${n.id}`, quality),
       lastHeard: n.lastSeenMs,
