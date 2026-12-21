@@ -9699,3 +9699,24 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `CHT1206Ab` — otra cosa: reabierto por director-flujo (fantasma de latido)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-21 11:25 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** Llamadas sobre la pantalla de bloqueo
+
+**Resultado.** 0 de 8 integradas. 8 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (TXP1214B, FDE1221Bb, FAJ1221B, FGU1221B, FPR1221A, FPV1221A). Es 75 % de la ola.
+- 2 tareas se fueron por lo mismo — los tipos no compilan (PRM1221A, PRM1221B). Es 25 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `PRM1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/PRM1221A conservada)
+- `PRM1221B` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/PRM1221B conservada)
+- `TXP1214B` — no escribió nada
+- `FDE1221Bb` — no escribió nada
+- `FAJ1221B` — no escribió nada
+- `FGU1221B` — no escribió nada
+- `FPR1221A` — no escribió nada
+- `FPV1221A` — no escribió nada
