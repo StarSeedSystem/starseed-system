@@ -43,6 +43,7 @@ describe("companero-caja · selector de destino", () => {
       cuentaAtras: 10,
       mostrarCompanero: true,
       neuronasCuenta: [{ id: "n1", nombre: "Neurona 1", color: "#FFBF00" }],
+      mostrandoSelector: false,
     };
 
     const { rerender } = render(<CompaneroCaja estado={estadoConNeuronas} controlador={controlador} />);
@@ -74,6 +75,7 @@ describe("companero-caja · selector de destino", () => {
       cuentaAtras: 10,
       mostrarCompanero: true,
       neuronasCuenta: [{ id: "n1", nombre: "Neurona 1", color: "#FFBF00" }],
+      mostrandoSelector: false,
     };
 
     const { rerender } = render(<CompaneroCaja estado={estadoInicial} controlador={controlador} />);
