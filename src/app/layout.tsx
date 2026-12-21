@@ -72,6 +72,7 @@ import { VoiceNeuronOnboardingLoader } from "@/components/aurora/voice-neuron-on
 // (loaders globales que NO deben ir en el Server Component layout.tsx: ver abajo)
 
 import { AuroraWidget } from "@/components/aurora/aurora-widget";
+import { CompaneroControl } from "@/components/aurora/control-directo/companero-control";
 // Guía dinámica de bienvenida y ayuda (tour vivo de la interfaz). Global,
 // defensiva y SSR-safe: arranca sola en la primera visita y se reabre con el
 // evento 'starseed:open-guide' o el acceso flotante "Guía".
@@ -474,6 +475,8 @@ export default function RootLayout({
                         {/* ORBE de Aurora: acceso universal a la voz + Menú
                              StarSeed centrado, presente en todas las rutas. */}
                          <AuroraWidget />
+                         {/* FOR1221A: control directo de Astraura (caja + compañero). Lo abren el orbe y el dock. */}
+                         <SoloFueraDeMinima><LimiteDeFallo seccion="global/control-directo" variante="invisible"><CompaneroControl /></LimiteDeFallo></SoloFueraDeMinima>
                          {/* ORBE de Protomolécula: función universal de creación y edición */}
                          <OrbeProtomolecula />
 {/* Guía dinámica de bienvenida/ayuda: tour vivo que

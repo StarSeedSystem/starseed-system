@@ -100,6 +100,8 @@ import { FICHAS_REPOS_1101 } from "./repos-1101";
   // Tanda del 2026-12-05 (Ola ARS1205 · Arsenal audiovisual: 17 repos de MetaGenesis).
   // Contrato: architecture/arsenal-audiovisual-1205.md.
   import { FICHAS_REPOS_1205 } from "./repos-1205";
+// Tanda del 2026-12-21 (FOR1221A · FFS1221-25): Freefall original, módulo de Astraura y la Protomolécula.
+import { FICHAS_REPOS_1221 } from "./repos-1221";
   // Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram.
   // Contrato en architecture. Carga perezosa: NO entra estático aquí
   // (el JSON pesa ~500 KB y no cuelga del layout raíz). Se cablea en LIB1213B:
@@ -1125,6 +1127,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1104,
     /* ── Tanda del 2026-12-05 (Ola ARS1205): Arsenal audiovisual — 17 repos de MetaGenesis ── */
     ...FICHAS_REPOS_1205,
+    /* ── Tanda del 2026-12-21 (FOR1221A): Freefall original (MIT), preinstalado, sigue sus releases ── */
+    ...FICHAS_REPOS_1221,
     /* ── Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram ── */
     /* Carga perezosa en LIB1213B: no entra estático en packages.ts (JSON ~500 KB).
        La ruta de actualizaciones y la Librería la piden con await import() dinámico. */
