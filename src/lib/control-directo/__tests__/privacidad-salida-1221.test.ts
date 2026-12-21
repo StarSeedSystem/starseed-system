@@ -4,7 +4,7 @@
  * Pruebas de privacidad y egress allowlist.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { urlPermitida } from "../privacidad";
+import { urlPermitida, transporteVigilado } from "../privacidad";
 import { ajustesPorDefecto, aceptarReceptores, normalizarAjustesControl } from "../perfil";
 
 beforeEach(() => {
@@ -47,27 +47,8 @@ describe("urlPermitida · salida de datos FPR1221B", () => {
     expect(urlPermitida("https://api.ejemplo.com/v1", conConsentimiento)).toBe(true);
   });
 
-describe("urlPermitida · salida de datos FPR1221B", () => {
-
-  it("con soloLocal: loopback http://127.0.0.1:8790/completion pasa y https://api.ejemplo.com no (fetch no llamado)", () => {
-    const ajustes = { ...ajustesPorDefecto(), soloLocal: true };
-
-    // Loopback debe pasar
-    expect(urlPermitida("http://127.0.0.1:8790/completion", ajustes)).toBe(true);
-
-    // Externo debe fallar
-    expect(urlPermitida("https://api.ejemplo.com/v1", ajustes)).toBe(false);
-  });
-
-  it("http:// a un host remoto nunca pasa (aunque sea https interno)", () => {
-    const ajustes = ajustesPorDefecto();
-
-    // http:// a host externo siempre falso
-    expect(urlPermitida("http://externo.com/dato", ajustes)).toBe(false);
-  });
-
   it("receptor externo sin consentimiento se rechaza; tras aceptarReceptores, pasa", () => {
-    const ajustes = { ...ajustesPorDefecto(), soloLocal: false };
+    const ajustes = { ...ajustesPorDefecto(), soloLocal: false, capas: { reflejo: "local", decisor: "local", anclaje: "local", planificador: "externo" } };
 
     // Sin consentimiento: externo rechazado
     expect(urlPermitida("https://api.ejemplo.com/v1", ajustes)).toBe(false);
@@ -78,7 +59,6 @@ describe("urlPermitida · salida de datos FPR1221B", () => {
   });
 
   it("transporteVigilado rechaza lo no permitido sin llamar al fetch", async () => {
-    const fetchOriginal = fetch;
     const mockFetch = vi.fn();
     let llamada = false;
 
