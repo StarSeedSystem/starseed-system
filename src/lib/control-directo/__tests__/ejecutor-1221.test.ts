@@ -456,11 +456,17 @@ describe("ejecutor · dentro de StarSeed OS (DOM real)", () => {
     a.addEventListener("keydown", (e) => teclas.push(`${e.key}${e.metaKey ? "+meta" : ""}`));
     a.focus();
     const { ej } = preparar();
-    const ent = await ej.ejecutar(linea("press return"));
+    // La compuerta lee el foco real del DOM: Return en un campo puede enviar y Retroceso borra, así que
+    // preguntan; con la confirmación aceptada, corren.
+    const pregunta = await ej.ejecutar(linea("press return"));
+    expect(pregunta).toMatchObject({ codigo: "needs_confirmation", ejecutado: false });
+    expect(pregunta.motivo).toMatch(/textfield "a"/);
+    expect(enviado).toBe(0);
+    const ent = await ej.ejecutar(linea("press return"), { confirmado: true });
     expect(enviado).toBe(1);
     expect(ent.observado?.emulado).toBe("enviar-formulario");
     a.setSelectionRange(4, 4);
-    await ej.ejecutar(linea("press delete"));
+    await ej.ejecutar(linea("press delete"), { confirmado: true });
     expect(a.value).toBe("hol");
     await ej.ejecutar(linea("press cmd+a"));
     expect(teclas).toContain("a+meta");
@@ -555,10 +561,12 @@ describe("ejecutor · errores de Freefall en el DOM", () => {
     const t = ej.publicarTabla();
     const o = linea("press #1", t.gramatica);
     document.getElementById("b")!.textContent = "Borrar";
-    const r = await ej.ejecutar(o);
+    // «Enviar» pregunta en la compuerta; ya aceptado, el ejecutor comprueba que sigue siendo el mismo.
+    expect((await ej.ejecutar(o)).codigo).toBe("needs_confirmation");
+    const r = await ej.ejecutar(o, { confirmado: true });
     expect(r).toMatchObject({ ok: false, codigo: "stale_target", observado: { detail: "label changed" } });
     document.body.innerHTML = "";
-    expect((await ej.ejecutar(o)).codigo).toBe("stale_target");
+    expect((await ej.ejecutar(o, { confirmado: true })).codigo).toBe("stale_target");
   });
 
   it("stale_target: el elemento se movió", async () => {
@@ -566,7 +574,7 @@ describe("ejecutor · errores de Freefall en el DOM", () => {
     const ej = preparar();
     const t = ej.publicarTabla();
     document.getElementById("b")!.setAttribute("data-r", "10,200,80,30");
-    expect((await ej.ejecutar(linea("press #1", t.gramatica))).observado?.detail).toBe("frame changed");
+    expect((await ej.ejecutar(linea("press #1", t.gramatica), { confirmado: true })).observado?.detail).toBe("frame changed");
   });
 
   it("element_disabled: se deshabilitó después de la tabla, y nada se pulsa", async () => {
@@ -577,7 +585,7 @@ describe("ejecutor · errores de Freefall en el DOM", () => {
     const ej = preparar();
     const t = ej.publicarTabla();
     b.disabled = true;
-    const r = await ej.ejecutar(linea("press #1", t.gramatica));
+    const r = await ej.ejecutar(linea("press #1", t.gramatica), { confirmado: true });
     expect(r).toMatchObject({ ok: false, codigo: "element_disabled", via: "none" });
     expect(clics).toBe(0);
   });
@@ -592,6 +600,9 @@ describe("ejecutor · errores de Freefall en el DOM", () => {
     p.focus();
     const r2 = await ej.ejecutar(linea('type "1234"'));
     expect(r2).toMatchObject({ ok: false, codigo: "secure_field" });
+    // Una confirmación aceptada nunca abre un campo seguro: la denegación sigue en pie.
+    const r3 = await ej.ejecutar(linea('type "1234"'), { confirmado: true });
+    expect(r3).toMatchObject({ ok: false, codigo: "secure_field" });
     expect(p.value).toBe("");
   });
 

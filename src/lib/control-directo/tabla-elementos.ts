@@ -426,6 +426,42 @@ export function fotoDom(el: Element): FotoElemento | null {
   }
 }
 
+/**
+ * El elemento con el foco del teclado en el DOM, como lo ve la compuerta (`ElementContext.focused`):
+ * `info` es null si el foco está en el cuerpo (desconocido para Return y Espacio). `propia` dice si el
+ * foco está en el orbe, el compañero o un panel del control directo, que nunca reciben teclas. Nunca
+ * lleva el valor de un campo secreto.
+ */
+export function focoDom(): { info: InfoElemento | null; propia: boolean } {
+  try {
+    if (typeof document === "undefined") return { info: null, propia: false };
+    const a = document.activeElement;
+    if (!a || a === document.body || a === document.documentElement) return { info: null, propia: false };
+    if (esSuperficiePropia(a)) return { info: null, propia: true };
+    const r = a.getBoundingClientRect();
+    const info: InfoElemento = {
+      role: rolDom(a),
+      x: Math.round(r.left),
+      y: Math.round(r.top),
+      w: Math.max(1, Math.round(r.width)),
+      h: Math.max(1, Math.round(r.height)),
+      ...textosDom(a),
+    };
+    if (desactivadoDom(a)) info.enabled = false;
+    const capa = capaDom(a);
+    if (capa) {
+      info.layer = capa.capa;
+      if (capa.capa === "dialog") {
+        const d = textoDialogoDom(capa.contenedor);
+        if (d) info.dialog = d;
+      }
+    }
+    return { info, propia: false };
+  } catch {
+    return { info: null, propia: false };
+  }
+}
+
 export interface OpcionesTablaDom {
   /** Dónde buscar (por defecto, `document`). */
   raiz?: ParentNode;

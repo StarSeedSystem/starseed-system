@@ -13,7 +13,7 @@
  * Sin efectos al importar; puertos inyectables (dobles en las pruebas).
  */
 
-import { pasarCompuerta, validarModo, validarNivelDestino, type AccionControl, type ModoCompuerta, type NivelDestino } from "./compuerta";
+import { pasarCompuerta, validarModo, validarNivelDestino, type AccionControl, type ContextoCompuerta, type ModoCompuerta, type NivelDestino } from "./compuerta";
 import type { AccionAgente, NivelBot } from "@/lib/mausbot/cursor-agente";
 import { definicion as obtenerDefinicion, MAX_TEXTO, type Args, type Nivel } from "@/lib/control-remoto/niveles";
 import type { RespuestaOrden } from "@/lib/control-remoto/orden";
@@ -22,7 +22,7 @@ import { MUTANTES } from "./gramatica";
 import type { Orden } from "./gramatica-tipos";
 import { EjecutorDom, type CodigoEjecucion, type PoliticaEnlaces, type PuertosDom, type ResultadoAccion, type TablaPublicada, type Via } from "./ejecutor-dom";
 import { EstadoSostenido, Mapeo, OrdenesVistas, SinMapeo, mapeoRejilla, mapeoViewport, planificarEventos, type EventoSO, type GeometriaPantalla } from "./mapeo";
-import type { OpcionesTablaDom } from "./tabla-elementos";
+import { focoDom, type OpcionesTablaDom } from "./tabla-elementos";
 
 export type { CodigoEjecucion, CodigoFreefall, CodigoStarSeed, Via, PoliticaEnlaces, TablaPublicada, ResultadoAccion } from "./ejecutor-dom";
 export { viaFreefall, publicarTablaDom, ALMACEN_DOM, tipoDeAbrir } from "./ejecutor-dom";
@@ -50,6 +50,23 @@ export interface ContextoEjecucion {
   pantalla?: GeometriaPantalla | null;
   /** Qué hacer con un `open` de un enlace externo dentro del OS (por defecto, abrir en pestaña nueva). */
   politicaEnlaces?: PoliticaEnlaces;
+  /**
+   * El resto del contexto de la compuerta que conoce la sesión (foco, objetivos, app, plataforma,
+   * destino, permisos, agente prestado…). La compuerta del ejecutor lo usa tal cual; dentro del OS, si
+   * no trae `foco`, el ejecutor lee el foco real del DOM.
+   */
+  compuerta?: Partial<Omit<ContextoCompuerta, "modo" | "nivelDestino">>;
+}
+
+/** Opciones de una orden: su id (deduplicación), su acción ya calculada y si el usuario ya la confirmó. */
+export interface OpcionesOrden {
+  id?: string;
+  accion?: AccionControl;
+  /**
+   * La persona ya aceptó esta acción (la sesión le preguntó). La compuerta del ejecutor no vuelve a
+   * pedir confirmación, pero toda denegación (campo seguro, permisos, parada, tu entrada) sigue en pie.
+   */
+  confirmado?: boolean;
 }
 
 export interface ResultadoEjecucion extends ResultadoAccion {
@@ -160,6 +177,8 @@ export function esReversible(o: Orden): boolean {
 
 const VERBOS_SIN_ENTRADA = new Set(["say", "done", "note", "task", "point"]);
 const VERBOS_ELEMENTO = new Set(["el_press", "el_focus", "el_type", "el_point"]);
+/** Órdenes que van al elemento con el foco del teclado. */
+const VERBOS_TECLADO = new Set(["type", "press", "hold"]);
 const VERBOS_TINTA = new Set(["box", "highlight", "circle", "ellipse", "line", "arrow", "stroke", "step", "label", "card", "text", "pen", "marker", "erase", "answer", "clear"]);
 
 function cuadroEfectivo(ctx: ContextoEjecucion): { ancho: number; alto: number } | null {
@@ -353,7 +372,16 @@ export class EjecutorControl {
     this.soltarTodo();
   }
 
-  async ejecutar(orden: Orden, opciones: { id?: string; accion?: AccionControl } = {}): Promise<ResultadoEjecucion> {
+  /** Cambia el contexto de la compuerta y de los paros entre órdenes (foco, Esc×2, tu entrada…). */
+  actualizarContexto(parcial: Partial<ContextoEjecucion>): void {
+    this.ctx = { ...this.ctx, ...parcial, compuerta: { ...(this.ctx.compuerta ?? {}), ...(parcial.compuerta ?? {}) } };
+  }
+
+  get contexto(): Readonly<ContextoEjecucion> {
+    return this.ctx;
+  }
+
+  async ejecutar(orden: Orden, opciones: OpcionesOrden = {}): Promise<ResultadoEjecucion> {
     const ahora = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
     const t0 = ahora();
     let r: ResultadoEjecucion;
@@ -366,7 +394,7 @@ export class EjecutorControl {
     return { ...r, ms: Math.max(0, ahora() - t0) };
   }
 
-  private async ejecutarSinMedir(orden: Orden, opciones: { id?: string; accion?: AccionControl }): Promise<ResultadoEjecucion> {
+  private async ejecutarSinMedir(orden: Orden, opciones: OpcionesOrden): Promise<ResultadoEjecucion> {
     const ctx = this.ctx;
     const base = { orden, destino: ctx.destino };
     const fallo = (codigo: CodigoEjecucion, motivo: string): ResultadoEjecucion => ({ ...base, ok: false, ejecutado: false, via: "none", codigo, motivo });
@@ -380,9 +408,22 @@ export class EjecutorControl {
       return { ...base, ok: true, ejecutado: false, via: "none", repetida: true, motivo: `la orden ${opciones.id} ya se tomó: no se ejecuta otra vez` };
     }
 
-    // Compuerta (defensa en profundidad: la sesión ya la pasó).
+    // Dentro del OS, el teclado nunca va al orbe, al compañero ni a un panel del control directo:
+    // eso no se pregunta, se rechaza antes de la compuerta.
+    let foco = ctx.compuerta?.foco;
+    if (ctx.destino === "os" && foco === undefined) {
+      const f = focoDom();
+      if (f.propia && VERBOS_TECLADO.has(orden.verbo) && !(orden.verbo === "hold" && orden.args.key === "mouse")) {
+        return fallo("off_target_element", "el foco está en el orbe, el compañero o un panel del control directo: no se teclea ahí");
+      }
+      foco = f.info;
+    }
+
+    // Compuerta (defensa en profundidad: la sesión ya la pasó, con el decisor y el contexto completo).
     const accion = opciones.accion ?? (await import("./sesion")).accionDeOrden(orden);
     const d = pasarCompuerta(accion, {
+      ...(ctx.compuerta ?? {}),
+      foco,
       modo,
       nivelDestino: nivel,
       confirmacionPorDestino: ctx.confirmacionPorDestino,
@@ -392,10 +433,10 @@ export class EjecutorControl {
     const ensayo = modo === "ensayo";
     if (ensayo && (ctx.dobleEscActivo || ctx.entradaUsuarioActiva)) return fallo(ctx.dobleEscActivo ? "stopped" : "input_nack", d.motivo ?? "parada");
     if (!ensayo) {
-      if (d.requiereConfirmacion) {
+      if (d.requiereConfirmacion && !opciones.confirmado) {
         return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo: d.motivo ?? "Requiere confirmación del usuario" };
       }
-      if (!d.ejecutar) {
+      if (!d.ejecutar && !(d.requiereConfirmacion && opciones.confirmado)) {
         if (ctx.dobleEscActivo) return fallo("stopped", d.motivo ?? "Parada de emergencia");
         if (ctx.entradaUsuarioActiva) return fallo("input_nack", d.motivo ?? "Tu entrada gana");
         if (/contraseña|seguro/i.test(d.motivo ?? "")) return fallo("secure_field", d.motivo ?? "campo seguro");
@@ -410,7 +451,7 @@ export class EjecutorControl {
 
     switch (ctx.destino) {
       case "os":
-        return this.enOS(orden, accion, ensayo);
+        return this.enOS(orden, accion, ensayo, opciones.confirmado === true);
       case "neurona-propia":
         return this.enNeuronaPropia(orden, ensayo);
       case "otra-neurona":
@@ -420,7 +461,7 @@ export class EjecutorControl {
     }
   }
 
-  private async enOS(orden: Orden, accion: AccionControl, ensayo: boolean): Promise<ResultadoEjecucion> {
+  private async enOS(orden: Orden, accion: AccionControl, ensayo: boolean, confirmado: boolean): Promise<ResultadoEjecucion> {
     const ctx = this.ctx;
     const base = { orden, destino: ctx.destino };
     const cuadro = cuadroEfectivo(ctx);
@@ -438,7 +479,7 @@ export class EjecutorControl {
       if (!mausbot) return { ...base, ok: false, ejecutado: false, via: "none", codigo: "no_port", motivo: "Puerto Mausbot no disponible: sin él no se comprueban los permisos de la neurona" };
       const puede = await mausbot.puedeActuar({ deviceId: ctx.dispositivoId ?? "local", nivel: nivelBot(ctx.modo), reversible: accion.reversible ?? esReversible(orden) });
       if (!puede.ok) return { ...base, ok: false, ejecutado: false, via: "none", codigo: "level_denied", motivo: puede.motivo ?? "la neurona no deja actuar al agente", eventos };
-      if (puede.requiereConfirmacion) {
+      if (puede.requiereConfirmacion && !confirmado) {
         return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo: puede.motivo ?? "Requiere confirmación", eventos };
       }
     }
@@ -538,7 +579,7 @@ export async function ejecutarOrden(
   orden: Orden,
   ctx: ContextoEjecucion,
   puertos?: PuertosEjecucion,
-  opciones: { id?: string; accion?: AccionControl } = {},
+  opciones: OpcionesOrden = {},
 ): Promise<ResultadoEjecucion> {
   return new EjecutorControl(ctx, puertos).ejecutar(orden, opciones);
 }

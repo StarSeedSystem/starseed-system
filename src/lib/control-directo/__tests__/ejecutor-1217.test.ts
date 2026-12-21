@@ -185,7 +185,9 @@ describe("ejecutor · destino neurona propia (nativo)", () => {
     const invocar = vi.fn(async () => ({ ok: true }));
     const puertos = { nativo: { puertaPropia: () => true, invocar } };
     expect((await ejecutarOrden(o('type "hola"'), ctx, puertos)).via).toBe("nativo-propio");
-    expect((await ejecutarOrden(o("press return"), ctx, puertos)).via).toBe("nativo-propio");
+    // Return con el foco desconocido pregunta antes (compuerta de Freefall); aceptado, llega al comando nativo.
+    expect(await ejecutarOrden(o("press return"), ctx, puertos)).toMatchObject({ codigo: "needs_confirmation", ejecutado: false });
+    expect((await ejecutarOrden(o("press return"), ctx, puertos, { confirmado: true })).via).toBe("nativo-propio");
     expect(invocar).toHaveBeenCalledTimes(2);
   });
 
