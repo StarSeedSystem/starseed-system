@@ -626,7 +626,8 @@ impl l::MotorEntradaPropia for MotorMac {
 
     fn eventos(&self, eventos: &[l::Evento], modo: l::Modo) -> Result<l::Observado, l::Rechazo> {
         m::fondo_admite(eventos, modo)?;
-        if eventos.iter().any(|e| matches!(e.tipo, l::TipoEvento::KeyDown | l::TipoEvento::Unicode)) {
+        // Solo lo que ESCRIBE necesita el objetivo: un atajo global (⌘Espacio) vale con StarSeed al frente.
+        if eventos.iter().any(|e| e.tipo == l::TipoEvento::Unicode || (e.tipo == l::TipoEvento::KeyDown && l::es_tecla_de_caracter(e))) {
             asegurar_objetivo_teclado()?;
         }
         let mut hechos = 0usize;

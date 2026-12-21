@@ -216,7 +216,8 @@ fn refrescar(app: &tauri::AppHandle) -> l::EstadoPuerta {
     let _ = app_guardada().set(app.clone());
     let en_disco = crate::control_ajustes::puerta_propia(app);
     let mut n = nucleo();
-    n.puerta = en_disco;
+    // Una parada en memoria (Esc×2) que no llegó al disco no se pierde mientras la puerta siga concedida.
+    n.puerta = PuertaPropia { concedida: en_disco.concedida, parada: en_disco.parada || (en_disco.concedida && n.puerta.parada) };
     n.estado_puerta(ahora_ms())
 }
 
