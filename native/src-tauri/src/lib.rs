@@ -244,6 +244,7 @@ mod control_punto_logica; // CTL1118H: el punto de color de macOS y Linux (parte
 // ORD1114T: el borde de cada plataforma del indicador (Android por archivos con Kotlin; macOS AppKit/Carbon).
 mod control_neuronas_android; // ORD1114T
 mod control_entrada_logica; // AND1115K
+mod control_entrada_propia_logica; // FF1221 · FFS1221-09/10/11: contrato de la puerta nativa de entrada propia
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
 #[cfg(target_os = "macos")]
