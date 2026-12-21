@@ -478,3 +478,128 @@ export function importarPerfilControl(texto: string, actual: AjustesControlDirec
   const nombre = typeof crudo.nombre === "string" && crudo.nombre.trim() ? crudo.nombre.trim().slice(0, 80) : "Perfil de control";
   return { ok: true, ajustes: normalizarAjustesControl(r), nombre, retenidos };
 }
+
+// ── Captura propia de ESTA neurona (FFS1221-08 · FF-CFG-04..10) ───────────────
+//
+// Parámetros de la captura con la que Astraura se mira a sí misma (Freefall `Config`: max_edge,
+// fps, jpeg_quality, change_threshold, heartbeat_s, ring_size, display, exclude_bundle_ids) más el
+// modo privado «solo esta app». Son de ESTE aparato (la pantalla elegida y las apps excluidas no
+// tienen sentido en otro): van en su propia clave, fuera de `SYNCED_KEYS` y en `NEVER_SYNCED_KEYS`.
+// La puerta que deja capturar NO está aquí: es el ajuste nativo local `control_puerta_propia`.
+
+export const CLAVE_CAPTURA_PROPIA = "starseed.control-directo.captura-propia.v1";
+
+export interface AjustesCapturaPropia {
+  /** Lado mayor del cuadro en píxeles (160-2048; Freefall 1280). */
+  lado: number;
+  /** Cuadros por segundo que se miran (0,5-15; Freefall 4). */
+  fps: number;
+  /** Calidad JPEG (20-95; Freefall 70). */
+  calidad: number;
+  /** Diferencia media de la miniatura gris (0-64) a partir de la que «cambió» (Freefall 1,5). */
+  umbralCambio: number;
+  /** Se guarda un cuadro al menos cada tanto aunque no cambie (250-30 000 ms; Freefall 2 s). */
+  latidoMs: number;
+  /** Cuadros que guarda el anillo (1-32; Freefall 8). */
+  anillo: number;
+  /** Id de la pantalla del sistema; `null` = la principal. */
+  pantalla: number | null;
+  /** Un cuadro que la pantalla no confirmó en este tiempo ya no vale para actuar (500-60 000 ms). */
+  vigenciaMs: number;
+  /** Sin cuadro confirmado en este tiempo, la captura está retenida y nada actúa (500-60 000 ms). */
+  retenidoMs: number;
+  /** Apps cuyas ventanas salen en negro (nombre, ejecutable o bundle id). */
+  appsExcluidas: string[];
+  /** Modo privado: solo se ve esta app; el resto, negro. */
+  soloApp: string | null;
+}
+
+export const CAPTURA_PROPIA_DEFECTO: Readonly<AjustesCapturaPropia> = Object.freeze({
+  lado: 1280,
+  fps: 4,
+  calidad: 70,
+  umbralCambio: 1.5,
+  latidoMs: 2000,
+  anillo: 8,
+  pantalla: null,
+  vigenciaMs: 3000,
+  retenidoMs: 2000,
+  appsExcluidas: [] as string[],
+  soloApp: null,
+} as AjustesCapturaPropia);
+
+const nombreApp = (v: unknown): string | null => {
+  if (typeof v !== "string") return null;
+  const s = v.trim();
+  // Sin caracteres de control (los mismos límites que el lado nativo: 1-200).
+  // eslint-disable-next-line no-control-regex
+  return s.length > 0 && s.length <= 200 && !/[\u0000-\u001f\u007f]/.test(s) ? s : null;
+};
+
+/** Cualquier valor guardado → ajustes de captura válidos (los mismos topes que `control_captura_propia_logica::opciones`). */
+export function normalizarCapturaPropia(valor: unknown): AjustesCapturaPropia {
+  const d = CAPTURA_PROPIA_DEFECTO;
+  const v = esObjeto(valor) ? valor : {};
+  const entero = (x: unknown, def: number, min: number, max: number) => Math.round(num(x, def, min, max));
+  const pantalla = typeof v.pantalla === "number" && Number.isInteger(v.pantalla) && v.pantalla >= 0 && v.pantalla <= 0xffffffff ? v.pantalla : null;
+  const excluidas = Array.isArray(v.appsExcluidas)
+    ? [...new Set(v.appsExcluidas.map(nombreApp).filter((s): s is string => s !== null))].slice(0, 64)
+    : [];
+  const fps = num(v.fps, d.fps, 0.5, 15);
+  const periodo = Math.round(1000 / fps);
+  return {
+    lado: entero(v.lado, d.lado, 160, 2048),
+    fps,
+    calidad: entero(v.calidad, d.calidad, 20, 95),
+    umbralCambio: num(v.umbralCambio, d.umbralCambio, 0, 64),
+    latidoMs: entero(v.latidoMs, d.latidoMs, 250, 30000),
+    anillo: entero(v.anillo, d.anillo, 1, 32),
+    pantalla,
+    // Un cuadro tiene que poder confirmarse al menos una vez (dos periodos), como en el lado nativo.
+    vigenciaMs: Math.max(entero(v.vigenciaMs, d.vigenciaMs, 500, 60000), periodo * 2),
+    retenidoMs: Math.max(entero(v.retenidoMs, d.retenidoMs, 500, 60000), periodo * 2),
+    appsExcluidas: excluidas,
+    soloApp: nombreApp(v.soloApp),
+  };
+}
+
+/** Lo que espera `control_captura_propia_iniciar` (nombres del lado nativo). */
+export function opcionesNativasCaptura(a: AjustesCapturaPropia): Record<string, unknown> {
+  return {
+    lado: a.lado,
+    fps: a.fps,
+    calidad: a.calidad,
+    umbral_cambio: a.umbralCambio,
+    latido_ms: a.latidoMs,
+    anillo: a.anillo,
+    pantalla: a.pantalla,
+    vigencia_ms: a.vigenciaMs,
+    retenido_ms: a.retenidoMs,
+    apps_excluidas: [...a.appsExcluidas],
+    solo_app: a.soloApp,
+  };
+}
+
+/** Los ajustes de captura de ESTA neurona (sin dato o roto, los de fábrica). */
+export function leerCapturaPropia(): AjustesCapturaPropia {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const raw = window.localStorage.getItem(CLAVE_CAPTURA_PROPIA);
+      if (raw) return normalizarCapturaPropia(JSON.parse(raw) as unknown);
+    }
+  } catch {
+    /* JSON roto o almacenamiento sin permiso */
+  }
+  return normalizarCapturaPropia(null);
+}
+
+/** Cambia (parcialmente) los ajustes de captura de ESTA neurona y los devuelve normalizados. */
+export function guardarCapturaPropia(parche: Partial<AjustesCapturaPropia>): AjustesCapturaPropia {
+  const a = normalizarCapturaPropia({ ...leerCapturaPropia(), ...parche });
+  try {
+    if (typeof window !== "undefined" && window.localStorage) window.localStorage.setItem(CLAVE_CAPTURA_PROPIA, JSON.stringify(a));
+  } catch {
+    /* sin almacenamiento: quedan en memoria para esta llamada */
+  }
+  return a;
+}

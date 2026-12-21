@@ -196,6 +196,8 @@ windows = { version = "0.62", features = [
     # bloqueada (WTS), nivel de integridad de la ventana en primer plano (UIPI). Mismas crates: solo más enlaces generados.
     "Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_System_RemoteDesktop",
     "Win32_UI_Accessibility", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging",
+    # FF1221 · FFS1221-08: UI Automation para tapar en la captura propia los campos con `IsPassword` (VARIANT y RECT).
+    "Win32_System_Ole", "Win32_System_Variant",
 ] }
 
 # ═══════════════════════════════════════════════════════════════════════════

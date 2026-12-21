@@ -259,6 +259,8 @@ mod control_entrada_propia_android; // FF1221N1: motor Android (lo escribe su fr
 mod control_entrada_propia_windows_logica; // FF1221N · FFS1221-11: parte pura del motor de Windows (se prueba en todas las plataformas)
 #[cfg(any(target_os = "android", test))]
 mod control_entrada_propia_android_logica; // FF1221 · FFS1221-10: puerta propia de Android, parte pura
+mod control_captura_propia_logica; // FF1221 · FFS1221-08: captura propia (pura: opciones, puerta de cambio, anillo, privacidad)
+mod control_captura_propia; // FF1221 · FFS1221-08: captura propia (hilo xcap y contraseñas por sistema; Android/iOS «sin-soporte»)
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
 #[cfg(target_os = "macos")]
@@ -1115,6 +1117,11 @@ macro_rules! registrar_comandos {
                 control_pantalla::control_pantalla_iniciar,
                 control_pantalla::control_pantalla_cuadro,
                 control_pantalla::control_pantalla_parar,
+                // FF1221 · FFS1221-08: captura propia del control directo (solo con la puerta propia o el permiso de captura locales)
+                control_captura_propia::control_captura_propia_iniciar,
+                control_captura_propia::control_captura_propia_parar,
+                control_captura_propia::control_captura_propia_cuadro,
+                control_captura_propia::control_captura_propia_pantallas,
                 banco_latido::banco_latido_activar, // PENA1
                 vigia_web::web_latido, // AUT1129
                 // (PTA1108B) Proxy de la puerta de internet: webview (macOS 14+, Android) y descargas de Rust.
