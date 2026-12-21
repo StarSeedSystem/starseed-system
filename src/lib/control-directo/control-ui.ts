@@ -316,8 +316,9 @@ export class ControladorControlUI {
   }
 
   /** Empieza una tarea (escrita o dictada). En el primer uso, siempre en ensayo. */
-  async pedir(texto: string): Promise<ResultadoSesion | null> {
+  async pedir(texto: string, opciones?: { neuronaDestino?: string }): Promise<ResultadoSesion | null> {
     const peticion = (texto ?? "").trim();
+    const neuronaDestino = opciones?.neuronaDestino;
     if (!peticion || this.estado.corriendo) return null;
     const a = this.ajustes();
     if (receptoresSinConsentimiento(a).length > 0) {
@@ -354,6 +355,7 @@ export class ControladorControlUI {
         ...base,
         ...extra,
         modo,
+        neuronaDestino,
         reloj: this.deps.reloj ?? extra.reloj,
         alEvento: (e) => {
           if (gen === this.generacion) this.alEvento(e);
