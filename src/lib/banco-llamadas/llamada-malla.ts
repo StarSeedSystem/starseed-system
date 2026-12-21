@@ -1,0 +1,110 @@
+/**
+ * BAN1221A · la llamada de prueba de la malla (orden `prueba-llamada`) en la app de la Mac.
+ *
+ * Antes, `hacerLlamada` marcaba y luego pedía «contestar» EN LA PROPIA MAC: con la llamada saliente ya activa eso
+ * nunca funciona («otra-llamada» / «sin-timbre»), así que a los 20 s colgaba y anotaba «sin-timbre» aunque la otra
+ * neurona hubiera contestado y los dos vieran el vídeo (21-12, 22:46 UTC: tableta contestada, ICE conectado,
+ * vídeo en las dos puntas, y la prueba salió «fallo sin-timbre» tras 6 s de llamada).
+ *
+ * Ahora: se marca, se ESPERA a que la otra punta conteste (lo dice el motor de la llamada: `contestada`), se
+ * mantiene la llamada la duración pedida vigilando que siga viva y se cuelga. Quien contesta es la otra neurona
+ * (su dueño o su modo de pruebas): aquí no se contesta nada.
+ */
+
+export interface EstadoLlamadaBanco {
+    /** Hay una llamada activa en esta app. */
+    activa: boolean;
+    /** La otra punta contestó (hay alguien presente). */
+    contestada: boolean;
+    /** La cámara propia va encendida. */
+    camara?: boolean;
+    /** Por dónde va la llamada, si el motor lo dice. */
+    via?: string | null;
+}
+
+export interface IoLlamadaBanco {
+    local(nombre: string, args: Record<string, unknown>): Promise<unknown>;
+    estado(): Promise<EstadoLlamadaBanco>;
+    ahora(): number;
+    dormir(ms: number): Promise<void>;
+    /** Promesa con tope: si no termina en `ms`, vale `porDefecto`. */
+    conTope<T>(p: Promise<T>, ms: number, porDefecto: T): Promise<T>;
+}
+
+export interface ResultadoLlamadaBanco {
+    ok: boolean;
+    medio: "enlace-datos";
+    audio: boolean;
+    video: boolean;
+    reanudacionMs: number;
+    motivo?: string;
+    /** Segundos que duró contestada (desde que contestaron hasta colgar o cortarse). */
+    durContestadaS?: number;
+    /** Segundos hasta que contestaron. */
+    contestoTrasS?: number;
+}
+
+export const TOPE_MARCAR_MS = 25_000;
+export const ESPERA_CONTESTA_MS = 30_000;
+export const PASO_VIGILA_MS = 1_000;
+
+export async function llamadaDeBanco(io: IoLlamadaBanco, destino: string, duracionMs: number): Promise<ResultadoLlamadaBanco> {
+    const nada = { medio: "enlace-datos" as const, audio: false, video: false, reanudacionMs: 0 };
+    const colgar = () => io.local("colgar", {}).catch(() => undefined);
+    const t0 = io.ahora();
+    try {
+        const marcada = await io.conTope(
+            io.local("llamar", { neurona: destino, tipo: "video" }).then(
+                () => true,
+                () => false,
+            ),
+            TOPE_MARCAR_MS,
+            false,
+        );
+        if (!marcada) {
+            await colgar();
+            return { ok: false, ...nada, motivo: "sin-marcar" };
+        }
+        // Esperar a que la otra punta conteste. Si la llamada se acaba antes, nadie contestó (rechazo o caída).
+        let e = await io.estado();
+        while (!e.contestada) {
+            if (!e.activa) return { ok: false, ...nada, motivo: "colgada-sin-contestar" };
+            if (io.ahora() - t0 >= ESPERA_CONTESTA_MS) {
+                await colgar();
+                return { ok: false, ...nada, motivo: "sin-contestar" };
+            }
+            await io.dormir(PASO_VIGILA_MS);
+            e = await io.estado();
+        }
+        const tc = io.ahora();
+        const contestoTrasS = Math.round((tc - t0) / 1000);
+        const video = e.camara !== false;
+        await io.local("micro", { activo: false }).catch(() => undefined); // mudo
+        await io.local("simular-corte-ip", {}).catch(() => undefined);
+        const corte = io.ahora();
+        await io.local("simular-vuelve-ip", {}).catch(() => undefined);
+        const reanudacionMs = io.ahora() - corte;
+        // Mantener la llamada la duración pedida (contada desde que se marcó), vigilando que siga viva.
+        while (io.ahora() - t0 < duracionMs) {
+            await io.dormir(Math.min(PASO_VIGILA_MS, Math.max(0, duracionMs - (io.ahora() - t0))));
+            const s = await io.estado();
+            if (!s.activa) {
+                return {
+                    ok: false,
+                    medio: "enlace-datos",
+                    audio: true,
+                    video,
+                    reanudacionMs,
+                    motivo: "se-corto",
+                    durContestadaS: Math.round((io.ahora() - tc) / 1000),
+                    contestoTrasS,
+                };
+            }
+        }
+        await colgar();
+        return { ok: true, medio: "enlace-datos", audio: true, video, reanudacionMs, durContestadaS: Math.round((io.ahora() - tc) / 1000), contestoTrasS };
+    } catch (err) {
+        await colgar();
+        return { ok: false, ...nada, motivo: err instanceof Error ? err.message.slice(0, 40) : "fallo" };
+    }
+}

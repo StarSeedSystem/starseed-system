@@ -401,40 +401,30 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
             }
         },
         hacerLlamada: async (destino, duracionMs) => {
-            const t0 = Date.now();
-            try {
-                // BAN1220C: marcar tiene tope propio; si el ejecutor se cuelga, se cuelga la línea y se contesta el fallo.
-                const marcada = await conTope(local("llamar", { neurona: destino, tipo: "video" }).then(() => true), 25_000, false);
-                if (!marcada) {
-                    await local("colgar", {}).catch(() => undefined);
-                    return { ok: false, medio: "enlace-datos", audio: false, video: false, reanudacionMs: 0, motivo: "sin-marcar" };
-                }
-                let contesto = false;
-                while (Date.now() - t0 < 20_000) {
-                    try {
-                        await local("contestar", { camara: true });
-                        contesto = true;
-                        break;
-                    } catch {
-                        await dormir(500);
-                    }
-                }
-                if (!contesto) {
-                    await local("colgar", {}).catch(() => undefined);
-                    return { ok: false, medio: "enlace-datos", audio: false, video: false, reanudacionMs: 0, motivo: "sin-timbre" };
-                }
-                await local("micro", { activo: false }).catch(() => undefined); // mudo
-                await local("simular-corte-ip", {}).catch(() => undefined);
-                const corte = Date.now();
-                await local("simular-vuelve-ip", {}).catch(() => undefined);
-                const reanudacionMs = Date.now() - corte;
-                const resto = duracionMs - (Date.now() - t0);
-                if (resto > 0) await dormir(resto);
-                await local("colgar", {}).catch(() => undefined);
-                return { ok: true, medio: "enlace-datos", audio: true, video: true, reanudacionMs };
-            } catch (e) {
-                return { ok: false, medio: "enlace-datos", audio: false, video: false, reanudacionMs: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+            // BAN1221A: marcar, esperar a que la OTRA punta conteste (lo dice el motor), mantener y colgar.
+            const { llamadaDeBanco } = await import("./llamada-malla");
+            const r = await llamadaDeBanco(
+                {
+                    local,
+                    estado: async () => {
+                        const { leerLlamadas } = await import("@/lib/llamadas/store");
+                        const a = leerLlamadas().activa;
+                        if (!a) return { activa: false, contestada: false };
+                        const e = a.motor.estado();
+                        return { activa: true, contestada: !!e.contestada, camara: !!e.camara, via: a.via ?? null };
+                    },
+                    ahora: () => Date.now(),
+                    dormir,
+                    conTope,
+                },
+                destino,
+                duracionMs,
+            );
+            if (r.durContestadaS !== undefined || r.contestoTrasS !== undefined) {
+                const { anotarLlamada } = await import("@/lib/llamadas/voz-datos/diagnostico");
+                anotarLlamada("banco", destino, `llamada-malla contesto_tras_s=${r.contestoTrasS ?? "-"} dur_contestada_s=${r.durContestadaS ?? "-"} ok=${r.ok ? "si" : "no"}${r.motivo ? ` motivo=${r.motivo}` : ""}`);
             }
+            return { ok: r.ok, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.motivo ? { motivo: r.motivo } : {}) };
         },
     };
 }
