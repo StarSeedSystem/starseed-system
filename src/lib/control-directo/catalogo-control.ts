@@ -53,6 +53,10 @@ class CacheSimple {
   guardar(clave: string, valor: PortadaCapa[]): void {
     this.mapa.set(clave, { valor, timestamp: Date.now() });
   }
+
+  clear(): void {
+    this.mapa.clear();
+  }
 }
 
 const cache = new CacheSimple();
@@ -180,6 +184,6 @@ export function catalogoJSON(): string {
 
 /** Resetea el cache (útil para tests). */
 export function resetCache(): void {
-  cache.mapa.clear();
+  cache.clear();
   ultimoJSON = null;
 }
