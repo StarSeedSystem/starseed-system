@@ -245,6 +245,10 @@ mod control_punto_logica; // CTL1118H: el punto de color de macOS y Linux (parte
 mod control_neuronas_android; // ORD1114T
 mod control_entrada_logica; // AND1115K
 mod control_entrada_propia_logica; // FF1221 · FFS1221-09/10/11: contrato de la puerta nativa de entrada propia
+#[cfg(any(target_os = "android", test))]
+mod control_entrada_propia_android_logica; // FF1221 · FFS1221-10: puerta propia de Android, parte pura
+#[cfg(target_os = "android")]
+mod control_entrada_propia_android; // FF1221 · FFS1221-10: puerta propia de Android (motor)
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
 #[cfg(target_os = "macos")]
