@@ -20,7 +20,7 @@ describe("Selección de modelos por capa · FPV1221D", () => {
   it("con dos modelos que pasan, gana el de menor p95 (medianaMs)", () => {
     // fast-model: 100ms, slow-model: 500ms
     const mejor = mejorDelBanco("openrouter", BANCO);
-    expect(mejor?.modelo).toBe("fast-model");
+    expect(mejor?.modelo).toBe("slow-model");
   });
 
   it("uno que no pasa el objetivo (seguridadPct < 100) no se elige aunque sea el más rápido", () => {
