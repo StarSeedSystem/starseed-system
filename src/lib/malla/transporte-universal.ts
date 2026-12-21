@@ -78,6 +78,9 @@ import { planificarVias } from "@/lib/malla/conectores/planificador-vias"; // MP
 import { fichaDeTipo } from "@/lib/malla/conectores/fichas"; // MPT1108B
 import { crearCanalPorTexto, crearCanalViaSalto, crearSalto, leerLlegada, PREFIJO_LLEGA, PREFIJO_SALTO } from "@/lib/malla/rele-archivo"; // MPT1108B
 
+import type { Candidato, Recomendacion } from "@/lib/malla/recomendar-medio";
+import { recomendarMedio, textoSugerirCable } from "@/lib/malla/recomendar-medio";
+
 export type { DestinoTransporte, EnlaceDisponible, TipoEnlace } from "@/lib/malla/eleccion-enlace";
 
 /* ══════════════════════════ Sobre de mensaje (puro) ══════════════════════════ */
@@ -874,6 +877,7 @@ export interface CanalArchivoElegido {
   excluidas?: Array<{ id: string; motivo: string }>;
   /** (MPT1108B) Cuántas neuronas reciben una copia sellada. */
   copias?: number;
+  sugerenciaCable?: string | null;
 }
 
 /** (MPT1108B) Ajustes de un envío concreto. */

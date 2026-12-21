@@ -3,6 +3,7 @@ import {
   estimarSegundos,
   recomendarMedio,
   textoSugerirCable,
+  Candidato,
 } from "../recomendar-medio";
 
 describe("estimarSegundos", () => {
@@ -99,7 +100,7 @@ describe("recomendarMedio", () => {
   });
 
   it("no sugiere cable si el medio elegido ya es cable", () => {
-    const conCable = [
+    const conCable: readonly Candidato[] = [
       { medio: "cable", mbpsEfectivos: 600, disponible: true, medido: true, costoDatos: false },
       { medio: "internet", mbpsEfectivos: 50, disponible: true, medido: true, costoDatos: false },
     ];
