@@ -56,7 +56,7 @@ describe("ajustesEfectivos - endurecimiento de seguridad y privacidad", () => {
     expect(r0.historial.dias).toBe(1);
 
     // Caso "abc"
-    const cuentaABC = { ...ajustesPorDefecto(), historial: { ...ajustesPorDefecto().historial, dias: "abc" as const } };
+    const cuentaABC = { ...ajustesPorDefecto(), historial: { ...ajustesPorDefecto().historial, dias: "abc" as unknown as number } };
     const rABC = ajustesEfectivos(cuentaABC, neurona0, sesion0);
     expect(rABC.historial.dias).toBe(14);
   });

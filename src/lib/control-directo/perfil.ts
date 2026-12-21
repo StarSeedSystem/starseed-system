@@ -307,7 +307,7 @@ export function normalizarAjustesControl(valor: unknown): AjustesControlDirecto 
   const privacidad: AjustesPrivacidadControl = {
     soloLocal: typeof privacidadRaw.soloLocal === "boolean" ? privacidadRaw.soloLocal : d.privacidad.soloLocal,
     compartir: typeof privacidadRaw.compartir === "string" && ["pantalla", "seccion"].includes(privacidadRaw.compartir)
-      ? privacidadRaw.compartir
+      ? (privacidadRaw.compartir as TipoCompartirPrivacidad)
       : d.privacidad.compartir,
     seccion: typeof privacidadRaw.seccion === "string" ? privacidadRaw.seccion : d.privacidad.seccion,
     appsExcluidas: Array.isArray(privacidadRaw.appsExcluidas) && privacidadRaw.appsExcluidas.length > 0
@@ -380,7 +380,7 @@ export function ajustesEfectivos(
   const ms = <T>(v1: T, v2: T, v3: T): T => v1;
 
   // Ajuste de confirmaciones: cada capa puede poner true, el resultado es el OR de las tres
-  const nuevasConfirmaciones: Record<TipoDestino, boolean> = {};
+  const nuevasConfirmaciones: Record<TipoDestino, boolean> = {} as Record<TipoDestino, boolean>;
   for (const t of TIPOS_DESTINO_CONTROL) {
     const cCuenta = cuenta.confirmaciones[t] ?? d.confirmaciones[t];
     const cNeurona = neurona.confirmaciones[t] ?? d.confirmaciones[t];
@@ -398,7 +398,7 @@ export function ajustesEfectivos(
 
   // Ajuste de destinos: cada capa puede reducir el permiso (usar el nivel más restrictivo / menor rango)
   const rangoNivel: Readonly<Record<NivelDestinoAjuste, number>> = { ninguno: 0, ver: 1, controlar: 2, modificar: 3, administrar: 4 };
-  const nuevosDestinos: Record<TipoDestino, NivelDestinoAjuste> = {};
+  const nuevosDestinos: Record<TipoDestino, NivelDestinoAjuste> = {} as Record<TipoDestino, NivelDestinoAjuste>;
   for (const t of TIPOS_DESTINO_CONTROL) {
     const ndCuenta = cuenta.destinos[t] ?? d.destinos[t];
     const ndNeurona = neurona.destinos[t] ?? d.destinos[t];
