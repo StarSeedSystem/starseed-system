@@ -259,6 +259,12 @@ mod control_entrada_propia_android; // FF1221N1: motor Android (lo escribe su fr
 mod control_entrada_propia_windows_logica; // FF1221N · FFS1221-11: parte pura del motor de Windows (se prueba en todas las plataformas)
 #[cfg(any(target_os = "android", test))]
 mod control_entrada_propia_android_logica; // FF1221 · FFS1221-10: puerta propia de Android, parte pura
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
+mod control_entrada_propia_vigia_logica; // FF1221NI: vigías de entrada física de la puerta propia (Linux X11, Windows), parte pura
+#[cfg(target_os = "linux")]
+mod control_entrada_propia_vigia_linux; // FF1221NI: vigía XInput2 de la puerta propia
+#[cfg(target_os = "windows")]
+mod control_entrada_propia_vigia_windows; // FF1221NI: vigía con ganchos de bajo nivel de la puerta propia
 mod control_captura_propia_logica; // FF1221 · FFS1221-08: captura propia (pura: opciones, puerta de cambio, anillo, privacidad)
 mod control_captura_propia; // FF1221 · FFS1221-08: captura propia (hilo xcap y contraseñas por sistema; Android/iOS «sin-soporte»)
 mod control_entrada; // AND1115K

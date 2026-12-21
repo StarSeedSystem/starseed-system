@@ -322,9 +322,15 @@ pub fn iniciar(app: &tauri::AppHandle) {
     }
 }
 
+/// Arranca el vigía de entrada física de este sistema (si no está ya). Cada uno se apaga solo cuando `en_marcha()` es
+/// falso. Android no tiene vigía aquí: lo ve Kotlin y llega por `entrada_externa`. Wayland, ninguno (y se dice).
 fn arrancar_vigia() {
     #[cfg(target_os = "macos")]
     crate::control_entrada_propia_macos::vigia_arrancar();
+    #[cfg(target_os = "linux")]
+    crate::control_entrada_propia_vigia_linux::arrancar();
+    #[cfg(target_os = "windows")]
+    crate::control_entrada_propia_vigia_windows::arrancar();
 }
 
 /// Lo llama el vigía de cada sistema al empezar a mirar (para que la página diga si hay pausa por entrada física).
@@ -338,20 +344,17 @@ pub(crate) fn vigia_ausente() {
 }
 
 /// ¿Sigue la puerta encendida y sin parar? (los vigías se apagan solos cuando no).
-#[allow(dead_code)]
 pub(crate) fn en_marcha() -> bool {
     let n = nucleo();
     n.puerta.concedida && !n.puerta.parada
 }
 
 /// Un vigía vio entrada FÍSICA de la persona en `t_ms` (reloj `ahora_ms`).
-#[allow(dead_code)]
 pub(crate) fn nota_entrada_local(t_ms: u64) {
     nucleo().entrada_local(t_ms);
 }
 
 /// Un vigía vio un Esc FÍSICO. Con el segundo: se suelta todo y la puerta queda parada (también en disco).
-#[allow(dead_code)]
 pub(crate) fn nota_esc_fisico(t_ms: u64) {
     let paro = nucleo().esc_fisico(t_ms);
     if paro {
@@ -363,8 +366,22 @@ pub(crate) fn nota_esc_fisico(t_ms: u64) {
     }
 }
 
+/// (FF1221NI) Entre evento y evento de un sobre largo en Linux y Windows: ¿la persona tocó algo o paró la puerta (Esc×2)
+/// a mitad? Lo que el vigía ve mientras se inyecta corta el resto del sobre. (Apagar la puerta desde la página ya suelta
+/// todo por su cuenta; esto mira solo lo que cambia DURANTE la inyección.)
+pub(crate) fn sin_interrupcion() -> Result<(), l::Rechazo> {
+    let p = nucleo().estado_puerta(ahora_ms());
+    if p.parada {
+        return Err(l::Rechazo::PuertaParada);
+    }
+    if matches!(p.desde_entrada_local_ms, Some(ms) if ms < l::PAUSA_LOCAL_MS) {
+        return Err(l::Rechazo::PausaLocal);
+    }
+    Ok(())
+}
+
 /// Entre evento y evento de un sobre largo: ¿se puede seguir? (la persona tocó algo o paró la puerta a mitad).
-#[allow(dead_code)]
+#[cfg(target_os = "macos")]
 pub(crate) fn sigue_permitido() -> Result<(), l::Rechazo> {
     let p = nucleo().estado_puerta(ahora_ms());
     if !p.concedida {

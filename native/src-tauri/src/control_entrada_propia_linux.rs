@@ -205,6 +205,13 @@ fn ejecutar_x(plan: &[AccionX]) -> Result<usize, Rechazo> {
     let EstadoX { enigo, pulsado } = &mut *x;
     let e = enigo.as_mut().ok_or(Rechazo::FalloSistema)?;
     for a in plan {
+        // La persona tocó algo o paró la puerta a mitad del sobre: no se sigue (y no queda nada pulsado).
+        if let Err(r) = crate::control_entrada_propia::sin_interrupcion() {
+            for s in pulsado.soltar() {
+                let _ = aplicar(e, &s);
+            }
+            return Err(rechazar(r, "interrumpido: entrada física de la persona a mitad del sobre"));
+        }
         if aplicar(e, a).is_err() {
             for s in pulsado.soltar() {
                 let _ = aplicar(e, &s);

@@ -228,6 +228,8 @@ fn inyectar(pasos: &[wl::Paso]) -> Result<usize, Rechazo> {
         if tanda.is_empty() {
             return Ok(());
         }
+        // La persona tocó algo o paró la puerta a mitad del sobre: no se sigue (y se suelta lo pulsado, abajo).
+        crate::control_entrada_propia::sin_interrupcion()?;
         let entradas: Vec<INPUT> = tanda.iter().map(|(i, _)| *i).collect();
         let n = unsafe { SendInput(&entradas, std::mem::size_of::<INPUT>() as i32) } as usize;
         {

@@ -725,6 +725,7 @@ pub fn vigia_arrancar() {
             esc_antes = esc;
             std::thread::sleep(Duration::from_millis(40));
         }
+        nucleo::vigia_ausente();
         VIGIA_EN_MARCHA.store(false, Ordering::SeqCst);
     });
     if r.is_err() {
