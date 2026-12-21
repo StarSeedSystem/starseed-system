@@ -73,6 +73,15 @@ describe("6 · relevo de 8 hex de mi cuenta", () => {
         const w2 = mundo({ propias: [PHONE, "deadbeef"] });
         expect(await ejecutarOrdenMalla(o, w2.m)).toMatchObject({ ok: true });
     });
+    it("INT1221 · con cadena `relevos`, se pregunta por CADA relevo (también los de 8 hex) y uno ajeno → otra-cuenta", async () => {
+        const o = leerOrdenMalla({ v: 1, tipo: "prueba-mensaje", id: "m-2", origen: "mac", destino: PHONE, caduca_ms: T0 + 60_000, via: "rele", relevos: [BOX, "deadbeef"] })!;
+        expect(o).not.toBeNull();
+        const w = mundo();
+        expect(await ejecutarOrdenMalla(o, w.m)).toMatchObject({ ok: false, motivo: "otra-cuenta" });
+        expect(w.preguntas).toEqual(expect.arrayContaining([PHONE, BOX, "deadbeef"]));
+        const w2 = mundo({ propias: [PHONE, BOX, "deadbeef"] });
+        expect(await ejecutarOrdenMalla(o, w2.m)).toMatchObject({ ok: true });
+    });
 });
 
 describe("7 · relevo forzado que acabó directo", () => {
