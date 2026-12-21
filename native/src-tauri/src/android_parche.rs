@@ -26,7 +26,10 @@ const COMPONENTES_INICIO: &str = "<!-- STARSEED-SEGUNDO-PLANO:COMPONENTES:INICIO
 const COMPONENTES_FIN: &str = "<!-- STARSEED-SEGUNDO-PLANO:COMPONENTES:FIN -->";
 
 /// Permisos que pide el servicio de antenas (por qué cada uno: contrato §2.3).
-pub const PERMISOS: [&str; 9] = [
+/// (PRM1221A) MANAGE_EXTERNAL_STORAGE y ACCESS_NOTIFICATION_POLICY: sin declararlos, Android
+/// no lista la app en «Acceso a todos los archivos» ni en «Acceso a No molestar», así que la
+/// lista de permisos de StarSeed nunca podía verlos concedidos (APK 0.6.1-prueba.88 sin ellos).
+pub const PERMISOS: [&str; 11] = [
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
     "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
@@ -36,6 +39,8 @@ pub const PERMISOS: [&str; 9] = [
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+    "android.permission.ACCESS_NOTIFICATION_POLICY",
 ];
 
 // ─── (MIC1108A) Micrófono, cámara y auriculares — contrato apps-autonomas-sin-internet.md §13 ───
@@ -362,6 +367,17 @@ mod pruebas {
         assert!(m.contains("android.permission.CHANGE_WIFI_MULTICAST_STATE"));
         assert!(m.contains("app.starseed.nativa.ArranqueAlEncender"));
         assert!(m.contains("${applicationId}.starseed-arranque"), "el marcador de Gradle llega tal cual");
+    }
+
+    #[test]
+    fn declara_los_accesos_especiales_de_la_lista_de_permisos_prm1221a() {
+        // La lista de permisos de StarSeed ofrece «Todos los archivos» y «No molestar»
+        // (permisos_sistema.rs › PANELES_ANDROID). Sin estas dos líneas en el manifiesto,
+        // Android no muestra la app en esos paneles y el permiso nunca se puede conceder.
+        let m = parchear_manifiesto(PLANTILLA).unwrap();
+        for p in ["android.permission.MANAGE_EXTERNAL_STORAGE", "android.permission.ACCESS_NOTIFICATION_POLICY"] {
+            assert_eq!(m.matches(&format!("<uses-permission android:name=\"{p}\" />")).count(), 1, "{p}");
+        }
     }
 
     #[test]
