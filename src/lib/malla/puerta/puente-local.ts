@@ -12,6 +12,7 @@
 import type { GestorPuerta, SocketSalida } from "@/lib/malla/puerta/tunel";
 import type { RespaldoFetch } from "@/lib/malla/puerta/fetch-puerta";
 import type { Concesion } from "@/lib/malla/puerta/capas"; // PTA1108C
+import { rutaDeSesion, sesionPruebaPara } from "@/lib/malla/puerta/prueba-internet"; // LAB1220D
 
 export type PostLocal = (accion: string, cuerpo?: BodyInit | null, cabeceras?: Record<string, string>, senal?: AbortSignal) => Promise<Response>;
 
@@ -145,7 +146,13 @@ export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abr
 
   async function servir(t: { id: string; host: string; port: number }): Promise<void> {
     const id = encodeURIComponent(t.id);
-    const tunel = await gestor.abrirTunel(t.host, t.port);
+    // LAB1220D · una prueba de internet en curso fija la ruta SOLO para su host (lista cerrada) y anota lo que pasó.
+    const prueba = sesionPruebaPara(t.host);
+    const tunel = prueba ? await gestor.abrirTunel(t.host, t.port, rutaDeSesion(prueba)) : await gestor.abrirTunel(t.host, t.port);
+    if (prueba) {
+      if ("error" in tunel) prueba.error = tunel.error;
+      else prueba.apertura = { puerta: tunel.puerta, vecino: tunel.vecino, enlace: tunel.enlace, saltos: tunel.saltos };
+    }
     if ("error" in tunel) {
       await post(`abierto?id=${id}`, JSON.stringify({ ok: false, m: tunel.error }), { "content-type": "application/json" }).catch(() => undefined);
       return;
@@ -159,7 +166,8 @@ export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abr
       tunel.cerrar();
       void post(`cerrar?id=${id}`).catch(() => undefined);
     };
-    tunel.alCerrar(() => {
+    tunel.alCerrar((m) => {
+      if (prueba) prueba.cierre = m; // LAB1220D: p. ej. «cuota» a media descarga
       if (!fin) {
         fin = true;
         void post(`cerrar?id=${id}`).catch(() => undefined);

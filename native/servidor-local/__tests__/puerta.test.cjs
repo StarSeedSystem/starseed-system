@@ -329,3 +329,45 @@ test("PTA1108C tcp: puerto fuera de la concesión y concesión mal formada", asy
     eco.close();
   }
 });
+
+test("LAB1220D · fetch de PRUEBA: sale por la malla aunque el modo malla esté apagado, solo al host de prueba y solo GET https", async () => {
+  const puerta = P.crearPuertaLocal();
+  const { s, base } = await servidorDe(puerta);
+  const pedir = (p) => post(base, "fetch", undefined, { "x-puerta-peticion": encodeURIComponent(JSON.stringify(p)) });
+  // la «página» viva: pregunta por pendientes y contesta que la puerta negó por cuota
+  let vista = null;
+  let viva = true;
+  const pagina = (async () => {
+    while (viva) {
+      const r = await post(base, "pendientes").catch(() => null);
+      if (!r) return;
+      const j = await r.json().catch(() => ({}));
+      for (const t of j.tuberias || []) {
+        vista = t;
+        await post(base, `abierto?id=${encodeURIComponent(t.id)}`, { ok: false, m: "cuota" });
+      }
+    }
+  })();
+  try {
+    await new Promise((r) => setTimeout(r, 50));
+    // otro host con la marca de prueba: no (el modo malla sigue apagado)
+    assert.equal((await pedir({ url: "https://example.com/", metodo: "GET", prueba: true })).status, 503);
+    // host de prueba pero sin la marca: no
+    assert.equal((await pedir({ url: "https://starseed-os.vercel.app/version.json", metodo: "GET" })).status, 503);
+    // host de prueba con método o esquema que no son GET https: no
+    assert.equal((await pedir({ url: "https://starseed-os.vercel.app/version.json", metodo: "POST", prueba: true })).status, 503);
+    assert.equal((await pedir({ url: "http://starseed-os.vercel.app/version.json", metodo: "GET", prueba: true })).status, 503);
+    // host de prueba, GET https y marca: va por la malla y el motivo de la puerta llega tal cual
+    const r = await pedir({ url: "https://starseed-os.vercel.app/version.json", metodo: "GET", prueba: true });
+    assert.equal(r.status, 502);
+    assert.deepEqual(await r.json(), { error: "cuota" });
+    assert.equal(vista && vista.host, "starseed-os.vercel.app");
+    assert.equal(vista && vista.port, 443);
+  } finally {
+    viva = false;
+    puerta.parar();
+    s.closeAllConnections();
+    s.close();
+    await pagina.catch(() => undefined);
+  }
+});

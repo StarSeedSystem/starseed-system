@@ -20,6 +20,8 @@ import {
   topesDeAmbito, // PTA1110B
   type Ambito, // PTA1110B
   carrilPermitido, // PTA1110A
+  carrilDeEnlace, // LAB1220D
+  type Carril, // LAB1220D
   decidirServir,
   hostPermitidoParaOtras,
   veredictoPuerto, // PTA1110A
@@ -32,7 +34,7 @@ import {
 import { destinoNecesitaCapa, evaluarDestino, type CapaPuerta, type Concesion } from "@/lib/malla/puerta/capas"; // PTA1108C
 import { BIN_ACUSE, BIN_DATOS, codificarBin, decodificarBin } from "@/lib/malla/puerta/binario"; // PTA1110A
 import { BYTES_DESCARGA_GRANDE, clasificarTrafico } from "@/lib/malla/puerta/actividad"; // PTA1110A
-import { MAX_SALTOS, REANUNCIO_MS, TablaPuertas, leerAnuncio, reanunciar, type AnuncioPuerta, type EstimacionEnlace } from "@/lib/malla/puerta/tabla";
+import { MAX_SALTOS, REANUNCIO_MS, TablaPuertas, leerAnuncio, reanunciar, type AnuncioPuerta, type EntradaTabla, type EstimacionEnlace } from "@/lib/malla/puerta/tabla";
 import type { ContadorBanco } from "@/lib/malla/internet/almacen-contadores"; // AUD1117 · modo banco
 
 /* ───────────────────────── Tramas ───────────────────────── */
@@ -204,8 +206,22 @@ export interface ResumenCompartiendo {
   desde: number;
 }
 
+/** Opciones de `abrirTunel`. */
+export interface OpcionesAbrirTunel {
+  evitarMedida?: boolean;
+  excluir?: string[];
+  tipo?: TipoUso;
+  /** LAB1220D · Solo esta puerta (id de la neurona que sale a internet). */
+  soloPuerta?: string;
+  /** LAB1220D · Solo por este primer salto (la propia puerta = directa; otra neurona = relevo). */
+  soloVecino?: string;
+  /** LAB1220D · Solo por este carril en el primer salto. */
+  soloCarril?: Carril;
+}
+
 export interface GestorPuerta {
-  abrirTunel(host: string, port: number, o?: { evitarMedida?: boolean; excluir?: string[]; tipo?: TipoUso }): Promise<TunelCliente | { error: string }>;
+  /** LAB1220D · `soloPuerta`/`soloVecino`/`soloCarril` fijan la ruta (prueba de internet): sin esa ruta viva, «ruta-no-disponible», nunca otra. */
+  abrirTunel(host: string, port: number, o?: OpcionesAbrirTunel): Promise<TunelCliente | { error: string }>;
   /** PTA1110A · Lo que pasa ahora por esta neurona (propios y ajenos), sin contenido: tipo, host, bytes, velocidad, carril. */
   actividad(): ActividadSesion[];
   /** PTA1110A · Capacidad medida de cada carril con tráfico. */
@@ -879,7 +895,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
   /** PTA1110A · Lo que esta neurona ofrece a cada vecino al abrir un túnel. */
   const capacidadesPropias = (): string[] | undefined => (adaptativo && T.enviarBin && T.alRecibirBin ? ["bin"] : undefined);
 
-  async function abrirTunel(host: string, port: number, o: { evitarMedida?: boolean; excluir?: string[]; tipo?: TipoUso } = {}): Promise<TunelCliente | { error: string }> {
+  async function abrirTunel(host: string, port: number, o: OpcionesAbrirTunel = {}): Promise<TunelCliente | { error: string }> {
     const aj0 = deps.ajustes();
     if (!aj0.usarPuertas || aj0.modoUso === "nunca") return { error: "desactivado" };
     if (sesiones.size >= MAX_SESIONES) return { error: "demasiados-tuneles" };
@@ -888,9 +904,13 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     if (aj0.usos && aj0.usos[tipo] === false) return { error: "uso-desactivado" };
     if (!destinoNecesitaCapa(host) && !destinoInterno(host) && veredictoPuerto(aj0, port) === "no") return { error: "puerto-no-permitido" };
     const probadas = new Set<string>(o.excluir ?? []);
-    let ultimo = "sin-puertas";
+    // LAB1220D · ruta fijada: si no existe viva, se dice; nunca se cae a otra puerta, otro salto u otro carril.
+    const fijada = !!(o.soloPuerta || o.soloVecino || o.soloCarril);
+    const enRuta = (x: EntradaTabla): boolean =>
+      (!o.soloPuerta || x.anuncio.id === o.soloPuerta) && (!o.soloVecino || x.vecino === o.soloVecino) && (!o.soloCarril || carrilDeEnlace(x.tipoEnlace, x.enlace) === o.soloCarril);
+    let ultimo = fijada ? "ruta-no-disponible" : "sin-puertas";
     for (let i = 0; i < MAX_INTENTOS_PUERTAS; i++) {
-      const e = deps.tabla.elegir({ excluir: probadas, evitarMedida: o.evitarMedida, host, puerto: port, filtro: (x) => carrilPermitido(aj0, x.tipoEnlace, x.enlace) && usable(x, aj0) }); // PTA1108C: la puerta que tenga la capa del destino · PTA1110A: solo por los carriles permitidos · PTA1110B: y por los ámbitos que el usuario dejó usar
+      const e = deps.tabla.elegir({ excluir: probadas, evitarMedida: o.evitarMedida, host, puerto: port, filtro: (x) => carrilPermitido(aj0, x.tipoEnlace, x.enlace) && usable(x, aj0) && enRuta(x) }); // PTA1108C: la puerta que tenga la capa del destino · PTA1110A: solo por los carriles permitidos · PTA1110B: y por los ámbitos que el usuario dejó usar
       if (!e) break;
       probadas.add(e.anuncio.id);
       const s: Sesion = {
