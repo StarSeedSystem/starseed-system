@@ -15,7 +15,7 @@
  */
 
 import { Check, ChevronDown, Mic, MousePointer2, Play, Send, Settings2, Square, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, FormEvent, MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { PALABRA_ESTADO, type ControladorControlUI, type EstadoControlUI, type LineaPlanUI } from "@/lib/control-directo/control-ui";
 import {
@@ -240,7 +240,7 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
             {s.mostrandoSelector && (
               <div role="menu" aria-label="Actuar en" className="absolute right-0 mt-1 w-48 max-h-[200px] overflow-y-auto rounded-lg border border-white/15 bg-zinc-950/80 text-white shadow-md shadow-black/20 z-40">
                 <div className="px-1 py-1 text-[10px] text-white/60">Neuronas de la cuenta</div>
-                {(s.neuronasCuenta ?? []).map((neurona) => {
+                {(s.neuronasCuenta ?? []).map((neurona: { id: string; nombre: string; color: string }) => {
                   const esEsta = neurona.nombre === s.neurona.nombre;
                   return (
                     <button
@@ -453,7 +453,7 @@ function PastillaConfirmacion({ linea, razon, segundos, confiarSinteticos, onRes
     return () => clearTimeout(t);
   }, [quedan, encima]);
 
-  const responder = (ok: boolean) => (e: ReactMouseEvent<HTMLButtonElement>) => {
+  const responder = (ok: boolean) => (e: MouseEvent<HTMLButtonElement>) => {
     if (respondida.current || !esEntradaReal(e.nativeEvent, confiarSinteticos)) return;
     respondida.current = true;
     alResponder.current(ok);

@@ -89,6 +89,8 @@ export interface EstadoControlUI {
   /** Cuenta atrás de la pastilla de confirmación, en segundos. */
   cuentaAtras: number;
   mostrarCompanero: boolean;
+  neuronasCuenta: Array<{ id: string; nombre: string; color: string }> | undefined;
+  mostrandoSelector: boolean;
 }
 
 export interface DependenciasControlUI {
@@ -154,7 +156,7 @@ export class ControladorControlUI {
   constructor(deps: DependenciasControlUI = {}) {
     this.deps = deps;
     const a = this.ajustes();
-    this.estado = {
+      this.estado = {
       abierta: false,
       origen: null,
       estado: "inactivo",
@@ -174,6 +176,8 @@ export class ControladorControlUI {
       anuncio: "",
       cuentaAtras: a.cuentaAtras,
       mostrarCompanero: a.companero.mostrar,
+      neuronasCuenta: undefined,
+      mostrandoSelector: false,
     };
   }
 
