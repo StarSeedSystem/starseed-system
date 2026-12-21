@@ -4,7 +4,10 @@
  */
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
-import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type ViaMalla } from "./ordenes-malla";
+import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type PlanPrueba, type TramoVia, type ViaMalla } from "./ordenes-malla";
+import type { EnvioNeurona } from "@/lib/mensajeria/neuronas/buzon";
+import type { MensajeMalla } from "@/lib/mensajeria/neuronas/bandeja";
+import type { ViaMensaje } from "@/lib/mensajeria/medios/tipos";
 import type { Args } from "@/lib/control-remoto/niveles";
 
 let actor: ActorBanco | null = null;
@@ -181,8 +184,63 @@ async function escribirResultadoPrueba(id: string, resultado: { ok: boolean; mot
     }).catch(() => undefined);
 }
 
-/** BAN1130M: la E/S real de las órdenes de la malla. Si un medio no está, la orden lo dice; nunca finge un acuse. */
-function mundoMallaReal(): MundoMalla {
+/** LAB1220A · las costuras de E/S del mundo real (las pruebas sustituyen las que necesitan; el resto, las de la app). */
+export interface DepsMundoMalla {
+    enviarANeurona?(e: EnvioNeurona): Promise<MensajeMalla>;
+    enviarArchivosANeurona?(e: { clave: string; destino: { neuronDeviceId: string }; archivos: File[]; plan?: PlanPrueba }): Promise<Array<{ ok: boolean; mensaje: MensajeMalla }>>;
+    /** ¿Está el carril (o la ruta por relevo) que pide la orden hacia ESE destino? Solo se pregunta para vías que no son auto ni cuenta. */
+    disponibilidad?(via: ViaMalla, destino: string, plan: PlanPrueba): Promise<{ ok: boolean; motivo?: string; detalle?: string }>;
+    esDeMiCuenta?(neurona: string): Promise<boolean>;
+    ahora?(): number;
+}
+
+/** LAB1220A · carril real, relevo y tramos de la vía de un mensaje enviado (nada inventado: lo que no consta no sale). */
+async function rutaDeVia(v: ViaMensaje | undefined | null): Promise<{ via: string; relevo?: string | null; tramos?: TramoVia[] }> {
+    const { carrilDeVia } = await import("@/lib/mensajeria/medios/plan-prueba");
+    return { via: carrilDeVia(v ?? null), ...(v?.relevo ? { relevo: v.relevo.neurona } : {}), ...(v?.tramos?.length ? { tramos: v.tramos } : {}) };
+}
+
+/** LAB1220A · disponibilidad real: enlaces vivos con ESE destino del carril pedido, o la ruta forzada en el motor de relevo. */
+async function disponibilidadReal(via: ViaMalla, destino: string, plan: PlanPrueba): Promise<{ ok: boolean; motivo?: string; detalle?: string }> {
+    try {
+        const pp = await import("@/lib/mensajeria/medios/plan-prueba");
+        if (via === "rele") {
+            const { alcanceForzado } = await import("@/lib/malla/relevo/real");
+            const r = alcanceForzado(destino, pp.relevoForzadoDe(plan));
+            return r.ok ? { ok: true } : { ok: false, motivo: r.motivo ?? "relevo-sin-alcance" };
+        }
+        const { candidatosPrueba } = await import("@/lib/mensajeria/medios/enviar");
+        return pp.disponibilidadCarril(via, await candidatosPrueba({ neuronDeviceId: destino }));
+    } catch {
+        return { ok: false, motivo: "carril-no-disponible", detalle: "no se pudieron leer los enlaces" };
+    }
+}
+
+/** LAB1220A · ¿Esta neurona es de mi cuenta? (espejo de la cuenta y malla de la cuenta). Sin dato, no se da por propia. */
+async function esDeMiCuentaReal(neurona: string): Promise<boolean> {
+    const n = neurona.toLowerCase();
+    const ids = new Set<string>();
+    try {
+        const h = await import("@/lib/sin-internet/huellas-cuenta-vivas");
+        await h.cargarEspejo();
+        for (const id of h.idsNeuronasCuentaCacheados()) ids.add(String(id).toLowerCase());
+    } catch {
+        /* sin espejo */
+    }
+    try {
+        const { snapshotMallaNeuronas } = await import("@/lib/network/malla-neuronas");
+        for (const f of snapshotMallaNeuronas().misDispositivos) if (f.neuronId) ids.add(String(f.neuronId).toLowerCase());
+    } catch {
+        /* sin malla de la cuenta */
+    }
+    if (ids.has(n)) return true;
+    // Prefijo de 8 (relevo nombrado corto): propio solo si lo es sin ambigüedad.
+    return /^[0-9a-f]{8}$/.test(n) && [...ids].filter((x) => x.startsWith(n)).length === 1;
+}
+
+/** BAN1130M: la E/S real de las órdenes de la malla. Si un medio no está, la orden lo dice; nunca finge un acuse.
+ *  LAB1220A: exportada con costuras para probar que el plan de la orden (via, relevo, vetar) llega al transporte. */
+export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
     const local = async (nombre: string, args: Args): Promise<unknown> => {
         const { ejecutarEnApp } = await import("@/lib/control-remoto/ejecutores");
         const { uidActual } = await import("@/lib/consumo/usuario");
@@ -193,33 +251,46 @@ function mundoMallaReal(): MundoMalla {
         const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
         return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
     };
-    // BAN1130M: el carril que devuelve el transporte solo se cree si está en la lista cerrada; un medio raro se dice «auto», nunca se inventa.
-    const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
+    // LAB1220A: el carril que se dice es el REAL de la vía (lan-tcp, ble, cuenta, rele…); sin dato, «desconocido». Nunca «auto».
+    const motivoDe = (m: MensajeMalla): string | undefined => (m.aviso ? m.aviso.split(":")[0].replace(/[^A-Za-z0-9-]/g, "-").slice(0, 40) : undefined);
     return {
-        // Solo «auto» y «cuenta» se confirman sin la matriz por pareja; un carril concreto no confirmado no se finge.
-        carrilDisponible: (via: ViaMalla) => via === "auto" || via === "cuenta",
-        enviarMensaje: async (destino) => {
+        ahora: d.ahora ?? (() => Date.now()),
+        esDeMiCuenta: d.esDeMiCuenta ?? esDeMiCuentaReal,
+        // LAB1220A: «auto» y «cuenta» como siempre; un carril fijo o «rele» solo si está vivo con ESE destino.
+        carrilDisponible: async (via, destino, plan) => {
+            if (via === "auto" || via === "cuenta") return { ok: true };
+            return (d.disponibilidad ?? disponibilidadReal)(via, destino, plan);
+        },
+        enviarMensaje: async (destino, plan) => {
             try {
-                const { enviarANeurona } = await import("@/lib/mensajeria/neuronas/buzon");
-                const m = await enviarANeurona({ clave: destino, destino: { neuronDeviceId: destino }, texto: "[prueba-malla]" });
-                return { ok: m.estado === "confirmado" || m.estado === "enviado", acuse: m.estado === "confirmado", via: viaReal(m.via?.medio), ms: m.via?.latenciaMs ?? 0 };
+                const enviar = d.enviarANeurona ?? (await import("@/lib/mensajeria/neuronas/buzon")).enviarANeurona;
+                const m = await enviar({ clave: destino, destino: { neuronDeviceId: destino }, texto: "[prueba-malla]", plan });
+                const ok = m.estado === "confirmado" || m.estado === "enviado";
+                return { ok, acuse: m.estado === "confirmado", ms: m.via?.latenciaMs ?? 0, ...(await rutaDeVia(m.via)), ...(ok ? {} : { motivo: motivoDe(m) }) };
             } catch (e) {
-                return { ok: false, acuse: false, via: "auto", ms: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+                return { ok: false, acuse: false, via: "desconocido", ms: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
             }
         },
-        enviarArchivo: async (destino, bytes) => {
+        enviarArchivo: async (destino, bytes, plan) => {
             try {
-                const { enviarArchivosANeurona } = await import("@/lib/mensajeria/neuronas/archivos-neurona");
+                const enviar = d.enviarArchivosANeurona ?? (await import("@/lib/mensajeria/neuronas/archivos-neurona")).enviarArchivosANeurona;
                 // BAN1130M: el archivo en memoria respeta el por defecto (1 MB) y el tope (100 MB) de la orden.
                 const n = Math.min(Math.max(Math.trunc(bytes) || BYTES_DEFECTO, 1), BYTES_MAX);
                 const archivo = new File([new Uint8Array(n)], "prueba-malla.bin");
-                const r = await enviarArchivosANeurona({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo] });
+                const r = await enviar({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo], plan });
                 const ok = !!r[0]?.ok;
                 const h = await huella(n);
                 const lat = r[0]?.mensaje.via?.latenciaMs ?? 0;
-                return { ok, huellaOrigen: h, huellaDestino: ok ? h : "distinta", via: viaReal(r[0]?.mensaje.via?.medio), kbps: lat > 0 ? Math.round((n * 8) / lat) : 0 };
+                return {
+                    ok,
+                    huellaOrigen: h,
+                    huellaDestino: ok ? h : "distinta",
+                    kbps: lat > 0 ? Math.round((n * 8) / lat) : 0,
+                    ...(await rutaDeVia(r[0]?.mensaje.via)),
+                    ...(ok ? {} : { motivo: r[0] ? motivoDe(r[0].mensaje) ?? "fallo" : "sin-envio" }),
+                };
             } catch (e) {
-                return { ok: false, huellaOrigen: "", huellaDestino: "", via: "auto", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+                return { ok: false, huellaOrigen: "", huellaDestino: "", via: "desconocido", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
             }
         },
         hacerLlamada: async (destino, duracionMs) => {

@@ -11,8 +11,12 @@
  * nunca enciende permisos ni acepta nada por la persona, y un motivo terminal del otro lado llega tal cual.
  */
 
-export const VIAS = ["auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware", "cuenta", "rele"] as const;
-export type ViaMalla = (typeof VIAS)[number];
+import { VIAS_PRUEBA, type PlanPrueba, type ViaPrueba, type VetoPrueba } from "@/lib/mensajeria/medios/plan-prueba";
+import type { TramoVia } from "@/lib/mensajeria/medios/tipos";
+
+export const VIAS = VIAS_PRUEBA;
+export type ViaMalla = ViaPrueba;
+export type { PlanPrueba, TramoVia };
 
 export type TipoOrdenMalla = "prueba-mensaje" | "prueba-archivo" | "prueba-llamada";
 
@@ -24,6 +28,10 @@ interface BaseMalla {
     destino: string;
     caduca_ms: number;
     via?: ViaMalla;
+    /** LAB1220A · solo con via «rele»: neurona de la cuenta que debe hacer de relevo (uuid o sus 8 primeros hex). */
+    relevo?: string;
+    /** LAB1220A · solo con via «rele»: caminos que la orden no deja usar (hoy, el directo). */
+    vetar?: VetoPrueba[];
 }
 export interface OrdenMensaje extends BaseMalla {
     tipo: "prueba-mensaje";
@@ -56,19 +64,32 @@ export interface ResultadoMalla {
     audio?: boolean;
     video?: boolean;
     reanudacionMs?: number;
+    /** LAB1220A · neurona que hizo de relevo (uuid) y tramos de la ruta con lo que se sabe de cada uno. */
+    relevo?: string | null;
+    tramos?: TramoVia[];
 }
+
+/** LAB1220A · respuesta de `carrilDisponible`: un booleano (compatibilidad) o el motivo de que no esté. */
+export type DisponibilidadMalla = boolean | { ok: boolean; motivo?: string; detalle?: string };
 
 /** La costura: toda la E/S real (malla, archivos, llamadas) entra por aquí. */
 export interface MundoMalla {
-    carrilDisponible(via: ViaMalla): boolean;
-    enviarMensaje(destino: string): Promise<{ ok: boolean; acuse: boolean; via: string; ms: number; motivo?: string }>;
-    enviarArchivo(destino: string, bytes: number): Promise<{ ok: boolean; huellaOrigen: string; huellaDestino: string; via: string; kbps: number; motivo?: string }>;
+    /** LAB1220A · ¿Hay ahora un enlace vivo de ESE carril con ESE destino? (o, con «rele», ¿el relevo pedido alcanza al destino?) */
+    carrilDisponible(via: ViaMalla, destino: string, plan: PlanPrueba): DisponibilidadMalla | Promise<DisponibilidadMalla>;
+    /** LAB1220A · el plan de la orden viaja hasta el transporte: solo para ese envío, sin tocar los ajustes de nadie. */
+    enviarMensaje(destino: string, plan: PlanPrueba): Promise<{ ok: boolean; acuse: boolean; via: string; ms: number; motivo?: string; relevo?: string | null; tramos?: TramoVia[] }>;
+    enviarArchivo(destino: string, bytes: number, plan: PlanPrueba): Promise<{ ok: boolean; huellaOrigen: string; huellaDestino: string; via: string; kbps: number; motivo?: string; relevo?: string | null; tramos?: TramoVia[] }>;
     hacerLlamada(destino: string, duracionMs: number): Promise<{ ok: boolean; medio: MedioLlamadaMalla; audio: boolean; video: boolean; reanudacionMs: number; motivo?: string }>;
+    /** LAB1220A · reloj para la caducidad de la orden. Sin él (mundos de prueba antiguos) no se comprueba aquí. */
+    ahora?(): number;
+    /** LAB1220A · ¿Esta neurona es de MI cuenta? Destino y relevo deben serlo. Sin él no se comprueba aquí. */
+    esDeMiCuenta?(neurona: string): Promise<boolean>;
 }
 
 const RE_NOMBRE = /^[^\s/]{1,64}$/;
 const RE_HUELLA = /^[0-9a-f]{64}$/;
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RE_PREFIJO = /^[0-9a-f]{8}$/i;
 const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada"];
 
 export function esViaMalla(x: unknown): x is ViaMalla {
@@ -85,7 +106,24 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
     if (typeof o.destino !== "string" || !(RE_HUELLA.test(o.destino) || RE_UUID.test(o.destino))) return null;
     if (typeof o.caduca_ms !== "number" || !Number.isFinite(o.caduca_ms)) return null;
     if (o.via !== undefined && !esViaMalla(o.via)) return null;
-    const base = { v: 1 as const, tipo: o.tipo as TipoOrdenMalla, id: o.id, origen: o.origen, destino: o.destino.toLowerCase(), caduca_ms: o.caduca_ms, ...(o.via ? { via: o.via } : {}) };
+    // LAB1220A · relevo y vetar: solo con via «rele», estrictos (un campo raro rechaza la orden entera).
+    if ((o.relevo !== undefined || o.vetar !== undefined) && o.via !== "rele") return null;
+    if (o.relevo !== undefined && (typeof o.relevo !== "string" || !(RE_UUID.test(o.relevo) || RE_PREFIJO.test(o.relevo)))) return null;
+    if (o.vetar !== undefined) {
+        const v = o.vetar;
+        if (!Array.isArray(v) || v.length < 1 || v.length > 1 || !v.every((x) => x === "directo")) return null;
+    }
+    const base = {
+        v: 1 as const,
+        tipo: o.tipo as TipoOrdenMalla,
+        id: o.id,
+        origen: o.origen,
+        destino: o.destino.toLowerCase(),
+        caduca_ms: o.caduca_ms,
+        ...(o.via ? { via: o.via } : {}),
+        ...(typeof o.relevo === "string" ? { relevo: o.relevo.toLowerCase() } : {}),
+        ...(Array.isArray(o.vetar) ? { vetar: ["directo" as const] } : {}),
+    };
     if (base.tipo === "prueba-archivo") {
         const bytes = o.bytes === undefined ? BYTES_DEFECTO : o.bytes;
         if (typeof bytes !== "number" || !Number.isInteger(bytes) || bytes < 1 || bytes > BYTES_MAX) return null;
@@ -119,22 +157,52 @@ export function conTope<T, U>(p: Promise<T>, ms: number, siTarda: U): Promise<T 
 /** BAN1220C: margen sobre la duración pedida para marcar, esperar timbre (20 s) y colgar. */
 export const TOPE_LLAMADA_EXTRA_MS = 60_000;
 
-/** Ejecuta la orden con el transporte inyectado. Si el carril pedido no existe, falla sin probar otro. */
+/** LAB1220A · el plan de medios de UNA orden (vía, relevo, vetos y su caducidad). Puro. */
+export function planDeOrden(o: OrdenMalla): PlanPrueba {
+    return {
+        via: o.via ?? "auto",
+        ...(o.relevo ? { relevo: o.relevo } : {}),
+        ...(o.vetar?.length ? { vetar: [...o.vetar] } : {}),
+        hasta: o.caduca_ms,
+    };
+}
+
+function disponible(d: DisponibilidadMalla): { ok: boolean; motivo?: string } {
+    return typeof d === "boolean" ? { ok: d } : d;
+}
+
+function conRuta<T extends ResultadoMalla>(r: T, x: { relevo?: string | null; tramos?: TramoVia[] }): T {
+    return { ...r, ...(x.relevo ? { relevo: x.relevo } : {}), ...(x.tramos?.length ? { tramos: x.tramos } : {}) };
+}
+
+/**
+ * Ejecuta la orden con el transporte inyectado. Antes de mandar nada: caducidad, destino y relevo de MI cuenta y carril
+ * vivo con ESE destino. Si el carril pedido no está, falla sin probar otro; el plan de la orden llega al transporte.
+ */
 export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number } = {}): Promise<ResultadoMalla> {
-    if (o.via && !m.carrilDisponible(o.via)) return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
+    const plan = planDeOrden(o);
+    if (m.ahora && o.caduca_ms <= m.ahora()) return { ok: false, motivo: "orden-caducada", durS: 0, via: plan.via };
+    if (m.esDeMiCuenta) {
+        const propias = await Promise.all([m.esDeMiCuenta(o.destino), o.relevo && RE_UUID.test(o.relevo) ? m.esDeMiCuenta(o.relevo) : Promise.resolve(true)]);
+        if (!propias.every(Boolean)) return { ok: false, motivo: "otra-cuenta", durS: 0, via: plan.via };
+    }
+    if (o.via) {
+        const d = disponible(await m.carrilDisponible(o.via, o.destino, plan));
+        if (!d.ok) return { ok: false, motivo: d.motivo ?? "carril-no-disponible", durS: 0, via: o.via };
+    }
     if (o.tipo === "prueba-mensaje") {
-        const r = await m.enviarMensaje(o.destino);
+        const r = await m.enviarMensaje(o.destino, plan);
         const ok = r.ok && r.acuse;
         const motivo = r.ok ? (r.acuse ? "ok" : "sin-acuse") : r.motivo ?? "fallo";
-        return { ok, motivo, durS: r.ms / 1000, via: r.via, ms: r.ms };
+        return conRuta({ ok, motivo, durS: r.ms / 1000, via: r.via, ms: r.ms }, r);
     }
     if (o.tipo === "prueba-archivo") {
         const bytes = o.bytes ?? BYTES_DEFECTO;
-        const r = await m.enviarArchivo(o.destino, bytes);
+        const r = await m.enviarArchivo(o.destino, bytes, plan);
         const ok = r.ok && r.huellaOrigen === r.huellaDestino;
         const motivo = !r.ok ? r.motivo ?? "fallo" : ok ? "ok" : "huella-distinta";
         const durS = r.kbps > 0 ? (bytes * 8) / (r.kbps * 1000) : 0;
-        return { ok, motivo, durS, via: r.via, huellaOrigen: r.huellaOrigen, huellaDestino: r.huellaDestino, kbps: r.kbps };
+        return conRuta({ ok, motivo, durS, via: r.via, huellaOrigen: r.huellaOrigen, huellaDestino: r.huellaDestino, kbps: r.kbps }, r);
     }
     const durMs = o.duracion_ms ?? 60_000;
     const r = await conTope(m.hacerLlamada(o.destino, durMs), durMs + (opc.topeLlamadaExtraMs ?? TOPE_LLAMADA_EXTRA_MS), null);
@@ -149,6 +217,14 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
     const dur = Math.max(0, Math.round(r.durS));
     const datos: string[] = [];
     if (r.via) datos.push(`via=${r.via}`);
+    // LAB1220A · relevo usado y carril de cada tramo; lo que dijo el relevo va marcado «~anunciado», lo que no se sabe «sin-medir».
+    if (r.relevo) datos.push(`relevo=${r.relevo.slice(0, 8)}`);
+    if (r.tramos?.length) {
+        const carril = (t: TramoVia) => (t.fuente === "desconocido" || !t.carril ? "sin-medir" : t.fuente === "anunciado" ? `${t.carril}~anunciado` : t.carril);
+        const limpio = (x: string) => x.replace(/[^A-Za-z0-9~-]/g, "").slice(0, 32) || "sin-medir";
+        datos.push(`tramos=${r.tramos.map((t) => limpio(carril(t))).join(",")}`);
+        datos.push(`ruta=${limpio(r.tramos[0].de.slice(0, 8))}${r.tramos.map((t) => `>${limpio(carril(t))}>${limpio(t.a.slice(0, 8))}`).join("")}`);
+    }
     if (o.tipo === "prueba-mensaje" && typeof r.ms === "number") datos.push(`ms=${r.ms}`);
     if (o.tipo === "prueba-archivo") {
         if (r.huellaOrigen) datos.push(`huella-origen=${r.huellaOrigen}`);

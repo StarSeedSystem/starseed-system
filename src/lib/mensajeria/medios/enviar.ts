@@ -9,7 +9,8 @@
  * `recorrerPlan` es la parte con lógica y se prueba sin red (el paso real se inyecta).
  */
 
-import { candidatosDesdeEnlaces, servidorDeMedio, type EnlaceParaMedio } from "./medios";
+import { candidatosDesdeEnlaces, medioDeEnlace, servidorDeMedio, type EnlaceParaMedio } from "./medios";
+import { carrilDeEnlace, type CandidatoPrueba, type RelevoForzado } from "./plan-prueba";
 import type { CandidatoMedio, IntentoVia, PasoEnvio, PlanEnvio, ViaMensaje } from "./tipos";
 
 /** Destino de malla (mismo contrato que `DestinoTransporte`, sin importarlo). */
@@ -151,6 +152,75 @@ export async function candidatosMalla(destino: DestinoMalla, opciones: { esperar
         return conDiagnosticoNativo(candidatos, diag);
     } catch {
         return [];
+    }
+}
+
+/**
+ * (LAB1220A) Los mismos candidatos de malla hacia `destino`, cada uno con su carril REAL (para una orden de prueba con
+ * carril fijo). El modo del Bluetooth solo si el enlace lo dice; la Wi-Fi directa por la lista de enlaces Wi-Fi activos.
+ * Nunca lanza.
+ */
+export async function candidatosPrueba(destino: DestinoMalla, opciones: { esperarNativoMs?: number } = {}): Promise<CandidatoPrueba[]> {
+    try {
+        const [transporte, eleccion, wifi] = await Promise.all([
+            import("@/lib/malla/transporte-universal"),
+            import("@/lib/malla/eleccion-enlace"),
+            import("@/lib/malla/enlace-wifi-orquestacion"),
+        ]);
+        if (destino.neuronDeviceId) {
+            try {
+                await transporte.prepararEnlaceNativo(destino.neuronDeviceId, opciones.esperarNativoMs);
+            } catch {
+                /* sin canal local: lo dirá la falta de enlace */
+            }
+        }
+        const enlaces = await transporte.enlacesDisponibles();
+        const porId = new Map(enlaces.map((e) => [e.id, e]));
+        const candidatos = candidatosDesdeEnlaces(
+            enlaces,
+            (e) => eleccion.alcanzaDestino(e as Parameters<typeof eleccion.alcanzaDestino>[0], destino),
+            (e) => motivoNoLlega(e, destino),
+        );
+        return candidatos.map((c) => {
+            const e = porId.get(c.enlaceId);
+            return { ...c, carril: e ? carrilDeEnlace(e, (id) => wifi.esEnlaceWifiDirecto(id)) : "desconocido" };
+        });
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * (LAB1220A) Manda por el motor de relevo con la ruta que pide una orden de prueba (relevo elegido, directo vetado,
+ * caducidad) y dice la vía con el relevo y los tramos que sabe el motor. Si no sale, el motivo del motor tal cual. Nunca lanza.
+ */
+export async function enviarPorRelevoForzado(destino: DestinoMalla, canal: string, cuerpo: unknown, forzado: RelevoForzado, esperarAcuseMs = 2500): Promise<ResultadoPaso> {
+    try {
+        const { enviarMensaje } = await import("@/lib/malla/transporte-universal");
+        const t0 = ahora();
+        const r = await enviarMensaje({ ...destino }, canal, cuerpo, { esperarAcuseMs, relevoForzado: forzado });
+        const dt = ahora() - t0;
+        if (!r.ok) return { ok: false, confirmado: false, detalle: r.motivo ?? "no salió por relevo" };
+        const via: ViaMensaje = {
+            medio: medioDeEnlace({ tipo: r.enlace?.tipo ?? "cuenta", ruta: null }) ?? "local",
+            direccion: "sale",
+            enlace: r.enlace?.etiqueta ?? null,
+            enlaceId: r.enlace?.id ?? null,
+            servidor: null,
+            ruta: null,
+            latenciaMs: r.confirmado ? dt : null,
+            latenciaFuente: r.confirmado ? "acuse" : null,
+            confirmado: r.confirmado,
+            confirmadoPor: r.confirmado ? "destino" : null,
+            motivo: r.confirmado ? "entregado y confirmado por relevo" : r.motivo ?? "enviado por relevo sin acuse",
+            en: Date.now(),
+            carril: "rele",
+            relevo: r.relevo ?? null,
+            ...(r.tramos?.length ? { tramos: r.tramos } : {}),
+        };
+        return { ok: true, confirmado: r.confirmado, detalle: via.motivo ?? "", via };
+    } catch {
+        return { ok: false, confirmado: false, detalle: "relevo-no-disponible" };
     }
 }
 

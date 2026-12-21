@@ -37,6 +37,8 @@ export class RedPrueba {
   huellas = new Map<string, string>();
   /** Si es false, las claves solo se aprenden por los anuncios (nadie las da «en vivo»). */
   clavesEnVivo = true;
+  /** LAB1220A: neuronas que las demás ven como de OTRA cuenta (su carril no es de la misma cuenta). */
+  ajenas = new Set<string>();
 
   async neurona(id: string, nombre = id): Promise<NeuronaPrueba> {
     const ecdh = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
@@ -81,7 +83,7 @@ export class RedPrueba {
       .filter((c) => c.arriba && (c.a === id || c.b === id))
       .map((c) => {
         const otra = c.a === id ? c.b : c.a;
-        return { id: `${c.tipo}:${id}>${otra}`, tipo: c.tipo, vecina: otra, mismaCuenta: true, nombre: this.neuronas.get(otra)?.nombre ?? otra, kbps: c.kbps, rttMs: c.rttMs, huella: this.huellas.get(otra) ?? null };
+        return { id: `${c.tipo}:${id}>${otra}`, tipo: c.tipo, vecina: otra, mismaCuenta: !this.ajenas.has(otra) && !this.ajenas.has(id), nombre: this.neuronas.get(otra)?.nombre ?? otra, kbps: c.kbps, rttMs: c.rttMs, huella: this.huellas.get(otra) ?? null };
       });
   }
 

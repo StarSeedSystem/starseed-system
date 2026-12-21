@@ -398,6 +398,8 @@ export function enlacesBle(p: {
       admite: { mensaje: true, archivo: true, flujo: false },
       consentido: true,
       ...(p.cifrado?.[l.id] ? { cifrado: p.cifrado[l.id] } : {}),
+      // LAB1220A: el modo solo si Rust lo dice («rapido» = L2CAP); si no, se queda sin medir.
+      ...(l.carril === "rapido" ? { modoBle: "l2cap" as const } : l.carril === "gatt" ? { modoBle: "gatt" as const } : {}),
     });
   }
   return out;

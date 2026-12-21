@@ -18,7 +18,7 @@
  * Nunca lanza.
  */
 
-import { crearMotorRelevo, type CarrilRelevo, type MotorRelevo } from "./motor";
+import { crearMotorRelevo, type CarrilRelevo, type MotorRelevo, type RutaForzada } from "./motor";
 import { CARRILES_RELEVO } from "./tabla";
 import type { CriptoRelevo, FirmaRelevo } from "./sobre";
 import type { DestinoTransporte, EnlaceDisponible, ResultadoRelevoEnvio, SobreMensaje, TipoEnlace } from "@/lib/malla/transporte-universal";
@@ -280,10 +280,12 @@ function neuronaDestino(destino: DestinoTransporte): string | null {
 }
 
 /** Envío de un `tu.msg` por relevo (lo llama `crearEnviador`). null = no aplica ahora. */
-export async function enviarPorRelevo(destino: DestinoTransporte, sobre: SobreMensaje, o: { esperarRuta: boolean }): Promise<ResultadoRelevoEnvio | null> {
+export async function enviarPorRelevo(destino: DestinoTransporte, sobre: SobreMensaje, o: { esperarRuta: boolean; forzado?: RutaForzada }): Promise<ResultadoRelevoEnvio | null> {
   if (!motor) return null;
   const n = neuronaDestino(destino);
   if (!n || n === idPropia) return null;
+  // LAB1220A: una orden de prueba de la cuenta va por la ruta pedida o falla con su motivo (sin esperar ni elegir otra).
+  if (o.forzado) return aResultado(await motor.enviarMensaje(n, sobre, { forzado: o.forzado }));
   if (!motor.alcanza(n)) {
     // Sin ruta ahora: solo se espera (el plazo entero, 20 s) si hubo ruta hace poco (un relevo que se reconecta);
     // a una neurona que nadie anunció nunca no se le hace esperar a quien llama.
@@ -304,20 +306,34 @@ function aResultado(r: Awaited<ReturnType<MotorRelevo["enviarMensaje"]>>): Resul
     enlace: r.ok ? { id: `relevo:${r.relevo ?? "directo"}`, tipo: (r.carril ?? "cuenta") as TipoEnlace, etiqueta } : null,
     relevo: r.ok && r.relevo ? { neurona: r.relevo, nombre: r.nombreRelevo } : null,
     detalle: r.ok ? `${etiqueta}: acuse sellado del destino (${r.ms} ms, ${r.intentos.length} intento${r.intentos.length === 1 ? "" : "s"})` : (r.motivo ?? "no salió por relevo"),
+    ...(r.ok && r.tramos ? { tramos: r.tramos } : {}),
   };
 }
 
+/** (LAB1220A) ¿Hay ahora la ruta que pide una orden de prueba hacia esa neurona? Con el motor apagado, lo dice. */
+export function alcanceForzado(neurona: string, f: RutaForzada): { ok: boolean; motivo?: string; relevo?: string | null; carril?: string } {
+  if (!motor) return { ok: false, motivo: "relevo-apagado" };
+  if (!neurona || neurona === idPropia) return { ok: false, motivo: "relevo-es-el-destino" };
+  return motor.alcanzaForzado(neurona, f);
+}
+
 /** Canal de archivo por relevo, sellado de punta a punta para la neurona destino. null = no hay ruta. */
-export async function canalArchivoPorRelevo(destino: DestinoTransporte): Promise<Omit<CanalArchivoElegido, "descartados"> | null> {
-  if (!motor) return null;
+export async function canalArchivoPorRelevo(destino: DestinoTransporte, forzado?: RutaForzada): Promise<Omit<CanalArchivoElegido, "descartados"> | null> {
+  if (!motor) return forzado ? { canal: null, enlaces: [], multi: null, motivo: "relevo-apagado" } : null;
   const n = neuronaDestino(destino);
   if (!n || n === idPropia) return null;
-  const ruta = motor.alcanza(n);
+  let ruta: { relevo: string | null; nombreRelevo: string | null; carril: string } | null;
+  if (forzado) {
+    // LAB1220A: solo la ruta pedida por la orden; si no está, el motivo vuelve tal cual.
+    const rf = motor.alcanzaForzado(n, forzado);
+    if (!rf.ok) return { canal: null, enlaces: [], multi: null, motivo: rf.motivo };
+    ruta = { relevo: rf.relevo, nombreRelevo: rf.relevo ? motor.nombreDe(rf.relevo) : null, carril: rf.carril };
+  } else ruta = motor.alcanza(n);
   if (!ruta) return null;
   const [{ crearCanalSellado }, real] = await Promise.all([import("@/lib/malla/canal-sellado"), import("@/lib/malla/archivo-seguro-real")]);
   const destinatarios = await real.destinatariosReales([n]);
-  if (!destinatarios.length) return null; // sin clave del destino: no se manda en claro
-  const sellado = crearCanalSellado(motor.canalHacia(n), { destinatarios: () => destinatarios, parCifra: () => true });
+  if (!destinatarios.length) return forzado ? { canal: null, enlaces: [], multi: null, motivo: "sin-clave-del-destino" } : null; // no se manda en claro
+  const sellado = crearCanalSellado(motor.canalHacia(n, forzado), { destinatarios: () => destinatarios, parCifra: () => true });
   const etiqueta = ruta.relevo ? `por relevo de ${ruta.nombreRelevo ?? "otra neurona"}` : "Neurona de tu cuenta";
   const enlace: EnlaceDisponible = {
     id: `relevo:${ruta.relevo ?? "directo"}`,
