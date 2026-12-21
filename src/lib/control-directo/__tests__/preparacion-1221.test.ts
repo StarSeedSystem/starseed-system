@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { estadoPreparacion } from "../preparacion";
+import type { PuertosNativo } from "./preparacion-1221.types";
 
 describe("estadoPreparacion", () => {
   it("con puertos falsos de Mac (accesibilidad sí, grabación no) devuelve eso", async () => {
     // Simulando puerto nativo
-    const puertos = {
+    const puertos: PuertosNativo = {
       accesibilidad: "si",
       grabacion: "no",
       microfono: "si"
@@ -24,7 +25,7 @@ describe("estadoPreparacion", () => {
   });
 
   it("microfono denegado devuelve no", async () => {
-    const puertos = {
+    const puertos: PuertosNativo = {
       accesibilidad: "si",
       grabacion: "si",
       microfono: "no"
