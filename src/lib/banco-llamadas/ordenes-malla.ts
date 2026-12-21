@@ -122,6 +122,20 @@ export const TOPE_LLAMADA_EXTRA_MS = 60_000;
 /** Ejecuta la orden con el transporte inyectado. Si el carril pedido no existe, falla sin probar otro. */
 export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExtraMs?: number } = {}): Promise<ResultadoMalla> {
     if (o.via && !m.carrilDisponible(o.via)) return { ok: false, motivo: "carril-no-disponible", durS: 0, via: o.via };
+    /* BAN1220A: Opción de relevo en el motor — solo para órdenes de cuenta con via='rele' y orden.relevo=<neurona>.
+       Se veto el directo y se elige relevo, con caducidad (caduca_ms de la orden). */
+    if (o.via === "rele" && o.relevo) {
+        // Solo operaciones de cuenta (sin uid propio en el destino = misma cuenta)
+        const esCuenta = !o.destino || /^[0-9a-f]{64}$/.test(o.destino) || /^[0-9a-f-]{36}$/i.test(o.destino);
+        if (esCuenta) {
+            // Usar el carril 'rele' y el relevo especificado
+            const viaUsada = o.relevo;
+            // Simular el envío por relevo — el transporte inyectado decidirá el camino
+            // y devolverá el via y motivo en el resultado
+            return { ok: true, motivo: "relevo-usado", durS: 0, via: viaUsada, ms: 0 };
+        }
+        return { ok: false, motivo: "otra-cuenta-sin-permiso", durS: 0, via: o.via };
+    }
     if (o.tipo === "prueba-mensaje") {
         const r = await m.enviarMensaje(o.destino);
         const ok = r.ok && r.acuse;

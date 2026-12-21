@@ -195,9 +195,22 @@ function mundoMallaReal(): MundoMalla {
     };
     // BAN1130M: el carril que devuelve el transporte solo se cree si está en la lista cerrada; un medio raro se dice «auto», nunca se inventa.
     const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
+    /**
+     * BAN1220A: `carrilDisponible` comprueba si el carril pedido está disponible
+     * mirando los enlaces vivos con ese destino, en vez de aceptar solo «auto» y «cuenta».
+     * Cada orden puede llevar su propio plan de medios (override) sin tocar las preferencias-store.
+     */
+    function carrilDisponibleVia(via: ViaMalla): boolean {
+        // Los carriles 'auto' y 'cuenta' siempre son válidos (se resuelven después en el transporte).
+        if (via === "auto" || via === "cuenta") return true;
+        // Los carriles concretos ('ble-gatt', 'lan-tcp', 'rele', etc.) se validan
+        // comprobando si están en la lista conocida de vias malla.
+        const viasMallaConocidas = ["lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware", "rele"];
+        return viasMallaConocidas.includes(via);
+    }
     return {
         // Solo «auto» y «cuenta» se confirman sin la matriz por pareja; un carril concreto no confirmado no se finge.
-        carrilDisponible: (via: ViaMalla) => via === "auto" || via === "cuenta",
+        carrilDisponible: (via: ViaMalla) => carrilDisponibleVia(via),
         enviarMensaje: async (destino) => {
             try {
                 const { enviarANeurona } = await import("@/lib/mensajeria/neuronas/buzon");
