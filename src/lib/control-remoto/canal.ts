@@ -63,6 +63,27 @@ export function leerPermisoLocal(): PermisoControl {
     }
 }
 
+/**
+ * CTL1220B: el interruptor nativo (`control-neuronas-interruptor.json`) es la fuente de verdad cuando
+ * la capa web pierde `localStorage` (relevo caliente, cambio de origen o migración). Se lee al arrancar
+ * el canal y se refleja en `CLAVE_PERMISO` sin volver a pedir el diálogo nativo ni revocar nada.
+ */
+export async function sincronizarPermisoNativo(): Promise<void> {
+    try {
+        const r = await puenteNativo().llamar<{ interruptor?: unknown }>("control_neuronas_estado");
+        if (!r.ok || !r.valor || typeof r.valor !== "object" || typeof r.valor.interruptor !== "boolean") return;
+        const nativo = r.valor.interruptor;
+        const local = leerPermisoLocal();
+        if (local.encendido === nativo) return;
+        const nuevo: PermisoControl = { ...local, encendido: nativo };
+        if (typeof window === "undefined") return;
+        window.localStorage.setItem(CLAVE_PERMISO, JSON.stringify(nuevo));
+        avisarCambio();
+    } catch {
+        /* sin app nativa o sin almacenamiento: se queda lo que haya */
+    }
+}
+
 export function guardarPermisoLocal(p: PermisoControl): void {
     // ORD1114T: al ENCENDERLO, el lado nativo pide lo suyo (Android: diálogo nativo y permisos del sistema).
     let antes = false;
@@ -215,7 +236,9 @@ async function avisadorDePeticiones(): Promise<(p: import("./aviso-peticion").Pe
 
 /** Arranca el canal en este aparato (idempotente). Con el permiso apagado, la puerta lo rechaza todo. */
 export async function iniciarCanalControl(): Promise<void> {
-    if (puerta || typeof window === "undefined" || !globalThis.crypto?.subtle) return;
+    if (typeof window === "undefined") return;
+    await sincronizarPermisoNativo();
+    if (puerta || !globalThis.crypto?.subtle) return;
     await refrescarCuenta();
     const yo = await neuronaPropia();
     const nativo = await puenteNativoControl(); // ORD1114Q
