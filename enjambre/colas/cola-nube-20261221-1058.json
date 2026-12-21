@@ -1,0 +1,41 @@
+{
+ "ola": "nube-20261221",
+ "tareas": [
+  {
+   "id": "FPV1221D",
+   "titulo": "Modelos elegidos por capa medidos con el banco",
+   "archivos": [
+    "src/lib/control-directo/picks.ts",
+    "src/lib/control-directo/__tests__/picks-1221.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FPV1221D · Modelos elegidos por capa medidos con el banco.**\n**Ids del inventario que cubres:** FF-PRV-22..23.\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `FilaBanco`, `BANCO_FREEFALL`, `mejorDelBanco` (`planificador.ts`); `correrBanco` (FRE1221G); `catalogoPorCapa` (FPV1221C).\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `app/Sources/FreefallCore/ModelPicks.swift`, `src/freefall/catalog.py` (`model_picks.json`, `tested_models.json`); vectores: `tests/test_catalog_tested_metadata.py`.\n\n**Qué hacer:**\n`picksDesdeBanco(resultados, catalogo)` → modelo elegido por capa (el más rápido que pasa el objetivo y no es inseguro) con fecha y neurona donde se midió; guardado local por neurona.\n\n**Adaptación a StarSeed OS:** Cada neurona tiene sus propios picks (la Mac y la Maggabox miden distinto). Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/lib/control-directo/__tests__/picks-1221.test.ts`):**\n1. con dos modelos que pasan, gana el de menor p95;\n2. uno que no pasa el objetivo no se elige aunque sea el único (queda `null` con motivo);\n3. los picks llevan la neurona y la fecha.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "FPV1221C",
+    "FRE1221G"
+   ]
+  },
+  {
+   "id": "FPV1221G",
+   "titulo": "Paso «elige tus capas» de la introducción",
+   "archivos": [
+    "src/components/aurora/control-directo/paso-capas.tsx",
+    "src/components/aurora/control-directo/__tests__/paso-capas-1221.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FPV1221G · Paso «elige tus capas» de la introducción.**\n**Ids del inventario que cubres:** FF-ONB-10..20 (sin ChatGPT/Codex hasta que el dueño decida).\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `guia-estado.ts` (FGU1221B), `primerModeloQueResponde` (FPV1221B), `POLITICAS_CAPA`, `ETIQUETA_POLITICA`, `guardarAjustesControl`.\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `app/Sources/FreefallApp/OnboardingAgentStep.swift`; vectores: `app/Tests/FreefallAppTests/OnboardingManualProvidersTests.swift`, `OnboardingModelChangeTests.swift`.\n\n**Qué hacer:**\nPaso de la guía: por capa, la política (local por defecto; StarSeed; externo; de pago), el modelo que responde ahora y un botón «Probar»; «manual» deja elegir proveedor con clave verificada (`comprobarClave`). ChatGPT/Codex NO se ofrece (pendiente de decisión del dueño).\n\n**Adaptación a StarSeed OS:** Local por defecto: BitNet/Needle para decidir, Laya/Jev/Bonsai para planificar. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/components/aurora/control-directo/__tests__/paso-capas-1221.test.tsx`):**\n1. por defecto todas las capas en «local» salvo planificador «starseed» (igual que `AJUSTES_CONTROL_DEFECTO`);\n2. «Probar» enseña el modelo que respondió;\n3. no existe ninguna opción ChatGPT/Codex.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "FGU1221B",
+    "FPV1221B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1221-033336.json": [
+   "FPV1221D",
+   "FPV1221G"
+  ]
+ }
+}
