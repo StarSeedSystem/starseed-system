@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import { arrancarOrdenUniversalReal } from "../orden-universal-real";
 import type { MundoMalla } from "../ordenes-malla";
+// @ts-ignore · importación en bruto de Vite (como pestana-en-secciones.test.tsx)
 import fuenteBanda from "@/components/control-remoto/banda-control.tsx?raw";
 
 const MUNDO = { marca: "mundo-real" } as unknown as MundoMalla;

@@ -99,7 +99,7 @@ describe("app.ts · mundoMallaReal pasa el plan de la orden al transporte", () =
                     return [
                         {
                             ok: true,
-                            mensaje: { id: "f", clave: e.clave, dir: "sale", texto: "", at: T0, estado: "enviado", via: { medio: "wifi", direccion: "sale", enlaceId: "lan:1", confirmado: true, carril: "lan-tcp" } },
+                            mensaje: { id: "f", clave: e.clave, dir: "sale", texto: "", at: T0, estado: "enviado", via: { medio: "wifi-local" as const, direccion: "sale" as const, enlaceId: "lan:1", confirmado: true, carril: "lan-tcp" as const } },
                             fin: { fase: "completada", acuse: { huella: await huellaDelDestino(e.archivos[0]), bytes: 2048, msTrozos: 4, via: "misma-red-local", relevo: false } },
                         },
                     ];
