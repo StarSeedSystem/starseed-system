@@ -10,6 +10,8 @@
  * POST /api/banco-llamadas · dos tipos de cuerpo:
  *   - { v: 1, ... } → informe de la app (BAN1115D) → escribe `app.json` atómicamente.
  *   - { tipo: 'resultado-prueba', id, resultado: { ok: boolean, motivo: string } } → escribe `<id>.resultado.json` atómicamente (PRU1128A).
+ *   - { tipo: 'resumen-fallos', resumen } → escribe `fallos-matriz.json` (LAB1220G: solo fallos de la matriz de pruebas,
+ *     ids de 8 hex, sin nombres ni huellas; lo recoge `pruebas_malla.py matriz fallos` para MetaGenesis).
  *
  * Ambas requieren: macOS, misma máquina, origen propio, carpeta del banco existente, ventana con pase.
  */
@@ -21,6 +23,7 @@ import { esPeticionDeEstaMaquina } from "@/lib/seguridad/misma-maquina";
 import { sanearInforme } from "@/lib/banco-llamadas/informe";
 import { leerOrdenPruebaControl, type OrdenPruebaControl } from "@/lib/banco-llamadas/actor";
 import { leerOrdenMalla } from "@/lib/banco-llamadas/ordenes-malla";
+import { leerResumenFallos } from "@/lib/banco-llamadas/tandas-pruebas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -121,6 +124,21 @@ export async function POST(req: Request) {
             const tmp = path.join(dir, `${id}.resultado.json.tmp-${process.pid}`);
             await fs.writeFile(tmp, JSON.stringify({ v: 1, t: Date.now(), ...resultado }), "utf8");
             await fs.rename(tmp, path.join(dir, `${id}.resultado.json`));
+        } catch {
+            return Response.json({ ok: false }, { status: 500, headers: { "cache-control": "no-store" } });
+        }
+        return Response.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+    }
+    // LAB1220G: resumen de fallos de la matriz de pruebas (validación estricta: nada que no sea un fallo recortado)
+    if (o.tipo === "resumen-fallos") {
+        const resumen = leerResumenFallos(o.resumen);
+        if (!resumen || Object.keys(o).some((k) => k !== "tipo" && k !== "resumen")) return Response.json({ ok: false }, { status: 400, headers: { "cache-control": "no-store" } });
+        const dir = await carpetaDelBanco();
+        if (!dir) return Response.json({ ok: false, motivo: "sin-carpeta" }, { status: 404, headers: { "cache-control": "no-store" } });
+        try {
+            const tmp = path.join(dir, `fallos-matriz.json.tmp-${process.pid}`);
+            await fs.writeFile(tmp, JSON.stringify(resumen), "utf8");
+            await fs.rename(tmp, path.join(dir, "fallos-matriz.json"));
         } catch {
             return Response.json({ ok: false }, { status: 500, headers: { "cache-control": "no-store" } });
         }

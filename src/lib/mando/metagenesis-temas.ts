@@ -131,7 +131,8 @@ export const SECCIONES_METAGENESIS = [
     // Red y nodos
     { id: "neurona", etiqueta: "Esta neurona", tema: "red" },
     { id: "espacios", etiqueta: "Espacios y nodos", tema: "red" },
-    { id: "capas-red", etiqueta: "Capas de red", tema: "red" },
+    // LAB1220G: con la subpestaña «Pruebas» (matriz de pruebas de la malla) dentro.
+    { id: "capas-red", etiqueta: "Capas y pruebas", tema: "red" },
     // (2026-10-30 · APM1017Zb) Apps en la malla §12: ofertas, préstamos vivos y réplicas.
     { id: "recursos-red", etiqueta: "Recursos de la red", tema: "red" },
     { id: "tunel-metagenesis", etiqueta: "Túnel de acceso", tema: "red" },
@@ -152,6 +153,9 @@ export type SeccionMetaGenesis = (typeof SECCIONES_METAGENESIS)[number];
 export const ALIAS_PESTANAS: Readonly<Record<string, IdSeccion>> = {
     // medidores.ts «Ver Centro de Versiones» (medidor Versiones): nunca hubo pestaña con ese value.
     lanzamientos: "actualizaciones",
+    // LAB1220G: las pruebas de la malla viven como subpestaña de «Capas y pruebas».
+    pruebas: "capas-red",
+    "pruebas-malla": "capas-red",
     versiones: "actualizaciones",
     // medidores.ts «Ver mapa de medios» (medidor Almacenamiento).
     "mapa-medios": "espacios",

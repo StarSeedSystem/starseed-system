@@ -88,6 +88,11 @@ export async function iniciarCanalOrdenUniversal(mundo: MundoMalla, opc: { pasos
     return nodo;
 }
 
+/** LAB1220G · el nodo ya arrancado en este aparato (null si el canal no arrancó: sin ventana, sin transporte…). */
+export function nodoOrdenUniversal(): NodoOrdenes | null {
+    return nodo;
+}
+
 export function pararCanalOrdenUniversal(): void {
     quitar?.();
     quitar = null;

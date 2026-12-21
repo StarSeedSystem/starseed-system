@@ -388,6 +388,8 @@ export function BandaControl() {
             void import("@/lib/control-remoto/canal").then((c) => c.iniciarCanalControl()).catch(() => undefined);
             // LAB1220F · el oyente de órdenes de prueba universales (firmadas por la cuenta), con el mundo real del banco.
             void import("@/lib/banco-llamadas/orden-universal-real").then((u) => u.arrancarOrdenUniversalReal()).catch(() => undefined);
+            // LAB1220G · la tanda de madrugada de la matriz de pruebas (apagada por defecto; sin ronda abierta conocida no corre).
+            void import("@/lib/banco-llamadas/pruebas-malla-real").then((p) => p.iniciarTareaProgramada()).catch(() => undefined);
         }, 3000);
         const abrir = (e: Event) => {
             const ruta = (e as CustomEvent<{ ruta?: string }>).detail?.ruta;
