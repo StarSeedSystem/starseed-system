@@ -39,6 +39,10 @@ export class RedPrueba {
   clavesEnVivo = true;
   /** LAB1220A: neuronas que las demás ven como de OTRA cuenta (su carril no es de la misma cuenta). */
   ajenas = new Set<string>();
+  /** LAB1220C: tope de relevos de las neuronas que se creen a partir de ahora (sin fijar: el del motor). */
+  maxRelevos: number | undefined = undefined;
+  /** LAB1220C: tope de relevos de una neurona concreta (manda sobre `maxRelevos`). */
+  topes = new Map<string, number>();
 
   async neurona(id: string, nombre = id): Promise<NeuronaPrueba> {
     const ecdh = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
@@ -63,7 +67,9 @@ export class RedPrueba {
       },
     };
     const n: NeuronaPrueba = { id, nombre, motor: null as unknown as MotorRelevo, recibidos: [], relevadas: [], lineas: [], pub: pubLimpia, huella, releva: { ok: true } };
+    const tope = this.topes.get(id) ?? this.maxRelevos;
     n.motor = crearMotorRelevo({
+      ...(typeof tope === "number" ? { maxRelevos: tope } : {}),
       yo: () => ({ neurona: id, uid: "cuenta-1", nombre, clave: pubLimpia }),
       carriles: () => this.carrilesDe(id),
       enviarPorCarril: (cid, texto) => this.enviar(id, cid, texto),
