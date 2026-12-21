@@ -34,6 +34,8 @@ const MAX_CUERPO_ESCRIBIR = 1024 * 1024;
 const MAX_CUERPO_FETCH = 8 * 1024 * 1024;
 // PTA1110A
 const PUERTOS_WEB = [80, 443, 8080, 8443];
+/** LAB1220D · Único host de las pruebas de internet compartido (lista cerrada en src/lib/malla/puerta/prueba-internet.ts). */
+const HOSTS_PRUEBA_INTERNET = new Set(["starseed-os.vercel.app"]);
 const PUERTOS_IA_LOCAL = [8000, 11434, 1234]; // lista FIJA: Astraura local, Ollama, LM Studio (nunca un puerto que pida la página)
 const TTL_DNS_MS = 60_000;
 const PLAZO_CONECTAR_MS = 8_000;
@@ -449,7 +451,11 @@ function crearPuertaLocal(opts) {
     if ((u.protocol !== "https:" && !plano) || u.username || u.password || !Number.isInteger(puertoFetch) || puertoFetch < 1 || puertoFetch > 65535 || (!PUERTOS_WEB.includes(puertoFetch) && !o.permitirPuertoFetch && !aprobado)) return json(resp, 400, { error: "url-no-valida" });
     const metodo = String(p.metodo || "GET").toUpperCase();
     if (!/^[A-Z]{3,7}$/.test(metodo)) return json(resp, 400, { error: "metodo-no-valido" });
-    if (!activo || !hayPaginaViva()) return json(resp, 503, { error: "sin-pagina" });
+    // LAB1220D · prueba de internet compartido: la página la pide con `prueba: true` y SOLO a la lista cerrada de su
+    // propio OS (GET https al puerto 443). Sale por la malla aunque esta neurona tenga salida propia (modo malla apagado);
+    // nada más cambia de ruta.
+    const pruebaPropia = p.prueba === true && !plano && puertoFetch === 443 && metodo === "GET" && HOSTS_PRUEBA_INTERNET.has(u.hostname.toLowerCase());
+    if ((!activo && !pruebaPropia) || !hayPaginaViva()) return json(resp, 503, { error: "sin-pagina" });
     const cab = { host: u.host, "accept-encoding": "identity", connection: "close" };
     for (const [k, v] of Array.isArray(p.cabeceras) ? p.cabeceras : []) {
       const kk = String(k).toLowerCase();

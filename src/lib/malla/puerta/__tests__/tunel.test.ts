@@ -561,3 +561,93 @@ describe("PTA1110A · puertos públicos: web corriente, política «Preguntar» 
     expect(mac.hostsPreguntados).toEqual([]);
   });
 });
+
+describe("LAB1220D · ruta fijada para la prueba de internet (puerta, relevo y carril)", () => {
+  it("directa: soloPuerta + soloVecino = la puerta → túnel sin saltos por esa puerta", async () => {
+    const red = crearRed();
+    const a = listo(red.nodo("a"));
+    const c = listo(red.nodo("c", { tcp: true, est: estadoConInternet }));
+    const d = listo(red.nodo("d", { tcp: true, est: estadoConInternet }));
+    red.enlazar("a", "c", "local");
+    red.enlazar("a", "d", "local");
+    c.gestor.anunciar();
+    d.gestor.anunciar();
+    await pausa(30);
+    for (const p of ["c", "d"]) {
+      const t = await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: p, soloVecino: p });
+      expect("error" in t, p).toBe(false);
+      if ("error" in t) return;
+      expect(t.puerta).toBe(p);
+      expect(t.saltos).toBe(0);
+      t.cerrar();
+    }
+  });
+
+  it("en cadena: A sin internet → B relevo → C con internet; pedir directo a C sin enlace directo no se finge", async () => {
+    const red = crearRed();
+    const a = listo(red.nodo("a"));
+    const b = listo(red.nodo("b"));
+    const c = listo(red.nodo("c", { tcp: true, est: estadoConInternet }));
+    red.enlazar("a", "b", "ble");
+    red.enlazar("b", "c", "local");
+    c.gestor.anunciar();
+    await pausa(60);
+    const t = await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloVecino: "b" });
+    expect("error" in t).toBe(false);
+    if ("error" in t) return;
+    expect(t).toMatchObject({ puerta: "c", vecino: "b", saltos: 1 });
+    await t.escribir(aleatorios(3000));
+    await pausa(100);
+    expect(c.sockets[0].todo().length).toBe(3000);
+    expect(b.gestor.compartiendo()[0]?.rol).toBe("rele");
+    t.cerrar();
+    expect(await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloVecino: "c" })).toEqual({ error: "ruta-no-disponible" });
+    expect(await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "x" })).toEqual({ error: "ruta-no-disponible" });
+  });
+
+  it("carril: solo por el carril pedido en el primer salto", async () => {
+    const red = crearRed();
+    const a = listo(red.nodo("a"));
+    const c = listo(red.nodo("c", { tcp: true, est: estadoConInternet }));
+    red.enlazar("a", "c", "ble");
+    c.gestor.anunciar();
+    await pausa(30);
+    expect(await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloCarril: "redLocal" })).toEqual({ error: "ruta-no-disponible" });
+    const t = await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloCarril: "bluetooth" });
+    expect("error" in t).toBe(false);
+  });
+
+  it("la política de la puerta y del relevo se respetan con la ruta fijada", async () => {
+    const red = crearRed();
+    const a = listo(red.nodo("a"));
+    const b = listo(red.nodo("b"));
+    const c = listo(red.nodo("c", { tcp: true, est: estadoConInternet }));
+    red.enlazar("a", "b", "local");
+    red.enlazar("b", "c", "local");
+    c.gestor.anunciar();
+    await pausa(60);
+    c.aj = { ...c.aj, misNeuronas: false };
+    expect(await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloVecino: "b" })).toEqual({ error: "apagada" });
+    a.tabla.marcarAcierto("c");
+    c.aj = { ...c.aj, misNeuronas: true };
+    b.aj = { ...b.aj, misNeuronas: false };
+    expect(await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloVecino: "b" })).toEqual({ error: "rele-no-permitido" });
+  });
+
+  it("el cupo de la puerta se respeta con la ruta fijada", async () => {
+    const red = crearRed();
+    const a = listo(red.nodo("a"));
+    const c = listo(red.nodo("c", { tcp: true, est: estadoConInternet, aj: { topesMias: { ...AJUSTES_PUERTA_POR_DEFECTO.topesMias, bytesDia: 2000 } } }));
+    red.enlazar("a", "c");
+    c.gestor.anunciar();
+    await pausa(20);
+    const t = (await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloVecino: "c" })) as Exclude<Awaited<ReturnType<GestorPuerta["abrirTunel"]>>, { error: string }>;
+    let cierre = "";
+    t.alCerrar((m) => (cierre = m));
+    await t.escribir(aleatorios(4000));
+    await pausa(80);
+    expect(cierre).toBe("cuota");
+    a.tabla.marcarAcierto("c");
+    expect(await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloVecino: "c" })).toEqual({ error: "cuota" });
+  });
+});

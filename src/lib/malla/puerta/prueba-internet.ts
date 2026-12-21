@@ -1,0 +1,116 @@
+/**
+ * puerta/prueba-internet — piezas de la prueba de internet compartido por una puerta (LAB1220D · 2026-12-21).
+ *
+ *  · Lista CERRADA de URLs de prueba propias (el OS desplegado): la orden de prueba nunca trae una URL libre, así la
+ *    prueba no se convierte en un proxy abierto. Los tamaños conocidos son los de `public/` (lo comprueba la prueba).
+ *  · `motivoDePuerta`: el motivo crudo de la puerta, del relevo o del túnel → el de la prueba (`politica-denegada`,
+ *    `cupo-agotado` o el mismo, saneado).
+ *  · Sesión de prueba: fija la ruta (puerta, relevo, carril) SOLO para el host de prueba y con caducidad; `puente-local`
+ *    la consulta al abrir el túnel y anota en ella la ruta real o el motivo del fallo. El resto del tráfico no se toca.
+ *
+ * Puro: sin `node:*`, sin red ni disco (lo importan la app y el banco de llamadas, que van al navegador).
+ */
+
+import type { Carril } from "@/lib/malla/puerta/politica";
+
+export const ORIGEN_PRUEBA_INTERNET = "https://starseed-os.vercel.app";
+const HOST_PRUEBA = "starseed-os.vercel.app";
+
+export interface RecursoPruebaInternet {
+  ruta: string;
+  /** Tamaño conocido en bytes; `null` = variable (se mide, no se compara). */
+  bytes: number | null;
+}
+
+export const RECURSOS_PRUEBA_INTERNET: readonly RecursoPruebaInternet[] = [
+  { ruta: "/version.json", bytes: null },
+  { ruta: "/favicon-48.png", bytes: 3581 },
+  { ruta: "/starseed-symbol-192.png", bytes: 19288 },
+  { ruta: "/icon.png", bytes: 160418 },
+];
+
+export const urlDeRecurso = (r: RecursoPruebaInternet): string => `${ORIGEN_PRUEBA_INTERNET}${r.ruta}`;
+
+export const URLS_PRUEBA_INTERNET: readonly string[] = RECURSOS_PRUEBA_INTERNET.map(urlDeRecurso);
+
+/** El recurso de esa URL EXACTA de la lista, o null. */
+export function recursoPorUrl(url: unknown): RecursoPruebaInternet | null {
+  if (typeof url !== "string") return null;
+  return RECURSOS_PRUEBA_INTERNET.find((r) => urlDeRecurso(r) === url) ?? null;
+}
+
+/** El recurso de tamaño conocido más pequeño con al menos `bytes`; null si ninguno llega. */
+export function recursoPorBytes(bytes: number): RecursoPruebaInternet | null {
+  const conocidos = RECURSOS_PRUEBA_INTERNET.filter((r) => r.bytes !== null && r.bytes >= bytes).sort((a, b) => (a.bytes as number) - (b.bytes as number));
+  return conocidos[0] ?? null;
+}
+
+/** Recurso por defecto de la orden (sin `bytes` ni `url`): el más ligero, `/version.json`. */
+export const RECURSO_PRUEBA_DEFECTO: RecursoPruebaInternet = RECURSOS_PRUEBA_INTERNET[0];
+
+/** Mayor tamaño conocido de la lista (tope del campo `bytes` de la orden). */
+export const BYTES_MAX_PRUEBA_INTERNET = Math.max(...RECURSOS_PRUEBA_INTERNET.map((r) => r.bytes ?? 0));
+
+/* ── Motivos ── */
+
+/** Lo que niega una política (de la puerta, del relevo o la propia de quien pide). */
+const MOTIVOS_POLITICA = new Set(["apagada", "revocada", "otra-cuenta", "rele-no-permitido", "puerto-no-permitido", "desactivado", "uso-desactivado", "red-medida", "host-no-permitido"]);
+/** Lo que agota un cupo: cuota diaria del ámbito, tope de datos móviles o ración del modo banco. */
+const MOTIVOS_CUPO = new Set(["cuota", "tope-movil", "banco"]);
+
+export function motivoDePuerta(crudo: string): string {
+  const m = String(crudo ?? "").toLowerCase().trim();
+  if (MOTIVOS_POLITICA.has(m)) return "politica-denegada";
+  if (MOTIVOS_CUPO.has(m)) return "cupo-agotado";
+  const limpio = m.replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  return limpio || "fallo";
+}
+
+/** Carril de la puerta para el carril de la orden (`auto` = sin fijar). */
+export function carrilDeVia(via: string | undefined): Carril | null {
+  if (!via || via === "auto") return null;
+  if (via.startsWith("ble-")) return "bluetooth";
+  if (via.startsWith("wifi-")) return "wifiP2p";
+  if (via === "lan-tcp") return "redLocal";
+  return null;
+}
+
+/* ── Sesión de prueba (una a la vez: el banco ejecuta las órdenes de una en una) ── */
+
+export interface SesionPruebaInternet {
+  host: string;
+  puerta: string;
+  relevo: string | null;
+  carril: Carril | null;
+  hasta: number;
+  /** Ruta real del túnel abierto (la anota `puente-local`). */
+  apertura: { puerta: string; vecino: string; enlace: string; saltos: number } | null;
+  /** Motivo de la puerta si el túnel no abrió. */
+  error: string | null;
+  /** Motivo con el que se cerró el túnel (p. ej. «cuota» a media descarga). */
+  cierre: string | null;
+}
+
+let sesion: SesionPruebaInternet | null = null;
+
+export function abrirSesionPruebaInternet(p: { host: string; puerta: string; relevo: string | null; carril: Carril | null; hasta: number }): SesionPruebaInternet {
+  if (p.host.toLowerCase() !== HOST_PRUEBA) throw new Error("host-no-de-prueba");
+  sesion = { host: HOST_PRUEBA, puerta: p.puerta, relevo: p.relevo, carril: p.carril, hasta: p.hasta, apertura: null, error: null, cierre: null };
+  return sesion;
+}
+
+export function cerrarSesionPruebaInternet(s: SesionPruebaInternet): void {
+  if (sesion === s) sesion = null;
+}
+
+/** La sesión vigente para ese host, o null (otro host, caducada o ninguna). */
+export function sesionPruebaPara(host: string, ahora: number = Date.now()): SesionPruebaInternet | null {
+  const s = sesion;
+  if (!s || s.host !== String(host).toLowerCase() || ahora > s.hasta) return null;
+  return s;
+}
+
+/** Opciones de `abrirTunel` que fija una sesión. */
+export function rutaDeSesion(s: SesionPruebaInternet): { soloPuerta: string; soloVecino: string; soloCarril?: Carril } {
+  return { soloPuerta: s.puerta, soloVecino: s.relevo ?? s.puerta, ...(s.carril ? { soloCarril: s.carril } : {}) };
+}
