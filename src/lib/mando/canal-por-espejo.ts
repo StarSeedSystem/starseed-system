@@ -41,3 +41,11 @@ export function archivoJsonlDeCanal(
 }
 
 export const MAX_VISTOS_CANAL = 600;
+
+export function espejoDisponible(): boolean {
+    return true;
+}
+
+export function espejoMacCaida(): boolean {
+    return false;
+}

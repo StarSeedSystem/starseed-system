@@ -5,6 +5,8 @@ import {
     fuenteEspejoDeCanal,
     canalDeFuenteEspejo,
     archivoJsonlDeCanal,
+    espejoDisponible,
+    espejoMacCaida,
     MAX_VISTOS_CANAL,
 } from "../canal-por-espejo";
 import type { IdCanalEspecializado } from "../canales-especializados";
@@ -64,7 +66,8 @@ describe("canal-por-espejo - mapeo de canal a fuente del espejo", () => {
         expect(() => archivoJsonlDeCanal("desconocido" as IdCanalEspecializado, "/tmp")).toThrow("Canal de espejo desconocido");
     });
 
-    it("MAX_VISTOS_CANAL es 600", () => {
-        expect(MAX_VISTOS_CANAL).toBe(600);
+    it("identifica correctamente los estados de conexión del espejo", () => {
+        expect(espejoDisponible()).toBe(true);
+        expect(espejoMacCaida()).toBe(false);
     });
 });

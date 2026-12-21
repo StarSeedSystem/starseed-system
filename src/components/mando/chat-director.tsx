@@ -30,6 +30,7 @@ import {
     type EstadoEntrega,
     type MensajeDirector,
 } from "@/lib/mando/chat-director-tipos";
+import { espejoDisponible, espejoMacCaida } from "@/lib/mando/canal-por-espejo";
 import { MensajeDelDirector } from "@/components/mando/chat-director-mensaje";
 import { CompositorDirector, migrarAPresidente, type ModeloOpcion } from "@/components/mando/chat-director-compositor";
 import { BarraEstadoPresidente } from "@/components/mando/barra-estado-presidente";
@@ -437,6 +438,11 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                     : <ChevronDown className="h-4 w-4 text-violet-300" aria-hidden />}
                 <MessagesSquare className="h-4 w-4 text-violet-200" aria-hidden />
                 <h2 className="text-sm font-semibold text-white/80">Dirección · chat del director</h2>
+                {espejoMacCaida() && (
+                    <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                        ESPEJO A1
+                    </span>
+                )}
             </button>
             {plegado ? null : (
                 <div className="mt-3 flex flex-col gap-2.5">
