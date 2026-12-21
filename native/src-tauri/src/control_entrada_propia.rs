@@ -76,6 +76,17 @@ pub fn fusionar(en_disco: PuertaPropia, en_memoria: PuertaPropia) -> PuertaPropi
     PuertaPropia { concedida: en_disco.concedida, parada: en_disco.parada || (en_disco.concedida && en_memoria.parada) }
 }
 
+/// (FF1221NI) Suma a la puerta lo que dice un vigía EXTERNO al núcleo (Android: el servicio de accesibilidad de Kotlin ve
+/// los toques y teclas físicas y su propia parada por Atrás/Esc dos veces): gana la entrada más reciente, y una parada
+/// de fuera para la puerta si estaba concedida.
+pub fn con_entrada_externa(p: l::EstadoPuerta, desde_ms: Option<u64>, parada: bool) -> l::EstadoPuerta {
+    let desde = match (p.desde_entrada_local_ms, desde_ms) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    };
+    l::EstadoPuerta { concedida: p.concedida, parada: p.parada || (p.concedida && parada), desde_entrada_local_ms: desde }
+}
+
 /// `{ ok, motivo?, observado? }` como `PuertoNativo.invocar`.
 pub fn respuesta(r: Result<l::Observado, l::Rechazo>) -> Value {
     match r {
@@ -252,9 +263,48 @@ fn motor() -> &'static dyn l::MotorEntradaPropia {
 fn refrescar(app: &tauri::AppHandle) -> l::EstadoPuerta {
     let _ = app_guardada().set(app.clone());
     let en_disco = crate::control_ajustes::puerta_propia(app);
-    let mut n = nucleo();
-    n.puerta = fusionar(en_disco, n.puerta);
-    n.estado_puerta(ahora_ms())
+    // El vigía externo (Android) se pregunta fuera del cerrojo y solo con la puerta concedida.
+    let externa = if en_disco.concedida { entrada_externa() } else { None };
+    let (p, guardar) = {
+        let mut n = nucleo();
+        n.puerta = fusionar(en_disco, n.puerta);
+        let p = n.estado_puerta(ahora_ms());
+        match externa {
+            Some((desde, parada)) => {
+                let q = con_entrada_externa(p, desde, parada);
+                // Una parada nueva de fuera queda también en el núcleo y en disco: hay que volver a encender.
+                let nueva = q.parada && !p.parada;
+                if nueva {
+                    n.puerta.parada = true;
+                }
+                (q, nueva.then_some(n.puerta))
+            }
+            None => (p, None),
+        }
+    };
+    if let Some(puerta) = guardar {
+        motor().soltar_todo();
+        let _ = crate::control_ajustes::guardar_puerta_propia(app, &puerta);
+    }
+    p
+}
+
+/// Android: lo que el servicio de accesibilidad vio (ms desde el último toque o tecla física, parada por Atrás/Esc
+/// dos veces). Si el servicio contesta, hay vigía; si no, no (y la página lo dice).
+#[cfg(target_os = "android")]
+fn entrada_externa() -> Option<(Option<u64>, bool)> {
+    let r = crate::control_entrada_propia_android::entrada_local();
+    if r.is_some() {
+        vigia_presente();
+    } else {
+        vigia_ausente();
+    }
+    r.map(|e| (e.desde_entrada_local_ms, e.parada))
+}
+
+#[cfg(not(target_os = "android"))]
+fn entrada_externa() -> Option<(Option<u64>, bool)> {
+    None
 }
 
 /// La puerta de ESTE aparato, abierta (concedida y sin parar), tal como la ve el núcleo. La usa también la captura propia
@@ -278,9 +328,13 @@ fn arrancar_vigia() {
 }
 
 /// Lo llama el vigía de cada sistema al empezar a mirar (para que la página diga si hay pausa por entrada física).
-#[allow(dead_code)]
 pub(crate) fn vigia_presente() {
     VIGIA.store(true, Ordering::SeqCst);
+}
+
+/// Lo llama el vigía al dejar de mirar (puerta apagada o parada, o el sistema no lo deja).
+pub(crate) fn vigia_ausente() {
+    VIGIA.store(false, Ordering::SeqCst);
 }
 
 /// ¿Sigue la puerta encendida y sin parar? (los vigías se apagan solos cuando no).
@@ -387,6 +441,11 @@ pub async fn control_puerta_propia_poner(app: tauri::AppHandle, webview: tauri::
             n.puerta
         };
         crate::control_ajustes::guardar_puerta_propia(&app, &p)?;
+        // Android: Kotlin olvida su parada por Atrás/Esc dos veces SOLO aquí, tras el «Sí» de la persona.
+        #[cfg(target_os = "android")]
+        if !crate::control_entrada_propia_android::rearmar() {
+            crate::ble::nota(None, "control-propio", "rearmar: el servicio de accesibilidad no contestó");
+        }
         arrancar_vigia();
     } else {
         motor().soltar_todo();
@@ -600,6 +659,38 @@ mod pruebas {
         assert_eq!(fusionar(no, parada), no, "apagada en disco: apagada (y la parada vieja se olvida)");
         assert_eq!(fusionar(si, si), si);
         assert!(fusionar(si, si).abierta() && !fusionar(si, parada).abierta());
+    }
+
+    #[test]
+    fn ff1221ni_la_entrada_local_de_android_se_suma_a_la_puerta() {
+        let abierta = EstadoPuerta { concedida: true, parada: false, desde_entrada_local_ms: None };
+        // Kotlin vio un toque hace 1 s: pausa.
+        let p = con_entrada_externa(abierta, Some(1_000), false);
+        assert_eq!(p.desde_entrada_local_ms, Some(1_000));
+        assert_eq!(ejecutar(&Doble::libre(), &p, &clic()), Err(Rechazo::PausaLocal));
+        // Gana la entrada más reciente de las dos fuentes.
+        assert_eq!(con_entrada_externa(EstadoPuerta { desde_entrada_local_ms: Some(500), ..abierta }, Some(9_000), false).desde_entrada_local_ms, Some(500));
+        assert_eq!(con_entrada_externa(EstadoPuerta { desde_entrada_local_ms: Some(9_000), ..abierta }, Some(200), false).desde_entrada_local_ms, Some(200));
+        assert_eq!(con_entrada_externa(abierta, None, false), abierta, "Kotlin no sabe: nada cambia");
+        // Atrás/Esc dos veces en Kotlin: parada (hay que volver a encender).
+        let parada = con_entrada_externa(abierta, None, true);
+        assert!(parada.parada);
+        assert_eq!(ejecutar(&Doble::libre(), &parada, &clic()), Err(Rechazo::PuertaParada));
+        // Con la puerta apagada, una parada de Kotlin no la marca (apagada ya no deja hacer nada).
+        assert!(!con_entrada_externa(EstadoPuerta::default(), None, true).parada);
+    }
+
+    #[test]
+    fn ff1221ni_rearmar_android_solo_tras_el_dialogo_de_encender() {
+        let fuente = include_str!("control_entrada_propia.rs");
+        let real = &fuente[..fuente.find(concat!("mod ", "pruebas")).unwrap()];
+        let llamada = concat!("control_entrada_propia_android::", "rearmar()");
+        assert_eq!(real.matches(llamada).count(), 1, "una sola ruta rearma Kotlin");
+        let poner = &real[real.find(concat!("pub async fn ", "control_puerta_propia_poner")).unwrap()..];
+        let i_dialogo = poner.find("dialogo_nativo(&app)").unwrap();
+        let i_rearmar = poner.find(llamada).expect("rearmar en poner");
+        let i_apagar = poner.find("} else {").unwrap();
+        assert!(i_dialogo < i_rearmar && i_rearmar < i_apagar, "rearmar va tras el «Sí» del diálogo, en la rama de encender");
     }
 
     #[test]

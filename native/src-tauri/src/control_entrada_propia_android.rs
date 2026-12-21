@@ -93,9 +93,10 @@ pub fn tabla_elementos() -> Result<l::TablaAndroid, Rechazo> {
     l::tabla_de_kotlin(r.as_ref())
 }
 
-/// Toques y teclas físicas de la persona y la parada por Esc doble, para `EstadoPuerta` del núcleo.
-pub fn entrada_local() -> l::EntradaLocal {
-    l::entrada_local_de_kotlin(llamar(json!({ "tipo": "propia-estado" }), ESPERA_MS).as_ref())
+/// Toques y teclas físicas de la persona y la parada por Esc doble, para `EstadoPuerta` del núcleo. `None` = el servicio
+/// de accesibilidad no contestó (no hay vigía).
+pub fn entrada_local() -> Option<l::EntradaLocal> {
+    llamar(json!({ "tipo": "propia-estado" }), ESPERA_MS).map(|r| l::entrada_local_de_kotlin(Some(&r)))
 }
 
 /// La persona volvió a encender la puerta en ESTA neurona: Kotlin olvida la parada por Esc doble. Solo lo llama el núcleo
