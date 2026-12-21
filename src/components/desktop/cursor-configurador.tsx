@@ -35,6 +35,7 @@ import { svgCursorStarseed, type EstadoCursor } from "@/lib/desktop/cursor-stars
 import { CSS_CURSOR_STARSEED } from "@/lib/desktop/cursor-starseed-css";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS } from "./desktop-listings";
 import { CursorPropiosPanel } from "./cursor-propios-panel";
+import { CursorSistemaPanel } from "./cursor-sistema-panel";
 import {
     CursorSettingsPanel,
     cursorFxEfectivo,
@@ -200,6 +201,9 @@ export function CursorConfigurador({ className }: { className?: string }): React
             {/* ── Tus cursores: archivos, Biblioteca, Astraura y Protomolécula (CUR1221C) ── */}
             <CursorPropiosPanel ambito={ambito} actual={(enNeurona ? capaPropia.cursor : fx.cursor) as CursorOption | undefined}
                 onElegir={(o) => elegirCursor(o)} onElegirClic={(c) => elegirClic(c as ClickFxOption)} />
+
+            {/* ── El cursor StarSeed fuera de StarSeed: Windows, macOS, Linux (CUR1221D) ── */}
+            <CursorSistemaPanel />
 
             {/* ── Clic ── */}
             <section className="space-y-2" aria-label="Animación de clic">
