@@ -129,7 +129,7 @@ function comprobarVentanaUnica(raiz: HTMLElement) {
     // La barra de capítulos de la guía completa (nueve) y el índice.
     expect(within(tarjeta).getAllByRole("button", { name: /^Ir al capítulo \d de 9/ })).toHaveLength(9);
     expect(within(tarjeta).getByTestId("indice-guia-boton")).toBeInTheDocument();
-    expect(within(tarjeta).getByTestId("progreso-guia").textContent).toBe("Paso 29 de 29");
+    expect(within(tarjeta).getByTestId("progreso-guia").textContent).toBe("Paso 30 de 30");
     // Y no quedan restos de los diseños viejos.
     expect(raiz.textContent).not.toContain("Identidad Digital");
     expect(raiz.textContent).not.toContain("Accede al StarSeed Network");

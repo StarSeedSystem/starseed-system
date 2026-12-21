@@ -44,7 +44,7 @@ export type BordeTrinity = Exclude<AcentoTrinity, "aurora">;
 /** Demostraciones del recorrido de Aurora (`aurora-guide-demos.tsx` → `StepDemo`). */
 export const CLAVES_DEMO_PASO = [
   "orbe", "trinity-zenith", "trinity-horizon", "trinity-logic", "trinity-anchor",
-  "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil", "cerebros",
+  "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil", "cerebros", "control-directo",
 ] as const;
 /** Demostraciones del sistema (`demos-sistema.tsx` → `DEMOS_SISTEMA`). */
 export const CLAVES_DEMO_SISTEMA = ["protomolecula", "malla", "capas-conciencia", "neuronas-cerebro"] as const;
@@ -423,6 +423,27 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     pregunta: "Aurora, abre mi cerebro",
   },
 
+  {
+    id: "control-directo",
+    capitulo: "espacio",
+    titulo: "Control directo de Astraura",
+    texto: "Pulsar la orbe activa el control directo: Astraura ve la pantalla, escucha y muestra un compañero visible donde va a actuar. Mantener pulsada abre el menú Trinity (chat, conversación en vivo, Exocórtex). Ambas acciones se pueden cambiar en los ajustes. El primer uso es un ensayo: enseña dónde actuaría sin tocar nada. Después se elige el modo: Ensayo (planea y no toca), Guía (explica, señala y dibuja, nunca actúa), Segundo plano (actúa en otra app y tu puntero no se mueve) o Conducir (usa el ratón y el teclado reales). Capas de modelos: Reflejo (órdenes instantáneas <5 ms, sin modelo), Decisor (Needle/BitNet 1.58 local <100 ms), Anclaje (accesibilidad/DOM <300 ms), Planificador (Laya/Jev/Bonsai locales → servidores StarSeed → externos gratis primero), Enjambre (muchos agentes en paralelo). Seguridad por defecto: Esc² para todo (no se apaga), tu entrada gana (no se apaga), confirma antes de enviar/borrar/pagar/credenciales/cerrar, nunca lee campos de contraseña, con modelos locales nada sale del equipo. Control de otras neuronas: eliges destino (esta, otra de tu cuenta, nodo/servidor), das permisos por función (ver, guiar, actuar, terminal, ajustes) reusando los niveles del control remoto, color de la neurona que actúa y registro de sesión. Dock básico a la izquierda: Atrás, Deshacer, Rehacer, Portapapeles (historial local cifrado, excluye claves), Editor de funciones rápidas (catálogo: atrás, deshacer, rehacer, portapapeles, control directo, captura, buscar, nota rápida…). Todo se configura en Ajustes → Astraura → Control directo y en el dock (arrastra para reordenar, cambia iconos y acciones).",
+    voz: "Pulsa la orbe para el control directo: Astraura ve, escucha y te muestra dónde actuará. Elige el modo: ensayo, guía, segundo plano o conducir. Capas locales primero, seguridad por defecto, control de otras neuronas con permisos, y funciones básicas en el dock.",
+    demo: "control-directo",
+    acento: "zenith",
+    ruta: "/agent",
+    irEtiqueta: "Configurar control directo",
+    pregunta: "Aurora, ¿cómo configuro el control directo?",
+    puntos: [
+      "Pulsar la orbe = control directo; mantener = menú Trinity (personalizable)",
+      "Modos: Ensayo, Guía, Segundo plano, Conducir",
+      "Capas: Reflejo → Decisor → Anclaje → Planificador → Enjambre (locales primero)",
+      "Seguridad: Esc², tu entrada gana, confirmaciones, nunca contraseñas",
+      "Otras neuronas: eliges destino y permisos por función (ver, guiar, actuar…)",
+      "Dock básico: Atrás, Deshacer, Rehacer, Portapapeles, Editor de funciones",
+      "Configuración en Ajustes → Astraura → Control directo y en el dock",
+    ],
+  },
   /* ── Tu cuenta ── */
   {
     id: "cuenta",
