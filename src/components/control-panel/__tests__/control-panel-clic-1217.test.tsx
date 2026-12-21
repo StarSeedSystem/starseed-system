@@ -26,7 +26,7 @@ describe("click-animation-toggle (pure functions)", () => {
 
     it("toggleClickAnimation reactiva la última animación no-none cuando está apagada", () => {
         const result = toggleClickAnimation({ ...baseConfig, click: "none" });
-        expect(result.click).toBe("liquid-ripple");
+        expect(result.click).toBe("parpadeo");
     });
 
     it("ClickAnimationToggleState expone enabled y currentAnimation correctamente", () => {

@@ -34,6 +34,13 @@ const CURSORES_MAUSBOT: DesktopListing[] = DISENOS_FABRICA.map((diseno) => ({
 /** Cursores del escritorio (opciones de `cursor` en cursor-fx). */
 export const CURSOR_LISTINGS: DesktopListing[] = [
     {
+        id: "starseed-ojo",
+        nombre: "Cursor StarSeed",
+        descripcion: "El símbolo StarSeed sin el círculo del día: el prisma completo es la flecha y su punta el clic; el ojo central parpadea al pulsar, mira hacia donde vas y cambia con lo que tiene debajo (enlace, texto, carga, Astraura). El cursor de fábrica.",
+        preview: "👁️",
+        paleta: ["#00F0FF", "#CC3737", "#51CC37", "#3636CC", "#E2D640"],
+    },
+    {
         id: "system",
         nombre: "Cursor del sistema",
         descripcion: "El puntero nativo de tu dispositivo, sin modificaciones. Máxima familiaridad y precisión.",
@@ -65,6 +72,13 @@ export const GESTURE_ANIMATION_LISTINGS: DesktopListing[] = [
         descripcion: "Interacción silenciosa: ningún efecto visual al hacer clic o tocar.",
         preview: "∅",
         paleta: ["#64748B"],
+    },
+    {
+        id: "parpadeo",
+        nombre: "Parpadeo del ojo",
+        descripcion: "El ojo del símbolo StarSeed parpadea al hacer clic: dos veces en el doble clic y un guiño con el botón derecho. La animación de fábrica.",
+        preview: "👁️",
+        paleta: ["#00F0FF", "#272525", "#FFFFFF"],
     },
     {
         id: "liquid-ripple",

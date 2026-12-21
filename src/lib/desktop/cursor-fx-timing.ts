@@ -12,10 +12,12 @@
  * va encima de todo (no recibe eventos: pointer-events none).
  */
 
-export type ClickFxKind = "liquid-ripple" | "star-burst" | "neon-bubble";
+export type ClickFxKind = "parpadeo" | "liquid-ripple" | "star-burst" | "neon-bubble";
 
 /** Duración de la animación principal de cada efecto (ms). */
 export const CLICK_FX_DURATION_MS: Record<ClickFxKind, number> = {
+    /** El ojo pequeño que parpadea en el punto (cuando no hay cursor StarSeed vivo). */
+    parpadeo: 560,
     "liquid-ripple": 720,
     "star-burst": 680,
     "neon-bubble": 820,
@@ -41,6 +43,7 @@ export const CLICK_FX_LAYERS: Record<ClickFxKind, ReadonlyArray<ClickFxLayer>> =
         ...Array.from({ length: SPARK_COUNT }, (_, i) => ({ delayMs: i * SPARK_STAGGER_MS, durationMs: SPARK_DURATION_MS })),
     ],
     "neon-bubble": [{ delayMs: 0, durationMs: CLICK_FX_DURATION_MS["neon-bubble"] }],
+    parpadeo: [{ delayMs: 0, durationMs: CLICK_FX_DURATION_MS.parpadeo }],
 };
 
 /** Instante (ms desde el clic) en que termina la última capa del efecto. */
@@ -50,6 +53,7 @@ export function clickFxEndMs(kind: ClickFxKind): number {
 
 /** Tiempo de vida del nodo: hasta que acaba su última capa. */
 export const CLICK_FX_TTL_MS: Record<ClickFxKind, number> = {
+    parpadeo: clickFxEndMs("parpadeo"),
     "liquid-ripple": clickFxEndMs("liquid-ripple"),
     "star-burst": clickFxEndMs("star-burst"),
     "neon-bubble": clickFxEndMs("neon-bubble"),

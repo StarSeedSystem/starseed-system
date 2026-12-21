@@ -4,6 +4,7 @@
  * Sección «Sistema» del Centro de Control: la cuenta y este aparato, cada entrada con su destino REAL
  * (ver `logic/datos-sistema.ts`). Al pulsar, el panel se cierra con su animación y se abre la página.
  */
+import { toggleClickAnimation } from "@/components/control-panel/click-animation-toggle";
 import { useCallback } from "react";
 import { MousePointerClick } from "lucide-react";
 import { GRUPOS_SISTEMA } from "../logic/datos-sistema";
@@ -17,9 +18,9 @@ export function SystemTab() {
     const clickHabilitado = cursorFx.click !== "none";
 
     const alternarAnimacionClic = useCallback(() => {
-        const nuevoEstado = clickHabilitado ? "none" : cursorFx.click;
-        setCursorFxConfig({ click: nuevoEstado as "none" | "liquid-ripple" | "star-burst" | "neon-bubble" });
-    }, [clickHabilitado, cursorFx.click]);
+        // Apagada, `cursorFx.click` es «none»: volver a encenderla con ese valor no hacía nada.
+        setCursorFxConfig(toggleClickAnimation(cursorFx));
+    }, [cursorFx]);
 
     return (
         <div className="space-y-5 pt-1" data-testid="seccion-sistema">

@@ -22,6 +22,11 @@
 //   2. cursorfx: esta hoja de estilo con `!important` (elección explícita del usuario
 //      aquí) gana al estilo en línea de Apariencia, así que pisa a `customCursorSvg`.
 //   3. customCursorSvg de appearance-context: queda solo para lo no configurado aquí.
+// CUR1221A: el cursor StarSeed («starseed-ojo», el símbolo sin el círculo del día)
+// y el parpadeo del ojo al hacer clic («parpadeo») son los predeterminados. Con
+// ratón se dibuja vivo (cursor-starseed-vivo.tsx) y el puntero nativo se oculta;
+// en pantallas táctiles o con movimiento reducido queda el mismo dibujo, quieto,
+// como cursor CSS. La versión 2 de la config migra a quien tenía los de fábrica.
 // ════════════════════════════════════════════════════════════════
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -33,6 +38,8 @@ import { DISENO_MAUSBOT_FABRICA, EVENTO_MAUSBOT, resolverMausbot } from "@/lib/m
 import { sanearSvg, svgADataUrl } from "@/lib/dock/iconos/sanear-svg";
 import { MausbotAjustes } from "@/components/mausbot/mausbot-ajustes";
 import { CursorDisenosPanel } from "./cursor-disenos-panel";
+import { CursorStarseedVivo } from "./cursor-starseed-vivo";
+import { cssCursorEstatico, uriCursorEstatico } from "@/lib/desktop/cursor-starseed";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS, PREFIJO_CURSOR_MAUSBOT } from "./desktop-listings";
 import {
     CLICK_FX_TTL_MS,
@@ -50,8 +57,8 @@ type CursorMausbotOption = `${typeof PREFIJO_CURSOR_MAUSBOT}${CuerpoId}`;
 /** Un diseño propio del Mausbot elegido como cursor (`mausbot-diseno-<id>`). */
 type CursorDisenoOption = `mausbot-diseno-${string}`;
 const PREFIJO_DISENO = "mausbot-diseno-" as const;
-export type CursorOption = "system" | "starseed-triangle" | "orb" | "mausbot" | CursorMausbotOption | CursorDisenoOption;
-export type ClickFxOption = "none" | "liquid-ripple" | "star-burst" | "neon-bubble";
+export type CursorOption = "starseed-ojo" | "system" | "starseed-triangle" | "orb" | "mausbot" | CursorMausbotOption | CursorDisenoOption;
+export type ClickFxOption = "none" | "parpadeo" | "liquid-ripple" | "star-burst" | "neon-bubble";
 
 /**
  * El analizador de la opción de cursor guardada o recibida (contrato mausbot-astraura §4):
@@ -60,7 +67,7 @@ export type ClickFxOption = "none" | "liquid-ripple" | "star-burst" | "neon-bubb
  * al puntero del sistema. Pura, exportada para pruebas.
  */
 export function cursorOpcionValida(valor: unknown): CursorOption {
-    if (valor === "system" || valor === "starseed-triangle" || valor === "orb" || valor === "mausbot"
+    if (valor === "starseed-ojo" || valor === "system" || valor === "starseed-triangle" || valor === "orb" || valor === "mausbot"
         || esCursorMausbot(valor) || esCursorDiseno(valor)) {
         return valor as CursorOption;
     }
@@ -93,7 +100,28 @@ export function sonAnimacionesClicHabilitadas(config?: CursorFxConfig): boolean 
 
 const LS_KEY = "starseed.cursorfx.v1";
 const FX_EVENT = "starseed:cursorfx";
-const DEFAULT_CONFIG: CursorFxConfig = { cursor: "system", click: "liquid-ripple" };
+export const DEFAULT_CONFIG: CursorFxConfig = { cursor: "starseed-ojo", click: "parpadeo" };
+/** Versión de la config guardada; la 2 trae el cursor StarSeed de fábrica (CUR1221A). */
+export const CURSORFX_VERSION = 2;
+
+const CLICKS_VALIDOS: readonly ClickFxOption[] = ["none", "parpadeo", "liquid-ripple", "star-burst", "neon-bubble"];
+
+/**
+ * Lee una config guardada (o que llega de otra neurona) y la migra: lo que se guardó
+ * antes de la versión 2 con los valores de fábrica de entonces (puntero del sistema,
+ * onda líquida) pasa al cursor StarSeed y al parpadeo; lo que alguien eligió a mano
+ * se respeta. Pura, exportada para pruebas.
+ */
+export function migrarCursorFx(p: Partial<CursorFxConfig> & { v?: unknown }): CursorFxConfig {
+    const vieja = p.v !== CURSORFX_VERSION;
+    const cursor: CursorOption = vieja && (p.cursor === undefined || p.cursor === "system")
+        ? DEFAULT_CONFIG.cursor
+        : cursorOpcionValida(p.cursor ?? DEFAULT_CONFIG.cursor);
+    const click: ClickFxOption = vieja && (p.click === undefined || p.click === "liquid-ripple")
+        ? DEFAULT_CONFIG.click
+        : CLICKS_VALIDOS.includes(p.click as ClickFxOption) ? (p.click as ClickFxOption) : DEFAULT_CONFIG.click;
+    return { cursor, click };
+}
 
 function isClient(): boolean {
     return typeof window !== "undefined" && typeof localStorage !== "undefined";
@@ -113,13 +141,7 @@ function readConfig(): CursorFxConfig {
     let value = DEFAULT_CONFIG;
     if (raw) {
         try {
-            const p = JSON.parse(raw) as Partial<CursorFxConfig>;
-        const cursor: CursorOption = cursorOpcionValida(p.cursor);
-            const click: ClickFxOption =
-                p.click === "none" || p.click === "star-burst" || p.click === "neon-bubble" || p.click === "liquid-ripple"
-                    ? p.click
-                    : DEFAULT_CONFIG.click;
-            value = { cursor, click };
+            value = migrarCursorFx(JSON.parse(raw) as Partial<CursorFxConfig> & { v?: unknown });
         } catch {
             value = DEFAULT_CONFIG;
         }
@@ -130,7 +152,7 @@ function readConfig(): CursorFxConfig {
 
 export function setCursorFxConfig(patch: Partial<CursorFxConfig>): void {
     if (!isClient()) return;
-    const next = { ...readConfig(), ...patch };
+    const next = { ...readConfig(), ...patch, v: CURSORFX_VERSION };
     try {
         localStorage.setItem(LS_KEY, JSON.stringify(next));
     } catch { /* noop */ }
@@ -236,6 +258,7 @@ function mausbotSvg(cursor: CursorOption): string | null {
 
 /** Vista previa de cualquier cursor; `null` para el puntero del sistema. */
 export function cursorPreviewUri(cursor: CursorOption): string | null {
+    if (cursor === "starseed-ojo") return uriCursorEstatico();
     if (cursor === "starseed-triangle" || cursor === "orb") return CURSOR_PREVIEW_URI[cursor];
     if (!esCursorDelMausbot(cursor)) return null;
     const svg = mausbotSvg(cursor);
@@ -245,6 +268,7 @@ export function cursorPreviewUri(cursor: CursorOption): string | null {
 }
 
 function cursorCssValue(cursor: CursorOption): string | null {
+    if (cursor === "starseed-ojo") return cssCursorEstatico();
     const uri = cursorPreviewUri(cursor);
     if (!uri) return null;
     if (cursor === "starseed-triangle") return `url("${uri}") 3 2, auto`;
@@ -279,6 +303,43 @@ export function useReducedMotionPref(): boolean {
     return reduced;
 }
 
+/** ¿Hay un ratón o un lápiz (any-pointer: fine)? Sin ellos el cursor vivo no tiene sentido. */
+export function usePunteroFino(): boolean {
+    const [fino, setFino] = useState(false);
+    useEffect(() => {
+        if (typeof window === "undefined" || !window.matchMedia) return;
+        const mq = window.matchMedia("(any-pointer: fine)");
+        const update = () => setFino(mq.matches);
+        update();
+        try {
+            mq.addEventListener("change", update);
+            return () => mq.removeEventListener("change", update);
+        } catch {
+            mq.addListener(update);
+            return () => mq.removeListener(update);
+        }
+    }, []);
+    return fino;
+}
+
+/** El Mausbot encendido como cursor gana al cursor StarSeed vivo (contrato §4). */
+function mausbotEsElCursor(): boolean {
+    try {
+        const m = resolverMausbot();
+        return m.encendido && m.modo !== "acompanante";
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * ¿Se dibuja el cursor StarSeed vivo? Solo con el cursor «starseed-ojo», con ratón o
+ * lápiz, sin movimiento reducido y sin el Mausbot como cursor. Pura, para pruebas.
+ */
+export function cursorVivoActivo(cfg: CursorFxConfig, o: { punteroFino: boolean; reducido: boolean; mausbotCursor: boolean }): boolean {
+    return cfg.cursor === "starseed-ojo" && o.punteroFino && !o.reducido && !o.mausbotCursor;
+}
+
 // ── Host: cursor + capa de efectos de clic ───────────────────────
 interface ClickEffect {
     id: number;
@@ -300,6 +361,9 @@ export function CursorFxHost(): React.ReactElement | null {
     // El diseño activo del Mausbot puede cambiar por su propio evento (panel, orbe,
     // realtime): sin esto, el cursor «mausbot» quedaría pintando el diseño viejo.
     const mausbotTick = useMausbotTick();
+    const punteroFino = usePunteroFino();
+    // mausbotTick hace que esto se vuelva a leer cuando cambia la config del Mausbot.
+    const vivo = mausbotTick >= 0 && cursorVivoActivo(cfg, { punteroFino, reducido: reduced, mausbotCursor: mausbotEsElCursor() });
     const [effects, setEffects] = useState<ClickEffect[]>([]);
     const idRef = useRef(0);
     const [mounted, setMounted] = useState(false);
@@ -325,7 +389,8 @@ export function CursorFxHost(): React.ReactElement | null {
     // Cursor personalizado: hoja de estilo global (opt-in, reversible).
     useEffect(() => {
         if (!isPrimary || typeof document === "undefined") return;
-        const value = cursorCssValue(cfg.cursor);
+        // Con el cursor vivo, el nativo se oculta (la capa lo dibuja); sin él, el dibujo quieto.
+        const value = vivo ? "none" : cursorCssValue(cfg.cursor);
         const STYLE_ID = "starseed-cursorfx-style";
         const prevEl = document.getElementById(STYLE_ID);
         if (prevEl) prevEl.remove();
@@ -334,8 +399,9 @@ export function CursorFxHost(): React.ReactElement | null {
         el.id = STYLE_ID;
         el.textContent = [
             `*, *::before, *::after { cursor: ${value} !important; }`,
-            // Los campos de texto conservan el caret para no perder usabilidad.
-            `input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"] { cursor: text !important; }`,
+            // Los campos de texto conservan el caret para no perder usabilidad
+            // (con el cursor vivo, su viga de texto hace ese papel).
+            vivo ? "" : `input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"] { cursor: text !important; }`,
         ].join("\n");
         document.head.appendChild(el);
         return () => {
@@ -343,12 +409,14 @@ export function CursorFxHost(): React.ReactElement | null {
                 document.getElementById(STYLE_ID)?.remove();
             } catch { /* noop */ }
         };
-    }, [cfg.cursor, isPrimary, mausbotTick]);
+    }, [cfg.cursor, isPrimary, mausbotTick, vivo]);
 
     // Animación de clic: escucha global de pointerdown → pinta en la capa.
     useEffect(() => {
         if (!isPrimary || typeof window === "undefined") return;
         if (cfg.click === "none" || reduced) return;
+        // El parpadeo lo hace el propio ojo del cursor vivo; sin él, un ojo pequeño en el punto.
+        if (cfg.click === "parpadeo" && vivo) return;
         const kind = cfg.click;
         const onDown = (e: PointerEvent) => {
             // Solo interacciones principales (botón izq. / toque / stylus).
@@ -364,13 +432,14 @@ export function CursorFxHost(): React.ReactElement | null {
         };
         window.addEventListener("pointerdown", onDown, { capture: true, passive: true });
         return () => window.removeEventListener("pointerdown", onDown, { capture: true } as EventListenerOptions);
-    }, [cfg.click, reduced, isPrimary]);
+    }, [cfg.click, reduced, isPrimary, vivo]);
 
     if (!mounted || !isPrimary) return null;
 
     return (
         <div aria-hidden data-cursor-fx-capa style={CONTAINER_STYLE}>
             <style>{CLICK_FX_CSS}</style>
+            {vivo && <CursorStarseedVivo parpadeaAlClic={cfg.click !== "none"} />}
             {effects.map((fx) => (
                 <ClickFxNode key={fx.id} fx={fx} />
             ))}
@@ -386,6 +455,21 @@ function ClickFxNode({ fx }: { fx: ClickEffect }): React.ReactElement {
                 <span className="ss-cfx-ring" style={{ borderColor: "rgba(255,255,255,0.85)" }} />
                 <span className="ss-cfx-ring" style={{ borderColor: "rgba(102,227,255,0.8)", animationDelay: `${RIPPLE_RING_DELAYS_MS[1]}ms`, width: 18, height: 18 }} />
                 <span className="ss-cfx-ring" style={{ borderColor: "rgba(0,127,255,0.55)", animationDelay: `${RIPPLE_RING_DELAYS_MS[2]}ms`, width: 26, height: 26 }} />
+            </span>
+        );
+    }
+    if (fx.kind === "parpadeo") {
+        // El ojo del símbolo, pequeño, que parpadea donde tocaste.
+        return (
+            <span style={base}>
+                <svg className="ss-cfx-ojo" width="30" height="18" viewBox="-6 -6 112 72">
+                    <path d="M0 30Q50 -14 100 30Q50 74 0 30Z" fill="#FFFFFF" stroke="#0A0F1D" strokeWidth="4" />
+                    <circle cx="50" cy="30" r="17" fill="#272525" />
+                    <circle cx="56" cy="23" r="5" fill="#FFFFFF" />
+                    <rect className="ss-cfx-parpado" x="-4" y="-6" width="108" height="36" fill="#141B2E" />
+                    <rect className="ss-cfx-parpado-inf" x="-4" y="30" width="108" height="36" fill="#141B2E" />
+                    <path className="ss-cfx-pestana" d="M2 31Q50 52 98 31" fill="none" stroke="#00F0FF" strokeWidth="5" strokeLinecap="round" />
+                </svg>
             </span>
         );
     }
@@ -430,6 +514,25 @@ function ClickFxNode({ fx }: { fx: ClickEffect }): React.ReactElement {
 }
 
 const CLICK_FX_CSS = `
+.ss-cfx-ojo{
+  position:absolute; left:0; top:0; overflow:visible;
+  transform:translate(-50%,-50%) scale(.6); opacity:0;
+  filter:drop-shadow(0 0 6px rgba(0,240,255,.55));
+  animation:ss-cfx-ojo ${cssDuration("parpadeo")} cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes ss-cfx-ojo{
+  0%{transform:translate(-50%,-50%) scale(.6);opacity:0}
+  18%{transform:translate(-50%,-50%) scale(1.08);opacity:1}
+  70%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(.9);opacity:0}
+}
+.ss-cfx-parpado,.ss-cfx-parpado-inf{transform-box:fill-box;transform:scaleY(0);animation:ss-cfx-parpado ${cssDuration("parpadeo")} linear forwards}
+.ss-cfx-parpado{transform-origin:50% 0%}
+.ss-cfx-parpado-inf{transform-origin:50% 100%}
+.ss-cfx-pestana{opacity:0;animation:ss-cfx-pestana ${cssDuration("parpadeo")} linear forwards}
+@keyframes ss-cfx-parpado{0%,22%{transform:scaleY(0)}38%,48%{transform:scaleY(1)}64%,100%{transform:scaleY(0)}}
+@keyframes ss-cfx-pestana{0%,30%{opacity:0}38%,48%{opacity:1}58%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.ss-cfx-ojo,.ss-cfx-parpado,.ss-cfx-parpado-inf,.ss-cfx-pestana{animation:none}}
 .ss-cfx-ring{
   position:absolute; left:0; top:0; width:12px; height:12px; border-radius:9999px;
   border:2px solid rgba(255,255,255,.85);

@@ -13,10 +13,10 @@ describe("QuickSettingsTab - Integración con cursor-fx para animación de clic"
         vi.stubGlobal("window", { dispatchEvent: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() });
 
         setCursorFxConfig({ click: "none" });
-        expect(setItem).toHaveBeenCalledWith("starseed.cursorfx.v1", JSON.stringify({ cursor: "system", click: "none" }));
+        expect(setItem).toHaveBeenCalledWith("starseed.cursorfx.v1", JSON.stringify({ cursor: "starseed-ojo", click: "none", v: 2 }));
 
         setCursorFxConfig({ click: "star-burst" });
-        expect(setItem).toHaveBeenCalledWith("starseed.cursorfx.v1", JSON.stringify({ cursor: "system", click: "star-burst" }));
+        expect(setItem).toHaveBeenCalledWith("starseed.cursorfx.v1", JSON.stringify({ cursor: "starseed-ojo", click: "star-burst", v: 2 }));
     });
 
     it("toggle de click alterna entre none y último valor", () => {

@@ -110,7 +110,7 @@ export function QuickSettingsTab() {
 
     const cursorFx = useCursorFxConfig();
     const clickEnabled = cursorFx.click !== "none";
-    const lastClickKind = clickEnabled ? cursorFx.click : "liquid-ripple";
+    const lastClickKind = clickEnabled ? cursorFx.click : "parpadeo";
 
     const [mounted, setMounted] = useState(false);
     const [session, setSession] = useState<boolean | null>(null);

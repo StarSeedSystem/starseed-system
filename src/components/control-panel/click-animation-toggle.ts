@@ -5,7 +5,7 @@ export interface ClickAnimationToggleState {
     currentAnimation: Exclude<ClickFxOption, "none">;
 }
 
-const DEFAULT_ANIMATION: Exclude<ClickFxOption, "none"> = "liquid-ripple";
+const DEFAULT_ANIMATION: Exclude<ClickFxOption, "none"> = "parpadeo";
 
 export function clickAnimationEnabled(config: CursorFxConfig): boolean {
     return config.click !== "none";

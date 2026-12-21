@@ -36,6 +36,8 @@ describe("tiempos de las capas del clic", () => {
 describe("CursorFxHost pinta el clic entero y encima de todo", () => {
     beforeEach(() => {
         vi.useFakeTimers();
+        // Estas pruebas miden la onda líquida (desde CUR1221A el de fábrica es el parpadeo).
+        localStorage.setItem("starseed.cursorfx.v1", JSON.stringify({ cursor: "system", click: "liquid-ripple", v: 2 }));
         if (!window.matchMedia) {
             Object.defineProperty(window, "matchMedia", {
                 configurable: true,
@@ -46,6 +48,7 @@ describe("CursorFxHost pinta el clic entero y encima de todo", () => {
     afterEach(() => {
         cleanup();
         vi.useRealTimers();
+        localStorage.removeItem("starseed.cursorfx.v1");
     });
 
     it("los tres anillos siguen montados a los 880 ms y se van al terminar", () => {
