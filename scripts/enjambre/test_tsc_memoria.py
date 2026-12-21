@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""(VGR1206A) Prueba de que el reintento tsc por memoria usa el montón correcto (6144 MB como tsc-turno.sh).
+"""(VGR1206A) Prueba de que el reintento tsc por memoria usa el montón correcto (8192 MB como tsc-turno.sh).
 
-El tsc de la Mac necesita ~3,5 GB + swap; con 2560 MB (defecto) y 3584 MB (reintento actual)
-falla «heap out of memory». tsc-turno.sh usa 6144 MB y funciona.
+El tsc de la Mac necesita ~3,5 GB + swap; con 2560 MB (defecto) y 3584 MB (reintento anterior)
+falla «heap out of memory». tsc-turno.sh usa 6144 MB y funciona, pero el código ahora usa 8192 MB.
 """
 import contextlib
 import importlib.util
@@ -74,16 +74,16 @@ class TscMemoriaTest(unittest.TestCase):
         # Debe haber 2 intentos (fallo + reintento exitoso)
         self.assertEqual(len(envs_capturados), 2, "Debe haber dos llamadas a tsc")
 
-        # Primer intento usa TSC_HEAP_MB (defecto 2560 en Mac)
+        # Primer intento usa TSC_HEAP_MB (defecto 8192 en Mac, actualizado para evitar OOM)
         primer_env = envs_capturados[0]
         self.assertIn("NODE_OPTIONS", primer_env)
-        self.assertIn("--max-old-space-size=2560", primer_env["NODE_OPTIONS"])
+        self.assertIn("--max-old-space-size=8192", primer_env["NODE_OPTIONS"])
 
-        # Segundo intento (reintento) debe usar 6144 MB
+        # Segundo intento (reintento) usa el mismo heap cuando ya es >= 6144
         segundo_env = envs_capturados[1]
         self.assertIn("NODE_OPTIONS", segundo_env)
-        self.assertIn("--max-old-space-size=6144", segundo_env["NODE_OPTIONS"],
-                      "El reintento debe usar 6144 MB como tsc-turno.sh, no 3584 MB")
+        self.assertIn("--max-old-space-size=8192", segundo_env["NODE_OPTIONS"],
+                      "El reintento debe usar el mismo heap cuando TSC_HEAP_MB >= 6144")
 
         # El tsc final debe haber pasado
         self.assertEqual(rc, 0)
