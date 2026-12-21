@@ -351,6 +351,20 @@ export function lienzoEsNegro(ctx: { getImageData(x: number, y: number, w: numbe
 export type MotivoSinImagen = "sin-datos" | "pausada" | "quieta" | "cerrada";
 
 /**
+ * VID1220A: firma barata de los píxeles de un fotograma ya dibujado en el lienzo. En Android WebView ni
+ * `requestVideoFrameCallback` ni `currentTime` avanzan de forma fiable con un `<video>` de 2×2: si las dos señales
+ * callan, comparar la imagen es lo que distingue un fotograma nuevo de uno repetido sin mandar el mismo dos veces.
+ */
+export function firmaDeCuadro(datos: ArrayLike<number>): number {
+  let h = 2166136261;
+  for (let i = 0; i < datos.length; i++) {
+    h ^= datos[i] & 255;
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
  * La cámara (o la pantalla) como fuente: un <video> y un canvas al tamaño pedido (recorte centrado).
  * VID1110A: el <video> SE MONTA en el documento (WKWebView y algunos Chromium no decodifican un <video> suelto).
  * LLA1110C: ya no fuera de la pantalla. WebKit PAUSA un <video> silenciado que no está en el viewport (ahorro de energía)
@@ -361,7 +375,11 @@ export type MotivoSinImagen = "sin-datos" | "pausada" | "quieta" | "cerrada";
 export function crearFuenteDePista(pista: MediaStreamTrack): FuenteVideo | null {
   if (typeof document === "undefined" || typeof MediaStream !== "function") return null;
   try {
-    const video = document.createElement("video") as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+    const video = document.createElement("video") as HTMLVideoElement & {
+      requestVideoFrameCallback?: (cb: () => void) => number;
+      getVideoPlaybackQuality?: () => { totalVideoFrames?: number };
+      webkitDecodedFrameCount?: number;
+    };
     video.muted = true;
     video.defaultMuted = true;
     video.playsInline = true;
@@ -381,9 +399,15 @@ export function crearFuenteDePista(pista: MediaStreamTrack): FuenteVideo | null 
     let ultimoErrorPlay = "";
     const reanudar = () => {
       if (video.paused)
-        void video.play().catch((e: unknown) => {
+        try {
+          const p = video.play();
+          if (p && typeof p.catch === "function")
+            void p.catch((e: unknown) => {
+              ultimoErrorPlay = e instanceof Error ? e.name || e.message : "play";
+            });
+        } catch (e: unknown) {
           ultimoErrorPlay = e instanceof Error ? e.name || e.message : "play";
-        });
+        }
     };
     reanudar();
     // Fotogramas nuevos del <video>: con requestVideoFrameCallback se cuentan de verdad; sin él, por `currentTime`.
@@ -400,10 +424,29 @@ export function crearFuenteDePista(pista: MediaStreamTrack): FuenteVideo | null 
           /* noop */
         }
       };
-      video.requestVideoFrameCallback!(contar);
+      try {
+        video.requestVideoFrameCallback!(contar);
+      } catch {
+        /* rVFC anunciado pero roto: quedan currentTime y los píxeles */
+      }
     }
     let vistosHasta = -1;
     let tiempoVisto = -1;
+    let calidadVista: number | null = null;
+    let decodificadosVistos: number | null = null;
+    let firmaVista: number | null = null;
+    const leerCalidad = (): number | null => {
+      try {
+        const q = video.getVideoPlaybackQuality?.().totalVideoFrames;
+        return typeof q === "number" && Number.isFinite(q) ? q : null;
+      } catch {
+        return null;
+      }
+    };
+    const leerDecodificados = (): number | null => {
+      const d = video.webkitDecodedFrameCount;
+      return typeof d === "number" && Number.isFinite(d) ? d : null;
+    };
     const lienzo = document.createElement("canvas");
     const ctx = lienzo.getContext("2d", { willReadFrequently: true } as CanvasRenderingContext2DSettings);
     if (!ctx) return null;
@@ -421,16 +464,17 @@ export function crearFuenteDePista(pista: MediaStreamTrack): FuenteVideo | null 
           motivo = video.paused ? "pausada" : "sin-datos";
           return null;
         }
+        const calidad = leerCalidad();
+        const decodificados = leerDecodificados();
         // El <video> no avanzó: el mismo fotograma no se vuelve a mandar.
-        // (Con los dos: si WebKit no avisara de fotogramas de un <video> tan pequeño, `currentTime` sigue valiendo.)
-        const avanzo = (rvfc && nuevos !== vistosHasta) || video.currentTime !== tiempoVisto;
-        if (!avanzo && vistos > 0) {
-          motivo = video.paused ? "pausada" : "quieta";
-          return null;
-        }
-        vistosHasta = nuevos;
-        tiempoVisto = video.currentTime;
-        motivo = null;
+        // (Con los dos: si WebKit no avisara de fotogramas de un <video> tan pequeño, `currentTime` sigue valiendo.
+        //  En Android pueden callar los dos; se miran también los contadores del motor y, al final, los píxeles.)
+        const avanzo =
+          (rvfc && nuevos !== vistosHasta) ||
+          video.currentTime !== tiempoVisto ||
+          (calidad !== null && calidad !== calidadVista) ||
+          (decodificados !== null && decodificados !== decodificadosVistos);
+        const redimensionado = lienzo.width !== w || lienzo.height !== h;
         if (lienzo.width !== w) lienzo.width = w;
         if (lienzo.height !== h) lienzo.height = h;
         // «cover»: llena el cuadro recortando lo que sobra.
@@ -438,6 +482,23 @@ export function crearFuenteDePista(pista: MediaStreamTrack): FuenteVideo | null 
         const sw = w / k;
         const sh = h / k;
         ctx.drawImage(video, (video.videoWidth - sw) / 2, (video.videoHeight - sh) / 2, sw, sh, 0, 0, w, h);
+        let firma: number | null = null;
+        try {
+          firma = firmaDeCuadro(ctx.getImageData(0, 0, w, h).data);
+        } catch {
+          firma = null;
+        }
+        const cambio = vistos === 0 || avanzo || redimensionado || (firma !== null && firma !== firmaVista);
+        if (!cambio && vistos > 0) {
+          motivo = video.paused ? "pausada" : "quieta";
+          return null;
+        }
+        vistosHasta = nuevos;
+        tiempoVisto = video.currentTime;
+        calidadVista = calidad;
+        decodificadosVistos = decodificados;
+        firmaVista = firma;
+        motivo = null;
         vistos++;
         if (vistos % 4 === 1 && lienzoEsNegro(ctx, w, h)) negros++;
         return { imagen: lienzo, w, h, ts: typeof performance !== "undefined" ? performance.now() : Date.now() };

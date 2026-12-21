@@ -737,12 +737,16 @@ export class SesionVozDatos {
     this.statsAntes = { recibidas: st.recibidas, perdidas: st.perdidas, tardias: st.tardias, ocultadas: st.ocultadas };
     // Solo cuenta si el otro habla (llegó algo hace poco): un otro silenciado no es «no se entiende».
     const hablando = this.ultimoRxEn > 0 && ahora - this.ultimoRxEn < 3000;
-    // Audio inventado = lo que en este segundo NO fue audio real (ocultación que se apaga, o nada mientras el búfer se
-    // rellena). El silencio declarado por el otro cuenta como real.
-    const seg = Math.max(0.5, (ahora - this.ultimoPasoRx) / 1000);
-    this.ultimoPasoRx = ahora;
-    const mala = hablando ? Math.max(0, Math.min(1, 1 - this.realesVentana / ((seg * 1000) / MS_TRAMA))) : 0;
+    // Audio inventado = de lo que reproduje en este segundo, la parte que NO fue audio real (ocultación que se apaga, o
+    // nada mientras el búfer se rellena). El silencio declarado por el otro cuenta como real.
+    // VID1220A: antes se dividía entre los tics que «debía» haber (`seg / 20 ms`). Con los temporizadores lentos de la
+    // Mac (hueco=683 ms, swap lleno) se reproducían menos tramas reales y el informe salía con `inv` altísimo (y hasta
+    // `corte`) sin que faltara ni una: el otro pausaba su vídeo toda la llamada. Lo que no se reprodujo por un tic
+    // tarde no es audio inventado: el búfer lo tiene, y solo cuenta lo que de verdad salió oculto o vacío.
+    const total = this.realesVentana + this.inventadasVentana;
+    const mala = hablando && total > 0 ? Math.max(0, Math.min(1, this.inventadasVentana / total)) : 0;
     this.realesVentana = 0;
+    this.inventadasVentana = 0;
     this.ultimaFraccionMala = mala;
     if (hablando) {
       this.invSuma += mala;
@@ -783,8 +787,9 @@ export class SesionVozDatos {
 
   private acumuladoInforme = { recibidas: 0, perdidas: 0, tardias: 0 };
   private realesVentana = 0;
+  private inventadasVentana = 0;
+  private haReproducido = false;
   private emisorEnSuelo = false;
-  private ultimoPasoRx = 0;
 
   /**
    * Dos líneas cortas (el registro corta cada detalle a 200 caracteres):
@@ -802,7 +807,7 @@ export class SesionVozDatos {
       // LLA1111Q: lo que más importa primero (el registro corta a 200 caracteres): escalón, banderas, lo que dice el otro;
       // luego el enlace con lo que el control usó (modelo/ciclo del emisor, la radio, lo acusado, escrituras, espera p90/máx).
       `voz-datos tx n=${this.control.indice} ${this.codecTx}=${k(n.kbps)} ${n.msTrama}/${n.msPaquete}ms texto=${k(kbpsTextoNivel(n, this.formato, this.d.idLlamada))} ${this.formato}` +
-        `${this.mudo ? " mudo" : ""}${this.control.bajoSuelo ? " BAJO-SUELO" : ""}${this.redundanciaOn ? " red" : ""}${inf ? ` otro:perd=${inf.perd}%/tarde=${inf.tarde}%` : ""}` +
+        `${this.mudo ? " mudo" : ""}${this.control.bajoSuelo ? " BAJO-SUELO" : ""}${this.redundanciaOn ? " red" : ""}${inf ? ` otro:perd=${inf.perd}%/tarde=${inf.tarde}%/inv=${inf.inv ?? "?"}%${inf.corte ? "/corte" : ""}` : ""}` +
         ` cabe=${k(kbpsCabenVoz(m, n.msPaquete))} ${r ? textoEnlace(r) : "enlace=?"} paq=${this.paquetesTx} tiradas=${this.cola.descartadas}`,
     );
     this.d.anotar?.(
@@ -816,8 +821,14 @@ export class SesionVozDatos {
   private reproducirTrama(): void {
     if (!this.activa) return;
     const s = this.jitter.sacar();
-    if (!s) return;
-    if (!s.oculta) this.realesVentana++;
+    if (!s) {
+      // Un hueco tras haber sonado (vaciado y búfer rellenándose) es audio que falta; el relleno inicial no cuenta.
+      if (this.ultimoRxEn > 0 && this.haReproducido) this.inventadasVentana++;
+      return;
+    }
+    this.haReproducido = true;
+    if (s.oculta) this.inventadasVentana++;
+    else this.realesVentana++;
     // VOZ1111J: bajo el suelo no se reproducen fragmentos (se dice en palabras): silencio limpio.
     this.d.audio.reproducir(this.sinVozRx ? new Int16Array(s.pcm.length) : s.pcm);
   }
