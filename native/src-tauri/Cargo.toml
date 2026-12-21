@@ -192,6 +192,10 @@ windows = { version = "0.62", features = [
     "Devices_Bluetooth", "Devices_Bluetooth_Advertisement", "Devices_Bluetooth_GenericAttributeProfile", "Devices_Enumeration",
     "Devices_Radios", "Devices_WiFi", "Devices_WiFiDirect", "Foundation", "Foundation_Collections", "Networking",
     "Networking_Connectivity", "Security_Credentials", "Security_Cryptography", "Storage_Streams",
+    # <FF1221N · FFS1221-11> Entrada propia del control directo: SendInput, UI Automation (IsPassword y patrones), sesión
+    # bloqueada (WTS), nivel de integridad de la ventana en primer plano (UIPI). Mismas crates: solo más enlaces generados.
+    "Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_System_RemoteDesktop",
+    "Win32_UI_Accessibility", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging",
 ] }
 
 # ═══════════════════════════════════════════════════════════════════════════
