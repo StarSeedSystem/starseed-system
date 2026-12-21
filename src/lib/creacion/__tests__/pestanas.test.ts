@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   CLAVE_PESTANAS_CREACION,
   EVENTO_CAMBIO_PESTANAS,
@@ -45,6 +45,12 @@ const pestanaBase: PestanaCreacion = {
   esPersonalizada: true,
 };
 
+/** Los ids de las pestañas por defecto, en el orden exacto del contrato 1218 §4.1. */
+const IDS_DEFECTO_CONTRATO: readonly string[] = [
+  "lienzo", "editor", "creadores", "fragua", "pizarras", "publicar",
+  "estudio", "escena", "documentos", "tablas", "convertir", "disenos", "proyectos",
+];
+
 describe("pestanas — pestañas configurables del Centro de Creación", () => {
   let almacen: AlmacenPestanasCreacion;
 
@@ -52,6 +58,10 @@ describe("pestanas — pestañas configurables del Centro de Creación", () => {
     almacen = crearAlmacenMemoria();
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-19T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   describe("CLAVE_PESTANAS_CREACION y EVENTO_CAMBIO_PESTANAS", () => {
@@ -132,10 +142,23 @@ describe("pestanas — pestañas configurables del Centro de Creación", () => {
     });
 
     it("rechaza origen inválido", () => {
-      const invalida = { ...pestanaBase, origen: "invalido" as any };
+      const invalida = { ...pestanaBase, origen: "invalido" };
       const res = esPestanaValida(invalida);
       expect(res.ok).toBe(false);
       if (!res.ok) expect(res.motivo).toContain("Origen");
+    });
+
+    it("rechaza una pestaña propia con id reservado de fábrica", () => {
+      const reservada = { ...pestanaBase, id: "fabrica-lienzo" };
+      const res = esPestanaValida(reservada);
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.motivo).toContain("reservado");
+    });
+
+    it("rechaza un orden negativo", () => {
+      const res = esPestanaValida({ ...pestanaBase, orden: -1 });
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.motivo).toContain("orden");
     });
   });
 
@@ -176,6 +199,10 @@ describe("pestanas — pestañas configurables del Centro de Creación", () => {
         expect(lista[i].orden).toBe(i);
       }
     });
+
+    it("la lista por defecto es exactamente la del contrato 1218 §4.1, ni una más ni una menos", () => {
+      expect(pestanasPorDefecto().map((p) => p.id)).toEqual([...IDS_DEFECTO_CONTRATO]);
+    });
   });
 
   describe("pestanasPorTipoCuenta", () => {
@@ -195,6 +222,24 @@ describe("pestanas — pestañas configurables del Centro de Creación", () => {
     it("devuelve pestañas específicas para 'nodo-publico'", () => {
       const lista = pestanasPorTipoCuenta("nodo-publico");
       expect(lista.length).toBeGreaterThan(0);
+    });
+
+    it("persona trae por defecto Mis Proyectos y Favoritos", () => {
+      expect(pestanasPorTipoCuenta("persona").map((p) => p.id)).toEqual([
+        "cuenta-mis-proyectos", "cuenta-favoritos",
+      ]);
+    });
+
+    it("página trae por defecto Gestión de Página y Analítica", () => {
+      expect(pestanasPorTipoCuenta("pagina").map((p) => p.id)).toEqual([
+        "pagina-gestion", "pagina-analitica",
+      ]);
+    });
+
+    it("nodo público trae por defecto Herramientas Públicas y Directorio del Nodo", () => {
+      expect(pestanasPorTipoCuenta("nodo-publico").map((p) => p.id)).toEqual([
+        "nodo-herramientas-publicas", "nodo-directorio",
+      ]);
     });
 
     it("devuelve array vacío para tipo desconocido", () => {
@@ -220,6 +265,20 @@ describe("pestanas — pestañas configurables del Centro de Creación", () => {
       // Nodos públicos traen herramientas públicas
       const tienePublicas = lista.some((p) => p.visibilidad === "publica");
       expect(tienePublicas).toBe(true);
+    });
+
+    it("nodo persona trae por defecto Mi Perfil", () => {
+      expect(pestanasPorTipoNodo("persona").map((p) => p.id)).toEqual(["nodo-perfil"]);
+    });
+
+    it("nodo página trae por defecto Página del Nodo", () => {
+      expect(pestanasPorTipoNodo("pagina").map((p) => p.id)).toEqual(["nodo-pagina"]);
+    });
+
+    it("nodo público trae por defecto Herramientas del Nodo y Recursos Compartidos", () => {
+      expect(pestanasPorTipoNodo("publico").map((p) => p.id)).toEqual([
+        "nodo-publico-herramientas", "nodo-publico-recursos",
+      ]);
     });
 
     it("devuelve array vacío para tipo desconocido", () => {
@@ -294,6 +353,14 @@ describe("pestanas — pestañas configurables del Centro de Creación", () => {
       const res = guardarPestanas([pestanaBase], null as unknown as AlmacenPestanasCreacion);
       expect(res.ok).toBe(false);
       if (!res.ok) expect(res.motivo).toContain("almacenamiento");
+    });
+
+    it("escribe en la clave sincronizada starseed.creacion.pestanas.v1", () => {
+      const res = guardarPestanas([pestanaBase], almacen);
+      expect(res.ok).toBe(true);
+      const bruto = JSON.parse(almacen.getItem(CLAVE_PESTANAS_CREACION) ?? "[]") as unknown;
+      expect(Array.isArray(bruto)).toBe(true);
+      expect(bruto as unknown[]).toHaveLength(1);
     });
 
     it("emite evento de cambio en el navegador real", () => {
@@ -511,6 +578,14 @@ describe("pestanas — pestañas configurables del Centro de Creación", () => {
       restaurarPorDefecto(almacen);
       expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: EVENTO_CAMBIO_PESTANAS }));
       dispatchSpy.mockRestore();
+    });
+
+    it("tras restaurar, la lista guardada es exactamente la del contrato", () => {
+      almacen.setItem(CLAVE_PESTANAS_CREACION, JSON.stringify([
+        { ...pestanaBase, id: "propia", orden: 0, esPersonalizada: true },
+      ]));
+      restaurarPorDefecto(almacen);
+      expect(leerPestanas(almacen).map((p) => p.id)).toEqual([...IDS_DEFECTO_CONTRATO]);
     });
   });
 
