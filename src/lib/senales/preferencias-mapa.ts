@@ -15,10 +15,19 @@ import type { CapaRed, Medio, OrigenDato } from "./espectro/tipos";
 
 export const CLAVE_PREFERENCIAS_MAPA = "starseed.mapa-senales.v1";
 
-export type VistaMapa = "3d" | "plano";
+/**
+ * (SEN1220R) «radar» = el radar 2D por aparato con posiciones medidas (lo primero, por defecto); «plano» = el
+ * modelo del mapa en SVG; «3d» = el lienzo 3D (opción secundaria).
+ */
+export type VistaMapa = "radar" | "3d" | "plano";
 
 export interface PreferenciasMapa {
   vista: VistaMapa;
+  /**
+   * (SEN1220R) La persona eligió la vista con el selector. Sin esto, la vista es la de por defecto (radar 2D): una
+   * vista guardada sola por la versión anterior (que guardaba «3d» por defecto) no cuenta como elección.
+   */
+  vistaElegida: boolean;
   altura: ModoAltura;
   etiquetas: ModoEtiquetas;
   ocultas: AntennaKind[];
@@ -35,7 +44,8 @@ export interface PreferenciasMapa {
 }
 
 export const PREFERENCIAS_POR_DEFECTO: PreferenciasMapa = {
-  vista: "3d",
+  vista: "radar",
+  vistaElegida: false,
   altura: "calidad",
   etiquetas: "todas",
   ocultas: [],
@@ -100,7 +110,8 @@ export function sanearPreferencias(crudo: unknown): PreferenciasMapa {
   }
 
   return {
-    vista: o.vista === "plano" ? "plano" : "3d",
+    vista: o.vistaElegida === true && (o.vista === "plano" || o.vista === "3d" || o.vista === "radar") ? o.vista : "radar",
+    vistaElegida: o.vistaElegida === true && (o.vista === "plano" || o.vista === "3d" || o.vista === "radar"),
     altura: alturas.includes(o.altura as ModoAltura) ? (o.altura as ModoAltura) : base.altura,
     etiquetas: o.etiquetas === "seleccion" ? "seleccion" : "todas",
     ocultas,

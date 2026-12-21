@@ -137,6 +137,8 @@ beforeEach(() => {
   h.presencia = { conectado: true, medios: [medioPresencia("n1", "m-n1a"), medioPresencia("n1", "m-n1b", { visible: false, etiqueta: "App nativa" })] };
   h.locales = [];
   window.localStorage.clear();
+  // (SEN1220R) Lo primero es ya el radar 2D; estas pruebas son del lienzo 3D, que se elige a mano.
+  window.localStorage.setItem("starseed.mapa-senales.v1", JSON.stringify({ vista: "3d", vistaElegida: true }));
 });
 afterEach(() => cleanup());
 

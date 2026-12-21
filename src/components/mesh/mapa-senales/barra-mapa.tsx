@@ -6,7 +6,7 @@
  * esto toca los datos, solo cómo se leen.
  */
 
-import { Box, LocateFixed, Radar, RotateCw, Tag, View, WifiOff } from "lucide-react";
+import { Box, Crosshair, LocateFixed, Radar, RotateCw, Tag, View, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ANTENNA_COLOR, ANTENNA_LABEL, type AntennaKind } from "@/ai/astraura/mesh/signals";
 import {
@@ -28,6 +28,15 @@ const BOTON_ICONO = "inline-flex max-w-full cursor-pointer items-center gap-1 ro
 export function SelectorVista({ vista, onVista }: { vista: VistaMapa; onVista: (v: VistaMapa) => void }) {
   return (
     <div className={SEGMENTO} role="group" aria-label="Tipo de vista">
+      <button
+        type="button"
+        aria-pressed={vista === "radar"}
+        onClick={() => onVista("radar")}
+        title="Radar 2D: cada aparato una vez, donde lo ponen sus medidas (GPS, potencia, ida y vuelta, saltos)"
+        className={cn(BOTON_SEG, vista === "radar" ? SEG_ACTIVO : SEG_INACTIVO)}
+      >
+        <Crosshair className="h-3 w-3" /> Radar 2D
+      </button>
       <button type="button" aria-pressed={vista === "3d"} onClick={() => onVista("3d")} className={cn(BOTON_SEG, vista === "3d" ? SEG_ACTIVO : SEG_INACTIVO)}>
         <Box className="h-3 w-3" /> Mapa 3D
       </button>

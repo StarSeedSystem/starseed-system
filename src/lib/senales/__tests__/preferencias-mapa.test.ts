@@ -17,15 +17,22 @@ describe("sanearPreferencias", () => {
 
   it("conserva lo válido y descarta lo desconocido", () => {
     const p = sanearPreferencias({
-      vista: "plano", altura: "frescura", etiquetas: "seleccion",
+      vista: "plano", vistaElegida: true, altura: "frescura", etiquetas: "seleccion",
       ocultas: ["ble", "ble", "lora", "satelite", 7, null], cuenta: "otra", ocultarDesconectados: true, girar: true,
       soloStarSeed: true,
     });
     expect(p).toEqual({
-      vista: "plano", altura: "frescura", etiquetas: "seleccion",
+      vista: "plano", vistaElegida: true, altura: "frescura", etiquetas: "seleccion",
       ocultas: ["ble", "lora"], cuenta: "otra", ocultarDesconectados: true, girar: true, verPublicos: true,
       filtroEspectro: {},
     });
+  });
+
+  it("(SEN1220R) lo primero es el radar 2D: una vista guardada sin elegir a mano (el 3D de antes) vuelve al radar", () => {
+    expect(PREFERENCIAS_POR_DEFECTO.vista).toBe("radar");
+    expect(sanearPreferencias({ vista: "3d" }).vista).toBe("radar");
+    expect(sanearPreferencias({ vista: "3d", vistaElegida: true }).vista).toBe("3d");
+    expect(sanearPreferencias({ vista: "radar", vistaElegida: true }).vista).toBe("radar");
   });
 
   it("ver los datos públicos de otras cuentas está encendido por defecto y solo un «false» explícito lo apaga", () => {

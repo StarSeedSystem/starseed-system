@@ -20,7 +20,7 @@ import { agruparPorAparato as agruparPorHuella, type NeuronaHuella } from "@/lib
 import { destinoDeAlias, type RegistroFusiones } from "@/lib/neurons/fusion-alias";
 import type { GrupoAparato } from "@/lib/network/agrupar-por-aparato";
 import type { EnlaceMapa } from "@/lib/senales/tipos-vivo";
-import type { MedidasAparato, TipoRadio } from "./posiciones-radar";
+import { colocarEnRadar, estimarPosicion, type Colocacion, type Coordenada, type Lienzo, type MedidasAparato, type TipoRadio } from "./posiciones-radar";
 
 export const UN_DIA_MS = 24 * 60 * 60_000;
 
@@ -165,4 +165,24 @@ export function medidasDeGrupo(g: GrupoAparato, ctx: ContextoMedidas = {}): Medi
   }
   if (saltos.length) m.saltos = Math.min(...saltos);
   return m;
+}
+
+/* ── Del aparato al lienzo ──────────────────────────────────────────────────── */
+
+/** Lienzo cuadrado de referencia (sin medir el recuadro todavía: servidor, pruebas). */
+export const LIENZO_POR_DEFECTO: Lienzo = { ancho: 1000, alto: 1000 };
+
+/**
+ * Cada aparato (menos «Tú», que es el centro) en el radar: sus medidas reales → posición estimada → lienzo sin
+ * encimar. Los ids de las posiciones son los del grupo (`grupo:<clave>`).
+ */
+export function colocarAparatos(
+  grupos: readonly GrupoAparato[],
+  lienzo: Lienzo = LIENZO_POR_DEFECTO,
+  ctx: ContextoMedidas & { miGps?: Coordenada | null } = {},
+): Colocacion {
+  const entrada = grupos
+    .filter((g) => !g.esYo)
+    .map((g) => ({ ...estimarPosicion(medidasDeGrupo(g, ctx), { gps: ctx.miGps ?? null }), etiqueta: g.nombre }));
+  return colocarEnRadar(entrada, lienzo);
 }

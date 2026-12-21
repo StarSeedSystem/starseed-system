@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { COLOR_ESTADO, TEXTO_ESTADO } from "@/lib/senales/aparatos";
-import { ESTILO_ENLACE, valorEnlace } from "@/lib/senales/enlaces";
+import { enlaceDeSenal, ESTILO_ENLACE, valorEnlace } from "@/lib/senales/enlaces";
 import { colorCalidad, textoCalidad, textoDistancia } from "@/lib/senales/mapa-3d";
 import type { CentroNeurona } from "@/lib/senales/centro";
 import type { MedioMapa, VivoMapa } from "@/lib/senales/tipos-vivo";
@@ -85,10 +85,27 @@ function Calidad({ q, grande = false }: { q: number | null; grande?: boolean }) 
 
 const SUBFILA = "flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300";
 
-function FilaAntena({ a, seleccionId, onSeleccionar, onApuntar }: {
-  a: AntenaDeAparato; seleccionId: string | null; onSeleccionar: (id: string) => void; onApuntar: (id: string | null) => void;
+/**
+ * (SEN1220R) Lo que esta antena permite, en tres líneas cortas y SOLO con datos que ya existen:
+ *   · Vínculo: el enlace medido hacia ti (`enlaceDeSenal`), o «sin enlace medido»;
+ *   · Permisos: lo que la neurona declara ofrecer («ofrece: …» en su ficha pública), o «no declarados»;
+ *   · Opciones: las acciones disponibles de la señal (se ejecutan desde su ficha, que abre esta fila).
+ */
+export function detallesAntena(a: AntenaDeAparato, vivo: VivoMapa | null): { vinculo: string; permisos: string; opciones: string } {
+  const s = a.senal;
+  const enlace = enlaceDeSenal(s, vivo);
+  const vinculo = enlace ? `${enlace.etiqueta} · ${valorEnlace(enlace)}` : "sin enlace medido";
+  const ofrece = s.starseed?.capabilities.find((c) => c.startsWith("ofrece: "));
+  const permisos = ofrece ? ofrece.slice("ofrece: ".length) : "no declarados";
+  const acciones = s.actions.filter((x) => x.enabled && x.id !== "none").map((x) => x.label);
+  return { vinculo, permisos, opciones: acciones.length ? acciones.join(", ") : "ninguna ahora" };
+}
+
+function FilaAntena({ a, vivo, seleccionId, onSeleccionar, onApuntar }: {
+  a: AntenaDeAparato; vivo: VivoMapa | null; seleccionId: string | null; onSeleccionar: (id: string) => void; onApuntar: (id: string | null) => void;
 }) {
   const Icono = ICONO_MEDIO[a.medio];
+  const det = detallesAntena(a, vivo);
   const sel = a.senal.id === seleccionId;
   const dist = a.distanciaM == null ? "sin distancia" : `${a.posicion === "rf" ? "≈" : ""}${textoDistancia(a.distanciaM)}`;
   return (
@@ -111,6 +128,11 @@ function FilaAntena({ a, seleccionId, onSeleccionar, onApuntar }: {
             <span className="tabular-nums">{dist}</span>
             <span className={cn("rounded-full border px-1.5 py-px text-[9px] font-semibold", CLASE_POSICION[a.posicion])}>{ETIQUETA_POSICION[a.posicion]}</span>
             {a.senal.simulated && <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-1.5 py-px text-[9px] font-semibold text-amber-100">simulador</span>}
+          </span>
+          <span className="mt-1 block space-y-px text-[10px] leading-snug text-white/60">
+            <span className="block truncate">Vínculo: {det.vinculo}</span>
+            <span className="block truncate">Permisos: {det.permisos}</span>
+            <span className="block truncate">Opciones: {det.opciones}</span>
           </span>
         </span>
         <Calidad q={a.calidad} />
@@ -333,7 +355,7 @@ export function ListaSenales({
               </li>
             )}
             {medios.map((m) => <FilaMedio key={m.id} m={m} seleccionId={seleccionId} onSeleccionar={onSeleccionar} onApuntar={onApuntar} />)}
-            {g.antenas.map((a) => <FilaAntena key={a.senal.id} a={a} seleccionId={seleccionId} onSeleccionar={onSeleccionar} onApuntar={onApuntar} />)}
+            {g.antenas.map((a) => <FilaAntena key={a.senal.id} a={a} vivo={vivo} seleccionId={seleccionId} onSeleccionar={onSeleccionar} onApuntar={onApuntar} />)}
           </ul>
         )}
       </li>
