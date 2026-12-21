@@ -39,7 +39,7 @@ export function agregarNota(app: string, texto: string): { app: string; notas: s
   // Si hay más de 10 apps, quitar la menos usada (primera en el mapa)
   if (ALMACEN.size > 10) {
     const primeraApp = ALMACEN.keys().next().value;
-    ALMACEN.delete(primeraApp);
+    ALMACEN.delete(primeraApp as string);
   }
 
   return { app, notas };
