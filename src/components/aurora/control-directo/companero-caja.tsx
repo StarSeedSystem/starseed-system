@@ -14,8 +14,8 @@
  * Superficie propia (`data-control-directo`): el ejecutor nunca actúa sobre ella.
  */
 
-import { Check, Mic, MousePointer2, Play, Send, Settings2, Square, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { Check, ChevronDown, Mic, MousePointer2, Play, Send, Settings2, Square, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { PALABRA_ESTADO, type ControladorControlUI, type EstadoControlUI, type LineaPlanUI } from "@/lib/control-directo/control-ui";
 import {
@@ -24,8 +24,10 @@ import {
   leerAjustesControl,
   receptoresSinConsentimiento,
   type AjustesControlDirecto,
+  tipoDestinoDe,
 } from "@/lib/control-directo/perfil";
 import type { ModoCompuerta } from "@/lib/control-directo/compuerta";
+import { colorDe } from "@/lib/neurons/color-publico";
 
 const ETIQUETA_VEREDICTO: Record<LineaPlanUI["veredicto"], { texto: string; clase: string }> = {
   permitir: { texto: "haría", clase: "border-emerald-400/40 bg-emerald-500/15 text-emerald-100" },
@@ -87,6 +89,10 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
   const reconocedor = useRef<Reconocedor | null>(null);
   const entrada = useRef<HTMLInputElement | null>(null);
   const [puedeDictar, setPuedeDictar] = useState(false);
+  const [mostrandoSelector, setMostrandoSelector] = useState(false);
+  const [neuronaSeleccionada, setNeuronaSeleccionada] = useState({ nombre: "", color: "#007fff" });
+  const [destino, setDestino] = useState<string | null>(null);
+  const [neuronaDestino, setNeuronaDestino] = useState<string | null>(null);
 
   useEffect(() => {
     setAjustes(leerAjustesControl());
@@ -103,7 +109,7 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
     e?.preventDefault();
     const t = texto.trim();
     if (!t || s.corriendo) return;
-    void c.pedir(t);
+    void c.pedir(t, { neuronaDestino: neuronaDestino ?? undefined });
   };
 
   const dictar = () => {
@@ -120,7 +126,7 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
       const dicho = Array.from(ev.results).map((x) => x[0]?.transcript ?? "").join(" ").trim();
       if (dicho) {
         setTexto(dicho);
-        void c.pedir(dicho);
+        void c.pedir(dicho, { neuronaDestino: neuronaDestino ?? undefined });
       }
     };
     r.onend = () => setEscuchando(false);
@@ -150,11 +156,11 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
 
       {/* Cabecera: estado, neurona que actúa, ajustes, cerrar. */}
       <header className="flex items-center gap-2 px-3.5 pt-3">
-        <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.neurona.color, boxShadow: `0 0 10px ${s.neurona.color}` }} />
+        <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: neuronaSeleccionada.color || s.neurona.color, boxShadow: `0 0 10px ${neuronaSeleccionada.color || s.neurona.color}` }} />
         <div className="min-w-0 flex-1">
           <h2 className="text-[13px] font-semibold leading-tight">Control directo · Astraura</h2>
           <p className="truncate text-[11px] text-white/60">
-            <span data-testid="estado-companero">{PALABRA_ESTADO[s.estado]}</span> · en <span style={{ color: s.neurona.color }}>{s.neurona.nombre}</span> · {ETIQUETA_MODO[s.modo]}
+            <span data-testid="estado-companero">{PALABRA_ESTADO[s.estado]}</span> · en             <span style={{ color: neuronaSeleccionada.color || s.neurona.color }}>{neuronaSeleccionada.nombre || s.neurona.nombre}</span> · {ETIQUETA_MODO[s.modo]}
           </p>
         </div>
         <button
@@ -213,6 +219,55 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
                 </button>
               );
             })}
+          </div>
+        )}
+
+        {/* Pedir: escrito o dictado. */}
+
+        {/* Selector de destino: "Actuar en: Esta neurona ▾" */}
+        {!s.primerEnsayo && !s.eligiendoModo && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMostrandoSelector(!s.mostrandoSelector)}
+              className={cn(
+                "flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/10 px-2.5 py-1.5",
+              )}
+              aria-label="Selector de destino">
+              <span className="text-[11px]">{s.neurona.nombre}</span>
+              <ChevronDown className="h-3.5 w-3.5 text-white/50" />
+            </button>
+            {s.mostrandoSelector && (
+              <div role="menu" aria-label="Actuar en" className="absolute right-0 mt-1 w-48 max-h-[200px] overflow-y-auto rounded-lg border border-white/15 bg-zinc-950/80 text-white shadow-md shadow-black/20 z-40">
+                <div className="px-1 py-1 text-[10px] text-white/60">Neuronas de la cuenta</div>
+                {(s.neuronasCuenta ?? []).map((neurona) => {
+                  const esEsta = neurona.nombre === s.neurona.nombre;
+                  return (
+                    <button
+                      key={neurona.id}
+                      type="button"
+                      role="menuitem"
+                      className={cn(
+                        "w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px] hover:bg-white/10",
+                        esEsta ? "bg-cyan-500/15 text-cyan-400" : "text-white/70 hover:text-white",
+                      )}
+                      onClick={() => {
+                        setNeuronaSeleccionada(neurona);
+                        setMostrandoSelector(false);
+                        setDestino("otra-neurona");
+                        setNeuronaDestino(neurona.nombre);
+                      }}
+                    >
+                      <span className="w-3 h-3 rounded-full shrink-0" style={{ background: neurona.color }} />
+                      <span>{neurona.nombre}</span>
+                    </button>
+                  );
+                })}
+                {s.neuronasCuenta?.length === 0 && (
+                  <div className="px-1 py-1 text-[10px] text-white/50">No hay neuronas de la cuenta disponibles</div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
