@@ -109,6 +109,7 @@ export interface DependenciasControlUI {
 
 const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
   done: "hecho",
+  unverified: "hecho", // terminó, pero sin comprobar en pantalla: el mensaje lo dice
   asked: "hecho",
   stuck: "parado",
   stopped: "parado",

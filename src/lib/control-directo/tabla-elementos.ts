@@ -16,6 +16,7 @@
 import { AURORA_EXCLUDE_SELECTOR, INTERACTIVE_SELECTOR, visibleEnPantalla } from "@/lib/aurora/screen-control/screen-scanner";
 import { tablaDeElementos, type ElementoTabla, type TablaElementos } from "./gramatica-tipos";
 import { entrecomillar } from "./gramatica-unicode";
+import { esCampoSeguro, pareceClave } from "./campo-seguro";
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -369,10 +370,11 @@ function antecesorConNombre(el: Element): string {
   return "";
 }
 
-/** Lee lo que dice un elemento del DOM, como AX: título (texto visible), etiqueta, marcador, ayuda, id, valor. */
-export function textosDom(el: Element): Pick<InfoElemento, "title" | "label" | "placeholder" | "help" | "id" | "value"> {
-  const out: Pick<InfoElemento, "title" | "label" | "placeholder" | "help" | "id" | "value"> = {};
-  const secreto = esCampoSecreto(el);
+type TextosDom = Pick<InfoElemento, "title" | "label" | "placeholder" | "help" | "id" | "value">;
+
+/** Lo que dice un elemento sin su valor: título, etiqueta, marcador, ayuda, id. */
+function textosSinValor(el: Element): TextosDom {
+  const out: TextosDom = {};
   const aria = limpio(el.getAttribute("aria-label"));
   let etiqueta = aria;
   if (!etiqueta && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) {
@@ -396,15 +398,50 @@ export function textosDom(el: Element): Pick<InfoElemento, "title" | "label" | "
   if (ayuda) out.help = ayuda;
   const id = limpio(el.getAttribute("id"), 64);
   if (id) out.id = id;
-  if (!secreto) {
-    let valor = "";
-    if (el instanceof HTMLInputElement && !["button", "submit", "reset", "checkbox", "radio"].includes((el.type || "").toLowerCase())) valor = el.value;
-    else if (el instanceof HTMLTextAreaElement) valor = el.value;
-    else if (el instanceof HTMLSelectElement) valor = el.selectedOptions?.[0]?.text ?? el.value;
-    else if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) valor = el.checked ? "1" : "0";
-    const v = limpio(valor, 200);
-    if (v) out.value = v;
+  return out;
+}
+
+/** El valor crudo de un campo (texto, casilla, lista), o "". */
+function valorCrudo(el: Element): string {
+  if (el instanceof HTMLInputElement && !["button", "submit", "reset", "checkbox", "radio"].includes((el.type || "").toLowerCase())) return el.value;
+  if (el instanceof HTMLTextAreaElement) return el.value;
+  if (el instanceof HTMLSelectElement) return el.selectedOptions?.[0]?.text ?? el.value;
+  if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) return el.checked ? "1" : "0";
+  return "";
+}
+
+/** Lo que la compuerta sabe de un elemento del DOM sin leer su valor (rol, tipo, autocomplete, nombres). */
+function infoSinValor(el: Element, textos: TextosDom): ElementoTabla {
+  const tipo = el instanceof HTMLInputElement ? (el.getAttribute("type") || "text").toLowerCase() : undefined;
+  const auto = el.getAttribute("autocomplete") ?? undefined;
+  return { ...textos, role: rolDom(el), ...(tipo ? { type: tipo } : {}), ...(auto ? { autocomplete: auto } : {}) };
+}
+
+/**
+ * ¿Es secreto este elemento del DOM, para leerlo y para escribir en él? La misma regla que la
+ * compuerta (`esCampoSeguro`: rol, tipo, autocomplete y nombres como Contraseña, PIN, Clave o token)
+ * más las marcas del DOM (`esCampoSecreto`) y un valor con forma de clave. Falla cerrado.
+ */
+export function esSecretoDom(el: Element | null | undefined): boolean {
+  if (!el) return false;
+  if (esCampoSecreto(el)) return true;
+  try {
+    if (esCampoSeguro(infoSinValor(el, textosSinValor(el)))) return true;
+    return pareceClave(limpio(valorCrudo(el), 200));
+  } catch {
+    return true;
   }
+}
+
+/**
+ * Lee lo que dice un elemento del DOM, como AX: título (texto visible), etiqueta, marcador, ayuda, id,
+ * valor. El valor de un campo secreto (`esSecretoDom`, la regla de la compuerta) nunca se lee.
+ */
+export function textosDom(el: Element): TextosDom {
+  const out = textosSinValor(el);
+  if (esCampoSecreto(el) || esCampoSeguro(infoSinValor(el, out))) return out;
+  const v = limpio(valorCrudo(el), 200);
+  if (v && !pareceClave(v)) out.value = v;
   return out;
 }
 

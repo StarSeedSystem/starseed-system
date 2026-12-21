@@ -21,7 +21,7 @@ import { highlight as resaltarAurora } from "@/lib/aurora/screen-control/screen-
 import { enlaceInstantaneo, errorDeEnlace, ESQUEMA } from "./gramatica-enlaces";
 import { MODIFICADORES } from "./gramatica-teclas";
 import type { Orden } from "./gramatica-tipos";
-import { AlmacenTablas, cambioElemento, esCampoSecreto, esRolTexto, esSuperficiePropia, fotoDom, leerTablaDom, lineasTabla, tablaParaGramatica, type EntradaElemento, type OpcionesTablaDom, type TablaDom } from "./tabla-elementos";
+import { AlmacenTablas, cambioElemento, esCampoSecreto, esRolTexto, esSuperficiePropia, fotoDom, leerTablaDom, lineasTabla, tablaParaGramatica, esSecretoDom, type EntradaElemento, type OpcionesTablaDom, type TablaDom } from "./tabla-elementos";
 import { EstadoSostenido, Mapeo, mapeoViewport, PASOS_ARRASTRE, type Boton } from "./mapeo";
 import type { TablaElementos } from "./gramatica-tipos";
 
@@ -108,6 +108,8 @@ export function viaFreefall(v: Via): string {
 
 export interface ResultadoAccion {
   ok: boolean;
+  /** El destino pide confirmación a la persona antes de hacerlo (nada salió). */
+  requiereConfirmacion?: boolean;
   /** `true` solo si hubo efecto real (o la lectura pedida se hizo). */
   ejecutado: boolean;
   via: Via;
@@ -149,6 +151,8 @@ export interface ContextoDom {
   /** Conducir mueve el Mausbot; fondo actúa sin mover el puntero. */
   moverCursor?: boolean;
   politicaEnlaces?: PoliticaEnlaces;
+  /** La persona aceptó esta línea (p. ej. abrir un enlace externo con la política «pedir»). */
+  confirmado?: boolean;
 }
 
 // ── Utilidades del DOM ────────────────────────────────────────────────────────
@@ -508,7 +512,7 @@ export class EjecutorDom {
       return { ok: true, ejecutado: true, via: "overlay", cursor: c, rect, observado: { rol: ahora.rol, nombre: etiqueta } };
     }
     if (o.verbo !== "el_focus" && !ahora.habilitado) return fallo("element_disabled", `#${o.args.el} está deshabilitado ahora mismo`);
-    if (o.verbo === "el_type" && (esCampoSecreto(el) || ahora.rol === "AXSecureTextField")) {
+    if (o.verbo === "el_type" && (esSecretoDom(el) || ahora.rol === "AXSecureTextField")) {
       return fallo("secure_field", "es un campo de contraseña o de código: nunca se escribe en él");
     }
     if (ctx.ensayo) return { ok: true, ejecutado: false, via: "dry-run", cursor: c, rect, observado: { rol: ahora.rol, nombre: etiqueta } };
@@ -538,7 +542,7 @@ export class EjecutorDom {
     if (!campo || !(campo instanceof HTMLSelectElement || esEditable(campo))) {
       return fallo("off_target_element", `#${o.args.el} no es un campo donde se pueda escribir`);
     }
-    if (esCampoSecreto(campo)) return fallo("secure_field", "es un campo de contraseña o de código: nunca se escribe en él");
+    if (esSecretoDom(campo)) return fallo("secure_field", "es un campo de contraseña o de código: nunca se escribe en él");
     this.anunciar(ctx, "type", rect, etiqueta);
     this.resaltar(campo);
     const w = escribirEnNodo(campo, o.args.text, "insertar");
@@ -696,7 +700,7 @@ export class EjecutorDom {
   private escribir(texto: string, ctx: ContextoDom): ResultadoAccion {
     const f = this.focoTeclado();
     if (!(f instanceof Element)) return f;
-    if (esCampoSecreto(f)) return { ok: false, ejecutado: false, via: "none", codigo: "secure_field", motivo: "el foco está en un campo de contraseña o de código: nunca se escribe en él" };
+    if (esSecretoDom(f)) return { ok: false, ejecutado: false, via: "none", codigo: "secure_field", motivo: "el foco está en un campo de contraseña o de código: nunca se escribe en él" };
     if (!esEditable(f)) {
       return { ok: false, ejecutado: false, via: "none", codigo: "off_target_element", motivo: "ningún campo de texto tiene el foco: nada se escribió (usa type #N o pulsa antes el campo)" };
     }
@@ -729,7 +733,7 @@ export class EjecutorDom {
       const sig = mods.shiftKey ? (i <= 0 ? lista.length - 1 : i - 1) : (i + 1) % lista.length;
       try { lista[sig].focus(); return mods.shiftKey ? "foco-anterior" : "foco-siguiente"; } catch { return null; }
     }
-    if ((k === "delete" || k === "forwarddelete") && (destino instanceof HTMLInputElement || destino instanceof HTMLTextAreaElement) && esEditable(destino) && !esCampoSecreto(destino)) {
+    if ((k === "delete" || k === "forwarddelete") && (destino instanceof HTMLInputElement || destino instanceof HTMLTextAreaElement) && esEditable(destino) && !esSecretoDom(destino)) {
       return borrarEnCampo(destino, k === "delete") ? (k === "delete" ? "retroceso" : "suprimir") : null;
     }
     if (k === "return") {
@@ -748,7 +752,7 @@ export class EjecutorDom {
       return "activar";
     }
     const caracter = teclaDom(k, mods.shiftKey).key;
-    if (caracter.length === 1 && esEditable(destino) && !esCampoSecreto(destino)) {
+    if (caracter.length === 1 && esEditable(destino) && !esSecretoDom(destino)) {
       return escribirEnNodo(destino, caracter).ok ? "caracter" : null;
     }
     return null;
@@ -862,8 +866,9 @@ export class EjecutorDom {
     const externo = t.tipo === "url" || t.tipo === "draft";
     const politica = ctx.politicaEnlaces ?? "abrir";
     if (externo && politica === "nunca") return { ok: false, ejecutado: false, via: "none", codigo: "open_refused", motivo: "los enlaces externos están desactivados en el control directo" };
-    if (externo && politica === "pedir") {
-      return { ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", motivo: `abrir ${t.destino} fuera de StarSeed necesita tu confirmación`, observado: { open: t.tipo } };
+    if (externo && politica === "pedir" && !ctx.confirmado && !ctx.ensayo) {
+      // Pide de verdad: la sesión pregunta a la persona y, si acepta, la línea vuelve con `confirmado`.
+      return { ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo: `abrir ${t.destino} fuera de StarSeed necesita tu confirmación`, observado: { open: t.tipo } };
     }
     if (ctx.ensayo) return { ok: true, ejecutado: false, via: "dry-run", observado: { open: t.tipo } };
     const r = await (this.puertos.abrir ?? abrirPorDefecto)(t.tipo, t.destino);
@@ -886,7 +891,8 @@ export class EjecutorDom {
       if (!(cx >= r.x && cx <= r.x + r.width && cy >= r.y && cy <= r.y + r.height)) continue;
       let t = "";
       if (n instanceof HTMLInputElement || n instanceof HTMLTextAreaElement) {
-        if (esCampoSecreto(n)) {
+        // La misma regla que la tabla y la compuerta (`esSecretoDom`).
+        if (esSecretoDom(n)) {
           t = "[campo seguro]";
         } else t = n.value || n.placeholder || "";
       } else {

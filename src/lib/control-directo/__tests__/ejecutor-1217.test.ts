@@ -184,7 +184,9 @@ describe("ejecutor · destino neurona propia (nativo)", () => {
   it("con puerta: invoca el comando tipado con los eventos de type y press", async () => {
     const invocar = vi.fn(async () => ({ ok: true }));
     const puertos = { nativo: { puertaPropia: () => true, invocar } };
-    expect((await ejecutarOrden(o('type "hola"'), ctx, puertos)).via).toBe("nativo-propio");
+    // Sin el foco observado, escribir pregunta antes (FRV1221A · ALTA-5); aceptado, llega al comando nativo.
+    expect(await ejecutarOrden(o('type "hola"'), ctx, puertos)).toMatchObject({ codigo: "needs_confirmation", ejecutado: false });
+    expect((await ejecutarOrden(o('type "hola"'), ctx, puertos, { confirmado: true })).via).toBe("nativo-propio");
     // Return con el foco desconocido pregunta antes (compuerta de Freefall); aceptado, llega al comando nativo.
     expect(await ejecutarOrden(o("press return"), ctx, puertos)).toMatchObject({ codigo: "needs_confirmation", ejecutado: false });
     expect((await ejecutarOrden(o("press return"), ctx, puertos, { confirmado: true })).via).toBe("nativo-propio");
@@ -215,7 +217,10 @@ describe("ejecutor · destino otra neurona (canal remoto)", () => {
   });
 
   it("envía type a otra neurona como texto", async () => {
-    await ejecutarOrden(o('type "hola"'), ctxBase);
+    // Sin el foco observado no se escribe en silencio (FRV1221A · ALTA-5): pregunta y nada sale.
+    expect(await ejecutarOrden(o('type "hola"'), ctxBase)).toMatchObject({ codigo: "needs_confirmation", ejecutado: false });
+    expect(canalMock.mandarOrden).not.toHaveBeenCalled();
+    await ejecutarOrden(o('type "hola"'), ctxBase, undefined, { confirmado: true });
     expect(canalMock.mandarOrden).toHaveBeenCalledWith("neurona-remota", "texto", { texto: "hola" }, { nivel: "controlar" });
   });
 

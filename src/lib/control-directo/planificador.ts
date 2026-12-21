@@ -17,6 +17,7 @@ import { MedidorCapas } from "./capas-modelos";
 import { ParserLineas, type OpcionesParser, type Parseado } from "./gramatica";
 import { promptSistema } from "./prompt-control";
 import type { Planificador } from "./sesion";
+import { RespuestaTruncada } from "./sesion-turnos";
 
 // ── Cadenas vendor:modelo ─────────────────────────────────────────────────────────────────────
 
@@ -203,12 +204,15 @@ export function cuerpoOpenAI(
 }
 
 /** Trozos de texto de un flujo SSE de chat/completions (`data: {...}`, `[DONE]`). */
+/** Lanza `RespuestaTruncada` al final si el modelo paró por su límite (`finish_reason: "length"`). */
 export async function* textoDeSSE(cuerpo: ReadableStream<Uint8Array>): AsyncGenerator<string> {
   const lector = cuerpo.getReader();
   const decodificador = new TextDecoder();
   let resto = "";
+  let truncado = false;
+  let fin = false;
   try {
-    for (;;) {
+    while (!fin) {
       const { value, done } = await lector.read();
       if (done) break;
       resto += decodificador.decode(value, { stream: true });
@@ -219,20 +223,26 @@ export async function* textoDeSSE(cuerpo: ReadableStream<Uint8Array>): AsyncGene
         corte = resto.indexOf("\n");
         if (!linea.startsWith("data:")) continue;
         const dato = linea.slice(5).trim();
-        if (dato === "[DONE]") return;
+        if (dato === "[DONE]") {
+          fin = true;
+          break;
+        }
         let json: unknown;
         try {
           json = JSON.parse(dato);
         } catch {
           continue;
         }
-        const delta = (json as { choices?: Array<{ delta?: { content?: unknown } }> }).choices?.[0]?.delta?.content;
+        const eleccion = (json as { choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }> }).choices?.[0];
+        if (eleccion?.finish_reason === "length") truncado = true;
+        const delta = eleccion?.delta?.content;
         if (typeof delta === "string" && delta) yield delta;
       }
     }
   } finally {
     lector.releaseLock();
   }
+  if (truncado) throw new RespuestaTruncada();
 }
 
 // ── El enrutador de Astraura, inyectable ──────────────────────────────────────────────────────
@@ -250,6 +260,8 @@ export interface PeticionEnrutador {
 
 export interface RespuestaEnrutador {
   text: string;
+  /** El modelo paró por su límite de tokens (`finish_reason: "length"`): la última línea quedó a medias. */
+  truncado?: boolean;
   route?: { sourceId: string; model: string; free: boolean; local?: boolean; ok?: boolean };
 }
 
@@ -285,7 +297,7 @@ export const CADENA_PLAN_POR_DEFECTO: readonly EslabonPlan[] = [
   { fuente: "externo-pago" },
 ];
 
-export type EstadoIntentoPlan = "ok" | "caido" | "sin_modelo" | "cortado" | "saltado";
+export type EstadoIntentoPlan = "ok" | "caido" | "sin_modelo" | "cortado" | "truncado" | "abortado" | "saltado";
 
 export interface IntentoPlan {
   fuente: FuentePlan;
@@ -330,8 +342,11 @@ export interface OpcionesPlanificador {
 export interface PlanificadorCapas extends Planificador {
   /** Los intentos del último turno, en orden: el registro de la cadena. */
   readonly intentos: IntentoPlan[];
-  /** Trozos de texto en flujo de un turno con sistema, contexto e imagen. */
-  turno(entrada: EntradaPlan): AsyncGenerator<string, void, unknown>;
+  /**
+   * Trozos de texto en flujo de un turno con sistema, contexto e imagen. `senal` corta el flujo (Parar,
+   * Esc dos veces, tu entrada): el fetch del local y la petición al enrutador se abortan.
+   */
+  turno(entrada: EntradaPlan, numero?: number, senal?: AbortSignal): AsyncGenerator<string, void, unknown>;
 }
 
 class FalloAntesDeEscribir extends Error {
@@ -355,6 +370,15 @@ async function* trozosDelEnrutador(enrutador: EnrutadorFn, peticion: PeticionEnr
     avisar = null;
     a?.();
   };
+  const senal = peticion.signal;
+  const alAbortar = (): void => {
+    if (fin) return;
+    error = new DOMException("el turno se paró", "AbortError");
+    fin = true;
+    despertar();
+  };
+  if (senal?.aborted) alAbortar();
+  else senal?.addEventListener("abort", alAbortar, { once: true });
   enrutador({
     ...peticion,
     onChunk: (d) => {
@@ -372,23 +396,26 @@ async function* trozosDelEnrutador(enrutador: EnrutadorFn, peticion: PeticionEnr
     })
     .finally(() => {
       fin = true;
+      senal?.removeEventListener("abort", alAbortar);
       despertar();
     });
   for (;;) {
-    while (cola.length) {
+    while (cola.length && !senal?.aborted) {
       emitido = true;
       yield cola.shift()!;
     }
-    if (fin) break;
+    if (fin || senal?.aborted) break;
     await new Promise<void>((r) => {
       avisar = r;
     });
   }
   if (error) throw error;
+  if (senal?.aborted) throw new DOMException("el turno se paró", "AbortError");
   const r = respuesta as RespuestaEnrutador | null;
   alRuta(r?.route);
   // Fuentes sin flujo: el texto llega entero al final.
   if (!emitido && r?.text) yield r.text;
+  if (r?.truncado) throw new RespuestaTruncada();
 }
 
 /** El planificador por capas. Nunca reintenta un eslabón que ya escribió algo (sus líneas ya corrieron). */
@@ -409,7 +436,8 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
     const plazo = opciones.plazoConexionMs ?? 4000;
     const control = new AbortController();
     const temporizador = setTimeout(() => control.abort(), plazo);
-    senal.addEventListener("abort", () => control.abort());
+    if (senal.aborted) control.abort();
+    else senal.addEventListener("abort", () => control.abort(), { once: true });
     try {
       res = await f(`${r.destino.baseUrl}/chat/completions`, {
         method: "POST",
@@ -427,7 +455,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
     yield* textoDeSSE(res.body);
   }
 
-  async function* turno(e: EntradaPlan): AsyncGenerator<string, void, unknown> {
+  async function* turno(e: EntradaPlan, _numero?: number, senalExterna?: AbortSignal): AsyncGenerator<string, void, unknown> {
     intentos.length = 0;
     const t0 = reloj();
     const anotar = (i: IntentoPlan): void => {
@@ -437,7 +465,8 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
         opciones.medidor?.registrar("planificador", i.primeraLineaMs, `primera línea de ${i.fuenteReal ?? i.spec}`);
       }
     };
-    const senal = new AbortController().signal;
+    // Parar, Esc dos veces o tu entrada abortan el turno: el fetch local y el enrutador se cortan.
+    const senal = senalExterna ?? new AbortController().signal;
 
     for (const eslabon of opciones.cadena ?? CADENA_PLAN_POR_DEFECTO) {
       if (eslabon.fuente === "externo-pago" && !opciones.permitirPago) {
@@ -446,6 +475,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
       }
       const especs = eslabon.especs?.length ? eslabon.especs : [eslabon.fuente === "externo-pago" ? "pago" : "gratis"];
       for (const spec of especs) {
+        if (senal.aborted) return;
         const ti = reloj();
         let fuenteReal: string | undefined;
         let flujo: AsyncGenerator<string>;
@@ -453,7 +483,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
           if (spec === "gratis" || spec === "pago") {
             flujo = trozosDelEnrutador(
               enrutador,
-              { messages: [{ role: "system", content: e.sistema }, { role: "user", content: e.contexto }], soloGratis: spec === "gratis", soloAgente: true, maxTokens, temperature: 0.2 },
+              { messages: [{ role: "system", content: e.sistema }, { role: "user", content: e.contexto }], soloGratis: spec === "gratis", soloAgente: true, maxTokens, temperature: 0.2, signal: senal },
               (ruta) => {
                 fuenteReal = ruta ? `${ruta.sourceId}:${ruta.model}` : undefined;
                 if (ruta?.local) throw new FalloAntesDeEscribir("sin_modelo", "ninguna fuente real contestó");
@@ -478,6 +508,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
                   soloAgente: true,
                   maxTokens,
                   temperature: 0.2,
+                  signal: senal,
                   ...(fuente ? { forceSource: { sourceId: fuente, modelId: r.modelo } } : {}),
                 },
                 (ruta) => {
@@ -507,10 +538,21 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
           return;
         } catch (err) {
           const motivo = err instanceof Error ? err.message : String(err);
-          if (escrito) {
-            // Sus líneas ya corrieron: no se repite el turno en otro modelo.
-            anotar({ fuente: eslabon.fuente, spec, estado: "cortado", ms: reloj() - ti, primerTrozoMs, primeraLineaMs, motivo, fuenteReal });
+          if (senal.aborted) {
+            // Parada: ni se sigue ni se prueba otro modelo.
+            anotar({ fuente: eslabon.fuente, spec, estado: "abortado", ms: reloj() - ti, primerTrozoMs, primeraLineaMs, motivo: "el turno se paró", fuenteReal });
             return;
+          }
+          if (err instanceof RespuestaTruncada) {
+            // Límite de tokens del modelo: la sesión descarta la línea a medias y se lo dice al modelo.
+            anotar({ fuente: eslabon.fuente, spec, estado: "truncado", ms: reloj() - ti, primerTrozoMs, primeraLineaMs, motivo, fuenteReal });
+            throw err;
+          }
+          if (escrito) {
+            // Sus líneas ya corrieron: no se repite el turno en otro modelo. El fallo sube a la sesión,
+            // que descarta la línea a medias del búfer (nunca la ejecuta), como Freefall.
+            anotar({ fuente: eslabon.fuente, spec, estado: "cortado", ms: reloj() - ti, primerTrozoMs, primeraLineaMs, motivo, fuenteReal });
+            throw err instanceof Error ? err : new Error(motivo);
           }
           anotar({ fuente: eslabon.fuente, spec, estado: err instanceof FalloAntesDeEscribir ? err.estado : "caido", ms: reloj() - ti, motivo, fuenteReal });
         }

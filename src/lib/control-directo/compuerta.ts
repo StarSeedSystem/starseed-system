@@ -27,7 +27,7 @@
  */
 
 import type { Nivel } from "@/lib/control-remoto/niveles";
-import { permisoPermiteAccion, type DestinoControl, type NivelPermiso } from "./destinos";
+import type { DestinoControl, NivelPermiso } from "./destinos";
 import type { ElementoTabla, Orden } from "./gramatica-tipos";
 import type { Plataforma } from "./gramatica-teclas";
 import {
@@ -56,6 +56,7 @@ import {
   type RespuestaDecisor,
 } from "./compuerta-riesgo";
 import { busca } from "./compuerta-regex";
+import { esCampoSeguro } from "./campo-seguro";
 import { reglasTexto, tieneSaltoLinea } from "./compuerta-texto";
 import {
   COMBOS_BORRAR,
@@ -198,6 +199,12 @@ export interface OpcionesCompuerta {
   confirmar?: (o: Orden, v: Veredicto) => Promise<boolean>;
   /** En vivo se pregunta; si no, un «confirmar» se informa tal cual. */
   enVivo?: boolean;
+  /**
+   * `false`: evaluar no anota nada (teclas retenidas, línea tecleada); quien ejecuta llama a
+   * `nucleo.anotar` solo cuando la línea corre de verdad (Freefall restaura `held` si no corre).
+   * Por defecto `true`.
+   */
+  anotarAlEvaluar?: boolean;
   /** Confirmaciones encendidas. Apagadas, salir y cerrar siguen preguntando. */
   confirmaciones?: boolean;
   plataforma?: Plataforma;
@@ -236,6 +243,7 @@ export class CompuertaSeguridad {
   niveles: number;
   confirmar?: (o: Orden, v: Veredicto) => Promise<boolean>;
   enVivo: boolean;
+  anotarAlEvaluar: boolean;
   confirmaciones: boolean;
   viaRapida: boolean;
   /** Teclas y botón del ratón («mouse») retenidos por líneas que ya corrieron. */
@@ -258,6 +266,7 @@ export class CompuertaSeguridad {
     this.niveles = op.niveles ?? 5;
     this.confirmar = op.confirmar;
     this.enVivo = op.enVivo ?? false;
+    this.anotarAlEvaluar = op.anotarAlEvaluar ?? true;
     this.confirmaciones = op.confirmaciones ?? true;
     this.viaRapida = op.viaRapida ?? true;
     this.reloj = op.reloj ?? relojPorDefecto;
@@ -671,7 +680,7 @@ export class CompuertaSeguridad {
       }
       v = ok ? { ...v, accion: "allow", razon: v.razon + " (confirmed by user)" } : { ...v, accion: "deny", razon: v.razon + " (not confirmed)" };
     }
-    if (v.accion !== "deny") this.anotar(o);
+    if (v.accion !== "deny" && this.anotarAlEvaluar) this.anotar(o);
     return v;
   }
 
@@ -775,6 +784,11 @@ export interface ContextoCompuerta {
   plataforma?: Plataforma;
   /** Bundle id o nombre de la app de delante. */
   app?: string | null;
+  /**
+   * La app observada al empezar el turno, aunque una línea anterior haya podido mandar las teclas a
+   * otra (`app` queda entonces en `null`). Los permisos miran las dos: nunca bajan por no saberlo.
+   */
+  appObservada?: string | null;
   /** Lo que hay bajo la acción, como en `OpcionesEvaluar`. */
   objetivos?: readonly ElementoTabla[];
   bajo?: string;
@@ -783,6 +797,12 @@ export interface ContextoCompuerta {
   retenidas?: Iterable<string>;
   contexto?: string;
   cuadro?: unknown;
+  /**
+   * La entrada sale de este OS (otra neurona, o esta neurona por la puerta nativa): el foco no se ve
+   * desde aquí salvo que la observación lo traiga en `foco`. Sin foco conocido, escribir pregunta:
+   * no se sabe si es un campo seguro.
+   */
+  focoRemoto?: boolean;
 }
 
 export interface CompuertaDecision {
@@ -851,22 +871,8 @@ export function validarNivelDestino(nivel: string): NivelDestino | null {
 
 // ── Campos seguros ───────────────────────────────────────────────────────────
 
-const ROL_SEGURO = /secure|password/i;
-const AUTOCOMPLETAR_SEGURO: ReadonlySet<string> = new Set(["current-password", "new-password", "one-time-code", "cc-number", "cc-csc"]);
-const NOMBRE_CONTRASENA =
-  /(?:pass(?:word|code|phrase)|contraseña|contrasena|senha|passwort|kennwort|mot de passe|wachtwoord|hasło|пароль|密码|密碼|パスワード|비밀번호|(?<![\p{L}\p{N}_])(?:pin|clave|otp)(?![\p{L}\p{N}_]))/iu;
-
-/** ¿Es un campo de contraseña o seguro? Nunca se lee ni se escribe en él, en ningún destino ni alcance. */
-export function esCampoSeguro(el: unknown): boolean {
-  if (!el || typeof el !== "object" || Array.isArray(el)) return false;
-  const e = el as ElementoTabla;
-  if (ROL_SEGURO.test(`${String(e.role ?? "")} ${String(e.subrole ?? "")}`)) return true;
-  if (e.secure === true || e.password === true || e.isPassword === true) return true;
-  if (String(e.type ?? e.inputType ?? "").toLowerCase() === "password") return true;
-  const auto = String(e.autocomplete ?? "").toLowerCase().split(/\s+/);
-  if (auto.some((a) => AUTOCOMPLETAR_SEGURO.has(a))) return true;
-  return nombresElemento(e).some((n) => NOMBRE_CONTRASENA.test(n));
-}
+/** La regla de campos seguros vive en `campo-seguro.ts`: la misma para leer (tabla) y escribir (compuerta). */
+export { esCampoSeguro, pareceClave, nombraSecreto } from "./campo-seguro";
 
 /** Un selector o descripción de objetivo (llamadores antiguos) que nombra un campo seguro. */
 export function objetivoSeguro(objetivo: string): boolean {
@@ -887,10 +893,10 @@ const PARECE_AJUSTES =
   /(?<![\p{L}\p{N}])(?:settings|preferences|preferencias|ajustes|configuraci[oó]n|control panel|panel de control|systemsettings|systempreferences|system settings|system preferences|gnome-control-center)(?![\p{L}\p{N}])/iu;
 
 /** El permiso que pide una orden en un destino (ver < guiar < actuar < terminal < ajustes). */
-export function permisoRequerido(o: Orden, ctx: Pick<ContextoCompuerta, "app" | "foco" | "objetivos"> = {}): NivelPermiso {
+export function permisoRequerido(o: Orden, ctx: Pick<ContextoCompuerta, "app" | "appObservada" | "foco" | "objetivos"> = {}): NivelPermiso {
   if (VERBOS_VER.has(o.verbo)) return "ver";
   if (VERBOS_MOSTRAR.has(o.verbo) || o.verbo === "point" || o.verbo === "move") return "guiar";
-  const app = (ctx.app ?? "").replace(/[._-]/g, " ");
+  const app = [ctx.app ?? "", ctx.appObservada ?? ""].join(" ").replace(/[._-]/g, " ");
   if (PARECE_AJUSTES.test(app)) return "ajustes";
   const escribe = esVerboTexto(o) || o.verbo === "press" || o.verbo === "hold";
   if (escribe) {
@@ -917,18 +923,36 @@ export function permisoDeNivel(n: NivelDestino): NivelPermiso {
   }
 }
 
-const ORDEN_PERMISOS: readonly NivelPermiso[] = ["ver", "guiar", "actuar", "terminal", "ajustes", "controlar", "modificar", "administrar"];
+/** Del menor al mayor, solo con permisos por función (los niveles del control remoto se traducen antes). */
+const ORDEN_PERMISOS: readonly NivelPermiso[] = ["ver", "guiar", "actuar", "terminal", "ajustes"];
 
-function menorPermiso(a: NivelPermiso, b: NivelPermiso): NivelPermiso {
-  const ia = ORDEN_PERMISOS.indexOf(a);
-  const ib = ORDEN_PERMISOS.indexOf(b);
-  if (ia < 0 || ib < 0) return "ver";
-  return ia <= ib ? a : b;
+/**
+ * Un permiso en la escala por función. Los niveles del control remoto (`controlar`, `modificar`,
+ * `administrar`) se traducen con `permisoDeNivel` (controlar = actuar): nunca cuentan por encima de
+ * terminal ni de ajustes. «ver» es «ver» en las dos escalas. Lo desconocido vale «ver».
+ */
+export function normalizarPermiso(p: NivelPermiso | string | null | undefined): NivelPermiso {
+  if (p === "controlar" || p === "modificar" || p === "administrar") return permisoDeNivel(p);
+  return ORDEN_PERMISOS.includes(p as NivelPermiso) ? (p as NivelPermiso) : "ver";
 }
 
-/** El permiso efectivo: el del destino, recortado por quien pidió un agente prestado. */
+function menorPermiso(a: NivelPermiso, b: NivelPermiso): NivelPermiso {
+  const na = normalizarPermiso(a);
+  const nb = normalizarPermiso(b);
+  return ORDEN_PERMISOS.indexOf(na) <= ORDEN_PERMISOS.indexOf(nb) ? na : nb;
+}
+
+/** ¿Alcanza el permiso `tiene` para lo que pide la orden? Las dos en la escala por función. */
+export function permisoAlcanza(tiene: NivelPermiso, requerido: NivelPermiso): boolean {
+  return ORDEN_PERMISOS.indexOf(normalizarPermiso(tiene)) >= ORDEN_PERMISOS.indexOf(normalizarPermiso(requerido));
+}
+
+/**
+ * El permiso efectivo: el del destino, recortado por quien pidió un agente prestado. El nivel de quien
+ * lo pidió lo limita todo: nunca da más de lo que él tiene.
+ */
 export function permisoEfectivo(ctx: Pick<ContextoCompuerta, "permisoDestino" | "nivelDestino" | "agentePrestado" | "destino">): NivelPermiso {
-  let p = ctx.permisoDestino ?? ctx.destino?.nivelPermiso ?? permisoDeNivel(ctx.nivelDestino);
+  let p = normalizarPermiso(ctx.permisoDestino ?? ctx.destino?.nivelPermiso ?? permisoDeNivel(ctx.nivelDestino));
   if (ctx.agentePrestado) p = menorPermiso(p, ctx.agentePrestado.permisoSolicitante);
   return p;
 }
@@ -1008,6 +1032,15 @@ function escribeEnFoco(o: Orden): boolean {
   return false;
 }
 
+/** ¿Deja caracteres en el campo con el foco? `type`, y pulsar o mantener una tecla de carácter o de borrar. */
+function escribeTexto(o: Orden): boolean {
+  if (o.verbo === "type") return true;
+  const deTexto = (k: string) => Array.from(k).length === 1 || k === "space" || k === "delete" || k === "forwarddelete";
+  if (o.verbo === "press") return o.args.keys.some(deTexto);
+  if (o.verbo === "hold") return o.args.key !== "mouse" && deTexto(String(o.args.key));
+  return false;
+}
+
 /** Campos seguros: nunca se leen ni se escriben (contrato §8). */
 function reglaCampoSeguro(accion: AccionControl, o: Orden | null, ctx: ContextoCompuerta): string | null {
   if (!accion.orden && objetivoSeguro(accion.objetivo)) return "Campo de contraseña o seguro: nunca se lee ni se escribe";
@@ -1032,9 +1065,12 @@ function permisoDeNombre(tipo: string): NivelPermiso {
 
 interface Previa {
   decision: CompuertaDecision;
-  /** Se puede convertir en «denegaría» del ensayo (no es la parada ni la pausa). */
+  /** Se puede convertir en «denegaría» (o «preguntaría») del ensayo (no es la parada ni la pausa). */
   ensayable: boolean;
 }
+
+/** Motivo de escribir fuera del OS sin saber qué tiene el foco. */
+export const MOTIVO_FOCO_REMOTO = "Requiere confirmación: no se sabe si el foco de la otra neurona es un campo seguro (la observación no trae el foco)";
 
 /** Reglas de StarSeed que no dependen del riesgo. `null`: sigue la compuerta de Freefall. */
 function reglasStarSeed(accion: AccionControl, o: Orden | null, ctx: ContextoCompuerta): Previa | null {
@@ -1066,10 +1102,16 @@ function reglasStarSeed(accion: AccionControl, o: Orden | null, ctx: ContextoCom
 
   // Permiso por función, recortado por quien pidió un agente prestado.
   const efectivo = permisoEfectivo(ctx);
-  if (!permisoPermiteAccion(efectivo, requerido)) {
+  if (!permisoAlcanza(efectivo, requerido)) {
     const nombre = ctx.permisoDestino ?? ctx.destino?.nivelPermiso ?? ctx.nivelDestino;
     const quien = ctx.agentePrestado ? ` (agente prestado: actúa con los permisos de quien lo pidió, '${efectivo}')` : "";
     return negar(`Nivel destino '${nombre}' insuficiente para '${requerido}'${quien}`);
+  }
+
+  // Fuera del OS sin foco observado: escribir nunca sale en silencio (contrato §8). La neurona destino
+  // debe además negarse a escribir en un campo seguro (comprobación nativa pendiente, ver ejecutor).
+  if (o && ctx.focoRemoto && !ctx.foco && escribeTexto(o)) {
+    return { decision: decision(modo, false, "confirmar", MOTIVO_FOCO_REMOTO, { razon: "the focused element is unknown on the other neuron (it may be a secure field)" }), ensayable: true };
   }
 
   if (o && modo !== "ensayo" && modo !== "guia") {
@@ -1142,7 +1184,10 @@ function preparar(c: CompuertaSeguridad, ctx: ContextoCompuerta): void {
 }
 
 function previaEnModo(p: Previa, ctx: ContextoCompuerta, original: ModoCompuerta): CompuertaDecision {
-  if (ctx.modo === "ensayo" && p.ensayable) return ensayo("denegar", p.decision.motivo, { razon: p.decision.motivo }, original);
+  if (ctx.modo === "ensayo" && p.ensayable) {
+    const seria = p.decision.veredicto === "confirmar" ? "confirmar" : "denegar";
+    return ensayo(seria, p.decision.motivo, { razon: p.decision.razon ?? p.decision.motivo }, original);
+  }
   return p.decision;
 }
 
@@ -1165,7 +1210,7 @@ export function pasarCompuerta(accion: AccionControl, ctxOriginal: ContextoCompu
     const c = compuerta ?? new CompuertaSeguridad({ plataforma: ctx.plataforma ?? "macos" });
     preparar(c, ctx);
     const v = c.veredictoOrdenado(o, c.evaluarLocal(o, opcionesDe(accion, ctx)));
-    if (compuerta && v.accion === "allow" && ctx.modo !== "ensayo") c.anotar(o);
+    if (compuerta && compuerta.anotarAlEvaluar && v.accion === "allow" && ctx.modo !== "ensayo") c.anotar(o);
     return aplicarModo(accion, v, ctx, ctxOriginal.modo);
   } catch (e) {
     return fallo(ctxOriginal, e);

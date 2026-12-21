@@ -737,7 +737,7 @@ describe("ejecutor · neurona propia (nativo)", () => {
 
   it("cuando llegue la puerta (FFS1221-09/10/11) basta con enchufarla", async () => {
     const invocar = vi.fn(async () => ({ ok: true }));
-    const r = await ejecutarOrden(linea('type "hola"'), ctxPropia, { nativo: { puertaPropia: async () => true, invocar } });
+    const r = await ejecutarOrden(linea('type "hola"'), ctxPropia, { nativo: { puertaPropia: async () => true, invocar } }, { confirmado: true });
     expect(r).toMatchObject({ ok: true, ejecutado: true, via: "nativo-propio" });
     expect(invocar).toHaveBeenCalledWith(expect.objectContaining({ comando: "control_entrada_propia" }));
     expect(r.llamadaNativa?.args.sobre).toMatchObject({ v: 1, origen: "control-directo", modo: "conducir", linea: 'type "hola"' });
@@ -779,7 +779,8 @@ describe("ejecutor · otra neurona (canal remoto)", () => {
 
   it("type manda el texto; volumen como tecla del sistema; ruta de StarSeed como abrir-ruta", async () => {
     const mandarOrden = vi.fn(async () => respuesta());
-    await ejecutarOrden(linea('type "hola"'), ctxRemoto, { canalRemoto: { mandarOrden } });
+    // Escribir sin el foco observado lo confirma la persona (FRV1221A · ALTA-5); el volumen no escribe.
+    await ejecutarOrden(linea('type "hola"'), ctxRemoto, { canalRemoto: { mandarOrden } }, { confirmado: true });
     await ejecutarOrden(linea("press volumeup"), ctxRemoto, { canalRemoto: { mandarOrden } });
     await ejecutarOrden(linea('open "/memorias"'), ctxRemoto, { canalRemoto: { mandarOrden } });
     expect((mandarOrden.mock.calls as unknown as unknown[][]).map((c) => [c[1], c[2]])).toEqual([

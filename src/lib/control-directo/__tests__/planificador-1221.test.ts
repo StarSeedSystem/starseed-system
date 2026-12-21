@@ -227,7 +227,14 @@ describe("planificador por capas", () => {
       return new Response(cuerpo, { status: 200 });
     };
     const p = crearPlanificador({ fetch: fetchPorPuerto({ "8080": cortado, "1234": () => sse(["press return\n"]) }) });
-    expect(await todo(p.turno({ sistema: "", contexto: "" }))).toBe("click 1 1\n");
+    // El fallo sube a la sesión (FRV1221A · ALTA-2): lo escrito ya salió, la línea a medias no.
+    const leido: string[] = [];
+    await expect(
+      (async () => {
+        for await (const t of p.turno({ sistema: "", contexto: "" })) leido.push(t);
+      })(),
+    ).rejects.toThrow("conexión perdida");
+    expect(leido.join("")).toBe("click 1 1\n");
     expect(p.intentos).toEqual([expect.objectContaining({ spec: "bonsai:ternary-8b", estado: "cortado", motivo: "conexión perdida" })]);
   });
 

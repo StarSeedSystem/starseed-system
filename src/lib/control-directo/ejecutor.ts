@@ -18,8 +18,8 @@ import type { AccionAgente, NivelBot } from "@/lib/mausbot/cursor-agente";
 import { definicion as obtenerDefinicion, MAX_TEXTO, type Args, type Nivel } from "@/lib/control-remoto/niveles";
 import type { RespuestaOrden } from "@/lib/control-remoto/orden";
 import type { EjecutorFn } from "./sesion";
-import { MUTANTES } from "./gramatica";
-import type { Orden } from "./gramatica-tipos";
+import { MUTANTES, parsearLinea } from "./gramatica";
+import type { ElementoTabla, Orden } from "./gramatica-tipos";
 import { EjecutorDom, type CodigoEjecucion, type PoliticaEnlaces, type PuertosDom, type ResultadoAccion, type TablaPublicada, type Via } from "./ejecutor-dom";
 import { EstadoSostenido, Mapeo, OrdenesVistas, SinMapeo, mapeoRejilla, mapeoViewport, planificarEventos, type EventoSO, type GeometriaPantalla } from "./mapeo";
 import { focoDom, type OpcionesTablaDom } from "./tabla-elementos";
@@ -67,6 +67,12 @@ export interface OpcionesOrden {
    * pedir confirmación, pero toda denegación (campo seguro, permisos, parada, tu entrada) sigue en pie.
    */
   confirmado?: boolean;
+  /**
+   * La compuerta de la sesión ya evaluó esta línea (con su decisor) y la dejó pasar: la compuerta del
+   * ejecutor no vuelve a pedir confirmación por lo mismo. NO vale por la persona: el Mausbot, un enlace
+   * externo con «pedir» y un foco real distinto del previsto siguen preguntando.
+   */
+  permitidaPorSesion?: boolean;
 }
 
 export interface ResultadoEjecucion extends ResultadoAccion {
@@ -299,6 +305,25 @@ export function ordenesRemotas(
   }
 }
 
+/**
+ * ¿Informa la respuesta del canal remoto de que el foco es un campo seguro? El lado remoto lo dirá
+ * con `resultado.campoSeguro` / `resultado.foco.seguro`, o con un rechazo `secure_field`.
+ *
+ * Comprobación nativa pendiente (FFS1221-09/10/11): la neurona destino, al recibir `texto` o `tecla`,
+ * debe mirar el foco de su sistema (`AXSecureTextField` / `isSecure` en macOS, `IsPassword` de UIA en
+ * Windows, `ATSPI_STATE`/rol `password text` en Linux, `isPassword()` del nodo de accesibilidad en
+ * Android) y rechazar con `secure_field` sin escribir. Hasta entonces la sesión pide confirmación
+ * para escribir en otra neurona sin foco observado (`focoRemoto` en la compuerta).
+ */
+export function informaCampoSeguro(r: RespuestaOrden | null | undefined): boolean {
+  if (!r) return false;
+  if (!r.ok && /secure_field|campo seguro|contraseña|password/i.test(String(r.motivo ?? ""))) return true;
+  const res = r.resultado;
+  if (!res || typeof res !== "object") return false;
+  const x = res as { campoSeguro?: unknown; foco?: { seguro?: unknown; secure?: unknown } };
+  return x.campoSeguro === true || x.foco?.seguro === true || x.foco?.secure === true;
+}
+
 // ── Neurona propia: llamada nativa futura ─────────────────────────────────────
 
 /**
@@ -357,9 +382,32 @@ export class EjecutorControl {
     return this.dom.publicarTabla({ cuadro: this.ctx.cuadro ?? null, ...opciones });
   }
 
-  /** Suelta todo lo mantenido (parada, Esc Esc, cierre). */
+  /**
+   * Suelta todo lo mantenido (parada, Esc Esc, cierre). En esta neurona, también en el sistema: manda
+   * `release all` por la puerta nativa antes de olvidar lo mantenido (si la puerta no existe, no hay
+   * nada mantenido en el sistema).
+   */
   soltarTodo(): string[] {
     const soltadas = this.dom.soltarTodo();
+    const nativo = this.puertos.nativo;
+    const habia = this.sostenidoNativo.teclas.length > 0 || this.sostenidoNativo.boton !== null;
+    if (habia && nativo && this.ctx.destino === "neurona-propia") {
+      try {
+        const soltar = ordenSoltarTodo();
+        const eventos = soltar ? planificarEventos(soltar, null, this.sostenidoNativo.copia()) : [];
+        const llamada: LlamadaEntradaPropia = {
+          comando: COMANDO_ENTRADA_PROPIA,
+          args: { sobre: { v: 1, origen: "control-directo", modo: this.ctx.modo === "fondo" ? "fondo" : "conducir", linea: "release all", pantalla: this.ctx.pantalla?.id ?? null, eventos } },
+        };
+        void Promise.resolve()
+          .then(() => nativo.invocar(llamada))
+          .catch(() => {
+            /* el sistema suelta al cerrar la sesión nativa */
+          });
+      } catch {
+        /* noop */
+      }
+    }
     this.sostenidoNativo.teclas = [];
     this.sostenidoNativo.boton = null;
     return soltadas;
@@ -408,22 +456,42 @@ export class EjecutorControl {
       return { ...base, ok: true, ejecutado: false, via: "none", repetida: true, motivo: `la orden ${opciones.id} ya se tomó: no se ejecuta otra vez` };
     }
 
+    // Fuera del OS, lo que el destino no puede hacer se dice antes de preguntar nada a la persona: una
+    // orden que el canal remoto no sabe expresar, o esta neurona sin la puerta nativa.
+    if (!VERBOS_SIN_ENTRADA.has(orden.verbo) && !ctx.dobleEscActivo && !ctx.entradaUsuarioActiva) {
+      if (ctx.destino === "otra-neurona" && orden.verbo !== "wait") {
+        const plan = ordenesRemotas(orden, cuadroEfectivo(ctx));
+        if ("codigo" in plan && plan.codigo !== "no_frame_mapping") return fallo(plan.codigo, plan.motivo);
+      } else if (ctx.destino === "neurona-propia" && !(await this.hayPuertaPropia())) {
+        return this.enNeuronaPropia(orden, modo === "ensayo");
+      }
+    }
+
     // Dentro del OS, el teclado nunca va al orbe, al compañero ni a un panel del control directo:
     // eso no se pregunta, se rechaza antes de la compuerta.
-    let foco = ctx.compuerta?.foco;
+    const previsto = ctx.compuerta?.foco;
+    let foco = previsto;
+    let focoDistinto = false;
     if (ctx.destino === "os") {
-      // El foco real se mira siempre: aunque la sesión traiga el suyo, nunca se teclea en una superficie propia.
+      // El foco real se mira siempre (ALTA-1): el previsto por la sesión nunca lo tapa.
       const f = focoDom();
-      if (f.propia && VERBOS_TECLADO.has(orden.verbo) && !(orden.verbo === "hold" && orden.args.key === "mouse")) {
+      const alTeclado = VERBOS_TECLADO.has(orden.verbo) && !(orden.verbo === "hold" && orden.args.key === "mouse");
+      if (f.propia && alTeclado) {
         return fallo("off_target_element", "el foco está en el orbe, el compañero o un panel del control directo: no se teclea ahí");
       }
-      if (foco === undefined) foco = f.info;
+      if (previsto === undefined) foco = f.info;
+      else if (alTeclado && !mismoElemento(previsto, f.info)) {
+        foco = f.info;
+        focoDistinto = true;
+      }
     }
 
     // Compuerta (defensa en profundidad: la sesión ya la pasó, con el decisor y el contexto completo).
+    // Con el foco real cuando no es el previsto.
     const accion = opciones.accion ?? (await import("./sesion")).accionDeOrden(orden);
     const d = pasarCompuerta(accion, {
       ...(ctx.compuerta ?? {}),
+      ...(ctx.destino !== "os" ? { focoRemoto: true } : {}),
       foco,
       modo,
       nivelDestino: nivel,
@@ -434,10 +502,17 @@ export class EjecutorControl {
     const ensayo = modo === "ensayo";
     if (ensayo && (ctx.dobleEscActivo || ctx.entradaUsuarioActiva)) return fallo(ctx.dobleEscActivo ? "stopped" : "input_nack", d.motivo ?? "parada");
     if (!ensayo) {
-      if (d.requiereConfirmacion && !opciones.confirmado) {
-        return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo: d.motivo ?? "Requiere confirmación del usuario" };
+      // Lo que la sesión ya evaluó no se pregunta otra vez, salvo que el foco real no sea el previsto.
+      const yaEvaluada = opciones.permitidaPorSesion === true && !focoDistinto;
+      if (d.requiereConfirmacion && focoDistinto && opciones.confirmado && previsto) {
+        // La persona confirmó la línea sobre otro foco: no vale para este.
+        return fallo("target_changed", `el foco real (${describirFoco(foco)}) no es el previsto (${describirFoco(previsto)}): ${d.motivo ?? "requiere confirmación"}`);
       }
-      if (!d.ejecutar && !(d.requiereConfirmacion && opciones.confirmado)) {
+      if (d.requiereConfirmacion && !opciones.confirmado && !yaEvaluada) {
+        const motivo = focoDistinto ? `El foco real (${describirFoco(foco)}) no es el previsto. ${d.motivo ?? "Requiere confirmación del usuario"}` : (d.motivo ?? "Requiere confirmación del usuario");
+        return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo };
+      }
+      if (!d.ejecutar && !(d.requiereConfirmacion && (opciones.confirmado || yaEvaluada))) {
         if (ctx.dobleEscActivo) return fallo("stopped", d.motivo ?? "Parada de emergencia");
         if (ctx.entradaUsuarioActiva) return fallo("input_nack", d.motivo ?? "Tu entrada gana");
         if (/contraseña|seguro/i.test(d.motivo ?? "")) return fallo("secure_field", d.motivo ?? "campo seguro");
@@ -484,8 +559,18 @@ export class EjecutorControl {
         return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo: puede.motivo ?? "Requiere confirmación", eventos };
       }
     }
-    const r = await this.dom.ejecutar(orden, { cuadro, ensayo, moverCursor: ctx.modo !== "fondo", politicaEnlaces: ctx.politicaEnlaces });
+    const r = await this.dom.ejecutar(orden, { cuadro, ensayo, moverCursor: ctx.modo !== "fondo", politicaEnlaces: ctx.politicaEnlaces, confirmado });
     return { ...base, ...r, ...(eventos ? { eventos } : {}) };
+  }
+
+  /** ¿Existe y está concedida la puerta nativa de entrada propia? */
+  private async hayPuertaPropia(): Promise<boolean> {
+    const nativo = this.puertos.nativo;
+    try {
+      return !!nativo && (await nativo.puertaPropia());
+    } catch {
+      return false;
+    }
   }
 
   private async enNeuronaPropia(orden: Orden, ensayo: boolean): Promise<ResultadoEjecucion> {
@@ -497,12 +582,7 @@ export class EjecutorControl {
     const copia = this.sostenidoNativo.copia();
     const llamada = llamadaEntradaPropia(orden, mapeo, copia, ctx.modo === "fondo" ? "fondo" : "conducir", ctx.pantalla?.id ?? null);
     const nativo = this.puertos.nativo;
-    let puerta = false;
-    try {
-      puerta = !!nativo && (await nativo.puertaPropia());
-    } catch {
-      puerta = false;
-    }
+    const puerta = await this.hayPuertaPropia();
     if (!puerta || !nativo) {
       return {
         ...base,
@@ -560,6 +640,14 @@ export class EjecutorControl {
       } catch (e) {
         r = { tipo: "respuesta", nonce: "", ok: false, motivo: e instanceof Error ? e.message : "sin respuesta" };
       }
+      if (informaCampoSeguro(r)) {
+        // La neurona destino dice que el foco es un campo seguro: no se escribe nada más en él.
+        return fallo("secure_field", `la otra neurona tiene el foco en un campo de contraseña o de código: ${o.nombre} no se escribe ahí`, {
+          ordenesRemotas: plan.ordenes,
+          ejecutado: enviadas > 0 && r.ok,
+          observado: { enviadas: String(enviadas + (r.ok ? 1 : 0)), de: String(plan.ordenes.length) },
+        });
+      }
       if (!r.ok) {
         return fallo("remote_failed", `la otra neurona rechazó ${o.nombre}: ${r.motivo}`, {
           ordenesRemotas: plan.ordenes,
@@ -571,6 +659,33 @@ export class EjecutorControl {
     }
     return { ...base, ok: true, ejecutado: true, via: plan.via, ordenesRemotas: plan.ordenes, observado: { enviadas: String(enviadas), ...(plan.nota ? { nota: plan.nota } : {}) } };
   }
+}
+
+// ── Foco previsto y real ──────────────────────────────────────────────────────
+
+/** `release all` tipada, para soltar por la puerta nativa (se interpreta al usarse). */
+function ordenSoltarTodo(): Orden | null {
+  const p = parsearLinea("release all");
+  return p && p.tipo === "orden" ? p : null;
+}
+
+/** ¿Es el mismo elemento? Rol y marco (con 2 px de margen por redondeo); los dos desconocidos también. */
+export function mismoElemento(a: ElementoTabla | null | undefined, b: ElementoTabla | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  if (String(a.role ?? "") !== String(b.role ?? "")) return false;
+  const cerca = (x: unknown, y: unknown) => {
+    const nx = Number(x);
+    const ny = Number(y);
+    if (!Number.isFinite(nx) && !Number.isFinite(ny)) return true;
+    return Number.isFinite(nx) && Number.isFinite(ny) && Math.abs(nx - ny) <= 2;
+  };
+  return cerca(a.x, b.x) && cerca(a.y, b.y) && cerca(a.w, b.w) && cerca(a.h, b.h);
+}
+
+function describirFoco(el: ElementoTabla | null | undefined): string {
+  if (!el) return "desconocido";
+  const nombre = String(el.title ?? el.label ?? el.placeholder ?? el.name ?? "").slice(0, 60);
+  return nombre ? `${String(el.role ?? "?")} «${nombre}»` : String(el.role ?? "?");
 }
 
 // ── Atajos ────────────────────────────────────────────────────────────────────
@@ -619,7 +734,7 @@ export function ejecutorSesionDe(ej: EjecutorControl): EjecutorFn {
     if (opciones.dobleEscActivo !== undefined) parcial.dobleEscActivo = opciones.dobleEscActivo;
     if (opciones.entradaUsuarioActiva !== undefined) parcial.entradaUsuarioActiva = opciones.entradaUsuarioActiva;
     if (Object.keys(parcial).length) ej.actualizarContexto(parcial);
-    const r = await ej.ejecutar(accion.orden, { accion, id: opciones.id, confirmado: opciones.confirmado });
+    const r = await ej.ejecutar(accion.orden, { accion, id: opciones.id, confirmado: opciones.confirmado, permitidaPorSesion: opciones.permitidaPorSesion });
     if (r.requiereConfirmacion && r.ok !== false) {
       return { ok: false, codigo: "needs_confirmation", motivo: r.motivo ?? "requiere confirmación", resultado: r };
     }

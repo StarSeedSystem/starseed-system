@@ -298,8 +298,12 @@ describe("bucle · confirmación reanudable", () => {
     expect(r2.resumen).toBe("enviado");
     const lineas = ejecutor.mock.calls.map((c) => c[0].orden?.raw);
     expect(lineas).toEqual(["click 1 1", "press return", 'type "x"', "done enviado"]);
-    // Aceptada: el ejecutor no vuelve a preguntar.
+    // Aceptada: el ejecutor no vuelve a preguntar. Solo la línea que la persona aceptó lleva
+    // `confirmado`; las demás, que la compuerta permitió, van con `permitidaPorSesion` (FRV1221A · MEDIA-1).
     expect(ejecutor.mock.calls[1][1]).toMatchObject({ confirmado: true });
+    expect(ejecutor.mock.calls[0][1]?.confirmado).toBeUndefined();
+    expect(ejecutor.mock.calls[0][1]).toMatchObject({ permitidaPorSesion: true });
+    expect(ejecutor.mock.calls[2][1]?.confirmado).toBeUndefined();
     expect(plan.llamadas[1].contexto).toContain("press return (ok)");
   });
 
@@ -549,7 +553,7 @@ describe("crearControlDirecto · piezas reales por defecto", () => {
     expect(control.parada.activa).toBe(false);
   });
 
-  it("la fábrica inyectable: un ejecutor propio recibe el contexto de la compuerta y `confirmado`", async () => {
+  it("la fábrica inyectable: un ejecutor propio recibe el contexto de la compuerta, sin `confirmado` si nadie confirmó", async () => {
     const ejecutor = vi.fn<EjecutorFn>(async () => ({ ok: true }));
     const control = crearControlDirecto({
       modo: "conducir",
@@ -561,9 +565,11 @@ describe("crearControlDirecto · piezas reales por defecto", () => {
       app: "Editor",
     });
     await control.ejecutar("x");
-    const [accion, op] = ejecutor.mock.calls[0] as [AccionControl, { confirmado?: boolean; compuerta?: Partial<ContextoCompuerta> }];
+    const [accion, op] = ejecutor.mock.calls[0] as [AccionControl, { confirmado?: boolean; permitidaPorSesion?: boolean; compuerta?: Partial<ContextoCompuerta> }];
     expect(accion.orden?.raw).toBe("click 1 1");
-    expect(op.confirmado).toBe(true);
+    // Nadie confirmó «click 1 1»: no lleva `confirmado` (FRV1221A · MEDIA-1), solo que la sesión ya la evaluó.
+    expect(op.confirmado).toBeUndefined();
+    expect(op.permitidaPorSesion).toBe(true);
     expect(op.compuerta?.app).toBe("Editor");
   });
 });

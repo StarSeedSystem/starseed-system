@@ -20,10 +20,12 @@
  * - `needs_confirmation`: una línea espera la confirmación de la persona; se reanuda con `confirmar()`.
  * - `error`: el planificador falló dos veces, otro agente está actuando, o un fallo inesperado.
  * - `budget`: se acabaron los turnos, los segundos o los tokens.
+ * - `unverified`: el modelo dijo `done` pero no se pudo comprobar en pantalla (la última acción no
+ *   cambió nada y no quedaban turnos, o `step_done` no dio veredicto o quedó por debajo del umbral).
  */
-export type EstadoFinal = "done" | "asked" | "stuck" | "stopped" | "paused" | "needs_confirmation" | "error" | "budget";
+export type EstadoFinal = "done" | "asked" | "stuck" | "stopped" | "paused" | "needs_confirmation" | "error" | "budget" | "unverified";
 
-export const ESTADOS_FINALES: readonly EstadoFinal[] = ["done", "asked", "stuck", "stopped", "paused", "needs_confirmation", "error", "budget"];
+export const ESTADOS_FINALES: readonly EstadoFinal[] = ["done", "asked", "stuck", "stopped", "paused", "needs_confirmation", "error", "budget", "unverified"];
 
 /** Los que se pueden reanudar (la sesión guarda la línea pendiente). */
 export const FINALES_REANUDABLES: ReadonlySet<EstadoFinal> = new Set(["paused", "needs_confirmation"]);
@@ -40,7 +42,25 @@ export const MENSAJES_FINAL: Readonly<Record<EstadoFinal, { es: string; en: stri
   needs_confirmation: { es: "Necesito tu confirmación para seguir.", en: "Needs your confirmation to go on." },
   error: { es: "No se pudo terminar por un error.", en: "Could not finish because of an error." },
   budget: { es: "Se acabó el presupuesto de la sesión.", en: "The session ran out of budget." },
+  unverified: { es: "Dice que terminó, pero no se pudo comprobar en pantalla.", en: "Said done, but it could not be checked on screen." },
 };
+
+// ── Respuesta cortada por el límite de tokens (`truncated`) ───────────────────
+
+/**
+ * El modelo dejó de escribir por su límite de tokens (`finish_reason: "length"`): la línea que
+ * escribía quedó a medias y no corre. El planificador lanza esto al final del flujo; la sesión
+ * descarta lo que quedaba en el búfer y se lo dice al modelo.
+ */
+export class RespuestaTruncada extends Error {
+  constructor(mensaje = "la respuesta del modelo se cortó por su límite de tokens") {
+    super(mensaje);
+    this.name = "RespuestaTruncada";
+  }
+}
+
+export const AVISO_TRUNCADA = "Your reply was cut off at the model's length limit; its last line did not run. Write shorter replies.";
+export const AVISO_CORTADA = "Your reply was cut off; its last line did not run.";
 
 /** Mensaje del límite agotado. */
 export const MENSAJES_LIMITE: Readonly<Record<LimiteAgotado, { es: string; en: string }>> = {
@@ -190,8 +210,9 @@ export class DetectorRepeticion {
    * `corrioAlgo`: alguna línea llegó al destino (o se planeó en ensayo). `movio`: la pantalla cambió
    * durante el turno (entonces repetir es avanzar: la misma flecha que pasa de página).
    */
-  cerrarTurno(p: { rechazado: boolean; corrioAlgo: boolean; movio: boolean }): ResultadoTurnoRepeticion {
-    if (!p.corrioAlgo && p.rechazado) {
+  cerrarTurno(p: { rechazado: boolean; corrioAlgo: boolean; movio: boolean; guia?: boolean }): ResultadoTurnoRepeticion {
+    // En modo guía no se cuenta la racha (Freefall: `not self.cfg.guide`): ahí se rechaza actuar a propósito.
+    if (!p.corrioAlgo && p.rechazado && !p.guia) {
       this.rachaRechazos += 1;
       if (this.rachaRechazos >= LIMITE_TURNOS_RECHAZADOS) {
         return { atascado: `${RAZON_TODO_RECHAZADO} in ${this.rachaRechazos} turns in a row, so nothing ran` };

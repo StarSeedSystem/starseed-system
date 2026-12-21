@@ -17,6 +17,7 @@
 import { BLOQUEOS_NEURONA, type RegistroBloqueos } from "./bloqueo-agente";
 import {
   crearCompuerta,
+  ordenDeAccion,
   EntradaUsuario,
   ParadaEmergencia,
   type CompuertaSesion,
@@ -26,8 +27,8 @@ import {
   type OpcionesCompuerta,
 } from "./compuerta";
 import { DecisionMalformada, type DecisorRiesgo } from "./compuerta-riesgo";
-import { crearDecisor, decisorParaSesion, type OpcionesCadena, type OpcionesDecisorSesion } from "./decisor";
-import { EjecutorControl, ejecutorSesionDe, type ContextoEjecucion, type DestinoEjecucion, type PuertosEjecucion } from "./ejecutor";
+import { comprobarPaso, crearDecisor, decisorParaSesion, type OpcionesCadena, type OpcionesDecisorSesion } from "./decisor";
+import { EjecutorControl, ejecutorSesionDe, type ContextoEjecucion, type DestinoEjecucion, type PoliticaEnlaces, type PuertosEjecucion } from "./ejecutor";
 import type { EspacioCoordenadas } from "./gramatica";
 import type { Plataforma } from "./gramatica-teclas";
 import type { AccionDockReflejo } from "./instantaneas";
@@ -35,6 +36,7 @@ import { crearPlanificador, type OpcionesPlanificador } from "./planificador";
 import {
   APP_STARSEED,
   SesionControl,
+  resultadoOcupada,
   type CompuertaFn,
   type DecisorFn,
   type EjecutorFn,
@@ -68,6 +70,17 @@ export interface OpcionesControlDirecto {
   contextoCompuerta?: Partial<Omit<ContextoCompuerta, "modo" | "nivelDestino">>;
   /** Pregunta a la persona en el momento. Sin ella la sesión se para en `needs_confirmation` y se sigue con `confirmar()`. */
   confirmar?: (pendiente: PendienteSesion) => Promise<boolean>;
+  /** Plazo para contestar a una confirmación (ms; por defecto 60 s). Pasado, la línea no corre. */
+  caducidadConfirmacionMs?: number;
+  /** Qué hacer con un `open` de un enlace externo dentro del OS: abrir, pedir confirmación o nunca. */
+  politicaEnlaces?: PoliticaEnlaces;
+  /**
+   * `verify_done`: antes de aceptar `done`, ¿se ve hecho? Por defecto, con el decisor real se pregunta
+   * `step_done` (`comprobarPaso`); con un decisor inyectado, no (salvo que se pase una función).
+   * `false` lo apaga.
+   */
+  verificarHecho?: boolean | ((resumen: string, cuadro: ObservacionSesion) => Promise<number | boolean | null>);
+  umbralHecho?: number;
   alEvento?: (e: EventoSesion) => void;
 
   /** Piezas: cada una sustituye a la real. */
@@ -103,8 +116,13 @@ export interface ControlDirecto {
   readonly entradaUsuario: EntradaUsuario;
   /** El resultado tal como está ahora (también a mitad de sesión). */
   readonly resultado: ResultadoSesion;
-  /** Empieza una tarea nueva: rearma la parada (solo la persona lo hace, al pedir otra cosa) y corre el bucle. */
+  /**
+   * Empieza una tarea nueva: rearma la parada (solo la persona lo hace, al pedir otra cosa) y corre el
+   * bucle. Mientras corre otra, se rechaza (`codigo: "session_busy"`) sin tocar la parada.
+   */
   ejecutar(peticion: string): Promise<ResultadoSesion>;
+  /** ¿Corre un bucle ahora? */
+  readonly enCurso: boolean;
   /** Contesta a la línea que espera confirmación (`final: "needs_confirmation"`). */
   confirmar(aceptada: boolean): Promise<ResultadoSesion>;
   /** Sigue tras una pausa por «tu entrada gana» (`final: "paused"`). */
@@ -165,6 +183,7 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
     confirmacionPorDestino: opciones.confirmacionPorDestino,
     cuadro: opciones.cuadro ? { ancho: opciones.cuadro.ancho, alto: opciones.cuadro.alto } : null,
     espacio: opciones.espacio,
+    ...(opciones.politicaEnlaces ? { politicaEnlaces: opciones.politicaEnlaces } : {}),
   };
   const ejecutorControl = new EjecutorControl(ctx, opciones.puertos);
   const ejecutor = opciones.ejecutor ?? ejecutorSesionDe(ejecutorControl);
@@ -201,7 +220,14 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
   const observar = opciones.observar ?? (destino === "os" && !opciones.ejecutor ? observarOS : undefined);
 
   // Decisor y compuerta reales, unidos por el riesgo de cada línea.
-  const decisor = opciones.decisor ?? decisorParaSesion(crearDecisor(opciones.opcionesDecisor), opciones.opcionesDecisorSesion);
+  const cadena = opciones.decisor ? null : crearDecisor(opciones.opcionesDecisor);
+  const decisor = opciones.decisor ?? decisorParaSesion(cadena!, opciones.opcionesDecisorSesion);
+  // `verify_done` (MEDIA-6): `step_done` sobre el cuadro de después de actuar.
+  let verificarHecho: ((resumen: string, cuadro: ObservacionSesion) => Promise<number | boolean | null>) | undefined;
+  if (typeof opciones.verificarHecho === "function") verificarHecho = opciones.verificarHecho;
+  else if (opciones.verificarHecho !== false && cadena) {
+    verificarHecho = async (resumen, cuadro) => (await comprobarPaso(cadena, resumen, cuadro)).hecho;
+  }
   let compuertaReal: CompuertaSesion | null = null;
   let fijarRiesgo: ((r: number | null | undefined) => void) | undefined;
   let compuerta: CompuertaFn;
@@ -212,7 +238,8 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
     fijarRiesgo = riesgo.fijar;
     // La sesión pregunta a la persona (en línea o reanudable): la compuerta informa «confirmar» tal cual
     // y ya anota lo que deja una línea que no se deniega (teclas retenidas y línea tecleada).
-    compuertaReal = crearCompuerta({ plataforma: opciones.plataforma, ...(opciones.opcionesCompuerta ?? {}), decisor: riesgo.decisor, enVivo: false });
+    // Las teclas retenidas y la línea tecleada se anotan solo cuando la línea corre (BAJA-1).
+    compuertaReal = crearCompuerta({ plataforma: opciones.plataforma, ...(opciones.opcionesCompuerta ?? {}), decisor: riesgo.decisor, enVivo: false, anotarAlEvaluar: false });
     const real = compuertaReal;
     compuerta = (accion, c) => real.evaluar(accion, c);
   }
@@ -245,6 +272,18 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
     idSesion: opciones.idSesion,
     confirmar: opciones.confirmar,
     fijarRiesgo,
+    ...(compuertaReal
+      ? {
+          anotarEjecutada: (accion) => {
+            const real = compuertaReal;
+            const o = real ? ordenDeAccion(accion, real.nucleo.plataforma) : null;
+            if (real && o) real.nucleo.anotar(o);
+          },
+        }
+      : {}),
+    caducidadConfirmacionMs: opciones.caducidadConfirmacionMs,
+    verificarHecho,
+    umbralHecho: opciones.umbralHecho,
     soltarTodo: () => {
       ejecutorControl.soltarTodo();
     },
@@ -261,7 +300,12 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
     get resultado() {
       return sesion.resultado;
     },
+    get enCurso() {
+      return sesion.enCurso;
+    },
     ejecutar(peticion: string) {
+      // Con un bucle vivo (ALTA-3), la petición nueva no rearma Esc×2 ni reinicia nada: se rechaza.
+      if (sesion.enCurso) return Promise.resolve(resultadoOcupada());
       parada.rearmar();
       ejecutorControl.reiniciar();
       return sesion.iniciar(peticion);
