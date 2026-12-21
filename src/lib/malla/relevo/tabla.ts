@@ -157,9 +157,10 @@ function sanearLejanas(lista: unknown, quien: string): VecinaLejana[] {
   const vistos = new Set<string>();
   for (const x of lista.slice(0, MAX_VECINAS_ANUNCIO)) {
     const w = x as Record<string, unknown> | null;
-    const n = corto(w?.n, 120);
+    if (!w || typeof w !== "object") continue;
+    const n = corto(w.n, 120);
     if (!n || n === quien || vistos.has(n)) continue;
-    if (!Array.isArray(w?.p) || !Array.isArray(w?.ts)) continue;
+    if (!Array.isArray(w.p) || !Array.isArray(w.ts)) continue;
     const pp = w.p as unknown[];
     const ts = w.ts as unknown[];
     if (pp.length < 1 || pp.length > TECHO_RELEVOS - 1 || ts.length !== pp.length + 1) continue;

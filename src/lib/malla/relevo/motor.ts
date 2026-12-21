@@ -212,7 +212,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
   };
   const tabla = new TablaAlcance();
   /** LAB1220C · tope de relevos de este motor. */
-  const tope = Math.max(1, Math.min(TECHO_RELEVOS, Math.floor(deps.maxRelevos ?? MAX_RELEVOS_DEFECTO)));
+  const tope = Math.max(1, Math.min(TECHO_RELEVOS, Math.floor(Number.isFinite(deps.maxRelevos) ? (deps.maxRelevos as number) : MAX_RELEVOS_DEFECTO)));
   let seq = 0;
   let ultimoAnuncio = 0;
   let firmaVecinas = "";
