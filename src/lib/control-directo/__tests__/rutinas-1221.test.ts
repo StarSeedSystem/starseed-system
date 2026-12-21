@@ -6,7 +6,8 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { crearControlDirecto, riesgoCompartido } from "../crear-control";
-import { SesionControl } from "../sesion";
+import { SesionControl, ResultadoSesion } from "../sesion";
+import { Rutina } from "../rutinas";
 import { crearPlanificadorFalso } from "../sesion";
 import { rutinaDeSesion } from "../rutinas";
 import { LIMITE_TURNOS_RECHAZADOS } from "../sesion-turnos";
