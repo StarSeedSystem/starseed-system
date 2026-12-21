@@ -16,6 +16,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Download, Lock, MousePointer2, ShieldCheck, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
+  AjustesEntradaControl,
+  ToleranciaEntrada,
+  VelocidadEntrada,
   CAPAS_CONTROL,
   CLAVE_AJUSTES_CONTROL,
   ETIQUETA_CAPA,
@@ -97,6 +100,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
   const [pendienteSalida, setPendienteSalida] = useState<{ capa: CapaControl; politica: PoliticaCapa } | null>(null);
   const [nombrePerfil, setNombrePerfil] = useState("Mi perfil de control");
   const [avisoPerfil, setAvisoPerfil] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [grabandoAtajo, setGrabandoAtajo] = useState<"hablar" | "abrir" | null>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
   const fecha = useCallback(() => (ahora ? ahora() : new Date().toISOString()), [ahora]);
 
@@ -110,6 +114,30 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
       window.removeEventListener("storage", alStorage);
     };
   }, []);
+
+  useEffect(() => {
+    if (!grabandoAtajo) return;
+    const manejarTeclado = (e: KeyboardEvent) => {
+      const modificadores: string[] = [];
+      if (e.ctrlKey) modificadores.push("ctrl");
+      if (e.shiftKey) modificadores.push("shift");
+      if (e.metaKey) modificadores.push("cmd");
+      if (e.altKey) modificadores.push("option");
+      const tecla = e.key.toLowerCase();
+      let combo = modificadores.length > 0 ? modificadores.join("+") + "+" + tecla : tecla;
+      const otro = grabandoAtajo === "hablar" ? a.atajos.abrir : a.atajos.hablar;
+      if (combo === otro) {
+        setAvisoPerfil({ ok: false, texto: "Este atajo choca con el de " + (grabandoAtajo === "hablar" ? "abrir" : "hablar") });
+      } else {
+        const nuevo: Record<string, unknown> = { ...a.atajos };
+        nuevo[grabandoAtajo] = combo;
+        setA({ ...a, atajos: nuevo as AjustesAtajosControl });
+      }
+      setGrabandoAtajo(null);
+    };
+    window.addEventListener("keydown", manejarTeclado);
+    return () => window.removeEventListener("keydown", manejarTeclado);
+  }, [grabandoAtajo, a.atajos.hablar, a.atajos.abrir]);
 
   const guardar = useCallback((parche: ParcheAjustesControl) => setA(guardarAjustesControl(parche)), []);
 
@@ -257,6 +285,41 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
         </label>
       </Seccion>
 
+      <Seccion titulo="Atajos" nota="Graba combinaciones de teclas. No se pueden repetir.">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span>Hablar</span>
+            <span className="flex-1">{a.atajos.hablar}</span>
+            <button
+              type="button"
+              className={cn(CONTROL, "px-2 text-xs", { "bg-cyan-100 text-cyan-600": grabandoAtajo === "hablar" })}
+              onClick={() => setGrabandoAtajo("hablar")}
+              aria-label="Grabar nuevo atajo para hablar"
+            >
+              Grabar
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <span>Abri r</span>
+            <span className="flex-1">{a.atajos.abrir}</span>
+            <button
+              type="button"
+              className={cn(CONTROL, "px-2 text-xs", { "bg-cyan-100 text-cyan-600": grabandoAtajo === "abrir" })}
+              onClick={() => setGrabandoAtajo("abrir")}
+              aria-label="Grabar nuevo atajo para abrir"
+            >
+              Grabar
+            </button>
+          </div>
+          {grabandoAtajo && (
+            <p className="text-xs opacity-80">Presiona la combinación de teclas...</p>
+          )}
+          <p className="text-xs opacity-80">
+            Esc dos veces lo para todo (no se puede cambiar)
+          </p>
+        </div>
+      </Seccion>
+
       <Seccion titulo="Modelos por capa" nota="Hasta dónde puede salir cada capa. Las IAs locales instantáneas (BitNet, Bonsai, Needle) van siempre primero.">
         {CAPAS_CONTROL.map((c) => (
           <label key={c} className="flex flex-col gap-1">
@@ -330,6 +393,27 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
             {TRANSPORTES_CONTROL.map((t) => <option key={t} value={t}>{ETIQUETA_TRANSPORTE[t]}</option>)}
           </select>
         </label>
+      </Seccion>
+
+      <Seccion titulo="Entrada" nota="Sensibilidad y velocidad del puntero">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1">
+            <span>Tolerancia</span>
+            <select className={CONTROL} aria-label="Tolerancia de entrada" value={a.entrada.tolerancia} onChange={(e) => guardar({ entrada: { tolerancia: e.target.value as ToleranciaEntrada, velocidad: a.entrada.velocidad } })} >
+              <option value="sensible">Sensible: pequeños movimientos activan la acción rápidamente</option>
+              <option value="estandar">Estándar: comportamiento normal</option>
+              <option value="asistida">Asistida: el modelo ayuda a completar la intención</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>Velocidad</span>
+            <select className={CONTROL} aria-label="Velocidad de entrada" value={a.entrada.velocidad} onChange={(e) => guardar({ entrada: { tolerancia: a.entrada.tolerancia, velocidad: e.target.value as VelocidadEntrada } })} >
+              <option value="lenta">Lenta</option>
+              <option value="normal">Normal</option>
+              <option value="rapida">Rápida</option>
+            </select>
+          </label>
+        </div>
       </Seccion>
 
       <Seccion titulo="Compañero en pantalla">
