@@ -10,6 +10,8 @@ const estado = vi.hoisted(() => ({
     cambios: 0,
     leidos: [] as boolean[],
     oyente: null as null | ((m: { cuerpo: unknown }) => void),
+    /** 1221: el apagado del interruptor nativo; null = termina al momento. */
+    apagando: null as null | Promise<void>,
 }));
 
 vi.mock("@/lib/nativa/puente", () => ({
@@ -21,6 +23,8 @@ vi.mock("@/ai/astraura/mesh/recipient-crypto", () => ({ decryptEnvelopeFor: asyn
 vi.mock("../nativo", () => ({
     puenteNativoControl: async () => ({ disponible: () => false, abrir: async () => ({ ok: false }), orden: async () => ({ ok: false }), anotar: () => undefined, parar: async () => undefined }),
     alPararNativo: async () => () => undefined,
+    apagarInterruptorNativo: () => estado.apagando ?? Promise.resolve(),
+    prepararIndicadorNativo: async () => undefined,
 }));
 vi.mock("../aviso-peticion", () => ({ crearAvisador: () => () => "si" }));
 vi.mock("../aviso-peticion-salidas", () => ({ SALIDAS_REALES: {}, resolverLocal: () => null }));
@@ -45,7 +49,7 @@ vi.mock("../sesion", async (orig) => {
     return { ...real, PuertaControl: PuertaEspia };
 });
 
-import { CLAVE_PERMISO, EVENTO_CAMBIO, iniciarCanalControl, leerPermisoLocal, pararCanalControl, sincronizarPermisoNativo } from "../canal";
+import { CLAVE_PERMISO, EVENTO_CAMBIO, guardarPermisoLocal, iniciarCanalControl, leerPermisoLocal, pararCanalControl, sincronizarPermisoNativo } from "../canal";
 
 const CTRL = {
     huella: "a".repeat(64),
@@ -68,6 +72,7 @@ beforeEach(() => {
     estado.respuesta = { ok: true, valor: { interruptor: true } };
     estado.cambios = 0;
     estado.leidos.length = 0;
+    estado.apagando = null;
 });
 
 afterEach(() => {
@@ -120,5 +125,41 @@ describe("CTL1220B · el permiso web se reconcilia con el interruptor nativo", (
         expect(leerPermisoLocal().encendido).toBe(false);
         await iniciarCanalControl();
         expect(leerPermisoLocal().encendido).toBe(true);
+    });
+});
+
+describe("1221 · restaurar el permiso desde el nativo no sube el nivel ni reenciende un apagado en curso", () => {
+    it("sin copia web (se perdió todo) restaura encendido con el nivel más bajo, «ver», no el de fábrica", async () => {
+        await sincronizarPermisoNativo();
+        const p = leerPermisoLocal();
+        expect(p.encendido).toBe(true);
+        expect(p.nivel).toBe("ver");
+    });
+
+    it("con copia web conserva su nivel (no lo cambia por el de fábrica)", async () => {
+        window.localStorage.setItem(CLAVE_PERMISO, JSON.stringify({ encendido: false, nivel: "ver", controladores: [], pendientes: [] }));
+        await sincronizarPermisoNativo();
+        expect(leerPermisoLocal().nivel).toBe("ver");
+    });
+
+    it("si la persona lo acaba de apagar y el nativo aún dice encendido, no lo vuelve a encender", async () => {
+        let terminar = () => undefined as void;
+        estado.apagando = new Promise<void>((r) => { terminar = r; });
+        window.localStorage.setItem(CLAVE_PERMISO, JSON.stringify({ encendido: true, nivel: "ver", controladores: [], pendientes: [] }));
+        guardarPermisoLocal({ encendido: false, nivel: "ver", controladores: [], pendientes: [] });
+        // El nativo todavía no se enteró del apagado.
+        estado.respuesta = { ok: true, valor: { interruptor: true } };
+        await sincronizarPermisoNativo();
+        expect(leerPermisoLocal().encendido).toBe(false);
+        // Ni tras recargar la página a mitad del apagado (la marca vive en el almacenamiento).
+        await sincronizarPermisoNativo();
+        expect(leerPermisoLocal().encendido).toBe(false);
+        // Cuando el nativo confirma el apagado, la marca se quita y manda otra vez el nativo.
+        estado.respuesta = { ok: true, valor: { interruptor: false } };
+        terminar();
+        await new Promise((r) => setTimeout(r, 0));
+        await sincronizarPermisoNativo();
+        expect(leerPermisoLocal().encendido).toBe(false);
+        expect(window.localStorage.getItem(`${CLAVE_PERMISO}.apagando`)).toBeNull();
     });
 });

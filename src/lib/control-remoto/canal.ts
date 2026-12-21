@@ -73,14 +73,55 @@ export async function sincronizarPermisoNativo(): Promise<void> {
         const r = await puenteNativo().llamar<{ interruptor?: unknown }>("control_neuronas_estado");
         if (!r.ok || !r.valor || typeof r.valor !== "object" || typeof r.valor.interruptor !== "boolean") return;
         const nativo = r.valor.interruptor;
+        if (typeof window === "undefined") return;
+        // 1221 · la persona acaba de apagarlo y el nativo aún no se enteró: no se vuelve a encender por detrás.
+        if (nativo && apagadoPendiente()) return;
+        const habiaCopia = window.localStorage.getItem(CLAVE_PERMISO) != null;
         const local = leerPermisoLocal();
         if (local.encendido === nativo) return;
-        const nuevo: PermisoControl = { ...local, encendido: nativo };
-        if (typeof window === "undefined") return;
+        // 1221 · sin copia web, el nivel de fábrica («controlar») no se inventa: el interruptor nativo no dice el nivel del
+        // permiso (su `nivel` es el de la sesión abierta), así que se restaura con el más bajo, «ver», hasta que la persona
+        // lo cambie. Con copia, su nivel se conserva tal cual.
+        const nivel: Nivel = habiaCopia ? local.nivel : "ver";
+        const nuevo: PermisoControl = { ...local, encendido: nativo, nivel };
         window.localStorage.setItem(CLAVE_PERMISO, JSON.stringify(nuevo));
         avisarCambio();
     } catch {
         /* sin app nativa o sin almacenamiento: se queda lo que haya */
+    }
+}
+
+/** 1221 · marca «apagado en curso»: vive en el almacenamiento para valer también si la página se recarga a mitad. */
+export const CLAVE_APAGANDO = `${CLAVE_PERMISO}.apagando`;
+/** Pasado este tiempo la marca ya no vale (el nativo no contestó): manda otra vez el interruptor nativo. */
+export const APAGADO_PENDIENTE_MS = 2 * 60_000;
+
+function apagadoPendiente(): boolean {
+    try {
+        const t = Number(window.localStorage.getItem(CLAVE_APAGANDO));
+        return Number.isFinite(t) && t > 0 && Date.now() - t < APAGADO_PENDIENTE_MS;
+    } catch {
+        return false;
+    }
+}
+
+/** Pone la marca y devuelve su valor (para quitar luego SOLO esa: otro apagado posterior pudo poner la suya). */
+function ponerMarcaApagando(): string | null {
+    try {
+        const marca = String(Date.now());
+        window.localStorage.setItem(CLAVE_APAGANDO, marca);
+        return marca;
+    } catch {
+        return null;
+    }
+}
+
+/** Quita la marca; con `marca`, solo si sigue siendo esa. */
+function quitarMarcaApagando(marca?: string | null): void {
+    try {
+        if (marca === undefined || window.localStorage.getItem(CLAVE_APAGANDO) === marca) window.localStorage.removeItem(CLAVE_APAGANDO);
+    } catch {
+        /* sin almacenamiento */
     }
 }
 
@@ -94,7 +135,16 @@ export function guardarPermisoLocal(p: PermisoControl): void {
     }
     if (p.encendido && !antes) void import("./nativo").then((m) => m.prepararIndicadorNativo());
     // ORD1114V: al APAGARLO, el interruptor nativo se apaga al instante (sin diálogo); encenderlo solo lo pide.
-    if (!p.encendido && antes) void import("./nativo").then((m) => m.apagarInterruptorNativo());
+    if (!p.encendido && antes) {
+        // 1221 · mientras el nativo se apaga, sincronizarPermisoNativo no lo vuelve a encender.
+        const marca = ponerMarcaApagando();
+        void import("./nativo")
+            .then((m) => m.apagarInterruptorNativo())
+            .catch(() => undefined)
+            .finally(() => quitarMarcaApagando(marca));
+    }
+    // Encenderlo de nuevo a mano anula un apagado pendiente.
+    if (p.encendido) quitarMarcaApagando();
     try {
         window.localStorage.setItem(CLAVE_PERMISO, JSON.stringify(p));
     } catch {
