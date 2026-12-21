@@ -34,6 +34,7 @@ import { BotonCerrar } from "@/components/ui/boton-cerrar";
 type Section =
   | { id: "design"; label: "Apariencia & Estilos"; icon: typeof Type; route: "/settings"; tab: "appearance" }
   | { id: "estudio"; label: "Estudio de Diseño"; icon: typeof Palette; route: "/estudio"; tab: "" }
+  | { id: "cursor"; label: "Cursor y clic"; icon: typeof MousePointerClick; route: "/cuenta#cursor"; tab: "" }
   | { id: "dashboard"; label: "Dashboard & Widgets"; icon: typeof LayoutDashboard; route: "/dashboard"; tab: "edit" }
   | { id: "layout"; label: "Disposición y Menú StarSeed"; icon: typeof Layout; route: "/trinity"; tab: "lab" }
   | { id: "profile"; label: "Perfil & Identidad"; icon: typeof Settings; route: "/settings"; tab: "profile" }
@@ -46,6 +47,8 @@ type Section =
 const SECTIONS: Section[] = [
   { id: "design", label: "Apariencia & Estilos", icon: Type, route: "/settings", tab: "appearance" },
   { id: "estudio", label: "Estudio de Diseño", icon: Palette, route: "/estudio", tab: "" },
+  // CUR1221B: el configurador del cursor (por neurona) vive en Cuenta › Personalización.
+  { id: "cursor", label: "Cursor y clic", icon: MousePointerClick, route: "/cuenta#cursor", tab: "" },
   { id: "dashboard", label: "Dashboard & Widgets", icon: LayoutDashboard, route: "/dashboard", tab: "edit" },
   { id: "layout", label: "Disposición y Menú StarSeed", icon: Layout, route: "/trinity", tab: "lab" },
   { id: "profile", label: "Perfil & Identidad", icon: Settings, route: "/settings", tab: "profile" },

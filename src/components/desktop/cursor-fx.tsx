@@ -40,6 +40,15 @@ import { MausbotAjustes } from "@/components/mausbot/mausbot-ajustes";
 import { CursorDisenosPanel } from "./cursor-disenos-panel";
 import { CursorStarseedVivo } from "./cursor-starseed-vivo";
 import { cssCursorEstatico, uriCursorEstatico } from "@/lib/desktop/cursor-starseed";
+import {
+    destinoClicCentral,
+    idEsteAparato,
+    resolverAjustesCursor,
+    useAlmacenAjustesCursor,
+    type AccionClicCentral,
+    type CursorResuelto,
+} from "@/lib/desktop/cursor-ajustes";
+import { useRouter } from "next/navigation";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS, PREFIJO_CURSOR_MAUSBOT } from "./desktop-listings";
 import {
     CLICK_FX_TTL_MS,
@@ -121,6 +130,26 @@ export function migrarCursorFx(p: Partial<CursorFxConfig> & { v?: unknown }): Cu
         ? DEFAULT_CONFIG.click
         : CLICKS_VALIDOS.includes(p.click as ClickFxOption) ? (p.click as ClickFxOption) : DEFAULT_CONFIG.click;
     return { cursor, click };
+}
+
+/**
+ * La config que se aplica en ESTA neurona: la de la cuenta, salvo el cursor o el
+ * clic que esta neurona fije en su capa (cursor-ajustes, CUR1221B). Pura.
+ */
+export function cursorFxEfectivo(cuenta: CursorFxConfig, neurona: Pick<CursorResuelto, "cursor" | "click">): CursorFxConfig {
+    const cursor = neurona.cursor ? cursorOpcionValida(neurona.cursor) : cuenta.cursor;
+    const click = neurona.click && CLICKS_VALIDOS.includes(neurona.click as ClickFxOption)
+        ? (neurona.click as ClickFxOption)
+        : cuenta.click;
+    // Un cursor de neurona irreconocible cae al de la cuenta, no al del sistema.
+    return { cursor: neurona.cursor && cursor === "system" && neurona.cursor !== "system" ? cuenta.cursor : cursor, click };
+}
+
+/** El id de este aparato tras montar (en el servidor no hay). */
+export function useIdEsteAparato(): string | null {
+    const [id, setId] = useState<string | null>(null);
+    useEffect(() => { setId(idEsteAparato()); }, []);
+    return id;
 }
 
 function isClient(): boolean {
@@ -356,7 +385,12 @@ const EFFECT_TTL: Record<Exclude<ClickFxOption, "none">, number> = CLICK_FX_TTL_
 let hostActive = false;
 
 export function CursorFxHost(): React.ReactElement | null {
-    const cfg = useCursorFxConfig();
+    const cfgCuenta = useCursorFxConfig();
+    const almacen = useAlmacenAjustesCursor();
+    const idAparato = useIdEsteAparato();
+    const resuelto = resolverAjustesCursor(almacen, idAparato);
+    const cfg = cursorFxEfectivo(cfgCuenta, resuelto);
+    const ajustes = resuelto.ajustes;
     const reduced = useReducedMotionPref();
     // El diseño activo del Mausbot puede cambiar por su propio evento (panel, orbe,
     // realtime): sin esto, el cursor «mausbot» quedaría pintando el diseño viejo.
@@ -439,12 +473,37 @@ export function CursorFxHost(): React.ReactElement | null {
     return (
         <div aria-hidden data-cursor-fx-capa style={CONTAINER_STYLE}>
             <style>{CLICK_FX_CSS}</style>
-            {vivo && <CursorStarseedVivo parpadeaAlClic={cfg.click !== "none"} />}
+            {vivo && <CursorStarseedVivo parpadeaAlClic={cfg.click !== "none"} ajustes={ajustes} />}
+            {ajustes.clicCentral !== "ninguna" && <AccionClicCentralHost accion={ajustes.clicCentral} />}
             {effects.map((fx) => (
                 <ClickFxNode key={fx.id} fx={fx} />
             ))}
         </div>
     );
+}
+
+/** El clic central (la rueda) lanza la acción elegida en vez de su comportamiento de siempre. */
+function AccionClicCentralHost({ accion }: { accion: AccionClicCentral }): null {
+    const router = useRouter();
+    useEffect(() => {
+        const destino = destinoClicCentral(accion);
+        if (!destino) return;
+        const alPulsar = (e: MouseEvent) => {
+            if (e.button !== 1) return;
+            e.preventDefault(); // sin el desplazamiento automático de la rueda
+            if (destino.tipo === "ruta") router.push(destino.ruta);
+            else window.dispatchEvent(new CustomEvent(destino.nombre, { detail: destino.detalle }));
+        };
+        // Un enlace con la rueda abriría otra pestaña además de la acción.
+        const alAux = (e: MouseEvent) => { if (e.button === 1) e.preventDefault(); };
+        window.addEventListener("mousedown", alPulsar, true);
+        window.addEventListener("auxclick", alAux, true);
+        return () => {
+            window.removeEventListener("mousedown", alPulsar, true);
+            window.removeEventListener("auxclick", alAux, true);
+        };
+    }, [accion, router]);
+    return null;
 }
 
 function ClickFxNode({ fx }: { fx: ClickEffect }): React.ReactElement {

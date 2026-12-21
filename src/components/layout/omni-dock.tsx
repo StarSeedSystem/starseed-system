@@ -116,7 +116,8 @@ export function OmniDock() {
                 return; // desactivada con su motivo hasta que llegue el control directo
             case "captura":
             case "buscar":
-            case "nota-rapida": {
+            case "nota-rapida":
+            case "cursor": {
                 const ruta = RUTAS_FUNCIONES[id];
                 if (ruta) router.push(ruta);
                 return;

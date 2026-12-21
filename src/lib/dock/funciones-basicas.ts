@@ -19,7 +19,8 @@ export type AccionBasica =
   | "control-directo"
   | "captura"
   | "buscar"
-  | "nota-rapida";
+  | "nota-rapida"
+  | "cursor";
 
 export interface FuncionBasica {
   id: AccionBasica;
@@ -48,11 +49,12 @@ export const FUNCIONES_STORAGE_KEY = "starseed.dock.funciones-basicas.v1";
  * «Editor» pasa a ser «Editar funciones». La migración conserva lo que eligió el usuario
  * (visible, zona, orden) y suelta solo los iconos viejos de la v1 que no se veían.
  */
-export const FUNCIONES_DEFAULTS_VERSION = 3;
+export const FUNCIONES_DEFAULTS_VERSION = 4;
 /**
  * v3 (DCK1220B): orden pedido por Maggasukha el 20-12 — «Editar funciones» primero a la
  * izquierda, luego Portapapeles y, a su derecha, Atrás, Deshacer y Rehacer. Solo se
  * reordena a quien conservaba el orden de fábrica viejo; un orden elegido a mano se respeta.
+ * v4 (CUR1221B): llega «Cursor y clic» (oculta de fábrica); la fusión la añade sin tocar lo demás.
  */
 const ORDEN_IZQUIERDA_V2: AccionBasica[] = ["atras", "deshacer", "rehacer", "portapapeles", "editor"];
 
@@ -78,6 +80,7 @@ export const CATALOGO_FUNCIONES_BASICAS: FuncionBasica[] = [
   { id: "captura", etiqueta: "Captura", icono: "Camera", accion: "captura" },
   { id: "buscar", etiqueta: "Buscar", icono: "Search", accion: "buscar" },
   { id: "nota-rapida", etiqueta: "Nota rápida", icono: "FileText", accion: "nota-rapida" },
+  { id: "cursor", etiqueta: "Cursor y clic", icono: "MousePointerClick", accion: "cursor" },
 ];
 
 /** Configuración por defecto (v3): editor, portapapeles, atrás, deshacer y rehacer a la izquierda. */
@@ -92,6 +95,7 @@ export const CONFIG_DEFAULTS: ConfigFuncionBasica[] = [
   { id: "captura", visible: false, zona: "derecha", orden: 0 },
   { id: "buscar", visible: false, zona: "derecha", orden: 1 },
   { id: "nota-rapida", visible: false, zona: "derecha", orden: 2 },
+  { id: "cursor", visible: false, zona: "derecha", orden: 3 },
 ];
 
 function isConfigValida(cfg: unknown): cfg is ConfigFuncionBasica {
@@ -350,6 +354,7 @@ export const RUTAS_FUNCIONES: Partial<Record<AccionBasica, string>> = {
   captura: "/camara",
   buscar: "/hub?tab=buscador",
   "nota-rapida": "/documentos",
+  cursor: "/cuenta#cursor",
 };
 
 export function estadoFuncionBasica(id: AccionBasica, ctx: ContextoFunciones): EstadoFuncion {
@@ -385,6 +390,8 @@ export function estadoFuncionBasica(id: AccionBasica, ctx: ContextoFunciones): E
       return { habilitada: true, titulo: "Buscar en la red" };
     case "nota-rapida":
       return { habilitada: true, titulo: "Nota rápida: abrir Documentos" };
+    case "cursor":
+      return { habilitada: true, titulo: "Cursor y clic: elegir el cursor, la animación del clic y sus ajustes en esta neurona" };
     default: {
       const nunca: never = id;
       return { habilitada: false, titulo: `Función desconocida: ${String(nunca)}` };

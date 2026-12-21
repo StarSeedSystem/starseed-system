@@ -101,7 +101,8 @@ describe("funciones rápidas del dock · destinos reales (DCK1220A)", () => {
     const { existsSync } = await import("node:fs");
     const { RUTAS_FUNCIONES } = await import("../funciones-basicas");
     for (const [id, ruta] of Object.entries(RUTAS_FUNCIONES)) {
-      const base = ruta!.split("?")[0];
+      // (CUR1221B) también con ancla: «/cuenta#cursor» es la página /cuenta.
+      const base = ruta!.split(/[?#]/)[0];
       const ok = ["(app)", "(main)"].some((g) => existsSync(`src/app/${g}${base}/page.tsx`));
       expect(ok, `${id} → ${ruta}`).toBe(true);
     }

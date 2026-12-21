@@ -44,6 +44,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ConfigExportPanel } from "@/components/settings/advanced/config-export-panel";
 import { DesignSettingsPanel } from "@/components/settings/appearance/design-settings-panel";
 import { GuideButtonToggle } from "@/components/settings/appearance/guide-button-toggle";
+import { CursorConfigurador } from "@/components/desktop/cursor-configurador";
 import { PrivacyPanel } from "@/components/settings/privacy/privacy-panel";
 import { NeuronsPanel } from "@/components/settings/neurons/neurons-panel";
 import { ANCLA_VERSION, SeccionVersion } from "@/components/actualizaciones/seccion-version";
@@ -1042,7 +1043,7 @@ function CuentaContent() {
       <section id="personalizacion" className="scroll-mt-6 pt-2 space-y-3">
         <div>
           <h2 className="text-base font-semibold mb-1">Personalización</h2>
-          <p className="text-xs text-muted-foreground">Apariencia, tus escritorios y la navegación del Menú StarSeed.</p>
+          <p className="text-xs text-muted-foreground">Apariencia, cursor y clic, tus escritorios y la navegación del Menú StarSeed.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <ConClave clave={claveDeAjuste("tema-apariencia")}>
@@ -1062,6 +1063,12 @@ function CuentaContent() {
         </div>
         {/* Interruptor del botón de guía flotante (default ON; se aplica en vivo). */}
         <GuideButtonToggle />
+        {/* CUR1221B: cursor y clic, para todas las neuronas o solo para una (abre #cursor). */}
+        <div id="cursor" className="scroll-mt-6" style={card}>
+          <h3 className="text-sm font-semibold mb-1">Cursor y clic</h3>
+          <p className="text-xs text-muted-foreground mb-3">El cursor, la animación del clic y sus ajustes, en todas tus neuronas o en cada una.</p>
+          <CursorConfigurador />
+        </div>
         {/* Estudio Universal de Diseño: importar / temas en carpetas / exportar (Adenda 72 C1) */}
         <div style={card}>
           <ConClave clave={claveDeAjuste("tema-apariencia")}>

@@ -40,6 +40,8 @@ export const CSS_CURSOR_STARSEED = `
 .ssc.e-reposo .c-canto,.ssc.e-flecha .c-canto{animation:ssc-respira 6s ease-in-out infinite}
 .ssc.e-reposo .c-psup{animation:ssc-reposo-sup 6.4s infinite}
 .ssc.e-reposo .c-pinf{animation:ssc-reposo-inf 6.4s infinite}
+/* CUR1221B: sin parpadeo ocioso. :where() no suma especificidad, así los golpes siguen ganando */
+.ssc.e-reposo:where(.sin-ocio) .c-psup,.ssc.e-reposo:where(.sin-ocio) .c-pinf{animation:none}
 
 .ssc.e-enlace .c-iris-a{transform:scale(1.16);transition:transform 220ms cubic-bezier(.34,1.56,.64,1)}
 @keyframes ssc-barrido{0%{transform:translateX(-120px);opacity:0}15%{opacity:.7}60%{transform:translateX(1100px);opacity:.7}61%,100%{opacity:0;transform:translateX(1100px)}}
@@ -100,6 +102,8 @@ export const CSS_CURSOR_STARSEED = `
 .ssc.g-siembra .c-todo{animation:ssc-nace 520ms cubic-bezier(.34,1.56,.64,1)}
 .ssc.g-siembra .c-psup{animation:ssc-abre 520ms cubic-bezier(.22,1,.36,1)}
 .ssc.g-siembra .c-pinf{animation:ssc-abre-inf 520ms cubic-bezier(.22,1,.36,1)}
+/* CUR1221B: agitar el ratón agranda el cursor desde la punta para encontrarlo */
+.ssc.g-agita .c-todo{transform:scale(2.2);transition:transform 260ms cubic-bezier(.34,1.56,.64,1)}
 @media (prefers-reduced-motion: reduce){
   .ssc *,.ssc{animation:none !important;transition:none !important}
 }

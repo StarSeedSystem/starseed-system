@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ThemeGallery } from "./theme-gallery";
 import { OsThemeSelector } from "./os-theme-selector";
-import { CursorSettingsPanel } from "@/components/desktop/cursor-fx";
+import { CursorConfigurador } from "@/components/desktop/cursor-configurador";
 import { MausbotAjustes } from "@/components/mausbot/mausbot-ajustes";
 import { PerformanceSettings } from "./performance-settings";
 import { LayoutSettings } from "./layout-settings";
@@ -261,7 +261,7 @@ export function AppearanceEditor() {
                     {/* Tema del sistema: identidad global vía data-os-theme (Café, etc.) */}
                     <OsThemeSelector />
                     {/* Cursor y animaciones de clic (triángulo StarSeed, onda líquida…). */}
-                    <CursorSettingsPanel />
+                    <CursorConfigurador />
                     {/* Rendimiento: Auto/Alto/Eco — fluidez en móviles. */}
                     <PerformanceSettings />
                     {/* Estilos: aplican un AppearanceConfig completo coordinado */}

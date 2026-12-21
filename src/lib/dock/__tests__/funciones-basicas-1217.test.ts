@@ -19,10 +19,10 @@ import {
 } from "../funciones-basicas";
 
 describe("catálogo de funciones básicas · forma", () => {
-  it("tiene las 10 acciones definidas en el contrato", () => {
-    expect(CATALOGO_FUNCIONES_BASICAS).toHaveLength(10);
+  it("tiene las 11 acciones definidas en el contrato", () => {
+    expect(CATALOGO_FUNCIONES_BASICAS).toHaveLength(11);
     const ids = CATALOGO_FUNCIONES_BASICAS.map((f) => f.id);
-    expect(new Set(ids).size).toBe(10);
+    expect(new Set(ids).size).toBe(11);
     expect(ids).toEqual([
       "atras",
       "adelante",
@@ -34,6 +34,7 @@ describe("catálogo de funciones básicas · forma", () => {
       "captura",
       "buscar",
       "nota-rapida",
+      "cursor",
     ]);
   });
 
@@ -56,9 +57,9 @@ describe("catálogo de funciones básicas · forma", () => {
 
 describe("configuración por defecto (CONFIG_DEFAULTS)", () => {
   it("tiene una entrada por cada acción del catálogo", () => {
-    expect(CONFIG_DEFAULTS).toHaveLength(10);
+    expect(CONFIG_DEFAULTS).toHaveLength(11);
     const ids = CONFIG_DEFAULTS.map((c) => c.id);
-    expect(new Set(ids).size).toBe(10);
+    expect(new Set(ids).size).toBe(11);
   });
 
   it("atrás, deshacer, rehacer, portapapeles y editor están visibles y en zona izquierda", () => {
@@ -105,7 +106,7 @@ describe("parseFuncionesPayload", () => {
     const payload = { version: FUNCIONES_DEFAULTS_VERSION, funciones: CONFIG_DEFAULTS };
     const r = parseFuncionesPayload(payload);
     expect(r.version).toBe(FUNCIONES_DEFAULTS_VERSION);
-    expect(r.config).toHaveLength(10);
+    expect(r.config).toHaveLength(11);
   });
 
   it("rechaza items con campos inválidos", () => {
@@ -119,7 +120,7 @@ describe("normalizarConfigFunciones · payload sin versionar o viejo", () => {
     const r = normalizarConfigFunciones(null);
     expect(r.hadConfig).toBe(false);
     expect(r.changed).toBe(false);
-    expect(r.config).toHaveLength(10);
+    expect(r.config).toHaveLength(11);
     expect(r.config).not.toBe(CONFIG_DEFAULTS); // clon, no misma referencia
   });
 
@@ -172,7 +173,7 @@ describe("toFuncionesPayload", () => {
   it("construye el sobre con versión por defecto", () => {
     const payload = toFuncionesPayload(CONFIG_DEFAULTS);
     expect(payload.version).toBe(FUNCIONES_DEFAULTS_VERSION);
-    expect(payload.funciones).toHaveLength(10);
+    expect(payload.funciones).toHaveLength(11);
   });
 
   it("permite especificar versión", () => {

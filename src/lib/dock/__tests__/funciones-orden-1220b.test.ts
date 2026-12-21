@@ -26,7 +26,7 @@ const FABRICA_V2: ConfigFuncionBasica[] = [
 
 describe("DCK1220B · orden de las funciones rápidas", () => {
   it("de fábrica: Editar funciones, Portapapeles, Atrás, Deshacer, Rehacer", () => {
-    expect(FUNCIONES_DEFAULTS_VERSION).toBe(3);
+    expect(FUNCIONES_DEFAULTS_VERSION).toBe(4);
     expect(getFuncionesZona(CONFIG_DEFAULTS, "izquierda").map((c) => c.id)).toEqual(NUEVO);
   });
 
@@ -48,9 +48,17 @@ describe("DCK1220B · orden de las funciones rápidas", () => {
     expect(getFuncionesZona(r.config, "izquierda").map((c) => c.id)).toEqual(["editor", "portapapeles", "atras", "rehacer"]);
   });
 
-  it("una configuración ya en v3 no se toca", () => {
-    const r = normalizarConfigFunciones({ version: 3, funciones: FABRICA_V2 });
+  it("una configuración ya en v4 no se toca", () => {
+    const r = normalizarConfigFunciones({ version: 4, funciones: FABRICA_V2 });
     expect(r.changed).toBe(false);
     expect(getFuncionesZona(r.config, "izquierda")[0].id).toBe("atras");
+  });
+
+  it("CUR1221B: una v3 recibe «Cursor y clic» oculta y conserva su orden", () => {
+    const r = normalizarConfigFunciones({ version: 3, funciones: FABRICA_V2 });
+    expect(r.changed).toBe(true);
+    expect(getFuncionesZona(r.config, "izquierda")[0].id).toBe("atras");
+    const cursor = r.config.find((c) => c.id === "cursor");
+    expect(cursor).toMatchObject({ visible: false, zona: "derecha" });
   });
 });

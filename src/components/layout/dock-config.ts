@@ -16,7 +16,7 @@ import {
   Camera, Images, RadioTower, Antenna, Radio, Rss, AudioLines, Cast, Gauge,
   Smile, FlaskConical, BookUser, FileText, Table2, Gamepad2, Box, Glasses,
   Atom, MousePointer, RotateCw, Search,
-  ArrowLeft, ArrowRight, Undo2, Redo2, ClipboardList, SlidersHorizontal,
+  ArrowLeft, ArrowRight, Undo2, Redo2, ClipboardList, SlidersHorizontal, MousePointerClick,
 } from 'lucide-react';
 // Garantía de botones predeterminados con la VERSIÓN DENTRO DEL PAYLOAD
 // (Adenda 149 · tanda 3). El módulo es puro y sin dependencias: lo comparten
@@ -93,7 +93,9 @@ export type DockIconKey =
   // ── Funciones básicas del dock (funciones-basicas) ──
   | 'MousePointer' | 'RotateCw' | 'Search'
   // ── Funciones rápidas: iconos propios (DCK1220A; antes caían a la rejilla genérica) ──
-  | 'ArrowLeft' | 'ArrowRight' | 'Undo2' | 'Redo2' | 'ClipboardList' | 'SlidersHorizontal';
+  | 'ArrowLeft' | 'ArrowRight' | 'Undo2' | 'Redo2' | 'ClipboardList' | 'SlidersHorizontal'
+  // ── Cursor y clic (CUR1221B) ──
+  | 'MousePointerClick';
 
 /**
  * Mapa iconKey → componente de lucide-react. Fuente ÚNICA de verdad: la usan
@@ -110,6 +112,7 @@ export const DOCK_ICON_MAP: Record<DockIconKey, React.ComponentType<{ className?
   FlaskConical, BookUser, FileText, Table2, Gamepad2, Box, Glasses, Cast, Atom,
   MousePointer, RotateCw, Search,
   ArrowLeft, ArrowRight, Undo2, Redo2, ClipboardList, SlidersHorizontal,
+  MousePointerClick,
 };
 
 /** Icono de respaldo defensivo (DOCK_ICON_MAP es total: no debería usarse). */

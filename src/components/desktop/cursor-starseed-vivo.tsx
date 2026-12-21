@@ -13,7 +13,7 @@
 // Solo con ratón o lápiz (pointer: fine); al tocar con el dedo se esconde.
 // ════════════════════════════════════════════════════════════════
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import {
     ALTO_CURSOR_VIVO,
     estadoDeElemento,
@@ -25,11 +25,18 @@ import {
     type EstadoCursor,
 } from "@/lib/desktop/cursor-starseed";
 import { CSS_CURSOR_STARSEED } from "@/lib/desktop/cursor-starseed-css";
+import { AJUSTES_CURSOR_FABRICA, colorValido, detectarAgitar, type AjustesCursor, type MuestraMovimiento } from "@/lib/desktop/cursor-ajustes";
 
-/** El SVG del cursor vivo: constante, sin nada del usuario. */
-const SVG_VIVO = svgCursorStarseed({ alto: ALTO_CURSOR_VIVO, clases: "ssc e-reposo" });
-const PUNTA = puntoCaliente(ALTO_CURSOR_VIVO);
-const PUNTA_TEXTO = puntoCaliente(ALTO_CURSOR_VIVO, true);
+/**
+ * El SVG del cursor vivo para un alto y un color de aura. El color pasa por
+ * `colorValido` (solo #rrggbb): nada más del usuario entra en el dibujo. Pura.
+ */
+export function svgCursorVivo(alto: number, aura: string, ocioso: boolean): string {
+    const color = colorValido(aura) ?? AJUSTES_CURSOR_FABRICA.aura;
+    return svgCursorStarseed({ alto, clases: ocioso ? "ssc e-reposo" : "ssc e-reposo sin-ocio" }).replace(/#00F0FF/gi, color);
+}
+/** Cuánto dura el cursor agrandado tras agitar (ms). */
+const MS_AGITA = 900;
 /** Tras cuánto tiempo pulsado se entorna el ojo (ms). */
 export const MS_MANTENER = 320;
 /** Duración de cada golpe (ms): lo que tarda su animación más larga. */
@@ -49,12 +56,21 @@ export const ESTILO_CAPA_CURSOR: React.CSSProperties = {
 export interface CursorStarseedVivoProps {
     /** Si el clic hace parpadear el ojo (la animación de clic no es «ninguna»). */
     parpadeaAlClic: boolean;
+    /** Ajustes del cursor (tamaño, aura, mirada, estados, ocio, agitar); de fábrica si faltan. */
+    ajustes?: AjustesCursor;
 }
 
-export function CursorStarseedVivo({ parpadeaAlClic }: CursorStarseedVivoProps): React.ReactElement {
+export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FABRICA }: CursorStarseedVivoProps): React.ReactElement {
     const capaRef = useRef<HTMLDivElement>(null);
     const parpadeaRef = useRef(parpadeaAlClic);
     parpadeaRef.current = parpadeaAlClic;
+    const ajustesRef = useRef(ajustes);
+    ajustesRef.current = ajustes;
+    const alto = ajustes.tamano || ALTO_CURSOR_VIVO;
+    const svgVivo = useMemo(
+        () => svgCursorVivo(alto, ajustes.aura, ajustes.parpadeoOcioso),
+        [alto, ajustes.aura, ajustes.parpadeoOcioso],
+    );
 
     useEffect(() => {
         const capa = capaRef.current;
@@ -70,6 +86,10 @@ export function CursorStarseedVivo({ parpadeaAlClic }: CursorStarseedVivoProps):
         let finGolpe: number | undefined;
         let finMirada: number | undefined;
         let temporizadorMantener: number | undefined;
+        let finAgita: number | undefined;
+        let muestras: MuestraMovimiento[] = [];
+        const PUNTA = puntoCaliente(alto);
+        const PUNTA_TEXTO = puntoCaliente(alto, true);
 
         const colocar = () => {
             const p = estado === "texto" ? PUNTA_TEXTO : PUNTA;
@@ -110,7 +130,18 @@ export function CursorStarseedVivo({ parpadeaAlClic }: CursorStarseedVivoProps):
                 mostrar(true);
                 golpe("siembra");
             }
-            if (iris && Math.abs(dx) + Math.abs(dy) < 200) {
+            const aj = ajustesRef.current;
+            if (aj.agitar && dx !== 0) {
+                const ahora = performance.now();
+                muestras = [...muestras.filter((m) => ahora - m.t < 600), { t: ahora, dx }];
+                if (detectarAgitar(muestras, ahora)) {
+                    muestras = [];
+                    svg.classList.add("g-agita");
+                    window.clearTimeout(finAgita);
+                    finAgita = window.setTimeout(() => svg.classList.remove("g-agita"), MS_AGITA);
+                }
+            }
+            if (iris && aj.mirada && Math.abs(dx) + Math.abs(dy) < 200) {
                 const m = miradaDeMovimiento(dx, dy);
                 iris.style.transform = `translate(${m.x}px, ${m.y}px)`;
                 window.clearTimeout(finMirada);
@@ -119,7 +150,9 @@ export function CursorStarseedVivo({ parpadeaAlClic }: CursorStarseedVivoProps):
         };
         const alEntrar = (e: PointerEvent) => {
             if (e.pointerType === "touch") return;
-            ponerEstado(estadoDeElemento(e.target instanceof Element ? (e.target as unknown as ElementoCursor) : null));
+            const debajo = estadoDeElemento(e.target instanceof Element ? (e.target as unknown as ElementoCursor) : null);
+            // Sin estados: solo la flecha y, en campos de texto, la viga (no se pierde el caret).
+            ponerEstado(ajustesRef.current.estados || debajo === "texto" ? debajo : "reposo");
         };
         const alSalir = (e: PointerEvent) => {
             // Fuera de la ventana o dentro de un iframe (que pinta su propio puntero).
@@ -167,13 +200,15 @@ export function CursorStarseedVivo({ parpadeaAlClic }: CursorStarseedVivoProps):
             window.clearTimeout(finGolpe);
             window.clearTimeout(finMirada);
             window.clearTimeout(temporizadorMantener);
+            window.clearTimeout(finAgita);
         };
-    }, []);
+        // El SVG se rehace al cambiar tamaño, aura u ocio: hay que volver a engancharse.
+    }, [svgVivo, alto]);
 
     return (
         <div ref={capaRef} aria-hidden data-cursor-starseed-vivo style={ESTILO_CAPA_CURSOR}>
             <style>{CSS_CURSOR_STARSEED}</style>
-            <span dangerouslySetInnerHTML={{ __html: SVG_VIVO }} />
+            <span dangerouslySetInnerHTML={{ __html: svgVivo }} />
         </div>
     );
 }
