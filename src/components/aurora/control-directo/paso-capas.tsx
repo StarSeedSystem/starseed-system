@@ -12,9 +12,10 @@
  */
 
 import { useState, useEffect } from "react";
-import { POLITICAS_CAPA, ETIQUETA_POLITICA, CAPAS_CONTROL } from "@/lib/control-directo/perfil";
+import { POLITICAS_CAPA, ETIQUETA_POLITICA, CAPAS_CONTROL, type CapaControl } from "@/lib/control-directo/perfil";
 import { primerModeloQueResponde, type ResultadoModelo } from "@/lib/control-directo/primer-modelo";
 import { ajustesPorDefecto, guardarAjustesControl, type AjustesControlDirecto } from "@/lib/control-directo/perfil";
+import type { EslabonCadena } from "@/lib/control-directo/capas-modelos";
 
 const CADENA_PRUEBA: readonly string[] = ["reflejo", "decisor", "anclaje", "planificador"];
 
@@ -49,7 +50,7 @@ export function PasoCapas() {
       capas[CAPAS_CONTROL[i]] = politica;
     });
 
-    const eslabon: readonly { fuente: string; modelos: string[] }[] = [
+    const eslabon: EslabonCadena[] = [
       { fuente: "local", modelos: [usarModeloLocal("reflejo"), usarModeloLocal("decisor"), usarModeloLocal("anclaje"), usarModeloLocal("planificador")] },
       { fuente: "starseed-publico", modelos: ["astraura-158-nube"] },
       { fuente: "externo-gratis", modelos: ["openrouter-free", "groq-free"] },
@@ -98,11 +99,11 @@ export function PasoCapas() {
 
       <div className="grid grid-cols-2 gap-4">
 {CADENA_PRUEBA.map((capa, i) => {
-          const política = ajustes.capas[capa] ?? "local";
+          const política = ajustes.capas[capa as CapaControl] ?? "local";
           return (
             <div key={capa} className="p-3 pt-0">
               <span className="text-sm">
-                {ETIQUETA_POLITICA[política as any]}:{" "}
+                {ETIQUETA_POLITICA[política]}:{" "}
               </span>
             </div>
           );
