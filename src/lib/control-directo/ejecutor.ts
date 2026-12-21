@@ -262,7 +262,7 @@ export async function ejecutarOrden(
   // 2. Pasar por compuerta de seguridad
   const accionControl: AccionControl = {
     tipo: orden.tipo,
-    objetivo: "objetivo" in orden ? orden.objetivo : "texto" in orden ? orden.texto : orden.tipo,
+    objetivo: "objetivo" in orden ? orden.objetivo : "tecla" in orden ? orden.tecla : "texto" in orden ? orden.texto : orden.tipo,
     texto: "texto" in orden ? orden.texto : undefined,
     reversible: esReversible(orden),
   };

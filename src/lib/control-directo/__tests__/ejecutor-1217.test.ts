@@ -319,7 +319,8 @@ describe("ejecutor · destino OS (Mausbot)", () => {
   });
 
   it("acciones no soportadas en Mausbot devuelven error", async () => {
-    const orden: OrdenGramatica = { tipo: "press", tecla: "Enter" };
+    // Tab: un Return con el foco desconocido pide confirmación antes de llegar a Mausbot.
+    const orden: OrdenGramatica = { tipo: "press", tecla: "Tab" };
     const res = await ejecutarOrden(orden, ctxBase);
 
     expect(res.ok).toBe(false);
