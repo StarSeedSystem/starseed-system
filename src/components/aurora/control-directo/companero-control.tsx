@@ -20,6 +20,7 @@ import { esSuperficiePropia } from "@/lib/control-directo/tabla-elementos";
 import { Companero } from "./companero";
 import { CompaneroCaja, esEntradaReal } from "./companero-caja";
 import { debePausar, setUltimaAccionAgente } from "@/lib/control-directo/tolerancia-puntero";
+import { accionDeTecla, type EventoTecla } from "@/lib/control-directo/atajos";
 
 /** Pointer tolerance «Standard» de Freefall: 3 movimientos en 0,25 s. */
 export const MOVIMIENTOS_PAUSA = 3;
@@ -54,14 +55,40 @@ export function CompaneroControl({ controlador, confiarSinteticos = false }: Com
       return typeof Element !== "undefined" && t instanceof Element && esSuperficiePropia(t);
     };
     const alTecla = (e: KeyboardEvent) => {
-      if (!real(e)) return;
-      if (e.key === "Escape") {
-        c.registrarEsc();
-        return;
-      }
-      if (propia(e)) return; // escribir en la caja no es «tomar el control»
-      c.registrarEntradaUsuario();
+    if (!real(e)) return;
+    if (e.key === "Escape") {
+      c.registrarEsc();
+      return;
+    }
+
+    const evento: EventoTecla = {
+      key: e.key,
+      code: e.code,
+      altKey: e.altKey,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      shiftKey: e.shiftKey,
+      plataforma: typeof navigator !== "undefined" && navigator.platform ? (navigator.platform as any as "macos" | "windows" | "linux") : "macos",
     };
+
+    const atajos = leerAjustesControl().atajos;
+    const accion = accionDeTecla(evento, atajos);
+
+    if (accion === "pararTodo" || accion === "paradaExtra") {
+      c.detener();
+      return;
+    }
+
+    if (!propia(e)) {
+      if (accion === "hablar") {
+        c.abrir("orbe");
+      } else if (accion === "abrir") {
+        c.abrir("programa");
+      } else {
+        c.registrarEntradaUsuario();
+      }
+    }
+  };
     const alPuntero = (e: Event) => {
       if (!real(e) || propia(e)) return;
       c.registrarEntradaUsuario();

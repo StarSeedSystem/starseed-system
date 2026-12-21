@@ -26,7 +26,7 @@ export type EventoTecla = {
 
 export type AccionAtajo = "hablar" | "abrir" | "pararTodo" | "paradaExtra" | "confirmar" | "cancelar" | "desconocido";
 
-export const COMBOS_PROHIBIDOS_SISTEMA: Readonly<Record<Plataforma, readonly string[]> = {
+export const COMBOS_PROHIBIDOS_SISTEMA: Readonly<Record<Plataforma, readonly string[]>> = {
   macos: ["cmd+q", "cmd+w", "cmd+tab", "cmd+option+esc", "cmd+option+shift+q", "ctrl+cmd+q", "alt+f4"],
   windows: ["control+alt+dead", "control+shift+esc", "alt+f4", "win+l", "win+r"],
   linux: ["ctrl+alt+backspace", "ctrl+alt+delete", "ctrl+alt+escape"],
@@ -94,12 +94,12 @@ export function conflictos(atajos: AjustesAtajosControl): ResultadoConflicto[] {
   const plataforma = (atajos.pararTodo?.includes?.("cmd") ? "macos" : "windows") as Plataforma;
 
   const pares: Array<[string, string]> = [
-    ["hablar", atajos.hablar],
-    ["abrir", atajos.abrir],
-    ["pararTodo", atajos.pararTodo],
-    ["paradaExtra", atajos.paradaExtra],
-    ["confirmar", atajos.confirmar],
-    ["cancelar", atajos.cancelar],
+    ["hablar", atajos.hablar!],
+    ["abrir", atajos.abrir!],
+    ["pararTodo", atajos.pararTodo!],
+    ["paradaExtra", atajos.paradaExtra ?? ""],
+    ["confirmar", atajos.confirmar!],
+    ["cancelar", atajos.cancelar!],
   ];
 
   const vistos = new Map<string, string>();
