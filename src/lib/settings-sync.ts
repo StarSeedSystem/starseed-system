@@ -41,6 +41,7 @@ import { DOCK_STORAGE_KEY, normalizeDockSyncValue } from "@/lib/dock/dock-defaul
 // NORMALIZA con su propio módulo: valor de cuenta roto → la de fábrica, nunca basura.
 import { CLAVE_MAUSBOT, normalizarConfigMausbot } from "@/lib/mausbot/config";
 import { CLAVE_DISENOS } from "@/lib/mausbot/disenos";
+import { CLAVE_AJUSTES_CONTROL, normalizarAjustesControl } from "@/lib/control-directo/perfil";
 
 /** Claves de preferencia que viajan con la cuenta. Aditivo: ampliar sin migración. */
 export const SYNCED_KEYS = [
@@ -93,6 +94,7 @@ export const SYNCED_KEYS = [
     "starseed.cursor.orillas.v1",        // (CUR1221E) neurona detrás de cada orilla, por aparato — lib/desktop/cursor-paso/orillas.ts
     "starseed.mausbot.v1",              // (Ola MBT1027) config del Mausbot — src/lib/mausbot/config.ts
     "starseed.mausbot.disenos.v1",      // (Ola MBT1027) diseños propios del Mausbot — src/lib/mausbot/disenos.ts
+    "starseed.control-directo.ajustes.v1", // (FOR1221A) ajustes y perfil del control directo — src/lib/control-directo/perfil.ts (sin claves)
     "starseed.creacion.disenos.v1",     // (DIS1218B) diseños del Centro de Creación — src/lib/creacion/disenos-almacen.ts
     "starseed.creacion.pestanas.v1",    // (CRE1218B) pestañas del Centro de Creación por cuenta — src/lib/creacion/pestanas.ts
     "starseed.aurora.chatlog.v1",        // registro de conversación con Aurora — aurora-chat-log.ts
@@ -672,6 +674,8 @@ export async function pullPreferences(): Promise<SyncResult & { applied?: string
                 if (key === DOCK_STORAGE_KEY) merged = normalizeDockSyncValue(merged).value;
                 // Mausbot (Ola MBT1027): el valor de la cuenta se sana con su módulo antes de tocar localStorage.
                 if (key === CLAVE_MAUSBOT) merged = normalizarConfigMausbot(merged);
+                // Control directo (FOR1221A): se sana y se migra a la versión actual antes de guardarlo.
+                if (key === CLAVE_AJUSTES_CONTROL) merged = normalizarAjustesControl(typeof merged === "string" ? JSON.parse(merged) : merged);
                 const serialized = typeof merged === "string" ? merged : JSON.stringify(merged);
                 window.localStorage.setItem(key, serialized);
                 applied.push(key);

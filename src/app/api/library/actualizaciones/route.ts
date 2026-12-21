@@ -17,6 +17,7 @@ import { FICHAS_REPOS_1028 } from "@/lib/library/repos-1028";
 import { FICHAS_REPOS_1101 } from "@/lib/library/repos-1101";
 import { FICHAS_REPOS_1104 } from "@/lib/library/repos-1104";
 import { FICHAS_REPOS_1205 } from "@/lib/library/repos-1205";
+import { FICHAS_REPOS_1221 } from "@/lib/library/repos-1221";
 import { cargarFichas1213 } from "@/lib/library/repos-1213";
 import {
     urlDeConsulta,
@@ -298,7 +299,8 @@ export async function GET(): Promise<Response> {
         // (1104 · AF) Lo mismo para la 1101 (keepalive) y la 1104: también se pintan como `app`
         // y el filtro de tipos las dejaba sin seguir su versión.
         // (1213 · LIB1213B) Lo mismo para la tanda 1213: tool/link → app, commits contra GitHub.
-        const tanda1027 = [...FICHAS_REPOS_1027, ...FICHAS_REPOS_1101, ...FICHAS_REPOS_1104, ...fichas1213].filter(
+        // (FOR1221A) Freefall original: releases con etiquetas v*, recuperada por su upstream como la 1027.
+        const tanda1027 = [...FICHAS_REPOS_1027, ...FICHAS_REPOS_1101, ...FICHAS_REPOS_1104, ...fichas1213, ...FICHAS_REPOS_1221].filter(
             (p) =>
                 !idsDecisiones.has(p.id) &&
                 !idsSeguibles.has(p.id) &&

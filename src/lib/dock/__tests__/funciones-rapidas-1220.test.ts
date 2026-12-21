@@ -71,10 +71,11 @@ describe("funciones rápidas del dock · estado honesto (DCK1220A)", () => {
     expect(e.titulo).toMatch(/no deja volver a copiar/i);
   });
 
-  it("Control directo, que aún no existe, se desactiva diciendo por qué", () => {
+  it("Control directo ya existe (FOR1221A): está habilitado y dice qué hace", () => {
     const e = estadoFuncionBasica("control-directo", CTX_TODO);
-    expect(e.habilitada).toBe(false);
-    expect(e.titulo).toMatch(/todavía no/i);
+    expect(e.habilitada).toBe(true);
+    expect(e.titulo).toMatch(/Control directo de Astraura/);
+    expect(e.titulo).toMatch(/ensayo/);
   });
 });
 
