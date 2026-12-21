@@ -358,7 +358,7 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
             const corte = setTimeout(() => ctl.abort(), 50_000);
             const t0 = performance.now();
             try {
-                const peticion = encodeURIComponent(JSON.stringify({ url, metodo: "GET", cabeceras: [["cache-control", "no-cache"]], prueba: true }));
+                const peticion = encodeURIComponent(JSON.stringify({ url, metodo: "GET", cabeceras: [["cache-control", "no-cache"]], prueba: ses.token }));
                 const r = await postLocalPorDefecto()("fetch", null, { "x-puerta-peticion": peticion }, ctl.signal);
                 const msPrimerByte = Math.round(performance.now() - t0); // Node escribe la cabecera al llegar la respuesta del sitio
                 const meta = r.headers.get("x-puerta-respuesta");

@@ -290,7 +290,10 @@ function crearPuertaLocal(opts) {
   }
 
   /** ENTRADA: un Duplex que la página rellena/vacía a través de la malla. */
-  function abrirEntrada(host, puerto) {
+  /** LAB1221 · el token de la sesión de prueba de la página (o null): viaja con la tubería para que solo ESA petición tome su ruta. */
+  const tokenPrueba = (x) => (typeof x === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(x) ? x : null);
+
+  function abrirEntrada(host, puerto, prueba = null) {
     const t = crearTuberia("entrada", host, puerto);
     const dup = new Duplex({
       write(chunk, _e, cb) {
@@ -317,7 +320,7 @@ function crearPuertaLocal(opts) {
       t.alAbrir = res;
       setTimeout(() => res({ ok: false, m: "sin-respuesta" }), PLAZO_ABRIR_MS).unref();
     });
-    pendientes.push({ id: t.id, host, port: puerto });
+    pendientes.push({ id: t.id, host, port: puerto, ...(prueba ? { prueba } : {}) });
     if (esperaPendientes) {
       const e = esperaPendientes;
       esperaPendientes = null;
@@ -454,7 +457,9 @@ function crearPuertaLocal(opts) {
     // LAB1220D · prueba de internet compartido: la página la pide con `prueba: true` y SOLO a la lista cerrada de su
     // propio OS (GET https al puerto 443). Sale por la malla aunque esta neurona tenga salida propia (modo malla apagado);
     // nada más cambia de ruta.
-    const pruebaPropia = p.prueba === true && !plano && puertoFetch === 443 && metodo === "GET" && HOSTS_PRUEBA_INTERNET.has(u.hostname.toLowerCase());
+    // LAB1221 · la marca es el token de la sesión de prueba (o `true`, la forma antigua, que no fija ruta en la página).
+    const token = tokenPrueba(p.prueba);
+    const pruebaPropia = (p.prueba === true || token !== null) && !plano && puertoFetch === 443 && metodo === "GET" && HOSTS_PRUEBA_INTERNET.has(u.hostname.toLowerCase());
     if ((!activo && !pruebaPropia) || !hayPaginaViva()) return json(resp, 503, { error: "sin-pagina" });
     const cab = { host: u.host, "accept-encoding": "identity", connection: "close" };
     for (const [k, v] of Array.isArray(p.cabeceras) ? p.cabeceras : []) {
@@ -464,7 +469,7 @@ function crearPuertaLocal(opts) {
     if (cuerpo && cuerpo.length) cab["content-length"] = String(cuerpo.length);
     let e;
     try {
-      e = abrirEntrada(u.hostname, puertoFetch);
+      e = abrirEntrada(u.hostname, puertoFetch, pruebaPropia ? token : null);
     } catch (x) {
       return json(resp, 503, { error: String(x.message) });
     }

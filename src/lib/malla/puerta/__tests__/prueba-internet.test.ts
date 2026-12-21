@@ -20,9 +20,15 @@ import {
 } from "@/lib/malla/puerta/prueba-internet";
 import { atenderEntradas, type PostLocal } from "@/lib/malla/puerta/puente-local";
 
+const abiertas: Array<ReturnType<typeof abrirSesionPruebaInternet>> = [];
+const abrir = (p: Parameters<typeof abrirSesionPruebaInternet>[0]) => {
+  const s = abrirSesionPruebaInternet(p);
+  abiertas.push(s);
+  return s;
+};
+
 afterEach(() => {
-  const s = sesionPruebaPara(new URL(ORIGEN_PRUEBA_INTERNET).hostname, 0);
-  if (s) cerrarSesionPruebaInternet(s);
+  for (const s of abiertas.splice(0)) cerrarSesionPruebaInternet(s);
 });
 
 describe("lista cerrada de URLs de prueba", () => {
@@ -89,12 +95,27 @@ describe("motivos de la puerta → motivos de la prueba", () => {
 describe("sesión de prueba: fija la ruta solo para el host de prueba y caduca", () => {
   it("solo el host de prueba, solo hasta que caduca", () => {
     const host = new URL(ORIGEN_PRUEBA_INTERNET).hostname;
-    const s = abrirSesionPruebaInternet({ host, puerta: "c", relevo: "b", carril: "bluetooth", hasta: 1000 });
-    expect(sesionPruebaPara(host, 999)).toBe(s);
-    expect(sesionPruebaPara("example.com", 999)).toBeNull();
-    expect(sesionPruebaPara(host, 1001)).toBeNull();
+    const s = abrir({ host, puerta: "c", relevo: "b", carril: "bluetooth", hasta: 1000 });
+    expect(sesionPruebaPara(host, s.token, 999)).toBe(s);
+    expect(sesionPruebaPara("example.com", s.token, 999)).toBeNull();
+    expect(sesionPruebaPara(host, s.token, 1001)).toBeNull();
     cerrarSesionPruebaInternet(s);
-    expect(sesionPruebaPara(host, 0)).toBeNull();
+    expect(sesionPruebaPara(host, s.token, 0)).toBeNull();
+  });
+
+  it("LAB1221 · la sesión solo vale con SU token: el tráfico real al mismo host no la pisa y dos ejecuciones no se mezclan", () => {
+    const host = new URL(ORIGEN_PRUEBA_INTERNET).hostname;
+    const a = abrir({ host, puerta: "c", relevo: null, carril: null, hasta: 1000 });
+    expect(a.token).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+    expect(sesionPruebaPara(host, undefined, 1)).toBeNull(); // sin token: tráfico normal
+    expect(sesionPruebaPara(host, true, 1)).toBeNull();
+    expect(sesionPruebaPara(host, "otro-token-cualquiera-0001", 1)).toBeNull();
+    const b = abrir({ host, puerta: "d", relevo: null, carril: null, hasta: 1000 });
+    expect(b.token).not.toBe(a.token);
+    expect(sesionPruebaPara(host, a.token, 1)).toBeNull(); // la ejecución vieja ya no toma la ruta de la nueva
+    expect(sesionPruebaPara(host, b.token, 1)).toBe(b);
+    cerrarSesionPruebaInternet(a); // cerrar la vieja no cierra la nueva
+    expect(sesionPruebaPara(host, b.token, 1)).toBe(b);
   });
 
   it("no se abre para un host que no es de la lista", () => {
@@ -103,7 +124,7 @@ describe("sesión de prueba: fija la ruta solo para el host de prueba y caduca",
 
   it("atenderEntradas abre el túnel con la ruta fijada y anota apertura y cierre en la sesión", async () => {
     const host = new URL(ORIGEN_PRUEBA_INTERNET).hostname;
-    const s = abrirSesionPruebaInternet({ host, puerta: "c", relevo: "b", carril: "bluetooth", hasta: Date.now() + 60_000 });
+    const s = abrir({ host, puerta: "c", relevo: "b", carril: "bluetooth", hasta: Date.now() + 60_000 });
     const pedidas: Array<{ host: string; port: number; o: unknown }> = [];
     let cerrarTunel: ((m: string) => void) | null = null;
     const gestor = {
@@ -114,7 +135,7 @@ describe("sesión de prueba: fija la ruta solo para el host de prueba y caduca",
           escribir: async () => true,
           alDatos: () => undefined,
           alCerrar: (cb: (m: string) => void) => {
-            if (h === host) cerrarTunel = cb;
+            if (h === host && o) cerrarTunel = cb; // el túnel de la prueba (el del mismo host sin token no cuenta)
           },
           cerrar: () => undefined,
         };
@@ -125,7 +146,10 @@ describe("sesión de prueba: fija la ruta solo para el host de prueba y caduca",
       if (accion === "pendientes") {
         if (entregadas) return new Promise<Response>(() => undefined);
         entregadas = true;
-        return new Response(JSON.stringify({ tuberias: [{ id: "x1", host, port: 443 }, { id: "x2", host: "example.com", port: 443 }] }), { status: 200 });
+        return new Response(
+          JSON.stringify({ tuberias: [{ id: "x1", host, port: 443, prueba: s.token }, { id: "x2", host: "example.com", port: 443 }, { id: "x3", host, port: 443 }] }),
+          { status: 200 },
+        );
       }
       if (accion.startsWith("leer")) return new Promise<Response>(() => undefined);
       return new Response("{}", { status: 200 });
@@ -137,6 +161,7 @@ describe("sesión de prueba: fija la ruta solo para el host de prueba y caduca",
     const otra = pedidas.find((x) => x.host === "example.com")!;
     expect(deLaPrueba.o).toEqual({ soloPuerta: "c", soloVecino: "b", soloCarril: "bluetooth" });
     expect(otra.o).toBeUndefined(); // el resto del tráfico no se toca
+    expect(pedidas.filter((x) => x.host === host).map((x) => x.o)).toEqual([{ soloPuerta: "c", soloVecino: "b", soloCarril: "bluetooth" }, undefined]); // LAB1221: mismo host sin token, ruta normal
     expect(s.apertura).toMatchObject({ puerta: "c", vecino: "b", saltos: 1, enlace: "Bluetooth directo" });
     cerrarTunel!("cuota");
     expect(s.cierre).toBe("cuota");
@@ -144,13 +169,13 @@ describe("sesión de prueba: fija la ruta solo para el host de prueba y caduca",
 
   it("si el túnel no abre, la sesión guarda el motivo de la puerta", async () => {
     const host = new URL(ORIGEN_PRUEBA_INTERNET).hostname;
-    const s = abrirSesionPruebaInternet({ host, puerta: "c", relevo: null, carril: null, hasta: Date.now() + 60_000 });
+    const s = abrir({ host, puerta: "c", relevo: null, carril: null, hasta: Date.now() + 60_000 });
     let entregadas = false;
     const post: PostLocal = async (accion) => {
       if (accion === "pendientes") {
         if (entregadas) return new Promise<Response>(() => undefined);
         entregadas = true;
-        return new Response(JSON.stringify({ tuberias: [{ id: "x1", host, port: 443 }] }), { status: 200 });
+        return new Response(JSON.stringify({ tuberias: [{ id: "x1", host, port: 443, prueba: s.token }] }), { status: 200 });
       }
       return new Response("{}", { status: 200 });
     };

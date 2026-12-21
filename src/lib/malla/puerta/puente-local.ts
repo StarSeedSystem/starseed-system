@@ -144,10 +144,10 @@ export interface HandleAtencion {
 export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abrirTunel">, alAbrir?: (info: { puerta: string; enlace: string; saltos: number; host: string }) => void): HandleAtencion {
   let vivo = true;
 
-  async function servir(t: { id: string; host: string; port: number }): Promise<void> {
+  async function servir(t: { id: string; host: string; port: number; prueba?: unknown }): Promise<void> {
     const id = encodeURIComponent(t.id);
     // LAB1220D · una prueba de internet en curso fija la ruta SOLO para su host (lista cerrada) y anota lo que pasó.
-    const prueba = sesionPruebaPara(t.host);
+    const prueba = sesionPruebaPara(t.host, t.prueba); // LAB1221: solo la petición con el token de la sesión
     const tunel = prueba ? await gestor.abrirTunel(t.host, t.port, rutaDeSesion(prueba)) : await gestor.abrirTunel(t.host, t.port);
     if (prueba) {
       if ("error" in tunel) prueba.error = tunel.error;
@@ -203,7 +203,7 @@ export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abr
           await dormir(ESPERA_REINTENTO_MS * 4);
           continue;
         }
-        const j = (await r.json()) as { tuberias?: Array<{ id: string; host: string; port: number }> };
+        const j = (await r.json()) as { tuberias?: Array<{ id: string; host: string; port: number; prueba?: unknown }> };
         for (const t of j.tuberias ?? []) void servir(t).catch(() => undefined);
       } catch {
         await dormir(ESPERA_REINTENTO_MS);

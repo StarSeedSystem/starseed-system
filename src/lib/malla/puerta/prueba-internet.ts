@@ -5,8 +5,9 @@
  *    prueba no se convierte en un proxy abierto. Los tamaños conocidos son los de `public/` (lo comprueba la prueba).
  *  · `motivoDePuerta`: el motivo crudo de la puerta, del relevo o del túnel → el de la prueba (`politica-denegada`,
  *    `cupo-agotado` o el mismo, saneado).
- *  · Sesión de prueba: fija la ruta (puerta, relevo, carril) SOLO para el host de prueba y con caducidad; `puente-local`
- *    la consulta al abrir el túnel y anota en ella la ruta real o el motivo del fallo. El resto del tráfico no se toca.
+ *  · Sesión de prueba: fija la ruta (puerta, relevo, carril) SOLO para la petición que lleva su token (LAB1221), al host
+ *    de prueba y con caducidad; `puente-local` la consulta al abrir el túnel y anota en ella la ruta real o el motivo del
+ *    fallo. El resto del tráfico (también el real al mismo host) no se toca.
  *
  * Puro: sin `node:*`, sin red ni disco (lo importan la app y el banco de llamadas, que van al navegador).
  */
@@ -93,6 +94,8 @@ export function carrilDeViaMedida(via: string | undefined): Carril | null {
 /* ── Sesión de prueba (una a la vez: el banco ejecuta las órdenes de una en una) ── */
 
 export interface SesionPruebaInternet {
+  /** LAB1221 · token propio de esta ejecución: viaja en SU petición y solo esa toma la ruta fijada. */
+  token: string;
   host: string;
   puerta: string;
   relevo: string | null;
@@ -108,9 +111,15 @@ export interface SesionPruebaInternet {
 
 let sesion: SesionPruebaInternet | null = null;
 
+function tokenNuevo(): string {
+  const b = new Uint8Array(18);
+  globalThis.crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 export function abrirSesionPruebaInternet(p: { host: string; puerta: string; relevo: string | null; carril: Carril | null; hasta: number }): SesionPruebaInternet {
   if (p.host.toLowerCase() !== HOST_PRUEBA) throw new Error("host-no-de-prueba");
-  sesion = { host: HOST_PRUEBA, puerta: p.puerta, relevo: p.relevo, carril: p.carril, hasta: p.hasta, apertura: null, error: null, cierre: null };
+  sesion = { token: tokenNuevo(), host: HOST_PRUEBA, puerta: p.puerta, relevo: p.relevo, carril: p.carril, hasta: p.hasta, apertura: null, error: null, cierre: null };
   return sesion;
 }
 
@@ -118,10 +127,13 @@ export function cerrarSesionPruebaInternet(s: SesionPruebaInternet): void {
   if (sesion === s) sesion = null;
 }
 
-/** La sesión vigente para ese host, o null (otro host, caducada o ninguna). */
-export function sesionPruebaPara(host: string, ahora: number = Date.now()): SesionPruebaInternet | null {
+/**
+ * La sesión vigente para ESA petición: mismo host y el token de la sesión (el que la página mandó con su petición). Sin
+ * token, con otro (una ejecución anterior) o caducada → null: el tráfico real a ese host sigue su ruta de siempre.
+ */
+export function sesionPruebaPara(host: string, token: unknown, ahora: number = Date.now()): SesionPruebaInternet | null {
   const s = sesion;
-  if (!s || s.host !== String(host).toLowerCase() || ahora > s.hasta) return null;
+  if (!s || typeof token !== "string" || token !== s.token || s.host !== String(host).toLowerCase() || ahora > s.hasta) return null;
   return s;
 }
 

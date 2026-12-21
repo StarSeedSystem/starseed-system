@@ -363,6 +363,13 @@ test("LAB1220D · fetch de PRUEBA: sale por la malla aunque el modo malla esté 
     assert.deepEqual(await r.json(), { error: "cuota" });
     assert.equal(vista && vista.host, "starseed-os.vercel.app");
     assert.equal(vista && vista.port, 443);
+    assert.equal(vista && vista.prueba, undefined); // la marca antigua (true) no lleva token: la página no fija ruta
+    // LAB1221 · con el token de SU sesión, la tubería lo lleva a la página (y solo ese, saneado)
+    const conToken = await pedir({ url: "https://starseed-os.vercel.app/version.json", metodo: "GET", prueba: "token-de-prueba-0001_ab" });
+    assert.equal(conToken.status, 502);
+    assert.equal(vista && vista.prueba, "token-de-prueba-0001_ab");
+    // un token con forma rara no vale como marca de prueba
+    assert.equal((await pedir({ url: "https://starseed-os.vercel.app/version.json", metodo: "GET", prueba: "corto" })).status, 503);
   } finally {
     viva = false;
     puerta.parar();
