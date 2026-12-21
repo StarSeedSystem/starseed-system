@@ -8,6 +8,9 @@
  *   decidir   → la cadena de decisores (`crearDecisor` + `decisorParaSesion`: BitNet, Needle, local…).
  *   compuerta → la de Freefall (`crearCompuerta`), con el riesgo del decisor de cada línea.
  *   ejecutar  → `EjecutorControl` hacia el destino (DOM, puerta nativa propia o canal remoto).
+ *   capturaPropia → en «neurona-propia», la captura nativa de esta neurona (FFS1221-08): da el cuadro de
+ *               cada turno, fija el `cuadro` y la `pantalla` del ejecutor y niega órdenes sobre cuadros
+ *               viejos o con la captura retenida. Corre mientras hay una tarea y se para al acabar.
  *
  * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar): `brain/loop.py`
  * (cómo `Brain` recibe proveedor, decisor, compuerta y ejecutor) y `safety/gate.py`.
@@ -48,6 +51,8 @@ import {
   type ResultadoSesion,
 } from "./sesion";
 import { focoDom } from "./tabla-elementos";
+import { CapturaPropia, guardiaEjecutor, invocadorTauri } from "./captura-propia";
+import { leerCapturaPropia } from "./perfil";
 
 export interface OpcionesControlDirecto {
   /** Por defecto «ensayo»: nada sale hasta que la persona elige otro modo. */
@@ -96,6 +101,11 @@ export interface OpcionesControlDirecto {
   observar?: () => ObservacionSesion | null | Promise<ObservacionSesion | null>;
   /** Captura del cuadro como URL de datos, si hay una (sin ella el cuadro va sin imagen, solo con la tabla). */
   capturar?: () => string | null | Promise<string | null>;
+  /**
+   * Destino «neurona-propia»: la captura nativa de esta neurona. Sin ella se crea una con el invocador de
+   * Tauri (si hay) y los ajustes de captura de esta neurona; `false` la apaga. Se ignora si hay `observar`.
+   */
+  capturaPropia?: CapturaPropia | false;
   funcionesDock?: (accion: AccionDockReflejo) => Promise<{ ok: boolean }>;
   esperarPantalla?: () => Promise<void>;
   parada?: ParadaEmergencia;
@@ -112,6 +122,8 @@ export interface ControlDirecto {
   readonly ejecutor: EjecutorControl;
   /** La compuerta real, si no se inyectó otra. */
   readonly compuerta: CompuertaSesion | null;
+  /** La captura propia (destino «neurona-propia»), si la hay. */
+  readonly captura: CapturaPropia | null;
   readonly parada: ParadaEmergencia;
   readonly entradaUsuario: EntradaUsuario;
   /** El resultado tal como está ahora (también a mitad de sesión). */
@@ -186,7 +198,18 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
     ...(opciones.politicaEnlaces ? { politicaEnlaces: opciones.politicaEnlaces } : {}),
   };
   const ejecutorControl = new EjecutorControl(ctx, opciones.puertos);
-  const ejecutor = opciones.ejecutor ?? ejecutorSesionDe(ejecutorControl);
+
+  // Neurona propia: la captura nativa de esta neurona da el cuadro, la geometría y la guardia de cuadros.
+  let captura: CapturaPropia | null = null;
+  if (destino === "neurona-propia" && !opciones.observar && opciones.capturaPropia !== false) {
+    if (opciones.capturaPropia) captura = opciones.capturaPropia;
+    else {
+      const invocar = invocadorTauri();
+      captura = invocar ? new CapturaPropia({ invocar, reloj, ajustes: leerCapturaPropia() }) : null;
+    }
+  }
+  const ejecutorBase = opciones.ejecutor ?? ejecutorSesionDe(ejecutorControl);
+  const ejecutor = captura && !opciones.ejecutor ? guardiaEjecutor(ejecutorBase, captura) : ejecutorBase;
 
   // Observación real dentro del OS: la tabla `#N` del DOM y el foco. Fuera, solo si se inyecta.
   const observarOS = async (): Promise<ObservacionSesion> => {
@@ -217,7 +240,17 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
       puntero: opciones.cuadro?.puntero ?? null,
     };
   };
-  const observar = opciones.observar ?? (destino === "os" && !opciones.ejecutor ? observarOS : undefined);
+  const cap = captura;
+  const observarPropia = cap
+    ? async (): Promise<ObservacionSesion | null> => {
+        const o = await cap.observar();
+        if (!o) return null;
+        // El modelo escribe en píxeles de ESTE cuadro; el ejecutor los lleva a la pantalla del sistema.
+        ejecutorControl.actualizarContexto({ cuadro: o.cuadro, pantalla: o.pantalla });
+        return { ...o.obs, app: opciones.app ?? null };
+      }
+    : undefined;
+  const observar = opciones.observar ?? observarPropia ?? (destino === "os" && !opciones.ejecutor ? observarOS : undefined);
 
   // Decisor y compuerta reales, unidos por el riesgo de cada línea.
   const cadena = opciones.decisor ? null : crearDecisor(opciones.opcionesDecisor);
@@ -291,10 +324,27 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
     alEvento: opciones.alEvento,
   });
 
+  // La captura corre mientras hay una tarea (también esperando una confirmación o tras una pausa) y se
+  // para al acabar: fuera de una tarea, esta neurona no se mira.
+  const FINALES_ABIERTOS = new Set(["needs_confirmation", "paused"]);
+  const conCaptura = async (correr: () => Promise<ResultadoSesion>): Promise<ResultadoSesion> => {
+    if (!cap) return correr();
+    if (!cap.estado.activa) await cap.iniciar();
+    try {
+      const r = await correr();
+      if (!FINALES_ABIERTOS.has(r.final)) await cap.parar();
+      return r;
+    } catch (e) {
+      await cap.parar();
+      throw e;
+    }
+  };
+
   return {
     sesion,
     ejecutor: ejecutorControl,
     compuerta: compuertaReal,
+    captura: cap,
     parada,
     entradaUsuario,
     get resultado() {
@@ -308,11 +358,14 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
       if (sesion.enCurso) return Promise.resolve(resultadoOcupada());
       parada.rearmar();
       ejecutorControl.reiniciar();
-      return sesion.iniciar(peticion);
+      return conCaptura(() => sesion.iniciar(peticion));
     },
-    confirmar: (aceptada: boolean) => sesion.confirmar(aceptada),
-    reanudar: () => sesion.reanudar(),
-    detener: (motivo?: string) => sesion.detener(motivo),
+    confirmar: (aceptada: boolean) => conCaptura(() => sesion.confirmar(aceptada)),
+    reanudar: () => conCaptura(() => sesion.reanudar()),
+    detener: (motivo?: string) => {
+      sesion.detener(motivo);
+      if (cap) void cap.parar();
+    },
     registrarEsc: (ahoraMs?: number) => sesion.registrarEsc(ahoraMs ?? reloj()),
     registrarEntradaUsuario: (ahoraMs?: number) => sesion.registrarEntradaUsuario(ahoraMs ?? reloj()),
   };
