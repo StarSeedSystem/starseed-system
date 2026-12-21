@@ -92,6 +92,49 @@ pub fn codigo_tecla(e: &l::Evento) -> Option<u16> {
 /// kVK_Escape.
 pub const TECLA_ESC: u16 = 0x35;
 
+/// `kCGEventSourceUserData`: marca de los eventos propios («SSpp»). La pone `publicar` en cada evento inyectado.
+pub const MARCA_PROPIA: i64 = 0x5353_7070;
+
+/// (FF1221NR) Tipos de CGEvent que el tap de escucha del vigía mira: ratón (mover, botones, arrastres), teclas,
+/// modificadores y rueda.
+pub const TIPOS_VIGIA: &[u32] = &[1, 2, 3, 4, 5, 6, 7, 10, 12, 22, 25, 26, 27];
+
+/// La máscara de `CGEventTapCreate` para `TIPOS_VIGIA`.
+pub fn mascara_vigia() -> u64 {
+    TIPOS_VIGIA.iter().fold(0u64, |m, t| m | (1u64 << t))
+}
+
+/// Lo que el tap vio. `None` = no cuenta (un evento PROPIO, con la marca, o un tipo que no se mira); `Some(es_esc)` =
+/// entrada física de la persona (y si fue Esc pulsado). Así, lo que la persona hace MIENTRAS se inyecta se ve.
+pub fn tap_cuenta(tipo: u32, marca: i64, tecla: i64) -> Option<bool> {
+    if marca == MARCA_PROPIA || !TIPOS_VIGIA.contains(&tipo) {
+        return None;
+    }
+    Some(tipo == tipo_cg::TECLA_ABAJO && tecla == TECLA_ESC as i64)
+}
+
+/// `kCGEventTapDisabledByTimeout` y `kCGEventTapDisabledByUserInput`: el sistema apagó el tap; se vuelve a encender.
+pub fn tap_apagado(tipo: u32) -> bool {
+    tipo == 0xFFFF_FFFE || tipo == 0xFFFF_FFFF
+}
+
+/// (FF1221NR) Códigos virtuales de macOS que NO ponen carácter: Return, Tab, Borrar, Esc, navegación, F1–F20, volumen,
+/// modificadores, Intro y Borrar del teclado numérico. Todo lo demás (letras, cifras, signos, espacio, numérico) sí.
+pub const CODIGOS_SIN_CARACTER: &[u16] = &[
+    36, 48, 51, 53, 117, 115, 119, 116, 121, 123, 124, 125, 126, 114, 57, 122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103,
+    111, 105, 107, 113, 106, 64, 79, 80, 90, 72, 73, 74, 55, 56, 58, 59, 63, 54, 60, 61, 62, 76, 71,
+];
+
+/// (FF1221NR) `MotorEntradaPropia::tecla_escribe` en macOS: sobre el CÓDIGO que se inyecta (`codigo_tecla`), no sobre el
+/// nombre (un sobre con `tecla: "return"` y `codigo: 0` escribe una «a»). Sin código válido escribe (ante la duda).
+/// Cmd+V pega; Option+letra pone caracteres (å, ∑…).
+pub fn tecla_escribe(e: &l::Evento) -> bool {
+    match codigo_tecla(e) {
+        None => true,
+        Some(c) => l::escribe_con_banderas(e.banderas.unwrap_or(0), !CODIGOS_SIN_CARACTER.contains(&c), c == 9),
+    }
+}
+
 /// Unidades UTF-16 por evento (`CGEventKeyboardSetUnicodeString` corta hacia 20). Nunca parte un par sustituto.
 pub const UTF16_POR_EVENTO: usize = 20;
 
@@ -304,6 +347,19 @@ pub enum Destino {
 }
 
 /// Qué es `que` y si se puede abrir. Otros esquemas (`file:`, `javascript:`, `x-apple…`, apps con `-` delante) no.
+/// (FF1221NR) Extensiones de paquetes que `open` EJECUTA o INSTALA aunque sean carpetas: apps, instaladores, flujos de
+/// Automator, paneles de ajustes, acciones y paquetes cargables.
+pub const PAQUETES_EJECUTABLES: &[&str] = &["app", "pkg", "mpkg", "workflow", "prefpane", "action", "bundle", "appex", "kext", "plugin", "saver", "service", "qlgenerator", "mdimporter"];
+
+/// ¿Es la última parte de la ruta un paquete ejecutable? (el motor mira además si dentro hay `Contents/Info.plist`).
+pub fn es_paquete_ejecutable(ruta: &str) -> bool {
+    let ultima = ruta.trim_end_matches('/').rsplit('/').next().unwrap_or("");
+    match ultima.rsplit_once('.') {
+        Some((_, ext)) => PAQUETES_EJECUTABLES.contains(&ext.to_ascii_lowercase().as_str()),
+        None => false,
+    }
+}
+
 pub fn destino_abrir(que: &str) -> Result<Destino, l::Rechazo> {
     let t = que.trim();
     if t.is_empty() || t.len() > 2_048 || t.chars().any(char::is_control) {
@@ -316,6 +372,9 @@ pub fn destino_abrir(que: &str) -> Result<Destino, l::Rechazo> {
     if t.starts_with('/') || t.starts_with("~/") {
         if t.split('/').any(|p| p == "..") {
             return Err(l::Rechazo::SobreInvalido);
+        }
+        if es_paquete_ejecutable(t) {
+            return Err(l::Rechazo::SinSoporte);
         }
         return Ok(Destino::Carpeta(t.to_string()));
     }
@@ -335,6 +394,61 @@ pub fn destino_abrir(que: &str) -> Result<Destino, l::Rechazo> {
 mod pruebas {
     use super::*;
     use l::{Boton, Evento, Modo, TipoEvento};
+
+    #[test]
+    fn ff1221nr_el_motor_dice_que_es_de_starseed_y_no_teclea_en_ella() {
+        let motor = include_str!("control_entrada_propia_macos.rs");
+        let real = &motor[..motor.find(concat!("mod ", "pruebas")).unwrap_or(motor.len())];
+        assert!(real.contains("CGWindowListCopyWindowInfo(VENTANAS_EN_PANTALLA"), "ventana bajo el punto por su dueño");
+        assert!(real.contains("fn propia_al_frente(&self)") && real.contains("fn ventana_propia_en(&self"));
+        assert!(real.contains("fn reactivar_objetivo(&self) -> bool"), "FF-SEG-33 lo pide el núcleo antes de teclear");
+        // El motor ya no reactiva por su cuenta: si StarSeed sigue al frente, own_window.
+        let asegurar = &real[real.find("fn asegurar_objetivo_teclado").unwrap()..];
+        assert!(asegurar[..400].contains("VentanaPropia") && !asegurar[..400].contains("reactivar("));
+        assert!(real.contains("m::tecla_escribe(e) && foco_contrasena()"), "la tecla se juzga por su código");
+    }
+
+    #[test]
+    fn ff1221nr_abrir_nunca_ejecuta_un_paquete() {
+        for r in ["/Applications/Calculator.app", "/tmp/x.pkg", "~/Descargas/Instalar.mpkg/", "/Users/x/a.workflow", "/Library/PreferencePanes/X.prefPane", "/x/y.action", "/x/y.bundle", "/x/Y.APP"] {
+            assert_eq!(destino_abrir(r), Err(l::Rechazo::SinSoporte), "{r}");
+        }
+        assert!(matches!(destino_abrir("/Applications"), Ok(Destino::Carpeta(_))));
+        assert!(matches!(destino_abrir("~/Documentos"), Ok(Destino::Carpeta(_))));
+        assert!(matches!(destino_abrir("Safari"), Ok(Destino::App(_))), "por nombre lo resuelve open -a");
+        let motor = include_str!("control_entrada_propia_macos.rs");
+        assert!(motor.contains(r#"join("Contents").join("Info.plist").exists()"#), "una carpeta con Info.plist tampoco");
+    }
+
+    #[test]
+    fn ff1221nr_el_tap_del_vigia_ve_a_la_persona_y_no_lo_propio() {
+        assert_eq!(tap_cuenta(tipo_cg::MOVER, 0, 0), Some(false), "la persona mueve el ratón");
+        assert_eq!(tap_cuenta(tipo_cg::MOVER, MARCA_PROPIA, 0), None, "lo inyectado lleva la marca");
+        assert_eq!(tap_cuenta(tipo_cg::TECLA_ABAJO, 0, TECLA_ESC as i64), Some(true), "Esc físico");
+        assert_eq!(tap_cuenta(tipo_cg::TECLA_ABAJO, MARCA_PROPIA, TECLA_ESC as i64), None, "Esc propio no para");
+        assert_eq!(tap_cuenta(tipo_cg::TECLA_ARRIBA, 0, TECLA_ESC as i64), None, "soltar no cuenta");
+        assert_eq!(tap_cuenta(tipo_cg::RUEDA, 0, 0), Some(false));
+        assert!(mascara_vigia() & (1 << tipo_cg::IZQ_ABAJO) != 0 && mascara_vigia() & (1 << tipo_cg::TECLA_ARRIBA) == 0);
+        assert!(tap_apagado(0xFFFF_FFFE) && !tap_apagado(tipo_cg::MOVER));
+        // El motor publica con esta misma marca y el vigía la descuenta.
+        let motor = include_str!("control_entrada_propia_macos.rs");
+        assert!(motor.contains("CGEventSetIntegerValueField(ev.0, CAMPO_USUARIO, m::MARCA_PROPIA)"));
+        assert!(motor.contains("m::tap_cuenta("));
+        assert!(motor.contains("CGEventTapCreate(") && motor.contains("OPCION_SOLO_ESCUCHA"));
+    }
+
+    #[test]
+    fn ff1221nr_la_tecla_se_juzga_por_el_codigo_que_se_inyecta() {
+        let t = |n: &str, c: u32, b: u64| Evento { tipo: TipoEvento::KeyDown, x: None, y: None, boton: None, clic: None, codigo: Some(c), tecla: Some(n.into()), banderas: Some(b), texto: None, dx: None, dy: None, ms: None };
+        assert!(tecla_escribe(&t("a", 0, 0)) && tecla_escribe(&t("space", 49, 0)) && tecla_escribe(&t(".", 47, 0)));
+        assert!(!tecla_escribe(&t("return", 36, 0)) && !tecla_escribe(&t("tab", 48, 0)) && !tecla_escribe(&t("left", 123, 0)));
+        // El nombre miente, el código manda: «return» con el código de la «s».
+        assert!(tecla_escribe(&t("return", 1, 0)));
+        assert!(tecla_escribe(&t("a", 0, l::MASCARA_ALT)), "Option+a = å");
+        assert!(tecla_escribe(&t("v", 9, l::MASCARA_CMD)), "Cmd+V pega");
+        assert!(!tecla_escribe(&t("c", 8, l::MASCARA_CMD)));
+        assert!(tecla_escribe(&t("x", 0x90, 0)), "código fuera de rango: ante la duda, escribe");
+    }
 
     fn ev(tipo: TipoEvento) -> Evento {
         Evento { tipo, x: None, y: None, boton: None, clic: None, codigo: None, tecla: None, banderas: None, texto: None, dx: None, dy: None, ms: None }

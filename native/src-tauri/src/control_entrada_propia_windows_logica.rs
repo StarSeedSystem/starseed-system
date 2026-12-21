@@ -221,6 +221,22 @@ pub fn vk_de_evento(e: &Evento) -> Option<(u16, bool)> {
     }
 }
 
+/// (FF1221NR) ¿Pone un carácter este VK? Letras, cifras, espacio, teclado numérico y los OEM de signos.
+pub fn vk_escribe(vk: u16) -> bool {
+    matches!(vk, 0x30..=0x39 | 0x41..=0x5A | VK_SPACE | 0x60..=0x6F | 0xBA..=0xC0 | 0xDB..=0xDF | 0xE2)
+}
+
+/// (FF1221NR) `MotorEntradaPropia::tecla_escribe` en Windows: sobre el VK RESUELTO (con sus alias: `period`, `minus`…).
+/// Sin VK escribe (ante la duda, sí). Ctrl/Win+V pega, y Mayúsculas+Insert también.
+pub fn tecla_escribe(e: &Evento) -> bool {
+    let b = e.banderas.unwrap_or(0);
+    match vk_de_evento(e) {
+        None => true,
+        Some((VK_INSERT, _)) if b & crate::control_entrada_propia_logica::MASCARA_SHIFT != 0 => true,
+        Some((vk, _)) => crate::control_entrada_propia_logica::escribe_con_banderas(b, vk_escribe(vk), vk == 0x56),
+    }
+}
+
 // ── Escritorio virtual y coordenadas ───────────────────────────────────────────────────────────────────────────────
 
 /// El escritorio virtual en píxeles físicos (`SM_XVIRTUALSCREEN`, `SM_YVIRTUALSCREEN`, `SM_CXVIRTUALSCREEN`, `SM_CYVIRTUALSCREEN`).
@@ -299,7 +315,8 @@ pub enum Paso {
 pub fn admitido_en_fondo(e: &Evento) -> bool {
     match e.tipo {
         TipoEvento::MouseMove | TipoEvento::MouseDown | TipoEvento::MouseUp | TipoEvento::MouseDrag => false,
-        TipoEvento::Scroll => e.x.is_none() && e.y.is_none(),
+        // (FF1221NR) La rueda sin x/y iría a lo que haya bajo el puntero de la persona: en fondo, no (como macOS).
+        TipoEvento::Scroll => false,
         TipoEvento::KeyDown | TipoEvento::KeyUp | TipoEvento::Unicode | TipoEvento::Sleep => true,
     }
 }
@@ -1032,6 +1049,20 @@ pub fn shell_execute_ok(codigo: isize) -> bool {
 mod pruebas {
     use super::*;
 
+    #[test]
+    fn ff1221nr_la_tecla_se_juzga_por_su_vk_con_alias() {
+        use crate::control_entrada_propia_logica::{MASCARA_ALT, MASCARA_CMD, MASCARA_CTRL, MASCARA_SHIFT};
+        let t = |n: &str, b: u64| Evento { tipo: TipoEvento::KeyDown, x: None, y: None, boton: None, clic: None, codigo: None, tecla: Some(n.into()), banderas: Some(b), texto: None, dx: None, dy: None, ms: None };
+        for n in ["a", "7", "space", "period", "minus", "comma", "slash", "semicolon", "quote", "backslash", "equal", "grave"] {
+            assert!(tecla_escribe(&t(n, 0)), "{n}");
+        }
+        assert!(tecla_escribe(&t("e", MASCARA_CTRL | MASCARA_ALT)), "AltGr");
+        assert!(tecla_escribe(&t("v", MASCARA_CTRL)) && tecla_escribe(&t("v", MASCARA_CMD)), "pegar");
+        assert!(tecla_escribe(&t("help", MASCARA_SHIFT)), "Mayúsculas+Insert pega");
+        assert!(tecla_escribe(&t("fn", 0)), "sin VK: ante la duda, escribe");
+        assert!(!tecla_escribe(&t("c", MASCARA_CTRL)) && !tecla_escribe(&t("tab", 0)) && !tecla_escribe(&t("enter", 0)) && !tecla_escribe(&t("f4", MASCARA_ALT)));
+    }
+
     fn ev(tipo: TipoEvento) -> Evento {
         Evento { tipo, x: None, y: None, boton: None, clic: None, codigo: None, tecla: None, banderas: None, texto: None, dx: None, dy: None, ms: None }
     }
@@ -1163,13 +1194,14 @@ mod pruebas {
             assert_eq!(planificar(&[en(t, 10.0, 10.0)], Modo::Fondo, &ESC), Err(Rechazo::SinSoporte));
         }
         assert_eq!(planificar(&[en(TipoEvento::Scroll, 10.0, 10.0)], Modo::Fondo, &ESC), Err(Rechazo::SinSoporte));
-        // Teclas, texto y rueda donde está el puntero, sí.
+        // (FF1221NR) La rueda sin x/y tampoco: iría donde está el puntero de la persona.
+        assert_eq!(planificar(&[Evento { dy: Some(-2.0), ..ev(TipoEvento::Scroll) }], Modo::Fondo, &ESC), Err(Rechazo::SinSoporte));
+        // Teclas y texto, sí.
         let ok = vec![
             tecla("control", TipoEvento::KeyDown),
             tecla("c", TipoEvento::KeyDown),
             tecla("c", TipoEvento::KeyUp),
             tecla("control", TipoEvento::KeyUp),
-            Evento { dy: Some(-2.0), ..ev(TipoEvento::Scroll) },
             Evento { texto: Some("hola".into()), ..ev(TipoEvento::Unicode) },
             Evento { ms: Some(10), ..ev(TipoEvento::Sleep) },
         ];

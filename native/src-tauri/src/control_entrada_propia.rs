@@ -515,6 +515,12 @@ pub(crate) fn sin_interrupcion() -> Result<(), l::Rechazo> {
     interrupcion(&p, &entorno())
 }
 
+/// Las pruebas de humo de un motor real (Xvfb) inyectan con la puerta encendida en memoria, como tras el diálogo.
+#[cfg(test)]
+pub(crate) fn encender_para_pruebas() {
+    nucleo().puerta = PuertaPropia { concedida: true, parada: false };
+}
+
 /// Lo mismo, con el nombre que usa el motor de macOS.
 #[cfg(target_os = "macos")]
 pub(crate) fn sigue_permitido() -> Result<(), l::Rechazo> {

@@ -26,7 +26,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 use windows::core::{BSTR, HSTRING, PCWSTR};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, POINT};
 use windows::Win32::Security::{
     GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenIntegrityLevel, TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
 };
@@ -49,6 +49,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
+    GetAncestor, GetCursorPos, WindowFromPoint, GA_ROOT,
     GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindow, GetWindowTextW, GetWindowThreadProcessId, GW_OWNER,
     SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_SHOWNORMAL,
 };
@@ -91,13 +92,47 @@ impl MotorEntradaPropia for MotorWindows {
 
     fn estado(&self) -> EstadoSistema {
         let bloqueada = wl::bloqueo(Some(crate::prestamo_ventana::sistema::pantalla_bloqueada()), estado_wts());
-        let uia = en_hilo(TOPE_FOCO, COINIT_MULTITHREADED, |a| foco_es_contrasena(a.as_ref()?)).flatten();
-        let foco = wl::foco_contrasena(uia, crate::prestamo_ventana::sistema::entrada_segura());
         EstadoSistema {
             pantalla_bloqueada: bloqueada,
-            foco_contrasena: foco,
+            foco_contrasena: foco_contrasena(),
             permiso_sistema: permiso_uipi(),
             cmd_es_super: true,
+        }
+    }
+
+    /// (FF1221NR) Sobre el VK que de verdad se inyecta (con sus alias).
+    fn tecla_escribe(&self, e: &Evento) -> bool {
+        wl::tecla_escribe(e)
+    }
+
+    /// (FF1221NR) UIA preguntado otra vez (sin caché): antes de cada tramo que escribe.
+    fn foco_contrasena_ahora(&self) -> Option<bool> {
+        foco_contrasena()
+    }
+
+    fn propia_al_frente(&self) -> Option<bool> {
+        unsafe { pid_de_ventana(GetForegroundWindow()).map(|pid| pid == GetCurrentProcessId()) }
+    }
+
+    /// La ventana de primer nivel bajo el punto (`GA_ROOT`: el área de WebView2 es una ventana hija de OTRO proceso,
+    /// `msedgewebview2.exe`; su raíz es la de StarSeed).
+    fn ventana_propia_en(&self, punto: Option<(f64, f64)>) -> Option<bool> {
+        unsafe {
+            let p = match punto {
+                Some((x, y)) => POINT { x: x.round().clamp(i32::MIN as f64, i32::MAX as f64) as i32, y: y.round().clamp(i32::MIN as f64, i32::MAX as f64) as i32 },
+                None => {
+                    let mut p = POINT::default();
+                    GetCursorPos(&mut p).ok()?;
+                    p
+                }
+            };
+            let h = WindowFromPoint(p);
+            if h.is_invalid() {
+                return None;
+            }
+            let raiz = GetAncestor(h, GA_ROOT);
+            let v = if raiz.is_invalid() { h } else { raiz };
+            pid_de_ventana(v).map(|pid| pid == GetCurrentProcessId())
         }
     }
 
@@ -369,6 +404,22 @@ fn integridad_primer_plano() -> wl::IntegridadPrimerPlano {
             None => wl::IntegridadPrimerPlano::Desconocida,
         }
     }
+}
+
+/// El proceso dueño de una ventana (`None` si no hay ventana o no se sabe).
+fn pid_de_ventana(h: HWND) -> Option<u32> {
+    if h.is_invalid() {
+        return None;
+    }
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
+    (pid != 0).then_some(pid)
+}
+
+/// ¿Es una contraseña el foco? UIA en su hilo con tope, más la entrada segura del sistema.
+fn foco_contrasena() -> Option<bool> {
+    let uia = en_hilo(TOPE_FOCO, COINIT_MULTITHREADED, |a| foco_es_contrasena(a.as_ref()?)).flatten();
+    wl::foco_contrasena(uia, crate::prestamo_ventana::sistema::entrada_segura())
 }
 
 /// `Some(true)` salvo que UIPI bloquee (o no se pueda saber) la ventana en primer plano.

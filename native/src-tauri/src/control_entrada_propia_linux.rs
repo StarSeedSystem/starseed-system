@@ -119,6 +119,34 @@ impl MotorEntradaPropia for MotorLinux {
         ultima_nota()
     }
 
+    /// (FF1221NR) Sobre el keysym que de verdad se inyecta.
+    fn tecla_escribe(&self, e: &Evento) -> bool {
+        l::tecla_escribe(e)
+    }
+
+    /// (FF1221NR) AT-SPI SIN la caché de 250 ms de `estado()`: lo pide el núcleo antes de cada tramo que escribe.
+    fn foco_contrasena_ahora(&self) -> Option<bool> {
+        if cel::grafica() == ll::Grafica::SinPantalla {
+            return None;
+        }
+        l::foco_contrasena_de(&atspi::observar_sin_cache())
+    }
+
+    fn propia_al_frente(&self) -> Option<bool> {
+        if cel::grafica() != ll::Grafica::X11 {
+            // Fuera de X11 no se inyecta nada (los eventos son `sin_soporte`): no hay nada propio que proteger aquí.
+            return Some(false);
+        }
+        propia_x::al_frente()
+    }
+
+    fn ventana_propia_en(&self, punto: Option<(f64, f64)>) -> Option<bool> {
+        if cel::grafica() != ll::Grafica::X11 {
+            return Some(false);
+        }
+        propia_x::en(punto)
+    }
+
     fn soltar_todo(&self) {
         let mut x = estado_x();
         let acciones = x.pulsado.soltar();
@@ -222,6 +250,83 @@ fn ejecutar_x(plan: &[AccionX]) -> Result<usize, Rechazo> {
         pulsado.anotar(a);
     }
     Ok(plan.len())
+}
+
+// ─────────────────────────── X11: ¿es de StarSeed? ───────────────────────────
+
+/// (FF1221NR) ¿Es de StarSeed (este proceso) la ventana al frente o la que hay bajo un punto? Por `_NET_WM_PID` de la
+/// ventana cliente (GTK y WebKitGTK lo ponen siempre en las suyas). Lo que no se puede leer es `None` (el núcleo niega).
+pub(crate) mod propia_x {
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, Window};
+    use x11rb::rust_connection::RustConnection;
+
+    fn conectar() -> Option<(RustConnection, Window)> {
+        let (c, n) = RustConnection::connect(None).ok()?;
+        let raiz = c.setup().roots.get(n)?.root;
+        Some((c, raiz))
+    }
+
+    fn atomo(c: &RustConnection, nombre: &[u8]) -> Option<u32> {
+        let a = c.intern_atom(true, nombre).ok()?.reply().ok()?.atom;
+        (a != 0).then_some(a)
+    }
+
+    fn cardinal(c: &RustConnection, v: Window, prop: u32, tipo: AtomEnum) -> Option<u32> {
+        let r = c.get_property(false, v, prop, tipo, 0, 1).ok()?.reply().ok()?;
+        let v = r.value32()?.next();
+        v
+    }
+
+    /// El `_NET_WM_PID` de la ventana o de la primera ventana cliente bajo ella (los marcos del gestor de ventanas no lo
+    /// llevan; el cliente está uno o dos niveles por debajo).
+    fn pid_de(c: &RustConnection, v: Window, pid: u32) -> Option<u32> {
+        let mut nivel = vec![v];
+        for _ in 0..4 {
+            let mut siguiente = Vec::new();
+            for w in nivel {
+                if let Some(p) = cardinal(c, w, pid, AtomEnum::CARDINAL) {
+                    return Some(p);
+                }
+                if let Ok(Ok(t)) = c.query_tree(w).map(|q| q.reply()) {
+                    siguiente.extend(t.children.into_iter().rev());
+                }
+                if siguiente.len() > 64 {
+                    break;
+                }
+            }
+            nivel = siguiente;
+        }
+        None
+    }
+
+    pub fn al_frente() -> Option<bool> {
+        let (c, raiz) = conectar()?;
+        let activa = atomo(&c, b"_NET_ACTIVE_WINDOW")?;
+        let pid = atomo(&c, b"_NET_WM_PID")?;
+        let v = cardinal(&c, raiz, activa, AtomEnum::WINDOW)?;
+        if v == 0 {
+            return None;
+        }
+        Some(pid_de(&c, v, pid)? == std::process::id())
+    }
+
+    pub fn en(punto: Option<(f64, f64)>) -> Option<bool> {
+        let (c, raiz) = conectar()?;
+        let (x, y) = match punto {
+            Some((x, y)) => (x.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16, y.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16),
+            None => {
+                let p = c.query_pointer(raiz).ok()?.reply().ok()?;
+                (p.root_x, p.root_y)
+            }
+        };
+        let hijo = c.translate_coordinates(raiz, raiz, x, y).ok()?.reply().ok()?.child;
+        if hijo == 0 {
+            return Some(false); // el fondo del escritorio
+        }
+        let pid = atomo(&c, b"_NET_WM_PID")?;
+        Some(pid_de(&c, hijo, pid)? == std::process::id())
+    }
 }
 
 // ─────────────────────────── D-Bus (zbus) ───────────────────────────
@@ -491,7 +596,7 @@ mod atspi {
         o
     }
 
-    fn observar_sin_cache() -> ObservacionFoco {
+    pub fn observar_sin_cache() -> ObservacionFoco {
         let nada = ObservacionFoco { atspi: false, ventana_activa: false, foco: None };
         let Some(c) = conexion() else { return nada };
         let limite = Instant::now() + PRESUPUESTO_FOCO;
@@ -865,6 +970,8 @@ mod pruebas {
     #[ignore = "necesita un servidor X (Xvfb) en DISPLAY"]
     fn humo_xvfb_eventos_de_la_puerta_propia() {
         assert_eq!(cel::grafica(), ll::Grafica::X11, "falta DISPLAY (o hay WAYLAND_DISPLAY)");
+        // (FF1221NR) Entre evento y evento el motor mira la puerta del núcleo: encendida, como tras el diálogo.
+        crate::control_entrada_propia::encender_para_pruebas();
         let m = motor();
         let mover = |x: f64, y: f64| Evento { x: Some(x), y: Some(y), ..ev(TipoEvento::MouseMove) };
         let r = m.eventos(&[mover(123.0, 45.0)], Modo::Conducir).expect("mover");
@@ -873,6 +980,39 @@ mod pruebas {
         let raiz = con.setup().roots[n].root;
         let p = con.query_pointer(raiz).unwrap().reply().unwrap();
         assert_eq!((p.root_x, p.root_y), (123, 45));
+        // (FF1221NR) ¿Es de StarSeed? Una ventana con el pid de este proceso en (600,400)-(700,500) y otra ajena.
+        {
+            use x11rb::connection::Connection as _;
+            use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, CreateWindowAux, PropMode, WindowClass};
+            use x11rb::wrapper::ConnectionExt as _;
+            let pid = con.intern_atom(false, b"_NET_WM_PID").unwrap().reply().unwrap().atom;
+            let activa = con.intern_atom(false, b"_NET_ACTIVE_WINDOW").unwrap().reply().unwrap().atom;
+            let crear = |x: i16, pid_v: u32| {
+                let v = con.generate_id().unwrap();
+                con.create_window(0, v, raiz, x, 400, 100, 100, 0, WindowClass::INPUT_OUTPUT, 0, &CreateWindowAux::new()).unwrap();
+                con.change_property32(PropMode::REPLACE, v, pid, AtomEnum::CARDINAL, &[pid_v]).unwrap();
+                con.map_window(v).unwrap();
+                v
+            };
+            let propia = crear(600, std::process::id());
+            let ajena = crear(800, 1);
+            con.flush().unwrap();
+            con.sync().unwrap();
+            assert_eq!(m.ventana_propia_en(Some((650.0, 450.0))), Some(true), "sobre la ventana propia");
+            assert_eq!(m.ventana_propia_en(Some((850.0, 450.0))), Some(false), "sobre la ajena");
+            assert_eq!(m.ventana_propia_en(Some((5.0, 5.0))), Some(false), "sobre el fondo");
+            con.change_property32(PropMode::REPLACE, raiz, activa, AtomEnum::WINDOW, &[propia]).unwrap();
+            con.sync().unwrap();
+            assert_eq!(m.propia_al_frente(), Some(true));
+            con.change_property32(PropMode::REPLACE, raiz, activa, AtomEnum::WINDOW, &[ajena]).unwrap();
+            con.sync().unwrap();
+            assert_eq!(m.propia_al_frente(), Some(false));
+            con.destroy_window(propia).unwrap();
+            con.destroy_window(ajena).unwrap();
+            con.delete_property(raiz, activa).unwrap();
+            con.sync().unwrap();
+            assert_eq!(m.propia_al_frente(), None, "sin ventana activa conocida: no se sabe");
+        }
         // Clic doble, arrastre y rueda.
         let abajo = Evento { boton: Some(crate::control_entrada_propia_logica::Boton::Left), clic: Some(1), ..mover(200.0, 200.0) };
         let evs = vec![

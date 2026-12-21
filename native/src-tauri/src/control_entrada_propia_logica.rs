@@ -273,6 +273,7 @@ pub fn validar(s: &Sobre) -> Result<(), String> {
 
 /// ¿Escribe caracteres este sobre? (texto, `el_type` o teclas de carácter). Usa la regla por NOMBRE; el núcleo usa
 /// `escribe_texto_con` con la tecla RESUELTA por el motor (`MotorEntradaPropia::tecla_escribe`).
+#[cfg(test)]
 pub fn escribe_texto(s: &Sobre) -> bool {
     escribe_texto_con(s, &es_tecla_de_caracter)
 }

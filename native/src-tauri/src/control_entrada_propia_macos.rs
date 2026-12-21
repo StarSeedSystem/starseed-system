@@ -60,6 +60,26 @@ extern "C" {
     fn CGEventPost(tap: u32, e: CfRef);
     fn CGEventSourceSecondsSinceLastEventType(estado: i32, tipo: u32) -> f64;
     fn CGEventSourceKeyState(estado: i32, tecla: u16) -> bool;
+    fn CGEventGetIntegerValueField(e: CfRef, campo: u32) -> i64;
+    fn CGEventGetType(e: CfRef) -> u32;
+    fn CGEventTapCreate(tap: u32, lugar: u32, opciones: u32, mascara: u64, llamada: LlamadaTap, dato: *mut c_void) -> CfRef;
+    fn CGEventTapEnable(tap: CfRef, encender: bool);
+    fn CGWindowListCopyWindowInfo(opciones: u32, relativa: u32) -> CfRef;
+    fn CGRectMakeWithDictionaryRepresentation(d: CfRef, r: *mut Rectangulo) -> bool;
+    static kCGWindowOwnerPID: CfRef;
+    static kCGWindowBounds: CfRef;
+    static kCGWindowLayer: CfRef;
+    static kCGWindowAlpha: CfRef;
+}
+
+/// La llamada de un CGEventTap (`CGEventTapCallBack`).
+type LlamadaTap = extern "C" fn(proxy: CfRef, tipo: u32, ev: CfRef, dato: *mut c_void) -> CfRef;
+
+#[repr(C)]
+#[derive(Clone, Copy, Default, Debug)]
+struct Rectangulo {
+    origen: Punto,
+    tamano: Tamano,
 }
 
 #[link(name = "ApplicationServices", kind = "framework")]
@@ -90,6 +110,13 @@ extern "C" {
     fn CFArrayGetValueAtIndex(a: CfRef, i: isize) -> CfRef;
     fn CFRetain(r: CfRef) -> CfRef;
     fn CFRelease(r: CfRef);
+    fn CFDictionaryGetValue(d: CfRef, clave: CfRef) -> CfRef;
+    fn CFNumberGetValue(n: CfRef, tipo: i32, salida: *mut c_void) -> u8;
+    fn CFMachPortCreateRunLoopSource(alloc: CfRef, puerto: CfRef, orden: isize) -> CfRef;
+    fn CFRunLoopGetCurrent() -> CfRef;
+    fn CFRunLoopAddSource(rl: CfRef, fuente: CfRef, modo: CfRef);
+    fn CFRunLoopRunInMode(modo: CfRef, segundos: f64, volver_tras_fuente: u8) -> i32;
+    static kCFRunLoopDefaultMode: CfRef;
 }
 
 const UTF8: u32 = 0x0800_0100;
@@ -99,9 +126,23 @@ const TAP_HID: u32 = 0;
 const ESTADO_HID: i32 = 1;
 /// `kCGMouseEventClickState`.
 const CAMPO_CLIC: u32 = 1;
-/// `kCGEventSourceUserData`: marca de los eventos propios («SSpp»).
+/// `kCGEventSourceUserData`: marca de los eventos propios («SSpp», `m::MARCA_PROPIA`).
 const CAMPO_USUARIO: u32 = 42;
-const MARCA: i64 = 0x5353_7070;
+/// `kCGKeyboardEventKeycode`.
+const CAMPO_TECLA: u32 = 9;
+/// `kCGSessionEventTap`, `kCGHeadInsertEventTap`, `kCGEventTapOptionListenOnly`.
+const TAP_SESION: u32 = 1;
+const TAP_CABEZA: u32 = 0;
+const OPCION_SOLO_ESCUCHA: u32 = 1;
+/// `kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements`.
+const VENTANAS_EN_PANTALLA: u32 = (1 << 0) | (1 << 4);
+/// `kCFNumberSInt32Type`, `kCFNumberDoubleType`.
+const CF_I32: i32 = 3;
+const CF_F64: i32 = 13;
+/// `kCGMainMenuWindowLevel` (24) y `kCGStatusWindowLevel` (25): la barra de menús.
+const CAPAS_MENU: [i32; 2] = [24, 25];
+/// Tope de tiempo de un recorrido AX entero (una app que contesta lento no cuelga la tabla).
+const TOPE_RECORRIDO: Duration = Duration::from_secs(3);
 /// `kCGScrollEventUnitLine`.
 const UNIDAD_LINEA: u32 = 1;
 /// `kAXValueCGPointType`, `kAXValueCGSizeType`.
@@ -302,6 +343,12 @@ struct Interno {
     objetivo: Option<i32>,
 }
 
+/// (FF1221NR) El cerrojo de «un sobre a la vez» de este motor (no es `interno()`: ese se toma y suelta en cada evento).
+fn uno_a_la_vez() -> MutexGuard<'static, ()> {
+    static U: Mutex<()> = Mutex::new(());
+    U.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn interno() -> MutexGuard<'static, Interno> {
     static I: OnceLock<Mutex<Interno>> = OnceLock::new();
     I.get_or_init(|| Mutex::new(Interno { propias: em::Propias::default(), teclas: Vec::new(), botones: Vec::new(), almacen: m::AlmacenTablas::new(m::CAPACIDAD_ALMACEN), objetivo: None }))
@@ -329,7 +376,7 @@ fn publicar(clase: em::Clase, ev: CfRef) -> Result<(), l::Rechazo> {
     let ev = Cf(ev);
     interno().propias.marcar(clase, nucleo::ahora_ms());
     unsafe {
-        CGEventSetIntegerValueField(ev.0, CAMPO_USUARIO, MARCA);
+        CGEventSetIntegerValueField(ev.0, CAMPO_USUARIO, m::MARCA_PROPIA);
         CGEventPost(TAP_HID, ev.0);
     }
     interno().propias.marcar(clase, nucleo::ahora_ms());
@@ -364,23 +411,78 @@ fn evento_raton(e: &l::Evento) -> Result<(), l::Rechazo> {
     Ok(())
 }
 
-/// FF-SEG-33: el teclado nunca va a StarSeed misma. Si está al frente (la persona confirmó en nuestra ventana), se
-/// reactiva la app de la última tabla; si no hay o no vuelve, no se teclea.
+/// FF-SEG-33 (segundo cinturón): el teclado nunca va a StarSeed misma. El núcleo ya reactivó la app de la última tabla
+/// (`reactivar_objetivo`) y volvió a mirar; si aun así StarSeed está al frente (o no se sabe), no se teclea.
 fn asegurar_objetivo_teclado() -> Result<(), l::Rechazo> {
-    let Some((frente, _)) = app_al_frente() else { return Err(l::Rechazo::FalloSistema) };
-    if frente != pid_propio() {
-        return Ok(());
+    match app_al_frente() {
+        Some((frente, _)) if frente != pid_propio() => Ok(()),
+        _ => Err(l::Rechazo::VentanaPropia),
     }
+}
+
+/// FF-SEG-33: con StarSeed al frente (la persona confirmó en nuestra ventana), la app de la última tabla vuelve al frente.
+fn reactivar_objetivo() -> bool {
     let objetivo = interno().objetivo;
-    match objetivo {
-        Some(pid) if pid != pid_propio() && reactivar(pid) => Ok(()),
-        _ => Err(l::Rechazo::FalloSistema),
+    matches!(objetivo, Some(pid) if pid != pid_propio() && reactivar(pid))
+}
+
+fn numero_f64(d: CfRef, clave: CfRef) -> Option<f64> {
+    let v = unsafe { CFDictionaryGetValue(d, clave) };
+    let mut f = 0f64;
+    (!v.is_null() && unsafe { CFNumberGetValue(v, CF_F64, &mut f as *mut f64 as *mut c_void) } != 0).then_some(f)
+}
+
+fn numero_i32(d: CfRef, clave: CfRef) -> Option<i32> {
+    let v = unsafe { CFDictionaryGetValue(d, clave) };
+    let mut n = 0i32;
+    (!v.is_null() && unsafe { CFNumberGetValue(v, CF_I32, &mut n as *mut i32 as *mut c_void) } != 0).then_some(n)
+}
+
+/// (FF1221NR) ¿Es de StarSeed la ventana visible más alta bajo el punto? `CGWindowListCopyWindowInfo` da las ventanas en
+/// pantalla de delante hacia atrás con su dueño, su capa y su marco. La barra de menús es del sistema pero enseña los
+/// menús de la app al frente: sobre ella cuenta si StarSeed está al frente.
+fn ventana_propia_en(punto: Option<(f64, f64)>) -> Option<bool> {
+    let (x, y) = punto.unwrap_or_else(|| {
+        let p = puntero();
+        (p.x, p.y)
+    });
+    let lista = unsafe { Cf::de(CGWindowListCopyWindowInfo(VENTANAS_EN_PANTALLA, 0))? };
+    unsafe {
+        if CFGetTypeID(lista.0) != CFArrayGetTypeID() {
+            return None;
+        }
+        for i in 0..CFArrayGetCount(lista.0) {
+            let d = CFArrayGetValueAtIndex(lista.0, i);
+            if d.is_null() {
+                continue;
+            }
+            if numero_f64(d, kCGWindowAlpha).is_some_and(|a| a <= 0.0) {
+                continue;
+            }
+            let b = CFDictionaryGetValue(d, kCGWindowBounds);
+            let mut r = Rectangulo::default();
+            if b.is_null() || !CGRectMakeWithDictionaryRepresentation(b, &mut r) {
+                continue;
+            }
+            if !(x >= r.origen.x && y >= r.origen.y && x < r.origen.x + r.tamano.w && y < r.origen.y + r.tamano.h) {
+                continue;
+            }
+            let pid = numero_i32(d, kCGWindowOwnerPID)?;
+            if pid == pid_propio() {
+                return Some(true);
+            }
+            if numero_i32(d, kCGWindowLayer).is_some_and(|c| CAPAS_MENU.contains(&c)) {
+                return app_al_frente().map(|(p, _)| p == pid_propio());
+            }
+            return Some(false);
+        }
     }
+    Some(false) // ninguna ventana: el escritorio
 }
 
 fn evento_tecla(e: &l::Evento) -> Result<(), l::Rechazo> {
     let abajo = e.tipo == l::TipoEvento::KeyDown;
-    if abajo && l::es_tecla_de_caracter(e) && foco_contrasena() != Some(false) {
+    if abajo && m::tecla_escribe(e) && foco_contrasena() != Some(false) {
         return Err(l::Rechazo::SecureField);
     }
     let codigo = m::codigo_tecla(e).ok_or(l::Rechazo::SinSoporte)?;
@@ -448,9 +550,10 @@ fn recorrer(pid: i32) -> Vec<(m::Candidato, Cf, m::Foto)> {
     unsafe { AXUIElementSetMessagingTimeout(app.0, 0.5) };
     let mut pila: Vec<(Cf, Option<&'static str>, usize)> = hijos(&app).into_iter().rev().map(|h| (h, None, 0)).collect();
     let mut vistos = 0usize;
+    let limite = std::time::Instant::now() + TOPE_RECORRIDO;
     while let Some((el, capa_padre, prof)) = pila.pop() {
         vistos += 1;
-        if vistos > MAX_NODOS {
+        if vistos > MAX_NODOS || std::time::Instant::now() > limite {
             break;
         }
         let rol = texto_ax(&el, "AXRole");
@@ -593,6 +696,10 @@ fn abrir_con_sistema(que: &str) -> Result<l::Observado, l::Rechazo> {
             if !ruta.is_dir() {
                 return Err(l::Rechazo::SinSoporte);
             }
+            // (FF1221NR) Un paquete (app, instalador, flujo…) es una carpeta que `open` EJECUTA: nunca.
+            if m::es_paquete_ejecutable(&c) || ruta.join("Contents").join("Info.plist").exists() {
+                return Err(l::Rechazo::SinSoporte);
+            }
             (vec![ruta.to_string_lossy().into_owned()], "carpeta")
         }
     };
@@ -627,7 +734,9 @@ impl l::MotorEntradaPropia for MotorMac {
     fn eventos(&self, eventos: &[l::Evento], modo: l::Modo) -> Result<l::Observado, l::Rechazo> {
         m::fondo_admite(eventos, modo)?;
         // Solo lo que ESCRIBE necesita el objetivo: un atajo global (⌘Espacio) vale con StarSeed al frente.
-        if eventos.iter().any(|e| e.tipo == l::TipoEvento::Unicode || (e.tipo == l::TipoEvento::KeyDown && l::es_tecla_de_caracter(e))) {
+        // (FF1221NR) Un sobre a la vez en este motor: dos tramos de dos sobres no se intercalan.
+        let _uno = uno_a_la_vez();
+        if eventos.iter().any(|e| matches!(e.tipo, l::TipoEvento::Unicode | l::TipoEvento::KeyDown)) {
             asegurar_objetivo_teclado()?;
         }
         let mut hechos = 0usize;
@@ -649,7 +758,28 @@ impl l::MotorEntradaPropia for MotorMac {
         if !accesibilidad_ok() {
             return Err(l::Rechazo::SinPermisoSistema);
         }
+        let _uno = uno_a_la_vez();
         accion_elemento(el, modo)
+    }
+
+    fn tecla_escribe(&self, e: &l::Evento) -> bool {
+        m::tecla_escribe(e)
+    }
+
+    fn foco_contrasena_ahora(&self) -> Option<bool> {
+        foco_contrasena()
+    }
+
+    fn propia_al_frente(&self) -> Option<bool> {
+        app_al_frente().map(|(p, _)| p == pid_propio())
+    }
+
+    fn ventana_propia_en(&self, punto: Option<(f64, f64)>) -> Option<bool> {
+        ventana_propia_en(punto)
+    }
+
+    fn reactivar_objetivo(&self) -> bool {
+        reactivar_objetivo()
     }
 
     fn abrir(&self, que: &str) -> Result<l::Observado, l::Rechazo> {
@@ -704,26 +834,78 @@ fn hace_ms_por_clase() -> [Option<u64>; 4] {
     salida
 }
 
+/// (FF1221NR) La llamada del tap de escucha: lo de la persona (sin la marca propia) pausa; su Esc cuenta para Esc×2.
+extern "C" fn al_ver_evento(_proxy: CfRef, tipo: u32, ev: CfRef, dato: *mut c_void) -> CfRef {
+    if m::tap_apagado(tipo) {
+        // El sistema apagó el tap (tardó o la persona escribe una contraseña): lo enciende el bucle de `vigia_por_tap`.
+        let _ = dato;
+        return ev;
+    }
+    if ev.is_null() {
+        return ev;
+    }
+    let (marca, tecla) = unsafe { (CGEventGetIntegerValueField(ev, CAMPO_USUARIO), CGEventGetIntegerValueField(ev, CAMPO_TECLA)) };
+    let tipo_real = unsafe { CGEventGetType(ev) };
+    if let Some(es_esc) = m::tap_cuenta(tipo_real, marca, tecla) {
+        let ahora = nucleo::ahora_ms();
+        if es_esc {
+            nucleo::nota_esc_fisico(ahora);
+        } else {
+            nucleo::nota_entrada_local(ahora);
+        }
+    }
+    ev
+}
+
+/// (FF1221NR) Vigía por CGEventTap de SOLO ESCUCHA: ve cada evento de la persona también MIENTRAS se inyecta (lo propio
+/// lleva la marca `m::MARCA_PROPIA` en `kCGEventSourceUserData`). Devuelve `false` si el sistema no da el tap (falta el
+/// permiso de Monitorización de entrada): entonces se usa el vigía por contadores.
+fn vigia_por_tap() -> bool {
+    // Sin dato: si el sistema lo apaga, el bucle de abajo lo vuelve a encender cada 200 ms.
+    let tap = unsafe { CGEventTapCreate(TAP_SESION, TAP_CABEZA, OPCION_SOLO_ESCUCHA, m::mascara_vigia(), al_ver_evento, std::ptr::null_mut()) };
+    let Some(tap) = Cf::de(tap) else { return false };
+    let Some(fuente) = (unsafe { Cf::de(CFMachPortCreateRunLoopSource(std::ptr::null(), tap.0, 0)) }) else { return false };
+    unsafe {
+        CFRunLoopAddSource(CFRunLoopGetCurrent(), fuente.0, kCFRunLoopDefaultMode);
+        CGEventTapEnable(tap.0, true);
+    }
+    nucleo::vigia_presente();
+    while nucleo::en_marcha() {
+        unsafe { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.2, 0) };
+        // Por si el sistema lo apagó: encendido de nuevo.
+        unsafe { CGEventTapEnable(tap.0, true) };
+    }
+    unsafe { CGEventTapEnable(tap.0, false) };
+    true
+}
+
+/// El vigía por contadores del HID (si no hay tap): no distingue lo propio de lo de la persona durante la inyección.
+fn vigia_por_contadores() {
+    nucleo::vigia_presente();
+    let mut esc_antes = false;
+    while nucleo::en_marcha() {
+        let ahora = nucleo::ahora_ms();
+        let propias = interno().propias.clone();
+        if let Some(t) = em::evento_de_mano(&propias, ahora, hace_ms_por_clase()) {
+            nucleo::nota_entrada_local(t);
+        }
+        let esc = unsafe { CGEventSourceKeyState(ESTADO_HID, m::TECLA_ESC) };
+        if esc && !esc_antes && !propias.es_propio(em::Clase::Tecla, ahora) {
+            nucleo::nota_esc_fisico(ahora);
+        }
+        esc_antes = esc;
+        std::thread::sleep(Duration::from_millis(40));
+    }
+}
+
 /// Arranca (una sola vez) el vigía mientras la puerta esté encendida y sin parar; se apaga solo después.
 pub fn vigia_arrancar() {
     if VIGIA_EN_MARCHA.swap(true, Ordering::SeqCst) {
         return;
     }
     let r = std::thread::Builder::new().name("vigia-puerta-propia".into()).spawn(|| {
-        nucleo::vigia_presente();
-        let mut esc_antes = false;
-        while nucleo::en_marcha() {
-            let ahora = nucleo::ahora_ms();
-            let propias = interno().propias.clone();
-            if let Some(t) = em::evento_de_mano(&propias, ahora, hace_ms_por_clase()) {
-                nucleo::nota_entrada_local(t);
-            }
-            let esc = unsafe { CGEventSourceKeyState(ESTADO_HID, m::TECLA_ESC) };
-            if esc && !esc_antes && !propias.es_propio(em::Clase::Tecla, ahora) {
-                nucleo::nota_esc_fisico(ahora);
-            }
-            esc_antes = esc;
-            std::thread::sleep(Duration::from_millis(40));
+        if !vigia_por_tap() {
+            vigia_por_contadores();
         }
         nucleo::vigia_ausente();
         VIGIA_EN_MARCHA.store(false, Ordering::SeqCst);

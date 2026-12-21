@@ -75,6 +75,20 @@ pub fn keysym_de(tecla: &str) -> Option<u32> {
     })
 }
 
+/// (FF1221NR) ¿Pone un carácter este keysym? Latin-1 imprimible (incluido el espacio) y los keysym Unicode.
+pub fn keysym_escribe(ks: u32) -> bool {
+    (0x20..=0x7e).contains(&ks) || (0xa0..=0xff).contains(&ks) || (0x0100_0000..0x1100_0000).contains(&ks)
+}
+
+/// (FF1221NR) `MotorEntradaPropia::tecla_escribe` en X11: sobre el keysym RESUELTO del nombre (lo que de verdad se inyecta).
+/// Un nombre sin keysym escribe (ante la duda, sí: el motor tampoco lo inyectaría). Ctrl/Super+V pega.
+pub fn tecla_escribe(e: &Evento) -> bool {
+    match e.tecla.as_deref().and_then(keysym_de) {
+        None => true,
+        Some(ks) => crate::control_entrada_propia_logica::escribe_con_banderas(e.banderas.unwrap_or(0), keysym_escribe(ks), ks == 0x76 || ks == 0x56),
+    }
+}
+
 // ─────────────────────────── Eventos → acciones de XTest ───────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -789,6 +803,19 @@ pub fn coincide_app(pedida: &str, id: &str, nombre: Option<&str>) -> bool {
 mod pruebas {
     use super::*;
     use crate::control_entrada_propia_logica::{MASCARA_SHIFT, TipoEvento as T};
+
+    #[test]
+    fn ff1221nr_la_tecla_se_juzga_por_su_keysym() {
+        use crate::control_entrada_propia_logica::{MASCARA_ALT, MASCARA_CMD, MASCARA_CTRL};
+        let t = |n: &str, b: u64| Evento { tipo: T::KeyDown, x: None, y: None, boton: None, clic: None, codigo: None, tecla: Some(n.into()), banderas: Some(b), texto: None, dx: None, dy: None, ms: None };
+        assert!(tecla_escribe(&t("a", 0)) && tecla_escribe(&t("space", 0)) && tecla_escribe(&t(".", 0)));
+        assert!(tecla_escribe(&t("a", MASCARA_ALT)), "Alt+letra puede poner un carácter");
+        assert!(tecla_escribe(&t("e", MASCARA_CTRL | MASCARA_ALT)), "AltGr");
+        assert!(tecla_escribe(&t("v", MASCARA_CTRL)), "pegar");
+        assert!(tecla_escribe(&t("period", 0)), "sin keysym: ante la duda, escribe");
+        assert!(!tecla_escribe(&t("c", MASCARA_CTRL)) && !tecla_escribe(&t("l", MASCARA_CMD)));
+        assert!(!tecla_escribe(&t("tab", 0)) && !tecla_escribe(&t("return", 0)) && !tecla_escribe(&t("f5", 0)) && !tecla_escribe(&t("shift", 0)));
+    }
 
     fn ev(tipo: T) -> Evento {
         Evento { tipo, x: None, y: None, boton: None, clic: None, codigo: None, tecla: None, banderas: None, texto: None, dx: None, dy: None, ms: None }
