@@ -243,7 +243,9 @@ describe("FF1221NI · tabla nativa en cada sistema y detalle de los rechazos", (
   it("observar la neurona propia en Wayland da filas sin posición", async () => {
     const inv = invocadorFalso({ control_tabla_elementos_propia: { ok: true, tabla: { ...TABLA, tabla: "l9", coordenadas: "ventana" } } });
     const obs = await observarNeuronaPropia(inv, { pantalla });
-    expect(obs!.elementos.every((l) => l.includes("no screen position"))).toBe(true);
+    const lineas = obs?.elementos ?? [];
+    expect(lineas.length).toBe(3);
+    expect(lineas.every((l) => l.includes("no screen position"))).toBe(true);
     expect(obs!.tabla!.table).toBe("l9");
   });
 
