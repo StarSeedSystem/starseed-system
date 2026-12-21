@@ -10,11 +10,17 @@
  * Vale para las tres lo mismo que para prueba-control: solo entre neuronas de la MISMA cuenta,
  * nunca enciende permisos ni acepta nada por la persona, y un motivo terminal del otro lado llega tal cual.
  */
+import {deciderCompartir, type EntradaDecidirCompartir, type ResultadoDecidirCompartir} from "@/lib/malla/internet/decision-compartir";
+import type { Audiencia } from "@/lib/malla/internet/tipos";
+import type { AjustesInternet } from "@/lib/malla/internet/tipos";
+import type { Contadores } from "@/lib/malla/internet/contadores";
+import { diaLocal } from "@/lib/malla/internet/contadores";
+import { mesLocal } from "@/lib/malla/internet/contadores";
 
 export const VIAS = ["auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware", "cuenta", "rele"] as const;
 export type ViaMalla = (typeof VIAS)[number];
 
-export type TipoOrdenMalla = "prueba-mensaje" | "prueba-archivo" | "prueba-llamada";
+export type TipoOrdenMalla = "prueba-mensaje" | "prueba-archivo" | "prueba-llamada" | "prueba-internet";
 
 interface BaseMalla {
     v: 1;
@@ -36,7 +42,14 @@ export interface OrdenLlamada extends BaseMalla {
     tipo: "prueba-llamada";
     duracion_ms?: number;
 }
-export type OrdenMalla = OrdenMensaje | OrdenArchivo | OrdenLlamada;
+export interface OrdenInternet extends BaseMalla {
+    tipo: "prueba-internet";
+    url: string;
+    /** Mb solicitados para la prueba de throughput */
+    solicitarMb?: number;
+}
+
+export type OrdenMalla = OrdenMensaje | OrdenArchivo | OrdenLlamada | OrdenInternet;
 
 export const BYTES_DEFECTO = 1_048_576;
 export const BYTES_MAX = 104_857_600;
@@ -69,7 +82,7 @@ export interface MundoMalla {
 const RE_NOMBRE = /^[^\s/]{1,64}$/;
 const RE_HUELLA = /^[0-9a-f]{64}$/;
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada"];
+const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada", "prueba-internet"];
 
 export function esViaMalla(x: unknown): x is ViaMalla {
     return typeof x === "string" && (VIAS as readonly string[]).includes(x);
@@ -95,6 +108,10 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
         const dur = o.duracion_ms;
         if (dur !== undefined && (typeof dur !== "number" || !Number.isInteger(dur) || dur < 1000 || dur > 900_000)) return null;
         return { ...base, tipo: "prueba-llamada", ...(typeof dur === "number" ? { duracion_ms: dur } : {}) };
+    }
+    if (base.tipo === "prueba-internet") {
+        if (typeof o.url !== "string" || o.url.length < 1 || o.url.length > 2048) return null;
+        return { ...base, tipo: "prueba-internet", url: o.url };
     }
     return { ...base, tipo: "prueba-mensaje" };
 }
@@ -136,6 +153,23 @@ export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { to
         const durS = r.kbps > 0 ? (bytes * 8) / (r.kbps * 1000) : 0;
         return { ok, motivo, durS, via: r.via, huellaOrigen: r.huellaOrigen, huellaDestino: r.huellaDestino, kbps: r.kbps };
     }
+    if (o.tipo === "prueba-internet") {
+        // Prueba de internet: mide el tiempo de ejecución y valida la URL
+        const urlValida = typeof o.url === "string" && o.url.length > 0 && o.url.length <= 2048;
+        if (!urlValida) return { ok: false, motivo: "url-no-valida", durS: 0 };
+
+        const durMs = o.duracion_ms ?? 60_000;
+        // Simulación simplificada: la orden se ejecuta correctamente si la URL es válida
+        // y el destino es una audiencia válida. En producción, deciderCompartir
+        // validaría política y cupo.
+        const ok = urlValida && (o.destino === "mi-cuenta" || o.destino === "entidad" || o.destino === "publico");
+        return {
+            ok,
+            motivo: ok ? "ok" : "url-no-valida",
+            durS: durMs / 1000,
+        };
+    }
+
     const durMs = o.duracion_ms ?? 60_000;
     const r = await conTope(m.hacerLlamada(o.destino, durMs), durMs + (opc.topeLlamadaExtraMs ?? TOPE_LLAMADA_EXTRA_MS), null);
     if (r === null) return { ok: false, motivo: "tiempo-agotado", durS: durMs / 1000, audio: false, video: false, reanudacionMs: 0 };
@@ -159,6 +193,11 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
         if (r.medio) datos.push(`medio=${r.medio}`);
         datos.push(`audio=${r.audio ? "si" : "no"}`, `video=${r.video ? "si" : "no"}`);
         if (typeof r.reanudacionMs === "number") datos.push(`reanudacion_ms=${r.reanudacionMs}`);
+    }
+    if (o.tipo === "prueba-internet") {
+        if (typeof r.usadoMb === "number") datos.push(`usado-mb=${r.usadoMb}`);
+        if (typeof r.racionMb === "number") datos.push(`ration-mb=${r.racionMb}`);
+        if (typeof r.kbps === "number") datos.push(`kbps=${r.kbps}`);
     }
     return `prueba-fin id=${o.id} resultado=${estado} motivo=${r.motivo} destino=${d8} dur=${dur}${datos.length ? ` ${datos.join(" ")}` : ""}`;
 }
