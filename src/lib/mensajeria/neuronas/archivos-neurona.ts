@@ -31,7 +31,7 @@ import {
     reenviarMensajeNeurona,
 } from "./buzon";
 import { candidatoServidor, candidatosPrueba } from "@/lib/mensajeria/medios/enviar";
-import { carrilDeVia, planEnvioDePrueba, relevoForzadoDe, type PlanPrueba } from "@/lib/mensajeria/medios/plan-prueba";
+import { carrilDeRelevoForzado, carrilDeVia, planEnvioDePrueba, relevoForzadoDe, type PlanPrueba } from "@/lib/mensajeria/medios/plan-prueba";
 import type { EstadoArchivoMensaje, MensajeMalla } from "./bandeja";
 import {
     candidatosDatosDesdeEnlaces,
@@ -598,7 +598,7 @@ async function ofrecerPorMalla(m: MensajeMalla, archivo: Blob, plan: PlanEnvio, 
         const relevoId = elegido.enlaces[0]?.id.startsWith("relevo:") ? elegido.enlaces[0].id.slice("relevo:".length) : null;
         const via: ViaMensaje | null =
             via0 && prueba
-                ? { ...via0, carril: prueba.carril === "rele" ? "rele" : prueba.carril || carrilDeVia(via0), ...(relevoId && relevoId !== "directo" ? { relevo: { neurona: relevoId, nombre: null } } : {}) }
+                ? { ...via0, carril: prueba.carril === "rele" ? carrilDeRelevoForzado(relevoId) : prueba.carril || carrilDeVia(via0), ...(relevoId && relevoId !== "directo" ? { relevo: { neurona: relevoId, nombre: null } } : {}) }
                 : via0;
         cambiarArchivo(m, { fase: "ofrecido", motivo: undefined, enlaces: elegido.enlaces.map((x) => x.etiqueta) }, via ? { via } : {});
         // (ARC1108A) El envío al que pertenece, su carpeta y una vista previa: el otro decide en UNA ventana.

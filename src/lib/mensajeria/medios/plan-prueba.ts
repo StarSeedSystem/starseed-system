@@ -94,6 +94,14 @@ export function carrilDeVia(v: Pick<ViaMensaje, "medio" | "enlaceId" | "ruta" | 
 }
 
 /**
+ * LAB1221 · carril de un envío por el motor de relevo con la ruta de una orden: «rele» solo si pasó de verdad por un
+ * relevo; si el motor fue directo (sin relevo, o «relevo:directo»), «directo». Nunca se etiqueta «rele» lo que no lo fue.
+ */
+export function carrilDeRelevoForzado(relevo: string | null | undefined): string {
+    return relevo && relevo !== "directo" ? "rele" : "directo";
+}
+
+/**
  * ¿La vía pedida admite ese carril real? Cada vía solo el suyo. Bluetooth sin modo medido («ble») vale para las dos vías
  * Bluetooth porque el enlace no lo distingue: el resultado dirá «ble», no el modo pedido.
  */

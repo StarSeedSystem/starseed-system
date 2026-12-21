@@ -10,7 +10,7 @@
  */
 
 import { candidatosDesdeEnlaces, medioDeEnlace, servidorDeMedio, type EnlaceParaMedio } from "./medios";
-import { carrilDeEnlace, type CandidatoPrueba, type RelevoForzado } from "./plan-prueba";
+import { carrilDeEnlace, carrilDeRelevoForzado, type CandidatoPrueba, type RelevoForzado } from "./plan-prueba";
 import type { CandidatoMedio, IntentoVia, PasoEnvio, PlanEnvio, ViaMensaje } from "./tipos";
 
 /** Destino de malla (mismo contrato que `DestinoTransporte`, sin importarlo). */
@@ -214,7 +214,7 @@ export async function enviarPorRelevoForzado(destino: DestinoMalla, canal: strin
             confirmadoPor: r.confirmado ? "destino" : null,
             motivo: r.confirmado ? "entregado y confirmado por relevo" : r.motivo ?? "enviado por relevo sin acuse",
             en: Date.now(),
-            carril: "rele",
+            carril: carrilDeRelevoForzado(r.relevo?.neurona), // LAB1221: sin relevo real fue directo
             relevo: r.relevo ?? null,
             ...(r.tramos?.length ? { tramos: r.tramos } : {}),
         };
