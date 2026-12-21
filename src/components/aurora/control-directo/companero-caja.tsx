@@ -278,7 +278,7 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
             onClick={dictar}
             disabled={!puedeDictar || s.corriendo}
             aria-pressed={escuchando}
-            aria-label={escuchando ? "Dejar de escuchar" : "Dictar la petición"}
+            aria-label={escuchando ? "Dejar de escuchar" : "Mantén para hablar"}
             title={puedeDictar ? "Dictar la petición" : "Este navegador no deja dictar aquí: escribe la petición"}
             className={cn(BOTON, "px-0", escuchando ? "bg-[#007FFF]/30 text-white" : "border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/10")}
           >
