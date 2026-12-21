@@ -31,9 +31,27 @@ Con condiciones, el ejecutor no hace nada hasta que la persona de ese aparato di
 Reutiliza el control entre neuronas (ORD1114P): sobre `{v, carga, firma}` con `aud starseed.control-neuronas.v1`,
 clave ECDSA P-256 del aparato (`firmarOrdenControl`) y la acción reservada `orden-universal` (vuelta:
 `orden-universal.resultado`). El que recibe comprueba: forma → acción → misma cuenta → para mí → clave aceptada por el
-dueño (controladores) → firma → orden válida y no caducada → no repetida (id; memoria acotada que, llena, rechaza
-`memoria-llena` en vez de olvidar) → frecuencia por clave (6/min, 60/h). Otra cuenta o firma rota: ni se ejecuta ni
-se contesta. Auténtica pero no ejecutable: se contesta `rechazada` con el motivo a la neurona dueña de la clave.
+dueño (controladores) **y vigente** → firma → orden válida y no caducada → no repetida → frecuencia por clave (6/min,
+60/h). Otra cuenta o firma rota: ni se ejecuta ni se contesta. Auténtica pero no ejecutable: se contesta `rechazada`
+con el motivo a la neurona dueña de la clave, **con tope** (6 respuestas «rechazada» por clave y minuto; pasado el
+tope solo se anota: un sobre repetido mil veces no convierte al aparato en altavoz).
+
+**Clave vigente (LAB1221).** Las claves salen de `clavesVigentes` (`orden-universal-real.ts`) con la MISMA regla que la
+puerta de control (`vigenciaControlador` de `control-remoto/sesion.ts`): fuera las de límite cumplido (el elegido al
+aceptar), las restringidas a otro aparato (sin saber cuál es este, tampoco valen) y aquellas a las que la persona de
+este aparato les terminó la sesión (`PuertaControl.terminadoPorElDueno`). Permiso apagado: ninguna.
+
+**No repetida (LAB1221).** `seq` estrictamente creciente por clave emisora (el contador monótono de
+`firmarOrdenControl`) y anti-repetición por id con su caducidad (memoria acotada que, llena, rechaza `memoria-llena` en
+vez de olvidar). Ambas cosas se guardan en un almacén inyectable (`almacenLocalAntiRepeticion`: almacenamiento local,
+clave `starseed.orden-universal.anti-repeticion.v1`, tope 1024, lo caducado se limpia al cargar), así que un sobre
+capturado no vuelve a valer tras recargar la app. Consecuencia conocida: dos órdenes de la misma clave que lleguen
+cambiadas de orden por carriles distintos, la segunda se rechaza `repetida` (se relanza).
+
+**Resultado firmado (LAB1221).** `verificarResultadoUniversal` valida lo medido campo a campo (`ok` booleano, `motivo`
+texto, `durS` y demás números finitos, textos y sí/no con su tipo): un tipo equivocado es `forma`. Quien lanza limpia
+su temporizador al llegar el resultado, y un `enviar` que lanza (también en síncrono) da `sin-enlace` sin dejar nada
+esperando.
 
 ## Traducción y veredicto (`orden-universal.ts`)
 
@@ -54,9 +72,25 @@ Canal `orden-universal`; tramas `{t:"ou.orden", sobre}` y `{t:"ou.resultado", so
 todo inyectado (enviar, firmar, claves, mundo). Una orden a la vez (`ocupado`). Firmado, no cifrado: solo lleva la
 prueba y sus métricas.
 
-`orden-universal-real.ts` lo une a lo real (transporte-universal, clave del aparato, permiso de control) pero **no se
-arranca todavía**: falta exportar `mundoMallaReal()` de `app.ts` y llamar a `iniciarCanalOrdenUniversal(mundo)` junto a
-`iniciarCanalControl()`. Pendiente también: la vuelta exige que el que lanza tenga aceptada la clave del ejecutor.
+`orden-universal-real.ts` lo une a lo real (transporte-universal, clave del aparato, claves vigentes del permiso de
+control, almacén local de la anti-repetición) y **ya arranca**: `banda-control.tsx` llama a
+`arrancarOrdenUniversalReal()` (con `import()` perezoso, junto a `iniciarCanalControl()`), que toma el mundo real del
+banco (`mundoMallaReal()` de `app.ts`) y nunca rompe la app si falta algo. Pendiente: la vuelta exige que el que lanza
+tenga aceptada la clave del ejecutor.
+
+## Órdenes de la malla que usa (LAB1221)
+
+- `prueba-internet` es estricta: un campo desconocido rechaza la orden, y `vetar` también (el túnel no sabe vetar el
+  directo; no se finge).
+- El carril de internet se informa a su granularidad MEDIDA (`viaMedidaDeCarril`: `lan-tcp`, `bluetooth`, `wifiP2p` o
+  `sin-medir`, nunca el modo pedido) y se compara por familia: otra familia es `carril-distinto`; sin medir, con carril
+  fijo, `carril-sin-medir`.
+- La sesión de prueba de internet tiene un token propio que viaja en SU petición (`prueba: <token>` hasta
+  `native/servidor-local/puerta.cjs`, y en la tubería pendiente hasta `puente-local`): el tráfico real al mismo host no
+  la pisa y dos ejecuciones no se mezclan.
+- Un relevo de 8 hex también se comprueba que sea de la cuenta (`esDeMiCuenta`, que resuelve prefijos sin ambigüedad).
+- Por el motor de relevo, si no pasó por ningún relevo (sin relevo ni veto, la ruta fue directa), la vía se etiqueta
+  `directo`, nunca `rele` (`carrilDeRelevoForzado`).
 
 ## Simulador = aparatos
 

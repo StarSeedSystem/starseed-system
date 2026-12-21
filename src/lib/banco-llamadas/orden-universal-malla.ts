@@ -79,8 +79,23 @@ const veredictoDe = (id: string, estado: Veredicto["estado"], motivo: string): V
 
 export function crearNodoOrdenes(d: DepsNodoOrdenes): NodoOrdenes {
     const verificador = new VerificadorOrdenUniversal(d, d.topes, d.almacen);
-    const esperando = new Map<string, { u: OrdenUniversal; resolver: (l: Lanzamiento) => void }>();
+    const esperando = new Map<string, { u: OrdenUniversal; resolver: (l: Lanzamiento) => void; reloj?: ReturnType<typeof setTimeout> }>();
     let ocupado = false;
+    /** LAB1221 · huella → marcas de las respuestas «rechazada» del último minuto: con tope, para no hacer de altavoz. */
+    const rechazosContestados = new Map<string, number[]>();
+    const topeRechazos = d.topes?.porMinuto ?? 6;
+    function puedoContestarRechazo(huella: string): boolean {
+        const ahora = d.ahora();
+        const marcas = (rechazosContestados.get(huella) ?? []).filter((m) => ahora - m < 60_000);
+        if (marcas.length >= topeRechazos) {
+            rechazosContestados.set(huella, marcas);
+            return false;
+        }
+        marcas.push(ahora);
+        rechazosContestados.set(huella, marcas);
+        if (rechazosContestados.size > 64) rechazosContestados.delete(rechazosContestados.keys().next().value as string);
+        return true;
+    }
     const anotar = (l: string) => {
         try {
             d.anotar?.(l);
@@ -105,13 +120,14 @@ export function crearNodoOrdenes(d: DepsNodoOrdenes): NodoOrdenes {
         if (!v.ok) {
             anotar(`orden-universal id=${v.id ?? "?"} estado=rechazada motivo=${v.motivo}`);
             // Solo se contesta a una neurona cuya clave firmó de verdad (v.de existe solo tras la firma válida).
-            if (v.de && v.nonce && v.id) await contestar(v.de.neurona, v.id, v.nonce, veredictoDe(v.id, "rechazada", v.motivo));
+            // LAB1221: con tope por clave; pasado el tope solo se anota.
+            if (v.de && v.nonce && v.id && puedoContestarRechazo(v.de.huella)) await contestar(v.de.neurona, v.id, v.nonce, veredictoDe(v.id, "rechazada", v.motivo));
             return;
         }
         const u = v.orden;
         if (ocupado) {
             anotar(`orden-universal id=${u.id} estado=rechazada motivo=ocupado`);
-            await contestar(v.de.neurona, u.id, v.nonce, veredictoDe(u.id, "rechazada", "ocupado"));
+            if (puedoContestarRechazo(v.de.huella)) await contestar(v.de.neurona, u.id, v.nonce, veredictoDe(u.id, "rechazada", "ocupado"));
             return;
         }
         ocupado = true;
@@ -136,6 +152,7 @@ export function crearNodoOrdenes(d: DepsNodoOrdenes): NodoOrdenes {
             const r = await verificarResultadoUniversal(sobre, d, { ordenId: e.u.id, nonceOrden: nonce, ejecutor: e.u.origen });
             if (!r.ok) continue;
             esperando.delete(nonce);
+            if (e.reloj !== undefined) clearTimeout(e.reloj); // LAB1221: la espera termina aquí
             if (r.resultado) e.resolver({ veredicto: evaluarCriterios(e.u, r.resultado), resultado: r.resultado, veredictoEjecutor: r.veredicto });
             else e.resolver({ veredicto: { ...r.veredicto, verde: false }, veredictoEjecutor: r.veredicto });
             return;
@@ -169,14 +186,22 @@ export function crearNodoOrdenes(d: DepsNodoOrdenes): NodoOrdenes {
                 return { veredicto: veredictoDe(orden.id, "rechazada", typeof codigo === "string" ? codigo : "sin-firma") };
             }
             const vuelta = new Promise<Lanzamiento>((resolver) => {
-                esperando.set(nonce, { u: orden, resolver });
-                setTimeout(() => {
+                const e: { u: OrdenUniversal; resolver: (l: Lanzamiento) => void; reloj?: ReturnType<typeof setTimeout> } = { u: orden, resolver };
+                esperando.set(nonce, e);
+                e.reloj = setTimeout(() => {
                     if (esperando.delete(nonce)) resolver({ veredicto: veredictoDe(orden.id, "sin-respuesta", "sin-respuesta") });
                 }, opc.esperaMs ?? ESPERA_RESULTADO_MS);
             });
-            const salio = await d.enviar(orden.origen, { t: "ou.orden", sobre }).catch(() => false);
+            let salio = false;
+            try {
+                salio = (await d.enviar(orden.origen, { t: "ou.orden", sobre })) === true; // LAB1221: también si lanza en síncrono
+            } catch {
+                salio = false;
+            }
             if (!salio) {
+                const e = esperando.get(nonce);
                 esperando.delete(nonce);
+                if (e?.reloj !== undefined) clearTimeout(e.reloj);
                 return { veredicto: veredictoDe(orden.id, "sin-respuesta", "sin-enlace") };
             }
             return vuelta;

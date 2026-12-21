@@ -246,6 +246,25 @@ function esVeredicto(x: unknown): x is Veredicto {
     return typeof v.id === "string" && typeof v.estado === "string" && typeof v.verde === "boolean" && typeof v.motivo === "string" && Array.isArray(v.criterios);
 }
 
+const CAMPOS_NUMERO = ["durS", "ms", "kbps", "msDestino", "reanudacionMs", "msPrimerByte", "bytes", "duplicados"] as const;
+const CAMPOS_TEXTO = ["via", "huellaOrigen", "huellaDestino", "viaDestino", "medio", "puerta", "detalle"] as const;
+const CAMPOS_SI_NO = ["audio", "video"] as const;
+
+/** LAB1221 · lo medido que vuelve firmado, campo a campo: un tipo equivocado no se cuela en el veredicto. */
+function esResultadoUniversal(x: unknown): x is ResultadoUniversal {
+    if (!x || typeof x !== "object" || Array.isArray(x)) return false;
+    const r = x as Record<string, unknown>;
+    if (typeof r.ok !== "boolean" || typeof r.motivo !== "string" || r.motivo.length > 120) return false;
+    if (typeof r.durS !== "number" || !Number.isFinite(r.durS) || r.durS < 0) return false;
+    for (const k of CAMPOS_NUMERO) if (r[k] !== undefined && (typeof r[k] !== "number" || !Number.isFinite(r[k] as number))) return false;
+    for (const k of CAMPOS_TEXTO) if (r[k] !== undefined && typeof r[k] !== "string") return false;
+    for (const k of CAMPOS_SI_NO) if (r[k] !== undefined && typeof r[k] !== "boolean") return false;
+    if (r.relevoDestino !== undefined && r.relevoDestino !== null && typeof r.relevoDestino !== "boolean") return false;
+    if (r.relevo !== undefined && r.relevo !== null && typeof r.relevo !== "string") return false;
+    if (r.tramos !== undefined && !Array.isArray(r.tramos)) return false;
+    return true;
+}
+
 /** Lo que espera quien lanzó: que lo firme la neurona que debía ejecutarla y que sea la respuesta a ESA orden. */
 export async function verificarResultadoUniversal(sobre: unknown, d: DepsVerificar, esperado: { ordenId: string; nonceOrden: string; ejecutor: string }): Promise<ResultadoVerificado> {
     const a = await abrirSobre(sobre, ACCION_RESULTADO_UNIVERSAL, d);
@@ -254,6 +273,6 @@ export async function verificarResultadoUniversal(sobre: unknown, d: DepsVerific
     if (a.args.ordenId !== esperado.ordenId || a.args.nonceOrden !== esperado.nonceOrden) return { ok: false, motivo: "no-es-la-orden" };
     if (!esVeredicto(a.args.veredicto) || a.args.veredicto.id !== esperado.ordenId) return { ok: false, motivo: "forma" };
     const resultado = a.args.resultado;
-    if (resultado !== undefined && (!resultado || typeof resultado !== "object" || typeof (resultado as { ok?: unknown }).ok !== "boolean")) return { ok: false, motivo: "forma" };
+    if (resultado !== undefined && !esResultadoUniversal(resultado)) return { ok: false, motivo: "forma" };
     return { ok: true, veredicto: a.args.veredicto, ...(resultado ? { resultado: resultado as ResultadoUniversal } : {}) };
 }
