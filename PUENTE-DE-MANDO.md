@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-20 20:28:42 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-21 01:41:08 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,31 +12,41 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | Imaginación · referencias de diseño 2026-12-20 |
-| Agentes escribiendo | **9** |
-| En esta ola | integradas 0 · en curso 1 · esperando aprobación 0 · pendientes 1 |
-| Últimas 12 olas | en curso 8 · pendientes 66 · integradas 13 |
-| HEAD | `7436050b49 1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigu` |
-| Sin publicar | 19 commits |
+| Ola arriba | Sueños profundos 2026-12-20 |
+| Agentes escribiendo | **10** |
+| En esta ola | integradas 0 · en curso 6 · esperando aprobación 0 · pendientes 51 |
+| Últimas 6 olas | en curso 8 · pendientes 51 · integradas 3 |
+| HEAD | `f7f50e620a 1221 · Freefall completo en StarSeed OS (después del PR #5) · FAJ1221A: Ajustes` |
+| Sin publicar | 0 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1220-172158.json`, hace 6s)
+## Quién escribe ahora (latido de `cola-auto-1220-212701.json`, hace 16s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `SA1220102` | analizando | opencode/big-pickle | 4 min | 22 s | 939 |
-| `SEN1220R` | escribiendo | openrouter/nvidia/nemotron-3.5-sup | 3 min | 202 s | 39697 |
-| `REAPLICAR-20261220-183708` | escribiendo | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 209 s | 46708 |
-| `IDE1217P` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 53 min | 3179 s | 187339 |
-| `ENT-agentes-referencias-diseno-agentes-re-e8779f-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 64 min | 3825 s | 15472 |
-| `REAPLICAR-20261209-212137` | hecho | claude/sonnet | 72 min | 4329 s | 150170 |
-| `REAPLICAR-20261206-001153-d1b` | hecho | claude/opus | 84 min | 5044 s | 319600 |
-| `CTL1220A` | hecho | claude/sonnet | 88 min | 5282 s | 45489 |
-| `REAPLICAR-20261220-172218` | hecho | claude/sonnet | 114 min | 6823 s | 26642 |
-| `ENT-agentes-referencias-diseno-agentes-re-4f6632-v1` | hecho | groq/openai/gpt-oss-120b | 146 min | 8764 s | 4716 |
-| `VID1220A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 156 min | 9377 s | 62458 |
-| `BAN1220C` | hecho | google/gemini-omni-1.2-flash | 170 min | 10181 s | 36652 |
-| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 180 min | 10772 s | 620033 |
+| `SA122048` | analizando | opencode/deepseek-v4.1-flash-free | 137 min | 56 s | 6492 |
+| `SA122049` | analizando | opencode/muse-ember-1.1-free | 137 min | 59 s | 5741 |
+| `SA122038` | analizando | opencode/deepseek-v4.1-flash-free | 137 min | 59 s | 5063 |
+| `PRM1221B` | tsc | nvidia/nvidia/nemotron-3-ultra-550 | 2 min | 149 s | 239346 |
+| `FVO1221C` | hecho | freellmapi/auto | 3 min | 193 s | 66137 |
+| `SA122046` | analizando | opencode/muse-ember-1.1-free | 137 min | 209 s | 5821 |
+| `SA122047` | analizando | opencode/muse-ember-1.1-free | 137 min | 210 s | 5955 |
+| `SA122032` | analizando | opencode/muse-ember-1.1-free | 146 min | 210 s | 7014 |
+| `PRM1221C` | tsc | freellmapi/auto | 4 min | 227 s | 198278 |
+| `SA122040` | analizando | opencode/muse-ember-1.1-free | 137 min | 352 s | 5431 |
+| `SA122039` | analizando | opencode/muse-ember-1.1-free | 137 min | 355 s | 6093 |
+| `FAJ1221B` | hecho | freellmapi/auto | 42 min | 2490 s | 2571 |
+| `FAJ1221D` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 46 min | 2756 s | 122648 |
+| `TXP1214B` | hecho | claude/opus | 47 min | 2800 s | 143283 |
+| `FDE1221A` | hecho | freellmapi/auto | 47 min | 2834 s | 37792 |
+| `FDE1221B` | hecho | freellmapi/auto | 48 min | 2856 s | 112123 |
+| `FAJ1221A` | hecho | freellmapi/auto | 100 min | 5982 s | 120377 |
+| `SA122025` | hecho | groq/openai/gpt-oss-120b | 146 min | 8748 s | 1423 |
+| `SA122018` | hecho | groq/openai/gpt-oss-120b | 158 min | 9467 s | 3274 |
+| `BLQ1220B` | hecho | freellmapi/auto | 167 min | 10007 s | 138745 |
+| `SA1220100` | hecho | groq/openai/gpt-oss-120b | 183 min | 10996 s | 6873 |
+| `PRM1221A` | hecho | openrouter/prime-intellect/intelle | 241 min | 14474 s | 18576 |
+| `LAB1220A` | hecho | openrouter/prime-intellect/intelle | 241 min | 14475 s | 32081 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
