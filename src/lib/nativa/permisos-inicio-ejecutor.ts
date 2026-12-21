@@ -267,11 +267,26 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       const radio = await radioBle(d);
       poner("cercanos", radio === "sin-permiso" ? "no-concedido" : radio === "encendida" || radio === "apagada" ? "concedido" : null);
       const c = await d.llamar("llamada_nativa_capacidades");
-      const l = c.ok ? resultadoLlamadas(c.valor) : null;
+      const caps = c.ok ? c.valor : null;
+      const nativaRaw = caps && typeof caps === "object" && !Array.isArray(caps) ? (caps as { nativa?: unknown }).nativa : undefined;
+      const pantallaCompletaRaw = caps && typeof caps === "object" && !Array.isArray(caps) ? (caps as { pantalla_completa?: unknown }).pantalla_completa : undefined;
+      const motivoNativa = caps && typeof caps === "object" && !Array.isArray(caps) ? (caps as { motivo?: unknown }).motivo : undefined;
+      const l = nativaRaw === true ? resultadoLlamadas(caps as unknown as { nativa?: unknown; pantalla_completa?: unknown }) : null;
       poner("llamadas", l === "concedido" ? "concedido" : l === "no-disponible" ? "no-aplica" : l === "esperar" ? "no-concedido" : null);
       // (PRM1220B) El servicio de accesibilidad (control entre neuronas) ya lo mide el control: se lee de ahí.
       const cc = await d.llamar<{ falta?: unknown }>("control_capacidades");
       poner("accesibilidad", cc.ok ? estadoAccesibilidadAndroid(cc.valor) : null);
+      // ── Diagnóstico: UNA línea por lectura en enlaces.log (web·Maggaboard) ──────────────────────
+      try {
+        const diagnostico: string[] = [];
+        diagnostico.push(
+          `nativa=${String(nativaRaw)} pantalla_completa=${String(pantallaCompletaRaw)} motivo=${String(motivoNativa ?? "")} no-molestar=${String(out.estados["no-molestar"] ?? "")} todos-archivos=${String(out.estados["todos-archivos"] ?? "")} superposicion=${String(out.estados["superposicion"] ?? "")} escribir-ajustes=${String(out.estados["escribir-ajustes"] ?? "")}`,
+        );
+        await d.llamar("ble_registro_anexar", { lineas: diagnostico });
+      } catch {
+        /* el volcado a log no tumba la lectura de estados */
+      }
+      // ────────────────────────────────────────────────────────────────────────────────
     }
     if (sistema === "macos") {
       // (PRM1220B) macOS no deja leer «Red local»: se deduce de la antena Wi-Fi local del guardián, sin medir.
@@ -289,7 +304,7 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       poner("notificaciones", n === true ? "concedido" : n === false ? "no-concedido" : null);
     }
   } catch {
-    /* lo que falle queda «sin dato» */
+    /* lo que falla queda «sin dato» */
   }
   return out;
 }

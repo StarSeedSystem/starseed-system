@@ -165,8 +165,13 @@ object LlamadaNativa : Application.ActivityLifecycleCallbacks {
         iniciado = true
         ctxApp = ctx
         (ctx as? Application)?.registerActivityLifecycleCallbacks(this)
-        // Una vida nueva del proceso: lo que quedara de otra no vale.
-        dir(ctx).listFiles()?.forEach { if (it.name.startsWith(PREFIJO_PETICION) || it.name == ESTADO) it.delete() }
+        // Preservar estado existente si es válido; solo limpiar peticiones antiguas.
+        val d = dir(ctx)
+        if (d.exists()) {
+          d.listFiles()?.forEach { f -> if (f.name.startsWith(PREFIJO_PETICION)) f.delete() }
+        } else {
+          d.mkdirs()
+        }
         crearCanales(ctx)
         telecomListo = registrarCuenta(ctx)
         escribirEstado()
@@ -542,7 +547,7 @@ object LlamadaNativa : Application.ActivityLifecycleCallbacks {
 
     @Synchronized
     private fun escribirEstado() {
-        val ctx = ctxApp ?: return
+        val ctx = ctxApp ?: applicationContext
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         val e = JSONObject()
             .put("version", 1)
