@@ -50,6 +50,7 @@ import {
   type OpcionesReflejo,
 } from "./instantaneas-base";
 import { atajoEspanolExtra, cortesiaEspanol, enlaceDictado, reconocerEspanol, sufijoCortesiaEspanol } from "./instantaneas-es";
+import { limpiarTranscripcion, esPalabraDeParada } from "./voz-texto";
 
 export * from "./instantaneas-base";
 export { reconocerEspanol } from "./instantaneas-es";
@@ -133,6 +134,8 @@ function atajoDe(texto: string, op: OpcionesReflejo): Intencion | null | undefin
 /** La orden instantánea que pide `texto`, o `null` (va al planificador). Nunca lanza; < 5 ms. */
 export function reconocerFrase(texto: string, op: OpcionesReflejo = {}): Intencion | null {
   if (typeof texto !== "string" || quitarEspacios(texto).includes("\n") || largo(texto) > MAX_CARACTERES_TYPE + 16) return null;
+  // Si la frase es una palabra de parada, ir al planificador (no ejecutar orden)
+  if (esPalabraDeParada(texto)) return null;
   // Antes de quitar la puntuación final: un punto o un «!» pueden ser parte de la dirección.
   let peticion = quitarEspacios(texto).replace(CORTESIA, "");
   peticion = cortesiaEspanol(peticion);
