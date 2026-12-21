@@ -62,11 +62,20 @@ class TraceraTope(unittest.TestCase):
         import tempfile
         
         with tempfile.NamedTemporaryFile(mode='a+', suffix='.log') as tmp:
+            # (2026-12-21, SUP1221B) Antes dormía 0,15 s para un temporizador de 0,1 s: con la Mac cargada el
+            # hilo de faulthandler no llegó a escribir y la publicación de b1c2e2584f salió roja. Se espera a
+            # que escriba (hasta 10 s) y se cancela siempre.
             faulthandler.dump_traceback_later(0.1, exit=False, file=tmp)
-            time.sleep(0.15)
-            tmp.flush()
-            tmp.seek(0)
-            contenido = tmp.read()
+            try:
+                limite = time.time() + 10
+                contenido = ""
+                while time.time() < limite and "most recent call" not in contenido:
+                    time.sleep(0.05)
+                    tmp.flush()
+                    tmp.seek(0)
+                    contenido = tmp.read()
+            finally:
+                faulthandler.cancel_dump_traceback_later()
         
         self.assertIn("Timeout", contenido, "faulthandler debe imprimir timeout y stack")
         self.assertIn("most recent call", contenido, "faulthandler debe imprimir traceback")
