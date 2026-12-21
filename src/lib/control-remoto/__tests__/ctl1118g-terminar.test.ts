@@ -90,6 +90,15 @@ describe("CTL1118G · «Terminar» solo corta la sesión", () => {
         expect(palabrasMotivo("terminado-por-el-dueno")).not.toMatch(/quitó el permiso/);
     });
 
+    it("LAB1221: la marca de «Terminar» se puede consultar (la orden universal no acepta esa clave) y se borra al reabrir", async () => {
+        await abrir();
+        expect(puerta.terminadoPorElDueno(mac.huella)).toBe(false);
+        puerta.terminar();
+        expect(puerta.terminadoPorElDueno(mac.huella)).toBe(true);
+        await abrir();
+        expect(puerta.terminadoPorElDueno(mac.huella)).toBe(false);
+    });
+
     it("lo dice las veces que haga falta, hasta que una persona vuelve a abrir (una `abrir-sesion` buena borra la marca)", async () => {
         const sesion = await abrir();
         puerta.terminar();

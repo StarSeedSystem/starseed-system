@@ -3,7 +3,8 @@
  *
  * Une `crearNodoOrdenes` con: el canal `orden-universal` de `transporte-universal` (el mejor enlace vivo, P2P directo
  * primero), la clave de este aparato (`firmarOrdenControl`), las claves que el dueño aceptó en «Control entre mis
- * neuronas» (`leerPermisoLocal().controladores`, y ninguna si el permiso está apagado), la cuenta de ahora
+ * neuronas» que siguen vigentes (`clavesVigentes`: ninguna si el permiso está apagado; fuera las de límite cumplido,
+ * terminadas por la persona o restringidas a otro aparato, con la misma regla que la puerta de control), la cuenta de ahora
  * (`uidActual`, releída en cada trama) y el id de esta neurona (`thisDeviceId`).
  *
  * Arranque: `arrancarOrdenUniversalReal()` con el mundo real del banco (`mundoMallaReal()` de `app.ts`, LAB1220A),
@@ -14,6 +15,18 @@
 import type { MundoMalla } from "./ordenes-malla";
 import { CANAL_ORDEN_UNIVERSAL, crearNodoOrdenes, type NodoOrdenes } from "./orden-universal-malla";
 import type { ClaveConocida } from "./orden-universal-firma";
+import { vigenciaControlador, type PermisoControl } from "@/lib/control-remoto/sesion";
+
+/**
+ * LAB1221 · las claves que valen AHORA para una orden universal: las del permiso encendido que siguen vigentes con la
+ * misma regla que la puerta de control (límite elegido al aceptar, restricción a un aparato, «Terminar» de la persona).
+ */
+export function clavesVigentes(p: PermisoControl, ctx: { ahora: number; aparatoPropio: string; terminado: (huella: string) => boolean }): ClaveConocida[] {
+    if (!p.encendido) return [];
+    return p.controladores
+        .filter((c) => vigenciaControlador(c, ctx) === null)
+        .map((c) => ({ huella: c.huella, spki: c.spki, cuenta: c.cuenta, neurona: c.neurona }));
+}
 
 let nodo: NodoOrdenes | null = null;
 let quitar: (() => void) | null = null;
@@ -28,19 +41,26 @@ function nonce(): string {
 export async function iniciarCanalOrdenUniversal(mundo: MundoMalla, opc: { pasosAManoHechos?: (pasos: string[]) => boolean | Promise<boolean> } = {}): Promise<NodoOrdenes | null> {
     if (nodo) return nodo;
     if (typeof window === "undefined" || !globalThis.crypto?.subtle) return null;
-    const [t, firma, canal, usuario, neuronas] = await Promise.all([
+    const [t, firma, canal, usuario, neuronas, identidad] = await Promise.all([
         import("@/lib/malla/transporte-universal"),
         import("@/lib/chats-genesis/firma-aparato"),
         import("@/lib/control-remoto/canal"),
         import("@/lib/consumo/usuario"),
         import("@/lib/neurons/neurons"),
+        import("@/lib/network/identidad-dispositivo").catch(() => null),
     ]);
     let cuenta: string | null = await usuario.uidActual().catch(() => null);
     const yo = neuronas.thisDeviceId();
+    const aparatoPropio = (): string => {
+        try {
+            return identidad?.neuronDeviceSyncId() ?? ""; // como la puerta de control: sin saberlo, una clave restringida no vale
+        } catch {
+            return "";
+        }
+    };
     const claves = (): ClaveConocida[] => {
-        const p = canal.leerPermisoLocal();
-        if (!p.encendido) return [];
-        return p.controladores.map((c) => ({ huella: c.huella, spki: c.spki, cuenta: c.cuenta, neurona: c.neurona }));
+        const puerta = canal.puertaControl();
+        return clavesVigentes(canal.leerPermisoLocal(), { ahora: Date.now(), aparatoPropio: aparatoPropio(), terminado: (h) => puerta?.terminadoPorElDueno(h) ?? false });
     };
     nodo = crearNodoOrdenes({
         subtle: globalThis.crypto.subtle,

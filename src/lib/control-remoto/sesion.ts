@@ -144,6 +144,35 @@ export interface Controlador {
     aparato?: string;
 }
 
+/** CTL1119A: el fin absoluto del límite que la persona eligió al aceptar ESTE controlador; null si no tiene límite. */
+export function finDeControlador(ctl: Pick<Controlador, "limite" | "aceptadoEn">, ahora: number): number | null {
+    const aceptadoEn = ctl.aceptadoEn ? Date.parse(ctl.aceptadoEn) : ahora;
+    return finDeLimite(ctl.limite ?? { tipo: "sin-limite" }, Number.isFinite(aceptadoEn) ? aceptadoEn : ahora);
+}
+
+/** CTL1126E: el controlador se aceptó solo para un aparato y no es este. */
+export function controladorDeOtroAparato(ctl: Pick<Controlador, "aparato">, aparatoPropio: string): boolean {
+    return typeof ctl.aparato === "string" && ctl.aparato !== aparatoPropio;
+}
+
+export type MotivoNoVigente = "limite-cumplido" | "otro-aparato" | "terminado-por-el-dueno";
+
+/**
+ * LAB1221 · ¿sigue valiendo AHORA, en este aparato, una clave que el dueño aceptó? Los mismos frenos que la puerta
+ * de control aplica a sus órdenes: el límite elegido al aceptar, la restricción a un aparato y el «Terminar» de la
+ * persona. La usan la puerta y quien reutilice las claves aceptadas (la orden universal). null = vale.
+ */
+export function vigenciaControlador(
+    ctl: Pick<Controlador, "huella" | "limite" | "aceptadoEn" | "aparato">,
+    ctx: { ahora: number; aparatoPropio: string; terminado: (huella: string) => boolean },
+): MotivoNoVigente | null {
+    if (ctx.terminado(ctl.huella)) return "terminado-por-el-dueno";
+    if (controladorDeOtroAparato(ctl, ctx.aparatoPropio)) return "otro-aparato";
+    const fin = finDeControlador(ctl, ctx.ahora);
+    if (fin !== null && ctx.ahora >= fin) return "limite-cumplido";
+    return null;
+}
+
 /** Lo que el dueño decidió en ESTE aparato. Se guarda; las sesiones no (viven en memoria). */
 export interface PermisoControl {
     encendido: boolean;
@@ -266,6 +295,11 @@ export class PuertaControl {
     private caducadaPor: "latidos" | "limite" | null = null;
 
     constructor(private readonly d: DepsPuerta) {}
+
+    /** LAB1221: ¿la persona de este aparato terminó la sesión de esa clave (y nadie la ha reabierto)? */
+    terminadoPorElDueno(huella: string): boolean {
+        return this.terminadoPor.has(huella);
+    }
 
     private servidas = 0;
     /** CTL1117C · FALLO 1: órdenes cumplidas (solo un contador, para la línea `control-fondo`). */
@@ -539,7 +573,7 @@ export class PuertaControl {
             return this.respuesta(c.nonce, false, "otro-aparato", nombre, c.de, c.nivel);
         }
         // Rechazar si el controlador aceptado tiene un aparato específico que no coincide con el actual.
-        if (typeof ctl.aparato === "string" && ctl.aparato !== aparatoPropio) {
+        if (controladorDeOtroAparato(ctl, aparatoPropio)) {
             return this.respuesta(c.nonce, false, "otro-aparato", nombre, c.de, c.nivel);
         }
 
@@ -572,8 +606,7 @@ export class PuertaControl {
             const nombreFirmado = nombreLimpio(c.accion.args.nombre);
             const nombreCtl = nombreFirmado ?? ctl.nombre;
             // CTL1119A: el límite se eligió al aceptar; si ya se cumplió, ni se abre ni se pide otra aceptación.
-            const aceptadoEn = ctl.aceptadoEn ? Date.parse(ctl.aceptadoEn) : ahora;
-            const fin = finDeLimite(ctl.limite ?? { tipo: "sin-limite" }, Number.isFinite(aceptadoEn) ? aceptadoEn : ahora);
+            const fin = finDeControlador(ctl, ahora);
             if (fin !== null && ahora >= fin) {
                 this.caducadaPor = "limite";
                 return this.respuesta(c.nonce, false, "limite-cumplido", nombre, c.de, c.nivel);
