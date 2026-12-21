@@ -14,6 +14,7 @@ import {
   COMANDOS_PUERTA_PROPIA,
   SIN_PUERTA,
   codigoDeMotivoNativo,
+  MOTIVOS_NATIVOS,
   crearPuertoNativo,
   infosDeTablaNativa,
   leerEstadoPuertaPropia,
@@ -148,6 +149,16 @@ describe("PuertoNativo real", () => {
     }
     expect(codigoDeMotivoNativo(undefined)).toBe("no_target_app");
     expect(codigoDeMotivoNativo("puerta_apagada")).toBe("native_gate_missing");
+  });
+
+  it("FF1221NR: own_window, sin_vigia y sesion_remota tienen su código y su texto", () => {
+    expect(codigoDeMotivoNativo("own_window")).toBe("level_denied");
+    expect(codigoDeMotivoNativo("sesion_remota")).toBe("level_denied");
+    expect(codigoDeMotivoNativo("sin_vigia")).toBe("native_gate_missing");
+    for (const m of ["own_window", "sin_vigia", "sesion_remota"]) {
+      expect(MOTIVOS_NATIVOS[m], m).toBeTruthy();
+    }
+    expect(MOTIVOS_NATIVOS.own_window).toContain("StarSeed");
   });
 
   it("ante la duda (respuesta rara) no se da por ejecutado", async () => {

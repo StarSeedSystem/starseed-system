@@ -122,6 +122,9 @@ export const MOTIVOS_NATIVOS: Readonly<Record<string, string>> = {
   sin_soporte: "este sistema todavía no sabe hacer eso sin mover tu puntero o sin su motor nativo",
   fallo_sistema: "el sistema no aceptó la acción",
   stale_target: "el elemento ya no es el que se listó: hay que volver a mirar",
+  own_window: "eso tocaría a StarSeed misma (un diálogo suyo abierto, su ventana o StarSeed al frente): nunca se toca",
+  sin_vigia: "este aparato no puede ver tu ratón ni tu teclado (sin pausa ni Esc×2): no se conduce; usa #N",
+  sesion_remota: "hay una sesión de control remoto viva en este aparato: la puerta propia espera a que acabe",
 };
 
 /** El código de ejecución de StarSeed/Freefall que corresponde a un rechazo nativo. */
@@ -138,8 +141,12 @@ export function codigoDeMotivoNativo(motivo: string | undefined): CodigoEjecucio
     case "puerta_apagada":
     case "sin_permiso_sistema":
       return "native_gate_missing";
+    case "sin_vigia":
+      return "native_gate_missing";
     case "pantalla_bloqueada":
     case "combo_prohibido":
+    case "own_window":
+    case "sesion_remota":
       return "level_denied";
     case "sobre_invalido":
       return "bad_command";

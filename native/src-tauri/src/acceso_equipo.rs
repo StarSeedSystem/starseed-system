@@ -38,9 +38,26 @@ static CONFIRMANDO: AtomicBool = AtomicBool::new(false);
 /// orden contesta un «Sí» de este control (contrato control-remoto-entre-neuronas, «lo que no cambia»). En Android es `congelado()`.
 static DIALOGOS_ABIERTOS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
-#[allow(dead_code)] // lo lee la entrada de macOS
+/// ¿Hay un diálogo de consentimiento o confirmación de StarSeed abierto (o una confirmación a punto de abrirse)? Lo leen
+/// la entrada remota y (FF1221NR) la puerta propia del control directo: nada que inyecte puede contestarlo.
 pub fn dialogo_abierto() -> bool {
-    DIALOGOS_ABIERTOS.load(Ordering::SeqCst) > 0
+    DIALOGOS_ABIERTOS.load(Ordering::SeqCst) > 0 || CONFIRMANDO.load(Ordering::SeqCst)
+}
+
+/// (FF1221NR) Cuenta un diálogo nativo de sí/no que NO pasa por `dialogo` (p. ej. el de prestar ventanas) mientras vive.
+pub struct DialogoContado(());
+
+impl DialogoContado {
+    pub fn abrir() -> Self {
+        DIALOGOS_ABIERTOS.fetch_add(1, Ordering::SeqCst);
+        DialogoContado(())
+    }
+}
+
+impl Drop for DialogoContado {
+    fn drop(&mut self) {
+        DIALOGOS_ABIERTOS.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 fn mono_ms() -> u64 {

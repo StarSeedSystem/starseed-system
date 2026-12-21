@@ -105,29 +105,102 @@ pub fn respuesta(r: Result<l::Observado, l::Rechazo>) -> Value {
     }
 }
 
+/// (FF1221NR) Lo que el núcleo sabe de la app y del aparato en el instante de actuar (no lo sabe el motor).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Entorno {
+    /// Hay un diálogo de consentimiento o confirmación de StarSeed abierto: nada lo puede contestar.
+    pub dialogo_propio: bool,
+    /// Hay una sesión de control remoto viva en este aparato.
+    pub sesion_remota: bool,
+    /// Hay vigía de entrada física (pausa por la persona, Esc×2). Sin él, no se conduce.
+    pub vigia: bool,
+}
+
+impl Entorno {
+    /// Nada abierto, sin sesión remota y con vigía (las pruebas).
+    #[cfg(test)]
+    pub const LIBRE: Entorno = Entorno { dialogo_propio: false, sesion_remota: false, vigia: true };
+}
+
 /// Lee, valida y decide un sobre. Nada toca el sistema antes de `decidir` salvo `motor.estado()` (que solo MIRA), y ni
-/// eso con la puerta apagada o el sobre roto.
-fn decidir_sobre(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sobre: &Value) -> Result<l::Sobre, l::Rechazo> {
-    let s: l::Sobre = serde_json::from_value(sobre.clone()).map_err(|_| l::Rechazo::SobreInvalido)?;
-    l::validar(&s).map_err(|_| l::Rechazo::SobreInvalido)?;
+/// eso con la puerta apagada, el sobre roto, un diálogo propio abierto o una sesión remota viva.
+fn decidir_sobre(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, ent: &Entorno, s: &l::Sobre) -> Result<(), l::Rechazo> {
+    l::validar(s).map_err(|_| l::Rechazo::SobreInvalido)?;
     if !puerta.concedida {
         return Err(l::Rechazo::PuertaApagada);
     }
+    if ent.dialogo_propio {
+        return Err(l::Rechazo::VentanaPropia);
+    }
+    if ent.sesion_remota {
+        return Err(l::Rechazo::SesionRemota);
+    }
     let sis = motor.estado();
-    l::decidir(&s, puerta, &sis)?;
-    Ok(s)
+    l::decidir_con(s, puerta, &sis, &|e| motor.tecla_escribe(e))?;
+    if !s.eventos.is_empty() && s.modo == l::Modo::Conducir && !ent.vigia {
+        return Err(l::Rechazo::SinVigia);
+    }
+    Ok(())
+}
+
+/// De dónde vino un rechazo al actuar: del núcleo (sin `detalle`) o del motor (con su nota).
+enum Fallo {
+    Nucleo(l::Rechazo),
+    Motor(l::Rechazo),
+}
+
+impl Fallo {
+    #[cfg(test)]
+    fn rechazo(&self) -> l::Rechazo {
+        match self {
+            Fallo::Nucleo(r) | Fallo::Motor(r) => *r,
+        }
+    }
+}
+
+/// (FF1221NR) ¿Toca este tramo a StarSeed misma? Con teclas y StarSeed al frente, FF-SEG-33: se reactiva la app de la
+/// última tabla y se vuelve a mirar; si no se logra, se niega (nunca se teclea en StarSeed).
+fn tramo_propio(motor: &dyn l::MotorEntradaPropia, tramo: &[l::Evento]) -> Result<(), l::Rechazo> {
+    let mut frente = if l::tramo_teclea(tramo) { motor.propia_al_frente() } else { Some(false) };
+    if frente == Some(true) && motor.reactivar_objetivo() {
+        frente = motor.propia_al_frente();
+    }
+    if l::toca_lo_propio(tramo, frente, &|p| motor.ventana_propia_en(p)) {
+        return Err(l::Rechazo::VentanaPropia);
+    }
+    Ok(())
+}
+
+/// Los eventos de un sobre ya decidido, TRAMO A TRAMO (`l::partir_saltos` + `l::tramos`): antes de cada tramo, lo propio
+/// (`tramo_propio`) y, si escribe, la contraseña con el foco SIN caché (`foco_contrasena_ahora`).
+fn actuar_eventos(motor: &dyn l::MotorEntradaPropia, s: &l::Sobre) -> Result<l::Observado, Fallo> {
+    let escribe = |e: &l::Evento| motor.tecla_escribe(e);
+    let tramos = l::tramos(&l::partir_saltos(&s.eventos), &escribe);
+    let n = tramos.len();
+    let mut obs = Vec::new();
+    for tramo in &tramos {
+        tramo_propio(motor, tramo).map_err(Fallo::Nucleo)?;
+        if l::tramo_escribe(tramo, &escribe) && motor.foco_contrasena_ahora() != Some(false) {
+            return Err(Fallo::Nucleo(l::Rechazo::SecureField));
+        }
+        obs = motor.eventos(tramo, s.modo).map_err(Fallo::Motor)?;
+    }
+    if n > 1 {
+        obs.push(("tramos".into(), n.to_string()));
+    }
+    Ok(obs)
 }
 
 /// Lo que hace el motor con un sobre ya decidido.
-fn actuar(motor: &dyn l::MotorEntradaPropia, s: &l::Sobre) -> Result<l::Observado, l::Rechazo> {
+fn actuar(motor: &dyn l::MotorEntradaPropia, s: &l::Sobre) -> Result<l::Observado, Fallo> {
     let r = if !s.eventos.is_empty() {
-        motor.eventos(&s.eventos, s.modo)
+        actuar_eventos(motor, s)
     } else if let Some(el) = &s.elemento {
-        motor.elemento(el, s.modo)
+        motor.elemento(el, s.modo).map_err(Fallo::Motor)
     } else if let Some(a) = &s.abrir {
-        motor.abrir(a)
+        motor.abrir(a).map_err(Fallo::Motor)
     } else {
-        Err(l::Rechazo::SobreInvalido)
+        Err(Fallo::Nucleo(l::Rechazo::SobreInvalido))
     };
     if r.is_err() {
         // Un sobre cortado a medias no deja una tecla o un botón pulsados.
@@ -136,12 +209,42 @@ fn actuar(motor: &dyn l::MotorEntradaPropia, s: &l::Sobre) -> Result<l::Observad
     r
 }
 
-/// El camino entero de un sobre: `decidir` y solo entonces el motor (la app usa `ejecutar_respuesta`, que es lo mismo
-/// con la respuesta para TS; este lo usan las pruebas y los vigías de prueba).
+/// (FF1221NR) Un sobre que no pasa: si solo SUELTA teclas o botones, se suelta TODO lo que el motor tenga pulsado
+/// (soltar siempre es seguro, también en pausa, parada o con la puerta apagada); si no, y la puerta estaba concedida, se
+/// suelta igual lo que quedara pulsado de un sobre anterior (un `key_down` sin su `key_up` no se queda abajo).
+fn al_rechazar(motor: &dyn l::MotorEntradaPropia, s: Option<&l::Sobre>, e: l::Rechazo) -> Result<l::Observado, Fallo> {
+    match s {
+        Some(s) if l::validar(s).is_ok() && l::solo_suelta(s) => {
+            motor.soltar_todo();
+            Ok(vec![("via".into(), "soltar-todo".into())])
+        }
+        _ => {
+            if !matches!(e, l::Rechazo::SobreInvalido | l::Rechazo::PuertaApagada) {
+                motor.soltar_todo();
+            }
+            Err(Fallo::Nucleo(e))
+        }
+    }
+}
+
+/// El camino entero de un sobre: `decidir` y solo entonces el motor.
+fn camino(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, ent: &Entorno, sobre: &Value) -> Result<l::Observado, Fallo> {
+    let Ok(s) = serde_json::from_value::<l::Sobre>(sobre.clone()) else { return Err(Fallo::Nucleo(l::Rechazo::SobreInvalido)) };
+    match decidir_sobre(motor, puerta, ent, &s) {
+        Ok(()) => actuar(motor, &s),
+        Err(e) => al_rechazar(motor, Some(&s), e),
+    }
+}
+
+/// `camino` sin el detalle (lo usan las pruebas).
 #[cfg(test)]
 pub fn ejecutar(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sobre: &Value) -> Result<l::Observado, l::Rechazo> {
-    let s = decidir_sobre(motor, puerta, sobre)?;
-    actuar(motor, &s)
+    ejecutar_en(motor, puerta, &Entorno::LIBRE, sobre)
+}
+
+#[cfg(test)]
+pub fn ejecutar_en(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, ent: &Entorno, sobre: &Value) -> Result<l::Observado, l::Rechazo> {
+    camino(motor, puerta, ent, sobre).map_err(|f| f.rechazo())
 }
 
 /// Añade `detalle` (la nota del motor, saneada) a un rechazo.
@@ -152,16 +255,14 @@ fn con_detalle(mut v: Value, nota: Option<String>) -> Value {
     v
 }
 
-/// `ejecutar` con la respuesta para TS: un rechazo DEL MOTOR lleva su `detalle` (por qué, en una línea); uno de la
-/// compuerta nativa (`decidir`) no, para que una nota vieja del motor nunca se cuele.
-pub fn ejecutar_respuesta(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sobre: &Value) -> Value {
-    let s = match decidir_sobre(motor, puerta, sobre) {
-        Ok(s) => s,
-        Err(e) => return respuesta(Err(e)),
-    };
-    let r = actuar(motor, &s);
-    let nota = if r.is_err() { motor.nota() } else { None };
-    con_detalle(respuesta(r), nota)
+/// `camino` con la respuesta para TS: un rechazo DEL MOTOR lleva su `detalle` (por qué, en una línea); uno del núcleo
+/// (`decidir`, lo propio, la contraseña entre tramos) no, para que una nota vieja del motor nunca se cuele.
+pub fn ejecutar_respuesta(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, ent: &Entorno, sobre: &Value) -> Value {
+    match camino(motor, puerta, ent, sobre) {
+        Ok(o) => respuesta(Ok(o)),
+        Err(Fallo::Nucleo(e)) => respuesta(Err(e)),
+        Err(Fallo::Motor(e)) => con_detalle(respuesta(Err(e)), motor.nota()),
+    }
 }
 
 /// La tabla nativa tal como sale hacia TypeScript (después de `puede_leer_tabla`, con cada fila por `fila_publica`).
@@ -368,24 +469,9 @@ pub(crate) fn nota_esc_fisico(t_ms: u64) {
     }
 }
 
-/// (FF1221NI) Entre evento y evento de un sobre largo en Linux y Windows: ¿la persona tocó algo o paró la puerta (Esc×2)
-/// a mitad? Lo que el vigía ve mientras se inyecta corta el resto del sobre. (Apagar la puerta desde la página ya suelta
-/// todo por su cuenta; esto mira solo lo que cambia DURANTE la inyección.)
-pub(crate) fn sin_interrupcion() -> Result<(), l::Rechazo> {
-    let p = nucleo().estado_puerta(ahora_ms());
-    if p.parada {
-        return Err(l::Rechazo::PuertaParada);
-    }
-    if matches!(p.desde_entrada_local_ms, Some(ms) if ms < l::PAUSA_LOCAL_MS) {
-        return Err(l::Rechazo::PausaLocal);
-    }
-    Ok(())
-}
-
-/// Entre evento y evento de un sobre largo: ¿se puede seguir? (la persona tocó algo o paró la puerta a mitad).
-#[cfg(target_os = "macos")]
-pub(crate) fn sigue_permitido() -> Result<(), l::Rechazo> {
-    let p = nucleo().estado_puerta(ahora_ms());
+/// (FF1221NR) Lo que corta un sobre a mitad (lo mira el motor entre evento y evento): la puerta apagada desde la página,
+/// parada por Esc×2, la persona tocando algo, un diálogo propio que se abrió o una sesión remota que empezó.
+pub fn interrupcion(p: &l::EstadoPuerta, ent: &Entorno) -> Result<(), l::Rechazo> {
     if !p.concedida {
         return Err(l::Rechazo::PuertaApagada);
     }
@@ -395,7 +481,44 @@ pub(crate) fn sigue_permitido() -> Result<(), l::Rechazo> {
     if matches!(p.desde_entrada_local_ms, Some(ms) if ms < l::PAUSA_LOCAL_MS) {
         return Err(l::Rechazo::PausaLocal);
     }
+    if ent.dialogo_propio {
+        return Err(l::Rechazo::VentanaPropia);
+    }
+    if ent.sesion_remota {
+        return Err(l::Rechazo::SesionRemota);
+    }
     Ok(())
+}
+
+/// (FF1221NR) ¿Hay un diálogo de consentimiento o confirmación de StarSeed abierto? En escritorio lo cuenta
+/// `acceso_equipo` (todos los diálogos nativos de sí/no de la app pasan por su cuenta); en Android lo mira Kotlin
+/// (`congelado()`) en el instante de tocar.
+fn dialogo_propio() -> bool {
+    #[cfg(desktop)]
+    {
+        crate::acceso_equipo::dialogo_abierto()
+    }
+    #[cfg(not(desktop))]
+    {
+        false
+    }
+}
+
+/// El entorno de AHORA (diálogo propio, sesión remota, vigía).
+fn entorno() -> Entorno {
+    Entorno { dialogo_propio: dialogo_propio(), sesion_remota: crate::control_neuronas::sesion_viva(), vigia: VIGIA.load(Ordering::SeqCst) }
+}
+
+/// Entre evento y evento de un sobre largo (Linux y Windows por tandas, macOS por evento): ¿se puede seguir?
+pub(crate) fn sin_interrupcion() -> Result<(), l::Rechazo> {
+    let p = nucleo().estado_puerta(ahora_ms());
+    interrupcion(&p, &entorno())
+}
+
+/// Lo mismo, con el nombre que usa el motor de macOS.
+#[cfg(target_os = "macos")]
+pub(crate) fn sigue_permitido() -> Result<(), l::Rechazo> {
+    sin_interrupcion()
 }
 
 // ─────────────────────────── Comandos ───────────────────────────
@@ -405,8 +528,10 @@ pub(crate) fn sigue_permitido() -> Result<(), l::Rechazo> {
 pub async fn control_entrada_propia(app: tauri::AppHandle, webview: tauri::Webview, sobre: Value) -> Result<Value, String> {
     crate::control_neuronas::pagina_ok(&app, &webview)?;
     let puerta = refrescar(&app);
+    // (FF1221NR) Diálogo propio abierto, sesión remota viva y vigía: se miran AL ACTUAR (y entre evento y evento).
+    let ent = entorno();
     // La inyección (con sus pausas `sleep`) nunca corre en el hilo de la interfaz.
-    Ok(tauri::async_runtime::spawn_blocking(move || ejecutar_respuesta(motor(), &puerta, &sobre))
+    Ok(tauri::async_runtime::spawn_blocking(move || ejecutar_respuesta(motor(), &puerta, &ent, &sobre))
         .await
         .unwrap_or_else(|_| respuesta(Err(l::Rechazo::FalloSistema))))
 }
@@ -467,12 +592,14 @@ pub async fn control_puerta_propia_poner(app: tauri::AppHandle, webview: tauri::
         }
         arrancar_vigia();
     } else {
-        motor().soltar_todo();
+        // Primero apagada en memoria (un sobre en marcha se corta en su próximo evento: `sin_interrupcion`), luego se
+        // suelta todo FUERA del hilo de la interfaz (soltar inyecta y puede tardar) y se guarda.
         let p = {
             let mut n = nucleo();
             n.apagar();
             n.puerta
         };
+        let _ = tauri::async_runtime::spawn_blocking(|| motor().soltar_todo()).await;
         crate::control_ajustes::guardar_puerta_propia(&app, &p)?;
     }
     control_puerta_propia_estado(app, webview).await
@@ -498,11 +625,27 @@ mod pruebas {
         llamadas: M<Vec<String>>,
         falla: bool,
         nota: Option<String>,
+        /// StarSeed al frente (y lo que pasa al reactivar el objetivo).
+        frente: M<Option<bool>>,
+        reactiva_a: Option<Option<bool>>,
+        /// ¿Ventana de StarSeed en el punto?
+        propia_en: Option<bool>,
+        /// Respuestas sucesivas de `foco_contrasena_ahora` (vacío = la de `sis`).
+        focos: M<Vec<Option<bool>>>,
     }
 
     impl Doble {
         fn libre() -> Self {
-            Doble { sis: EstadoSistema { pantalla_bloqueada: Some(false), foco_contrasena: Some(false), permiso_sistema: Some(true), cmd_es_super: false }, llamadas: M::new(vec![]), falla: false, nota: None }
+            Doble {
+                sis: EstadoSistema { pantalla_bloqueada: Some(false), foco_contrasena: Some(false), permiso_sistema: Some(true), cmd_es_super: false },
+                llamadas: M::new(vec![]),
+                falla: false,
+                nota: None,
+                frente: M::new(Some(false)),
+                reactiva_a: None,
+                propia_en: Some(false),
+                focos: M::new(vec![]),
+            }
         }
         fn hechas(&self) -> Vec<String> {
             self.llamadas.lock().unwrap().clone()
@@ -538,6 +681,31 @@ mod pruebas {
         }
         fn nota(&self) -> Option<String> {
             self.nota.clone()
+        }
+        fn foco_contrasena_ahora(&self) -> Option<bool> {
+            self.llamadas.lock().unwrap().push("foco".into());
+            let mut f = self.focos.lock().unwrap();
+            if f.is_empty() {
+                self.sis.foco_contrasena
+            } else {
+                f.remove(0)
+            }
+        }
+        fn propia_al_frente(&self) -> Option<bool> {
+            *self.frente.lock().unwrap()
+        }
+        fn ventana_propia_en(&self, _: Option<(f64, f64)>) -> Option<bool> {
+            self.propia_en
+        }
+        fn reactivar_objetivo(&self) -> bool {
+            self.llamadas.lock().unwrap().push("reactivar".into());
+            match self.reactiva_a {
+                Some(v) => {
+                    *self.frente.lock().unwrap() = v;
+                    true
+                }
+                None => false,
+            }
         }
         fn tabla(&self) -> Result<TablaNativa, Rechazo> {
             Ok(TablaNativa {
@@ -595,6 +763,116 @@ mod pruebas {
         assert_eq!(ejecutar(&b, &ABIERTA, &clic()), Err(Rechazo::PantallaBloqueada));
     }
 
+    fn sobre(modo: &str, eventos: Value) -> Value {
+        json!({ "v": 1, "origen": "control-directo", "modo": modo, "linea": "x", "eventos": eventos })
+    }
+
+    #[test]
+    fn ff1221nr_un_dialogo_propio_abierto_o_una_sesion_remota_niegan_todo_sin_preguntar_al_motor() {
+        let m = Doble::libre();
+        let dialogo = Entorno { dialogo_propio: true, ..Entorno::LIBRE };
+        assert_eq!(ejecutar_en(&m, &ABIERTA, &dialogo, &clic()), Err(Rechazo::VentanaPropia));
+        let ab = json!({ "v": 1, "origen": "control-directo", "modo": "fondo", "linea": "open x", "eventos": [], "abrir": "Safari" });
+        assert_eq!(ejecutar_en(&m, &ABIERTA, &dialogo, &ab), Err(Rechazo::VentanaPropia), "ni abrir");
+        let remota = Entorno { sesion_remota: true, ..Entorno::LIBRE };
+        assert_eq!(respuesta(ejecutar_en(&m, &ABIERTA, &remota, &clic())), json!({ "ok": false, "motivo": "sesion_remota" }));
+        assert!(!m.hechas().iter().any(|h| h == "estado" || h.starts_with("eventos") || h.starts_with("abrir")), "{:?}", m.hechas());
+    }
+
+    #[test]
+    fn ff1221nr_sin_vigia_no_se_conduce_pero_fondo_y_elementos_siguen() {
+        let m = Doble::libre();
+        let sin = Entorno { vigia: false, ..Entorno::LIBRE };
+        assert_eq!(respuesta(ejecutar_en(&m, &ABIERTA, &sin, &clic())), json!({ "ok": false, "motivo": "sin_vigia" }));
+        assert!(ejecutar_en(&m, &ABIERTA, &sin, &sobre("fondo", json!([{ "tipo": "key_down", "tecla": "return" }]))).is_ok());
+        let el = json!({ "v": 1, "origen": "control-directo", "modo": "fondo", "linea": "#3 press", "eventos": [], "elemento": { "tabla": "p1", "n": 3, "accion": "press" } });
+        assert!(ejecutar_en(&m, &ABIERTA, &sin, &el).is_ok());
+    }
+
+    #[test]
+    fn ff1221nr_un_clic_sobre_starseed_o_teclas_con_starseed_al_frente_se_niegan() {
+        let mut m = Doble::libre();
+        m.propia_en = Some(true);
+        let clic_pleno = sobre("conducir", json!([{ "tipo": "mouse_move", "x": 5, "y": 5 }, { "tipo": "mouse_down", "x": 5, "y": 5 }, { "tipo": "mouse_up", "x": 5, "y": 5 }]));
+        assert_eq!(respuesta(ejecutar(&m, &ABIERTA, &clic_pleno)), json!({ "ok": false, "motivo": "own_window" }));
+        m.propia_en = None;
+        assert_eq!(ejecutar(&m, &ABIERTA, &clic_pleno), Err(Rechazo::VentanaPropia), "no se sabe: no");
+        assert!(!m.hechas().iter().any(|h| h.starts_with("eventos")));
+        // Teclas con StarSeed al frente: FF-SEG-33 reactiva el objetivo; si no se logra, no.
+        let m2 = Doble::libre();
+        *m2.frente.lock().unwrap() = Some(true);
+        assert_eq!(ejecutar(&m2, &ABIERTA, &escribe()), Err(Rechazo::VentanaPropia));
+        assert!(m2.hechas().contains(&"reactivar".to_string()));
+        let mut m3 = Doble::libre();
+        *m3.frente.lock().unwrap() = Some(true);
+        m3.reactiva_a = Some(Some(false));
+        assert!(ejecutar(&m3, &ABIERTA, &escribe()).is_ok(), "reactivado el objetivo, se teclea");
+        let mut m4 = Doble::libre();
+        *m4.frente.lock().unwrap() = None;
+        m4.reactiva_a = Some(None);
+        assert_eq!(ejecutar(&m4, &ABIERTA, &escribe()), Err(Rechazo::VentanaPropia), "al frente desconocido: no");
+    }
+
+    #[test]
+    fn ff1221nr_un_tab_dentro_de_type_vuelve_a_mirar_la_contrasena_y_para() {
+        let m = Doble::libre();
+        // El primer tramo («usuario» + Tab) ve un campo normal; tras el Tab, el foco es una contraseña.
+        *m.focos.lock().unwrap() = vec![Some(false), Some(true)];
+        let s = sobre("conducir", json!([{ "tipo": "unicode", "texto": "usuario\tclave" }]));
+        assert_eq!(respuesta(ejecutar(&m, &ABIERTA, &s)), json!({ "ok": false, "motivo": "secure_field" }));
+        let hechas = m.hechas();
+        assert_eq!(hechas.iter().filter(|h| h.starts_with("eventos")).count(), 1, "solo el primer tramo: {hechas:?}");
+        assert!(hechas.contains(&"eventos:3".to_string()), "texto + Tab abajo + Tab arriba: {hechas:?}");
+        assert_eq!(hechas.last().map(String::as_str), Some("soltar"));
+        // No se sabe tras el Tab: tampoco.
+        let n = Doble::libre();
+        *n.focos.lock().unwrap() = vec![Some(false), None];
+        assert_eq!(ejecutar(&n, &ABIERTA, &s), Err(Rechazo::SecureField));
+        // Todo normal: dos tramos, y se dice.
+        let ok = Doble::libre();
+        let r = ejecutar(&ok, &ABIERTA, &s).unwrap();
+        assert!(r.contains(&("tramos".to_string(), "2".to_string())), "{r:?}");
+        assert_eq!(ok.hechas().iter().filter(|h| *h == "foco").count(), 2, "se mira antes de cada tramo que escribe");
+    }
+
+    #[test]
+    fn ff1221nr_soltar_pasa_siempre_y_un_rechazo_suelta_lo_pulsado() {
+        let m = Doble::libre();
+        let suelta = sobre("conducir", json!([{ "tipo": "key_up", "tecla": "shift" }, { "tipo": "mouse_up" }]));
+        for puerta in [EstadoPuerta::default(), EstadoPuerta { parada: true, ..ABIERTA }, EstadoPuerta { desde_entrada_local_ms: Some(10), ..ABIERTA }] {
+            assert_eq!(respuesta(ejecutar(&m, &puerta, &suelta)), json!({ "ok": true, "observado": { "via": "soltar-todo" } }), "{puerta:?}");
+        }
+        assert!(!m.hechas().iter().any(|h| h.starts_with("eventos")), "soltar no inyecta el sobre: suelta todo");
+        // Un sobre que pulsa y se niega por la pausa suelta lo que quedó pulsado de antes.
+        let p = Doble::libre();
+        assert_eq!(ejecutar(&p, &EstadoPuerta { desde_entrada_local_ms: Some(10), ..ABIERTA }, &clic()), Err(Rechazo::PausaLocal));
+        assert_eq!(p.hechas().last().map(String::as_str), Some("soltar"));
+        // Con la puerta apagada o el sobre roto, nada (apagar ya soltó).
+        let q = Doble::libre();
+        let _ = ejecutar(&q, &EstadoPuerta::default(), &clic());
+        assert!(q.hechas().is_empty());
+    }
+
+    #[test]
+    fn ff1221nr_apagar_la_puerta_corta_un_sobre_en_marcha() {
+        assert_eq!(interrupcion(&EstadoPuerta { concedida: false, ..ABIERTA }, &Entorno::LIBRE), Err(Rechazo::PuertaApagada));
+        assert_eq!(interrupcion(&ABIERTA, &Entorno::LIBRE), Ok(()));
+        assert_eq!(interrupcion(&ABIERTA, &Entorno { dialogo_propio: true, ..Entorno::LIBRE }), Err(Rechazo::VentanaPropia));
+        assert_eq!(interrupcion(&ABIERTA, &Entorno { sesion_remota: true, ..Entorno::LIBRE }), Err(Rechazo::SesionRemota));
+        assert_eq!(interrupcion(&EstadoPuerta { desde_entrada_local_ms: Some(1), ..ABIERTA }, &Entorno::LIBRE), Err(Rechazo::PausaLocal));
+        // Apagar desde la página: primero en memoria, luego soltar fuera del hilo de la interfaz.
+        let fuente = include_str!("control_entrada_propia.rs");
+        let real = &fuente[..fuente.find(concat!("mod ", "pruebas")).unwrap()];
+        let poner = &real[real.find(concat!("pub async fn ", "control_puerta_propia_poner")).unwrap()..];
+        let apagar = &poner[poner.find("} else {").unwrap()..];
+        let i_apagar = apagar.find("n.apagar()").unwrap();
+        let i_soltar = apagar.find(concat!("spawn_blocking(|| motor().", "soltar_todo())")).expect("soltar en spawn_blocking");
+        assert!(i_apagar < i_soltar);
+        // Lo que se mira entre eventos es `interrupcion` con el entorno de ahora.
+        let sin = &real[real.find(concat!("pub(crate) fn ", "sin_interrupcion")).unwrap()..];
+        assert!(sin[..200].contains("interrupcion(&p, &entorno())"));
+    }
+
     #[test]
     fn un_fallo_a_medias_suelta_todo() {
         let mut m = Doble::libre();
@@ -608,15 +886,15 @@ mod pruebas {
         let mut m = Doble::libre();
         m.falla = true;
         m.nota = Some("stale_target: label changed\nlo demás no sale".into());
-        assert_eq!(ejecutar_respuesta(&m, &ABIERTA, &clic()), json!({ "ok": false, "motivo": "fallo_sistema", "detalle": "stale_target: label changed" }));
+        assert_eq!(ejecutar_respuesta(&m, &ABIERTA, &Entorno::LIBRE, &clic()), json!({ "ok": false, "motivo": "fallo_sistema", "detalle": "stale_target: label changed" }));
         // La compuerta nativa dice que no antes de llegar al motor: la nota vieja del motor no se cuela.
         m.sis.foco_contrasena = Some(true);
-        assert_eq!(ejecutar_respuesta(&m, &ABIERTA, &escribe()), json!({ "ok": false, "motivo": "secure_field" }));
-        assert_eq!(ejecutar_respuesta(&m, &EstadoPuerta::default(), &clic()), json!({ "ok": false, "motivo": "puerta_apagada" }));
+        assert_eq!(ejecutar_respuesta(&m, &ABIERTA, &Entorno::LIBRE, &escribe()), json!({ "ok": false, "motivo": "secure_field" }));
+        assert_eq!(ejecutar_respuesta(&m, &EstadoPuerta::default(), &Entorno::LIBRE, &clic()), json!({ "ok": false, "motivo": "puerta_apagada" }));
         // Si sale bien, sin detalle aunque haya nota.
         let mut ok = Doble::libre();
         ok.nota = Some("vieja".into());
-        assert_eq!(ejecutar_respuesta(&ok, &ABIERTA, &clic()), json!({ "ok": true, "observado": { "via": "doble" } }));
+        assert_eq!(ejecutar_respuesta(&ok, &ABIERTA, &Entorno::LIBRE, &clic()), json!({ "ok": true, "observado": { "via": "doble" } }));
     }
 
     #[test]

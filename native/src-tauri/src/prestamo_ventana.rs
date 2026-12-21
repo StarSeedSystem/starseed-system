@@ -181,7 +181,10 @@ pub async fn prestamo_ventana_iniciar(
             .buttons(MessageDialogButtons::OkCancelCustom("Prestar".into(), "No prestar".into()))
     };
     // El diálogo bloquea: fuera del hilo del runtime asíncrono.
+    // (FF1221NR) Cuenta como diálogo de consentimiento abierto: la puerta propia y la entrada remota no lo contestan.
+    let contado = crate::acceso_equipo::DialogoContado::abrir();
     let si = tauri::async_runtime::spawn_blocking(move || dialogo.blocking_show()).await.unwrap_or(false);
+    drop(contado);
 
     let token = token_nuevo();
     let ids: Vec<u32> = elegidas.iter().map(|w| w.id).collect();
