@@ -57,6 +57,34 @@ class TscMemoriaTest(unittest.TestCase):
         pila.enter_context(mock.patch.object(enjambre, "repo_es_python", return_value=False))
         return pila
 
+    def test_reintento_desde_2560_sube_a_6144(self):
+        """(TSC1221A) Con el defecto viejo de la Mac (2560 MB), el reintento por memoria sube a 6144 MB (tsc-turno.sh)."""
+        with mock.patch.object(enjambre, "TSC_HEAP_MB", 2560):
+            envs, rc, errores = self._dos_intentos()
+        self.assertEqual(len(envs), 2, "Debe haber dos llamadas a tsc")
+        self.assertIn("--max-old-space-size=2560", envs[0].get("NODE_OPTIONS", ""))
+        self.assertIn("--max-old-space-size=6144", envs[1].get("NODE_OPTIONS", ""))
+        self.assertEqual((rc, errores), (0, []))
+
+    def _dos_intentos(self):
+        """tsc con un primer intento que muere por memoria y un reintento verde → (envs, rc, errores)."""
+        envs = []
+        real_sh = enjambre.sh
+
+        def doble_sh(cmd, cwd=None, timeout=120, env=None, log=None):
+            texto = cmd if isinstance(cmd, str) else " ".join(cmd)
+            if "npx tsc" in texto:
+                envs.append(env or {})
+                if len(envs) == 1:
+                    return 134, "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"
+                return 0, ""
+            return real_sh(cmd, cwd=cwd, timeout=timeout, env=env, log=log)
+
+        with self._pila_local():
+            with mock.patch.object(enjambre, "sh", doble_sh):
+                rc, errores = enjambre.tsc("/tmp/fake_wt", "/tmp/fake.log")
+        return envs, rc, errores
+
     def test_reintento_memoria_usa_6144_mb(self):
         """El reintento tras 'heap out of memory' debe usar --max-old-space-size=6144 (como tsc-turno.sh)."""
         envs_capturados = []
