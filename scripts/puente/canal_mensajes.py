@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo."""
+import hashlib
 import html
 import json
 import os
@@ -166,7 +167,7 @@ def _guardar_estado(estado: EstadoCanal) -> None:
 
 
 def _hash_texto(texto: str) -> str:
-    return str(hash(texto))[-12:]
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:12]
 
 
 def _es_tecnico(texto: str) -> bool:
