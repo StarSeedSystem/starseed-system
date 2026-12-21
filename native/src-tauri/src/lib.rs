@@ -276,6 +276,8 @@ mod control_estado_linux_logica; // CTL1123A: lógica pura del estado (volumen, 
 mod control_escritorio_linux_logica; // CTL1118L: Linux (X11) como aparato controlado
 #[cfg(target_os = "linux")]
 mod control_entrada_linux; // CTL1118L
+#[cfg(any(target_os = "linux", test))]
+mod control_entrada_propia_linux_logica; // FF1221N · FFS1221-09: lógica pura del motor de la puerta propia en Linux
 #[cfg(target_os = "linux")]
 mod control_neuronas_linux; // CTL1118L (indicador GTK)
 #[cfg(target_os = "linux")]
