@@ -18,6 +18,7 @@
  */
 
 import { motion, type Transition } from "framer-motion";
+import { ControlDirectoDemo } from "./demo-control-directo";
 import { DemoGestosHibridos } from "./demo-gestos-hibridos";
 import {
   ProtomoleculaDemo,
@@ -448,7 +449,7 @@ export const CLAVES_STEPDEMO = [
   "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil",
   "protomolecula", "malla", "capas-conciencia", "neuronas-cerebro",
   "pilar-politica", "pilar-educacion", "pilar-cultura", "libreria-biblioteca",
-  "genesis", "personalizacion-segura", "cerebros",
+  "genesis", "personalizacion-segura", "cerebros", "control-directo",
 ] as const;
 
 /**
@@ -505,6 +506,8 @@ export function StepDemo({ stepKey, accent, reduce }: DemoProps) {
       return <GenesisDemo accent={accent} reduce={reduce} />;
     case "personalizacion-segura":
       return <PersonalizacionSeguraDemo accent={accent} reduce={reduce} />;
+    case "control-directo":
+      return <ControlDirectoDemo accent={accent} reduce={reduce} />;
     default:
       return null;
   }
