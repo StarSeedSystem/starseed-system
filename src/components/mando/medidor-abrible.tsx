@@ -597,6 +597,9 @@ export function PanelMedidor({
      */
     const [veredictos, setVeredictos] = useState<{ proceso: string; estado: string; detalle: string }[]>([]);
     const [resumenComprobacion, setResumenComprobacion] = useState<string | null>(null);
+    /** Estado del reintento: cuándo fue el último y cuánto falta. */
+    const [reintento, setReintento] = useState<{ ultimo: number; faltan: number } | null>(null);
+    const [mostrandoReintentar, setMostrandoReintentar] = useState(false);
 
     /** Cuándo se comprobó por última vez; nunca se esconde: «nunca» también se dice. */
     const cargarComprobacion = useCallback(async (): Promise<boolean> => {
@@ -630,16 +633,47 @@ export function PanelMedidor({
         try {
             const deAmbito = ambito ? `&ambito=${encodeURIComponent(ambito)}` : "";
             const r = await fetch(`/api/mando/medidores?clave=${encodeURIComponent(clave)}${deAmbito}`, { cache: "no-store" });
+            if (!r.ok) {
+                let motivo = "Sin respuesta de Genesis";
+                try {
+                    const e = await r.json();
+                    motivo = e.motivo ?? e.error ?? e.mensaje ?? e.text ?? JSON.stringify(e);
+                } catch {
+                    motivo = "respuesta rota";
+                }
+                setErrorLectura(`Sin respuesta de Genesis desde ${haceMinutos(new Date().toISOString()) ?? "ahora"} (motivo: ${motivo})`);
+                setDatos(prev => prev ?? { vacio: "No hay datos disponibles", filas: [] });
+                if (primera) setCargando(false);
+                return;
+            }
             const d = (await r.json()) as { detalle?: DetalleMedidor; enMarcha?: EnMarcha | null };
-            setDatos(d.detalle ?? null);
+            setDatos(d.detalle ?? { vacio: "No hay datos disponibles", filas: [] });
             setEnMarcha(d.enMarcha ?? null); // MED1111E
             setErrorLectura(null);
-        } catch {
-            setErrorLectura("No se pudo leer el detalle.");
-        } finally {
-            if (primera) setCargando(false);
+        } catch (e: any) {
+            if (e.name === "AbortError" || e.name === "TimeoutError") {
+                setErrorLectura(`Sin respuesta de Genesis desde ${haceMinutos(new Date().toISOString()) ?? "ahora"} (motivo: tiempo agotado)`);
+            } else {
+                setErrorLectura(`Sin respuesta de Genesis desde ${haceMinutos(new Date().toISOString()) ?? "ahora"} (motivo: ${e.message ?? e.toString()})`);
+            }
+            setDatos(prev => prev ?? { vacio: "No hay datos disponibles", filas: [] });
         }
-    }, [clave, ambito]);
+        if (primera) setCargando(false);
+    }, [clave, ambito, haceMinutos]);
+
+    // Auto-retry cada 15 s cuando hay error de "sin respuesta de Genesis"
+    useEffect(() => {
+        if (!errorLectura || !errorLectura.startsWith("Sin respuesta de Genesis")) return;
+        if (mostrandoReintentar) return;
+        const id = window.setInterval(() => {
+            void cargar();
+        }, 15_000);
+        setMostrandoReintentar(true);
+        return () => {
+            window.clearInterval(id);
+            setMostrandoReintentar(false);
+        };
+    }, [errorLectura, cargar, mostrandoReintentar]);
 
     /** POST /api/mando/comprobar y luego recarga panel y fecha de comprobación. */
     const comprobarAhora = useCallback(async () => {
@@ -670,7 +704,6 @@ export function PanelMedidor({
     const reparacion = useReparacion(clave, recargarTodo);
 
     useEffect(() => {
-        setDatos(null);
         setRespuesta(null);
         setErrorLectura(null);
         void cargar(true);
@@ -1023,8 +1056,20 @@ export function PanelMedidor({
             ) : null}
 
             {errorLectura ? (
-                <p className="mc-centrado mt-2 rounded-md border border-rose-300/25 bg-rose-400/10 px-2 py-1 text-[10px] text-rose-100">
-                    {errorLectura}
+                <p className="mc-centrado mt-2 rounded-md border border-rose-300/25 bg-rose-400/10 px-2 py-1 text-[10px] text-rose-100 flex flex-col items-center gap-1">
+                    <span>{errorLectura}</span>
+                    {errorLectura.startsWith("Sin respuesta de Genesis") && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                void cargar();
+                                setMostrandoReintentar(false);
+                            }}
+                            className="cursor-pointer rounded-md border border-cyan-300/40 bg-cyan-400/10 px-2 py-0.5 text-[10px] text-cyan-100"
+                        >
+                            Reintentar
+                        </button>
+                    )}
                 </p>
             ) : null}
         </section>
