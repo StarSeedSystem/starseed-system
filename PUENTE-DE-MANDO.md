@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-20 18:17:42 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-20 20:28:42 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,26 +12,31 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | Ola A-desbloqueo · publicacion-7bc92543e |
-| Agentes escribiendo | **1** |
-| En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `1d0e32ef22 LAB1220 · Análisis del laboratorio de pruebas de la malla (relevo, multisalto, ` |
-| Sin publicar | 7 commits |
-| Árbol | 2 archivos sin commitear |
+| Ola arriba | Imaginación · referencias de diseño 2026-12-20 |
+| Agentes escribiendo | **9** |
+| En esta ola | integradas 0 · en curso 1 · esperando aprobación 0 · pendientes 1 |
+| Últimas 12 olas | en curso 8 · pendientes 66 · integradas 13 |
+| HEAD | `7436050b49 1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigu` |
+| Sin publicar | 19 commits |
+| Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1220-172158.json`, hace 15s)
+## Quién escribe ahora (latido de `cola-auto-1220-172158.json`, hace 6s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `SEN1220R` | hecho | llm7/minimax-m2.7 | 7 min | 417 s | 33637 |
-| `REAPLICAR-20261220-172218` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 8 min | 464 s | 13781 |
-| `ENT-agentes-referencias-diseno-agentes-re-e8779f-v1` | analizando | groq/openai/gpt-oss-120b | 15 min | 582 s | 7725 |
-| `CTL1220A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 12 min | 733 s | 21338 |
-| `ENT-agentes-referencias-diseno-agentes-re-4f6632-v1` | hecho | groq/openai/gpt-oss-120b | 15 min | 904 s | 4716 |
-| `VID1220A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 25 min | 1516 s | 62458 |
-| `BAN1220C` | hecho | google/gemini-omni-1.2-flash | 39 min | 2320 s | 36652 |
-| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 49 min | 2911 s | 620033 |
+| `SA1220102` | analizando | opencode/big-pickle | 4 min | 22 s | 939 |
+| `SEN1220R` | escribiendo | openrouter/nvidia/nemotron-3.5-sup | 3 min | 202 s | 39697 |
+| `REAPLICAR-20261220-183708` | escribiendo | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 209 s | 46708 |
+| `IDE1217P` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 53 min | 3179 s | 187339 |
+| `ENT-agentes-referencias-diseno-agentes-re-e8779f-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 64 min | 3825 s | 15472 |
+| `REAPLICAR-20261209-212137` | hecho | claude/sonnet | 72 min | 4329 s | 150170 |
+| `REAPLICAR-20261206-001153-d1b` | hecho | claude/opus | 84 min | 5044 s | 319600 |
+| `CTL1220A` | hecho | claude/sonnet | 88 min | 5282 s | 45489 |
+| `REAPLICAR-20261220-172218` | hecho | claude/sonnet | 114 min | 6823 s | 26642 |
+| `ENT-agentes-referencias-diseno-agentes-re-4f6632-v1` | hecho | groq/openai/gpt-oss-120b | 146 min | 8764 s | 4716 |
+| `VID1220A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 156 min | 9377 s | 62458 |
+| `BAN1220C` | hecho | google/gemini-omni-1.2-flash | 170 min | 10181 s | 36652 |
+| `CHT1206Ab` | hecho | agy/gemini-4-neon-medium | 180 min | 10772 s | 620033 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
