@@ -34,6 +34,7 @@ import { MousePointer2, MousePointerClick, Accessibility } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CUERPOS_MAUSBOT, IDS_CUERPO_MAUSBOT, type CuerpoId } from "@/lib/mausbot/cuerpos";
 import { DISENO_POR_DEFECTO, disenoPorId, type DisenoMausbot } from "@/lib/mausbot/disenos";
+import { EVENTO_CURSORES_PROPIOS, cssDePropio, cursorPropioPorId, idDePropio, uriDePropio } from "@/lib/desktop/cursores/propios";
 import { DISENO_MAUSBOT_FABRICA, EVENTO_MAUSBOT, resolverMausbot } from "@/lib/mausbot/config";
 import { sanearSvg, svgADataUrl } from "@/lib/dock/iconos/sanear-svg";
 import { MausbotAjustes } from "@/components/mausbot/mausbot-ajustes";
@@ -66,7 +67,9 @@ type CursorMausbotOption = `${typeof PREFIJO_CURSOR_MAUSBOT}${CuerpoId}`;
 /** Un diseño propio del Mausbot elegido como cursor (`mausbot-diseno-<id>`). */
 type CursorDisenoOption = `mausbot-diseno-${string}`;
 const PREFIJO_DISENO = "mausbot-diseno-" as const;
-export type CursorOption = "starseed-ojo" | "system" | "starseed-triangle" | "orb" | "mausbot" | CursorMausbotOption | CursorDisenoOption;
+/** Un cursor propio (archivo, Biblioteca, Astraura…; CUR1221C): `propio-<id>`. */
+type CursorPropioOption = `propio-${string}`;
+export type CursorOption = "starseed-ojo" | "system" | "starseed-triangle" | "orb" | "mausbot" | CursorMausbotOption | CursorDisenoOption | CursorPropioOption;
 export type ClickFxOption = "none" | "parpadeo" | "liquid-ripple" | "star-burst" | "neon-bubble";
 
 /**
@@ -77,7 +80,7 @@ export type ClickFxOption = "none" | "parpadeo" | "liquid-ripple" | "star-burst"
  */
 export function cursorOpcionValida(valor: unknown): CursorOption {
     if (valor === "starseed-ojo" || valor === "system" || valor === "starseed-triangle" || valor === "orb" || valor === "mausbot"
-        || esCursorMausbot(valor) || esCursorDiseno(valor)) {
+        || esCursorMausbot(valor) || esCursorDiseno(valor) || idDePropio(valor) !== null) {
         return valor as CursorOption;
     }
     return "system";
@@ -223,6 +226,42 @@ function useMausbotTick(): number {
     return tick;
 }
 
+/** Sube cuando cambian los cursores propios (aquí o desde otra neurona): «redibújate». */
+function usePropiosTick(): number {
+    const [tick, setTick] = useState(0);
+    useEffect(() => {
+        const bump = () => setTick((n) => n + 1);
+        const alAlmacen = (e: StorageEvent) => { if (e.key === null || e.key === "starseed.cursores.propios.v1") bump(); };
+        window.addEventListener(EVENTO_CURSORES_PROPIOS, bump);
+        window.addEventListener("storage", alAlmacen);
+        return () => {
+            window.removeEventListener(EVENTO_CURSORES_PROPIOS, bump);
+            window.removeEventListener("storage", alAlmacen);
+        };
+    }, []);
+    return tick;
+}
+
+/**
+ * El cuadro de un cursor propio animado (.ani): los navegadores no animan un cursor CSS,
+ * así que se cambia la imagen a su ritmo. Quieto con movimiento reducido o en la pestaña oculta.
+ */
+function useCuadroAnimado(cursor: CursorOption, reducido: boolean, tick: number): number {
+    const [cuadro, setCuadro] = useState(0);
+    useEffect(() => {
+        setCuadro(0);
+        const id = idDePropio(cursor);
+        const c = id !== null && tick >= 0 ? cursorPropioPorId(id) : null;
+        if (!c?.frames || c.frames.length < 2 || reducido) return;
+        const t = window.setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            setCuadro((n) => (n + 1) % c.frames!.length);
+        }, Math.max(30, c.msPorFrame ?? 100));
+        return () => window.clearInterval(t);
+    }, [cursor, reducido, tick]);
+    return cuadro;
+}
+
 // ── Cursores SVG (data-uri) ──────────────────────────────────────
 function svgUri(svg: string): string {
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -288,6 +327,12 @@ function mausbotSvg(cursor: CursorOption): string | null {
 /** Vista previa de cualquier cursor; `null` para el puntero del sistema. */
 export function cursorPreviewUri(cursor: CursorOption): string | null {
     if (cursor === "starseed-ojo") return uriCursorEstatico();
+    const propio = idDePropio(cursor);
+    if (propio !== null) {
+        // Un cursor propio que aún no llegó a esta neurona (sincronización) no pinta nada: puntero del sistema.
+        const c = cursorPropioPorId(propio);
+        return c ? uriDePropio(c) : null;
+    }
     if (cursor === "starseed-triangle" || cursor === "orb") return CURSOR_PREVIEW_URI[cursor];
     if (!esCursorDelMausbot(cursor)) return null;
     const svg = mausbotSvg(cursor);
@@ -296,8 +341,13 @@ export function cursorPreviewUri(cursor: CursorOption): string | null {
     return svg ? svgADataUrl(svg) : null;
 }
 
-function cursorCssValue(cursor: CursorOption): string | null {
+function cursorCssValue(cursor: CursorOption, cuadro = 0): string | null {
     if (cursor === "starseed-ojo") return cssCursorEstatico();
+    const propio = idDePropio(cursor);
+    if (propio !== null) {
+        const c = cursorPropioPorId(propio);
+        return c ? cssDePropio(c, cuadro) : null;
+    }
     const uri = cursorPreviewUri(cursor);
     if (!uri) return null;
     if (cursor === "starseed-triangle") return `url("${uri}") 3 2, auto`;
@@ -395,6 +445,8 @@ export function CursorFxHost(): React.ReactElement | null {
     // El diseño activo del Mausbot puede cambiar por su propio evento (panel, orbe,
     // realtime): sin esto, el cursor «mausbot» quedaría pintando el diseño viejo.
     const mausbotTick = useMausbotTick();
+    const propiosTick = usePropiosTick();
+    const cuadro = useCuadroAnimado(cfg.cursor, reduced, propiosTick);
     const punteroFino = usePunteroFino();
     // mausbotTick hace que esto se vuelva a leer cuando cambia la config del Mausbot.
     const vivo = mausbotTick >= 0 && cursorVivoActivo(cfg, { punteroFino, reducido: reduced, mausbotCursor: mausbotEsElCursor() });
@@ -424,7 +476,7 @@ export function CursorFxHost(): React.ReactElement | null {
     useEffect(() => {
         if (!isPrimary || typeof document === "undefined") return;
         // Con el cursor vivo, el nativo se oculta (la capa lo dibuja); sin él, el dibujo quieto.
-        const value = vivo ? "none" : cursorCssValue(cfg.cursor);
+        const value = vivo ? "none" : cursorCssValue(cfg.cursor, cuadro);
         const STYLE_ID = "starseed-cursorfx-style";
         const prevEl = document.getElementById(STYLE_ID);
         if (prevEl) prevEl.remove();
@@ -443,7 +495,7 @@ export function CursorFxHost(): React.ReactElement | null {
                 document.getElementById(STYLE_ID)?.remove();
             } catch { /* noop */ }
         };
-    }, [cfg.cursor, isPrimary, mausbotTick, vivo]);
+    }, [cfg.cursor, isPrimary, mausbotTick, propiosTick, cuadro, vivo]);
 
     // Animación de clic: escucha global de pointerdown → pinta en la capa.
     useEffect(() => {

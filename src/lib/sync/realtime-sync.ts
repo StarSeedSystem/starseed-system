@@ -209,6 +209,7 @@ const EVENT_BY_KEY: Record<string, string[]> = {
     "starseed.desktops.v1": ["starseed:desktops"],
     "starseed.cursorfx.v1": ["starseed:cursorfx"],
     "starseed.cursor.ajustes.v1": ["starseed:cursor-ajustes"],
+    "starseed.cursores.propios.v1": ["starseed:cursores-propios"],
 // (Ola MBT1027) El Mausbot ya emite su evento propio al guardar (EVENTO_MAUSBOT,
  //  src/lib/mausbot/config.ts); el mismo evento sirve para el valor que llega de otro dispositivo.
   "starseed.mausbot.v1": [EVENTO_MAUSBOT],

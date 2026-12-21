@@ -23,7 +23,7 @@ export const CATEGORY_LABEL: Record<PublicCategory, string> = {
     app: "Apps", widget: "Widgets", page: "Páginas", publication: "Publicaciones",
     board: "Pizarras", research: "Investigación", project: "Proyectos", design: "Diseño",
     animation: "Animación", function: "Funciones", "ai-source": "Fuentes IA", repo: "Repos",
-    agent: "Agentes", iconos: "Diseños de iconos", otro: "Otro",
+    agent: "Agentes", iconos: "Diseños de iconos", cursores: "Cursores y clics", otro: "Otro",
 };
 
 interface SingleItemProps {

@@ -26,9 +26,10 @@ import { FONDO_SHADER } from "./fondo-shader";
 import { ATOMOS_ARTCRAFT } from "./artcraft";
 import { DIAGRAMA } from "./diagrama";
 import { SIMBOLO_ESCRITORIO, ID_VISTA_SIMBOLO } from "./simbolo-escritorio"; // ESC1110B
+import { CURSOR_STARSEED, ID_VISTA_CURSOR } from "./cursor-starseed"; // CUR1221C
 
 /** Los átomos que el OS trae de serie. Las tareas siguientes añaden los suyos aquí. */
-export const ATOMOS_PROPIOS: DefinicionAtomo[] = [SINTETIZADOR, DOBLAJE, TEXTURAS, ANIMACION_MANIMGX, MAUSBOT, ESCENA3D, VIDEO_HTML, FONDO_SHADER, DIAGRAMA, CONTENIDO_VIVO, ...ATOMOS_ARTCRAFT, SIMBOLO_ESCRITORIO /* ESC1110B */];
+export const ATOMOS_PROPIOS: DefinicionAtomo[] = [SINTETIZADOR, DOBLAJE, TEXTURAS, ANIMACION_MANIMGX, MAUSBOT, ESCENA3D, VIDEO_HTML, FONDO_SHADER, DIAGRAMA, CONTENIDO_VIVO, ...ATOMOS_ARTCRAFT, SIMBOLO_ESCRITORIO /* ESC1110B */, CURSOR_STARSEED /* CUR1221C */];
 
 /**
  * Registra los átomos propios que falten en el registro. Es idempotente: llamarla dos
@@ -54,4 +55,5 @@ export const VISTAS_COMPONENTE: Record<string, () => Promise<{ default: Componen
   [ID_VISTA_VIDEO_HTML]: () => import("@/components/protomolecula/vista-video-html"),
   [ID_VISTA_DIAGRAMA]: () => import("@/components/protomolecula/vista-diagrama-atomo"),
   [ID_VISTA_SIMBOLO]: () => import("@/components/protomolecula/atomo-simbolo-escritorio"), // ESC1110B
+  [ID_VISTA_CURSOR]: () => import("@/components/protomolecula/atomo-cursor-starseed"), // CUR1221C
 };

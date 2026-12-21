@@ -5,6 +5,7 @@
 // ----------------------------------------------------------------
 // Vive en Cuenta › Personalización (#cursor), en el Estudio de Diseño y se
 // abre desde el editor universal y la función «Cursor y clic» del dock.
+// «Tus cursores» (CUR1221C): archivos, Biblioteca, Astraura y Protomolécula.
 // Arriba se elige DÓNDE se aplica: todas tus neuronas (la cuenta), esta
 // neurona o cualquier otra de tu malla. Una neurona solo guarda lo que
 // cambia; «Igual que la cuenta» lo devuelve a heredar.
@@ -33,6 +34,7 @@ import {
 import { svgCursorStarseed, type EstadoCursor } from "@/lib/desktop/cursor-starseed";
 import { CSS_CURSOR_STARSEED } from "@/lib/desktop/cursor-starseed-css";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS } from "./desktop-listings";
+import { CursorPropiosPanel } from "./cursor-propios-panel";
 import {
     CursorSettingsPanel,
     cursorFxEfectivo,
@@ -194,6 +196,10 @@ export function CursorConfigurador({ className }: { className?: string }): React
                     })}
                 </div>
             </section>
+
+            {/* ── Tus cursores: archivos, Biblioteca, Astraura y Protomolécula (CUR1221C) ── */}
+            <CursorPropiosPanel ambito={ambito} actual={(enNeurona ? capaPropia.cursor : fx.cursor) as CursorOption | undefined}
+                onElegir={(o) => elegirCursor(o)} onElegirClic={(c) => elegirClic(c as ClickFxOption)} />
 
             {/* ── Clic ── */}
             <section className="space-y-2" aria-label="Animación de clic">
