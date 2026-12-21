@@ -4,10 +4,24 @@
  */
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
-import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type PlanPrueba, type TramoVia, type ViaMalla } from "./ordenes-malla";
+import {
+    leerOrdenMalla,
+    ejecutarOrdenMalla,
+    conTope,
+    lineaFinMalla,
+    resultadoArchivoDesdeAcuse,
+    BYTES_DEFECTO,
+    BYTES_MAX,
+    HUELLA_SIN_MEDIR,
+    type MundoMalla,
+    type PlanPrueba,
+    type TramoVia,
+    type ViaMalla,
+} from "./ordenes-malla";
 import type { EnvioNeurona } from "@/lib/mensajeria/neuronas/buzon";
 import type { MensajeMalla } from "@/lib/mensajeria/neuronas/bandeja";
 import type { ViaMensaje } from "@/lib/mensajeria/medios/tipos";
+import type { ResultadoArchivoNeurona } from "@/lib/mensajeria/neuronas/archivos-neurona";
 import type { Args } from "@/lib/control-remoto/niveles";
 
 let actor: ActorBanco | null = null;
@@ -187,7 +201,7 @@ async function escribirResultadoPrueba(id: string, resultado: { ok: boolean; mot
 /** LAB1220A · las costuras de E/S del mundo real (las pruebas sustituyen las que necesitan; el resto, las de la app). */
 export interface DepsMundoMalla {
     enviarANeurona?(e: EnvioNeurona): Promise<MensajeMalla>;
-    enviarArchivosANeurona?(e: { clave: string; destino: { neuronDeviceId: string }; archivos: File[]; plan?: PlanPrueba }): Promise<Array<{ ok: boolean; mensaje: MensajeMalla }>>;
+    enviarArchivosANeurona?(e: { clave: string; destino: { neuronDeviceId: string }; archivos: File[]; plan?: PlanPrueba; esperarAcuseMs?: number }): Promise<Array<Pick<ResultadoArchivoNeurona, "ok" | "mensaje" | "aviso" | "fin">>>;
     /** ¿Está el carril (o la ruta por relevo) que pide la orden hacia ESE destino? Solo se pregunta para vías que no son auto ni cuenta. */
     disponibilidad?(via: ViaMalla, destino: string, plan: PlanPrueba): Promise<{ ok: boolean; motivo?: string; detalle?: string }>;
     esDeMiCuenta?(neurona: string): Promise<boolean>;
@@ -247,10 +261,6 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
         return ejecutarEnApp(nombre, args, { cuentaPropia: await uidActual() });
     };
     const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-    const huella = async (bytes: number): Promise<string> => {
-        const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
-        return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
-    };
     // LAB1220A: el carril que se dice es el REAL de la vía (lan-tcp, ble, cuenta, rele…); sin dato, «desconocido». Nunca «auto».
     const motivoDe = (m: MensajeMalla): string | undefined => (m.aviso ? m.aviso.split(":")[0].replace(/[^A-Za-z0-9-]/g, "-").slice(0, 40) : undefined);
     return {
@@ -274,23 +284,34 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
         enviarArchivo: async (destino, bytes, plan) => {
             try {
                 const enviar = d.enviarArchivosANeurona ?? (await import("@/lib/mensajeria/neuronas/archivos-neurona")).enviarArchivosANeurona;
+                const { calcularSha256 } = await import("@/lib/malla/huella-archivo");
                 // BAN1130M: el archivo en memoria respeta el por defecto (1 MB) y el tope (100 MB) de la orden.
                 const n = Math.min(Math.max(Math.trunc(bytes) || BYTES_DEFECTO, 1), BYTES_MAX);
-                const archivo = new File([new Uint8Array(n)], "prueba-malla.bin");
-                const r = await enviar({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo], plan });
-                const ok = !!r[0]?.ok;
-                const h = await huella(n);
-                const lat = r[0]?.mensaje.via?.latenciaMs ?? 0;
-                return {
-                    ok,
-                    huellaOrigen: h,
-                    huellaDestino: ok ? h : "distinta",
-                    kbps: lat > 0 ? Math.round((n * 8) / lat) : 0,
-                    ...(await rutaDeVia(r[0]?.mensaje.via)),
-                    ...(ok ? {} : { motivo: r[0] ? motivoDe(r[0].mensaje) ?? "fallo" : "sin-envio" }),
-                };
+                // LAB1220B: contenido no trivial (no solo ceros), para que un trozo cambiado se note en la huella.
+                const datos = new Uint8Array(n);
+                for (let i = 0; i < n; i += 65_536) crypto.getRandomValues(datos.subarray(i, Math.min(n, i + 65_536)));
+                const archivo = new File([datos], "prueba-malla.bin");
+                const huellaOrigen = (await calcularSha256(datos)) ?? HUELLA_SIN_MEDIR;
+                // LAB1220B: se espera el «ok» del destino con su huella; el tope crece con el tamaño (≥ 100 kB/s), 20 min como mucho.
+                const topeMs = Math.min(90_000 + Math.ceil(n / 100), 20 * 60_000);
+                // LAB1220A + LAB1220B: el plan de la orden llega al transporte Y se espera el acuse medido del destino.
+                const r = await enviar({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo], plan, esperarAcuseMs: topeMs });
+                const r0 = r[0];
+                const fin = r0?.fin;
+                const ruta = await rutaDeVia(r0?.mensaje.via);
+                const motivoEnvio = r0 ? (r0.ok ? undefined : motivoDe(r0.mensaje) ?? r0.aviso?.slice(0, 40) ?? "fallo") : "sin-envio";
+                const res = resultadoArchivoDesdeAcuse({
+                    enviado: !!r0?.ok,
+                    ...(motivoEnvio ? { motivo: motivoEnvio } : {}),
+                    huellaOrigen,
+                    via: ruta.via,
+                    fase: fin?.fase ?? "sin-acuse",
+                    ...(r0?.ok && fin?.motivo ? { motivo: fin.motivo.slice(0, 40) } : {}),
+                    acuse: fin?.acuse ?? { huella: null, bytes: null, msTrozos: null, via: null, relevo: null },
+                });
+                return { ...res, ...ruta };
             } catch (e) {
-                return { ok: false, huellaOrigen: "", huellaDestino: "", via: "desconocido", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+                return { ok: false, huellaOrigen: "", huellaDestino: HUELLA_SIN_MEDIR, via: "desconocido", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
             }
         },
         hacerLlamada: async (destino, duracionMs) => {

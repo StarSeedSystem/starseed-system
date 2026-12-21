@@ -84,4 +84,39 @@ describe("app.ts · mundoMallaReal pasa el plan de la orden al transporte", () =
         expect(await mundo.carrilDisponible("auto", DESTINO, { via: "auto" })).toMatchObject({ ok: true });
         expect(await mundo.carrilDisponible("cuenta", DESTINO, { via: "cuenta" })).toMatchObject({ ok: true });
     });
+
+    it("integración A+B · archivo: el transporte recibe plan Y esperarAcuseMs, y la huella de destino es la que DEVUELVE el destino", async () => {
+        const { mundoMallaReal } = await import("../app");
+        const { calcularSha256 } = await import("@/lib/malla/huella-archivo");
+        const pedidos: Array<{ plan: unknown; esperarAcuseMs: unknown }> = [];
+        const mundoQue = (huellaDelDestino: (f: File) => Promise<string | null>) =>
+            mundoMallaReal({
+                ahora: () => T0,
+                esDeMiCuenta: async () => true,
+                disponibilidad: async () => ({ ok: true }),
+                enviarArchivosANeurona: async (e) => {
+                    pedidos.push({ plan: e.plan, esperarAcuseMs: e.esperarAcuseMs });
+                    return [
+                        {
+                            ok: true,
+                            mensaje: { id: "f", clave: e.clave, dir: "sale", texto: "", at: T0, estado: "enviado", via: { medio: "wifi", direccion: "sale", enlaceId: "lan:1", confirmado: true, carril: "lan-tcp" } },
+                            fin: { fase: "completada", acuse: { huella: await huellaDelDestino(e.archivos[0]), bytes: 2048, msTrozos: 4, via: "misma-red-local", relevo: false } },
+                        },
+                    ];
+                },
+            });
+        const o = leerOrdenMalla({ v: 1, tipo: "prueba-archivo", id: "lab-app-3", origen: "mac", destino: DESTINO, caduca_ms: T0 + 60_000, via: "lan-tcp", bytes: 2048 })!;
+        // El «destino» mide el archivo que recibió de verdad.
+        const bien = await ejecutarOrdenMalla(o, mundoQue(async (f) => calcularSha256(f)));
+        expect(pedidos[0].plan).toEqual({ via: "lan-tcp", hasta: T0 + 60_000 });
+        expect(typeof pedidos[0].esperarAcuseMs).toBe("number");
+        expect(bien).toMatchObject({ ok: true, motivo: "ok", via: "lan-tcp", viaDestino: "misma-red-local", relevoDestino: false, msDestino: 4 });
+        expect(bien.huellaDestino).toBe(bien.huellaOrigen);
+        // Un destino que devuelve otra huella NO se iguala a la de origen.
+        const mal = await ejecutarOrdenMalla(o, mundoQue(async () => "3".repeat(64)));
+        expect(mal).toMatchObject({ ok: false, motivo: "huella-distinta", huellaDestino: "3".repeat(64) });
+        // Un destino que no midió → sin-huella-destino, nunca verde.
+        const sin = await ejecutarOrdenMalla(o, mundoQue(async () => null));
+        expect(sin).toMatchObject({ ok: false, motivo: "sin-huella-destino", huellaDestino: "sin-medir" });
+    });
 });
