@@ -323,20 +323,46 @@ class TestAliviar(unittest.TestCase):
     def setUp(self):
         self.ssh = SSHSimulado()
         self.guardados = []
+        # (2026-12-21, SUP1221A) Herméticas de verdad: ninguna prueba de esta clase puede listar carpetas
+        # reales de la casa. Antes `test_aliviar_seco_no_mueve` recorría ~/Downloads, los worktrees y el repo
+        # reales; en la Mac `listdir(~/Downloads)` dio EINTR y vetó la publicación de dde9b7f004.
+        casa = os.path.realpath(os.path.expanduser("~"))
+        listdir_real, scandir_real = os.listdir, os.scandir
+
+        def _vigilar(real):
+            def envuelta(ruta="."):
+                if isinstance(ruta, int):  # descriptor (rmtree): no es una ruta de la casa
+                    return real(ruta)
+                r = os.path.realpath(os.path.expanduser(os.fspath(ruta)))
+                if r == casa or r.startswith(casa + os.sep):
+                    raise AssertionError("la prueba leyó una carpeta real de la casa: %s" % ruta)
+                return real(ruta)
+            return envuelta
+
+        for nombre, real in (("listdir", listdir_real), ("scandir", scandir_real)):
+            vigia = patch("os.%s" % nombre, _vigilar(real))
+            vigia.start()
+            self.addCleanup(vigia.stop)
+        self.raiz = tempfile.mkdtemp(prefix="aliviar-")
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.raiz, ignore_errors=True))
+        self.raices = {}
+        for clave, sub in (("mac_root", "mac"), ("wt_root", "wt"), ("downloads", "Descargas"), ("memoria_root", "memoria")):
+            self.raices[clave] = os.path.join(self.raiz, sub)
+            os.makedirs(self.raices[clave])
 
     def test_aliviar_seco_no_mueve(self):
+        os.makedirs(os.path.join(self.raices["downloads"], "App-beta"))
         resultado = R.aliviar(
             ssh_fn=self.ssh,
-            mac_root=MAC_ROOT,
-            wt_root=WT_ROOT,
-            downloads=DOWNLOADS,
             destino_base=DEST_BASE,
             objetivo_gb=25,
             seco=True,
             guardar_log=self.guardados.append,
+            **self.raices,
         )
         self.assertEqual(resultado["estado"], "seco")
         self.assertEqual(len(self.ssh.llamadas), 0)
+        self.assertTrue(os.path.isdir(os.path.join(self.raices["downloads"], "App-beta")))
 
     def test_aliviar_no_hace_nada_si_hay_espacio(self):
         with patch.object(R, "_libre_gb", return_value=30.0):
