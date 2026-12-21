@@ -31,10 +31,16 @@ class TscMemoriaTest(unittest.TestCase):
         # Forzar plataforma darwin
         self._platform_patcher = mock.patch.object(enjambre.sys, "platform", "darwin")
         self._platform_patcher.start()
+        # (TSC1221A) TSC_HEAP_MB se calcula al importar, con el NODE_OPTIONS de quien corre la prueba: en la nube de
+        # GitHub vale 8192 y la prueba fallaba allí (BLQ1220A la «arregló» esperando 8192 y entonces fallaba en la Mac).
+        # Se fija el defecto de la Mac para que dé lo mismo en los dos sitios.
+        self._heap_patcher = mock.patch.object(enjambre, "TSC_HEAP_MB", 2560)
+        self._heap_patcher.start()
 
     def tearDown(self):
         self._env_patcher.stop()
         self._platform_patcher.stop()
+        self._heap_patcher.stop()
 
     def _pila_local(self):
         """Parches para forzar ejecución local (sin A1 ni GitHub) y capturar env del reintento."""
