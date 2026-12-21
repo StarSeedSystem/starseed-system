@@ -17,6 +17,7 @@ import { Download, Lock, MousePointer2, ShieldCheck, Upload } from "lucide-react
 import { cn } from "@/lib/utils";
 import {
   AjustesEntradaControl,
+  AjustesAtajosControl,
   ToleranciaEntrada,
   VelocidadEntrada,
   CAPAS_CONTROL,
@@ -129,9 +130,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
       if (combo === otro) {
         setAvisoPerfil({ ok: false, texto: "Este atajo choca con el de " + (grabandoAtajo === "hablar" ? "abrir" : "hablar") });
       } else {
-        const nuevo: Record<string, unknown> = { ...a.atajos };
-        nuevo[grabandoAtajo] = combo;
-        setA({ ...a, atajos: nuevo as AjustesAtajosControl });
+        guardar({ atajos: { ...a.atajos, [grabandoAtajo]: combo } });
       }
       setGrabandoAtajo(null);
     };
