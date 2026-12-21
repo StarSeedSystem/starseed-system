@@ -381,7 +381,8 @@ def orden_claude_escribir(
         "--permission-mode", "acceptEdits",
         "--allowedTools",
         "Read,Edit,MultiEdit,Write,Glob,Grep,LS,"
-        "Bash(npx tsc:*),Bash(npx vitest:*),Bash(git status:*),Bash(git diff:*),Bash(ls:*)",
+        "Bash(npx tsc:*),Bash(npx vitest:*),Bash(bash scripts/enjambre/tsc-turno.sh:*),"
+        "Bash(NODE_ENV=test npx vitest:*),Bash(git status:*),Bash(git diff:*),Bash(ls:*)",
     ]
 
 

@@ -119,13 +119,26 @@ except Exception:  # pragma: no cover — instalación sin el módulo o sin agy
 # Escritor especializado en tareas de planificación y documentación.
 # Solo se usa cuando el cupo semanal de Claude está por debajo del 85%.
 # Modelo recomendado: sonnet para escribir, opus solo para fallos difíciles.
+# Se importa explícitamente desde scripts/enjambre/ (la copia buena con `claude -p`
+# y --allowedTools actualizados), no desde scripts/puente/ (la copia vieja que usa
+# `claude exec -m … -s workspace-write -C` que Claude Code no entiende).
 try:
-    import sys
+    import importlib.util
     import os
-    PUENTE_PATH = os.path.join(DIRECTORIO_ENJAMBRE, "..", "puente")
-    if PUENTE_PATH not in sys.path:
-        sys.path.insert(0, PUENTE_PATH)
-    import escritor_claude_plan as _escritor_claude
+    DIRECTORIO_ENJAMBRE = os.path.dirname(os.path.abspath(__file__))
+    RUTA_ESCRITOR_ENJAMBRE = os.path.join(DIRECTORIO_ENJAMBRE, "escritor_claude_plan.py")
+    if os.path.exists(RUTA_ESCRITOR_ENJAMBRE):
+        spec = importlib.util.spec_from_file_location(
+            "escritor_claude_plan_enjambre", RUTA_ESCRITOR_ENJAMBRE
+        )
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _escritor_claude = mod
+        else:
+            raise ImportError("no se pudo crear spec")
+    else:
+        raise ImportError("no existe scripts/enjambre/escritor_claude_plan.py")
 
     MODELOS_CLAUDE_DISPONIBLES = _escritor_claude.MODELOS_CLAUDE
     CLAUDE_DISPONIBLE = _escritor_claude.claude_esta_disponible()
