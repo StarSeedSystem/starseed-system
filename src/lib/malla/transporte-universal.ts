@@ -897,15 +897,35 @@ export async function canalParaArchivo(destino: DestinoTransporte, bytes = 0, op
     // LAB1220A: ninguna vía directa ni relé del servidor; si el relevo pedido no alcanza, se dice y no se elige otro.
     try {
       const rv = await (await import("./relevo/real")).canalArchivoPorRelevo(destino, opciones.relevoForzado);
-      if (rv && rv.canal) return { ...rv, descartados: [] };
-      return { canal: null, enlaces: [], multi: null, descartados: [], motivo: rv?.motivo ?? "relevo-sin-alcance" };
+      if (rv && rv.canal) return { ...rv, descartados: [], sugerenciaCable: sugerirCable };
+      return { canal: null, enlaces: [], multi: null, descartados: [], motivo: rv?.motivo ?? "relevo-sin-alcance", sugerenciaCable: null };
     } catch {
       return { canal: null, enlaces: [], multi: null, descartados: [], motivo: "relevo-no-disponible" };
     }
   }
   const lista = await enlacesDisponibles();
   const eleccion = elegirEnlaces(lista, destino, "archivo", bytes, {});
-  const ajustes: AjustesViasArchivo = { ...leerAjustesVias(), ...(opciones.ajustes ?? {}) }; // MPT1108B
+
+  const candidatos: readonly any[] = lista.map((l) => {
+    const medio: Candidato["medio"] =
+      l.tipo === "rele" ? "rele"
+        : l.tipo === "ble" ? "bluetooth"
+        : l.tipo === "nativo" || l.tipo === "local" ? "lan"
+        : l.tipo === "cuenta" || l.tipo === "par" ? "internet"
+        : null;
+    if (!medio) return null;
+    const mbps = typeof l.capacidadKbps === "number" ? Math.max(l.capacidadKbps / 1000, 0.1) : 0.1;
+    return {
+      medio,
+      mbpsEfectivos: mbps,
+      disponible: l.abierto,
+      medido: l.rttMs !== null,
+      costoDatos: false,
+    };
+  }).filter(Boolean) as readonly Candidato[];
+
+  const recomendacion = recomendarMedio(bytes, candidatos);
+  const sugerirCable = recomendacion ? textoSugerirCable(recomendacion) : null;
   const enlaces = enlacesDeArchivo(eleccion, destino, bytes, ajustes); // MPT1108B: planificador + «Automático»
   const subs = enlaces
     .map((e) => ({ e, canal: canalDeEnlace(e) }))
@@ -920,7 +940,7 @@ export async function canalParaArchivo(destino: DestinoTransporte, bytes = 0, op
         /* sin relevo: como antes */
       }
     }
-    return { canal: null, enlaces: [], multi: null, descartados: eleccion.descartados, motivo: "No hay ningún enlace P2P abierto hacia ese aparato." };
+    return { canal: null, enlaces: [], multi: null, descartados: eleccion.descartados, motivo: "No hay ningún enlace P2P abierto hacia ese aparato.", sugerenciaCable: null };
   }
   // MPT1108B ── sellado de punta a punta + multitrayecto por todas las vías (los relés suman, nunca sustituyen una vía directa)
   try {
@@ -956,14 +976,15 @@ export async function canalParaArchivo(destino: DestinoTransporte, bytes = 0, op
         vias: usadas.map((u) => ({ id: u.id, tipo: u.tipo, etiqueta: u.etiqueta ?? u.id })),
         excluidas: armado.excluidas,
         copias: armado.copias,
+        sugerenciaCable: sugerirCable,
       };
     }
   } catch {
     /* sin el módulo de sellado: camino de siempre */
   }
-  if (subs.length === 1) return { canal: subs[0].canal, enlaces: [subs[0].e], multi: null, descartados: eleccion.descartados };
+  if (subs.length === 1) return { canal: subs[0].canal, enlaces: [subs[0].e], multi: null, descartados: eleccion.descartados, sugerenciaCable: sugerirCable };
   const multi = crearCanalMultitrayecto(subs.map((x) => ({ id: x.e.id, canal: x.canal, capacidadKbps: x.e.capacidadKbps })));
-  return { canal: multi, enlaces: subs.map((x) => x.e), multi, descartados: eleccion.descartados };
+  return { canal: multi, enlaces: subs.map((x) => x.e), multi, descartados: eleccion.descartados, sugerenciaCable: sugerirCable };
 }
 
 /* ══════════════ MPT1108B · vías de un archivo: planificador, «Automático» y relés ══════════════ */
