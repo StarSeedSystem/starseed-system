@@ -84,6 +84,7 @@ import { CapaIdioma } from "@/components/idiomas/capa-idioma"; // IDI1115N
 import { guionArranque, CSS_PENDIENTE } from "@/lib/idiomas/arranque"; // IDI1115N
 import { CON_CATALOGO, IDIOMAS } from "@/lib/idiomas/idiomas"; // IDI1115N
 import { CursorFxHost } from "@/components/desktop/cursor-fx";
+import { PasoCursorHost } from "@/components/desktop/paso-cursor-host"; // CUR1221E
 import { MausbotHostCliente } from "@/components/mausbot/mausbot-host-cliente";
 import { PerfController, PerfHeavyOnly, PerfStaticBackdrop } from "@/components/perf/perf-gate";
 import { PinnedWidgetOverlay } from "@/components/dashboard/widgets/pinned-widget-overlay";
@@ -504,6 +505,8 @@ export default function RootLayout({
                          {/* Cursor personalizado + animaciones de clic (config en
                              Apariencia → Cursor; 'starseed.cursorfx.v1'). Global. */}
                          <CursorFxHost />
+                         {/* (CUR1221E) Cursor de otra neurona y paso por la orilla. */}
+                         <LimiteDeFallo seccion="global/paso-cursor" variante="invisible"><PasoCursorHost /></LimiteDeFallo>
                          <MausbotHostCliente />
                          <AlarmsEngine />
                          <SoloFueraDeMinima><MontajeGlobalMensajeria /></SoloFueraDeMinima>

@@ -268,6 +268,11 @@ export async function ejecutarEnApp(
             }
             return { [nombre]: args.activo };
         }
+        case "puntero": {
+            // CUR1221E: el cursor de otra neurona, solo dentro de StarSeed (y si este aparato lo acepta).
+            const { recibirPuntero } = await import("@/lib/desktop/cursor-paso/recibir");
+            return recibirPuntero(args);
+        }
         case "abrir-ruta": {
             if (typeof window === "undefined") throw new Error("sin-ventana");
             window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_RUTA, { detail: { ruta: String(args.ruta) } }));

@@ -519,7 +519,7 @@ export class PuertaControl {
         }
         if (!this.aceptarSeqYNonce(c.de, c.seq, c.nonce)) return this.respuesta(c.nonce, false, "repetida", nombre, c.de, c.nivel);
         this.recordarNonce(c.nonce);
-        if (!this.tope(c.de, definicion(nombre)?.entrada === true || definicion(nombre)?.senal === true, ACCIONES_LECTURA.has(nombre))) return this.respuesta(c.nonce, false, "limite", nombre, c.de, c.nivel);
+        if (!this.tope(c.de, definicion(nombre)?.entrada === true || definicion(nombre)?.senal === true || definicion(nombre)?.rapida === true, ACCIONES_LECTURA.has(nombre))) return this.respuesta(c.nonce, false, "limite", nombre, c.de, c.nivel);
 
         const def = definicion(nombre);
         if (!def) return this.respuesta(c.nonce, false, "accion-desconocida", nombre, c.de, c.nivel);

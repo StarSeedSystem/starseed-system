@@ -36,6 +36,7 @@ import { CSS_CURSOR_STARSEED } from "@/lib/desktop/cursor-starseed-css";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS } from "./desktop-listings";
 import { CursorPropiosPanel } from "./cursor-propios-panel";
 import { CursorSistemaPanel } from "./cursor-sistema-panel";
+import { CursorOrillasPanel } from "./cursor-orillas-panel";
 import {
     CursorSettingsPanel,
     cursorFxEfectivo,
@@ -204,6 +205,9 @@ export function CursorConfigurador({ className }: { className?: string }): React
 
             {/* ── El cursor StarSeed fuera de StarSeed: Windows, macOS, Linux (CUR1221D) ── */}
             <CursorSistemaPanel />
+
+            {/* ── Pasar el cursor a otra neurona por la orilla (CUR1221E) ── */}
+            <CursorOrillasPanel aparato={enNeurona ? ambito.neurona : idAparato} />
 
             {/* ── Clic ── */}
             <section className="space-y-2" aria-label="Animación de clic">

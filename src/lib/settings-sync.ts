@@ -90,6 +90,7 @@ export const SYNCED_KEYS = [
     "starseed.cursorfx.v1",              // cursor personalizado + animaciones de clic — cursor-fx.tsx
     "starseed.cursor.ajustes.v1",        // (CUR1221B) ajustes del cursor por cuenta y por neurona — lib/desktop/cursor-ajustes.ts
     "starseed.cursores.propios.v1",      // (CUR1221C) cursores propios (archivos, Biblioteca, Astraura) — lib/desktop/cursores/propios.ts
+    "starseed.cursor.orillas.v1",        // (CUR1221E) neurona detrás de cada orilla, por aparato — lib/desktop/cursor-paso/orillas.ts
     "starseed.mausbot.v1",              // (Ola MBT1027) config del Mausbot — src/lib/mausbot/config.ts
     "starseed.mausbot.disenos.v1",      // (Ola MBT1027) diseños propios del Mausbot — src/lib/mausbot/disenos.ts
     "starseed.creacion.disenos.v1",     // (DIS1218B) diseños del Centro de Creación — src/lib/creacion/disenos-almacen.ts

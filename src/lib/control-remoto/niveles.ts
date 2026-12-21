@@ -100,6 +100,8 @@ export interface DefAccion {
     validar: Validador;
     /** Cambia el estado de la app sin parecerse a la realidad: la línea del registro lo dice («SIMULACIÓN»). */
     simulacion?: boolean;
+    /** (CUR1221E) La ejecuta la app (no lo nativo) pero llega seguida: cuenta en el tope de entrada (60/s). */
+    rapida?: boolean;
     /** No necesita sesión abierta (solo abrir una). */
     sinSesion?: boolean;
     /** (PAN1115J) Orden de entrada (toque, tecla, volumen, brillo, texto): va al lado nativo con su sobre intacto y tiene su propio tope. */
@@ -211,6 +213,40 @@ function validarPruebaControl(a: Args): Args | null {
     return { destino: valida.destino, duracionMs: valida.duracionMs, fuente: valida.fuente, ...(valida.nivel ? { nivel: valida.nivel } : {}), ...(valida.via ? { via: valida.via } : {}) };
 }
 
+// ── CUR1221E · puntero (paso del cursor por la orilla) ──────────────────────────────────────
+
+export const GOLPES_PUNTERO: readonly string[] = ["abajo", "arriba", "clic", "doble", "derecho", "medio"];
+export const ORILLAS_PUNTERO: readonly string[] = ["izquierda", "derecha", "arriba", "abajo"];
+export const MAX_RUEDA = 2400;
+
+export function validarPuntero(a: Args): Args | null {
+    if (!soloClaves(a, ["fase", "x", "y", "golpe", "rueda", "color", "nombre", "orilla"])) return null;
+    if (a.fase !== "entra" && a.fase !== "mueve" && a.fase !== "sale") return null;
+    if (!unidad(a.x) || !unidad(a.y)) return null;
+    const r: Args = { fase: a.fase, x: redondear(a.x), y: redondear(a.y) };
+    if (a.golpe !== undefined) {
+        if (typeof a.golpe !== "string" || !GOLPES_PUNTERO.includes(a.golpe)) return null;
+        r.golpe = a.golpe;
+    }
+    if (a.rueda !== undefined) {
+        if (!Array.isArray(a.rueda) || a.rueda.length !== 2 || !entero(a.rueda[0], -MAX_RUEDA, MAX_RUEDA) || !entero(a.rueda[1], -MAX_RUEDA, MAX_RUEDA)) return null;
+        r.rueda = [a.rueda[0], a.rueda[1]];
+    }
+    if (a.color !== undefined) {
+        if (typeof a.color !== "string" || !/^#[0-9a-f]{6}$/.test(a.color)) return null;
+        r.color = a.color;
+    }
+    if (a.nombre !== undefined) {
+        if (typeof a.nombre !== "string" || a.nombre.trim() === "" || a.nombre.length > 60 || /[\u0000-\u001f\u007f<>]/.test(a.nombre)) return null;
+        r.nombre = a.nombre;
+    }
+    if (a.orilla !== undefined) {
+        if (typeof a.orilla !== "string" || !ORILLAS_PUNTERO.includes(a.orilla)) return null;
+        r.orilla = a.orilla;
+    }
+    return r;
+}
+
 export const ACCIONES: Readonly<Record<string, DefAccion>> = {
     "abrir-sesion": { nivel: "ver", sinSesion: true, validar: conColorOpcional, que: "abre una sesión; el destino dice su nivel y sus capacidades" },
     "cerrar-sesion": { nivel: "ver", validar: sinArgs, que: "cierra la sesión" },
@@ -273,6 +309,13 @@ export const ACCIONES: Readonly<Record<string, DefAccion>> = {
     brillo: { nivel: "controlar", entrada: true, validar: (a) => (soloClaves(a, ["nivel"]) && unidad(a.nivel) ? { nivel: redondear(a.nivel) } : null), que: "pone el brillo del aparato (0 a 1)" },
     texto: { nivel: "controlar", entrada: true, validar: validarTexto, que: "escribe un texto (hasta 512 caracteres) en el campo con foco" },
     "simular-vuelve-ip": { nivel: "controlar", simulacion: true, validar: sinArgs, que: "SIMULACIÓN: deshace «simular-corte-ip»" },
+    // CUR1221E · el cursor StarSeed que pasa por la orilla: solo dentro de StarSeed, nunca al sistema operativo.
+    puntero: {
+        nivel: "controlar",
+        rapida: true,
+        validar: validarPuntero,
+        que: "mueve el cursor StarSeed de esta neurona en otra y hace clic o rueda dentro de StarSeed (paso por la orilla)",
+    },
     // BAP1127I · contrato §5.4: se acepta al instante y el resultado llega por el registro.
     "prueba-control": {
         nivel: "controlar",
