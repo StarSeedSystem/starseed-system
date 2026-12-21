@@ -642,12 +642,12 @@ export function PanelMedidor({
                     motivo = "respuesta rota";
                 }
                 setErrorLectura(`Sin respuesta de Genesis desde ${haceMinutos(new Date().toISOString()) ?? "ahora"} (motivo: ${motivo})`);
-                setDatos(prev => prev ?? { vacio: "No hay datos disponibles", filas: [] });
+                setDatos(prev => prev ?? { vacio: "No hay datos disponibles", filas: [] } as unknown as DetalleMedidor | null);
                 if (primera) setCargando(false);
                 return;
             }
             const d = (await r.json()) as { detalle?: DetalleMedidor; enMarcha?: EnMarcha | null };
-            setDatos(d.detalle ?? { vacio: "No hay datos disponibles", filas: [] });
+            setDatos(d.detalle ?? { vacio: "No hay datos disponibles", filas: [] } as unknown as DetalleMedidor | null);
             setEnMarcha(d.enMarcha ?? null); // MED1111E
             setErrorLectura(null);
         } catch (e: any) {
@@ -656,7 +656,7 @@ export function PanelMedidor({
             } else {
                 setErrorLectura(`Sin respuesta de Genesis desde ${haceMinutos(new Date().toISOString()) ?? "ahora"} (motivo: ${e.message ?? e.toString()})`);
             }
-            setDatos(prev => prev ?? { vacio: "No hay datos disponibles", filas: [] });
+            setDatos(prev => prev ?? { vacio: "No hay datos disponibles", filas: [] } as unknown as DetalleMedidor | null);
         }
         if (primera) setCargando(false);
     }, [clave, ambito, haceMinutos]);
