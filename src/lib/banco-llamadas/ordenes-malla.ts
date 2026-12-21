@@ -11,6 +11,10 @@
  * nunca enciende permisos ni acepta nada por la persona, y un motivo terminal del otro lado llega tal cual.
  */
 
+// LAB1220B: «sin-medir» es lo que se escribe cuando el aparato que recibe no midió la huella; nunca cuenta como igual.
+import { HUELLA_SIN_MEDIR, type AcuseArchivoDestino } from "@/lib/malla/huella-archivo";
+export { HUELLA_SIN_MEDIR };
+
 export const VIAS = ["auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware", "cuenta", "rele"] as const;
 export type ViaMalla = (typeof VIAS)[number];
 
@@ -41,6 +45,7 @@ export type OrdenMalla = OrdenMensaje | OrdenArchivo | OrdenLlamada;
 export const BYTES_DEFECTO = 1_048_576;
 export const BYTES_MAX = 104_857_600;
 
+
 export type MedioLlamadaMalla = "webrtc" | "enlace-datos" | "rele";
 
 export interface ResultadoMalla {
@@ -52,17 +57,67 @@ export interface ResultadoMalla {
     huellaOrigen?: string;
     huellaDestino?: string;
     kbps?: number;
+    /** LAB1220B: medido en el destino: ms del primer trozo al último, vía por la que llegó y si pasó por un relevo. */
+    msDestino?: number;
+    viaDestino?: string;
+    relevo?: boolean | null;
     medio?: MedioLlamadaMalla;
     audio?: boolean;
     video?: boolean;
     reanudacionMs?: number;
 }
 
+/** Lo que devuelve el envío de un archivo de prueba. `huellaDestino` es la que DEVOLVIÓ el destino o «sin-medir». */
+export interface ResultadoArchivoMundo {
+    ok: boolean;
+    huellaOrigen: string;
+    huellaDestino: string;
+    via: string;
+    kbps: number;
+    motivo?: string;
+    msDestino?: number;
+    viaDestino?: string;
+    relevo?: boolean | null;
+}
+
+/** LAB1220B: el acuse del destino tal como lo deja el motor de archivos (`null` = no medido). */
+export type AcuseDestinoMalla = AcuseArchivoDestino;
+
+/**
+ * LAB1220B: el resultado de una prueba de archivo a partir de lo que dijo el destino. La huella de destino es SIEMPRE la
+ * que él devolvió; si no la devolvió (aparato anterior, sin «ok», tope agotado), el resultado no es verde y la huella
+ * queda «sin-medir». Los kbps salen de los bytes y ms medidos en el destino; sin ellos, 0. Puro.
+ */
+export function resultadoArchivoDesdeAcuse(e: {
+    enviado: boolean;
+    motivo?: string;
+    huellaOrigen: string;
+    via: string;
+    fase: string;
+    acuse: AcuseDestinoMalla;
+}): ResultadoArchivoMundo {
+    const base = { huellaOrigen: e.huellaOrigen, via: e.via };
+    if (!e.enviado) return { ...base, ok: false, huellaDestino: HUELLA_SIN_MEDIR, kbps: 0, motivo: e.motivo ?? "fallo" };
+    if (e.fase !== "completada") {
+        const motivo = e.fase === "tiempo-agotado" ? "sin-acuse-tiempo-agotado" : e.motivo ?? e.fase;
+        return { ...base, ok: false, huellaDestino: HUELLA_SIN_MEDIR, kbps: 0, motivo };
+    }
+    const a = e.acuse;
+    const medidas = {
+        ...(typeof a.msTrozos === "number" ? { msDestino: a.msTrozos } : {}),
+        ...(a.via ? { viaDestino: a.via } : {}),
+        relevo: a.relevo,
+    };
+    const kbps = typeof a.bytes === "number" && typeof a.msTrozos === "number" && a.msTrozos > 0 ? Math.round((a.bytes * 8) / a.msTrozos) : 0;
+    if (!a.huella || !RE_HUELLA.test(a.huella)) return { ...base, ...medidas, ok: false, huellaDestino: HUELLA_SIN_MEDIR, kbps, motivo: "sin-huella-destino" };
+    return { ...base, ...medidas, ok: true, huellaDestino: a.huella, kbps };
+}
+
 /** La costura: toda la E/S real (malla, archivos, llamadas) entra por aquí. */
 export interface MundoMalla {
     carrilDisponible(via: ViaMalla): boolean;
     enviarMensaje(destino: string): Promise<{ ok: boolean; acuse: boolean; via: string; ms: number; motivo?: string }>;
-    enviarArchivo(destino: string, bytes: number): Promise<{ ok: boolean; huellaOrigen: string; huellaDestino: string; via: string; kbps: number; motivo?: string }>;
+    enviarArchivo(destino: string, bytes: number): Promise<ResultadoArchivoMundo>;
     hacerLlamada(destino: string, duracionMs: number): Promise<{ ok: boolean; medio: MedioLlamadaMalla; audio: boolean; video: boolean; reanudacionMs: number; motivo?: string }>;
 }
 
@@ -131,10 +186,24 @@ export async function ejecutarOrdenMalla(o: OrdenMalla, m: MundoMalla, opc: { to
     if (o.tipo === "prueba-archivo") {
         const bytes = o.bytes ?? BYTES_DEFECTO;
         const r = await m.enviarArchivo(o.destino, bytes);
-        const ok = r.ok && r.huellaOrigen === r.huellaDestino;
-        const motivo = !r.ok ? r.motivo ?? "fallo" : ok ? "ok" : "huella-distinta";
+        // LAB1220B: solo dos huellas MEDIDAS e iguales son verde; «sin-medir» (o vacía) nunca cuenta como igual.
+        const medidaOrigen = RE_HUELLA.test(r.huellaOrigen);
+        const medidaDestino = RE_HUELLA.test(r.huellaDestino);
+        const ok = r.ok && medidaOrigen && medidaDestino && r.huellaOrigen === r.huellaDestino;
+        const motivo = !r.ok ? r.motivo ?? "fallo" : ok ? "ok" : !medidaDestino ? "sin-huella-destino" : !medidaOrigen ? "sin-huella-origen" : "huella-distinta";
         const durS = r.kbps > 0 ? (bytes * 8) / (r.kbps * 1000) : 0;
-        return { ok, motivo, durS, via: r.via, huellaOrigen: r.huellaOrigen, huellaDestino: r.huellaDestino, kbps: r.kbps };
+        return {
+            ok,
+            motivo,
+            durS,
+            via: r.via,
+            huellaOrigen: r.huellaOrigen,
+            huellaDestino: r.huellaDestino || HUELLA_SIN_MEDIR,
+            kbps: r.kbps,
+            ...(typeof r.msDestino === "number" ? { msDestino: r.msDestino } : {}),
+            ...(r.viaDestino ? { viaDestino: r.viaDestino } : {}),
+            ...(r.relevo !== undefined ? { relevo: r.relevo } : {}),
+        };
     }
     const durMs = o.duracion_ms ?? 60_000;
     const r = await conTope(m.hacerLlamada(o.destino, durMs), durMs + (opc.topeLlamadaExtraMs ?? TOPE_LLAMADA_EXTRA_MS), null);
@@ -152,7 +221,10 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
     if (o.tipo === "prueba-mensaje" && typeof r.ms === "number") datos.push(`ms=${r.ms}`);
     if (o.tipo === "prueba-archivo") {
         if (r.huellaOrigen) datos.push(`huella-origen=${r.huellaOrigen}`);
-        if (r.huellaDestino) datos.push(`huella-destino=${r.huellaDestino}`);
+        datos.push(`huella-destino=${r.huellaDestino || HUELLA_SIN_MEDIR}`);
+        datos.push(`ms-destino=${typeof r.msDestino === "number" ? r.msDestino : HUELLA_SIN_MEDIR}`);
+        if (r.viaDestino) datos.push(`via-destino=${r.viaDestino}`);
+        if (r.relevo === true || r.relevo === false) datos.push(`relevo=${r.relevo ? "si" : "no"}`);
         if (typeof r.kbps === "number") datos.push(`kbps=${r.kbps}`);
     }
     if (o.tipo === "prueba-llamada") {

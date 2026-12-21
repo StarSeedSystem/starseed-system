@@ -4,7 +4,19 @@
  */
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
-import { leerOrdenMalla, ejecutarOrdenMalla, conTope, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type ViaMalla } from "./ordenes-malla";
+import {
+    leerOrdenMalla,
+    ejecutarOrdenMalla,
+    conTope,
+    lineaFinMalla,
+    esViaMalla,
+    resultadoArchivoDesdeAcuse,
+    BYTES_DEFECTO,
+    BYTES_MAX,
+    HUELLA_SIN_MEDIR,
+    type MundoMalla,
+    type ViaMalla,
+} from "./ordenes-malla";
 import type { Args } from "@/lib/control-remoto/niveles";
 
 let actor: ActorBanco | null = null;
@@ -189,10 +201,6 @@ function mundoMallaReal(): MundoMalla {
         return ejecutarEnApp(nombre, args, { cuentaPropia: await uidActual() });
     };
     const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-    const huella = async (bytes: number): Promise<string> => {
-        const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
-        return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
-    };
     // BAN1130M: el carril que devuelve el transporte solo se cree si está en la lista cerrada; un medio raro se dice «auto», nunca se inventa.
     const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
     return {
@@ -210,16 +218,30 @@ function mundoMallaReal(): MundoMalla {
         enviarArchivo: async (destino, bytes) => {
             try {
                 const { enviarArchivosANeurona } = await import("@/lib/mensajeria/neuronas/archivos-neurona");
+                const { calcularSha256 } = await import("@/lib/malla/huella-archivo");
                 // BAN1130M: el archivo en memoria respeta el por defecto (1 MB) y el tope (100 MB) de la orden.
                 const n = Math.min(Math.max(Math.trunc(bytes) || BYTES_DEFECTO, 1), BYTES_MAX);
-                const archivo = new File([new Uint8Array(n)], "prueba-malla.bin");
-                const r = await enviarArchivosANeurona({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo] });
-                const ok = !!r[0]?.ok;
-                const h = await huella(n);
-                const lat = r[0]?.mensaje.via?.latenciaMs ?? 0;
-                return { ok, huellaOrigen: h, huellaDestino: ok ? h : "distinta", via: viaReal(r[0]?.mensaje.via?.medio), kbps: lat > 0 ? Math.round((n * 8) / lat) : 0 };
+                // LAB1220B: contenido no trivial (no solo ceros), para que un trozo cambiado se note en la huella.
+                const datos = new Uint8Array(n);
+                for (let i = 0; i < n; i += 65_536) crypto.getRandomValues(datos.subarray(i, Math.min(n, i + 65_536)));
+                const archivo = new File([datos], "prueba-malla.bin");
+                const huellaOrigen = (await calcularSha256(datos)) ?? HUELLA_SIN_MEDIR;
+                // LAB1220B: se espera el «ok» del destino con su huella; el tope crece con el tamaño (≥ 100 kB/s), 20 min como mucho.
+                const topeMs = Math.min(90_000 + Math.ceil(n / 100), 20 * 60_000);
+                const r = await enviarArchivosANeurona({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo], esperarAcuseMs: topeMs });
+                const r0 = r[0];
+                const fin = r0?.fin;
+                return resultadoArchivoDesdeAcuse({
+                    enviado: !!r0?.ok,
+                    ...(r0?.aviso ? { motivo: r0.aviso.slice(0, 40) } : {}),
+                    huellaOrigen,
+                    via: viaReal(r0?.mensaje.via?.medio),
+                    fase: fin?.fase ?? "sin-acuse",
+                    ...(fin?.motivo ? { motivo: fin.motivo.slice(0, 40) } : {}),
+                    acuse: fin?.acuse ?? { huella: null, bytes: null, msTrozos: null, via: null, relevo: null },
+                });
             } catch (e) {
-                return { ok: false, huellaOrigen: "", huellaDestino: "", via: "auto", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+                return { ok: false, huellaOrigen: "", huellaDestino: HUELLA_SIN_MEDIR, via: "auto", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
             }
         },
         hacerLlamada: async (destino, duracionMs) => {

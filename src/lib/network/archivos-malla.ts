@@ -18,7 +18,8 @@
  *   receptor → remitente  archivo.rechazar  {id, motivo}
  *   remitente → receptor  archivo.chunk     {id, index, datosB64}   (trozo, ver §Codificación)
  *   remitente → receptor  archivo.fin       {id}
- *   receptor → remitente  archivo.ok        {id}               (hash verificado)
+ *   receptor → remitente  archivo.ok        {id, huella?, bytes?, msTrozos?, via?, relevo?}   (hash verificado;
+ *                                            LAB1220B: lo medido en el destino, opcional; sin ello «sin medir»)
  *   receptor → remitente  archivo.error     {id, motivo}        (hash NO coincide, u otro fallo)
  *   cualquiera → otro     archivo.cancelar  {id}
  *
@@ -117,6 +118,7 @@ import { extensionDe, listarZip } from "@/lib/network/inspeccion-archivos";
 import { anotarArchivo, type HitoArchivo } from "@/lib/network/archivos-diagnostico"; // ARC1110A
 import { emisorMalla } from "@/lib/network/malla-registro"; // AUD1117·F7
 import { prepararArchivo } from "@/lib/malla/preparacion-archivo"; // ARC1110A
+import { ACUSE_SIN_MEDIR, MAX_BYTES_HUELLA, calcularSha256, esViaDeRelevo, leerAcuseDestino, viaCorta, type AcuseArchivoDestino } from "@/lib/malla/huella-archivo"; // LAB1220B
 import {
   decidirAceptacion,
   evaluarAceptacionAutomatica,
@@ -357,6 +359,16 @@ export interface MsgFin {
 export interface MsgOk {
   t: "archivo.ok";
   id: string;
+  /**
+   * (LAB1220B) Opcionales, medidos en el aparato que RECIBE: SHA-256 del archivo recompuesto (hex), sus bytes, ms del
+   * primer trozo guardado al último, la vía por la que llegaron (forma corta) y si alguno vino por el relevo de otra
+   * neurona. Un receptor anterior no los manda: el remitente deja la huella de destino «sin medir».
+   */
+  huella?: string;
+  bytes?: number;
+  msTrozos?: number;
+  via?: string;
+  relevo?: boolean;
 }
 export interface MsgError {
   t: "archivo.error";
@@ -1681,6 +1693,11 @@ export interface MotorArchivos {
   archivoDeEnvio(id: string): Blob | undefined;
   /** Resonancia (§5.6): veredicto antivirus firmado que llega de otra neurona. Solo informa. */
   registrarVeredicto(veredicto: VeredictoCompartido): void;
+  /**
+   * (LAB1220B) Rol enviar: lo que dijo el aparato que recibió en su `archivo.ok` (huella del archivo recompuesto, bytes,
+   * ms y vía medidos allí). `undefined` si aún no llegó el «ok»; con campos `null` si llegó sin medirlo (aparato anterior).
+   */
+  acuseDestinoDe?(id: string): AcuseArchivoDestino | undefined;
   /** Confianza actual de una neurona según los eventos observados en este motor. */
   confianzaDe(nodoId: string): number;
   /** Consenso de la red sobre un hash (cuarentena/aviso/limpio/sin-datos). */
@@ -1742,6 +1759,12 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   const escrituras = new Map<string, Map<number, Promise<string | null>>>();
   const fallosAlmacen = new Map<string, string>();
   const verificandoFin = new Set<string>();
+  // (LAB1220B) Receptor: cuándo se guardó el primer y el último trozo, por qué vías llegaron y el «ok» con métricas ya
+  // mandado (se repite igual si el remitente insiste). Remitente: el acuse que devolvió el destino.
+  const tiemposTrozos = new Map<string, { primero: number; ultimo: number }>();
+  const viasTrozos = new Map<string, Map<string, number>>();
+  const oksHechos = new Map<string, MsgOk>();
+  const acusesDestino = new Map<string, AcuseArchivoDestino>();
   const aceptadas = new Map<string, { sha256: string; tamano: number }>();
   // (ARC1108A) Remitente: transferencias que ya están saliendo (un «aceptar» repetido no abre otro
   // bucle), la oferta enviada (para reanudar sin recalcular el hash) y la espera de la verificación.
@@ -2712,6 +2735,13 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   function manejarOk(msg: MsgOk): void {
     const e = estados.get(msg.id);
     if (!e || e.rol !== "enviar") return;
+    // (LAB1220B) Lo que midió el destino; un «ok» repetido solo mejora un acuse que llegó sin huella.
+    const acuse = leerAcuseDestino(msg);
+    const previo = acusesDestino.get(msg.id);
+    if (!previo || (!previo.huella && acuse.huella)) {
+      acusesDestino.set(msg.id, acuse);
+      while (acusesDestino.size > 256) acusesDestino.delete(acusesDestino.keys().next().value as string);
+    }
     if (e.fase === "completada") return; // (SIM1217A) «ok» repetido: ya está; no se vuelve a anunciar
     hTrozoPorId.delete(msg.id);
     limpiarVigia(msg.id);
@@ -2741,7 +2771,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     // (SIM1217A) Lo que ya terminó bien no lo deshace un error que llega tarde. Si el que se rinde es el remitente y
     // aquí el archivo YA está verificado, es que nuestro «ok» se perdió: se le repite (y acaba «completada» también).
     if (e.fase === "completada") {
-      if (e.rol === "recibir" && blobsRecibidos.has(msg.id)) (canalPorId.get(msg.id) ?? canal).enviar(JSON.stringify({ t: "archivo.ok", id: msg.id } satisfies MsgOk));
+      if (e.rol === "recibir" && blobsRecibidos.has(msg.id)) (canalPorId.get(msg.id) ?? canal).enviar(JSON.stringify(okDe(msg.id)));
       return;
     }
     limpiarVigia(msg.id);
@@ -3038,7 +3068,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     const mismoArchivo = !!yaAceptada && yaAceptada.sha256 === msg.sha256 && yaAceptada.tamano === msg.tamano;
     if (mismoArchivo && previo?.rol === "recibir" && previo.fase === "completada" && blobsRecibidos.has(msg.id)) {
       // Ya está aquí y verificado (el «ok» se perdió): se le repite al remitente sin pedir nada.
-      canal.enviar(JSON.stringify({ t: "archivo.ok", id: msg.id } satisfies MsgOk));
+      canal.enviar(JSON.stringify(okDe(msg.id)));
       return;
     }
     if (yaAceptada && !mismoArchivo && !verificandoFin.has(msg.id)) {
@@ -3275,7 +3305,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
    * se acusa lo guardado al remitente (`archivo.progreso`), que frena con eso. Un duplicado se descarta
    * ANTES de decodificarlo, guardarlo o calcular su hash.
    */
-  async function recibirTrozo(id: string, index: number, datosDe: () => ArrayBuffer | null, esperado?: ArrayBuffer | null): Promise<void> {
+  async function recibirTrozo(id: string, index: number, datosDe: () => ArrayBuffer | null, esperado?: ArrayBuffer | null, via?: string): Promise<void> {
     if (cancelados.has(id) || !Number.isInteger(index) || index < 0) return;
     const estado = estados.get(id);
     if (estado) {
@@ -3342,8 +3372,51 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     }
     hashes[index] = hash;
     actual.add(index);
+    anotarTrozo(id, via); // LAB1220B
     actualizarProgreso(id, actual.size);
     if (estado) acusarGuardados(id, estado.trozos);
+  }
+
+  /** (LAB1220B) Un trozo más guardado: el reloj del primer y el último, y la vía por la que llegó. */
+  function anotarTrozo(id: string, via?: string): void {
+    const t = Date.now();
+    const r = tiemposTrozos.get(id);
+    if (r) r.ultimo = t;
+    else tiemposTrozos.set(id, { primero: t, ultimo: t });
+    if (typeof via === "string" && via) {
+      let m = viasTrozos.get(id);
+      if (!m) {
+        m = new Map();
+        viasTrozos.set(id, m);
+      }
+      m.set(via, (m.get(via) ?? 0) + 1);
+    }
+  }
+
+  /** (LAB1220B) El «ok» de un archivo ya recibido (con sus métricas si se midieron; si no, el de siempre). */
+  function okDe(id: string): MsgOk {
+    return oksHechos.get(id) ?? { t: "archivo.ok", id };
+  }
+
+  /** (LAB1220B) El «ok» con lo medido en este aparato. Lo que no se pudo medir no va (queda «sin medir» allí). */
+  async function okConMetricas(id: string, blob: Blob, estado: EstadoTransferencia): Promise<MsgOk> {
+    const ok: MsgOk = { t: "archivo.ok", id, bytes: blob.size };
+    if (blob.size <= MAX_BYTES_HUELLA) {
+      const h = await calcularSha256(blob);
+      if (h) ok.huella = h;
+    }
+    const tiempos = tiemposTrozos.get(id);
+    if (tiempos) ok.msTrozos = Math.max(0, tiempos.ultimo - tiempos.primero);
+    const vias = viasTrozos.get(id);
+    // La vía: la ruta que mide este aparato del enlace; si no, la vía por la que llegaron más trozos (o la de la oferta).
+    const masUsada = vias ? Array.from(vias.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] : undefined;
+    const via = viaCorta(estado.rutaEnlace ?? masUsada ?? estado.via);
+    if (via) ok.via = via;
+    if (vias && vias.size) ok.relevo = Array.from(vias.keys()).some((v) => esViaDeRelevo(v));
+    else if (estado.via) ok.relevo = esViaDeRelevo(estado.via);
+    tiemposTrozos.delete(id);
+    viasTrozos.delete(id);
+    return ok;
   }
 
   /** (ARC1108A) Espera a que terminen TODAS las escrituras en curso de una transferencia. */
@@ -3378,6 +3451,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       recibidosPorId.delete(id);
       escrituras.delete(id);
       hashesPorId.delete(id);
+      tiemposTrozos.delete(id); // LAB1220B
+      viasTrozos.delete(id);
     }
   }
 
@@ -3442,7 +3517,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       // (ARC1108A) «fin» repetido (su trama se reenvió al perderse el acuse): el archivo YA está
       // verificado y ensamblado; se repite el «ok» y no se toca nada (antes se reensamblaba sobre el
       // almacén ya limpio y el archivo recibido quedaba VACÍO, o se mandaba un «hash-no-coincide»).
-      canal.enviar(JSON.stringify({ t: "archivo.ok", id } satisfies MsgOk));
+      canal.enviar(JSON.stringify(okDe(id)));
       return;
     }
     // (SIM1217A) «fin» repetido después de que este lado ya falló: el «archivo.error» pudo perderse (pérdida alta). Se
@@ -3577,7 +3652,10 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       // AUD1117·F7: el SHA-256 coincidió: UNA línea por verificación correcta.
       emisorMalla().archivo("hash-ok", id, estado.rutaEnlace ?? estado.via ?? null, blob.size);
       olvidarLatido(id);
-      canal.enviar(JSON.stringify({ t: "archivo.ok", id } satisfies MsgOk));
+      // (LAB1220B) El «ok» lleva lo medido AQUÍ: SHA-256 de los bytes recompuestos, bytes, ms y vía.
+      const ok = await okConMetricas(id, blob, estado);
+      oksHechos.set(id, ok);
+      canal.enviar(JSON.stringify(ok));
 
       // Análisis de seguridad (cuarentena hasta aceptar y analizar si así se eligió).
       let analisis: ResultadoAnalisisSeguridad | undefined;
@@ -3698,7 +3776,7 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
               h = null;
             }
           }
-          void recibirTrozo(msg.id, msg.index, () => b64ABuf(b64), h);
+          void recibirTrozo(msg.id, msg.index, () => b64ABuf(b64), h, contexto?.via);
           break;
         }
         case "archivo.fin":
@@ -3731,11 +3809,12 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
       // (ARC1108B) Solo la cabecera: un duplicado (varios caminos) se descarta sin copiar sus datos.
       const cab = buf ? cabeceraChunkBinario(buf) : null;
       if (!buf || !cab) return;
-      void recibirTrozo(cab.id, cab.index, () => buf.slice(cab.offset), cab.hash ?? null);
+      void recibirTrozo(cab.id, cab.index, () => buf.slice(cab.offset), cab.hash ?? null, contexto?.via);
     }
   }
 
   return {
+    acuseDestinoDe: (id: string) => acusesDestino.get(id),
     enviarArchivo,
     manejarMensaje,
     aceptarOferta,
@@ -3788,6 +3867,50 @@ let motorCompartido: MotorArchivos | null = null;
 export function motorArchivosCompartido(config?: ConfigMotorArchivos): MotorArchivos {
   if (!motorCompartido) motorCompartido = crearMotorArchivos(config);
   return motorCompartido;
+}
+
+/** (LAB1220B) Cómo acabó una transferencia enviada, con lo que dijo el destino. */
+export interface FinConAcuse {
+  fase: "completada" | "error" | "rechazada" | "cancelada" | "tiempo-agotado";
+  motivo?: string;
+  /** Lo medido en el destino; todo `null` si no llegó o el destino no lo midió. */
+  acuse: AcuseArchivoDestino;
+}
+
+/**
+ * (LAB1220B) Espera a que una transferencia ENVIADA termine (o pase `topeMs`) y devuelve lo que dijo el destino en su
+ * `archivo.ok`. Nunca inventa: sin «ok» o sin métricas, el acuse queda sin medir. Nunca lanza.
+ */
+export function esperarAcuseArchivo(motor: Pick<MotorArchivos, "estadoDe" | "onProgreso" | "acuseDestinoDe">, id: string, topeMs: number): Promise<FinConAcuse> {
+  return new Promise<FinConAcuse>((resolver) => {
+    let hecho = false;
+    let baja: (() => void) | null = null;
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    const acabar = (r: FinConAcuse) => {
+      if (hecho) return;
+      hecho = true;
+      if (reloj !== undefined) clearTimeout(reloj);
+      try {
+        baja?.();
+      } catch {
+        /* noop */
+      }
+      resolver(r);
+    };
+    const mirar = (e: EstadoTransferencia | undefined) => {
+      if (!e || e.id !== id || e.rol !== "enviar") return;
+      if (e.fase === "completada") acabar({ fase: "completada", acuse: motor.acuseDestinoDe?.(id) ?? { ...ACUSE_SIN_MEDIR } });
+      else if (e.fase === "error" || e.fase === "rechazada" || e.fase === "cancelada")
+        acabar({ fase: e.fase, ...(e.codigo || e.motivo ? { motivo: e.codigo ?? e.motivo } : {}), acuse: { ...ACUSE_SIN_MEDIR } });
+    };
+    try {
+      baja = motor.onProgreso((e) => mirar(e));
+    } catch {
+      baja = null;
+    }
+    reloj = setTimeout(() => acabar({ fase: "tiempo-agotado", acuse: { ...ACUSE_SIN_MEDIR } }), Math.max(0, topeMs));
+    mirar(motor.estadoDe(id));
+  });
 }
 
 /** Solo para pruebas: descarta el motor compartido para que la siguiente llamada cree uno limpio. */

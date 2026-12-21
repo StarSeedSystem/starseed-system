@@ -48,6 +48,8 @@ import type { DestinoMalla } from "@/lib/mensajeria/medios/enviar";
 import type { PlanEnvio, ViaMensaje } from "@/lib/mensajeria/medios/tipos";
 // (INT1108C) Lo pesado hacia una neurona vecina propone o abre el enlace Wi-Fi directo.
 import { avisarEnvioPesado, enlaceDePaso } from "@/lib/malla/puente-ble-wifi";
+// (LAB1220B) La huella SHA-256 común (origen, destino y verificación de lo bajado del servidor).
+import { calcularSha256, ACUSE_SIN_MEDIR } from "@/lib/malla/huella-archivo";
 
 /** Copia local de lo enviado (para reanudar tras recargar) solo hasta este tamaño. */
 export const MAX_COPIA_LOCAL_BYTES = 512 * 1024 * 1024;
@@ -372,23 +374,44 @@ export interface ResultadoArchivoNeurona {
     mensaje: MensajeMalla;
     ok: boolean;
     aviso?: string;
+    /**
+     * (LAB1220B) Solo si se pidió `esperarAcuseMs`: cómo acabó la transferencia y lo que MIDIÓ el aparato que recibe
+     * (huella del archivo recompuesto, bytes, ms y vía). Sin acuse de destino, todo queda «sin medir».
+     */
+    fin?: import("@/lib/network/archivos-malla").FinConAcuse;
 }
 
 /**
  * Manda archivos de cualquier formato a una neurona: uno detrás de otro (la oferta es rápida; los
  * trozos siguen en segundo plano cuando el otro acepta). Nunca lanza.
  */
-export async function enviarArchivosANeurona(e: { clave: string; destino: DestinoMalla; archivos: File[]; mensaje?: string }): Promise<ResultadoArchivoNeurona[]> {
+export async function enviarArchivosANeurona(e: { clave: string; destino: DestinoMalla; archivos: File[]; mensaje?: string; esperarAcuseMs?: number }): Promise<ResultadoArchivoNeurona[]> {
     const out: ResultadoArchivoNeurona[] = [];
     const lote = nuevoLote(e.archivos.length, e.mensaje);
     for (const archivo of e.archivos) {
         try {
-            out.push(await enviarUno(e.clave, e.destino, archivo, claveChat("neurona", e.clave), lote));
+            const r = await enviarUno(e.clave, e.destino, archivo, claveChat("neurona", e.clave), lote);
+            if (typeof e.esperarAcuseMs === "number" && e.esperarAcuseMs > 0) r.fin = await finConAcuse(r, e.esperarAcuseMs);
+            out.push(r);
         } catch {
             /* un archivo roto no para a los demás */
         }
     }
     return out;
+}
+
+/**
+ * (LAB1220B) Espera el «ok» del aparato que recibe y lo que midió. Por el almacenamiento de la cuenta no hay acuse del
+ * destino (lo baja cuando quiere): se dice, no se finge.
+ */
+async function finConAcuse(r: ResultadoArchivoNeurona, topeMs: number): Promise<import("@/lib/network/archivos-malla").FinConAcuse> {
+    const adj = r.mensaje.adjunto;
+    if (!r.ok || !adj) return { fase: "error", motivo: r.aviso ?? "no-salio", acuse: { ...ACUSE_SIN_MEDIR } };
+    if (adj.modo !== "p2p") return { fase: "error", motivo: "sin-acuse-destino-servidor", acuse: { ...ACUSE_SIN_MEDIR } };
+    const mo = await motor();
+    if (!mo) return { fase: "error", motivo: "sin-motor", acuse: { ...ACUSE_SIN_MEDIR } };
+    const { esperarAcuseArchivo } = await import("@/lib/network/archivos-malla");
+    return esperarAcuseArchivo(mo, adj.id, topeMs);
 }
 
 /**
@@ -542,15 +565,6 @@ async function ofrecerPorMalla(m: MensajeMalla, archivo: Blob, plan: PlanEnvio, 
     }
 }
 
-async function sha256Hex(blob: Blob): Promise<string | null> {
-    try {
-        const h = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-        return Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, "0")).join("");
-    } catch {
-        return null;
-    }
-}
-
 function ahora(): number {
     try {
         return performance.now();
@@ -562,7 +576,7 @@ function ahora(): number {
 async function subirYAnunciar(m: MensajeMalla, archivo: Blob, plan: PlanEnvio): Promise<ResultadoArchivoNeurona> {
     const adj = m.adjunto as AdjuntoNeurona;
     cambiarArchivo(m, { fase: "subiendo", motivo: undefined });
-    const sha = await sha256Hex(archivo);
+    const sha = await calcularSha256(archivo);
     try {
         const { uploadFile } = await import("@/lib/files/os-files");
         // Sin recomprimir (una imagen se subiría recomprimida): la neurona recibe el mismo archivo,
@@ -678,7 +692,7 @@ export async function bajarArchivoServidor(m: MensajeMalla): Promise<{ ok: boole
         if (!r.ok) throw new Error(String(r.status));
         const blob = await r.blob();
         if (adj.sha256) {
-            const sha = await sha256Hex(blob);
+            const sha = await calcularSha256(blob);
             if (sha !== adj.sha256) {
                 const motivo = "La verificación SHA-256 no coincide: el archivo llegó dañado o alterado.";
                 cambiarArchivo(m, { fase: "error", motivo });
