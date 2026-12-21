@@ -1238,9 +1238,13 @@ def desatascar(raiz, vivo, n_agentes, progreso, ahora=None, ruta_estado=None):
         raiz=raiz, progreso=progreso,
     )
     if ya_dentro:
-        frases.append(
-            "ya en main, no se repara: %s" % ", ".join(sorted(ya_dentro)[:8])
-        )
+        for tid in sorted(ya_dentro):
+            e = progreso.get(tid) or {}
+            motivo = str(e.get("motivo") or e.get("objecion") or "sin objeción")
+            frases.append(
+                "NO APLICA · %s: %s" % (tid, motivo)
+            )
+        return frases
     puertas, parciales, bloqueantes = clasificar_puertas(
         progreso, ahora, declarados, ya_integradas=ya_dentro
     )
