@@ -306,3 +306,30 @@ export function debeCorrerProgramada(p: { activada: boolean; horaLocal: number; 
     if (p.rondaAbierta) return { correr: false, motivo: "ronda-abierta" };
     return { correr: true, motivo: "ok" };
 }
+
+const RE_ID8 = /^[0-9a-f]{8}$/;
+const CARRILES_RESUMEN = new Set(["auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware", "cuenta"]);
+const CARGAS_RESUMEN = new Set(["mensaje", "archivo", "llamada", "internet"]);
+const ESTADOS_FALLO = new Set(["fallo", "sin-medir", "sin-respuesta", "rechazada"]);
+
+/** Valida ESTRICTO un resumen de fallos que llega a la Mac (lo usa la ruta del banco). Null si sobra o falta algo. */
+export function leerResumenFallos(x: unknown): ResumenFallos | null {
+    const o = x as Record<string, unknown> | null;
+    if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+    if (Object.keys(o).some((k) => !["v", "version", "t", "total", "fallos"].includes(k))) return null;
+    if (o.v !== 1 || typeof o.version !== "string" || !/^[A-Za-z0-9._-]{1,32}$/.test(o.version)) return null;
+    if (typeof o.t !== "number" || !Number.isFinite(o.t) || typeof o.total !== "number" || !Number.isInteger(o.total) || o.total < 0) return null;
+    if (!Array.isArray(o.fallos) || o.fallos.length > MAX_FALLOS_RESUMEN) return null;
+    const fallos: FalloResumido[] = [];
+    for (const f of o.fallos as unknown[]) {
+        const g = f as Record<string, unknown> | null;
+        if (!g || typeof g !== "object" || Object.keys(g).some((k) => !["origen", "destino", "carril", "relevo", "carga", "estado", "motivo"].includes(k))) return null;
+        if (typeof g.origen !== "string" || !RE_ID8.test(g.origen) || typeof g.destino !== "string" || !RE_ID8.test(g.destino)) return null;
+        if (g.relevo !== null && (typeof g.relevo !== "string" || !RE_ID8.test(g.relevo))) return null;
+        if (typeof g.carril !== "string" || !CARRILES_RESUMEN.has(g.carril) || typeof g.carga !== "string" || !CARGAS_RESUMEN.has(g.carga)) return null;
+        if (typeof g.estado !== "string" || !ESTADOS_FALLO.has(g.estado)) return null;
+        if (typeof g.motivo !== "string" || !/^[A-Za-z0-9:._-]{1,60}$/.test(g.motivo)) return null;
+        fallos.push({ origen: g.origen, destino: g.destino, carril: g.carril, relevo: g.relevo as string | null, carga: g.carga as CargaMatriz, estado: g.estado as EstadoHistorial, motivo: g.motivo });
+    }
+    return { v: 1, version: o.version, t: o.t, total: o.total, fallos };
+}
