@@ -20,7 +20,7 @@
 #![allow(dead_code)] // FF1221: el motor (solo Android) usa esto; en escritorio solo lo usan las pruebas
 
 use crate::control_entrada_propia_logica::{
-    AccionElemento, Boton, Elemento, EstadoSistema, Evento, Modo, Observado, Rechazo, TipoEvento, MASCARA_ALT, MASCARA_CMD, MASCARA_CTRL, MASCARA_SHIFT,
+    AccionElemento, Boton, Elemento, EstadoSistema, Evento, FilaElemento, Modo, Observado, Rechazo, TablaNativa, TipoEvento, MASCARA_ALT, MASCARA_CMD, MASCARA_CTRL, MASCARA_SHIFT,
     MAX_TEXTO, PAUSA_LOCAL_MS,
 };
 use serde::{Deserialize, Serialize};
@@ -423,7 +423,8 @@ pub fn rechazo_de_motivo(m: &str) -> Rechazo {
         "parada" => Rechazo::PuertaParada,
         "sin-servicio" => Rechazo::SinPermisoSistema,
         "sin-soporte" => Rechazo::SinSoporte,
-        // regla-g, dialogo-abierto, sesion-remota, sin-indicador, obsoleto, ocupado, plazo, sin-elemento, sin-campo, no-aplicado…
+        "obsoleto" => Rechazo::ElementoObsoleto,
+        // regla-g, dialogo-abierto, sesion-remota, sin-indicador, ocupado, plazo, sin-elemento, sin-campo, no-aplicado…
         _ => Rechazo::FalloSistema,
     }
 }
@@ -517,6 +518,9 @@ pub struct TablaAndroid {
     #[serde(default)]
     pub protegida: bool,
     pub elementos: Vec<ElementoAndroid>,
+    /// (FF1221NI) Llegaron más de `MAX_ELEMENTOS` y Rust cortó (o Kotlin lo dice).
+    #[serde(default)]
+    pub recortada: bool,
 }
 
 fn cortar(s: &str, n: usize) -> String {
@@ -530,6 +534,7 @@ pub fn tabla_de_kotlin(r: Option<&Value>) -> Result<TablaAndroid, Rechazo> {
         return Err(rechazo_de_motivo(r.get("motivo").and_then(Value::as_str).unwrap_or("")));
     }
     let mut t: TablaAndroid = serde_json::from_value(r.clone()).map_err(|_| Rechazo::FalloSistema)?;
+    t.recortada |= t.elementos.len() > MAX_ELEMENTOS;
     t.elementos.truncate(MAX_ELEMENTOS);
     if t.protegida {
         t.elementos.clear();
@@ -540,6 +545,29 @@ pub fn tabla_de_kotlin(r: Option<&Value>) -> Result<TablaAndroid, Rechazo> {
         e.valor = if e.contrasena || !e.editable { None } else { e.valor.as_deref().map(|v| cortar(v, MAX_VALOR)) };
     }
     Ok(t)
+}
+
+/// (FF1221NI) La tabla de Kotlin en la forma del contrato (`TablaNativa`), con el mismo id (`Elemento.tabla`). Píxeles
+/// globales. Una contraseña nunca lleva valor; un campo no editable tampoco.
+pub fn a_tabla_nativa(t: TablaAndroid) -> TablaNativa {
+    let filas = t
+        .elementos
+        .into_iter()
+        .map(|e| FilaElemento {
+            n: e.n,
+            rol: e.rol,
+            nombre: e.nombre,
+            x: e.marco[0],
+            y: e.marco[1],
+            w: e.marco[2],
+            h: e.marco[3],
+            habilitado: e.habilitado,
+            capa: None,
+            seguro: e.contrasena,
+            valor: if e.contrasena || !e.editable { None } else { e.valor },
+        })
+        .collect();
+    TablaNativa { tabla: t.tabla, app: t.paquete, filas, recortada: t.recortada, coordenadas: None }
 }
 
 /// La MISMA cascada que `EntradaPropia.motivoPropio` de Kotlin, cláusula a cláusula y en el mismo orden. `None` = se puede.
@@ -764,7 +792,7 @@ mod pruebas {
     fn los_resultados_de_kotlin_se_acotan_al_contrato() {
         assert_eq!(resultado_de_kotlin(None), Err(Rechazo::FalloSistema));
         assert_eq!(resultado_de_kotlin(Some(&json!({ "ok": "true" }))), Err(Rechazo::FalloSistema));
-        for (m, r) in [("pantalla-bloqueada", Rechazo::PantallaBloqueada), ("secure-field", Rechazo::SecureField), ("pausa-local", Rechazo::PausaLocal), ("parada", Rechazo::PuertaParada), ("sin-servicio", Rechazo::SinPermisoSistema), ("sin-soporte", Rechazo::SinSoporte), ("regla-g", Rechazo::FalloSistema), ("obsoleto", Rechazo::FalloSistema), ("<script>", Rechazo::FalloSistema)] {
+        for (m, r) in [("pantalla-bloqueada", Rechazo::PantallaBloqueada), ("secure-field", Rechazo::SecureField), ("pausa-local", Rechazo::PausaLocal), ("parada", Rechazo::PuertaParada), ("sin-servicio", Rechazo::SinPermisoSistema), ("sin-soporte", Rechazo::SinSoporte), ("regla-g", Rechazo::FalloSistema), ("obsoleto", Rechazo::ElementoObsoleto), ("<script>", Rechazo::FalloSistema)] {
             assert_eq!(resultado_de_kotlin(Some(&json!({ "ok": false, "motivo": m }))), Err(r), "{m}");
         }
         let o = resultado_de_kotlin(Some(&json!({ "ok": true, "pasos": 3, "detalle": "<b>contenido</b>" }))).unwrap();
@@ -788,6 +816,30 @@ mod pruebas {
         assert_eq!(tabla_de_kotlin(Some(&json!({ "ok": false, "motivo": "pantalla-bloqueada" }))), Err(Rechazo::PantallaBloqueada));
         assert_eq!(tabla_de_kotlin(None), Err(Rechazo::FalloSistema));
         assert_eq!(tabla_de_kotlin(Some(&json!({ "ok": true }))), Err(Rechazo::FalloSistema));
+    }
+
+    #[test]
+    fn ff1221ni_la_tabla_de_android_pasa_a_la_tabla_nativa_del_contrato() {
+        let fila = |n: u32, contrasena: bool, editable: bool, habilitado: bool| json!({ "n": n, "rol": "textfield", "nombre": format!("campo {n}"), "marco": [10, 20, 30, 40], "habilitado": habilitado, "origen": "com.ejemplo", "editable": editable, "contrasena": contrasena, "valor": "secreto" });
+        let k = json!({ "ok": true, "tabla": "a7", "paquete": "com.ejemplo", "elementos": [fila(1, true, true, true), fila(2, false, true, true), fila(3, false, false, false)] });
+        let t = a_tabla_nativa(tabla_de_kotlin(Some(&k)).unwrap());
+        assert_eq!(t.tabla, "a7", "el id de Kotlin se conserva: `Elemento.tabla` lo resuelve");
+        assert_eq!(t.app.as_deref(), Some("com.ejemplo"));
+        assert_eq!(t.coordenadas, None, "píxeles globales");
+        assert!(!t.recortada);
+        assert!(t.filas[0].seguro && t.filas[0].valor.is_none(), "una contraseña nunca lleva valor");
+        assert_eq!((t.filas[0].x, t.filas[0].y, t.filas[0].w, t.filas[0].h), (10.0, 20.0, 30.0, 40.0));
+        assert_eq!(t.filas[1].valor.as_deref(), Some("secreto"));
+        assert!(!t.filas[1].seguro);
+        assert!(!t.filas[2].habilitado && t.filas[2].valor.is_none());
+        // Una ventana protegida (regla G): tabla vacía, nada que listar.
+        let p = a_tabla_nativa(tabla_de_kotlin(Some(&json!({ "ok": true, "tabla": "a8", "protegida": true, "elementos": [fila(1, false, true, true)] }))).unwrap());
+        assert!(p.filas.is_empty());
+        // Kotlin cortó (llegaron más de las que caben): se dice.
+        let muchas: Vec<Value> = (1..=200).map(|n| fila(n, false, false, true)).collect();
+        let m = a_tabla_nativa(tabla_de_kotlin(Some(&json!({ "ok": true, "tabla": "a9", "elementos": muchas }))).unwrap());
+        assert_eq!(m.filas.len(), MAX_ELEMENTOS);
+        assert!(m.recortada);
     }
 
     #[test]

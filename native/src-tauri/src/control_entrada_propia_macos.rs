@@ -507,7 +507,7 @@ fn leer_tabla() -> Result<l::TablaNativa, l::Rechazo> {
     if pid != pid_propio() {
         w.objetivo = Some(pid);
     }
-    Ok(l::TablaNativa { tabla, app: paquete, filas, recortada })
+    Ok(l::TablaNativa { tabla, app: paquete, filas, recortada, coordenadas: None })
 }
 
 fn accion_elemento(el: &l::Elemento, modo: l::Modo) -> Result<l::Observado, l::Rechazo> {

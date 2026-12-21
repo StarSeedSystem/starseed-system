@@ -12,7 +12,7 @@
 #![allow(dead_code)] // FF1221: lo usa el núcleo (`control_entrada_propia.rs`, otro frente) al registrar el motor de Android
 
 use crate::control_entrada_propia_android_logica as l;
-use crate::control_entrada_propia_logica::{Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo};
+use crate::control_entrada_propia_logica::{Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo, TablaNativa};
 use serde_json::{json, Value};
 use std::sync::Mutex;
 
@@ -34,8 +34,8 @@ fn llamar(p: Value, espera_ms: u64) -> Option<Value> {
     crate::control_entrada::es::llamar_en(&d, p, espera_ms)
 }
 
-/// Guarda el motivo saneado del último rechazo de Kotlin (`regla-g`, `obsoleto`, `sin-indicador`…): el contrato solo
-/// tiene `fallo_sistema` para ellos y el núcleo puede añadirlo a `observado`.
+/// Guarda el motivo saneado del último rechazo de Kotlin (`regla-g`, `sin-indicador`…): el contrato solo tiene
+/// `fallo_sistema` para ellos y el núcleo lo añade como `detalle` (`MotorEntradaPropia::nota`).
 fn anotar(r: Option<&Value>) {
     let m = if r.and_then(|r| r.get("ok")).and_then(Value::as_bool) == Some(true) { None } else { l::motivo_de_kotlin(r).or(Some("sin-respuesta".into())) };
     if let Ok(mut g) = ULTIMO_MOTIVO.lock() {
@@ -76,11 +76,21 @@ impl MotorEntradaPropia for MotorAndroid {
     fn soltar_todo(&self) {
         let _ = llamar(json!({ "tipo": "propia-soltar" }), ESPERA_MS);
     }
+
+    fn tabla(&self) -> Result<TablaNativa, Rechazo> {
+        tabla_elementos().map(l::a_tabla_nativa)
+    }
+
+    fn nota(&self) -> Option<String> {
+        ultimo_motivo()
+    }
 }
 
 /// La tabla de elementos de la ventana activa (máx. 150; nunca el texto de una contraseña) para las órdenes `#N`.
 pub fn tabla_elementos() -> Result<l::TablaAndroid, Rechazo> {
-    l::tabla_de_kotlin(llamar(json!({ "tipo": "propia-tabla" }), ESPERA_MS).as_ref())
+    let r = llamar(json!({ "tipo": "propia-tabla" }), ESPERA_MS);
+    anotar(r.as_ref());
+    l::tabla_de_kotlin(r.as_ref())
 }
 
 /// Toques y teclas físicas de la persona y la parada por Esc doble, para `EstadoPuerta` del núcleo.

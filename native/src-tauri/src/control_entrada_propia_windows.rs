@@ -19,7 +19,7 @@
 //! puerta (si no contesta a tiempo, «no se sabe», y el texto se niega).
 
 use crate::control_entrada_propia_logica::{
-    Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo,
+    Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo, TablaNativa,
 };
 use crate::control_entrada_propia_windows_logica as wl;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -157,6 +157,10 @@ impl MotorEntradaPropia for MotorWindows {
             }
             _ => Err(Rechazo::FalloSistema),
         }
+    }
+
+    fn tabla(&self) -> Result<TablaNativa, Rechazo> {
+        tabla_elementos().map(wl::a_tabla_nativa)
     }
 
     fn soltar_todo(&self) {
@@ -549,21 +553,22 @@ fn patrones(e: &IUIAutomationElement) -> (wl::Patrones, Option<IUIAutomationValu
 }
 
 fn actuar_elemento(a: &IUIAutomation, el: &Elemento, modo: Modo, vigente: &AtomicBool) -> Result<Observado, Rechazo> {
-    let guardada = TABLA.lock().unwrap_or_else(|e| e.into_inner()).clone().ok_or(Rechazo::FalloSistema)?;
+    let guardada = TABLA.lock().unwrap_or_else(|e| e.into_inner()).clone().ok_or(Rechazo::ElementoObsoleto)?;
     if el.tabla.as_deref().is_some_and(|t| t != guardada.id) {
         eprintln!("[entrada-propia/windows] #{} de otra tabla", el.n);
-        return Err(Rechazo::FalloSistema);
+        return Err(Rechazo::ElementoObsoleto);
     }
-    let huella = guardada.huellas.get((el.n as usize).wrapping_sub(1)).ok_or(Rechazo::SobreInvalido)?.clone();
+    // Un número que la tabla no tiene: la tabla que vio el modelo no es esta.
+    let huella = guardada.huellas.get((el.n as usize).wrapping_sub(1)).ok_or(Rechazo::ElementoObsoleto)?.clone();
     let (hwnd, cosas) = recoger(a);
     if hwnd.0 as isize != guardada.ventana {
         eprintln!("[entrada-propia/windows] la ventana en primer plano cambió desde la tabla {}", guardada.id);
-        return Err(Rechazo::FalloSistema);
+        return Err(Rechazo::ElementoObsoleto);
     }
     let ahora: Vec<wl::Huella> = cosas.iter().map(|(_, c)| wl::Huella::de(c)).collect();
     let i = wl::buscar_por_huella(&huella, &ahora).ok_or_else(|| {
         eprintln!("[entrada-propia/windows] #{} ya no está donde estaba (tabla vieja)", el.n);
-        Rechazo::FalloSistema
+        Rechazo::ElementoObsoleto
     })?;
     let e = &cosas[i].0;
     let contrasena = unsafe { e.CurrentIsPassword().ok().map(|b| b.as_bool()) };

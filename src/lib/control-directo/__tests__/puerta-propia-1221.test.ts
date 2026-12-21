@@ -18,6 +18,7 @@ import {
   infosDeTablaNativa,
   leerEstadoPuertaPropia,
   leerTablaPropia,
+  motivoLegible,
   normalizarEstado,
   normalizarTabla,
   ponerPuertaPropia,
@@ -206,6 +207,57 @@ describe("tabla nativa #N", () => {
     // Sin invocador (navegador), lo de siempre: no hay puerta y se dice.
     const sin = crearControlDirecto({ destino: "neurona-propia", modo: "conducir", invocarNativo: null });
     expect((await sin.ejecutor.ejecutar(linea("click 1 1"), { confirmado: true })).codigo).toBe("native_gate_missing");
+  });
+});
+
+describe("FF1221NI · tabla nativa en cada sistema y detalle de los rechazos", () => {
+  const pantalla = { id: 1, x: 0, y: 0, anchoPt: 1000, altoPt: 500, escala: 1 };
+  const ctx: ContextoEjecucion = { destino: "neurona-propia", modo: "conducir", nivelDestino: "controlar", cuadro: { ancho: 1000, alto: 500 }, pantalla };
+
+  it("Linux en Wayland: rectángulos de ventana sin posición en pantalla; no se finge, pero #N sigue valiendo", () => {
+    const t = normalizarTabla({ ...TABLA, tabla: "l4", coordenadas: "ventana" })!;
+    expect(t.coordenadas).toBe("ventana");
+    const infos = infosDeTablaNativa(t, pantalla, { ancho: 500, alto: 250 });
+    // Sin posición: ningún clic por coordenadas «cae» sobre estas filas (la compuerta no se fía de un sitio inventado).
+    for (const i of infos) expect([i.x, i.y, i.w, i.h].every(Number.isFinite), JSON.stringify(i)).toBe(false);
+    const pub = publicarTablaNativa(t, { ancho: 500, alto: 250 }, pantalla);
+    expect(pub.lineas[0]).toBe('#1 button "Aceptar" (in open dialog) (no screen position: use #1)');
+    for (const l of pub.lineas) expect(l).not.toMatch(/@-?\d+,-?\d+/);
+    expect(pub.lineas.join("\n")).not.toContain("no-debe-salir");
+    const o = linea("press #1", pub.gramatica);
+    expect(o.verbo).toBe("el_press");
+    expect((o.args as { table?: string | null }).table).toBe("l4");
+  });
+
+  it("X11, Windows y Android: coordenadas globales como en macOS; un valor desconocido de coordenadas falla cerrado", () => {
+    for (const id of ["l2", "w5", "a9"]) {
+      const t = normalizarTabla({ ...TABLA, tabla: id })!;
+      expect(t.coordenadas).toBeUndefined();
+      expect(publicarTablaNativa(t, { ancho: 500, alto: 250 }, { ...pantalla, anchoPt: 1000, altoPt: 500 }).lineas[0]).toBe('#1 button "Aceptar" (in open dialog) @70,30');
+    }
+    // Algo que no es «pantalla» ni «ventana»: no se sabe en qué espacio está, así que tampoco se da posición.
+    const raro = normalizarTabla({ ...TABLA, coordenadas: "otra-cosa" })!;
+    expect(raro.coordenadas).toBe("ventana");
+  });
+
+  it("observar la neurona propia en Wayland da filas sin posición", async () => {
+    const inv = invocadorFalso({ control_tabla_elementos_propia: { ok: true, tabla: { ...TABLA, tabla: "l9", coordenadas: "ventana" } } });
+    const obs = await observarNeuronaPropia(inv, { pantalla });
+    expect(obs!.elementos.every((l) => l.includes("no screen position"))).toBe(true);
+    expect(obs!.tabla!.table).toBe("l9");
+  });
+
+  it("un rechazo con detalle lo enseña tras el motivo, corto y en una línea", async () => {
+    const inv = invocadorFalso({ control_puerta_propia_estado: ESTADO_MAC, control_entrada_propia: { ok: false, motivo: "stale_target", detalle: "stale_target: label changed\nsegunda" + "x".repeat(400) } });
+    const r = await ejecutarOrden(linea("click 1 1"), ctx, { nativo: crearPuertoNativo(inv) }, { confirmado: true });
+    expect(r).toMatchObject({ ok: false, ejecutado: false, codigo: "stale_target" });
+    expect(r.motivo?.startsWith("stale_target:"), r.motivo).toBe(true);
+    expect(r.motivo).toContain("(stale_target: label changed)");
+    expect(r.motivo).not.toContain("segunda");
+    const sin = invocadorFalso({ control_puerta_propia_estado: ESTADO_MAC, control_entrada_propia: { ok: false, motivo: "fallo_sistema", detalle: 7 } });
+    const r2 = await ejecutarOrden(linea("click 1 1"), ctx, { nativo: crearPuertoNativo(sin) }, { confirmado: true });
+    expect(r2.motivo).toBe(motivoLegible("fallo_sistema"));
+    expect(motivoLegible("sin_soporte", "wayland: sin inyección")).toBe(`${motivoLegible("sin_soporte")} (wayland: sin inyección)`);
   });
 });
 

@@ -94,9 +94,9 @@ pub fn respuesta(r: Result<l::Observado, l::Rechazo>) -> Value {
     }
 }
 
-/// El camino entero de un sobre. Nada toca el sistema antes de `decidir` salvo `motor.estado()` (que solo MIRA), y ni eso
-/// con la puerta apagada o el sobre roto.
-pub fn ejecutar(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sobre: &Value) -> Result<l::Observado, l::Rechazo> {
+/// Lee, valida y decide un sobre. Nada toca el sistema antes de `decidir` salvo `motor.estado()` (que solo MIRA), y ni
+/// eso con la puerta apagada o el sobre roto.
+fn decidir_sobre(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sobre: &Value) -> Result<l::Sobre, l::Rechazo> {
     let s: l::Sobre = serde_json::from_value(sobre.clone()).map_err(|_| l::Rechazo::SobreInvalido)?;
     l::validar(&s).map_err(|_| l::Rechazo::SobreInvalido)?;
     if !puerta.concedida {
@@ -104,6 +104,11 @@ pub fn ejecutar(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sob
     }
     let sis = motor.estado();
     l::decidir(&s, puerta, &sis)?;
+    Ok(s)
+}
+
+/// Lo que hace el motor con un sobre ya decidido.
+fn actuar(motor: &dyn l::MotorEntradaPropia, s: &l::Sobre) -> Result<l::Observado, l::Rechazo> {
     let r = if !s.eventos.is_empty() {
         motor.eventos(&s.eventos, s.modo)
     } else if let Some(el) = &s.elemento {
@@ -120,6 +125,32 @@ pub fn ejecutar(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sob
     r
 }
 
+/// El camino entero de un sobre: `decidir` y solo entonces el motor.
+pub fn ejecutar(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sobre: &Value) -> Result<l::Observado, l::Rechazo> {
+    let s = decidir_sobre(motor, puerta, sobre)?;
+    actuar(motor, &s)
+}
+
+/// Añade `detalle` (la nota del motor, saneada) a un rechazo.
+fn con_detalle(mut v: Value, nota: Option<String>) -> Value {
+    if let (Some(d), Some(o)) = (nota.as_deref().and_then(l::detalle), v.as_object_mut()) {
+        o.insert("detalle".into(), Value::String(d));
+    }
+    v
+}
+
+/// `ejecutar` con la respuesta para TS: un rechazo DEL MOTOR lleva su `detalle` (por qué, en una línea); uno de la
+/// compuerta nativa (`decidir`) no, para que una nota vieja del motor nunca se cuele.
+pub fn ejecutar_respuesta(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta, sobre: &Value) -> Value {
+    let s = match decidir_sobre(motor, puerta, sobre) {
+        Ok(s) => s,
+        Err(e) => return respuesta(Err(e)),
+    };
+    let r = actuar(motor, &s);
+    let nota = if r.is_err() { motor.nota() } else { None };
+    con_detalle(respuesta(r), nota)
+}
+
 /// La tabla nativa tal como sale hacia TypeScript (después de `puede_leer_tabla`, con cada fila por `fila_publica`).
 pub fn tabla_publica(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta) -> Value {
     if let Err(e) = l::puede_leer_tabla(puerta, &motor.estado()) {
@@ -130,7 +161,7 @@ pub fn tabla_publica(motor: &dyn l::MotorEntradaPropia, puerta: &l::EstadoPuerta
             t.filas = t.filas.into_iter().take(l::MAX_FILAS).map(l::fila_publica).collect();
             json!({ "ok": true, "tabla": t })
         }
-        Err(e) => json!({ "ok": false, "motivo": e.codigo() }),
+        Err(e) => con_detalle(json!({ "ok": false, "motivo": e.codigo() }), motor.nota()),
     }
 }
 
@@ -302,8 +333,9 @@ pub async fn control_entrada_propia(app: tauri::AppHandle, webview: tauri::Webvi
     crate::control_neuronas::pagina_ok(&app, &webview)?;
     let puerta = refrescar(&app);
     // La inyección (con sus pausas `sleep`) nunca corre en el hilo de la interfaz.
-    let r = tauri::async_runtime::spawn_blocking(move || ejecutar(motor(), &puerta, &sobre)).await.unwrap_or(Err(l::Rechazo::FalloSistema));
-    Ok(respuesta(r))
+    Ok(tauri::async_runtime::spawn_blocking(move || ejecutar_respuesta(motor(), &puerta, &sobre))
+        .await
+        .unwrap_or_else(|_| respuesta(Err(l::Rechazo::FalloSistema))))
 }
 
 /// Estado de la puerta en este aparato (para la página de ajustes y `PuertoNativo.puertaPropia`).
@@ -387,11 +419,12 @@ mod pruebas {
         sis: EstadoSistema,
         llamadas: M<Vec<String>>,
         falla: bool,
+        nota: Option<String>,
     }
 
     impl Doble {
         fn libre() -> Self {
-            Doble { sis: EstadoSistema { pantalla_bloqueada: Some(false), foco_contrasena: Some(false), permiso_sistema: Some(true), cmd_es_super: false }, llamadas: M::new(vec![]), falla: false }
+            Doble { sis: EstadoSistema { pantalla_bloqueada: Some(false), foco_contrasena: Some(false), permiso_sistema: Some(true), cmd_es_super: false }, llamadas: M::new(vec![]), falla: false, nota: None }
         }
         fn hechas(&self) -> Vec<String> {
             self.llamadas.lock().unwrap().clone()
@@ -425,11 +458,15 @@ mod pruebas {
         fn soltar_todo(&self) {
             self.llamadas.lock().unwrap().push("soltar".into());
         }
+        fn nota(&self) -> Option<String> {
+            self.nota.clone()
+        }
         fn tabla(&self) -> Result<TablaNativa, Rechazo> {
             Ok(TablaNativa {
                 tabla: "p1".into(),
                 app: Some("com.ejemplo".into()),
                 recortada: false,
+                coordenadas: None,
                 filas: vec![FilaElemento { n: 1, rol: "AXSecureTextField".into(), nombre: "Contraseña".into(), x: 1.0, y: 2.0, w: 3.0, h: 4.0, habilitado: true, capa: None, seguro: true, valor: Some("no-debe-salir".into()) }],
             })
         }
@@ -486,6 +523,50 @@ mod pruebas {
         m.falla = true;
         assert_eq!(ejecutar(&m, &ABIERTA, &clic()), Err(Rechazo::FalloSistema));
         assert_eq!(m.hechas().last().map(String::as_str), Some("soltar"));
+    }
+
+    #[test]
+    fn ff1221ni_un_rechazo_del_motor_lleva_su_detalle_y_uno_de_decidir_no() {
+        let mut m = Doble::libre();
+        m.falla = true;
+        m.nota = Some("stale_target: label changed\nlo demás no sale".into());
+        assert_eq!(ejecutar_respuesta(&m, &ABIERTA, &clic()), json!({ "ok": false, "motivo": "fallo_sistema", "detalle": "stale_target: label changed" }));
+        // La compuerta nativa dice que no antes de llegar al motor: la nota vieja del motor no se cuela.
+        m.sis.foco_contrasena = Some(true);
+        assert_eq!(ejecutar_respuesta(&m, &ABIERTA, &escribe()), json!({ "ok": false, "motivo": "secure_field" }));
+        assert_eq!(ejecutar_respuesta(&m, &EstadoPuerta::default(), &clic()), json!({ "ok": false, "motivo": "puerta_apagada" }));
+        // Si sale bien, sin detalle aunque haya nota.
+        let mut ok = Doble::libre();
+        ok.nota = Some("vieja".into());
+        assert_eq!(ejecutar_respuesta(&ok, &ABIERTA, &clic()), json!({ "ok": true, "observado": { "via": "doble" } }));
+    }
+
+    #[test]
+    fn ff1221ni_la_tabla_rechazada_por_el_motor_lleva_su_detalle() {
+        struct SinTabla;
+        impl MotorEntradaPropia for SinTabla {
+            fn nombre(&self) -> &'static str {
+                "sin-tabla"
+            }
+            fn estado(&self) -> EstadoSistema {
+                Doble::libre().sis
+            }
+            fn eventos(&self, _: &[Evento], _: Modo) -> Result<Observado, Rechazo> {
+                Err(Rechazo::SinSoporte)
+            }
+            fn elemento(&self, _: &Elemento, _: Modo) -> Result<Observado, Rechazo> {
+                Err(Rechazo::SinSoporte)
+            }
+            fn abrir(&self, _: &str) -> Result<Observado, Rechazo> {
+                Err(Rechazo::SinSoporte)
+            }
+            fn soltar_todo(&self) {}
+            fn nota(&self) -> Option<String> {
+                Some("sin-atspi: el bus de accesibilidad no responde".into())
+            }
+        }
+        assert_eq!(tabla_publica(&SinTabla, &ABIERTA), json!({ "ok": false, "motivo": "sin_soporte", "detalle": "sin-atspi: el bus de accesibilidad no responde" }));
+        assert_eq!(tabla_publica(&SinTabla, &EstadoPuerta::default()), json!({ "ok": false, "motivo": "puerta_apagada" }), "sin puerta, ni se pregunta");
     }
 
     #[test]

@@ -390,6 +390,11 @@ pub struct TablaNativa {
     pub filas: Vec<FilaElemento>,
     /// Había más de `MAX_FILAS` y se cortó.
     pub recortada: bool,
+    /// (FF1221NI) `None` = puntos o píxeles GLOBALES de la pantalla (lo normal). `Some("ventana")` = el sistema solo da
+    /// rectángulos relativos a la ventana (Linux en Wayland): no se pueden pasar a la pantalla, y TS no debe fingirlo
+    /// (las filas valen para `#N` por accesibilidad, sin posición).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coordenadas: Option<&'static str>,
 }
 
 /// Tope de filas de una tabla nativa (como `MAX_ELEMENTOS` de tabla-elementos.ts y `ElementTable` de Freefall).
@@ -446,6 +451,21 @@ pub trait MotorEntradaPropia: Send + Sync {
     fn tabla(&self) -> Result<TablaNativa, Rechazo> {
         Err(Rechazo::SinSoporte)
     }
+    /// (FF1221NI) Por qué fue el ÚLTIMO rechazo del propio motor (una línea, nunca contenido de pantalla), si lo sabe.
+    /// El núcleo lo añade como `detalle` a la respuesta de un rechazo del motor (nunca a uno de `decidir`).
+    fn nota(&self) -> Option<String> {
+        None
+    }
+}
+
+/// Tope de caracteres de un `detalle`.
+pub const MAX_DETALLE: usize = 100;
+
+/// (FF1221NI) La nota de un motor tal como sale hacia TypeScript: la primera línea, sin caracteres de control, recortada.
+pub fn detalle(nota: &str) -> Option<String> {
+    let d: String = nota.trim().lines().next().unwrap_or("").chars().filter(|c| !c.is_control()).take(MAX_DETALLE).collect();
+    let d = d.trim().to_string();
+    (!d.is_empty()).then_some(d)
 }
 
 /// Un motor que no hace nada (sistemas sin puerta todavía y pruebas): siempre `SinSoporte`, nunca «ejecutado».
@@ -599,6 +619,17 @@ mod pruebas {
         assert_eq!(m.eventos(&[], Modo::Fondo), Err(Rechazo::SinSoporte));
         assert_eq!(m.abrir("x"), Err(Rechazo::SinSoporte));
         assert_eq!(m.tabla(), Err(Rechazo::SinSoporte), "sin tabla nativa: se dice, no se inventa");
+        assert_eq!(m.nota(), None, "sin motor, sin nota");
+    }
+
+    #[test]
+    fn ff1221ni_el_detalle_es_una_linea_corta_sin_controles() {
+        assert_eq!(detalle("stale_target: label changed").as_deref(), Some("stale_target: label changed"));
+        assert_eq!(detalle("  wayland: sin inyección  \nsegunda línea").as_deref(), Some("wayland: sin inyección"));
+        assert_eq!(detalle("a\u{7}b").as_deref(), Some("ab"));
+        assert_eq!(detalle(&"x".repeat(500)).map(|d| d.chars().count()), Some(MAX_DETALLE));
+        assert_eq!(detalle(""), None);
+        assert_eq!(detalle("  \n"), None);
     }
 
     fn fila(seguro: bool) -> FilaElemento {

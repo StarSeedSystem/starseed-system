@@ -148,10 +148,25 @@ export function codigoDeMotivoNativo(motivo: string | undefined): CodigoEjecucio
   }
 }
 
-/** `secure_field: hay un campo…` (el código delante: `pareceCampoSeguro` y los registros lo leen). */
-export function motivoLegible(motivo: string | undefined): string {
+/** Tope del `detalle` nativo que se enseña (Rust ya lo corta a 100). */
+const MAX_DETALLE = 100;
+
+/** El `detalle` de un rechazo nativo (por qué lo dijo el motor): una línea corta, o nada. */
+export function detalleNativo(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const d = (v.split(/\r?\n/)[0] ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, MAX_DETALLE);
+  return d || null;
+}
+
+/**
+ * `secure_field: hay un campo…` (el código delante: `pareceCampoSeguro` y los registros lo leen). Con el `detalle` del
+ * motor (FF1221NI), detrás entre paréntesis: `stale_target: … (stale_target: label changed)`.
+ */
+export function motivoLegible(motivo: string | undefined, detalle?: string | null): string {
   const m = motivo ?? "fallo_sistema";
-  return `${m}: ${MOTIVOS_NATIVOS[m] ?? "el sistema no aceptó la acción"}`;
+  const base = `${m}: ${MOTIVOS_NATIVOS[m] ?? "el sistema no aceptó la acción"}`;
+  const d = detalleNativo(detalle);
+  return d ? `${base} (${d})` : base;
 }
 
 /**
@@ -166,7 +181,7 @@ export function crearPuertoNativo(invocar: Invocar | null = invocadorTauri()): P
     },
     invocar: async (llamada: LlamadaEntradaPropia) => {
       if (!invocar) return { ok: false, motivo: motivoLegible("puerta_apagada") };
-      const r = (await invocar(llamada.comando, { sobre: llamada.args.sobre })) as { ok?: unknown; motivo?: unknown; observado?: unknown } | null;
+      const r = (await invocar(llamada.comando, { sobre: llamada.args.sobre })) as { ok?: unknown; motivo?: unknown; detalle?: unknown; observado?: unknown } | null;
       if (r?.ok === true) {
         const observado: Record<string, string> = {};
         if (r.observado && typeof r.observado === "object") {
@@ -175,7 +190,7 @@ export function crearPuertoNativo(invocar: Invocar | null = invocadorTauri()): P
         return Object.keys(observado).length ? { ok: true, observado } : { ok: true };
       }
       const motivo = typeof r?.motivo === "string" ? r.motivo : "fallo_sistema";
-      return { ok: false, motivo: motivoLegible(motivo) };
+      return { ok: false, motivo: motivoLegible(motivo, detalleNativo(r?.detalle)) };
     },
   };
 }
@@ -202,6 +217,11 @@ export interface TablaNativa {
   app?: string;
   filas: FilaNativa[];
   recortada: boolean;
+  /**
+   * (FF1221NI) Sin el campo: puntos/píxeles GLOBALES de la pantalla. `"ventana"`: rectángulos relativos a la ventana
+   * (Linux en Wayland), que no se pueden pasar a la pantalla: las filas salen sin posición y solo valen por `#N`.
+   */
+  coordenadas?: "ventana";
 }
 
 const CAPAS_VALIDAS = new Set(["menu", "popover", "sheet", "dialog"]);
@@ -224,7 +244,15 @@ export function normalizarTabla(v: unknown): TablaNativa | null {
     if (!seguro && typeof r.valor === "string" && r.valor) fila.valor = r.valor.slice(0, 120);
     filas.push(fila);
   }
-  return { tabla: o.tabla, ...(typeof o.app === "string" ? { app: o.app.slice(0, 200) } : {}), filas, recortada: o.recortada === true };
+  // Un espacio de coordenadas que no se entiende cuenta como «ventana» (falla cerrado: sin posición antes que una falsa).
+  const ventana = o.coordenadas !== undefined && o.coordenadas !== null && o.coordenadas !== "pantalla";
+  return {
+    tabla: o.tabla,
+    ...(typeof o.app === "string" ? { app: o.app.slice(0, 200) } : {}),
+    filas,
+    recortada: o.recortada === true,
+    ...(ventana ? { coordenadas: "ventana" as const } : {}),
+  };
 }
 
 export async function leerTablaPropia(invocar: Invocar | null = invocadorTauri()): Promise<{ ok: true; tabla: TablaNativa } | { ok: false; motivo: string }> {
@@ -244,19 +272,24 @@ export async function leerTablaPropia(invocar: Invocar | null = invocadorTauri()
  * globales al cuadro en el que escribe (si hay pantalla y cuadro; si no, en puntos). Una fila segura nunca lleva valor.
  */
 export function infosDeTablaNativa(t: TablaNativa, pantalla?: GeometriaPantalla | null, cuadro?: { ancho: number; alto: number } | null): InfoElemento[] {
+  // Rectángulos de ventana (Wayland): sin posición (NaN). Ni el prompt ni el «qué hay bajo el clic» de la sesión y la
+  // compuerta (que saltan lo no finito) se fían de un sitio inventado.
+  const sinPosicion = t.coordenadas === "ventana";
   const sx = pantalla && cuadro ? cuadro.ancho / Math.max(1, pantalla.anchoPt) : 1;
   const sy = pantalla && cuadro ? cuadro.alto / Math.max(1, pantalla.altoPt) : 1;
   const ox = pantalla && cuadro ? pantalla.x : 0;
   const oy = pantalla && cuadro ? pantalla.y : 0;
   return t.filas.map((f) => {
-    const info: InfoElemento = {
-      role: f.rol,
-      n: f.n,
-      x: Math.round((f.x - ox) * sx),
-      y: Math.round((f.y - oy) * sy),
-      w: Math.max(1, Math.round(f.w * sx)),
-      h: Math.max(1, Math.round(f.h * sy)),
-    };
+    const info: InfoElemento = sinPosicion
+      ? { role: f.rol, n: f.n, x: NaN, y: NaN, w: NaN, h: NaN }
+      : {
+          role: f.rol,
+          n: f.n,
+          x: Math.round((f.x - ox) * sx),
+          y: Math.round((f.y - oy) * sy),
+          w: Math.max(1, Math.round(f.w * sx)),
+          h: Math.max(1, Math.round(f.h * sy)),
+        };
     if (f.nombre) info.title = f.nombre;
     if (!f.seguro && f.valor) info.value = f.valor;
     if (!f.habilitado) info.enabled = false;
@@ -275,5 +308,7 @@ export function publicarTablaNativa(
   const infos = infosDeTablaNativa(t, pantalla, cuadro);
   const porN: Record<number, InfoElemento> = {};
   for (const i of infos) if (i.n != null) porN[i.n] = { ...i };
-  return { infos, lineas: lineasTabla(infos, cuadro, espacio), gramatica: tablaDeElementos(porN, t.tabla) };
+  let lineas = lineasTabla(infos, cuadro, espacio);
+  if (t.coordenadas === "ventana") lineas = lineas.map((l, i) => l.replace(/ @[^ ]*$/, ` (no screen position: use #${infos[i]?.n ?? ""})`));
+  return { infos, lineas, gramatica: tablaDeElementos(porN, t.tabla) };
 }

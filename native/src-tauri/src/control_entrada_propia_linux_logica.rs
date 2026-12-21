@@ -15,7 +15,7 @@
 #![cfg_attr(any(not(target_os = "linux"), not(test)), allow(dead_code))]
 
 use crate::control_entrada_macos_logica::{partir_texto, ParteTexto};
-use crate::control_entrada_propia_logica::{AccionElemento, Boton, Evento, Modo, Rechazo, TipoEvento};
+use crate::control_entrada_propia_logica::{AccionElemento, Boton, Evento, FilaElemento, Modo, Rechazo, TablaNativa, TipoEvento};
 use crate::control_escritorio_linux_logica as ll;
 use serde::Serialize;
 
@@ -623,7 +623,8 @@ pub fn info_de<R>(n: u32, c: &Candidato<R>) -> InfoElemento {
     let ayuda = recortar(&c.descripcion, LIMITE_NOMBRE);
     InfoElemento {
         n,
-        role: nombre_rol(c.foto.rol).to_string(),
+        // Una contraseña por nombre de rol (sin el número de rol) también sale como tal: TS la trata como campo seguro.
+        role: if es_contrasena(c.foto.rol, &c.nombre_rol_atspi) { "securetextfield" } else { nombre_rol(c.foto.rol) }.to_string(),
         x: c.foto.marco.0,
         y: c.foto.marco.1,
         w: c.foto.marco.2,
@@ -634,6 +635,36 @@ pub fn info_de<R>(n: u32, c: &Candidato<R>) -> InfoElemento {
         enabled: (!c.foto.habilitado).then_some(false),
         layer: c.capa,
     }
+}
+
+/// (FF1221NI) La tabla de AT-SPI en la forma del contrato (`TablaNativa`), con el mismo id (`Elemento.tabla`). Sin tabla
+/// (sin bus de accesibilidad, sin ventana accesible o la ventana es StarSeed) no se inventa una: `SinSoporte` (el motivo
+/// va en `aviso`, que el motor anota). En Wayland los rectángulos son de la ventana y se dice (`coordenadas`).
+pub fn a_tabla_nativa(t: TablaElementos) -> Result<TablaNativa, Rechazo> {
+    if t.tabla.is_empty() {
+        return Err(Rechazo::SinSoporte);
+    }
+    let filas = t
+        .elementos
+        .into_iter()
+        .map(|e| {
+            let seguro = e.role == "securetextfield";
+            FilaElemento {
+                n: e.n,
+                rol: e.role,
+                nombre: e.title.or(e.help).unwrap_or_default(),
+                x: e.x as f64,
+                y: e.y as f64,
+                w: e.w as f64,
+                h: e.h as f64,
+                habilitado: e.enabled != Some(false),
+                capa: e.layer.map(str::to_string),
+                seguro,
+                valor: if seguro { None } else { e.value },
+            }
+        })
+        .collect();
+    Ok(TablaNativa { tabla: t.tabla, app: None, filas, recortada: t.cortada, coordenadas: (t.coordenadas == "ventana").then_some("ventana") })
 }
 
 /// Las últimas tablas (`AlmacenTablas` de TS): ids «l1», «l2»…
@@ -1013,6 +1044,62 @@ mod pruebas {
         assert_eq!(j, serde_json::json!({"n":7,"role":"securetextfield","x":1,"y":2,"w":3,"h":4,"title":"Contraseña","layer":"dialog"}));
         let des = info_de(1, &cand(rol::PUSH_BUTTON, "", (0, 0, 1, 1), false, None, 0));
         assert_eq!(serde_json::to_value(&des).unwrap(), serde_json::json!({"n":1,"role":"button","x":0,"y":0,"w":1,"h":1,"enabled":false}));
+    }
+
+    #[test]
+    fn ff1221ni_una_contrasena_por_nombre_de_rol_tambien_sale_como_securetextfield() {
+        let mut c = cand(rol::TEXT, "Clave", (1, 2, 3, 4), true, None, 0);
+        c.nombre_rol_atspi = "password text".into();
+        c.valor = Some("secreto".into());
+        let info = info_de(1, &c);
+        assert_eq!(info.role, "securetextfield");
+        assert_eq!(info.value, None);
+    }
+
+    fn tabla_x11() -> TablaElementos {
+        let mut pw = cand(rol::PASSWORD_TEXT, "Contraseña", (10, 20, 30, 40), true, Some("dialog"), 0);
+        pw.valor = Some("secreto".into());
+        let mut campo = cand(rol::ENTRY, "Nombre", (1, 2, 3, 4), true, None, 0);
+        campo.valor = Some("maggie".into());
+        let mut sin_titulo = cand(rol::PUSH_BUTTON, "", (5, 6, 7, 8), false, None, 0);
+        sin_titulo.descripcion = "Cerrar la ventana".into();
+        TablaElementos {
+            tabla: "l3".into(),
+            elementos: vec![info_de(1, &pw), info_de(2, &campo), info_de(3, &sin_titulo)],
+            cortada: true,
+            coordenadas: "pantalla",
+            aviso: None,
+        }
+    }
+
+    #[test]
+    fn ff1221ni_la_tabla_de_atspi_pasa_a_la_tabla_nativa_del_contrato() {
+        let t = a_tabla_nativa(tabla_x11()).expect("tabla");
+        assert_eq!(t.tabla, "l3", "el id se conserva: `Elemento.tabla` lo resuelve");
+        assert!(t.recortada);
+        assert_eq!(t.coordenadas, None, "X11: píxeles globales de la raíz");
+        assert_eq!(t.filas.len(), 3);
+        let pw = &t.filas[0];
+        assert!(pw.seguro && pw.valor.is_none(), "una contraseña nunca lleva valor");
+        assert_eq!((pw.n, pw.rol.as_str(), pw.nombre.as_str(), pw.x, pw.y, pw.w, pw.h), (1, "securetextfield", "Contraseña", 10.0, 20.0, 30.0, 40.0));
+        assert_eq!(pw.capa.as_deref(), Some("dialog"));
+        assert!(!t.filas[1].seguro);
+        assert_eq!(t.filas[1].valor.as_deref(), Some("maggie"));
+        assert_eq!(t.filas[2].nombre, "Cerrar la ventana", "sin título, la ayuda");
+        assert!(!t.filas[2].habilitado);
+    }
+
+    #[test]
+    fn ff1221ni_en_wayland_la_tabla_dice_que_sus_rectangulos_son_de_la_ventana() {
+        let mut w = tabla_x11();
+        w.coordenadas = "ventana";
+        assert_eq!(a_tabla_nativa(w).unwrap().coordenadas, Some("ventana"));
+    }
+
+    #[test]
+    fn ff1221ni_sin_tabla_no_se_inventa_una() {
+        assert_eq!(a_tabla_nativa(TablaElementos::vacia("pantalla", "sin-atspi: el bus de accesibilidad no responde")), Err(Rechazo::SinSoporte));
+        assert_eq!(a_tabla_nativa(TablaElementos::vacia("ventana", "sin-ventana-accesible: x")), Err(Rechazo::SinSoporte));
     }
 
     #[test]

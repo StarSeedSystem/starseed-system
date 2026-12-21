@@ -23,13 +23,11 @@
 //!     p. ej. `wayland: …`, `fondo-sin-puntero: …`, `stale_target: label changed`, `sin-atspi: …`. Para `observado`.
 //! Nada se anota con contenido: ni texto escrito, ni nombres de elementos, ni coordenadas.
 
-// Hasta que el núcleo llame a `motor()` (integración de FFS1221-09) todo esto parece código muerto; quitar al integrar.
-#![allow(dead_code)]
 
 use crate::control_entrada_linux as cel;
 use crate::control_entrada_macos_logica::ParteTexto;
 use crate::control_entrada_propia_linux_logica::{self as l, AccionX, BotonX, TablaElementos};
-use crate::control_entrada_propia_logica::{Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo};
+use crate::control_entrada_propia_logica::{Elemento, EstadoSistema, Evento, Modo, MotorEntradaPropia, Observado, Rechazo, TablaNativa};
 use crate::control_escritorio_linux_logica as ll;
 use enigo::{Axis, Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -62,6 +60,11 @@ fn anotar(nota: impl Into<String>) {
     *nota_guardada() = Some(n);
 }
 
+/// Cada acción empieza sin nota: la de un rechazo anterior no explica el siguiente.
+fn olvidar_nota() {
+    *nota_guardada() = None;
+}
+
 fn rechazar(r: Rechazo, nota: impl Into<String>) -> Rechazo {
     anotar(nota);
     r
@@ -86,6 +89,7 @@ impl MotorEntradaPropia for MotorLinux {
     }
 
     fn eventos(&self, eventos: &[Evento], modo: Modo) -> Result<Observado, Rechazo> {
+        olvidar_nota();
         x11_disponible()?;
         let plan = l::planificar(eventos, modo).map_err(|f| rechazar(Rechazo::SinSoporte, f.nota()))?;
         let n = ejecutar_x(&plan)?;
@@ -93,11 +97,26 @@ impl MotorEntradaPropia for MotorLinux {
     }
 
     fn elemento(&self, el: &Elemento, modo: Modo) -> Result<Observado, Rechazo> {
+        olvidar_nota();
         atspi::actuar(el, modo)
     }
 
     fn abrir(&self, que: &str) -> Result<Observado, Rechazo> {
+        olvidar_nota();
         abrir(que)
+    }
+
+    fn tabla(&self) -> Result<TablaNativa, Rechazo> {
+        olvidar_nota();
+        let t = tabla_elementos();
+        if let Some(a) = &t.aviso {
+            anotar(a.clone());
+        }
+        l::a_tabla_nativa(t)
+    }
+
+    fn nota(&self) -> Option<String> {
+        ultima_nota()
     }
 
     fn soltar_todo(&self) {
@@ -575,13 +594,13 @@ mod atspi {
 
     pub fn actuar(el: &Elemento, modo: Modo) -> Result<Observado, Rechazo> {
         let c = conexion().ok_or_else(|| rechazar(Rechazo::SinSoporte, "sin-atspi: el bus de accesibilidad no responde"))?;
-        let cand = almacen().buscar(el.tabla.as_deref(), el.n).cloned().ok_or_else(|| rechazar(Rechazo::FalloSistema, "stale_target: tabla o número desconocido"))?;
+        let cand = almacen().buscar(el.tabla.as_deref(), el.n).cloned().ok_or_else(|| rechazar(Rechazo::ElementoObsoleto, "stale_target: tabla o número desconocido"))?;
         let r = cand.referencia.clone();
         let ahora = foto(&c, &r).map(|(f, _)| f);
         if let Some(por_que) = l::cambio_elemento(&cand.foto, ahora.as_ref()) {
-            return Err(rechazar(Rechazo::FalloSistema, format!("stale_target: {por_que}")));
+            return Err(rechazar(Rechazo::ElementoObsoleto, format!("stale_target: {por_que}")));
         }
-        let ahora = ahora.ok_or(Rechazo::FalloSistema)?;
+        let ahora = ahora.ok_or_else(|| rechazar(Rechazo::ElementoObsoleto, "stale_target: gone"))?;
         let contrasena = l::es_contrasena(ahora.rol, &nombre_rol(&c, &r));
         let x11 = es_x11();
         let plan = l::plan_elemento(el.accion, modo, x11, interfaces(&c, &r), contrasena).map_err(|e| {
@@ -802,6 +821,9 @@ mod pruebas {
         assert_eq!(decidir(&s, &puerta, &sis), Err(Rechazo::SecureField));
         let t = tabla_elementos();
         assert!(t.elementos.is_empty() && t.tabla.is_empty() && t.aviso.is_some());
+        // La tabla del contrato: sin bus no se inventa, y la nota dice por qué.
+        assert_eq!(motor().tabla(), Err(Rechazo::SinSoporte));
+        assert!(motor().nota().is_some_and(|n| n.starts_with("sin-atspi")), "{:?}", motor().nota());
         // Una acción #N sin bus: sin soporte, nunca «ejecutado».
         let el = Elemento { tabla: None, n: 1, accion: AccionElemento::Press, texto: None };
         assert!(motor().elemento(&el, Modo::Fondo).is_err());
@@ -1065,6 +1087,10 @@ mod pruebas {
         // Tabla: la contraseña sale sin valor y su texto NUNCA se pide; lo oculto no sale.
         let t = tabla_elementos();
         assert!(!t.tabla.is_empty(), "{:?}", t.aviso);
+        // La misma tabla por el contrato: id conservado, contraseña segura y sin valor.
+        let tn = motor().tabla().expect("tabla nativa");
+        assert!(tn.tabla.starts_with('l') && tn.tabla != t.tabla, "otra tabla nueva: {}", tn.tabla);
+        assert!(tn.filas.iter().any(|f| f.seguro && f.valor.is_none()));
         let j = serde_json::to_value(&t).unwrap();
         let roles: Vec<&str> = t.elementos.iter().map(|e| e.role.as_str()).collect();
         assert_eq!(roles, vec!["button", "securetextfield", "textfield"], "{j}");
@@ -1091,8 +1117,8 @@ mod pruebas {
         // El botón cambió de nombre → stale_target, sin pulsar nada.
         m.accion.store(-1, Ordering::SeqCst);
         *m.nombre_boton.lock().unwrap() = "Borrar todo".into();
-        assert_eq!(motor().elemento(&pulsar, Modo::Fondo), Err(Rechazo::FalloSistema));
-        assert_eq!(ultima_nota().as_deref(), Some("stale_target: label changed"));
+        assert_eq!(motor().elemento(&pulsar, Modo::Fondo), Err(Rechazo::ElementoObsoleto));
+        assert_eq!(motor().nota().as_deref(), Some("stale_target: label changed"));
         assert_eq!(m.accion.load(Ordering::SeqCst), -1);
     }
 

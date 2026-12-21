@@ -19,7 +19,7 @@
 //! la izquierda/arriba). Es lo mismo que dan `GetSystemMetrics(SM_*VIRTUALSCREEN)`, `GetCursorPos` y los rectángulos de UIA.
 
 use crate::control_entrada_propia_logica::{
-    AccionElemento, Boton, Evento, Modo, Rechazo, TipoEvento, MAX_SLEEP_MS, MAX_TEXTO,
+    AccionElemento, Boton, Evento, FilaElemento, Modo, Rechazo, TablaNativa, TipoEvento, MAX_SLEEP_MS, MAX_TEXTO,
 };
 use serde::Serialize;
 
@@ -704,6 +704,29 @@ pub struct TablaElementosWin {
     pub truncated: bool,
 }
 
+/// (FF1221NI) La tabla de UI Automation en la forma del contrato (`TablaNativa`), con el mismo id. Rectángulos en
+/// píxeles físicos globales (el espacio de los eventos). Un campo seguro nunca lleva valor.
+pub fn a_tabla_nativa(t: TablaElementosWin) -> TablaNativa {
+    let filas = t
+        .items
+        .into_iter()
+        .map(|e| FilaElemento {
+            n: e.n,
+            rol: e.role.to_string(),
+            nombre: e.title.or(e.id).unwrap_or_default(),
+            x: e.x as f64,
+            y: e.y as f64,
+            w: e.w as f64,
+            h: e.h as f64,
+            habilitado: e.enabled != Some(false),
+            capa: e.layer.map(str::to_string),
+            seguro: e.secure,
+            valor: if e.secure { None } else { e.value },
+        })
+        .collect();
+    TablaNativa { tabla: t.table, app: None, filas, recortada: t.truncated, coordenadas: None }
+}
+
 /// Un elemento recogido del sistema, antes de numerar.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Candidato {
@@ -1242,6 +1265,32 @@ mod pruebas {
             contrasena: Some(false),
             fuente,
         }
+    }
+
+    #[test]
+    fn ff1221ni_la_tabla_de_uia_pasa_a_la_tabla_nativa_del_contrato() {
+        use tipo_uia::*;
+        let c = vec![
+            Candidato { contrasena: Some(true), valor: Some("secreto".into()), ..cand(EDIT, "Contraseña", 10, 20, Fuente::Dialogo) },
+            Candidato { valor: Some("maggie".into()), ..cand(EDIT, "Usuario", 10, 60, Fuente::Dialogo) },
+            Candidato { nombre: String::new(), id_automatizacion: "btnCerrar".into(), habilitado: false, ..cand(BUTTON, "", 300, 5, Fuente::Ventana) },
+        ];
+        let (items, _, cortada) = numerar(&c, MAX_ELEMENTOS);
+        let t = a_tabla_nativa(TablaElementosWin { table: "w7".into(), ventana: Some("Iniciar sesión".into()), items, truncated: cortada });
+        assert_eq!(t.tabla, "w7", "el id se conserva: `Elemento.tabla` lo resuelve");
+        assert_eq!(t.coordenadas, None, "píxeles físicos globales, como los eventos");
+        assert_eq!(t.app, None, "el título de la ventana no es el nombre de la app");
+        let pw = t.filas.iter().find(|f| f.nombre == "Contraseña").expect("contraseña");
+        assert!(pw.seguro && pw.valor.is_none(), "una contraseña nunca lleva valor");
+        assert_eq!(pw.capa.as_deref(), Some("dialog"));
+        assert_eq!((pw.x, pw.y, pw.w, pw.h), (10.0, 20.0, 40.0, 20.0));
+        let u = t.filas.iter().find(|f| f.nombre == "Usuario").expect("usuario");
+        assert!(!u.seguro);
+        assert_eq!(u.valor.as_deref(), Some("maggie"));
+        let b = t.filas.iter().find(|f| f.rol == "AXButton").expect("botón");
+        assert_eq!(b.nombre, "btnCerrar", "sin nombre, el id de automatización");
+        assert!(!b.habilitado);
+        assert!(t.filas.iter().all(|f| f.n >= 1));
     }
 
     #[test]
