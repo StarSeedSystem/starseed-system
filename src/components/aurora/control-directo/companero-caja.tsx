@@ -188,6 +188,38 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
         {s.anuncio}
       </p>
 
+      {s.avisoAtajo && (
+        <div className="space-y-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 p-2.5 text-[11.5px] leading-snug" role="status" aria-label="Aviso">
+          <p className="font-semibold text-amber-50">Aviso</p>
+          <p className="text-amber-50/85">{s.avisoAtajo}</p>
+          <button
+            type="button"
+            className="text-amber-50 underline hover:text-amber-400"
+            aria-label="Cerrar aviso"
+            onClick={() => {
+              c.limpiarAvisos();
+            }}
+          >
+            Cerrar
+          </button>
+        </div>
+      )}
+
+      {s.avisoActualizacion && !s.avisoAtajo && (
+        <div role="status" className="space-y-1.5 rounded-xl border border-sky-400/40 bg-sky-500/10 p-2.5 text-[11.5px] leading-snug" aria-label="Actualización disponible">
+          <p className="font-semibold text-sky-50">Actualización</p>
+          <p className="text-sky-50/85">{s.avisoActualizacion}</p>
+          <a
+            href="https://starseed-os.vercel.app/library"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sky-50 underline hover:text-sky-400"
+          >
+            Ver en la Librería
+          </a>
+        </div>
+      )}
+
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 pb-3.5 pt-2.5">
         {s.primerEnsayo && (
           <p className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-2.5 py-2 text-[11.5px] leading-snug text-sky-50">
