@@ -56,6 +56,7 @@ export type CodigoStarSeed =
   | "native_gate_missing"
   | "no_remote_mapping"
   | "remote_failed"
+  | "remote_consent_denied"
   | "secure_field"
   | "level_denied"
   | "needs_confirmation"

@@ -21,8 +21,8 @@ import type { EjecutorFn } from "./sesion";
 import { MUTANTES, parsearLinea } from "./gramatica";
 import type { ElementoTabla, Orden } from "./gramatica-tipos";
 import { EjecutorDom, type CodigoEjecucion, type PoliticaEnlaces, type PuertosDom, type ResultadoAccion, type TablaPublicada, type Via } from "./ejecutor-dom";
-import { EstadoSostenido, Mapeo, OrdenesVistas, SinMapeo, mapeoRejilla, mapeoViewport, planificarEventos, type EventoSO, type GeometriaPantalla } from "./mapeo";
 import { focoDom, type OpcionesTablaDom } from "./tabla-elementos";
+import { registroGlobal, type MandarSesion } from "@/lib/control-remoto/registro-sesiones";
 
 export type { CodigoEjecucion, CodigoFreefall, CodigoStarSeed, Via, PoliticaEnlaces, TablaPublicada, ResultadoAccion } from "./ejecutor-dom";
 export { viaFreefall, publicarTablaDom, ALMACEN_DOM, tipoDeAbrir } from "./ejecutor-dom";
@@ -613,6 +613,13 @@ export class EjecutorControl {
     const base = { orden, destino: ctx.destino };
     const fallo = (codigo: CodigoEjecucion, motivo: string, extra: Partial<ResultadoEjecucion> = {}): ResultadoEjecucion =>
       ({ ...base, ok: false, ejecutado: false, via: "none", codigo, motivo, ...extra });
+    const neurona = ctx.neuronaDestino;
+    if (neurona) {
+      const token = registroGlobal.tokenDe(neurona);
+      if (!token) {
+        return fallo("remote_consent_denied", "remote_consent_denied: consentimiento necesario para controlar esta neurona");
+      }
+    }
     if (orden.verbo === "wait") {
       if (ensayo) return { ...base, ok: true, ejecutado: false, via: "dry-run" };
       await (this.puertos.dom?.dormir ?? dormirReal)(orden.args.ms);
