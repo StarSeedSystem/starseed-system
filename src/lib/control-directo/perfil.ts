@@ -22,6 +22,7 @@
 import type { ModoCompuerta, NivelDestino } from "./compuerta";
 import type { MedioTransporte, TipoDestino } from "./destinos";
 import type { FuentePlan } from "./planificador";
+import { parsearCombo } from "./gramatica-teclas";
 
 export const CLAVE_AJUSTES_CONTROL = "starseed.control-directo.ajustes.v1";
 export const EVENTO_AJUSTES_CONTROL = "starseed:control-directo-ajustes";
@@ -38,6 +39,32 @@ export type NivelDestinoAjuste = NivelDestino | "ninguno";
 export type VelocidadCompanero = "lenta" | "normal" | "rapida";
 /** pendiente → (primer ensayo) → ensayado → (la persona elige modo) → elegido. */
 export type FasePrimerUso = "pendiente" | "ensayado" | "elegido";
+
+export interface AjustesVozControl {
+  pulsarParaHablar: boolean;
+  idioma: "auto" | "es" | "en";
+  soloLocal: boolean;
+  hablarRespuestas: boolean;
+  motorVoz: string | null;
+  velocidadVoz: number;
+}
+
+export interface AjustesAtajosControl {
+  hablar: string;
+  abrir: string;
+  pararTodo: string;
+  paradaExtra: string | null;
+  confirmar: string;
+  cancelar: string;
+}
+
+export type ToleranciaEntrada = "sensible" | "estandar" | "asistida";
+export type VelocidadEntrada = "lenta" | "normal" | "rapida";
+
+export interface AjustesEntradaControl {
+  tolerancia: ToleranciaEntrada;
+  velocidad: VelocidadEntrada;
+}
 
 export interface AjustesControlDirecto {
   version: number;
@@ -61,6 +88,9 @@ export interface AjustesControlDirecto {
   companero: { mostrar: boolean; velocidad: VelocidadCompanero };
   /** Receptores externos que la persona aceptó al ver «qué sale de este aparato». */
   consentimiento: { receptores: string[]; aceptadoEn: string | null };
+  voz: AjustesVozControl;
+  atajos: AjustesAtajosControl;
+  entrada: AjustesEntradaControl;
 }
 
 export const TIPOS_DESTINO_CONTROL: readonly TipoDestino[] = [
@@ -139,6 +169,26 @@ export const AJUSTES_CONTROL_DEFECTO: Readonly<AjustesControlDirecto> = Object.f
   transporte: "auto",
   companero: { mostrar: true, velocidad: "normal" },
   consentimiento: { receptores: [], aceptadoEn: null },
+  voz: {
+    pulsarParaHablar: true,
+    idioma: "es",
+    soloLocal: true,
+    hablarRespuestas: false,
+    motorVoz: null,
+    velocidadVoz: 1.0,
+  },
+  atajos: {
+    hablar: "say",
+    abrir: "open",
+    pararTodo: "esc esc",
+    paradaExtra: null,
+    confirmar: "enter",
+    cancelar: "esc",
+  },
+  entrada: {
+    tolerancia: "estandar",
+    velocidad: "normal",
+  },
 } as AjustesControlDirecto);
 
 /** Copia profunda de los valores por defecto (nunca se devuelve el objeto congelado). */
@@ -181,6 +231,44 @@ export function normalizarAjustesControl(valor: unknown): AjustesControlDirecto 
   const receptores = Array.isArray(consentimiento.receptores)
     ? [...new Set(consentimiento.receptores.filter((r): r is string => typeof r === "string" && r.length > 0 && r.length < 80))].sort()
     : [];
+  const vozRaw = esObjeto(valor.voz) ? valor.voz : {};
+  const atajosRaw = esObjeto(valor.atajos) ? valor.atajos : {};
+  const entradaRaw = esObjeto(valor.entrada) ? valor.entrada : {};
+
+  const voz: AjustesVozControl = {
+    pulsarParaHablar: bool(vozRaw.pulsarParaHablar, d.voz.pulsarParaHablar),
+    idioma: de(vozRaw.idioma, ["auto", "es", "en"] as const, d.voz.idioma),
+    soloLocal: bool(vozRaw.soloLocal, d.voz.soloLocal),
+    hablarRespuestas: bool(vozRaw.hablarRespuestas, d.voz.hablarRespuestas),
+    motorVoz: typeof vozRaw.motorVoz === "string" ? vozRaw.motorVoz : d.voz.motorVoz,
+    velocidadVoz: num(vozRaw.velocidadVoz, d.voz.velocidadVoz, 0.5, 2),
+  };
+
+  const esAtajoValido = (s: unknown): boolean => {
+    if (typeof s !== "string" || !s) return false;
+    if (s === "+") return false;
+    if (s.includes("++")) return true;
+    if (/^\++$/.test(s)) return false;
+    return parsearCombo(s) !== null;
+  };
+
+  const atajosDefecto: AjustesAtajosControl = { hablar: "say", abrir: "open", pararTodo: "esc esc", paradaExtra: null, confirmar: "enter", cancelar: "esc" };
+  const atajos: AjustesAtajosControl = {
+    hablar: esAtajoValido(atajosRaw.hablar) ? String(atajosRaw.hablar) : atajosDefecto.hablar,
+    abrir: esAtajoValido(atajosRaw.abrir) ? String(atajosRaw.abrir) : atajosDefecto.abrir,
+    pararTodo: esAtajoValido(atajosRaw.pararTodo) ? String(atajosRaw.pararTodo) : atajosDefecto.pararTodo,
+    paradaExtra: atajosRaw.paradaExtra === null || (typeof atajosRaw.paradaExtra === "string" && atajosRaw.paradaExtra)
+      ? (esAtajoValido(atajosRaw.paradaExtra) ? String(atajosRaw.paradaExtra) : atajosDefecto.paradaExtra)
+      : atajosDefecto.paradaExtra,
+    confirmar: esAtajoValido(atajosRaw.confirmar) ? String(atajosRaw.confirmar) : atajosDefecto.confirmar,
+    cancelar: esAtajoValido(atajosRaw.cancelar) ? String(atajosRaw.cancelar) : atajosDefecto.cancelar,
+  };
+
+  const entrada: AjustesEntradaControl = {
+    tolerancia: de(entradaRaw.tolerancia as ToleranciaEntrada, ["sensible", "estandar", "asistida"] as const, d.entrada.tolerancia),
+    velocidad: de(entradaRaw.velocidad as VelocidadEntrada, ["lenta", "normal", "rapida"] as const, d.entrada.velocidad),
+  };
+
   return {
     version: VERSION_AJUSTES_CONTROL,
     modo,
@@ -208,6 +296,9 @@ export function normalizarAjustesControl(valor: unknown): AjustesControlDirecto 
       receptores,
       aceptadoEn: typeof consentimiento.aceptadoEn === "string" ? consentimiento.aceptadoEn : null,
     },
+    voz,
+    atajos,
+    entrada,
   };
 }
 
@@ -243,7 +334,7 @@ function escribir(a: AjustesControlDirecto): boolean {
   }
 }
 
-export type ParcheAjustesControl = Partial<Omit<AjustesControlDirecto, "orbe" | "limites" | "companero" | "confirmaciones" | "capas" | "destinos" | "consentimiento">> & {
+export type ParcheAjustesControl = Partial<Omit<AjustesControlDirecto, "orbe" | "limites" | "companero" | "confirmaciones" | "capas" | "destinos" | "consentimiento" | "voz" | "atajos" | "entrada">> & {
   orbe?: Partial<AjustesControlDirecto["orbe"]>;
   limites?: Partial<AjustesControlDirecto["limites"]>;
   companero?: Partial<AjustesControlDirecto["companero"]>;
@@ -251,6 +342,9 @@ export type ParcheAjustesControl = Partial<Omit<AjustesControlDirecto, "orbe" | 
   capas?: Partial<AjustesControlDirecto["capas"]>;
   destinos?: Partial<AjustesControlDirecto["destinos"]>;
   consentimiento?: Partial<AjustesControlDirecto["consentimiento"]>;
+  voz?: Partial<AjustesControlDirecto["voz"]>;
+  atajos?: Partial<AjustesControlDirecto["atajos"]>;
+  entrada?: Partial<AjustesControlDirecto["entrada"]>;
 };
 
 /** Aplica un parche (lo ausente se conserva), sanea y devuelve el resultado. Pura. */
@@ -265,6 +359,9 @@ export function aplicarParcheControl(actual: AjustesControlDirecto, parche: Parc
     capas: { ...actual.capas, ...(parche.capas ?? {}) },
     destinos: { ...actual.destinos, ...(parche.destinos ?? {}) },
     consentimiento: { ...actual.consentimiento, ...(parche.consentimiento ?? {}) },
+    voz: { ...actual.voz, ...(parche.voz ?? {}) },
+    atajos: { ...actual.atajos, ...(parche.atajos ?? {}) },
+    entrada: { ...actual.entrada, ...(parche.entrada ?? {}) },
   });
 }
 
