@@ -22,6 +22,12 @@ PISTAS_RED = (
     "certificate verify failed",
     "name or service not known",
 )
+#: (2026-12-20, BLQ1220B) Pistas de fallo del proveedor que antes contaban como 'sin_cambios'.
+#: 'degraded' es estado del servicio, 'stream interrupted' es error de conexión.
+PISTAS_PROVEEDOR = (
+    "degraded",
+    "stream interrupted",
+)
 PISTAS_PASARELA = ("405 not allowed",)
 #: (2026-10-22) Frases de cuota con su contexto de error. Antes bastaba la palabra «quota» o los
 #: dígitos «402»/«429» EN CUALQUIER SITIO de la salida, y la salida de opencode trae lo que el

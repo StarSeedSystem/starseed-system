@@ -646,6 +646,11 @@ PISTAS_PROVEEDOR = (
     # (2026-09-20) Dos fallos a los 0 s que contaban como «sin cambios» del modelo:
     "has invalid value",  # cabecera rechazada por el fetch de opencode (X-Title no ASCII)
     "request too large",  # cupo de tokens/minuto del proveedor menor que el prompt (Groq)
+    # (2026-12-20, BLQ1220B) NVIDIA nemotron estuvo 'DEGRADED' y sus cortes 'stream interrupted'
+    # contaban como fallos del MODELO en lugar de del proveedor. Se añaden como pistas de
+    # proveedor: solo cuentan en líneas de error de la API, no en transcripciones normales.
+    "degraded",
+    "stream interrupted",
 )  # SQLite de opencode ocupada por otro agente: no es culpa del modelo
 PISTAS_DEFUNCION = (
     "end of life",
@@ -656,8 +661,42 @@ PISTAS_DEFUNCION = (
 
 
 def fallo_de_proveedor(salida):
-    b = (salida or "").lower()
-    return next((x for x in PISTAS_PROVEEDOR if x in b), None)
+    """¿La salida indica un fallo del proveedor, no el modelo?
+
+    Válido solo si la pista aparece en una línea de error de la API:
+    - Empieza por "Error", "AI_APICallError", '{"error"' o lleva "HTTP Error"
+    - No cuenta si aparece en la transcripción de herramientas del agente.
+
+    Devuelve la pista encontrada, o None si no es un fallo del proveedor.
+    """
+    salida_str = salida or ""
+    # Eliminar códigos ANSI para búsqueda coherente
+    salida_limpia = re.sub(r"(?:\x1b)?\[[0-9;]*m", "", salida_str)
+    lb_sin_ansi = salida_limpia.lower()
+    lineas = [re.sub(r"(?:\x1b)?\[[0-9;]*m", "", l).strip() for l in salida_str.splitlines() if l.strip()]
+    
+    # Buscar pistas nuevas ("degraded", "stream interrupted") solo en líneas de error API
+    for linea in lineas:
+        lb = linea.lower()
+        # Usar la versión sin ANSI para startswith
+        linea_sin_ansi = re.sub(r"(?:\x1b)?\[[0-9;]*m", "", linea)
+        es_error_api = (
+            linea_sin_ansi.startswith(("Error", "AI_APICallError", '{"error"'))
+            or "HTTP Error" in linea_sin_ansi
+        )
+        if es_error_api:
+            for pista in ("degraded", "stream interrupted"):
+                if pista in lb:
+                    return pista
+    
+    # Buscar pistas existentes en toda la salida (retrocompatibilidad)
+    # Pero excluir "degraded" y "stream interrupted" ya que ya se manejaron arriba
+    for pista in PISTAS_PROVEEDOR:
+        if pista in ("degraded", "stream interrupted"):
+            continue  # ya se manejaron en la búsqueda anterior
+        if pista in lb_sin_ansi:
+            return pista
+    return None
 
 
 #: (2026-10-03) apinex pasó modelos «free/» a suscripción: opencode contesta
