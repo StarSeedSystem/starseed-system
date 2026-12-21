@@ -153,3 +153,16 @@ describe("POST /api/banco-llamadas tipo resultado-prueba (PRU1128A)", () => {
         expect(j.motivo).toBe("sin-carpeta");
     });
 });
+
+describe("GET /api/banco-llamadas · prueba-internet (LAB1220D)", () => {
+    const valida = { v: 1, tipo: "prueba-internet", id: "i-1", origen: "conductor", puerta: "9a543488-0000-4000-8000-000000000002", caduca_ms: 1 };
+    it("sirve la orden validada (con la URL de la lista cerrada) y anula la que trae una URL libre", async () => {
+        const d = path.join(base, "banco-llamadas");
+        await fs.mkdir(d);
+        await fs.writeFile(path.join(d, "orden.json"), JSON.stringify(valida));
+        const j = await (await GET(peticion("GET"))).json();
+        expect(j.orden).toMatchObject({ tipo: "prueba-internet", destino: valida.puerta, url: "https://starseed-os.vercel.app/version.json" });
+        await fs.writeFile(path.join(d, "orden.json"), JSON.stringify({ ...valida, url: "https://example.com/" }));
+        expect((await (await GET(peticion("GET"))).json()).orden).toBeNull();
+    });
+});

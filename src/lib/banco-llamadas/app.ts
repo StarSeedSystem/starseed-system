@@ -195,6 +195,17 @@ function mundoMallaReal(): MundoMalla {
     };
     // BAN1130M: el carril que devuelve el transporte solo se cree si está en la lista cerrada; un medio raro se dice «auto», nunca se inventa.
     const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
+    // LAB1220D · las neuronas de MI cuenta (la lista de la cuenta): el id del banco (neuronDeviceId) y su id de malla.
+    const neuronasCuenta = async (): Promise<Array<{ id: string; sync: string | null; esta: boolean }> | null> => {
+        try {
+            const { listNeurons } = await import("@/lib/neurons/neurons");
+            const lista = await listNeurons();
+            return lista.map((n) => ({ id: n.id.toLowerCase(), sync: n.capabilities?.syncDeviceId?.toLowerCase() ?? null, esta: !!n.isThisDevice }));
+        } catch {
+            return null;
+        }
+    };
+    const deLaCuenta = (lista: Array<{ id: string; sync: string | null }>, n: string) => lista.find((x) => x.id === n || x.sync === n) ?? null;
     return {
         // Solo «auto» y «cuenta» se confirman sin la matriz por pareja; un carril concreto no confirmado no se finge.
         carrilDisponible: (via: ViaMalla) => via === "auto" || via === "cuenta",
@@ -220,6 +231,74 @@ function mundoMallaReal(): MundoMalla {
                 return { ok, huellaOrigen: h, huellaDestino: ok ? h : "distinta", via: viaReal(r[0]?.mensaje.via?.medio), kbps: lat > 0 ? Math.round((n * 8) / lat) : 0 };
             } catch (e) {
                 return { ok: false, huellaOrigen: "", huellaDestino: "", via: "auto", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+            }
+        },
+        // LAB1220D · solo si la lista de la cuenta la tiene; sin lista (o solo con este aparato) no se puede probar.
+        mismaCuenta: async (neurona) => {
+            const lista = await neuronasCuenta();
+            if (!lista || !lista.some((x) => !x.esta)) return null;
+            return deLaCuenta(lista, neurona.toLowerCase()) !== null;
+        },
+        // LAB1220D · GET de la URL de prueba por el túnel real de la puerta (Node hace el TLS de punta a punta; la página
+        // abre el túnel con la ruta fijada por la sesión de prueba). Sin servicio de puerta nativo: «puerta-sin-tunel».
+        pedirInternet: async (puerta, url, opc) => {
+            const nada = { bytes: null, msPrimerByte: null, msTotal: null, ruta: null };
+            const pi = await import("@/lib/malla/puerta/prueba-internet");
+            if (!pi.recursoPorUrl(url)) return { ...nada, ok: false, motivo: "url-fuera-de-lista" };
+            const { estadoPuerta } = await import("@/lib/malla/puerta/servicio");
+            const e = estadoPuerta();
+            if (!e.activo || !e.nativo) return { ...nada, ok: false, motivo: "puerta-sin-tunel" };
+            const lista = await neuronasCuenta();
+            const syncDe = (n: string): string | null => (lista ? deLaCuenta(lista, n.toLowerCase())?.sync ?? null : null);
+            const sPuerta = syncDe(puerta);
+            const sRelevo = opc.relevo ? syncDe(opc.relevo) : null;
+            if (!sPuerta || (opc.relevo && !sRelevo)) return { ...nada, ok: false, motivo: "neurona-sin-id-malla" };
+            const { postLocalPorDefecto } = await import("@/lib/malla/puerta/puente-local");
+            const host = new URL(url).hostname;
+            const ses = pi.abrirSesionPruebaInternet({ host, puerta: sPuerta, relevo: sRelevo, carril: pi.carrilDeVia(opc.via), hasta: Date.now() + 55_000 });
+            const ctl = new AbortController();
+            const corte = setTimeout(() => ctl.abort(), 50_000);
+            const t0 = performance.now();
+            try {
+                const peticion = encodeURIComponent(JSON.stringify({ url, metodo: "GET", cabeceras: [["cache-control", "no-cache"]], prueba: true }));
+                const r = await postLocalPorDefecto()("fetch", null, { "x-puerta-peticion": peticion }, ctl.signal);
+                const msPrimerByte = Math.round(performance.now() - t0); // Node escribe la cabecera al llegar la respuesta del sitio
+                const meta = r.headers.get("x-puerta-respuesta");
+                if (!r.ok || !meta) {
+                    const j = (await r.json().catch(() => ({}))) as { error?: unknown };
+                    return { ...nada, ok: false, motivo: ses.error ?? (typeof j.error === "string" ? j.error : `local-${r.status}`) };
+                }
+                const estadoHttp = (JSON.parse(decodeURIComponent(meta)) as { status?: number }).status;
+                let bytes = 0;
+                let cortada = false;
+                const lector = r.body?.getReader();
+                try {
+                    for (;;) {
+                        const { done, value } = (await lector?.read()) ?? { done: true, value: undefined };
+                        if (done) break;
+                        bytes += value?.length ?? 0;
+                    }
+                } catch {
+                    cortada = true;
+                }
+                const msTotal = Math.round(performance.now() - t0);
+                const a = ses.apertura;
+                const nombreDe = (sync: string, pedidoSync: string | null, pedido: string | undefined): string => (pedido && sync === pedidoSync ? pedido : sync);
+                const ruta = a ? { puerta: nombreDe(a.puerta, sPuerta, puerta), relevo: a.saltos > 0 ? nombreDe(a.vecino, sRelevo, opc.relevo) : null } : null;
+                const { carrilDeEnlace } = await import("@/lib/malla/puerta/politica");
+                const c = a ? carrilDeEnlace(/blue|ble/i.test(a.enlace) ? "ble" : "local", a.enlace) : null;
+                // El carril real solo se nombra si coincide con el pedido o es inequívoco; si no, «auto» (no se inventa).
+                const via = c && opc.via && pi.carrilDeVia(opc.via) === c ? opc.via : c === "redLocal" ? "lan-tcp" : "auto";
+                // Un cierre por cuota (u otra política) a media descarga es el motivo, aunque llegaran bytes.
+                const mCierre = ses.cierre ? pi.motivoDePuerta(ses.cierre) : null;
+                if (ses.cierre && (mCierre === "cupo-agotado" || mCierre === "politica-denegada")) return { ok: false, motivo: ses.cierre, bytes, msPrimerByte, msTotal, ruta, via };
+                if (cortada) return { ok: false, motivo: ses.cierre ?? "descarga-cortada", bytes, msPrimerByte, msTotal, ruta, via };
+                return { ok: true, ...(typeof estadoHttp === "number" ? { estadoHttp } : {}), bytes, msPrimerByte, msTotal, ruta, via };
+            } catch (err) {
+                return { ...nada, ok: false, motivo: ses.error ?? (ctl.signal.aborted ? "tiempo-agotado" : err instanceof Error ? err.message.slice(0, 40) : "fallo") };
+            } finally {
+                clearTimeout(corte);
+                pi.cerrarSesionPruebaInternet(ses);
             }
         },
         hacerLlamada: async (destino, duracionMs) => {

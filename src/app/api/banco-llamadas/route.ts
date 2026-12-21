@@ -92,8 +92,8 @@ export async function GET(req: Request) {
         const tipo = (ordenRaw as Record<string, unknown>).tipo;
         if (tipo === "prueba-control") {
             orden = leerOrdenPruebaControl(ordenRaw); // null si inválida, la orden validada si ok
-        } else if (tipo === "prueba-mensaje" || tipo === "prueba-archivo" || tipo === "prueba-llamada") {
-            orden = leerOrdenMalla(ordenRaw); // BAN1130M: órdenes hermanas de la malla
+        } else if (tipo === "prueba-mensaje" || tipo === "prueba-archivo" || tipo === "prueba-llamada" || tipo === "prueba-internet") {
+            orden = leerOrdenMalla(ordenRaw); // BAN1130M: órdenes hermanas de la malla · LAB1220D: prueba-internet
         }
     }
     return Response.json({ disponible: true, orden, calma, app }, { headers: { "cache-control": "no-store" } });
