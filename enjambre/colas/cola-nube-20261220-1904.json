@@ -1,0 +1,65 @@
+{
+ "ola": "nube-20261220",
+ "tareas": [
+  {
+   "id": "LAB1220A",
+   "ola": "lab1220-pruebas",
+   "prioridad": 99,
+   "titulo": "Banco: forzar carril y ruta en las órdenes de prueba",
+   "archivos": [
+    "src/lib/banco-llamadas",
+    "src/lib/malla/relevo",
+    "src/lib/mensajeria/neuronas/buzon.ts",
+    "src/lib/mensajeria/medios"
+   ],
+   "depende": [],
+   "prompt": "Contexto: análisis completo en /mnt/project-files/knowledge/claude/pruebas/laboratorio-pruebas-malla-1220.md (copia en architecture/pruebas/laboratorio-pruebas-malla-1220.md). Maggasukha (20-12, 23:49 UTC) pide probar y perfeccionar las transmisiones de la malla P2P a través de cualquier neurona o nodo que no sea directo, en capas públicas y privadas, el internet compartido por cualquier antena, nodos y routers, y la fragmentación cifrada en internet compartido, archivos y llamadas, y que StarSeed OS tenga funciones para crear pruebas de todo tipo para cualquier neurona o nodo. Neuronas: MaggaBook 62d50afc, Maggabox 9a543488, Maggaboard e0b9faf2, Maggaphone 2f497ab2. Hoy la tabla de relevo de la tableta ya anuncia alcance a Maggaphone, Mac y Maggabox. Pruebas rojo→verde, sin tocar preferencias del usuario, sin secretos. Hoy mundoMallaReal().carrilDisponible (src/lib/banco-llamadas/app.ts:200) solo acepta auto y cuenta: 30 pruebas de carril fijo dan carril-no-disponible y F2-*-cuenta llega por auto. 1) Que cada orden lleve un plan de medios propio (override solo para esa orden, sin escribir preferencias-store) y que carrilDisponible mire los enlaces vivos con el destino. 2) Opción de prueba en el motor de relevo: vetar el directo y elegir relevo (orden.via='rele', orden.relevo=<neurona>), con caducidad y solo para órdenes de la cuenta. 3) El resultado dice relevo usado y carril de cada tramo. Pruebas en src/lib/banco-llamadas/__tests__ y src/lib/malla/__tests__/relevo.test.ts."
+  },
+  {
+   "id": "LAB1220B",
+   "ola": "lab1220-pruebas",
+   "prioridad": 98,
+   "titulo": "Acuse con métricas desde el destino (huella del archivo)",
+   "archivos": [
+    "src/lib/mensajeria/neuronas/archivos-neurona.ts",
+    "src/lib/banco-llamadas"
+   ],
+   "depende": [],
+   "prompt": "Contexto: análisis completo en /mnt/project-files/knowledge/claude/pruebas/laboratorio-pruebas-malla-1220.md (copia en architecture/pruebas/laboratorio-pruebas-malla-1220.md). Maggasukha (20-12, 23:49 UTC) pide probar y perfeccionar las transmisiones de la malla P2P a través de cualquier neurona o nodo que no sea directo, en capas públicas y privadas, el internet compartido por cualquier antena, nodos y routers, y la fragmentación cifrada en internet compartido, archivos y llamadas, y que StarSeed OS tenga funciones para crear pruebas de todo tipo para cualquier neurona o nodo. Neuronas: MaggaBook 62d50afc, Maggabox 9a543488, Maggaboard e0b9faf2, Maggaphone 2f497ab2. Hoy la tabla de relevo de la tableta ya anuncia alcance a Maggaphone, Mac y Maggabox. Pruebas rojo→verde, sin tocar preferencias del usuario, sin secretos. Todas las F3 quedan «parcial: la app todavía no lee la huella en el aparato que recibe» (Mac→Maggaphone, Mac→Maggabox, Mac→Maggaboard). El destino debe calcular SHA-256 del archivo recibido y devolverla en el acuse junto con vía real y tiempos; enviarArchivo en mundoMallaReal usa esa huella en vez de copiar la de origen. Pruebas rojo→verde."
+  },
+  {
+   "id": "MNU1217I",
+   "titulo": "Menú StarSeed (antes «menú Trinity»): textos de router.ts, experiencias.ts, perfil-hardware.ts",
+   "archivos": [
+    "src/ai/astraura/router.ts",
+    "src/lib/astraura/experiencias.ts",
+    "src/lib/astraura/perfil-hardware.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «cambia en todos los medios y contextos (incluyendo la guía, los ajustes y los contextos de producción) el nombre del\nmenú Trinidad a Menú StarSeed / multimenú general principal (en realidad no es trinidad porque son 4 menús)».\nQUÉ ES EL MENÚ: el multimenú de los 4 bordes — Zenith arriba (guía IA y explorador), Anchor abajo (el dock), Horizon a la izquierda\n(lienzo de creación) y Logic a la derecha (centro de control) —, el botón flotante que lo abre y sus gestos de borde.\nCAMBIA solo textos que ve la persona y textos de contexto/documentación que nombran ESE menú:\n· «menú Trinity», «menú Trinidad», «Menú Trinity» → «Menú StarSeed» (la primera vez en una pantalla o guía puede ir\n  «Menú StarSeed, el multimenú general principal»); «los 4 menús Trinity» → «los 4 menús del Menú StarSeed»;\n· «botón Trinity» → «botón del Menú StarSeed»; «Dock Trinity» → «Dock» (o «dock del Menú StarSeed»); «Trinity táctil» → «Menú StarSeed táctil»;\n· una pestaña, categoría o etiqueta de ajustes llamada «Trinity» que trata de ese menú → «Menú StarSeed».\nNO CAMBIES (no es el menú): la marca de diseño «Trinity Liquid Crystal» y sus estilos (paleta, estilo de widget «Trinity», iconografía\n«Trinity Custom», «Sistema Trinity» de diseño); la «Trinidad» del razonamiento de Astraura (Needle · Jev · BitNet · Laya); nombres de\ncomponentes, archivos, tipos, claves de almacenamiento, rutas (`/trinity`, `?tab=trinity`) ni eventos — cambiarlos rompería\nconfiguraciones guardadas de las cuentas. Bitácoras históricas fechadas tampoco se reescriben.\nSi en tus archivos no queda nada que sea el menú, responde NO APLICA.\nOJO en router.ts y experiencias.ts: si «Trinidad» se refiere a Needle · Jev · BitNet · Laya, NO se cambia. Solo cambia lo que Astraura dice o lee sobre el menú (contexto de producción de Astraura).\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios",
+   "depende": []
+  },
+  {
+   "id": "BLQ1220M",
+   "ola": "1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta",
+   "titulo": "Edificios: el ID determinista de una entidad no colisiona (hash de 53 bits)",
+   "archivos": [
+    "src/lib/edificios/plantillas.ts",
+    "src/lib/edificios/tipos.ts",
+    "src/lib/edificios/__tests__/plantillas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde «NO APLICA: <por qué>» y no toques nada.\n\nContexto: triaje del 19-12 (doc «MetaGenesis: triaje de las tareas bloqueadas y ola de reparación 1220»), comprobado en la Mac por la dirección el 20-12.\nRehace EDF1214Db desde su rama (`git diff $(git merge-base main ola/EDF1214Db) ola/EDF1214Db -- src/lib/edificios`). Defecto\nreal: el ID del edificio de una entidad sale de un hash de 32 bits y dos entidades pueden caer en el mismo edificio. Arreglo:\nhash de 53 bits (p. ej. cyrb53, determinista y sin dependencias) para ese ID. Prueba: 5.000 ids de entidad distintos dan 5.000\nids de edificio distintos, y el mismo id da siempre el mismo edificio. Trae lo demás de la rama (más ámbitos y plantilla por\ntipo de entidad) con sus pruebas, incluida la de `tipos.test.ts` si hace falta.\n\nReglas: como mucho los archivos listados; nada de claves ni cadenas con forma de clave; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas de lo que tocas, con `NODE_ENV=test npx vitest run <archivos>`; no toques `vitest.setup-dom.ts`. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza: se dice «Genesis»); córrela también. Textos de interfaz en español claro; nada simulado presentado como real. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Ningún agente marca nada como aprobado por el dueño.",
+   "capacidad": "gratuita",
+   "sustituye": "EDF1214Db"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1220-172158.json": [
+   "LAB1220A",
+   "LAB1220B",
+   "MNU1217I",
+   "BLQ1220M"
+  ]
+ }
+}
